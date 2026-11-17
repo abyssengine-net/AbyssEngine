@@ -261,23 +261,23 @@ pub unsafe extern "C" fn abyss_world_forget_scene_drawing(
     })
 }
 
-/// Has the editor's Scene panel draw what it shows lit by the 2D lights — `shown` 1 — or as the art
-/// is, 0. Asked again the same, it writes nothing, so a host may ask every frame. See
-/// `abyss_core::light2d::SceneLights2D`.
+/// Has the editor's Scene panel lit by the scene's own lights, 2D lights included — `shown` 1 — or by
+/// the editor's, its art drawn as it is, 0. Asked again the same, it writes nothing, so a host may
+/// ask every frame. See `abyss_core::scene_lighting`.
 ///
 /// # Safety
 ///
 /// See [`abyss_world_create`].
 #[editor_only]
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn abyss_world_set_scene_lights_2d(
+pub unsafe extern "C" fn abyss_world_set_scene_lighting(
     world: *mut AbyssWorldHandle,
     shown: u32,
 ) -> i32 {
     guard(|| {
         // SAFETY: forwarded to the caller's obligations.
         let handle = unsafe { world_mut(world) }?;
-        handle.world.set_scene_lights_2d(shown != 0);
+        handle.world.set_scene_lighting(shown != 0);
         Ok(())
     })
 }

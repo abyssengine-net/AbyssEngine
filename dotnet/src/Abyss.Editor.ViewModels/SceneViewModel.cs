@@ -59,10 +59,11 @@ public sealed class SceneViewModel : ObservableObject
     public bool Grid { get; set; } = true;
 
     /// <summary>
-    /// Whether what the Scene panel shows is lit by the 2D lights, as the game draws it, rather than
-    /// as its art is: on until it is switched off; kept with the layout.
+    /// Whether the Scene panel is lit by the scene's own lights, 2D lights included, as the game is,
+    /// rather than by the editor's own, its 2D art drawn as it is: on until it is switched off; kept
+    /// with the layout.
     /// </summary>
-    public bool Lights2D { get; set; } = true;
+    public bool Lighting { get; set; } = true;
 
     /// <summary>
     /// Whether the Scene panel draws the sky the game's camera draws behind the scene, as the game
@@ -87,18 +88,18 @@ public sealed class SceneViewModel : ObservableObject
 
     /// <summary>
     /// Has the world draw the scene as <see cref="Draw"/> says, its grid as <see cref="Grid"/> says,
-    /// upright in the 2D view, its 2D lights as <see cref="Lights2D"/> says and the game's sky as
+    /// upright in the 2D view, its lighting as <see cref="Lighting"/> says and the game's sky as
     /// <see cref="Sky"/> does, through <paramref name="overlay"/>, and keeps how it is drawn: asked at
     /// every frame the panel is drawn, which costs the world nothing where nothing changed. See
     /// <see cref="ISceneOverlay.Draw"/>, <see cref="ISceneOverlay.Grid"/>,
-    /// <see cref="ISceneOverlay.Lights2D"/> and <see cref="ISceneOverlay.Sky"/>.
+    /// <see cref="ISceneOverlay.Lighting"/> and <see cref="ISceneOverlay.Sky"/>.
     /// </summary>
     public void Apply(ISceneOverlay overlay)
     {
         ArgumentNullException.ThrowIfNull(overlay);
         Drawn = overlay.Draw(Draw);
         overlay.Grid(Grid, Camera.TwoD);
-        overlay.Lights2D(Lights2D);
+        overlay.Lighting(Lighting);
         overlay.Sky(Sky);
     }
 }

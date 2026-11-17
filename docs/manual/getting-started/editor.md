@@ -48,7 +48,7 @@ While the game plays, the editor is tinted dark orange, as a reminder that chang
 
 ### Scene
 
-Your view of the scene, through the editor's own camera. Click something to pick it, or drag a rectangle to pick everything in it. The row along the top holds the Move, Rotate, Scale and Rect tools, where the handle sits and how it turns, the magnet for snapping, and how the scene is drawn: 2D Lights, Grid, Bones, **2D** and the draw modes. The gizmo in the top-right corner shows which way the view faces. See [The Scene view](../editor/scene-view.md).
+Your view of the scene, through the editor's own camera. Click something to pick it, or drag a rectangle to pick everything in it. The row along the top holds the Move, Rotate, Scale and Rect tools, where the handle sits and how it turns, the magnet for snapping, and how the scene is drawn: Sky, Lighting, Grid, Bones, **2D** and the draw modes. The gizmo in the top-right corner shows which way the view faces. See [The Scene view](../editor/scene-view.md).
 
 ### Game
 

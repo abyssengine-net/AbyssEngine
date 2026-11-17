@@ -165,17 +165,18 @@ public sealed unsafe partial class World
     }
 
     /// <summary>
-    /// Has the Scene panel draw what it shows lit by the 2D lights, as the game does, or as its art
-    /// is drawn: a dark level worked on in the light. A game's cameras are lit whatever it says.
+    /// Has the Scene panel lit by the scene's own lights, its 2D lights and its sky's light included, as
+    /// the game is, or by the editor's own lights, its 2D art drawn as it is: a dark level worked on in
+    /// the light. A game's cameras are lit whatever it says.
     /// </summary>
-    /// <remarks>Asked again the same, the world writes nothing, so the editor asks at every frame. See <c>abyss_core::light2d::SceneLights2D</c>.</remarks>
+    /// <remarks>Asked again the same, the world writes nothing, so the editor asks at every frame. See <c>abyss_core::scene_lighting</c>.</remarks>
     /// <exception cref="AbyssException">In a game's executable, which is built without what only the editor does (<see cref="AbyssStatus.NotInBuiltGame"/>).</exception>
-    public void SetSceneLights2D(bool shown)
+    public void SetSceneLighting(bool shown)
     {
         ThrowIfDisposed();
         AbyssFfi.ThrowIfFailed(
-            AbyssFfi.abyss_world_set_scene_lights_2d(_handle, shown ? 1u : 0u),
-            nameof(AbyssFfi.abyss_world_set_scene_lights_2d));
+            AbyssFfi.abyss_world_set_scene_lighting(_handle, shown ? 1u : 0u),
+            nameof(AbyssFfi.abyss_world_set_scene_lighting));
     }
 
     /// <summary>

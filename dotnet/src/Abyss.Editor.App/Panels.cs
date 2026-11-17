@@ -148,8 +148,8 @@ internal sealed partial class Panels
     /// <summary>The line the layout file has while the Scene panel's grid is switched off.</summary>
     private const string SceneNoGridKey = "SceneNoGrid";
 
-    /// <summary>The line the layout file has while the Scene panel's 2D lights are switched off.</summary>
-    private const string SceneNoLights2DKey = "SceneNoLights2D";
+    /// <summary>The line the layout file has while the Scene panel is lit by the editor's lights, not the scene's.</summary>
+    private const string SceneNoLightingKey = "SceneNoLighting";
 
     /// <summary>The line the layout file has while the Scene panel draws the clear color in place of the game's sky.</summary>
     private const string SceneNoSkyKey = "SceneNoSky";
@@ -1546,10 +1546,10 @@ internal sealed partial class Panels
             yield return SceneNoGridKey;
         }
 
-        // And whether its 2D lights are, the same.
-        if (!_editor.Scene.Lights2D)
+        // And whether it is lit by the scene's own lights, the same.
+        if (!_editor.Scene.Lighting)
         {
-            yield return SceneNoLights2DKey;
+            yield return SceneNoLightingKey;
         }
 
         // And whether it draws the game's sky, the same.
@@ -1723,7 +1723,7 @@ internal sealed partial class Panels
         _editor.Scene.Draw = SceneDraw.Shaded;
         _editor.Scene.Bones = lines.Contains(SceneBonesKey);
         _editor.Scene.Grid = !lines.Contains(SceneNoGridKey);
-        _editor.Scene.Lights2D = !lines.Contains(SceneNoLights2DKey);
+        _editor.Scene.Lighting = !lines.Contains(SceneNoLightingKey);
         _editor.Scene.Sky = !lines.Contains(SceneNoSkyKey);
         _editor.Scene.Snap = lines.Contains(SceneSnapKey);
         _editor.MuteAudio = lines.Contains(GameMuteKey);

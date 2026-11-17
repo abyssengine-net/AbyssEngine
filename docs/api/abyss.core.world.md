@@ -3319,13 +3319,13 @@ Takes away what was drawn in the Scene panel under `name`; nothing where nothing
 
 - `AbyssException`: In a game's executable (`AbyssStatus.NotInBuiltGame`).
 
-### SetSceneLights2D
+### SetSceneLighting
 
 ```csharp
-public void SetSceneLights2D(bool shown)
+public void SetSceneLighting(bool shown)
 ```
 
-Has the Scene panel draw what it shows lit by the 2D lights, as the game does, or as its art is drawn: a dark level worked on in the light. A game's cameras are lit whatever it says.
+Has the Scene panel lit by the scene's own lights, its 2D lights and its sky's light included, as the game is, or by the editor's own lights, its 2D art drawn as it is: a dark level worked on in the light. A game's cameras are lit whatever it says.
 
 **Parameters**
 
@@ -3335,7 +3335,7 @@ Has the Scene panel draw what it shows lit by the 2D lights, as the game does, o
 
 - `AbyssException`: In a game's executable, which is built without what only the editor does (`AbyssStatus.NotInBuiltGame`).
 
-Asked again the same, the world writes nothing, so the editor asks at every frame. See `abyss_core::light2d::SceneLights2D`.
+Asked again the same, the world writes nothing, so the editor asks at every frame. See `abyss_core::scene_lighting`.
 
 ### SetSceneSky
 

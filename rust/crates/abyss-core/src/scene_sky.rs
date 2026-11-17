@@ -12,7 +12,8 @@
 //! Its `Sky`, and Bevy's skybox and environment map light, which [`crate::skybox`] made from its
 //! Skybox, are copied onto the engine's camera in each frame they differ from what that camera has,
 //! and taken off while the switch is off or no camera draws one: a sky changed in the Inspector, or
-//! by a game playing, shows in the Scene panel in the same frame, and so does the light it gives.
+//! by a game playing, shows in the Scene panel in the same frame, and so does the light it gives,
+//! unless the panel's own lighting is switched off (`crate::scene_lighting`).
 //! The engine's Skybox, which a scene keeps, is never put on the engine's camera, which is in no
 //! scene.
 //!
@@ -67,6 +68,7 @@ type Seen<'a> = (
 pub(crate) fn follow(
     mut commands: Commands,
     sky: Option<Res<SceneSky>>,
+    lighting: Option<Res<crate::scene_lighting::SceneLighting>>,
     engine: Option<Res<EngineCamera>>,
     cameras: Query<Seen, With<Camera3d>>,
 ) {
@@ -91,6 +93,8 @@ pub(crate) fn follow(
     };
     let perspective = !matches!(projection, Some(Projection::Orthographic(_)));
     let wanted_box = wanted_box.filter(|_| perspective);
+    // The scene lit by the editor's lights, not the sky's, while the panel's own are switched off.
+    let wanted_light = wanted_light.filter(|_| lighting.is_none_or(|lighting| lighting.shown()));
 
     let mut camera = commands.entity(engine.entity);
     match (wanted_sky, had_sky) {

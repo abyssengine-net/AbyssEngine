@@ -386,6 +386,10 @@ pub fn enable_rendering(app: &mut App, spec: &RenderSpec) -> RenderEntities {
     crate::sky::install_rendering(app);
     // A sky's light in place of the world's flat ambient light; see `crate::skybox`.
     crate::skybox::install_rendering(app);
+    // The Scene panel lit by the editor's lights while its own are switched off; see
+    // `crate::scene_lighting`.
+    #[cfg(feature = "editor")]
+    crate::scene_lighting::install_rendering(app);
     // What takes an editor's screenshots of the Game view; see `crate::capture`.
     #[cfg(feature = "editor")]
     crate::capture::install_rendering(app);

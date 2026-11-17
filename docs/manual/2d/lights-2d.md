@@ -1,6 +1,6 @@
 # 2D lights
 
-2D lights light what a 2D camera draws: torches that glow round them, spots cut by the level's shadows, and the darkness between. This page covers each kind of 2D light and its fields, the shadows sprites and Tilemaps cast, what a 2D light leaves alone, the 2D Lights switch in the Scene view, and how lit a point is from code.
+2D lights light what a 2D camera draws: torches that glow round them, spots cut by the level's shadows, and the darkness between. This page covers each kind of 2D light and its fields, the shadows sprites and Tilemaps cast, what a 2D light leaves alone, the Scene view's Lighting switch, and how lit a point is from code.
 
 ## How 2D lighting works
 
@@ -72,9 +72,9 @@ On a **Tilemap**, a Shadow Caster 2D casts from the outline of its solid tiles, 
 
 Where the 2D camera is a [Pixel Perfect Camera](cameras-2d.md#pixel-perfect-camera), light and shadow step from art pixel to art pixel, so each pixel of the art takes one light and a shadow's edge follows the art's grid, at any zoom. The Scene panel's view steps by the first Pixel Perfect Camera of the game's. Everywhere else, light is smooth.
 
-## The 2D Lights switch
+## The Lighting switch
 
-The lightbulb button in the Scene panel's row, **2D Lights**, switches the Scene view's 2D lighting on and off. Off, the Scene view shows the scene as its art is drawn, unlit, so you can work on a dark level in full light. It changes only the Scene view: the Game panel and the built game are always lit. The editor keeps the switch as you left it.
+The lightbulb button in the Scene panel's row, **Lighting**, switches the Scene view's lighting on and off, its 2D lights among it (see [Lighting](../editor/scene-view.md#lighting)). Off, the Scene view shows the scene as its art is drawn, unlit, so you can work on a dark level in full light. It changes only the Scene view: the Game panel and the built game are always lit. The editor keeps the switch as you left it.
 
 ## How lit a point is from code
 

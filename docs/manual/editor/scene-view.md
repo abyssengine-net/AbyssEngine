@@ -19,7 +19,7 @@ A row along the top of the panel holds the tools and how the scene is drawn. Res
 | The magnet | | Snaps without Ctrl; see [Snapping](#snapping) |
 | The arrow beside the magnet | | Opens the steps the handles snap to |
 | **Sky** | | Draws the sky the game's camera draws behind the scene, or the clear color; see [The sky](#the-sky) |
-| **2D Lights** | | Lights the scene by its 2D lights, as the game draws it, or shows its art unlit |
+| **Lighting** | | Lights the scene by its own lights, as the game does, or by the editor's; see [Lighting](#lighting) |
 | **Grid** | | Draws the world's grid, or hides it |
 | **Bones** | | Draws every skin's bones over the scene |
 | **2D** | 2 | Switches the 2D view on or off; see [The 2D view](#the-2d-view) |
@@ -27,7 +27,7 @@ A row along the top of the panel holds the tools and how the scene is drawn. Res
 
 While exactly one entity with a Tilemap is picked, the tools for painting it come after Rect: **Select** (S), **Paint** (B), **Rectangle** (U), **Fill** (G), **Erase** (D) and **Pick** (I). See [Tilemaps](../2d/tilemaps.md).
 
-The tool keys work wherever the keyboard is, except while you type, while the camera flies, or while the playing game has the keyboard. They go by where the key is on the keyboard, so they work with any keyboard layout. The editor keeps the draw mode, Sky, 2D Lights, Grid, Bones, the 2D view and the magnet as you left them.
+The tool keys work wherever the keyboard is, except while you type, while the camera flies, or while the playing game has the keyboard. They go by where the key is on the keyboard, so they work with any keyboard layout. The editor keeps the draw mode, Sky, Lighting, Grid, Bones, the 2D view and the magnet as you left them.
 
 ## Move around
 
@@ -172,6 +172,10 @@ The three buttons at the right end of the row draw the scene **Shaded**, the def
 
 **Sky**, on to begin with, draws behind the scene the sky the game's camera draws: its [Sky](../graphics/cameras.md#sky) or its [Skybox](../graphics/cameras.md#skybox), and a Skybox's light on the scene as the game has it. With several cameras it is the sky of the one drawn first, by its order. A change to the sky in the Inspector shows in the Scene view at once, and so does one a playing game makes. An orthographic view, the 2D view among them, draws a Sky but leaves a Skybox out, which only a perspective view can show; its light still lights the scene. Switched off, the Scene view shows its clear color, and the Game view still draws the sky.
 
+## Lighting
+
+**Lighting**, on to begin with, lights the Scene view with the scene's own lights, as the game does. Switched off, its directional lights, a Skybox's light and its 2D lights give way to the editor's own lights, which turn with the view: a light from over your shoulder, down onto what you look at, and a softer one from the other side, neither casting shadows. That way a dark level, a night scene or an empty interior is easy to work in, with every material in its own colors. Point and spot lights still light what is near them. 2D art is drawn as it is, unlit. Only the Scene view changes: the Game view and the built game are lit as always. See also [2D lights](../2d/lights-2d.md).
+
 ## Icons, outlines and shapes
 
 Each light has an icon in its own color, each camera a gray one, and audio sources, particle effects and camera bounds have icons of their own, the same size however far away. Click an icon to pick what it stands for.
@@ -190,8 +194,6 @@ Press 2, or click **2D**, to look at the XY plane from the front: orthographic a
 - the orientation gizmo is hidden.
 
 Press 2 again to go back to the 3D view it left. A scene made from the **2D** template opens in the 2D view (see [Make, open and save scenes](../concepts/scenes-and-prefabs.md#make-open-and-save-scenes)).
-
-**2D Lights** switches between the scene lit by its 2D lights, as the game draws it, and its art unlit, to see it while you work. See [2D lights](../2d/lights-2d.md).
 
 ## The orientation gizmo
 

@@ -3203,17 +3203,17 @@ fn the_scene_panels_grid_crosses_the_abi() {
     }
 }
 
-/// Whether the Scene panel is lit by the 2D lights crosses the boundary: on as a world starts, off
-/// and on again as asked.
+/// Whether the Scene panel is lit by the scene's lights crosses the boundary, its 2D lights with it:
+/// on as a world starts, off and on again as asked.
 #[test]
-fn the_scene_panels_2d_lights_cross_the_abi() {
+fn the_scene_panels_lighting_crosses_the_abi() {
     unsafe {
         let mut world = ptr::null_mut();
         assert_eq!(abyss_world_create(ptr::null(), &mut world), ABYSS_OK);
         assert!(abyss_core::light2d::scene_lights_shown((*world).world.bevy_world()));
-        assert_eq!(abyss_world_set_scene_lights_2d(world, 0), ABYSS_OK);
+        assert_eq!(abyss_world_set_scene_lighting(world, 0), ABYSS_OK);
         assert!(!abyss_core::light2d::scene_lights_shown((*world).world.bevy_world()));
-        assert_eq!(abyss_world_set_scene_lights_2d(world, 1), ABYSS_OK);
+        assert_eq!(abyss_world_set_scene_lighting(world, 1), ABYSS_OK);
         assert!(abyss_core::light2d::scene_lights_shown((*world).world.bevy_world()));
         abyss_world_destroy(world);
     }

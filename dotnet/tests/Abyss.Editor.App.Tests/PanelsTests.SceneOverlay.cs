@@ -296,10 +296,10 @@ public sealed partial class PanelsTests
 
         public void Grid(bool shown, bool upright) => Gridded = (shown, upright);
 
-        /// <summary>Whether the Scene panel was last asked to be lit by the 2D lights; null before it was asked.</summary>
+        /// <summary>Whether the Scene panel was last asked to be lit by the scene's own lights; null before it was asked.</summary>
         public bool? Lit { get; private set; }
 
-        public void Lights2D(bool shown) => Lit = shown;
+        public void Lighting(bool shown) => Lit = shown;
 
         /// <summary>Whether the Scene panel was last asked to draw the game's sky; null before it was asked.</summary>
         public bool? Skied { get; private set; }

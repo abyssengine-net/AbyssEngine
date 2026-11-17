@@ -123,10 +123,10 @@ public interface ISceneOverlay
     }
 
     /// <summary>
-    /// Has the Scene panel draw what it shows lit by the 2D lights, or as the art is; see
-    /// <see cref="World.SetSceneLights2D"/>. Nothing for a world that draws none.
+    /// Has the Scene panel lit by the scene's own lights, or by the editor's; see
+    /// <see cref="World.SetSceneLighting"/>. Nothing for a world that draws none.
     /// </summary>
-    void Lights2D(bool shown)
+    void Lighting(bool shown)
     {
     }
 
@@ -254,7 +254,7 @@ public sealed class WorldOverlay(World world) : ISceneOverlay
     public void Grid(bool shown, bool upright) => world.SetSceneGrid(shown, upright);
 
     /// <inheritdoc/>
-    public void Lights2D(bool shown) => world.SetSceneLights2D(shown);
+    public void Lighting(bool shown) => world.SetSceneLighting(shown);
 
     /// <inheritdoc/>
     public void Sky(bool shown) => world.SetSceneSky(shown);

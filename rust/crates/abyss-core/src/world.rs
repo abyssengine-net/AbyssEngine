@@ -1402,12 +1402,12 @@ impl AbyssWorld {
         }
     }
 
-    /// Has the Scene panel's view lit by the 2D lights, or drawn as the art is; see
-    /// [`crate::light2d::SceneLights2D`]. Nothing in a world with no renderer.
+    /// Has the Scene panel lit by the scene's own lights, 2D lights included, or by the editor's,
+    /// its art drawn as it is; see [`crate::scene_lighting`]. Nothing in a world with no renderer.
     #[cfg(feature = "editor")]
-    pub fn set_scene_lights_2d(&mut self, shown: bool) {
+    pub fn set_scene_lighting(&mut self, shown: bool) {
         if let Ok(world) = self.try_bevy_world_mut() {
-            crate::light2d::set_scene_lights(world, shown);
+            crate::scene_lighting::set_scene_lighting(world, shown);
         }
     }
 

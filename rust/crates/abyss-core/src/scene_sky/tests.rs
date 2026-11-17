@@ -135,3 +135,24 @@ fn the_scene_panel_is_lit_by_the_game_s_sky() {
     set_scene_sky(&mut world, false);
     assert_eq!(lit(&mut world), None);
 }
+
+/// While the Scene panel's own lighting is off, the sky's light is left out of it, the sky still
+/// drawn; switched on again, the sky lights it again.
+#[test]
+fn switched_off_the_scene_panel_is_not_lit_by_the_sky() {
+    let mut world = World::new();
+    let engine = engine(&mut world);
+    let game = camera(&mut world, 0);
+    let light = bevy_light::EnvironmentMapLight { intensity: 700.0, ..Default::default() };
+    world.entity_mut(game).insert((skybox(1000.0), light));
+    set_scene_sky(&mut world, true);
+
+    crate::scene_lighting::set_scene_lighting(&mut world, false);
+    world.run_system_once(follow).expect("it runs");
+    assert!(world.get::<bevy_light::EnvironmentMapLight>(engine).is_none());
+    assert!(world.get::<bevy_light::Skybox>(engine).is_some(), "the sky still drawn");
+
+    crate::scene_lighting::set_scene_lighting(&mut world, true);
+    world.run_system_once(follow).expect("it runs");
+    assert!(world.get::<bevy_light::EnvironmentMapLight>(engine).is_some());
+}

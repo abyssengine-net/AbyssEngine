@@ -1248,7 +1248,7 @@ internal sealed partial class Panels
         SnapStepsMenu();
         float snapEnd = at.X + ToolButton + caret;
 
-        // At the row's other end, the sky, the 2D lights, the grid, the bones, 2D, a line, then how
+        // At the row's other end, the sky, the lighting, the grid, the bones, 2D, a line, then how
         // the scene is drawn; never over the magnet, however narrow the panel.
         FlyCamera camera = _editor.Scene.Camera;
         float ways = (DrawWays.Length * ToolButton) + ((DrawWays.Length - 1) * gap);
@@ -1273,12 +1273,12 @@ internal sealed partial class Panels
             Layout.Changed();
         }
 
-        string lightsTip = _editor.Scene.Lights2D
-            ? "2D Lights: show the scene as its art is drawn, unlit"
-            : "2D Lights: light the scene by its 2D lights, as the game draws it";
-        if (ToolButtonAt(at with { X = twoDFrom - ((gap + ToolButton) * 3f) }, Icons.Lightbulb, null, new Vector2(ToolButton), _editor.Scene.Lights2D, lightsTip, "Lights2D"))
+        string lightsTip = _editor.Scene.Lighting
+            ? "Lighting: light the scene by the editor's own lights instead, its 2D art unlit"
+            : "Lighting: light the scene by its own lights, as the game does";
+        if (ToolButtonAt(at with { X = twoDFrom - ((gap + ToolButton) * 3f) }, Icons.Lightbulb, null, new Vector2(ToolButton), _editor.Scene.Lighting, lightsTip, "Lighting"))
         {
-            _editor.Scene.Lights2D = !_editor.Scene.Lights2D;
+            _editor.Scene.Lighting = !_editor.Scene.Lighting;
             Layout.Changed();
         }
 

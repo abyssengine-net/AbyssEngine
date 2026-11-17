@@ -411,12 +411,12 @@ public sealed partial class PanelsTests
     }
 
     /// <summary>
-    /// The 2D Lights button, the lightbulb in the row before the grid, has the Scene panel lit by the
-    /// 2D lights while it is on, which it is to begin with, and drawn as its art is once it is switched
-    /// off; kept with the layout while it is off.
+    /// The Lighting button, the lightbulb in the row before the grid, has the Scene panel lit by the
+    /// scene's own lights while it is on, which it is to begin with, and by the editor's once it is
+    /// switched off; kept with the layout while it is off.
     /// </summary>
     [Fact]
-    public void TheLightsButtonSwitchesTheScenePanels2DLights()
+    public void TheLightingButtonSwitchesTheScenePanelsLights()
     {
         string folder = Path.Combine(Path.GetTempPath(), "abyss-panels-" + Guid.NewGuid().ToString("N"));
         string file = Path.Combine(folder, "layout.ini");
@@ -432,22 +432,22 @@ public sealed partial class PanelsTests
             {
                 Settle(gui, panels);
                 Assert.True(overlay.Lit);
-                Assert.True(panels.ToolButtons["Lights2D"].Max.X <= panels.ToolButtons["Grid"].Min.X, "before the grid");
-                Assert.Equal(Icons.Lightbulb, panels.IconButtons["Lights2D"].Icon);
+                Assert.True(panels.ToolButtons["Lighting"].Max.X <= panels.ToolButtons["Grid"].Min.X, "before the grid");
+                Assert.Equal(Icons.Lightbulb, panels.IconButtons["Lighting"].Icon);
 
-                Click(gui, panels, Center(panels.ToolButtons["Lights2D"]));
+                Click(gui, panels, Center(panels.ToolButtons["Lighting"]));
                 Settle(gui, panels);
-                Assert.False(editor.Scene.Lights2D);
+                Assert.False(editor.Scene.Lighting);
                 Assert.False(overlay.Lit);
             }
 
-            Assert.Contains("SceneNoLights2D", File.ReadAllLines(file));
+            Assert.Contains("SceneNoLighting", File.ReadAllLines(file));
 
             EditorViewModel after = Editor();
             using (World world = Painting())
             using (GuiRuntime gui = Remembering(world, file, new Panels(after)))
             {
-                Assert.False(after.Scene.Lights2D);
+                Assert.False(after.Scene.Lighting);
             }
         }
         finally
@@ -460,7 +460,7 @@ public sealed partial class PanelsTests
     }
 
     /// <summary>
-    /// The Sky button, the cloud and sun before the 2D Lights, has the Scene panel draw the game's sky
+    /// The Sky button, the cloud and sun before the Lighting, has the Scene panel draw the game's sky
     /// while it is on, which it is to begin with, and its clear color once it is switched off; kept
     /// with the layout while it is off.
     /// </summary>
@@ -481,7 +481,7 @@ public sealed partial class PanelsTests
             {
                 Settle(gui, panels);
                 Assert.True(overlay.Skied);
-                Assert.True(panels.ToolButtons["Sky"].Max.X <= panels.ToolButtons["Lights2D"].Min.X, "before the 2D lights");
+                Assert.True(panels.ToolButtons["Sky"].Max.X <= panels.ToolButtons["Lighting"].Min.X, "before the lighting");
                 Assert.Equal(Icons.CloudSun, panels.IconButtons["Sky"].Icon);
 
                 Click(gui, panels, Center(panels.ToolButtons["Sky"]));
@@ -497,7 +497,7 @@ public sealed partial class PanelsTests
             using (GuiRuntime gui = Remembering(world, file, new Panels(after)))
             {
                 Assert.False(after.Scene.Sky);
-                Assert.True(after.Scene.Lights2D, "the 2D lights' switch is its own");
+                Assert.True(after.Scene.Lighting, "the lighting's switch is its own");
             }
         }
         finally
