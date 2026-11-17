@@ -1,0 +1,226 @@
+//! What a game's executable has of the entry points only the editor calls: each there, failing as
+//! `NotInBuiltGame` says and naming itself, and reading nothing it is given, as every pointer here
+//! is null. `cargo test -p abyss-ffi --no-default-features` runs these alone.
+
+use super::*;
+
+/// What the last call on this thread said went wrong.
+fn said() -> String {
+    let mut buffer = [0u8; 512];
+    // SAFETY: the buffer holds what it is said to.
+    let length = unsafe { abyss_last_error_message(buffer.as_mut_ptr(), 512) };
+    String::from_utf8_lossy(&buffer[..(length as usize).min(512)]).into_owned()
+}
+
+/// Each of the editor's entry points refuses, by the code and with its name.
+#[test]
+fn the_editors_entry_points_refuse_in_a_built_game() {
+    let refused = AbyssError::NotInBuiltGame("").code();
+    let check = |entry: &str, code: i32| {
+        assert_eq!(code, refused, "{entry} refuses");
+        let message = said();
+        assert!(message.contains(entry), "{entry} names itself: {message}");
+        assert!(message.contains("built game"), "{entry} says why: {message}");
+    };
+    let (none, nothing) = (ptr::null::<c_void>, ptr::null_mut::<c_void>);
+
+    // SAFETY: a refusing entry point reads none of what it is given.
+    unsafe {
+        check(
+            "abyss_texture_import",
+            abyss_texture_import(none(), none(), none(), none(), nothing()),
+        );
+        check(
+            "abyss_texture_preview",
+            abyss_texture_preview(none(), 0, 0, 1, nothing(), 0, nothing(), nothing()),
+        );
+        check(
+            "abyss_texture_source",
+            abyss_texture_source(
+                none(),
+                1,
+                nothing(),
+                0,
+                nothing(),
+                nothing(),
+                nothing(),
+                nothing(),
+            ),
+        );
+        check("abyss_model_import", abyss_model_import(none(), none(), none(), none(), nothing()));
+        check("abyss_model_extract_images", abyss_model_extract_images(none(), none(), nothing()));
+        check(
+            "abyss_model_import_textures",
+            abyss_model_import_textures(none(), none(), none(), nothing(), nothing()),
+        );
+        check("abyss_audio_import", abyss_audio_import(none(), none(), none(), nothing()));
+        check("abyss_audio_peaks", abyss_audio_peaks(none(), 1, nothing(), 0, nothing()));
+        check("abyss_trash_put", abyss_trash_put(none(), 0));
+        check("abyss_icon_png", abyss_icon_png(none(), 16, nothing(), 0, nothing()));
+        check("abyss_icon_pixels", abyss_icon_pixels(none(), 16, nothing(), 0));
+        check(
+            "abyss_icon_mac_png",
+            abyss_icon_mac_png(none(), 0, none(), 16, nothing(), 0, nothing()),
+        );
+        check("abyss_icon_mac_pixels", abyss_icon_mac_pixels(none(), 0, none(), 16, nothing(), 0));
+        check(
+            "abyss_icon_android_layer_png",
+            abyss_icon_android_layer_png(none(), 16, 0, nothing(), 0, nothing()),
+        );
+        check(
+            "abyss_icon_android_pixels",
+            abyss_icon_android_pixels(none(), 0, 0, none(), 16, nothing(), 0),
+        );
+        check("abyss_preview_show", abyss_preview_show(nothing(), 1, 1, 1, 1.0));
+        check("abyss_preview_hide", abyss_preview_hide(nothing()));
+        check("abyss_preview_adopt", abyss_preview_adopt(nothing(), 0));
+        check("abyss_preview_orbit", abyss_preview_orbit(nothing(), 0.0, 0.0, 1.0));
+        check(
+            "abyss_sprite_islands",
+            abyss_sprite_islands(none(), 1, nothing(), 0, nothing(), nothing(), nothing()),
+        );
+        check(
+            "abyss_sprite_trace",
+            abyss_sprite_trace(
+                nothing(),
+                nothing(),
+                nothing(),
+                1.0,
+                nothing(),
+                0,
+                nothing(),
+                0,
+                nothing(),
+                nothing(),
+            ),
+        );
+        check(
+            "abyss_world_seen_in",
+            abyss_world_seen_in(
+                nothing(),
+                none(),
+                0.0,
+                0.0,
+                1.0,
+                1.0,
+                nothing(),
+                0,
+                nothing(),
+                nothing(),
+            ),
+        );
+        check("abyss_world_set_scene_draw", abyss_world_set_scene_draw(nothing(), 0, nothing()));
+        check("abyss_world_set_scene_grid", abyss_world_set_scene_grid(nothing(), 1, 0));
+        check(
+            "abyss_world_set_scene_drawing",
+            abyss_world_set_scene_drawing(
+                nothing(),
+                nothing(),
+                nothing(),
+                0,
+                nothing(),
+                nothing(),
+                0,
+                nothing(),
+            ),
+        );
+        check(
+            "abyss_world_set_scene_drawing_2d",
+            abyss_world_set_scene_drawing_2d(
+                nothing(),
+                nothing(),
+                nothing(),
+                0,
+                nothing(),
+                nothing(),
+                0,
+                nothing(),
+                0.0,
+            ),
+        );
+        check(
+            "abyss_world_forget_scene_drawing",
+            abyss_world_forget_scene_drawing(nothing(), nothing()),
+        );
+        check("abyss_world_set_scene_lights_2d", abyss_world_set_scene_lights_2d(nothing(), 1));
+        check(
+            "abyss_world_scene_markers",
+            abyss_world_scene_markers(nothing(), nothing(), 0, nothing(), nothing()),
+        );
+        check(
+            "abyss_world_scene_bones",
+            abyss_world_scene_bones(nothing(), nothing(), 0, nothing(), nothing()),
+        );
+        check(
+            "abyss_world_outline",
+            abyss_world_outline(nothing(), none(), 0, none(), nothing(), 0, nothing(), nothing()),
+        );
+        check("abyss_profile_record", abyss_profile_record(nothing(), 1));
+        check("abyss_profile_frame", abyss_profile_frame(nothing(), nothing(), nothing()));
+        check("abyss_profile_frames", abyss_profile_frames(nothing(), nothing(), 0, nothing()));
+        check("abyss_profile_renders", abyss_profile_renders(nothing(), nothing(), 0, nothing()));
+        check(
+            "abyss_profile_part_name",
+            abyss_profile_part_name(nothing(), 1, 0, nothing(), 0, nothing()),
+        );
+    }
+}
+
+/// What a game plays with is there as ever: a world is made, counted and let go of.
+#[test]
+fn a_built_game_still_makes_worlds() {
+    // SAFETY: a world made here is let go of here, once.
+    unsafe {
+        let mut world = ptr::null_mut();
+        assert_eq!(abyss_world_create(ptr::null(), &mut world), ABYSS_OK);
+        let mut count = u32::MAX;
+        assert_eq!(abyss_world_entity_count(world, &mut count), ABYSS_OK);
+        assert_eq!(count, 0, "a new world holds none of somebody's entities");
+        abyss_world_destroy(world);
+    }
+}
+
+/// What puts a prefab's instance where it was asked to be is a game's too, as much as the
+/// handles': an entity's placement read, and the entity moved.
+#[test]
+fn a_built_game_places_what_it_makes() {
+    use abyss_core::engine::Transform;
+    use abyss_core::handle::{Placed, Placement};
+    use bevy_ecs::entity::Entity;
+
+    // SAFETY: a world made here is let go of here, once, and each buffer holds what it is said
+    // to.
+    unsafe {
+        let mut world = ptr::null_mut();
+        assert_eq!(abyss_world_create(ptr::null(), &mut world), ABYSS_OK);
+        let spawned = (*world).world.bevy_world_mut().spawn(Transform::from_xyz(1.0, 2.0, 3.0));
+        let entity = spawned.id().to_bits();
+
+        let mut placed = [core::mem::zeroed::<Placement>()];
+        let (mut written, mut total) = (0, 0);
+        assert_eq!(
+            abyss_world_placements(
+                world,
+                &entity,
+                1,
+                placed.as_mut_ptr(),
+                1,
+                &mut written,
+                &mut total
+            ),
+            ABYSS_OK
+        );
+        assert_eq!((written, total, placed[0].translation), (1, 1, [1.0, 2.0, 3.0]));
+
+        let moved = Placed {
+            entity,
+            translation: [4.0, 5.0, 6.0],
+            rotation: [0.0, 0.0, 0.0, 1.0],
+            scale: [1.0; 3],
+        };
+        assert_eq!(abyss_world_place(world, &moved, 1), ABYSS_OK);
+        let now = (*world).world.bevy_world().get::<Transform>(Entity::from_bits(entity));
+        assert_eq!(now.map(|transform| transform.translation.to_array()), Some([4.0, 5.0, 6.0]));
+        abyss_world_destroy(world);
+    }
+}

@@ -1,0 +1,102 @@
+{
+  "abyssScene": 9,
+  "assets": [
+    {
+      "name": "Plane",
+      "kind": "mesh"
+    },
+    {
+      "name": "Grass",
+      "kind": "material",
+      "color": [
+        0.32,
+        0.42,
+        0.26,
+        1
+      ],
+      "metallic": 0,
+      "roughness": 0.95
+    },
+    {
+      "name": "models/fox/fox.glb",
+      "kind": "prefab",
+      "path": "models/fox/fox.glb",
+      "guid": "fba788ef5f244de79da49a4380a06761"
+    },
+    {
+      "name": "models/door.gltf",
+      "kind": "prefab",
+      "path": "models/door.gltf",
+      "guid": "3084d1ecb0014ab4ab11b19318e7eda1"
+    }
+  ],
+  "entities": [
+    {
+      "name": "Main Camera",
+      "transform": {
+        "translation.x": 0.6,
+        "translation.y": 1.6,
+        "translation.z": 4.6,
+        "rotation.x": -0.13053,
+        "rotation.w": 0.99144
+      },
+      "components": {
+        "Camera3d": {}
+      }
+    },
+    {
+      "name": "Sun",
+      "transform": {
+        "rotation.x": -0.4545,
+        "rotation.y": 0.3305,
+        "rotation.z": 0.183,
+        "rotation.w": 0.8076
+      },
+      "components": {
+        "DirectionalLight": {
+          "shadow_maps_enabled": 1
+        }
+      }
+    },
+    {
+      "name": "Ground",
+      "mesh": "Plane",
+      "material": "Grass",
+      "transform": {}
+    },
+    {
+      "name": "Fox",
+      "prefab": "models/fox/fox.glb",
+      "transform": {
+        "rotation.y": 0.70711,
+        "rotation.w": 0.70711
+      },
+      "components": {
+        "Animator": {
+          "controller": {
+            "controller": "animators/fox.controller",
+            "guid": "96aa87004ac946b18fa901e36cfe5fcb"
+          }
+        },
+        "Fox": {
+          "Every": 4
+        }
+      }
+    },
+    {
+      "name": "Door",
+      "prefab": "models/door.gltf",
+      "transform": {
+        "translation.x": 2.4,
+        "translation.z": -1.6,
+        "rotation.y": -0.17365,
+        "rotation.w": 0.98481
+      },
+      "components": {
+        "Swing": {
+          "Every": 2.5
+        }
+      }
+    }
+  ]
+}

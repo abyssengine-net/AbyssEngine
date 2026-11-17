@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>Abyss.Editor.Gui</RootNamespace>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Abyss.Editor.Gui.Tests" />
+  </ItemGroup>
+
+  <!--
+    Dear ImGui, and the only place in this repository that names it.
+
+    The engine draws triangles with textures and clip rectangles and has no idea where they came
+    from; this assembly is what turns one library's output into that. Everything above it is
+    written against `Abyss.Editor.ViewModels`, which references no toolkit at all, so replacing
+    the library means replacing this project rather than the editor.
+
+    ImGui.NET is the C# binding to `cimgui`, which is Dear ImGui's C wrapper. Both are MIT, and
+    both are taken from NuGet rather than vendored — see CREDITS.md. The 1.91.6.1 package is built
+    from the docking branch, which is why `ImGuiConfigFlags.DockingEnable` exists at all; the
+    internal `DockBuilder` API is not exposed, so a default arrangement ships as an ini string
+    rather than as code that builds a tree.
+  -->
+  <ItemGroup>
+    <PackageReference Include="ImGui.NET" Version="1.91.6.1" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Abyss.Core\Abyss.Core.csproj" />
+  </ItemGroup>
+
+</Project>

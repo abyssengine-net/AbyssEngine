@@ -1,0 +1,55 @@
+# Rust
+/rust/target/
+**/*.rs.bk
+*.pdb
+
+# .NET
+[Bb]in/
+[Oo]bj/
+[Dd]ebug/
+[Rr]elease/
+artifacts/
+*.user
+*.suo
+*.userprefs
+.vs/
+.vscode/
+*.nupkg
+*.snupkg
+
+# Native artifacts copied into .NET output
+/dotnet/**/runtimes/
+*.dll.lib
+*.exp
+
+# OpenSSL and .NET's cryptography for Android, which tools/android-openssl.ps1 builds (and the build
+# server, for the SDK it packs)
+/dotnet/build/android/openssl/
+
+# The engine's packages' native libraries, which the editor's build makes (and the build server
+# brings for other platforms), with the licenses of what they are built from
+/packages/*/native/
+
+# The Cargo workspace a game's build writes at the game's root, naming where the engine is on the
+# machine, and its lock, started from the engine's
+/dotnet/samples/*/Cargo.toml
+/dotnet/samples/*/Cargo.lock
+
+# The solution a game's build writes beside it, naming its project and its packages'
+/dotnet/samples/*/*.slnx
+
+# Benchmark output
+BenchmarkDotNet.Artifacts/
+/bench-results/
+
+# OS
+Thumbs.db
+.DS_Store
+
+# What opening or building a project template leaves in it
+/templates/*/cache/
+/templates/*/builds/
+/templates/*/Cargo.toml
+/templates/*/Cargo.lock
+/templates/*/packages/*/
+/templates/*/*.slnx

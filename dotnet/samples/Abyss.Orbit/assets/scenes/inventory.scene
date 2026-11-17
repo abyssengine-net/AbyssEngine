@@ -1,0 +1,25 @@
+{
+  "abyssScene": 9,
+  "assets": [],
+  "entities": [
+    {
+      "name": "Main Camera",
+      "transform": {
+        "translation.y": 1,
+        "translation.z": 10
+      },
+      "components": {
+        "Camera3d": {}
+      }
+    },
+    {
+      "name": "Inventory",
+      "components": {
+        "UiDocument": {
+          "document": { "ui": "ui/inventory.ui", "guid": "2e2e29228494462cbd09fdb4bce5b22c" },
+          "sort_order": 0
+        }
+      }
+    }
+  ]
+}

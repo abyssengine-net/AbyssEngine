@@ -1,0 +1,32 @@
+/* A level of the Settings list: its name, and its best time on the right. */
+
+.item {
+    padding: 6px 10px;
+    border-radius: 4px;
+    font-size: 20px;
+    color: #f3efe6;
+    background-color: #262b3a;
+}
+
+.item:hover {
+    background-color: #353b4f;
+}
+
+.item:focus-visible {
+    outline-width: 3px;
+    outline-color: #6e92f5;
+    outline-offset: 3px;
+}
+
+.item.picked {
+    background-color: #3d4a73;
+}
+
+.item.locked {
+    color: #6b7180;
+}
+
+.best {
+    font-size: 14px;
+    color: #9aa3b8;
+}

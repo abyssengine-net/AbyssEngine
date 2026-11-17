@@ -1,0 +1,3130 @@
+using System.Numerics;
+using Abyss.Core;
+using Abyss.Editor.Gui;
+using Abyss.Editor.ViewModels;
+using Abyss.Native;
+using ImGuiNET;
+
+namespace Abyss.Editor.App;
+
+/// <summary>
+/// A file of the project in the Inspector: its address and labels, how it is imported — a model's
+/// clips, events and curves, a texture, a sound — and its preview.
+/// </summary>
+internal sealed partial class Panels
+{
+    private void DrawAnimationClipFile(AnimationClipFileViewModel file)
+    {
+        ImGui.PushTextWrapPos(0f);
+        if (file.Problem is { } problem)
+        {
+            ImGui.PushStyleColor(ImGuiCol.Text, WarningColor);
+            ImGui.TextUnformatted($"It cannot be read: {problem}");
+            ImGui.PopStyleColor();
+            ImGui.PopTextWrapPos();
+            return;
+        }
+
+        ImGui.PopTextWrapPos();
+        Named("Frames", "How many images or slices it shows, one after another", text: true);
+        ImGui.TextUnformatted(file.Frames);
+        _inspectorPlaces["clip-frames"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Named("Length", "How long it plays, in seconds: to its last frame and a sample past it", text: true);
+        ImGui.TextUnformatted(file.Length);
+        _inspectorPlaces["clip-length"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        // Its Samples and Loop edited here as in the Animation window, where it can be written.
+        bool editable = file.Editable;
+        float wide = Named("Samples", "How many samples a second it has, which its frames are placed by", text: !editable);
+        if (editable && file.Document is { } document)
+        {
+            float samples = document.Samples;
+            ImGui.SetNextItemWidth(MathF.Min(wide, MathF.Round(ImGui.GetFontSize() * 5f)));
+            ImGui.InputFloat("##clip-samples", ref samples, 0f, 0f, "%.0f");
+            if (ImGui.IsItemDeactivatedAfterEdit())
+            {
+                file.SetSamples(samples);
+            }
+        }
+        else
+        {
+            ImGui.TextUnformatted(file.Samples);
+        }
+
+        _inspectorPlaces["clip-samples"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Named("Loop", "Whether it plays round and round when nothing says otherwise", text: !editable);
+        if (editable)
+        {
+            bool loops = file.Loops;
+            if (ImGui.Checkbox("##clip-loop", ref loops))
+            {
+                file.SetLoop(loops);
+            }
+        }
+        else
+        {
+            ImGui.TextUnformatted(file.Loops ? "Yes" : "No");
+        }
+
+        _inspectorPlaces["clip-loop"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        ImGui.PushTextWrapPos(0f);
+        Dim("A controller's state plays it, as it plays a model's clip, and its frames show on the sprite the Animator is on.");
+        ImGui.PopTextWrapPos();
+    }
+
+    /// <summary>
+    /// Several files and folders picked in the Project panel: a button for each kind of them, reading
+    /// how many and of what, which picks those alone.
+    /// </summary>
+    /// <remarks>
+    /// The inspector cannot show several kinds together, so it says "Narrow the selection:" above a
+    /// button for each kind. Each is a row, as the Project panel's list draws one: the icon of the
+    /// first of them, and how many. What it picks is picked once the rows are drawn, since it
+    /// changes what the inspector shows.
+    /// </remarks>
+    private void DrawPickedItems(PickedItemsViewModel several)
+    {
+        _kindPlaces.Clear();
+        Said("Narrow the selection:");
+
+        PickedKind? narrowed = null;
+        uint text = ImGui.GetColorU32(ImGuiCol.Text);
+
+        foreach (PickedKind kind in several.Kinds)
+        {
+            ImGui.PushID(kind.Label);
+            float left = ImGui.GetCursorPosX();
+
+            if (Buttons.Selectable("##kind", false, ImGuiSelectableFlags.AllowOverlap))
+            {
+                narrowed = kind;
+            }
+
+            _kindPlaces[kind.Label] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Tooltips.ForItem(kind.Items.Count == 1 ? "Pick it alone" : "Pick them alone");
+
+            ImGui.SameLine(left);
+            ImGui.PushStyleColor(ImGuiCol.Text, IconColorOf(kind.Items[0], text));
+            ImGui.TextUnformatted(IconOf(kind.Items[0]));
+            ImGui.PopStyleColor();
+            ImGui.SameLine();
+            ImGui.TextUnformatted(kind.Label);
+            ImGui.PopID();
+        }
+
+        if (narrowed is not null)
+        {
+            several.Narrow(narrowed);
+        }
+    }
+
+    /// <summary>A label's chip: a dark blue of the accent's.</summary>
+    private static readonly Vector4 LabelChip = new(0x23 / 255f, 0x34 / 255f, 0x4d / 255f, 1f);
+
+    /// <summary>A label's chip under the pointer.</summary>
+    private static readonly Vector4 LabelChipHovered = new(0x2c / 255f, 0x44 / 255f, 0x66 / 255f, 1f);
+
+    /// <summary>A label's words, a light blue of the accent's.</summary>
+    private static readonly Vector4 LabelText = new(0xcf / 255f, 0xe3 / 255f, 1f, 1f);
+
+    /// <summary>The address being typed and whose, so another file picked starts from its own; null while none is.</summary>
+    private (string Path, string Text)? _addressDraft;
+
+    /// <summary>The label being typed into the label list's field.</summary>
+    private string _newLabel = string.Empty;
+
+    /// <summary>
+    /// The row under a file's header: the Addressable tick, the address a game loads it by — its path
+    /// when ticked, typed over or made its name by Simplify — and, ticked, its labels, each a chip with
+    /// a cross that takes it away, and + Label listing the project's to tick, with a field for a new one;
+    /// and the key the game's code loads it by, to copy.
+    /// </summary>
+    /// <remarks>
+    /// Each change is written to the file's sidecar at once; there is nothing to import again. What is
+    /// wrong is said under it in amber: an address that could not be kept, or one another file has.
+    /// </remarks>
+    private void DrawAddress(AddressViewModel address)
+    {
+        ImGui.PushID("address");
+        ImGuiStylePtr style = ImGui.GetStyle();
+
+        // A file inside an addressable folder is ticked through it, and changed there: grayed here.
+        string? through = address.Through;
+        ImGui.BeginDisabled(through is not null);
+
+        bool ticked = address.Addressable;
+        if (ImGui.Checkbox("Addressable", ref ticked))
+        {
+            address.Addressable = ticked;
+        }
+
+        _inspectorPlaces["addressable"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Tooltips.ForItem(address.IsFolder
+            ? "Whether a game can load every file inside it by the folder's address and the file's path in it"
+            : "Whether a game can load it by its address, in the editor and in a built game");
+
+        ImGui.SameLine();
+        const string simplify = "Simplify";
+        float button = ImGui.CalcTextSize(simplify).X + (style.FramePadding.X * 2f);
+        ImGui.SetNextItemWidth(MathF.Max(40f, ImGui.GetContentRegionAvail().X - button - style.ItemSpacing.X));
+        ImGui.BeginDisabled(!ticked);
+
+        // Typed into a draft of its own, kept when the box is let go of, so every letter is not a write.
+        string text = _addressDraft is { } draft && draft.Path == address.Path ? draft.Text : address.Address;
+        if (ImGui.InputText("##address", ref text, NameLimit))
+        {
+            _addressDraft = (address.Path, text);
+        }
+        else if (ImGui.IsItemActivated())
+        {
+            _addressDraft = (address.Path, address.Address);
+        }
+
+        _inspectorPlaces["address"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Tooltips.ForItem("What a game loads it by: its path, or any name without #");
+
+        if (ImGui.IsItemDeactivatedAfterEdit() && _addressDraft is { } typed && typed.Path == address.Path)
+        {
+            address.Rename(typed.Text);
+        }
+
+        if (!ImGui.IsItemActive() && _addressDraft is { } left && left.Path == address.Path)
+        {
+            _addressDraft = null;
+        }
+
+        ImGui.SameLine();
+        ImGui.BeginDisabled(!address.CanSimplify);
+        if (Buttons.Text(simplify))
+        {
+            address.Simplify();
+        }
+
+        ImGui.EndDisabled();
+        _inspectorPlaces["simplify"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Tooltips.ForItem($"Make the address its name: {address.Simplified}");
+        ImGui.EndDisabled();
+        ImGui.EndDisabled();
+
+        if (ticked && through is null)
+        {
+            float width = Named("Labels", address.IsFolder ? "What a game finds every file inside it by with other files" : "What a game finds it by with other files");
+            DrawLabels(address, width);
+            DrawGroup(address);
+        }
+
+        if (address.Key is { } key)
+        {
+            // A box that cannot be typed into, so the key is picked and copied as any text is.
+            float width = Named("Key", "What the game's code loads it by, written by its build: a key that names nothing does not compile");
+            ImGui.SetNextItemWidth(width);
+            ImGui.InputText("##key", ref key, NameLimit, ImGuiInputTextFlags.ReadOnly);
+            _inspectorPlaces["key"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        }
+
+        ImGui.PushTextWrapPos(0f);
+        if (through is not null)
+        {
+            IReadOnlyList<string> labels = address.Labels;
+            Dim($"Through its folder, {through}/: {(labels.Count == 0 ? "no labels" : $"labels {string.Join(", ", labels)}")}, group {address.Group}. Untick the folder, or move the file out, to address it on its own.");
+        }
+        else if (address.Problem is { } why)
+        {
+            Said(why, WarningColor);
+        }
+        else if (address.SharedWith is { Count: > 0 } shared)
+        {
+            string others = string.Join(", ", shared);
+            Said(
+                address.Found == address.Path
+                    ? $"{others} {(shared.Count == 1 ? "has" : "have")} this address too: a load finds this file, the first by path"
+                    : $"{address.Found} has this address too, and a load finds it, the first by path",
+                WarningColor);
+        }
+
+        ImGui.PopTextWrapPos();
+        ImGui.PopID();
+    }
+
+    /// <summary>The Group row: which pack it is built into, from the project's groups, the default group's the main pack.</summary>
+    private void DrawGroup(AddressViewModel address)
+    {
+        float width = Named("Group", "The pack it is built into: the default group's is the main pack, with the scenes");
+        ImGui.SetNextItemWidth(width);
+        string held = address.Group;
+        if (ImGui.BeginCombo("##group", held))
+        {
+            foreach (string group in address.Groups)
+            {
+                if (Buttons.Selectable(group, group == held))
+                {
+                    address.Group = group;
+                }
+
+                _inspectorPlaces[$"group:{group}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            }
+
+            ImGui.EndCombo();
+        }
+
+        _inspectorPlaces["group"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+    }
+
+    /// <summary>
+    /// A folder the inspector shows, under its Addressable row: how many files are inside it, and each
+    /// by its path inside — and its address, where ticking the folder made it addressable.
+    /// </summary>
+    private static void DrawFolder(FolderInspectionViewModel folder)
+    {
+        const int Shown = 200;
+        IReadOnlyList<string> files = folder.Files;
+        Dim(files.Count == 1 ? "1 file inside" : $"{files.Count:N0} files inside");
+
+        var addresses = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach ((string path, AssetAddress address) in folder.Address?.Inside ?? [])
+        {
+            addresses[path] = address.Address;
+        }
+
+        foreach (string file in files.Take(Shown))
+        {
+            string inside = file[(folder.AssetPath.Length + 1)..];
+            if (addresses.TryGetValue(file, out string? address))
+            {
+                ImGui.TextUnformatted(address);
+                Tooltips.ForItem(file);
+            }
+            else
+            {
+                ImGui.TextUnformatted(inside);
+            }
+        }
+
+        if (files.Count > Shown)
+        {
+            Dim($"and {files.Count - Shown:N0} more");
+        }
+    }
+
+    /// <summary>
+    /// A file's labels as chips, wrapped to <paramref name="width"/>, each taken away by its cross; and
+    /// + Label, which lists every label the project's files have, ticked where this file has it, with a
+    /// field under them for a new one.
+    /// </summary>
+    private void DrawLabels(AddressViewModel address, float width)
+    {
+        ImGuiStylePtr style = ImGui.GetStyle();
+        float left = ImGui.GetCursorPosX();
+        float right = left + width;
+        float gap = style.ItemInnerSpacing.X;
+        string? removed = null;
+        bool first = true;
+
+        void Place(float wide)
+        {
+            if (first)
+            {
+                first = false;
+                return;
+            }
+
+            ImGui.SameLine(0f, gap);
+            if (ImGui.GetCursorPosX() + wide > right)
+            {
+                ImGui.NewLine();
+                ImGui.SetCursorPosX(left);
+            }
+        }
+
+        ImGui.PushStyleVar(ImGuiStyleVar.FrameRounding, ImGui.GetFrameHeight() * 0.5f);
+        ImGui.PushStyleColor(ImGuiCol.Button, LabelChip);
+        ImGui.PushStyleColor(ImGuiCol.ButtonHovered, LabelChipHovered);
+        ImGui.PushStyleColor(ImGuiCol.ButtonActive, LabelChipHovered);
+        ImGui.PushStyleColor(ImGuiCol.Text, LabelText);
+
+        foreach (string label in address.Labels)
+        {
+            string chip = $"{label}  {Icons.X}";
+            Place(ImGui.CalcTextSize(chip).X + (style.FramePadding.X * 2f));
+            if (Buttons.Text($"{chip}##label-{label}"))
+            {
+                removed = label;
+            }
+
+            _inspectorPlaces[$"label:{label}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Tooltips.ForItem($"Take {label} away");
+        }
+
+        ImGui.PopStyleColor(4);
+
+        string add = $"{Icons.Plus} Label";
+        Place(ImGui.CalcTextSize(add).X + (style.FramePadding.X * 2f));
+        if (Buttons.Text(add))
+        {
+            _newLabel = string.Empty;
+            ImGui.OpenPopup("##labels");
+        }
+
+        ImGui.PopStyleVar();
+        _inspectorPlaces["add-label"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Tooltips.ForItem("Give it a label: one the project has, or a new one");
+
+        if (ImGui.BeginPopup("##labels"))
+        {
+            foreach (string label in address.AllLabels)
+            {
+                bool has = address.Labels.Contains(label, StringComparer.Ordinal);
+                if (ImGui.Checkbox(label, ref has))
+                {
+                    address.Toggle(label);
+                }
+
+                _inspectorPlaces[$"labels:{label}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            }
+
+            if (address.AllLabels.Count == 0)
+            {
+                Said("The project has no labels yet");
+            }
+
+            ImGui.Separator();
+            if (ImGui.IsWindowAppearing())
+            {
+                ImGui.SetKeyboardFocusHere();
+            }
+
+            ImGui.SetNextItemWidth(ImGui.GetFontSize() * 12f);
+            if (ImGui.InputTextWithHint("##new", "New label, Enter to add", ref _newLabel, NameLimit, ImGuiInputTextFlags.EnterReturnsTrue))
+            {
+                address.AddLabel(_newLabel);
+                _newLabel = string.Empty;
+                ImGui.SetKeyboardFocusHere(-1);
+            }
+
+            _inspectorPlaces["new-label"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            ImGui.EndPopup();
+        }
+
+        if (removed is not null)
+        {
+            address.Toggle(removed);
+        }
+    }
+
+    private void DrawImport(ImportViewModel import)
+    {
+        if (import.IsImage)
+        {
+            DrawTextureImport(import);
+            return;
+        }
+
+        if (import.IsModel)
+        {
+            DrawModelImport(import);
+            return;
+        }
+
+        if (!ImGui.CollapsingHeader($"{import.Kind} — {import.ShownName}###{import.Name}", ImGuiTreeNodeFlags.DefaultOpen))
+        {
+            return;
+        }
+
+        ImGui.PushID("import");
+
+        if (import.Identity.Length > 0)
+        {
+            Said(import.Identity);
+        }
+
+        if (!import.Importable)
+        {
+            Said(import.WhyNot);
+            ImGui.PopID();
+            return;
+        }
+
+        DrawApply(import);
+        ImGui.PopID();
+    }
+
+    /// <summary>The tabs a model's import settings are split into.</summary>
+    internal enum ModelTab
+    {
+        /// <summary>Scene, Geometry and Baking, and the meshes the import made.</summary>
+        Model,
+
+        /// <summary>The skeleton and the clips.</summary>
+        Animation,
+
+        /// <summary>The model's materials, and the material files in their place.</summary>
+        Materials,
+    }
+
+    /// <summary>Each tab of a model's import settings, with its icon.</summary>
+    private static readonly (ModelTab Tab, string Icon, string Name)[] ModelTabs =
+    [
+        (ModelTab.Model, Icons.Cube, "Model"),
+        (ModelTab.Animation, Icons.PersonSimpleRun, "Animation"),
+        (ModelTab.Materials, Icons.Sphere, "Materials"),
+    ];
+
+    /// <summary>Which tab of a model's import settings is shown. Kept from model to model.</summary>
+    private ModelTab _modelTab;
+
+    /// <summary>Which tab of a model's import settings is shown; a test picks one with it.</summary>
+    internal ModelTab ShownModelTab
+    {
+        get => _modelTab;
+        set => _modelTab = (_modelTabPicked = value).Value;
+    }
+
+    /// <summary>Which view drew the tabs last, one model's or several's, each its own tab bar to Dear ImGui.</summary>
+    private string? _modelTabsIn;
+
+    /// <summary>
+    /// The tabs of a model's import settings, as the texture's platforms are drawn: the one clicked is
+    /// <see cref="_modelTab"/>, which the tabs of one model and of several models both show.
+    /// </summary>
+    private unsafe void DrawModelTabs(string view)
+    {
+        if (_modelTabsIn != view)
+        {
+            _modelTabsIn = view;
+            _modelTabPicked = _modelTab;
+        }
+
+        if (!ImGui.BeginTabBar("##model-tabs"))
+        {
+            return;
+        }
+
+        foreach ((ModelTab tab, string icon, string name) in ModelTabs)
+        {
+            bool shown;
+            ImGuiTabItemFlags flags = _modelTabPicked == tab ? ImGuiTabItemFlags.SetSelected : ImGuiTabItemFlags.None;
+            fixed (byte* bytes = System.Text.Encoding.UTF8.GetBytes($"{icon} {name}###{name}\0"))
+            {
+                shown = ImGuiNative.igBeginTabItem(bytes, null, flags) != 0;
+            }
+
+            _inspectorPlaces[$"model-tab:{name}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            if (shown)
+            {
+                _modelTab = tab;
+                ImGui.EndTabItem();
+            }
+        }
+
+        _modelTabPicked = null;
+        ImGui.EndTabBar();
+    }
+
+    /// <summary>A tab to show the next time the tabs are drawn, as the one kept from another model is: Dear ImGui keeps its own otherwise.</summary>
+    private ModelTab? _modelTabPicked = ModelTab.Model;
+
+    /// <summary>Apply and Revert under a model's settings, where they stay whatever is scrolled; its row is <c>apply-row</c> to a test.</summary>
+    private void DrawPinnedApply(IImportSettings import)
+    {
+        Vector2 at = ImGui.GetCursorScreenPos();
+        _inspectorPlaces["apply-row"] = (at, at + new Vector2(ImGui.GetContentRegionAvail().X, ImGui.GetFrameHeight()));
+        DrawApply(import);
+    }
+
+    /// <summary>How tall Apply and Revert are, pinned under a model's settings: one row, whatever their note says beside them.</summary>
+    private static float ApplyHeight() =>
+        ImGui.GetFrameHeightWithSpacing() + ImGui.GetStyle().ItemSpacing.Y;
+
+    /// <summary>
+    /// A model's import: its name, then its settings in three tabs — Model (Scene, Geometry, Baking
+    /// and the meshes the import made), Animation and Materials — scrolling between the tabs and Apply
+    /// and Revert, which stay in sight under them, over the model's picture.
+    /// </summary>
+    /// <remarks>
+    /// Normals are smoothed by an angle. While it imports, a line says a model is drawn from its import
+    /// once there is one, as the badge on its tile says it is importing. A part of the model picked in
+    /// the Project panel is shown first, whatever the tab.
+    /// </remarks>
+    private void DrawModelImport(ImportViewModel import)
+    {
+        import.Poll();
+        ImGui.PushID("model-import");
+
+        ImGui.TextUnformatted(Icons.Cube);
+        ImGui.SameLine();
+        ImGui.TextUnformatted(import.ShownName);
+        ImGui.SameLine();
+        Said(import.Kind);
+
+        if (import.Importing)
+        {
+            Vector2 at = ImGui.GetCursorScreenPos();
+            float size = ImGui.GetTextLineHeight();
+            Turning(ImGui.GetWindowDrawList(), at + new Vector2(size / 2f, size / 2f), size * 0.38f);
+            ImGui.Dummy(new Vector2(size, size));
+            ImGui.SameLine();
+            Said("Importing — a model is drawn from its import, once there is one", WarningColor);
+        }
+        else if (import.Problem is { } problem)
+        {
+            ImGui.PushTextWrapPos();
+            Said($"Could not be imported: {problem}", WarningColor);
+            ImGui.PopTextWrapPos();
+        }
+
+        DrawModelTabs("one");
+        ImGui.BeginChild("##settings", new Vector2(0f, -(ModelPaneHeight + ApplyHeight())));
+        _inspectorPlaces["settings"] = (ImGui.GetWindowPos(), ImGui.GetWindowPos() + ImGui.GetWindowSize());
+
+        if (import.Focused is { } focused)
+        {
+            DrawModelPart(import, focused.Kind, focused.Key);
+        }
+
+        switch (_modelTab)
+        {
+            case ModelTab.Animation:
+                DrawClips(import);
+                break;
+            case ModelTab.Materials:
+                DrawModelMaterials(import);
+                break;
+            default:
+                DrawModelSettings(import);
+                DrawMadeMeshes(import);
+                break;
+        }
+
+        ImGui.EndChild();
+        DrawPinnedApply(import);
+        ImGui.PopID();
+    }
+
+    /// <summary>What a model's import made: a row for each mesh, and the textures it carries.</summary>
+    private void DrawMadeMeshes(ImportViewModel import)
+    {
+        if (ImGui.CollapsingHeader("Meshes", ImGuiTreeNodeFlags.DefaultOpen))
+        {
+            if (import.Meshes.Count == 0)
+            {
+                Said(import.Importing ? "Listed once it is imported." : "Not imported yet.");
+            }
+
+            foreach (ImportedMesh mesh in import.Meshes)
+            {
+                ImGui.PushID(mesh.Label);
+                DrawImportedMesh(import, mesh, "mesh");
+                ImGui.PopID();
+            }
+
+            if (import.ModelImported is { Made: { } made } && made.Textures + made.TexturesRefused > 0)
+            {
+                ImGui.Spacing();
+                Said(made.TexturesRefused == 0
+                    ? $"{made.Textures} {(made.Textures == 1 ? "texture" : "textures")} it carries, imported beside its meshes"
+                    : $"{made.Textures} of the {made.Textures + made.TexturesRefused} textures it carries imported; the Logs say why the rest are not");
+            }
+        }
+    }
+
+    /// <summary>
+    /// Several models' import settings, edited at once: how many and which, then in the tabs one
+    /// model has the settings it has — Model's Scene, Geometry and Baking; Animation's Import
+    /// Animation, the Skeleton and a Loop for every clip; Materials' Extract Materials for each — a
+    /// dash where they differ, and Apply and Revert for all of them under them, in sight; see
+    /// <see cref="ModelImportsViewModel"/>.
+    /// </summary>
+    private void DrawModelImports(ModelImportsViewModel several)
+    {
+        several.Poll();
+        ImGui.PushID("model-imports");
+
+        ImGui.TextUnformatted(Icons.Cube);
+        ImGui.SameLine();
+        ImGui.TextUnformatted($"{several.Count} models");
+        ImGui.SameLine();
+        Said("model importers");
+        ImGui.PushTextWrapPos();
+        Said(several.NamesShown());
+        ImGui.PopTextWrapPos();
+
+        if (several.Importing)
+        {
+            Vector2 at = ImGui.GetCursorScreenPos();
+            float size = ImGui.GetTextLineHeight();
+            Turning(ImGui.GetWindowDrawList(), at + new Vector2(size / 2f, size / 2f), size * 0.38f);
+            ImGui.Dummy(new Vector2(size, size));
+            ImGui.SameLine();
+            Said("Importing — each is drawn from its last import until it is done", WarningColor);
+        }
+
+        DrawModelTabs("several");
+        ImGui.BeginChild("##settings", new Vector2(0f, -ApplyHeight()));
+        _inspectorPlaces["settings"] = (ImGui.GetWindowPos(), ImGui.GetWindowPos() + ImGui.GetWindowSize());
+        switch (_modelTab)
+        {
+            case ModelTab.Animation:
+                DrawSeveralClips(several);
+                break;
+            case ModelTab.Materials:
+                DrawSeveralMaterials(several);
+                break;
+            default:
+                DrawModelSettings(several);
+                break;
+        }
+
+        ImGui.EndChild();
+        DrawPinnedApply(several);
+        ImGui.PopID();
+    }
+
+    /// <summary>Several models' Animation tab: Import Animation, the Skeleton, and a Loop for every clip.</summary>
+    private void DrawSeveralClips(ModelImportsViewModel several)
+    {
+        bool imported = several.ImportAnimation;
+        if (Switch("Import Animation", ref imported, "Reads each model's clips beside its meshes; off, only its skin is, which another file's clips can move", mixed: several.Differs(ModelSetting.ImportAnimation)))
+        {
+            several.ImportAnimation = imported;
+        }
+
+        _inspectorPlaces["import-animation"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        DrawSkeletonSlot(several);
+
+        if (several.HasClips)
+        {
+            bool loops = several.ClipsLoop;
+            if (Switch("Loop", ref loops, $"Every clip of each, {several.ClipCount} in all: looped, or played once", mixed: several.ClipsLoopDiffer))
+            {
+                several.ClipsLoop = loops;
+            }
+
+            _inspectorPlaces["loop-all"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        }
+    }
+
+    /// <summary>Several models' Materials tab: Extract Materials for each.</summary>
+    private void DrawSeveralMaterials(ModelImportsViewModel several)
+    {
+        ImGui.BeginDisabled(!several.Extract.CanExecute(null));
+        if (Buttons.Text("Extract Materials"))
+        {
+            several.Extract.Execute(null);
+        }
+
+        ImGui.EndDisabled();
+        _inspectorPlaces["extract-all"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Tooltips.ForItem("Writes each model's materials as material files in a folder of its own beside it, the images it carries beside them, and gives each to its material");
+    }
+
+    /// <summary>
+    /// A model's Scene, Geometry and Baking settings, one model's or several models' together, a dash
+    /// where those differ.
+    /// </summary>
+    private void DrawModelSettings(IModelImportSettings import)
+    {
+        if (ImGui.CollapsingHeader("Scene", ImGuiTreeNodeFlags.DefaultOpen))
+        {
+            double scale = import.ScaleFactor;
+            ImGui.SetNextItemWidth(Named("Scale Factor", "How many times larger the model is than its file says; greater than zero"));
+            if (Drag("##scale", ref scale, import.Differs(ModelSetting.ScaleFactor)) && scale > 0)
+            {
+                import.ScaleFactor = (float)scale;
+            }
+
+            _inspectorPlaces["scale-factor"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+
+            bool axes = import.ConvertAxes;
+            if (Switch("Bake Axis Conversion", ref axes, "Turns the model from its file's +Z forward to the engine's -Z forward as it is imported", mixed: import.Differs(ModelSetting.ConvertAxes)))
+            {
+                import.ConvertAxes = axes;
+            }
+
+            _inspectorPlaces["convert-axes"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+
+            bool hierarchy = import.PreserveHierarchy;
+            if (Switch("Preserve Hierarchy", ref hierarchy, "Gives the model's prefab a root of its own, named after the file, even where the file has one node at its top", mixed: import.Differs(ModelSetting.PreserveHierarchy)))
+            {
+                import.PreserveHierarchy = hierarchy;
+            }
+
+            _inspectorPlaces["preserve-hierarchy"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+
+            bool casts = import.CastShadows;
+            if (Switch("Cast Shadows", ref casts, "Whether the model's meshes cast shadows from the lights that cast them; an instance's mesh can still say otherwise in its Inspector", mixed: import.Differs(ModelSetting.CastShadows)))
+            {
+                import.CastShadows = casts;
+            }
+
+            _inspectorPlaces["cast-shadows"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+
+            bool receives = import.ReceiveShadows;
+            if (Switch("Receive Shadows", ref receives, "Whether shadows fall on the model's meshes; an instance's mesh can still say otherwise in its Inspector", mixed: import.Differs(ModelSetting.ReceiveShadows)))
+            {
+                import.ReceiveShadows = receives;
+            }
+
+            _inspectorPlaces["receive-shadows"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+
+            bool cameras = import.ImportCameras;
+            if (Switch("Import Cameras", ref cameras, "The cameras the file has, each on its node and switched off until something switches it on; off, such a node is an empty entity", mixed: import.Differs(ModelSetting.ImportCameras)))
+            {
+                import.ImportCameras = cameras;
+            }
+
+            _inspectorPlaces["import-cameras"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        }
+
+        if (ImGui.CollapsingHeader("Geometry", ImGuiTreeNodeFlags.DefaultOpen))
+        {
+            Choose("Index Format", ImportViewModel.IndexFormatOptions, import.IndexFormat, chosen => import.IndexFormat = chosen, IndexFormatName, import.Differs(ModelSetting.IndexFormat));
+            Choose("Normals", ImportViewModel.NormalsOptions, import.Normals, chosen => import.Normals = chosen, mixed: import.Differs(ModelSetting.Normals));
+            _inspectorPlaces["normals"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+
+            // Only what calculated normals are made with, so grayed otherwise.
+            ImGui.BeginDisabled(!import.SmoothingApplies);
+            int angle = import.SmoothingAngle;
+            ImGui.SetNextItemWidth(Named("Smoothing Angle", "Faces meeting flatter than this are smoothed together; across a sharper edge, each keeps its own"));
+            if (ImGui.SliderInt("##smoothing", ref angle, 0, 180, import.Differs(ModelSetting.SmoothingAngle) ? Mixed : "%d°"))
+            {
+                import.SmoothingAngle = angle;
+            }
+
+            _inspectorPlaces["smoothing-angle"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            ImGui.EndDisabled();
+
+            ImGui.BeginDisabled(!import.TangentsApply);
+            Choose("Tangents", ImportViewModel.TangentsOptions, import.Tangents, chosen => import.Tangents = chosen, TangentsName, import.Differs(ModelSetting.Tangents));
+            ImGui.EndDisabled();
+
+            bool shapes = import.ImportBlendShapes;
+            if (Switch("Import Blend Shapes", ref shapes, "The meshes' blend shapes — glTF's morph targets, Blender's shape keys — each a weight an instance is set to; off, they are left out, and the memory they take with them", mixed: import.Differs(ModelSetting.ImportBlendShapes)))
+            {
+                import.ImportBlendShapes = shapes;
+            }
+
+            _inspectorPlaces["import-blend-shapes"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+
+            ImGui.BeginDisabled(!import.BlendShapeNormalsApply);
+            Choose("Blend Shape Normals", ImportViewModel.BlendShapeNormalsOptions, import.BlendShapeNormals, chosen => import.BlendShapeNormals = chosen, mixed: import.Differs(ModelSetting.BlendShapeNormals));
+            _inspectorPlaces["blend-shape-normals"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            ImGui.EndDisabled();
+        }
+
+        // A tick for each package that bakes something of a model's meshes as it is imported.
+        if (import.Bakers.Count > 0 && ImGui.CollapsingHeader("Baking", ImGuiTreeNodeFlags.DefaultOpen))
+        {
+            foreach (BakerInfo baker in import.Bakers)
+            {
+                bool baked = import.IsBaked(baker.Name);
+                if (Switch(baker.Title, ref baked, $"Works out what {baker.Title} makes of each of the model's meshes as it is imported, kept beside the import and packed with the model, so a game reads it rather than working it out as it starts", mixed: import.BakedDiffers(baker.Name)))
+                {
+                    import.SetBaked(baker.Name, baked);
+                }
+            }
+
+            if (import.Baking)
+            {
+                Said("Baking");
+            }
+        }
+    }
+
+    /// <summary>
+    /// The Skeleton slot of a model's clips, one model's or several models' (a dash where those differ):
+    /// the model they are for, a model dropped on it or picked, its own where none is.
+    /// </summary>
+    private void DrawSkeletonSlot(IModelImportSettings import)
+    {
+        float width = Named("Skeleton", "The model these clips are for, where they were exported on their own: the picture plays them on it, and each clip's bones are listed against its. An animator plays a clip on whatever model it is on, its bones found by their names");
+        bool mixed = import.Differs(ModelSetting.Skeleton);
+        string? held = mixed ? null : import.Skeleton;
+        string shown = mixed ? Mixed : held is null ? "Its own" : System.IO.Path.GetFileNameWithoutExtension(held);
+        if (AssetSlot("skeleton", width, Icons.Bone, held is null ? null : ClipColor, shown, DraggedModel, import.SkeletonChoices, empty: "Its own", key => System.IO.Path.GetFileName(key), held: held) is { } model)
+        {
+            import.SetSkeleton(model.Length == 0 ? null : model);
+        }
+    }
+
+    /// <summary>
+    /// A mesh the model's import made: its name and label, its counts at the row's right, what it holds
+    /// under them, and its key where the model is addressable; its places noted after <paramref name="place"/>.
+    /// </summary>
+    private void DrawImportedMesh(ImportViewModel import, ImportedMesh mesh, string place)
+    {
+        (string counts, string details) = ImportViewModel.Describe(mesh);
+        ImGui.TextUnformatted(mesh.Name.Length > 0 ? mesh.Name : "Unnamed");
+        ImGui.SameLine();
+        Said(mesh.Label);
+
+        // The counts at the row's right edge, or under its name where there is no room.
+        float wide = ImGui.CalcTextSize(counts).X;
+        ImGui.SameLine();
+        float room = ImGui.GetContentRegionAvail().X;
+        if (room >= wide + ImGui.GetStyle().ItemSpacing.X)
+        {
+            ImGui.SetCursorPosX(ImGui.GetCursorPosX() + room - wide);
+        }
+        else
+        {
+            ImGui.NewLine();
+        }
+
+        ImGui.TextUnformatted(counts);
+        _inspectorPlaces[$"{place}:{mesh.Label}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+
+        ImGui.PushTextWrapPos();
+        Said(details);
+        ImGui.PopTextWrapPos();
+
+        // Its key, where the model is addressable, picked and copied as the model's own is.
+        if (import.KeyOf(mesh) is { } key)
+        {
+            ImGui.SetNextItemWidth(-1f);
+            ImGui.InputText("##key", ref key, NameLimit, ImGuiInputTextFlags.ReadOnly);
+            _inspectorPlaces[$"{place}-key:{mesh.Label}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        }
+    }
+
+    /// <summary>
+    /// The part of a model picked in the Project panel, unfolded beside it, first in its Inspector: a
+    /// mesh as its import made it; a material, what draws it and what the model's file says it is; or
+    /// the skeleton, its tree of bones and of what draws a mesh.
+    /// </summary>
+    private void DrawModelPart(ImportViewModel import, ModelPartKind kind, string key)
+    {
+        ImGui.PushID("part");
+        switch (kind)
+        {
+            case ModelPartKind.Mesh:
+                ImportedMesh? mesh = import.MeshOf(key);
+                if (ImGui.CollapsingHeader($"Mesh — {(mesh is { Name.Length: > 0 } ? mesh.Name : key)}###part", ImGuiTreeNodeFlags.DefaultOpen))
+                {
+                    if (mesh is null)
+                    {
+                        Said(import.Importing ? "Shown once it is imported." : "Not imported yet.");
+                    }
+                    else
+                    {
+                        DrawImportedMesh(import, mesh, "part-mesh");
+                    }
+                }
+
+                break;
+
+            case ModelPartKind.Material:
+                ModelMaterialFacts? facts = import.FactsOf(key);
+                if (ImGui.CollapsingHeader($"Material — {facts?.Name ?? key}###part", ImGuiTreeNodeFlags.DefaultOpen))
+                {
+                    if (facts is null)
+                    {
+                        Said(import.Importing ? "Shown once it is imported." : "Not imported yet.");
+                        break;
+                    }
+
+                    if (import.MaterialSlots.FirstOrDefault(slot => slot.Name == facts.Name) is { } slot)
+                    {
+                        DrawModelMaterialSlot(import, slot);
+                    }
+
+                    ImGui.SeparatorText("As the model has it");
+                    Named("Color", "Its color, as the model's file has it");
+                    ImGui.ColorButton("##color", facts.Color, ImGuiColorEditFlags.NoTooltip | ImGuiColorEditFlags.AlphaPreviewHalf | ImGuiColorEditFlags.NoDragDrop, new Vector2(ImGui.GetFrameHeight() * 2f, ImGui.GetFrameHeight()));
+                    _inspectorPlaces["part-color"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+                    Fact("Metallic", "0 for a dielectric, 1 for a metal", facts.Metallic.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture));
+                    Fact("Roughness", "0 for a mirror, 1 for chalk", facts.Roughness.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture));
+                    Fact("Transparency", "How it is drawn over what is behind it", facts.Transparency.ToString());
+                    Fact("Double Sided", "Whether both faces of each triangle are drawn", facts.DoubleSided ? "Yes" : "No");
+                    Fact("Unlit", "Whether it ignores lighting", facts.Unlit ? "Yes" : "No");
+                    foreach ((string slotName, string image) in facts.Images)
+                    {
+                        Fact(slotName, "An image it is drawn with", image);
+                    }
+                }
+
+                break;
+
+            default:
+                IReadOnlyList<(string Name, int Depth, bool Draws)> tree = import.Tree;
+                int bones = tree.Count(node => !node.Draws);
+                if (ImGui.CollapsingHeader($"Skeleton — {bones} {(bones == 1 ? "bone" : "bones")}###part", ImGuiTreeNodeFlags.DefaultOpen))
+                {
+                    if (tree.Count == 0)
+                    {
+                        Said(import.Importing ? "Shown once it is imported." : "Not imported yet.");
+                    }
+
+                    float indent = ImGui.GetFontSize();
+                    uint bone = ImGui.GetColorU32(ClipColor);
+                    uint drawn = ImGui.GetColorU32(PrefabColor);
+                    for (int at = 0; at < tree.Count; at++)
+                    {
+                        (string name, int depth, bool draws) = tree[at];
+                        ImGui.SetCursorPosX(ImGui.GetCursorPosX() + (depth * indent));
+                        ImGui.PushStyleColor(ImGuiCol.Text, draws ? drawn : bone);
+                        ImGui.TextUnformatted(draws ? Icons.Cube : Icons.Bone);
+                        ImGui.PopStyleColor();
+                        ImGui.SameLine();
+                        ImGui.TextUnformatted(name);
+                        _inspectorPlaces[$"part-node:{at}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+                    }
+                }
+
+                break;
+        }
+
+        ImGui.PopID();
+    }
+
+    /// <summary>A row naming a value it shows and does not edit: what a model's file says of a part of it.</summary>
+    private void Fact(string label, string help, string value)
+    {
+        Named(label, help);
+        ImGui.TextUnformatted(value);
+    }
+
+    /// <summary>
+    /// A model's Animation section: Import Animation, its rig, and a row for each clip its import
+    /// made — its name, its length and its Loop, and under its name its keys, its curves and the path
+    /// a game loads it by.
+    /// </summary>
+    /// <remarks>
+    /// Loop is off until ticked, as most clips a model brings play once. Each clip is also unfolded
+    /// under its model in the Project panel, to be dragged onto a controller's state.
+    /// </remarks>
+    private void DrawClips(ImportViewModel import)
+    {
+        bool imported = import.ImportAnimation;
+        if (Switch("Import Animation", ref imported, "Reads the model's clips beside its meshes; off, only its skin is, which another file's clips can move"))
+        {
+            import.ImportAnimation = imported;
+        }
+
+        _inspectorPlaces["import-animation"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+
+        Named("Rig", "The joints its meshes bend by, which a clip moves by their names", text: true);
+        Said(Icons.Bone);
+        ImGui.SameLine();
+        ImGui.TextUnformatted(import.Rig);
+        _inspectorPlaces["rig"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+
+        // The model its clips are for, where they are another's: what the picture plays them on. And
+        // the bone their root motion is taken from.
+        if (import.Clips.Count > 0)
+        {
+            DrawSkeletonSlot(import);
+            DrawRootBoneSlot(import);
+        }
+
+        IReadOnlyList<ClipRow> rows = import.ClipRows;
+        if (rows.Count == 0)
+        {
+            Said(import.Importing ? "Listed once it is imported." : import.ImportAnimation ? "It has no clips." : "Its clips are not imported.");
+        }
+        else if (ImGui.BeginTable("##clips", 3, ImGuiTableFlags.RowBg | ImGuiTableFlags.BordersOuter))
+        {
+            ImGui.TableSetupColumn("Clip", ImGuiTableColumnFlags.WidthStretch);
+            ImGui.TableSetupColumn("Length", ImGuiTableColumnFlags.WidthFixed);
+            ImGui.TableSetupColumn("Loop", ImGuiTableColumnFlags.WidthFixed);
+            ImGui.TableHeadersRow();
+
+            ClipRow? pickedRow = import.PickedRow;
+            foreach (ClipRow row in rows)
+            {
+                (string length, string details) = import.DescribeRow(row);
+                ImGui.PushID(row.Name);
+                ImGui.TableNextRow();
+
+                ImGui.TableNextColumn();
+                Said(Icons.FilmStrip, ClipColor);
+                ImGui.SameLine();
+                bool picked = pickedRow?.Name == row.Name;
+                if (_renamingClip == row.Name)
+                {
+                    DrawClipRename(import, row);
+                }
+                else
+                {
+                    bool clicked = Buttons.Selectable(row.Name, picked, ImGuiSelectableFlags.SpanAllColumns | ImGuiSelectableFlags.AllowOverlap);
+                    _inspectorPlaces[$"clip:{row.Name}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+
+                    // A double-click names it again, as a file is renamed: on the second press, where a
+                    // click is on its release, the first click having picked it.
+                    bool rename = ImGui.IsItemHovered() && ImGui.IsMouseDoubleClicked(ImGuiMouseButton.Left);
+                    if (clicked && !rename)
+                    {
+                        import.PickRow(row.Name);
+                    }
+
+                    Tooltips.ForItem(picked
+                        ? "Picked: its settings and timeline are under the clips; click again for none, double-click to rename"
+                        : "Pick it to see its settings and timeline; double-click to rename");
+                    if (ImGui.BeginPopupContextItem("##clip-menu"))
+                    {
+                        if (Menus.Item("Rename", Icons.PencilSimple, OperatingSystem.IsMacOS() ? "Enter" : "F2"))
+                        {
+                            rename = true;
+                        }
+
+                        _inspectorPlaces["clip-menu:rename"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+                        string? kept = import.WhyNotRemoved(row.Name);
+                        string removed = row.Name;
+                        if (Menus.Item("Remove", Icons.Trash, enabled: kept is null))
+                        {
+                            Later(() => import.RemoveClip(removed));
+                        }
+
+                        Tooltips.ForItem(kept);
+                        _inspectorPlaces["clip-menu:remove"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+                        ImGui.EndPopup();
+                    }
+
+                    if (rename)
+                    {
+                        BeginClipRename(row.Name);
+                    }
+                }
+
+                ImGui.PushTextWrapPos(0f);
+                Said(details);
+                ImGui.PopTextWrapPos();
+
+                ImGui.TableNextColumn();
+                ImGui.TextUnformatted(length);
+
+                ImGui.TableNextColumn();
+                bool loops = import.Loops(row.Name);
+                if (ImGui.Checkbox("##loop", ref loops))
+                {
+                    import.SetLoop(row.Name, loops);
+                }
+
+                _inspectorPlaces[$"loop:{row.Name}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+                Tooltips.ForItem("Loops when a game plays it and says nothing else of it; Apply imports it so");
+                ImGui.PopID();
+            }
+
+            ImGui.EndTable();
+
+            // F2 (Enter on a Mac) names the picked clip again, while nothing is being typed.
+            bool renameKey = OperatingSystem.IsMacOS() ? ImGui.IsKeyPressed(ImGuiKey.Enter) : ImGui.IsKeyPressed(ImGuiKey.F2);
+            if (pickedRow is { } named && _renamingClip is null && renameKey && !ImGui.GetIO().WantTextInput
+                && ImGui.IsWindowFocused(ImGuiFocusedFlags.RootAndChildWindows))
+            {
+                BeginClipRename(named.Name);
+            }
+
+            DrawAddClip(import);
+
+            if (pickedRow is { } shown)
+            {
+                DrawClipCut(import, shown);
+                DrawRootMotion(import, shown.Name);
+                if (import.Timeline.Clip is { } timed)
+                {
+                    DrawTimeline(import);
+                    DrawClipBones(import, timed.Name);
+                }
+            }
+        }
+
+        if (import.AnimationNote.Length > 0)
+        {
+            ImGui.PushTextWrapPos(0f);
+            Said(import.AnimationNote);
+            ImGui.PopTextWrapPos();
+        }
+    }
+
+    /// <summary>The clip whose name is being typed in its row, by its name before; null for none.</summary>
+    private string? _renamingClip;
+
+    /// <summary>What has been typed as its name.</summary>
+    private string _clipName = string.Empty;
+
+    /// <summary>The name box is given the keyboard on the next frame.</summary>
+    private bool _clipNameFocus;
+
+    /// <summary>Starts naming a clip again in its row, its name typed over.</summary>
+    private void BeginClipRename(string clip)
+    {
+        _renamingClip = clip;
+        _clipName = clip;
+        _clipNameFocus = true;
+    }
+
+    /// <summary>
+    /// A clip's name being typed in its row: Enter keeps it where it is one the clip can have, which
+    /// a click elsewhere does too, and Escape leaves the name it had. A name it cannot have is red,
+    /// saying why.
+    /// </summary>
+    private void DrawClipRename(ImportViewModel import, ClipRow row)
+    {
+        ImGui.SetNextItemWidth(ImGui.GetContentRegionAvail().X);
+        if (_clipNameFocus)
+        {
+            ImGui.SetKeyboardFocusHere();
+            _clipNameFocus = false;
+        }
+
+        string typed = _clipName.Trim();
+        string? problem = typed == row.Name ? null : import.ClipNameProblem(typed, row.Name);
+        if (problem is not null)
+        {
+            ImGui.PushStyleColor(ImGuiCol.Text, ErrorColor);
+        }
+
+        bool entered = ImGui.InputText("##clip-name", ref _clipName, 128, ImGuiInputTextFlags.EnterReturnsTrue | ImGuiInputTextFlags.AutoSelectAll);
+        if (problem is not null)
+        {
+            ImGui.PopStyleColor();
+        }
+
+        _inspectorPlaces[$"clip-name:{row.Name}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Tooltips.ForItem(problem);
+        typed = _clipName.Trim();
+        problem = typed == row.Name ? null : import.ClipNameProblem(typed, row.Name);
+        if (ImGui.IsKeyPressed(ImGuiKey.Escape))
+        {
+            _renamingClip = null;
+        }
+        else if (entered && problem is not null)
+        {
+            _clipNameFocus = true;
+        }
+        else if (entered || ImGui.IsItemDeactivated())
+        {
+            if (problem is null)
+            {
+                string from = row.Name;
+                Later(() => import.RenameClip(from, typed));
+            }
+
+            _renamingClip = null;
+        }
+    }
+
+    /// <summary>
+    /// The button that cuts another clip from one of the file's takes, all of it at first, and picks
+    /// it: from the only take at once, or from one picked from a list of them.
+    /// </summary>
+    private void DrawAddClip(ImportViewModel import)
+    {
+        IReadOnlyList<Abyss.Core.Scenes.ModelTake> takes = import.Takes;
+        if (takes.Count == 0)
+        {
+            return;
+        }
+
+        if (Buttons.Text($"{Icons.Plus} Clip"))
+        {
+            if (takes.Count == 1)
+            {
+                string take = takes[0].Name;
+                Later(() => PickAdded(import, import.AddClip(take)));
+            }
+            else
+            {
+                ImGui.OpenPopup("##add-clip");
+            }
+        }
+
+        _inspectorPlaces["add-clip"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Tooltips.ForItem("Cuts another clip from one of the file's takes");
+        if (ImGui.BeginPopup("##add-clip"))
+        {
+            foreach (Abyss.Core.Scenes.ModelTake take in takes)
+            {
+                if (Buttons.Selectable(take.Name))
+                {
+                    string from = take.Name;
+                    Later(() => PickAdded(import, import.AddClip(from)));
+                }
+
+                _inspectorPlaces[$"add-clip:{take.Name}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            }
+
+            ImGui.EndPopup();
+        }
+    }
+
+    private static void PickAdded(ImportViewModel import, string? added)
+    {
+        if (added is not null && import.PickedRow?.Name != added)
+        {
+            import.PickRow(added);
+        }
+    }
+
+    /// <summary>
+    /// What the picked clip is cut from: its take, and its first and last frame of it, each typed or
+    /// dragged, kept within the take.
+    /// </summary>
+    private void DrawClipCut(ImportViewModel import, ClipRow row)
+    {
+        Named("Take", "The animation of the file it is cut from", text: true);
+        ImGui.TextUnformatted(row.Take);
+        _inspectorPlaces["clip-take"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+
+        var culture = System.Globalization.CultureInfo.InvariantCulture;
+        float width = Named("Frames", $"Its first and last frame of its take, which has {row.TakeFrames.ToString(culture)} at {row.Rate.ToString("0.##", culture)} a second; Apply imports it so");
+        float gap = ImGui.GetStyle().ItemInnerSpacing.X;
+        float half = MathF.Max(1f, (width - ImGui.CalcTextSize("to").X - (gap * 2f)) / 2f);
+        int first = row.FirstFrame;
+        int last = row.LastFrame;
+        ImGui.SetNextItemWidth(half);
+        bool changed = ImGui.DragInt("##first-frame", ref first, 0.2f, 0, row.TakeFrames);
+        _inspectorPlaces["clip-first"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        ImGui.SameLine(0f, gap);
+        ImGui.TextUnformatted("to");
+        ImGui.SameLine(0f, gap);
+        ImGui.SetNextItemWidth(half);
+        changed |= ImGui.DragInt("##last-frame", ref last, 0.2f, 0, row.TakeFrames);
+        _inspectorPlaces["clip-last"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        if (changed)
+        {
+            float rate = MathF.Max(row.Rate, 1f);
+            import.SetClipRange(row.Name, first / rate, last / rate);
+        }
+    }
+
+    /// <summary>What the root bone's list calls leaving it to the skeleton's top bone.</summary>
+    private const string TopBone = "The skeleton's top bone";
+
+    /// <summary>
+    /// The bone the clips' root motion is taken from: the skeleton's top bone the import found, or a
+    /// node of the model picked from its list, which goes back to the top bone by its first entry.
+    /// </summary>
+    private void DrawRootBoneSlot(ImportViewModel import)
+    {
+        IReadOnlyList<string> choices = import.RootBoneChoices;
+        if (choices.Count == 0)
+        {
+            return;
+        }
+
+        float width = Named("Root Motion Bone", "The bone whose travel and turning a clip's root motion gives the animator's entity: the skeleton's top bone, unless one is picked");
+        string shown = import.RootBoneName ?? "None";
+        string? held = import.RootBone is { Count: > 0 } bone ? string.Join('/', bone) : null;
+        string? picked = AssetSlot("root-bone", width, Icons.Bone, import.RootBoneNamed ? ClipColor : null, shown, null, choices, empty: TopBone, held: held, nested: true);
+        _inspectorPlaces["root-bone"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        if (picked is not null)
+        {
+            import.SetRootBone(picked);
+        }
+    }
+
+    /// <summary>
+    /// What the picked clip's root motion takes out of its root bone and gives the animator's entity:
+    /// its travel along the ground, its turning about the up axis and its rising and falling, each a
+    /// box; what is off stays on the bone, in the clip.
+    /// </summary>
+    private void DrawRootMotion(ImportViewModel import, string clip)
+    {
+        if (import.RootBone is null)
+        {
+            return;
+        }
+
+        RootMotionParts parts = import.RootMotionOf(clip);
+        (bool moves, bool turns, bool height) = (parts.Moves, parts.Turns, parts.Height);
+        Named("Root Motion", "What the clip's root bone gives the animator's entity as it plays, rather than keeping: its travel along the ground, its turning about the up axis, its rising and falling. Apply imports it so", text: true);
+        bool changed = ImGui.Checkbox("Moves##root", ref moves);
+        _inspectorPlaces["root:moves"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Tooltips.ForItem("Its travel along the ground moves the entity");
+        ImGui.SameLine();
+        changed |= ImGui.Checkbox("Turns##root", ref turns);
+        _inspectorPlaces["root:turns"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Tooltips.ForItem("Its turning about the up axis turns the entity");
+        ImGui.SameLine();
+        changed |= ImGui.Checkbox("Height##root", ref height);
+        _inspectorPlaces["root:height"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Tooltips.ForItem("Its rising and falling moves the entity up and down");
+        if (changed)
+        {
+            import.SetRootMotion(clip, new RootMotionParts(moves, turns, height));
+        }
+    }
+
+    /// <summary>
+    /// The bones the picked clip moves, folded under their count: each with the bone of the model's
+    /// Skeleton, or its own, it lands on, and one landing on none in the warning's color.
+    /// </summary>
+    private void DrawClipBones(ImportViewModel import, string clip)
+    {
+        IReadOnlyList<ClipBone> bones = import.BonesOf(clip);
+        if (bones.Count == 0)
+        {
+            return;
+        }
+
+        int unfound = bones.Count(bone => bone.LandsOn is null);
+        string title = unfound == 0 ? $"Bones ({bones.Count})" : $"Bones ({bones.Count}, {unfound} on none)";
+        bool open = Buttons.TreeNode($"{title}###clip-bones", ImGuiTreeNodeFlags.SpanAvailWidth | ImGuiTreeNodeFlags.FramePadding);
+        _inspectorPlaces["clip-bones"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Tooltips.ForItem(import.Skeleton is { } skeleton
+            ? $"Each bone the clip moves, and the one of {System.IO.Path.GetFileNameWithoutExtension(skeleton)} it moves there"
+            : "Each bone the clip moves, and the one of this model it moves");
+        if (!open)
+        {
+            return;
+        }
+
+        if (ImGui.BeginTable("##bones", 2, ImGuiTableFlags.RowBg | ImGuiTableFlags.BordersInnerV))
+        {
+            ImGui.TableSetupColumn("Clip's bone", ImGuiTableColumnFlags.WidthStretch);
+            ImGui.TableSetupColumn("Moves", ImGuiTableColumnFlags.WidthStretch);
+            ImGui.TableHeadersRow();
+            foreach (ClipBone bone in bones)
+            {
+                ImGui.TableNextRow();
+                ImGui.TableNextColumn();
+                ImGui.TextUnformatted(bone.Bone);
+                ImGui.TableNextColumn();
+                if (bone.LandsOn is { } landed)
+                {
+                    ImGui.TextUnformatted(landed);
+                }
+                else
+                {
+                    Said("None of its name", WarningColor);
+                }
+
+                _inspectorPlaces[$"bone:{bone.Bone}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            }
+
+            ImGui.EndTable();
+        }
+
+        ImGui.TreePop();
+    }
+
+    /// <summary>
+    /// The picked clip's timeline, under the clips: back to its start, Play, and where the playhead is,
+    /// over a ruler of its seconds that a click or a drag moves the playhead along.
+    /// </summary>
+    /// <remarks>
+    /// Under the ruler, the clip's events, a mark each, picked by a click and moved by a drag, with
+    /// the picked one's fields below; the lanes for sync markers and curves go under it as each comes.
+    /// </remarks>
+    private void DrawTimeline(ImportViewModel import)
+    {
+        ClipTimeline timeline = import.Timeline;
+        ImGui.PushID("timeline");
+        if (IconButton("timeline-start", Icons.SkipBack, SmallIcon(Icons.SkipBack)))
+        {
+            timeline.ToStart();
+        }
+
+        _inspectorPlaces["timeline-start"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Tooltips.ForItem("Back to its start");
+        ImGui.SameLine();
+        PlayButton(timeline, "timeline-play");
+        ImGui.SameLine();
+        ImGui.TextUnformatted(timeline.TimeText);
+        _inspectorPlaces["timeline-time"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        SameLineIfFits($"{Icons.Lightning} Event");
+        DrawAddEvent(import.Lanes, _inspectorPlaces);
+        SameLineIfFits($"{Icons.FlagPennant} Sync");
+        DrawAddMarker(import.Lanes, _inspectorPlaces);
+        SameLineIfFits($"{Icons.ChartLine} Curve");
+        DrawAddCurve(import.Lanes, _inspectorPlaces);
+
+        float width = MathF.Max(ImGui.GetContentRegionAvail().X, 1f);
+        float height = MathF.Round(ImGui.GetTextLineHeight() * 1.6f);
+        Vector2 corner = ImGui.GetCursorScreenPos();
+        ImGui.InvisibleButton("##ruler", new Vector2(width, height));
+        _inspectorPlaces["timeline-ruler"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        if (ImGui.IsItemActive())
+        {
+            timeline.Seek((ImGui.GetIO().MousePos.X - corner.X) / width * timeline.Duration);
+        }
+
+        Tooltips.ForItem("Click or drag to move the playhead");
+
+        ImDrawListPtr draw = ImGui.GetWindowDrawList();
+        draw.AddRectFilled(corner, corner + new Vector2(width, height), ImGui.GetColorU32(ImGuiCol.FrameBg), 3f);
+        uint marks = ImGui.GetColorU32(ImGuiCol.TextDisabled);
+        float step = ClipTimeline.StepOf(timeline.Duration, width);
+        string format = step < 0.1f ? "0.00" : step < 1f ? "0.0" : "0";
+        for (int i = 0; i * step <= timeline.Duration + (step * 1e-3f); i++)
+        {
+            float x = corner.X + MathF.Round(i * step / timeline.Duration * width);
+            draw.AddLine(new Vector2(x, corner.Y + height - 5f), new Vector2(x, corner.Y + height), marks);
+            string label = (i * step).ToString(format, System.Globalization.CultureInfo.InvariantCulture);
+            if (x + ImGui.CalcTextSize(label).X + 3f <= corner.X + width)
+            {
+                draw.AddText(new Vector2(x + 3f, corner.Y + 1f), marks, label);
+            }
+        }
+
+        float at = corner.X + (timeline.Duration > 0f ? timeline.Time / timeline.Duration * width : 0f);
+        uint head = ImGui.ColorConvertFloat4ToU32(PlayheadColor);
+        draw.AddLine(new Vector2(at, corner.Y), new Vector2(at, corner.Y + height), head, 2f);
+        draw.AddTriangleFilled(new Vector2(at - 5f, corner.Y), new Vector2(at + 5f, corner.Y), new Vector2(at, corner.Y + 6f), head);
+        _inspectorPlaces["playhead"] = (new Vector2(at - 3f, corner.Y), new Vector2(at + 3f, corner.Y + height));
+        var axis = new TimeAxis(0f, timeline.Duration);
+        DrawEventsLane(import.Lanes, width, axis, _inspectorPlaces);
+        DrawMarkersLane(import.Lanes, width, axis, _inspectorPlaces);
+        DrawCurveLanes(import.Lanes, width, axis, _inspectorPlaces);
+        DrawPickedEvent(import.Lanes, _inspectorPlaces);
+        DrawPickedMarker(import.Lanes, _inspectorPlaces);
+        DrawPickedCurve(import.Lanes, _inspectorPlaces);
+        ImGui.PopID();
+    }
+
+    /// <summary>
+    /// Keeps the small button labeled <paramref name="label"/> on the line of the item before it when
+    /// it fits there, and starts it on a line of its own when it would run past the panel's edge.
+    /// </summary>
+    private static void SameLineIfFits(string label) =>
+        SameLineIfFits(ImGui.CalcTextSize(label).X + (ImGui.GetStyle().FramePadding.X * 2f));
+
+    /// <summary>
+    /// Keeps the next item, <paramref name="width"/> wide, on the line of the item before it when it
+    /// fits there, and starts it on a line of its own when it would run past the panel's edge.
+    /// </summary>
+    private static void SameLineIfFits(float width)
+    {
+        float edge = ImGui.GetCursorScreenPos().X + ImGui.GetContentRegionAvail().X;
+        if (ImGui.GetItemRectMax().X + ImGui.GetStyle().ItemSpacing.X + width <= edge)
+        {
+            ImGui.SameLine();
+        }
+    }
+
+    /// <summary>
+    /// "+ Event", and the list it opens of the game's animation events: one picked is put on the clip
+    /// at the playhead, and picked.
+    /// </summary>
+    private void DrawAddEvent(IClipLanes import, Dictionary<string, (Vector2 Min, Vector2 Max)> places)
+    {
+        if (Buttons.Small($"{Icons.Lightning} Event##add-event"))
+        {
+            ImGui.OpenPopup("##event-types");
+        }
+
+        places["add-event"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Tooltips.ForItem("Put an event on the clip at the playhead: one of the game's [AnimationEvent] structs");
+
+        if (!ImGui.BeginPopup("##event-types"))
+        {
+            return;
+        }
+
+        IReadOnlyList<AnimationEventType> types = import.EventTypes();
+        if (types.Count == 0)
+        {
+            Said("No script of the game's declares an [AnimationEvent] struct.");
+        }
+
+        foreach (AnimationEventType type in types)
+        {
+            Said(Icons.Lightning, EventColor);
+            ImGui.SameLine();
+            if (Buttons.Selectable(type.Name))
+            {
+                import.AddEvent(type.Name);
+            }
+
+            places[$"event-type:{type.Name}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        }
+
+        ImGui.EndPopup();
+    }
+
+    /// <summary>
+    /// "+ Sync", and the list it opens: the names of the sync markers already on the model's clips,
+    /// and a box to type a new one in. One picked, or typed and Enter pressed, puts a marker of it on
+    /// the clip at the playhead, and picks it.
+    /// </summary>
+    private void DrawAddMarker(IClipLanes import, Dictionary<string, (Vector2 Min, Vector2 Max)> places)
+    {
+        if (Buttons.Small($"{Icons.FlagPennant} Sync##add-marker"))
+        {
+            _markerName = string.Empty;
+            ImGui.OpenPopup("##marker-names");
+        }
+
+        places["add-marker"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Tooltips.ForItem("Put a sync marker on the clip at the playhead: a clip faded into starts at the marker of the same name");
+
+        if (!ImGui.BeginPopup("##marker-names"))
+        {
+            return;
+        }
+
+        foreach (string name in import.MarkerNames())
+        {
+            Said(Icons.FlagPennant, SyncColor);
+            ImGui.SameLine();
+            if (Buttons.Selectable(name))
+            {
+                import.AddMarker(name);
+            }
+
+            places[$"marker-name:{name}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        }
+
+        ImGui.SetNextItemWidth(MathF.Round(ImGui.GetTextLineHeight() * 10f));
+        if (ImGui.IsWindowAppearing())
+        {
+            ImGui.SetKeyboardFocusHere();
+        }
+
+        if (ImGui.InputTextWithHint("##new-marker", "A new name, then Enter", ref _markerName, NameLimit, ImGuiInputTextFlags.EnterReturnsTrue)
+            && _markerName.Trim().Length > 0)
+        {
+            import.AddMarker(_markerName);
+            ImGui.CloseCurrentPopup();
+        }
+
+        places["marker-new"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        ImGui.EndPopup();
+    }
+
+    /// <summary>
+    /// The clip's sync markers under its events, a pennant each where it is with its name beside it:
+    /// a click picks one, and a drag moves it, landing where it is let go.
+    /// </summary>
+    private void DrawMarkersLane(IClipLanes import, float width, TimeAxis axis, Dictionary<string, (Vector2 Min, Vector2 Max)> places)
+    {
+        ClipTimeline timeline = import.Timeline;
+        if (timeline.Clip is not { } clip || clip.Duration <= 0f)
+        {
+            return;
+        }
+
+        IReadOnlyList<ClipMarker> markers = import.MarkersOf(clip.Name);
+        float lane = MathF.Round(ImGui.GetTextLineHeight() * 1.4f);
+        float mark = lane - 6f;
+        Vector2 corner = ImGui.GetCursorScreenPos();
+        Vector2 end = corner + new Vector2(width, lane);
+        ImDrawListPtr draw = ImGui.GetWindowDrawList();
+        draw.AddRectFilled(corner, end, ImGui.GetColorU32(ImGuiCol.FrameBg, 0.6f), 3f);
+        places["markers-lane"] = (corner, end);
+        uint blue = ImGui.ColorConvertFloat4ToU32(SyncColor);
+        draw.PushClipRect(corner, end, true);
+
+        for (int i = 0; i < markers.Count; i++)
+        {
+            ClipMarker marker = markers[i];
+            float time = marker.Time;
+            ImGui.PushID(i);
+            ImGui.SetCursorScreenPos(new Vector2(axis.X(corner.X, width, time) - (mark / 2f), corner.Y + 3f));
+            ImGui.InvisibleButton("##marker", new Vector2(mark, mark));
+            if (ImGui.IsItemActivated())
+            {
+                timeline.PickMarker(i);
+                _markerDragged = false;
+            }
+
+            // As an event's mark: where the pointer is let go asked about on its own.
+            bool letGo = ImGui.IsItemDeactivated() && _markerDragged;
+            if (letGo || (ImGui.IsItemActive() && ImGui.IsMouseDragging(ImGuiMouseButton.Left, 2f)))
+            {
+                _markerDragged = true;
+                time = Math.Clamp(axis.Time(corner.X, width, ImGui.GetIO().MousePos.X), 0f, clip.Duration);
+            }
+
+            if (letGo)
+            {
+                _markerDragged = false;
+                import.MoveMarker(i, time);
+            }
+
+            Tooltips.ForItem(FormattableString.Invariant($"{marker.Name} at {time:0.00} s"));
+
+            float x = axis.X(corner.X, width, time);
+            Vector2 min = new(x - (mark / 2f), corner.Y + 3f);
+            Vector2 max = min + new Vector2(mark, mark);
+            bool picked = timeline.PickedMarker == i;
+            draw.AddRectFilled(min, max, ImGui.ColorConvertFloat4ToU32(new Vector4(0.11f, 0.17f, 0.27f, 1f)), 3f);
+            draw.AddRect(min, max, picked ? ImGui.GetColorU32(ImGuiCol.Text) : ImGui.ColorConvertFloat4ToU32(new Vector4(0.21f, 0.33f, 0.49f, 1f)), 3f, ImDrawFlags.None, picked ? 2f : 1f);
+            GuiRuntime.DrawTextIcon(draw, Icons.FlagPennant, (min + max) / 2f, blue);
+            draw.AddText(new Vector2(max.X + 3f, corner.Y + ((lane - ImGui.GetTextLineHeight()) / 2f)), ImGui.GetColorU32(ImGuiCol.TextDisabled), marker.Name);
+            places[$"marker:{i}"] = (min, max);
+            ImGui.PopID();
+        }
+
+        draw.PopClipRect();
+
+        // Back below the lane, which the markers were drawn over.
+        ImGui.SetCursorScreenPos(corner);
+        ImGui.Dummy(new Vector2(width, lane));
+    }
+
+    /// <summary>
+    /// The picked sync marker under the lanes: its time and a button taking it off, then its name,
+    /// typed, or picked from the names of the model's other markers so two clips' match.
+    /// </summary>
+    private void DrawPickedMarker(IClipLanes import, Dictionary<string, (Vector2 Min, Vector2 Max)> places)
+    {
+        ClipTimeline timeline = import.Timeline;
+        if (timeline.Clip is not { } clip || timeline.PickedMarker is not int index || index >= import.MarkersOf(clip.Name).Count)
+        {
+            return;
+        }
+
+        ClipMarker marker = import.MarkersOf(clip.Name)[index];
+        ImGui.PushID("picked-marker");
+        Said(Icons.FlagPennant, SyncColor);
+        ImGui.SameLine();
+        ImGui.TextUnformatted("Sync marker");
+        places["marker-head"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        float box = MathF.Round(ImGui.GetTextLineHeight() * 5f);
+        SameLineIfFits(box);
+        float time = marker.Time;
+        ImGui.SetNextItemWidth(box);
+        if (ImGui.DragFloat("##marker-time", ref time, 0.005f, 0f, clip.Duration, "%.2f s"))
+        {
+            import.MoveMarker(index, time);
+        }
+
+        places["marker-time"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Tooltips.ForItem("When, in seconds from the clip's start");
+        SameLineIfFits(Icons.Trash);
+        if (IconButton("marker-remove", Icons.Trash, SmallIcon(Icons.Trash)))
+        {
+            import.RemoveMarker(index);
+            ImGui.PopID();
+            return;
+        }
+
+        places["marker-delete"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Tooltips.ForItem("Take the marker off");
+
+        Said("Name");
+        ImGui.SameLine();
+        ImGui.SetNextItemWidth(MathF.Round(ImGui.GetTextLineHeight() * 8f));
+        string name = _markerEditing ? _markerDraft : marker.Name;
+        if (ImGui.InputText("##marker-rename", ref name, NameLimit))
+        {
+            _markerDraft = name;
+        }
+        else if (ImGui.IsItemActivated())
+        {
+            _markerDraft = marker.Name;
+        }
+
+        _markerEditing = ImGui.IsItemActive();
+        if (ImGui.IsItemDeactivatedAfterEdit())
+        {
+            import.RenameMarker(index, _markerDraft);
+        }
+
+        places["marker-rename"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Tooltips.ForItem("What it is called: a clip faded into starts at its marker of the same name");
+        ImGui.SameLine(0f, 0f);
+        if (ImGui.BeginCombo("##marker-names", string.Empty, ImGuiComboFlags.NoPreview))
+        {
+            foreach (string named in import.MarkerNames())
+            {
+                if (Buttons.Selectable(named, named == marker.Name))
+                {
+                    import.RenameMarker(index, named);
+                }
+
+                places[$"marker-rename:{named}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            }
+
+            ImGui.EndCombo();
+        }
+
+        places["marker-names"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Tooltips.ForItem("Name it as another of the model's markers");
+        ImGui.PopID();
+    }
+
+    /// <summary>
+    /// "+ Curve", and the list it opens of the fields a curve can write — every number of a
+    /// component the game's scripts declare — each <c>Component.Field</c>: one picked is put on the
+    /// clip, a key at the playhead, and picked.
+    /// </summary>
+    private void DrawAddCurve(IClipLanes import, Dictionary<string, (Vector2 Min, Vector2 Max)> places)
+    {
+        if (Buttons.Small($"{Icons.ChartLine} Curve##add-curve"))
+        {
+            ImGui.OpenPopup("##curve-fields");
+        }
+
+        places["add-curve"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Tooltips.ForItem("Put a curve on the clip: a field of a component on the animator, written as the clip plays");
+
+        if (!ImGui.BeginPopup("##curve-fields"))
+        {
+            return;
+        }
+
+        IReadOnlyList<string> fields = import.CurveFields();
+        IReadOnlyList<CurveShape> shapes = import.CurveShapes();
+        if (fields.Count == 0 && shapes.Count == 0)
+        {
+            Said("No script of the game's declares a component with a number in it.");
+        }
+
+        foreach (string field in fields)
+        {
+            Said(Icons.ChartLine, CurveColor);
+            ImGui.SameLine();
+            if (Buttons.Selectable(field))
+            {
+                import.AddCurve(field);
+            }
+
+            places[$"curve-field:{field}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        }
+
+        // The blend shapes of the meshes under the animator, each a weight a curve sets.
+        if (shapes.Count > 0)
+        {
+            if (fields.Count > 0)
+            {
+                ImGui.Separator();
+            }
+
+            foreach (CurveShape shape in shapes)
+            {
+                Said(Icons.Polygon, CurveColor);
+                ImGui.SameLine();
+                if (Buttons.Selectable($"{shape.Label}##shape:{shape.Path}/{shape.Shape}"))
+                {
+                    import.AddShapeCurve(shape);
+                }
+
+                places[$"curve-shape:{shape.Path}/{shape.Shape}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            }
+        }
+
+        ImGui.EndPopup();
+    }
+
+    /// <summary>
+    /// The clip's curves under its events, a lane each: its field's name, its line from the clip's
+    /// start to its end, between the lowest and highest it reaches, and a diamond for each key, which
+    /// a click picks and a drag moves — along the clip and up and down — landing where it is let go.
+    /// Its field's name is left out where a column beside the lanes says it (<paramref name="named"/> false).
+    /// </summary>
+    private void DrawCurveLanes(IClipLanes import, float width, TimeAxis axis, Dictionary<string, (Vector2 Min, Vector2 Max)> places, bool named = true)
+    {
+        ClipTimeline timeline = import.Timeline;
+        if (timeline.Clip is not { } clip || clip.Duration <= 0f)
+        {
+            return;
+        }
+
+        IReadOnlyList<ClipCurve> curves = import.CurvesOf(clip.Name);
+        float lane = MathF.Round(ImGui.GetTextLineHeight() * 3f);
+        float key = MathF.Round(ImGui.GetTextLineHeight() * 0.55f);
+        ImDrawListPtr draw = ImGui.GetWindowDrawList();
+        uint green = ImGui.ColorConvertFloat4ToU32(CurveColor);
+
+        for (int c = 0; c < curves.Count; c++)
+        {
+            ClipCurve curve = curves[c];
+            ImGui.PushID($"curve{c}");
+            Vector2 corner = ImGui.GetCursorScreenPos();
+            Vector2 end = corner + new Vector2(width, lane);
+            bool picked = timeline.PickedCurve == c;
+            draw.AddRectFilled(corner, end, ImGui.GetColorU32(ImGuiCol.FrameBg, picked ? 0.9f : 0.6f), 3f);
+            places[$"curve:{c}"] = (corner, end);
+            draw.PushClipRect(corner, end, true);
+
+            // The lane itself: a click on it picks the curve. Its keys, drawn over it after, take a click
+            // on them first.
+            ImGui.SetNextItemAllowOverlap();
+            ImGui.InvisibleButton("##lane", new Vector2(width, lane));
+            if (ImGui.IsItemClicked())
+            {
+                timeline.PickCurve(c);
+            }
+
+            // What it spans, which stays as it is while a key is dragged: the curve changes when it is let go.
+            (float low, float high) = Span(curve, clip.Duration);
+            float top = corner.Y + 4f;
+            float bottom = end.Y - 4f;
+            float Y(float value) => bottom - ((value - low) / (high - low) * (bottom - top));
+            float X(float time) => axis.X(corner.X, width, time);
+
+            for (int step = 0; step < (int)width; step += 2)
+            {
+                float a = axis.Start + (step / width * axis.Length);
+                float b = axis.Start + (Math.Min(step + 2, width) / width * axis.Length);
+                draw.AddLine(new Vector2(X(a), Y(curve.Sample(a))), new Vector2(X(b), Y(curve.Sample(b))), green, 1.5f);
+            }
+
+            if (named)
+            {
+                draw.AddText(corner + new Vector2(4f, 2f), ImGui.GetColorU32(ImGuiCol.TextDisabled), curve.Field);
+            }
+
+            for (int k = 0; k < curve.Keys.Count; k++)
+            {
+                CurveKey at = curve.Keys[k];
+                (float time, float value) = (at.Time, at.Value);
+                ImGui.PushID(k);
+                ImGui.SetCursorScreenPos(new Vector2(X(time) - key, Y(value) - key));
+                ImGui.InvisibleButton("##key", new Vector2(key * 2f, key * 2f));
+                if (ImGui.IsItemActivated())
+                {
+                    timeline.PickCurve(c, k);
+                    _keyDragged = false;
+                }
+
+            // As an event's mark: where the pointer is let go asked about on its own.
+                bool letGo = ImGui.IsItemDeactivated() && _keyDragged;
+                if (letGo || (ImGui.IsItemActive() && ImGui.IsMouseDragging(ImGuiMouseButton.Left, 2f)))
+                {
+                    _keyDragged = true;
+                    Vector2 mouse = ImGui.GetIO().MousePos;
+                    time = Math.Clamp(axis.Time(corner.X, width, mouse.X), 0f, clip.Duration);
+                    value = low + ((bottom - Math.Clamp(mouse.Y, top, bottom)) / (bottom - top) * (high - low));
+                }
+
+                if (ImGui.IsItemDeactivated())
+                {
+                    if (letGo)
+                    {
+                        import.MoveKey(c, k, time, value);
+                    }
+
+                    _keyDragged = false;
+                }
+
+                Tooltips.ForItem(FormattableString.Invariant($"{value:0.###} at {time:0.00} s"));
+
+                Vector2 middle = new(X(time), Y(value));
+                bool on = picked && timeline.PickedKey == k;
+                draw.AddQuadFilled(middle + new Vector2(0f, -key), middle + new Vector2(key, 0f), middle + new Vector2(0f, key), middle + new Vector2(-key, 0f), on ? ImGui.GetColorU32(ImGuiCol.Text) : green);
+                places[$"key:{c}:{k}"] = (middle - new Vector2(key, key), middle + new Vector2(key, key));
+                ImGui.PopID();
+            }
+
+            draw.PopClipRect();
+
+            // Back below the lane, which the keys were drawn over.
+            ImGui.SetCursorScreenPos(corner);
+            ImGui.Dummy(new Vector2(width, lane));
+            ImGui.PopID();
+        }
+    }
+
+    /// <summary>
+    /// The lowest and highest a curve reaches over its clip, at least a value's width apart, with a
+    /// tenth more each way, so its line keeps off the lane's edges.
+    /// </summary>
+    private static (float Low, float High) Span(ClipCurve curve, float duration)
+    {
+        float low = float.MaxValue;
+        float high = float.MinValue;
+        for (int step = 0; step <= 64; step++)
+        {
+            float value = curve.Sample(step / 64f * duration);
+            (low, high) = (Math.Min(low, value), Math.Max(high, value));
+        }
+
+        foreach (CurveKey key in curve.Keys)
+        {
+            (low, high) = (Math.Min(low, key.Value), Math.Max(high, key.Value));
+        }
+
+        if (high - low < 1e-4f)
+        {
+            (low, high) = (low - 0.5f, high + 0.5f);
+        }
+
+        float margin = (high - low) * 0.1f;
+        return (low - margin, high + margin);
+    }
+
+    /// <summary>
+    /// The picked curve under its lanes: its field, Smooth, a key put at the playhead, a bin taking it
+    /// off; and its picked key's time and value, and a bin taking the key off.
+    /// </summary>
+    private void DrawPickedCurve(IClipLanes import, Dictionary<string, (Vector2 Min, Vector2 Max)> places)
+    {
+        ClipTimeline timeline = import.Timeline;
+        if (timeline.Clip is not { } clip || timeline.PickedCurve is not int c || c >= import.CurvesOf(clip.Name).Count)
+        {
+            return;
+        }
+
+        ClipCurve curve = import.CurvesOf(clip.Name)[c];
+        ImGui.PushID("picked-curve");
+        Said(Icons.ChartLine, CurveColor);
+        ImGui.SameLine();
+        ImGui.TextUnformatted(curve.Field);
+        places["curve-head"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        SameLineIfFits(ImGui.GetFrameHeight() + ImGui.GetStyle().ItemInnerSpacing.X + ImGui.CalcTextSize("Smooth").X);
+        bool smooth = curve.Smooth;
+        if (ImGui.Checkbox("Smooth", ref smooth))
+        {
+            import.SetSmooth(c, smooth);
+        }
+
+        places["curve-smooth"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Tooltips.ForItem("Smooth between its keys, rather than straight");
+        SameLineIfFits($"{Icons.Plus} Key");
+        if (Buttons.Small($"{Icons.Plus} Key"))
+        {
+            import.AddKey(c);
+        }
+
+        places["curve-add-key"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Tooltips.ForItem("Put a key at the playhead, at the curve's value there");
+        SameLineIfFits(Icons.Trash);
+        if (IconButton("curve-remove", Icons.Trash, SmallIcon(Icons.Trash)))
+        {
+            import.RemoveCurve(c);
+            ImGui.PopID();
+            return;
+        }
+
+        places["curve-delete"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Tooltips.ForItem("Take the curve off the clip");
+
+        if (timeline.PickedKey is int k && k < curve.Keys.Count)
+        {
+            CurveKey at = curve.Keys[k];
+            float time = at.Time;
+            float value = at.Value;
+            float box = MathF.Round(ImGui.GetTextLineHeight() * 5f);
+            Said("Key");
+            ImGui.SameLine();
+            ImGui.SetNextItemWidth(box);
+            if (ImGui.DragFloat("##key-time", ref time, 0.005f, 0f, clip.Duration, "%.2f s"))
+            {
+                import.MoveKey(c, k, time, value);
+            }
+
+            places["key-time"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Tooltips.ForItem("When, in seconds from the clip's start");
+            SameLineIfFits(box);
+            ImGui.SetNextItemWidth(box);
+            if (ImGui.DragFloat("##key-value", ref value, 0.01f))
+            {
+                import.MoveKey(c, k, time, value);
+            }
+
+            places["key-value"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Tooltips.ForItem("The field's value there");
+            SameLineIfFits(Icons.Trash);
+            if (IconButton("key-remove", Icons.Trash, SmallIcon(Icons.Trash)))
+            {
+                import.RemoveKey(c, k);
+            }
+
+            places["key-delete"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Tooltips.ForItem("Take the key off; the curve's last takes the curve off");
+        }
+
+        ImGui.PopID();
+    }
+
+    /// <summary>
+    /// The clip's events under its ruler, a lightning mark each where it is: a click picks one, and a
+    /// drag moves it, landing where it is let go.
+    /// </summary>
+    private void DrawEventsLane(IClipLanes import, float width, TimeAxis axis, Dictionary<string, (Vector2 Min, Vector2 Max)> places)
+    {
+        ClipTimeline timeline = import.Timeline;
+        if (timeline.Clip is not { } clip || clip.Duration <= 0f)
+        {
+            return;
+        }
+
+        IReadOnlyList<ClipEvent> events = import.EventsOf(clip.Name);
+        float lane = MathF.Round(ImGui.GetTextLineHeight() * 1.4f);
+        float mark = lane - 6f;
+        Vector2 corner = ImGui.GetCursorScreenPos();
+        ImDrawListPtr draw = ImGui.GetWindowDrawList();
+        draw.AddRectFilled(corner, corner + new Vector2(width, lane), ImGui.GetColorU32(ImGuiCol.FrameBg, 0.6f), 3f);
+        places["events-lane"] = (corner, corner + new Vector2(width, lane));
+        draw.PushClipRect(corner, corner + new Vector2(width, lane), true);
+
+        for (int i = 0; i < events.Count; i++)
+        {
+            ClipEvent placed = events[i];
+            float time = placed.Time;
+            ImGui.PushID(i);
+            ImGui.SetCursorScreenPos(new Vector2(axis.X(corner.X, width, time) - (mark / 2f), corner.Y + 3f));
+            ImGui.InvisibleButton("##event", new Vector2(mark, mark));
+            if (ImGui.IsItemActivated())
+            {
+                timeline.PickEvent(i);
+                _eventDragged = false;
+            }
+
+            // Where the pointer is while it drags the mark, and where it is let go: the frame it is
+            // let go the mark is no longer held, so that frame is asked about on its own.
+            bool letGo = ImGui.IsItemDeactivated() && _eventDragged;
+            if (letGo || (ImGui.IsItemActive() && ImGui.IsMouseDragging(ImGuiMouseButton.Left, 2f)))
+            {
+                _eventDragged = true;
+                time = Math.Clamp(axis.Time(corner.X, width, ImGui.GetIO().MousePos.X), 0f, clip.Duration);
+            }
+
+            if (letGo)
+            {
+                _eventDragged = false;
+                import.MoveEvent(i, time);
+            }
+
+            Tooltips.ForItem(FormattableString.Invariant($"{placed.Type} at {time:0.00} s"));
+
+            float x = axis.X(corner.X, width, time);
+            Vector2 min = new(x - (mark / 2f), corner.Y + 3f);
+            Vector2 max = min + new Vector2(mark, mark);
+            uint amber = ImGui.ColorConvertFloat4ToU32(EventColor);
+            draw.AddRectFilled(min, max, ImGui.ColorConvertFloat4ToU32(EventColor with { X = 0.29f, Y = 0.24f, Z = 0.09f }), 3f);
+            draw.AddRect(min, max, timeline.PickedEvent == i ? ImGui.GetColorU32(ImGuiCol.Text) : amber, 3f, ImDrawFlags.None, timeline.PickedEvent == i ? 2f : 1f);
+            GuiRuntime.DrawTextIcon(draw, Icons.Lightning, (min + max) / 2f, amber);
+            places[$"event:{i}"] = (min, max);
+            ImGui.PopID();
+        }
+
+        draw.PopClipRect();
+
+        // Back below the lane, which the marks were drawn over.
+        ImGui.SetCursorScreenPos(corner);
+        ImGui.Dummy(new Vector2(width, lane));
+    }
+
+    /// <summary>
+    /// The picked event under the lane: its type, its time, a button taking it off, and its struct's
+    /// fields, edited as a component's are.
+    /// </summary>
+    private void DrawPickedEvent(IClipLanes import, Dictionary<string, (Vector2 Min, Vector2 Max)> places)
+    {
+        if (import.PickedEvent is not { } picked || import.Timeline.PickedEvent is not int index || import.Timeline.Clip is not { } clip)
+        {
+            return;
+        }
+
+        ImGui.PushID("picked-event");
+        Said(Icons.Lightning, EventColor);
+        ImGui.SameLine();
+        ImGui.TextUnformatted(picked.Known ? $"{picked.Event.Type} (Script)" : picked.Event.Type);
+        places["event-head"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        ImGui.SameLine();
+        Said("at");
+        ImGui.SameLine();
+        float time = picked.Event.Time;
+        ImGui.SetNextItemWidth(MathF.Round(ImGui.GetTextLineHeight() * 5f));
+        if (ImGui.DragFloat("##event-time", ref time, 0.005f, 0f, clip.Duration, "%.2f s"))
+        {
+            import.MoveEvent(index, time);
+        }
+
+        places["event-time"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Tooltips.ForItem("When it fires, in seconds from the clip's start");
+        ImGui.SameLine();
+        if (IconButton("event-remove", Icons.Trash, SmallIcon(Icons.Trash)))
+        {
+            import.RemoveEvent(index);
+            ImGui.PopID();
+            return;
+        }
+
+        places["event-delete"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Tooltips.ForItem("Take it off the clip");
+
+        if (!picked.Known)
+        {
+            ImGui.PushTextWrapPos(0f);
+            Said($"No script of the game's declares {picked.Event.Type}: its fields are kept as they were written.");
+            ImGui.PopTextWrapPos();
+        }
+
+        foreach (FieldViewModel field in picked.Fields)
+        {
+            if (field.Choices.Count > 0)
+            {
+                DrawEnumChoice(field, Words.Of(field.Name));
+            }
+            else
+            {
+                DrawField(field);
+            }
+
+            places[$"event-field:{field.Name}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        }
+
+        ImGui.PopID();
+    }
+
+    /// <summary>
+    /// What part of a clip a timeline's lanes show across their width: from a time, for so many
+    /// seconds. The model inspector's shows the whole clip; the Animation window's zooms and pans.
+    /// </summary>
+    /// <param name="Start">The time at the lanes' left edge, in seconds.</param>
+    /// <param name="Length">How many seconds the lanes show across.</param>
+    private readonly record struct TimeAxis(float Start, float Length)
+    {
+        /// <summary>Where <paramref name="time"/> is along lanes starting at <paramref name="left"/>, <paramref name="width"/> wide.</summary>
+        public float X(float left, float width, float time) => left + (Length > 0f ? (time - Start) / Length * width : 0f);
+
+        /// <summary>The time at <paramref name="x"/> along lanes starting at <paramref name="left"/>, <paramref name="width"/> wide.</summary>
+        public float Time(float left, float width, float x) => Start + (width > 0f ? (x - left) / width * Length : 0f);
+    }
+
+    /// <summary>Play, or stop where it is, for a clip's timeline.</summary>
+    private void PlayButton(ClipTimeline timeline, string place)
+    {
+        if (Buttons.Small(timeline.Playing ? $"{Icons.Pause}##{place}" : $"{Icons.Play}##{place}"))
+        {
+            timeline.TogglePlay();
+        }
+
+        _inspectorPlaces[place] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Tooltips.ForItem(timeline.Playing ? "Stop it where it is" : "Play it, from its start again at its end");
+    }
+
+    /// <summary>
+    /// A model's picture, at its inspector's foot: its instance, drawn by a camera of its own, turned
+    /// round by dragging and moved in and out by the wheel, and held where its picked clip's
+    /// playhead is, which plays on here while the clip plays.
+    /// </summary>
+    private void DrawModelPreview(ImportViewModel import)
+    {
+        _previewFollowed = true;
+        ClipTimeline timeline = import.Timeline;
+        timeline.Advance(ImGui.GetIO().DeltaTime);
+        _editor.Preview.Follow(import);
+
+        ImGui.PushID("model-preview");
+        ImGui.Separator();
+        ImGui.TextUnformatted("Preview");
+        ImGui.SameLine();
+        if (timeline.Clip is { } clip)
+        {
+            Said(Icons.FilmStrip, ClipColor);
+            ImGui.SameLine();
+            ImGui.TextUnformatted(clip.Name);
+            ImGui.SameLine();
+            PlayButton(timeline, "preview-play");
+            ImGui.SameLine();
+            Said(timeline.TimeText);
+        }
+        else
+        {
+            Said(import.Clips.Count > 0 ? "As it was bound; pick a clip to see it" : "As it was bound");
+        }
+
+        Vector2 size = ImGui.GetContentRegionAvail();
+        size = new Vector2(MathF.Max(size.X, 1f), MathF.Max(size.Y, 1f));
+        PreviewView = (size.X, size.Y);
+        Vector2 corner = ImGui.GetCursorScreenPos();
+        if (PreviewShown)
+        {
+            ImGui.Image((IntPtr)ModelTexture, size);
+        }
+        else
+        {
+            ImGui.Dummy(size);
+        }
+
+        _inspectorPlaces["preview-pane"] = (corner, corner + size);
+
+        // Over the picture: a drag turns round the model, the wheel moves in and out.
+        ImGui.SetCursorScreenPos(corner);
+        ImGui.InvisibleButton("##turn", size);
+        if (ImGui.IsItemActive() && ImGui.IsMouseDragging(ImGuiMouseButton.Left, 0f))
+        {
+            Vector2 moved = ImGui.GetIO().MouseDelta;
+            _editor.Preview.Orbit(moved.X, moved.Y);
+        }
+
+        if (ImGui.IsItemHovered() && ImGui.GetIO().MouseWheel != 0f)
+        {
+            _editor.Preview.ZoomBy(ImGui.GetIO().MouseWheel);
+        }
+
+        if (_editor.Preview.Status.Length > 0)
+        {
+            ImGui.GetWindowDrawList().AddText(corner + new Vector2(8f, 8f), ImGui.GetColorU32(ImGuiCol.TextDisabled), _editor.Preview.Status);
+        }
+
+        ImGui.PopID();
+    }
+
+    /// <summary>
+    /// What an animator plays, under its Speed: each clip, how far into it it is, as a bar and in
+    /// seconds, the one last played first; and while one fades into another, how much of each is drawn.
+    /// </summary>
+    private void DrawAnimator(AnimatorSnapshot animator)
+    {
+        if (animator.Clips.Count == 0)
+        {
+            Said("Plays nothing.");
+            _inspectorPlaces["animator"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            return;
+        }
+
+        if (ImGui.BeginTable("##playing", 3))
+        {
+            ImGui.TableSetupColumn("Clip", ImGuiTableColumnFlags.WidthFixed);
+            ImGui.TableSetupColumn("How far", ImGuiTableColumnFlags.WidthStretch);
+            ImGui.TableSetupColumn("Time", ImGuiTableColumnFlags.WidthFixed);
+
+            foreach (AnimatorClip clip in animator.Clips)
+            {
+                PlayingClip state = clip.State;
+                ImGui.PushID(clip.Path);
+                ImGui.TableNextRow();
+
+                ImGui.TableNextColumn();
+                Said(Icons.FilmStrip, ClipColor);
+                ImGui.SameLine();
+                ImGui.TextUnformatted(clip.Name);
+                _inspectorPlaces[$"playing:{clip.Name}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+                Tooltips.ForItem(clip.Path);
+
+                ImGui.TableNextColumn();
+                float through = state.Duration > 0 ? Math.Clamp(state.Time / state.Duration, 0f, 1f) : 0f;
+                ImGui.PushStyleVar(ImGuiStyleVar.Alpha, state.Main ? 1f : 0.45f);
+                ImGui.ProgressBar(through, new Vector2(-1f, ImGui.GetTextLineHeight() * 0.5f), string.Empty);
+                ImGui.PopStyleVar();
+
+                ImGui.TableNextColumn();
+                string said = state.Finished ? "done" : state.Loops ? "loops" : "once";
+                Said($"{state.Time:0.00} / {state.Duration:0.00} s · {said}");
+                ImGui.PopID();
+            }
+
+            ImGui.EndTable();
+        }
+
+        if (animator.Clips.Count > 1)
+        {
+            AnimatorClip main = animator.Clips[0];
+            string weights = string.Join(" / ", animator.Clips.Select(clip => $"{clip.Name} {clip.State.Weight * 100f:0}%"));
+            ImGui.PushTextWrapPos(0f);
+            Said($"Fading into {main.Name}: {weights}");
+            ImGui.PopTextWrapPos();
+        }
+
+        _inspectorPlaces["animator"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+    }
+
+    /// <summary>An index format by the name its list gives it.</summary>
+    private static string IndexFormatName(ImportIndexFormat format) => format switch
+    {
+        ImportIndexFormat.UInt16 => "16 bits",
+        ImportIndexFormat.UInt32 => "32 bits",
+        _ => "Auto",
+    };
+
+    /// <summary>Where tangents come from, by the name its list gives it.</summary>
+    private static string TangentsName(ImportTangents tangents) => tangents switch
+    {
+        ImportTangents.Calculate => "Calculate Mikktspace",
+        ImportTangents.None => "None",
+        _ => "Import",
+    };
+
+    /// <summary>
+    /// A texture's import: its name, then its settings in four sections —
+    /// Texture, Mipmaps, Sampling, Size and Compression — Apply and Revert, and under them what
+    /// the GPU is given, shown: a mipmap at a time, a channel or its color.
+    /// </summary>
+    /// <remarks>
+    /// The sections are headed as this inspector heads a component's fields. While it imports, a line
+    /// says its source is drawn meanwhile, as the badge on its tile does.
+    /// </remarks>
+    private void DrawTextureImport(ImportViewModel import)
+    {
+        import.Poll();
+        ImGui.PushID("texture-import");
+
+        ImGui.PushStyleColor(ImGuiCol.Text, ImGui.GetColorU32(ImGuiCol.Text));
+        ImGui.TextUnformatted(Icons.Image);
+        ImGui.PopStyleColor();
+        ImGui.SameLine();
+        ImGui.TextUnformatted(import.ShownName);
+        ImGui.SameLine();
+        Said(import.Kind);
+
+        if (import.Importing)
+        {
+            Vector2 at = ImGui.GetCursorScreenPos();
+            float size = ImGui.GetTextLineHeight();
+            Turning(ImGui.GetWindowDrawList(), at + new Vector2(size / 2f, size / 2f), size * 0.38f);
+            ImGui.Dummy(new Vector2(size, size));
+            ImGui.SameLine();
+            Said("Importing — the original is shown until it is done", WarningColor);
+        }
+        else if (import.Problem is { } problem)
+        {
+            ImGui.PushTextWrapPos();
+            Said($"Could not be imported, so its source is drawn: {problem}", WarningColor);
+            ImGui.PopTextWrapPos();
+        }
+
+        DrawTextureSettings(import, import);
+        DrawApply(import);
+        DrawPreview(import);
+        ImGui.PopID();
+    }
+
+    /// <summary>
+    /// Several images' import settings, edited at once: how many and which, then the settings one
+    /// image has, a dash where they differ, and Apply and Revert for all of them; see
+    /// <see cref="ImportsViewModel"/>.
+    /// </summary>
+    private void DrawTextureImports(ImportsViewModel several)
+    {
+        several.Poll();
+        ImGui.PushID("texture-imports");
+
+        ImGui.TextUnformatted(Icons.Image);
+        ImGui.SameLine();
+        ImGui.TextUnformatted($"{several.Count} images");
+        ImGui.SameLine();
+        Said("texture importers");
+        ImGui.PushTextWrapPos();
+        Said(several.NamesShown());
+        ImGui.PopTextWrapPos();
+
+        if (several.Importing)
+        {
+            Vector2 at = ImGui.GetCursorScreenPos();
+            float size = ImGui.GetTextLineHeight();
+            Turning(ImGui.GetWindowDrawList(), at + new Vector2(size / 2f, size / 2f), size * 0.38f);
+            ImGui.Dummy(new Vector2(size, size));
+            ImGui.SameLine();
+            Said("Importing — the originals are shown until they are done", WarningColor);
+        }
+
+        DrawTextureSettings(several, null);
+        DrawApply(several);
+        ImGui.PopID();
+    }
+
+    /// <summary>
+    /// A texture's import settings in their sections — Texture, Mipmaps, Sampling, Size and
+    /// Compression — one image's or several images' (<paramref name="alone"/> null), a dash where those
+    /// differ. What one image alone has, its Sprite Editor and the format it was imported in, is drawn
+    /// only for <paramref name="alone"/>.
+    /// </summary>
+    private void DrawTextureSettings(ITextureImportSettings import, ImportViewModel? alone)
+    {
+        if (ImGui.CollapsingHeader("Texture", ImGuiTreeNodeFlags.DefaultOpen))
+        {
+            Choose("Texture Type", ImportViewModel.TypeOptions, import.TextureType, chosen => import.TextureType = chosen, TypeName, import.Differs(TextureSetting.TextureType));
+            _inspectorPlaces["texture-type"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+
+            if (import.ShowsSpriteMode)
+            {
+                DrawSpriteMode(import, alone);
+            }
+
+            // A normal map's and a single channel's numbers are never color, whatever it says.
+            ImGui.BeginDisabled(!import.ShowsSrgb);
+            bool srgb = import.Srgb;
+            if (Switch("sRGB (Color Texture)", ref srgb, "Color somebody chose, decoded from sRGB as it is sampled; off for numbers a shader reads", mixed: import.Differs(TextureSetting.Srgb)))
+            {
+                import.Srgb = srgb;
+            }
+
+            ImGui.EndDisabled();
+        }
+
+        if (ImGui.CollapsingHeader("Mipmaps", ImGuiTreeNodeFlags.DefaultOpen))
+        {
+            bool mipmapsMixed = import.Differs(TextureSetting.GenerateMipmaps);
+            bool mipmaps = import.GenerateMipmaps;
+            if (Switch("Generate Mipmaps", ref mipmaps, "Every smaller level down to one texel, so a texture far away is not a shimmer", mixed: mipmapsMixed))
+            {
+                import.GenerateMipmaps = mipmaps;
+            }
+
+            ImGui.BeginDisabled(!import.GenerateMipmaps && !mipmapsMixed);
+            Choose("Mipmap Filtering", ImportViewModel.MipFilterOptions, import.MipFilter, chosen => import.MipFilter = chosen, mixed: import.Differs(TextureSetting.MipFilter));
+            ImGui.EndDisabled();
+        }
+
+        if (ImGui.CollapsingHeader("Sampling", ImGuiTreeNodeFlags.DefaultOpen))
+        {
+            bool filterMixed = import.Differs(TextureSetting.Filter);
+            Choose("Filter Mode", ImportViewModel.FilterOptions, import.FilterShown, chosen => import.Filter = chosen, FilterName, filterMixed);
+
+            ImGui.BeginDisabled(import.FilterShown == ImportFilter.Point && !filterMixed);
+            int aniso = import.Aniso;
+            ImGui.SetNextItemWidth(Named("Aniso Level", "How many samples a surface seen at a slant takes of it, 1 to 16"));
+            if (ImGui.SliderInt("##aniso", ref aniso, 1, 16, import.Differs(TextureSetting.Aniso) ? Mixed : "%d"))
+            {
+                import.Aniso = aniso;
+            }
+
+            ImGui.EndDisabled();
+            Choose("Wrap Mode", ImportViewModel.WrapOptions, import.WrapShown, chosen => import.Wrap = chosen, mixed: import.Differs(TextureSetting.Wrap));
+        }
+
+        if (ImGui.CollapsingHeader("Size and Compression", ImGuiTreeNodeFlags.DefaultOpen))
+        {
+            DrawPlatformTabs(import);
+            if (_textureTab is not { } platform)
+            {
+                Choose("Max Size", ImportSettings.MaxSizes, import.MaxSize, chosen => import.MaxSize = chosen, mixed: import.Differs(TextureSetting.MaxSize));
+                Choose("Compression", ImportViewModel.CompressionOptions, import.Compression, chosen => import.Compression = chosen, CompressionName, import.Differs(TextureSetting.Compression));
+                _inspectorPlaces["compression"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+                if (alone is not null)
+                {
+                    Named("Format", "What the GPU is given, as it was last imported", text: true);
+                    Said(alone.Format);
+                }
+            }
+            else
+            {
+                DrawPlatformOverride(import, alone, platform);
+            }
+
+            if (alone is not null)
+            {
+                alone.ShownOn = _textureTab;
+            }
+        }
+    }
+
+    /// <summary>The platforms a texture's Size and Compression may be overridden for, each a tab beside its Default, with the icon Build Settings shows it by.</summary>
+    private static readonly (TexturePlatform? Platform, string Icon, string Name)[] TextureTabs =
+    [
+        (null, Icons.CheckCircle, "Default"),
+        (TexturePlatform.Desktop, Icons.Monitor, "Desktop"),
+        (TexturePlatform.Web, Icons.Globe, "Web"),
+        (TexturePlatform.Android, Icons.AndroidLogo, "Android"),
+    ];
+
+    /// <summary>Which tab of a texture's Size and Compression is shown: its Default's, or a platform's. Kept from texture to texture.</summary>
+    private TexturePlatform? _textureTab;
+
+    /// <summary>
+    /// The tabs of a texture's Size and Compression: Default, then each platform's, a dot on each
+    /// whose switch overrides the Default. The one clicked is <see cref="_textureTab"/>.
+    /// </summary>
+    private unsafe void DrawPlatformTabs(ITextureImportSettings import)
+    {
+        if (!ImGui.BeginTabBar("##texture-platforms"))
+        {
+            return;
+        }
+
+        float dot = ImGui.GetFontSize() * 0.16f;
+        foreach ((TexturePlatform? platform, string icon, string name) in TextureTabs)
+        {
+            bool overridden = platform is { } said && import.Overridden(said);
+
+            // Room after its name for the dot an override puts there.
+            string label = $"{icon} {name}{(overridden ? "   " : string.Empty)}###{name}";
+            bool shown;
+            fixed (byte* bytes = System.Text.Encoding.UTF8.GetBytes(label + "\0"))
+            {
+                shown = ImGuiNative.igBeginTabItem(bytes, null, ImGuiTabItemFlags.None) != 0;
+            }
+
+            Vector2 min = ImGui.GetItemRectMin();
+            Vector2 max = ImGui.GetItemRectMax();
+            _inspectorPlaces[$"texture-tab:{name}"] = (min, max);
+            if (overridden)
+            {
+                ImGui.GetWindowDrawList().AddCircleFilled(
+                    new Vector2(max.X - ImGui.GetStyle().FramePadding.X - dot * 1.5f, (min.Y + max.Y) * 0.5f),
+                    dot,
+                    ImGui.GetColorU32(WarningColor));
+            }
+
+            if (shown)
+            {
+                _textureTab = platform;
+                ImGui.EndTabItem();
+            }
+        }
+
+        ImGui.EndTabBar();
+    }
+
+    /// <summary>
+    /// A platform's tab of a texture's Size and Compression: its switch, then its Max Size and
+    /// Compression, and on Android the ASTC block its Format names, each grayed while the switch is
+    /// off, when they say the Default's; and what the platform takes of it, as it was last imported.
+    /// </summary>
+    private void DrawPlatformOverride(ITextureImportSettings import, ImportViewModel? alone, TexturePlatform platform)
+    {
+        string name = platform.ToString();
+        bool overridden = import.Overridden(platform);
+        bool overrideMixed = import.DiffersOn(platform, TextureSetting.Override);
+        if (Switch($"Override for {name}", ref overridden, $"Its own Max Size and Compression for {name}, in place of the Default's", mixed: overrideMixed))
+        {
+            import.SetOverridden(platform, overridden);
+        }
+
+        _inspectorPlaces[$"override:{name}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        ImGui.BeginDisabled(!overridden && !overrideMixed);
+        Choose("Max Size", ImportSettings.MaxSizes, import.MaxSizeOn(platform), chosen => import.SetMaxSizeOn(platform, chosen), mixed: import.DiffersOn(platform, TextureSetting.MaxSize));
+        _inspectorPlaces[$"max-size:{name}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Choose("Compression", ImportViewModel.CompressionOptions, import.CompressionOn(platform), chosen => import.SetCompressionOn(platform, chosen), CompressionName, import.DiffersOn(platform, TextureSetting.Compression));
+        _inspectorPlaces[$"compression:{name}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        if (platform == TexturePlatform.Android)
+        {
+            ImGui.BeginDisabled(import.CompressionOn(platform) == ImportCompression.Uncompressed);
+            Choose("Format", ImportViewModel.FormatOptions, import.FormatOn(platform), chosen => import.SetFormatOn(platform, chosen), FormatName, import.DiffersOn(platform, TextureSetting.Format));
+            _inspectorPlaces[$"format:{name}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            ImGui.EndDisabled();
+        }
+
+        ImGui.EndDisabled();
+        if (alone is not null)
+        {
+            Named("Format", $"What {name}'s GPU is given, as it was last imported for it", text: true);
+            Said(alone.FormatShownOn(platform));
+        }
+    }
+
+    /// <summary>A phone's Format as its list names it.</summary>
+    private static string FormatName(ImportFormat format) => format switch
+    {
+        ImportFormat.Astc4x4 => "ASTC 4x4",
+        ImportFormat.Astc5x5 => "ASTC 5x5",
+        ImportFormat.Astc6x6 => "ASTC 6x6",
+        ImportFormat.Astc8x8 => "ASTC 8x8",
+        _ => "Automatic",
+    };
+
+    /// <summary>A texture's preview: which channel and which mipmap, the picture, and what it is in words.</summary>
+    private void DrawPreview(ImportViewModel import)
+    {
+        if (import.Preview is null)
+        {
+            return;
+        }
+
+        ImGui.Separator();
+
+        foreach (PreviewChannel channel in ImportViewModel.ChannelOptions)
+        {
+            bool shown = import.PreviewChannel == channel;
+            if (shown)
+            {
+                ImGui.PushStyleColor(ImGuiCol.Button, ImGui.GetColorU32(ImGuiCol.ButtonActive));
+            }
+
+            string name = channel == PreviewChannel.Rgb ? "RGB" : channel.ToString()[..1];
+            if (Buttons.Small(name))
+            {
+                import.PreviewChannel = channel;
+            }
+
+            _inspectorPlaces[$"preview:{name}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+
+            if (shown)
+            {
+                ImGui.PopStyleColor();
+            }
+
+            ImGui.SameLine();
+        }
+
+        if (import.Imported is { Made.Levels: > 1 and var levels })
+        {
+            int level = (int)import.PreviewLevel;
+            ImGui.SetNextItemWidth(MathF.Max(60f, ImGui.GetContentRegionAvail().X));
+            if (ImGui.SliderInt("##mip", ref level, 0, (int)levels - 1, "mip %d"))
+            {
+                import.PreviewLevel = (uint)level;
+            }
+
+            _inspectorPlaces["preview:mip"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        }
+        else
+        {
+            ImGui.NewLine();
+        }
+
+        // Asked for after the buttons and the slider: one of them may have just made a new picture,
+        // and the old one's pixels uploaded under the new one's version would never be replaced.
+        if (import.Preview is not { } preview)
+        {
+            return;
+        }
+
+        // Uploaded once for each picture, and drawn only once it has been: a frame naming a texture
+        // that was never set is refused whole.
+        if (!ReferenceEquals(_previewOf, import) || _previewVersion != import.PreviewVersion)
+        {
+            _previewOf = import;
+            _previewVersion = import.PreviewVersion;
+            _previewShown = false;
+
+            try
+            {
+                UploadTexture?.Invoke(PreviewTexture, preview.Width, preview.Height, preview.Pixels);
+                _previewShown = UploadTexture is not null;
+            }
+            catch (AbyssException refused)
+            {
+                Log.Write(LogSeverity.Warning, "texture", $"{import.Path}'s preview could not be shown: {refused.Message}");
+            }
+        }
+
+        if (_previewShown)
+        {
+            float wide = MathF.Min(ImGui.GetContentRegionAvail().X, ImportViewModel.PreviewSize);
+            float scale = wide / MathF.Max(preview.Width, preview.Height);
+            var size = new Vector2(preview.Width * scale, preview.Height * scale);
+            ImGui.Image((IntPtr)PreviewTexture, size);
+            _inspectorPlaces["preview"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        }
+
+        ImGui.PushTextWrapPos();
+        Said(import.PreviewInfo);
+        ImGui.PopTextWrapPos();
+    }
+
+    /// <summary>Apply, Revert, and what happened, under an importer's settings.</summary>
+    /// <summary>
+    /// A sound clip's import settings: its name and kind, then its Load Type, and Apply and Revert, as
+    /// a texture's are.
+    /// </summary>
+    private void DrawAudioClip(AudioClipViewModel clip)
+    {
+        ImGui.PushID("audio-clip");
+
+        ImGui.PushStyleColor(ImGuiCol.Text, AudioColor);
+        ImGui.TextUnformatted(Icons.FileAudio);
+        ImGui.PopStyleColor();
+        ImGui.SameLine();
+        ImGui.TextUnformatted(clip.ShownName);
+        ImGui.SameLine();
+        Said(clip.Kind);
+
+        if (clip.Identity.Length > 0)
+        {
+            Said(clip.Identity);
+        }
+
+        if (clip.Importing)
+        {
+            Vector2 at = ImGui.GetCursorScreenPos();
+            float size = ImGui.GetTextLineHeight();
+            Turning(ImGui.GetWindowDrawList(), at + new Vector2(size / 2f, size / 2f), size * 0.38f);
+            ImGui.Dummy(new Vector2(size, size));
+            ImGui.SameLine();
+            Said("Importing — its file is played until it is done", WarningColor);
+        }
+        else if (clip.Problem is { } problem)
+        {
+            ImGui.PushTextWrapPos();
+            Said($"Could not be imported, so its file is played: {problem}", WarningColor);
+            ImGui.PopTextWrapPos();
+        }
+
+        bool mono = clip.ForceToMono;
+        if (Switch("Force To Mono", ref mono, "Mixes its channels into one as it is imported: half as big, and heard the same from both sides"))
+        {
+            clip.ForceToMono = mono;
+        }
+
+        _inspectorPlaces["force-to-mono"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+
+        Choose("Load Type", AudioClipViewModel.LoadTypes, clip.LoadType, chosen => clip.LoadType = chosen, AudioClipViewModel.NameOf);
+        _inspectorPlaces["load-type"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Tooltips.ForItem("How it is kept once loaded: decoded whole, kept as the file's bytes and decoded as it plays, or read from the file as it plays, for music and what else is long");
+
+        Choose("Compression Format", AudioClipViewModel.Compressions, clip.Compression, chosen => clip.Compression = chosen, AudioClipViewModel.NameOf);
+        _inspectorPlaces["compression-format"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Tooltips.ForItem("As Encoded plays and packs its file as it is; Vorbis, ADPCM and PCM encode it into the project's cache as it is imported, which a build packs");
+
+        // Vorbis's quality, under it, only for Vorbis.
+        if (clip.Compression == AudioCompression.Vorbis)
+        {
+            ImGui.Indent();
+            int quality = clip.Quality;
+            ImGui.SetNextItemWidth(Named("Quality", "From 1, the smallest, to 100, the nearest its file"));
+            if (ImGui.SliderInt("##quality", ref quality, AudioEncoding.LeastQuality, AudioEncoding.MostQuality))
+            {
+                clip.Quality = quality;
+            }
+
+            _inspectorPlaces["quality"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            ImGui.Unindent();
+        }
+
+        Choose("Sample Rate Setting", AudioClipViewModel.RateSettings, clip.OverridesSampleRate, chosen => clip.OverridesSampleRate = chosen, AudioClipViewModel.NameOfRateSetting);
+        _inspectorPlaces["sample-rate-setting"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Tooltips.ForItem("Its own sample rate, or a lower one it is resampled to as it is imported");
+
+        // The rate it is lowered to, under it, only while it is overridden.
+        if (clip.OverridesSampleRate)
+        {
+            ImGui.Indent();
+            Choose("Sample Rate", AudioClipViewModel.SampleRates, clip.SampleRate, chosen => clip.SampleRate = chosen, AudioClipViewModel.NameOfRate);
+            _inspectorPlaces["sample-rate"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            ImGui.Unindent();
+        }
+
+        Said(clip.Sizes);
+        _inspectorPlaces["sizes"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+
+        ImGui.BeginDisabled(!clip.Changed);
+        if (Buttons.Text("Apply"))
+        {
+            clip.Apply.Execute(null);
+        }
+
+        _inspectorPlaces["audio:apply"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        ImGui.SameLine();
+        if (Buttons.Text("Revert"))
+        {
+            clip.Revert.Execute(null);
+        }
+
+        ImGui.EndDisabled();
+
+        if (clip.Note.Length > 0)
+        {
+            Said(clip.Note);
+        }
+
+        DrawSound(clip);
+        ImGui.PopID();
+    }
+
+    /// <summary>
+    /// A text file picked in the Project panel: Import As, None or License, and for a license what it
+    /// covers, its name and its URL, written by Apply; then its text, as a script's is shown. See
+    /// <see cref="TextFileViewModel"/>.
+    /// </summary>
+    private void DrawTextFile(TextFileViewModel file)
+    {
+        // The text as a script's is read again, a few times a second.
+        double now = ImGui.GetTime();
+        if (now - _scriptLooked >= ScriptLookEvery)
+        {
+            _scriptLooked = now;
+            file.Text.Refresh();
+        }
+
+        ImGui.PushID("text-file");
+
+        ImGui.TextUnformatted(TextIconOf(file.Path));
+        ImGui.SameLine();
+        ImGui.TextUnformatted(file.ShownName);
+        ImGui.SameLine();
+        Said(file.Kind);
+
+        if (file.Identity.Length > 0)
+        {
+            Said(file.Identity);
+        }
+
+        Choose("Import As", TextFileViewModel.Imports, file.ImportAs, chosen => file.ImportAs = chosen, TextFileViewModel.NameOf);
+        _inspectorPlaces["import-as"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Tooltips.ForItem("None keeps it as a note a build leaves out; License has every build write its text into the third-party notices beside the game");
+
+        if (file.IsLicense)
+        {
+            ImGui.Indent();
+            string covers = file.Covers;
+            ImGui.SetNextItemWidth(Named("Covers", "What the license is for, as the notices list it: the folder it is in until something else is typed"));
+            if (ImGui.InputTextWithHint("##covers", file.CoversByDefault, ref covers, NameLimit))
+            {
+                file.Covers = covers;
+            }
+
+            _inspectorPlaces["covers"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+
+            string license = file.License;
+            ImGui.SetNextItemWidth(Named("License", "The license's name, as the notices list it beside what it covers: an SPDX name such as OFL-1.1, or its own"));
+            if (ImGui.InputText("##license", ref license, NameLimit))
+            {
+                file.License = license;
+            }
+
+            _inspectorPlaces["license"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+
+            string url = file.Url;
+            ImGui.SetNextItemWidth(Named("URL", "Where what it covers comes from, listed after the license's name"));
+            if (ImGui.InputText("##url", ref url, NameLimit * 2))
+            {
+                file.Url = url;
+            }
+
+            _inspectorPlaces["url"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            ImGui.Unindent();
+        }
+
+        ImGui.BeginDisabled(!file.Changed);
+        if (Buttons.Text("Apply"))
+        {
+            file.Apply.Execute(null);
+        }
+
+        _inspectorPlaces["text:apply"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        ImGui.SameLine();
+        if (Buttons.Text("Revert"))
+        {
+            file.Revert.Execute(null);
+        }
+
+        ImGui.EndDisabled();
+
+        if (file.Note.Length > 0)
+        {
+            Said(file.Note);
+        }
+
+        if (ImGui.CollapsingHeader("Text", ImGuiTreeNodeFlags.DefaultOpen))
+        {
+            if (Buttons.Text("Open"))
+            {
+                file.Text.Open.Execute(null);
+            }
+
+            (Vector2, Vector2) open = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+
+            if (file.Text.Note.Length > 0)
+            {
+                Said(file.Text.Note);
+                _scriptDrawn = new ScriptDrawing(open, (ImGui.GetItemRectMin(), ImGui.GetItemRectMax()), -1, -1, 0f, 0f);
+            }
+            else
+            {
+                DrawScriptText(file.Text, open);
+            }
+        }
+
+        ImGui.PopID();
+    }
+
+    /// <summary>A waveform's peaks: an amber.</summary>
+    private static readonly Vector4 WaveColor = new(0xe9 / 255f, 0xa3 / 255f, 0x3b / 255f, 1f);
+
+    /// <summary>What a waveform is drawn on: a near-black of the panel's.</summary>
+    private static readonly Vector4 WaveGround = new(0x14 / 255f, 0x17 / 255f, 0x1d / 255f, 1f);
+
+    /// <summary>The line parting a waveform's channels, and its row from it.</summary>
+    private static readonly Vector4 WaveParting = new(0x2c / 255f, 0x32 / 255f, 0x3d / 255f, 1f);
+
+    /// <summary>How high a waveform is, all its channels together.</summary>
+    private const float WaveHeight = 132f;
+
+    /// <summary>
+    /// A sound clip heard in its inspector, under its settings: a line of what
+    /// its file holds; a row of Play — Stop while it plays — and Loop, lit while it is on, and where
+    /// it is and how long it is at the row's right end; and its waveform, a row a channel, the
+    /// playhead a white line, a click on it playing from there. See <see cref="SoundPreview"/>.
+    /// </summary>
+    private void DrawSound(AudioClipViewModel clip)
+    {
+        SoundPreview sound = _editor.Sounds;
+        sound.Follow(clip);
+        _soundFollowed = true;
+
+        ImGui.Spacing();
+        Said(sound.Info);
+        _inspectorPlaces["sound-info"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+
+        // The row.
+        bool playing = sound.Playing;
+        var button = new Vector2(ImGui.GetFrameHeight());
+        if (IconButton("sound-play", playing ? Icons.Stop : Icons.Play, button))
+        {
+            if (playing)
+            {
+                sound.Stop();
+            }
+            else
+            {
+                sound.Play();
+            }
+        }
+
+        _inspectorPlaces["sound-play"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Tooltips.ForItem(playing ? "Stop" : "Play it from its start");
+
+        ImGui.SameLine(0f, ImGui.GetStyle().ItemInnerSpacing.X);
+        bool looping = sound.Loop;
+        ImGui.PushStyleColor(ImGuiCol.Button, ImGui.GetColorU32(looping ? ImGuiCol.ButtonActive : ImGuiCol.Button));
+        if (IconButton("sound-loop", Icons.Repeat, button))
+        {
+            sound.Loop = !looping;
+        }
+
+        ImGui.PopStyleColor();
+        _inspectorPlaces["sound-loop"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Tooltips.ForItem(looping ? "Loop: it plays again from its start each time it ends" : "Loop: play it once");
+
+        string time = sound.Time;
+        float right = ImGui.GetCursorPosX() + ImGui.GetContentRegionAvail().X;
+        ImGui.SameLine();
+        ImGui.SetCursorPosX(MathF.Max(ImGui.GetCursorPosX(), right - ImGui.CalcTextSize(time).X));
+        ImGui.AlignTextToFramePadding();
+        Said(time);
+        _inspectorPlaces["sound-time"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+
+        // The waveform, a click on it playing from there; no tooltip over a picture.
+        Vector2 min = ImGui.GetCursorScreenPos();
+        float width = MathF.Max(1f, ImGui.GetContentRegionAvail().X);
+        if (ImGui.InvisibleButton("##waveform", new Vector2(width, WaveHeight)) && sound.Length > 0)
+        {
+            sound.Play(Math.Clamp((ImGui.GetMousePos().X - min.X) / width, 0f, 1f) * sound.Length);
+        }
+
+        _inspectorPlaces["sound-wave"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Vector2 max = min + new Vector2(width, WaveHeight);
+        ImDrawListPtr draw = ImGui.GetWindowDrawList();
+        draw.AddRectFilled(min, max, ImGui.GetColorU32(WaveGround));
+        draw.AddLine(min, new Vector2(max.X, min.Y), ImGui.GetColorU32(WaveParting));
+
+        if (sound.Peaks is not { } peaks || peaks.Shape.Channels == 0)
+        {
+            return;
+        }
+
+        int channels = (int)peaks.Shape.Channels;
+        float row = WaveHeight / channels;
+        uint wave = ImGui.GetColorU32(WaveColor);
+        uint middle = ImGui.GetColorU32(new Vector4(1f, 1f, 1f, 0.06f));
+        int columns = (int)width;
+        WaveDrawn = (channels, columns);
+
+        for (int channel = 0; channel < channels; channel++)
+        {
+            float center = min.Y + (row * channel) + (row / 2f);
+            draw.AddLine(new Vector2(min.X, center), new Vector2(max.X, center), middle);
+            if (channel > 0)
+            {
+                draw.AddLine(new Vector2(min.X, min.Y + (row * channel)), new Vector2(max.X, min.Y + (row * channel)), ImGui.GetColorU32(WaveParting));
+            }
+
+            // Each pixel the lowest and highest of the columns it covers.
+            for (int x = 0; x < columns; x++)
+            {
+                int from = x * peaks.Columns / columns;
+                int to = Math.Max(from + 1, (x + 1) * peaks.Columns / columns);
+                float low = 0f;
+                float high = 0f;
+                for (int column = from; column < to && column < peaks.Columns; column++)
+                {
+                    (float least, float most) = peaks.At(channel, column);
+                    low = MathF.Min(low, least);
+                    high = MathF.Max(high, most);
+                }
+
+                float top = center - (high * row * 0.45f);
+                float bottom = MathF.Max(top + 1f, center - (low * row * 0.45f));
+                draw.AddRectFilled(new Vector2(min.X + x, top), new Vector2(min.X + x + 1, bottom), wave);
+            }
+        }
+
+        // The playhead.
+        if (sound.Length > 0)
+        {
+            float x = min.X + MathF.Round((float)(sound.Position / sound.Length) * width);
+            draw.AddLine(new Vector2(x + 0.5f, min.Y), new Vector2(x + 0.5f, max.Y), ImGui.GetColorU32(new Vector4(1f, 1f, 1f, 1f)));
+            Playhead = x - min.X;
+        }
+    }
+
+    /// <summary>
+    /// An image of the Sprite type's Sprite Mode, Single or Multiple, and for Multiple the Sprite
+    /// Editor it is cut in and how many slices it has. Settings not applied are asked about before
+    /// the Sprite Editor opens, as they would not be what it shows.
+    /// </summary>
+    private void DrawSpriteMode(ITextureImportSettings settings, ImportViewModel? import)
+    {
+        Choose("Sprite Mode", ImportViewModel.SpriteModeOptions, settings.SpriteMode, chosen => settings.SpriteMode = chosen, mixed: settings.Differs(TextureSetting.SpriteMode));
+        _inspectorPlaces["sprite-mode"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+
+        double perUnit = settings.PixelsPerUnit;
+        ImGui.SetNextItemWidth(Named("Pixels Per Unit", "How many of the image's pixels make one world unit: at 100, a 64-pixel sprite is 0.64 units, and a unit is a meter to Physics 2D"));
+        if (Drag("##pixels-per-unit", ref perUnit, settings.Differs(TextureSetting.PixelsPerUnit)) && perUnit > 0)
+        {
+            settings.PixelsPerUnit = (float)perUnit;
+        }
+
+        _inspectorPlaces["pixels-per-unit"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+
+        // The Sprite Editor cuts one image: several are cut each alone.
+        if (import is null || import.SpriteMode != SpriteMode.Multiple)
+        {
+            return;
+        }
+
+        Named(string.Empty, null);
+        if (Buttons.Text($"{Icons.SquaresFour} Sprite Editor"))
+        {
+            if (import.Changed)
+            {
+                _sheetAsked = import;
+            }
+            else
+            {
+                _editor.OpenSpriteEditor(import.Path);
+            }
+        }
+
+        _inspectorPlaces["sprite-editor"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        ImGui.SameLine();
+        Said(import.SliceCount == 1 ? "1 slice" : $"{import.SliceCount} slices");
+        DrawApplyFirst();
+    }
+
+    /// <summary>
+    /// Asks, as the Sprite Editor is opened, whether to apply an image's import settings that are not
+    /// applied yet: Apply, and the Sprite Editor opens on what they make; Cancel, and nothing does.
+    /// </summary>
+    private void DrawApplyFirst()
+    {
+        if (_sheetAsked is not { } import)
+        {
+            return;
+        }
+
+        if (!ImGui.IsPopupOpen(ApplyFirstTitle))
+        {
+            ImGui.OpenPopup(ApplyFirstTitle);
+        }
+
+        ImGuiViewportPtr viewport = ImGui.GetWindowViewport();
+        ImGui.SetNextWindowViewport(viewport.ID);
+        ImGui.SetNextWindowPos(viewport.GetCenter(), ImGuiCond.Appearing, new Vector2(0.5f, 0.5f));
+
+        bool open = true;
+        if (!ImGui.BeginPopupModal(ApplyFirstTitle, ref open, ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.NoSavedSettings))
+        {
+            if (!open)
+            {
+                _sheetAsked = null;
+            }
+
+            return;
+        }
+
+        ImGui.TextUnformatted($"Unapplied import settings for '{import.Path}'.");
+        ImGui.TextUnformatted("Apply them and go on to the Sprite Editor?");
+        ImGui.Spacing();
+
+        var button = new Vector2(ImGui.GetFontSize() * 6f, 0f);
+        bool yes = Buttons.Text("Apply", button);
+        _inspectorPlaces["apply-first:yes"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        yes = yes || ImGui.IsKeyPressed(ImGuiKey.Enter, false) || ImGui.IsKeyPressed(ImGuiKey.KeypadEnter, false);
+
+        ImGui.SameLine();
+        bool no = Buttons.Text("Cancel", button);
+        _inspectorPlaces["apply-first:no"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        no = no || ImGui.IsKeyPressed(ImGuiKey.Escape, false) || !open;
+
+        if (yes || no)
+        {
+            ImGui.CloseCurrentPopup();
+            _sheetAsked = null;
+            if (yes && !no && (import.Save() || !import.Changed))
+            {
+                _editor.OpenSpriteEditor(import.Path);
+            }
+        }
+
+        ImGui.EndPopup();
+    }
+}

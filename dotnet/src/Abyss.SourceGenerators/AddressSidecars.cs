@@ -1,0 +1,254 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Abyss.Core;
+
+namespace Abyss.SourceGenerators;
+
+/// <summary>What a game's assets' sidecars say of their addresses, as the generator and the analyzer both read them.</summary>
+/// <param name="Entries">The addressable files a key loads.</param>
+/// <param name="Labels">Every label an addressable file carries, as often as each does.</param>
+/// <param name="Paths">Every asset's path under the assets, addressable or not.</param>
+/// <param name="Addresses">Every address a file is loaded by, of a kind a key loads or not.</param>
+internal sealed record AddressProject(List<AddressEntry> Entries, List<string> Labels, HashSet<string> Paths, HashSet<string> Addresses);
+
+/// <summary>
+/// Reads a game's assets' sidecars for their addresses: a file's own, or, inside a folder ticked
+/// Addressable, the folder's and its path inside it, with the folder's labels — the outermost such
+/// folder, as the editor has it.
+/// </summary>
+internal static class AddressSidecars
+{
+    /// <summary>A sidecar's extension.</summary>
+    internal const string Extension = ".abyss";
+
+    /// <summary>What a sidecar says that a key is made of.</summary>
+    private sealed record Held(string Path, string? Id, string? Address, List<string> Labels, List<string> Clips, List<AddressMesh> Meshes, List<AddressMaterial> Materials, List<AddressShape> Shapes);
+
+    /// <summary>What the sidecars under <paramref name="assets"/> say; nothing where the assets are not named.</summary>
+    internal static AddressProject Read(IEnumerable<(string Path, string? Text)> found, string? assets)
+    {
+        var read = new AddressProject([], [], new HashSet<string>(StringComparer.OrdinalIgnoreCase), new HashSet<string>(StringComparer.Ordinal));
+        if (assets is null)
+        {
+            return read;
+        }
+
+        string root = Normal(assets).TrimEnd('/') + "/";
+        var held = new Dictionary<string, Held>(StringComparer.OrdinalIgnoreCase);
+
+        // What each localized asset shows by default, which its key is the kind of.
+        var defaults = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach ((string path, string? text) in found)
+        {
+            string normal = Normal(path);
+            if (text is not null && normal.EndsWith(AddressCodeNames.Localized, StringComparison.OrdinalIgnoreCase) && normal.StartsWith(root, StringComparison.OrdinalIgnoreCase)
+                && DefaultOf(text) is { } shown)
+            {
+                defaults[normal.Substring(root.Length)] = shown;
+            }
+        }
+
+        foreach ((string path, string? text) in found)
+        {
+            string normal = Normal(path);
+            if (text is null || normal.Length <= root.Length + Extension.Length || !normal.StartsWith(root, StringComparison.OrdinalIgnoreCase) || !normal.EndsWith(Extension, StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
+            string relative = normal.Substring(root.Length, normal.Length - root.Length - Extension.Length);
+            if (ReadSidecar(relative, text) is { } sidecar)
+            {
+                held[relative] = sidecar;
+            }
+        }
+
+        // A sidecar is a folder's where another lies under it: what is read is files, not folders.
+        var folders = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (string path in held.Keys)
+        {
+            for (int slash = path.IndexOf('/'); slash > 0; slash = path.IndexOf('/', slash + 1))
+            {
+                folders.Add(path.Substring(0, slash));
+            }
+        }
+
+        foreach (Held item in held.Values.OrderBy(item => item.Path, StringComparer.OrdinalIgnoreCase))
+        {
+            if (folders.Contains(item.Path) || item.Id is null)
+            {
+                continue;
+            }
+
+            read.Paths.Add(item.Path);
+
+            // Through the outermost addressable folder it is in, or its own.
+            string? address = item.Address;
+            List<string> carried = item.Labels;
+            for (int slash = item.Path.IndexOf('/'); slash > 0; slash = item.Path.IndexOf('/', slash + 1))
+            {
+                if (held.TryGetValue(item.Path.Substring(0, slash), out Held? folder) && folder.Address is not null)
+                {
+                    address = folder.Address + "/" + item.Path.Substring(slash + 1);
+                    carried = folder.Labels;
+                    break;
+                }
+            }
+
+            if (address is null || address.IndexOf('#') >= 0)
+            {
+                continue;
+            }
+
+            read.Addresses.Add(address);
+            read.Labels.AddRange(carried);
+            if (AddressCodeNames.KindOf(item.Path, defaults.TryGetValue(item.Path, out string? localizes) ? localizes : null) is { } kind)
+            {
+                IReadOnlyList<string> clips = kind.Word == "Model" ? item.Clips : Array.Empty<string>();
+                IReadOnlyList<AddressMesh> meshes = kind.Word == "Model" ? item.Meshes : Array.Empty<AddressMesh>();
+                IReadOnlyList<AddressMaterial> materials = kind.Word == "Model" ? item.Materials : Array.Empty<AddressMaterial>();
+                read.Entries.Add(new AddressEntry(address, item.Path, item.Id, kind.Kind, kind.Word, clips, meshes, materials)
+                {
+                    Shapes = kind.Word == "Model" ? item.Shapes : Array.Empty<AddressShape>(),
+                });
+            }
+        }
+
+        return read;
+    }
+
+    /// <summary>
+    /// Every shader under <paramref name="shaders"/> that has an identity, a key each, addressable or
+    /// not, since every one is packed: a game's by its path in its shaders folder, <c>glow.wesl</c>, a
+    /// package's after the package's id, <c>acme.demo://noise.wesl</c>, as the engine names them.
+    /// WESL's and plain WGSL's alike.
+    /// </summary>
+    internal static List<AddressEntry> ReadShaders(IEnumerable<(string Path, string? Text)> found, string? shaders, string? package)
+    {
+        var entries = new List<AddressEntry>();
+        if (shaders is null)
+        {
+            return entries;
+        }
+
+        string[] shaderExtensions = [".wesl", ".wgsl"];
+        string root = Normal(shaders).TrimEnd('/') + "/";
+        foreach ((string path, string? text) in found)
+        {
+            string normal = Normal(path);
+            if (text is null || !Array.Exists(shaderExtensions, shader => normal.EndsWith(shader + Extension, StringComparison.OrdinalIgnoreCase)) || !normal.StartsWith(root, StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
+            string relative = normal.Substring(root.Length, normal.Length - root.Length - Extension.Length);
+            if (ReadSidecar(relative, text) is { Id: { } id })
+            {
+                entries.Add(new AddressEntry(package is null ? relative : package + "://" + relative, relative, id, AddressKind.Shader, "Shader", Array.Empty<string>(), Array.Empty<AddressMesh>(), Array.Empty<AddressMaterial>()));
+            }
+        }
+
+        return [.. entries.OrderBy(entry => entry.Path, StringComparer.OrdinalIgnoreCase)];
+    }
+
+    /// <summary>What a sidecar says that a key is made of, or null for one that cannot be read.</summary>
+    private static Held? ReadSidecar(string relative, string text)
+    {
+        try
+        {
+            if (MiniJson.Read(text) is not Dictionary<string, object?> sidecar)
+            {
+                return null;
+            }
+
+            string? id = sidecar.TryGetValue("guid", out object? guid) && guid is string written && Guid.TryParse(written, out Guid parsed)
+                ? parsed.ToString("N")
+                : null;
+            string? address = sidecar.TryGetValue("address", out object? said) && said is string given && given.Length > 0 ? given : null;
+            return new Held(relative, id, address, Strings(sidecar, "labels"), Strings(sidecar, "clips"), Meshes(sidecar), Materials(sidecar), Shapes(sidecar));
+        }
+        catch (FormatException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>A model's meshes' parts, as its sidecar keeps them: each by its label, its mesh's name and its material's.</summary>
+    private static List<AddressMesh> Meshes(Dictionary<string, object?> sidecar)
+    {
+        var parts = new List<AddressMesh>();
+        if (sidecar.TryGetValue("meshes", out object? value) && value is List<object?> listed)
+        {
+            foreach (Dictionary<string, object?> part in listed.OfType<Dictionary<string, object?>>())
+            {
+                if (part.TryGetValue("label", out object? label) && label is string { Length: > 0 } labeled)
+                {
+                    parts.Add(new AddressMesh(
+                        labeled,
+                        part.TryGetValue("mesh", out object? mesh) && mesh is string named ? named : string.Empty,
+                        part.TryGetValue("material", out object? material) && material is string drawn ? drawn : null));
+                }
+            }
+        }
+
+        return parts;
+    }
+
+    /// <summary>A model's blend shapes, as its sidecar keeps them: each by its name and its place, -1 where its meshes differ in it.</summary>
+    private static List<AddressShape> Shapes(Dictionary<string, object?> sidecar)
+    {
+        var shapes = new List<AddressShape>();
+        if (sidecar.TryGetValue("blendShapes", out object? value) && value is List<object?> listed)
+        {
+            foreach (Dictionary<string, object?> shape in listed.OfType<Dictionary<string, object?>>())
+            {
+                if (shape.TryGetValue("name", out object? name) && name is string { Length: > 0 } named)
+                {
+                    int index = shape.TryGetValue("index", out object? place) && place is double at ? (int)at : -1;
+                    shapes.Add(new AddressShape(named, index));
+                }
+            }
+        }
+
+        return shapes;
+    }
+
+    /// <summary>A model's materials, as its sidecar keeps them: each by its label and its name.</summary>
+    private static List<AddressMaterial> Materials(Dictionary<string, object?> sidecar)
+    {
+        var slots = new List<AddressMaterial>();
+        if (sidecar.TryGetValue("materials", out object? value) && value is List<object?> listed)
+        {
+            foreach (Dictionary<string, object?> slot in listed.OfType<Dictionary<string, object?>>())
+            {
+                if (slot.TryGetValue("label", out object? label) && label is string { Length: > 0 } labeled)
+                {
+                    slots.Add(new AddressMaterial(labeled, slot.TryGetValue("name", out object? name) && name is string named ? named : null));
+                }
+            }
+        }
+
+        return slots;
+    }
+
+    /// <summary>What a localized asset's file names as its default; null for one that names none, or cannot be read.</summary>
+    private static string? DefaultOf(string text)
+    {
+        try
+        {
+            return MiniJson.Read(text) is Dictionary<string, object?> file && file.TryGetValue("default", out object? shown) && shown is string { Length: > 0 } path ? path : null;
+        }
+        catch (FormatException)
+        {
+            return null;
+        }
+    }
+
+    private static List<string> Strings(Dictionary<string, object?> sidecar, string name) =>
+        sidecar.TryGetValue(name, out object? value) && value is List<object?> listed
+            ? listed.OfType<string>().Where(text => text.Length > 0).ToList()
+            : new List<string>();
+
+    private static string Normal(string path) => path.Replace('\\', '/');
+}

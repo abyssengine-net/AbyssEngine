@@ -1,0 +1,44 @@
+{
+  "version": 3,
+  "guid": "3084d1ecb0014ab4ab11b19318e7eda1",
+  "import": {
+    "events": {
+      "Close": [
+        {
+          "time": 0.58,
+          "type": "Slam",
+          "fields": {
+            "Strength": 1
+          }
+        }
+      ]
+    }
+  },
+  "clips": [
+    "Open",
+    "Close"
+  ],
+  "meshes": [
+    {
+      "label": "Mesh0/Primitive0",
+      "mesh": "Frame",
+      "material": "Stone"
+    },
+    {
+      "label": "Mesh1/Primitive0",
+      "mesh": "Panel",
+      "material": "Wood"
+    }
+  ],
+  "materials": [
+    {
+      "label": "Material0",
+      "name": "Stone"
+    },
+    {
+      "label": "Material1",
+      "name": "Wood"
+    }
+  ],
+  "address": "models/door.gltf"
+}

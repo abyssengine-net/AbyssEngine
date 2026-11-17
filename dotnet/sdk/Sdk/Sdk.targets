@@ -1,0 +1,68 @@
+<Project>
+
+  <!--
+    After the project: what a game is, or a package's code (a project the engine writes, naming its
+    id), before .NET's own SDK reads what they say; then the engine itself, its library and its
+    source generators, and for a game its native library beside what is built.
+  -->
+
+  <Import Project="$(AbyssSdkRoot)dotnet\build\Abyss.Package.targets" Condition="'$(AbyssPackageId)' != ''" />
+  <Import Project="$(AbyssSdkRoot)dotnet\build\Abyss.Game.targets" Condition="'$(AbyssPackageId)' == ''" />
+
+  <ItemGroup>
+    <Reference Include="$(AbyssSdkRoot)dotnet\lib\Abyss.Core.dll" />
+    <Reference Include="$(AbyssSdkRoot)dotnet\lib\Abyss.Native.dll" />
+    <Analyzer Include="$(AbyssSdkRoot)dotnet\analyzers\Abyss.SourceGenerators.dll" />
+  </ItemGroup>
+
+  <!--
+    The engine's native library for the machine building the game: for a runtime it is published
+    for (AbyssSdkNativeRuntimes, Sdk.props), the package of it for that runtime alone,
+    AbyssEngine.Sdk.Native.<runtime> at the SDK's version, downloaded as the game is restored and
+    taken from where NuGet keeps it; for any other, built once from the Rust the SDK carries, with cargo,
+    into the folder this version's builds go in (AbyssTargetRoot), and taken from there. Not where
+    the game has Rust of its own, whose library takes the engine's place. Copied whenever it
+    differs from the one beside the game, not only when newer: a package's file has the time it
+    was packed, older than one built here or than another version's packed later.
+  -->
+  <PropertyGroup Condition="'$(AbyssPackageId)' == ''">
+    <_AbyssSdkNativeListed>$([System.String]::Copy(';$(AbyssSdkNativeRuntimes);').Contains(';$(NETCoreSdkRuntimeIdentifier);'))</_AbyssSdkNativeListed>
+    <AbyssSdkNativePackage Condition="'$(_AbyssSdkNativeListed)' == 'True'">AbyssEngine.Sdk.Native.$(NETCoreSdkRuntimeIdentifier)</AbyssSdkNativePackage>
+    <_AbyssSdkNativeVersion>$(AbyssSdkVersion.ToLowerInvariant())</_AbyssSdkNativeVersion>
+    <AbyssSdkNative Condition="'$(AbyssSdkNativePackage)' != ''">$([MSBuild]::EnsureTrailingSlash('$(NuGetPackageRoot)'))abyssengine.sdk.native.$(NETCoreSdkRuntimeIdentifier)\$(_AbyssSdkNativeVersion)\native\$(AbyssNativePrefix)abyss_ffi$(AbyssNativeExtension)</AbyssSdkNative>
+    <AbyssSdkNativeFromRust Condition="'$(AbyssSdkNativePackage)' == ''">true</AbyssSdkNativeFromRust>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(AbyssSdkNativePackage)' != ''">
+    <PackageDownload Include="$(AbyssSdkNativePackage)" Version="[$(AbyssSdkVersion)]" />
+    <None Include="$(AbyssSdkNative)"
+          Link="$(AbyssNativePrefix)abyss_ffi$(AbyssNativeExtension)"
+          CopyToOutputDirectory="IfDifferent"
+          Visible="false" />
+  </ItemGroup>
+
+  <Target Name="AbyssBuildSdkNative" BeforeTargets="AssignTargetPaths" DependsOnTargets="AbyssRustWorkspace"
+          Condition="'$(AbyssPackageId)' == '' AND '$(AbyssSdkNativeFromRust)' == 'true' AND '$(AbyssPlayer)' != 'true'">
+    <PropertyGroup>
+      <AbyssSdkNativeBuilt>$([MSBuild]::NormalizePath('$(AbyssTargetRoot)', '$(AbyssCargoProfile)', '$(AbyssNativePrefix)abyss_ffi$(AbyssNativeExtension)'))</AbyssSdkNativeBuilt>
+    </PropertyGroup>
+
+    <Message Condition="'$(AbyssGameRust)' != 'true'" Importance="high"
+             Text="abyss: the engine's library, not published for $(NETCoreSdkRuntimeIdentifier), built from the SDK's Rust" />
+    <Exec Condition="'$(AbyssGameRust)' != 'true'"
+          Command="&quot;$(AbyssCargo)&quot; build -p abyss-ffi --manifest-path &quot;$(AbyssRustRoot)Cargo.toml&quot; --target-dir &quot;$(AbyssTargetRoot.TrimEnd('\').TrimEnd('/'))&quot; $(AbyssCargoFlags)"
+          WorkingDirectory="$(AbyssRustRoot)" />
+    <Error Condition="'$(AbyssGameRust)' != 'true' AND !Exists('$(AbyssSdkNativeBuilt)')"
+           Text="cargo reported success but the engine's library, '$(AbyssSdkNativeBuilt)', is missing." />
+
+    <ItemGroup Condition="'$(AbyssGameRust)' != 'true'">
+      <None Include="$(AbyssSdkNativeBuilt)"
+            Link="$(AbyssNativePrefix)abyss_ffi$(AbyssNativeExtension)"
+            CopyToOutputDirectory="IfDifferent"
+            Visible="false" />
+    </ItemGroup>
+  </Target>
+
+  <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" />
+
+</Project>

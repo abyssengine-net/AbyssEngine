@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>Abyss.Bench</RootNamespace>
+    <IsAotCompatible>true</IsAotCompatible>
+    <!--
+      Declared here rather than passed as -p:PublishAot=true on the command line. A global property
+      flows into every project in the graph, including the netstandard2.0 source generator, which
+      cannot be AOT-compiled and fails restore with NETSDK1207 before anything is built.
+    -->
+    <PublishAot>true</PublishAot>
+    <!-- Server GC would hide allocation problems behind a larger budget. -->
+    <ServerGarbageCollection>false</ServerGarbageCollection>
+    <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
+    <TieredPGO>true</TieredPGO>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Abyss.Core\Abyss.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Analyzers do not flow through ProjectReference, so declare it here too. -->
+    <ProjectReference Include="..\..\src\Abyss.SourceGenerators\Abyss.SourceGenerators.csproj"
+                      OutputItemType="Analyzer"
+                      ReferenceOutputAssembly="false" />
+  </ItemGroup>
+
+</Project>

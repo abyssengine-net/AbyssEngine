@@ -1,0 +1,288 @@
+{
+  "abyssScene": 9,
+  "assets": [
+    {
+      "name": "Plane",
+      "kind": "mesh"
+    },
+    {
+      "name": "material0",
+      "kind": "material",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "metallic": 0,
+      "roughness": 0.5
+    },
+    {
+      "name": "Cube",
+      "kind": "mesh"
+    },
+    {
+      "name": "material1",
+      "kind": "material",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "metallic": 0,
+      "roughness": 0.5
+    },
+    {
+      "name": "Capsule",
+      "kind": "mesh"
+    },
+    {
+      "name": "material2",
+      "kind": "material",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "metallic": 0,
+      "roughness": 0.5
+    },
+    {
+      "name": "models/pyramid.gltf#Mesh0/Primitive0",
+      "kind": "mesh",
+      "path": "models/pyramid.gltf#Mesh0/Primitive0",
+      "guid": "b612f1ee9f5e49a0b04e2e28e9f37485"
+    },
+    {
+      "name": "models/pyramid.gltf#Texture0",
+      "kind": "image",
+      "path": "models/pyramid.gltf#Texture0",
+      "guid": "b612f1ee9f5e49a0b04e2e28e9f37485"
+    },
+    {
+      "name": "material3",
+      "kind": "material",
+      "color": [
+        0.82,
+        0.8,
+        0.76,
+        1
+      ],
+      "metallic": 0,
+      "roughness": 0.75,
+      "texture": "models/pyramid.gltf#Texture0"
+    },
+    {
+      "name": "material4",
+      "kind": "material",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "metallic": 0,
+      "roughness": 0.5
+    }
+  ],
+  "entities": [
+    {
+      "id": 280522732889325,
+      "name": "Main Camera",
+      "transform": {
+        "translation.y": 1,
+        "translation.z": 10,
+        "rotation.x": -0.07823319,
+        "rotation.w": 0.99693507
+      },
+      "components": {
+        "AudioListener": {},
+        "Camera3d": {}
+      }
+    },
+    {
+      "id": 199697420127200,
+      "name": "Directional Light",
+      "transform": {
+        "translation.y": 3,
+        "rotation.x": -0.4082179,
+        "rotation.y": 0.23456971,
+        "rotation.z": 0.10938165,
+        "rotation.w": 0.87542605
+      },
+      "components": {
+        "DirectionalLight": {
+          "shadow_maps_enabled": 1
+        }
+      }
+    },
+    {
+      "id": 244371952900520,
+      "name": "Plane",
+      "mesh": "Plane",
+      "material": "material0",
+      "transform": {
+        "translation.y": -3.04
+      },
+      "components": {
+        "Abyss.Physics3D.BoxCollider3D": {
+          "Size.X": 10,
+          "Size.Y": 0,
+          "Size.Z": 10
+        },
+        "NotShadowCaster": {}
+      }
+    },
+    {
+      "id": 271529711729003,
+      "name": "Plane (1)",
+      "mesh": "Plane",
+      "material": "material0",
+      "transform": {
+        "translation.x": 5.65,
+        "translation.y": -0.27,
+        "rotation.z": 0.60876155,
+        "rotation.w": 0.7933533
+      },
+      "components": {
+        "Abyss.Physics3D.BoxCollider3D": {
+          "Size.X": 10,
+          "Size.Y": 0,
+          "Size.Z": 10
+        },
+        "NotShadowCaster": {}
+      }
+    },
+    {
+      "id": 238252687682502,
+      "name": "Cube",
+      "mesh": "Cube",
+      "material": "material1",
+      "transform": {},
+      "components": {
+        "Abyss.Physics3D.BoxCollider3D": {},
+        "Abyss.Physics3D.Rigidbody3D": {
+          "Interpolate": 1
+        }
+      }
+    },
+    {
+      "id": 208068662905015,
+      "name": "Cube (1)",
+      "mesh": "Cube",
+      "material": "material1",
+      "transform": {
+        "translation.x": 0.67,
+        "translation.y": -1.42
+      },
+      "components": {
+        "Abyss.Physics3D.BoxCollider3D": {},
+        "Abyss.Physics3D.Rigidbody3D": {
+          "Interpolate": 1
+        }
+      }
+    },
+    {
+      "id": 140033661509632,
+      "name": "Capsule",
+      "mesh": "Capsule",
+      "material": "material2",
+      "transform": {
+        "translation.x": 1.28,
+        "translation.y": 0.78
+      },
+      "components": {
+        "Abyss.Physics3D.CapsuleCollider3D": {},
+        "Abyss.Physics3D.Rigidbody3D": {
+          "Interpolate": 1
+        }
+      }
+    },
+    {
+      "id": 135151257677097,
+      "name": "Capsule (1)",
+      "mesh": "Capsule",
+      "material": "material2",
+      "transform": {
+        "translation.x": -3.2099998,
+        "translation.y": -2.04
+      },
+      "components": {
+        "Abyss.Physics3D.CapsuleCollider3D": {},
+        "Abyss.Physics3D.CharacterController3D": {},
+        "Abyss.Physics3D.Rigidbody3D": {
+          "Type": 1
+        }
+      }
+    },
+    {
+      "id": 79125730858777,
+      "name": "Pyramid",
+      "mesh": "models/pyramid.gltf#Mesh0/Primitive0",
+      "material": "material3",
+      "transform": {
+        "translation.x": -0.231,
+        "translation.y": 2.704
+      },
+      "components": {
+        "Abyss.Physics3D.MeshCollider3D": {
+          "Convex": 1
+        },
+        "Abyss.Physics3D.Rigidbody3D": {
+          "Interpolate": 1
+        }
+      }
+    },
+    {
+      "id": 165123074318362,
+      "name": "Pyramid (1)",
+      "mesh": "models/pyramid.gltf#Mesh0/Primitive0",
+      "material": "material3",
+      "transform": {
+        "translation.x": 0.29000002,
+        "translation.y": -2.828
+      },
+      "components": {
+        "Abyss.Physics3D.MeshCollider3D": {}
+      }
+    },
+    {
+      "id": 41788230646107,
+      "name": "Cube (2)",
+      "mesh": "Cube",
+      "material": "material4",
+      "transform": {
+        "translation.y": -1.906,
+        "translation.z": 3.103,
+        "scale.y": 2.1699152,
+        "scale.z": 0.07211918
+      },
+      "components": {
+        "Abyss.Physics3D.BoxCollider3D": {},
+        "Abyss.Physics3D.HingeJoint3D": {
+          "Anchor.X": -0.5,
+          "MotorSpeed": 12,
+          "UseLimits": 1
+        },
+        "Abyss.Physics3D.Rigidbody3D": {}
+      }
+    },
+    {
+      "id": 158387753086887,
+      "name": "Ripple",
+      "transform": {
+        "translation.x": 3.25,
+        "translation.y": -2.34
+      },
+      "components": {
+        "Abyss.Orbit.Ripple": {
+          "Ahead": 1,
+          "Shaded": 1
+        },
+        "Abyss.Physics3D.MeshCollider3D": {}
+      }
+    }
+  ]
+}

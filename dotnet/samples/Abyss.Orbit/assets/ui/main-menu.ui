@@ -1,0 +1,113 @@
+{
+  "abyssScene": 9,
+  "ui": {
+    "class": "MainMenu"
+  },
+  "assets": [],
+  "entities": [
+    {
+      "id": 59150283335737,
+      "name": "Screen",
+      "components": {
+        "Node": {
+          "width": {
+            "Percent": 100.0
+          },
+          "height": {
+            "Percent": 100.0
+          },
+          "flex_direction": "Column",
+          "justify_content": "Center",
+          "align_items": "Center",
+          "row_gap": {
+            "Px": 24.0
+          }
+        }
+      }
+    },
+    {
+      "id": 171256108203975,
+      "name": "Title",
+      "parent": 0,
+      "components": {
+        "Text": {
+          "0": "My Game"
+        },
+        "TextFont": {
+          "font_size": {
+            "Px": 64.0
+          }
+        }
+      }
+    },
+    {
+      "id": 245729716943946,
+      "name": "Play",
+      "parent": 0,
+      "components": {
+        "Node": {
+          "padding.left": {
+            "Px": 40.0
+          },
+          "padding.right": {
+            "Px": 40.0
+          },
+          "padding.top": {
+            "Px": 14.0
+          },
+          "padding.bottom": {
+            "Px": 14.0
+          },
+          "border_radius.top_left": {
+            "Px": 10.0
+          },
+          "border_radius.top_right": {
+            "Px": 10.0
+          },
+          "border_radius.bottom_left": {
+            "Px": 10.0
+          },
+          "border_radius.bottom_right": {
+            "Px": 10.0
+          }
+        },
+        "Button": {},
+        "BackgroundColor": {
+          "0": {
+            "Srgba": {
+              "red": 0.949,
+              "green": 0.757,
+              "blue": 0.306,
+              "alpha": 1.0
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": 267981832641190,
+      "name": "Label",
+      "parent": 2,
+      "components": {
+        "Text": {
+          "0": "Play"
+        },
+        "TextFont": {
+          "font_size": {
+            "Px": 32.0
+          }
+        },
+        "TextColor": {
+          "0": {
+            "Srgba": {
+              "red": 0.106,
+              "green": 0.122,
+              "blue": 0.169,
+              "alpha": 1.0
+            }
+          }
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,693 @@
+using System.Globalization;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using Abyss.Core.Scenes;
+
+namespace Abyss.Core;
+
+/// <summary>
+/// A UI document's file: <c>.ui</c>, in the format scenes and prefabs are written in, its elements
+/// the entities in it and their components Bevy's own UI's — <c>Node</c>, <c>Text</c>,
+/// <c>Button</c> — and, beside them, the name of the class the build makes of it.
+/// </summary>
+/// <remarks>
+/// A document is shown by a UI Document component; see <see cref="GameUi"/>. Its class's name is
+/// kept in the file rather than worked out from the file's name, so code written against it keeps
+/// working as the file is renamed; a file renamed while its class is still the one its old name gave
+/// takes its new name's (<see cref="ClassOnRename"/>).
+/// </remarks>
+public static class UiDocumentFiles
+{
+    /// <summary>The extension a UI document has.</summary>
+    public const string Extension = ".ui";
+
+    /// <summary>Whether a path names a UI document, by its extension.</summary>
+    public static bool Is(string path) => path.EndsWith(Extension, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// The class a document at <paramref name="path"/> is named for: its file's name made an
+    /// identifier word by word and starting in capitals — <c>main menu.ui</c> is <c>MainMenu</c>.
+    /// </summary>
+    public static string ClassFor(string path)
+    {
+        ArgumentNullException.ThrowIfNull(path);
+        string name = InputCodeNames.Identifier(Path.GetFileNameWithoutExtension(path)).TrimStart('@');
+        return name.Length > 0 && char.IsLower(name[0])
+            ? char.ToUpperInvariant(name[0]) + name[1..]
+            : name;
+    }
+
+    /// <summary>
+    /// The class a document renamed from <paramref name="from"/> to <paramref name="to"/> is named
+    /// for: its new name's, where it still has the one its old name gave it, and otherwise its own,
+    /// which somebody chose.
+    /// </summary>
+    /// <param name="from">Its path before.</param>
+    /// <param name="to">Its path after.</param>
+    /// <param name="current">The class it names now.</param>
+    public static string ClassOnRename(string from, string to, string? current) =>
+        current is null || current == ClassFor(from) ? ClassFor(to) : current;
+
+    /// <summary>
+    /// What a new document at <paramref name="path"/> says: a screen-filling column, its title and a
+    /// Play button in the middle of it, its class named for the file, and its look its own.
+    /// </summary>
+    public static string New(string path) => New(path, null);
+
+    /// <summary>
+    /// What a new document at <paramref name="path"/> says, styled by the sheet at
+    /// <paramref name="sheet"/>: its elements and their layout the same as <see cref="New(string)"/>'s,
+    /// each given a class — <c>screen</c>, <c>title</c>, <c>button</c>, <c>button-label</c> — and
+    /// their look in the sheet <see cref="StyleSheetFiles.Starter"/> writes, which the document names.
+    /// </summary>
+    /// <param name="path">Where the document is under the asset root.</param>
+    /// <param name="sheet">Where its sheet is under the asset root; null for a document whose look is its own.</param>
+    public static string New(string path, string? sheet)
+    {
+        ArgumentNullException.ThrowIfNull(path);
+        if (sheet is not null)
+        {
+            return Styled(path, sheet);
+        }
+
+        ulong root = Fresh();
+        ulong title = Fresh();
+        ulong play = Fresh();
+        ulong label = Fresh();
+        string Id(ulong id) => id.ToString(CultureInfo.InvariantCulture);
+        string Json(string value) => "\"" + System.Text.Json.JsonEncodedText.Encode(value, System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping) + "\"";
+        string text = $$"""
+            {
+              "abyssScene": 13,
+              "ui": { "class": {{Json(ClassFor(path))}} },
+              "assets": [],
+              "entities": [
+                {
+                  "id": {{Id(root)}},
+                  "name": "Screen",
+                  "components": {
+                    "Node": {
+                      "width": { "Percent": 100.0 },
+                      "height": { "Percent": 100.0 },
+                      "flex_direction": "Column",
+                      "justify_content": "Center",
+                      "align_items": "Center",
+                      "row_gap": { "Px": 24.0 }
+                    }
+                  }
+                },
+                {
+                  "id": {{Id(title)}},
+                  "name": "Title",
+                  "parent": 0,
+                  "components": {
+                    "Text": { "0": "My Game" },
+                    "TextFont": { "font_size": { "Px": 64.0 } }
+                  }
+                },
+                {
+                  "id": {{Id(play)}},
+                  "name": "Play",
+                  "parent": 0,
+                  "components": {
+                    "Node": {
+                      "padding.left": { "Px": 40.0 },
+                      "padding.right": { "Px": 40.0 },
+                      "padding.top": { "Px": 14.0 },
+                      "padding.bottom": { "Px": 14.0 },
+                      "border_radius.top_left.x": { "Px": 10.0 },
+                      "border_radius.top_left.y": "Auto",
+                      "border_radius.top_right.x": { "Px": 10.0 },
+                      "border_radius.top_right.y": "Auto",
+                      "border_radius.bottom_left.x": { "Px": 10.0 },
+                      "border_radius.bottom_left.y": "Auto",
+                      "border_radius.bottom_right.x": { "Px": 10.0 },
+                      "border_radius.bottom_right.y": "Auto"
+                    },
+                    "Button": {},
+                    "BackgroundColor": { "0": { "Srgba": { "red": 0.949, "green": 0.757, "blue": 0.306, "alpha": 1.0 } } }
+                  }
+                },
+                {
+                  "id": {{Id(label)}},
+                  "name": "Label",
+                  "parent": 2,
+                  "components": {
+                    "Text": { "0": "Play" },
+                    "TextFont": { "font_size": { "Px": 32.0 } },
+                    "TextColor": { "0": { "Srgba": { "red": 0.106, "green": 0.122, "blue": 0.169, "alpha": 1.0 } } }
+                  }
+                }
+              ]
+            }
+
+            """;
+        return text.Replace("\r\n", "\n", StringComparison.Ordinal);
+    }
+
+    /// <summary>The document <see cref="New(string, string?)"/> makes with a sheet.</summary>
+    private static string Styled(string path, string sheet)
+    {
+        ulong root = Fresh();
+        ulong title = Fresh();
+        ulong play = Fresh();
+        ulong label = Fresh();
+        string Id(ulong id) => id.ToString(CultureInfo.InvariantCulture);
+        string Json(string value) => "\"" + System.Text.Json.JsonEncodedText.Encode(value, System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping) + "\"";
+        string text = $$"""
+            {
+              "abyssScene": 9,
+              "ui": { "class": {{Json(ClassFor(path))}} },
+              "assets": [],
+              "entities": [
+                {
+                  "id": {{Id(root)}},
+                  "name": "Screen",
+                  "components": {
+                    "Node": {
+                      "width": { "Percent": 100.0 },
+                      "height": { "Percent": 100.0 },
+                      "flex_direction": "Column",
+                      "justify_content": "Center",
+                      "align_items": "Center",
+                      "row_gap": { "Px": 24.0 }
+                    },
+                    "UiClasses": { "0": "screen" },
+                    "UiStyleSheets": { "sheets": [ { "css": {{Json(sheet)}} } ] }
+                  }
+                },
+                {
+                  "id": {{Id(title)}},
+                  "name": "Title",
+                  "parent": 0,
+                  "components": {
+                    "Text": { "0": "My Game" },
+                    "UiClasses": { "0": "title" }
+                  }
+                },
+                {
+                  "id": {{Id(play)}},
+                  "name": "Play",
+                  "parent": 0,
+                  "components": {
+                    "Node": {
+                      "padding.left": { "Px": 40.0 },
+                      "padding.right": { "Px": 40.0 },
+                      "padding.top": { "Px": 14.0 },
+                      "padding.bottom": { "Px": 14.0 }
+                    },
+                    "Button": {},
+                    "UiClasses": { "0": "button" }
+                  }
+                },
+                {
+                  "id": {{Id(label)}},
+                  "name": "Label",
+                  "parent": 2,
+                  "components": {
+                    "Text": { "0": "Play" },
+                    "UiClasses": { "0": "button-label" }
+                  }
+                }
+              ]
+            }
+
+            """;
+        return text.Replace("\r\n", "\n", StringComparison.Ordinal);
+    }
+
+    /// <summary>The class <paramref name="text"/>, a document, names; null where it names none, or is no document.</summary>
+    public static string? ClassIn(string text)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        try
+        {
+            return JsonNode.Parse(text) is JsonObject { } document
+                && document["ui"] is JsonObject ui
+                && ui["class"] is JsonValue named
+                && named.TryGetValue(out string? name)
+                ? name
+                : null;
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// <paramref name="text"/>, a document, with its class named <paramref name="name"/>: null where
+    /// it is named so already, or is no document.
+    /// </summary>
+    public static string? WithClass(string text, string name)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        ArgumentException.ThrowIfNullOrEmpty(name);
+        if (ClassIn(text) == name)
+        {
+            return null;
+        }
+
+        JsonObject document;
+        try
+        {
+            if (JsonNode.Parse(text) is not JsonObject read)
+            {
+                return null;
+            }
+
+            document = read;
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+
+        if (document["ui"] is not JsonObject ui)
+        {
+            ui = [];
+            document["ui"] = ui;
+        }
+
+        ui["class"] = name;
+        return document.ToJsonString(Written) + "\n";
+    }
+
+    /// <summary>
+    /// The stylesheets <paramref name="text"/>, a document, is styled by, in order, as its top element
+    /// names them: each by its path under the asset root and its identity, where it was known. None
+    /// for a document that names none, or is no document.
+    /// </summary>
+    public static IReadOnlyList<UiSheetReference> SheetsIn(string text)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        if (Parsed(text) is not { } document || Top(document) is not { } top
+            || top["components"]?["UiStyleSheets"]?["sheets"] is not JsonArray sheets)
+        {
+            return [];
+        }
+
+        List<UiSheetReference> listed = [];
+        foreach (JsonNode? sheet in sheets)
+        {
+            if (sheet?["css"] is JsonValue css && css.TryGetValue(out string? path) && path.Length > 0)
+            {
+                string? guid = sheet["guid"] is JsonValue id && id.TryGetValue(out string? written) ? written : null;
+                listed.Add(new UiSheetReference(path, AssetGuid.Parse(guid)));
+            }
+        }
+
+        return listed;
+    }
+
+    /// <summary>
+    /// <paramref name="text"/>, a document, styled by <paramref name="sheets"/> in that order, as its
+    /// top element names them; by none, the list is <c>null</c>. Null where it is so already, or is no
+    /// document.
+    /// </summary>
+    public static string? WithSheets(string text, IReadOnlyList<UiSheetReference> sheets)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        ArgumentNullException.ThrowIfNull(sheets);
+        if (SheetsIn(text).SequenceEqual(sheets) || Parsed(text) is not { } document || Top(document) is not { } top)
+        {
+            return null;
+        }
+
+        if (top["components"] is not JsonObject components)
+        {
+            components = [];
+            top["components"] = components;
+        }
+
+        JsonNode? listed = null;
+        if (sheets.Count > 0)
+        {
+            var array = new JsonArray();
+            foreach (UiSheetReference sheet in sheets)
+            {
+                var named = new JsonObject { ["css"] = sheet.Path };
+                if (sheet.Id.Known)
+                {
+                    named["guid"] = sheet.Id.ToString();
+                }
+
+                array.Add((JsonNode)named);
+            }
+
+            listed = array;
+        }
+
+        components["UiStyleSheets"] = new JsonObject { ["sheets"] = listed };
+        return document.ToJsonString(Written) + "\n";
+    }
+
+    /// <summary>
+    /// Each element of <paramref name="text"/>, a document, in its order: its name, how deep it is
+    /// under the top, and its classes, apart by spaces. None for no document.
+    /// </summary>
+    public static IReadOnlyList<UiElementClasses> ElementsIn(string text)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        if (Parsed(text)?["entities"] is not JsonArray entities)
+        {
+            return [];
+        }
+
+        List<UiElementClasses> elements = [];
+        List<int> depths = [];
+        foreach (JsonNode? entity in entities)
+        {
+            int depth = entity?["parent"] is JsonValue parent && parent.TryGetValue(out int under) && under >= 0 && under < depths.Count
+                ? depths[under] + 1
+                : 0;
+            depths.Add(depth);
+            string name = entity?["name"] is JsonValue named && named.TryGetValue(out string? written) ? written : string.Empty;
+            string classes = entity?["components"]?["UiClasses"]?["0"] is JsonValue held && held.TryGetValue(out string? said) ? said : string.Empty;
+            elements.Add(new UiElementClasses(name, depth, classes));
+        }
+
+        return elements;
+    }
+
+    /// <summary>
+    /// <paramref name="text"/>, a document, its element at <paramref name="index"/> given the classes
+    /// <paramref name="classes"/>, apart by spaces; none, it holds no classes at all. Null where it
+    /// has them already, or is no such element.
+    /// </summary>
+    public static string? WithClasses(string text, int index, string classes)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        ArgumentNullException.ThrowIfNull(classes);
+        string tidy = string.Join(' ', classes.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+        if (Parsed(text) is not { } document || document["entities"] is not JsonArray entities
+            || index < 0 || index >= entities.Count || entities[index] is not JsonObject entity)
+        {
+            return null;
+        }
+
+        string held = entity["components"]?["UiClasses"]?["0"] is JsonValue value && value.TryGetValue(out string? said) ? said : string.Empty;
+        if (held == tidy)
+        {
+            return null;
+        }
+
+        if (entity["components"] is not JsonObject components)
+        {
+            components = [];
+            entity["components"] = components;
+        }
+
+        if (tidy.Length == 0)
+        {
+            components.Remove("UiClasses");
+        }
+        else
+        {
+            components["UiClasses"] = new JsonObject { ["0"] = tidy };
+        }
+
+        return document.ToJsonString(Written) + "\n";
+    }
+
+    /// <summary>
+    /// The elements of <paramref name="text"/>, a document, that can have focus — its buttons,
+    /// toggles, sliders and text fields — in its order: each with whether it is ticked to have focus
+    /// first and, for each direction, the name of the element that direction goes to from it, empty
+    /// where the guess from where elements are drawn decides.
+    /// </summary>
+    public static IReadOnlyList<UiElementNavigation> NavigationIn(string text)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        if (Parsed(text)?["entities"] is not JsonArray entities)
+        {
+            return [];
+        }
+
+        List<UiElementNavigation> found = [];
+        List<int> depths = [];
+        for (int at = 0; at < entities.Count; at++)
+        {
+            JsonNode? entity = entities[at];
+            int depth = entity?["parent"] is JsonValue parent && parent.TryGetValue(out int under) && under >= 0 && under < depths.Count
+                ? depths[under] + 1
+                : 0;
+            depths.Add(depth);
+            if (entity?["components"] is not JsonObject components
+                || UiCodeNames.KindOf(components.Select(component => component.Key)) == UiElementKind.None)
+            {
+                continue;
+            }
+
+            string name = entity["name"] is JsonValue named && named.TryGetValue(out string? written) ? written : string.Empty;
+            string Toward(UiDirection direction) =>
+                components["UiNavigation"]?[FieldOf(direction)] is JsonValue goes && goes.TryGetValue(out string? to) ? to : string.Empty;
+            found.Add(new UiElementNavigation(
+                at,
+                name,
+                depth,
+                components.ContainsKey("UiFocusFirst"),
+                Toward(UiDirection.Up),
+                Toward(UiDirection.Down),
+                Toward(UiDirection.Left),
+                Toward(UiDirection.Right)));
+        }
+
+        return found;
+    }
+
+    /// <summary>
+    /// <paramref name="text"/>, a document, its element at <paramref name="index"/> ticked to have
+    /// focus first, every other let go of, as a document has one first element; or, where
+    /// <paramref name="first"/> is false, not ticked. Null where nothing changes, or is no such
+    /// element.
+    /// </summary>
+    public static string? WithFocusFirst(string text, int index, bool first)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        if (Parsed(text) is not { } document || document["entities"] is not JsonArray entities
+            || index < 0 || index >= entities.Count || entities[index] is not JsonObject)
+        {
+            return null;
+        }
+
+        bool changed = false;
+        for (int at = 0; at < entities.Count; at++)
+        {
+            if (entities[at] is not JsonObject entity)
+            {
+                continue;
+            }
+
+            bool ticked = at == index && first;
+            JsonObject? components = entity["components"] as JsonObject;
+            bool held = components?.ContainsKey("UiFocusFirst") == true;
+            if (ticked == held)
+            {
+                continue;
+            }
+
+            if (components is null)
+            {
+                components = [];
+                entity["components"] = components;
+            }
+
+            if (ticked)
+            {
+                components["UiFocusFirst"] = new JsonObject();
+            }
+            else
+            {
+                components.Remove("UiFocusFirst");
+            }
+
+            changed = true;
+        }
+
+        return changed ? document.ToJsonString(Written) + "\n" : null;
+    }
+
+    /// <summary>
+    /// <paramref name="text"/>, a document, <paramref name="direction"/> from its element at
+    /// <paramref name="index"/> going to the element named <paramref name="to"/>; empty, to where the
+    /// guess from where elements are drawn takes it. Null where it goes there already, or is no such
+    /// element.
+    /// </summary>
+    public static string? WithDirection(string text, int index, UiDirection direction, string to)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        ArgumentNullException.ThrowIfNull(to);
+        if (Parsed(text) is not { } document || document["entities"] is not JsonArray entities
+            || index < 0 || index >= entities.Count || entities[index] is not JsonObject entity)
+        {
+            return null;
+        }
+
+        string field = FieldOf(direction);
+        string held = entity["components"]?["UiNavigation"]?[field] is JsonValue value && value.TryGetValue(out string? said) ? said : string.Empty;
+        if (held == to)
+        {
+            return null;
+        }
+
+        if (entity["components"] is not JsonObject components)
+        {
+            components = [];
+            entity["components"] = components;
+        }
+
+        if (components["UiNavigation"] is not JsonObject navigation)
+        {
+            navigation = [];
+            components["UiNavigation"] = navigation;
+        }
+
+        if (to.Length == 0)
+        {
+            navigation.Remove(field);
+        }
+        else
+        {
+            navigation[field] = to;
+        }
+
+        if (navigation.Count == 0)
+        {
+            components.Remove("UiNavigation");
+        }
+
+        return document.ToJsonString(Written) + "\n";
+    }
+
+    /// <summary>The field of the engine's <c>UiNavigation</c> that <paramref name="direction"/> is kept in.</summary>
+    private static string FieldOf(UiDirection direction) => direction switch
+    {
+        UiDirection.Up => "up",
+        UiDirection.Down => "down",
+        UiDirection.Left => "left",
+        _ => "right",
+    };
+
+    /// <summary>The document <paramref name="text"/> is, or null for none.</summary>
+    private static JsonObject? Parsed(string text)
+    {
+        try
+        {
+            return JsonNode.Parse(text) as JsonObject;
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>A document's top element: its first, which is under none.</summary>
+    private static JsonObject? Top(JsonObject document) =>
+        document["entities"] is JsonArray entities
+            ? entities.OfType<JsonObject>().FirstOrDefault(entity => entity["parent"] is null)
+            : null;
+
+    private static readonly JsonSerializerOptions Written = new()
+    {
+        WriteIndented = true,
+        NewLine = "\n",
+        Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
+    };
+
+    /// <summary>
+    /// What the build writes of <paramref name="document"/>'s class, the document at
+    /// <paramref name="path"/>: its name, each named element's member in the document's order, and
+    /// the handlers the game's half can implement — each control's, then <c>OnShown()</c>,
+    /// <c>OnHidden()</c> and <c>OnCancel()</c> — as the source generator writes them, by the same
+    /// rules.
+    /// </summary>
+    public static UiDocumentCode CodeOf(SceneDocument document, string path)
+    {
+        ArgumentNullException.ThrowIfNull(document);
+        ArgumentNullException.ThrowIfNull(path);
+
+        string name = document.UiClass ?? ClassFor(path);
+        string?[] members = UiCodeNames.Members(name, [.. document.Entities.Select(entity => entity.Name ?? string.Empty)]);
+        List<string> named = [];
+        List<string> handlers = [];
+        for (int at = 0; at < members.Length; at++)
+        {
+            if (members[at] is not { } member)
+            {
+                continue;
+            }
+
+            named.Add(member);
+            UiElementKind kind = UiCodeNames.KindOf(document.Entities[at].Components.Select(component => component.Name));
+            handlers.AddRange(UiCodeNames.Handlers(member, kind).Select(handler => handler.Signature));
+        }
+
+        handlers.AddRange(UiCodeNames.DocumentHandlers);
+        return new UiDocumentCode(name, named, handlers);
+    }
+
+    /// <summary>Whether <paramref name="name"/> can name a document's class: an identifier as written, and no keyword.</summary>
+    public static bool IsClassName(string name)
+    {
+        ArgumentNullException.ThrowIfNull(name);
+        return UiCodeNames.IsClassName(name);
+    }
+
+    /// <summary>A document-local identity no other entity of the document is likely to have: 48 random bits, never zero.</summary>
+    private static ulong Fresh() => (ulong)Random.Shared.NextInt64(1, 1L << 48);
+}
+
+/// <summary>What the build writes of a UI document's class; see <see cref="UiDocumentFiles.CodeOf"/>.</summary>
+/// <param name="Class">The class's name.</param>
+/// <param name="Members">Each named element's member, in the document's order.</param>
+/// <param name="Handlers">The handlers the game's half can implement, each a <c>partial void</c> as it is declared: <c>OnPlayClicked()</c>, <c>OnMusicToggled(bool on)</c>.</param>
+public sealed record UiDocumentCode(string Class, IReadOnlyList<string> Members, IReadOnlyList<string> Handlers);
+
+/// <summary>A stylesheet a document names: by its path under the asset root, and its identity where it is known.</summary>
+/// <param name="Path">Where it is under the asset root.</param>
+/// <param name="Id">Its identity, which finds it where it has moved; <see cref="AssetGuid.None"/> where it is not known.</param>
+public sealed record UiSheetReference(string Path, AssetGuid Id);
+
+/// <summary>An element of a document and its classes, as its Inspector lists them.</summary>
+/// <param name="Name">Its name; empty for one with none.</param>
+/// <param name="Depth">How deep it is under the document's top: zero for the top.</param>
+/// <param name="Classes">Its classes, apart by spaces; empty for none.</param>
+public sealed record UiElementClasses(string Name, int Depth, string Classes);
+
+/// <summary>A direction focus moves in between a document's elements.</summary>
+public enum UiDirection
+{
+    /// <summary>Up: the arrow, the stick pushed up.</summary>
+    Up,
+
+    /// <summary>Down.</summary>
+    Down,
+
+    /// <summary>Left.</summary>
+    Left,
+
+    /// <summary>Right.</summary>
+    Right,
+}
+
+/// <summary>An element of a document that can have focus, and how focus comes to it and goes from it, as its Inspector lists them.</summary>
+/// <param name="Index">Where it is among the document's elements.</param>
+/// <param name="Name">Its name; empty for one with none.</param>
+/// <param name="Depth">How deep it is under the document's top: zero for the top.</param>
+/// <param name="First">Whether it has focus first, as its document is shown.</param>
+/// <param name="Up">The element Up goes to from it, by name; empty where the guess from where elements are drawn decides.</param>
+/// <param name="Down">The element Down goes to.</param>
+/// <param name="Left">The element Left goes to.</param>
+/// <param name="Right">The element Right goes to.</param>
+public sealed record UiElementNavigation(int Index, string Name, int Depth, bool First, string Up, string Down, string Left, string Right)
+{
+    /// <summary>The element <paramref name="direction"/> goes to from it, by name; empty for the guess.</summary>
+    public string Toward(UiDirection direction) => direction switch
+    {
+        UiDirection.Up => Up,
+        UiDirection.Down => Down,
+        UiDirection.Left => Left,
+        _ => Right,
+    };
+}

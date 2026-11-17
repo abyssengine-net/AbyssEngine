@@ -1,0 +1,58 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="coverlet.collector" Version="6.0.4" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+  <!--
+    The editor itself. It is an executable, which a project reference handles the same as a
+    library: what the tests want is the panels, and the panels are where the drawing is.
+  -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Abyss.Editor.App\Abyss.Editor.App.csproj" />
+  </ItemGroup>
+
+  <!-- The field tables of the components the tests declare, CubeGrid's Spin among them. -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Abyss.SourceGenerators\Abyss.SourceGenerators.csproj"
+                      OutputItemType="Analyzer"
+                      ReferenceOutputAssembly="false" />
+  </ItemGroup>
+
+  <!--
+    The snapshot helper the interface tests already have, shared rather than copied. It writes an
+    InputState's bytes, which is a contract mirrored in Rust, so there should be exactly one place
+    that knows the layout. And the atlas reader, for the same reason: ImGui.NET's own glyph type
+    reads the wrong bytes, and there should be one place that knows the right ones.
+  -->
+  <ItemGroup>
+    <Compile Include="..\Abyss.Editor.Gui.Tests\GuiCollection.cs" Link="GuiCollection.cs" />
+    <Compile Include="..\Abyss.Editor.Gui.Tests\AtlasGlyph.cs" Link="AtlasGlyph.cs" />
+  </ItemGroup>
+
+  <!--
+    The project's assets, so a test can point an asset root at a file that really exists: the fonts
+    among them, as a missing one is a startup failure and a test that draws anything needs them.
+  -->
+  <ItemGroup>
+    <Content Include="$(MSBuildThisFileDirectory)..\..\..\assets\**\*"
+             Link="assets\%(RecursiveDir)%(Filename)%(Extension)"
+             CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

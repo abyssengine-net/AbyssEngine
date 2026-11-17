@@ -1,0 +1,25 @@
+# Normalize to LF in the repository; Git checks out native line endings per platform.
+* text=auto
+
+*.rs      text diff=rust
+*.cs      text diff=csharp
+*.toml    text
+*.md      text
+*.csproj  text
+*.slnx    text
+*.props   text
+*.ps1     text eol=crlf
+*.sh      text eol=lf
+
+# What the editor writes whole and compares as it writes it, checked out as it writes it.
+/templates/*/packages/.gitignore text eol=lf
+
+# Never touch binaries.
+*.png binary
+*.jpg binary
+*.glb binary
+*.gltf binary
+*.dll binary
+*.so  binary
+*.dylib binary
+*.nbin binary

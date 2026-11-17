@@ -1,0 +1,11 @@
+{
+  "abyssTemplate": 1,
+  "id": "abyss.2d",
+  "version": "0.1.0",
+  "projectName": "StarterGame",
+  "engine": "^0.1",
+  "displayName": "2D Game",
+  "description": "A game in 2D: its first scene with a Main Camera for sprites, opened in the Scene panel's 2D view.",
+  "category": "2D",
+  "keywords": ["2d", "sprites", "starter"]
+}

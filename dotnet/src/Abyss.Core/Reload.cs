@@ -1,0 +1,472 @@
+using System.Reflection;
+using System.Text;
+using System.Text.Json;
+using Abyss.Native;
+
+namespace Abyss.Core;
+
+/// <summary>What moving a component's values onto another did; see <see cref="World.MoveComponent"/>.</summary>
+/// <remarks>
+/// Where each value went is kept too, as an editor's undo history holds writes by component and
+/// offset, and <see cref="Find"/> moves those across.
+/// </remarks>
+public sealed class ComponentMove
+{
+    private readonly Dictionary<int, (int Offset, FieldKind Kind)> _offsets;
+
+    internal ComponentMove(
+        ComponentId from,
+        ComponentId to,
+        string fromName,
+        string toName,
+        int entities,
+        Dictionary<int, (int Offset, FieldKind Kind)> offsets,
+        IReadOnlyList<string> dropped,
+        IReadOnlyList<string> converted,
+        IReadOnlyList<(string Was, string Now)> renamed)
+    {
+        From = from;
+        To = to;
+        FromName = fromName;
+        ToName = toName;
+        Entities = entities;
+        _offsets = offsets;
+        Dropped = dropped;
+        Converted = converted;
+        Renamed = renamed;
+    }
+
+    /// <summary>The component the values were on.</summary>
+    public ComponentId From { get; }
+
+    /// <summary>The component they are on now.</summary>
+    public ComponentId To { get; }
+
+    /// <summary>What <see cref="From"/> was called.</summary>
+    public string FromName { get; }
+
+    /// <summary>
+    /// What <see cref="To"/> is called: <see cref="FromName"/> for a component built again, and
+    /// another name for one renamed, which says it was called that (<see cref="FormerlySerializedAsAttribute"/>).
+    /// </summary>
+    public string ToName { get; }
+
+    /// <summary>How many entities carried it.</summary>
+    public int Entities { get; }
+
+    /// <summary>The fields the first had and the second has not, by name: what the move lost.</summary>
+    public IReadOnlyList<string> Dropped { get; }
+
+    /// <summary>The fields both have, of another kind now, by name: what the move converted.</summary>
+    public IReadOnlyList<string> Converted { get; }
+
+    /// <summary>
+    /// The fields the second has under another name, by what they were called and what they are now:
+    /// what the move found by a <see cref="FormerlySerializedAsAttribute"/>.
+    /// </summary>
+    public IReadOnlyList<(string Was, string Now)> Renamed { get; }
+
+    /// <summary>Where the value at an offset in the first component went in the second, and what kind it is there.</summary>
+    /// <returns>Null for an offset no value moved from: a field that was dropped, or no field's start.</returns>
+    public (int Offset, FieldKind Kind)? Find(int offset) =>
+        _offsets.TryGetValue(offset, out (int Offset, FieldKind Kind) found) ? found : null;
+}
+
+// Reloading a game's scripts. A C# component has no Rust type, so registering it again (loading a
+// rebuilt assembly) makes a second component of the same name. MoveComponent moves the values across
+// by field name; KeepMissing keeps one the new build no longer declares, with its values, until one
+// does again; ForgetTypesFrom lets go of the old build's types so its assembly can unload. See
+// `abyss_core::reload`.
+public sealed unsafe partial class World
+{
+    /// <summary>The components no code declares any more, kept where they are; see <see cref="KeepMissing(ComponentId)"/>.</summary>
+    private readonly List<ComponentId> _missing = [];
+
+    /// <summary>
+    /// Moves every entity's <paramref name="from"/> onto <paramref name="to"/>, field by field by
+    /// name, and takes <paramref name="from"/> off.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// What becomes of a game's component when its C# is rebuilt with the editor open. A field of the
+    /// same kind is copied; one of another kind is converted as typing its number in the Inspector would;
+    /// one the new component lacks is dropped and named in <see cref="ComponentMove.Dropped"/>; one only
+    /// the new has starts as its initializer says (<see cref="StartOf"/>), else zero. So a component kept
+    /// from a scene while undeclared gets what the file left out as a load would give it.
+    /// </para>
+    /// <para>
+    /// <b>Or by a field's former name</b>, where its own is gone: <paramref name="to"/>'s
+    /// <see cref="FormerlySerializedAsAttribute"/> names are handed to the engine, and a value under an old
+    /// name goes to the field that has it now (<see cref="ComponentMove.Renamed"/>). A name still there
+    /// comes first.
+    /// </para>
+    /// <para>
+    /// Every entity that carries it, switched off or not. A structural change, so chunks resolved
+    /// before it are stale.
+    /// </para>
+    /// </remarks>
+    /// <exception cref="AbyssException">
+    /// <see cref="AbyssStatus.ComponentNotPlainData"/> unless both were declared from C#.
+    /// </exception>
+    public ComponentMove MoveComponent(ComponentId from, ComponentId to)
+    {
+        ThrowIfDisposed();
+
+        string? renamed = RenamesBetween(from, to);
+        string fromName = NameOf(from);
+        string toName = NameOf(to);
+
+        string mapping = CallForText(
+            (output, capacity, written) =>
+                AbyssFfi.abyss_component_mapping(_handle, from.Value, to.Value, renamed, output, capacity, written),
+            nameof(AbyssFfi.abyss_component_mapping));
+
+        uint moved;
+        AbyssFfi.ThrowIfFailed(
+            AbyssFfi.abyss_component_move(_handle, from.Value, to.Value, renamed, &moved),
+            nameof(AbyssFfi.abyss_component_move));
+
+        // What was kept for it is on what it moved onto now.
+        _missing.Remove(from);
+
+        RefreshVersion();
+
+        using JsonDocument json = JsonDocument.Parse(mapping);
+        JsonElement root = json.RootElement;
+
+        var offsets = new Dictionary<int, (int Offset, FieldKind Kind)>();
+        foreach (JsonElement triple in root.GetProperty("offsets").EnumerateArray())
+        {
+            offsets[triple[0].GetInt32()] = (triple[1].GetInt32(), (FieldKind)triple[2].GetInt32());
+        }
+
+        return new ComponentMove(
+            from,
+            to,
+            fromName,
+            toName,
+            (int)moved,
+            offsets,
+            Names(root.GetProperty("dropped")),
+            Names(root.GetProperty("converted")),
+            [.. root.GetProperty("renamed").EnumerateArray().Select(pair => (pair[0].GetString() ?? string.Empty, pair[1].GetString() ?? string.Empty))]);
+
+        static string[] Names(JsonElement names) => [.. names.EnumerateArray().Select(name => name.GetString() ?? string.Empty)];
+    }
+
+    /// <summary>
+    /// Which of <paramref name="from"/>'s fields <paramref name="to"/> has under another name, as the
+    /// engine takes them: a line each, the old name, a tab and the new one. Null for none.
+    /// </summary>
+    /// <remarks>
+    /// Every field of the old component, whether or not the new one still has its name: which comes
+    /// first is the engine's to decide, with both tables in front of it.
+    /// </remarks>
+    private string? RenamesBetween(ComponentId from, ComponentId to)
+    {
+        IReadOnlyList<FieldHint> hints = HintsOf(to);
+        if (!hints.Any(hint => hint.FormerNames.Count > 0) || LayoutOf(from) is not { } layout)
+        {
+            return null;
+        }
+
+        var lines = new System.Text.StringBuilder();
+        foreach (ComponentField field in layout.Fields)
+        {
+            if (FieldHint.Renamed(hints, field.Name) is string now)
+            {
+                lines.Append(field.Name).Append('\t').Append(now).Append('\n');
+            }
+        }
+
+        return lines.Length > 0 ? lines.ToString() : null;
+    }
+
+    /// <summary>Takes a component declared from C# off every entity that carries it, switched off or not.</summary>
+    /// <remarks>
+    /// Its values go with it, and its name finds nothing afterwards; see <see cref="KeepMissing(ComponentId)"/>
+    /// to keep them. A structural change when it took anything, so chunks resolved before it are stale.
+    /// </remarks>
+    /// <returns>How many entities carried it.</returns>
+    /// <exception cref="AbyssException">
+    /// <see cref="AbyssStatus.ComponentNotPlainData"/> unless it was declared from C#.
+    /// </exception>
+    public int StripComponent(ComponentId component)
+    {
+        ThrowIfDisposed();
+
+        uint stripped;
+        AbyssFfi.ThrowIfFailed(
+            AbyssFfi.abyss_component_strip(_handle, component.Value, &stripped),
+            nameof(AbyssFfi.abyss_component_strip));
+
+        _missing.Remove(component);
+
+        RefreshVersion();
+        return (int)stripped;
+    }
+
+    /// <summary>
+    /// Keeps a component declared from C# on every entity that carries it, with what it holds, once
+    /// no code declares it.
+    /// </summary>
+    /// <remarks>
+    /// Its name finds nothing afterwards (<see cref="ComponentByName"/>), and the Add Component list
+    /// leaves it out. It keeps its name (<see cref="NameOf"/>), a scene writes it with what it holds, and
+    /// a scene opened meanwhile puts what it names back into it (<see cref="MissingNamed"/>). Once a
+    /// component is declared by that name again, or says it was called that, <see cref="MoveComponent"/>
+    /// carries its values over.
+    /// </remarks>
+    /// <returns>How many entities carry it.</returns>
+    /// <exception cref="AbyssException">
+    /// <see cref="AbyssStatus.ComponentNotPlainData"/> unless it was declared from C#.
+    /// </exception>
+    public int KeepMissing(ComponentId component)
+    {
+        ThrowIfDisposed();
+
+        uint carrying;
+        AbyssFfi.ThrowIfFailed(
+            AbyssFfi.abyss_component_undeclare(_handle, component.Value, &carrying),
+            nameof(AbyssFfi.abyss_component_undeclare));
+
+        if (!_missing.Contains(component))
+        {
+            _missing.Add(component);
+        }
+
+        RefreshVersion();
+        return (int)carrying;
+    }
+
+    /// <summary>
+    /// Makes a component to keep what a scene says of one that no code declares, and keeps it
+    /// missing, as <see cref="KeepMissing(ComponentId)"/> keeps one a rebuild left behind.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// Each field is made doubles, as many as the scene holds, exact for any value but a 64-bit whole
+    /// number past 2^53; or a <see cref="SharedText"/>, for a text. Once a component of the name is
+    /// declared, <see cref="MoveComponent"/> carries each field across by name, converted, and one the
+    /// scene did not name starts at zero, as it was when written.
+    /// </para>
+    /// <para>
+    /// Only for numbers and texts: one holding an enum is not made; see <see cref="Scenes.SceneField.Choice"/>.
+    /// </para>
+    /// </remarks>
+    /// <param name="name">What the scene calls it.</param>
+    /// <param name="fields">Each field the scene gives it, by name, with how many values it holds, or whether it is a text.</param>
+    /// <returns>The component, carried by nothing yet.</returns>
+    public ComponentId KeepMissing(string name, IReadOnlyList<(string Name, int Count, bool Text)> fields)
+    {
+        ThrowIfDisposed();
+        ArgumentException.ThrowIfNullOrEmpty(name);
+        ArgumentNullException.ThrowIfNull(fields);
+
+        // Every name in one buffer, as RegisterComponent passes them: the engine copies what it keeps.
+        byte[] names = new byte[fields.Sum(field => Encoding.UTF8.GetByteCount(field.Name) + 1)];
+        var table = new NativeFieldDescriptor[fields.Count];
+        uint offset = 0;
+        uint registered;
+
+        fixed (byte* buffer = names)
+        {
+            int at = 0;
+            for (int i = 0; i < fields.Count; i++)
+            {
+                (string field, int count, bool text) = fields[i];
+                uint values = text ? 1u : (uint)Math.Max(1, count);
+
+                // A text and a double are each eight bytes, so every field stays where the last ended.
+                table[i] = new NativeFieldDescriptor
+                {
+                    Name = buffer + at,
+                    Offset = offset,
+                    Kind = (uint)(text ? FieldKind.Text : FieldKind.F64),
+                    Count = values,
+                };
+
+                at += Encoding.UTF8.GetBytes(field, names.AsSpan(at));
+                names[at++] = 0;
+                offset += values * sizeof(double);
+            }
+
+            fixed (NativeFieldDescriptor* descriptors = table)
+            {
+                AbyssFfi.ThrowIfFailed(
+                    AbyssFfi.abyss_component_register_described(
+                        _handle,
+                        name,
+                        offset,
+                        sizeof(double),
+                        descriptors,
+                        (uint)table.Length,
+                        &registered),
+                    nameof(AbyssFfi.abyss_component_register_described));
+            }
+        }
+
+        var id = new ComponentId(registered);
+        KeepMissing(id);
+        return id;
+    }
+
+    /// <summary>The component kept for a name no code declares any more, or null if there is none.</summary>
+    /// <remarks>The latest, where more than one is kept by one name.</remarks>
+    /// <param name="name">What it was called.</param>
+    public ComponentId? MissingNamed(string name)
+    {
+        ThrowIfDisposed();
+
+        for (int at = _missing.Count - 1; at >= 0; at--)
+        {
+            if (string.Equals(NameOf(_missing[at]), name, StringComparison.Ordinal))
+            {
+                return _missing[at];
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>Whether a component is one no code declares any more; see <see cref="KeepMissing(ComponentId)"/>.</summary>
+    public bool IsMissing(ComponentId component) => _missing.Contains(component);
+
+    /// <summary>Every component kept that no code declares any more, by name, in the order they went missing.</summary>
+    public IReadOnlyList<(string Name, ComponentId Id)> Missing
+    {
+        get
+        {
+            ThrowIfDisposed();
+            return [.. _missing.Select(id => (NameOf(id), id))];
+        }
+    }
+
+    /// <summary>
+    /// Lets go of every type from <paramref name="assembly"/> that registered a component here, so
+    /// that the assembly can be unloaded: what loading a rebuilt game does to the one it replaces.
+    /// </summary>
+    /// <remarks>
+    /// The components stay registered, as a world cannot take a registration back, but
+    /// <see cref="Component{T}"/> no longer finds them by those types. The project settings it declared
+    /// and its plugins' resources are let go of, the resources' values with the entities holding them.
+    /// </remarks>
+    /// <returns>How many types it let go of.</returns>
+    public int ForgetTypesFrom(Assembly assembly)
+    {
+        ThrowIfDisposed();
+        ArgumentNullException.ThrowIfNull(assembly);
+
+        Type[] gone = [.. _registered.Keys.Where(type => Mentions(type, assembly))];
+        foreach (Type type in gone)
+        {
+            _registered.Remove(type);
+        }
+
+        // What they said they were called goes with them.
+        _formerlyDeclared = null;
+        ForgetSettingsFrom(assembly);
+        ForgetDataAssetsFrom(assembly);
+        ForgetWindowStatesFrom(assembly);
+
+        // Its plugins' resources, its animation events no build declares now, and its services, any of
+        // which would keep it loaded. A resource's entity goes too, as nothing will give it a value again.
+        foreach (((Type Type, string Name) key, uint resource) in _resources.Where(pair => Mentions(pair.Key.Type, assembly)).ToList())
+        {
+            ForgetResource(resource);
+            _resources.Remove(key);
+        }
+
+        foreach (string name in _animationEvents.Where(pair => Mentions(pair.Value.Type, assembly)).Select(pair => pair.Key).ToList())
+        {
+            _animationEvents.Remove(name);
+            AnimationEventsVersion++;
+        }
+
+        ForgetSceneDrawings();
+        Services.ForgetTypesFrom(assembly);
+        RefreshVersion();
+
+        return gone.Length;
+    }
+
+    /// <summary>
+    /// Hands everything <paramref name="old"/>'s types registered here to their twins, as
+    /// <paramref name="twinOf"/> names them: the types of the same build loaded again. Each component,
+    /// resource, animation event, project setting and data asset kind is found by its twin from then on,
+    /// under the registration it had; <paramref name="old"/>'s services are taken away and disposed.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// What the editor does at every Play: it loads the game's scripts afresh, so static fields start as
+    /// in a game on its own. Registering the fresh types again would add a component of each kind at
+    /// every Play, which a world never takes back; handed across, nothing is registered or moved.
+    /// </para>
+    /// <para>
+    /// <b>Only the same build</b>: two loads of one <see cref="Module.ModuleVersionId"/>, whose types are
+    /// laid out alike, which the caller makes sure of. A rebuilt game's types are registered afresh and
+    /// their values moved; see <see cref="MoveComponent"/> and <see cref="ForgetTypesFrom"/>.
+    /// </para>
+    /// </remarks>
+    /// <param name="old">The load whose types registered what is handed across.</param>
+    /// <param name="twinOf">
+    /// A type's twin in the new load (the same full name, and a generic made of twins where it was made
+    /// of <paramref name="old"/>'s), or null where the new load has none. Asked of every type that
+    /// registered something here and is <paramref name="old"/>'s or made of its.
+    /// </param>
+    /// <returns>How many types were handed across.</returns>
+    /// <exception cref="ArgumentException">A type has no twin; nothing is handed across then.</exception>
+    public int AdoptTypes(Assembly old, Func<Type, Type?> twinOf)
+    {
+        ThrowIfDisposed();
+        ArgumentNullException.ThrowIfNull(old);
+        ArgumentNullException.ThrowIfNull(twinOf);
+
+        // Every twin found before anything is handed across, so one missing changes nothing.
+        IEnumerable<Type> registered = _registered.Keys
+            .Concat(_resources.Keys.Select(key => key.Type))
+            .Concat(_animationEvents.Values.Select(held => held.Type))
+            .Concat(SettingsDeclaredBy(old))
+            .Concat(DataAssetsDeclaredBy(old))
+            .Concat(WindowStatesDeclaredBy(old));
+
+        var twins = new Dictionary<Type, Type>();
+        foreach (Type type in registered.Where(type => Mentions(type, old)).Distinct())
+        {
+            twins[type] = twinOf(type) ?? throw new ArgumentException($"{type.FullName} has no twin to hand what it registered to.", nameof(twinOf));
+        }
+
+        foreach ((Type type, Type twin) in twins)
+        {
+            if (_registered.Remove(type, out uint component))
+            {
+                _registered[twin] = component;
+            }
+        }
+
+        foreach (((Type Type, string Name) key, uint resource) in _resources.Where(pair => twins.ContainsKey(pair.Key.Type)).ToList())
+        {
+            _resources.Remove(key);
+            _resources[(twins[key.Type], key.Name)] = resource;
+        }
+
+        foreach ((string name, (Type Type, ComponentId Component) held) in _animationEvents.Where(pair => twins.ContainsKey(pair.Value.Type)).ToList())
+        {
+            _animationEvents[name] = (twins[held.Type], held.Component);
+        }
+
+        AdoptSettings(twins);
+        AdoptDataAssets(twins);
+        AdoptWindowStates(twins);
+        ForgetSceneDrawings();
+        Services.ForgetTypesFrom(old);
+        _formerlyDeclared = null;
+
+        return twins.Count;
+    }
+
+    // Whether a type is one of the assembly's, or made of one: a generic of the engine's over a
+    // game's struct holds the game's assembly as surely.
+    private static bool Mentions(Type type, Assembly assembly) =>
+        type.Assembly == assembly || (type.IsGenericType && type.GetGenericArguments().Any(argument => Mentions(argument, assembly)));
+}

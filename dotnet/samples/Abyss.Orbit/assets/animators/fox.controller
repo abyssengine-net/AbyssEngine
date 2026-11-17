@@ -1,0 +1,61 @@
+{
+  "abyssController": 3,
+  "layers": [
+    {
+      "name": "Base",
+      "fade": 0.4,
+      "fades": [
+        {
+          "to": "Move",
+          "seconds": 0.4
+        }
+      ],
+      "states": [
+        {
+          "name": "Move",
+          "when": "Fox.Pace > 0.1",
+          "blend": {
+            "along": "Abyss.Orbit.Fox.Pace",
+            "points": [
+              {
+                "clip": "models/fox/fox.glb#Walk",
+                "model": "fba788ef5f244de79da49a4380a06761",
+                "at": 1
+              },
+              {
+                "clip": "models/fox/fox.glb#Run",
+                "model": "fba788ef5f244de79da49a4380a06761",
+                "at": 2
+              }
+            ]
+          }
+        },
+        {
+          "name": "Survey",
+          "clip": "models/fox/fox.glb#Survey",
+          "model": "fba788ef5f244de79da49a4380a06761"
+        }
+      ]
+    },
+    {
+      "name": "Look",
+      "mask": {
+        "from": "models/fox/fox.glb",
+        "model": "fba788ef5f244de79da49a4380a06761",
+        "bones": [
+          "b_Neck_04",
+          "b_Head_05"
+        ]
+      },
+      "fade": 0.4,
+      "states": [
+        {
+          "name": "Survey",
+          "when": "Fox.Looks",
+          "clip": "models/fox/fox.glb#Survey",
+          "model": "fba788ef5f244de79da49a4380a06761"
+        }
+      ]
+    }
+  ]
+}

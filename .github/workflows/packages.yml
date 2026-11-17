@@ -1,0 +1,148 @@
+# The engine's own packages, packages/ here, published to the Abyss package registry: each whose
+# version the registry does not have yet, built for every platform and published by
+# tools/publish-package.cs, as the abyss publisher's, Public. Run whenever a push to main changes a
+# package's manifest, as raising its version does, or by hand (Actions ▸ Packages ▸ Run workflow);
+# a run that finds every version published already is one small job.
+#
+# ABYSS_REGISTRY_TOKEN, a secret of the repository's, is an access token of abyssengine.net's with
+# the Read and Publish scopes for the abyss publisher.
+
+name: Packages
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['packages/*/package.json']
+
+permissions:
+  contents: read
+
+# One run at a time, the next waiting for the one before: two would upload the same version.
+concurrency:
+  group: packages
+  cancel-in-progress: false
+
+env:
+  ABYSS_REGISTRY: https://abyssengine.net
+
+jobs:
+  # Which packages' versions the registry lacks, asked as anybody asks: a version it has is Public
+  # and published, and every other answer but "not found" stops the run.
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      packages: ${{ steps.plan.outputs.packages }}
+      native: ${{ steps.plan.outputs.native }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: packages
+
+      - name: Versions the registry lacks
+        id: plan
+        run: |
+          packages='[]'
+          native=false
+          for manifest in packages/*/package.json; do
+            folder=$(basename "$(dirname "$manifest")")
+            id=$(jq -r .id "$manifest")
+            version=$(jq -r .version "$manifest")
+            status=$(curl -s -o /dev/null -w '%{http_code}' "$ABYSS_REGISTRY/api/v1/packages/$id/versions/$version")
+            case "$status" in
+              200)
+                echo "$id $version is on the registry." ;;
+              404)
+                echo "$id $version is to be published."
+                packages=$(jq -c --arg folder "$folder" '. + [$folder]' <<< "$packages")
+                if [ "$(jq '.native // [] | length' "$manifest")" -gt 0 ]; then native=true; fi ;;
+              *)
+                echo "::error::The registry answered $status for $id $version."
+                exit 1 ;;
+            esac
+          done
+          echo "packages=$packages" >> "$GITHUB_OUTPUT"
+          echo "native=$native" >> "$GITHUB_OUTPUT"
+
+  # Built on every platform only when a package to publish carries native libraries: macOS's
+  # minutes are counted many times over.
+  natives:
+    needs: plan
+    if: needs.plan.outputs.native == 'true'
+    uses: ./.github/workflows/natives.yml
+
+  publish:
+    name: publish ${{ matrix.package }}
+    needs: [plan, natives]
+    # Natives skipped when nothing to publish carries them, and never published without all three.
+    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.packages != '[]' && needs.natives.result != 'failure' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        package: ${{ fromJSON(needs.plan.outputs.packages) }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: |
+            /tools/
+            /packages/
+            /rust/crates/abyss-box2d/box2d/LICENSE
+            /rust/crates/abyss-jolt/jolt/LICENSE
+            /rust/crates/abyss-recast/recast/License.txt
+          sparse-checkout-cone-mode: false
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      # Box2D's library for every runtime into the Physics 2D package's native folder, a folder
+      # each by its runtime, and its license beside them, as the editor's build leaves them.
+      - uses: actions/download-artifact@v8
+        if: needs.natives.result == 'success'
+        with:
+          pattern: box2d-*
+          path: packages/abyss.physics2d/native
+
+      - name: Box2D, a folder each by runtime
+        if: needs.natives.result == 'success'
+        working-directory: packages/abyss.physics2d/native
+        run: |
+          for folder in box2d-*; do mv "$folder" "${folder#box2d-}"; done
+          cp ../../../rust/crates/abyss-box2d/box2d/LICENSE LICENSE-Box2D.txt
+          ls -R
+
+      # And Jolt Physics' into the Physics 3D package's, the same way.
+      - uses: actions/download-artifact@v8
+        if: needs.natives.result == 'success'
+        with:
+          pattern: jolt-*
+          path: packages/abyss.physics3d/native
+
+      - name: Jolt Physics, a folder each by runtime
+        if: needs.natives.result == 'success'
+        working-directory: packages/abyss.physics3d/native
+        run: |
+          for folder in jolt-*; do mv "$folder" "${folder#jolt-}"; done
+          cp ../../../rust/crates/abyss-jolt/jolt/LICENSE LICENSE-Jolt.txt
+          ls -R
+
+      # And Recast & Detour's into the Navigation package's.
+      - uses: actions/download-artifact@v8
+        if: needs.natives.result == 'success'
+        with:
+          pattern: recast-*
+          path: packages/abyss.navigation/native
+
+      - name: Recast & Detour, a folder each by runtime
+        if: needs.natives.result == 'success'
+        working-directory: packages/abyss.navigation/native
+        run: |
+          for folder in recast-*; do mv "$folder" "${folder#recast-}"; done
+          cp ../../../rust/crates/abyss-recast/recast/License.txt LICENSE-Recast.txt
+          ls -R
+
+      - name: Publish
+        env:
+          ABYSS_REGISTRY_TOKEN: ${{ secrets.ABYSS_REGISTRY_TOKEN }}
+        run: dotnet run tools/publish-package.cs -- packages/${{ matrix.package }}

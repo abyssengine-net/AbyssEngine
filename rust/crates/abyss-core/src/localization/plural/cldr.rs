@@ -1,0 +1,577 @@
+//! The cardinal plural rules of Unicode CLDR 49 (Unicode 16.0.0),
+//! `cldr-json/cldr-core/supplemental/plurals.json`, made from it by a script: each language's
+//! condition for each category it has but Other, in CLDR's order, its samples left out. Other is what
+//! no condition matched.
+//!
+//! The data is Unicode's, under the Unicode License v3 (Copyright © 2015-2024 Unicode, Inc.); see
+//! CREDITS.md, which records it, and the notices a built game carries.
+
+use super::Category;
+
+/// Each language CLDR gives rules for, sorted by its code as bytes, with its conditions.
+pub(super) static CARDINAL: &[(&str, &[(Category, &str)])] = &[
+    ("af", &[(Category::One, "n = 1")]),
+    ("ak", &[(Category::One, "n = 0..1")]),
+    ("am", &[(Category::One, "i = 0 or n = 1")]),
+    ("an", &[(Category::One, "n = 1")]),
+    (
+        "ar",
+        &[
+            (Category::Zero, "n = 0"),
+            (Category::One, "n = 1"),
+            (Category::Two, "n = 2"),
+            (Category::Few, "n % 100 = 3..10"),
+            (Category::Many, "n % 100 = 11..99"),
+        ],
+    ),
+    (
+        "ars",
+        &[
+            (Category::Zero, "n = 0"),
+            (Category::One, "n = 1"),
+            (Category::Two, "n = 2"),
+            (Category::Few, "n % 100 = 3..10"),
+            (Category::Many, "n % 100 = 11..99"),
+        ],
+    ),
+    ("as", &[(Category::One, "i = 0 or n = 1")]),
+    ("asa", &[(Category::One, "n = 1")]),
+    ("ast", &[(Category::One, "i = 1 and v = 0")]),
+    ("az", &[(Category::One, "n = 1")]),
+    ("bal", &[(Category::One, "n = 1")]),
+    (
+        "be",
+        &[
+            (Category::One, "n % 10 = 1 and n % 100 != 11"),
+            (Category::Few, "n % 10 = 2..4 and n % 100 != 12..14"),
+            (Category::Many, "n % 10 = 0 or n % 10 = 5..9 or n % 100 = 11..14"),
+        ],
+    ),
+    ("bem", &[(Category::One, "n = 1")]),
+    ("bez", &[(Category::One, "n = 1")]),
+    ("bg", &[(Category::One, "n = 1")]),
+    ("bho", &[(Category::One, "n = 0..1")]),
+    ("blo", &[(Category::Zero, "n = 0"), (Category::One, "n = 1")]),
+    ("bm", &[]),
+    ("bn", &[(Category::One, "i = 0 or n = 1")]),
+    ("bo", &[]),
+    (
+        "br",
+        &[
+            (Category::One, "n % 10 = 1 and n % 100 != 11,71,91"),
+            (Category::Two, "n % 10 = 2 and n % 100 != 12,72,92"),
+            (Category::Few, "n % 10 = 3..4,9 and n % 100 != 10..19,70..79,90..99"),
+            (Category::Many, "n != 0 and n % 1000000 = 0"),
+        ],
+    ),
+    ("brx", &[(Category::One, "n = 1")]),
+    (
+        "bs",
+        &[
+            (
+                Category::One,
+                "v = 0 and i % 10 = 1 and i % 100 != 11 or f % 10 = 1 and f % 100 != 11",
+            ),
+            (
+                Category::Few,
+                "v = 0 and i % 10 = 2..4 and i % 100 != 12..14 or f % 10 = 2..4 and f % 100 != 12..14",
+            ),
+        ],
+    ),
+    (
+        "ca",
+        &[
+            (Category::One, "i = 1 and v = 0"),
+            (Category::Many, "e = 0 and i != 0 and i % 1000000 = 0 and v = 0 or e != 0..5"),
+        ],
+    ),
+    ("ce", &[(Category::One, "n = 1")]),
+    (
+        "ceb",
+        &[(
+            Category::One,
+            "v = 0 and i = 1,2,3 or v = 0 and i % 10 != 4,6,9 or v != 0 and f % 10 != 4,6,9",
+        )],
+    ),
+    ("cgg", &[(Category::One, "n = 1")]),
+    ("chr", &[(Category::One, "n = 1")]),
+    ("ckb", &[(Category::One, "n = 1")]),
+    (
+        "cs",
+        &[
+            (Category::One, "i = 1 and v = 0"),
+            (Category::Few, "i = 2..4 and v = 0"),
+            (Category::Many, "v != 0"),
+        ],
+    ),
+    ("csw", &[(Category::One, "n = 0..1")]),
+    ("cv", &[(Category::Zero, "n = 0"), (Category::One, "n = 1")]),
+    (
+        "cy",
+        &[
+            (Category::Zero, "n = 0"),
+            (Category::One, "n = 1"),
+            (Category::Two, "n = 2"),
+            (Category::Few, "n = 3"),
+            (Category::Many, "n = 6"),
+        ],
+    ),
+    ("da", &[(Category::One, "n = 1 or t != 0 and i = 0,1")]),
+    ("de", &[(Category::One, "i = 1 and v = 0")]),
+    ("doi", &[(Category::One, "i = 0 or n = 1")]),
+    (
+        "dsb",
+        &[
+            (Category::One, "v = 0 and i % 100 = 1 or f % 100 = 1"),
+            (Category::Two, "v = 0 and i % 100 = 2 or f % 100 = 2"),
+            (Category::Few, "v = 0 and i % 100 = 3..4 or f % 100 = 3..4"),
+        ],
+    ),
+    ("dv", &[(Category::One, "n = 1")]),
+    ("dz", &[]),
+    ("ee", &[(Category::One, "n = 1")]),
+    ("el", &[(Category::One, "n = 1")]),
+    ("en", &[(Category::One, "i = 1 and v = 0")]),
+    ("eo", &[(Category::One, "n = 1")]),
+    (
+        "es",
+        &[
+            (Category::One, "n = 1"),
+            (Category::Many, "e = 0 and i != 0 and i % 1000000 = 0 and v = 0 or e != 0..5"),
+        ],
+    ),
+    ("et", &[(Category::One, "i = 1 and v = 0")]),
+    ("eu", &[(Category::One, "n = 1")]),
+    ("fa", &[(Category::One, "i = 0 or n = 1")]),
+    ("ff", &[(Category::One, "i = 0,1")]),
+    ("fi", &[(Category::One, "i = 1 and v = 0")]),
+    (
+        "fil",
+        &[(
+            Category::One,
+            "v = 0 and i = 1,2,3 or v = 0 and i % 10 != 4,6,9 or v != 0 and f % 10 != 4,6,9",
+        )],
+    ),
+    ("fo", &[(Category::One, "n = 1")]),
+    (
+        "fr",
+        &[
+            (Category::One, "i = 0..1"),
+            (Category::Many, "e = 0 and i != 0 and i % 1000000 = 0 and v = 0 or e != 0..5"),
+        ],
+    ),
+    ("fur", &[(Category::One, "n = 1")]),
+    ("fy", &[(Category::One, "i = 1 and v = 0")]),
+    (
+        "ga",
+        &[
+            (Category::One, "n = 1"),
+            (Category::Two, "n = 2"),
+            (Category::Few, "n = 3..6"),
+            (Category::Many, "n = 7..10"),
+        ],
+    ),
+    (
+        "gd",
+        &[
+            (Category::One, "n = 1,11"),
+            (Category::Two, "n = 2,12"),
+            (Category::Few, "n = 3..10,13..19"),
+        ],
+    ),
+    (
+        "gl",
+        &[
+            (Category::One, "i = 1 and v = 0"),
+            (Category::Many, "e = 0 and i != 0 and i % 1000000 = 0 and v = 0 or e != 0..5"),
+        ],
+    ),
+    ("gsw", &[(Category::One, "n = 1")]),
+    ("gu", &[(Category::One, "i = 0 or n = 1")]),
+    ("guw", &[(Category::One, "n = 0..1")]),
+    (
+        "gv",
+        &[
+            (Category::One, "v = 0 and i % 10 = 1"),
+            (Category::Two, "v = 0 and i % 10 = 2"),
+            (Category::Few, "v = 0 and i % 100 = 0,20,40,60,80"),
+            (Category::Many, "v != 0"),
+        ],
+    ),
+    ("ha", &[(Category::One, "n = 1")]),
+    ("haw", &[(Category::One, "n = 1")]),
+    (
+        "he",
+        &[
+            (Category::One, "i = 1 and v = 0 or i = 0 and v != 0"),
+            (Category::Two, "i = 2 and v = 0"),
+        ],
+    ),
+    ("hi", &[(Category::One, "i = 0 or n = 1")]),
+    ("hnj", &[]),
+    (
+        "hr",
+        &[
+            (
+                Category::One,
+                "v = 0 and i % 10 = 1 and i % 100 != 11 or f % 10 = 1 and f % 100 != 11",
+            ),
+            (
+                Category::Few,
+                "v = 0 and i % 10 = 2..4 and i % 100 != 12..14 or f % 10 = 2..4 and f % 100 != 12..14",
+            ),
+        ],
+    ),
+    (
+        "hsb",
+        &[
+            (Category::One, "v = 0 and i % 100 = 1 or f % 100 = 1"),
+            (Category::Two, "v = 0 and i % 100 = 2 or f % 100 = 2"),
+            (Category::Few, "v = 0 and i % 100 = 3..4 or f % 100 = 3..4"),
+        ],
+    ),
+    ("hu", &[(Category::One, "n = 1")]),
+    ("hy", &[(Category::One, "i = 0,1")]),
+    ("ia", &[(Category::One, "i = 1 and v = 0")]),
+    ("id", &[]),
+    ("ie", &[(Category::One, "i = 1 and v = 0")]),
+    ("ig", &[]),
+    ("ii", &[]),
+    ("io", &[(Category::One, "i = 1 and v = 0")]),
+    (
+        "is",
+        &[(
+            Category::One,
+            "t = 0 and i % 10 = 1 and i % 100 != 11 or t % 10 = 1 and t % 100 != 11",
+        )],
+    ),
+    (
+        "it",
+        &[
+            (Category::One, "i = 1 and v = 0"),
+            (Category::Many, "e = 0 and i != 0 and i % 1000000 = 0 and v = 0 or e != 0..5"),
+        ],
+    ),
+    ("iu", &[(Category::One, "n = 1"), (Category::Two, "n = 2")]),
+    ("ja", &[]),
+    ("jbo", &[]),
+    ("jgo", &[(Category::One, "n = 1")]),
+    ("jmc", &[(Category::One, "n = 1")]),
+    ("jv", &[]),
+    ("jw", &[]),
+    ("ka", &[(Category::One, "n = 1")]),
+    ("kab", &[(Category::One, "i = 0,1")]),
+    ("kaj", &[(Category::One, "n = 1")]),
+    ("kcg", &[(Category::One, "n = 1")]),
+    ("kde", &[]),
+    ("kea", &[]),
+    ("kk", &[(Category::One, "n = 1")]),
+    ("kkj", &[(Category::One, "n = 1")]),
+    ("kl", &[(Category::One, "n = 1")]),
+    ("km", &[]),
+    ("kn", &[(Category::One, "i = 0 or n = 1")]),
+    ("ko", &[]),
+    ("kok", &[(Category::One, "i = 0 or n = 1")]),
+    ("kok-Latn", &[(Category::One, "i = 0 or n = 1")]),
+    ("ks", &[(Category::One, "n = 1")]),
+    ("ksb", &[(Category::One, "n = 1")]),
+    ("ksh", &[(Category::Zero, "n = 0"), (Category::One, "n = 1")]),
+    ("ku", &[(Category::One, "n = 1")]),
+    (
+        "kw",
+        &[
+            (Category::Zero, "n = 0"),
+            (Category::One, "n = 1"),
+            (
+                Category::Two,
+                "n % 100 = 2,22,42,62,82 or n % 1000 = 0 and n % 100000 = 1000..20000,40000,60000,80000 or n != 0 and n % 1000000 = 100000",
+            ),
+            (Category::Few, "n % 100 = 3,23,43,63,83"),
+            (Category::Many, "n != 1 and n % 100 = 1,21,41,61,81"),
+        ],
+    ),
+    ("ky", &[(Category::One, "n = 1")]),
+    ("lag", &[(Category::Zero, "n = 0"), (Category::One, "i = 0,1 and n != 0")]),
+    ("lb", &[(Category::One, "n = 1")]),
+    ("lg", &[(Category::One, "n = 1")]),
+    ("lij", &[(Category::One, "i = 1 and v = 0")]),
+    ("lkt", &[]),
+    (
+        "lld",
+        &[
+            (Category::One, "i = 1 and v = 0"),
+            (Category::Many, "e = 0 and i != 0 and i % 1000000 = 0 and v = 0 or e != 0..5"),
+        ],
+    ),
+    ("ln", &[(Category::One, "n = 0..1")]),
+    ("lo", &[]),
+    (
+        "lt",
+        &[
+            (Category::One, "n % 10 = 1 and n % 100 != 11..19"),
+            (Category::Few, "n % 10 = 2..9 and n % 100 != 11..19"),
+            (Category::Many, "f != 0"),
+        ],
+    ),
+    (
+        "lv",
+        &[
+            (Category::Zero, "n % 10 = 0 or n % 100 = 11..19 or v = 2 and f % 100 = 11..19"),
+            (
+                Category::One,
+                "n % 10 = 1 and n % 100 != 11 or v = 2 and f % 10 = 1 and f % 100 != 11 or v != 2 and f % 10 = 1",
+            ),
+        ],
+    ),
+    ("mas", &[(Category::One, "n = 1")]),
+    ("mg", &[(Category::One, "n = 0..1")]),
+    ("mgo", &[(Category::One, "n = 1")]),
+    (
+        "mk",
+        &[(
+            Category::One,
+            "v = 0 and i % 10 = 1 and i % 100 != 11 or f % 10 = 1 and f % 100 != 11",
+        )],
+    ),
+    ("ml", &[(Category::One, "n = 1")]),
+    ("mn", &[(Category::One, "n = 1")]),
+    (
+        "mo",
+        &[
+            (Category::One, "i = 1 and v = 0"),
+            (Category::Few, "v != 0 or n = 0 or n != 1 and n % 100 = 1..19"),
+        ],
+    ),
+    ("mr", &[(Category::One, "n = 1")]),
+    ("ms", &[]),
+    (
+        "mt",
+        &[
+            (Category::One, "n = 1"),
+            (Category::Two, "n = 2"),
+            (Category::Few, "n = 0 or n % 100 = 3..10"),
+            (Category::Many, "n % 100 = 11..19"),
+        ],
+    ),
+    ("my", &[]),
+    ("nah", &[(Category::One, "n = 1")]),
+    ("naq", &[(Category::One, "n = 1"), (Category::Two, "n = 2")]),
+    ("nb", &[(Category::One, "n = 1")]),
+    ("nd", &[(Category::One, "n = 1")]),
+    ("ne", &[(Category::One, "n = 1")]),
+    ("nl", &[(Category::One, "i = 1 and v = 0")]),
+    ("nn", &[(Category::One, "n = 1")]),
+    ("nnh", &[(Category::One, "n = 1")]),
+    ("no", &[(Category::One, "n = 1")]),
+    ("nqo", &[]),
+    ("nr", &[(Category::One, "n = 1")]),
+    ("nso", &[(Category::One, "n = 0..1")]),
+    ("ny", &[(Category::One, "n = 1")]),
+    ("nyn", &[(Category::One, "n = 1")]),
+    ("om", &[(Category::One, "n = 1")]),
+    ("or", &[(Category::One, "n = 1")]),
+    ("os", &[(Category::One, "n = 1")]),
+    ("osa", &[]),
+    ("pa", &[(Category::One, "n = 0..1")]),
+    ("pap", &[(Category::One, "n = 1")]),
+    ("pcm", &[(Category::One, "i = 0 or n = 1")]),
+    (
+        "pl",
+        &[
+            (Category::One, "i = 1 and v = 0"),
+            (Category::Few, "v = 0 and i % 10 = 2..4 and i % 100 != 12..14"),
+            (
+                Category::Many,
+                "v = 0 and i != 1 and i % 10 = 0..1 or v = 0 and i % 10 = 5..9 or v = 0 and i % 100 = 12..14",
+            ),
+        ],
+    ),
+    (
+        "prg",
+        &[
+            (Category::Zero, "n % 10 = 0 or n % 100 = 11..19 or v = 2 and f % 100 = 11..19"),
+            (
+                Category::One,
+                "n % 10 = 1 and n % 100 != 11 or v = 2 and f % 10 = 1 and f % 100 != 11 or v != 2 and f % 10 = 1",
+            ),
+        ],
+    ),
+    ("ps", &[(Category::One, "n = 1")]),
+    (
+        "pt",
+        &[
+            (Category::One, "i = 0..1"),
+            (Category::Many, "e = 0 and i != 0 and i % 1000000 = 0 and v = 0 or e != 0..5"),
+        ],
+    ),
+    (
+        "pt-PT",
+        &[
+            (Category::One, "i = 1 and v = 0"),
+            (Category::Many, "e = 0 and i != 0 and i % 1000000 = 0 and v = 0 or e != 0..5"),
+        ],
+    ),
+    ("rm", &[(Category::One, "n = 1")]),
+    (
+        "ro",
+        &[
+            (Category::One, "i = 1 and v = 0"),
+            (Category::Few, "v != 0 or n = 0 or n != 1 and n % 100 = 1..19"),
+        ],
+    ),
+    ("rof", &[(Category::One, "n = 1")]),
+    (
+        "ru",
+        &[
+            (Category::One, "v = 0 and i % 10 = 1 and i % 100 != 11"),
+            (Category::Few, "v = 0 and i % 10 = 2..4 and i % 100 != 12..14"),
+            (
+                Category::Many,
+                "v = 0 and i % 10 = 0 or v = 0 and i % 10 = 5..9 or v = 0 and i % 100 = 11..14",
+            ),
+        ],
+    ),
+    ("rwk", &[(Category::One, "n = 1")]),
+    ("sah", &[]),
+    ("saq", &[(Category::One, "n = 1")]),
+    ("sat", &[(Category::One, "n = 1"), (Category::Two, "n = 2")]),
+    ("sc", &[(Category::One, "i = 1 and v = 0")]),
+    (
+        "scn",
+        &[
+            (Category::One, "i = 1 and v = 0"),
+            (Category::Many, "e = 0 and i != 0 and i % 1000000 = 0 and v = 0 or e != 0..5"),
+        ],
+    ),
+    ("sd", &[(Category::One, "n = 1")]),
+    ("sdh", &[(Category::One, "n = 1")]),
+    ("se", &[(Category::One, "n = 1"), (Category::Two, "n = 2")]),
+    ("seh", &[(Category::One, "n = 1")]),
+    ("ses", &[]),
+    ("sg", &[]),
+    (
+        "sgs",
+        &[
+            (Category::One, "n % 10 = 1 and n % 100 != 11"),
+            (Category::Two, "n = 2"),
+            (Category::Few, "n != 2 and n % 10 = 2..9 and n % 100 != 11..19"),
+            (Category::Many, "f != 0"),
+        ],
+    ),
+    (
+        "sh",
+        &[
+            (
+                Category::One,
+                "v = 0 and i % 10 = 1 and i % 100 != 11 or f % 10 = 1 and f % 100 != 11",
+            ),
+            (
+                Category::Few,
+                "v = 0 and i % 10 = 2..4 and i % 100 != 12..14 or f % 10 = 2..4 and f % 100 != 12..14",
+            ),
+        ],
+    ),
+    ("shi", &[(Category::One, "i = 0 or n = 1"), (Category::Few, "n = 2..10")]),
+    ("si", &[(Category::One, "n = 0,1 or i = 0 and f = 1")]),
+    (
+        "sk",
+        &[
+            (Category::One, "i = 1 and v = 0"),
+            (Category::Few, "i = 2..4 and v = 0"),
+            (Category::Many, "v != 0"),
+        ],
+    ),
+    (
+        "sl",
+        &[
+            (Category::One, "v = 0 and i % 100 = 1"),
+            (Category::Two, "v = 0 and i % 100 = 2"),
+            (Category::Few, "v = 0 and i % 100 = 3..4 or v != 0"),
+        ],
+    ),
+    ("sma", &[(Category::One, "n = 1"), (Category::Two, "n = 2")]),
+    ("smi", &[(Category::One, "n = 1"), (Category::Two, "n = 2")]),
+    ("smj", &[(Category::One, "n = 1"), (Category::Two, "n = 2")]),
+    ("smn", &[(Category::One, "n = 1"), (Category::Two, "n = 2")]),
+    ("sms", &[(Category::One, "n = 1"), (Category::Two, "n = 2")]),
+    ("sn", &[(Category::One, "n = 1")]),
+    ("so", &[(Category::One, "n = 1")]),
+    ("sq", &[(Category::One, "n = 1")]),
+    (
+        "sr",
+        &[
+            (
+                Category::One,
+                "v = 0 and i % 10 = 1 and i % 100 != 11 or f % 10 = 1 and f % 100 != 11",
+            ),
+            (
+                Category::Few,
+                "v = 0 and i % 10 = 2..4 and i % 100 != 12..14 or f % 10 = 2..4 and f % 100 != 12..14",
+            ),
+        ],
+    ),
+    ("ss", &[(Category::One, "n = 1")]),
+    ("ssy", &[(Category::One, "n = 1")]),
+    ("st", &[(Category::One, "n = 1")]),
+    ("su", &[]),
+    ("sv", &[(Category::One, "i = 1 and v = 0")]),
+    ("sw", &[(Category::One, "i = 1 and v = 0")]),
+    ("syr", &[(Category::One, "n = 1")]),
+    ("ta", &[(Category::One, "n = 1")]),
+    ("te", &[(Category::One, "n = 1")]),
+    ("teo", &[(Category::One, "n = 1")]),
+    ("tg", &[(Category::One, "i = 0 or n = 1")]),
+    ("th", &[]),
+    ("ti", &[(Category::One, "n = 0..1")]),
+    ("tig", &[(Category::One, "n = 1")]),
+    ("tk", &[(Category::One, "n = 1")]),
+    (
+        "tl",
+        &[(
+            Category::One,
+            "v = 0 and i = 1,2,3 or v = 0 and i % 10 != 4,6,9 or v != 0 and f % 10 != 4,6,9",
+        )],
+    ),
+    ("tn", &[(Category::One, "n = 1")]),
+    ("to", &[]),
+    ("tpi", &[]),
+    ("tr", &[(Category::One, "n = 1")]),
+    ("ts", &[(Category::One, "n = 1")]),
+    ("tzm", &[(Category::One, "n = 0..1 or n = 11..99")]),
+    ("ug", &[(Category::One, "n = 1")]),
+    (
+        "uk",
+        &[
+            (Category::One, "v = 0 and i % 10 = 1 and i % 100 != 11"),
+            (Category::Few, "v = 0 and i % 10 = 2..4 and i % 100 != 12..14"),
+            (
+                Category::Many,
+                "v = 0 and i % 10 = 0 or v = 0 and i % 10 = 5..9 or v = 0 and i % 100 = 11..14",
+            ),
+        ],
+    ),
+    ("und", &[]),
+    ("ur", &[(Category::One, "i = 1 and v = 0")]),
+    ("uz", &[(Category::One, "n = 1")]),
+    ("ve", &[(Category::One, "n = 1")]),
+    (
+        "vec",
+        &[
+            (Category::One, "i = 1 and v = 0"),
+            (Category::Many, "e = 0 and i != 0 and i % 1000000 = 0 and v = 0 or e != 0..5"),
+        ],
+    ),
+    ("vi", &[(Category::One, "i = 0 or n = 1")]),
+    ("vo", &[(Category::One, "n = 1")]),
+    ("vun", &[(Category::One, "n = 1")]),
+    ("wa", &[(Category::One, "n = 0..1")]),
+    ("wae", &[(Category::One, "n = 1")]),
+    ("wo", &[]),
+    ("xh", &[(Category::One, "n = 1")]),
+    ("xog", &[(Category::One, "n = 1")]),
+    ("yi", &[(Category::One, "i = 1 and v = 0")]),
+    ("yo", &[]),
+    ("yue", &[]),
+    ("zh", &[]),
+    ("zu", &[(Category::One, "i = 0 or n = 1")]),
+];

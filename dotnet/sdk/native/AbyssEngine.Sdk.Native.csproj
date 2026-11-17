@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The engine's native library for one runtime, packed on its own:
+    AbyssEngine.Sdk.Native.<runtime>, holding native/abyss_ffi.dll, libabyss_ffi.so or
+    libabyss_ffi.dylib, which a game built with the SDK on a machine of that runtime is given (see
+    Sdk/Sdk.targets) and no other machine downloads.
+    Packed by AbyssEngine.Sdk.csproj, once for each library it is given:
+
+      AbyssNativeRuntime   the runtime it is for, win-x64
+      AbyssNativeLibrary   the library
+
+    Nothing of it is built: the library is made by cargo, on its own machine.
+  -->
+
+  <PropertyGroup>
+    <AbyssNativeRuntime Condition="'$(AbyssNativeRuntime)' == ''">$(NETCoreSdkRuntimeIdentifier)</AbyssNativeRuntime>
+    <PackageId>AbyssEngine.Sdk.Native.$(AbyssNativeRuntime)</PackageId>
+    <Description>The AbyssEngine SDK's native library for $(AbyssNativeRuntime), which a game built with AbyssEngine.Sdk on such a machine is given.</Description>
+    <PackageLicenseExpression>MIT OR Apache-2.0</PackageLicenseExpression>
+    <IsPackable>true</IsPackable>
+    <IncludeBuildOutput>false</IncludeBuildOutput>
+    <IncludeSymbols>false</IncludeSymbols>
+    <SuppressDependenciesWhenPacking>true</SuppressDependenciesWhenPacking>
+    <EnableDefaultItems>false</EnableDefaultItems>
+    <NoWarn>$(NoWarn);NU5100;NU5128</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(AbyssNativeLibrary)' != ''">
+    <None Include="$(AbyssNativeLibrary)" Pack="true" PackagePath="native/" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,33 @@
+# A game's own Rust, in the smallest shape it comes in: one plugin, in the game's `rust` folder. The
+# build makes it a member of the workspace it writes at the game's root, so it names the engine and
+# Bevy `workspace = true` and is built with the engine's versions and features, and links it into the
+# game's library with the engine; see `dotnet/build/Abyss.Native.targets` in the engine.
+[package]
+name = "abyss-sample-orbit"
+version = "0.1.0"
+edition.workspace = true
+license = "MIT OR Apache-2.0"
+rust-version.workspace = true
+publish = false
+
+[lib]
+name = "abyss_sample_orbit"
+
+[dependencies]
+# Every `abyss_*` entry point, and the `plugin!` that installs the plugin into every world.
+abyss-ffi = { workspace = true }
+# What a plugin is written with. The engine's own versions and features, so Cargo builds Bevy once
+# for the engine and this together.
+bevy_app = { workspace = true }
+bevy_ecs = { workspace = true }
+bevy_reflect = { workspace = true }
+bevy_time = { workspace = true }
+bevy_transform = { workspace = true }
+# What it draws its orbits with for whoever lays them out: Bevy's `Gizmos`, which the engine
+# installs, and the colors and points they are drawn in.
+bevy_gizmos = { workspace = true }
+bevy_color = { workspace = true }
+bevy_math = { workspace = true }
+
+[dev-dependencies]
+abyss-core = { workspace = true }

@@ -1,0 +1,36 @@
+{
+  "version": 3,
+  "guid": "7ae9954b7c83454b8d4a144675e19c8a",
+  "import": {
+    "loop": [
+      "Square"
+    ]
+  },
+  "clips": [
+    "Square"
+  ],
+  "meshes": [
+    {
+      "label": "Mesh0/Primitive0",
+      "mesh": "Cube",
+      "material": "Material"
+    }
+  ],
+  "materials": [
+    {
+      "label": "Material0",
+      "name": "Material"
+    }
+  ],
+  "blendShapes": [
+    {
+      "name": "thin",
+      "index": 0
+    },
+    {
+      "name": "angle",
+      "index": 1
+    }
+  ],
+  "address": "models/morph-cube/morph-cube.glb"
+}

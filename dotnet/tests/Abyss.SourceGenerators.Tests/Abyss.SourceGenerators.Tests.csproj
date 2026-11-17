@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>Abyss.SourceGenerators.Tests</RootNamespace>
+    <!-- The generator's internals are exercised directly, not through a compiled consumer. -->
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="coverlet.collector" Version="6.0.4" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" />
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="4.8.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!--
+      A plain reference, not an analyzer one: these tests drive the generator through
+      CSharpGeneratorDriver rather than letting the compiler run it, which is what makes it
+      possible to assert on diagnostics for source that must not compile.
+    -->
+    <ProjectReference Include="..\..\src\Abyss.SourceGenerators\Abyss.SourceGenerators.csproj" />
+
+    <!-- Referenced so the test source can name Abyss.Core types and the attribute resolves. -->
+    <ProjectReference Include="..\..\src\Abyss.Core\Abyss.Core.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,71 @@
+<!doctype html>
+<!-- A game built with AbyssEngine, for the web: the Framed page, the game in a box at its shape on a page
+     of its own colors, its name above and a Fullscreen button. Written by a build from
+     dotnet/build/player-web/templates/framed, its title, colors, icon and badge filled in. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>@ABYSS_TITLE@</title>
+@ABYSS_FAVICON@
+<style>
+  :root { --background: @ABYSS_BACKGROUND@; --accent: @ABYSS_ACCENT@; --on-accent: @ABYSS_ON_ACCENT@; --ink: @ABYSS_INK@; --muted: @ABYSS_MUTED@; }
+  html, body { margin: 0; height: 100%; background: var(--background); color: var(--ink); overflow: hidden; font: 15px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { position: fixed; inset: 0; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 14px; padding: 16px 24px; box-sizing: border-box; }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 12px; max-width: 1600px; width: 100%; margin: 0 auto; }
+  .title { display: flex; align-items: center; gap: 12px; font-size: 20px; font-weight: 700; min-width: 0; }
+  .title .icon { width: 32px; height: 32px; border-radius: 8px; object-fit: contain; image-rendering: pixelated; background: #fff; padding: 3px; box-sizing: border-box; }
+  .title span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  button { font: 600 14px system-ui, sans-serif; color: var(--on-accent); background: var(--accent); border: 0; border-radius: 8px; padding: 8px 16px; cursor: pointer; }
+  button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+  .stage { display: grid; place-items: center; min-height: 0; }
+  /* The game's box at 16:9, as large as the page lets it be: Bevy sizes the canvas to it. */
+  #frame { position: relative; width: min(100%, calc((100vh - 140px) * 16 / 9), 1600px); aspect-ratio: 16 / 9; border-radius: 12px; overflow: hidden; background: #000; box-shadow: 0 16px 48px rgba(0, 0, 0, 0.45); }
+  #frame:fullscreen { width: 100vw; height: 100vh; aspect-ratio: auto; border-radius: 0; }
+  #abyss { display: block; width: 100%; height: 100%; outline: none; }
+  #loading { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 12px; padding: 24px; background: #000; color: #c8c8c8; text-align: center; }
+  .track { width: min(320px, 60vw); height: 4px; background: #2a2a2a; }
+  .done { width: 0; height: 100%; background: var(--accent); }
+  footer { text-align: center; font-size: 12px; letter-spacing: 0.04em; color: var(--muted); }
+  footer b { color: var(--ink); }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="title">@ABYSS_ICON@<span>@ABYSS_TITLE@</span></div>
+    <button type="button" id="full">Fullscreen</button>
+  </header>
+  <div class="stage">
+    <div id="frame">
+      <canvas id="abyss" tabindex="0"></canvas>
+      <div id="loading"><div id="what">Loading</div><div class="track" id="track"><div class="done" id="done"></div></div></div>
+    </div>
+  </div>
+  <footer @ABYSS_BADGE@>Made with <b>Abyss Engine</b></footer>
+</main>
+<script type="module">
+import { play } from "./abyss-web.js";
+
+const frame = document.getElementById("frame");
+document.getElementById("full").addEventListener("click", () => {
+  frame.requestFullscreen?.().catch(() => {});
+  document.getElementById("abyss").focus();
+});
+
+const what = document.getElementById("what");
+const done = document.getElementById("done");
+const started = await play({
+  progress: (part) => (done.style.width = `${part * 100}%`),
+  status: (doing) => (what.textContent = doing),
+  failed: (why) => {
+    what.textContent = why;
+    document.getElementById("track").remove();
+  },
+});
+if (started) {
+  document.getElementById("loading").remove();
+}
+</script>
+</body>
+</html>

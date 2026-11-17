@@ -1,0 +1,27 @@
+/* The project's theme: how every UI document's controls look, beneath each document's own
+   sheets. The UI menu adds a control's rules here the first time one is made. */
+
+.button {
+    border-radius: 10px;
+    background-color: #f2c14e;
+    transition: background-color 0.15s;
+}
+
+.button:hover {
+    background-color: #ffd56e;
+}
+
+.button:active {
+    background-color: #d9a730;
+}
+
+.button:focus-visible {
+    outline-width: 3px;
+    outline-color: #6e92f5;
+    outline-offset: 3px;
+}
+
+.button-label {
+    font-size: 26px;
+    color: #1b1f2b;
+}

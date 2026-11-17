@@ -1,0 +1,304 @@
+//! What the Scene panel shows inside a rectangle of it: every entity seen there.
+//!
+//! # What it is for
+//!
+//! A rectangle dragged out in the editor's Scene panel picks what it shows of the scene. An entity
+//! is seen in it where a pixel the rectangle covers shows that entity, nearer than anything else
+//! drawn there; a part of one is enough. What is hidden behind something else is not seen, so the
+//! rectangle picks what the view shows, as a click picks the topmost of what is under the pointer.
+//!
+//! # What it tests
+//!
+//! What a click can hit, by the same rules (see [`crate::pick`]): every entity with a mesh the
+//! engine's camera draws, and only the sides of its faces its material draws. Each is laid onto a
+//! picture of the rectangle's pixels by the triangles the screen sees, as the outline lays what is
+//! picked onto one (see [`crate::gizmo`]), and keeps, at each pixel whose middle it covers, whatever
+//! is nearest: a depth buffer, as a renderer keeps one. The depth kept is its inverse, which is
+//! linear across a triangle on the screen, where depth itself is not, or for an orthographic camera
+//! the depth itself, which is (see [`View::nearness`]).
+//!
+//! A sprite is seen where what shows of it is (see [`crate::sprite::world_triangles`]), and over
+//! whatever 3D is there, as it is drawn over all of it; of two sprites, the one drawn over the other
+//! is seen, by its sorting layer, its order and the project's axis (see [`crate::pick`]). So sprites
+//! are laid onto the picture after the meshes, in the order they are drawn, each over what is there.
+//!
+//! Only the rectangle's own pixels are pictured, so asking is as costly as the rectangle is large,
+//! and as the meshes are many; the editor asks again whenever the rectangle changes.
+
+use bevy_asset::Assets;
+use bevy_camera::visibility::RenderLayers;
+use bevy_ecs::entity::Entity;
+use bevy_ecs::query::With;
+use bevy_ecs::world::World;
+use bevy_math::{Vec2, Vec3};
+use bevy_mesh::{Mesh, Mesh3d};
+use bevy_pbr::{MeshMaterial3d, StandardMaterial};
+use bevy_sprite::Sprite;
+use bevy_transform::components::GlobalTransform;
+
+use crate::gizmo::{Lens, View, clip_near, drawn, span};
+use crate::pick::Sides;
+
+/// The entities seen in the rectangle from `from` to `to`, two of its opposite corners, from the
+/// view's top-left corner in the lens's units, through `lens`: each once, as [`Entity::to_bits`]
+/// packs it, in no order. None where nothing is drawn there, for a rectangle that holds the middle
+/// of no pixel of the view, and for a lens that sees nothing.
+pub fn seen_in(world: &mut World, lens: &Lens, from: Vec2, to: Vec2) -> Vec<u64> {
+    let Some(view) = View::new(lens) else {
+        return Vec::new();
+    };
+
+    let Some(mut picture) = Picture::new(&view, from.min(to), from.max(to)) else {
+        return Vec::new();
+    };
+
+    let mut query = world.query::<(
+        Entity,
+        &Mesh3d,
+        &GlobalTransform,
+        Option<&RenderLayers>,
+        Option<&MeshMaterial3d<StandardMaterial>>,
+        Option<&crate::ui::panel::PanelSurface>,
+    )>();
+    let mut sprites =
+        world.query_filtered::<(Entity, &GlobalTransform, Option<&RenderLayers>), (With<Sprite>, bevy_ecs::query::Without<crate::engine::EngineOwned>)>();
+    // A flat panel's surface, drawn among the sprites through a 2D camera.
+    let mut flats = world.query_filtered::<
+        (Entity, &GlobalTransform, Option<&RenderLayers>),
+        (With<crate::ui::panel::PanelSurface>, With<bevy_mesh::Mesh2d>),
+    >();
+
+    let world = &*world;
+    let seen = crate::pick::seen(world);
+    let unlayered = RenderLayers::default();
+
+    let meshes = world.get_resource::<Assets<Mesh>>();
+    let materials = world.get_resource::<Assets<StandardMaterial>>();
+
+    let mut entities = Vec::new();
+    for (entity, mesh, transform, layers, material, surface) in query.iter(world) {
+        if !layers.unwrap_or(&unlayered).intersects(&seen) || !crate::pick::shown(world, entity) {
+            continue;
+        }
+
+        let Some(triangles) = meshes
+            .and_then(|meshes| meshes.get(&mesh.0))
+            .and_then(|mesh| crate::pick::world_triangles(world, entity, mesh, transform))
+        else {
+            continue;
+        };
+
+        // A panel's surface, drawn from the front alone, is seen as its panel.
+        let sides = match surface {
+            Some(_) => Sides::Front,
+            None => material
+                .and_then(|material| materials?.get(&material.0))
+                .map_or(Sides::Both, |material| Sides::drawn(material.cull_mode)),
+        };
+
+        let owner = entities.len() as u32;
+        entities.push(surface.map_or(entity, |surface| surface.panel));
+
+        for triangle in triangles {
+            let corners = triangle.map(|corner| view.to_view(corner));
+            if !drawn(&view, corners, sides) {
+                continue;
+            }
+
+            if let Some(shape) = clip_near(corners, view.near) {
+                let on_screen = shape.corners.map(|corner| view.to_screen(corner));
+                let nearness = shape.corners.map(|corner: Vec3| view.nearness(corner));
+
+                for i in 1..shape.count - 1 {
+                    picture.fill(
+                        [on_screen[0], on_screen[i], on_screen[i + 1]],
+                        [nearness[0], nearness[i], nearness[i + 1]],
+                        owner,
+                    );
+                }
+            }
+        }
+    }
+
+    let mut over: Vec<(crate::sprite::DrawOrder, Entity)> = sprites
+        .iter(world)
+        .chain(flats.iter(world))
+        .filter(|(entity, _, layers)| {
+            layers.unwrap_or(&unlayered).intersects(&seen) && crate::pick::shown(world, *entity)
+        })
+        .map(|(entity, transform, _)| {
+            let key = crate::sprite::draw_order(world, entity)
+                .unwrap_or_else(|| crate::sprite::DrawOrder::plain(transform.translation().z));
+            (key, entity)
+        })
+        .collect();
+    over.sort_by(|a, b| a.0.compare(&b.0));
+
+    for (_, entity) in over {
+        // A flat panel's surface is seen as its panel, its rectangle what it draws.
+        let (seen_as, triangles) = match world.get::<crate::ui::panel::PanelSurface>(entity) {
+            Some(surface) => {
+                let Some(flat) = crate::ui::panel::flat_triangles(world, entity) else {
+                    continue;
+                };
+                (surface.panel, flat.to_vec())
+            }
+            None => {
+                if picture.misses(&view, world, entity) {
+                    continue;
+                }
+                let Some(triangles) = crate::sprite::world_triangles(world, entity) else {
+                    continue;
+                };
+                (entity, triangles.into_iter().map(|(triangle, _)| triangle).collect::<Vec<_>>())
+            }
+        };
+
+        let owner = entities.len() as u32;
+        entities.push(seen_as);
+
+        for triangle in triangles {
+            let corners = triangle.map(|corner| view.to_view(corner));
+            if let Some(shape) = clip_near(corners, view.near) {
+                let on_screen = shape.corners.map(|corner| view.to_screen(corner));
+                for i in 1..shape.count - 1 {
+                    picture.fill(
+                        [on_screen[0], on_screen[i], on_screen[i + 1]],
+                        [f32::INFINITY; 3],
+                        owner,
+                    );
+                }
+            }
+        }
+    }
+
+    let mut found = vec![false; entities.len()];
+    for &owner in &picture.owners {
+        if owner != NOBODY {
+            found[owner as usize] = true;
+        }
+    }
+
+    entities
+        .iter()
+        .zip(found)
+        .filter_map(|(entity, found)| found.then_some(entity.to_bits()))
+        .collect()
+}
+
+/// What a pixel no entity is seen at holds.
+const NOBODY: u32 = u32::MAX;
+
+/// The pixels of the view whose middles are in a rectangle: at each, how near the nearest thing
+/// drawn there is, as [`View::nearness`] says, and whose it is.
+struct Picture {
+    /// The first column, and the first row, of the view in the picture.
+    first: (usize, usize),
+    width: usize,
+    height: usize,
+    nearness: Vec<f32>,
+    owners: Vec<u32>,
+}
+
+impl Picture {
+    /// The pixels of `view` whose middles are from `low` to `high`; none where there are none.
+    fn new(view: &View, low: Vec2, high: Vec2) -> Option<Self> {
+        let (columns, rows) = (view.size.x.ceil() as usize, view.size.y.ceil() as usize);
+        let (left, right) = span(low.x, high.x, columns)?;
+        let (top, bottom) = span(low.y, high.y, rows)?;
+        let (width, height) = (right - left + 1, bottom - top + 1);
+
+        Some(Self {
+            first: (left, top),
+            width,
+            height,
+            nearness: vec![f32::NEG_INFINITY; width * height],
+            owners: vec![NOBODY; width * height],
+        })
+    }
+
+    /// Whether an entity's sprite is nowhere in the picture: its rectangle wholly in front of the
+    /// camera, and on the screen wholly beside the picture's pixels. Asked before its shape is laid
+    /// on, so the many sprites a scene can hold cost little where the rectangle is not.
+    fn misses(&self, view: &View, world: &World, entity: Entity) -> bool {
+        let (Some((middle, half)), Some(transform)) =
+            (crate::sprite::local_bounds(world, entity), world.get::<GlobalTransform>(entity))
+        else {
+            return false;
+        };
+
+        let corners = [(-1.0, -1.0), (1.0, -1.0), (1.0, 1.0), (-1.0, 1.0)].map(|(x, y)| {
+            view.to_view(transform.transform_point(middle + half * Vec3::new(x, y, 0.0)))
+        });
+        if corners.iter().any(|corner| corner.z > -view.near || !corner.is_finite()) {
+            return false;
+        }
+
+        let on_screen = corners.map(|corner| view.to_screen(corner));
+        let low = on_screen.iter().fold(Vec2::INFINITY, |low, &corner| low.min(corner));
+        let high = on_screen.iter().fold(Vec2::NEG_INFINITY, |high, &corner| high.max(corner));
+        let (first, last) = (
+            Vec2::new(self.first.0 as f32, self.first.1 as f32),
+            Vec2::new((self.first.0 + self.width) as f32, (self.first.1 + self.height) as f32),
+        );
+        high.cmplt(first).any() || low.cmpgt(last).any()
+    }
+
+    /// Marks each pixel whose middle a triangle on the screen covers as `owner`'s, where the
+    /// triangle is nearer there than what the pixel holds; `nearness` is each corner's, as
+    /// [`View::nearness`] says, or infinite at all three for one laid over whatever is there.
+    fn fill(&mut self, corners: [Vec2; 3], nearness: [f32; 3], owner: u32) {
+        let [a, b, c] = corners;
+        let area = (b - a).perp_dot(c - a);
+
+        // Laid over what is there, as a sprite is: not worked out across it, where a share of none
+        // of what is infinite is not a number.
+        let over = nearness.iter().all(|&near| near == f32::INFINITY);
+        if area == 0.0 || !area.is_finite() {
+            return;
+        }
+
+        let low = a.min(b).min(c) - Vec2::new(self.first.0 as f32, self.first.1 as f32);
+        let high = a.max(b).max(c) - Vec2::new(self.first.0 as f32, self.first.1 as f32);
+        let (Some((left, right)), Some((top, bottom))) =
+            (span(low.x, high.x, self.width), span(low.y, high.y, self.height))
+        else {
+            return;
+        };
+
+        for row in top..=bottom {
+            for column in left..=right {
+                let middle = Vec2::new(
+                    (self.first.0 + column) as f32 + 0.5,
+                    (self.first.1 + row) as f32 + 0.5,
+                );
+
+                // How much of the triangle each corner is at the pixel's middle: all three at
+                // least none where it is inside, the corner's share of the whole across from it.
+                let shares = [
+                    (c - b).perp_dot(middle - b) / area,
+                    (a - c).perp_dot(middle - c) / area,
+                    (b - a).perp_dot(middle - a) / area,
+                ];
+
+                if shares.iter().any(|&share| share < 0.0) {
+                    continue;
+                }
+
+                let near = if over {
+                    f32::INFINITY
+                } else {
+                    shares[0] * nearness[0] + shares[1] * nearness[1] + shares[2] * nearness[2]
+                };
+                let at = row * self.width + column;
+                if near > self.nearness[at] || over {
+                    self.nearness[at] = near;
+                    self.owners[at] = owner;
+                }
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests;

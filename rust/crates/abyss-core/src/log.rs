@@ -1,0 +1,624 @@
+//! What the engine has said, and what has been said through it.
+//!
+//! # One stream, kept for whoever reads it
+//!
+//! Three kinds of thing speak in an engine process, through two libraries. Bevy speaks through
+//! `tracing` — a shader that failed, an asset that could not be found, the adapter the renderer
+//! picked. The graphics libraries underneath it (wgpu, naga) speak through the `log` crate. And a
+//! script or the editor speaks through [`write`]. All of it arrives here, in the order it was
+//! said, and is kept in a ring of [`CAPACITY`] entries that any number of readers walk at their
+//! own pace: the editor's Logs panel is one, a test is another, and neither takes anything from
+//! the other. A reader that fell behind far enough for the ring to have let go of something is
+//! told how much.
+//!
+//! **A `tracing` event with no subscriber is dropped**, so without this an asset that failed to load
+//! would fail in silence, which is exactly the thing an editor's log is for.
+//!
+//! # Not Bevy's `LogPlugin`, but what it is built from
+//!
+//! `LogPlugin` installs a process-wide subscriber and "should not be added multiple times in the
+//! same process" (bevy_log 0.19.1, `src/lib.rs:201-203`); the engine makes a Bevy `App` for every
+//! world, and a test run makes hundreds. So the subscriber is installed here, once per process,
+//! the first time a world is made or something is written — out of the same parts the plugin
+//! uses, at the versions `bevy_log` re-exports:
+//!
+//! - **Bevy's default filter** (`bevy_log::DEFAULT_FILTER`, `src/lib.rs:270`) at `info`, with
+//!   `RUST_LOG` read the way the plugin reads it (`src/lib.rs:406-431`): wgpu only when it is an
+//!   error, naga from warnings up — and `bevy_winit`'s warnings about windows already closed left
+//!   out, which is the engine's one addition ([`QUIET_WINDOWS`]).
+//! - **The same line on standard error** the plugin prints, so a game run from a terminal says
+//!   what a Bevy game says.
+//! - **The `log` bridge**, which `try_init` installs alongside the subscriber
+//!   (tracing-subscriber 0.3.23, `src/util.rs:61-73`).
+//! - **And one layer of its own**, [`Keep`], which is what the plugin's `custom_layer` is for.
+//!
+//! # A message from C# keeps the name it was given
+//!
+//! A `tracing` event's target is fixed where the macro is written, so an event cannot say
+//! "`game`" for one caller and "`editor`" for another. A `log` record's can: it is a string. So
+//! [`write`] builds a `log` record, and the bridge carries its target in a field that
+//! `tracing-log`'s `NormalizeEvent` reads back (tracing-log 0.2.0, `src/lib.rs:166-192` and
+//! `:455-461`) — the same way wgpu's messages keep theirs, and the way the terminal line prints
+//! both. Written to, a script's message is filtered by `RUST_LOG` like everything else:
+//! `RUST_LOG=game=warn` quietens a chatty one.
+//!
+//! # When something else got there first
+//!
+//! A process has one subscriber and one `log` logger, and whoever sets them first keeps them. If
+//! that was not this module — a game's own Rust that installs a subscriber before the first world
+//! is made — Bevy's messages go wherever that sends them, and this says so once, in the ring.
+//! What is written through [`write`] is still kept, directly, so the editor's own messages and a
+//! script's are never lost to the arrangement.
+
+use std::collections::VecDeque;
+use std::fmt::{self, Write as _};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Mutex, MutexGuard, OnceLock, PoisonError};
+#[cfg(not(target_arch = "wasm32"))]
+use std::time::{SystemTime, UNIX_EPOCH};
+
+// The page's clock in a browser, where the standard library has none.
+#[cfg(target_arch = "wasm32")]
+use web_time::{SystemTime, UNIX_EPOCH};
+
+use bevy_log::tracing::field::{Field, Visit};
+use bevy_log::tracing::{Event, Level, Subscriber};
+use bevy_log::tracing_subscriber::layer::{Context, SubscriberExt};
+use bevy_log::tracing_subscriber::util::SubscriberInitExt;
+use bevy_log::tracing_subscriber::{EnvFilter, Layer, Registry};
+use tracing_log::NormalizeEvent;
+
+/// How many entries the engine keeps before it lets go of the oldest.
+///
+/// Enough for a long session of ordinary messages and a burst of errors on top; a reader that
+/// wants more than this keeps its own copy, which is what the editor's panel does.
+pub const CAPACITY: usize = 4096;
+
+/// The most of one message the engine keeps, in bytes.
+///
+/// A ring with a fixed number of entries is only bounded if the entries are, and one caller
+/// logging a whole file would otherwise be 4096 files. Longer messages are cut at a character
+/// boundary and say how much was left off.
+pub const MESSAGE_LIMIT: usize = 16 * 1024;
+
+/// How serious a message is. The numbering is the ABI's.
+#[repr(u32)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum Severity {
+    /// `tracing`'s finest level, which the default filter leaves out.
+    Trace = 0,
+    /// Detail for somebody debugging the engine, also left out by default.
+    Debug = 1,
+    /// Something worth knowing.
+    Info = 2,
+    /// Something that is probably not what was meant.
+    Warning = 3,
+    /// Something that failed.
+    Error = 4,
+}
+
+impl Severity {
+    /// The severity an ABI number names, if it names one.
+    pub fn from_code(code: u32) -> Option<Self> {
+        match code {
+            0 => Some(Self::Trace),
+            1 => Some(Self::Debug),
+            2 => Some(Self::Info),
+            3 => Some(Self::Warning),
+            4 => Some(Self::Error),
+            _ => None,
+        }
+    }
+
+    fn of(level: &Level) -> Self {
+        match *level {
+            Level::TRACE => Self::Trace,
+            Level::DEBUG => Self::Debug,
+            Level::INFO => Self::Info,
+            Level::WARN => Self::Warning,
+            _ => Self::Error,
+        }
+    }
+
+    fn as_log(self) -> ::log::Level {
+        match self {
+            Self::Trace => ::log::Level::Trace,
+            Self::Debug => ::log::Level::Debug,
+            Self::Info => ::log::Level::Info,
+            Self::Warning => ::log::Level::Warn,
+            Self::Error => ::log::Level::Error,
+        }
+    }
+}
+
+/// One thing that was said.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Entry {
+    /// Its place in the stream, counting from one. Never reused, so a reader's place is a number.
+    pub sequence: u64,
+    /// How serious it is.
+    pub severity: Severity,
+    /// When it was said, in milliseconds since the Unix epoch.
+    pub unix_ms: i64,
+    /// Who said it: the module path of Bevy's and a library's messages — `bevy_asset::server` —
+    /// and whatever name a writer gave for one written through [`write`].
+    pub target: String,
+    /// What was said, with any fields the message carried after it as `name=value`.
+    pub message: String,
+}
+
+/// The entries kept, oldest first, and the number the next one will get.
+///
+/// A type of its own rather than only the process's, so that what it promises — the oldest go
+/// first, and a reader is told how many it missed — is tested with a ring of four rather than by
+/// flooding the one every other test in the process is reading.
+#[derive(Debug)]
+pub struct Ring {
+    entries: VecDeque<Entry>,
+    capacity: usize,
+    next: u64,
+}
+
+impl Ring {
+    /// An empty ring that keeps `capacity` entries.
+    pub const fn new(capacity: usize) -> Self {
+        Self { entries: VecDeque::new(), capacity, next: 1 }
+    }
+
+    /// Keeps one more entry, letting go of the oldest if the ring is full.
+    ///
+    /// Returns the sequence number it was given.
+    pub fn push(
+        &mut self,
+        severity: Severity,
+        target: &str,
+        mut message: String,
+        unix_ms: i64,
+    ) -> u64 {
+        if self.capacity == 0 {
+            return 0;
+        }
+
+        while self.entries.len() >= self.capacity {
+            self.entries.pop_front();
+        }
+
+        shorten(&mut message);
+
+        let sequence = self.next;
+        self.next += 1;
+        self.entries.push_back(Entry {
+            sequence,
+            severity,
+            unix_ms,
+            target: target.to_owned(),
+            message,
+        });
+
+        sequence
+    }
+
+    /// The sequence number of the newest entry, or zero while there is none.
+    ///
+    /// A reader that starts here sees only what is said from now on.
+    pub fn latest(&self) -> u64 {
+        self.next - 1
+    }
+
+    /// The first entry after `after`, and how many entries between the two the ring no longer
+    /// holds.
+    ///
+    /// Zero reads from the beginning of what is kept. Nothing, once there is nothing newer.
+    pub fn after(&self, after: u64) -> Option<(&Entry, u64)> {
+        let oldest = self.entries.front()?.sequence;
+        let wanted = after.saturating_add(1).max(oldest);
+        let entry = self.entries.get(usize::try_from(wanted - oldest).ok()?)?;
+
+        Some((entry, entry.sequence - after - 1))
+    }
+}
+
+/// Cuts a message down to [`MESSAGE_LIMIT`] at a character boundary, and says so.
+fn shorten(message: &mut String) {
+    if message.len() <= MESSAGE_LIMIT {
+        return;
+    }
+
+    let mut end = MESSAGE_LIMIT;
+    while !message.is_char_boundary(end) {
+        end -= 1;
+    }
+
+    let left = message.len() - end;
+    message.truncate(end);
+    let _ = write!(message, "… ({left} more bytes not kept)");
+}
+
+/// The process's ring. See the module documentation.
+static RING: Mutex<Ring> = Mutex::new(Ring::new(CAPACITY));
+
+/// The ring, whatever a panic elsewhere did to the lock.
+///
+/// Nothing that holds it can leave it half-changed — a push is one `VecDeque` operation — so a
+/// poisoned lock says nothing about the ring, and a log that stopped working because something
+/// unrelated panicked would be a log that stopped at the moment it was needed.
+fn ring() -> MutexGuard<'static, Ring> {
+    RING.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+/// Milliseconds since the Unix epoch, or zero on a clock set before it.
+fn now() -> i64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_or(0, |since| i64::try_from(since.as_millis()).unwrap_or(i64::MAX))
+}
+
+/// Whose subscriber the process has.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Capture {
+    /// This module's: Bevy's messages, the libraries' and what is written through [`write`] all
+    /// arrive through it.
+    Installed,
+    /// Something else set the process's subscriber or `log` logger first. What is written through
+    /// [`write`] is still kept; Bevy's messages go wherever that sends them.
+    Elsewhere,
+}
+
+static CAPTURE: OnceLock<Capture> = OnceLock::new();
+
+/// Whether a world with no render world has been made: see [`no_render_world`].
+static NO_RENDER_WORLD: AtomicBool = AtomicBool::new(false);
+
+/// Where Bevy says a resource it hands to the render world has none to go to.
+const NO_RENDER_WORLD_TARGET: &str = "bevy_extract::extract_resource";
+
+/// Bevy says, as an error, that each resource it hands to the render world has none to go to
+/// (bevy_extract 0.20.1, `src/extract_resource.rs:49-57`), which with no GPU is so and harms
+/// nothing; from now on it is not said. Its only other message is of a render world's own system.
+pub fn no_render_world() {
+    NO_RENDER_WORLD.store(true, Ordering::Relaxed);
+}
+
+/// Installs the engine's subscriber, if nothing has yet. Every call after the first is a read.
+///
+/// Called when a world is made and before anything is written, so neither has to know whether
+/// the other happened first.
+pub fn install() -> Capture {
+    *CAPTURE.get_or_init(|| {
+        let terminal = bevy_log::tracing_subscriber::fmt::layer();
+
+        // In this crate's own tests, through the writer the test harness captures, so a passing
+        // test is quiet and a failing one shows what the engine said while it ran.
+        #[cfg(test)]
+        let terminal = terminal.with_test_writer();
+        #[cfg(all(not(test), not(target_arch = "wasm32"), not(target_os = "android")))]
+        let terminal = terminal.with_writer(std::io::stderr);
+        // On Android, to its log, a line at the priority of its level, without the time or the
+        // level, which the log keeps itself; see `crate::logcat`.
+        #[cfg(all(not(test), target_os = "android"))]
+        let terminal = terminal
+            .without_time()
+            .with_ansi(false)
+            .with_level(false)
+            .with_writer(crate::logcat::Logcat);
+        // In a browser, to the page's console, without the time, which the console keeps itself and
+        // which the standard library cannot read there; see `crate::web`.
+        #[cfg(all(not(test), target_arch = "wasm32"))]
+        let terminal = terminal.without_time().with_ansi(false).with_writer(crate::web::Console);
+
+        // Asked at each event rather than once a callsite, as a world with no GPU may come later.
+        let rendered = bevy_log::tracing_subscriber::filter::filter_fn(|metadata| {
+            !(NO_RENDER_WORLD.load(Ordering::Relaxed)
+                && metadata.target() == NO_RENDER_WORLD_TARGET)
+        });
+        let subscriber =
+            Registry::default().with(Keep).with(filter()).with(rendered).with(terminal);
+
+        match subscriber.try_init() {
+            Ok(()) => Capture::Installed,
+            Err(refused) => {
+                ring().push(
+                    Severity::Warning,
+                    "abyss_core::log",
+                    format!(
+                        "the engine's log could not be installed ({refused}); Bevy's own messages \
+                         are going wherever the subscriber that was installed first sends them"
+                    ),
+                    now(),
+                );
+                Capture::Elsewhere
+            }
+        }
+    })
+}
+
+/// Bevy's default filter at `info`, and [`QUIET_WINDOWS`] and [`QUIET_ANDROID`], with `RUST_LOG`
+/// on top.
+///
+/// The same as `LogPlugin` builds (bevy_log 0.19.1, `src/lib.rs:406-431`), down to falling back
+/// to the defaults alone when `RUST_LOG` does not parse rather than to some of it.
+fn filter() -> EnvFilter {
+    let defaults = EnvFilter::builder().parse_lossy(format!(
+        "{},{},{QUIET_WINDOWS}{QUIET_ANDROID}",
+        Level::INFO,
+        bevy_log::DEFAULT_FILTER
+    ));
+    let asked = std::env::var(EnvFilter::DEFAULT_ENV).unwrap_or_default();
+
+    asked
+        .split(',')
+        .filter(|directive| !directive.is_empty())
+        .try_fold(defaults.clone(), |filter, directive| {
+            directive.parse().map(|parsed| filter.add_directive(parsed))
+        })
+        .unwrap_or(defaults)
+}
+
+/// `bevy_winit`'s event handler from errors up, and not its warnings.
+///
+/// It warns about an event for a window it no longer knows (bevy_winit 0.19.1,
+/// `src/state.rs:221-230`), and the platform sends one — `Destroyed` — for every window the engine
+/// closes, after Bevy has let go of it. The editor opens and closes windows as a matter of course,
+/// a panel torn off and docked back or a menu hanging past the edge, so the Logs panel filled with
+/// a warning about nothing each time. Those two are the only warnings the module has; its errors
+/// still come through, and `RUST_LOG=bevy_winit::state=warn` brings the warnings back. Bevy's own
+/// filter keeps wgpu out of the way the same way.
+const QUIET_WINDOWS: &str = "bevy_winit::state=error";
+
+/// On Android, winit's Android events from errors up, and not its warnings.
+///
+/// Nearly every warning it has there is a note of its own, `TODO: forward onStart notification to
+/// application` and the like (winit 0.30.13, `src/platform_impl/android/mod.rs:223-296`), said as
+/// the game starts, stops, comes back and turns, which a game can do nothing about; Build And Run
+/// would show four of them as warnings each time. `RUST_LOG=winit::platform_impl::android=warn`
+/// brings them back.
+#[cfg(target_os = "android")]
+const QUIET_ANDROID: &str = ",winit::platform_impl::android=error";
+#[cfg(not(target_os = "android"))]
+const QUIET_ANDROID: &str = "";
+
+/// Says something into the engine's log, as `target`.
+///
+/// `target` is who is speaking: `game` for a script, `editor` for the editor, anything a caller
+/// finds useful. It is kept with the message, printed with it on standard error, and matched by
+/// `RUST_LOG` the way a module path is.
+pub fn write(severity: Severity, target: &str, message: &str) {
+    match install() {
+        Capture::Installed => ::log::logger().log(
+            &::log::Record::builder()
+                .level(severity.as_log())
+                .target(target)
+                .args(format_args!("{message}"))
+                .build(),
+        ),
+        Capture::Elsewhere => {
+            ring().push(severity, target, message.to_owned(), now());
+        }
+    }
+}
+
+/// The sequence number of the newest entry, or zero while there is none.
+pub fn latest() -> u64 {
+    ring().latest()
+}
+
+/// Hands the first entry after `after`, and how many before it the ring let go of, to `read`.
+///
+/// A callback rather than a copy, so that a caller copying into a buffer of its own — the ABI —
+/// copies once. The ring is locked while `read` runs, so it should not write to the log.
+pub fn read_after<R>(after: u64, read: impl FnOnce(&Entry, u64) -> R) -> Option<R> {
+    let ring = ring();
+    ring.after(after).map(|(entry, missed)| read(entry, missed))
+}
+
+/// The layer that keeps what the subscriber lets through.
+struct Keep;
+
+impl<S: Subscriber> Layer<S> for Keep {
+    fn on_event(&self, event: &Event<'_>, _: Context<'_, S>) {
+        // A `log` record arrives as an event whose own target is `log`; where it really came from
+        // is in its fields.
+        let normalized = event.normalized_metadata();
+        let metadata = normalized.as_ref().unwrap_or_else(|| event.metadata());
+
+        let mut text = Text::default();
+        event.record(&mut text);
+
+        ring().push(Severity::of(metadata.level()), metadata.target(), text.finish(), now());
+    }
+}
+
+/// An event's fields, as the terminal line writes them: the message, then `name=value`.
+#[derive(Default)]
+struct Text {
+    message: String,
+    rest: String,
+}
+
+impl Text {
+    fn finish(self) -> String {
+        if self.message.is_empty() {
+            self.rest.trim_start().to_owned()
+        } else {
+            self.message + &self.rest
+        }
+    }
+}
+
+impl Visit for Text {
+    // A string message unquoted and any other string quoted, as tracing-subscriber 0.3.23's own
+    // visitor does (`src/fmt/format/mod.rs:1264-1273`).
+    fn record_str(&mut self, field: &Field, value: &str) {
+        if field.name() == "message" {
+            self.message.push_str(value);
+        } else {
+            self.record_debug(field, &value);
+        }
+    }
+
+    fn record_debug(&mut self, field: &Field, value: &dyn fmt::Debug) {
+        match field.name() {
+            "message" => {
+                let _ = write!(self.message, "{value:?}");
+            }
+            // Where a `log` record came from, which `normalized_metadata` has already read. The
+            // terminal line skips these too (`src/fmt/format/mod.rs:1306-1310`).
+            name if name.starts_with("log.") => {}
+            name => {
+                let _ = write!(self.rest, " {name}={value:?}");
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Everything the process's log says after `from`, as severity, target and message.
+    ///
+    /// Other tests are writing to the same log at the same time, so each test looks for what it
+    /// said rather than for what was said next.
+    fn said_since(from: u64) -> Vec<(Severity, String, String)> {
+        let mut found = Vec::new();
+        let mut after = from;
+
+        while let Some(next) = read_after(after, |entry, _| {
+            (entry.sequence, entry.severity, entry.target.clone(), entry.message.clone())
+        }) {
+            after = next.0;
+            found.push((next.1, next.2, next.3));
+        }
+
+        found
+    }
+
+    #[test]
+    fn what_bevy_says_is_kept_with_where_it_came_from() {
+        assert_eq!(install(), Capture::Installed);
+        let from = latest();
+
+        bevy_log::warn!(target: "abyss_log_test::bevy", "a {} was {}", "shader", "late");
+
+        assert!(said_since(from).contains(&(
+            Severity::Warning,
+            "abyss_log_test::bevy".to_owned(),
+            "a shader was late".to_owned(),
+        )));
+    }
+
+    /// wgpu and naga speak through the `log` crate, and what arrives through the bridge is an
+    /// event whose own target is `log`. The record's is the one worth keeping.
+    #[test]
+    fn a_record_from_the_log_crate_keeps_its_own_target() {
+        install();
+        let from = latest();
+
+        ::log::error!(target: "abyss_log_test::wgpu_like", "validation failed");
+
+        assert!(said_since(from).contains(&(
+            Severity::Error,
+            "abyss_log_test::wgpu_like".to_owned(),
+            "validation failed".to_owned(),
+        )));
+    }
+
+    #[test]
+    fn fields_follow_the_message() {
+        install();
+        let from = latest();
+
+        bevy_log::error!(target: "abyss_log_test::fields", path = "hat.png", attempts = 3, "could not load");
+
+        assert!(said_since(from).contains(&(
+            Severity::Error,
+            "abyss_log_test::fields".to_owned(),
+            "could not load path=\"hat.png\" attempts=3".to_owned(),
+        )));
+    }
+
+    /// Bevy's own filter: `info` and up, and wgpu only when it is an error.
+    #[test]
+    fn what_the_filter_leaves_out_is_not_kept() {
+        install();
+        let from = latest();
+
+        bevy_log::debug!(target: "abyss_log_test::quiet", "detail nobody asked for");
+        ::log::warn!(target: "wgpu_core::abyss_log_test", "a warning Bevy keeps out of the way");
+        bevy_log::info!(target: "abyss_log_test::quiet", "marker");
+
+        let said = said_since(from);
+        assert!(said.iter().any(|(_, _, message)| message == "marker"));
+        assert!(!said.iter().any(|(_, _, message)| message == "detail nobody asked for"));
+        assert!(
+            !said.iter().any(|(_, _, message)| message == "a warning Bevy keeps out of the way")
+        );
+    }
+
+    /// `bevy_winit`'s warning about a window already closed is left out, and its errors are not.
+    #[test]
+    fn a_warning_about_a_closed_window_is_not_kept() {
+        install();
+        let from = latest();
+
+        bevy_log::warn!(target: "bevy_winit::state", "Skipped event Destroyed for unknown winit Window Id");
+        bevy_log::error!(target: "bevy_winit::state", "an error from the event loop");
+
+        let said = said_since(from);
+        assert!(said.iter().any(|(_, _, message)| message == "an error from the event loop"));
+        assert!(!said.iter().any(|(_, _, message)| message.starts_with("Skipped event Destroyed")));
+    }
+
+    #[test]
+    fn a_written_message_comes_back_under_the_name_it_was_given() {
+        let from = latest();
+
+        write(Severity::Warning, "game", "Привет — the player fell through the floor");
+
+        assert!(said_since(from).contains(&(
+            Severity::Warning,
+            "game".to_owned(),
+            "Привет — the player fell through the floor".to_owned(),
+        )));
+    }
+
+    #[test]
+    fn the_oldest_go_first_and_a_reader_that_fell_behind_is_told_how_many() {
+        let mut ring = Ring::new(4);
+
+        for n in 1..=6 {
+            ring.push(Severity::Info, "t", format!("m{n}"), 0);
+        }
+
+        assert_eq!(ring.latest(), 6);
+
+        // Asked from the start, the first entry it still has is the third, and two went first.
+        let (entry, missed) = ring.after(0).expect("an entry");
+        assert_eq!((entry.sequence, entry.message.as_str(), missed), (3, "m3", 2));
+
+        // Caught up, a reader misses nothing and reads in order.
+        let (entry, missed) = ring.after(4).expect("an entry");
+        assert_eq!((entry.sequence, missed), (5, 0));
+
+        assert!(ring.after(6).is_none());
+        assert!(ring.after(u64::MAX).is_none());
+        assert!(Ring::new(4).after(0).is_none());
+    }
+
+    #[test]
+    fn a_message_too_long_to_keep_is_cut_and_says_so() {
+        let mut ring = Ring::new(1);
+
+        // A two-byte character straddling the limit, which a cut by bytes would split.
+        let long = format!("{}é{}", "a".repeat(MESSAGE_LIMIT - 1), "b".repeat(100));
+        ring.push(Severity::Info, "t", long, 0);
+
+        let (entry, _) = ring.after(0).expect("an entry");
+        assert!(entry.message.starts_with(&"a".repeat(MESSAGE_LIMIT - 1)));
+        assert!(
+            entry.message.ends_with("… (102 more bytes not kept)"),
+            "{}",
+            &entry.message[MESSAGE_LIMIT - 8..]
+        );
+    }
+}

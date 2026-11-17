@@ -1,0 +1,13 @@
+{
+  "abyssBuild": 1,
+  "scenes": [
+    {
+      "path": "scenes/orbit.scene",
+      "guid": "f7097a6ebd4147e3a3fedde0d42bef74"
+    },
+    {
+      "path": "scenes/acme-demo.scene",
+      "guid": "459b634e3f17404da83b671774c8fa13"
+    }
+  ]
+}

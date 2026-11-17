@@ -1,0 +1,26 @@
+{
+  "abyssScene": 9,
+  "assets": [],
+  "entities": [
+    {
+      "name": "Main Camera",
+      "transform": {
+        "translation.y": 1,
+        "translation.z": 10
+      },
+      "components": {
+        "Camera3d": {}
+      }
+    },
+    {
+      "name": "Settings Menu",
+      "components": {
+        "UiDocument": {
+          "document": { "ui": "ui/settings.ui", "guid": "5e771a6b0c3f4d8e9a2b7c41d6f0e913" },
+          "sort_order": 0,
+          "modal": true
+        }
+      }
+    }
+  ]
+}

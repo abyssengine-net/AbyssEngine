@@ -1,0 +1,20 @@
+# Recast & Detour, Mikko Mononen's navigation meshes (zlib, see recast/License.txt), built as a shared
+# library of its own — recast.dll, librecast.so, librecast.dylib — for the engine's Navigation
+# package, whose C# calls it directly; nothing of the engine's Rust links it. The crate is only the
+# build: `build.rs` compiles Recast's and Detour's C++ with the platform's C++ compiler, and the
+# engine's own entry points into them (shim/abyss_recast.cpp), and links the library beside cargo's
+# own output.
+#
+# The sources are 1.6.0's, as released (github.com/recastnavigation/recastnavigation, tag v1.6.0),
+# unchanged: recast/Recast, recast/Detour and recast/DetourCrowd, each its Include and Source.
+[package]
+name = "abyss-recast"
+version.workspace = true
+authors.workspace = true
+edition.workspace = true
+license = "Zlib"
+rust-version.workspace = true
+publish = false
+
+[build-dependencies]
+cc = { version = "1.4", features = ["parallel"] }

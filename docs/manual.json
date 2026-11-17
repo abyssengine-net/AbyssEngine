@@ -1,0 +1,184 @@
+{
+  "sections": [
+    {
+      "slug": "manual",
+      "title": "Manual",
+      "groups": [
+        {
+          "title": "Getting started",
+          "pages": [
+            { "path": "getting-started/install", "title": "Install the Hub" },
+            { "path": "getting-started/first-project", "title": "Your first project" },
+            { "path": "getting-started/editor", "title": "The editor's windows" },
+            { "path": "getting-started/build", "title": "Build and run your game" }
+          ]
+        },
+        {
+          "title": "Concepts",
+          "pages": [
+            { "path": "concepts/ecs", "title": "Entities, components and systems" },
+            { "path": "concepts/scenes-and-prefabs", "title": "Scenes and prefabs" },
+            { "path": "concepts/assets", "title": "Assets, identities and addresses" },
+            { "path": "concepts/csharp", "title": "C# in a game" },
+            { "path": "concepts/rust", "title": "Rust in a game" }
+          ]
+        },
+        {
+          "title": "The editor",
+          "pages": [
+            { "path": "editor/hierarchy", "title": "The Hierarchy" },
+            { "path": "editor/inspector", "title": "The Inspector" },
+            { "path": "editor/scene-view", "title": "The Scene view" },
+            { "path": "editor/project-panel", "title": "The Project panel" },
+            { "path": "editor/game-view", "title": "The Game view" },
+            { "path": "editor/profiler", "title": "The Profiler" },
+            { "path": "editor/version-control", "title": "Version Control" }
+          ]
+        },
+        {
+          "title": "Scripting",
+          "pages": [
+            { "path": "scripting/systems", "title": "Systems and schedules" },
+            { "path": "scripting/lists", "title": "Lists" },
+            { "path": "scripting/texts", "title": "Texts" },
+            { "path": "scripting/transforms", "title": "Transforms and parents" },
+            { "path": "scripting/layers", "title": "Layers" },
+            { "path": "scripting/lifecycle", "title": "A game's start, flows and services" },
+            { "path": "scripting/preferences", "title": "Player preferences" },
+            { "path": "scripting/random", "title": "Noise and random numbers" },
+            { "path": "scripting/rust-components", "title": "Components from Rust and Bevy" },
+            { "path": "scripting/performance", "title": "Performance" }
+          ]
+        },
+        {
+          "title": "Graphics",
+          "pages": [
+            { "path": "graphics/cameras", "title": "Cameras" },
+            { "path": "graphics/lights", "title": "Lights" },
+            { "path": "graphics/meshes-and-materials", "title": "Meshes and materials" },
+            { "path": "graphics/textures", "title": "Textures" },
+            { "path": "graphics/models", "title": "Models" },
+            { "path": "graphics/blend-shapes", "title": "Blend shapes" },
+            { "path": "graphics/shaders", "title": "Shaders" },
+            { "path": "graphics/display", "title": "The window and display" }
+          ]
+        },
+        {
+          "title": "2D",
+          "pages": [
+            { "path": "2d/sprites", "title": "Sprites" },
+            { "path": "2d/tilemaps", "title": "Tilemaps" },
+            { "path": "2d/lights-2d", "title": "2D lights" },
+            { "path": "2d/cameras-2d", "title": "2D cameras" }
+          ]
+        },
+        {
+          "title": "Animation",
+          "pages": [
+            { "path": "animation/clips", "title": "Animation clips" },
+            { "path": "animation/animator", "title": "The Animator" }
+          ]
+        },
+        {
+          "title": "Audio",
+          "pages": [
+            { "path": "audio/sources", "title": "Sounds and audio sources" },
+            { "path": "audio/mixer", "title": "Buses and effects" }
+          ]
+        },
+        {
+          "title": "UI",
+          "pages": [
+            { "path": "ui/documents", "title": "UI documents and controls" },
+            { "path": "ui/style-sheets", "title": "Style sheets" },
+            { "path": "ui/binding", "title": "UI from code" }
+          ]
+        },
+        {
+          "title": "Input",
+          "pages": [
+            { "path": "input/actions", "title": "Input actions" },
+            { "path": "input/devices", "title": "Keyboard, mouse and gamepads" }
+          ]
+        },
+        {
+          "title": "Localization",
+          "pages": [
+            { "path": "localization/strings", "title": "Languages and strings" },
+            { "path": "localization/assets", "title": "Localized images, sounds and fonts" },
+            { "path": "localization/formats", "title": "Numbers, dates and right-to-left" }
+          ]
+        },
+        {
+          "title": "Effects",
+          "pages": [
+            { "path": "effects/particle-emitter", "title": "Particle Emitter" },
+            { "path": "effects/trail", "title": "Trail" },
+            { "path": "effects/line", "title": "Line" },
+            { "path": "effects/force-field", "title": "Particle Force Field" }
+          ]
+        },
+        {
+          "title": "Physics 2D",
+          "pages": [
+            { "path": "physics-2d/bodies", "title": "Bodies and colliders" },
+            { "path": "physics-2d/characters", "title": "Characters" },
+            { "path": "physics-2d/joints", "title": "Joints" },
+            { "path": "physics-2d/queries", "title": "Contacts and queries" }
+          ]
+        },
+        {
+          "title": "Physics 3D",
+          "pages": [
+            { "path": "physics-3d/bodies", "title": "Bodies and colliders" },
+            { "path": "physics-3d/characters", "title": "Characters" },
+            { "path": "physics-3d/joints", "title": "Joints" },
+            { "path": "physics-3d/queries", "title": "What touched and what is in the way" }
+          ]
+        },
+        {
+          "title": "Navigation",
+          "pages": [
+            { "path": "navigation/navmeshes", "title": "Navmeshes" },
+            { "path": "navigation/agents", "title": "Agents" },
+            { "path": "navigation/links-and-areas", "title": "Links and areas" },
+            { "path": "navigation/obstacles", "title": "Obstacles" }
+          ]
+        },
+        {
+          "title": "Packages",
+          "pages": [
+            { "path": "packages/using", "title": "Using packages" },
+            { "path": "packages/making", "title": "Making a package" }
+          ]
+        },
+        {
+          "title": "The web",
+          "pages": [
+            { "path": "web/javascript", "title": "Calling JavaScript" }
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "tutorials",
+      "title": "Tutorials",
+      "groups": [
+        {
+          "title": "Coming from another engine",
+          "pages": [
+            { "path": "coming-from-unity", "title": "Coming from Unity" },
+            { "path": "coming-from-godot", "title": "Coming from Godot" }
+          ]
+        },
+        {
+          "title": "Your first games",
+          "pages": [
+            { "path": "first-3d-game", "title": "A first 3D game" },
+            { "path": "first-2d-game", "title": "A first 2D game" }
+          ]
+        }
+      ]
+    }
+  ]
+}

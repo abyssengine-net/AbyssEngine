@@ -1,0 +1,12 @@
+{
+  "abyssMaterial": 2,
+  "shader": "shaders/ember.wesl",
+  "values": {
+    "core_color": [1, 0.92, 0.75, 1],
+    "intensity": 2,
+    "core_size": 0.3,
+    "softness": 2.5,
+    "flicker_speed": 14,
+    "additive": 1
+  }
+}

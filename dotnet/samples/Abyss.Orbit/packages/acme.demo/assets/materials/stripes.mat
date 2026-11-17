@@ -1,0 +1,13 @@
+{
+  "abyssMaterial": 2,
+  "ids": {
+    "shader": "d07f0bfebd524cf1b2e02b03faa8e3ae"
+  },
+  "shader": "acme.demo://shaders/stripes.wesl",
+  "values": {
+    "band_color": [0.12, 0.12, 0.18, 1],
+    "bands": 6,
+    "color": [1, 0.6099145, 0, 1],
+    "speed": 0.5
+  }
+}

@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A built game's app, as its Player says: written by a build from dotnet/build/android. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-feature android:name="android.hardware.vulkan.level" android:required="true" />
+    <!-- The network, which add-ons download over and a game's own HttpClient reaches: a permission
+         Android grants as the app is installed, asking the player nothing. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <application
+        android:label="@ABYSS_LABEL@"@ABYSS_ICON@
+        android:appCategory="game"
+        android:isGame="true"
+        android:theme="@style/AbyssTheme">
+        <activity
+            android:name="net.abyssengine.AbyssActivity"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:screenOrientation="@ABYSS_ORIENTATION@"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|keyboard|uiMode|density">
+            <meta-data android:name="android.app.lib_name" android:value="main" />
+            <meta-data android:name="net.abyssengine.fullscreen" android:value="@ABYSS_FULLSCREEN@" />
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>

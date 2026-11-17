@@ -1,0 +1,50 @@
+{
+  "abyssScene": 9,
+  "assets": [
+    {
+      "name": "acme.demo://materials/stripes.mat",
+      "kind": "material",
+      "path": "acme.demo://materials/stripes.mat",
+      "guid": "0f0bfc597ad243739d95188c8fa40a93"
+    },
+    {
+      "name": "pyramid",
+      "kind": "prefab",
+      "path": "acme.demo://models/pyramid.gltf",
+      "guid": "9252773330924c3fa2a8406626ded656"
+    }
+  ],
+  "entities": [
+    {
+      "id": 988100602401,
+      "name": "pyramid",
+      "material": "acme.demo://materials/stripes.mat",
+      "prefab": "pyramid"
+    },
+    {
+      "id": 31994697172607,
+      "name": "Camera",
+      "transform": {
+        "translation.z": 6.24
+      },
+      "components": {
+        "Camera3d": {}
+      }
+    },
+    {
+      "id": 32924635185707,
+      "name": "Directional Light",
+      "transform": {
+        "rotation.x": -0.4082179,
+        "rotation.y": 0.23456971,
+        "rotation.z": 0.10938165,
+        "rotation.w": 0.87542605
+      },
+      "components": {
+        "DirectionalLight": {
+          "shadow_maps_enabled": 1
+        }
+      }
+    }
+  ]
+}

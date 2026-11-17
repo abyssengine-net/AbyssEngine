@@ -1,0 +1,24 @@
+{
+  "version": 3,
+  "guid": "b612f1ee9f5e49a0b04e2e28e9f37485",
+  "import": {
+    "preserveHierarchy": true
+  },
+  "meshes": [
+    {
+      "label": "Mesh0/Primitive0",
+      "mesh": "Pyramid",
+      "material": "Stone"
+    }
+  ],
+  "materials": [
+    {
+      "label": "Material0",
+      "name": "Stone"
+    }
+  ],
+  "bake": [
+    "abyss.physics3d"
+  ],
+  "address": "pyramid"
+}

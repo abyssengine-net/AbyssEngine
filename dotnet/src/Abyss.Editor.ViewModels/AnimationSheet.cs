@@ -1,0 +1,525 @@
+using Abyss.Core;
+
+namespace Abyss.Editor.ViewModels;
+
+/// <summary>What a row of the Animation window's dopesheet stands for.</summary>
+public enum SheetRowKind
+{
+    /// <summary>Every key of the clip, a diamond at each time anything is keyed.</summary>
+    Summary,
+
+    /// <summary>The sprite's frames.</summary>
+    Sprite,
+
+    /// <summary>The clip's events.</summary>
+    Events,
+
+    /// <summary>The clip's sync markers.</summary>
+    Sync,
+
+    /// <summary>What the Animator moves of one element, by its path: every curve on it.</summary>
+    Element,
+
+    /// <summary>A value of an element: a UI property's curves, or one field's.</summary>
+    Property,
+
+    /// <summary>One curve of a property of several: a color's part, a position's axis.</summary>
+    Part,
+}
+
+/// <summary>What one thing a dopesheet picks is.</summary>
+public enum MarkKind
+{
+    /// <summary>A curve's key.</summary>
+    Key,
+
+    /// <summary>A sprite's frame.</summary>
+    Frame,
+
+    /// <summary>An event.</summary>
+    Event,
+
+    /// <summary>A sync marker.</summary>
+    Marker,
+}
+
+/// <summary>One thing on a clip's timeline as the dopesheet picks it: what it is, the curve a key is on (-1 for anything else), and its time.</summary>
+/// <param name="Kind">What it is.</param>
+/// <param name="Curve">The curve a key is on, by its place among the clip's; -1 for a frame, an event or a marker.</param>
+/// <param name="Time">Its time, in seconds from the clip's start, as the file holds it.</param>
+public readonly record struct SheetMark(MarkKind Kind, int Curve, float Time);
+
+/// <summary>A row of the dopesheet: the names column's line and the lane beside it.</summary>
+/// <param name="Kind">What it stands for.</param>
+/// <param name="Key">What it is known by, kept across reads of the clip: <c>curve:3</c>, <c>el:Panel</c>.</param>
+/// <param name="Label">What the names column calls it.</param>
+/// <param name="Depth">How far in it is: an element 0, a property 1, a part 2.</param>
+/// <param name="Curves">The curves its keys are of, by their places among the clip's; none for frames, events and markers.</param>
+public sealed record SheetRow(SheetRowKind Kind, string Key, string Label, int Depth, IReadOnlyList<int> Curves)
+{
+    /// <summary>The element's path under the Animator: empty for the Animator itself.</summary>
+    public string Path { get; init; } = string.Empty;
+
+    /// <summary>The UI property the row is, where it is one.</summary>
+    public UiProperty? Property { get; init; }
+
+    /// <summary>Whether rows fold under it.</summary>
+    public bool Foldable { get; init; }
+
+    /// <summary>Whether the rows under it are folded away.</summary>
+    public bool Folded { get; init; }
+
+    /// <summary>Whether it is one curve's, whose value can be keyed in its field.</summary>
+    public bool IsCurve => Curves.Count == 1 && Kind is SheetRowKind.Property or SheetRowKind.Part;
+
+    /// <summary>Whether two say the same, curves and all.</summary>
+    public bool Equals(SheetRow? other) =>
+        other is not null && Kind == other.Kind && Key == other.Key && Label == other.Label && Depth == other.Depth
+        && Curves.SequenceEqual(other.Curves) && Path == other.Path && Property == other.Property
+        && Foldable == other.Foldable && Folded == other.Folded;
+
+    /// <inheritdoc/>
+    public override int GetHashCode() => HashCode.Combine(Kind, Key, Folded);
+}
+
+/// <summary>What Copy took of a clip: each thing picked, by what it is on and how long after the first it is.</summary>
+/// <param name="Items">What was copied.</param>
+public sealed record SheetClipboard(IReadOnlyList<SheetCopied> Items);
+
+/// <summary>One thing copied off a clip, and how long after the first thing copied it was.</summary>
+/// <param name="Kind">What it is.</param>
+/// <param name="After">Seconds after the first thing copied.</param>
+public sealed record SheetCopied(MarkKind Kind, float After)
+{
+    /// <summary>A key's curve: what it writes on, the field, the unit of a length, and whether it is smooth; null for anything else.</summary>
+    public ClipCurve? Curve { get; init; }
+
+    /// <summary>A key's value.</summary>
+    public float Value { get; init; }
+
+    /// <summary>How a key goes on to the next.</summary>
+    public KeyEase Ease { get; init; }
+
+    /// <summary>A frame, an event or a marker, as it was.</summary>
+    public ClipFrame? Frame { get; init; }
+
+    /// <summary>An event, as it was.</summary>
+    public ClipEvent? Event { get; init; }
+
+    /// <summary>A marker, as it was.</summary>
+    public ClipMarker? Marker { get; init; }
+}
+
+/// <summary>
+/// The Animation window's dopesheet over a clip file: its rows — every key, the sprite's frames,
+/// events, sync markers, then each element the clip animates, its properties and their parts — what
+/// of the clip each row's diamonds are, and what picking, moving, copying, pasting and keying them
+/// does to the clip. Times are kept as the file holds them and compared on the clip's samples.
+/// </summary>
+public static class AnimationSheet
+{
+    /// <summary>
+    /// The rows of <paramref name="document"/>: every key first; the sprite's frames where
+    /// <paramref name="sprite"/>; events and sync markers; then each element its curves write on, in
+    /// the order the clip first names it — the Animator itself as <paramref name="animator"/> — each
+    /// UI property of it a row and its parts under it, and any other field a row of its own.
+    /// </summary>
+    /// <param name="document">The clip.</param>
+    /// <param name="animator">What the Animator's own entity is called.</param>
+    /// <param name="sprite">Whether the sprite's frames have a row: the clip has frames, or the entity a sprite.</param>
+    /// <param name="flipped">Rows folded otherwise than at first: an element is open and a property of parts folded until flipped.</param>
+    public static IReadOnlyList<SheetRow> Rows(AnimationClipDocument document, string animator, bool sprite, IReadOnlySet<string> flipped)
+    {
+        ArgumentNullException.ThrowIfNull(document);
+        ArgumentNullException.ThrowIfNull(animator);
+        ArgumentNullException.ThrowIfNull(flipped);
+        List<int> every = [.. Enumerable.Range(0, document.Curves.Count)];
+        List<SheetRow> rows = [new SheetRow(SheetRowKind.Summary, "summary", "Every key", 0, every)];
+        if (sprite)
+        {
+            rows.Add(new SheetRow(SheetRowKind.Sprite, "sprite-lane", "Sprite.Image", 0, []));
+        }
+
+        rows.Add(new SheetRow(SheetRowKind.Events, "events-lane", "Events", 0, []));
+        rows.Add(new SheetRow(SheetRowKind.Sync, "markers-lane", "Sync", 0, []));
+
+        foreach (string path in document.Curves.Select(curve => curve.Path).Distinct(StringComparer.Ordinal))
+        {
+            List<int> on = [.. every.Where(at => document.Curves[at].Path == path)];
+            string element = $"el:{path}";
+            bool folded = flipped.Contains(element);
+            string label = path.Length == 0 ? animator : path[(path.LastIndexOf('/') + 1)..];
+            rows.Add(new SheetRow(SheetRowKind.Element, element, label, 0, on) { Path = path, Foldable = true, Folded = folded });
+            if (folded)
+            {
+                continue;
+            }
+
+            HashSet<int> placed = [];
+            foreach (UiProperty property in UiAnimation.All)
+            {
+                List<int> parts = [.. property.Fields
+                    .Select(field => on.FirstOrDefault(at => document.Curves[at].Field == field, -1))
+                    .Where(at => at >= 0)];
+                if (parts.Count == 0)
+                {
+                    continue;
+                }
+
+                placed.UnionWith(parts);
+                if (parts.Count == 1)
+                {
+                    rows.Add(new SheetRow(SheetRowKind.Property, $"curve:{parts[0]}", PartLabel(property, document.Curves[parts[0]].Field), 1, parts) { Path = path, Property = property });
+                    continue;
+                }
+
+                string key = $"prop:{path}:{property.Name}";
+                bool open = flipped.Contains(key);
+                rows.Add(new SheetRow(SheetRowKind.Property, key, property.Name, 1, parts) { Path = path, Property = property, Foldable = true, Folded = !open });
+                if (open)
+                {
+                    rows.AddRange(parts.Select(at => new SheetRow(SheetRowKind.Part, $"curve:{at}", Last(document.Curves[at].Field), 2, [at]) { Path = path, Property = property }));
+                }
+            }
+
+            // A blend shape's weight by the shape's name alone, under the node it is on.
+            rows.AddRange(on.Where(at => !placed.Contains(at)).Select(at =>
+                new SheetRow(SheetRowKind.Property, $"curve:{at}", BlendShapes.ShapeOf(document.Curves[at].Field) ?? document.Curves[at].Field, 1, [at]) { Path = path }));
+        }
+
+        return rows;
+    }
+
+    /// <summary>What a row's diamonds are: its curves' keys, the frames, events or markers, or, for every key, all of them.</summary>
+    public static IReadOnlyList<SheetMark> MarksOf(AnimationClipDocument document, SheetRow row)
+    {
+        ArgumentNullException.ThrowIfNull(document);
+        ArgumentNullException.ThrowIfNull(row);
+        IEnumerable<SheetMark> Keys(IEnumerable<int> curves) =>
+            curves.Where(at => at < document.Curves.Count)
+                .SelectMany(at => document.Curves[at].Keys.Select(key => new SheetMark(MarkKind.Key, at, key.Time)));
+        IEnumerable<SheetMark> frames = document.Frames.Select(frame => new SheetMark(MarkKind.Frame, -1, frame.Time));
+        IEnumerable<SheetMark> events = document.Events.Select(placed => new SheetMark(MarkKind.Event, -1, placed.Time));
+        IEnumerable<SheetMark> markers = document.Markers.Select(marker => new SheetMark(MarkKind.Marker, -1, marker.Time));
+        return row.Kind switch
+        {
+            SheetRowKind.Sprite => [.. frames],
+            SheetRowKind.Events => [.. events],
+            SheetRowKind.Sync => [.. markers],
+            SheetRowKind.Summary => [.. Keys(row.Curves).Concat(frames).Concat(events).Concat(markers)],
+            _ => [.. Keys(row.Curves)],
+        };
+    }
+
+    /// <summary>The times a row has diamonds at, a sample apart at least, in order: where several of its keys share a sample, the first.</summary>
+    public static IReadOnlyList<float> TimesOf(AnimationClipDocument document, SheetRow row)
+    {
+        ArgumentNullException.ThrowIfNull(document);
+        float rate = document.Samples;
+        return [.. MarksOf(document, row).GroupBy(mark => Sample(mark.Time, rate)).OrderBy(group => group.Key).Select(group => group.First().Time)];
+    }
+
+    /// <summary>What of a row is at <paramref name="time"/>: everything it has on that sample.</summary>
+    public static IReadOnlyList<SheetMark> At(AnimationClipDocument document, SheetRow row, float time)
+    {
+        ArgumentNullException.ThrowIfNull(document);
+        int sample = Sample(time, document.Samples);
+        return [.. MarksOf(document, row).Where(mark => Sample(mark.Time, document.Samples) == sample)];
+    }
+
+    /// <summary>What of a row is from one time to another, either way round, those times too.</summary>
+    public static IReadOnlyList<SheetMark> Between(AnimationClipDocument document, SheetRow row, float from, float to)
+    {
+        ArgumentNullException.ThrowIfNull(document);
+        (float low, float high) = (MathF.Min(from, to) - 1e-4f, MathF.Max(from, to) + 1e-4f);
+        return [.. MarksOf(document, row).Where(mark => mark.Time >= low && mark.Time <= high)];
+    }
+
+    /// <summary>The sample a time is nearest, at <paramref name="rate"/> a second.</summary>
+    public static int Sample(float time, float rate) => (int)MathF.Round(time * rate);
+
+    /// <summary>How far <paramref name="marks"/> can go for a move of <paramref name="samples"/>: none before the clip's start.</summary>
+    public static int Movable(IReadOnlyCollection<SheetMark> marks, int samples, float rate)
+    {
+        ArgumentNullException.ThrowIfNull(marks);
+        return marks.Count == 0 ? 0 : Math.Max(samples, -marks.Min(mark => Sample(mark.Time, rate)));
+    }
+
+    /// <summary>Where a time lands moved along by <paramref name="samples"/>: on the sample it is nearest, so many on.</summary>
+    public static float Moved(float time, int samples, float rate) => (Sample(time, rate) + samples) / rate;
+
+    /// <summary>
+    /// Moves <paramref name="marks"/> along by whole samples — what <see cref="Movable"/> allows — and
+    /// a key's value by <paramref name="value"/>, or, where <paramref name="copy"/>, puts copies of
+    /// them there and leaves them where they were. What they land on of the same curve, or a frame on
+    /// the same sample, is replaced; events and markers are not. Returns the marks where they landed.
+    /// </summary>
+    public static IReadOnlyList<SheetMark> Move(AnimationClipDocument document, IReadOnlyCollection<SheetMark> marks, int samples, bool copy, float value = 0f)
+    {
+        ArgumentNullException.ThrowIfNull(document);
+        ArgumentNullException.ThrowIfNull(marks);
+        float rate = document.Samples;
+        samples = Movable(marks, samples, rate);
+        List<SheetMark> landed = [];
+        if (samples == 0 && value == 0f && !copy)
+        {
+            return [.. marks];
+        }
+
+        foreach (IGrouping<int, SheetMark> curve in marks.Where(mark => mark.Kind == MarkKind.Key && mark.Curve < document.Curves.Count).GroupBy(mark => mark.Curve))
+        {
+            ClipCurve held = document.Curves[curve.Key];
+            HashSet<float> picked = [.. curve.Select(mark => mark.Time)];
+            List<CurveKey> moved = [.. held.Keys.Where(key => picked.Contains(key.Time)).Select(key => key with { Time = Moved(key.Time, samples, rate), Value = key.Value + value })];
+            HashSet<int> landing = [.. moved.Select(key => Sample(key.Time, rate))];
+            List<CurveKey> kept = [.. held.Keys.Where(key => (copy || !picked.Contains(key.Time)) && !landing.Contains(Sample(key.Time, rate)))];
+            document.Curves[curve.Key] = held with { Keys = [.. kept.Concat(moved).OrderBy(key => key.Time)] };
+            landed.AddRange(moved.Select(key => new SheetMark(MarkKind.Key, curve.Key, key.Time)));
+        }
+
+        HashSet<float> frames = [.. marks.Where(mark => mark.Kind == MarkKind.Frame).Select(mark => mark.Time)];
+        if (frames.Count > 0)
+        {
+            List<ClipFrame> moved = [.. document.Frames.Where(frame => frames.Contains(frame.Time)).Select(frame => frame with { Time = Moved(frame.Time, samples, rate) })];
+            HashSet<int> landing = [.. moved.Select(frame => Sample(frame.Time, rate))];
+            List<ClipFrame> kept = [.. document.Frames.Where(frame => (copy || !frames.Contains(frame.Time)) && !landing.Contains(Sample(frame.Time, rate)))];
+            document.Frames.Clear();
+            document.Frames.AddRange(kept.Concat(moved));
+            landed.AddRange(moved.Select(frame => new SheetMark(MarkKind.Frame, -1, frame.Time)));
+        }
+
+        HashSet<float> events = [.. marks.Where(mark => mark.Kind == MarkKind.Event).Select(mark => mark.Time)];
+        List<ClipEvent> movedEvents = [.. document.Events.Where(placed => events.Contains(placed.Time)).Select(placed => placed with { Time = Moved(placed.Time, samples, rate) })];
+        if (!copy)
+        {
+            document.Events.RemoveAll(placed => events.Contains(placed.Time));
+        }
+
+        document.Events.AddRange(movedEvents);
+        landed.AddRange(movedEvents.Select(placed => new SheetMark(MarkKind.Event, -1, placed.Time)));
+
+        HashSet<float> markers = [.. marks.Where(mark => mark.Kind == MarkKind.Marker).Select(mark => mark.Time)];
+        List<ClipMarker> movedMarkers = [.. document.Markers.Where(marker => markers.Contains(marker.Time)).Select(marker => marker with { Time = Moved(marker.Time, samples, rate) })];
+        if (!copy)
+        {
+            document.Markers.RemoveAll(marker => markers.Contains(marker.Time));
+        }
+
+        document.Markers.AddRange(movedMarkers);
+        landed.AddRange(movedMarkers.Select(marker => new SheetMark(MarkKind.Marker, -1, marker.Time)));
+        document.Order();
+        return landed;
+    }
+
+    /// <summary>
+    /// What moving <paramref name="marks"/> along by <paramref name="samples"/> — as far as
+    /// <see cref="Movable"/> lets them — would replace: the keys of their curves and the frames on the
+    /// samples they land on, but those moving themselves; where <paramref name="copy"/>, what is left
+    /// behind is replaced too.
+    /// </summary>
+    public static IReadOnlySet<SheetMark> Replaced(AnimationClipDocument document, IReadOnlyCollection<SheetMark> marks, int samples, bool copy)
+    {
+        ArgumentNullException.ThrowIfNull(document);
+        ArgumentNullException.ThrowIfNull(marks);
+        float rate = document.Samples;
+        samples = Movable(marks, samples, rate);
+        if (samples == 0)
+        {
+            return new HashSet<SheetMark>();
+        }
+
+        HashSet<(MarkKind Kind, int Curve, int Sample)> landing =
+            [.. marks.Where(mark => mark.Kind is MarkKind.Key or MarkKind.Frame).Select(mark => (mark.Kind, mark.Curve, Sample(mark.Time, rate) + samples))];
+        return Everything(document)
+            .Where(mark => landing.Contains((mark.Kind, mark.Curve, Sample(mark.Time, rate))) && (copy || !marks.Contains(mark)))
+            .ToHashSet();
+    }
+
+    /// <summary>Everything on the clip as the rows pick it: each curve's keys, the frames, the events and the markers.</summary>
+    public static IReadOnlyList<SheetMark> Everything(AnimationClipDocument document)
+    {
+        ArgumentNullException.ThrowIfNull(document);
+        return MarksOf(document, new SheetRow(SheetRowKind.Summary, "summary", string.Empty, 0, [.. Enumerable.Range(0, document.Curves.Count)]));
+    }
+
+    /// <summary>Takes <paramref name="marks"/> off the clip; a curve left with no key goes with them.</summary>
+    public static void Remove(AnimationClipDocument document, IReadOnlyCollection<SheetMark> marks)
+    {
+        ArgumentNullException.ThrowIfNull(document);
+        ArgumentNullException.ThrowIfNull(marks);
+        HashSet<SheetMark> gone = [.. marks];
+        for (int at = document.Curves.Count - 1; at >= 0; at--)
+        {
+            ClipCurve curve = document.Curves[at];
+            List<CurveKey> kept = [.. curve.Keys.Where(key => !gone.Contains(new SheetMark(MarkKind.Key, at, key.Time)))];
+            if (kept.Count == curve.Keys.Count)
+            {
+                continue;
+            }
+
+            if (kept.Count == 0)
+            {
+                document.Curves.RemoveAt(at);
+            }
+            else
+            {
+                document.Curves[at] = curve with { Keys = kept };
+            }
+        }
+
+        document.Frames.RemoveAll(frame => gone.Contains(new SheetMark(MarkKind.Frame, -1, frame.Time)));
+        document.Events.RemoveAll(placed => gone.Contains(new SheetMark(MarkKind.Event, -1, placed.Time)));
+        document.Markers.RemoveAll(marker => gone.Contains(new SheetMark(MarkKind.Marker, -1, marker.Time)));
+    }
+
+    /// <summary>What Copy takes of <paramref name="marks"/>: each, by what it is on and how long after the first it is.</summary>
+    public static SheetClipboard Copy(AnimationClipDocument document, IReadOnlyCollection<SheetMark> marks)
+    {
+        ArgumentNullException.ThrowIfNull(document);
+        ArgumentNullException.ThrowIfNull(marks);
+        if (marks.Count == 0)
+        {
+            return new SheetClipboard([]);
+        }
+
+        float first = marks.Min(mark => mark.Time);
+        List<SheetCopied> items = [];
+        foreach (SheetMark mark in marks.Distinct().OrderBy(mark => mark.Time))
+        {
+            float after = mark.Time - first;
+            switch (mark.Kind)
+            {
+                case MarkKind.Key when mark.Curve >= 0 && mark.Curve < document.Curves.Count:
+                    ClipCurve curve = document.Curves[mark.Curve];
+                    items.AddRange(curve.Keys.Where(key => key.Time == mark.Time)
+                        .Select(key => new SheetCopied(MarkKind.Key, after) { Curve = curve with { Keys = [] }, Value = key.Value, Ease = key.Ease }));
+                    break;
+                case MarkKind.Frame:
+                    items.AddRange(document.Frames.Where(frame => frame.Time == mark.Time).Select(frame => new SheetCopied(MarkKind.Frame, after) { Frame = frame }));
+                    break;
+                case MarkKind.Event:
+                    items.AddRange(document.Events.Where(placed => placed.Time == mark.Time).Select(placed => new SheetCopied(MarkKind.Event, after) { Event = placed }));
+                    break;
+                case MarkKind.Marker:
+                    items.AddRange(document.Markers.Where(marker => marker.Time == mark.Time).Select(marker => new SheetCopied(MarkKind.Marker, after) { Marker = marker }));
+                    break;
+            }
+        }
+
+        return new SheetClipboard(items);
+    }
+
+    /// <summary>
+    /// Puts what was copied onto the clip from <paramref name="at"/> on, each as far after it as it
+    /// was after the first copied, on the sample it is nearest: a key onto the curve of its element
+    /// and field, made where there is none, replacing a key on its sample; a frame replacing one on
+    /// its sample. Returns what was put on, as marks.
+    /// </summary>
+    public static IReadOnlyList<SheetMark> Paste(AnimationClipDocument document, SheetClipboard clipboard, float at)
+    {
+        ArgumentNullException.ThrowIfNull(document);
+        ArgumentNullException.ThrowIfNull(clipboard);
+        float rate = document.Samples;
+        List<SheetMark> pasted = [];
+        foreach (SheetCopied item in clipboard.Items)
+        {
+            float time = MathF.Max(0f, Sample(at + item.After, rate) / rate);
+            switch (item.Kind)
+            {
+                case MarkKind.Key when item.Curve is { } shape:
+                    int curve = document.Curves.FindIndex(each => each.Path == shape.Path && each.Field == shape.Field);
+                    if (curve < 0)
+                    {
+                        document.Curves.Add(shape with { Keys = [new CurveKey(time, item.Value) { Ease = item.Ease }] });
+                        curve = document.Curves.Count - 1;
+                    }
+                    else
+                    {
+                        document.Curves[curve] = WithKey(document.Curves[curve], time, item.Value, rate, item.Ease);
+                    }
+
+                    pasted.Add(new SheetMark(MarkKind.Key, curve, time));
+                    break;
+                case MarkKind.Frame when item.Frame is { } frame:
+                    document.Frames.RemoveAll(each => Sample(each.Time, rate) == Sample(time, rate));
+                    document.Frames.Add(frame with { Time = time });
+                    pasted.Add(new SheetMark(MarkKind.Frame, -1, time));
+                    break;
+                case MarkKind.Event when item.Event is { } placed:
+                    document.Events.Add(placed with { Time = time });
+                    pasted.Add(new SheetMark(MarkKind.Event, -1, time));
+                    break;
+                case MarkKind.Marker when item.Marker is { } marker:
+                    document.Markers.Add(marker with { Time = time });
+                    pasted.Add(new SheetMark(MarkKind.Marker, -1, time));
+                    break;
+            }
+        }
+
+        document.Order();
+        return pasted;
+    }
+
+    /// <summary>
+    /// Keys each of <paramref name="curves"/> at <paramref name="time"/>, on the sample it is nearest,
+    /// at the value it has there now, so its shape does not change. Returns the keys, as marks.
+    /// </summary>
+    public static IReadOnlyList<SheetMark> Key(AnimationClipDocument document, IEnumerable<int> curves, float time)
+    {
+        ArgumentNullException.ThrowIfNull(document);
+        ArgumentNullException.ThrowIfNull(curves);
+        float rate = document.Samples;
+        float at = MathF.Max(0f, Sample(time, rate) / rate);
+        List<SheetMark> keyed = [];
+        foreach (int curve in curves.Distinct().Where(curve => curve >= 0 && curve < document.Curves.Count))
+        {
+            document.Curves[curve] = WithKey(document.Curves[curve], at, document.Curves[curve].Sample(at), rate);
+            keyed.Add(new SheetMark(MarkKind.Key, curve, at));
+        }
+
+        return keyed;
+    }
+
+    /// <summary>
+    /// <paramref name="curve"/> with a key of <paramref name="value"/> at <paramref name="time"/>,
+    /// replacing one on its sample: going on as <paramref name="ease"/> says, or, where that is null,
+    /// as the key it replaces did — a value changed keeps how a key goes on.
+    /// </summary>
+    public static ClipCurve WithKey(ClipCurve curve, float time, float value, float rate, KeyEase? ease = null)
+    {
+        ArgumentNullException.ThrowIfNull(curve);
+        int sample = Sample(time, rate);
+        KeyEase goes = ease ?? curve.Keys.Where(key => Sample(key.Time, rate) == sample).Select(key => key.Ease).FirstOrDefault();
+        var key = new CurveKey(time, value) { Ease = goes };
+        return curve with { Keys = [.. curve.Keys.Where(each => Sample(each.Time, rate) != sample).Append(key).OrderBy(each => each.Time)] };
+    }
+
+    /// <summary>Has the keys among <paramref name="marks"/> go on as <paramref name="ease"/> says.</summary>
+    public static void SetEase(AnimationClipDocument document, IReadOnlyCollection<SheetMark> marks, KeyEase ease)
+    {
+        ArgumentNullException.ThrowIfNull(document);
+        ArgumentNullException.ThrowIfNull(marks);
+        foreach (IGrouping<int, SheetMark> curve in marks.Where(mark => mark.Kind == MarkKind.Key && mark.Curve >= 0 && mark.Curve < document.Curves.Count).GroupBy(mark => mark.Curve))
+        {
+            HashSet<float> picked = [.. curve.Select(mark => mark.Time)];
+            ClipCurve held = document.Curves[curve.Key];
+            document.Curves[curve.Key] = held with { Keys = [.. held.Keys.Select(key => picked.Contains(key.Time) ? key with { Ease = ease } : key)] };
+        }
+    }
+
+    /// <summary>How the keys among <paramref name="marks"/> go on, as their curves have them, where they all go on alike; null where they differ, or none is a key.</summary>
+    public static KeyEase? EaseOf(AnimationClipDocument document, IEnumerable<SheetMark> marks)
+    {
+        ArgumentNullException.ThrowIfNull(document);
+        ArgumentNullException.ThrowIfNull(marks);
+        List<KeyEase> eases = [.. marks.Where(mark => mark.Kind == MarkKind.Key && mark.Curve >= 0 && mark.Curve < document.Curves.Count)
+            .SelectMany(mark => document.Curves[mark.Curve].Keys.Where(key => key.Time == mark.Time).Select(key => document.Curves[mark.Curve].EaseOf(key)))
+            .Distinct()];
+        return eases.Count == 1 ? eases[0] : null;
+    }
+
+    /// <summary>What a part row is called: the last of its field's names, <c>r</c>, <c>x</c>; a property of one curve its own name.</summary>
+    private static string PartLabel(UiProperty property, string field) => property.Fields.Count == 1 ? property.Name : $"{property.Name} {Last(field)}";
+
+    private static string Last(string field) => field[(field.LastIndexOf('.') + 1)..];
+}

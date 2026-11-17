@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- As themes.xml, the game drawn round a camera's cutout too, from Android 9. Written by a build from dotnet/build/android. -->
+<resources>
+    <style name="AbyssTheme" parent="Theme.AppCompat.NoActionBar">
+        <item name="android:windowBackground">@android:color/black</item>
+        <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
+    </style>
+</resources>

@@ -1,0 +1,338 @@
+[workspace]
+resolver = "3"
+members = ["crates/abyss-core", "crates/abyss-ffi", "crates/abyss-macros", "crates/abyss-player", "crates/abyss-bench", "crates/abyss-box2d", "crates/abyss-jolt", "crates/abyss-recast", "crates/abyss-astcenc"]
+
+[workspace.package]
+version = "0.5.0"
+edition = "2024"
+authors = ["Null Software"]
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/abyssengine-net/AbyssEngine"
+rust-version = "1.97"
+
+[workspace.dependencies]
+# `debug` is what puts component and system names in the binary. Without it every name Bevy
+# reports is a placeholder string, which makes an inspector — and a panic message — useless. See
+# `abyss-core/src/inspect.rs`. `multi_threaded` runs a schedule's systems on every core, and the
+# parallel loops inside Bevy's own — culling, extraction, batching — with them; without it a frame
+# of 100,000 entities was one core's work. See `abyss-core/src/game.rs`.
+bevy_ecs = { version = "0.20", default-features = false, features = ["debug", "multi_threaded"] }
+bevy_ptr = "0.20"
+# Only for recovering field offsets from components this repository did not write; see
+# `abyss-core/src/reflect.rs`. The default features pull in documentation and debug helpers the
+# engine never reads, so it is kept to the traits and the derive.
+bevy_reflect = { version = "0.20", default-features = false, features = ["std"] }
+# Bevy owns the frame loop once a window is open; see `abyss-core/src/app.rs`.
+#
+# `reflect_auto_register` is what makes a plugin's components reachable without the engine naming
+# them: `App::default()` then fills the type registry with every type that derives `Reflect`
+# (bevy_app 0.19.1, `src/app.rs:115-119`) rather than leaving it empty for plugins to fill one
+# `register_type` at a time, which Bevy's own plugins mostly no longer do. Measured at about 0.45 ms
+# a world in a release build, for 616 types. See `abyss-core/src/reflect.rs`.
+bevy_app = { version = "0.20", default-features = false, features = ["std", "reflect_auto_register"] }
+# A window, and the event loop that owns it; see `abyss-core/src/window.rs`.
+bevy_window = { version = "0.20", default-features = false, features = ["std"] }
+# `x11` is Bevy's own default and the only Linux backend this is built with: with the defaults off
+# it is named here, as winit refuses to compile for Linux with neither backend (winit 0.30.13,
+# `src/platform_impl/linux/mod.rs:3-4`). Not `wayland` as well: winit prefers Wayland whenever it is
+# running (`:734`), and a Wayland client can neither read the desktop's cursor nor place its own
+# windows, which panels in windows of their own need — Dear ImGui's own backends turn that mode
+# off there (`backends/imgui_impl_sdl2.cpp` at `v1.91.6-docking`, lines 494-512). On a Wayland
+# desktop the engine is an X11 client through XWayland.
+bevy_winit = { version = "0.20", default-features = false, features = ["x11"] }
+# On Android: the app the activity gives a game as it starts it, which Bevy's window reads, and
+# where the app's own folder is. See `abyss-player/src/android.rs`.
+bevy_android = { version = "0.20", default-features = false }
+# On Android: Java's side of the game's activity, called for what winit does not read there, the
+# display's refresh rates. The version android-activity is built with. See
+# `abyss-core/src/display/android.rs`.
+jni = { version = "0.22", default-features = false }
+# The window library underneath `bevy_winit`, named directly for one thing Bevy does not wrap: a
+# window's icon. `bevy_window::Window` has no field for one, so the only way to set it is on the
+# real window, and the type it takes (`winit::window::Icon`) has to be nameable. Cargo resolves
+# this to the same build `bevy_winit` is already using, so it costs a line rather than a
+# dependency. See `abyss-core/src/window.rs`.
+winit = { version = "0.30", default-features = false }
+bevy_a11y = { version = "0.20", default-features = false, features = ["std"] }
+bevy_input = { version = "0.20", default-features = false, features = ["std"] }
+# Gamepads: Bevy's own reader of them, `gilrs` underneath, which turns what each pad sends into the
+# `Gamepad` entities `bevy_input` keeps. Only a world with a window installs it; see
+# `abyss-core/src/window.rs`.
+bevy_gilrs = { version = "0.20", default-features = false }
+# Rendering. `bevy_core_pipeline` is what actually clears and presents a frame; `bevy_render`
+# alone builds a device and a render graph with nothing in it. See `abyss-core/src/render.rs`.
+# `shader_format_spirv` lets a game's shader be drawn from the SPIR-V the editor compiled for it, as a
+# built game's is; see `abyss-core/src/shading/variants.rs`.
+bevy_render = { version = "0.20", default-features = false, features = ["shader_format_spirv"] }
+# What carries a component to the render world, split out of `bevy_render` in Bevy 0.20 (its
+# migration guide `extract-extract`): the `ExtractComponent` derive names it.
+bevy_extract = { version = "0.20", default-features = false }
+# `tonemapping_luts` is not cosmetic: without it every tone-mapped pixel is magenta. See
+# `abyss-core/src/render.rs`.
+bevy_core_pipeline = { version = "0.20", default-features = false, features = ["tonemapping_luts"] }
+# What a camera draws after its scene and before it is tone-mapped: bloom, depth of field, motion
+# blur, chromatic aberration, a vignette, lens distortion and auto exposure, each a component of
+# Bevy's on the camera. Everything it is built of is already underneath `bevy_core_pipeline`, so it
+# adds itself and nothing else. See `abyss-core/src/post.rs`.
+bevy_post_process = { version = "0.20", default-features = false }
+bevy_camera = { version = "0.20", default-features = false }
+bevy_color = { version = "0.20", default-features = false }
+bevy_diagnostic = { version = "0.20", default-features = false, features = ["std"] }
+# The engine's log. Not for `LogPlugin`, which is written to be added to one app per process
+# (bevy_log 0.19.1, `src/lib.rs:201-203`) where the engine makes an app for every world, but for
+# what the plugin is built from: `tracing` and `tracing_subscriber`, re-exported at the versions
+# Bevy's own crates emit through (`src/lib.rs:47-51`), and Bevy's default filter (`:270`). See
+# `abyss-core/src/log.rs`.
+bevy_log = { version = "0.20", default-features = false }
+# `NormalizeEvent`, which says where a message from the `log` crate came from — wgpu's and naga's
+# arrive that way. Already underneath `bevy_log`, so this names it rather than adding it.
+tracing-log = { version = "0.2", default-features = false, features = ["log-tracer", "std"] }
+# How a message written from C# keeps the name its writer gave it: a `log` record's target is a
+# string chosen at run time, where a `tracing` event's is fixed where it is written.
+log = { version = "0.4", default-features = false, features = ["std"] }
+# `zstd_rust` is what decompresses the tonemapping lookup tables above; `bevy_image` refuses to
+# build with `zstd` and no backend chosen, and the pure-Rust one needs no C toolchain. `png` is
+# what makes `ImageLoader` able to decode anything: without it the loader registers, accepts a
+# `.png`, and fails at decode time with a format it was not built to read. `ktx2` is what reads a
+# texture the editor imported into the project's cache — its mipmaps, in the format the GPU takes;
+# see `abyss-core/src/texture.rs`. PNG for a window's icon too. JPEG, BMP, TGA and WebP, the other
+# sources the editor reads before their imports land and the images a glTF file carries, are turned on
+# by `abyss-core`'s `editor` feature, as a built game reads only what was imported.
+bevy_image = { version = "0.20", default-features = false, features = ["zstd_rust", "png", "ktx2"] }
+bevy_mesh = { version = "0.20", default-features = false }
+bevy_time = { version = "0.20", default-features = false, features = ["std"] }
+# The IO threads an imported model's meshes are read on; see `abyss-core/src/asset.rs`.
+bevy_tasks = { version = "0.20", default-features = false, features = ["multi_threaded"] }
+bevy_asset = { version = "0.20", default-features = false }
+# Bevy's own transform, and the propagation that keeps it correct; see `abyss-core/src/engine.rs`.
+bevy_transform = { version = "0.20", default-features = false, features = ["std", "bevy-support", "bevy_reflect", "multi_threaded"] }
+# Meshes and materials: the PBR pipeline, its light types, and the asset ids that name them.
+bevy_pbr = { version = "0.20", default-features = false }
+# 2D: Bevy's `Sprite`, its pivot `Anchor`, and the renderer that draws them, batched, through a 2D
+# camera (`Camera2d`); see `abyss-core/src/sprite.rs`. Without their `bevy_text` feature, so no Text 2D
+# yet.
+bevy_sprite = { version = "0.20", default-features = false }
+bevy_sprite_render = { version = "0.20", default-features = false }
+# Geometry somebody modeled: the attribute conversion and the labels of Bevy's glTF loader, which a
+# model's import makes its meshes with and names them by. The loader itself is not installed — a
+# model is drawn from its import — but in the one test that compares an import with what it makes;
+# see `abyss-core/src/model/gltf.rs`. The import's alone, so `abyss-core`'s `editor` feature's.
+bevy_gltf = { version = "0.20", default-features = false }
+# A model's clips, played on its nodes and the joints its skin is drawn by: Bevy's animation clip,
+# player, graph and crossfades. A model's import reads its clips and skins itself, as it reads its
+# meshes, so `bevy_gltf` is still built without its `bevy_animation` feature; see
+# `abyss-core/src/animation.rs`. It and its macros are all it adds to the lockfile.
+bevy_animation = { version = "0.20", default-features = false }
+# `WorldAsset` — what Bevy 0.19 calls a scene — registered by the one test that installs Bevy's glTF
+# loader, which builds a file's scenes whatever is asked of it and fails without their type.
+bevy_world_serialization = { version = "0.20", default-features = false }
+# A shader a game writes, which the engine makes out of a file in the game's `shaders` folder and
+# Bevy compiles; see `abyss-core/src/shading.rs`.
+bevy_shader = { version = "0.20", default-features = false }
+# What a shader's values are called, where they sit and what they hold, read out of its WGSL by the
+# parser wgpu compiles it with. Already underneath `bevy_render` at this version, so this names it
+# rather than adding it; see `abyss-core/src/shading/layout.rs`. `spv-out` writes a shader's variants as
+# SPIR-V, compiled ahead so a built game ships no WGSL, and `spv-in` is what reads them back; both
+# are what `shader_format_spirv` turns on underneath. `wgsl-out` writes a variant for WebGL2, which
+# SPIR-V cannot carry there. See `abyss-core/src/shading/variants.rs`.
+naga = { version = "30", default-features = false, features = ["wgsl-in", "spv-out", "spv-in", "wgsl-out"] }
+# The capabilities wgpu validates a shader against for a device's features, which compiling a
+# variant ahead checks it against too. The build already underneath `bevy_shader`.
+wgpu-naga-bridge = "30"
+# WESL, the shading language Bevy 0.20 composes its shaders and a game's in (its migration guide
+# `shaders_use_wesl`): what the engine reads a game's shader with, its imports and switches
+# resolved, as Bevy's shader cache does (bevy_shader 0.20.1, `src/shader_cache.rs:219-300`).
+wesl = { version = "0.6", features = ["naga-ext"] }
+# What a shader's compiled variants were made from, as one hash to tell when they must be made
+# again. The build already underneath `bevy_asset`.
+blake3 = { version = "1.8", default-features = false }
+# How small a compiled variant is once packed, which the editor shows beside its size; the
+# compression a built game's pack will use. MIT. See `abyss-core/src/shading/variants.rs`.
+lz4_flex = { version = "0.11", default-features = false, features = ["std", "safe-encode", "safe-decode"] }
+# `AlphaMode`, which `StandardMaterial` holds and `bevy_pbr` does not re-export.
+bevy_material = { version = "0.20", default-features = false }
+bevy_light = { version = "0.20", default-features = false }
+# Bevy's immediate-mode drawing, `Gizmos`, which a game's Rust draws with for whoever edits it. Its
+# storage only, and the asset it hands a frame's lines on in: the editor draws them over its Scene
+# panel itself, so `bevy_gizmos_render` is not installed. See `abyss-core/src/game_gizmos.rs`.
+bevy_gizmos = { version = "0.20", default-features = false }
+bevy_platform = { version = "0.20", default-features = false, features = ["std"] }
+# The time of day in a browser, where `std::time::SystemTime` panics: what `bevy_platform` reads
+# the page's clock through already, so this names it rather than adding it.
+web-time = "1"
+# What a game in a browser calls the page through, for the console its log is written to: the
+# version Bevy's own crates call the browser through, so this names it rather than adding it.
+wasm-bindgen = "0.2"
+# `Vec3`, `Quat` and `Affine3A`, which are what a transform is made of.
+bevy_math = { version = "0.20", default-features = false, features = ["std"] }
+# The curves an animation and a transition sample, and the shapes a pick casts a ray at and a
+# panel is drawn on: split out of `bevy_math` in Bevy 0.20 (its migration guides `bevy_curve` and
+# `bevy_shape`).
+bevy_curve = { version = "0.20", default-features = false, features = ["std"] }
+bevy_shape = { version = "0.20", default-features = false, features = ["std"] }
+# The window handle an editor reparents its viewport by; see `abyss-core/src/window.rs`. Same
+# version bevy_window already depends on, so there is one `RawWindowHandle` type and not two.
+raw-window-handle = "0.6"
+# Windows' own calls for what a window draws while Windows moves or sizes it: a subclass, which
+# hears it start and stop, and painting as Windows does; see `abyss-core/src/window/moving.rs`.
+# The build winit already depends on, its features among winit's.
+windows-sys = { version = "0.52", features = ["Win32_Foundation", "Win32_Graphics_Gdi", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
+# Windows' own encoders, through Media Foundation: the H.264 and AAC a video the editor records is
+# written in, into an MP4; see `abyss-core/src/record`. The build cpal, winit and wgpu already
+# depend on, so nothing new is compiled but its Media Foundation and COM. Media Foundation's
+# functions are loaded as a video is made, never imported, so an engine on a Windows without them
+# (the N editions) still loads; see `abyss-core/src/record/mf.rs`.
+windows = { version = "0.62", features = ["Win32_Foundation", "Win32_Media_MediaFoundation", "Win32_System_Com", "Win32_System_LibraryLoader"] }
+# macOS's own encoders, through AVFoundation: an `AVAssetWriter` writes the H.264 and AAC a video
+# the editor records is made of into an MP4, given its pictures as CoreVideo's pixel buffers and its
+# sound as CoreMedia's sample buffers; see `abyss-core/src/record/avfoundation.rs`. The `objc2` 0.6
+# and `block2` 0.6 wgpu and cpal already depend on, and the 0.3.2 bindings of each framework made
+# with them, `objc2-foundation`, `objc2-core-foundation` and `objc2-core-audio-types` already among
+# them; nothing but what is called is turned on.
+objc2 = { version = "0.6", default-features = false, features = ["std"] }
+block2 = { version = "0.6", default-features = false, features = ["std"] }
+objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSArray", "NSDictionary", "NSError", "NSObject", "NSString", "NSURL", "NSValue"] }
+objc2-core-foundation = { version = "0.3", default-features = false, features = ["std", "CFBase", "CFString"] }
+objc2-av-foundation = { version = "0.3", default-features = false, features = ["std", "block2", "objc2-core-media", "objc2-core-video", "AVAssetWriter", "AVAssetWriterInput", "AVMediaFormat", "AVVideoSettings"] }
+objc2-avf-audio = { version = "0.3", default-features = false, features = ["std", "AVAudioSettings"] }
+objc2-core-media = { version = "0.3", default-features = false, features = ["std", "objc2-core-audio-types", "CMBase", "CMBlockBuffer", "CMFormatDescription", "CMSampleBuffer", "CMTime"] }
+objc2-core-video = { version = "0.3", default-features = false, features = ["std", "CVBase", "CVBuffer", "CVImageBuffer", "CVPixelBuffer", "CVPixelBufferPool", "CVReturn"] }
+objc2-core-audio-types = { version = "0.3", default-features = false, features = ["std", "CoreAudioBaseTypes"] }
+nonmax = "0.5"
+# An enum's value as Bevy's reflection writes it, which is how a scene keeps one and the inspector
+# edits one; see `abyss-core/src/choice.rs`. Both were already in the lockfile, underneath the
+# glTF loader, so nothing new is compiled.
+serde = { version = "1", default-features = false, features = ["std"] }
+serde_json = { version = "1", default-features = false, features = ["std"] }
+# A texture imported into the project's cache: `image` decodes its source as Bevy's own loader does
+# — PNG, JPEG (through `zune-jpeg`), BMP, TGA or WebP (through `image-webp`, pure Rust, lossy and
+# lossless) — and `ktx2` writes the file the cache holds, the header, level index and data format
+# descriptor its reader parses. Both are the builds already underneath `bevy_image`, the same formats
+# enabled, so nothing is compiled twice; see `abyss-core/src/texture.rs`. Only the editor imports, so
+# `abyss-core`'s `editor` feature is what adds JPEG, BMP, TGA and WebP, as it does to `bevy_image`.
+image = { version = "0.25", default-features = false, features = ["png"] }
+ktx2 = { version = "0.5", default-features = false, features = ["std"] }
+# A texture compressed as the GPU reads it: `intel_tex_2` (MIT/Apache-2.0) binds Intel's ISPC
+# Texture Compressor (MIT), whose kernels it ships prebuilt, so neither ISPC nor libclang is needed
+# to build — for every block but BC1's color, which `abyss-core/src/texture/bc1.rs` encodes and
+# says why; `bcdec_rs` (MIT) decodes the blocks again for the inspector's preview, which shows what
+# compression made. See `abyss-core/src/texture.rs`.
+intel_tex_2 = { version = "0.5", default-features = false }
+bcdec_rs = "0.2"
+# A texture imported for a phone, as ASTC: ARM's own encoder, astcenc (Apache-2.0), compiled from its
+# sources by the engine's `abyss-astcenc`, which only the editor links, as `intel_tex_2` is linked; and
+# `astc-decode` (Apache-2.0, pure Rust) to read its blocks back where texels are read — a sprite's
+# shape traced from its alpha, an image's pixels a game asks for, the inspector's preview — a
+# phone's game among them, which is built without astcenc. See `abyss-core/src/texture.rs`.
+abyss-astcenc = { path = "crates/abyss-astcenc" }
+astc-decode = "0.3"
+# How a game's plugin reaches the engine's worlds: `abyss_core::plugin!` leaves an entry in a list
+# the linker assembles, because the engine's code cannot call the game's. Already in the lockfile,
+# underneath `bevy_reflect`, which fills Bevy's type registry the same way. See
+# `abyss-core/src/game.rs`.
+inventory = "0.3"
+# The platform's own trash, which the editor's Project panel deletes into rather than deleting for
+# good: the Recycle Bin through the shell on Windows, `NSFileManager` on macOS, and the freedesktop.org
+# trash elsewhere. Its `windows` and `objc2` are the builds already in the lockfile, underneath wgpu
+# and winit; on Linux it adds `chrono` and `urlencoding`, for what it writes beside what it trashes.
+# See `abyss-core/src/recycle.rs`.
+trash = "5.2.9"
+# The platform's clipboard, which what the editor copies goes to and what it pastes comes from:
+# Bevy's own crate for it, over `arboard`. Off by default, the crate keeps a buffer of its own that
+# no other program sees (bevy_clipboard 0.19.1, `src/lib.rs:170-176`); `system_clipboard` is the
+# platform's, which `abyss-core` asks for where `arboard` has one: not on Android. Not `wayland`,
+# for the reason `bevy_winit` has none: on a Wayland desktop the engine is an X11 client, and uses
+# the clipboard X11 has. See `abyss-core/src/clipboard.rs`.
+bevy_clipboard = { version = "0.20", default-features = false }
+# A game's interface: Bevy's own UI. An element is an entity with a `Node`, laid out by Taffy
+# (flexbox, grid and block), its text shaped by parley, drawn by a UI pass in the camera that draws
+# it (`bevy_ui_render`), picked by `bevy_picking`'s UI backend from a pointer the engine feeds itself
+# so that the editor's clicks are never the game's, focused through `bevy_input_focus` (already in
+# the lockfile, underneath `bevy_winit`), and pressed through the unstyled controls of
+# `bevy_ui_widgets`. `bevy_text` without `default_font`: the engine's default is Roboto, from
+# `assets/fonts`, and without `system_font_discovery`, so a game draws in the fonts it ships, the same
+# on every machine. See `abyss-core/src/ui.rs`.
+bevy_ui = { version = "0.20", default-features = false, features = ["bevy_picking"] }
+bevy_ui_render = { version = "0.20", default-features = false }
+bevy_text = { version = "0.20", default-features = false }
+bevy_picking = { version = "0.20", default-features = false }
+bevy_input_focus = { version = "0.20", default-features = false, features = ["std", "bevy_reflect", "keyboard", "mouse", "gamepad"] }
+bevy_ui_widgets = { version = "0.20", default-features = false }
+# The language the system is set to, which a localized game starts in where the player chose none:
+# the build `bevy_text` already depends on, so nothing new is compiled. See `abyss-core/src/localization.rs`.
+sys-locale = "0.3.2"
+# A game's interface styled by stylesheets: real CSS, read by Servo's `cssparser` and `selectors`
+# (MPL-2.0), its rules applied to bevy_ui's components, with transitions and `@keyframes`. Its
+# `:hover` comes from `bevy_picking`, which the engine's pointer drives. See `abyss-core/src/ui/style.rs`.
+bevy_flair = { version = "=0.9.0", default-features = false }
+# The unit flair's calc() hands an angle's converter back in (bevy_flair_css_parser 0.9.0,
+# `src/calc.rs:38`), which flair does not re-export.
+smol_str = { version = "0.2", default-features = false }
+# The map a stylesheet put together from others is handed its blocks in: bevy_flair's own. The
+# build already underneath it.
+rustc-hash = "2.1"
+# A model imported into the project's cache: `gltf` parses the file and `base64` and
+# `percent-encoding` find its buffers, as Bevy's glTF loader does with the same three; `bytemuck`
+# copies a stream's bytes into the array Bevy keeps. All four are the builds already underneath
+# `bevy_gltf` and `bevy_mesh`, so nothing new is compiled; see `abyss-core/src/model.rs`. The two
+# material extensions are the ones a model's prefab reads (`abyss-core/src/model/scene.rs`), named
+# here although `bevy_gltf` turns them on as well.
+gltf = { version = "1.4", default-features = false, features = ["names", "utils", "extras", "KHR_materials_emissive_strength", "KHR_materials_unlit"] }
+# A model's FBX or OBJ file, and an OBJ's `.mtl`, read for its import into the project's cache:
+# `ufbx` (MIT OR Unlicense) binds Samuli Raivio's ufbx (MIT OR Unlicense), one C file its build
+# compiles with the `cc` already in the lockfile. Only the importer calls it, which a built game is
+# made without (`abyss-core`'s `editor` feature); see `abyss-core/src/model/fbx.rs`.
+ufbx = { version = "0.11.5", default-features = false }
+base64 = "0.22"
+percent-encoding = "2.3"
+bytemuck = "1"
+# Sound. Kira (MIT OR Apache-2.0) mixes and plays it, through cpal (Apache-2.0) to the platform's
+# output: sounds decoded whole or streamed, tracks a sound plays on, and spatial tracks that pan it
+# by where it is from a listener. It decodes WAV, OGG Vorbis, MP3 and FLAC through Symphonia
+# (MPL-2.0), named here too for the one trait a pack's entry is streamed through. Not Bevy's own
+# `bevy_audio`, whose spatial sound is panning alone; see `abyss-core/src/audio.rs`.
+kira = { version = "0.12.5", default-features = false, features = ["cpal", "wav", "ogg", "vorbis", "mp3", "flac", "pcm"] }
+# Symphonia's IMA ADPCM decoder too, which Kira does not ask for, so a clip imported as ADPCM plays.
+symphonia = { version = "0.6", default-features = false, features = ["adpcm"] }
+# A clip imported as Ogg Vorbis: `vorbis_rs` (BSD-3-Clause) binds the aoTuV and Lancer builds of
+# libvorbis, and libogg, which it compiles from C (both BSD-3-Clause). Without its random stream
+# serials, so an import is the same bytes each time.
+vorbis_rs = { version = "0.5.6", default-features = false }
+# A clip's sample rate lowered as it is imported: `rubato` (MIT OR Apache-2.0), its FFT resampler.
+rubato = "5.0.1"
+# A queue the audio thread writes and the engine reads without either waiting: the game's sound as
+# a video the editor records takes it; see `abyss-core/src/audio/tap.rs`. The build Kira already
+# depends on.
+rtrb = "0.4"
+# The vectors Kira takes a listener's and a sound's place in; the build already underneath it.
+mint = "0.5"
+# The attribute an entry point only the editor calls is marked with, and what it is written with:
+# `syn`, `quote` and `proc-macro2`, the builds already underneath Bevy's own derive macros. See
+# `crates/abyss-macros`.
+abyss-macros = { path = "crates/abyss-macros" }
+syn = { version = "2", features = ["full"] }
+quote = "1"
+proc-macro2 = "1"
+# The engine without its `editor` feature unless a crate asks for it, so that a game's executable,
+# which names the engine through `abyss-player` and the game's crate through this workspace, is built
+# without what only the editor does. `abyss-ffi` asks for it by default, for the library the editor
+# loads; a game's crate is built with it for the editor (`dotnet/build/Abyss.Native.targets`).
+abyss-core = { path = "crates/abyss-core", default-features = false }
+abyss-ffi = { path = "crates/abyss-ffi", default-features = false }
+abyss-player = { path = "crates/abyss-player" }
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+
+# Jolt Physics compiled with optimizations even in a debug build: unoptimized, its steps are many
+# times slower, and the Physics 3D tests, which build it so, would mostly wait on it. Its assertions
+# are still on there (see `crates/abyss-jolt/build.rs`).
+[profile.dev.package.abyss-jolt]
+opt-level = 2
+
+# Recast & Detour likewise: a bake unoptimized takes many times as long, which the Navigation tests
+# would mostly wait on. Its assertions are still on there (see `crates/abyss-recast/build.rs`).
+[profile.dev.package.abyss-recast]
+opt-level = 2

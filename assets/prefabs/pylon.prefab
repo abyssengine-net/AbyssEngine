@@ -1,0 +1,48 @@
+{
+  "abyssScene": 9,
+  "assets": [
+    {
+      "name": "pyramid",
+      "kind": "mesh",
+      "path": "models/pyramid.gltf#Mesh0/Primitive0"
+    },
+    {
+      "name": "stone",
+      "kind": "material",
+      "path": "models/pyramid.gltf#Material0"
+    }
+  ],
+  "entities": [
+    {
+      "name": "Pylon",
+      "visibility": "Inherited",
+      "transform": {
+        "translation.y": 5,
+        "translation.z": 9
+      }
+    },
+    {
+      "name": "Pylon Base",
+      "parent": 0,
+      "mesh": "pyramid",
+      "material": "stone",
+      "transform": {
+        "scale.x": 2.2,
+        "scale.y": 2.2,
+        "scale.z": 2.2
+      }
+    },
+    {
+      "name": "Pylon Cap",
+      "parent": 0,
+      "mesh": "pyramid",
+      "material": "stone",
+      "transform": {
+        "translation.y": 1.6,
+        "scale.x": 1.1,
+        "scale.y": 1.1,
+        "scale.z": 1.1
+      }
+    }
+  ]
+}

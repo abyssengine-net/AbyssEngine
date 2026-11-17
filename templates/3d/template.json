@@ -1,0 +1,11 @@
+{
+  "abyssTemplate": 1,
+  "id": "abyss.3d",
+  "version": "0.1.0",
+  "projectName": "StarterGame",
+  "engine": "^0.1",
+  "displayName": "3D Game",
+  "description": "A game in 3D: its first scene with a Main Camera and a Directional Light, to build on.",
+  "category": "3D",
+  "keywords": ["3d", "starter"]
+}

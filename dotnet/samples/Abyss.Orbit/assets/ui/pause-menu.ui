@@ -1,0 +1,90 @@
+{
+  "abyssScene": 9,
+  "ui": {
+    "class": "PauseMenu"
+  },
+  "assets": [],
+  "entities": [
+    {
+      "id": 222126230247094,
+      "name": "Screen",
+      "components": {
+        "Node": {
+          "width": {
+            "Percent": 100.0
+          },
+          "height": {
+            "Percent": 100.0
+          },
+          "flex_direction": "Column",
+          "justify_content": "Center",
+          "align_items": "Center",
+          "row_gap": {
+            "Px": 24.0
+          }
+        },
+        "UiClasses": {
+          "0": "screen"
+        },
+        "UiStyleSheets": {
+          "sheets": [
+            {
+              "css": "ui/pause-menu.css"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": 206553994713449,
+      "name": "Title",
+      "parent": 0,
+      "components": {
+        "Text": {
+          "0": "My Game"
+        },
+        "UiClasses": {
+          "0": "title"
+        }
+      }
+    },
+    {
+      "id": 197009898897680,
+      "name": "Play",
+      "parent": 0,
+      "components": {
+        "Node": {
+          "padding.left": {
+            "Px": 40.0
+          },
+          "padding.right": {
+            "Px": 40.0
+          },
+          "padding.top": {
+            "Px": 14.0
+          },
+          "padding.bottom": {
+            "Px": 14.0
+          }
+        },
+        "Button": {},
+        "UiClasses": {
+          "0": "button"
+        }
+      }
+    },
+    {
+      "id": 193272052648701,
+      "name": "Label",
+      "parent": 2,
+      "components": {
+        "Text": {
+          "0": "Play"
+        },
+        "UiClasses": {
+          "0": "button-label"
+        }
+      }
+    }
+  ]
+}

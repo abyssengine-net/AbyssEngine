@@ -1,0 +1,18 @@
+<Project>
+
+  <!--
+    A game built for the web restores into obj\web, apart from obj: its restore names NativeAOT-LLVM
+    and the runtime wasi-wasm, which neither the editor's builds of the game nor an IDE's ask for, and
+    an IDE with the game open restores obj again as soon as it sees them there, taking the compiler's
+    targets out from under the build (C# Dev Kit did, within 3 seconds). Only what restore writes
+    moves (project.assets.json and the imports it makes), so the build's own files stay in obj.
+
+    Read before .NET's SDK, which places them by MSBuildProjectExtensionsPath, by the engine's SDK and
+    by the repository's Directory.Build.props; for a game alone, its settings/project.json saying it
+    is one (ProjectStamp), as its packages and the engine it references restore as they always do.
+  -->
+  <PropertyGroup Condition="'$(AbyssPlayer)' == 'true' AND '$(AbyssPlayerWeb)' == 'true' AND '$(MSBuildProjectExtensionsPath)' == '' AND Exists('$(MSBuildProjectDirectory)/settings/project.json')">
+    <MSBuildProjectExtensionsPath>obj\web\</MSBuildProjectExtensionsPath>
+  </PropertyGroup>
+
+</Project>

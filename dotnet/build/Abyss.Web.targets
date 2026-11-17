@@ -1,0 +1,230 @@
+<Project>
+
+  <!--
+    A game for the web: a page a browser plays it on, its C# and the engine in one WebAssembly module
+    for each graphics API it is drawn through.
+
+      dotnet publish <game>.csproj -c Release -r wasi-wasm -p:AbyssPlayer=true -p:AbyssPlayerWeb=true
+        -p:AbyssWebTools=<folder> -p:AbyssPlayerOutput=<folder> -p:AbyssPlayerName=<title>
+        -p:MSBuildEnableWorkloadResolver=false [-p:AbyssWebGraphics=webgpu%3Bwebgl2]
+        [-p:AbyssWebPage=branded] [-p:AbyssWebBackground=#rrggbb] [-p:AbyssWebAccent=#rrggbb]
+        [-p:AbyssWebBadge=true] [-p:AbyssWebIcon=<image>]
+
+    The game's C# is compiled ahead of time to WebAssembly by .NET's experimental NativeAOT for it
+    (NativeAOT-LLVM, dotnet/runtimelab), against WASI's C library, into objects; cargo links them, the
+    .NET runtime's libraries, its packages' native libraries built for the web, and WASI's C library
+    into the engine's player as one module (see rust/crates/abyss-player, "In a browser"), in a crate
+    of the build's own written into obj\player-web from dotnet/build/player-web. wasm-bindgen writes
+    the script a page calls it through, wasm-opt makes it smaller, and the page is written beside them
+    (AbyssWriteWebPage), its packs being there already: what is left in <folder> is index.html and
+    what it loads, which any web server serves.
+
+    Bevy's renderer is built for one graphics API in a browser, WebGPU or WebGL2, as each asks for
+    shaders and limits of its own, so the engine is linked once for each in AbyssWebGraphics, WebGPU
+    and WebGL2 unless it says otherwise, as game-webgpu and game-webgl2; the page plays WebGPU's
+    where the browser has it, as Bevy's own pages do, and WebGL2's elsewhere. The C# is compiled once
+    for both, and the pack holds the shaders both draw with (GamePlatform.Web).
+
+    A game for the web has one thread: what it hands to another runs nowhere. Its C# is compiled with
+    ABYSS_WEB defined, as the editor's and a desktop's are not, so it says what it does there instead:
+
+      #if ABYSS_WEB
+          // on the frame, a piece at a time
+      #else
+          Task.Run(...);
+      #endif
+
+    The tools a web build needs beyond a desktop's are in <AbyssWebTools>, which the editor installs
+    (Build Settings, Install Web Build Support; Abyss.Editor.ViewModels' WebBuildSupport), each in a
+    folder of its version: the WASI SDK the compiler is built against in wasi-sdk-29.0; wasm-bindgen,
+    the version the engine's own crates call the browser through, in wasm-bindgen-0.2.128; and
+    Binaryen's wasm-opt in binaryen-133. And Rust's WebAssembly target, which rustup adds.
+    MSBuildEnableWorkloadResolver is said on the command line: the compiler is a package, not .NET's
+    WebAssembly workload, which it would otherwise be taken for.
+  -->
+
+  <PropertyGroup Condition="'$(AbyssPlayer)' == 'true' AND '$(AbyssPlayerWeb)' == 'true'">
+    <RuntimeIdentifier>wasi-wasm</RuntimeIdentifier>
+    <PublishAot>false</PublishAot>
+    <NativeLib>Static</NativeLib>
+    <SelfContained>true</SelfContained>
+    <PublishTrimmed>true</PublishTrimmed>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <DefineConstants>$(DefineConstants);ABYSS_WEB</DefineConstants>
+    <!--
+      The engine's source generator writes the page's half of the game's [JSExport] methods, game.js and
+      game.d.ts, as text in a comment of AbyssGameScript.g.cs: a generator writes only C#, so the
+      compiler writes its sources to disk, for AbyssWriteWebPage to take it from.
+    -->
+    <EmitCompilerGeneratedFiles>true</EmitCompilerGeneratedFiles>
+    <CompilerGeneratedFilesOutputPath>$(BaseIntermediateOutputPath)abyss-generated</CompilerGeneratedFilesOutputPath>
+    <AbyssWebCompiler Condition="'$(AbyssWebCompiler)' == ''">10.0.0-rc.1.26357.1</AbyssWebCompiler>
+    <RestoreAdditionalProjectSources>$(RestoreAdditionalProjectSources);https://pkgs.dev.azure.com/dnceng/public/_packaging/dotnet-experimental/nuget/v3/index.json</RestoreAdditionalProjectSources>
+    <!-- A folder given on the command line, which a project cannot change: where it ends, as given or not. -->
+    <_AbyssWebTools>$([MSBuild]::EnsureTrailingSlash('$(AbyssWebTools)'))</_AbyssWebTools>
+    <!-- The tools' versions, as WebBuildSupport installs them. -->
+    <AbyssWebSdkVersion>29.0</AbyssWebSdkVersion>
+    <AbyssWebBindgenVersion>0.2.128</AbyssWebBindgenVersion>
+    <AbyssWebBinaryenVersion>133</AbyssWebBinaryenVersion>
+    <AbyssWebSdk>$(_AbyssWebTools)wasi-sdk-$(AbyssWebSdkVersion)</AbyssWebSdk>
+    <!-- Where the compiler's own build finds the WASI SDK. -->
+    <WASI_SDK_PATH>$(AbyssWebSdk)</WASI_SDK_PATH>
+    <AbyssWebSysroot>$(AbyssWebSdk)/share/wasi-sysroot/lib/wasm32-wasip1/</AbyssWebSysroot>
+    <AbyssWebCrate>$([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)', '$(BaseIntermediateOutputPath)', 'player-web'))</AbyssWebCrate>
+    <AbyssWebTargetDir>$([MSBuild]::NormalizeDirectory('$(AbyssTargetRoot)', 'player-web'))</AbyssWebTargetDir>
+    <AbyssWebTemplates>$(MSBuildThisFileDirectory)player-web\</AbyssWebTemplates>
+    <AbyssWebGraphics Condition="'$(AbyssWebGraphics)' == ''">webgpu;webgl2</AbyssWebGraphics>
+    <!--
+      The page, as Player says: one of the engine's templates in player-web/templates - minimal, branded,
+      framed, click - or own, the game's web/index.html; its colors, #rrggbb, its badge and its icon, an
+      image's path, each the page's own where Player says none.
+    -->
+    <AbyssWebPage Condition="'$(AbyssWebPage)' == ''">branded</AbyssWebPage>
+    <AbyssWebBadge Condition="'$(AbyssWebBadge)' == ''">true</AbyssWebBadge>
+    <_AbyssWebExe Condition="'$(OS)' == 'Windows_NT'">.exe</_AbyssWebExe>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(AbyssPlayer)' == 'true' AND '$(AbyssPlayerWeb)' == 'true'">
+    <AbyssWebGraphicsApi Include="$(AbyssWebGraphics)" />
+    <PackageReference Include="Microsoft.DotNet.ILCompiler.LLVM" Version="$(AbyssWebCompiler)" />
+    <PackageReference Include="runtime.$(NETCoreSdkPortableRuntimeIdentifier).Microsoft.DotNet.ILCompiler.LLVM" Version="$(AbyssWebCompiler)" />
+  </ItemGroup>
+
+  <UsingTask TaskName="AbyssWriteWebPage" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)/Microsoft.Build.Tasks.Core.dll">
+    <ParameterGroup>
+      <Template ParameterType="System.String" Required="true" />
+      <Output ParameterType="System.String" Required="true" />
+      <Graphics ParameterType="System.String[]" Required="true" />
+      <Title ParameterType="System.String" Required="true" />
+      <Packs ParameterType="System.String[]" />
+      <Page ParameterType="System.String" Required="true" />
+      <Web ParameterType="System.String" />
+      <Packages ParameterType="System.String" />
+      <GameScript ParameterType="System.String" />
+      <Background ParameterType="System.String" />
+      <Accent ParameterType="System.String" />
+      <Badge ParameterType="System.Boolean" />
+      <Icon ParameterType="System.String" />
+      <Scripts ParameterType="System.String[]" Output="true" />
+    </ParameterGroup>
+    <Task>
+      <Code Type="Class" Language="cs" Source="$(MSBuildThisFileDirectory)AbyssWriteWebPage.cs" />
+    </Task>
+  </UsingTask>
+
+  <!--
+    Its packages' native libraries for the web, each packages/<id>/native/wasi-wasm/lib<name>.a, which
+    the package's C# calls as <name>: a straight call within the module each, as the engine's are,
+    named before the compiler's list of them is written (WriteIlcRspFileForCompilation, which runs
+    before anything hooked to run before IlcCompile). Their names come of an item function, which a
+    game with none never evaluates, as it would metadata. A package with native libraries but none
+    for the web stops the build: its calls would be resolved lazily, which a browser cannot, and the
+    game would end at the first.
+  -->
+  <Target Name="AbyssWebNatives" BeforeTargets="WriteIlcRspFileForCompilation" Condition="'$(AbyssPlayer)' == 'true' AND '$(AbyssPlayerWeb)' == 'true'">
+    <ItemGroup>
+      <AbyssWebNative Include="$(MSBuildProjectDirectory)/packages/*/native/wasi-wasm/lib*.a" />
+      <DirectPInvoke Include="@(AbyssWebNative->'%(Filename)'->Substring(3))" />
+      <!-- And .NET's own compression, Deflate, GZip and ZLib, whose native half it links as a library of its own on the web too. -->
+      <DirectPInvoke Include="libSystem.IO.Compression.Native" />
+      <_AbyssWebPackage Include="$([System.IO.Directory]::GetDirectories('$(MSBuildProjectDirectory)/packages'))" Condition="Exists('$(MSBuildProjectDirectory)/packages')" />
+      <_AbyssWebless Include="@(_AbyssWebPackage)" Condition="Exists('%(FullPath)/native') AND !Exists('%(FullPath)/native/wasi-wasm')" />
+    </ItemGroup>
+    <Error Condition="'@(_AbyssWebless)' != ''" Text="$(AbyssPlayerName) cannot be built for the web, as a browser could not make the native calls of its packages with no native library built for the web (native/wasi-wasm): @(_AbyssWebless->'%(Filename)%(Extension)', ', '). A version of each built for the web is needed." />
+  </Target>
+
+  <!--
+    The page, once a module is built for each graphics API, and the packs it fetches, the main one
+    first: the template Player picks, or the game's own web/index.html; each package's web/ folder
+    in packages/<id> beside it, and the game's web/ folder over all of it, as the page's own files,
+    one of the same name as a file the build wrote taking its place; the scripts at the top of each,
+    which their [JSImport] methods call, loaded before the game starts; and game.js, which gives them
+    the [JSExport] methods.
+  -->
+  <Target Name="AbyssPlayerWeb" AfterTargets="Publish" DependsOnTargets="_AbyssWebModule" Condition="'$(AbyssPlayer)' == 'true' AND '$(AbyssPlayerWeb)' == 'true'">
+    <ItemGroup>
+      <_AbyssWebPack Include="$(AbyssPlayerOutput)*.abypack" />
+      <_AbyssWebPacks Include="@(_AbyssWebPack->'%(Filename)%(Extension)')" Condition="'%(Filename)%(Extension)' == 'game.abypack'" />
+      <_AbyssWebPacks Include="@(_AbyssWebPack->'%(Filename)%(Extension)')" Condition="'%(Filename)%(Extension)' != 'game.abypack'" />
+    </ItemGroup>
+    <PropertyGroup>
+      <_AbyssOwnPage>$(MSBuildProjectDirectory)/web/index.html</_AbyssOwnPage>
+      <_AbyssWebPagePath Condition="'$(AbyssWebPage)' == 'own' AND Exists('$(_AbyssOwnPage)')">$(_AbyssOwnPage)</_AbyssWebPagePath>
+      <_AbyssWebPagePath Condition="'$(_AbyssWebPagePath)' == '' AND '$(AbyssWebPage)' != 'own' AND Exists('$(AbyssWebTemplates)templates/$(AbyssWebPage)/index.html')">$(AbyssWebTemplates)templates/$(AbyssWebPage)/index.html</_AbyssWebPagePath>
+      <_AbyssWebPagePath Condition="'$(_AbyssWebPagePath)' == ''">$(AbyssWebTemplates)templates/branded/index.html</_AbyssWebPagePath>
+    </PropertyGroup>
+    <Warning Condition="'$(AbyssWebPage)' == 'own' AND !Exists('$(_AbyssOwnPage)')" Text="$(AbyssPlayerName)'s Player picks its own page, and it has no web/index.html: the Branded page is written instead." />
+    <Warning Condition="'$(AbyssWebPage)' != 'own' AND !Exists('$(AbyssWebTemplates)templates/$(AbyssWebPage)/index.html')" Text="$(AbyssPlayerName)'s Player picks the page $(AbyssWebPage), which is none of the engine's: the Branded page is written instead." />
+    <AbyssWriteWebPage Template="$(AbyssWebTemplates)page" Page="$(_AbyssWebPagePath)" Output="$(AbyssPlayerOutput)" Graphics="@(AbyssWebGraphicsApi)" Title="$(AbyssPlayerName)" Packs="@(_AbyssWebPacks)"
+                       Web="$(MSBuildProjectDirectory)/web" Packages="$(MSBuildProjectDirectory)/packages" Background="$(AbyssWebBackground)" Accent="$(AbyssWebAccent)" Badge="$(AbyssWebBadge)" Icon="$(AbyssWebIcon)"
+                       GameScript="$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', '$(CompilerGeneratedFilesOutputPath)', 'Abyss.SourceGenerators', 'Abyss.SourceGenerators.JSGenerator', 'AbyssGameScript.g.cs'))" />
+    <Message Importance="high" Text="abyss: built $(AbyssPlayerOutput)index.html" />
+  </Target>
+
+  <Target Name="_AbyssWebCrate">
+    <PropertyGroup>
+      <AbyssPlayerOutput Condition="'$(AbyssPlayerOutput)' == ''">$(PublishDir)player\</AbyssPlayerOutput>
+      <AbyssPlayerOutput>$([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)', '$(AbyssPlayerOutput)'))</AbyssPlayerOutput>
+      <AbyssPlayerEngine>$([MSBuild]::NormalizePath('$(AbyssRustRoot)', 'crates', 'abyss-player'))</AbyssPlayerEngine>
+      <AbyssWebManifest>$(AbyssWebCrate)Cargo.toml</AbyssWebManifest>
+      <AbyssWebManifestText>$([System.IO.File]::ReadAllText('$(AbyssWebTemplates)Cargo.toml.in').Replace('@ABYSS_PLAYER@', '$(AbyssPlayerEngine)'))</AbyssWebManifestText>
+      <AbyssWebFeatures Condition="'$(AbyssGameRust)' == 'true'">--features game</AbyssWebFeatures>
+      <AbyssWebBuilt>$(AbyssWebTargetDir)wasm32-unknown-unknown\release\abyss_web_game.wasm</AbyssWebBuilt>
+      <AbyssWebBound>$(AbyssWebCrate)bound\</AbyssWebBound>
+      <AbyssWebBindgen>$(_AbyssWebTools)wasm-bindgen-$(AbyssWebBindgenVersion)\wasm-bindgen$(_AbyssWebExe)</AbyssWebBindgen>
+      <AbyssWebOpt>$(_AbyssWebTools)binaryen-$(AbyssWebBinaryenVersion)\bin\wasm-opt$(_AbyssWebExe)</AbyssWebOpt>
+    </PropertyGroup>
+
+    <Error Condition="!Exists('$(AbyssWebSdk)') OR !Exists('$(AbyssWebBindgen)')" Text="Building $(AbyssPlayerName) for the web needs Web Build Support, which is not in '$(AbyssWebTools)': install it from Build Settings." />
+
+    <!-- The crate: written afresh each time, its lock the engine's to start from, as the executable's. -->
+    <MakeDir Directories="$(AbyssWebCrate);$(AbyssPlayerOutput)" />
+    <WriteLinesToFile File="$(AbyssWebManifest)" Lines="$(AbyssWebManifestText)" Overwrite="true" />
+    <Copy SourceFiles="$(AbyssWebTemplates)lib.rs;$(AbyssWebTemplates)build.rs" DestinationFolder="$(AbyssWebCrate)" SkipUnchangedFiles="true" />
+    <Copy SourceFiles="$(AbyssRustRoot)Cargo.lock" DestinationFolder="$(AbyssWebCrate)" Condition="!Exists('$(AbyssWebCrate)Cargo.lock')" />
+
+    <!--
+      What to link: the game's C# as NativeAOT compiled it, every object of it, and the libraries the
+      compiler lists for one (Microsoft.NETCore.Native.targets, LinkNativeLlvm), .NET's compression
+      and zlib, which it leaves out on the web, its packages' native libraries, and WASI's C library with the C++ one and the emulations the compiler's own link
+      names, and clang's builtins; and a stack of 8 MB, as .NET's runtime wants more than Rust's 1.
+    -->
+    <ItemGroup>
+      <_AbyssWebLibc Include="$(AbyssWebSysroot)libc.a;$(AbyssWebSysroot)libc++.a;$(AbyssWebSysroot)libc++abi.a;$(AbyssWebSysroot)libwasi-emulated-process-clocks.a;$(AbyssWebSysroot)libwasi-emulated-signal.a;$(AbyssWebSysroot)libwasi-emulated-mman.a;$(AbyssWebSysroot)libwasi-emulated-getpid.a" />
+      <_AbyssWebBuiltins Include="$(AbyssWebSdk)/lib/clang/*/lib/wasm32-unknown-wasip1/libclang_rt.builtins.a" />
+      <_AbyssWebCompression Include="$(IlcFrameworkNativePath)libSystem.IO.Compression.Native.a;$(IlcFrameworkNativePath)libz.a" />
+      <_AbyssWebLink Include="@(NativeObjects->'%(FullPath)');@(NativeLibrary->'%(FullPath)');@(_AbyssWebCompression->'%(FullPath)');@(AbyssWebNative->'%(FullPath)');@(_AbyssWebLibc->'%(FullPath)');@(_AbyssWebBuiltins->'%(FullPath)')" />
+    </ItemGroup>
+    <WriteLinesToFile File="$(AbyssWebCrate)link.txt" Lines="@(_AbyssWebLink);-z;stack-size=8388608" Overwrite="true" WriteOnlyWhenDifferent="true" />
+
+    <Exec Condition="'$(AbyssGameRust)' == 'true'"
+          Command="&quot;$(AbyssCargo)&quot; add --quiet --manifest-path &quot;$(AbyssWebManifest)&quot; --path &quot;$(AbyssGameCrate.TrimEnd('\').TrimEnd('/'))&quot; --rename game --optional"
+          WorkingDirectory="$(AbyssWebCrate)" />
+  </Target>
+
+  <!--
+    A module for each graphics API, one after the other (batched by the API, a run of the target
+    each), as cargo builds each into the same file: the engine and the game for it, the script a
+    page calls it through, and the module without the names it was built with, made smaller where
+    wasm-opt is there (what Binaryen does for size, a third or so of it).
+  -->
+  <Target Name="_AbyssWebModule" DependsOnTargets="_AbyssWebCrate" Outputs="%(AbyssWebGraphicsApi.Identity)">
+    <PropertyGroup>
+      <_AbyssWebApi>%(AbyssWebGraphicsApi.Identity)</_AbyssWebApi>
+    </PropertyGroup>
+
+    <Message Importance="high" Text="abyss: cargo build --release --target wasm32-unknown-unknown --features $(_AbyssWebApi), the web player for $(AbyssPlayerName)" />
+    <Exec Command="&quot;$(AbyssCargo)&quot; build --release --target wasm32-unknown-unknown --manifest-path &quot;$(AbyssWebManifest)&quot; --target-dir &quot;$(AbyssWebTargetDir.TrimEnd('\').TrimEnd('/'))&quot; --features $(_AbyssWebApi) $(AbyssWebFeatures)"
+          WorkingDirectory="$(AbyssWebCrate)" />
+
+    <RemoveDir Directories="$(AbyssWebBound)" />
+    <Exec Command="&quot;$(AbyssWebBindgen)&quot; --target web --no-typescript --remove-name-section --remove-producers-section --out-name game-$(_AbyssWebApi) --out-dir &quot;$(AbyssWebBound.TrimEnd('\'))&quot; &quot;$(AbyssWebBuilt)&quot;" />
+
+    <Message Importance="high" Text="abyss: wasm-opt -Oz, the web player for $(AbyssPlayerName) on $(_AbyssWebApi)" Condition="Exists('$(AbyssWebOpt)')" />
+    <Exec Condition="Exists('$(AbyssWebOpt)')"
+          Command="&quot;$(AbyssWebOpt)&quot; -Oz --enable-bulk-memory --enable-nontrapping-float-to-int --enable-sign-ext --enable-mutable-globals --enable-reference-types --enable-multivalue &quot;$(AbyssWebBound)game-$(_AbyssWebApi)_bg.wasm&quot; -o &quot;$(AbyssPlayerOutput)game-$(_AbyssWebApi)_bg.wasm&quot;" />
+    <Copy Condition="!Exists('$(AbyssWebOpt)')" SourceFiles="$(AbyssWebBound)game-$(_AbyssWebApi)_bg.wasm" DestinationFolder="$(AbyssPlayerOutput)" />
+    <Copy SourceFiles="$(AbyssWebBound)game-$(_AbyssWebApi).js" DestinationFolder="$(AbyssPlayerOutput)" />
+  </Target>
+
+</Project>

@@ -1,0 +1,481 @@
+{
+  "abyssScene": 9,
+  "assets": [],
+  "entities": [
+    {
+      "id": 25945103876463,
+      "name": "Main Camera",
+      "transform": {
+        "translation.x": -2.81,
+        "translation.y": 2.13
+      },
+      "components": {
+        "AudioListener": {},
+        "Camera2d": {},
+        "Msaa": {
+          "": "Off"
+        },
+        "Projection": {
+          "": {
+            "Orthographic": {
+              "scaling_mode": {
+                "FixedVertical": {
+                  "viewport_height": 23.556484
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": 264467755143615,
+      "name": "TestRect",
+      "transform": {
+        "translation.x": -3.1888773,
+        "translation.y": 2.4486194,
+        "rotation.z": 0.13323253,
+        "rotation.w": 0.9910848
+      },
+      "components": {
+        "Abyss.Physics2D.BoxCollider2D": {
+          "Size.X": 14.115548,
+          "Size.Y": 1.4189601,
+          "Offset.Y": 0.00927642
+        },
+        "Sprite": {
+          "color": {
+            "LinearRgba": {
+              "red": 1.0,
+              "green": 0.55797195,
+              "blue": 0.55797195,
+              "alpha": 1.0
+            }
+          },
+          "image_mode": {
+            "Sliced": {
+              "border": {
+                "min_inset": [
+                  16.0,
+                  16.0
+                ],
+                "max_inset": [
+                  16.0,
+                  16.0
+                ]
+              },
+              "max_corner_scale": 0.01
+            }
+          },
+          "image": {
+            "guid": "c422fb0101874d5c972be8027ce5a717",
+            "image": "textures/TestRect.png"
+          }
+        },
+        "SpriteSize": {
+          "size": [
+            14.115552,
+            1.4375145
+          ]
+        }
+      }
+    },
+    {
+      "id": 253358830518347,
+      "name": "TestRect (2)",
+      "transform": {
+        "translation.x": -10.958761,
+        "translation.y": -2.5928733,
+        "rotation.z": -0.16400936,
+        "rotation.w": 0.9864588
+      },
+      "components": {
+        "Abyss.Physics2D.BoxCollider2D": {
+          "Size.X": 14.720614,
+          "Size.Y": 1.2499616
+        },
+        "Sprite": {
+          "color": {
+            "LinearRgba": {
+              "red": 0.4759446,
+              "green": 0.9798087,
+              "blue": 0.33102462,
+              "alpha": 1.0
+            }
+          },
+          "image_mode": {
+            "Sliced": {
+              "border": {
+                "min_inset": [
+                  16.0,
+                  16.0
+                ],
+                "max_inset": [
+                  16.0,
+                  16.0
+                ]
+              },
+              "max_corner_scale": 0.01
+            }
+          },
+          "image": {
+            "guid": "c422fb0101874d5c972be8027ce5a717",
+            "image": "textures/TestRect.png"
+          }
+        },
+        "SpriteSize": {
+          "size": [
+            14.720614,
+            1.2499616
+          ]
+        }
+      }
+    },
+    {
+      "id": 103926244593566,
+      "name": "TestRect (3)",
+      "transform": {
+        "translation.x": -2.2848616,
+        "translation.y": -8.240055,
+        "rotation.z": -0.0004152209,
+        "rotation.w": 0.99999994
+      },
+      "components": {
+        "Abyss.Physics2D.BoxCollider2D": {
+          "Size.X": 26.600788,
+          "Size.Y": 13.590744,
+          "Offset.Y": -5.946432
+        },
+        "Sprite": {
+          "image_mode": {
+            "Sliced": {
+              "border": {
+                "min_inset": [
+                  16.0,
+                  16.0
+                ],
+                "max_inset": [
+                  16.0,
+                  16.0
+                ]
+              },
+              "max_corner_scale": 0.01
+            }
+          },
+          "image": {
+            "guid": "c422fb0101874d5c972be8027ce5a717",
+            "image": "textures/TestRect.png"
+          }
+        },
+        "SpriteSize": {
+          "size": [
+            26.60079,
+            1.6978792
+          ]
+        }
+      }
+    },
+    {
+      "id": 169882134392427,
+      "name": "TestRect (1)",
+      "transform": {
+        "translation.x": -1.6567297,
+        "translation.y": 6.3346176
+      },
+      "components": {
+        "Abyss.Physics2D.BoxCollider2D": {
+          "Size.X": 1.7515881,
+          "Size.Y": 1.605061,
+          "Material": {
+            "asset": null,
+            "guid": "e7d988001a4944d80090b0e2da8f049a"
+          }
+        },
+        "Abyss.Physics2D.Rigidbody2D": {
+          "Interpolate": 1
+        },
+        "EntityLayer": {
+          "layer": 1
+        },
+        "Sprite": {
+          "image": {
+            "guid": "c422fb0101874d5c972be8027ce5a717",
+            "image": "textures/TestRect.png"
+          }
+        },
+        "SpriteSize": {
+          "size": [
+            1.7515832,
+            1.6050547
+          ]
+        }
+      }
+    },
+    {
+      "id": 89070699822327,
+      "name": "Circle",
+      "transform": {
+        "translation.x": -8.02239,
+        "translation.y": 15.71774
+      },
+      "components": {
+        "Abyss.Physics2D.CircleCollider2D": {
+          "Radius": 0.8881417
+        },
+        "Abyss.Physics2D.Rigidbody2D": {},
+        "EntityLayer": {
+          "layer": 2
+        },
+        "Sprite": {
+          "color": {
+            "LinearRgba": {
+              "red": 1.0,
+              "green": 0.9317697,
+              "blue": 0.018006869,
+              "alpha": 1.0
+            }
+          },
+          "image": {
+            "shape": "Circle"
+          }
+        },
+        "SpriteSize": {
+          "size": [
+            1.7762834,
+            1.7762834
+          ]
+        }
+      }
+    },
+    {
+      "id": 142109920453043,
+      "name": "Cross_V1",
+      "transform": {
+        "translation.x": -1.6046124,
+        "translation.y": 14.848579
+      },
+      "components": {
+        "Abyss.Physics2D.PolygonCollider2D": {
+          "Points.Count": 12,
+          "Points[0].X": -0.40818536,
+          "Points[0].Y": -3.2911577,
+          "Points[1].X": 0.7387167,
+          "Points[1].Y": -3.3462458,
+          "Points[2].X": 0.73997146,
+          "Points[2].Y": -0.31277657,
+          "Points[3].X": 3.879171,
+          "Points[3].Y": -0.24005413,
+          "Points[4].X": 3.8306885,
+          "Points[4].Y": 0.91138935,
+          "Points[5].X": 0.7520925,
+          "Points[5].Y": 0.9356327,
+          "Points[6].X": 0.7019913,
+          "Points[6].Y": 4.0624,
+          "Points[7].X": -0.3991266,
+          "Points[7].Y": 4.0652504,
+          "Points[8].X": -0.5093038,
+          "Points[8].Y": 0.9251976,
+          "Points[9].X": -3.5942678,
+          "Points[9].Y": 0.8701086,
+          "Points[10].X": -3.5666008,
+          "Points[10].Y": -0.23451519,
+          "Points[11].X": -0.47257817,
+          "Points[11].Y": -0.2867527
+        },
+        "Abyss.Physics2D.Rigidbody2D": {},
+        "Disabled": {}
+      }
+    },
+    {
+      "id": 14963364285212,
+      "name": "TestRect (4)",
+      "parent": 6,
+      "transform": {
+        "translation.x": 0.12952602,
+        "translation.y": 0.3156767
+      },
+      "components": {
+        "Sprite": {
+          "image": {
+            "guid": "c422fb0101874d5c972be8027ce5a717",
+            "image": "textures/TestRect.png"
+          }
+        },
+        "SpriteSize": {
+          "size": [
+            7.4114127,
+            1.2509415
+          ]
+        }
+      }
+    },
+    {
+      "id": 59189488962865,
+      "name": "TestRect (5)",
+      "parent": 6,
+      "transform": {
+        "translation.x": 0.12952602,
+        "translation.y": 0.3156767,
+        "rotation.z": 0.70710677,
+        "rotation.w": -0.70710677
+      },
+      "components": {
+        "Sprite": {
+          "image": {
+            "guid": "c422fb0101874d5c972be8027ce5a717",
+            "image": "textures/TestRect.png"
+          }
+        },
+        "SpriteSize": {
+          "size": [
+            7.4114127,
+            1.2509415
+          ]
+        }
+      }
+    },
+    {
+      "id": 221048132240672,
+      "name": "Cross_V2",
+      "transform": {
+        "translation.x": -1.6993561,
+        "translation.y": 14.3748665
+      },
+      "components": {
+        "Abyss.Physics2D.Rigidbody2D": {}
+      }
+    },
+    {
+      "id": 58063353473717,
+      "name": "TestRect (4)",
+      "parent": 9,
+      "transform": {
+        "translation.x": 0.12952602,
+        "translation.y": 0.3156767
+      },
+      "components": {
+        "Abyss.Physics2D.BoxCollider2D": {
+          "Size.X": 7.4114127,
+          "Size.Y": 1.2509415
+        },
+        "Sprite": {
+          "image": {
+            "guid": "c422fb0101874d5c972be8027ce5a717",
+            "image": "textures/TestRect.png"
+          }
+        },
+        "SpriteSize": {
+          "size": [
+            7.4114127,
+            1.2509415
+          ]
+        }
+      }
+    },
+    {
+      "id": 186208334421255,
+      "name": "TestRect (5)",
+      "parent": 9,
+      "transform": {
+        "translation.x": 0.12952602,
+        "translation.y": 0.3156767,
+        "rotation.z": 0.70710677,
+        "rotation.w": -0.70710677
+      },
+      "components": {
+        "Abyss.Physics2D.BoxCollider2D": {
+          "Size.X": 7.4114127,
+          "Size.Y": 1.2509415
+        },
+        "Sprite": {
+          "image": {
+            "guid": "c422fb0101874d5c972be8027ce5a717",
+            "image": "textures/TestRect.png"
+          }
+        },
+        "SpriteSize": {
+          "size": [
+            7.4114127,
+            1.2509415
+          ]
+        }
+      }
+    },
+    {
+      "id": 244384212461605,
+      "name": "Capsule",
+      "transform": {
+        "translation.x": 2.2818985,
+        "translation.y": 6.319106
+      },
+      "components": {
+        "Abyss.Physics2D.CapsuleCollider2D": {
+          "Size.X": 1,
+          "Size.Y": 2
+        },
+        "Abyss.Physics2D.CharacterController2D": {},
+        "Abyss.Physics2D.Rigidbody2D": {
+          "Type": 1,
+          "FreezeRotation": 1
+        },
+        "Sprite": {
+          "image": {
+            "shape": "Capsule"
+          }
+        }
+      }
+    },
+    {
+      "id": 130100525786289,
+      "name": "abyss_logo",
+      "transform": {
+        "translation.x": -0.5406719,
+        "translation.y": -0.024576096
+      },
+      "components": {
+        "Abyss.Physics2D.CircleCollider2D": {
+          "Radius": 1.28,
+          "Offset.X": 0,
+          "Offset.Y": 0
+        },
+        "Abyss.Physics2D.HingeJoint2D": {
+          "ConnectedBody": {
+            "entity": 9627540057290
+          },
+          "EnableCollision": 1,
+          "Anchor.X": 1.2415078,
+          "Anchor.Y": -1.241507
+        },
+        "Abyss.Physics2D.Rigidbody2D": {},
+        "Sprite": {
+          "image": {
+            "guid": "6d33cf113bfc4cd183855291b38be3c0",
+            "image": "textures/abyss_logo.png"
+          }
+        }
+      }
+    },
+    {
+      "id": 9627540057290,
+      "name": "abyss_logo (1)",
+      "transform": {
+        "translation.x": 2.495463,
+        "translation.y": 0.714995
+      },
+      "components": {
+        "Abyss.Physics2D.CircleCollider2D": {
+          "Radius": 1.28,
+          "Offset.X": 0,
+          "Offset.Y": 0
+        },
+        "Abyss.Physics2D.Rigidbody2D": {},
+        "Sprite": {
+          "image": {
+            "guid": "6d33cf113bfc4cd183855291b38be3c0",
+            "image": "textures/abyss_logo.png"
+          }
+        }
+      }
+    }
+  ]
+}

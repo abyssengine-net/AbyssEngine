@@ -1,0 +1,225 @@
+using System.Diagnostics;
+using System.Text.Json;
+
+namespace Abyss.Editor.App.Tests;
+
+/// <summary>
+/// The Cargo workspace a game's build writes for its Rust and its packages', before anything is
+/// built: its members, the engine's dependencies where the engine is, each package's crate offered
+/// by its name, the library's crate naming every crate, the engine's lock to start from; none for a
+/// game with no Rust, and a workspace that is not the build's left alone and said.
+/// </summary>
+[Collection(CargoCollection.Name)]
+public sealed class RustWorkspaceTests : IDisposable
+{
+    private readonly string _game = Path.Combine(Path.GetTempPath(), "abyss-rust-workspace-" + Guid.NewGuid().ToString("N"));
+
+    public RustWorkspaceTests()
+    {
+        Directory.CreateDirectory(_game);
+        Write("Rusty Game.csproj", $"""
+            <Project Sdk="Microsoft.NET.Sdk">
+              <PropertyGroup>
+                <OutputType>Exe</OutputType>
+                <TargetFramework>net10.0</TargetFramework>
+                <RootNamespace>Rusty.Game</RootNamespace>
+              </PropertyGroup>
+              <Import Project="{Path.Combine(Repository(), "dotnet", "build", "Abyss.Game.targets")}" />
+            </Project>
+            """);
+    }
+
+    public void Dispose()
+    {
+        try
+        {
+            Directory.Delete(_game, recursive: true);
+        }
+        catch (IOException)
+        {
+            // A test that cannot tidy up is not a test that failed.
+        }
+    }
+
+    /// <summary>
+    /// The game's crate and two packages', whose ids spell one name, are the workspace's members with
+    /// the library's crate; the engine's dependencies are named where the engine is, its profile and
+    /// edition with them, and each package's crate by its name; the library's crate names each crate
+    /// once; the engine's lock is the game's to start from; and the library is named for the folder.
+    /// </summary>
+    [Fact]
+    public void TheGamesCratesAndItsPackagesAreOneWorkspace()
+    {
+        Crate("rust", "rusty-game");
+        Package("acme.mini-x", "acme-mini");
+        Package("acme.mini.x", "acme-mini-two");
+        Write("packages/acme.empty/package.json", """{ "abyssPackage": 1, "id": "acme.empty", "version": "1.0.0" }""");
+        Write("packages/not.a.package/rust/Cargo.toml", "[package]\nname = \"stray\"\n");
+
+        Dictionary<string, string> said = Run();
+        Assert.Equal("True", said["AbyssGameRust"], ignoreCase: true);
+        string crate = Path.Combine(_game, "obj", "abyss", "rust") + Path.DirectorySeparatorChar;
+        Assert.Equal(crate, said["AbyssGameCrate"]);
+        string library = "abyss_game_" + Path.GetFileName(_game).Replace('-', '_');
+        Assert.Equal(library, said["AbyssGameLibrary"]);
+
+        string workspace = Read("Cargo.toml");
+        string engine = Path.Combine(Repository(), "rust").Replace('\\', '/');
+        Assert.StartsWith("# The workspace of the game's Rust, written by the engine's build each time the game builds.\n", workspace, StringComparison.Ordinal);
+        Assert.Contains("resolver = \"3\"\nmembers = [\"obj/abyss/rust\", \"rust\", \"packages/acme.mini-x/rust\", \"packages/acme.mini.x/rust\"]\n", workspace, StringComparison.Ordinal);
+        Assert.Contains("[workspace.package]\nedition = \"2024\"\nrust-version = ", workspace, StringComparison.Ordinal);
+        Assert.Contains($"abyss-ffi = {{ path = \"{engine}/crates/abyss-ffi\", default-features = false }}", workspace, StringComparison.Ordinal);
+        Assert.Contains("bevy_ecs = { version = ", workspace, StringComparison.Ordinal);
+        Assert.Contains("acme-mini = { path = \"packages/acme.mini-x/rust\" }\nacme-mini-two = { path = \"packages/acme.mini.x/rust\" }\n", workspace, StringComparison.Ordinal);
+        Assert.Contains("\n[profile.release]\nopt-level = 3\n", workspace, StringComparison.Ordinal);
+        Assert.DoesNotContain("stray", workspace, StringComparison.Ordinal);
+        Assert.DoesNotContain("abyss-bench", workspace.Split("[workspace.dependencies]")[0], StringComparison.Ordinal);
+
+        string manifest = Read("obj/abyss/rust/Cargo.toml");
+        Assert.Contains($"name = \"{library.Replace('_', '-')}\"", manifest, StringComparison.Ordinal);
+        Assert.Contains($"[lib]\nname = \"{library}\"\npath = \"lib.rs\"\ncrate-type = [\"cdylib\", \"rlib\"]\n", manifest, StringComparison.Ordinal);
+        Assert.Contains(
+            "abyss-ffi = { workspace = true }\n" +
+            "game = { path = \"../../../rust\", package = \"rusty-game\" }\n" +
+            "package_acme_mini_x = { path = \"../../../packages/acme.mini-x/rust\", package = \"acme-mini\" }\n" +
+            "package_acme_mini_x_2 = { path = \"../../../packages/acme.mini.x/rust\", package = \"acme-mini-two\" }\n",
+            manifest,
+            StringComparison.Ordinal);
+        Assert.EndsWith("use abyss_ffi as _;\nuse game as _;\nuse package_acme_mini_x as _;\nuse package_acme_mini_x_2 as _;\n", Read("obj/abyss/rust/lib.rs"), StringComparison.Ordinal);
+
+        // Lines ended as cargo ends them: a Windows checkout of the engine's may end them Windows' way.
+        Assert.Equal(File.ReadAllText(Path.Combine(Repository(), "rust", "Cargo.lock")).ReplaceLineEndings("\n"), Read("Cargo.lock").ReplaceLineEndings("\n"));
+    }
+
+    /// <summary>
+    /// A package's crate alone gives the game a library; built again, what says the same is not
+    /// written again, and the game's lock, once cargo has had it, is kept while the engine's is what
+    /// it was copied from; then the crate gone, the workspace goes.
+    /// </summary>
+    [Fact]
+    public void APackagesRustAloneIsTheGamesAndGoesWithIt()
+    {
+        Package("acme.mini", "acme-mini");
+        Assert.Equal("True", Run()["AbyssGameRust"], ignoreCase: true);
+        Assert.Contains("members = [\"obj/abyss/rust\", \"packages/acme.mini/rust\"]", Read("Cargo.toml"), StringComparison.Ordinal);
+        Assert.DoesNotContain("\ngame = ", Read("obj/abyss/rust/Cargo.toml"), StringComparison.Ordinal);
+
+        // Built again with nothing changed, nothing is written again, so cargo sees nothing new.
+        string root = Path.Combine(_game, "Cargo.toml");
+        string library = Path.Combine(_game, "obj", "abyss", "rust", "Cargo.toml");
+        DateTime written = new(2001, 2, 3, 4, 5, 6, DateTimeKind.Utc);
+        File.SetLastWriteTimeUtc(root, written);
+        File.SetLastWriteTimeUtc(library, written);
+        File.AppendAllText(Path.Combine(_game, "Cargo.lock"), "\n# the game's own, as cargo resolved them\n");
+        Run();
+        Assert.EndsWith("# the game's own, as cargo resolved them\n", Read("Cargo.lock"), StringComparison.Ordinal);
+        Assert.Equal((written, written), (File.GetLastWriteTimeUtc(root), File.GetLastWriteTimeUtc(library)));
+
+        Directory.Delete(Path.Combine(_game, "packages", "acme.mini", "rust"), recursive: true);
+        Assert.NotEqual("True", Run()["AbyssGameRust"], StringComparer.OrdinalIgnoreCase);
+        Assert.False(File.Exists(Path.Combine(_game, "Cargo.toml")));
+    }
+
+    /// <summary>A game with no Rust and none in its packages has no workspace, and no library of its own.</summary>
+    [Fact]
+    public void AGameWithNoRustHasNoWorkspace()
+    {
+        Write("packages/acme.plain/package.json", """{ "abyssPackage": 1, "id": "acme.plain", "version": "1.0.0" }""");
+
+        Dictionary<string, string> said = Run();
+        Assert.NotEqual("True", said["AbyssGameRust"], StringComparer.OrdinalIgnoreCase);
+        Assert.Equal(string.Empty, said["AbyssGamePath"]);
+        Assert.False(File.Exists(Path.Combine(_game, "Cargo.toml")));
+        Assert.False(Directory.Exists(Path.Combine(_game, "obj", "abyss")));
+    }
+
+    /// <summary>
+    /// A Cargo.toml at the game's root that is not the build's is never written over: the build
+    /// stops and says so. A crate whose manifest names no package stops it too.
+    /// </summary>
+    [Fact]
+    public void AWorkspaceNotTheBuildsIsLeftAloneAndSaid()
+    {
+        Crate("rust", "rusty-game");
+        Write("Cargo.toml", "[workspace]\nmembers = [\"rust\"]\n");
+
+        (int exit, string output) = Ran();
+        Assert.NotEqual(0, exit);
+        Assert.Contains("is not the engine's: the build writes the workspace of a game's Rust there", output, StringComparison.Ordinal);
+        Assert.Equal("[workspace]\nmembers = [\"rust\"]\n", Read("Cargo.toml"));
+
+        File.Delete(Path.Combine(_game, "Cargo.toml"));
+        Write("rust/Cargo.toml", "[dependencies]\nabyss-ffi = { workspace = true }\n");
+        (exit, output) = Ran();
+        Assert.NotEqual(0, exit);
+        Assert.Contains("names no crate: its [package] has no name", output, StringComparison.Ordinal);
+    }
+
+    private void Crate(string folder, string name) =>
+        Write(folder + "/Cargo.toml", $"[package]\nname = \"{name}\"\nversion = \"0.1.0\"\nedition.workspace = true\n\n[dependencies]\nabyss-ffi = {{ workspace = true }}\n");
+
+    private void Package(string id, string crate)
+    {
+        Write($"packages/{id}/package.json", $$"""{ "abyssPackage": 1, "id": "{{id}}", "version": "1.0.0" }""");
+        Crate($"packages/{id}/rust", crate);
+    }
+
+    private void Write(string path, string text)
+    {
+        string full = Path.Combine(_game, path.Replace('/', Path.DirectorySeparatorChar));
+        Directory.CreateDirectory(Path.GetDirectoryName(full)!);
+        File.WriteAllText(full, text);
+    }
+
+    private string Read(string path) => File.ReadAllText(Path.Combine(_game, path.Replace('/', Path.DirectorySeparatorChar))).Replace("\r\n", "\n");
+
+    /// <summary>The workspace written, and what the game is then said to have.</summary>
+    private Dictionary<string, string> Run()
+    {
+        (int exit, string output) = Ran("-getProperty:AbyssGameRust", "-getProperty:AbyssGameCrate", "-getProperty:AbyssGameLibrary", "-getProperty:AbyssGamePath");
+        Assert.True(exit == 0, output);
+        using JsonDocument said = JsonDocument.Parse(output);
+        return said.RootElement.GetProperty("Properties").EnumerateObject().ToDictionary(property => property.Name, property => property.Value.GetString() ?? string.Empty);
+    }
+
+    /// <summary>The build's target that writes the workspace, alone, run on the game: what it exited with and said.</summary>
+    private (int Exit, string Output) Ran(params string[] more)
+    {
+        var start = new ProcessStartInfo(Environment.GetEnvironmentVariable("DOTNET_HOST_PATH") is { Length: > 0 } host && File.Exists(host) ? host : "dotnet")
+        {
+            UseShellExecute = false,
+            CreateNoWindow = true,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            WorkingDirectory = _game,
+        };
+        foreach (string argument in (string[])["msbuild", Path.Combine(_game, "Rusty Game.csproj"), "-t:AbyssRustWorkspace", "-nologo", "-nodeReuse:false", .. more])
+        {
+            start.ArgumentList.Add(argument);
+        }
+
+        foreach (string variable in start.Environment.Keys.Where(key => key.StartsWith("MSBUILD", StringComparison.OrdinalIgnoreCase) || key.Equals("DOTNET_HOST_PATH", StringComparison.OrdinalIgnoreCase)).ToList())
+        {
+            start.Environment.Remove(variable);
+        }
+
+        using Process process = Process.Start(start)!;
+        Task<string> errors = process.StandardError.ReadToEndAsync();
+        string output = process.StandardOutput.ReadToEnd();
+        process.WaitForExit();
+        return (process.ExitCode, output + errors.Result);
+    }
+
+    private static string Repository()
+    {
+        for (DirectoryInfo? folder = new(AppContext.BaseDirectory); folder is not null; folder = folder.Parent)
+        {
+            if (File.Exists(Path.Combine(folder.FullName, "dotnet", "Abyss.slnx")))
+            {
+                return folder.FullName;
+            }
+        }
+
+        throw new InvalidOperationException("the repository was not found above " + AppContext.BaseDirectory);
+    }
+}

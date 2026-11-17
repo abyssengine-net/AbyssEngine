@@ -1,0 +1,36 @@
+# What a built game's executable runs: `main`, in Rust, handing the game over to its C#. A build
+# makes a small crate of its own around this one, the game's crate and the game's C# compiled ahead
+# of time; see `src/lib.rs` and `dotnet/build/Abyss.Game.targets`.
+[package]
+name = "abyss-player"
+version.workspace = true
+authors.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[lib]
+name = "abyss_player"
+# Nothing here links on its own: `abyss_game_main` is the game's, and is there only in a build.
+test = false
+doctest = false
+
+# In a browser, the API Bevy's renderer draws through, one of the two; see `abyss-core`.
+[features]
+webgl2 = ["abyss-ffi/webgl2"]
+webgpu = ["abyss-ffi/webgpu"]
+
+[dependencies]
+# Every `abyss_*` entry point the game's C# calls, linked into the executable with it. Without its
+# `editor` feature, as the workspace names it: the editor's are there, and refuse.
+abyss-ffi = { workspace = true }
+# The icon an executable carries on Linux, given to the window it is shown on (`carry_icon`).
+abyss-core = { workspace = true }
+
+# In a browser: what the page calls to start the game, and the console a panic is said in.
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+wasm-bindgen = { workspace = true }
+
+# On Android: the app its activity gives it as it starts it; see `src/android.rs`.
+[target.'cfg(target_os = "android")'.dependencies]
+bevy_android = { workspace = true }

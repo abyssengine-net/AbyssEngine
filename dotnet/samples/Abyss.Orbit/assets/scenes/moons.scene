@@ -1,0 +1,926 @@
+{
+  "abyssScene": 9,
+  "assets": [
+    {
+      "name": "models/pyramid.gltf#Mesh0/Primitive0",
+      "kind": "mesh",
+      "path": "models/pyramid.gltf#Mesh0/Primitive0",
+      "guid": "b612f1ee9f5e49a0b04e2e28e9f37485"
+    },
+    {
+      "name": "models/pyramid.gltf#Material0",
+      "kind": "material",
+      "path": "models/pyramid.gltf#Material0",
+      "guid": "b612f1ee9f5e49a0b04e2e28e9f37485"
+    }
+  ],
+  "entities": [
+    {
+      "name": "Moons",
+      "visibility": "Inherited",
+      "transform": {
+        "translation.y": 2
+      }
+    },
+    {
+      "name": "Moon 1",
+      "parent": 0,
+      "mesh": "models/pyramid.gltf#Mesh0/Primitive0",
+      "material": "models/pyramid.gltf#Material0",
+      "transform": {
+        "translation.x": 2.4,
+        "translation.z": 0,
+        "scale.x": 0.18,
+        "scale.y": 0.18,
+        "scale.z": 0.18
+      },
+      "components": {
+        "Orbit": {
+          "radius": 2.4,
+          "speed": 0.8,
+          "angle": 0
+        },
+        "Wobble": {
+          "Height": 0.15,
+          "Speed": 2,
+          "Phase": 0
+        }
+      }
+    },
+    {
+      "name": "Moon 2",
+      "parent": 0,
+      "mesh": "models/pyramid.gltf#Mesh0/Primitive0",
+      "material": "models/pyramid.gltf#Material0",
+      "transform": {
+        "translation.x": 2.8559,
+        "translation.z": 0.5036,
+        "scale.x": 0.18,
+        "scale.y": 0.18,
+        "scale.z": 0.18
+      },
+      "components": {
+        "Orbit": {
+          "radius": 2.9,
+          "speed": 0.9,
+          "angle": 0.1745
+        },
+        "Wobble": {
+          "Height": 0.15,
+          "Speed": 2,
+          "Phase": 0.1745
+        }
+      }
+    },
+    {
+      "name": "Moon 3",
+      "parent": 0,
+      "mesh": "models/pyramid.gltf#Mesh0/Primitive0",
+      "material": "models/pyramid.gltf#Material0",
+      "transform": {
+        "translation.x": 3.195,
+        "translation.z": 1.1629,
+        "scale.x": 0.18,
+        "scale.y": 0.18,
+        "scale.z": 0.18
+      },
+      "components": {
+        "Orbit": {
+          "radius": 3.4,
+          "speed": 1,
+          "angle": 0.3491
+        },
+        "Wobble": {
+          "Height": 0.15,
+          "Speed": 2,
+          "Phase": 0.3491
+        }
+      }
+    },
+    {
+      "name": "Moon 4",
+      "parent": 0,
+      "mesh": "models/pyramid.gltf#Mesh0/Primitive0",
+      "material": "models/pyramid.gltf#Material0",
+      "transform": {
+        "translation.x": 2.0785,
+        "translation.z": 1.2,
+        "scale.x": 0.18,
+        "scale.y": 0.18,
+        "scale.z": 0.18
+      },
+      "components": {
+        "Orbit": {
+          "radius": 2.4,
+          "speed": 0.8,
+          "angle": 0.5236
+        },
+        "Wobble": {
+          "Height": 0.15,
+          "Speed": 2,
+          "Phase": 0.5236
+        }
+      }
+    },
+    {
+      "name": "Moon 5",
+      "parent": 0,
+      "mesh": "models/pyramid.gltf#Mesh0/Primitive0",
+      "material": "models/pyramid.gltf#Material0",
+      "transform": {
+        "translation.x": 2.2215,
+        "translation.z": 1.8641,
+        "scale.x": 0.18,
+        "scale.y": 0.18,
+        "scale.z": 0.18
+      },
+      "components": {
+        "Orbit": {
+          "radius": 2.9,
+          "speed": 0.9,
+          "angle": 0.6981
+        },
+        "Wobble": {
+          "Height": 0.15,
+          "Speed": 2,
+          "Phase": 0.6981
+        }
+      }
+    },
+    {
+      "name": "Moon 6",
+      "parent": 0,
+      "mesh": "models/pyramid.gltf#Mesh0/Primitive0",
+      "material": "models/pyramid.gltf#Material0",
+      "transform": {
+        "translation.x": 2.1855,
+        "translation.z": 2.6046,
+        "scale.x": 0.18,
+        "scale.y": 0.18,
+        "scale.z": 0.18
+      },
+      "components": {
+        "Orbit": {
+          "radius": 3.4,
+          "speed": 1,
+          "angle": 0.8727
+        },
+        "Wobble": {
+          "Height": 0.15,
+          "Speed": 2,
+          "Phase": 0.8727
+        }
+      }
+    },
+    {
+      "name": "Moon 7",
+      "parent": 0,
+      "mesh": "models/pyramid.gltf#Mesh0/Primitive0",
+      "material": "models/pyramid.gltf#Material0",
+      "transform": {
+        "translation.x": 1.2,
+        "translation.z": 2.0785,
+        "scale.x": 0.18,
+        "scale.y": 0.18,
+        "scale.z": 0.18
+      },
+      "components": {
+        "Orbit": {
+          "radius": 2.4,
+          "speed": 0.8,
+          "angle": 1.0472
+        },
+        "Wobble": {
+          "Height": 0.15,
+          "Speed": 2,
+          "Phase": 1.0472
+        }
+      }
+    },
+    {
+      "name": "Moon 8",
+      "parent": 0,
+      "mesh": "models/pyramid.gltf#Mesh0/Primitive0",
+      "material": "models/pyramid.gltf#Material0",
+      "transform": {
+        "translation.x": 0.9919,
+        "translation.z": 2.7251,
+        "scale.x": 0.18,
+        "scale.y": 0.18,
+        "scale.z": 0.18
+      },
+      "components": {
+        "Orbit": {
+          "radius": 2.9,
+          "speed": 0.9,
+          "angle": 1.2217
+        },
+        "Wobble": {
+          "Height": 0.15,
+          "Speed": 2,
+          "Phase": 1.2217
+        }
+      }
+    },
+    {
+      "name": "Moon 9",
+      "parent": 0,
+      "mesh": "models/pyramid.gltf#Mesh0/Primitive0",
+      "material": "models/pyramid.gltf#Material0",
+      "transform": {
+        "translation.x": 0.5904,
+        "translation.z": 3.3483,
+        "scale.x": 0.18,
+        "scale.y": 0.18,
+        "scale.z": 0.18
+      },
+      "components": {
+        "Orbit": {
+          "radius": 3.4,
+          "speed": 1,
+          "angle": 1.3963
+        },
+        "Wobble": {
+          "Height": 0.15,
+          "Speed": 2,
+          "Phase": 1.3963
+        }
+      }
+    },
+    {
+      "name": "Moon 10",
+      "parent": 0,
+      "mesh": "models/pyramid.gltf#Mesh0/Primitive0",
+      "material": "models/pyramid.gltf#Material0",
+      "transform": {
+        "translation.x": 0,
+        "translation.z": 2.4,
+        "scale.x": 0.18,
+        "scale.y": 0.18,
+        "scale.z": 0.18
+      },
+      "components": {
+        "Orbit": {
+          "radius": 2.4,
+          "speed": 0.8,
+          "angle": 1.5708
+        },
+        "Wobble": {
+          "Height": 0.15,
+          "Speed": 2,
+          "Phase": 1.5708
+        }
+      }
+    },
+    {
+      "name": "Moon 11",
+      "parent": 0,
+      "mesh": "models/pyramid.gltf#Mesh0/Primitive0",
+      "material": "models/pyramid.gltf#Material0",
+      "transform": {
+        "translation.x": -0.5036,
+        "translation.z": 2.8559,
+        "scale.x": 0.18,
+        "scale.y": 0.18,
+        "scale.z": 0.18
+      },
+      "components": {
+        "Orbit": {
+          "radius": 2.9,
+          "speed": 0.9,
+          "angle": 1.7453
+        },
+        "Wobble": {
+          "Height": 0.15,
+          "Speed": 2,
+          "Phase": 1.7453
+        }
+      }
+    },
+    {
+      "name": "Moon 12",
+      "parent": 0,
+      "mesh": "models/pyramid.gltf#Mesh0/Primitive0",
+      "material": "models/pyramid.gltf#Material0",
+      "transform": {
+        "translation.x": -1.1629,
+        "translation.z": 3.195,
+        "scale.x": 0.18,
+        "scale.y": 0.18,
+        "scale.z": 0.18
+      },
+      "components": {
+        "Orbit": {
+          "radius": 3.4,
+          "speed": 1,
+          "angle": 1.9199
+        },
+        "Wobble": {
+          "Height": 0.15,
+          "Speed": 2,
+          "Phase": 1.9199
+        }
+      }
+    },
+    {
+      "name": "Moon 13",
+      "parent": 0,
+      "mesh": "models/pyramid.gltf#Mesh0/Primitive0",
+      "material": "models/pyramid.gltf#Material0",
+      "transform": {
+        "translation.x": -1.2,
+        "translation.z": 2.0785,
+        "scale.x": 0.18,
+        "scale.y": 0.18,
+        "scale.z": 0.18
+      },
+      "components": {
+        "Orbit": {
+          "radius": 2.4,
+          "speed": 0.8,
+          "angle": 2.0944
+        },
+        "Wobble": {
+          "Height": 0.15,
+          "Speed": 2,
+          "Phase": 2.0944
+        }
+      }
+    },
+    {
+      "name": "Moon 14",
+      "parent": 0,
+      "mesh": "models/pyramid.gltf#Mesh0/Primitive0",
+      "material": "models/pyramid.gltf#Material0",
+      "transform": {
+        "translation.x": -1.8641,
+        "translation.z": 2.2215,
+        "scale.x": 0.18,
+        "scale.y": 0.18,
+        "scale.z": 0.18
+      },
+      "components": {
+        "Orbit": {
+          "radius": 2.9,
+          "speed": 0.9,
+          "angle": 2.2689
+        },
+        "Wobble": {
+          "Height": 0.15,
+          "Speed": 2,
+          "Phase": 2.2689
+        }
+      }
+    },
+    {
+      "name": "Moon 15",
+      "parent": 0,
+      "mesh": "models/pyramid.gltf#Mesh0/Primitive0",
+      "material": "models/pyramid.gltf#Material0",
+      "transform": {
+        "translation.x": -2.6046,
+        "translation.z": 2.1855,
+        "scale.x": 0.18,
+        "scale.y": 0.18,
+        "scale.z": 0.18
+      },
+      "components": {
+        "Orbit": {
+          "radius": 3.4,
+          "speed": 1,
+          "angle": 2.4435
+        },
+        "Wobble": {
+          "Height": 0.15,
+          "Speed": 2,
+          "Phase": 2.4435
+        }
+      }
+    },
+    {
+      "name": "Moon 16",
+      "parent": 0,
+      "mesh": "models/pyramid.gltf#Mesh0/Primitive0",
+      "material": "models/pyramid.gltf#Material0",
+      "transform": {
+        "translation.x": -2.0785,
+        "translation.z": 1.2,
+        "scale.x": 0.18,
+        "scale.y": 0.18,
+        "scale.z": 0.18
+      },
+      "components": {
+        "Orbit": {
+          "radius": 2.4,
+          "speed": 0.8,
+          "angle": 2.618
+        },
+        "Wobble": {
+          "Height": 0.15,
+          "Speed": 2,
+          "Phase": 2.618
+        }
+      }
+    },
+    {
+      "name": "Moon 17",
+      "parent": 0,
+      "mesh": "models/pyramid.gltf#Mesh0/Primitive0",
+      "material": "models/pyramid.gltf#Material0",
+      "transform": {
+        "translation.x": -2.7251,
+        "translation.z": 0.9919,
+        "scale.x": 0.18,
+        "scale.y": 0.18,
+        "scale.z": 0.18
+      },
+      "components": {
+        "Orbit": {
+          "radius": 2.9,
+          "speed": 0.9,
+          "angle": 2.7925
+        },
+        "Wobble": {
+          "Height": 0.15,
+          "Speed": 2,
+          "Phase": 2.7925
+        }
+      }
+    },
+    {
+      "name": "Moon 18",
+      "parent": 0,
+      "mesh": "models/pyramid.gltf#Mesh0/Primitive0",
+      "material": "models/pyramid.gltf#Material0",
+      "transform": {
+        "translation.x": -3.3483,
+        "translation.z": 0.5904,
+        "scale.x": 0.18,
+        "scale.y": 0.18,
+        "scale.z": 0.18
+      },
+      "components": {
+        "Orbit": {
+          "radius": 3.4,
+          "speed": 1,
+          "angle": 2.9671
+        },
+        "Wobble": {
+          "Height": 0.15,
+          "Speed": 2,
+          "Phase": 2.9671
+        }
+      }
+    },
+    {
+      "name": "Moon 19",
+      "parent": 0,
+      "mesh": "models/pyramid.gltf#Mesh0/Primitive0",
+      "material": "models/pyramid.gltf#Material0",
+      "transform": {
+        "translation.x": -2.4,
+        "translation.z": 0,
+        "scale.x": 0.18,
+        "scale.y": 0.18,
+        "scale.z": 0.18
+      },
+      "components": {
+        "Orbit": {
+          "radius": 2.4,
+          "speed": 0.8,
+          "angle": 3.1416
+        },
+        "Wobble": {
+          "Height": 0.15,
+          "Speed": 2,
+          "Phase": 3.1416
+        }
+      }
+    },
+    {
+      "name": "Moon 20",
+      "parent": 0,
+      "mesh": "models/pyramid.gltf#Mesh0/Primitive0",
+      "material": "models/pyramid.gltf#Material0",
+      "transform": {
+        "translation.x": -2.8559,
+        "translation.z": -0.5036,
+        "scale.x": 0.18,
+        "scale.y": 0.18,
+        "scale.z": 0.18
+      },
+      "components": {
+        "Orbit": {
+          "radius": 2.9,
+          "speed": 0.9,
+          "angle": 3.3161
+        },
+        "Wobble": {
+          "Height": 0.15,
+          "Speed": 2,
+          "Phase": 3.3161
+        }
+      }
+    },
+    {
+      "name": "Moon 21",
+      "parent": 0,
+      "mesh": "models/pyramid.gltf#Mesh0/Primitive0",
+      "material": "models/pyramid.gltf#Material0",
+      "transform": {
+        "translation.x": -3.195,
+        "translation.z": -1.1629,
+        "scale.x": 0.18,
+        "scale.y": 0.18,
+        "scale.z": 0.18
+      },
+      "components": {
+        "Orbit": {
+          "radius": 3.4,
+          "speed": 1,
+          "angle": 3.4907
+        },
+        "Wobble": {
+          "Height": 0.15,
+          "Speed": 2,
+          "Phase": 3.4907
+        }
+      }
+    },
+    {
+      "name": "Moon 22",
+      "parent": 0,
+      "mesh": "models/pyramid.gltf#Mesh0/Primitive0",
+      "material": "models/pyramid.gltf#Material0",
+      "transform": {
+        "translation.x": -2.0785,
+        "translation.z": -1.2,
+        "scale.x": 0.18,
+        "scale.y": 0.18,
+        "scale.z": 0.18
+      },
+      "components": {
+        "Orbit": {
+          "radius": 2.4,
+          "speed": 0.8,
+          "angle": 3.6652
+        },
+        "Wobble": {
+          "Height": 0.15,
+          "Speed": 2,
+          "Phase": 3.6652
+        }
+      }
+    },
+    {
+      "name": "Moon 23",
+      "parent": 0,
+      "mesh": "models/pyramid.gltf#Mesh0/Primitive0",
+      "material": "models/pyramid.gltf#Material0",
+      "transform": {
+        "translation.x": -2.2215,
+        "translation.z": -1.8641,
+        "scale.x": 0.18,
+        "scale.y": 0.18,
+        "scale.z": 0.18
+      },
+      "components": {
+        "Orbit": {
+          "radius": 2.9,
+          "speed": 0.9,
+          "angle": 3.8397
+        },
+        "Wobble": {
+          "Height": 0.15,
+          "Speed": 2,
+          "Phase": 3.8397
+        }
+      }
+    },
+    {
+      "name": "Moon 24",
+      "parent": 0,
+      "mesh": "models/pyramid.gltf#Mesh0/Primitive0",
+      "material": "models/pyramid.gltf#Material0",
+      "transform": {
+        "translation.x": -2.1855,
+        "translation.z": -2.6046,
+        "scale.x": 0.18,
+        "scale.y": 0.18,
+        "scale.z": 0.18
+      },
+      "components": {
+        "Orbit": {
+          "radius": 3.4,
+          "speed": 1,
+          "angle": 4.0143
+        },
+        "Wobble": {
+          "Height": 0.15,
+          "Speed": 2,
+          "Phase": 4.0143
+        }
+      }
+    },
+    {
+      "name": "Moon 25",
+      "parent": 0,
+      "mesh": "models/pyramid.gltf#Mesh0/Primitive0",
+      "material": "models/pyramid.gltf#Material0",
+      "transform": {
+        "translation.x": -1.2,
+        "translation.z": -2.0785,
+        "scale.x": 0.18,
+        "scale.y": 0.18,
+        "scale.z": 0.18
+      },
+      "components": {
+        "Orbit": {
+          "radius": 2.4,
+          "speed": 0.8,
+          "angle": 4.1888
+        },
+        "Wobble": {
+          "Height": 0.15,
+          "Speed": 2,
+          "Phase": 4.1888
+        }
+      }
+    },
+    {
+      "name": "Moon 26",
+      "parent": 0,
+      "mesh": "models/pyramid.gltf#Mesh0/Primitive0",
+      "material": "models/pyramid.gltf#Material0",
+      "transform": {
+        "translation.x": -0.9919,
+        "translation.z": -2.7251,
+        "scale.x": 0.18,
+        "scale.y": 0.18,
+        "scale.z": 0.18
+      },
+      "components": {
+        "Orbit": {
+          "radius": 2.9,
+          "speed": 0.9,
+          "angle": 4.3633
+        },
+        "Wobble": {
+          "Height": 0.15,
+          "Speed": 2,
+          "Phase": 4.3633
+        }
+      }
+    },
+    {
+      "name": "Moon 27",
+      "parent": 0,
+      "mesh": "models/pyramid.gltf#Mesh0/Primitive0",
+      "material": "models/pyramid.gltf#Material0",
+      "transform": {
+        "translation.x": -0.5904,
+        "translation.z": -3.3483,
+        "scale.x": 0.18,
+        "scale.y": 0.18,
+        "scale.z": 0.18
+      },
+      "components": {
+        "Orbit": {
+          "radius": 3.4,
+          "speed": 1,
+          "angle": 4.5379
+        },
+        "Wobble": {
+          "Height": 0.15,
+          "Speed": 2,
+          "Phase": 4.5379
+        }
+      }
+    },
+    {
+      "name": "Moon 28",
+      "parent": 0,
+      "mesh": "models/pyramid.gltf#Mesh0/Primitive0",
+      "material": "models/pyramid.gltf#Material0",
+      "transform": {
+        "translation.x": 0,
+        "translation.z": -2.4,
+        "scale.x": 0.18,
+        "scale.y": 0.18,
+        "scale.z": 0.18
+      },
+      "components": {
+        "Orbit": {
+          "radius": 2.4,
+          "speed": 0.8,
+          "angle": 4.7124
+        },
+        "Wobble": {
+          "Height": 0.15,
+          "Speed": 2,
+          "Phase": 4.7124
+        }
+      }
+    },
+    {
+      "name": "Moon 29",
+      "parent": 0,
+      "mesh": "models/pyramid.gltf#Mesh0/Primitive0",
+      "material": "models/pyramid.gltf#Material0",
+      "transform": {
+        "translation.x": 0.5036,
+        "translation.z": -2.8559,
+        "scale.x": 0.18,
+        "scale.y": 0.18,
+        "scale.z": 0.18
+      },
+      "components": {
+        "Orbit": {
+          "radius": 2.9,
+          "speed": 0.9,
+          "angle": 4.8869
+        },
+        "Wobble": {
+          "Height": 0.15,
+          "Speed": 2,
+          "Phase": 4.8869
+        }
+      }
+    },
+    {
+      "name": "Moon 30",
+      "parent": 0,
+      "mesh": "models/pyramid.gltf#Mesh0/Primitive0",
+      "material": "models/pyramid.gltf#Material0",
+      "transform": {
+        "translation.x": 1.1629,
+        "translation.z": -3.195,
+        "scale.x": 0.18,
+        "scale.y": 0.18,
+        "scale.z": 0.18
+      },
+      "components": {
+        "Orbit": {
+          "radius": 3.4,
+          "speed": 1,
+          "angle": 5.0615
+        },
+        "Wobble": {
+          "Height": 0.15,
+          "Speed": 2,
+          "Phase": 5.0615
+        }
+      }
+    },
+    {
+      "name": "Moon 31",
+      "parent": 0,
+      "mesh": "models/pyramid.gltf#Mesh0/Primitive0",
+      "material": "models/pyramid.gltf#Material0",
+      "transform": {
+        "translation.x": 1.2,
+        "translation.z": -2.0785,
+        "scale.x": 0.18,
+        "scale.y": 0.18,
+        "scale.z": 0.18
+      },
+      "components": {
+        "Orbit": {
+          "radius": 2.4,
+          "speed": 0.8,
+          "angle": 5.236
+        },
+        "Wobble": {
+          "Height": 0.15,
+          "Speed": 2,
+          "Phase": 5.236
+        }
+      }
+    },
+    {
+      "name": "Moon 32",
+      "parent": 0,
+      "mesh": "models/pyramid.gltf#Mesh0/Primitive0",
+      "material": "models/pyramid.gltf#Material0",
+      "transform": {
+        "translation.x": 1.8641,
+        "translation.z": -2.2215,
+        "scale.x": 0.18,
+        "scale.y": 0.18,
+        "scale.z": 0.18
+      },
+      "components": {
+        "Orbit": {
+          "radius": 2.9,
+          "speed": 0.9,
+          "angle": 5.4105
+        },
+        "Wobble": {
+          "Height": 0.15,
+          "Speed": 2,
+          "Phase": 5.4105
+        }
+      }
+    },
+    {
+      "name": "Moon 33",
+      "parent": 0,
+      "mesh": "models/pyramid.gltf#Mesh0/Primitive0",
+      "material": "models/pyramid.gltf#Material0",
+      "transform": {
+        "translation.x": 2.6046,
+        "translation.z": -2.1855,
+        "scale.x": 0.18,
+        "scale.y": 0.18,
+        "scale.z": 0.18
+      },
+      "components": {
+        "Orbit": {
+          "radius": 3.4,
+          "speed": 1,
+          "angle": 5.5851
+        },
+        "Wobble": {
+          "Height": 0.15,
+          "Speed": 2,
+          "Phase": 5.5851
+        }
+      }
+    },
+    {
+      "name": "Moon 34",
+      "parent": 0,
+      "mesh": "models/pyramid.gltf#Mesh0/Primitive0",
+      "material": "models/pyramid.gltf#Material0",
+      "transform": {
+        "translation.x": 2.0785,
+        "translation.z": -1.2,
+        "scale.x": 0.18,
+        "scale.y": 0.18,
+        "scale.z": 0.18
+      },
+      "components": {
+        "Orbit": {
+          "radius": 2.4,
+          "speed": 0.8,
+          "angle": 5.7596
+        },
+        "Wobble": {
+          "Height": 0.15,
+          "Speed": 2,
+          "Phase": 5.7596
+        }
+      }
+    },
+    {
+      "name": "Moon 35",
+      "parent": 0,
+      "mesh": "models/pyramid.gltf#Mesh0/Primitive0",
+      "material": "models/pyramid.gltf#Material0",
+      "transform": {
+        "translation.x": 2.7251,
+        "translation.z": -0.9919,
+        "scale.x": 0.18,
+        "scale.y": 0.18,
+        "scale.z": 0.18
+      },
+      "components": {
+        "Orbit": {
+          "radius": 2.9,
+          "speed": 0.9,
+          "angle": 5.9341
+        },
+        "Wobble": {
+          "Height": 0.15,
+          "Speed": 2,
+          "Phase": 5.9341
+        }
+      }
+    },
+    {
+      "name": "Moon 36",
+      "parent": 0,
+      "mesh": "models/pyramid.gltf#Mesh0/Primitive0",
+      "material": "models/pyramid.gltf#Material0",
+      "transform": {
+        "translation.x": 3.3483,
+        "translation.z": -0.5904,
+        "scale.x": 0.18,
+        "scale.y": 0.18,
+        "scale.z": 0.18
+      },
+      "components": {
+        "Orbit": {
+          "radius": 3.4,
+          "speed": 1,
+          "angle": 6.1087
+        },
+        "Wobble": {
+          "Height": 0.15,
+          "Speed": 2,
+          "Phase": 6.1087
+        }
+      }
+    }
+  ]
+}

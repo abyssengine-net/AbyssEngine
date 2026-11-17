@@ -1,0 +1,43 @@
+/* The inventory's layout: a panel its cards are made in from code, and where each goes in it. */
+
+.screen {
+    background-color: #0b0f17b3;
+}
+
+.title {
+    font-size: 48px;
+    color: #e7ecf4;
+}
+
+.cards {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: flex-start;
+    row-gap: 16px;
+    column-gap: 16px;
+    width: 780px;
+    min-height: 200px;
+    padding: 20px;
+    border-radius: 12px;
+    background-color: #151b28e6;
+}
+
+/* Every card the panel holds, placed by the layout: what the card's own sheet does not say. */
+.cards > .card {
+    width: 164px;
+}
+
+.buttons {
+    flex-direction: row;
+    column-gap: 16px;
+}
+
+.buttons .button {
+    padding: 12px 36px;
+}
+
+.hint {
+    font-size: 18px;
+    color: #8c94a3;
+}

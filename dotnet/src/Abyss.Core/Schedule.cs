@@ -1,0 +1,1289 @@
+using System.Collections.Concurrent;
+using Abyss.Native;
+
+namespace Abyss.Core;
+
+/// <summary>What a system body receives when it runs: a <c>ref struct</c>, as its <see cref="Chunks"/>' pointers last only for the call.</summary>
+public readonly unsafe ref struct SystemContext
+{
+    private readonly nint* _resources;
+    private readonly int _resourceCount;
+    private readonly CommandBuffer? _commands;
+    private readonly Gizmos? _gizmos;
+
+    /// <summary>Whether this is a slice's, inside <see cref="ForEachChunkParallel"/>.</summary>
+    private readonly bool _parallel;
+
+    internal SystemContext(
+        ChunkCollection chunks,
+        float deltaTime,
+        long frame,
+        nint* resources,
+        int resourceCount,
+        CommandBuffer commands,
+        Gizmos gizmos,
+        EditorSelection selection)
+    {
+        Chunks = chunks;
+        DeltaTime = deltaTime;
+        Frame = frame;
+        _resources = resources;
+        _resourceCount = resourceCount;
+        _commands = commands;
+        _gizmos = gizmos;
+        Selection = selection;
+    }
+
+    /// <summary>A slice's context, inside <see cref="ForEachChunkParallel"/>: no commands, gizmos or world.</summary>
+    internal SystemContext(
+        ChunkCollection chunks,
+        float deltaTime,
+        long frame,
+        nint* resources,
+        int resourceCount,
+        EditorSelection selection)
+    {
+        Chunks = chunks;
+        DeltaTime = deltaTime;
+        Frame = frame;
+        _resources = resources;
+        _resourceCount = resourceCount;
+        Selection = selection;
+        _parallel = true;
+    }
+
+    /// <summary>
+    /// Records entities to create or remove, applied after the frame, as spawning now would invalidate the
+    /// spans this system iterates. Each system's own, so recording needs no locking. Not inside
+    /// <see cref="ForEachChunkParallel"/>: record after it.
+    /// </summary>
+    public CommandBuffer Commands => _parallel ? throw ParallelBody.Refusal("context.Commands") : _commands!;
+
+    /// <summary>
+    /// The world's assets, to load, make, copy, change and let go of while the system runs, at once, as an
+    /// asset is in no table a chunk points into: a copy's id is there on the next line, and giving it to an
+    /// entity is a command. Safe from systems running in parallel, under the world's asset lock.
+    /// </summary>
+    /// <remarks>
+    /// <code>
+    /// MaterialId mine = context.Assets.CopyMaterial(context.Assets.MaterialOf(entity)!.Value);
+    /// context.Assets.UpdateMaterial(mine, MaterialSpec.Colored(1f, 0.2f, 0.2f));
+    /// context.Commands.SetMaterial(entity, mine);
+    /// context.Assets.Release(mine);   // the entity keeps it, and it goes when the entity does
+    /// </code>
+    /// </remarks>
+    public AssetAccess Assets => new(WorldFor("context.Assets"));
+
+    /// <summary>
+    /// The world's scenes, to load and unload a slice at a time while the game plays (<see cref="SceneAccess"/>):
+    /// asked now and done between frames, so safe from systems running in parallel.
+    /// </summary>
+    public SceneAccess Scenes => new(WorldFor("context.Scenes"));
+
+    /// <summary>The objects the game keeps that are no data of the ECS's, by their type; see <see cref="Abyss.Core.Services"/>.</summary>
+    public Services Services => WorldFor("context.Services").Services;
+
+    /// <summary>
+    /// Player zero's input actions this frame: <c>context.Input.Pressed("Jump")</c>, <c>context.Input.Vector("Move")</c>
+    /// (<see cref="PlayerInput"/>), read once a frame, so the same for every system and safe in parallel. Not
+    /// inside <see cref="ForEachChunkParallel"/>: ask before it.
+    /// </summary>
+    public PlayerInput Input => WorldFor("context.Input").Input;
+
+    /// <summary>A player's input actions, to ask about this frame; see <see cref="Input"/>.</summary>
+    /// <param name="player">Which player, from zero.</param>
+    public PlayerInput InputOf(int player) => WorldFor("context.InputOf").InputOf(player);
+
+    /// <summary>
+    /// The game's strings in the player's language, and its languages:
+    /// <c>context.Localization.Format(Strings.Hud.Coins, ("count", coins))</c> (<see cref="Abyss.Core.Localization"/>).
+    /// Safe in parallel; not inside <see cref="ForEachChunkParallel"/>: ask before it.
+    /// </summary>
+    public Localization Localization => WorldFor("context.Localization").Localization;
+
+    /// <summary>
+    /// What this system draws lines with over the editor's Scene panel; see
+    /// <see cref="Abyss.Core.Gizmos"/>. Its own, as <see cref="Commands"/> is, and kept only in the
+    /// editor: in a game on its own every call returns at once. Not inside
+    /// <see cref="ForEachChunkParallel"/>: draw after it.
+    /// </summary>
+    public Gizmos Gizmos => _parallel ? throw ParallelBody.Refusal("context.Gizmos") : _gizmos!;
+
+    /// <summary>
+    /// What the editor has picked, for drawing more for it; empty in a game on its own. See
+    /// <see cref="EditorSelection"/>.
+    /// </summary>
+    public EditorSelection Selection { get; }
+
+    /// <summary>
+    /// The chunks matching this system's query, already resolved; inside
+    /// <see cref="ForEachChunkParallel"/>, the slice alone.
+    /// </summary>
+    public ChunkCollection Chunks { get; }
+
+    /// <summary>
+    /// The events of type <typeparamref name="T"/> clips fired on the last frame, in order, each its struct as the
+    /// clip's timeline set it (<see cref="World.FiredEvents{T}"/>); read once a frame, so safe in parallel.
+    /// </summary>
+    /// <typeparam name="T">The event's struct, marked <see cref="AnimationEventAttribute"/>.</typeparam>
+    public IReadOnlyList<Fired<T>> Events<T>()
+        where T : unmanaged => WorldFor("context.Events").FiredEvents<T>();
+
+    /// <summary>
+    /// A text holding <paramref name="text"/>, for a <see cref="SharedText"/> field:
+    /// <c>label.Caption = context.Text($"Score {score}")</c> (<see cref="World.Text"/>). Safe in parallel, under
+    /// the text store's lock; not inside <see cref="ForEachChunkParallel"/>.
+    /// </summary>
+    public SharedText Text(string? text) => WorldFor("context.Text").Text(text);
+
+    /// <summary>The string a text holds; see <see cref="World.TextOf"/>, and <see cref="Text"/> for where it is refused.</summary>
+    public string TextOf(SharedText text) => WorldFor("context.TextOf").TextOf(text);
+
+    /// <summary>Seconds since the previous frame.</summary>
+    public float DeltaTime { get; }
+
+    /// <summary>Monotonic frame counter, starting at zero.</summary>
+    public long Frame { get; }
+
+    /// <summary>Number of resources this system declared.</summary>
+    public int ResourceCount => _resourceCount;
+
+    /// <summary>Read-only access to a declared resource, by the index it was declared at; fetched once for the run, so free here.</summary>
+    public Res<T> Resource<T>(int index)
+        where T : unmanaged
+        => new((byte*)ResourcePointer(index));
+
+    /// <summary>Read/write access to a declared resource, by declaration index.</summary>
+    /// <remarks>Not inside <see cref="ForEachChunkParallel"/>, where slices would write it at once.</remarks>
+    public ResMut<T> ResourceMut<T>(int index)
+        where T : unmanaged
+        => _parallel ? throw ParallelBody.Refusal("context.ResourceMut") : new((byte*)ResourcePointer(index));
+
+    /// <summary>
+    /// Runs <paramref name="body"/> over this system's chunks a slice at a time, across the machine's cores, and
+    /// returns when every one has run: for a loop over many entities that each stand alone.
+    /// </summary>
+    /// <remarks>
+    /// <code>
+    /// schedule.Add("Wobble", [transform.Write(), wobble.Write()], static context =>
+    ///     context.ForEachChunkParallel(static (Chunk chunk, in SystemContext slice) =>
+    ///     {
+    ///         Span&lt;Transform&gt; transforms = chunk.GetSpan&lt;Transform&gt;(0);
+    ///         Span&lt;Wobble&gt; wobbles = chunk.GetSpan&lt;Wobble&gt;(1);
+    ///         for (int i = 0; i &lt; transforms.Length; i++)
+    ///         {
+    ///             ref Wobble bob = ref wobbles[i];
+    ///             bob.Phase += bob.Speed * slice.DeltaTime;
+    ///             transforms[i].TranslationY = bob.Height * MathF.Sin(bob.Phase);
+    ///         }
+    ///     }));
+    /// </code>
+    /// <para>
+    /// A slice is part of one chunk, its spans starting at its first row. It has its chunk,
+    /// <see cref="DeltaTime"/>, <see cref="Frame"/>, <see cref="Resource{T}"/> and <see cref="Selection"/>; what
+    /// changes the world or is the system's as a whole is refused (<see cref="Commands"/>, <see cref="Gizmos"/>,
+    /// <see cref="ResourceMut{T}"/>, <see cref="Assets"/>, <see cref="Scenes"/>, <see cref="Services"/>,
+    /// <see cref="Events{T}"/>, <see cref="Input"/>, any world call), even on one slice, so a small test finds
+    /// what a large game would. The same result as one thread while each slice writes its own rows; a slice
+    /// that throws skips those not begun and is rethrown here. Allocates nothing after a frame or two.
+    /// </para>
+    /// </remarks>
+    /// <param name="body">What runs for each slice. A <c>static</c> lambda, so nothing is allocated for it.</param>
+    /// <param name="minimumSlice">The fewest rows a slice is given: more for a loop whose rows cost little.</param>
+    /// <exception cref="InvalidOperationException">Called inside another <see cref="ForEachChunkParallel"/>.</exception>
+    public void ForEachChunkParallel(ParallelChunkBody body, int minimumSlice = 1024)
+    {
+        ArgumentNullException.ThrowIfNull(body);
+        ArgumentOutOfRangeException.ThrowIfLessThan(minimumSlice, 1);
+        if (_parallel)
+        {
+            throw ParallelBody.Refusal(nameof(ForEachChunkParallel));
+        }
+
+        ParallelSlices.Run(Chunks, minimumSlice, DeltaTime, Frame, _resources, _resourceCount, Selection, body);
+    }
+
+    /// <summary>The world, for <paramref name="what"/>; refused inside <see cref="ForEachChunkParallel"/>.</summary>
+    private World WorldFor(string what) => _parallel ? throw ParallelBody.Refusal(what) : _commands!.World;
+
+    private nint ResourcePointer(int index)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(index);
+        ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(index, _resourceCount);
+        return _resources[index];
+    }
+}
+
+/// <summary>The body of a system: a <c>static</c> lambda or method group, so the schedule allocates nothing per frame.</summary>
+public delegate void SystemBody(SystemContext context);
+
+/// <summary>An ordered set of systems that the engine can run, sequentially or in parallel.</summary>
+/// <remarks>
+/// Systems that do not conflict may overlap; those that do are ordered by registration index, so a
+/// parallel run gives exactly the sequential result. Borrows are taken and released around each run. A
+/// system that throws is reported (<see cref="SystemFailed"/>) and the rest run: one bad script does not
+/// freeze the game, and neither path skips systems.
+/// </remarks>
+public sealed partial class Schedule : IDisposable
+{
+    /// <summary>The source a failure is written to the <see cref="Log"/> under, when nothing handles it.</summary>
+    public const string LogSource = "schedule";
+
+    private readonly World _world;
+    private readonly List<ScheduledSystem> _systems = [];
+
+    /// <summary>
+    /// Serializes entry into the native library: resolving and releasing queries, as the native world and its
+    /// borrow ledger are not thread-safe. Bodies, the real work, run outside it, as the conflict graph keeps
+    /// concurrent systems off each other's columns.
+    /// </summary>
+    private readonly Lock _native = new();
+
+    /// <summary>
+    /// Serializes failure reporting, so two failures' output cannot interleave; apart from <see cref="_native"/>
+    /// so a slow handler holds up no resolve.
+    /// </summary>
+    private readonly Lock _reporting = new();
+
+    private readonly HashSet<(int From, int To)> _explicitEdges = [];
+
+    /// <summary>Indices of systems nothing may overlap: hosted Bevy systems, which take the world (<see cref="AddHosted"/>).</summary>
+    private readonly HashSet<int> _barriers = [];
+
+    /// <summary>
+    /// A topological order of the systems, which sequential runs follow: not registration order, as
+    /// <see cref="RunBefore"/> can put a later system first and a parallel run would honor it.
+    /// </summary>
+    private int[] _order = [];
+    private int[][] _successors = [];
+    private int[] _initialPending = [];
+    private int[] _pending = [];
+    private ParallelExecutor? _executor;
+    private bool _built;
+    private long _frame;
+    private bool _drawsGizmos;
+    private Schedule? _fixed;
+
+    /// <summary>The schedule whose fixed systems this is; null for any other.</summary>
+    private readonly Schedule? _fixedOf;
+
+    /// <summary>The plugin being built into this schedule, which each system added is kept as being of; see <see cref="AddPlugin"/>.</summary>
+    private Type? _building;
+
+    /// <summary>
+    /// What is told how long each system took as it ran and what it allocated, for a profiler; nothing
+    /// is measured while it is null, as it is unless something sets it. Its <see cref="Fixed"/>
+    /// systems are told to this schedule's.
+    /// </summary>
+    public ISystemTimings? Timings { get; set; }
+
+    /// <summary>Creates an empty schedule over <paramref name="world"/>.</summary>
+    public Schedule(World world)
+    {
+        ArgumentNullException.ThrowIfNull(world);
+        _world = world;
+    }
+
+    /// <summary>The fixed systems of <paramref name="of"/>, drawing as it does.</summary>
+    private Schedule(World world, Schedule of)
+        : this(world)
+    {
+        _fixedOf = of;
+        _drawsGizmos = of._drawsGizmos;
+    }
+
+    /// <summary>The world this schedule runs against.</summary>
+    public World World => _world;
+
+    /// <summary>
+    /// The systems that run at the game's fixed rate rather than once a frame: a schedule of their own over
+    /// the same world, run once for each step of the fixed clock with the step as their
+    /// <see cref="SystemContext.DeltaTime"/>, a sixtieth of a second unless the project's Time settings say
+    /// otherwise, before the frame's systems. For what must move the same at any frame rate: physics.
+    /// </summary>
+    /// <remarks>
+    /// A system goes in with <c>schedule.Fixed.Add(...)</c> or <see cref="AbyssSystemAttribute.Fixed"/>, ordered
+    /// among its own and never overlapping the frame's. Run by <see cref="RunFixed"/>; held while paused.
+    /// </remarks>
+    public Schedule Fixed => _fixedOf is not null ? this : _fixed ??= new Schedule(_world, this);
+
+    /// <summary>Whether this is a schedule's <see cref="Fixed"/> systems.</summary>
+    public bool IsFixed => _fixedOf is not null;
+
+    /// <summary>
+    /// Runs the <see cref="Fixed"/> systems once, for one step of <paramref name="step"/> seconds:
+    /// what a game's fixed clock does once for each step. Nothing until this schedule has run its
+    /// first frame, so a game's fixed systems never run before its first frame's.
+    /// </summary>
+    /// <param name="step">Seconds of the step: the project's Fixed Timestep.</param>
+    public void RunFixed(float step)
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        Schedule? stepped = _fixedOf is not null ? this : _fixed is { Count: > 0 } && _frame > 0 ? _fixed : null;
+        if (stepped is null)
+        {
+            return;
+        }
+
+        // Inside a step the world's clock says so, as the engine's does: here where the engine is not
+        // what runs the step — a world of no frame loop's, a test's.
+        bool marked = _world.Time.BeginUnclockedStep(step);
+        try
+        {
+            stepped.Run(step);
+        }
+        finally
+        {
+            if (marked)
+            {
+                _world.Time.EndStep();
+            }
+        }
+    }
+
+    /// <summary>Number of systems in the schedule.</summary>
+    public int Count => _systems.Count;
+
+    /// <summary>Frames run so far.</summary>
+    public long Frame => _frame;
+
+    /// <summary>
+    /// Whether what its systems draw with their <see cref="SystemContext.Gizmos"/> is kept, for the
+    /// editor to draw over its Scene panel: set for the schedules the editor runs. Off, as it is in a
+    /// game on its own, every call to draw returns at once and nothing is kept.
+    /// </summary>
+    public bool DrawsGizmos
+    {
+        get => _drawsGizmos;
+        set
+        {
+            _drawsGizmos = value;
+            if (_fixed is not null)
+            {
+                _fixed.DrawsGizmos = value;
+            }
+
+            if (!value)
+            {
+                foreach (ScheduledSystem system in _systems)
+                {
+                    system.Gizmos.Lines.Clear();
+                }
+            }
+        }
+    }
+
+    /// <summary>
+    /// Adds the lines each system drew with its gizmos when it last ran to <paramref name="into"/>,
+    /// system by system in the order they were added: what was drawn before a pause, while the
+    /// schedule is not run.
+    /// </summary>
+    /// <returns>How many lines were added.</returns>
+    public int Drawn(List<GizmoSegment> into)
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        ArgumentNullException.ThrowIfNull(into);
+
+        int before = into.Count;
+        foreach (ScheduledSystem system in _systems)
+        {
+            into.AddRange(system.Gizmos.Lines);
+        }
+
+        // What the fixed systems drew in their last step.
+        _fixed?.Drawn(into);
+        return into.Count - before;
+    }
+
+    /// <summary>
+    /// The longest chain of systems that must run one after another: the fewest sequential steps a frame
+    /// needs on any number of cores. Available after the plan is built.
+    /// </summary>
+    public int CriticalPathLength { get; private set; }
+
+    /// <summary>Called when a system throws. Set it to route failures into the host's logging.</summary>
+    /// <remarks>
+    /// Unset, failures go to <see cref="Log"/> as errors from <c>schedule</c>, the editor's Logs panel. Called
+    /// under a lock, so it need not be thread-safe; an exception it throws propagates.
+    /// </remarks>
+    public SystemErrorHandler? SystemFailed { get; set; }
+
+    /// <summary>Total system failures observed since the schedule was created.</summary>
+    public long FailureCount { get; private set; }
+
+    /// <summary>Adds a system.</summary>
+    /// <param name="name">Display name, used in diagnostics.</param>
+    /// <param name="terms">The components the system reads and writes.</param>
+    /// <param name="body">What the system does.</param>
+    /// <param name="markChanged">
+    /// Whether to bump Bevy's change ticks for this system's write columns after it runs, a write per
+    /// entity per column. Unset, on when it writes a component with a Rust type, which Rust may be
+    /// watching (an unpublished <see cref="Transform"/> write never moves the entity), off otherwise.
+    /// </param>
+    /// <param name="structural">
+    /// What the system may change about the shape of the world — which archetypes it may spawn,
+    /// add or remove, and whether it may despawn or reparent. Defaults to
+    /// <see cref="StructuralAccess.None"/>: a system that declares nothing may record nothing.
+    /// </param>
+    public SystemId Add(
+        string name,
+        ReadOnlySpan<QueryTerm> terms,
+        SystemBody body,
+        bool? markChanged = null,
+        StructuralAccess structural = default)
+        => Add(name, terms, default, default, body, markChanged, structural);
+
+    /// <summary>
+    /// Adds a system whose query is narrowed by presence filters. No <c>(terms, resources, body)</c> overload,
+    /// which would make an empty collection ambiguous: pass <c>default</c> for filters.
+    /// </summary>
+    public SystemId Add(
+        string name,
+        ReadOnlySpan<QueryTerm> terms,
+        ReadOnlySpan<QueryFilter> filters,
+        SystemBody body,
+        bool? markChanged = null,
+        StructuralAccess structural = default)
+        => Add(name, terms, filters, default, body, markChanged, structural);
+
+    /// <summary>
+    /// Adds a system declaring components, filters and resources; filters let two writers of a component run
+    /// in parallel rather than one after the other.
+    /// </summary>
+    public SystemId Add(
+        string name,
+        ReadOnlySpan<QueryTerm> terms,
+        ReadOnlySpan<QueryFilter> filters,
+        ReadOnlySpan<ResourceTerm> resources,
+        SystemBody body,
+        bool? markChanged = null,
+        StructuralAccess structural = default)
+    {
+        ArgumentNullException.ThrowIfNull(body);
+        ObjectDisposedException.ThrowIf(_disposed, this);
+
+        SystemId id = _world.RegisterSystem(name, terms, filters, resources);
+
+        // A system touching only resources has no entities to iterate, so it has no query. The
+        // body still runs once per frame, with an empty chunk collection.
+        Query? query = terms.IsEmpty ? null : _world.CreateQuery(terms, filters);
+
+        // Kept as native terms rather than ids because the same array is what takes and gives
+        // back the run's resource borrows, and a borrow has to know whether it is shared.
+        var resourceTerms = new NativeResourceTerm[resources.Length];
+        for (int i = 0; i < resources.Length; i++)
+        {
+            resourceTerms[i] = resources[i].ToNative();
+        }
+
+        _systems.Add(new ScheduledSystem(
+            id,
+            name,
+            query,
+            body,
+            markChanged ?? WritesARustComponent(terms),
+            resourceTerms,
+            new CommandBuffer(_world, name, structural),
+            (_fixedOf ?? this)._building));
+        _built = false;
+
+        return id;
+    }
+
+    /// <summary>
+    /// Whether any write term names a component with a Rust type, the engine's, Bevy's or a plugin's: what
+    /// decides <c>markChanged</c> left unset, as Rust may watch any of those through change ticks.
+    /// </summary>
+    private bool WritesARustComponent(ReadOnlySpan<QueryTerm> terms)
+    {
+        foreach (QueryTerm term in terms)
+        {
+            if (term.Access == ComponentAccess.Write
+                && (_world.TraitsOf(term.Component) & ComponentTraits.Rust) != 0)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>Adds a system whose body is native engine code rather than a C# delegate.</summary>
+    /// <remarks>
+    /// An ordinary member of the schedule, judged by the same conflict analysis. Its terms must be exactly
+    /// the columns the body expects, checked here, as a chunk carries no element sizes. It records no
+    /// commands: it has no world handle, which lets it run outside the native lock.
+    /// </remarks>
+    /// <param name="name">Display name, used in diagnostics.</param>
+    /// <param name="body">The native body to run.</param>
+    /// <param name="terms">The components it reads and writes, matching the body's columns.</param>
+    /// <param name="filters">Presence constraints narrowing which entities it applies to.</param>
+    /// <param name="markChanged">See <see cref="Add(string, ReadOnlySpan{QueryTerm}, SystemBody, bool?, StructuralAccess)"/>.</param>
+    /// <exception cref="ArgumentException">The terms are not the columns the body expects.</exception>
+    public unsafe SystemId AddNative(
+        string name,
+        NativeBody body,
+        ReadOnlySpan<QueryTerm> terms,
+        ReadOnlySpan<QueryFilter> filters = default,
+        bool? markChanged = null)
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        body.ValidateTerms(terms, nameof(terms));
+
+        // One closure per system, created here rather than per frame. The chunk pointer travels
+        // back across the boundary inside the same call that received it, which is exactly how
+        // long it is valid for.
+        SystemBody forward = context => AbyssFfi.ThrowIfFailed(
+            AbyssFfi.abyss_native_body_run(
+                body.Value,
+                context.Chunks.Pointer,
+                (uint)context.Chunks.Length,
+                context.DeltaTime,
+                (ulong)context.Frame),
+            nameof(AbyssFfi.abyss_native_body_run));
+
+        return Add(name, terms, filters, default, forward, markChanged);
+    }
+
+    /// <summary>Adds a system the engine runs itself, such as transform propagation.</summary>
+    /// <remarks>
+    /// A real <c>bevy_ecs</c> system needing the whole world, as a child's transform depends on its parent's in
+    /// another table. A barrier: it takes <c>&amp;mut World</c>, so nothing overlaps it; it still declares access,
+    /// so a C# system writing <see cref="Transform"/> is ordered against it.
+    /// </remarks>
+    /// <param name="name">The name the engine registered the system under.</param>
+    /// <exception cref="AbyssException">No system is registered under that name.</exception>
+    public unsafe SystemId AddHosted(string name)
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        ArgumentException.ThrowIfNullOrEmpty(name);
+
+        uint found;
+        AbyssFfi.ThrowIfFailed(
+            AbyssFfi.abyss_system_lookup(_world.Handle, name, &found),
+            nameof(AbyssFfi.abyss_system_lookup));
+
+        // Copied out of the address-taken local, which a lambda may not capture.
+        uint id = found;
+
+        // The barrier edges added in Build make this safe; the lock only stops a resolve starting while
+        // the world is being changed.
+        SystemBody forward = _ =>
+        {
+            lock (_native)
+            {
+                AbyssFfi.ThrowIfFailed(
+                    AbyssFfi.abyss_system_run(_world.Handle, id),
+                    nameof(AbyssFfi.abyss_system_run));
+                _world.RefreshVersion();
+            }
+        };
+
+        _systems.Add(new ScheduledSystem(
+            new SystemId(id),
+            name,
+            query: null,
+            forward,
+            markChanged: false,
+            resourceTerms: [],
+            new CommandBuffer(_world, name, StructuralAccess.None),
+            (_fixedOf ?? this)._building));
+
+        _barriers.Add(_systems.Count - 1);
+        _built = false;
+
+        return new SystemId(id);
+    }
+
+    /// <summary>
+    /// Requires <paramref name="earlier"/> to finish before <paramref name="later"/> starts: what conflict analysis
+    /// cannot say, such as input read before movement. For a pair that conflicts, it overrides registration
+    /// order.
+    /// </summary>
+    public void RunBefore(SystemId earlier, SystemId later)
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+
+        int from = RequireIndex(earlier, nameof(earlier));
+        int to = RequireIndex(later, nameof(later));
+
+        if (from == to)
+        {
+            throw new ArgumentException("A system cannot be ordered against itself.", nameof(later));
+        }
+
+        _explicitEdges.Add((from, to));
+        _built = false;
+    }
+
+    /// <summary>Requires <paramref name="later"/> to start only after <paramref name="earlier"/> finishes: <see cref="RunBefore"/>, mirrored.</summary>
+    public void RunAfter(SystemId later, SystemId earlier) => RunBefore(earlier, later);
+
+    /// <summary>
+    /// Makes <paramref name="system"/> run alone: every system added before it finishes before it starts, and every
+    /// one added after starts after it, whatever they touch, in the order added over any <see cref="RunBefore"/>.
+    /// For a physics step, whose contacts every later system sees, as Bevy's exclusive systems are.
+    /// </summary>
+    public void RunAlone(SystemId system)
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        _barriers.Add(RequireIndex(system, nameof(system)));
+        _built = false;
+    }
+
+    /// <summary>
+    /// Computes the execution plan from the conflict graph and any explicit ordering; the first run after a
+    /// change does it, so call it to pay the cost, read <see cref="CriticalPathLength"/>, or find a cycle early.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">The ordering constraints form a cycle.</exception>
+    public void Build()
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+
+        int count = _systems.Count;
+        var edges = new HashSet<(int From, int To)>(_explicitEdges);
+
+        // Built once, as the conflict list is O(n²) in systems and a linear lookup inside it O(n³).
+        var indices = new Dictionary<SystemId, int>(count);
+        for (int i = 0; i < count; i++)
+        {
+            indices[_systems[i].Id] = i;
+        }
+
+        // A conflict says two systems must not overlap, not which goes first: registration order makes the
+        // plan a DAG and a parallel run the sequential result. An explicit constraint on the pair wins.
+        foreach (SystemConflict conflict in _world.ComputeSystemConflicts())
+        {
+            // Conflicts can name systems registered outside this schedule, which is why a miss is
+            // skipped rather than treated as impossible.
+            if (!indices.TryGetValue(conflict.First, out int first) ||
+                !indices.TryGetValue(conflict.Second, out int second))
+            {
+                continue;
+            }
+
+            if (first > second)
+            {
+                (first, second) = (second, first);
+            }
+
+            if (!edges.Contains((second, first)))
+            {
+                edges.Add((first, second));
+            }
+        }
+
+        // A barrier is ordered against every other system, not just the ones it conflicts with:
+        // running it takes the world exclusively, which no access declaration can express.
+        foreach (int barrier in _barriers)
+        {
+            for (int other = 0; other < count; other++)
+            {
+                if (other == barrier)
+                {
+                    continue;
+                }
+
+                edges.Remove(other < barrier ? (barrier, other) : (other, barrier));
+                edges.Add(other < barrier ? (other, barrier) : (barrier, other));
+            }
+        }
+
+        var successors = new List<int>[count];
+        _initialPending = new int[count];
+
+        for (int i = 0; i < count; i++)
+        {
+            successors[i] = [];
+        }
+
+        foreach ((int from, int to) in edges)
+        {
+            successors[from].Add(to);
+            _initialPending[to]++;
+        }
+
+        _successors = new int[count][];
+        for (int i = 0; i < count; i++)
+        {
+            _successors[i] = [.. successors[i]];
+        }
+
+        _order = BuildTopologicalOrder();
+
+        _pending = new int[count];
+        CriticalPathLength = ComputeCriticalPath(_order);
+        _built = true;
+    }
+
+    /// <summary>
+    /// Rejects a plan whose constraints cannot be satisfied, naming the systems: explicit constraints can form
+    /// a cycle, which would leave part of the schedule never run.
+    /// </summary>
+    private int[] BuildTopologicalOrder()
+    {
+        int count = _systems.Count;
+        var pending = (int[])_initialPending.Clone();
+
+        // Lowest index first among the equally ready, so a schedule with no constraints runs in
+        // registration order.
+        var ready = new PriorityQueue<int, int>();
+
+        for (int i = 0; i < count; i++)
+        {
+            if (pending[i] == 0)
+            {
+                ready.Enqueue(i, i);
+            }
+        }
+
+        var order = new List<int>(count);
+        while (ready.TryDequeue(out int index, out _))
+        {
+            order.Add(index);
+            foreach (int next in _successors[index])
+            {
+                if (--pending[next] == 0)
+                {
+                    ready.Enqueue(next, next);
+                }
+            }
+        }
+
+        if (order.Count == count)
+        {
+            return [.. order];
+        }
+
+        IEnumerable<string> stuck = Enumerable
+            .Range(0, count)
+            .Where(i => pending[i] > 0)
+            .Select(i => _systems[i].Name);
+
+        throw new InvalidOperationException(
+            "The schedule's ordering constraints form a cycle, so no execution order satisfies " +
+            $"them. Systems involved: {string.Join(", ", stuck)}. Check for an explicit ordering " +
+            "that contradicts another, or one that reverses a pair the conflict analysis already " +
+            "orders.");
+    }
+
+    /// <summary>Runs every system once, in registration order, on the calling thread.</summary>
+    public void Run(float deltaTime)
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        EnsureBuilt();
+
+        long frame = _frame;
+        foreach (int index in _order)
+        {
+            RunSystem(_systems[index], deltaTime, frame);
+        }
+
+        ApplyCommands();
+        _frame++;
+    }
+
+    /// <summary>
+    /// Runs every system once, overlapping those that do not conflict: the same result as <see cref="Run"/>.
+    /// </summary>
+    /// <param name="deltaTime">Seconds since the previous frame.</param>
+    /// <param name="maxDegreeOfParallelism">
+    /// Worker threads to use, or <c>0</c> for <see cref="Environment.ProcessorCount"/>.
+    /// </param>
+    public void RunParallel(float deltaTime, int maxDegreeOfParallelism = 0)
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        EnsureBuilt();
+
+        if (_systems.Count <= 1)
+        {
+            Run(deltaTime);
+            return;
+        }
+
+        int workers = maxDegreeOfParallelism > 0
+            ? maxDegreeOfParallelism
+            : Environment.ProcessorCount;
+
+        // One thread, a browser's among them (see Browser): the systems in turn on this one, with no
+        // worker started to run them on.
+        if (workers <= 1 || Browser.IsHost)
+        {
+            Run(deltaTime);
+            return;
+        }
+
+        workers = Math.Clamp(workers, 1, _systems.Count);
+
+        _executor ??= new ParallelExecutor(this);
+        _executor.Run(deltaTime, _frame, workers);
+
+        ApplyCommands();
+        _frame++;
+    }
+
+    /// <summary>
+    /// Applies every system's recorded commands, after all have run, when no chunk pointer is out, in the
+    /// schedule's order, not the workers' finishing order, so a parallel frame spawns what a sequential one
+    /// would. A buffer that fails is reported as a system failure and the rest still run.
+    /// </summary>
+    private void ApplyCommands()
+    {
+        ISystemTimings? timings = (_fixedOf ?? this).Timings;
+        long started = timings is null ? 0 : System.Diagnostics.Stopwatch.GetTimestamp();
+        long allocated = timings is null ? 0 : GC.GetAllocatedBytesForCurrentThread();
+        bool applied = false;
+
+        foreach (int index in _order)
+        {
+            ScheduledSystem system = _systems[index];
+            if (system.Commands.IsEmpty)
+            {
+                continue;
+            }
+
+            applied = true;
+            try
+            {
+                system.Commands.Apply();
+            }
+            catch (Exception error)
+            {
+                Report(system, error, _frame, executed: true);
+            }
+        }
+
+        // Told only where there were any, so a frame of no commands lists none.
+        if (applied)
+        {
+            timings?.Ran(new SystemTiming(
+                SystemTiming.CommandsApplied,
+                null,
+                IsFixed,
+                System.Diagnostics.Stopwatch.GetTimestamp() - started,
+                GC.GetAllocatedBytesForCurrentThread() - allocated));
+        }
+    }
+
+    /// <summary>Releases every query the schedule owns.</summary>
+    public void Dispose()
+    {
+        // Its world's loop runs on a page's frames, which go on running it; see World.LoopOnPage.
+        if (_disposed || _world.LoopOnPage)
+        {
+            return;
+        }
+
+        _disposed = true;
+
+        // A game's code stops with its schedule, if nothing stopped it before; its fixed systems are
+        // the schedule's, and stop with it.
+        if (_fixedOf is null)
+        {
+            Stop();
+        }
+
+        ForgetAddedInEditor();
+        ForgetNotedInEditor();
+        ForgetBakers();
+        ForgetEditInScene();
+        ForgetMenuItems();
+        ForgetEditorWindows();
+        ForgetChoicesInEditor();
+        _fixed?.Dispose();
+        _executor?.Dispose();
+
+        foreach (ScheduledSystem system in _systems)
+        {
+            system.Query?.Dispose();
+        }
+
+        _systems.Clear();
+    }
+
+    private bool _disposed;
+
+    /// <summary>
+    /// Resolves, runs and releases one system; the body is called through a delegate, keeping its loop out
+    /// of the try/finally around the borrow, where the JIT optimizes less.
+    /// </summary>
+    private unsafe void RunSystem(ScheduledSystem system, float deltaTime, long frame)
+    {
+        ChunkCollection chunks = default;
+        bool resolved = false;
+
+        // Measured only while a profiler asks: its query and resources taken and given back with it.
+        ISystemTimings? timings = (_fixedOf ?? this).Timings;
+        long started = timings is null ? 0 : System.Diagnostics.Stopwatch.GetTimestamp();
+        long allocated = timings is null ? 0 : GC.GetAllocatedBytesForCurrentThread();
+
+        // What it drew when it last ran goes now, whether or not it gets as far as running again: a
+        // system that cannot run this frame draws nothing in it.
+        system.Gizmos.Lines.Clear();
+        system.Gizmos.Enabled = _drawsGizmos;
+
+        // Sized on the stack per run rather than shared, because systems run concurrently and a
+        // shared buffer would be the one piece of per-system state two workers could collide on.
+        Span<nint> resources = system.ResourceTerms.Length == 0
+            ? []
+            : stackalloc nint[system.ResourceTerms.Length];
+
+        try
+        {
+            lock (_native)
+            {
+                if (system.Query is { } query)
+                {
+                    chunks = query.Resolve();
+                    resolved = true;
+                }
+
+                _world.ResourcePointers(system.ResourceTerms, resources);
+            }
+        }
+        catch (Exception error)
+        {
+            // The body never ran, so nothing is marked and no resource was borrowed (the fetch is all or
+            // nothing); the query may have resolved, and its borrows must go back.
+            if (resolved)
+            {
+                lock (_native)
+                {
+                    system.Query!.Release();
+                }
+            }
+
+            Report(system, error, frame, executed: false);
+            return;
+        }
+
+        try
+        {
+            fixed (nint* resourcePointers = resources)
+            {
+                system.Body(new SystemContext(
+                    chunks,
+                    deltaTime,
+                    frame,
+                    resourcePointers,
+                    system.ResourceTerms.Length,
+                    system.Commands,
+                    system.Gizmos,
+                    _world.Selection));
+            }
+
+            system.ConsecutiveFailures = 0;
+        }
+        catch (Exception error)
+        {
+            Report(system, error, frame, executed: true);
+        }
+        finally
+        {
+            // Even when the body threw: it wrote what it wrote, and borrows left out would break every later
+            // frame. Resources are scoped to the run as components are.
+            lock (_native)
+            {
+                if (system.Query is { } query)
+                {
+                    if (system.MarkChanged)
+                    {
+                        query.MarkChanged();
+                    }
+
+                    query.Release();
+                }
+
+                _world.ReleaseResources(system.ResourceTerms);
+            }
+
+            timings?.Ran(new SystemTiming(
+                system.Name,
+                system.Plugin,
+                IsFixed,
+                System.Diagnostics.Stopwatch.GetTimestamp() - started,
+                GC.GetAllocatedBytesForCurrentThread() - allocated));
+        }
+    }
+
+    private void Report(ScheduledSystem system, Exception error, long frame, bool executed)
+    {
+        SystemFailure failure;
+
+        lock (_reporting)
+        {
+            system.ConsecutiveFailures++;
+            FailureCount++;
+
+            failure = new SystemFailure(
+                system.Id,
+                system.Name,
+                error,
+                frame,
+                system.ConsecutiveFailures,
+                executed);
+
+            // A fixed system's failure is told where the schedule it belongs to tells its own.
+            SystemErrorHandler? handler = SystemFailed ?? _fixedOf?.SystemFailed;
+            if (handler is not null)
+            {
+                handler(failure);
+                return;
+            }
+        }
+
+        WriteDefaultReport(failure);
+    }
+
+    /// <summary>
+    /// The report when no handler is installed: the first failure in full, then one line per hundred, as a
+    /// system throwing every frame would bury everything else (<see cref="SystemFailure.ConsecutiveFailures"/> counts them).
+    /// </summary>
+    private static void WriteDefaultReport(SystemFailure failure)
+    {
+        if (failure.ConsecutiveFailures == 1)
+        {
+            Log.Write(LogSeverity.Error, LogSource, failure.ToString());
+        }
+        else if (failure.ConsecutiveFailures % 100 == 0)
+        {
+            Log.Write(
+                LogSeverity.Error,
+                LogSource,
+                $"system '{failure.Name}' has now failed {failure.ConsecutiveFailures} " +
+                $"frames in a row: {failure.Exception.GetType().Name}: {failure.Exception.Message}");
+        }
+    }
+
+    private void EnsureBuilt()
+    {
+        if (!_built)
+        {
+            Build();
+        }
+    }
+
+    private int RequireIndex(SystemId id, string parameterName)
+    {
+        int index = IndexOf(id);
+        if (index < 0)
+        {
+            throw new ArgumentException(
+                $"System {id.Value} is not part of this schedule.",
+                parameterName);
+        }
+
+        return index;
+    }
+
+    private int IndexOf(SystemId id)
+    {
+        for (int i = 0; i < _systems.Count; i++)
+        {
+            if (_systems[i].Id == id)
+            {
+                return i;
+            }
+        }
+
+        return -1;
+    }
+
+    /// <summary>Longest path through the dependency DAG, in systems.</summary>
+    /// <param name="order">A topological order of the systems: an explicit constraint can point from a higher index to a lower.</param>
+    private int ComputeCriticalPath(int[] order)
+    {
+        int count = _systems.Count;
+        if (count == 0)
+        {
+            return 0;
+        }
+
+        var depth = new int[count];
+        int longest = 1;
+
+        foreach (int index in order)
+        {
+            depth[index] = Math.Max(depth[index], 1);
+            foreach (int next in _successors[index])
+            {
+                depth[next] = Math.Max(depth[next], depth[index] + 1);
+                longest = Math.Max(longest, depth[next]);
+            }
+        }
+
+        return longest;
+    }
+
+    private sealed class ScheduledSystem(
+        SystemId id,
+        string name,
+        Query? query,
+        SystemBody body,
+        bool markChanged,
+        NativeResourceTerm[] resourceTerms,
+        CommandBuffer commands,
+        Type? plugin)
+    {
+        public SystemId Id { get; } = id;
+
+        public string Name { get; } = name;
+
+        /// <summary>The plugin that added it, or null for one no plugin did.</summary>
+        public Type? Plugin { get; } = plugin;
+
+        public Query? Query { get; } = query;
+
+        /// <summary>Resource terms in declaration order, fetched fresh each run.</summary>
+        public NativeResourceTerm[] ResourceTerms { get; } = resourceTerms;
+
+        /// <summary>This system's own command buffer, so parallel recording needs no lock.</summary>
+        public CommandBuffer Commands { get; } = commands;
+
+        /// <summary>This system's own gizmos, for the same reason.</summary>
+        public Gizmos Gizmos { get; } = new();
+
+        public SystemBody Body { get; } = body;
+
+        public bool MarkChanged { get; } = markChanged;
+
+        /// <summary>Frames failed in a row; reset the moment the body returns normally.</summary>
+        public int ConsecutiveFailures { get; set; }
+    }
+
+    /// <summary>
+    /// Runs the DAG across a fixed pool of worker threads, greedily: a system starts once its own
+    /// predecessors are done, not a whole stage. Threads are made once and parked between frames.
+    /// </summary>
+    private sealed class ParallelExecutor : IDisposable
+    {
+        private readonly Schedule _schedule;
+        private readonly ConcurrentStack<int> _ready = new();
+        private readonly SemaphoreSlim _work = new(0);
+        private readonly List<Thread> _threads = [];
+
+        /// <summary>
+        /// Made once and reset each frame, never replaced, so a worker signaling after its system can never
+        /// count down the next frame's.
+        /// </summary>
+        private readonly CountdownEvent _done = new(1);
+
+        private float _deltaTime;
+        private long _frame;
+        private volatile bool _shuttingDown;
+
+        public ParallelExecutor(Schedule schedule) => _schedule = schedule;
+
+        public void Run(float deltaTime, long frame, int workers)
+        {
+            _deltaTime = deltaTime;
+            _frame = frame;
+
+            EnsureWorkers(workers);
+
+            // A worker that drains several ready systems on one wake leaves permits behind, which would pile
+            // up into empty wake-ups; every worker is parked here, so the backlog is cleared.
+            while (_work.Wait(0))
+            {
+                // Discarding a stale permit.
+            }
+
+            int count = _schedule._systems.Count;
+            Array.Copy(_schedule._initialPending, _schedule._pending, count);
+
+            _done.Reset(count);
+
+            int seeded = 0;
+            for (int i = 0; i < count; i++)
+            {
+                if (_schedule._pending[i] == 0)
+                {
+                    _ready.Push(i);
+                    seeded++;
+                }
+            }
+
+            _work.Release(Math.Min(seeded, _threads.Count));
+            _done.Wait();
+        }
+
+        public void Dispose()
+        {
+            _shuttingDown = true;
+            _work.Release(_threads.Count);
+
+            foreach (Thread thread in _threads)
+            {
+                thread.Join(TimeSpan.FromSeconds(5));
+            }
+
+            _work.Dispose();
+            _done.Dispose();
+        }
+
+        private void EnsureWorkers(int workers)
+        {
+            while (_threads.Count < workers)
+            {
+                var thread = new Thread(WorkerLoop)
+                {
+                    IsBackground = true,
+                    Name = $"Abyss worker {_threads.Count}",
+                };
+
+                _threads.Add(thread);
+                thread.Start();
+            }
+        }
+
+        private void WorkerLoop()
+        {
+            while (true)
+            {
+                _work.Wait();
+
+                if (_shuttingDown)
+                {
+                    return;
+                }
+
+                while (_ready.TryPop(out int index))
+                {
+                    RunOne(index);
+                }
+            }
+        }
+
+        private void RunOne(int index)
+        {
+            try
+            {
+                // RunSystem already contains system failures. Anything escaping it is an engine
+                // bug or a throwing error handler; either way the frame must still complete, or
+                // the main thread waits forever on a countdown that can never reach zero.
+                _schedule.RunSystem(_schedule._systems[index], _deltaTime, _frame);
+            }
+            catch (Exception error)
+            {
+                Log.Write(LogSeverity.Error, LogSource, $"scheduler fault while running a system: {error}");
+            }
+            finally
+            {
+                ReleaseSuccessors(index);
+                _done.Signal();
+            }
+        }
+
+        private void ReleaseSuccessors(int index)
+        {
+            foreach (int next in _schedule._successors[index])
+            {
+                if (Interlocked.Decrement(ref _schedule._pending[next]) == 0)
+                {
+                    _ready.Push(next);
+                    _work.Release();
+                }
+            }
+        }
+    }
+}

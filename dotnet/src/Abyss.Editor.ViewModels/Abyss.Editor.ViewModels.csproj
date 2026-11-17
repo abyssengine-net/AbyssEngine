@@ -1,0 +1,65 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>Abyss.Editor.ViewModels</RootNamespace>
+    <IsAotCompatible>true</IsAotCompatible>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+  </PropertyGroup>
+
+  <!--
+    The editor's panels, as view models, with no toolkit in them.
+
+    There is no reference to Avalonia here and there should not be one. Two things follow from
+    that, and both are the point of the project existing at all:
+
+    A panel can be tested. Selection surviving a refresh, a value not being yanked out from under
+    somebody who is typing it, an edit landing at the right byte offset — those are the parts of an
+    inspector that are actually worth testing, and none of them needs a window, a dispatcher or a
+    rendered frame. What is left in the Shell is XAML and bindings, which a test could not check
+    meaningfully anyway.
+
+    A panel can be re-hosted. The shell is about to grow a docking layout, where every panel
+    becomes a dockable view model with a data template pointing at its view. Panels written as
+    self-contained view models are wrapped; panels written as inline XAML inside a window are
+    rewritten. This is the cheap half of that move, done before there is anything to migrate.
+
+    It depends on Abyss.Core because a component field is an engine concept — an offset, a kind and
+    a count that the Rust compiler decided — and re-declaring those here to avoid the reference
+    would be inventing a second truth about the same bytes.
+  -->
+  <ItemGroup>
+    <ProjectReference Include="..\Abyss.Core\Abyss.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!--
+      The standard texts of the licenses a crate may ship none of, for a game's third-party notices:
+      by their SPDX names, as the crates of the same license ship them (see CREDITS.md).
+    -->
+    <EmbeddedResource Include="Licenses\*.txt" LogicalName="Abyss.Editor.ViewModels.Licenses.%(Filename)%(Extension)" />
+    <!-- And Roboto's, which the engine compiles in as a game's default font and which travels with it. -->
+    <EmbeddedResource Include="..\..\..\assets\fonts\Roboto\OFL.txt" LogicalName="Abyss.Editor.ViewModels.Fonts.Roboto-OFL.txt" />
+    <!-- And CLDR's, whose plural rules the engine compiles into every game, kept beside them. -->
+    <EmbeddedResource Include="..\..\..\rust\crates\abyss-core\src\localization\plural\CLDR-LICENSE.txt" LogicalName="Abyss.Editor.ViewModels.Licenses.Cldr-LICENSE.txt" />
+    <!--
+      And what the WASI SDK links into a game's module for the web, which ships no texts of its own:
+      wasi-libc's and those of what it is built from, and LLVM's for libc++, libc++abi and
+      compiler-rt, each from the commit the SDK's release names (ThirdPartyNotices.FromWasiSdk).
+    -->
+    <EmbeddedResource Include="Licenses\WasiSdk\*.txt" LogicalName="Abyss.Editor.ViewModels.Licenses.WasiSdk.%(Filename)%(Extension)" />
+    <!--
+      And the manual's tree and the Scripting API's index, as the website builds this version's manual from them, so
+      every page the editor opens is one that version has (ManualViewModel).
+    -->
+    <EmbeddedResource Include="..\..\..\docs\manual.json" LogicalName="Abyss.Editor.ViewModels.Manual.manual.json" />
+    <EmbeddedResource Include="..\..\..\docs\api\index.json" LogicalName="Abyss.Editor.ViewModels.Manual.api.json" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Tests fill in what an add brought, which only the engine thread does otherwise. -->
+    <InternalsVisibleTo Include="Abyss.Editor.ViewModels.Tests" />
+    <!-- And say what a world with no renderer would have drawn. -->
+    <InternalsVisibleTo Include="Abyss.Editor.App.Tests" />
+  </ItemGroup>
+
+</Project>

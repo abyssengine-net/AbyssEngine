@@ -1,0 +1,19 @@
+{
+  "abyssSorting": 1,
+  "next": 3,
+  "axis": "Z",
+  "layers": [
+    {
+      "id": 0,
+      "name": "Default"
+    },
+    {
+      "id": 1,
+      "name": "Background"
+    },
+    {
+      "id": 2,
+      "name": "Foreground"
+    }
+  ]
+}

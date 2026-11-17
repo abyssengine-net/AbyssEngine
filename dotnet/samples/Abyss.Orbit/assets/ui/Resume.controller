@@ -1,0 +1,16 @@
+{
+  "abyssController": 3,
+  "layers": [
+    {
+      "name": "Base",
+      "fade": 0.25,
+      "states": [
+        {
+          "name": "Resume",
+          "clip": "ui/Resume.anim",
+          "model": "d738902f07214208b34f99dcf4edab3d"
+        }
+      ]
+    }
+  ]
+}

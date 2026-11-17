@@ -1,0 +1,20 @@
+# ARM's ASTC encoder (Apache-2.0, see astcenc/LICENSE.txt), the compressor a texture imported for a
+# phone is made with, and the decoder the inspector's preview of one reads it back with. Only the
+# editor links it, through `abyss-core`'s `editor` feature: a game's executable never compresses a
+# texture. `build.rs` compiles astcenc's C++ with the platform's C++ compiler into a static library,
+# and `src/lib.rs` calls it through shim/abyss_astcenc.cpp.
+#
+# astcenc's sources are 5.7.1's, as released (github.com/ARM-software/astc-encoder, tag 5.7.1),
+# unchanged: the library's files of its Source folder, astcenc/Source, without the command line
+# tool's (astcenccli_*), its tests and its build files.
+[package]
+name = "abyss-astcenc"
+version.workspace = true
+authors.workspace = true
+edition.workspace = true
+license = "Apache-2.0"
+rust-version.workspace = true
+publish = false
+
+[build-dependencies]
+cc = "1.4"

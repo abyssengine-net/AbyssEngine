@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The game's window: no title bar, black behind it until it draws. Written by a build from dotnet/build/android. -->
+<resources>
+    <style name="AbyssTheme" parent="Theme.AppCompat.NoActionBar">
+        <item name="android:windowBackground">@android:color/black</item>
+    </style>
+</resources>

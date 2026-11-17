@@ -1,0 +1,640 @@
+using System.ComponentModel;
+using System.Numerics;
+using System.Text;
+using System.Text.Json;
+using Abyss.Native;
+
+namespace Abyss.Core;
+
+/// <summary>
+/// Marks a partial class as a player's preferences: what <see cref="Preferences.Save{T}"/> keeps
+/// and <see cref="Preferences.Load{T}"/> reads back, as <c>name.json</c> in the player's folder.
+/// </summary>
+/// <remarks>
+/// <para>
+/// The source generator writes how it is kept, so nothing is found by reflection, which a built
+/// game, compiled ahead of time, does not have. Its public fields and properties with a getter and
+/// a setter are kept: numbers, <c>bool</c>, <c>string</c>, enums, <c>Vector2</c> to <c>Vector4</c>
+/// and <c>Quaternion</c>, arrays and lists of those, and other classes marked
+/// <see cref="PreferencesAttribute"/>; anything else is not kept, and the build warns where it is declared (<c>ABYSS020</c>).
+/// </para>
+/// <para>
+/// <b>A file written before the class changed still reads</b>: a member it does not have keeps the
+/// value the class starts it with, and one it has that the class does not is passed over. A member
+/// renamed keeps its value where it says its old name, with
+/// <see cref="FormerlySerializedAsAttribute"/>.
+/// </para>
+/// <para>
+/// <b>The name is the file's</b>, kept as the class is renamed: <c>graphics</c> is
+/// <c>graphics.json</c>. A class kept only inside another's needs none.
+/// </para>
+/// </remarks>
+/// <code>
+/// [Preferences("graphics")]
+/// public sealed partial class GraphicsSettings
+/// {
+///     public float Brightness = 1f;
+///     public bool Fullscreen = true;
+/// }
+///
+/// GraphicsSettings graphics = world.Preferences.Load&lt;GraphicsSettings&gt;();
+/// graphics.Brightness = 1.2f;
+/// world.Preferences.Save(graphics);
+/// </code>
+[AttributeUsage(AttributeTargets.Class, Inherited = false)]
+public sealed class PreferencesAttribute : Attribute
+{
+    /// <summary>A class kept only inside another's.</summary>
+    public PreferencesAttribute()
+    {
+    }
+
+    /// <summary>A class kept as <c>name.json</c>.</summary>
+    /// <param name="name">The file's name, without <c>.json</c>: a path under the player's folder, its parts joined by <c>/</c>.</param>
+    public PreferencesAttribute(string name) => Name = name;
+
+    /// <summary>The file's name, without <c>.json</c>; null for a class kept only inside another's.</summary>
+    public string? Name { get; }
+}
+
+/// <summary>What the source generator gives a class marked <see cref="PreferencesAttribute"/>: how its members are written and read.</summary>
+public interface IPreferencesData
+{
+    /// <summary>Writes its members into the object being written.</summary>
+    void WritePreferences(Utf8JsonWriter writer);
+
+    /// <summary>Reads its members from <paramref name="element"/>, keeping what it starts with where that says nothing of one.</summary>
+    void ReadPreferences(JsonElement element);
+}
+
+/// <summary>A class marked <see cref="PreferencesAttribute"/> with a name: kept as a file of its own.</summary>
+public interface IPreferences : IPreferencesData
+{
+    /// <summary>The file's name, without <c>.json</c>.</summary>
+    static abstract string PreferencesName { get; }
+}
+
+/// <summary>
+/// A player's own data — the settings a game keeps for whoever plays it, the keys they rebound,
+/// later their saves — in a folder of theirs: <see cref="World.Preferences"/>.
+/// </summary>
+/// <remarks>
+/// <para>
+/// <b>Where it is</b> is the engine's to say, the same for every game on a platform: on Windows
+/// <c>%LOCALAPPDATA%\Company\Product</c>, from Project Settings' Player, which a game on its own
+/// is given as it starts. The editor keeps a game it plays apart, in the project's
+/// <c>cache/preferences</c>, so trying it changes nothing a player of the built game has.
+/// </para>
+/// <para>
+/// <b>A file is never half written</b>: it is written beside itself and moved over the old one once
+/// it is whole, so a game that stops while it saves leaves what was there before.
+/// </para>
+/// <para>
+/// Typed settings, a class of the game's marked <see cref="PreferencesAttribute"/>, are
+/// <see cref="Load{T}"/>ed and <see cref="Save{T}"/>d whole, no key typed anywhere; anything else is
+/// a file of a name of the game's choosing, read and written as bytes or text.
+/// </para>
+/// </remarks>
+public sealed unsafe class Preferences
+{
+    /// <summary>The engine's own file of each player's rebound keys; no class of a game's may be called it.</summary>
+    public const string InputBindingsName = "input-bindings";
+
+    /// <summary>The version of a typed file this build writes, and the newest it reads.</summary>
+    public const int CurrentVersion = 1;
+
+    /// <summary>The folder of a project's cache the editor keeps a game's player's data in, apart from the built game's.</summary>
+    public const string CacheFolder = "preferences";
+
+    /// <summary>Where the editor keeps the player's data of the game in <paramref name="project"/>: its cache's <see cref="CacheFolder"/>.</summary>
+    public static string InProject(string project)
+    {
+        ArgumentNullException.ThrowIfNull(project);
+        return Path.Combine(project, ModelImporter.CacheFolder, CacheFolder);
+    }
+
+    private const string Source = "preferences";
+
+    private static readonly JsonWriterOptions Options = new()
+    {
+        Indented = true,
+        NewLine = "\n",
+        Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
+    };
+
+    private readonly World _world;
+
+    internal Preferences(World world) => _world = world;
+
+    /// <summary>The folder the player's data is kept in, or null where none was said.</summary>
+    public string? Folder
+    {
+        get
+        {
+            nint world = _world.Handle;
+            uint written;
+            uint has;
+            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_preferences_folder(world, null, 0, &written, &has), nameof(AbyssFfi.abyss_preferences_folder));
+            if (has == 0)
+            {
+                return null;
+            }
+
+            byte[] bytes = new byte[written];
+            fixed (byte* buffer = bytes)
+            {
+                AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_preferences_folder(world, buffer, written, &written, &has), nameof(AbyssFfi.abyss_preferences_folder));
+            }
+
+            return Encoding.UTF8.GetString(bytes);
+        }
+    }
+
+    /// <summary>
+    /// Keeps the player's data in <paramref name="folder"/>, or nowhere: what the editor says of a
+    /// game it plays. The keys each player rebound there are read back at once.
+    /// </summary>
+    public void UseFolder(string? folder)
+    {
+        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_preferences_use_folder(_world.Handle, folder), nameof(AbyssFfi.abyss_preferences_use_folder));
+        _world.RestoreBindings();
+    }
+
+    /// <summary>
+    /// Keeps the player's data where a game called <paramref name="product"/>, made by
+    /// <paramref name="company"/>, keeps it on this platform: what a game on its own says as it
+    /// starts. The keys each player rebound there are read back at once.
+    /// </summary>
+    /// <exception cref="AbyssException">The platform says nowhere.</exception>
+    public void UseGame(string company, string product)
+    {
+        ArgumentNullException.ThrowIfNull(company);
+        ArgumentNullException.ThrowIfNull(product);
+        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_preferences_use_game(_world.Handle, company, product), nameof(AbyssFfi.abyss_preferences_use_game));
+        _world.RestoreBindings();
+    }
+
+    /// <summary>The player's file <paramref name="name"/>, or null where there is none.</summary>
+    /// <exception cref="AbyssException">No folder was said, the name is no file under it, or the platform will not read it.</exception>
+    /// <exception cref="ArgumentException">The name has a null character in it, where the engine would read it as ending.</exception>
+    public byte[]? Read(string name)
+    {
+        Check(name);
+        byte* bytes;
+        uint length;
+        uint found;
+        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_preferences_read(_world.Handle, name, &bytes, &length, &found), nameof(AbyssFfi.abyss_preferences_read));
+        return found == 0 ? null : new ReadOnlySpan<byte>(bytes, (int)length).ToArray();
+    }
+
+    /// <summary>The player's file <paramref name="name"/> as UTF-8 text, or null where there is none.</summary>
+    /// <exception cref="AbyssException">As <see cref="Read"/>.</exception>
+    public string? ReadText(string name) => Read(name) is { } bytes ? Encoding.UTF8.GetString(bytes) : null;
+
+    /// <summary>Writes <paramref name="bytes"/> as the player's file <paramref name="name"/>, whole or not at all, making the folders it is in.</summary>
+    /// <exception cref="AbyssException">No folder was said, the name is no file under it, or the platform will not write it.</exception>
+    /// <exception cref="ArgumentException">The name has a null character in it, where the engine would read it as ending.</exception>
+    public void Write(string name, ReadOnlySpan<byte> bytes)
+    {
+        Check(name);
+        fixed (byte* pointer = bytes)
+        {
+            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_preferences_write(_world.Handle, name, pointer, (uint)bytes.Length), nameof(AbyssFfi.abyss_preferences_write));
+        }
+    }
+
+    /// <summary>Writes <paramref name="text"/> as UTF-8 as the player's file <paramref name="name"/>.</summary>
+    /// <exception cref="AbyssException">As <see cref="Write"/>.</exception>
+    public void WriteText(string name, string text)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        Write(name, Encoding.UTF8.GetBytes(text));
+    }
+
+    /// <summary>Deletes the player's file <paramref name="name"/>.</summary>
+    /// <returns>Whether there was one.</returns>
+    /// <exception cref="AbyssException">No folder was said, the name is no file under it, or the platform will not delete it.</exception>
+    /// <exception cref="ArgumentException">The name has a null character in it, where the engine would read it as ending.</exception>
+    public bool Delete(string name)
+    {
+        Check(name);
+        uint existed;
+        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_preferences_delete(_world.Handle, name, &existed), nameof(AbyssFfi.abyss_preferences_delete));
+        return existed != 0;
+    }
+
+    /// <summary>
+    /// The player's <typeparamref name="T"/> as last saved, what the class starts with where it has
+    /// never been, or a file that cannot be read says so in the log.
+    /// </summary>
+    /// <exception cref="AbyssException">No folder was said, or the platform will not read it.</exception>
+    public T Load<T>()
+        where T : class, IPreferences, new()
+    {
+        var loaded = new T();
+        string name = FileOf<T>();
+        if (ReadText(name) is not { } text)
+        {
+            return loaded;
+        }
+
+        try
+        {
+            using JsonDocument document = JsonDocument.Parse(text);
+            if (document.RootElement.ValueKind != JsonValueKind.Object)
+            {
+                throw new JsonException("it is not an object");
+            }
+
+            loaded.ReadPreferences(document.RootElement);
+        }
+        catch (JsonException unread)
+        {
+            Log.Write(LogSeverity.Warning, Source, $"{name} could not be read, so the game has what {typeof(T).Name} starts with: {unread.Message}");
+        }
+
+        return loaded;
+    }
+
+    /// <summary>Keeps <paramref name="preferences"/> as the player's <typeparamref name="T"/>, whole or not at all.</summary>
+    /// <exception cref="AbyssException">No folder was said, or the platform will not write it.</exception>
+    public void Save<T>(T preferences)
+        where T : class, IPreferences
+    {
+        ArgumentNullException.ThrowIfNull(preferences);
+        WriteText(FileOf<T>(), ToJson(preferences));
+    }
+
+    /// <summary>Forgets the player's <typeparamref name="T"/>, so the next <see cref="Load{T}"/> has what the class starts with.</summary>
+    /// <returns>Whether there was one saved.</returns>
+    public bool Forget<T>()
+        where T : class, IPreferences => Delete(FileOf<T>());
+
+    /// <summary>
+    /// The one <typeparamref name="T"/> the game shares as it plays, read from the player's file the
+    /// first time it is asked for: what every element bound to it is bound to. It is saved where it
+    /// says otherwise than its file — as an element bound to it is let go of (a slider let go, a
+    /// toggle turned, a name typed), by <see cref="SaveUsed"/>, and as the game stops — and let go of
+    /// then, so the next game reads it afresh.
+    /// </summary>
+    /// <code>
+    /// AudioSettings audio = World.Preferences.Use&lt;AudioSettings&gt;();
+    /// Volume.Bind(() =&gt; audio.Volume, value =&gt; audio.Volume = value);
+    /// </code>
+    /// <exception cref="AbyssException">As <see cref="Load{T}"/>.</exception>
+    public T Use<T>()
+        where T : class, IPreferences, new()
+    {
+        if (_used.TryGetValue(typeof(T), out Used? held))
+        {
+            return (T)held.Value;
+        }
+
+        T loaded = Load<T>();
+        _used[typeof(T)] = new Used(loaded, FileOf<T>(), ToJson(loaded));
+        return loaded;
+    }
+
+    /// <summary>Saves each of what <see cref="Use{T}"/> gave that says otherwise than its file now: how many it saved.</summary>
+    /// <exception cref="AbyssException">As <see cref="Save{T}"/>.</exception>
+    public int SaveUsed()
+    {
+        int saved = 0;
+        foreach (Used used in _used.Values)
+        {
+            string now = ToJson(used.Value);
+            if (string.Equals(now, used.Saved, StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            WriteText(used.File, now);
+            used.Saved = now;
+            saved++;
+        }
+
+        return saved;
+    }
+
+    /// <summary>Saves what <see cref="Use{T}"/> gave where it changed, and lets go of it: the game stopped, its classes with it.</summary>
+    internal void LetGo()
+    {
+        try
+        {
+            SaveUsed();
+        }
+        catch (AbyssException refused)
+        {
+            Log.Write(LogSeverity.Warning, Source, $"the player's settings could not be saved as the game stopped: {refused.Message}");
+        }
+
+        _used.Clear();
+    }
+
+    /// <summary>What <see cref="Use{T}"/> gave, by its class.</summary>
+    private readonly Dictionary<Type, Used> _used = [];
+
+    /// <summary>A setting <see cref="Use{T}"/> gave: the one copy, its file, and what was last read from or written to it.</summary>
+    private sealed class Used(IPreferences value, string file, string saved)
+    {
+        public IPreferences Value { get; } = value;
+
+        public string File { get; } = file;
+
+        public string Saved { get; set; } = saved;
+    }
+
+    /// <summary>What <paramref name="preferences"/> is kept as.</summary>
+    public static string ToJson(IPreferencesData preferences)
+    {
+        ArgumentNullException.ThrowIfNull(preferences);
+        using var buffer = new MemoryStream();
+        using (var writer = new Utf8JsonWriter(buffer, Options))
+        {
+            writer.WriteStartObject();
+            writer.WriteNumber("abyssPreferences", CurrentVersion);
+            preferences.WritePreferences(writer);
+            writer.WriteEndObject();
+        }
+
+        return Encoding.UTF8.GetString(buffer.ToArray()) + "\n";
+    }
+
+    private static string FileOf<T>()
+        where T : IPreferences => T.PreferencesName + ".json";
+
+    /// <summary>Refuses a name the engine would be given cut short: one with a null character in it, where its text ends.</summary>
+    private static void Check(string name)
+    {
+        ArgumentNullException.ThrowIfNull(name);
+        if (name.Contains('\0', StringComparison.Ordinal))
+        {
+            throw new ArgumentException("A player's file's name cannot have a null character in it.", nameof(name));
+        }
+    }
+}
+
+/// <summary>
+/// How a member of a class marked <see cref="PreferencesAttribute"/> is written and read: what the
+/// source generator's code calls. Not for a game's own code.
+/// </summary>
+[EditorBrowsable(EditorBrowsableState.Never)]
+public static class PreferencesFields
+{
+#pragma warning disable CS1591 // One of each, by what it writes and reads.
+    public static void WriteValue(Utf8JsonWriter writer, bool value) => writer.WriteBooleanValue(value);
+    public static void WriteValue(Utf8JsonWriter writer, sbyte value) => writer.WriteNumberValue(value);
+    public static void WriteValue(Utf8JsonWriter writer, byte value) => writer.WriteNumberValue(value);
+    public static void WriteValue(Utf8JsonWriter writer, short value) => writer.WriteNumberValue(value);
+    public static void WriteValue(Utf8JsonWriter writer, ushort value) => writer.WriteNumberValue(value);
+    public static void WriteValue(Utf8JsonWriter writer, int value) => writer.WriteNumberValue(value);
+    public static void WriteValue(Utf8JsonWriter writer, uint value) => writer.WriteNumberValue(value);
+    public static void WriteValue(Utf8JsonWriter writer, long value) => writer.WriteNumberValue(value);
+    public static void WriteValue(Utf8JsonWriter writer, ulong value) => writer.WriteNumberValue(value);
+
+    public static void WriteValue(Utf8JsonWriter writer, float value)
+    {
+        if (float.IsFinite(value))
+        {
+            writer.WriteNumberValue(value);
+        }
+        else
+        {
+            writer.WriteNullValue();
+        }
+    }
+
+    public static void WriteValue(Utf8JsonWriter writer, double value)
+    {
+        if (double.IsFinite(value))
+        {
+            writer.WriteNumberValue(value);
+        }
+        else
+        {
+            writer.WriteNullValue();
+        }
+    }
+
+    public static void WriteValue(Utf8JsonWriter writer, string? value)
+    {
+        if (value is null)
+        {
+            writer.WriteNullValue();
+        }
+        else
+        {
+            writer.WriteStringValue(value);
+        }
+    }
+
+    public static void WriteValue(Utf8JsonWriter writer, Vector2 value) => Numbers(writer, [value.X, value.Y]);
+    public static void WriteValue(Utf8JsonWriter writer, Vector3 value) => Numbers(writer, [value.X, value.Y, value.Z]);
+    public static void WriteValue(Utf8JsonWriter writer, Vector4 value) => Numbers(writer, [value.X, value.Y, value.Z, value.W]);
+    public static void WriteValue(Utf8JsonWriter writer, Quaternion value) => Numbers(writer, [value.X, value.Y, value.Z, value.W]);
+
+    public static void WriteEnum<T>(Utf8JsonWriter writer, T value)
+        where T : struct, Enum => writer.WriteStringValue(value.ToString());
+
+    public static void WriteNested(Utf8JsonWriter writer, IPreferencesData? value)
+    {
+        if (value is null)
+        {
+            writer.WriteNullValue();
+            return;
+        }
+
+        writer.WriteStartObject();
+        value.WritePreferences(writer);
+        writer.WriteEndObject();
+    }
+
+    /// <summary>The member called <paramref name="name"/>, or the first of its former names there is.</summary>
+    public static bool Find(JsonElement element, string name, out JsonElement found, params string[] former)
+    {
+        if (element.TryGetProperty(name, out found))
+        {
+            return true;
+        }
+
+        foreach (string old in former)
+        {
+            if (element.TryGetProperty(old, out found))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    public static bool TryRead(JsonElement element, out bool value)
+    {
+        value = element.ValueKind == JsonValueKind.True;
+        return element.ValueKind is JsonValueKind.True or JsonValueKind.False;
+    }
+
+    public static bool TryRead(JsonElement element, out sbyte value)
+    {
+        value = default;
+        return element.ValueKind == JsonValueKind.Number && element.TryGetSByte(out value);
+    }
+
+    public static bool TryRead(JsonElement element, out byte value)
+    {
+        value = default;
+        return element.ValueKind == JsonValueKind.Number && element.TryGetByte(out value);
+    }
+
+    public static bool TryRead(JsonElement element, out short value)
+    {
+        value = default;
+        return element.ValueKind == JsonValueKind.Number && element.TryGetInt16(out value);
+    }
+
+    public static bool TryRead(JsonElement element, out ushort value)
+    {
+        value = default;
+        return element.ValueKind == JsonValueKind.Number && element.TryGetUInt16(out value);
+    }
+
+    public static bool TryRead(JsonElement element, out int value)
+    {
+        value = default;
+        return element.ValueKind == JsonValueKind.Number && element.TryGetInt32(out value);
+    }
+
+    public static bool TryRead(JsonElement element, out uint value)
+    {
+        value = default;
+        return element.ValueKind == JsonValueKind.Number && element.TryGetUInt32(out value);
+    }
+
+    public static bool TryRead(JsonElement element, out long value)
+    {
+        value = default;
+        return element.ValueKind == JsonValueKind.Number && element.TryGetInt64(out value);
+    }
+
+    public static bool TryRead(JsonElement element, out ulong value)
+    {
+        value = default;
+        return element.ValueKind == JsonValueKind.Number && element.TryGetUInt64(out value);
+    }
+
+    public static bool TryRead(JsonElement element, out float value)
+    {
+        value = default;
+        return element.ValueKind == JsonValueKind.Number && element.TryGetSingle(out value);
+    }
+
+    public static bool TryRead(JsonElement element, out double value)
+    {
+        value = default;
+        return element.ValueKind == JsonValueKind.Number && element.TryGetDouble(out value);
+    }
+
+    public static bool TryRead(JsonElement element, out string? value)
+    {
+        value = element.ValueKind == JsonValueKind.String ? element.GetString() : null;
+        return element.ValueKind is JsonValueKind.String or JsonValueKind.Null;
+    }
+
+    public static bool TryRead(JsonElement element, out Vector2 value)
+    {
+        bool read = TryNumbers(element, 2, out float[] numbers);
+        value = read ? new Vector2(numbers[0], numbers[1]) : default;
+        return read;
+    }
+
+    public static bool TryRead(JsonElement element, out Vector3 value)
+    {
+        bool read = TryNumbers(element, 3, out float[] numbers);
+        value = read ? new Vector3(numbers[0], numbers[1], numbers[2]) : default;
+        return read;
+    }
+
+    public static bool TryRead(JsonElement element, out Vector4 value)
+    {
+        bool read = TryNumbers(element, 4, out float[] numbers);
+        value = read ? new Vector4(numbers[0], numbers[1], numbers[2], numbers[3]) : default;
+        return read;
+    }
+
+    public static bool TryRead(JsonElement element, out Quaternion value)
+    {
+        bool read = TryNumbers(element, 4, out float[] numbers);
+        value = read ? new Quaternion(numbers[0], numbers[1], numbers[2], numbers[3]) : default;
+        return read;
+    }
+
+    public static bool TryReadEnum<T>(JsonElement element, out T value)
+        where T : struct, Enum
+    {
+        value = default;
+        return element.ValueKind == JsonValueKind.String
+            && Enum.TryParse(element.GetString(), ignoreCase: false, out value)
+            && Enum.IsDefined(value);
+    }
+
+    /// <summary>A class kept inside another's, read into <paramref name="into"/>, made where it is null; null where the file says null.</summary>
+    public static bool TryReadNested<T>(JsonElement element, T? into, out T? value)
+        where T : class, IPreferencesData, new()
+    {
+        value = into;
+        if (element.ValueKind == JsonValueKind.Null)
+        {
+            value = null;
+            return true;
+        }
+
+        if (element.ValueKind != JsonValueKind.Object)
+        {
+            return false;
+        }
+
+        value ??= new T();
+        value.ReadPreferences(element);
+        return true;
+    }
+#pragma warning restore CS1591
+
+    private static void Numbers(Utf8JsonWriter writer, ReadOnlySpan<float> numbers)
+    {
+        writer.WriteStartArray();
+        foreach (float number in numbers)
+        {
+            WriteValue(writer, number);
+        }
+
+        writer.WriteEndArray();
+    }
+
+    private static bool TryNumbers(JsonElement element, int count, out float[] numbers)
+    {
+        numbers = new float[count];
+        if (element.ValueKind != JsonValueKind.Array || element.GetArrayLength() != count)
+        {
+            return false;
+        }
+
+        int at = 0;
+        foreach (JsonElement item in element.EnumerateArray())
+        {
+            if (!TryRead(item, out numbers[at++]))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+}
+
+public sealed partial class World
+{
+    private Preferences? _preferences;
+
+    /// <summary>The player's own data: typed settings and files, in a folder of theirs; see <see cref="Abyss.Core.Preferences"/>.</summary>
+    public Preferences Preferences => _preferences ??= new Preferences(this);
+}

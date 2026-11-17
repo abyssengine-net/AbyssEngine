@@ -1,0 +1,122 @@
+<#
+.SYNOPSIS
+    Builds and verifies AbyssEngine end to end.
+
+.DESCRIPTION
+    Runs the Rust test suite, the .NET test suite, and optionally the benchmarks. The .NET build
+    invokes cargo itself, so the Rust library is always in step with the managed assemblies; this
+    script exists to run everything in one command and to fail loudly on the first problem.
+
+.PARAMETER Configuration
+    Debug or Release. Release is required for meaningful benchmark numbers.
+
+.PARAMETER Bench
+    Also run the Rust and C# benchmarks. Implies -Configuration Release.
+
+.PARAMETER SkipTests
+    Build only.
+
+.EXAMPLE
+    ./tools/build.ps1
+    Builds and tests everything in Debug.
+
+.EXAMPLE
+    ./tools/build.ps1 -Bench
+    Builds in Release and runs the full Phase 1 measurement.
+#>
+[CmdletBinding()]
+param(
+    [ValidateSet('Debug', 'Release')]
+    [string]$Configuration = 'Debug',
+
+    [switch]$Bench,
+
+    [switch]$SkipTests
+)
+
+$ErrorActionPreference = 'Stop'
+Set-StrictMode -Version Latest
+
+$repoRoot = Split-Path -Parent $PSScriptRoot
+$rustRoot = Join-Path $repoRoot 'rust'
+$dotnetRoot = Join-Path $repoRoot 'dotnet'
+
+if ($Bench) { $Configuration = 'Release' }
+
+# rustup puts cargo in a well-known place, but a shell opened before rustup was installed will
+# not have it on PATH. Resolve it explicitly rather than failing with "command not found".
+$cargoBin = if ($env:CARGO_HOME) { Join-Path $env:CARGO_HOME 'bin' } else { Join-Path $HOME '.cargo/bin' }
+if ((Test-Path $cargoBin) -and ($env:PATH -notlike "*$cargoBin*")) {
+    $env:PATH = "$cargoBin$([System.IO.Path]::PathSeparator)$env:PATH"
+}
+
+if (-not (Get-Command cargo -ErrorAction SilentlyContinue)) {
+    throw "cargo not found. Install Rust from https://rustup.rs and re-run."
+}
+
+function Invoke-Step {
+    param([string]$Name, [scriptblock]$Action)
+
+    Write-Host ''
+    Write-Host "==> $Name" -ForegroundColor Cyan
+
+    # cargo and dotnet write progress to stderr even on success. Under Windows PowerShell 5.1
+    # with ErrorActionPreference = Stop, that alone aborts the script, so success has to be
+    # judged by the exit code instead. The preference is restored immediately afterwards.
+    $previous = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    try {
+        & $Action
+    }
+    finally {
+        $ErrorActionPreference = $previous
+    }
+
+    if ($LASTEXITCODE -ne 0) {
+        throw "$Name failed with exit code $LASTEXITCODE."
+    }
+}
+
+$cargoFlags = if ($Configuration -eq 'Release') { '--release' } else { '' }
+
+Invoke-Step 'cargo fmt --check' {
+    Push-Location $rustRoot
+    try { cargo fmt --all --check } finally { Pop-Location }
+}
+
+Invoke-Step 'cargo clippy' {
+    Push-Location $rustRoot
+    try { cargo clippy --all-targets -- -D warnings } finally { Pop-Location }
+}
+
+if (-not $SkipTests) {
+    Invoke-Step 'cargo test' {
+        Push-Location $rustRoot
+        try { cargo test --all } finally { Pop-Location }
+    }
+}
+
+Invoke-Step "dotnet build ($Configuration)" {
+    dotnet build (Join-Path $dotnetRoot 'Abyss.slnx') -c $Configuration --nologo
+}
+
+if (-not $SkipTests) {
+    Invoke-Step 'dotnet test' {
+        dotnet test (Join-Path $dotnetRoot 'Abyss.slnx') -c $Configuration --no-build --nologo
+    }
+}
+
+if ($Bench) {
+    Invoke-Step 'Rust baselines' {
+        Push-Location $rustRoot
+        try { cargo run --release -p abyss-bench } finally { Pop-Location }
+    }
+
+    Invoke-Step 'C# shared-memory benchmark' {
+        dotnet run --project (Join-Path $dotnetRoot 'bench/Abyss.Bench/Abyss.Bench.csproj') `
+            -c Release --no-build
+    }
+}
+
+Write-Host ''
+Write-Host 'All steps passed.' -ForegroundColor Green

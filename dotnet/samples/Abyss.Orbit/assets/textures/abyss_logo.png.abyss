@@ -1,0 +1,11 @@
+{
+  "version": 3,
+  "guid": "6d33cf113bfc4cd183855291b38be3c0",
+  "import": {
+    "filter": "bilinear",
+    "wrap": "repeat",
+    "compression": "lowquality",
+    "maxSize": 256,
+    "aniso": 6
+  }
+}

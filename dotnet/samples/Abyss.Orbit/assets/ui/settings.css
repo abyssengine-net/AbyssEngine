@@ -1,0 +1,87 @@
+/* The look of ui/settings.ui: each control's states, and a ring round what has focus once a key
+   or a gamepad has moved it. */
+
+.screen {
+    background-color: #10131bcc;
+}
+
+.title {
+    font-size: 56px;
+    color: #f3efe6;
+}
+
+.label {
+    font-size: 24px;
+    color: #f3efe6;
+}
+
+/* The toggle is the whole row, its box and its label, so a click on the label turns it too. */
+.toggle {
+    border-radius: 6px;
+}
+
+.toggle > .box {
+    border: 3px solid #f3efe6;
+    border-radius: 6px;
+    background-color: #1b1f2b;
+    transition: background-color 0.12s;
+}
+
+.toggle:checked > .box {
+    background-color: #f2c14e;
+}
+
+.rail {
+    border-radius: 3px;
+    background-color: #5a6072;
+}
+
+.thumb {
+    border-radius: 12px;
+    background-color: #f2c14e;
+}
+
+.field {
+    border: 2px solid #5a6072;
+    border-radius: 6px;
+    background-color: #1b1f2b;
+    color: #f3efe6;
+    font-size: 22px;
+}
+
+.list {
+    border: 2px solid #5a6072;
+    border-radius: 6px;
+    padding: 6px;
+}
+
+.button {
+    border-top-right-radius: 10px;
+    border-bottom-right-radius: 10px;
+    border-bottom-left-radius: 10px;
+    background-color: #f2c14e;
+    transition: background-color 0.15s;
+    border-top-left-radius: 10px;
+}
+
+.button:hover {
+    background-color: #ffd56e;
+}
+
+.button:active {
+    background-color: #d9a730;
+}
+
+.button-label {
+    font-size: 26px;
+    color: #1b1f2b;
+}
+
+.toggle:focus-visible,
+.slider:focus-visible,
+.field:focus-visible,
+.button:focus-visible {
+    outline-width: 3px;
+    outline-color: #6e92f5;
+    outline-offset: 3px;
+}

@@ -1,0 +1,53 @@
+[package]
+name = "abyss-ffi"
+version.workspace = true
+authors.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[lib]
+name = "abyss_ffi"
+crate-type = ["cdylib", "rlib"]
+
+[features]
+# The entry points only the editor calls, each marked `#[editor_only]`, and what of `abyss-core`
+# they call; see `abyss-macros`. On by default, for the library the editor and `dotnet run` load; a
+# game's executable is built without it, its entry points there refusing.
+default = ["editor"]
+editor = ["abyss-core/editor"]
+# In a browser, the API Bevy's renderer draws through, one of the two; see `abyss-core`.
+webgl2 = ["abyss-core/webgl2"]
+webgpu = ["abyss-core/webgpu"]
+
+[dependencies]
+abyss-core = { workspace = true }
+abyss-macros = { workspace = true }
+
+[dev-dependencies]
+# Only for the frame-loop tests, which need a runner that owns the loop the way `bevy_winit` does.
+bevy_app = { workspace = true }
+# Only for the test that declares a component the way a game's plugin would, to see what it says
+# cross the boundary.
+bevy_ecs = { workspace = true }
+bevy_reflect = { workspace = true }
+# Only for the test that drags a file onto a world, as winit and Bevy would.
+bevy_window = { workspace = true }
+# Only for the test that puts a file in the platform's trash, to find it there and take it back out.
+trash = { workspace = true }
+# Only for the test that imports a texture across the boundary, to write the PNG it imports.
+image = { workspace = true }
+# Only for the test that draws a game shader's variants across the boundary, to reach the material
+# a pipeline would be made for.
+bevy_asset = { workspace = true }
+# Only for the test that has the Scene panel's grid made across the boundary, to give a world the
+# meshes and materials a world that renders has.
+bevy_mesh = { workspace = true }
+bevy_pbr = { workspace = true }
+# Only for the test that sizes a sprite across the boundary, to give it a rectangle of its image.
+bevy_sprite = { workspace = true }
+bevy_math = { workspace = true }
+# Only for the test that asks a camera for a point of its screen across the boundary, to give it
+# its projection worked out and a place.
+bevy_camera = { workspace = true }
+bevy_transform = { workspace = true }

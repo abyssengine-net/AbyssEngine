@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>Abyss.Core</RootNamespace>
+    <IsAotCompatible>true</IsAotCompatible>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Abyss.Native\Abyss.Native.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Tests reach the raw handle to exercise the FFI boundary's error mapping directly. -->
+    <InternalsVisibleTo Include="Abyss.Core.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!--
+      ReferenceOutputAssembly is false because a netstandard2.0 analyzer must not become a
+      compile-time dependency of a net10.0 consumer; the compiler loads it, it is not linked in.
+
+      Note this does NOT flow to projects that reference Abyss.Core: analyzers travel
+      transitively through NuGet packages but not through ProjectReference, so every project in
+      this repo that declares systems needs the same reference. Packaging Abyss.Core will make
+      that automatic for real consumers.
+    -->
+    <ProjectReference Include="..\Abyss.SourceGenerators\Abyss.SourceGenerators.csproj"
+                      OutputItemType="Analyzer"
+                      ReferenceOutputAssembly="false" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,228 @@
+# The engine built on each platform it is published for, as an editor's Release build makes it
+# there: the editor, the engine's native library and the SDK. Run by hand (Actions ▸ Build ▸ Run
+# workflow), or for a version's tag, v0.1.0, which has to be the engine's version.
+#
+# What a run leaves, kept a week:
+#
+#   editor-win-x64                         the editor, ready to run with its own .NET runtime, so on
+#                                          a computer with no .NET too, its SDK packages in sdk/ and
+#                                          the engine's own packages in packages/, Physics 2D with
+#                                          Box2D's library, Physics 3D with Jolt Physics' and
+#                                          Navigation with Recast & Detour's for every runtime
+#   editor-linux-x64.tar.gz                the same, in a tar that keeps the executable runnable
+#   editor-osx-arm64.tar.gz
+#   sdk                                    AbyssEngine.Sdk, and the engine's library for every
+#                                          runtime, AbyssEngine.Sdk.Native.<runtime>; the SDK with
+#                                          OpenSSL for Android, which a game built for it links
+#
+# Not on every push while the repository is private: a run is minutes on three machines, macOS's
+# counted many times over. No Intel Mac: the engine is not made for one.
+
+name: Build
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  # A version's tag names the version the engine says it is, before anything is built.
+  version:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: dotnet/Directory.Build.props
+          sparse-checkout-cone-mode: false
+      - name: The tag is the engine's version
+        if: github.ref_type == 'tag'
+        run: |
+          version=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' dotnet/Directory.Build.props)
+          if [ "${GITHUB_REF_NAME#v}" != "$version" ]; then
+            echo "::error::The tag $GITHUB_REF_NAME is not the engine's version, $version (dotnet/Directory.Build.props)."
+            exit 1
+          fi
+
+  # The libraries of the engine's own packages, Box2D's, Jolt Physics' and Recast & Detour's, built
+  # on each platform first (natives.yml), so the editor built on each carries the packages with all
+  # three platforms' libraries: a game made on one is built on another.
+  natives:
+    needs: version
+    uses: ./.github/workflows/natives.yml
+
+  # OpenSSL and .NET's cryptography over it, built for Android with the runner's NDK
+  # (tools/android-openssl/build.sh), for the SDK every editor carries: a game built for Android
+  # links them, as Android gives an app no OpenSSL. The shim is the source of the .NET this run
+  # builds with, as the editors are built with it.
+  android-openssl:
+    needs: version
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: tools/android-openssl
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      - name: OpenSSL for Android
+        run: |
+          version=$(dotnet --info | awk '/^Host:/ { getline; print $2 }')
+          ANDROID_NDK_HOME="$ANDROID_NDK_LATEST_HOME" sh tools/android-openssl/build.sh "$version" openssl
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: android-openssl
+          path: openssl/
+          retention-days: 1
+          if-no-files-found: error
+
+  build:
+    name: ${{ matrix.runtime }}
+    needs: [natives, android-openssl]
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            runtime: win-x64
+          - os: ubuntu-latest
+            runtime: linux-x64
+          - os: macos-latest
+            runtime: osx-arm64
+    runs-on: ${{ matrix.os }}
+    env:
+      EDITOR_OUTPUT: dotnet/src/Abyss.Editor.App/bin/Release/net10.0
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      # What Bevy builds against on Linux: ALSA for sound, udev for gamepads, X11 for windows.
+      - name: Linux libraries
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends pkg-config libasound2-dev libudev-dev libx11-dev libxkbcommon-dev
+
+      # The toolchain rust/rust-toolchain.toml names, with its components.
+      - name: Rust
+        working-directory: rust
+        run: rustup toolchain install
+
+      # What cargo built of Bevy and the rest, kept between runs: a run from nothing compiles all of it.
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust -> target
+
+      # Box2D's library for every runtime into the Physics 2D package's native folder, a folder
+      # each by its runtime, as the editor's build carries the package.
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: box2d-*
+          path: packages/abyss.physics2d/native
+
+      - name: Box2D, a folder each by runtime
+        shell: bash
+        working-directory: packages/abyss.physics2d/native
+        run: |
+          for folder in box2d-*; do mv "$folder" "${folder#box2d-}"; done
+          ls -R
+
+      # And Jolt Physics' into the Physics 3D package's, the same way.
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: jolt-*
+          path: packages/abyss.physics3d/native
+
+      - name: Jolt Physics, a folder each by runtime
+        shell: bash
+        working-directory: packages/abyss.physics3d/native
+        run: |
+          for folder in jolt-*; do mv "$folder" "${folder#jolt-}"; done
+          ls -R
+
+      # And Recast & Detour's into the Navigation package's.
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: recast-*
+          path: packages/abyss.navigation/native
+
+      - name: Recast & Detour, a folder each by runtime
+        shell: bash
+        working-directory: packages/abyss.navigation/native
+        run: |
+          for folder in recast-*; do mv "$folder" "${folder#recast-}"; done
+          ls -R
+
+      # OpenSSL for Android where the SDK's build files are, which it packs.
+      - uses: actions/download-artifact@v8
+        with:
+          name: android-openssl
+          path: dotnet/build/android/openssl
+
+      # The engine's library with cargo, the editor, and the SDK's packages beside it; the editor
+      # with its own .NET runtime, so that it starts on a computer that has none.
+      - name: Build
+        run: dotnet build dotnet/src/Abyss.Editor.App -c Release -nologo -p:AbyssSelfContained=true
+
+      - name: Editor (Windows)
+        if: runner.os == 'Windows'
+        uses: actions/upload-artifact@v7
+        with:
+          name: editor-${{ matrix.runtime }}
+          path: ${{ env.EDITOR_OUTPUT }}/
+          retention-days: 7
+          if-no-files-found: error
+
+      - name: Editor, in a tar
+        if: runner.os != 'Windows'
+        run: tar -czf editor-${{ matrix.runtime }}.tar.gz -C "$EDITOR_OUTPUT" .
+
+      - name: Editor (Linux, macOS)
+        if: runner.os != 'Windows'
+        uses: actions/upload-artifact@v7
+        with:
+          path: editor-${{ matrix.runtime }}.tar.gz
+          archive: false
+          retention-days: 7
+          if-no-files-found: error
+
+      # Gathered into one by the sdk job, so a day is enough.
+      - uses: actions/upload-artifact@v7
+        with:
+          name: sdk-${{ matrix.runtime }}
+          path: ${{ env.EDITOR_OUTPUT }}/sdk/*.nupkg
+          retention-days: 1
+          if-no-files-found: error
+
+  # One SDK, which every platform packs the same, and the engine's library for each.
+  sdk:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: sdk-*
+          merge-multiple: true
+          path: sdk
+
+      - name: The SDK and a library for each runtime
+        run: |
+          ls -l sdk
+          for runtime in win-x64 linux-x64 osx-arm64; do
+            ls sdk/AbyssEngine.Sdk.Native.$runtime.*.nupkg > /dev/null || { echo "::error::No library for $runtime."; exit 1; }
+          done
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: sdk
+          path: sdk/*.nupkg
+          retention-days: 7
+          if-no-files-found: error

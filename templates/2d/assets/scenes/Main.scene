@@ -1,0 +1,33 @@
+{
+  "abyssScene": 9,
+  "assets": [],
+  "entities": [
+    {
+      "id": 251195779520347,
+      "name": "Main Camera",
+      "transform": {},
+      "components": {
+        "Camera2d": {},
+        "Projection": {
+          "": {
+            "Orthographic": {
+              "near": -1000.0,
+              "far": 1000.0,
+              "viewport_origin": [
+                0.5,
+                0.5
+              ],
+              "scaling_mode": {
+                "FixedVertical": {
+                  "viewport_height": 10.0
+                }
+              },
+              "scale": 1.0
+            }
+          }
+        },
+        "AudioListener": {}
+      }
+    }
+  ]
+}

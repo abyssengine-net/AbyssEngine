@@ -1,0 +1,256 @@
+<Project>
+
+  <!--
+    A game for Android: an APK to install on a phone, its C#, the engine and its Rust in one library,
+    libmain.so, which Google's GameActivity loads and calls android_main in.
+
+      dotnet publish <game>.csproj -c Release -r linux-bionic-arm64 -p:AbyssPlayer=true
+        -p:AbyssPlayerAndroid=true -p:AbyssAndroidNdk=<folder> -p:AbyssAndroidSdk=<folder>
+        -p:AbyssJavaHome=<folder> -p:AbyssGradle=<gradle> -p:AbyssPlayerOutput=<folder>
+        -p:AbyssPlayerName=<title> -p:AbyssAndroidPackage=<id> [-p:AbyssAndroidVersion=1.0.0]
+        [-p:AbyssAndroidVersionCode=1] [-p:AbyssAndroidOrientation=sensorLandscape]
+        [-p:AbyssAndroidFullscreen=true] [-p:AbyssAndroidBundle=true] [-p:AbyssAndroidIcons=<res folder>]
+        [-p:AbyssAndroidX64=true]
+
+    with the NDK's toolchain (toolchains/llvm/prebuilt/<host>/bin) first on the PATH, which NativeAOT
+    looks its tools up on. The game's C# is compiled ahead of time by NativeAOT for Android's C
+    library, bionic, into a static library, from any desktop: NativeAOT refuses another system's
+    than the one it runs on (DisableUnsupportedError, which it does not test), and its runtime for
+    bionic is its runtime pack, which it resolves only when asked (PublishAotUsingRuntimePack). Cargo
+    links it, the .NET runtime's libraries and Android's into the engine's player, a crate of the
+    build's own written into obj\player-android from dotnet/build/player-android (see
+    rust/crates/abyss-player, "On Android"); and Gradle makes the APK of a project the build writes
+    into obj\android from dotnet/build/android: the library, the packs kept as they are for the game
+    to read where they lie, Google's GameActivity, and the engine's activity, AbyssActivity. It is a
+    release build, signed with the release key the environment names — ABYSS_ANDROID_KEYSTORE, its
+    _PASSWORD, ABYSS_ANDROID_KEY_ALIAS and ABYSS_ANDROID_KEY_PASSWORD, which Gradle reads (see
+    android/build.gradle.kts.in) — or with the debug key Google's Android Gradle plugin makes once on
+    each computer. What is left in <folder> is <title>.apk, or with AbyssAndroidBundle the App Bundle
+    Google Play takes, <title>.aab.
+
+    With -p:AbyssAndroidGradle=false the publish stops once the app's project is written, in
+    obj\android, and the target AbyssAndroidApp makes the app of it, run with the same properties:
+    the editor puts the game's third-party notices into the app's assets between the two, as
+    pack\THIRD-PARTY-NOTICES.txt, which what the publish compiled says.
+
+    With AbyssAndroidX64 the app is for x86-64 as well as for 64-bit ARM: once the publish has made
+    the library for ARM and written the app's project, it publishes the game again for
+    linux-bionic-x64, whose library goes beside the first in the app, and that publish makes only
+    its library (_AbyssAndroidSecond).
+
+    Its C# is compiled with ABYSS_ANDROID defined, as the editor's and a desktop's are not.
+  -->
+
+  <PropertyGroup Condition="'$(AbyssPlayer)' == 'true' AND '$(AbyssPlayerAndroid)' == 'true'">
+    <RuntimeIdentifier>linux-bionic-arm64</RuntimeIdentifier>
+    <DisableUnsupportedError>true</DisableUnsupportedError>
+    <PublishAotUsingRuntimePack>true</PublishAotUsingRuntimePack>
+    <CppCompilerAndLinker>clang</CppCompilerAndLinker>
+    <!-- The library is stripped as a whole, once cargo has linked it. -->
+    <StripSymbols>false</StripSymbols>
+    <DefineConstants>$(DefineConstants);ABYSS_ANDROID</DefineConstants>
+    <AbyssAndroidVersion Condition="'$(AbyssAndroidVersion)' == ''">1.0.0</AbyssAndroidVersion>
+    <AbyssAndroidVersionCode Condition="'$(AbyssAndroidVersionCode)' == ''">1</AbyssAndroidVersionCode>
+    <AbyssAndroidOrientation Condition="'$(AbyssAndroidOrientation)' == ''">sensorLandscape</AbyssAndroidOrientation>
+    <AbyssAndroidFullscreen Condition="'$(AbyssAndroidFullscreen)' == ''">true</AbyssAndroidFullscreen>
+    <AbyssAndroidBundle Condition="'$(AbyssAndroidBundle)' == ''">false</AbyssAndroidBundle>
+    <AbyssAndroidX64 Condition="'$(AbyssAndroidX64)' == ''">false</AbyssAndroidX64>
+    <!-- Restored for both where it is built for both, so the second publish has what NativeAOT compiles for x86-64 with. -->
+    <RuntimeIdentifiers Condition="'$(AbyssAndroidX64)' == 'true'">linux-bionic-arm64;linux-bionic-x64</RuntimeIdentifiers>
+    <!-- What Rust and Android call the processor this publish is for. -->
+    <_AbyssAndroidRust>aarch64-linux-android</_AbyssAndroidRust>
+    <_AbyssAndroidAbi>arm64-v8a</_AbyssAndroidAbi>
+    <_AbyssAndroidRust Condition="'$(RuntimeIdentifier)' == 'linux-bionic-x64'">x86_64-linux-android</_AbyssAndroidRust>
+    <_AbyssAndroidAbi Condition="'$(RuntimeIdentifier)' == 'linux-bionic-x64'">x86_64</_AbyssAndroidAbi>
+    <!-- Those the app carries, as its Gradle project lists them. -->
+    <_AbyssAndroidAbis>&quot;arm64-v8a&quot;</_AbyssAndroidAbis>
+    <_AbyssAndroidAbis Condition="'$(AbyssAndroidX64)' == 'true'">&quot;arm64-v8a&quot;, &quot;x86_64&quot;</_AbyssAndroidAbis>
+    <!-- The API level the compilers are told: the oldest Android the game runs on. -->
+    <AbyssAndroidApi>26</AbyssAndroidApi>
+    <_AbyssNdkHost Condition="$([MSBuild]::IsOSPlatform('Windows'))">windows-x86_64</_AbyssNdkHost>
+    <_AbyssNdkHost Condition="$([MSBuild]::IsOSPlatform('Linux'))">linux-x86_64</_AbyssNdkHost>
+    <_AbyssNdkHost Condition="$([MSBuild]::IsOSPlatform('OSX'))">darwin-x86_64</_AbyssNdkHost>
+    <AbyssNdkBin>$([MSBuild]::NormalizeDirectory('$(AbyssAndroidNdk)', 'toolchains', 'llvm', 'prebuilt', '$(_AbyssNdkHost)', 'bin'))</AbyssNdkBin>
+    <_AbyssNdkExe Condition="$([MSBuild]::IsOSPlatform('Windows'))">.exe</_AbyssNdkExe>
+    <_AbyssNdkScript Condition="$([MSBuild]::IsOSPlatform('Windows'))">.cmd</_AbyssNdkScript>
+    <AbyssAndroidCrate>$([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)', '$(BaseIntermediateOutputPath)', 'player-android'))</AbyssAndroidCrate>
+    <AbyssAndroidApp>$([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)', '$(BaseIntermediateOutputPath)', 'android'))</AbyssAndroidApp>
+    <AbyssAndroidTargetDir>$([MSBuild]::NormalizeDirectory('$(AbyssTargetRoot)', 'player-android'))</AbyssAndroidTargetDir>
+    <AbyssAndroidTargetDir Condition="'$(AbyssPlayerOptimize)' == 'size'">$([MSBuild]::NormalizeDirectory('$(AbyssTargetRoot)', 'player-android-size'))</AbyssAndroidTargetDir>
+    <AbyssAndroidTemplates>$(MSBuildThisFileDirectory)player-android\</AbyssAndroidTemplates>
+    <AbyssAndroidAppTemplates>$(MSBuildThisFileDirectory)android\</AbyssAndroidAppTemplates>
+  </PropertyGroup>
+
+  <!--
+    The NDK's archiver, llvm-ar, for the static library NativeAOT makes: its targets name ar for every
+    system but Windows as they are read, past what a project says, so it is said as the build runs,
+    before the library is made. The NDK has no ar.
+  -->
+  <Target Name="AbyssAndroidArchiver" BeforeTargets="LinkNative" Condition="'$(AbyssPlayer)' == 'true' AND '$(AbyssPlayerAndroid)' == 'true'">
+    <PropertyGroup>
+      <CppLibCreator>$(AbyssNdkBin)llvm-ar$(_AbyssNdkExe)</CppLibCreator>
+    </PropertyGroup>
+  </Target>
+
+  <!--
+    Its packages' native libraries for Android, each packages/<id>/native/linux-bionic-arm64/lib<name>.a
+    (and linux-bionic-x64 for x86-64),
+    which the package's C# calls as <name>: a straight call within libmain.so each, as the engine's
+    are, named before the compiler's list of them is written (WriteIlcRspFileForCompilation, which
+    runs before anything hooked to run before IlcCompile), and linked with the game's C# (see
+    AbyssPlayerAndroid), as a browser's module links them. A package with native libraries but none
+    built for Android stops the build: the game's C# would call into a library its phone does not
+    have, and end at the first call.
+  -->
+  <Target Name="AbyssAndroidNatives" BeforeTargets="WriteIlcRspFileForCompilation" Condition="'$(AbyssPlayer)' == 'true' AND '$(AbyssPlayerAndroid)' == 'true'">
+    <ItemGroup>
+      <AbyssAndroidNative Include="$(MSBuildProjectDirectory)/packages/*/native/$(RuntimeIdentifier)/lib*.a" />
+      <DirectPInvoke Include="@(AbyssAndroidNative->'%(Filename)'->Substring(3))" />
+      <_AbyssAndroidPackage Include="$([System.IO.Directory]::GetDirectories('$(MSBuildProjectDirectory)/packages'))" Condition="Exists('$(MSBuildProjectDirectory)/packages')" />
+      <_AbyssAndroidless Include="@(_AbyssAndroidPackage)" Condition="Exists('%(FullPath)/native') AND !Exists('%(FullPath)/native/$(RuntimeIdentifier)')" />
+    </ItemGroup>
+    <Error Condition="'@(_AbyssAndroidless)' != ''" Text="$(AbyssPlayerName) cannot be built for Android, as a phone could not make the native calls of its packages with no native library built for Android (native/$(RuntimeIdentifier)): @(_AbyssAndroidless->'%(Filename)%(Extension)', ', '). A version of each built for Android is needed." />
+  </Target>
+
+  <!-- Where an Android build's app goes, and the Gradle task that makes it: both steps' own. -->
+  <Target Name="_AbyssAndroidOutput">
+    <PropertyGroup>
+      <AbyssPlayerOutput Condition="'$(AbyssPlayerOutput)' == ''">$(PublishDir)player\</AbyssPlayerOutput>
+      <AbyssPlayerOutput>$([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)', '$(AbyssPlayerOutput)'))</AbyssPlayerOutput>
+      <_AbyssAndroidTask>assembleRelease</_AbyssAndroidTask>
+      <_AbyssAndroidApk>$(AbyssAndroidApp)build\outputs\apk\release\game-release.apk</_AbyssAndroidApk>
+      <AbyssPlayerFile>$(AbyssPlayerOutput)$(AbyssPlayerName).apk</AbyssPlayerFile>
+      <_AbyssAndroidTask Condition="'$(AbyssAndroidBundle)' == 'true'">bundleRelease</_AbyssAndroidTask>
+      <_AbyssAndroidApk Condition="'$(AbyssAndroidBundle)' == 'true'">$(AbyssAndroidApp)build\outputs\bundle\release\game-release.aab</_AbyssAndroidApk>
+      <AbyssPlayerFile Condition="'$(AbyssAndroidBundle)' == 'true'">$(AbyssPlayerOutput)$(AbyssPlayerName).aab</AbyssPlayerFile>
+    </PropertyGroup>
+  </Target>
+
+  <!--
+    The library for the processor this publish is for, libmain.so: the engine's player crate, linked
+    by Cargo with the game's C# for it. Each publish's own, the first's for 64-bit ARM and, with
+    AbyssAndroidX64, the second's for x86-64, each with its own list of what to link.
+  -->
+  <Target Name="_AbyssAndroidLibrary" DependsOnTargets="_AbyssAndroidOutput">
+    <PropertyGroup>
+      <AbyssPlayerEngine>$([MSBuild]::NormalizePath('$(AbyssRustRoot)', 'crates', 'abyss-player'))</AbyssPlayerEngine>
+      <AbyssPlayerLibrary>$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', '$(NativeBinary)'))</AbyssPlayerLibrary>
+      <_AbyssAndroidManifest>$(AbyssAndroidCrate)Cargo.toml</_AbyssAndroidManifest>
+      <!-- Each file's text escaped, so a semicolon in it is not taken for the end of a line. -->
+      <_AbyssAndroidManifestText>$([MSBuild]::Escape($([System.IO.File]::ReadAllText('$(AbyssAndroidTemplates)Cargo.toml.in').Replace('@ABYSS_PLAYER@', '$(AbyssPlayerEngine)').Replace('@ABYSS_OPT_LEVEL@', '$(AbyssPlayerOptLevel)'))))</_AbyssAndroidManifestText>
+      <_AbyssAndroidConfigText>$([MSBuild]::Escape($([System.IO.File]::ReadAllText('$(AbyssAndroidTemplates)config.toml').Replace('@ABYSS_NDK_BIN@', '$(AbyssNdkBin.Replace('\', '/'))').Replace('@ABYSS_API@', '$(AbyssAndroidApi)').Replace('@ABYSS_SCRIPT@', '$(_AbyssNdkScript)').Replace('@ABYSS_EXE@', '$(_AbyssNdkExe)').Replace('@ABYSS_RUSTFLAGS@', '$(AbyssPlayerRemaps)'))))</_AbyssAndroidConfigText>
+      <_AbyssAndroidFeatures Condition="'$(AbyssGameRust)' == 'true'">--features game</_AbyssAndroidFeatures>
+      <_AbyssAndroidBuilt>$(AbyssAndroidTargetDir)$(_AbyssAndroidRust)\release\libmain.so</_AbyssAndroidBuilt>
+      <_AbyssAndroidOpenSsl>$(MSBuildThisFileDirectory)android\openssl\$(RuntimeIdentifier)\</_AbyssAndroidOpenSsl>
+    </PropertyGroup>
+
+    <Error Condition="!Exists('$(AbyssNdkBin)')" Text="Building $(AbyssPlayerName) for Android needs the Android NDK, which is not in '$(AbyssAndroidNdk)'." />
+    <Error Condition="!Exists('$(AbyssPlayerLibrary)')" Text="NativeAOT reported success but '$(AbyssPlayerLibrary)', the game's C# as a static library, is missing." />
+    <Error Condition="!Exists('$(_AbyssAndroidOpenSsl)libcrypto.a')" Text="Building $(AbyssPlayerName) for Android needs OpenSSL built for it, which the engine's SDK carries in '$(_AbyssAndroidOpenSsl)' and this one does not: tools/android-openssl.ps1 builds it." />
+
+    <!-- The crate: written afresh each time, its lock the engine's to start from, as the executable's. -->
+    <MakeDir Directories="$(AbyssAndroidCrate);$(AbyssAndroidCrate).cargo;$(AbyssPlayerOutput)" />
+    <WriteLinesToFile File="$(_AbyssAndroidManifest)" Lines="$(_AbyssAndroidManifestText)" Overwrite="true" />
+    <Copy SourceFiles="$(AbyssAndroidTemplates)lib.rs;$(AbyssAndroidTemplates)build.rs" DestinationFolder="$(AbyssAndroidCrate)" SkipUnchangedFiles="true" />
+    <WriteLinesToFile File="$(AbyssAndroidCrate).cargo\config.toml" Lines="$(_AbyssAndroidConfigText)" Overwrite="true" WriteOnlyWhenDifferent="true" />
+    <Copy SourceFiles="$(AbyssRustRoot)Cargo.lock" DestinationFolder="$(AbyssAndroidCrate)" Condition="!Exists('$(AbyssAndroidCrate)Cargo.lock')" />
+
+    <!--
+      What to link: the game's C#, the .NET runtime's libraries the SDK lists for a static library of
+      it, its packages' native libraries (AbyssAndroidNatives), and the system's it names for
+      Android, as a desktop's player links them: its dynamic loader's, its zlib, its log, its maths.
+      With a package's, the NDK's C++ library, which those in C++ call, static, as an app ships no
+      libc++_shared.so of its own here. And lld told to keep the section the runtime finds the
+      game's compiled code by, __modules, as on Linux (see Abyss.Game.targets).
+
+      .NET's cryptography is OpenSSL's on Android's C library, and the runtime's own shim over it
+      looks for OpenSSL on the phone, which Android gives an app none of: the first SHA-256 or HTTPS
+      request ended the game. So in its place, the shim of the same version built against OpenSSL,
+      and OpenSSL, both static, which the SDK carries (tools/android-openssl): the shim's entry
+      points are the same, and the runtime calls them straight either way. Its file has a name of
+      its own: the player's crate finds each library by its name in the folders of all of them, and
+      under the runtime's name it found the runtime's.
+    -->
+    <ItemGroup>
+      <_AbyssAndroidRuntime Include="@(NativeLibrary->'%(FullPath)')" />
+      <_AbyssAndroidRuntime Remove="@(_AbyssAndroidRuntime)" Condition="'%(Filename)' == 'libSystem.Security.Cryptography.Native.OpenSsl'" />
+      <_AbyssAndroidRuntime Include="$(_AbyssAndroidOpenSsl)libSystem.Security.Cryptography.Native.OpenSsl.Linked.a;$(_AbyssAndroidOpenSsl)libssl.a;$(_AbyssAndroidOpenSsl)libcrypto.a" />
+      <_AbyssAndroidLink Include="$(AbyssPlayerLibrary);@(_AbyssAndroidRuntime);@(AbyssAndroidNative->'%(FullPath)');-Wl,-z,nostart-stop-gc;@(NativeSystemLibrary->'-l%(Identity)')" />
+      <_AbyssAndroidLink Include="-lc++_static;-lc++abi" Condition="'@(AbyssAndroidNative)' != ''" />
+    </ItemGroup>
+    <WriteLinesToFile File="$(AbyssAndroidCrate)link-$(_AbyssAndroidRust).txt" Lines="@(_AbyssAndroidLink)" Overwrite="true" WriteOnlyWhenDifferent="true" />
+
+    <Exec Condition="'$(AbyssGameRust)' == 'true'"
+          Command="&quot;$(AbyssCargo)&quot; add --quiet --manifest-path &quot;$(_AbyssAndroidManifest)&quot; --path &quot;$(AbyssGameCrate.TrimEnd('\').TrimEnd('/'))&quot; --rename game --optional"
+          WorkingDirectory="$(AbyssAndroidCrate)" />
+
+    <Message Importance="high" Text="abyss: cargo build --release --target $(_AbyssAndroidRust), the player for $(AbyssPlayerName)" />
+    <Exec Command="&quot;$(AbyssCargo)&quot; build --release --target $(_AbyssAndroidRust) --manifest-path &quot;$(_AbyssAndroidManifest)&quot; --target-dir &quot;$(AbyssAndroidTargetDir.TrimEnd('\').TrimEnd('/'))&quot; $(_AbyssAndroidFeatures)"
+          WorkingDirectory="$(AbyssAndroidCrate)" />
+  </Target>
+
+  <Target Name="AbyssPlayerAndroid" AfterTargets="Publish" DependsOnTargets="_AbyssAndroidOutput;_AbyssAndroidLibrary" Condition="'$(AbyssPlayer)' == 'true' AND '$(AbyssPlayerAndroid)' == 'true' AND '$(_AbyssAndroidSecond)' != 'true'">
+    <!--
+      The app: the project written afresh from the templates, as Player says; the library stripped
+      of what only a debugger reads, a half of it; and the packs, which the build of the game's files
+      put in <folder>, moved into it.
+    -->
+    <PropertyGroup>
+      <!-- The name the launcher shows, as an attribute of the manifest holds it; one starting @ or ? would be read as a resource's. -->
+      <_AbyssAndroidLabel>$(AbyssPlayerName.Replace('&amp;', '&amp;amp;').Replace('&lt;', '&amp;lt;').Replace('&gt;', '&amp;gt;').Replace('"', '&amp;quot;'))</_AbyssAndroidLabel>
+      <_AbyssAndroidLabel Condition="$(_AbyssAndroidLabel.StartsWith('@')) OR $(_AbyssAndroidLabel.StartsWith('?'))">\$(_AbyssAndroidLabel)</_AbyssAndroidLabel>
+      <_AbyssAndroidMain>$(AbyssAndroidApp)src\main\</_AbyssAndroidMain>
+      <_AbyssAndroidBuildText>$([MSBuild]::Escape($([System.IO.File]::ReadAllText('$(AbyssAndroidAppTemplates)build.gradle.kts.in').Replace('@ABYSS_PACKAGE@', '$(AbyssAndroidPackage)').Replace('@ABYSS_VERSION_CODE@', '$(AbyssAndroidVersionCode)').Replace('@ABYSS_VERSION@', '$(AbyssAndroidVersion)').Replace('@ABYSS_ABIS@', '$(_AbyssAndroidAbis)'))))</_AbyssAndroidBuildText>
+      <!-- The adaptive icon the editor wrote, its resources copied into the app's; Android's own without. -->
+      <_AbyssAndroidIcon Condition="'$(AbyssAndroidIcons)' != ''"> android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher"</_AbyssAndroidIcon>
+      <_AbyssAndroidManifestXml>$([MSBuild]::Escape($([System.IO.File]::ReadAllText('$(AbyssAndroidAppTemplates)AndroidManifest.xml.in').Replace('@ABYSS_ICON@', '$(_AbyssAndroidIcon)').Replace('@ABYSS_LABEL@', '$(_AbyssAndroidLabel)').Replace('@ABYSS_ORIENTATION@', '$(AbyssAndroidOrientation)').Replace('@ABYSS_FULLSCREEN@', '$(AbyssAndroidFullscreen)'))))</_AbyssAndroidManifestXml>
+    </PropertyGroup>
+    <RemoveDir Directories="$(AbyssAndroidApp)native;$(AbyssAndroidApp)pack;$(_AbyssAndroidMain)" />
+    <MakeDir Directories="$(AbyssAndroidApp)native\$(_AbyssAndroidAbi);$(AbyssAndroidApp)pack;$(_AbyssAndroidMain)java\net\abyssengine;$(_AbyssAndroidMain)res\values;$(_AbyssAndroidMain)res\values-v28" />
+    <Copy SourceFiles="$(AbyssAndroidAppTemplates)settings.gradle.kts;$(AbyssAndroidAppTemplates)gradle.properties" DestinationFolder="$(AbyssAndroidApp)" SkipUnchangedFiles="true" />
+    <WriteLinesToFile File="$(AbyssAndroidApp)build.gradle.kts" Lines="$(_AbyssAndroidBuildText)" Overwrite="true" WriteOnlyWhenDifferent="true" />
+    <WriteLinesToFile File="$(AbyssAndroidApp)local.properties" Lines="sdk.dir=$(AbyssAndroidSdk.Replace('\', '/'))" Overwrite="true" WriteOnlyWhenDifferent="true" />
+    <WriteLinesToFile File="$(_AbyssAndroidMain)AndroidManifest.xml" Lines="$(_AbyssAndroidManifestXml)" Overwrite="true" />
+    <Copy SourceFiles="$(AbyssAndroidAppTemplates)AbyssActivity.java" DestinationFolder="$(_AbyssAndroidMain)java\net\abyssengine" />
+    <Copy SourceFiles="$(AbyssAndroidAppTemplates)themes.xml" DestinationFolder="$(_AbyssAndroidMain)res\values" />
+    <Copy SourceFiles="$(AbyssAndroidAppTemplates)themes-v28.xml" DestinationFiles="$(_AbyssAndroidMain)res\values-v28\themes.xml" />
+    <ItemGroup Condition="'$(AbyssAndroidIcons)' != ''">
+      <_AbyssAndroidIconFile Include="$(AbyssAndroidIcons)\**\*" />
+    </ItemGroup>
+    <Copy SourceFiles="@(_AbyssAndroidIconFile)" DestinationFiles="@(_AbyssAndroidIconFile->'$(_AbyssAndroidMain)res\%(RecursiveDir)%(Filename)%(Extension)')" Condition="'@(_AbyssAndroidIconFile)' != ''" />
+    <Exec Command="&quot;$(AbyssNdkBin)llvm-strip$(_AbyssNdkExe)&quot; --strip-unneeded -o &quot;$(AbyssAndroidApp)native\$(_AbyssAndroidAbi)\libmain.so&quot; &quot;$(_AbyssAndroidBuilt)&quot;" />
+    <ItemGroup>
+      <_AbyssAndroidPacks Include="$(AbyssPlayerOutput)*.abypack" />
+    </ItemGroup>
+    <Move SourceFiles="@(_AbyssAndroidPacks)" DestinationFolder="$(AbyssAndroidApp)pack" />
+
+    <!-- The game for x86-64 as well: published again, for its library alone, beside this one. -->
+    <Message Importance="high" Text="abyss: $(AbyssPlayerName) for x86-64 as well" Condition="'$(AbyssAndroidX64)' == 'true'" />
+    <MSBuild Projects="$(MSBuildProjectFullPath)" Targets="Publish" Properties="RuntimeIdentifier=linux-bionic-x64;_AbyssAndroidSecond=true" Condition="'$(AbyssAndroidX64)' == 'true'" />
+    <Message Importance="high" Text="abyss: the app's project, in $(AbyssAndroidApp)" />
+  </Target>
+
+  <!-- The second publish's library, for x86-64, beside the first's in the app's project. -->
+  <Target Name="_AbyssAndroidSecondLibrary" AfterTargets="Publish" DependsOnTargets="_AbyssAndroidLibrary" Condition="'$(AbyssPlayer)' == 'true' AND '$(AbyssPlayerAndroid)' == 'true' AND '$(_AbyssAndroidSecond)' == 'true'">
+    <MakeDir Directories="$(AbyssAndroidApp)native\$(_AbyssAndroidAbi)" />
+    <Exec Command="&quot;$(AbyssNdkBin)llvm-strip$(_AbyssNdkExe)&quot; --strip-unneeded -o &quot;$(AbyssAndroidApp)native\$(_AbyssAndroidAbi)\libmain.so&quot; &quot;$(_AbyssAndroidBuilt)&quot;" />
+  </Target>
+
+  <!--
+    The app, made by Gradle of the project the publish wrote, where it is not told to stop before it;
+    or on its own, -t:AbyssAndroidApp, once the notices are in.
+  -->
+  <Target Name="AbyssAndroidApp" AfterTargets="AbyssPlayerAndroid" DependsOnTargets="_AbyssAndroidOutput" Condition="'$(AbyssPlayer)' == 'true' AND '$(AbyssPlayerAndroid)' == 'true' AND '$(AbyssAndroidGradle)' != 'false' AND '$(_AbyssAndroidSecond)' != 'true'">
+    <!--
+      Without Gradle's daemon, which would outlive the build holding its output open: whoever reads
+      the build's output to its end, as the editor does, would wait for the daemon, three idle hours.
+    -->
+    <Message Importance="high" Text="abyss: gradle $(_AbyssAndroidTask), the app for $(AbyssPlayerName)" />
+    <Exec Command="&quot;$(AbyssGradle)&quot; -p &quot;$(AbyssAndroidApp.TrimEnd('\').TrimEnd('/'))&quot; $(_AbyssAndroidTask) --no-daemon --console=plain --warning-mode=none"
+          EnvironmentVariables="JAVA_HOME=$(AbyssJavaHome);JAVA_TOOL_OPTIONS=" StandardOutputImportance="high" StandardErrorImportance="high" />
+
+    <Copy SourceFiles="$(_AbyssAndroidApk)" DestinationFiles="$(AbyssPlayerFile)" />
+    <Message Importance="high" Text="abyss: built $(AbyssPlayerFile)" />
+  </Target>
+
+</Project>

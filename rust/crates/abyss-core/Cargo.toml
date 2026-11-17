@@ -1,0 +1,206 @@
+[package]
+name = "abyss-core"
+version.workspace = true
+authors.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[features]
+# What only the editor does, which a game's executable is built without: the importers — models read
+# through `gltf` and `ufbx`, textures compressed through `intel_tex_2` and, for phones, ARM's
+# astcenc, sounds encoded through `vorbis_rs` and resampled through `rubato`, and the image formats
+# beside PNG a texture's source may be in — the platform's trash, a game's icon made for its
+# executable, the asset preview, and the Scene panel's grid, draw modes, outlines and marks, and the
+# Game view's screenshots, which go to the clipboard as pictures, as nothing else the engine copies
+# does, and its videos, encoded by the platform's own encoders (Media Foundation on Windows,
+# AVFoundation on macOS). On by default, for this crate's own tests; `abyss-ffi` asks for it for the
+# library the editor loads. See `src/lib.rs`.
+default = ["editor"]
+# In a browser, the API Bevy's renderer draws through: chosen as the engine is compiled, as Bevy
+# chooses it (bevy_render 0.19.1, `src/settings.rs:71-82`), so a game for the web is built once for
+# each and its page loads the one the browser has. WebGL2, through wgpu's WebGL backend, each crate
+# told so for the shaders it writes for WebGL2's limits, as Bevy's own `webgl2` feature tells them
+# (bevy_internal 0.19.1, `webgl`); or WebGPU, the browser's own, which Bevy's renderer is made for.
+# See `src/web.rs`.
+webgl2 = [
+    "bevy_render/webgl",
+    "bevy_core_pipeline/webgl",
+    "bevy_pbr/webgl",
+    "bevy_light/webgl",
+    "bevy_sprite_render/webgl",
+    "bevy_post_process/webgl",
+]
+webgpu = [
+    "bevy_render/webgpu",
+    "bevy_core_pipeline/webgpu",
+    "bevy_pbr/webgpu",
+    "bevy_light/webgpu",
+    "bevy_sprite_render/webgpu",
+    "bevy_post_process/webgpu",
+]
+editor = [
+    "dep:gltf",
+    "dep:bevy_gltf",
+    "bevy_mesh/bevy_mikktspace",
+    "dep:ufbx",
+    "dep:base64",
+    "dep:percent-encoding",
+    "dep:intel_tex_2",
+    "dep:abyss-astcenc",
+    "dep:ktx2",
+    "dep:image",
+    "image/jpeg",
+    "image/bmp",
+    "image/tga",
+    "image/webp",
+    "bevy_image/jpeg",
+    "bevy_image/bmp",
+    "bevy_image/tga",
+    "bevy_image/webp",
+    "dep:vorbis_rs",
+    "dep:rubato",
+    "dep:rtrb",
+    "dep:trash",
+    "bevy_clipboard/image",
+    "dep:windows",
+    "dep:objc2",
+    "dep:block2",
+    "dep:objc2-foundation",
+    "dep:objc2-core-foundation",
+    "dep:objc2-av-foundation",
+    "dep:objc2-avf-audio",
+    "dep:objc2-core-media",
+    "dep:objc2-core-video",
+    "dep:objc2-core-audio-types",
+]
+
+[dependencies]
+bevy_app = { workspace = true }
+bevy_ecs = { workspace = true }
+bevy_ptr = { workspace = true }
+bevy_reflect = { workspace = true }
+bevy_a11y = { workspace = true }
+bevy_asset = { workspace = true }
+bevy_camera = { workspace = true }
+bevy_color = { workspace = true }
+bevy_diagnostic = { workspace = true }
+bevy_log = { workspace = true }
+tracing-log = { workspace = true }
+log = { workspace = true }
+bevy_image = { workspace = true }
+bevy_gltf = { workspace = true, optional = true }
+bevy_animation = { workspace = true, features = ["bevy_mesh"] }
+# MikkTSpace, which a model's import calculates tangents with, is turned on by the `editor` feature;
+# already turned on by `bevy_gltf`.
+bevy_mesh = { workspace = true, features = ["morph"] }
+bevy_time = { workspace = true }
+bevy_tasks = { workspace = true }
+bevy_transform = { workspace = true }
+bevy_math = { workspace = true }
+bevy_curve = { workspace = true }
+bevy_shape = { workspace = true }
+bevy_pbr = { workspace = true }
+bevy_sprite = { workspace = true }
+bevy_sprite_render = { workspace = true }
+bevy_material = { workspace = true }
+bevy_shader = { workspace = true }
+naga = { workspace = true }
+wgpu-naga-bridge = { workspace = true }
+wesl = { workspace = true }
+blake3 = { workspace = true }
+lz4_flex = { workspace = true }
+kira = { workspace = true }
+symphonia = { workspace = true }
+vorbis_rs = { workspace = true, optional = true }
+rubato = { workspace = true, optional = true }
+rtrb = { workspace = true, optional = true }
+mint = { workspace = true }
+bevy_light = { workspace = true }
+bevy_gizmos = { workspace = true }
+bevy_platform = { workspace = true }
+bevy_core_pipeline = { workspace = true }
+bevy_post_process = { workspace = true }
+bevy_input = { workspace = true }
+bevy_gilrs = { workspace = true }
+bevy_render = { workspace = true }
+bevy_extract = { workspace = true }
+bevy_window = { workspace = true }
+bevy_winit = { workspace = true }
+winit = { workspace = true }
+raw-window-handle = { workspace = true }
+nonmax = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+image = { workspace = true, optional = true }
+ktx2 = { workspace = true, optional = true }
+intel_tex_2 = { workspace = true, optional = true }
+abyss-astcenc = { workspace = true, optional = true }
+bcdec_rs = { workspace = true }
+astc-decode = { workspace = true }
+gltf = { workspace = true, optional = true }
+ufbx = { workspace = true, optional = true }
+base64 = { workspace = true, optional = true }
+percent-encoding = { workspace = true, optional = true }
+bytemuck = { workspace = true }
+inventory = { workspace = true }
+trash = { workspace = true, optional = true }
+bevy_clipboard = { workspace = true }
+bevy_ui = { workspace = true }
+bevy_ui_render = { workspace = true }
+bevy_text = { workspace = true }
+bevy_picking = { workspace = true }
+bevy_input_focus = { workspace = true }
+bevy_ui_widgets = { workspace = true }
+sys-locale = { workspace = true }
+bevy_flair = { workspace = true }
+smol_str = { workspace = true }
+rustc-hash = { workspace = true }
+
+[target.'cfg(not(target_os = "android"))'.dependencies]
+# The platform's clipboard where `arboard` reaches one: Android has none it reaches, and a game
+# there keeps what it copies to itself.
+bevy_clipboard = { workspace = true, features = ["system_clipboard"] }
+bevy_text = { workspace = true, features = ["system_clipboard"] }
+
+[target.'cfg(target_os = "windows")'.dependencies]
+windows-sys = { workspace = true }
+windows = { workspace = true, optional = true }
+
+# AVFoundation's asset writer and what it is given, for a video the editor records; see
+# `src/record/avfoundation.rs`.
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2 = { workspace = true, optional = true }
+block2 = { workspace = true, optional = true }
+objc2-foundation = { workspace = true, optional = true }
+objc2-core-foundation = { workspace = true, optional = true }
+objc2-av-foundation = { workspace = true, optional = true }
+objc2-avf-audio = { workspace = true, optional = true }
+objc2-core-media = { workspace = true, optional = true }
+objc2-core-video = { workspace = true, optional = true }
+objc2-core-audio-types = { workspace = true, optional = true }
+
+# In a browser: the page's clock for the time of day, and what calls the page. Which API Bevy's
+# renderer draws through there is `webgl2` or `webgpu`, above. See `src/web.rs`.
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+web-time = { workspace = true }
+wasm-bindgen = { workspace = true }
+
+# On Android: the window and its events through Google's GameActivity (androidx.games
+# games-activity 4.4.0, which the build's Gradle project names), with the on-screen keyboard's
+# input; the app Bevy is given as the activity starts it; and Java's side of the activity, for the
+# display's refresh rates (`src/display/android.rs`).
+[target.'cfg(target_os = "android")'.dependencies]
+bevy_winit = { workspace = true, features = ["android-game-activity"] }
+bevy_android = { workspace = true }
+jni = { workspace = true }
+
+[dev-dependencies]
+# Only for the test that compares a model's import with what Bevy's glTF loader makes of the file,
+# which installs the loader and the scene type it builds.
+bevy_world_serialization = { workspace = true }
+
+# AVFoundation's asset reader, which the tests read a video the editor wrote back with.
+[target.'cfg(target_os = "macos")'.dev-dependencies]
+objc2-av-foundation = { workspace = true, features = ["AVAsset", "AVAssetReader", "AVAssetReaderOutput", "AVAssetTrack"] }
+objc2-core-media = { workspace = true, features = ["objc2-core-video"] }

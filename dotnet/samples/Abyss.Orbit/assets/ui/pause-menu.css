@@ -1,0 +1,26 @@
+/* The look of the UI document beside this sheet, by its elements' classes: the document keeps
+   where each element is, and this what it looks like. */
+
+.title {
+    font-size: 64px;
+    color: #f3efe6;
+}
+
+.button {
+    border-radius: 10px;
+    background-color: #f2c14e;
+    transition: background-color 0.15s;
+}
+
+.button:hover {
+    background-color: #ffd56e;
+}
+
+.button:active {
+    background-color: #d9a730;
+}
+
+.button-label {
+    font-size: 32px;
+    color: #1b1f2b;
+}

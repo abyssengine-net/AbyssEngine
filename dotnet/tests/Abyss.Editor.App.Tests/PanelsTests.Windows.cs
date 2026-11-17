@@ -1,0 +1,333 @@
+using Abyss.Core;
+using Abyss.Editor.Gui;
+using Abyss.Editor.Gui.Tests;
+using Abyss.Editor.ViewModels;
+
+namespace Abyss.Editor.App.Tests;
+
+/// <summary>
+/// The windows of their own and the questions: Build Settings, Project Settings, the version and
+/// restart questions, and Help ▸ About.
+/// </summary>
+public sealed partial class PanelsTests
+{
+    /// <summary>
+    /// Ctrl+Shift+B opens Build Settings over the editor; Add Open Scenes puts the scene open in the
+    /// hierarchy into the build, and a click on its tick takes it out again, each written to the
+    /// game's settings at once; Build is grayed while there is no game to build.
+    /// </summary>
+    [Fact]
+    public void BuildSettingsOpensAddsTheOpenSceneAndTicksIt()
+    {
+        using var folder = new Folders("scenes/orbit.scene");
+        string file = Path.Combine(folder.Root, "scenes", "orbit.scene");
+
+        using World world = Painting();
+        using GuiRuntime gui = Start(world);
+
+        var orbit = new SceneId(100);
+        var editor = new EditorViewModel(new Nowhere()) { OpenScene = orbit };
+        editor.Project.Scan(folder.Root);
+        EntitySnapshot[] entities = [new(2, 2, 0, "Main Camera", Scene: orbit)];
+        editor.Apply(new InspectionSnapshot(1, 0, entities.Length + 1, 0, entities, [], null)
+        {
+            Scenes = [new(orbit, "orbit", file)],
+        });
+
+        var panels = new Panels(editor);
+        Settle(gui, panels);
+        Assert.False(panels.BuildShown);
+
+        Keys(gui, panels, GuiInputProbe.Shortcut, Key.ShiftLeft, Key.B);
+        Assert.True(panels.BuildShown);
+        Assert.Empty(editor.BuildSettings.Scenes);
+
+        Click(gui, panels, Middle(panels.BuildPlaces["add-open"]));
+        Assert.Equal(["scenes/orbit.scene"], BuildSettings.Read(folder.Home).Scenes.Select(scene => scene.Path));
+        Assert.Equal(0, Assert.Single(editor.BuildSettings.Scenes).Index);
+
+        Click(gui, panels, Middle(panels.BuildPlaces["check:0"]));
+        Assert.False(Assert.Single(BuildSettings.Read(folder.Home).Scenes).Enabled);
+
+        // No game is open, so there is nothing to build: the button is there, and does nothing.
+        Click(gui, panels, Middle(panels.BuildPlaces["build"]));
+        Assert.False(editor.Build.Busy);
+        Assert.Null(editor.Build.Last);
+    }
+
+    /// <summary>
+    /// Build Settings lists the web after the desktops and before what cannot be built yet, and
+    /// picking it shows the web's build, with Install Web Build Support where it is not installed.
+    /// </summary>
+    [Fact]
+    public void BuildSettingsListsTheWeb()
+    {
+        using var folder = new Folders("scenes/orbit.scene");
+        using World world = Painting();
+        using GuiRuntime gui = Start(world);
+
+        var editor = new EditorViewModel(new Nowhere());
+        editor.Project.Scan(folder.Root);
+        editor.BuildSettings.WebBuildSupportInstalled = () => false;
+        var panels = new Panels(editor);
+        Settle(gui, panels);
+
+        Keys(gui, panels, GuiInputProbe.Shortcut, Key.ShiftLeft, Key.B);
+        float[] rows = [.. ((string[])["Windows", "Linux", "macOS", "Web", "Android"]).Select(name => panels.BuildPlaces["platform:" + name].Min.Y)];
+        Assert.Equal(rows.Order(), rows);
+        Assert.DoesNotContain("install-web", panels.BuildPlaces.Keys);
+
+        Click(gui, panels, Middle(panels.BuildPlaces["platform:Web"]));
+        Settle(gui, panels);
+        Assert.Equal(GamePlatform.Web, editor.BuildSettings.Platform);
+
+        // On a Mac, which builds no game for the web, the pane says so rather than offering what a build there needs.
+        Assert.Contains(GamePlatform.Web.Builds ? "install-web" : "elsewhere", panels.BuildPlaces.Keys);
+    }
+
+    /// <summary>
+    /// Edit ▸ Project Settings opens at Player, and so does Build Settings' Player Settings…: a field
+    /// typed into is written to the game's <c>player.json</c> as it is let go of, and what follows it
+    /// follows; Override for Windows ticked shows a slot for each size the executable carries; the
+    /// icon is shown as the build makes it, large and at each size; and what Windows will show is
+    /// under the fields.
+    /// </summary>
+    [Fact]
+    public void ProjectSettingsWritesPlayerAsItIsEdited()
+    {
+        using var folder = new Folders("art/photo.jpg", "art/old.tga", "art/notes.txt");
+        File.Copy(Path.Combine(AppContext.BaseDirectory, "assets", "icons", "logo", "abyss_256.png"), Path.Combine(folder.Root, "art", "logo.png"));
+        using World world = Painting();
+        using GuiRuntime gui = Start(world);
+
+        var editor = new EditorViewModel(new Nowhere());
+        editor.Project.Scan(folder.Root);
+        editor.BuildSettings.Platform = GamePlatform.Windows;
+        List<uint> uploads = [];
+        var panels = new Panels(editor)
+        {
+            UploadTexture = (texture, width, height, pixels) =>
+            {
+                uploads.Add(texture);
+                world.SetPaintTexture(texture, width, height, pixels);
+            },
+        };
+
+        Settle(gui, panels);
+        Assert.False(panels.SettingsShown);
+
+        OnEdit(gui, panels, "Edit/Project Settings...");
+        Assert.True(panels.SettingsShown);
+        Assert.Contains("category:Player", panels.SettingsPlaces.Keys);
+        Assert.Contains("details", panels.SettingsPlaces.Keys);
+
+        // Closed, and opened again from Build Settings on the tab of the platform picked there; a
+        // tab clicked is the one shown.
+        Keys(gui, panels, GuiInputProbe.Shortcut, Key.ShiftLeft, Key.B);
+        editor.BuildSettings.Platform = GamePlatform.Android;
+        Click(gui, panels, Middle(panels.BuildPlaces["player"]));
+        Settle(gui, panels);
+        Assert.True(panels.SettingsShown);
+        Assert.Equal(GamePlatform.Android, editor.ProjectSettings.PlayerPlatform);
+        Assert.Contains("android-version-code", panels.SettingsPlaces.Keys);
+        Assert.DoesNotContain("details", panels.SettingsPlaces.Keys);
+
+        Click(gui, panels, Middle(panels.SettingsPlaces["tab:Windows"]));
+        Settle(gui, panels);
+        Assert.Equal(GamePlatform.Windows, editor.ProjectSettings.PlayerPlatform);
+        Assert.Contains("details", panels.SettingsPlaces.Keys);
+        Assert.DoesNotContain("android-version-code", panels.SettingsPlaces.Keys);
+
+        Click(gui, panels, Middle(panels.SettingsPlaces["company"]));
+        Type(gui, panels, "Abyss Samples");
+        Assert.Equal("Abyss Samples", editor.ProjectSettings.Company);
+        Assert.False(File.Exists(PlayerSettings.FileIn(folder.Home)));
+
+        Press(gui, panels, Key.Enter);
+        Assert.Equal("Abyss Samples", PlayerSettings.Read(folder.Home).Company);
+        Assert.Equal(($"© {DateTime.Now.Year} Abyss Samples", true), (editor.ProjectSettings.Copyright, editor.ProjectSettings.CopyrightFollows));
+        Assert.Null(PlayerSettings.Read(folder.Home).Copyright);
+
+        // Optimize For, Speed from the start, Size picked: among what every platform shares.
+        Assert.Equal(BuildOptimization.Speed, editor.ProjectSettings.Optimize);
+        Click(gui, panels, Middle(panels.SettingsPlaces["optimize:Size"]));
+        Assert.Equal(BuildOptimization.Size, editor.ProjectSettings.Optimize);
+        Assert.Equal(BuildOptimization.Size, PlayerSettings.Read(folder.Home).Optimize);
+
+        // Identity folded, so the Windows tab's fields under the shared ones are in view.
+        Click(gui, panels, Middle(panels.SettingsPlaces["section:identity"]));
+        Settle(gui, panels);
+
+        Assert.DoesNotContain("windows:16", panels.SettingsPlaces.Keys);
+        Click(gui, panels, Middle(panels.SettingsPlaces["override"]));
+        Assert.True(PlayerSettings.Read(folder.Home).OverrideWindowsIcons);
+
+        // Third-Party Notices, ticked from the start, unticked.
+        Click(gui, panels, Middle(panels.SettingsPlaces["notices"]));
+        Assert.False(PlayerSettings.Read(folder.Home).ThirdPartyNotices);
+
+        Assert.All(PlayerSettings.WindowsIconSizes, size => Assert.Contains($"windows:{size}", panels.SettingsPlaces.Keys));
+
+        // No icon, nothing drawn; one picked, the slot, its three sizes and the seven of Windows'.
+        Assert.Equal(0, panels.IconsDrawn);
+        Assert.True(editor.ProjectSettings.SetIcon("art/logo.png"));
+        Settle(gui, panels);
+        Assert.Equal(11, panels.IconsDrawn);
+        Assert.Equal(Enumerable.Range(0, 11).Select(slot => Panels.IconTextures + (uint)slot), uploads.Order());
+        Assert.Equal("art/logo.png", PlayerSettings.Read(folder.Home).Icon?.Path);
+
+        // Drawn again, nothing is given again.
+        Settle(gui, panels);
+        Assert.Equal(11, uploads.Count);
+
+        // Its list offers every image in the assets, a JPEG and a TGA among them, and nothing else.
+        Click(gui, panels, Middle(panels.SettingsPlaces["icon:pick"]));
+        Assert.Equal(
+            ["icon:None", "icon:art/logo.png", "icon:art/old.tga", "icon:art/photo.jpg"],
+            panels.SettingsPlaces.Keys.Where(key => key.StartsWith("icon:", StringComparison.Ordinal) && key != "icon:pick").Order(StringComparer.Ordinal));
+        Click(gui, panels, Middle(panels.SettingsPlaces["icon:art/old.tga"]));
+        Assert.Equal("art/old.tga", PlayerSettings.Read(folder.Home).Icon?.Path);
+    }
+
+    /// <summary>
+    /// A project last opened with another engine is asked about over the editor: Escape does not
+    /// answer it, Quit quits and leaves its stamp, and Enter — or Open Anyway, for a newer one —
+    /// opens it, stamped with this engine.
+    /// </summary>
+    [Fact]
+    public void TheVersionQuestionIsAskedOverTheEditor()
+    {
+        using var folder = new Folders("scenes/");
+        new ProjectStamp("0.0.1") { VersionControl = ProjectStamp.NoVersionControl }.Write(folder.Home);
+        using World world = Painting();
+        using GuiRuntime gui = Start(world);
+
+        var editor = new EditorViewModel(new Nowhere());
+        editor.Project.Scan(folder.Root);
+        var panels = new Panels(editor);
+        int quit = 0;
+
+        Assert.True(editor.Stamp(ask: true, () => quit++));
+        Settle(gui, panels);
+        Assert.True(panels.VersionShown);
+        Assert.NotNull(panels.PlaceOfVersionButton("open"));
+
+        Press(gui, panels, Key.Escape);
+        Assert.True(panels.VersionShown);
+        Assert.Equal(0, quit);
+
+        Click(gui, panels, Middle(panels.PlaceOfVersionButton("quit")));
+        Assert.Equal(1, quit);
+        Assert.False(panels.VersionShown);
+        Assert.Equal("0.0.1", ProjectStamp.Read(folder.Home)?.Engine);
+
+        Assert.True(editor.Stamp(ask: true, () => quit++));
+        Settle(gui, panels);
+        Press(gui, panels, Key.Enter);
+        Assert.False(panels.VersionShown);
+        Assert.Equal(EngineVersion.Current, ProjectStamp.Read(folder.Home)?.Engine);
+        Assert.Equal(ProjectStamp.NoVersionControl, ProjectStamp.Read(folder.Home)?.VersionControl);
+
+        new ProjectStamp("999.0.0").Write(folder.Home);
+        Assert.True(editor.Stamp(ask: true, () => quit++));
+        Settle(gui, panels);
+        Click(gui, panels, Middle(panels.PlaceOfVersionButton("open")));
+        Assert.Equal((1, EngineVersion.Current), (quit, ProjectStamp.Read(folder.Home)?.Engine));
+    }
+
+    /// <summary>
+    /// Help ▸ About opens over the editor on its Version tab, the engine asked what it is; its tabs
+    /// are clicked; a Third-Party row and the website ask the browser for their
+    /// pages; Copy Version Info copies what the Version tab says; Escape closes it, and opened again,
+    /// it is on its first tab whichever was shown; Close closes it.
+    /// </summary>
+    [Fact]
+    public void HelpAboutShowsTheEditorAndWhatItIsBuiltOn()
+    {
+        using World world = Painting();
+        using GuiRuntime gui = Start(world);
+        var editor = new EditorViewModel(new Nowhere());
+        editor.About.AskEngine = world.About;
+        var panels = new Panels(editor) { UploadTexture = (texture, width, height, pixels) => world.SetPaintTexture(texture, width, height, pixels) };
+        List<Uri> browsed = [];
+        editor.About.Browse += browsed.Add;
+        Settle(gui, panels);
+
+        Click(gui, panels, Center(Assert.NotNull(panels.PlaceOfMenuItem("Help"))));
+        Click(gui, panels, Center(Assert.NotNull(panels.PlaceOfMenuItem("Help/About"))));
+        Settle(gui, panels);
+        Assert.True(panels.AboutShown);
+        Assert.Equal(AboutTab.Version, editor.About.Tab);
+        Assert.Equal("0.20.1", editor.About.Engine?.Bevy);
+
+        Click(gui, panels, Middle(panels.PlaceOfAbout("tab:ThirdParty")));
+        Settle(gui, panels);
+        Assert.Equal(AboutTab.ThirdParty, editor.About.Tab);
+        Click(gui, panels, Middle(panels.PlaceOfAbout("component:Bevy")));
+        Assert.Equal([new Uri("https://bevyengine.org")], browsed);
+
+        Click(gui, panels, Middle(panels.PlaceOfAbout("website")));
+        Assert.Equal(AboutViewModel.Website, browsed[^1]);
+
+        Click(gui, panels, Middle(panels.PlaceOfAbout("copy")));
+        Assert.Equal(editor.About.VersionInfo, gui.Clipboard.Text);
+
+        Press(gui, panels, Key.Escape);
+        Settle(gui, panels);
+        Assert.False(editor.About.IsOpen);
+        Assert.False(panels.AboutShown);
+
+        editor.About.Open();
+        Settle(gui, panels);
+        Assert.True(panels.AboutShown);
+        Assert.Equal(AboutTab.Version, editor.About.Tab);
+
+        Click(gui, panels, Middle(panels.PlaceOfAbout("close")));
+        Settle(gui, panels);
+        Assert.False(editor.About.IsOpen);
+        Assert.False(panels.AboutShown);
+    }
+
+    /// <summary>
+    /// A restart for the game's changed Rust is asked over the editor: Escape and Later go on, Enter
+    /// and Restart restart, each taking the question down.
+    /// </summary>
+    [Fact]
+    public void TheRestartQuestionIsAskedOverTheEditor()
+    {
+        using World world = Painting();
+        using GuiRuntime gui = Start(world);
+        var editor = new EditorViewModel(new Nowhere());
+        var panels = new Panels(editor);
+        int restarted = 0;
+        int later = 0;
+
+        Assert.True(editor.AskRestart("Orbit", () => restarted++, () => later++));
+        Settle(gui, panels);
+        Assert.True(panels.RestartShown);
+        Assert.NotNull(panels.PlaceOfRestartButton("later"));
+
+        Press(gui, panels, Key.Escape);
+        Assert.Equal((0, 1), (restarted, later));
+        Settle(gui, panels);
+        Assert.False(panels.RestartShown);
+
+        editor.AskRestart("Orbit", () => restarted++, () => later++);
+        Settle(gui, panels);
+        Click(gui, panels, Middle(panels.PlaceOfRestartButton("later")));
+        Assert.Equal((0, 2), (restarted, later));
+
+        editor.AskRestart("Orbit", () => restarted++, () => later++);
+        Settle(gui, panels);
+        Press(gui, panels, Key.Enter);
+        Assert.Equal((1, 2), (restarted, later));
+
+        editor.AskRestart("Orbit", () => restarted++, () => later++);
+        Settle(gui, panels);
+        Click(gui, panels, Middle(panels.PlaceOfRestartButton("restart")));
+        Assert.Equal((2, 2), (restarted, later));
+        Settle(gui, panels);
+        Assert.False(panels.RestartShown);
+        Assert.Null(editor.RestartQuestion);
+    }
+}

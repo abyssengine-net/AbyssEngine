@@ -1,0 +1,293 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <!--
+      The editor's program is AbyssEditor: macOS takes a file whose name ends in .app, in any case,
+      for an application bundle, and Gatekeeper kills Abyss.Editor.App, a lone program, as it starts.
+    -->
+    <AssemblyName>AbyssEditor</AssemblyName>
+    <RootNamespace>Abyss.Editor.App</RootNamespace>
+    <ApplicationIcon>..\..\..\assets\icons\logo\abyss.ico</ApplicationIcon>
+  </PropertyGroup>
+
+  <!--
+    The editor the Hub installs carries its own .NET runtime, so it starts on a computer that has
+    none and says itself what a game's build lacks: the Build workflow builds it so, with
+    AbyssSelfContained, for the platform of the machine it runs on, into the same folder. One built
+    from the repository runs on the .NET installed.
+  -->
+  <PropertyGroup Condition="'$(AbyssSelfContained)' == 'true'">
+    <RuntimeIdentifier>$(NETCoreSdkRuntimeIdentifier)</RuntimeIdentifier>
+    <SelfContained>true</SelfContained>
+    <AppendRuntimeIdentifierToOutputPath>false</AppendRuntimeIdentifierToOutputPath>
+  </PropertyGroup>
+
+  <!--
+    The editor: an engine that draws its own interface, rather than a toolkit hosting an engine.
+
+    That inversion replaces the one Abyss.Editor.Shell was built on, and the reason is a class of
+    problem rather than a list of bugs. Reparenting a real operating-system window into a toolkit
+    control means living with airspace permanently: the platform composites the child, so popups
+    belong to whichever window made them, a torn-off panel drags the engine's window or abandons
+    it, and the toolkit's layout pass and the platform's window position are two facts somebody
+    keeps in step by hand every frame, forever.
+
+    There is one window now. The interface is geometry in the same frame as the scene, so there is
+    nothing to reparent, nothing composited by two systems at once, and the viewport stops being a
+    special case â it is a rectangle the editor declines to draw over.
+
+    No application manifest, no apartment requirement, no worker thread. The engine owns the main
+    thread because nothing else wants it.
+  -->
+  <!--
+    The panels are internal to the editor and are what its tests drive. Drawing rules — a view
+    must not restructure the collection it is walking, a list’s rows have to meet — are not
+    visible from the view models and are not worth a public surface either.
+  -->
+  <ItemGroup>
+    <InternalsVisibleTo Include="Abyss.Editor.App.Tests" />
+  </ItemGroup>
+
+  <!--
+    The platform's own file dialogs, which Dear ImGui deliberately does not have and cannot: it
+    draws inside one window. An editor that drew its own file browser would be showing a different
+    one from every other application on the machine, with none of the places, the history or the
+    typing somebody already knows.
+
+    zlib license, and the native library underneath is nativefiledialog-extended. See CREDITS.md.
+  -->
+  <ItemGroup>
+    <PackageReference Include="NativeFileDialogNET" Version="2.0.2" />
+  </ItemGroup>
+
+  <!--
+    Roslyn's own rename, which a component renamed with its file is renamed by throughout the
+    game's C#: every place the name means the struct, and nothing that only reads the same, as
+    Visual Studio's and Rider's renames are. A rename by text would change a string, a comment or
+    another type's member of the same name as well, and a rename of the declaration alone would
+    leave the game not building.
+
+    MIT, from the .NET Foundation. See CREDITS.md.
+
+    Without the compiler's messages in thirteen other languages, 7.4 MB of an editor build: the
+    editor runs with invariant globalization (Directory.Build.props), so they could never be read.
+  -->
+  <ItemGroup>
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Workspaces" Version="5.9.0" />
+  </ItemGroup>
+
+  <!--
+    .NET's own parser of a command line, which the editor's switches are read by (Launch.cs): each
+    switch declared once with what it takes, rather than walked through by hand. The 2.0 line, the
+    one released with .NET 10, which the editor runs on.
+
+    MIT, from the .NET Foundation. See CREDITS.md.
+  -->
+  <ItemGroup>
+    <PackageReference Include="System.CommandLine" Version="2.0.15" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Abyss.Core\Abyss.Core.csproj" />
+    <ProjectReference Include="..\Abyss.Editor.Gui\Abyss.Editor.Gui.csproj" />
+    <ProjectReference Include="..\Abyss.Editor.ViewModels\Abyss.Editor.ViewModels.csproj" />
+
+    <!--
+      Analyzers do not flow through a project reference, so every assembly that declares a system
+      or a described component asks for the generator itself. That is MSBuild's rule rather than a
+      choice, and forgetting it fails loudly: the generated member is simply not there.
+    -->
+    <ProjectReference Include="..\Abyss.SourceGenerators\Abyss.SourceGenerators.csproj"
+                      OutputItemType="Analyzer"
+                      ReferenceOutputAssembly="false" />
+  </ItemGroup>
+
+  <!-- The editor's own files beside the executable, its typefaces and its icons. -->
+  <ItemGroup>
+    <Content Include="..\..\..\assets\fonts\**\*"
+             Link="assets\fonts\%(RecursiveDir)%(Filename)%(Extension)"
+             CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\..\assets\icons\**\*"
+             Link="assets\icons\%(RecursiveDir)%(Filename)%(Extension)"
+             CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <!--
+    The projects a new game starts as, beside the executable in templates\<name>: each a game the
+    editor opens as it is, with a template.json the Hub reads, made from the editor of its version.
+    What opening or building one there leaves is not carried, the engine's packages it lists and the solution a build writes among it;
+    its packages\.gitignore is, the one the editor writes once they are restored, so a game made from it and committed at once
+    has nothing changed as the editor first opens it.
+  -->
+  <ItemGroup>
+    <None Include="..\..\..\templates\**\*"
+          Exclude="..\..\..\templates\*\bin\**;..\..\..\templates\*\obj\**;..\..\..\templates\*\cache\**;..\..\..\templates\*\builds\**;..\..\..\templates\*\packages\*\**;..\..\..\templates\*\*.slnx;..\..\..\templates\*\Cargo.*"
+          Link="templates\%(RecursiveDir)%(Filename)%(Extension)"
+          CopyToOutputDirectory="PreserveNewest"
+          Visible="false" />
+  </ItemGroup>
+
+  <!--
+    The engine's SDK, packed beside the editor by every Release build,
+    sdk\AbyssEngine.Sdk.<version>.nupkg, and the engine's library for this machine,
+    sdk\AbyssEngine.Sdk.Native.<runtime>.<version>.nupkg, which the editor offers every game on the
+    machine as it starts (see SdkFeed): the editor and the SDK it offers are one build. Packed again
+    only when something the packages hold has changed, and not by a Debug build, which the tests
+    make and nobody offers a game. AbyssPackSdk says otherwise.
+  -->
+  <PropertyGroup>
+    <AbyssPackSdk Condition="'$(AbyssPackSdk)' == '' AND '$(Configuration)' == 'Release'">true</AbyssPackSdk>
+    <AbyssSdkProject>$([MSBuild]::NormalizePath('$(MSBuildThisFileDirectory)', '..', '..', 'sdk', 'AbyssEngine.Sdk.csproj'))</AbyssSdkProject>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(AbyssPackSdk)' == 'true'">
+    <AbyssSdkInput Include="$(MSBuildThisFileDirectory)..\..\sdk\AbyssEngine.Sdk.csproj;$(MSBuildThisFileDirectory)..\..\sdk\native\AbyssEngine.Sdk.Native.csproj;$(MSBuildThisFileDirectory)..\..\sdk\Sdk\**\*;$(MSBuildThisFileDirectory)..\..\build\**\*" />
+    <AbyssSdkInput Include="$(AbyssRustRoot)crates\abyss-core\**\*;$(AbyssRustRoot)crates\abyss-ffi\**\*;$(AbyssRustRoot)crates\abyss-macros\**\*;$(AbyssRustRoot)crates\abyss-player\**\*"
+                   Exclude="$(AbyssRustRoot)crates\*\target\**" />
+    <AbyssSdkInput Include="$(AbyssRustRoot)Cargo.toml;$(AbyssRustRoot)Cargo.lock;$(AbyssRustRoot)rust-toolchain.toml;$(AbyssRustRoot)..\assets\fonts\Roboto\**\*" />
+    <!-- The engine's library itself, not the list of what it was built from, which cargo writes again at each build. -->
+    <AbyssSdkInput Include="$(AbyssTargetRoot)release\*abyss_ffi.dll;$(AbyssTargetRoot)release\*abyss_ffi.so;$(AbyssTargetRoot)release\*abyss_ffi.dylib" />
+    <AbyssSdkInput Include="$(MSBuildThisFileDirectory)..\Abyss.SourceGenerators\bin\$(Configuration)\netstandard2.0\Abyss.SourceGenerators.dll" />
+    <!-- And the libraries built on other machines, packed beside this one's (see AbyssEngine.Sdk.csproj). -->
+    <AbyssSdkInput Include="$(MSBuildThisFileDirectory)..\..\artifacts\native\**\*" />
+  </ItemGroup>
+
+  <!--
+    The engine's own packages, carried beside the editor in packages\, which it offers the package
+    registry as it starts (see EnginePackages): each as the repository keeps it in its packages
+    folder, with its native libraries built into its native folder — Box2D's for Physics 2D, Jolt
+    Physics' for Physics 3D and Recast & Detour's for Navigation, built by cargo for this machine
+    (rust/crates/abyss-box2d, abyss-jolt and abyss-recast), beside those for other platforms the
+    engine's build server put there, and their licenses. Not a project, nor a package's hashes,
+    which a game's build and the registry write.
+  -->
+  <PropertyGroup>
+    <AbyssEnginePackages>$([MSBuild]::NormalizeDirectory('$(MSBuildThisFileDirectory)', '..', '..', '..', 'packages'))</AbyssEnginePackages>
+    <AbyssBox2D Condition="'$(OS)' == 'Windows_NT'">box2d.dll</AbyssBox2D>
+    <AbyssBox2D Condition="'$(AbyssBox2D)' == '' AND $([MSBuild]::IsOSPlatform('OSX'))">libbox2d.dylib</AbyssBox2D>
+    <AbyssBox2D Condition="'$(AbyssBox2D)' == ''">libbox2d.so</AbyssBox2D>
+    <AbyssJolt Condition="'$(OS)' == 'Windows_NT'">jolt.dll</AbyssJolt>
+    <AbyssJolt Condition="'$(AbyssJolt)' == '' AND $([MSBuild]::IsOSPlatform('OSX'))">libjolt.dylib</AbyssJolt>
+    <AbyssJolt Condition="'$(AbyssJolt)' == ''">libjolt.so</AbyssJolt>
+    <AbyssRecast Condition="'$(OS)' == 'Windows_NT'">recast.dll</AbyssRecast>
+    <AbyssRecast Condition="'$(AbyssRecast)' == '' AND $([MSBuild]::IsOSPlatform('OSX'))">librecast.dylib</AbyssRecast>
+    <AbyssRecast Condition="'$(AbyssRecast)' == ''">librecast.so</AbyssRecast>
+    <AbyssBox2DProfile Condition="'$(Configuration)' == 'Release'">release</AbyssBox2DProfile>
+    <AbyssBox2DProfile Condition="'$(AbyssBox2DProfile)' == ''">debug</AbyssBox2DProfile>
+  </PropertyGroup>
+
+  <Target Name="AbyssEnginePackages" BeforeTargets="AssignTargetPaths" DependsOnTargets="AbyssEngineAndroidNatives">
+    <PropertyGroup>
+      <_AbyssPhysics2DNative>$(AbyssEnginePackages)abyss.physics2d\native\</_AbyssPhysics2DNative>
+      <_AbyssPhysics3DNative>$(AbyssEnginePackages)abyss.physics3d\native\</_AbyssPhysics3DNative>
+      <_AbyssNavigationNative>$(AbyssEnginePackages)abyss.navigation\native\</_AbyssNavigationNative>
+      <_AbyssBox2DFlags Condition="'$(AbyssBox2DProfile)' == 'release'">--release</_AbyssBox2DFlags>
+    </PropertyGroup>
+
+    <Message Importance="high" Text="abyss: cargo build -p abyss-box2d -p abyss-jolt -p abyss-recast $(_AbyssBox2DFlags), Box2D for Physics 2D, Jolt Physics for Physics 3D and Recast &amp; Detour for Navigation" />
+    <Exec Command="&quot;$(AbyssCargo)&quot; build -p abyss-box2d -p abyss-jolt -p abyss-recast $(_AbyssBox2DFlags)" WorkingDirectory="$(AbyssRustRoot)" />
+    <Copy SourceFiles="$(AbyssTargetRoot)$(AbyssBox2DProfile)\$(AbyssBox2D)" DestinationFolder="$(_AbyssPhysics2DNative)$(NETCoreSdkRuntimeIdentifier)" SkipUnchangedFiles="true" />
+    <Copy SourceFiles="$(AbyssRustRoot)crates\abyss-box2d\box2d\LICENSE" DestinationFiles="$(_AbyssPhysics2DNative)LICENSE-Box2D.txt" SkipUnchangedFiles="true" />
+    <Copy SourceFiles="$(AbyssTargetRoot)$(AbyssBox2DProfile)\$(AbyssJolt)" DestinationFolder="$(_AbyssPhysics3DNative)$(NETCoreSdkRuntimeIdentifier)" SkipUnchangedFiles="true" />
+    <Copy SourceFiles="$(AbyssRustRoot)crates\abyss-jolt\jolt\LICENSE" DestinationFiles="$(_AbyssPhysics3DNative)LICENSE-Jolt.txt" SkipUnchangedFiles="true" />
+    <Copy SourceFiles="$(AbyssTargetRoot)$(AbyssBox2DProfile)\$(AbyssRecast)" DestinationFolder="$(_AbyssNavigationNative)$(NETCoreSdkRuntimeIdentifier)" SkipUnchangedFiles="true" />
+    <Copy SourceFiles="$(AbyssRustRoot)crates\abyss-recast\recast\License.txt" DestinationFiles="$(_AbyssNavigationNative)LICENSE-Recast.txt" SkipUnchangedFiles="true" />
+
+    <ItemGroup>
+      <_AbyssEnginePackageFile Include="$(AbyssEnginePackages)**\*"
+                               Exclude="$(AbyssEnginePackages)**\obj\**;$(AbyssEnginePackages)**\bin\**;$(AbyssEnginePackages)**\*.csproj;$(AbyssEnginePackages)**\package.files.json" />
+      <None Include="@(_AbyssEnginePackageFile)"
+            Link="packages\%(_AbyssEnginePackageFile.RecursiveDir)%(_AbyssEnginePackageFile.Filename)%(_AbyssEnginePackageFile.Extension)"
+            CopyToOutputDirectory="IfDifferent"
+            Visible="false" />
+    </ItemGroup>
+  </Target>
+
+  <!--
+    Android's libraries of the engine's packages where this computer has the Android NDK, a Release
+    build only: Box2D's, Jolt Physics' and Recast & Detour's for 64-bit ARM and for x86-64, built by
+    cargo with the NDK's clang for API 26 as the engine's build server builds them
+    (.github/workflows/natives.yml), into each package's native/linux-bionic-arm64 and
+    linux-bionic-x64; so a game made with an editor built here builds for Android with them. The NDK
+    is found as the editor finds it (AndroidBuildSupport): ANDROID_NDK_HOME or ANDROID_NDK_ROOT, else
+    the newest in the Android SDK's ndk folder, the SDK the editor installed or ANDROID_HOME's,
+    ANDROID_SDK_ROOT's or the usual places. With none, or a cargo that fails, the build goes on
+    without them, saying so; -p:AbyssAndroidNatives=false leaves them out.
+  -->
+  <Target Name="AbyssEngineAndroidNatives" Condition="'$(Configuration)' == 'Release' AND '$(AbyssAndroidNatives)' != 'false'">
+    <PropertyGroup>
+      <_AbyssAndroidSdkHome Condition="Exists('$(LOCALAPPDATA)\AbyssEngine\AndroidBuildSupport\sdk\platform-tools')">$(LOCALAPPDATA)\AbyssEngine\AndroidBuildSupport\sdk</_AbyssAndroidSdkHome>
+      <_AbyssAndroidSdkHome Condition="'$(_AbyssAndroidSdkHome)' == '' AND '$(ANDROID_HOME)' != ''">$(ANDROID_HOME)</_AbyssAndroidSdkHome>
+      <_AbyssAndroidSdkHome Condition="'$(_AbyssAndroidSdkHome)' == '' AND '$(ANDROID_SDK_ROOT)' != ''">$(ANDROID_SDK_ROOT)</_AbyssAndroidSdkHome>
+      <_AbyssAndroidSdkHome Condition="'$(_AbyssAndroidSdkHome)' == '' AND Exists('$(LOCALAPPDATA)\Android\Sdk\ndk')">$(LOCALAPPDATA)\Android\Sdk</_AbyssAndroidSdkHome>
+      <_AbyssAndroidSdkHome Condition="'$(_AbyssAndroidSdkHome)' == '' AND Exists('$(MSBuildProgramFiles32)\Android\android-sdk\ndk')">$(MSBuildProgramFiles32)\Android\android-sdk</_AbyssAndroidSdkHome>
+      <_AbyssAndroidSdkHome Condition="'$(_AbyssAndroidSdkHome)' == '' AND Exists('$(ProgramW6432)\Android\android-sdk\ndk')">$(ProgramW6432)\Android\android-sdk</_AbyssAndroidSdkHome>
+      <_AbyssAndroidSdkHome Condition="'$(_AbyssAndroidSdkHome)' == '' AND Exists('$(HOME)/Library/Android/sdk/ndk')">$(HOME)/Library/Android/sdk</_AbyssAndroidSdkHome>
+      <_AbyssAndroidSdkHome Condition="'$(_AbyssAndroidSdkHome)' == '' AND Exists('$(HOME)/Android/Sdk/ndk')">$(HOME)/Android/Sdk</_AbyssAndroidSdkHome>
+    </PropertyGroup>
+    <ItemGroup>
+      <_AbyssAndroidNdkFound Include="$(_AbyssAndroidSdkHome)\ndk\*\source.properties" Condition="'$(_AbyssAndroidSdkHome)' != ''" />
+    </ItemGroup>
+    <!-- The last of them, the newest, as the folders are named by version. -->
+    <PropertyGroup Condition="'@(_AbyssAndroidNdkFound)' != ''">
+      <_AbyssAndroidNdkHome>%(_AbyssAndroidNdkFound.RootDir)%(_AbyssAndroidNdkFound.Directory)</_AbyssAndroidNdkHome>
+    </PropertyGroup>
+    <PropertyGroup>
+      <_AbyssAndroidNdkHome Condition="'$(ANDROID_NDK_ROOT)' != '' AND Exists('$(ANDROID_NDK_ROOT)')">$(ANDROID_NDK_ROOT)</_AbyssAndroidNdkHome>
+      <_AbyssAndroidNdkHome Condition="'$(ANDROID_NDK_HOME)' != '' AND Exists('$(ANDROID_NDK_HOME)')">$(ANDROID_NDK_HOME)</_AbyssAndroidNdkHome>
+      <_AbyssAndroidHost Condition="$([MSBuild]::IsOSPlatform('Windows'))">windows-x86_64</_AbyssAndroidHost>
+      <_AbyssAndroidHost Condition="$([MSBuild]::IsOSPlatform('Linux'))">linux-x86_64</_AbyssAndroidHost>
+      <_AbyssAndroidHost Condition="$([MSBuild]::IsOSPlatform('OSX'))">darwin-x86_64</_AbyssAndroidHost>
+      <_AbyssAndroidBin Condition="'$(_AbyssAndroidNdkHome)' != ''">$([MSBuild]::NormalizeDirectory('$(_AbyssAndroidNdkHome)', 'toolchains', 'llvm', 'prebuilt', '$(_AbyssAndroidHost)', 'bin'))</_AbyssAndroidBin>
+      <_AbyssAndroidScript Condition="$([MSBuild]::IsOSPlatform('Windows'))">.cmd</_AbyssAndroidScript>
+      <_AbyssAndroidExe Condition="$([MSBuild]::IsOSPlatform('Windows'))">.exe</_AbyssAndroidExe>
+    </PropertyGroup>
+
+    <Message Condition="'$(_AbyssAndroidBin)' == '' OR !Exists('$(_AbyssAndroidBin)')" Importance="high"
+             Text="abyss: no Android NDK on this computer, so the engine's packages carry no Android libraries built here" />
+
+    <ItemGroup Condition="'$(_AbyssAndroidBin)' != '' AND Exists('$(_AbyssAndroidBin)')">
+      <_AbyssAndroidTarget Include="aarch64-linux-android" Runtime="linux-bionic-arm64" Variable="aarch64_linux_android" />
+      <_AbyssAndroidTarget Include="x86_64-linux-android" Runtime="linux-bionic-x64" Variable="x86_64_linux_android" />
+    </ItemGroup>
+
+    <Message Condition="'@(_AbyssAndroidTarget)' != ''" Importance="high"
+             Text="abyss: cargo build -p abyss-box2d -p abyss-jolt -p abyss-recast --release --target %(_AbyssAndroidTarget.Identity), the packages' libraries for Android with the NDK in $(_AbyssAndroidNdkHome)" />
+    <Exec Condition="'@(_AbyssAndroidTarget)' != ''"
+          Command="&quot;$(AbyssCargo)&quot; build -p abyss-box2d -p abyss-jolt -p abyss-recast --release --target %(_AbyssAndroidTarget.Identity)"
+          WorkingDirectory="$(AbyssRustRoot)"
+          EnvironmentVariables="CC_%(_AbyssAndroidTarget.Variable)=$(_AbyssAndroidBin)%(_AbyssAndroidTarget.Identity)26-clang$(_AbyssAndroidScript);CXX_%(_AbyssAndroidTarget.Variable)=$(_AbyssAndroidBin)%(_AbyssAndroidTarget.Identity)26-clang++$(_AbyssAndroidScript);AR_%(_AbyssAndroidTarget.Variable)=$(_AbyssAndroidBin)llvm-ar$(_AbyssAndroidExe)"
+          ContinueOnError="WarnAndContinue" />
+    <Copy Condition="'@(_AbyssAndroidTarget)' != '' AND Exists('$(AbyssTargetRoot)%(_AbyssAndroidTarget.Identity)\release\libbox2d.a')"
+          SourceFiles="$(AbyssTargetRoot)%(_AbyssAndroidTarget.Identity)\release\libbox2d.a"
+          DestinationFolder="$(AbyssEnginePackages)abyss.physics2d\native\%(_AbyssAndroidTarget.Runtime)" SkipUnchangedFiles="true" />
+    <Copy Condition="'@(_AbyssAndroidTarget)' != '' AND Exists('$(AbyssTargetRoot)%(_AbyssAndroidTarget.Identity)\release\libjolt.a')"
+          SourceFiles="$(AbyssTargetRoot)%(_AbyssAndroidTarget.Identity)\release\libjolt.a"
+          DestinationFolder="$(AbyssEnginePackages)abyss.physics3d\native\%(_AbyssAndroidTarget.Runtime)" SkipUnchangedFiles="true" />
+    <Copy Condition="'@(_AbyssAndroidTarget)' != '' AND Exists('$(AbyssTargetRoot)%(_AbyssAndroidTarget.Identity)\release\librecast.a')"
+          SourceFiles="$(AbyssTargetRoot)%(_AbyssAndroidTarget.Identity)\release\librecast.a"
+          DestinationFolder="$(AbyssEnginePackages)abyss.navigation\native\%(_AbyssAndroidTarget.Runtime)" SkipUnchangedFiles="true" />
+  </Target>
+
+  <!-- Where it goes, worked out as the build runs: OutDir is the SDK's to set, after this file is read. -->
+  <Target Name="AbyssSdkOutput">
+    <PropertyGroup>
+      <AbyssSdkOutput>$([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)', '$(OutDir)', 'sdk'))</AbyssSdkOutput>
+    </PropertyGroup>
+  </Target>
+
+  <Target Name="AbyssPackSdk" AfterTargets="Build" DependsOnTargets="AbyssSdkOutput" Condition="'$(AbyssPackSdk)' == 'true'"
+          Inputs="@(AbyssSdkInput);$(OutDir)Abyss.Core.dll;$(OutDir)Abyss.Native.dll"
+          Outputs="$(AbyssSdkOutput)AbyssEngine.Sdk.$(Version).nupkg">
+    <Message Importance="high" Text="abyss: the engine's SDK, packed into $(AbyssSdkOutput)" />
+    <!-- Restored first, as a build restores before it is read: it is in no solution, so nothing else does on a fresh checkout. -->
+    <MSBuild Projects="$(AbyssSdkProject)" Targets="Restore" Properties="Configuration=$(Configuration);MSBuildRestoreSessionId=$([System.Guid]::NewGuid());ExcludeRestorePackageImports=true" />
+    <MSBuild Projects="$(AbyssSdkProject)" Targets="Pack" Properties="Configuration=$(Configuration);PackageOutputPath=$(AbyssSdkOutput)" />
+  </Target>
+
+</Project>

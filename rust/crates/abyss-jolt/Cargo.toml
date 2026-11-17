@@ -1,0 +1,20 @@
+# Jolt Physics, Jorrit Rouwe's 3D physics engine (MIT, see jolt/LICENSE), built as a shared library of
+# its own — jolt.dll, libjolt.so, libjolt.dylib — for the engine's Physics 3D package, whose C# calls
+# it directly; nothing of the engine's Rust links it. The crate is only the build: `build.rs`
+# compiles Jolt's C++ with the platform's C++ compiler, and the engine's own entry points into it
+# (shim/abyss_jolt.cpp), and links the library beside cargo's own output.
+#
+# Jolt's sources are 5.6.0's, as released (github.com/jrouwe/JoltPhysics, tag v5.6.0), unchanged:
+# jolt/Jolt.
+[package]
+name = "abyss-jolt"
+version.workspace = true
+authors.workspace = true
+edition.workspace = true
+license = "MIT"
+rust-version.workspace = true
+publish = false
+
+[build-dependencies]
+# `parallel`: Jolt is some 130 files of C++, compiled on every core rather than one after another.
+cc = { version = "1.4", features = ["parallel"] }

@@ -1,0 +1,539 @@
+{
+  "abyssScene": 9,
+  "ui": {
+    "class": "Settings"
+  },
+  "assets": [
+    {
+      "name": "level-button",
+      "kind": "prefab",
+      "path": "ui/level-button.ui",
+      "guid": "b7d2e4a19c6f4e0b8a3d5f71c2e9a046"
+    }
+  ],
+  "entities": [
+    {
+      "id": 140311257730561,
+      "name": "Screen",
+      "components": {
+        "Node": {
+          "width": {
+            "Percent": 100.0
+          },
+          "height": {
+            "Percent": 100.0
+          },
+          "align_items": "Center",
+          "justify_content": "Center",
+          "flex_direction": "Column",
+          "row_gap": {
+            "Px": 18.0
+          }
+        },
+        "UiClasses": {
+          "0": "screen"
+        },
+        "UiStyleSheets": {
+          "sheets": [
+            {
+              "css": "ui/settings.css",
+              "guid": "8b2f4c90e1d34a7f86c5b3e2a9d7f024"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": 140311257730562,
+      "name": "Title",
+      "parent": 0,
+      "components": {
+        "Text": {
+          "0": "Settings"
+        },
+        "UiClasses": {
+          "0": "title"
+        }
+      }
+    },
+    {
+      "id": 140311257730563,
+      "name": "Music",
+      "parent": 0,
+      "components": {
+        "Checkbox": {},
+        "Node": {
+          "width": {
+            "Px": 320.0
+          },
+          "align_items": "Center",
+          "column_gap": {
+            "Px": 14.0
+          }
+        },
+        "UiClasses": {
+          "0": "toggle"
+        }
+      }
+    },
+    {
+      "id": 140311257730564,
+      "name": "Music Box",
+      "parent": 2,
+      "components": {
+        "Node": {
+          "width": {
+            "Px": 28.0
+          },
+          "height": {
+            "Px": 28.0
+          }
+        },
+        "UiClasses": {
+          "0": "box"
+        }
+      }
+    },
+    {
+      "id": 140311257730565,
+      "name": "Music Label",
+      "parent": 2,
+      "components": {
+        "Text": {
+          "0": "Music"
+        },
+        "UiClasses": {
+          "0": "label"
+        }
+      }
+    },
+    {
+      "id": 140311257730566,
+      "name": "Volume Row",
+      "parent": 0,
+      "components": {
+        "Node": {
+          "width": {
+            "Px": 320.0
+          },
+          "align_items": "Center",
+          "column_gap": {
+            "Px": 14.0
+          }
+        }
+      }
+    },
+    {
+      "id": 140311257730567,
+      "name": "Volume",
+      "parent": 5,
+      "components": {
+        "Node": {
+          "width": {
+            "Px": 200.0
+          },
+          "height": {
+            "Px": 24.0
+          }
+        },
+        "Slider": {},
+        "SliderStep": {
+          "0": 0.1
+        },
+        "SliderValue": {
+          "0": 0.5
+        },
+        "UiClasses": {
+          "0": "slider"
+        }
+      }
+    },
+    {
+      "id": 140311257730568,
+      "name": "Rail",
+      "parent": 6,
+      "components": {
+        "Node": {
+          "position_type": "Absolute",
+          "left": {
+            "Px": 0.0
+          },
+          "right": {
+            "Px": 0.0
+          },
+          "top": {
+            "Px": 9.0
+          },
+          "height": {
+            "Px": 6.0
+          }
+        },
+        "UiClasses": {
+          "0": "rail"
+        }
+      }
+    },
+    {
+      "id": 140311257730569,
+      "name": "Thumb Track",
+      "parent": 6,
+      "components": {
+        "Node": {
+          "position_type": "Absolute",
+          "left": {
+            "Px": 0.0
+          },
+          "right": {
+            "Px": 24.0
+          },
+          "top": {
+            "Px": 0.0
+          },
+          "bottom": {
+            "Px": 0.0
+          }
+        }
+      }
+    },
+    {
+      "id": 140311257730570,
+      "name": "Thumb",
+      "parent": 8,
+      "components": {
+        "Node": {
+          "position_type": "Absolute",
+          "width": {
+            "Px": 24.0
+          },
+          "height": {
+            "Px": 24.0
+          }
+        },
+        "SliderThumb": {},
+        "UiClasses": {
+          "0": "thumb"
+        }
+      }
+    },
+    {
+      "id": 140311257730571,
+      "name": "Volume Label",
+      "parent": 5,
+      "components": {
+        "Text": {
+          "0": "Volume"
+        },
+        "UiClasses": {
+          "0": "label"
+        }
+      }
+    },
+    {
+      "id": 140311257730572,
+      "name": "Player Name",
+      "parent": 0,
+      "components": {
+        "Node": {
+          "width": {
+            "Px": 320.0
+          },
+          "height": {
+            "Px": 40.0
+          },
+          "padding.left": {
+            "Px": 10.0
+          },
+          "padding.right": {
+            "Px": 10.0
+          },
+          "padding.top": {
+            "Px": 6.0
+          },
+          "padding.bottom": {
+            "Px": 6.0
+          }
+        },
+        "UiClasses": {
+          "0": "field"
+        },
+        "UiTextField": {
+          "max_characters": 16,
+          "value": "Wanderer"
+        }
+      }
+    },
+    {
+      "id": 140311257730573,
+      "name": "Levels",
+      "parent": 0,
+      "components": {
+        "Node": {
+          "overflow.y": "Scroll",
+          "width": {
+            "Px": 320.0
+          },
+          "height": {
+            "Px": 132.0
+          },
+          "flex_direction": "Column",
+          "row_gap": {
+            "Px": 6.0
+          }
+        },
+        "ScrollArea": {},
+        "UiClasses": {
+          "0": "list"
+        }
+      }
+    },
+    {
+      "id": 140311257730574,
+      "name": "Level 1",
+      "parent": 12,
+      "prefab": "level-button",
+      "overrides": [
+        {
+          "id": 52102100000002,
+          "components": {
+            "Text": {
+              "0": "Level 1"
+            }
+          }
+        },
+        {
+          "id": 52102100000003,
+          "components": {
+            "Text": {
+              "0": "best 1:24"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": 140311257730575,
+      "name": "Level 2",
+      "parent": 12,
+      "prefab": "level-button",
+      "overrides": [
+        {
+          "id": 52102100000002,
+          "components": {
+            "Text": {
+              "0": "Level 2"
+            }
+          }
+        },
+        {
+          "id": 52102100000003,
+          "components": {
+            "Text": {
+              "0": "best 3:41"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": 140311257730576,
+      "name": "Level 3",
+      "parent": 12,
+      "prefab": "level-button",
+      "overrides": [
+        {
+          "id": 52102100000002,
+          "components": {
+            "Text": {
+              "0": "Level 3"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": 140311257730577,
+      "name": "Level 4",
+      "parent": 12,
+      "prefab": "level-button",
+      "overrides": [
+        {
+          "id": 52102100000002,
+          "components": {
+            "Text": {
+              "0": "Level 4"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": 140311257730578,
+      "name": "Level 5",
+      "parent": 12,
+      "prefab": "level-button",
+      "overrides": [
+        {
+          "id": 52102100000002,
+          "components": {
+            "Text": {
+              "0": "Level 5"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": 140311257730579,
+      "name": "Level 6",
+      "parent": 12,
+      "prefab": "level-button",
+      "components": {
+        "UiClasses": {
+          "0": "item locked"
+        }
+      },
+      "overrides": [
+        {
+          "id": 52102100000002,
+          "components": {
+            "Text": {
+              "0": "Level 6"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": 140311257730580,
+      "name": "Buttons",
+      "parent": 0,
+      "components": {
+        "Node": {
+          "column_gap": {
+            "Px": 16.0
+          }
+        }
+      }
+    },
+    {
+      "id": 140311257730581,
+      "name": "Resume",
+      "parent": 19,
+      "components": {
+        "Animator": {
+          "controller": {
+            "controller": "ui/Resume.controller",
+            "guid": "65ce480957f04ef3bac15526113a17e7"
+          },
+          "unscaled_time": 1
+        },
+        "Button": {},
+        "MaterialNode<ShaderMaterial>": {
+          "material": {
+            "guid": "6655f1929fdc422285459d75d57f7171",
+            "material": "materials/coolfx.mat"
+          }
+        },
+        "Node": {
+          "padding.left": {
+            "Px": 28.0
+          },
+          "padding.right": {
+            "Px": 28.0
+          },
+          "padding.top": {
+            "Px": 10.0
+          },
+          "padding.bottom": {
+            "Px": 10.0
+          }
+        },
+        "UiClasses": {
+          "0": "button"
+        },
+        "UiFocusFirst": {},
+        "UiNavigation": {
+          "up": "Player Name",
+          "right": "Quit"
+        }
+      }
+    },
+    {
+      "id": 140311257730582,
+      "name": "Resume Label",
+      "parent": 20,
+      "components": {
+        "Text": {
+          "0": "Resume"
+        },
+        "UiClasses": {
+          "0": "button-label"
+        }
+      }
+    },
+    {
+      "id": 140311257730583,
+      "name": "Quit",
+      "parent": 19,
+      "components": {
+        "Button": {},
+        "ImageNode": {
+          "image_mode": {
+            "Sliced": {
+              "border": {
+                "min_inset": [
+                  16.0,
+                  16.0
+                ],
+                "max_inset": [
+                  16.0,
+                  16.0
+                ]
+              }
+            }
+          },
+          "visual_box": "PaddingBox",
+          "image": {
+            "guid": "c422fb0101874d5c972be8027ce5a717",
+            "image": "textures/TestRect.png"
+          }
+        },
+        "Node": {
+          "padding.left": {
+            "Px": 28.0
+          },
+          "padding.right": {
+            "Px": 28.0
+          },
+          "padding.top": {
+            "Px": 10.0
+          },
+          "padding.bottom": {
+            "Px": 10.0
+          }
+        },
+        "UiClasses": {
+          "0": "button"
+        },
+        "UiInline": {},
+        "UiNavigation": {
+          "up": "Player Name",
+          "left": "Resume"
+        }
+      }
+    },
+    {
+      "id": 140311257730584,
+      "name": "Quit Label",
+      "parent": 22,
+      "components": {
+        "Text": {
+          "0": "Quit"
+        },
+        "UiClasses": {
+          "0": "button-label"
+        }
+      }
+    }
+  ]
+}

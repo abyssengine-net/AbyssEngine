@@ -1,0 +1,114 @@
+<Project>
+
+  <!--
+    Where a native library comes from: the engine's own, built by Abyss.Native, and a game's that
+    has the engine in it.
+
+    A game's Rust is a crate in its `rust` folder, and a package's in the package's: each a library
+    that depends on abyss-ffi and names its plugins (see rust/crates/abyss-core/src/game.rs), the
+    engine and Bevy named `workspace = true`. Before the game is built, the build writes the Cargo
+    workspace they are members of at the game's root, from the engine's own, and a crate in the
+    game's obj/abyss/rust whose library is the engine with every one of them in it (see
+    AbyssWriteRustWorkspace.cs). It runs cargo on that crate, copies the library beside the game,
+    and sets the runtime option Abyss.NativeLibrary, which the bindings read before their first call
+    and load that library in place of the engine's (see dotnet/src/Abyss.Native/AbyssLibrary.cs).
+    A game with no Rust and none in its packages has the engine's own library.
+
+    Which folder is the game's is the project's, unless it says otherwise:
+
+      AbyssGameFolder  the folder the game's rust and packages are in, relative to the project
+  -->
+
+  <PropertyGroup>
+    <AbyssCargoProfile Condition="'$(AbyssCargoProfile)' == '' AND '$(Configuration)' == 'Release'">release</AbyssCargoProfile>
+    <AbyssCargoProfile Condition="'$(AbyssCargoProfile)' == ''">debug</AbyssCargoProfile>
+    <AbyssCargoFlags Condition="'$(AbyssCargoFlags)' == '' AND '$(Configuration)' == 'Release'">--release</AbyssCargoFlags>
+    <AbyssCargo Condition="'$(AbyssCargo)' == ''">cargo</AbyssCargo>
+
+    <!-- What cargo calls a cdylib on each platform, around the [lib] name. -->
+    <AbyssNativePrefix Condition="'$(OS)' != 'Windows_NT'">lib</AbyssNativePrefix>
+    <AbyssNativeExtension Condition="'$(OS)' == 'Windows_NT'">.dll</AbyssNativeExtension>
+    <AbyssNativeExtension Condition="'$(AbyssNativeExtension)' == '' AND $([MSBuild]::IsOSPlatform('OSX'))">.dylib</AbyssNativeExtension>
+    <AbyssNativeExtension Condition="'$(AbyssNativeExtension)' == ''">.so</AbyssNativeExtension>
+  </PropertyGroup>
+
+  <!-- A game, or a project that says which folder is one. -->
+  <PropertyGroup Condition="'$(AbyssGame)' == 'true' OR '$(AbyssGameFolder)' != ''">
+    <AbyssGameRustFolder>$([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)', '$(AbyssGameFolder)'))</AbyssGameRustFolder>
+    <!--
+      Named after the game's folder, abyss_game_abyss_orbit for Abyss.Orbit: every game's library is
+      built in one target directory, and two of one name would take each other's place there.
+    -->
+    <_AbyssGameFolderName>$([System.IO.Path]::GetFileName($(AbyssGameRustFolder.TrimEnd('\').TrimEnd('/'))))</_AbyssGameFolderName>
+    <AbyssGameLibrary>abyss_game_$([System.Text.RegularExpressions.Regex]::Replace($(_AbyssGameFolderName.ToLowerInvariant()), '[^a-z0-9]+', '_').Trim('_'))</AbyssGameLibrary>
+    <!--
+      The engine's own target directory unless the game says otherwise, which shares what cargo has
+      already built of Bevy there, most of the time a first build takes.
+    -->
+    <!-- With no separator at its end, which before a closing quote on Windows' command line would escape it. -->
+    <AbyssGameTargetDir Condition="'$(AbyssGameTargetDir)' == ''">$(AbyssTargetRoot.TrimEnd('\').TrimEnd('/'))</AbyssGameTargetDir>
+    <AbyssGameFile>$(AbyssNativePrefix)$(AbyssGameLibrary)$(AbyssNativeExtension)</AbyssGameFile>
+    <!--
+      With the engine's editor feature, which the engine's workspace names it without so that the
+      game's executable is built without what only the editor does: this library is the one the
+      editor and `dotnet run` load in place of the engine's.
+    -->
+    <AbyssGameCargoFeatures Condition="'$(AbyssGameCargoFeatures)' == ''">--features abyss-ffi/editor</AbyssGameCargoFeatures>
+  </PropertyGroup>
+
+  <UsingTask TaskName="AbyssWriteRustWorkspace" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)/Microsoft.Build.Tasks.Core.dll">
+    <ParameterGroup>
+      <Game ParameterType="System.String" Required="true" />
+      <Engine ParameterType="System.String" Required="true" />
+      <Library ParameterType="System.String" Required="true" />
+      <Rust ParameterType="System.Boolean" Output="true" />
+      <Crate ParameterType="System.String" Output="true" />
+    </ParameterGroup>
+    <Task>
+      <Code Type="Class" Language="cs" Source="$(MSBuildThisFileDirectory)AbyssWriteRustWorkspace.cs" />
+    </Task>
+  </UsingTask>
+
+  <!--
+    The workspace and the library's crate, written before the game is built, for the editor, for
+    `dotnet run` and for a built game's executable alike; and what the game is then said to have:
+    AbyssGameRust, AbyssGameCrate (the library's crate) and AbyssGamePath (its library, built).
+  -->
+  <Target Name="AbyssRustWorkspace" BeforeTargets="BeforeBuild" Condition="'$(AbyssGameRustFolder)' != ''">
+    <AbyssWriteRustWorkspace Game="$(AbyssGameRustFolder)" Engine="$(AbyssRustRoot)" Library="$(AbyssGameLibrary)">
+      <Output TaskParameter="Rust" PropertyName="AbyssGameRust" />
+      <Output TaskParameter="Crate" PropertyName="AbyssGameCrate" />
+    </AbyssWriteRustWorkspace>
+
+    <PropertyGroup Condition="'$(AbyssGameRust)' == 'True'">
+      <AbyssGameRust>true</AbyssGameRust>
+      <AbyssGamePath>$([MSBuild]::NormalizePath('$(AbyssGameTargetDir)', '$(AbyssCargoProfile)', '$(AbyssGameFile)'))</AbyssGamePath>
+    </PropertyGroup>
+
+    <!-- Not for a built game's player, which links the library's crate into its executable instead; see Abyss.Game.targets. -->
+    <ItemGroup Condition="'$(AbyssGameRust)' == 'true' AND '$(AbyssPlayer)' != 'true'">
+      <RuntimeHostConfigurationOption Include="Abyss.NativeLibrary" Value="$(AbyssGameLibrary)" />
+    </ItemGroup>
+  </Target>
+
+  <!-- Before AssignTargetPaths, and adding the item from inside, for the reason Abyss.Native gives. -->
+  <Target Name="AbyssBuildGameNative" BeforeTargets="AssignTargetPaths" DependsOnTargets="AbyssRustWorkspace" Condition="'$(AbyssGameRustFolder)' != '' AND '$(AbyssPlayer)' != 'true'">
+    <Message Condition="'$(AbyssGameRust)' == 'true'" Importance="high" Text="abyss: cargo build --manifest-path $(AbyssGameCrate)Cargo.toml $(AbyssGameCargoFeatures) $(AbyssCargoFlags)" />
+
+    <!-- From the game's folder, so a .cargo/config.toml the game keeps there applies. -->
+    <Exec Condition="'$(AbyssGameRust)' == 'true'"
+          Command="&quot;$(AbyssCargo)&quot; build --manifest-path &quot;$(AbyssGameCrate)Cargo.toml&quot; --target-dir &quot;$(AbyssGameTargetDir)&quot; $(AbyssGameCargoFeatures) $(AbyssCargoFlags)"
+          WorkingDirectory="$(AbyssGameRustFolder)" />
+
+    <Error Condition="'$(AbyssGameRust)' == 'true' AND !Exists('$(AbyssGamePath)')"
+           Text="cargo reported success but the game's library, '$(AbyssGamePath)', is missing." />
+
+    <ItemGroup Condition="'$(AbyssGameRust)' == 'true'">
+      <None Include="$(AbyssGamePath)">
+        <Link>$(AbyssGameFile)</Link>
+        <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      </None>
+    </ItemGroup>
+  </Target>
+
+</Project>

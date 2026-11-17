@@ -1,0 +1,126 @@
+{
+  "version": 3,
+  "guid": "fba788ef5f244de79da49a4380a06761",
+  "import": {
+    "scale": 0.01,
+    "loop": [
+      "Run",
+      "Survey",
+      "Walk"
+    ],
+    "events": {
+      "Run": [
+        {
+          "time": 0.2,
+          "type": "Footstep",
+          "fields": {
+            "Foot": 0,
+            "Volume": 1
+          }
+        },
+        {
+          "time": 0.78,
+          "type": "Footstep",
+          "fields": {
+            "Foot": 1,
+            "Volume": 1
+          }
+        }
+      ],
+      "Walk": [
+        {
+          "time": 0.14488636,
+          "type": "Footstep",
+          "fields": {
+            "Foot": 0,
+            "Volume": 0.6
+          }
+        },
+        {
+          "time": 0.39326298,
+          "type": "Footstep",
+          "fields": {
+            "Foot": 1,
+            "Volume": 0.6
+          }
+        }
+      ]
+    },
+    "curves": {
+      "Run": [
+        {
+          "field": "Fox.Speed",
+          "keys": [
+            [
+              0,
+              3
+            ]
+          ]
+        }
+      ],
+      "Survey": [
+        {
+          "field": "Fox.Speed",
+          "keys": [
+            [
+              0,
+              0
+            ]
+          ]
+        }
+      ],
+      "Walk": [
+        {
+          "field": "Fox.Speed",
+          "keys": [
+            [
+              0,
+              1
+            ]
+          ]
+        }
+      ]
+    },
+    "markers": {
+      "Run": [
+        {
+          "time": 0.2,
+          "name": "LeftDown"
+        },
+        {
+          "time": 0.78,
+          "name": "RightDown"
+        }
+      ],
+      "Walk": [
+        {
+          "time": 0.14258657,
+          "name": "LeftDown"
+        },
+        {
+          "time": 0.3886634,
+          "name": "RightDown"
+        }
+      ]
+    }
+  },
+  "clips": [
+    "Survey",
+    "Walk",
+    "Run"
+  ],
+  "meshes": [
+    {
+      "label": "Mesh0/Primitive0",
+      "mesh": "fox1",
+      "material": "fox_material"
+    }
+  ],
+  "materials": [
+    {
+      "label": "Material0",
+      "name": "fox_material"
+    }
+  ],
+  "address": "models/fox/fox.glb"
+}

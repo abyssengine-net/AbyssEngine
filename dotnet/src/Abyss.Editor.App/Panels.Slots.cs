@@ -1,0 +1,1051 @@
+using System.Numerics;
+using Abyss.Core;
+using Abyss.Editor.Gui;
+using Abyss.Editor.ViewModels;
+using ImGuiNET;
+
+namespace Abyss.Editor.App;
+
+/// <summary>
+/// The Inspector's slots and lists: a material, a texture, an asset, an entity or a data asset put
+/// in a field, a list of values, and the choices of an enum, an audio bus or a sorting layer.
+/// </summary>
+internal sealed partial class Panels
+{
+    /// <summary>
+    /// What the material an entity is drawn with holds, headed by the material's name at the foot of
+    /// the inspector: an asset of its own, which other entities may be drawn with too, given in the
+    /// Mesh Material 3D section's slot.
+    /// </summary>
+    private void DrawMaterial(MaterialViewModel material)
+    {
+        string named = material.IsMissing ? $"Missing ({MaterialShown(material.Name)})" : MaterialShown(material.Name);
+        if (!ImGui.CollapsingHeader($"{Icons.Sphere} {named}###surface", ImGuiTreeNodeFlags.DefaultOpen))
+        {
+            return;
+        }
+
+        ImGui.PushID("surface");
+        Said(material.Source);
+        if (!material.IsMissing)
+        {
+            DrawMaterialRows(material, null);
+        }
+
+        ImGui.PopID();
+    }
+
+    /// <summary>What a switch standing for a marker's absence says when the pointer rests on its name.</summary>
+    private static string? MarkerTip(string marker) => marker switch
+    {
+        MeshEditor.NoShadowCast => "Whether the mesh casts shadows from the lights that cast them",
+        MeshEditor.NoShadowReceived => "Whether shadows fall on the mesh",
+        _ => null,
+    };
+
+    /// <summary>
+    /// What a material slot calls a material: a material file by its name, a model's as
+    /// <c>model › Material0</c>, and any other by its id.
+    /// </summary>
+    private static string MaterialShown(string key)
+    {
+        if (MaterialFiles.Is(key))
+        {
+            return System.IO.Path.GetFileNameWithoutExtension(key);
+        }
+
+        int hash = key.IndexOf('#', StringComparison.Ordinal);
+        return hash < 0 ? key : $"{System.IO.Path.GetFileNameWithoutExtension(key[..hash])} › {key[(hash + 1)..]}";
+    }
+
+    /// <summary>
+    /// The mesh or the material an entity is drawn with, as a slot: a model or a material file
+    /// dropped on it from the Project panel, or one picked from its list, given to every entity
+    /// picked as one change. A dash where those picked differ.
+    /// </summary>
+    private void DrawAssetSlotRow(AssetSlotRow slot)
+    {
+        IReadOnlyList<ulong> picked = [.. _editor.Hierarchy.PickedIds];
+
+        if (slot.Kind is AssetSlotKind.Material or AssetSlotKind.UiMaterial)
+        {
+            bool element = slot.Kind == AssetSlotKind.UiMaterial;
+            float wide = Named(
+                slot.Label,
+                element
+                    ? "What it is drawn with, above its background and its image and below its text: drop a material file running a UI shader here, or pick one with the button"
+                    : "What it is drawn with: drop a material file here, or a model's material unfolded in the Project panel, or pick one with the button",
+                code: slot.Code);
+            string named = slot.Mixed ? "—"
+                : _editor.Inspector.Material is { IsMissing: true } missing && missing.Name == slot.Key ? $"Missing ({MaterialShown(slot.Key)})"
+                : MaterialShown(slot.Key);
+            IReadOnlyList<string> listed = element ? _editor.Project.UiMaterials : _editor.Project.Materials;
+            if (AssetSlot(element ? "ui-material-slot" : "material-slot", wide, Icons.Sphere, MaterialFiles.Is(slot.Key) ? MaterialColor : null, named, element ? DraggedMaterial : DraggedMaterial ?? DraggedModelMaterial, listed, empty: null, held: slot.Mixed ? null : slot.Key) is { Length: > 0 } file)
+            {
+                _editor.Assign(picked, file);
+            }
+
+            return;
+        }
+
+        float width = Named(slot.Label, "The mesh it is drawn as: drop a model here for its first mesh, or one of its meshes unfolded in the Project panel, or pick a built-in one or a model's with the button", code: slot.Code);
+        string shown = slot.Mixed ? "—" : _editor.MeshShown(slot.Key);
+        IReadOnlyList<MeshChoice> choices = _editor.MeshChoices();
+        var names = new Dictionary<string, string>(choices.Count, StringComparer.Ordinal);
+        foreach (MeshChoice choice in choices)
+        {
+            names[choice.Key] = choice.Shown;
+        }
+
+        if (AssetSlot("mesh-slot", width, Icons.CubeTransparent, null, shown, DraggedMesh ?? DraggedModel, [.. names.Keys], empty: null, key => names.GetValueOrDefault(key, key), key => key.Contains('#', StringComparison.Ordinal) ? "Models" : "Built In", held: slot.Mixed ? null : slot.Key) is { Length: > 0 } picked2)
+        {
+            // A model dropped is its first mesh; a built-in one's name has no extension, a model's path has.
+            bool mesh = picked2.Contains('#', StringComparison.Ordinal) || !picked2.Contains('.', StringComparison.Ordinal);
+            _editor.SetMesh(picked, mesh ? picked2 : _editor.FirstMeshOf(picked2));
+        }
+    }
+
+    /// <summary>
+    /// A material file picked in the Project panel: its name, the shader it runs, picked from a
+    /// list, and what its material holds, edited where it is shown and saved to the file.
+    /// </summary>
+    private void DrawMaterialFile(MaterialFileViewModel file)
+    {
+        ImGui.PushID("material-file");
+
+        ImGui.PushStyleColor(ImGuiCol.Text, ImGui.GetColorU32(MaterialColor));
+        ImGui.TextUnformatted(Icons.Sphere);
+        ImGui.PopStyleColor();
+        ImGui.SameLine();
+        ImGui.TextUnformatted(file.ShownName);
+
+        if (file.Problem is { } problem)
+        {
+            ImGui.PushTextWrapPos(0f);
+            Said(problem);
+            ImGui.PopTextWrapPos();
+            ImGui.PopID();
+            return;
+        }
+
+        if (file.Material is not { } material)
+        {
+            Said("reading the file");
+            ImGui.PopID();
+            return;
+        }
+
+        // Bevy's own surface first, then the game's shaders by their paths in its shaders folder.
+        ImGui.SetNextItemWidth(Named("Shader", "What the material runs: Bevy's own surface, or one of the game's shaders"));
+        bool open = ImGui.BeginCombo("##shader", file.Shader);
+        _inspectorPlaces["shader"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        if (open)
+        {
+            foreach (string shader in file.Shaders)
+            {
+                if (Buttons.Selectable(shader, shader == file.Shader))
+                {
+                    file.PickShader(shader);
+                }
+
+                _inspectorPlaces["shader:" + shader] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            }
+
+            ImGui.EndCombo();
+        }
+
+        DrawMaterialRows(material, file);
+        ImGui.PopID();
+    }
+
+    /// <summary>
+    /// The Material row: what the picked entities are drawn with, which takes a material file dropped
+    /// on it from the Project panel, and whose button lists the project's to pick one.
+    /// </summary>
+    /// <summary>
+    /// A model's materials, a row for each by its name in the file: the material file it is drawn as
+    /// instead of its own — dropped on its slot or picked with the button, written with Apply — and
+    /// Extract Materials under them, which writes each as a file and gives it to it at once.
+    /// </summary>
+    /// <remarks>
+    /// Each material's slot, then Extract Materials, then Apply and Revert below every section.
+    /// </remarks>
+    private void DrawModelMaterials(ImportViewModel import)
+    {
+        IReadOnlyList<ModelMaterialSlot> slots = import.MaterialSlots;
+        if (slots.Count == 0)
+        {
+            Said(import.Importing || import.ModelImported is null ? "Listed once it is imported." : "It has no materials.");
+            return;
+        }
+
+        for (int at = 0; at < slots.Count; at++)
+        {
+            ImGui.PushID(at);
+            DrawModelMaterialSlot(import, slots[at]);
+            ImGui.PopID();
+        }
+
+        ImGui.BeginDisabled(!import.Extract.CanExecute(null));
+        if (Buttons.Text("Extract Materials"))
+        {
+            import.Extract.Execute(null);
+        }
+
+        ImGui.EndDisabled();
+        _inspectorPlaces["extract"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Tooltips.ForItem($"Writes each of them as a material file in {MaterialExtraction.FolderOf(import.Path)}, the images the model carries beside them, and gives each to its material");
+    }
+
+    /// <summary>
+    /// A material of a model as a slot of its import settings: its own, or a material file dropped on
+    /// it or picked, to be written with Apply; and under it its keys, where the model is addressable.
+    /// </summary>
+    private void DrawModelMaterialSlot(ImportViewModel import, ModelMaterialSlot slot)
+    {
+        float width = Named(slot.Name, "What it is drawn as: its own, as the model has it, or a material file dropped here or picked with the button");
+        string shown = slot.File is null ? "The model's own" : System.IO.Path.GetFileNameWithoutExtension(slot.File);
+        if (AssetSlot("model-material", width, Icons.Sphere, slot.File is null ? null : MaterialColor, shown, DraggedMaterial, _editor.Project.Materials, empty: "The model's own", held: slot.File) is { } picked)
+        {
+            import.SetMaterial(slot.Name, picked);
+        }
+
+        // Its key, where the model is addressable, picked and copied as the model's own is.
+        IReadOnlyList<string> keys = import.KeysOf(slot);
+        for (int key = 0; key < keys.Count; key++)
+        {
+            string shownKey = keys[key];
+            ImGui.PushID(key);
+            ImGui.SetNextItemWidth(-1f);
+            ImGui.InputText("##key", ref shownKey, NameLimit, ImGuiInputTextFlags.ReadOnly);
+            _inspectorPlaces[$"material-key:{slot.Name}:{key}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            ImGui.PopID();
+        }
+    }
+
+    /// <summary>
+    /// What a material holds, as rows: Bevy's own surface's switches, transparency, numbers and
+    /// texture slots, or what a game's shader names. Its texture slots take an image dropped on them
+    /// or picked, where it is a file's being shown as one.
+    /// </summary>
+    private void DrawMaterialRows(MaterialViewModel material, MaterialFileViewModel? file)
+    {
+        if (material.Shaded is { } shaded)
+        {
+            bool sides = shaded.DoubleSided;
+            if (Switch("Double Sided", ref sides))
+            {
+                shaded.DoubleSided = sides;
+            }
+
+            _inspectorPlaces["shader-double-sided"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+
+            Choose("Transparency", shaded.TransparencyOptions, shaded.Transparency, chosen => shaded.Transparency = chosen);
+            _inspectorPlaces["shader-transparency"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Tooltips.ForItem("How it is drawn over what is behind it: Mask leaves out what its shader discards, and from its shadow too where the shader answers PREPASS_PIPELINE, as the Lit Shader does");
+
+            foreach (FieldViewModel field in shaded.Fields)
+            {
+                if (shaded.ColorOf(field.Name) is { } color)
+                {
+                    DrawColor(color);
+                }
+                else
+                {
+                    DrawField(field);
+                }
+            }
+
+            DrawTextures(shaded.Textures, file);
+            return;
+        }
+
+        if (!material.Described)
+        {
+            Said("waiting for the file");
+            return;
+        }
+
+        bool unlit = material.Unlit;
+        if (Switch("Unlit", ref unlit))
+        {
+            material.Unlit = unlit;
+        }
+
+        bool doubleSided = material.DoubleSided;
+        if (Switch("Double Sided", ref doubleSided))
+        {
+            material.DoubleSided = doubleSided;
+        }
+
+        bool flip = material.FlipNormalMapY;
+        if (Switch("Flip Normal Map Y", ref flip))
+        {
+            material.FlipNormalMapY = flip;
+        }
+
+        Choose("Transparency", material.TransparencyOptions, material.Transparency, chosen => material.Transparency = chosen);
+
+        foreach (FieldViewModel field in material.Fields)
+        {
+            if (material.ColorOf(field.Name) is { } color)
+            {
+                DrawColor(color);
+            }
+            else
+            {
+                DrawField(field);
+            }
+        }
+
+        DrawTextures(material.Textures, file);
+    }
+
+    /// <summary>
+    /// A material's texture slots: for a file's, each a slot an image is dropped on or picked into,
+    /// None first; for any other, the image each holds, as a line of text.
+    /// </summary>
+    private void DrawTextures(IReadOnlyList<TextureViewModel> textures, MaterialFileViewModel? file)
+    {
+        foreach (TextureViewModel texture in textures)
+        {
+            if (file is null)
+            {
+                Named(Words.Of(texture.Name), null, text: true, code: texture.Name);
+                Dim(texture.Filled ? texture.Path : "none");
+                continue;
+            }
+
+            float width = Named(Words.Of(texture.Name), "Drop an image here, or pick one with the button", code: texture.Name);
+
+            // A file named that is not in the project, said so rather than shown as if it were.
+            bool missing = texture.Filled && !_editor.Project.Database.IdOf(AssetDatabase.Source(texture.Path)).Known;
+            string shown = !texture.Filled ? "None"
+                : missing ? $"Missing ({System.IO.Path.GetFileName(texture.Path)})"
+                : System.IO.Path.GetFileNameWithoutExtension(texture.Path);
+
+            bool localized = texture.Filled && LocalizedAsset.Is(texture.Path);
+            IReadOnlyList<string> images = [.. _editor.Project.Images, .. _editor.Project.LocalizedOf(LocalizedKind.Image)];
+            if (AssetSlot(texture.Name, width, localized ? Icons.Globe : Icons.Image, missing ? WarningColor : localized ? LocalizedColor : null, shown, DraggedImageOrLocalized, images, empty: "None", held: texture.Filled && !missing ? texture.Path : null) is { } picked)
+            {
+                file.PickTexture(texture.Name, picked.Length == 0 ? null : picked);
+            }
+        }
+    }
+
+    /// <summary>
+    /// A slot holding an asset: its icon and name in a box that takes a file of its kind dropped on
+    /// it from the Project panel, and a button beside it listing the project's to pick one, with
+    /// <paramref name="empty"/> first where it can be emptied.
+    /// </summary>
+    /// <param name="id">What tells it from the others in the row's scope.</param>
+    /// <param name="width">How wide the box and the button are together.</param>
+    /// <param name="icon">The icon its kind is drawn with.</param>
+    /// <param name="tint">The color the icon is drawn in, or null for the text's.</param>
+    /// <param name="shown">What it holds, as it is called.</param>
+    /// <param name="dragged">The file of its kind being dragged from the Project panel, by its path under the asset root; null for none.</param>
+    /// <param name="choices">What the button lists, by path under the asset root.</param>
+    /// <param name="empty">What the list calls holding nothing, or null where it cannot be emptied.</param>
+    /// <param name="named">What the list calls each choice, or null for its path without its extension.</param>
+    /// <param name="held">
+    /// What it holds, as its choices name it — a file's path under the asset root, a model's part
+    /// after a <c>#</c>, an image's slice after <see cref="SpriteImageRow.SliceMark"/> — which a click on
+    /// the box shows in the Project panel and a double-click picks there; null for nothing to show.
+    /// </param>
+    /// <param name="nested">
+    /// Whether the choices are paths of names joined by <c>/</c> — a skeleton's bones — which its list
+    /// shows as a tree; what it holds is then no file to show in the Project panel.
+    /// </param>
+    /// <returns>The path dropped or picked, empty for <paramref name="empty"/>, or null when nothing was.</returns>
+    /// <remarks>Its button opens the slot's list; see <see cref="DrawPicker"/>.</remarks>
+    private unsafe string? AssetSlot(string id, float width, string icon, Vector4? tint, string shown, string? dragged, IReadOnlyList<string> choices, string? empty, Func<string, string>? named = null, Func<string, string>? grouped = null, string? held = null, bool nested = false)
+    {
+        ImGui.PushID(id);
+        string? result = null;
+        float button = ImGui.GetFrameHeight();
+        float gap = ImGui.GetStyle().ItemInnerSpacing.X;
+        var box = new Vector2(MathF.Max(1f, width - button - gap), ImGui.GetFrameHeight());
+
+        ImGui.InvisibleButton("##box", box);
+        (Vector2 min, Vector2 max) = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        _inspectorPlaces[id] = (min, max);
+
+        // What it holds shown in the Project panel by a click, and picked there by a double-click.
+        if (held is { Length: > 0 } && !nested && ImGui.IsItemClicked(ImGuiMouseButton.Left))
+        {
+            (string file, ulong? slice) = SpriteImageRow.Split(held);
+            bool twice = ImGui.IsMouseDoubleClicked(ImGuiMouseButton.Left);
+            Later(() => ShowHeld(file, slice, twice));
+        }
+
+        if (dragged is not null && ImGui.BeginDragDropTarget())
+        {
+            if (ImGui.AcceptDragDropPayload(AssetPayload).NativePtr != null)
+            {
+                result = dragged;
+            }
+
+            ImGui.EndDragDropTarget();
+        }
+
+        ImDrawListPtr draw = ImGui.GetWindowDrawList();
+        ImGuiStylePtr style = ImGui.GetStyle();
+        uint text = ImGui.GetColorU32(ImGuiCol.Text);
+        draw.AddRectFilled(min, max, ImGui.GetColorU32(ImGuiCol.FrameBg), style.FrameRounding);
+        draw.PushClipRect(min, max, true);
+        var at = new Vector2(min.X + style.FramePadding.X, min.Y + style.FramePadding.Y);
+        draw.AddText(at, tint is { } color ? ImGui.GetColorU32(color) : text, icon);
+        draw.AddText(at + new Vector2(ImGui.CalcTextSize(icon).X + gap, 0f), text, shown);
+        draw.PopClipRect();
+
+        ImGui.SameLine(0f, gap);
+        if (IconButton($"{id}:pick", Icons.CrosshairSimple, new Vector2(button, button)))
+        {
+            ImGui.OpenPopup("##choices");
+        }
+
+        _inspectorPlaces[id + ":pick"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Tooltips.ForItem("Pick one from the project");
+
+        // A name the slot gives a slice says its image with a caret, where a model's part has a mark.
+        Func<string, string>? shownInList = named is null ? null : key => named(key).Replace($" {Icons.CaretRight} ", SlotPicker.PartMark, StringComparison.Ordinal);
+        if (DrawPicker(id, (min, ImGui.GetItemRectMax()), icon, list => list.Update(choices, shownInList, grouped), empty, held, nested, "None in the project") is { } chosen)
+        {
+            result = chosen;
+        }
+
+        ImGui.PopID();
+        return result;
+    }
+
+    /// <summary>
+    /// Shows a file a slot holds, or a slice of an image, in the Project panel — brought in front
+    /// where it is a tab behind another — marked for a moment; and with <paramref name="pick"/> picks
+    /// it there, so the inspector shows it.
+    /// </summary>
+    private void ShowHeld(string file, ulong? slice, bool pick)
+    {
+        ProjectViewModel project = _editor.Project;
+        if (!(pick ? project.Locate(file, slice) : project.Ping(file, slice)))
+        {
+            return;
+        }
+
+        _pingedAt = ImGui.GetTime();
+        if (!_projectVisible || !IsOpen(Project))
+        {
+            Show(Project);
+        }
+    }
+
+    /// <summary>
+    /// Scrolls the Project panel's contents to what a slot's click showed, once for each time it is
+    /// shown, its row <paramref name="row"/> of rows <paramref name="tall"/> apart, in the middle.
+    /// </summary>
+    private void ScrollToPinged(ProjectViewModel project, int row, float tall)
+    {
+        _pingScrolled = project.Pings;
+        float top = row * tall;
+        ImGui.SetScrollY(Math.Clamp(top - ((ImGui.GetWindowHeight() - tall) / 2f), 0f, MathF.Max(ImGui.GetScrollMaxY(), top)));
+    }
+
+    /// <summary>The mark round what a slot's click showed in the Project panel, the last item drawn, fading.</summary>
+    private void DrawPinged(ProjectViewModel project, ProjectItemViewModel item)
+    {
+        double gone = ImGui.GetTime() - _pingedAt;
+        if (!ReferenceEquals(item, project.Pinged) || gone >= PingSeconds)
+        {
+            return;
+        }
+
+        float left = 1f - (float)(gone / PingSeconds);
+        uint color = ImGui.GetColorU32(BoxEdge with { W = BoxEdge.W * left });
+        ImGui.GetWindowDrawList().AddRect(ImGui.GetItemRectMin(), ImGui.GetItemRectMax(), color, ImGui.GetStyle().FrameRounding, ImDrawFlags.None, 2f);
+    }
+
+    /// <summary>
+    /// A field naming a file: a <see cref="PrefabRef"/>, an Audio Source's clip, an Animator's
+    /// controller, a UI Document's document, a data asset, or a <see cref="FileRef"/>'s file of a
+    /// package's own kind. A slot showing the prefab, model, sound clip, controller, document or file
+    /// it names, which takes one dropped on it from the Project panel, and whose button lists the
+    /// project's, None first. Set on every entity picked, as one change.
+    /// </summary>
+    private void DrawReferenceSlot(FieldViewModel field)
+    {
+        ImGui.PushID(field.Name);
+        bool clip = field.Asset == FieldAsset.Audio;
+        bool controller = field.Asset == FieldAsset.Controller;
+        bool ui = field.Asset == FieldAsset.Ui;
+        bool data = field.Asset == FieldAsset.Data;
+        bool file = field.Asset == FieldAsset.File;
+        string fileKind = field.FileKind is { Length: > 1 } ending ? $"{ending[1..].ToUpperInvariant()} File" : "File";
+        string dataKind = _editor.Project.DataAssetTypes.FirstOrDefault(type => type.Name == field.DataType)?.Title
+            ?? field.DataType?.Split('.')[^1] ?? "Data Asset";
+        (string kind, string icon) = clip ? ("Audio Clip", Icons.FileAudio) : controller ? ("Animator Controller", Icons.PersonSimpleRun) : ui ? ("UI Document", Icons.AppWindow) : data ? (dataKind, Icons.Blueprint) : file ? (fileKind, Icons.File) : ("Prefab", Icons.Cube);
+        string said = data ? $"Drop a {dataKind} here, or pick one with the button"
+            : file ? $"Drop {(field.FileKind is { } kindOf ? $"a {kindOf} file" : "a file")} here, or pick one with the button"
+            : clip ? "Drop a sound clip here, or pick one with the button"
+            : controller ? "Drop an animator controller here, or pick one with the button: it picks what this plays as the game runs"
+            : ui ? "Drop a UI document here, or pick one with the button: it is shown as the game plays"
+            : "Drop a prefab or a model here, or pick one with the button";
+        float width = Named(Words.Of(field.Name), field.Tooltip ?? said, code: field.Name);
+        ProjectViewModel project = _editor.Project;
+
+        (Vector4? tint, string shown, string? named) = field.Referenced switch
+        {
+            null => ((Vector4?)null, Mixed, (string?)null),
+            { Known: false } => (null, $"None ({kind})", null),
+            { } held when project.Database.PathOf(held) is { } path => (Tint(path), System.IO.Path.GetFileNameWithoutExtension(path), path),
+            _ => (WarningColor, $"Missing ({kind})", null),
+        };
+
+        ImGui.BeginDisabled(field.ReadOnly);
+        string? dragged = data ? DraggedData(field.DataType) : file ? DraggedFile(field.FileKind) : clip ? DraggedAudio : controller ? DraggedController : ui ? DraggedUiDocument : DraggedPrefab;
+        IReadOnlyList<string> choices = data ? project.DataAssets(field.DataType ?? string.Empty) : file ? project.FilesEnding(field.FileKind) : clip ? [.. project.AudioClips, .. project.LocalizedOf(LocalizedKind.Sound)] : controller ? project.Controllers : ui ? project.UiDocuments : project.Prefabs;
+        if (clip && named is not null && LocalizedAsset.Is(named))
+        {
+            icon = Icons.Globe;
+        }
+
+        if (AssetSlot(data ? "data-slot" : file ? "file-slot" : clip ? "clip-slot" : controller ? "controller-slot" : ui ? "ui-slot" : "prefab-slot", width, icon, tint, shown, dragged, choices, empty: "None", held: named) is { } picked)
+        {
+            field.Refer(picked.Length == 0 ? AssetGuid.None : project.Database.IdOf(picked));
+        }
+
+        ImGui.EndDisabled();
+        ImGui.PopID();
+
+        // A sound clip in its color, as the Project panel draws it, a controller and a document; a prefab in its own, a model in the text's.
+        Vector4? Tint(string path) => data ? DataAssetColor : file ? null : clip && LocalizedAsset.Is(path) ? LocalizedColor : clip ? AudioColor : controller ? ControllerColor : ui ? UiDocumentColor : ModelImporter.IsModel(path) ? null : PrefabColor;
+    }
+
+    /// <summary>
+    /// A field naming an entity — an <see cref="EntityRef"/>, a joint's Connected Body. A slot showing
+    /// the entity it names as the Hierarchy calls it, which takes one dragged onto it from the
+    /// Hierarchy, shows where it is there when clicked, and whose button lists the scene's entities as
+    /// the tree has them, None first, with a search. Set on every entity picked, as one change.
+    /// </summary>
+    private unsafe void DrawEntitySlot(FieldViewModel field)
+    {
+        ImGui.PushID(field.Name);
+        float width = Named(Words.Of(field.Name), field.Tooltip ?? "Drag an entity here from the Hierarchy, or pick one with the button", code: field.Name);
+        HierarchyViewModel hierarchy = _editor.Hierarchy;
+        ulong? named = field.Named;
+        string? label = named is ulong one && one != 0 ? hierarchy.LabelOf(one) : null;
+        (Vector4? tint, string shown) = named switch
+        {
+            null => ((Vector4?)null, Mixed),
+            0 => (null, "None (Entity)"),
+            _ when label is not null => (null, label),
+            _ => (WarningColor, "Missing (Entity)"),
+        };
+
+        ImGui.BeginDisabled(field.ReadOnly);
+        float button = ImGui.GetFrameHeight();
+        float gap = ImGui.GetStyle().ItemInnerSpacing.X;
+        var box = new Vector2(MathF.Max(1f, width - button - gap), ImGui.GetFrameHeight());
+
+        // Clicked, it shows where what it names is in the Hierarchy, picking nothing.
+        if (ImGui.InvisibleButton("##box", box) && label is not null)
+        {
+            hierarchy.Reveal(named!.Value);
+        }
+
+        (Vector2 min, Vector2 max) = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        _inspectorPlaces["entity-slot"] = (min, max);
+
+        if (_draggingEntity is [EntityViewModel dragged, ..] && ImGui.BeginDragDropTarget())
+        {
+            if (ImGui.AcceptDragDropPayload(EntityPayload).NativePtr != null)
+            {
+                field.Point(dragged.Id);
+            }
+
+            ImGui.EndDragDropTarget();
+        }
+
+        ImDrawListPtr draw = ImGui.GetWindowDrawList();
+        ImGuiStylePtr style = ImGui.GetStyle();
+        uint text = ImGui.GetColorU32(ImGuiCol.Text);
+        draw.AddRectFilled(min, max, ImGui.GetColorU32(ImGuiCol.FrameBg), style.FrameRounding);
+        draw.PushClipRect(min, max, true);
+        var at = new Vector2(min.X + style.FramePadding.X, min.Y + style.FramePadding.Y);
+        draw.AddText(at, tint is { } color ? ImGui.GetColorU32(color) : text, Icons.Cube);
+        draw.AddText(at + new Vector2(ImGui.CalcTextSize(Icons.Cube).X + gap, 0f), text, shown);
+        draw.PopClipRect();
+
+        ImGui.SameLine(0f, gap);
+        if (IconButton("entity-slot:pick", Icons.CrosshairSimple, new Vector2(button, button)))
+        {
+            ImGui.OpenPopup("##choices");
+        }
+
+        _inspectorPlaces["entity-slot:pick"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Tooltips.ForItem("Pick one from the scene");
+
+        // The scene's entities as the tree has them, each by its id, under its parent.
+        void Entities(SlotPicker list)
+        {
+            var choices = new List<SlotChoice>();
+            var above = new List<(string Key, string Label)>();
+            foreach ((EntityViewModel row, int depth) in hierarchy.Pickable())
+            {
+                above.RemoveRange(Math.Min(depth, above.Count), Math.Max(0, above.Count - depth));
+                string key = row.Id.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                choices.Add(new SlotChoice(key, row.Label, string.Join('/', above.Select(each => each.Label)), null, above.Count > 0 ? above[^1].Key : null, above.Count));
+                above.Add((key, row.Label));
+            }
+
+            list.Update(choices);
+        }
+
+        string? holding = named is ulong some && some != 0 ? some.ToString(System.Globalization.CultureInfo.InvariantCulture) : null;
+        if (DrawPicker("entity-slot", (min, ImGui.GetItemRectMax()), Icons.Cube, Entities, "None", holding, nested: true, "None in the scene", treeIcon: Icons.Cube) is { } picked)
+        {
+            field.Point(picked.Length == 0 ? 0 : ulong.Parse(picked, System.Globalization.CultureInfo.InvariantCulture));
+        }
+
+        ImGui.EndDisabled();
+        ImGui.PopID();
+    }
+
+    /// <summary>
+    /// A data asset's file in the inspector: its fields as the Inspector's rows show a component's,
+    /// each edit a step of the undo written at once; or, for a kind no script declares or a file that
+    /// cannot be read, why, and nothing to change.
+    /// </summary>
+    private void DrawDataAssetFile(DataAssetFileViewModel file)
+    {
+        if (file.Problem is { } problem)
+        {
+            ImGui.PushStyleColor(ImGuiCol.Text, WarningColor);
+            SaidWrapped(problem);
+            ImGui.PopStyleColor();
+            _inspectorPlaces["data-problem"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        }
+
+        if (file.Component is not { } component)
+        {
+            return;
+        }
+
+        ImGui.BeginDisabled(file.Problem is not null);
+        DrawFields(component);
+        ImGui.EndDisabled();
+    }
+
+    /// <summary>
+    /// A fixed list a component holds: its name, which folds it away, its size to type and Enter, +
+    /// to add a copy of the last and − to take out the last; and
+    /// under it each item it holds, Element 0, Element 1, a row each — or by their names, where they
+    /// have them: a node's blend shapes, with a search over them where there are many.
+    /// </summary>
+    private void DrawFieldList(FieldListViewModel list)
+    {
+        ImGui.PushID(list.Name);
+        float width = Named($"{(list.Expanded ? Icons.CaretDown : Icons.CaretRight)} {Words.Of(list.Name)}", list.Tooltip, code: list.Name);
+        _inspectorPlaces[$"list:{list.Name}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        if (ImGui.IsItemClicked())
+        {
+            list.Expanded = !list.Expanded;
+        }
+
+        float spacing = ImGui.GetStyle().ItemInnerSpacing.X;
+        float button = ImGui.GetFrameHeight();
+        ImGui.BeginDisabled(list.ReadOnly || list.Count is null);
+        ImGui.SetNextItemWidth(MathF.Max(1f, width - (2f * (button + spacing))));
+
+        // The size typed is kept until the box is let go of, by Enter or a click away, and only then
+        // made the list's: a number box takes no Enter of its own, and 12 typed is not 1 first.
+        string box = list.Count is null ? "##mixed" : "##size";
+        uint id = ImGui.GetID(box);
+        int size = _listSizeDraft is { } draft && draft.Id == id ? draft.Size : list.Count ?? 0;
+        if (ImGui.InputInt(box, ref size, 0, 0))
+        {
+            _listSizeDraft = (id, size);
+        }
+
+        if (ImGui.IsItemDeactivatedAfterEdit() && _listSizeDraft is { } typed && typed.Id == id)
+        {
+            list.Resize(typed.Size);
+        }
+
+        if (!ImGui.IsItemActive() && _listSizeDraft is { } left && left.Id == id)
+        {
+            _listSizeDraft = null;
+        }
+
+        _inspectorPlaces[$"list:{list.Name}:size"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        ImGui.SameLine(0f, spacing);
+        if (Buttons.Text("+", new Vector2(button, 0f)))
+        {
+            list.Add();
+        }
+
+        _inspectorPlaces[$"list:{list.Name}:add"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        ImGui.SameLine(0f, spacing);
+        if (Buttons.Text("-", new Vector2(button, 0f)) && list.Count is { } count)
+        {
+            list.Resize(count - 1);
+        }
+
+        _inspectorPlaces[$"list:{list.Name}:remove"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        ImGui.EndDisabled();
+
+        if (list.Expanded && list.Count is { } held)
+        {
+            ImGui.Indent();
+            string search = string.Empty;
+            if (list.Named && held > ListSearchFrom)
+            {
+                search = _listSearches.GetValueOrDefault(list.Name) ?? string.Empty;
+                ImGui.SetNextItemWidth(-1f);
+                if (ImGui.InputTextWithHint("##item-search", $"{Icons.MagnifyingGlass} Search", ref search, SearchLimit))
+                {
+                    _listSearches[list.Name] = search;
+                }
+
+                _inspectorPlaces[$"list:{list.Name}:search"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            }
+
+            for (int index = 0; index < held; index++)
+            {
+                string label = list.LabelOf(index);
+                if (search.Length > 0 && !label.Contains(search, StringComparison.OrdinalIgnoreCase))
+                {
+                    continue;
+                }
+                IReadOnlyList<FieldViewModel> parts = list.PartsOf(index);
+                if (parts.Count > 1 || (parts.Count == 1 && parts[0] != list.Item(index)))
+                {
+                    DrawListStruct(list, index, label, parts);
+                }
+                else if (list.Item(index) is not { } item)
+                {
+                    continue;
+                }
+                else if (item.Choices.Count > 0)
+                {
+                    DrawEnumChoice(item, label);
+                }
+                else
+                {
+                    s_rowChanged = ListChangedAt(list, item.Name);
+                    DrawField(item, label);
+                    s_rowChanged = null;
+                }
+            }
+
+            ImGui.Unindent();
+        }
+
+        ImGui.PopID();
+    }
+
+    /// <summary>What marks a list component's row the instance changed from its prefab, as a scene names it; nothing for a fixed list's.</summary>
+    private RowChange? ListChangedAt(FieldListViewModel list, string row) =>
+        list.OfList && _editor.Inspector.Components.FirstOrDefault(component => component.ListNamed(list.Name) == list) is { } holder
+            ? ChangedAt(holder.Id, list.PathOf(row))
+            : null;
+
+    /// <summary>
+    /// An item of a list that is a struct holding more than numbers — a fixed text, a color, a struct
+    /// of its own — folded under its name, and opened its rows each as a component's are: its
+    /// numbers a row each, its text a box to type in, its color a swatch.
+    /// </summary>
+    private void DrawListStruct(FieldListViewModel list, int index, string label, IReadOnlyList<FieldViewModel> parts)
+    {
+        string item = FieldHint.ItemOf(list.Name, index);
+        bool open = Buttons.TreeNode($"{label}###{item}", ImGuiTreeNodeFlags.SpanAvailWidth | ImGuiTreeNodeFlags.FramePadding);
+        _inspectorPlaces[$"list:{list.Name}:{index}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        if (!open)
+        {
+            return;
+        }
+
+        foreach (FieldViewModel part in parts)
+        {
+            if (part.Name == item)
+            {
+                // The item's own numbers, a row each, named as their fields are.
+                foreach (FieldValueViewModel box in part.Shown)
+                {
+                    ImGui.PushID(part.Name + "." + box.Label);
+                    s_rowChanged = ListChangedAt(list, $"{part.Name}.{box.Label}");
+                    float width = Named(Words.Of(box.Label), box.Tooltip, code: $"{part.Name}.{box.Label}");
+                    s_rowChanged = null;
+                    ImGui.SetNextItemWidth(width);
+                    Number(Words.Of(box.Label), box, raw: false);
+                    ImGui.PopID();
+                }
+
+                continue;
+            }
+
+            if (part.Hidden)
+            {
+                continue;
+            }
+
+            string named = Words.Of(part.Name[(item.Length + 1)..]);
+            s_rowChanged = ListChangedAt(list, part.Name);
+            if (!DrawSpecialRow(part, named))
+            {
+                DrawField(part, named);
+            }
+
+            s_rowChanged = null;
+        }
+
+        ImGui.TreePop();
+    }
+
+    /// <summary>
+    /// A field holding a C# enum, as a list of its values by name, the one it holds picked; a
+    /// <c>[Flags]</c> one as Nothing and Everything, and a box to tick for each of its bits, the
+    /// text naming those it holds. A number no name says is shown as the number.
+    /// </summary>
+    private void DrawEnumChoice(FieldViewModel field, string label)
+    {
+        ImGui.PushID(field.Name);
+        float width = Named(label, field.Tooltip, code: field.Name);
+
+        ImGui.BeginDisabled(field.ReadOnly);
+        ImGui.SetNextItemWidth(width);
+        if (!ImGui.BeginCombo("##choice", field.ChoiceText ?? Mixed))
+        {
+            _inspectorPlaces["choice:" + field.Name] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        }
+        else
+        {
+            long? held = field.Choice;
+            if (field.IsFlags)
+            {
+                if (Buttons.Selectable("Nothing", held == 0))
+                {
+                    field.UseChoice(0);
+                }
+
+                _inspectorPlaces[$"choice:{field.Name}:Nothing"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+
+                if (Buttons.Selectable("Everything", held == field.Everything))
+                {
+                    field.UseChoice(field.Everything);
+                }
+
+                _inspectorPlaces[$"choice:{field.Name}:Everything"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+                ImGui.Separator();
+
+                // A box each, which keeps the list open, so several are ticked at once.
+                foreach (FieldChoice bit in field.Bits)
+                {
+                    bool on = held is { } all && (all & bit.Value) == bit.Value;
+                    if (ImGui.Checkbox($"{Words.Of(bit.Name)}##{bit.Value}", ref on))
+                    {
+                        field.UseChoice(on ? (held ?? 0) | bit.Value : (held ?? 0) & ~bit.Value);
+                    }
+
+                    _inspectorPlaces[$"choice:{field.Name}:{bit.Name}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+                }
+            }
+            else
+            {
+                foreach (FieldChoice choice in field.Choices)
+                {
+                    bool now = choice.Value == held;
+                    if (Buttons.Selectable($"{Words.Of(choice.Name)}##{choice.Value}", now))
+                    {
+                        field.UseChoice(choice.Value);
+                    }
+
+                    _inspectorPlaces[$"choice:{field.Name}:{choice.Name}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+                    if (now)
+                    {
+                        ImGui.SetItemDefaultFocus();
+                    }
+                }
+            }
+
+            ImGui.EndCombo();
+        }
+
+        ImGui.EndDisabled();
+        ImGui.PopID();
+    }
+
+    /// <summary>
+    /// A field naming a bus of the game's mix by its identity — an Audio Source's Output — as a list of
+    /// the buses by their names, the one it names picked. One the mix has not any more is said in
+    /// amber, and plays on Master.
+    /// </summary>
+    private void DrawBusChoice(FieldViewModel field)
+    {
+        ImGui.PushID(field.Name);
+        AudioMixViewModel mix = _editor.Mix;
+        float width = Named(Words.Of(field.Name), field.Tooltip, code: field.Name);
+        bool missing = field.Bus is { } held && mix.NameOf(held) is null;
+        string shown = field.Bus switch
+        {
+            null => Mixed,
+            { } id when mix.NameOf(id) is { } name => name,
+            { } id => string.Create(System.Globalization.CultureInfo.InvariantCulture, $"Missing (Bus {id})"),
+        };
+
+        ImGui.BeginDisabled(field.ReadOnly);
+        ImGui.SetNextItemWidth(width);
+        if (missing)
+        {
+            ImGui.PushStyleColor(ImGuiCol.Text, WarningColor);
+        }
+
+        bool open = ImGui.BeginCombo("##bus", shown);
+        if (missing)
+        {
+            ImGui.PopStyleColor();
+        }
+
+        if (!open)
+        {
+            _inspectorPlaces["bus"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            if (missing)
+            {
+                Tooltips.ForItem("The mix has no such bus any more, so it plays on Master");
+            }
+        }
+        else
+        {
+            foreach (AudioBus bus in mix.Buses)
+            {
+                bool now = bus.Id == field.Bus;
+                if (Buttons.Selectable($"{bus.Name}##{bus.Id}", now))
+                {
+                    field.UseBus(bus.Id);
+                }
+
+                _inspectorPlaces["bus:" + bus.Name] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+
+                if (now)
+                {
+                    ImGui.SetItemDefaultFocus();
+                }
+            }
+
+            ImGui.EndCombo();
+        }
+
+        ImGui.EndDisabled();
+        ImGui.PopID();
+    }
+
+    /// <summary>A dropdown's Picked, as a list of its options by their words, the one picked lit; see <see cref="PickedRow"/>.</summary>
+    private void DrawPicked(PickedRow row)
+    {
+        FieldViewModel field = row.Value;
+        ImGui.PushID(field.Name);
+        float width = Named(row.Label, field.Tooltip, code: field.Name);
+
+        ImGui.BeginDisabled(field.ReadOnly);
+        ImGui.SetNextItemWidth(width);
+        if (!ImGui.BeginCombo("##picked", row.Shown ?? Mixed))
+        {
+            _inspectorPlaces["picked"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        }
+        else
+        {
+            IReadOnlyList<string> options = row.Options;
+            for (int at = 0; at < options.Count; at++)
+            {
+                bool now = at == row.Picked;
+                ImGui.PushID(at);
+                if (Buttons.Selectable(options[at], now))
+                {
+                    row.Pick(at);
+                }
+
+                ImGui.PopID();
+                _inspectorPlaces[$"picked:{at}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+                if (now)
+                {
+                    ImGui.SetItemDefaultFocus();
+                }
+            }
+
+            ImGui.EndCombo();
+        }
+
+        ImGui.EndDisabled();
+        ImGui.PopID();
+    }
+
+    /// <summary>
+    /// A field naming a sorting layer of the game's by its identity — a sprite's Sorting Layer — as a
+    /// list of the layers by their names, the one it names picked, and Add Sorting Layer... under
+    /// them, which opens Project Settings at them. One the list has not any more is said in amber, and
+    /// is drawn on Default.
+    /// </summary>
+    private void DrawSortingLayerChoice(FieldViewModel field, string label)
+    {
+        ImGui.PushID(field.Name);
+        SortingLayersViewModel sorting = _editor.Sorting;
+        float width = Named(label, field.Tooltip, code: field.Name);
+        bool missing = field.SortingLayer is { } held && sorting.NameOf(held) is null;
+        string shown = field.SortingLayer switch
+        {
+            null => Mixed,
+            { } id when sorting.NameOf(id) is { } name => name,
+            { } id => string.Create(System.Globalization.CultureInfo.InvariantCulture, $"Missing (Layer {id})"),
+        };
+
+        ImGui.BeginDisabled(field.ReadOnly);
+        ImGui.SetNextItemWidth(width);
+        if (missing)
+        {
+            ImGui.PushStyleColor(ImGuiCol.Text, WarningColor);
+        }
+
+        bool open = ImGui.BeginCombo("##layer", shown);
+        if (missing)
+        {
+            ImGui.PopStyleColor();
+        }
+
+        if (!open)
+        {
+            _inspectorPlaces["sorting-layer"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            if (missing)
+            {
+                Tooltips.ForItem("The project has no such sorting layer any more, so it is drawn on Default");
+            }
+        }
+        else
+        {
+            foreach (SortingLayer layer in sorting.Layers)
+            {
+                bool now = layer.Id == field.SortingLayer;
+                if (Buttons.Selectable($"{layer.Name}##{layer.Id}", now))
+                {
+                    field.UseSortingLayer(layer.Id);
+                }
+
+                _inspectorPlaces["sorting-layer:" + layer.Name] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+
+                if (now)
+                {
+                    ImGui.SetItemDefaultFocus();
+                }
+            }
+
+            ImGui.Separator();
+            if (Buttons.Selectable("Add Sorting Layer..."))
+            {
+                OpenProjectSettings(ProjectSettingsViewModel.LayersCategory);
+            }
+
+            _inspectorPlaces["sorting-layer:add"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            ImGui.EndCombo();
+        }
+
+        ImGui.EndDisabled();
+        ImGui.PopID();
+    }
+}

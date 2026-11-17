@@ -1,0 +1,112 @@
+# Credits and Third-Party Licenses
+
+AbyssEngine is dual-licensed under [MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE), at your option.
+
+A game built with the engine carries `THIRD-PARTY-NOTICES.txt` beside its executable: the full license
+texts of everything it ships, gathered as it is built.
+
+## Source in this repository that is not the project's own
+
+Each is unchanged unless said otherwise, with its license file beside it.
+
+| What | Where | Version | License |
+| :--- | :--- | :--- | :--- |
+| [Box2D](https://github.com/erincatto/box2d), copyright 2022 Erin Catto | `rust/crates/abyss-box2d/box2d` | v3.1.1 (`8c66146`) | MIT |
+| [Jolt Physics](https://github.com/jrouwe/JoltPhysics), copyright 2021 Jorrit Rouwe | `rust/crates/abyss-jolt/jolt` | v5.6.0 (`e77f175`) | MIT |
+| [Recast & Detour](https://github.com/recastnavigation/recastnavigation), copyright 2009 Mikko Mononen | `rust/crates/abyss-recast/recast` | v1.6.0 (`6dc1667`) | zlib |
+| [ASTC encoder](https://github.com/ARM-software/astc-encoder), copyright 2011-2026 Arm Limited | `rust/crates/abyss-astcenc/astcenc` | 5.7.1 (`0affb51`) | Apache-2.0 |
+| [wgpu-hal](https://github.com/gfx-rs/wgpu), copyright the wgpu developers | `rust/patches/wgpu-hal` | 30.0.2 | MIT OR Apache-2.0 |
+
+- **wgpu-hal is changed**: `src/vulkan/descriptor.rs` carries the fix of
+  [gfx-rs/wgpu#10264](https://github.com/gfx-rs/wgpu/pull/10264). Only a game built for Android uses this copy.
+- **`shim/abyss_recast.cpp`** follows Recast's demo (`RecastDemo`, zlib, Mikko Mononen) for its tiled bake
+  and its crowd's avoidance settings.
+
+## Unicode data
+
+Under the [Unicode License v3](https://www.unicode.org/license.txt), copyright Unicode, Inc.:
+
+- Unicode CLDR 49: `rust/crates/abyss-core/src/localization/plural/cldr.rs` and
+  `localization/format/cldr.rs`, with the license in `plural/CLDR-LICENSE.txt`.
+- The Unicode Character Database 17.0.0: `dotnet/src/Abyss.Editor.Gui/TextOrder.Data.cs`.
+
+## Fonts
+
+| Font | Where | License |
+| :--- | :--- | :--- |
+| [Roboto](https://github.com/googlefonts/roboto-classic) 3.015, Christian Robertson | `assets/fonts/Roboto` | SIL Open Font License 1.1 |
+| [Noto Sans](https://github.com/notofonts/notofonts.github.io) Arabic, Hebrew, Thai, Lao, Armenian, Georgian and Ethiopic | `assets/fonts/Noto` | SIL Open Font License 1.1 |
+| [Phosphor Icons](https://github.com/phosphor-icons/web) 2.1.2, copyright Phosphor Icons | `assets/fonts/Phosphor` | MIT |
+
+## Sample assets
+
+- **Fox**, from the Khronos Group's [glTF Sample Assets](https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/Fox),
+  in `dotnet/samples/Abyss.Orbit/assets/models/fox`: the model by PixelMannen (CC0 1.0), its rigging and
+  animation by tomkranis (CC BY 4.0), its conversion to glTF by AsoboStudio and scurest (CC BY 4.0).
+  Unchanged, renamed `fox.glb`.
+- **Animated Morph Cube**, from the same repository, in `dotnet/samples/Abyss.Orbit/assets/models/morph-cube`:
+  by Microsoft (CC0 1.0). Unchanged, renamed `morph-cube.glb`.
+
+## Shipped in built games
+
+- **The .NET runtime** (MIT, the .NET Foundation), compiled into every game; its notices come from the
+  NativeAOT compiler's package.
+- **[OpenSSL](https://github.com/openssl/openssl) 3.5.9** (Apache-2.0, the OpenSSL Project Authors), built
+  unchanged and linked into a game built for Android.
+- **The WASI SDK 29.0's libraries** in a game built for the web: wasi-libc, musl, cloudlibc, musl-fts,
+  LLVM's libc++, libc++abi and compiler-rt, and dlmalloc (CC0 1.0). Their texts are in
+  `dotnet/src/Abyss.Editor.ViewModels/Licenses/WasiSdk`.
+- Standard license texts for a dependency that ships none are in `dotnet/src/Abyss.Editor.ViewModels/Licenses`.
+
+## Rust dependencies
+
+| Crate | License |
+| :--- | :--- |
+| [Bevy](https://github.com/bevyengine/bevy) (`bevy_*`) | MIT OR Apache-2.0 |
+| `astc-decode` | Apache-2.0 |
+| `base64` | MIT OR Apache-2.0 |
+| `bcdec_rs` | MIT |
+| `blake3` | CC0-1.0 OR Apache-2.0 OR Apache-2.0 WITH LLVM-exception |
+| `block2` | MIT |
+| `bytemuck` | Zlib OR Apache-2.0 OR MIT |
+| `gltf` | MIT OR Apache-2.0 |
+| `image` | MIT OR Apache-2.0 |
+| `intel_tex_2` | MIT OR Apache-2.0 |
+| `inventory` | MIT OR Apache-2.0 |
+| `kira` | MIT OR Apache-2.0 |
+| `ktx2` | Apache-2.0 |
+| `log` | MIT OR Apache-2.0 |
+| `lz4_flex` | MIT |
+| `mint` | MIT |
+| `naga` | MIT OR Apache-2.0 |
+| `nonmax` | MIT OR Apache-2.0 |
+| `objc2`, `objc2-foundation` | MIT |
+| `objc2-av-foundation`, `objc2-avf-audio`, `objc2-core-audio-types`, `objc2-core-foundation`, `objc2-core-media`, `objc2-core-video` | Zlib OR Apache-2.0 OR MIT |
+| `percent-encoding` | MIT OR Apache-2.0 |
+| `proc-macro2`, `quote`, `syn` | MIT OR Apache-2.0 |
+| `rtrb` | MIT OR Apache-2.0 |
+| `rubato` | MIT OR Apache-2.0 |
+| `rustc-hash` | Apache-2.0 OR MIT |
+| `serde`, `serde_json` | MIT OR Apache-2.0 |
+| `symphonia` | MPL-2.0 |
+| `sys-locale` | MIT OR Apache-2.0 |
+| `tracing-log` | MIT |
+| `trash` | MIT |
+| `ufbx` | MIT OR Unlicense |
+| `vorbis_rs` | BSD-3-Clause |
+| `wgpu-naga-bridge` | MIT OR Apache-2.0 |
+| `windows`, `windows-sys` | MIT OR Apache-2.0 |
+| `winit` | Apache-2.0 |
+
+`bevy_flair` brings Servo's `cssparser`, `cssparser-color`, `cssparser-macros`, `dtoa-short` and
+`selectors` (MPL-2.0, unchanged). Every crate's license, transitive ones included, is in a built game's
+notices.
+
+## .NET dependencies
+
+| Package | License |
+| :--- | :--- |
+| `ImGui.NET`, with `cimgui` and [Dear ImGui](https://github.com/ocornut/imgui) | MIT |
+| `NativeFileDialogNET`, with [nativefiledialog-extended](https://github.com/btzy/nativefiledialog-extended) | zlib |
+| `Microsoft.CodeAnalysis.CSharp.Workspaces` (Roslyn), with `System.Composition` and `Humanizer.Core` | MIT |
+| `System.CommandLine` | MIT |

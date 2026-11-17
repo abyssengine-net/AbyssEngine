@@ -1,0 +1,30 @@
+{
+  "abyssScene": 9,
+  "assets": [],
+  "entities": [
+    {
+      "id": 64592840305978,
+      "name": "Main Camera",
+      "transform": {
+        "translation.y": 10,
+        "translation.z": 22,
+        "rotation.x": -0.18309,
+        "rotation.w": 0.9831
+      },
+      "components": {
+        "Camera3d": {}
+      }
+    },
+    {
+      "id": 119092968528581,
+      "name": "Swarm Spawner",
+      "transform": {},
+      "components": {
+        "Abyss.Orbit.SwarmSpawner": {
+          "Stay": 6,
+          "Away": 3
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,79 @@
+# The editors a Build run made released to the website as an engine version, for the Hub to install: run by hand
+# (Actions ▸ Release editor ▸ Run workflow) with the version and the Build run's id, the number at the end of its
+# address. tools/release-editor.cs zips each with its requirements.json, uploads them into the version and
+# publishes it; the Rust it names is this run's stable, the one that Build run was built with where both ran on
+# the same day.
+# The commit that Build run built is tagged v0.1.0, which the website reads that version's manual at.
+#
+# Secrets it needs:
+#
+#   ABYSS_RELEASES_TOKEN    an access token with the Releases scope, from the website's Access tokens page
+
+name: Release editor
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: The engine's version, 0.1.0
+        required: true
+      run:
+        description: The id of the Build run whose editors are released
+        required: true
+
+permissions:
+  # Write, to tag the commit the editors were built from.
+  contents: write
+  actions: read
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Rust
+        working-directory: rust
+        run: rustup toolchain install
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: editor-win-x64
+          path: editors/editor-win-x64
+          run-id: ${{ inputs.run }}
+          github-token: ${{ github.token }}
+
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: editor-*.tar.gz
+          path: editors/tars
+          run-id: ${{ inputs.run }}
+          github-token: ${{ github.token }}
+
+      # Each tar where the tool looks for it, whether the artifact came as the file or in a folder of its name.
+      - name: The editors side by side
+        run: |
+          find editors/tars -name 'editor-*.tar.gz' -type f -exec mv {} editors/ \;
+          ls -la editors
+
+      - name: Release
+        env:
+          ABYSS_RELEASES_TOKEN: ${{ secrets.ABYSS_RELEASES_TOKEN }}
+        working-directory: rust
+        run: dotnet run ../tools/release-editor.cs -- "${{ inputs.version }}" ../editors
+
+      # The commit the Build run built, tagged v0.1.5: what the website reads that version's manual at.
+      - name: Tag the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          run_url="${{ github.api_url }}/repos/${{ github.repository }}/actions/runs/${{ inputs.run }}"
+          sha=$(curl -fsSL -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "$run_url" | jq -r .head_sha)
+          # The checkout holds only the newest commit, which need not be the one built.
+          git fetch --depth=1 origin "$sha"
+          git tag "v${{ inputs.version }}" "$sha"
+          git push origin "v${{ inputs.version }}"

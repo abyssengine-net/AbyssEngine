@@ -1,0 +1,438 @@
+using Microsoft.CodeAnalysis;
+
+namespace Abyss.SourceGenerators;
+
+/// <summary>
+/// The diagnostics the system generator reports.
+/// </summary>
+/// <remarks>
+/// These exist because the alternative to a compile error is a runtime one, and the runtime ones
+/// in this engine are expensive: a mis-declared access is not caught by anything downstream, since
+/// the declaration is exactly what the conflict analysis trusts. Anything the compiler can see,
+/// the compiler should refuse.
+/// </remarks>
+internal static class Diagnostics
+{
+    private const string Category = "AbyssEngine";
+
+    internal static readonly DiagnosticDescriptor MustBeStatic = new(
+        id: "ABYSS001",
+        title: "System methods must be static",
+        messageFormat: "System method '{0}' must be static; a system has no instance to belong to",
+        category: Category,
+        defaultSeverity: DiagnosticSeverity.Error,
+        isEnabledByDefault: true);
+
+    internal static readonly DiagnosticDescriptor ContainingTypeMustBePartial = new(
+        id: "ABYSS002",
+        title: "Types containing system methods must be partial",
+        messageFormat: "Type '{0}' must be declared partial so the generated registration helper can be added to it",
+        category: Category,
+        defaultSeverity: DiagnosticSeverity.Error,
+        isEnabledByDefault: true);
+
+    internal static readonly DiagnosticDescriptor DuplicateComponent = new(
+        id: "ABYSS003",
+        title: "A component may appear only once in a system signature",
+        messageFormat: "Component '{0}' appears more than once in system '{1}'; a query cannot select the same component twice",
+        category: Category,
+        defaultSeverity: DiagnosticSeverity.Error,
+        isEnabledByDefault: true);
+
+    internal static readonly DiagnosticDescriptor ComponentMustBeUnmanaged = new(
+        id: "ABYSS004",
+        title: "Component types must be unmanaged",
+        messageFormat: "'{0}' is not an unmanaged type and cannot be a component; component storage is plain data that the engine never runs a destructor for",
+        category: Category,
+        defaultSeverity: DiagnosticSeverity.Error,
+        isEnabledByDefault: true);
+
+    internal static readonly DiagnosticDescriptor MixedForms = new(
+        id: "ABYSS005",
+        title: "Per-entity and per-chunk parameters cannot be mixed",
+        messageFormat: "System '{0}' mixes per-entity parameters (ref/in) with per-chunk parameters (Span/ReadOnlySpan); the first is a loop body and the second is the loop itself",
+        category: Category,
+        defaultSeverity: DiagnosticSeverity.Error,
+        isEnabledByDefault: true);
+
+    internal static readonly DiagnosticDescriptor UnsupportedParameter = new(
+        id: "ABYSS006",
+        title: "Unsupported system parameter",
+        messageFormat: "Parameter '{0}' of system '{1}' is not a recognized form; use 'ref T' or 'in T' for a component, 'Span<T>' or 'ReadOnlySpan<T>' for a whole chunk, or 'in SystemContext'",
+        category: Category,
+        defaultSeverity: DiagnosticSeverity.Error,
+        isEnabledByDefault: true);
+
+    internal static readonly DiagnosticDescriptor MustNotBeGeneric = new(
+        id: "ABYSS007",
+        title: "System methods must not be generic",
+        messageFormat: "System method '{0}' must not be generic; components are resolved to concrete ids at registration",
+        category: Category,
+        defaultSeverity: DiagnosticSeverity.Error,
+        isEnabledByDefault: true);
+
+    internal static readonly DiagnosticDescriptor MustHaveAComponent = new(
+        id: "ABYSS008",
+        title: "A system must touch at least one component",
+        messageFormat: "System '{0}' declares no components; a query must have at least one term",
+        category: Category,
+        defaultSeverity: DiagnosticSeverity.Error,
+        isEnabledByDefault: true);
+
+    /// <summary>
+    /// The per-entity form calls the body once per entity, and the JIT declines to inline it at
+    /// its default budget. Measured at 3-5x slower over 500,000 entities, varying with how the
+    /// JIT happens to lay the loop out — and the attribute closes the gap entirely, bringing it
+    /// level with a hand-written chunk loop.
+    /// </summary>
+    /// <remarks>
+    /// A warning rather than a suggestion because the cliff is steep, silent, and only visible in
+    /// a profiler. It does not apply to the per-chunk form, where the call happens once per chunk
+    /// and costs nothing.
+    /// </remarks>
+    internal static readonly DiagnosticDescriptor ShouldBeAggressivelyInlined = new(
+        id: "ABYSS010",
+        title: "Per-entity systems should be aggressively inlined",
+        messageFormat: "System '{0}' is called once per entity; mark it [MethodImpl(MethodImplOptions.AggressiveInlining)] or the JIT will not inline it, which measured 3-5x slower over 500,000 entities",
+        category: Category,
+        defaultSeverity: DiagnosticSeverity.Warning,
+        isEnabledByDefault: true);
+
+    internal static readonly DiagnosticDescriptor MustReturnVoid = new(
+        id: "ABYSS009",
+        title: "System methods must return void",
+        messageFormat: "System method '{0}' must return void; nothing consumes a system's return value",
+        category: Category,
+        defaultSeverity: DiagnosticSeverity.Error,
+        isEnabledByDefault: true);
+
+    internal static readonly DiagnosticDescriptor ComponentMustBePartial = new(
+        id: "ABYSS011",
+        title: "Described components must be partial",
+        messageFormat: "Struct '{0}' must be declared partial so its field table can be added to it",
+        category: Category,
+        defaultSeverity: DiagnosticSeverity.Error,
+        isEnabledByDefault: true);
+
+    internal static readonly DiagnosticDescriptor DescribedComponentMustBeUnmanaged = new(
+        id: "ABYSS012",
+        title: "Described components must be unmanaged",
+        messageFormat: "'{0}' is not an unmanaged type and cannot be a component; component storage is plain data that the engine never runs a destructor for",
+        category: Category,
+        defaultSeverity: DiagnosticSeverity.Error,
+        isEnabledByDefault: true);
+
+    /// <summary>
+    /// A field whose type the engine has no way to describe.
+    /// </summary>
+    /// <remarks>
+    /// A warning rather than an error, and deliberately. The engine describes eight kinds of
+    /// value, and a component with one <c>short</c> in it is still worth inspecting for
+    /// everything else it holds — refusing to compile would trade a whole panel for one row. What
+    /// would be wrong is saying nothing, because the field is then missing from the inspector with
+    /// no explanation anywhere.
+    /// </remarks>
+    internal static readonly DiagnosticDescriptor UndescribableField = new(
+        id: "ABYSS013",
+        title: "Field type cannot be described to the engine",
+        messageFormat: "Field '{0}' has type '{1}', which the engine cannot describe; it will be stored but will not appear in an inspector",
+        category: Category,
+        defaultSeverity: DiagnosticSeverity.Warning,
+        isEnabledByDefault: true);
+
+    /// <summary>
+    /// A component with nothing the engine can describe.
+    /// </summary>
+    /// <remarks>
+    /// Almost always a mistake — the attribute was applied expecting an inspectable component and
+    /// produced one that is not — but not always: a marker component with no fields is legitimate
+    /// and describes nothing by nature. Hence a warning that says which case it thinks it is.
+    /// </remarks>
+    internal static readonly DiagnosticDescriptor NothingToDescribe = new(
+        id: "ABYSS014",
+        title: "Component has no describable fields",
+        messageFormat: "Component '{0}' has no fields the engine can describe, so [AbyssComponent] buys it nothing over an ordinary registration",
+        category: Category,
+        defaultSeverity: DiagnosticSeverity.Warning,
+        isEnabledByDefault: true);
+
+    /// <summary>
+    /// A <c>[Range]</c> that cannot bound the field it is on.
+    /// </summary>
+    /// <remarks>
+    /// A warning rather than a failed build: the field is still shown, as an ordinary number, and
+    /// everything else about the component still works. The message says which of the three it is:
+    /// not a number, not two finite numbers with the smaller first, or no whole number between them.
+    /// </remarks>
+    internal static readonly DiagnosticDescriptor RangeCannotBound = new(
+        id: "ABYSS015",
+        title: "Range cannot bound this field",
+        messageFormat: "[Range] on '{0}' does nothing: {1}",
+        category: Category,
+        defaultSeverity: DiagnosticSeverity.Warning,
+        isEnabledByDefault: true);
+
+    /// <summary>A parallel system that would write a resource from several threads at once.</summary>
+    internal static readonly DiagnosticDescriptor ParallelCannotWriteResource = new(
+        id: "ABYSS016",
+        title: "A parallel system cannot write a resource",
+        messageFormat: "System '{0}' runs its chunks a slice at a time on several threads, so it cannot take ResMut<{1}>: the slices would write it at once. Take Res<{1}>, or write it in a system that is not parallel.",
+        category: Category,
+        defaultSeverity: DiagnosticSeverity.Error,
+        isEnabledByDefault: true);
+
+    /// <summary>A parallel system with no chunks to share out.</summary>
+    internal static readonly DiagnosticDescriptor ParallelNeedsComponents = new(
+        id: "ABYSS017",
+        title: "A parallel system must touch a component",
+        messageFormat: "System '{0}' is marked Parallel but touches no component, so it has no chunks to run a slice at a time",
+        category: Category,
+        defaultSeverity: DiagnosticSeverity.Error,
+        isEnabledByDefault: true);
+
+    /// <summary>A parallel system's body using what a slice is refused.</summary>
+    internal static readonly DiagnosticDescriptor ParallelRefusesContextMember = new(
+        id: "ABYSS018",
+        title: "A parallel system cannot use what changes the world",
+        messageFormat: "System '{0}' runs on several threads at once, so it cannot use context.{1}; record, draw and write in a system that is not parallel",
+        category: Category,
+        defaultSeverity: DiagnosticSeverity.Error,
+        isEnabledByDefault: true);
+
+    /// <summary>A class marked <c>[Preferences]</c> that cannot be made, or given its generated part.</summary>
+    internal static readonly DiagnosticDescriptor PreferencesMustBeMakeable = new(
+        id: "ABYSS019",
+        title: "Preferences must be a partial class the engine can make",
+        messageFormat: "'{0}' must be a partial class, not abstract, static or generic, inside partial types, with a constructor that takes nothing, so its preferences can be made and read",
+        category: Category,
+        defaultSeverity: DiagnosticSeverity.Error,
+        isEnabledByDefault: true);
+
+    /// <summary>A public member of a class marked <c>[Preferences]</c> that is not written or read.</summary>
+    internal static readonly DiagnosticDescriptor PreferenceNotKept = new(
+        id: "ABYSS020",
+        title: "Member is not kept with the preferences",
+        messageFormat: "'{0}' of type '{1}' is not kept with the preferences: {2}",
+        category: Category,
+        defaultSeverity: DiagnosticSeverity.Warning,
+        isEnabledByDefault: true);
+
+    /// <summary>A <c>[Preferences]</c> name the engine would refuse as a file's, or one it keeps for itself.</summary>
+    internal static readonly DiagnosticDescriptor PreferencesNameRefused = new(
+        id: "ABYSS021",
+        title: "Preferences name is no file of a player's",
+        messageFormat: "The preferences name '{0}' cannot be used: {1}",
+        category: Category,
+        defaultSeverity: DiagnosticSeverity.Error,
+        isEnabledByDefault: true);
+
+    /// <summary>A game's <c>settings/input.json</c> that is not input actions, so its actions are not named in code.</summary>
+    internal static readonly DiagnosticDescriptor InputActionsUnread = new(
+        id: "ABYSS022",
+        title: "The game's input actions could not be read",
+        messageFormat: "settings/input.json is not input actions, so Actions is not written: {0}",
+        category: Category,
+        defaultSeverity: DiagnosticSeverity.Warning,
+        isEnabledByDefault: true);
+
+    /// <summary>A game's <c>settings/layers.json</c> that is not layers, so only Default is named in code.</summary>
+    internal static readonly DiagnosticDescriptor LayersUnread = new(
+        id: "ABYSS029",
+        title: "The game's layers could not be read",
+        messageFormat: "settings/layers.json is not layers, so Layers names Default alone: {0}",
+        category: Category,
+        defaultSeverity: DiagnosticSeverity.Warning,
+        isEnabledByDefault: true);
+
+    /// <summary>Project settings whose title or file is the engine's own, or no file's name.</summary>
+    internal static readonly DiagnosticDescriptor SettingsMisnamed = new(
+        id: "ABYSS030",
+        title: "Project settings cannot be called that",
+        messageFormat: "{0} cannot be project settings called that: {1}",
+        category: Category,
+        defaultSeverity: DiagnosticSeverity.Error,
+        isEnabledByDefault: true);
+
+    /// <summary>A kind of data asset with no title, which the Create menu offers it by.</summary>
+    internal static readonly DiagnosticDescriptor DataAssetUntitled = new(
+        id: "ABYSS031",
+        title: "A kind of data asset needs a title",
+        messageFormat: "{0} is a kind of data asset with no title, which the Create menu offers it by",
+        category: Category,
+        defaultSeverity: DiagnosticSeverity.Error,
+        isEnabledByDefault: true);
+
+    /// <summary>A reference to a data asset of a struct that is no kind of data asset.</summary>
+    internal static readonly DiagnosticDescriptor NoDataAsset = new(
+        id: "ABYSS032",
+        title: "A reference names no kind of data asset",
+        messageFormat: "'{0}' names a {1}, which is no kind of data asset: mark it [DataAsset]",
+        category: Category,
+        defaultSeverity: DiagnosticSeverity.Error,
+        isEnabledByDefault: true);
+
+    /// <summary>A game's <c>.ui</c> file that is not a UI document, so no class is written for it.</summary>
+    internal static readonly DiagnosticDescriptor UiDocumentUnread = new(
+        id: "ABYSS023",
+        title: "A UI document could not be read",
+        messageFormat: "This is not a UI document, so its class is not written: {0}",
+        category: Category,
+        defaultSeverity: DiagnosticSeverity.Warning,
+        isEnabledByDefault: true);
+
+    /// <summary>Two of a game's UI documents naming one class, which only one of them can have.</summary>
+    internal static readonly DiagnosticDescriptor UiClassTwice = new(
+        id: "ABYSS024",
+        title: "Two UI documents name one class",
+        messageFormat: "Another UI document names its class '{0}' already, so this one's is not written: name one of them another",
+        category: Category,
+        defaultSeverity: DiagnosticSeverity.Error,
+        isEnabledByDefault: true);
+
+    /// <summary>A UI document the editor has not yet given an identity, so its class is written but never made.</summary>
+    internal static readonly DiagnosticDescriptor UiDocumentUnknown = new(
+        id: "ABYSS025",
+        title: "A UI document has no identity yet",
+        messageFormat: "'{0}' is written, but the engine will not make it as the document is shown: the document has no identity until the editor opens the project",
+        category: Category,
+        defaultSeverity: DiagnosticSeverity.Warning,
+        isEnabledByDefault: true);
+
+    /// <summary>Two elements of a UI document with one id, which its class finds the elements by.</summary>
+    internal static readonly DiagnosticDescriptor UiElementIdTwice = new(
+        id: "ABYSS033",
+        title: "Two elements of a UI document have one id",
+        messageFormat: "{0} and {1} are both element {2}, so the class finds one element for both: write another id for one of them in the file",
+        category: Category,
+        defaultSeverity: DiagnosticSeverity.Warning,
+        isEnabledByDefault: true);
+
+    /// <summary>A game's or a package's code naming a blend shape of one of its models by a string, where the build writes the shape's key.</summary>
+    internal static readonly DiagnosticDescriptor ShapeByAString = new(
+        id: "ABYSS043",
+        title: "A blend shape is named by a string, not by its key",
+        messageFormat: "'{0}' is a blend shape of {1}: its weight is set by its key, {2}, which a build checks where the model changes; a string names a shape of a model the game downloads",
+        category: Category,
+        defaultSeverity: DiagnosticSeverity.Error,
+        isEnabledByDefault: true);
+
+    /// <summary>A game's or a package's code loading an asset by a string, or making a key of one, where it loads by the key the build writes.</summary>
+    internal static readonly DiagnosticDescriptor LoadedByAString = new(
+        id: "ABYSS026",
+        title: "An asset is loaded by a string, not by its key",
+        messageFormat: "{0}",
+        category: Category,
+        defaultSeverity: DiagnosticSeverity.Error,
+        isEnabledByDefault: true);
+
+    /// <summary>
+    /// A game's type outside the game's root namespace, or a package's outside the package's, where
+    /// another's of the same name could be taken for it: components are named in full, by their
+    /// namespaces, so every type of a game or a package is in its own.
+    /// </summary>
+    internal static readonly DiagnosticDescriptor OutsideRootNamespace = new(
+        id: "ABYSS027",
+        title: "A game's or a package's type is outside its namespace",
+        messageFormat: "'{0}' is in {1}; {3} types are in its namespace, {2}, or one inside it, so that none is taken for another's of the same name",
+        category: Category,
+        defaultSeverity: DiagnosticSeverity.Error,
+        isEnabledByDefault: true);
+
+    /// <summary>
+    /// A game's entry point is not marked <c>[STAThread]</c>. Its window opens on that thread, and
+    /// on Windows the window library sets up drag and drop for every window, which works in a
+    /// single-threaded apartment alone: on .NET's own, a multithreaded one, it panics as the window
+    /// opens, saying so in COM's words and none of the game's.
+    /// </summary>
+    internal static readonly DiagnosticDescriptor MainNotSingleThreaded = new(
+        id: "ABYSS028",
+        title: "A game's Main is not [STAThread]",
+        messageFormat: "{0} the game's entry point and not [STAThread]: the game's window opens on its thread, and on Windows a window's drag and drop works only in a single-threaded apartment; {1}",
+        category: Category,
+        defaultSeverity: DiagnosticSeverity.Error,
+        isEnabledByDefault: true,
+        customTags: WellKnownDiagnosticTags.CompilationEnd);
+
+    /// <summary>A [JSImport] method that is no static partial method without a body, of a class the engine can write the other half of.</summary>
+    internal static readonly DiagnosticDescriptor JSImportMustBePartial = new(
+        id: "ABYSS034",
+        title: "A [JSImport] method must be static and partial",
+        messageFormat: "{0} is marked [JSImport], so its body is the engine's: it is a static partial method with no body, of a partial class that is not generic, with no ref, out or in parameters",
+        category: Category,
+        defaultSeverity: DiagnosticSeverity.Error,
+        isEnabledByDefault: true);
+
+    /// <summary>A [JSImport] method whose function the game's script for its class does not export, so the call fails in a browser.</summary>
+    internal static readonly DiagnosticDescriptor JSFunctionMissing = new(
+        id: "ABYSS035",
+        title: "A [JSImport] method's function is not in its script",
+        messageFormat: "{0} calls {1} in web/{2}.js, which {3}: the call fails in a browser",
+        category: Category,
+        defaultSeverity: DiagnosticSeverity.Warning,
+        isEnabledByDefault: true);
+
+    /// <summary>A stand-in method whose parameters or result are not its [JSImport] method's, so it cannot answer for it.</summary>
+    internal static readonly DiagnosticDescriptor JSStandInDiffers = new(
+        id: "ABYSS036",
+        title: "A stand-in method differs from its [JSImport] method",
+        messageFormat: "{0} cannot stand in for {1}: it is public or internal, static, and takes and gives what it does, and it is {2} where {1} is {3}",
+        category: Category,
+        defaultSeverity: DiagnosticSeverity.Error,
+        isEnabledByDefault: true);
+
+    /// <summary>A [JSImport] or [JSExport] method taking or giving what does not cross between a game and its page.</summary>
+    internal static readonly DiagnosticDescriptor JSTypeDoesNotCross = new(
+        id: "ABYSS037",
+        title: "What a method takes or gives does not cross to the page",
+        messageFormat: "{0}'s {1} is {2}, which does not cross to the page: {3}",
+        category: Category,
+        defaultSeverity: DiagnosticSeverity.Error,
+        isEnabledByDefault: true);
+
+    /// <summary>A [JSExport] method the page cannot call: not static, generic, private, or taking by reference.</summary>
+    internal static readonly DiagnosticDescriptor JSExportMustBeStatic = new(
+        id: "ABYSS038",
+        title: "A [JSExport] method must be static and reachable",
+        messageFormat: "{0} is marked [JSExport], so the page calls it: it is a public or internal static method of a class that is not generic or private, with no ref, out or in parameters",
+        category: Category,
+        defaultSeverity: DiagnosticSeverity.Error,
+        isEnabledByDefault: true);
+
+    /// <summary>Two [JSExport] methods the page would call by one name: overloads, or two classes of one name.</summary>
+    internal static readonly DiagnosticDescriptor JSExportTwice = new(
+        id: "ABYSS039",
+        title: "Two [JSExport] methods have one name on the page",
+        messageFormat: "{0} and {1} are both {2} to the page, which calls a method by its class's name and its own, so {1} is not given to it: name one of them another",
+        category: Category,
+        defaultSeverity: DiagnosticSeverity.Error,
+        isEnabledByDefault: true);
+
+    /// <summary>A [ColorUsage] on a field that holds no color: one not a Vector3 or a Vector4.</summary>
+    internal static readonly DiagnosticDescriptor ColorUsageNoColor = new(
+        id: "ABYSS040",
+        title: "ColorUsage is for a Vector3 or a Vector4",
+        messageFormat: "[ColorUsage] on '{0}' does nothing: it holds a {1}, and a color is a Vector3 or a Vector4",
+        category: Category,
+        defaultSeverity: DiagnosticSeverity.Warning,
+        isEnabledByDefault: true);
+
+    /// <summary>
+    /// A SharedText in what is no component nor list — an animation event, a project's settings, a
+    /// kind of data asset, a window's state, a resource — which holds no text the engine keeps.
+    /// </summary>
+    internal static readonly DiagnosticDescriptor SharedTextNotHeld = new(
+        id: "ABYSS041",
+        title: "A SharedText is a component's or a list's",
+        messageFormat: "'{0}' in {1} is a SharedText, which only a component or a list holds; hold its text in a FixedText64",
+        category: Category,
+        defaultSeverity: DiagnosticSeverity.Error,
+        isEnabledByDefault: true);
+
+    internal static readonly DiagnosticDescriptor StringTableUnread = new(
+        id: "ABYSS042",
+        title: "A string table cannot be read",
+        messageFormat: "The string table {0} cannot be read, so code has no keys of it: {1}",
+        category: Category,
+        defaultSeverity: DiagnosticSeverity.Warning,
+        isEnabledByDefault: true);
+}

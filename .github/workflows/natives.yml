@@ -1,0 +1,135 @@
+# The libraries of the engine's own packages — Box2D's for Physics 2D, Jolt Physics' for Physics 3D,
+# Recast & Detour's for Navigation — built on each platform the engine runs on, and for the web and
+# Android, for the workflows that need all of them:
+# Build, whose editors carry the packages with them, and Packages, which publishes them. Not run by
+# itself.
+#
+# What a run leaves, kept a day, for the job after it to gather:
+#
+#   box2d-<runtime>    box2d.dll, libbox2d.so, libbox2d.dylib or, for the web and Android, libbox2d.a
+#   jolt-<runtime>     jolt.dll, libjolt.so, libjolt.dylib or, for the web and Android, libjolt.a
+#   recast-<runtime>   recast.dll, librecast.so, librecast.dylib or, for the web and Android, librecast.a
+
+name: Natives
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  natives:
+    name: natives ${{ matrix.runtime }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            runtime: win-x64
+            box2d: box2d.dll
+            jolt: jolt.dll
+            recast: recast.dll
+            built: release
+          - os: ubuntu-latest
+            runtime: linux-x64
+            box2d: libbox2d.so
+            jolt: libjolt.so
+            recast: librecast.so
+            built: release
+          - os: macos-latest
+            runtime: osx-arm64
+            box2d: libbox2d.dylib
+            jolt: libjolt.dylib
+            recast: librecast.dylib
+            built: release
+          # For the web, static libraries a game's build links into its module with its C#, built
+          # for WebAssembly against WASI's C library as the C# is (see the crates' build.rs).
+          - os: ubuntu-latest
+            runtime: wasi-wasm
+            target: wasm32-wasip1
+            box2d: libbox2d.a
+            jolt: libjolt.a
+            recast: librecast.a
+            built: wasm32-wasip1/release
+          # For Android, static libraries a game's build links into its libmain.so with its C#, built
+          # with the NDK's clang (see the crates' build.rs and dotnet/build/Abyss.Android.targets):
+          # for 64-bit ARM, and for x86-64, which a game ticked for it builds as well.
+          - os: ubuntu-latest
+            runtime: linux-bionic-arm64
+            target: aarch64-linux-android
+            box2d: libbox2d.a
+            jolt: libjolt.a
+            recast: librecast.a
+            built: aarch64-linux-android/release
+          - os: ubuntu-latest
+            runtime: linux-bionic-x64
+            target: x86_64-linux-android
+            box2d: libbox2d.a
+            jolt: libjolt.a
+            recast: librecast.a
+            built: x86_64-linux-android/release
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: rust
+
+      - name: Rust
+        working-directory: rust
+        run: rustup toolchain install
+
+      # The WASI SDK's clang as cargo's C and C++ compiler for WebAssembly: the version the game's
+      # C# is compiled against (dotnet/build/Abyss.Web.targets), checked as it was released.
+      - name: WASI SDK
+        if: matrix.target == 'wasm32-wasip1'
+        working-directory: rust
+        run: |
+          curl -sSfL -o "$RUNNER_TEMP/wasi-sdk.tar.gz" https://github.com/WebAssembly/wasi-sdk/releases/download/wasi-sdk-29/wasi-sdk-29.0-x86_64-linux.tar.gz
+          echo "87d1d1a2879d139cdc624b968efad3d4a97b8078cdff95e63ac88ecafd1a0171  $RUNNER_TEMP/wasi-sdk.tar.gz" | sha256sum -c
+          tar xzf "$RUNNER_TEMP/wasi-sdk.tar.gz" -C "$RUNNER_TEMP"
+          sdk="$RUNNER_TEMP/wasi-sdk-29.0-x86_64-linux"
+          echo "CC_wasm32_wasip1=$sdk/bin/clang" >> "$GITHUB_ENV"
+          echo "CXX_wasm32_wasip1=$sdk/bin/clang++" >> "$GITHUB_ENV"
+          echo "AR_wasm32_wasip1=$sdk/bin/llvm-ar" >> "$GITHUB_ENV"
+          rustup target add wasm32-wasip1
+
+      # The runner's NDK's clang as cargo's C and C++ compiler for Android, for the API level a game's
+      # app asks for (AbyssAndroidApi, dotnet/build/Abyss.Android.targets).
+      - name: Android NDK
+        if: endsWith(matrix.target, '-linux-android')
+        working-directory: rust
+        env:
+          TARGET: ${{ matrix.target }}
+        run: |
+          bin="$ANDROID_NDK_LATEST_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          variable="${TARGET//-/_}"
+          echo "CC_$variable=$bin/${TARGET}26-clang" >> "$GITHUB_ENV"
+          echo "CXX_$variable=$bin/${TARGET}26-clang++" >> "$GITHUB_ENV"
+          echo "AR_$variable=$bin/llvm-ar" >> "$GITHUB_ENV"
+          rustup target add "$TARGET"
+
+      - name: Box2D, Jolt Physics and Recast & Detour
+        working-directory: rust
+        run: cargo build -p abyss-box2d -p abyss-jolt -p abyss-recast --release ${{ matrix.target && format('--target {0}', matrix.target) || '' }}
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: box2d-${{ matrix.runtime }}
+          path: rust/target/${{ matrix.built }}/${{ matrix.box2d }}
+          retention-days: 1
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: jolt-${{ matrix.runtime }}
+          path: rust/target/${{ matrix.built }}/${{ matrix.jolt }}
+          retention-days: 1
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: recast-${{ matrix.runtime }}
+          path: rust/target/${{ matrix.built }}/${{ matrix.recast }}
+          retention-days: 1
+          if-no-files-found: error

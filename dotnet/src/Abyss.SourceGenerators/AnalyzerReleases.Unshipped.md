@@ -1,0 +1,50 @@
+; Diagnostics reported by the AbyssEngine system generator.
+; Format: https://github.com/dotnet/roslyn-analyzers/blob/main/src/Microsoft.CodeAnalysis.Analyzers/ReleaseTrackingAnalyzers.Help.md
+
+### New Rules
+
+Rule ID | Category | Severity | Notes
+--------|----------|----------|------------------------------------------------------------------
+ABYSS001 | AbyssEngine | Error | System methods must be static.
+ABYSS002 | AbyssEngine | Error | Types containing system methods must be partial.
+ABYSS003 | AbyssEngine | Error | A component may appear only once in a system signature.
+ABYSS004 | AbyssEngine | Error | Component types must be unmanaged.
+ABYSS005 | AbyssEngine | Error | Per-entity and per-chunk parameters cannot be mixed.
+ABYSS006 | AbyssEngine | Error | Unsupported system parameter.
+ABYSS007 | AbyssEngine | Error | System methods must not be generic.
+ABYSS008 | AbyssEngine | Error | A system must touch at least one component.
+ABYSS009 | AbyssEngine | Error | System methods must return void.
+ABYSS010 | AbyssEngine | Warning | Per-entity systems should be aggressively inlined.
+ABYSS011 | AbyssEngine | Error | Described components must be partial.
+ABYSS012 | AbyssEngine | Error | Described components must be unmanaged.
+ABYSS013 | AbyssEngine | Warning | Field type cannot be described to the engine.
+ABYSS014 | AbyssEngine | Warning | Component has no describable fields.
+ABYSS015 | AbyssEngine | Warning | Range cannot bound this field.
+ABYSS016 | AbyssEngine | Error | A parallel system cannot write a resource.
+ABYSS017 | AbyssEngine | Error | A parallel system must touch a component.
+ABYSS018 | AbyssEngine | Error | A parallel system cannot use what changes the world.
+ABYSS019 | AbyssEngine | Error | Preferences must be a partial class the engine can make.
+ABYSS020 | AbyssEngine | Warning | Member is not kept with the preferences.
+ABYSS021 | AbyssEngine | Error | Preferences name is no file of a player's.
+ABYSS022 | AbyssEngine | Warning | The game's input actions could not be read.
+ABYSS023 | AbyssEngine | Warning | A UI document could not be read.
+ABYSS024 | AbyssEngine | Error | Two UI documents name one class.
+ABYSS025 | AbyssEngine | Warning | A UI document has no identity yet.
+ABYSS026 | AbyssEngine | Error | An asset is loaded by a string, not by its key.
+ABYSS027 | AbyssEngine | Error | A game's or a package's type is outside its namespace.
+ABYSS028 | AbyssEngine | Error | A game's Main is not [STAThread].
+ABYSS029 | AbyssEngine | Warning | The game's layers could not be read.
+ABYSS030 | AbyssEngine | Error | Project settings cannot be called that.
+ABYSS031 | AbyssEngine | Error | A kind of data asset needs a title.
+ABYSS032 | AbyssEngine | Error | A reference names no kind of data asset.
+ABYSS033 | AbyssEngine | Warning | Two elements of a UI document have one id.
+ABYSS034 | AbyssEngine | Error | A [JSImport] method must be static and partial.
+ABYSS035 | AbyssEngine | Warning | A [JSImport] method's function is not in its script.
+ABYSS036 | AbyssEngine | Error | A stand-in method differs from its [JSImport] method.
+ABYSS037 | AbyssEngine | Error | What a method takes or gives does not cross to the page.
+ABYSS038 | AbyssEngine | Error | A [JSExport] method must be static and reachable.
+ABYSS039 | AbyssEngine | Error | Two [JSExport] methods have one name on the page.
+ABYSS040 | AbyssEngine | Warning | ColorUsage is for a Vector3 or a Vector4.
+ABYSS041 | AbyssEngine | Error | A SharedText is a component's or a list's.
+ABYSS042 | AbyssEngine | Warning | A string table cannot be read.
+ABYSS043 | AbyssEngine | Error | A blend shape is named by a string, not by its key.

@@ -1,0 +1,93 @@
+//! A stylesheet's logical properties written as physical ones, left to right and right to left.
+
+use std::path::Path;
+
+use super::*;
+
+/// Each logical property of one side is the physical one its side is: the start left in English,
+/// right in Arabic, and the end the other.
+#[test]
+fn a_logical_side_is_the_physical_one_the_language_starts_from() {
+    let css = ".icon { margin-inline-start: 10px; padding-inline-end: 4px; inset-inline-start: 3px; border-inline-end-width: 2px; border-start-end-radius: 6px; }";
+    assert_eq!(
+        physical(css, false),
+        ".icon { margin-left: 10px; padding-right: 4px; left: 3px; border-right-width: 2px; border-top-right-radius: 6px; }"
+    );
+    assert_eq!(
+        physical(css, true),
+        ".icon { margin-right: 10px; padding-left: 4px; right: 3px; border-left-width: 2px; border-top-left-radius: 6px; }"
+    );
+}
+
+/// A shorthand of both sides is two declarations: its first value the start's and its second the
+/// end's, one value both, `!important` on each, a function's spaces kept; `border-inline` its whole
+/// value each side's.
+#[test]
+fn a_shorthand_of_both_sides_is_a_declaration_for_each() {
+    assert_eq!(
+        physical("a { margin-inline: 4px 8px; }", true),
+        "a { margin-right: 4px; margin-left: 8px; }"
+    );
+    assert_eq!(
+        physical("a { padding-inline: 5%; }", false),
+        "a { padding-left: 5%; padding-right: 5%; }"
+    );
+    assert_eq!(
+        physical("a { inset-inline: calc(10px + 2%) auto !important }", false),
+        "a { left: calc(10px + 2%) !important; right: auto !important }"
+    );
+    assert_eq!(
+        physical("a { border-inline: 2px solid red; }", true),
+        "a { border-right: 2px solid red; border-left: 2px solid red; }"
+    );
+}
+
+/// What is no logical declaration is as it is: a physical side, a selector, a class named like a
+/// property, a comment and a string.
+#[test]
+fn the_rest_of_a_sheet_is_as_it_is() {
+    let css = "/* margin-inline-start: 1px; */\n.margin-inline-start:hover, a:hover > b { margin-left: 2px; content: \"margin-inline-start: 3px\"; }\n";
+    assert_eq!(physical(css, true), css);
+    let plain = "@media (min-width: 600px) { .a { color: red } }";
+    assert_eq!(physical(plain, true), plain);
+}
+
+/// Right to left, a sheet it imports is that sheet's twin; left to right, as it is.
+#[test]
+fn a_twin_imports_twins() {
+    let css = "@import \"base.css\";\n.a { margin-inline-end: 1px; }";
+    assert_eq!(physical(css, true), "@import \"base.rtl.css\";\n.a { margin-left: 1px; }");
+    assert_eq!(physical(css, false), "@import \"base.css\";\n.a { margin-right: 1px; }");
+}
+
+/// A stylesheet is read from its own file, and its twin from the same one, right to left; what is
+/// no stylesheet is none.
+#[test]
+fn a_twin_is_read_from_its_sheets_file() {
+    assert_eq!(
+        sheet_file(Path::new("ui/menu.css")),
+        Some((Path::new("ui/menu.css").to_path_buf(), false))
+    );
+    assert_eq!(
+        sheet_file(Path::new("ui/menu.rtl.css")),
+        Some((Path::new("ui/menu.css").to_path_buf(), true))
+    );
+    assert_eq!(sheet_file(Path::new("ui/logo.png")), None);
+    assert_eq!(right_to_left_path("ui/menu.css"), "ui/menu.rtl.css");
+    assert_eq!(right_to_left_path("ui/menu.rtl.css"), "ui/menu.rtl.css");
+    assert_eq!(right_to_left_path("ui/logo.png"), "ui/logo.png");
+    assert_eq!(physical_bytes(vec![0xff, 0xfe], true), vec![0xff, 0xfe], "no text, as it is");
+}
+
+/// A `background` that may hold a conic gradient is named as the engine's twin, which reads its
+/// angles as written, left to right too; one that cannot, and a selector, are as they are.
+#[test]
+fn a_background_that_may_hold_a_conic_gradient_is_named_as_the_engines() {
+    let css = ".ring { background: conic-gradient(red 270deg, blue); background-image: var(--rim); }\n\
+               .plain { background: red; background-image: linear-gradient(red, blue); }";
+    assert_eq!(
+        physical(css, false),
+        ".ring { -abyss-background: conic-gradient(red 270deg, blue); -abyss-background-image: var(--rim); }\n\
+         .plain { background: red; background-image: linear-gradient(red, blue); }"
+    );
+}

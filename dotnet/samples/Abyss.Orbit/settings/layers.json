@@ -1,0 +1,17 @@
+{
+  "abyssLayers": 1,
+  "layers": [
+    {
+      "layer": 1,
+      "name": "Player"
+    },
+    {
+      "layer": 2,
+      "name": "Enemy"
+    },
+    {
+      "layer": 3,
+      "name": "Ground"
+    }
+  ]
+}

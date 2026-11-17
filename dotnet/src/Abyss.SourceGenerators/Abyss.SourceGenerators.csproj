@@ -1,0 +1,47 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!--
+      Roslyn loads analyzers into its own process, which targets netstandard2.0. This is not a
+      choice: a generator built for net10.0 simply will not load.
+    -->
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>false</ImplicitUsings>
+    <IsRoslynComponent>true</IsRoslynComponent>
+    <EnforceExtendedAnalyzerRules>true</EnforceExtendedAnalyzerRules>
+    <IncludeBuildOutput>false</IncludeBuildOutput>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <RootNamespace>Abyss.SourceGenerators</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- What a game's code calls its actions, which the engine says too: one file, compiled into both. -->
+    <Compile Include="..\Abyss.Core\InputCodeNames.cs" Link="InputCodeNames.cs" />
+    <!-- And what a UI document's class calls its elements and handlers, which the Inspector says too. -->
+    <Compile Include="..\Abyss.Core\UiCodeNames.cs" Link="UiCodeNames.cs" />
+    <!-- And what a game's code calls its addressable assets, which the editor says too. -->
+    <Compile Include="..\Abyss.Core\AddressCodeNames.cs" Link="AddressCodeNames.cs" />
+    <!-- And what a game's code calls its layers, which the Layers page says too. -->
+    <Compile Include="..\Abyss.Core\LayerCodeNames.cs" Link="LayerCodeNames.cs" />
+    <Compile Include="..\Abyss.Core\ProjectSettingsNames.cs" Link="ProjectSettingsNames.cs" />
+    <Compile Include="..\Abyss.Core\Localization\StringCodeNames.cs" Link="StringCodeNames.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Release tracking keeps every diagnostic id documented as it is added. -->
+    <AdditionalFiles Include="AnalyzerReleases.Shipped.md" />
+    <AdditionalFiles Include="AnalyzerReleases.Unshipped.md" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!--
+      Pinned well below the SDK's own Roslyn. A generator can be loaded by any host at or above
+      the version it was built against, so targeting the oldest version whose APIs we need keeps
+      the engine usable from older SDKs and IDEs instead of only the newest one.
+    -->
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="4.8.0" PrivateAssets="all" />
+  </ItemGroup>
+
+</Project>

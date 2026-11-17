@@ -1,0 +1,494 @@
+using System.Diagnostics;
+using System.Text.Json;
+using Abyss.Core;
+
+namespace Abyss.Editor.App.Tests;
+
+/// <summary>
+/// What a game's executable is built with, as its project says before anything is built: compiled
+/// for speed, or for size where its Player says or the command line does, each in a folder of its
+/// own; and nothing of where it was built kept in it.
+/// </summary>
+[Collection(CargoCollection.Name)]
+public sealed class PlayerBuildTests : IDisposable
+{
+    private readonly string _game = Path.Combine(Path.GetTempPath(), "abyss-player-build-" + Guid.NewGuid().ToString("N"));
+
+    public PlayerBuildTests()
+    {
+        string engine = Path.Combine(Repository(), "dotnet");
+        Directory.CreateDirectory(_game);
+        File.WriteAllText(
+            Path.Combine(_game, "Built Game.csproj"),
+            $"""
+            <Project Sdk="Microsoft.NET.Sdk">
+              <PropertyGroup>
+                <OutputType>Exe</OutputType>
+                <TargetFramework>net10.0</TargetFramework>
+                <RootNamespace>Built.Game</RootNamespace>
+              </PropertyGroup>
+              <Import Project="{Path.Combine(engine, "build", "Abyss.Game.targets")}" />
+            </Project>
+            """);
+    }
+
+    public void Dispose()
+    {
+        try
+        {
+            Directory.Delete(_game, recursive: true);
+        }
+        catch (IOException)
+        {
+            // A test that cannot tidy up is not a test that failed.
+        }
+    }
+
+    /// <summary>
+    /// Speed unless the game's Player says Size, and what the command line says over either: opt-level
+    /// 3 or "s", each built in a target folder of its own; and the paths that would name the machine —
+    /// cargo's registry, the engine's Rust, the game — each given a short name, the debug file its name
+    /// alone.
+    /// </summary>
+    [Fact]
+    public void AGamesExecutableIsBuiltForWhatItsPlayerSays()
+    {
+        Dictionary<string, string> speed = Player();
+        Assert.Equal(("speed", "3"), (speed["AbyssPlayerOptimize"], speed["AbyssPlayerOptLevel"]));
+        Assert.EndsWith(Path.DirectorySeparatorChar + "player" + Path.DirectorySeparatorChar, speed["AbyssPlayerTargetDir"], StringComparison.Ordinal);
+
+        new PlayerSettings { Optimize = BuildOptimization.Size }.Write(_game);
+        Dictionary<string, string> size = Player();
+        Assert.Equal(("size", "\"s\""), (size["AbyssPlayerOptimize"], size["AbyssPlayerOptLevel"]));
+        Assert.EndsWith(Path.DirectorySeparatorChar + "player-size" + Path.DirectorySeparatorChar, size["AbyssPlayerTargetDir"], StringComparison.Ordinal);
+        Assert.Equal("speed", Player("-p:AbyssPlayerOptimize=speed")["AbyssPlayerOptimize"]);
+
+        string flags = size["AbyssPlayerRustFlags"];
+        Assert.Contains($"'--remap-path-prefix={size["AbyssCargoHome"]}{Path.DirectorySeparatorChar}registry{Path.DirectorySeparatorChar}src=crates'", flags, StringComparison.Ordinal);
+        Assert.Contains($"'--remap-path-prefix={size["AbyssRustRoot"].TrimEnd('\\', '/')}=abyss'", flags, StringComparison.Ordinal);
+        Assert.Contains($"'--remap-path-prefix={_game}=game'", flags, StringComparison.Ordinal);
+        // The linker's note of a debug file, by its name alone: Windows' linker alone takes it.
+        Assert.Equal(OperatingSystem.IsWindows(), flags.Contains("'link-arg=/PDBALTPATH:%_PDB%'", StringComparison.Ordinal));
+    }
+
+    /// <summary>
+    /// For arm64 no static is preinitialized, as .NET's arm64 JIT gets a preinitialized array's
+    /// address wrong, unless the command line says otherwise; for x64 they are, as ever.
+    /// </summary>
+    [Fact]
+    public void AnArm64ExecutablePreinitializesNoStatic()
+    {
+        Assert.Equal(string.Empty, Player("-p:RuntimeIdentifier=win-x64")["AbyssPlayerPreinitialize"]);
+        Assert.Equal("false", Player("-p:RuntimeIdentifier=osx-arm64")["AbyssPlayerPreinitialize"]);
+        Assert.Equal("false", Player("-p:RuntimeIdentifier=linux-arm64")["AbyssPlayerPreinitialize"]);
+        Assert.Equal("true", Player("-p:RuntimeIdentifier=osx-arm64", "-p:AbyssPlayerPreinitialize=true")["AbyssPlayerPreinitialize"]);
+    }
+
+    /// <summary>
+    /// An executable is built with .NET's invariant globalization, so a Linux machine with no ICU starts
+    /// it, unless the game's Player gives it culture data, or the command line says.
+    /// </summary>
+    [Fact]
+    public void AGamesExecutableCarriesCultureDataOnlyWhereItsPlayerSays()
+    {
+        Assert.Equal("true", Player()["InvariantGlobalization"]);
+
+        new PlayerSettings { CultureData = true }.Write(_game);
+        Dictionary<string, string> culture = Player();
+        Assert.Equal(("true", string.Empty), (culture["AbyssPlayerCultureData"], culture["InvariantGlobalization"]));
+        Assert.Equal("true", Player("-p:InvariantGlobalization=true")["InvariantGlobalization"]);
+    }
+
+    /// <summary>
+    /// A game's Rust, built as the library the editor and <c>dotnet run</c> load in place of the
+    /// engine's, is built with the engine's editor feature, which its executable is built without;
+    /// and the library is named after the game's folder, as every game's is built in one place.
+    /// </summary>
+    [Fact]
+    public void AGamesRustIsBuiltForTheEditorWithWhatOnlyTheEditorDoes()
+    {
+        Dictionary<string, string> library = Evaluated(["AbyssGameCargoFeatures", "AbyssGameLibrary", "AbyssGameFile"]);
+        Assert.Equal("--features abyss-ffi/editor", library["AbyssGameCargoFeatures"]);
+        string folder = Path.GetFileName(_game).Replace('-', '_');
+        Assert.Equal("abyss_game_" + folder, library["AbyssGameLibrary"]);
+        Assert.Contains("abyss_game_" + folder, library["AbyssGameFile"], StringComparison.Ordinal);
+    }
+
+    /// <summary>The player's properties as the game's project gives them, built for an executable, nothing built.</summary>
+    private Dictionary<string, string> Player(params string[] more) =>
+        Evaluated(["AbyssPlayerOptimize", "AbyssPlayerOptLevel", "AbyssPlayerTargetDir", "AbyssPlayerRustFlags", "AbyssCargoHome", "AbyssRustRoot", "AbyssPlayerCultureData", "InvariantGlobalization", "AbyssPlayerPreinitialize"], ["-p:AbyssPlayer=true", .. more]);
+
+    /// <summary>The properties <paramref name="names"/> as the game's project gives them, nothing built.</summary>
+    /// <summary>
+    /// A package's native libraries are those of the runtime the game is built for: the machine's own
+    /// for the editor and dotnet run, the player's for its executable, which its build copies beside
+    /// it; each a library, with its version after a shared object's, not a license beside them, and
+    /// not another runtime's.
+    /// </summary>
+    [Fact]
+    public void APackagesNativeLibrariesAreThoseOfTheRuntimeBuiltFor()
+    {
+        string own = System.Runtime.InteropServices.RuntimeInformation.RuntimeIdentifier;
+        foreach (string file in (string[])[$"native/{own}/own.dll", $"native/{own}/libown.so", $"native/{own}/libown.dylib", $"native/{own}/LICENSE.txt",
+            "native/linux-arm64/librock.so", "native/linux-arm64/librock.so.3", "native/linux-arm64/notes.md", "native/win-arm64/rock.dll"])
+        {
+            string path = Path.Combine(_game, "packages", "acme.rock", file.Replace('/', Path.DirectorySeparatorChar));
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            File.WriteAllText(path, file);
+        }
+
+        Assert.Equal([$"packages/acme.rock/native/{own}/libown.dylib", $"packages/acme.rock/native/{own}/libown.so", $"packages/acme.rock/native/{own}/own.dll"], Libraries());
+        Assert.Equal(["packages/acme.rock/native/linux-arm64/librock.so", "packages/acme.rock/native/linux-arm64/librock.so.3"], Libraries("-p:AbyssPlayer=true", "-p:RuntimeIdentifier=linux-arm64"));
+
+        // Found as the build runs, after the packages settings/packages.json lists are put back, not as the project is read.
+        string[] Libraries(params string[] more) => [.. EvaluatedItems("AbyssPackageNative", ["-t:AbyssPackageNatives", .. more]).Select(item => item.Replace('\\', '/')).Order(StringComparer.Ordinal)];
+    }
+
+    /// <summary>
+    /// A package settings/packages.json lists that the game's packages folder is missing is put back
+    /// as the build starts, from the registry AbyssRegistry names, so that very build finds its native
+    /// libraries; what was put back is in the report the editor reads into its Logs.
+    /// </summary>
+    [Fact]
+    public void AListedPackageMissingIsPutBackAsTheBuildStarts()
+    {
+        string own = System.Runtime.InteropServices.RuntimeInformation.RuntimeIdentifier;
+        string made = Path.Combine(_game, "obj", "made-rock");
+        string registry = Path.Combine(_game, "obj", "registry");
+        Directory.CreateDirectory(Path.Combine(made, "native", own));
+        File.WriteAllText(Path.Combine(made, PackageManifest.FileName), """{ "abyssPackage": 1, "id": "acme.rock", "version": "0.0.1" }""");
+        File.WriteAllText(Path.Combine(made, "native", own, "own.dll"), "own");
+        new PackageRegistry(registry).Export(made, "1.0.0");
+        PackageList.Write(_game, [new ListedPackage("acme.rock", "1.0.0", PackageSource.Assets)]);
+
+        Assert.Equal(
+            [$"packages/acme.rock/native/{own}/own.dll"],
+            [.. EvaluatedItems("AbyssPackageNative", "-t:AbyssPackageNatives", $"-p:AbyssRegistry={registry}").Select(item => item.Replace('\\', '/'))]);
+        Assert.Equal(
+            ["put back acme.rock 1.0.0 from the registry, as settings/packages.json lists it"],
+            File.ReadAllLines(Path.Combine(_game, "obj", "packages-restored.txt")));
+    }
+
+    /// <summary>
+    /// The page a web build writes: its scripts pointed at the page's own for the calls of WASI; each
+    /// package's web folder in packages/&lt;id&gt;, so two packages' Ads.js never meet, and one gone
+    /// since the last build gone from it; the game's web folder over all of it, a file of the same
+    /// name as one the build wrote taking its place and said to, but its own page, left out with a
+    /// warning where Player picks another; every script at the top of one named for the page to load
+    /// before the game starts, but one standing in for the build's own; the size of its module and its
+    /// pack, which the page counts how far along it is by, as a server may say another or none; the
+    /// template Player picks, filled with the game's title, colors, icon and badge, or the game's own;
+    /// and game.js and game.d.ts taken from between the marks of the generator's AbyssGameScript.g.cs,
+    /// none where the game has no such file. Every template the engine ships is left with nothing of
+    /// its own to fill.
+    /// </summary>
+    [Fact]
+    public void TheWebPageIsWrittenWithTheGamesScriptsAndItsPackagesAndTheHalfOfItsExportedMethods()
+    {
+        string engine = Path.Combine(Repository(), "dotnet");
+        string templates = Path.Combine(engine, "build", "player-web", "templates");
+        string output = Path.Combine(_game, "out") + Path.DirectorySeparatorChar;
+        Directory.CreateDirectory(output);
+        File.WriteAllText(Path.Combine(output, "game-webgpu.js"), "import * as import1 from \"wasi_snapshot_preview1\";\n");
+        File.WriteAllText(Path.Combine(output, "game-webgpu_bg.wasm"), "wasm!");
+        File.WriteAllText(Path.Combine(output, "game.abypack"), "abp");
+        string generated = Path.Combine(_game, "AbyssGameScript.g.cs");
+        File.WriteAllText(generated, "// <auto-generated/>\n/*abyss:game.js\nexport const Game = {};\nabyss:game.js*/\n/*abyss:game.d.ts\nexport declare const Game: {};\nabyss:game.d.ts*/\n");
+        Write("web/Ads.js", "export function showRewarded() {}");
+        Write("web/art/banner.png", "png");
+        Write("web/index.html", "<!doctype html><title>@ABYSS_TITLE@</title>");
+        Write("web/favicon.ico", "ico");
+        Write("web/icon.png", "mine");
+        Write("out/packages/acme.gone/Gone.js", "export function gone() {}");
+        Write("packages/acme.ads/web/Ads.js", "export function show() {}");
+        Write("packages/acme.plain/scripts/Plain.cs", "class Plain;");
+        Write("logo.png", "png");
+        File.WriteAllText(
+            Path.Combine(_game, "page.proj"),
+            $"""
+            <Project>
+              <Import Project="{Path.Combine(engine, "build", "Abyss.Web.targets")}" />
+              <Target Name="Page">
+                <AbyssWriteWebPage Template="{Path.Combine(engine, "build", "player-web", "page")}" Page="$(Page)" Output="{output}" Graphics="webgpu" Title="Dress &amp; Up" Packs="game.abypack"
+                                   Web="{Path.Combine(_game, "web")}" Packages="{Path.Combine(_game, "packages")}" Background="#F4EFE6" Accent="#e0517a" Badge="$(Badge)" Icon="{Path.Combine(_game, "logo.png")}" GameScript="$(Script)" />
+              </Target>
+            </Project>
+            """);
+
+        string said = Page(Path.Combine(templates, "branded", "index.html"), badge: true, generated);
+        string runtime = File.ReadAllText(Path.Combine(output, "abyss-web.js"));
+        Assert.Contains("const built = { \"title\": \"Dress & Up\", \"packs\": [\"game.abypack\"], \"graphics\": [\"webgpu\"], \"scripts\": [\"Ads\", \"acme.ads/Ads\"], \"sizes\": {\"game-webgpu_bg.wasm\": 5, \"game.abypack\": 3} };", runtime, StringComparison.Ordinal);
+        Assert.Contains("export async function callGame(", runtime, StringComparison.Ordinal);
+        Assert.Equal("export function showRewarded() {}", File.ReadAllText(Path.Combine(output, "Ads.js")));
+        Assert.Equal("ico", File.ReadAllText(Path.Combine(output, "favicon.ico")));
+        Assert.True(File.Exists(Path.Combine(output, "art", "banner.png")));
+        Assert.Equal("export function show() {}", File.ReadAllText(Path.Combine(output, "packages", "acme.ads", "Ads.js")));
+        Assert.Equal(["acme.ads"], Directory.GetDirectories(Path.Combine(output, "packages")).Select(Path.GetFileName));
+        Assert.False(Directory.Exists(Path.Combine(output, "web")));
+        Assert.Equal("mine", File.ReadAllText(Path.Combine(output, "icon.png")));
+        Assert.Contains("abyss: web/icon.png takes the place of the build's own", said, StringComparison.Ordinal);
+        Assert.DoesNotContain("web/favicon.ico takes the place", said, StringComparison.Ordinal);
+        Assert.Contains("Dress & Up's web/index.html is left out, as Player picks another page", said, StringComparison.Ordinal);
+        Assert.Equal("export const Game = {};\n", File.ReadAllText(Path.Combine(output, "game.js")));
+        Assert.Equal("export declare const Game: {};\n", File.ReadAllText(Path.Combine(output, "game.d.ts")));
+        Assert.Contains("from \"./abyss-web.js\"", File.ReadAllText(Path.Combine(output, "game-webgpu.js")), StringComparison.Ordinal);
+
+        string page = File.ReadAllText(Path.Combine(output, "index.html"));
+        Assert.Contains("<title>Dress &amp; Up</title>", page, StringComparison.Ordinal);
+        Assert.Contains("--background: #f4efe6; --accent: #e0517a; --ink: #1d1a24;", page, StringComparison.Ordinal);
+        Assert.Contains("<img class=\"icon\" src=\"icon.png\" alt=\"\">", page, StringComparison.Ordinal);
+        Assert.Contains("<link rel=\"icon\" href=\"icon.png\">", page, StringComparison.Ordinal);
+        Assert.Contains("<div class=\"badge\" >Made with", page, StringComparison.Ordinal);
+
+        // Each of the engine's templates, filled, the badge off: a canvas Bevy draws on, the game
+        // played, nothing of the template's own left.
+        foreach (string template in Directory.GetDirectories(templates))
+        {
+            Page(Path.Combine(template, "index.html"), badge: false, generated);
+            page = File.ReadAllText(Path.Combine(output, "index.html"));
+            Assert.DoesNotContain("@ABYSS_", page, StringComparison.Ordinal);
+            Assert.Contains("<canvas id=\"abyss\"", page, StringComparison.Ordinal);
+            Assert.Contains("import { play } from \"./abyss-web.js\";", page, StringComparison.Ordinal);
+            Assert.DoesNotContain("Made with", page.Replace(" hidden>Made with", string.Empty, StringComparison.Ordinal), StringComparison.Ordinal);
+        }
+
+        // The game's own page, Player's pick, filled as the engine's are, and nothing left out.
+        said = Page(Path.Combine(_game, "web", "index.html"), badge: true, generated);
+        Assert.Equal("<!doctype html><title>Dress &amp; Up</title>", File.ReadAllText(Path.Combine(output, "index.html")));
+        Assert.DoesNotContain("is left out", said, StringComparison.Ordinal);
+
+        // A script of the name of one the build writes takes its place, and is not loaded as the game's.
+        Write("web/game.js", "export const Game = { mine: true };");
+        said = Page(Path.Combine(templates, "branded", "index.html"), badge: true, generated);
+        Assert.Equal("export const Game = { mine: true };", File.ReadAllText(Path.Combine(output, "game.js")));
+        Assert.Contains("abyss: web/game.js takes the place of the build's own", said, StringComparison.Ordinal);
+        Assert.Contains("\"scripts\": [\"Ads\", \"acme.ads/Ads\"]", File.ReadAllText(Path.Combine(output, "abyss-web.js")), StringComparison.Ordinal);
+        File.Delete(Path.Combine(_game, "web", "game.js"));
+
+        // A game with no [JSImport] or [JSExport] method has no generated half, and no game.js.
+        File.Delete(Path.Combine(output, "game.js"));
+        File.WriteAllText(Path.Combine(output, "game-webgpu.js"), "import * as import1 from \"wasi_snapshot_preview1\";\n");
+        Page(Path.Combine(templates, "minimal", "index.html"), badge: true, Path.Combine(_game, "none.g.cs"));
+        Assert.False(File.Exists(Path.Combine(output, "game.js")));
+
+        string Page(string template, bool badge, string script)
+        {
+            (int exit, string log, string errors) = MsBuild([Path.Combine(_game, "page.proj"), "-nologo", "-t:Page", $"-p:Page={template}", $"-p:Badge={badge}", $"-p:Script={script}"]);
+            Assert.True(exit == 0, log + errors);
+            return log;
+        }
+
+        void Write(string file, string text)
+        {
+            string path = Path.Combine(_game, file.Replace('/', Path.DirectorySeparatorChar));
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            File.WriteAllText(path, text);
+        }
+    }
+
+    /// <summary>
+    /// Built for the web, a game calls each of its packages' libraries built for it straight, as
+    /// lib&lt;name&gt;.a's &lt;name&gt;, with .NET's compression, which is all a game with none calls so;
+    /// and a package with native libraries but none for the web stops the build, by its name, as a
+    /// browser could not make its calls.
+    /// </summary>
+    [Fact]
+    public void APackagesLibrariesForTheWebAreCalledStraightAndOneWithoutThemStopsTheBuild()
+    {
+        string[] web = ["-t:AbyssWebNatives", "-p:AbyssPlayer=true", "-p:AbyssPlayerWeb=true"];
+        Assert.Equal(["abyss_ffi", "libSystem.IO.Compression.Native"], Called());
+
+        Add("acme.rock", "native/win-x64/rock.dll", "native/wasi-wasm/librock.a", "native/LICENSE.txt");
+        Add("acme.paper", "scripts/Paper.cs");
+        Assert.Equal(["abyss_ffi", "libSystem.IO.Compression.Native", "rock"], Called());
+
+        Add("acme.stone", "native/linux-x64/libstone.so");
+        (int exit, string output, _) = MsBuild([Path.Combine(_game, "Built Game.csproj"), "-nologo", .. web]);
+        Assert.NotEqual(0, exit);
+        Assert.Contains("cannot be built for the web, as a browser could not make the native calls of its packages with no native library built for the web (native/wasi-wasm): acme.stone.", output, StringComparison.Ordinal);
+
+        string[] Called() => [.. EvaluatedItems("DirectPInvoke", web).Order(StringComparer.Ordinal)];
+
+        void Add(string package, params string[] files)
+        {
+            foreach (string file in files)
+            {
+                string path = Path.Combine(_game, "packages", package, file.Replace('/', Path.DirectorySeparatorChar));
+                Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+                File.WriteAllText(path, file);
+            }
+        }
+    }
+
+    /// <summary>
+    /// Built for Android, a game calls each of its packages' libraries built for it straight, as
+    /// lib&lt;name&gt;.a's &lt;name&gt;, which its build links into its libmain.so; and a package with
+    /// native libraries but none for Android stops the build, by its name, as a phone could not make
+    /// its calls. Built for x86-64 as well, the second publish links the libraries built for that, and
+    /// the app lists both processors.
+    /// </summary>
+    [Fact]
+    public void APackagesLibrariesForAndroidAreCalledStraightAndOneWithoutThemStopsTheBuild()
+    {
+        string[] android = ["-t:AbyssAndroidNatives", "-p:AbyssPlayer=true", "-p:AbyssPlayerAndroid=true"];
+        string[] before = Called();
+        Assert.DoesNotContain("rock", before);
+
+        Add("acme.rock", "native/win-x64/rock.dll", "native/linux-bionic-arm64/librock.a", "native/wasi-wasm/librock.a", "native/LICENSE.txt");
+        Add("acme.paper", "scripts/Paper.cs");
+        Assert.Equal([.. before.Append("rock").Order(StringComparer.Ordinal)], Called());
+        Assert.Equal(
+            ["packages/acme.rock/native/linux-bionic-arm64/librock.a"],
+            [.. EvaluatedItems("AbyssAndroidNative", android).Select(item => Path.GetRelativePath(_game, item).Replace('\\', '/'))]);
+
+        string[] second = [.. android, "-p:AbyssAndroidX64=true", "-p:RuntimeIdentifier=linux-bionic-x64", "-p:_AbyssAndroidSecond=true"];
+        Add("acme.rock", "native/linux-bionic-x64/librock.a");
+        Assert.Equal(
+            ["packages/acme.rock/native/linux-bionic-x64/librock.a"],
+            [.. EvaluatedItems("AbyssAndroidNative", second).Select(item => Path.GetRelativePath(_game, item).Replace('\\', '/'))]);
+        Dictionary<string, string> first = Evaluated(["_AbyssAndroidRust", "_AbyssAndroidAbi", "_AbyssAndroidAbis", "RuntimeIdentifiers"], [.. android, "-p:AbyssAndroidX64=true"]);
+        Assert.Equal(("aarch64-linux-android", "arm64-v8a", "\"arm64-v8a\", \"x86_64\"", "linux-bionic-arm64;linux-bionic-x64"), (first["_AbyssAndroidRust"], first["_AbyssAndroidAbi"], first["_AbyssAndroidAbis"], first["RuntimeIdentifiers"]));
+        Dictionary<string, string> x64 = Evaluated(["_AbyssAndroidRust", "_AbyssAndroidAbi"], second);
+        Assert.Equal(("x86_64-linux-android", "x86_64"), (x64["_AbyssAndroidRust"], x64["_AbyssAndroidAbi"]));
+        Assert.Equal("\"arm64-v8a\"", Evaluated(["_AbyssAndroidAbis", "_AbyssAndroidRust"], android)["_AbyssAndroidAbis"]);
+
+        Add("acme.stone", "native/linux-x64/libstone.so");
+        (int exit, string output, _) = MsBuild([Path.Combine(_game, "Built Game.csproj"), "-nologo", .. android]);
+        Assert.NotEqual(0, exit);
+        Assert.Contains("cannot be built for Android, as a phone could not make the native calls of its packages with no native library built for Android (native/linux-bionic-arm64): acme.stone.", output, StringComparison.Ordinal);
+
+        string[] Called() => [.. EvaluatedItems("DirectPInvoke", android).Order(StringComparer.Ordinal)];
+
+        void Add(string package, params string[] files)
+        {
+            foreach (string file in files)
+            {
+                string path = Path.Combine(_game, "packages", package, file.Replace('/', Path.DirectorySeparatorChar));
+                Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+                File.WriteAllText(path, file);
+            }
+        }
+    }
+
+    /// <summary>
+    /// A game built for the web restores into obj/web, apart from the obj its editor's builds and an
+    /// IDE restore into, as an IDE with the game open restored obj again within seconds of a web
+    /// build's restore there, its compiler gone; its build's own files stay in obj. A game alone, by
+    /// its settings/project.json: a desktop's restore stays, and so does a project's that is no game.
+    /// As the repository's sample is read, and before .NET's SDK in the engine's SDK.
+    /// </summary>
+    [Fact]
+    public void AGameBuiltForTheWebRestoresApartFromItsObj()
+    {
+        string engine = Path.Combine(Repository(), "dotnet");
+        string project = Path.Combine(_game, "Restored Game.csproj");
+        File.WriteAllText(project, $"""
+            <Project>
+              <Import Project="{Path.Combine(engine, "build", "Abyss.Web.props")}" />
+              <Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk" />
+              <PropertyGroup>
+                <TargetFramework>net10.0</TargetFramework>
+              </PropertyGroup>
+              <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" />
+            </Project>
+            """);
+        string[] web = ["-p:AbyssPlayer=true", "-p:AbyssPlayerWeb=true"];
+
+        Assert.Equal("obj/project.assets.json", Assets(project, web));
+        Directory.CreateDirectory(Path.GetDirectoryName(ProjectStamp.FileIn(_game))!);
+        File.WriteAllText(ProjectStamp.FileIn(_game), "{}");
+        Assert.Equal("obj/web/project.assets.json", Assets(project, web));
+        Assert.Equal("obj/project.assets.json", Assets(project, "-p:AbyssPlayer=true"));
+        Assert.Equal("obj\\", Properties(project, ["BaseIntermediateOutputPath", "ProjectAssetsFile"], web)["BaseIntermediateOutputPath"]);
+
+        string sample = Path.Combine(engine, "samples", "Abyss.Orbit");
+        Assert.Equal("obj/web/project.assets.json", Assets(Path.Combine(sample, "Abyss.Orbit.csproj"), web));
+        Assert.Equal("obj/project.assets.json", Assets(Path.Combine(sample, "Abyss.Orbit.csproj")));
+
+        string sdk = File.ReadAllText(Path.Combine(engine, "sdk", "Sdk", "Sdk.props"));
+        int read = sdk.IndexOf("dotnet\\build\\Abyss.Web.props\"", StringComparison.Ordinal);
+        Assert.InRange(read, 0, sdk.IndexOf("<Import Project=\"Sdk.props\" Sdk=\"Microsoft.NET.Sdk\" />", StringComparison.Ordinal));
+
+        // Where its assets file is, from the project's folder: asked with another, as MSBuild answers one alone without JSON.
+        string Assets(string file, params string[] more) =>
+            Path.GetRelativePath(Path.GetDirectoryName(file)!, Properties(file, ["ProjectAssetsFile", "MSBuildProjectExtensionsPath"], more)["ProjectAssetsFile"]).Replace('\\', '/');
+    }
+
+    /// <summary>What a build put back is read from its report once, a line each, the report taken away; nothing where it has none.</summary>
+    [Fact]
+    public void WhatABuildPutBackIsReadOnce()
+    {
+        string report = Path.Combine(_game, "obj", "packages-restored.txt");
+        Assert.Empty(GameProject.TakeRestored(report));
+
+        Directory.CreateDirectory(Path.GetDirectoryName(report)!);
+        File.WriteAllLines(report, ["put back acme.rock 1.0.0 from the registry", "", "moved abyss.math from 1.0.0 to 1.1.0"]);
+        Assert.Equal(["put back acme.rock 1.0.0 from the registry", "moved abyss.math from 1.0.0 to 1.1.0"], GameProject.TakeRestored(report));
+        Assert.False(File.Exists(report));
+        Assert.Empty(GameProject.TakeRestored(report));
+    }
+
+    /// <summary>The items of the game's project named <paramref name="name"/>, as MSBuild has them with <paramref name="more"/>, a target it names run: each as it is given, relative to the game.</summary>
+    private List<string> EvaluatedItems(string name, params string[] more)
+    {
+        (int exit, string output, string errors) = MsBuild([Path.Combine(_game, "Built Game.csproj"), "-nologo", "-getItem:" + name, .. more]);
+        Assert.True(exit == 0, output + errors);
+
+        using JsonDocument read = JsonDocument.Parse(output);
+        return [.. read.RootElement.GetProperty("Items").GetProperty(name).EnumerateArray().Select(item => item.GetProperty("Identity").GetString()!)];
+    }
+
+    private Dictionary<string, string> Evaluated(string[] names, params string[] more) => Properties(Path.Combine(_game, "Built Game.csproj"), names, more);
+
+    /// <summary>The properties <paramref name="names"/> as <paramref name="project"/> gives them, nothing built.</summary>
+    private Dictionary<string, string> Properties(string project, string[] names, params string[] more)
+    {
+        (int exit, string output, string errors) = MsBuild([project, "-nologo", .. names.Select(name => "-getProperty:" + name), .. more]);
+        Assert.True(exit == 0, output + errors);
+
+        using JsonDocument read = JsonDocument.Parse(output);
+        return read.RootElement.GetProperty("Properties").EnumerateObject().ToDictionary(property => property.Name, property => property.Value.GetString() ?? string.Empty, StringComparer.Ordinal);
+    }
+
+    /// <summary>MSBuild run in the game's folder with <paramref name="arguments"/>, outside the test's own build: its exit code, what it wrote to its output, and its errors.</summary>
+    private (int Exit, string Output, string Errors) MsBuild(IEnumerable<string> arguments)
+    {
+        var start = new ProcessStartInfo(Environment.GetEnvironmentVariable("DOTNET_HOST_PATH") is { Length: > 0 } host && File.Exists(host) ? host : "dotnet")
+        {
+            UseShellExecute = false,
+            CreateNoWindow = true,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            WorkingDirectory = _game,
+        };
+        start.ArgumentList.Add("msbuild");
+        foreach (string argument in arguments)
+        {
+            start.ArgumentList.Add(argument);
+        }
+
+        foreach (string variable in start.Environment.Keys.Where(key => key.StartsWith("MSBUILD", StringComparison.OrdinalIgnoreCase) || key.Equals("DOTNET_HOST_PATH", StringComparison.OrdinalIgnoreCase)).ToList())
+        {
+            start.Environment.Remove(variable);
+        }
+
+        using Process process = Process.Start(start)!;
+        Task<string> errors = process.StandardError.ReadToEndAsync();
+        string output = process.StandardOutput.ReadToEnd();
+        process.WaitForExit();
+        return (process.ExitCode, output, errors.Result);
+    }
+
+    private static string Repository()
+    {
+        for (DirectoryInfo? folder = new(AppContext.BaseDirectory); folder is not null; folder = folder.Parent)
+        {
+            if (File.Exists(Path.Combine(folder.FullName, "dotnet", "Abyss.slnx")))
+            {
+                return folder.FullName;
+            }
+        }
+
+        throw new InvalidOperationException("the repository was not found above " + AppContext.BaseDirectory);
+    }
+}

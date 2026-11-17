@@ -1,0 +1,13 @@
+[package]
+name = "abyss-bench"
+version.workspace = true
+authors.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+publish = false
+
+[dependencies]
+abyss-core = { workspace = true }
+bevy_ecs = { workspace = true }
+bevy_reflect = { workspace = true }

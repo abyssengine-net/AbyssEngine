@@ -1,0 +1,18 @@
+# The NDK's compilers and linker for Android on arm64 and on x86-64, from @ABYSS_NDK_BIN@, for the
+# engine's Rust and the C and C++ some of its crates compile; and where the build ran left out of what
+# it makes, as Abyss.Game.targets writes it. Written to .cargo/config.toml beside the crate.
+[target.aarch64-linux-android]
+linker = '@ABYSS_NDK_BIN@aarch64-linux-android@ABYSS_API@-clang@ABYSS_SCRIPT@'
+rustflags = [@ABYSS_RUSTFLAGS@]
+
+[target.x86_64-linux-android]
+linker = '@ABYSS_NDK_BIN@x86_64-linux-android@ABYSS_API@-clang@ABYSS_SCRIPT@'
+rustflags = [@ABYSS_RUSTFLAGS@]
+
+[env]
+CC_aarch64_linux_android = '@ABYSS_NDK_BIN@aarch64-linux-android@ABYSS_API@-clang@ABYSS_SCRIPT@'
+CXX_aarch64_linux_android = '@ABYSS_NDK_BIN@aarch64-linux-android@ABYSS_API@-clang++@ABYSS_SCRIPT@'
+AR_aarch64_linux_android = '@ABYSS_NDK_BIN@llvm-ar@ABYSS_EXE@'
+CC_x86_64_linux_android = '@ABYSS_NDK_BIN@x86_64-linux-android@ABYSS_API@-clang@ABYSS_SCRIPT@'
+CXX_x86_64_linux_android = '@ABYSS_NDK_BIN@x86_64-linux-android@ABYSS_API@-clang++@ABYSS_SCRIPT@'
+AR_x86_64_linux_android = '@ABYSS_NDK_BIN@llvm-ar@ABYSS_EXE@'

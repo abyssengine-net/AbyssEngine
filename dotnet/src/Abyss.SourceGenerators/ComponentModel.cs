@@ -1,0 +1,309 @@
+using System;
+using System.Collections.Immutable;
+using System.Linq;
+
+namespace Abyss.SourceGenerators;
+
+/// <summary>One value the generated table will describe.</summary>
+/// <param name="Name">Dotted name as an inspector shows it, e.g. <c>Velocity.X</c>.</param>
+/// <param name="Path">The C# expression suffix that reaches it, e.g. <c>Velocity.X</c>.</param>
+/// <param name="Kind">The <c>FieldKind</c> member to emit.</param>
+/// <param name="TypeName">The field's CLR type, needed for the reinterpretation.</param>
+/// <remarks>
+/// <see cref="Name"/> and <see cref="Path"/> are the same string today and are kept apart because
+/// they answer different questions: one is for a person reading a panel, the other is code. A
+/// field named with something C# cannot spell — or a name mapped through an attribute — would
+/// separate them, and discovering that after the fact means rewriting the emitter.
+/// </remarks>
+internal readonly struct DescribedField : IEquatable<DescribedField>
+{
+    internal DescribedField(string name, string path, string kind, string typeName, int count = 1)
+    {
+        Name = name;
+        Path = path;
+        Kind = kind;
+        TypeName = typeName;
+        Count = count;
+    }
+
+    internal string Name { get; }
+
+    internal string Path { get; }
+
+    internal string Kind { get; }
+
+    internal string TypeName { get; }
+
+    /// <summary>How many values of <see cref="Kind"/> it holds: one, or two for a reference to an asset.</summary>
+    internal int Count { get; }
+
+    public bool Equals(DescribedField other) =>
+        Name == other.Name && Path == other.Path && Kind == other.Kind && TypeName == other.TypeName && Count == other.Count;
+
+    public override bool Equals(object? obj) => obj is DescribedField other && Equals(other);
+
+    public override int GetHashCode()
+    {
+        int hash = Name.GetHashCode();
+        hash = (hash * 31) + Path.GetHashCode();
+        hash = (hash * 31) + Kind.GetHashCode();
+        hash = (hash * 31) + Count;
+        return (hash * 31) + TypeName.GetHashCode();
+    }
+}
+
+/// <summary>
+/// What one field's attributes said about it: <c>[Range]</c>, <c>[Tooltip]</c>,
+/// <c>[HideInInspector]</c>, <c>[FormerlySerializedAs]</c> and <c>[ColorUsage]</c>, already checked.
+/// </summary>
+/// <param name="Name">The dotted name of the field it is on, which may hold a struct.</param>
+/// <param name="Range">The slider's ends, or null.</param>
+/// <param name="Tooltip">The words to show, or null.</param>
+/// <param name="Hidden">Whether the normal view leaves it out.</param>
+/// <param name="FormerNames">What it was called before, as dotted names under its struct's name now.</param>
+/// <param name="Asset">The kind of asset a reference field names — <c>Prefab</c> — or null for a field that is no reference.</param>
+internal readonly struct DescribedHint : IEquatable<DescribedHint>
+{
+    internal DescribedHint(
+        string name,
+        (double Min, double Max)? range,
+        string? tooltip,
+        bool hidden,
+        ImmutableArray<string> formerNames,
+        string? asset = null,
+        ImmutableArray<(string Name, long Value)> choices = default,
+        bool flags = false,
+        int list = 0,
+        bool layerMask = false,
+        bool layerMatrix = false,
+        bool text = false,
+        string? dataType = null,
+        bool entity = false,
+        string? fileKind = null,
+        (bool Alpha, bool Hdr)? color = null,
+        bool localized = false)
+    {
+        Localized = localized;
+        Color = color;
+        FileKind = fileKind;
+        Entity = entity;
+        Text = text;
+        DataType = dataType;
+        List = list;
+        LayerMask = layerMask;
+        LayerMatrix = layerMatrix;
+        Name = name;
+        Range = range;
+        Tooltip = tooltip;
+        Hidden = hidden;
+        FormerNames = formerNames;
+        Asset = asset;
+        Choices = choices.IsDefault ? ImmutableArray<(string Name, long Value)>.Empty : choices;
+        Flags = flags;
+    }
+
+    internal string Name { get; }
+
+    internal (double Min, double Max)? Range { get; }
+
+    internal string? Tooltip { get; }
+
+    internal bool Hidden { get; }
+
+    internal ImmutableArray<string> FormerNames { get; }
+
+    internal string? Asset { get; }
+
+    /// <summary>For a field holding an enum, its members by name and number, in the order it declares them; empty for any other.</summary>
+    internal ImmutableArray<(string Name, long Value)> Choices { get; }
+
+    /// <summary>Whether that enum is <c>[Flags]</c>.</summary>
+    internal bool Flags { get; }
+
+    /// <summary>For a fixed list, how many items it has room for; zero for any other field.</summary>
+    internal int List { get; }
+
+    /// <summary>Whether the field is a <c>LayerMask</c>, shown as the layers to tick.</summary>
+    internal bool LayerMask { get; }
+
+    /// <summary>Whether the field is a <c>LayerMatrix</c>, shown as a triangle of ticks.</summary>
+    internal bool LayerMatrix { get; }
+
+    /// <summary>Whether the field is a fixed text, shown as a box to type in.</summary>
+    internal bool Text { get; }
+
+    /// <summary>For a reference to a data asset, the full name of the kind it names; null for any other field.</summary>
+    internal string? DataType { get; }
+
+    /// <summary>Whether the field is an <c>EntityRef</c>, shown as a slot an entity is dropped on.</summary>
+    internal bool Entity { get; }
+
+    /// <summary>For a reference to a file of a package's own kind, the ending its slot takes; null for any file, and for any other field.</summary>
+    internal string? FileKind { get; }
+
+    /// <summary>For a <c>[ColorUsage]</c> vector, whether its alpha is shown and whether it is HDR; null for any other field.</summary>
+    internal (bool Alpha, bool Hdr)? Color { get; }
+
+    /// <summary>Whether the field is a <c>LocalizedString</c>, shown as a slot a string of the game's is picked in.</summary>
+    internal bool Localized { get; }
+
+    public bool Equals(DescribedHint other) =>
+        Name == other.Name && Range == other.Range && Tooltip == other.Tooltip && Hidden == other.Hidden
+        && FormerNames.SequenceEqual(other.FormerNames) && Asset == other.Asset
+        && Choices.SequenceEqual(other.Choices) && Flags == other.Flags && List == other.List
+        && LayerMask == other.LayerMask && LayerMatrix == other.LayerMatrix && Text == other.Text && DataType == other.DataType && Entity == other.Entity && FileKind == other.FileKind
+        && Color == other.Color && Localized == other.Localized;
+
+    public override bool Equals(object? obj) => obj is DescribedHint other && Equals(other);
+
+    public override int GetHashCode()
+    {
+        int hash = Name.GetHashCode();
+        hash = (hash * 31) + Range.GetHashCode();
+        hash = (hash * 31) + (Tooltip?.GetHashCode() ?? 0);
+        hash = (hash * 31) + FormerNames.Length;
+        hash = (hash * 31) + (Asset?.GetHashCode() ?? 0);
+        return (hash * 31) + Hidden.GetHashCode();
+    }
+}
+
+/// <summary>
+/// Everything the generator needs to write one component's field table.
+/// </summary>
+/// <remarks>
+/// Equality is written out rather than left to the record, for the same reason
+/// <see cref="SystemModel"/> does it: an incremental generator caches on this value, and
+/// <see cref="ImmutableArray{T}"/> compares by reference, so a record's generated equality would
+/// report every rebuild as a change and defeat the caching entirely.
+/// </remarks>
+internal sealed class ComponentModel : IEquatable<ComponentModel>
+{
+    internal ComponentModel(
+        string? containingNamespace,
+        ImmutableArray<TypeNest> typeNesting,
+        string typeName,
+        string componentName,
+        ImmutableArray<DescribedField> fields,
+        ImmutableArray<DescribedHint> hints,
+        bool isEvent = false,
+        bool named = false,
+        bool needsConstructor = false,
+        string? settingsTitle = null,
+        string? settingsFile = null,
+        string? dataTitle = null,
+        string? dataMenu = null,
+        bool isWindowState = false,
+        bool isList = false)
+    {
+        IsWindowState = isWindowState;
+        IsList = isList;
+        DataTitle = dataTitle;
+        DataMenu = dataMenu;
+        SettingsTitle = settingsTitle;
+        SettingsFile = settingsFile;
+        ContainingNamespace = containingNamespace;
+        NeedsConstructor = needsConstructor;
+        TypeNesting = typeNesting;
+        TypeName = typeName;
+        ComponentName = componentName;
+        Named = named;
+        Fields = fields;
+        Hints = hints;
+        IsEvent = isEvent;
+    }
+
+    /// <summary>The namespace the struct lives in, or <see langword="null"/> for the global one.</summary>
+    internal string? ContainingNamespace { get; }
+
+    /// <summary>The chain of types to reopen, outermost first, the struct itself last.</summary>
+    internal ImmutableArray<TypeNest> TypeNesting { get; }
+
+    /// <summary>The struct's own name.</summary>
+    internal string TypeName { get; }
+
+    /// <summary>What the engine should call it outside a game: its attribute's name, or its own.</summary>
+    internal string ComponentName { get; }
+
+    /// <summary>Whether its attribute names it, which a game's does too.</summary>
+    internal bool Named { get; }
+
+    /// <summary>
+    /// Its name in a game, where its namespace keeps it from a package's of the same name: its
+    /// attribute's, or its namespace, the types it is in and its own, joined by dots —
+    /// <c>Abyss.Orbit.Wobble</c>.
+    /// </summary>
+    internal string GameName => Named
+        ? ComponentName
+        : string.Join(".", new[] { ContainingNamespace }.Concat(TypeNesting.Select(nest => nest.Name)).Where(part => part is { Length: > 0 }));
+
+    /// <summary>The fields to describe, in layout-independent declaration order.</summary>
+    internal ImmutableArray<DescribedField> Fields { get; }
+
+    /// <summary>What the fields' attributes said about showing them, in declaration order.</summary>
+    internal ImmutableArray<DescribedHint> Hints { get; }
+
+    /// <summary>Whether it is an animation event's struct rather than a component's.</summary>
+    internal bool IsEvent { get; }
+
+    /// <summary>For a project's settings, their page's title; null for a component or an event.</summary>
+    internal string? SettingsTitle { get; }
+
+    /// <summary>For a project's settings, their file under <c>settings</c>, without <c>.json</c>.</summary>
+    internal string? SettingsFile { get; }
+
+    /// <summary>Whether it is a project's settings rather than a component or an event.</summary>
+    internal bool IsSettings => SettingsTitle is not null;
+
+    /// <summary>For a kind of data asset, its title, which Create offers; null for anything else.</summary>
+    internal string? DataTitle { get; }
+
+    /// <summary>For a kind of data asset, where Create offers it; empty for Create itself.</summary>
+    internal string? DataMenu { get; }
+
+    /// <summary>Whether it is a kind of data asset.</summary>
+    internal bool IsData => DataTitle is not null;
+
+    /// <summary>Whether it is an editor window's state.</summary>
+    internal bool IsWindowState { get; }
+
+    /// <summary>Whether it is a list's item, registered as the list.</summary>
+    internal bool IsList { get; }
+
+    /// <summary>
+    /// Whether the generated part declares the constructor C# needs before a struct's field
+    /// initializers run: the struct gives one and declares none of its own.
+    /// </summary>
+    internal bool NeedsConstructor { get; }
+
+    /// <inheritdoc/>
+    public bool Equals(ComponentModel? other) =>
+        other is not null
+        && ContainingNamespace == other.ContainingNamespace
+        && TypeName == other.TypeName
+        && ComponentName == other.ComponentName
+        && Named == other.Named
+        && IsEvent == other.IsEvent
+        && SettingsTitle == other.SettingsTitle
+        && SettingsFile == other.SettingsFile
+        && DataTitle == other.DataTitle
+        && DataMenu == other.DataMenu
+        && IsWindowState == other.IsWindowState
+        && IsList == other.IsList
+        && NeedsConstructor == other.NeedsConstructor
+        && TypeNesting.SequenceEqual(other.TypeNesting)
+        && Fields.SequenceEqual(other.Fields)
+        && Hints.SequenceEqual(other.Hints);
+
+    /// <inheritdoc/>
+    public override bool Equals(object? obj) => obj is ComponentModel other && Equals(other);
+
+    /// <inheritdoc/>
+    public override int GetHashCode()
+    {
+        int hash = ContainingNamespace?.GetHashCode() ?? 0;
+        hash = (hash * 31) + TypeName.GetHashCode();
+        hash = (hash * 31) + ComponentName.GetHashCode();
+        hash = (hash * 31) + Fields.Length;
+        return hash;
+    }
+}

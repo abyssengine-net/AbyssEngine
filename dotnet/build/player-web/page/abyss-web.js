@@ -1,0 +1,850 @@
+// A game built with AbyssEngine, in a browser: what its WebAssembly module asks of the page. Written by
+// a build from dotnet/build/player-web/page/abyss-web.js; see abyss_core::web in the engine.
+//
+// The calls of WASI's first version (wasi_snapshot_preview1) that the game's C library makes, answered
+// here: clocks, random bytes, the console, and a disk in memory at "/" (WASI's first directory, number
+// 3) holding the files the page fetched, its packs among them. /data, a player's data, is kept in the
+// browser's IndexedDB: read back before the game starts (loadKept) and written as it changes.
+//
+// And the browser's own rules a game meets: its sound starts with the player's first press or click
+// (resumeAudioOnInput), as a browser starts none before; and the mouse stays locked to it while it
+// wants it, Escape that lets it go told to the game as Escape is (keepPointerLock). And which of its
+// modules the browser plays, one for each graphics API the game was built for (graphicsFor).
+//
+// And a web page the game opens (abyss_core::link), in a new tab: abyssOpenLink, which the engine
+// calls by that name, there as soon as this file is. A browser opens a tab for a page only in answer
+// to a click or a key, which a link the game opens a frame after one still is; one it refuses
+// anyway waits for the player's next click or key, inside which it is opened. And whether the player
+// points with a finger (abyssTouchScreen), which the engine asks as the game starts.
+//
+// And the game's own scripts, its web/ folder, and the calls between them and its code
+// (abyss_core::page): a [JSImport] method calls a function of the script named after its class
+// (abyssPageCall), and the page calls a [JSExport] method through the game.js the build writes
+// (callGame), answered at the start of the game's next frame (abyssGameSettled).
+//
+// And the game played on its page (play): the module for the graphics API the browser draws through
+// and the packs fetched, the scripts loaded, and the game started, the page told how far along it
+// is, what it is doing and why it could not. Every page a build writes calls it, the engine's
+// templates and a game's own, so a page is its looks alone.
+
+// What the build says of the game, written into this file as it writes the page: its name, its packs
+// with the main one first, the graphics APIs it was built for, each a module, its scripts, and the
+// size of each module and pack, as a server that compresses them, or sends them in chunks, says
+// another or none.
+const built = /* @ABYSS_BUILT@ */ { title: "", packs: [], graphics: [], scripts: [], sizes: {} };
+const named = { webgpu: "WebGPU", webgl2: "WebGL2" };
+
+
+let memory;
+const ROOT = 3;
+const KEPT = "/data";
+const pending = { 1: "", 2: "" };
+
+// path -> { kind: "file", data: Uint8Array, size } | { kind: "dir" }
+const nodes = new Map([["/", { kind: "dir" }]]);
+// handle -> { path, node, at, append }
+const open = new Map();
+let nextHandle = 10;
+
+const SUCCESS = 0, BADF = 8, EXIST = 20, INVAL = 28, ISDIR = 31, NOSYS = 52, NOENT = 44, NOTDIR = 54, NOTEMPTY = 55, SPIPE = 70;
+const DIR = 3, FILE = 4, CHAR = 2;
+
+// A link the game asked to open that the browser refused a tab for, until the next click or key.
+let waitingLink = null;
+const openTab = (url) => {
+  const tab = window.open(url, "_blank");
+  if (tab) tab.opener = null;
+  return tab !== null;
+};
+globalThis.abyssOpenLink = (url) => {
+  if (!openTab(url)) waitingLink = url;
+};
+
+// Whether the player points with a finger, as a phone or a tablet has them do: what gives a game's
+// documents the class "touch", and opens a dropdown's list in the middle of the screen
+// (abyss_core::ui::style::UiTouch). The browser's own answer for its primary pointer, as CSS's
+// (pointer: coarse) is: a laptop with a touch screen still points with its mouse.
+globalThis.abyssTouchScreen = () => matchMedia("(pointer: coarse)").matches;
+for (const type of ["pointerdown", "pointerup", "keydown", "touchend"]) {
+  addEventListener(type, () => {
+    if (waitingLink === null) return;
+    const url = waitingLink;
+    waitingLink = null;
+    openTab(url);
+  }, { capture: true });
+}
+
+export function attach(wasmMemory) {
+  memory = wasmMemory;
+}
+
+// The game's scripts by name, the module the game is bound to the page by, and the page's calls to
+// the game waiting for their answers, by number.
+const scripts = new Map();
+let gameReady;
+const game = new Promise((resolve) => (gameReady = resolve));
+const answers = new Map();
+const json = (value) => JSON.stringify(value === undefined ? null : value);
+const reason = (failed) => (failed instanceof Error ? failed.message : String(failed));
+
+// The engine's own calls to the page, as a script no game's can be named (#engine): its add-ons'
+// list read and an add-on fetched into the disk at a path under /data, which is kept, going on from
+// what a fetch before left where the host answers a range, its SHA-256 worked out here; how far one
+// has got, read each frame; one stopped; and the address the page was opened with ?content= to
+// download from. A fetch nothing arrives for `stall` ms of is stopped.
+const fetches = new Map();
+scripts.set("#engine", {
+  async fetchText(url) {
+    const response = await fetch(url, { cache: "no-store" });
+    if (!response.ok) throw new Error(`${response.status} ${response.statusText}`);
+    return await response.text();
+  },
+
+  async fetchInto(id, url, path, from, stall) {
+    const controller = new AbortController();
+    const state = { received: from, controller, timer: 0 };
+    const waited = () => {
+      clearTimeout(state.timer);
+      state.timer = setTimeout(() => controller.abort(new Error(`${url} stopped arriving for ${stall / 1000} s`)), stall);
+    };
+    fetches.set(id, state);
+    path = normalize(path);
+    try {
+      waited();
+      const response = await fetch(url, { cache: "no-store", headers: from > 0 ? { Range: `bytes=${from}-` } : {}, signal: controller.signal });
+      if (!response.ok) throw new Error(`${url} could not be downloaded: ${response.status} ${response.statusText}`);
+      makeDirs(parentOf(path));
+      let node = nodes.get(path);
+      if (!(from > 0 && response.status === 206 && node?.kind === "file")) {
+        node = { kind: "file", data: new Uint8Array(0), size: 0 };
+        nodes.set(path, node);
+      }
+
+      state.received = node.size;
+      const reader = response.body.getReader();
+      for (;;) {
+        waited();
+        const { done, value } = await reader.read();
+        if (done) break;
+        grow(node, node.size + value.length);
+        node.data.set(value, node.size);
+        node.size += value.length;
+        state.received = node.size;
+        // Kept as the page goes away, not at every piece: a whole file written each time would cost
+        // the square of its length.
+        dirty.add(path);
+      }
+
+      changed(path);
+      const sha256 = crypto.subtle
+        ? [...new Uint8Array(await crypto.subtle.digest("SHA-256", node.data.subarray(0, node.size)))].map((b) => b.toString(16).padStart(2, "0")).join("")
+        : null;
+      return { size: node.size, sha256 };
+    } catch (failed) {
+      if (nodes.has(path)) changed(path);
+      throw controller.signal.aborted && controller.signal.reason instanceof Error ? controller.signal.reason : failed;
+    } finally {
+      clearTimeout(state.timer);
+      fetches.delete(id);
+    }
+  },
+
+  fetched(id) {
+    return fetches.get(id)?.received ?? -1;
+  },
+
+  stopFetch(id) {
+    fetches.get(id)?.controller.abort(new Error("cancelled"));
+  },
+
+  // The address the page was opened to download add-ons from in place of the game's settings' —
+  // ?content=, which the editor's Build And Run gives — whole, or null.
+  contentAddress() {
+    const given = new URLSearchParams(location.search).get("content");
+    return given ? new URL(given, location.href).href : null;
+  },
+});
+
+// Loads the game's scripts before the game starts, what its [JSImport] methods call there from its
+// first frame: its own beside the page, as its web folder has them, and its packages', <id>/<name>
+// each, in packages/<id>.
+export async function useScripts(names) {
+  for (const name of names) scripts.set(name, await import(name.includes("/") ? `./packages/${name}.js` : `./${name}.js`));
+}
+
+// The module wasm-bindgen wrote for the game, once it is running: what the page's calls go through.
+export function attachGame(module) {
+  gameReady(module);
+}
+
+// A [JSImport] method's call: the function's value, or a promise answered as it settles. Written for
+// the engine as a first letter, v a value, w a promise, e an error, then the value as JSON or why.
+globalThis.abyssPageCall = (script, name, args, call) => {
+  try {
+    const found = scripts.get(script);
+    if (!found) return `eweb/${script}.js is not among the game's scripts`;
+    if (typeof found[name] !== "function") return `eweb/${script}.js exports no function ${name}`;
+    const value = found[name](...JSON.parse(args));
+    if (value && typeof value.then === "function") {
+      game.then((bound) => value.then(
+        (kept) => bound.abyssPageSettled(call, true, json(kept)),
+        (broken) => bound.abyssPageSettled(call, false, reason(broken))));
+      return "w";
+    }
+    return "v" + json(value);
+  } catch (failed) {
+    return "e" + reason(failed);
+  }
+};
+
+// Calls the game's [JSExport] method, by its class and name: a promise of what it gives, which the game
+// answers at the start of its next frame.
+export async function callGame(type, name, args) {
+  const bound = await game;
+  return new Promise((resolve, reject) => {
+    answers.set(bound.abyssCallGame(type, name, JSON.stringify(args)), { resolve, reject });
+  });
+}
+
+/**
+ * Plays the game on the page, into its canvas, #abyss: fetches the module for the graphics API the
+ * browser draws through and the packs, reads back the player's data, loads the game's scripts, and
+ * starts it. Every page a build writes calls it once.
+ *
+ * @param {object} [page] What the page shows of it.
+ * @param {(done: number) => void} [page.progress] How much of the module and the packs has arrived, 0 to 1.
+ * @param {(doing: string) => void} [page.status] What it is doing: "Loading", "Ready", then "Starting".
+ * @param {() => Promise<void>} [page.ready] Waited for once all is loaded, before the game starts: a press of
+ *   Play, which lets its sound start with its first frame, as a browser starts none before one.
+ * @param {(why: string) => void} [page.failed] Why it could not play: a browser that cannot draw it, a file
+ *   that could not be fetched, a game that stopped as it started.
+ * @returns {Promise<boolean>} Whether the game started.
+ */
+export async function play({ progress = () => {}, status = () => {}, ready, failed = () => {} } = {}) {
+  // How far along: what has come of the module and the packs, of the sizes the build wrote.
+  const fetched = new Map();
+  const counted = (name) => (received) => {
+    fetched.set(name, received);
+    let got = 0;
+    let all = 0;
+    for (const [file, has] of fetched) {
+      got += has;
+      all += Math.max(built.sizes[file] ?? 0, has);
+    }
+    progress(all > 0 ? got / all : 0);
+  };
+
+  try {
+    status("Loading");
+    resumeAudioOnInput();
+    keepPointerLock();
+    const api = await graphicsFor(built.graphics);
+    if (!api) {
+      throw new Error(`This browser cannot draw ${built.title}, which needs ${built.graphics.map((each) => named[each]).join(" or ")}.`);
+    }
+    const bound = await import(`./game-${api}.js`);
+    const module = `game-${api}_bg.wasm`;
+    for (const file of [module, ...built.packs]) {
+      fetched.set(file, 0);
+    }
+    const wasm = fetch(module).then(async (response) => {
+      if (!response.ok) throw new Error(`${module} could not be fetched: ${response.status} ${response.statusText}`);
+      const reader = response.body.getReader();
+      const chunks = [];
+      let received = 0;
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        chunks.push(value);
+        received += value.length;
+        counted(module)(received);
+      }
+      return new Blob(chunks).arrayBuffer();
+    });
+    await Promise.all(built.packs.map((pack) => fetchFile(pack, `/${pack}`, counted(pack))));
+    await loadKept();
+    await useScripts(built.scripts);
+
+    const exports = await bound.default({ module_or_path: await wasm });
+    attach(exports.memory);
+    attachGame(bound);
+    if (ready) {
+      status("Ready");
+      await ready();
+    }
+
+    status("Starting");
+    document.getElementById("abyss")?.focus();
+    const code = bound.start();
+    if (code !== 0) {
+      throw new Error(`The game stopped as it started (${code}). The browser's console says why.`);
+    }
+    return true;
+  } catch (stopped) {
+    console.error(stopped);
+    failed(String(stopped?.message ?? stopped));
+    return false;
+  }
+}
+
+globalThis.abyssGameSettled = (call, ok, text) => {
+  const waiting = answers.get(call);
+  if (!waiting) return;
+  answers.delete(call);
+  if (ok) waiting.resolve(JSON.parse(text));
+  else waiting.reject(new Error(text));
+};
+
+const view = () => new DataView(memory.buffer);
+const bytes = () => new Uint8Array(memory.buffer);
+const decoder = new TextDecoder();
+const encoder = new TextEncoder();
+const readString = (ptr, len) => decoder.decode(bytes().slice(ptr, ptr + len));
+
+function normalize(path) {
+  const parts = [];
+  for (const part of path.split("/")) {
+    if (!part || part === ".") continue;
+    if (part === "..") parts.pop();
+    else parts.push(part);
+  }
+  return "/" + parts.join("/");
+}
+const parentOf = (path) => (path === "/" ? "/" : path.slice(0, path.lastIndexOf("/")) || "/");
+const childrenOf = (dir) => {
+  const prefix = dir === "/" ? "/" : dir + "/";
+  const names = new Set();
+  for (const path of nodes.keys()) {
+    if (path !== dir && path.startsWith(prefix)) names.add(path.slice(prefix.length).split("/")[0]);
+  }
+  return [...names];
+};
+
+function resolve(dirfd, ptr, len) {
+  const base = dirfd === ROOT ? "/" : open.get(dirfd)?.node?.kind === "dir" ? open.get(dirfd).path : null;
+  if (base === null) return null;
+  const path = readString(ptr, len);
+  return normalize(path.startsWith("/") ? path : base + "/" + path);
+}
+
+function makeDirs(path) {
+  const parts = path.split("/").filter(Boolean);
+  let at = "";
+  for (const part of parts) {
+    at += "/" + part;
+    if (!nodes.has(at)) {
+      nodes.set(at, { kind: "dir" });
+      changed(at);
+    }
+  }
+}
+
+/** Puts a fetched file on the disk, by its path from the root ("/game.abypack"). */
+export function addFile(path, data) {
+  path = normalize(path);
+  makeDirs(parentOf(path));
+  const array = data instanceof Uint8Array ? data : new Uint8Array(data);
+  nodes.set(path, { kind: "file", data: array, size: array.length });
+}
+
+// What is kept: /data, in IndexedDB, a record a path.
+const isKept = (path) => path === KEPT || path.startsWith(KEPT + "/");
+const dirty = new Set();
+let flushing = null;
+
+function changed(path) {
+  if (!isKept(path)) return;
+  dirty.add(path);
+  if (!flushing) flushing = setTimeout(() => { flushing = null; keepNow(); }, 250);
+}
+
+function database() {
+  return new Promise((resolveDb, reject) => {
+    const request = indexedDB.open("abyss-player-data", 1);
+    request.onupgradeneeded = () => request.result.createObjectStore("files");
+    request.onsuccess = () => resolveDb(request.result);
+    request.onerror = () => reject(request.error);
+  });
+}
+
+/** Writes what changed under /data to IndexedDB. */
+export async function keepNow() {
+  if (dirty.size === 0) return;
+  const paths = [...dirty];
+  dirty.clear();
+  try {
+    const db = await database();
+    const store = db.transaction("files", "readwrite").objectStore("files");
+    for (const path of paths) {
+      const node = nodes.get(path);
+      if (!node) store.delete(path);
+      else if (node.kind === "dir") store.put({ kind: "dir" }, path);
+      else store.put({ kind: "file", data: node.data.slice(0, node.size) }, path);
+    }
+    await new Promise((done, fail) => { store.transaction.oncomplete = done; store.transaction.onerror = () => fail(store.transaction.error); });
+    db.close();
+  } catch (error) {
+    console.error("The player's data could not be kept:", error);
+    paths.forEach((path) => dirty.add(path));
+  }
+}
+
+/** Reads /data back from IndexedDB onto the disk: before the game starts. */
+export async function loadKept() {
+  nodes.set(KEPT, { kind: "dir" });
+  try {
+    navigator.storage?.persist?.();
+    const db = await database();
+    const store = db.transaction("files", "readonly").objectStore("files");
+    const [keys, values] = await Promise.all([
+      new Promise((done) => { const r = store.getAllKeys(); r.onsuccess = () => done(r.result); }),
+      new Promise((done) => { const r = store.getAll(); r.onsuccess = () => done(r.result); }),
+    ]);
+    keys.forEach((path, i) => {
+      makeDirs(parentOf(path));
+      const value = values[i];
+      nodes.set(path, value.kind === "dir" ? { kind: "dir" } : { kind: "file", data: value.data, size: value.data.length });
+    });
+    db.close();
+    return keys.length;
+  } catch (error) {
+    console.error("The player's data could not be read back:", error);
+    return 0;
+  }
+}
+
+addEventListener("pagehide", () => keepNow());
+
+// Arguments and the environment: none.
+export function args_sizes_get(count, size) { view().setUint32(count, 0, true); view().setUint32(size, 0, true); return SUCCESS; }
+export function args_get() { return SUCCESS; }
+export function environ_sizes_get(count, size) { view().setUint32(count, 0, true); view().setUint32(size, 0, true); return SUCCESS; }
+export function environ_get() { return SUCCESS; }
+
+// Clocks: 0 the wall's, the others the page's own since it opened.
+export function clock_res_get(_id, resolution) { view().setBigUint64(resolution, 1000n, true); return SUCCESS; }
+export function clock_time_get(id, _precision, time) {
+  const nanos = id === 0 ? BigInt(Date.now()) * 1000000n : BigInt(Math.round(performance.now() * 1e6));
+  view().setBigUint64(time, nanos, true);
+  return SUCCESS;
+}
+
+export function random_get(buffer, length) {
+  for (let done = 0; done < length; done += 65536) {
+    crypto.getRandomValues(new Uint8Array(memory.buffer, buffer + done, Math.min(65536, length - done)));
+  }
+  return SUCCESS;
+}
+
+export function proc_exit(code) { throw new Error(`The game exited with code ${code}`); }
+export function sched_yield() { return SUCCESS; }
+
+// Waiting: nothing can be waited for on the page's one thread, so every subscription is answered at
+// once, as if what it waited for had come.
+export function poll_oneoff(subscriptions, events, count, eventCount) {
+  const v = view();
+  for (let i = 0; i < count; i++) {
+    const s = subscriptions + i * 48, e = events + i * 32;
+    v.setBigUint64(e, v.getBigUint64(s, true), true);
+    v.setUint16(e + 8, 0, true);
+    v.setUint8(e + 10, v.getUint8(s + 8));
+    v.setBigUint64(e + 16, 0n, true);
+    v.setUint16(e + 24, 0, true);
+  }
+  v.setUint32(eventCount, count, true);
+  return SUCCESS;
+}
+
+function fillStat(ptr, kind, size) {
+  const v = view();
+  for (let i = 0; i < 64; i += 8) v.setBigUint64(ptr + i, 0n, true);
+  v.setUint8(ptr + 16, kind);
+  v.setBigUint64(ptr + 24, 1n, true);
+  v.setBigUint64(ptr + 32, BigInt(size), true);
+}
+
+export function fd_prestat_get(fd, prestat) {
+  if (fd !== ROOT) return BADF;
+  view().setUint32(prestat, 0, true);
+  view().setUint32(prestat + 4, 1, true);
+  return SUCCESS;
+}
+export function fd_prestat_dir_name(fd, ptr, len) {
+  if (fd !== ROOT || len < 1) return BADF;
+  bytes()[ptr] = 47; // "/"
+  return SUCCESS;
+}
+
+export function fd_fdstat_get(fd, stat) {
+  let kind;
+  if (fd <= 2) kind = CHAR;
+  else if (fd === ROOT) kind = DIR;
+  else if (open.has(fd)) kind = open.get(fd).node.kind === "dir" ? DIR : FILE;
+  else return BADF;
+  const v = view();
+  v.setUint8(stat, kind);
+  v.setUint16(stat + 2, fd > ROOT && open.get(fd).append ? 1 : 0, true);
+  v.setBigUint64(stat + 8, 0xffffffffffffffffn, true);
+  v.setBigUint64(stat + 16, 0xffffffffffffffffn, true);
+  return SUCCESS;
+}
+export function fd_fdstat_set_flags() { return SUCCESS; }
+export function fd_fdstat_set_rights() { return SUCCESS; }
+
+export function fd_filestat_get(fd, stat) {
+  if (fd === ROOT) { fillStat(stat, DIR, 0); return SUCCESS; }
+  if (fd <= 2) { fillStat(stat, CHAR, 0); return SUCCESS; }
+  const handle = open.get(fd);
+  if (!handle) return BADF;
+  fillStat(stat, handle.node.kind === "dir" ? DIR : FILE, handle.node.size ?? 0);
+  return SUCCESS;
+}
+export function fd_filestat_set_times() { return SUCCESS; }
+export function path_filestat_set_times() { return SUCCESS; }
+
+function grow(node, size) {
+  if (size > node.data.length) {
+    const data = new Uint8Array(Math.max(size, node.data.length * 2, 1024));
+    data.set(node.data.subarray(0, node.size));
+    node.data = data;
+  }
+}
+
+export function fd_filestat_set_size(fd, size) {
+  const handle = open.get(fd);
+  if (!handle || handle.node.kind !== "file") return BADF;
+  const length = Number(size);
+  grow(handle.node, length);
+  if (length > handle.node.size) handle.node.data.fill(0, handle.node.size, length);
+  handle.node.size = length;
+  changed(handle.path);
+  return SUCCESS;
+}
+export function fd_allocate(fd, offset, length) {
+  const handle = open.get(fd);
+  if (!handle || handle.node.kind !== "file") return BADF;
+  const end = Number(offset) + Number(length);
+  if (end > handle.node.size) return fd_filestat_set_size(fd, BigInt(end));
+  return SUCCESS;
+}
+
+export function path_open(dirfd, _lookup, pathPtr, pathLen, oflags, _base, _inheriting, fdflags, opened) {
+  const path = resolve(dirfd, pathPtr, pathLen);
+  if (path === null) return BADF;
+  const CREAT = 1, DIRECTORY = 2, EXCL = 4, TRUNC = 8;
+  let node = nodes.get(path);
+  if (node) {
+    if ((oflags & CREAT) && (oflags & EXCL)) return EXIST;
+    if (node.kind === "dir" && (oflags & TRUNC)) return ISDIR;
+    if (node.kind === "file" && (oflags & DIRECTORY)) return NOTDIR;
+    if (node.kind === "file" && (oflags & TRUNC)) { node.size = 0; changed(path); }
+  } else {
+    if (!(oflags & CREAT)) return NOENT;
+    if (nodes.get(parentOf(path))?.kind !== "dir") return NOENT;
+    node = { kind: "file", data: new Uint8Array(0), size: 0 };
+    nodes.set(path, node);
+    changed(path);
+  }
+  const handle = nextHandle++;
+  open.set(handle, { path, node, at: 0, append: (fdflags & 1) !== 0 });
+  view().setUint32(opened, handle, true);
+  return SUCCESS;
+}
+
+export function fd_close(fd) { return open.delete(fd) ? SUCCESS : BADF; }
+export function fd_sync() { return SUCCESS; }
+export function fd_datasync() { return SUCCESS; }
+export function fd_advise() { return SUCCESS; }
+
+function readInto(node, iovs, count, at) {
+  const v = view();
+  let done = 0;
+  for (let i = 0; i < count; i++) {
+    const ptr = v.getUint32(iovs + i * 8, true);
+    const len = v.getUint32(iovs + i * 8 + 4, true);
+    const n = Math.max(0, Math.min(len, node.size - (at + done)));
+    if (n > 0) bytes().set(node.data.subarray(at + done, at + done + n), ptr);
+    done += n;
+    if (n < len) break;
+  }
+  return done;
+}
+
+function writeFrom(node, iovs, count, at) {
+  const v = view();
+  let done = 0;
+  for (let i = 0; i < count; i++) {
+    const ptr = v.getUint32(iovs + i * 8, true);
+    const len = v.getUint32(iovs + i * 8 + 4, true);
+    grow(node, at + done + len);
+    node.data.set(bytes().subarray(ptr, ptr + len), at + done);
+    done += len;
+  }
+  node.size = Math.max(node.size, at + done);
+  return done;
+}
+
+export function fd_read(fd, iovs, count, read) {
+  if (fd === 0) { view().setUint32(read, 0, true); return SUCCESS; }
+  const handle = open.get(fd);
+  if (!handle) return BADF;
+  if (handle.node.kind !== "file") return ISDIR;
+  const n = readInto(handle.node, iovs, count, handle.at);
+  handle.at += n;
+  view().setUint32(read, n, true);
+  return SUCCESS;
+}
+export function fd_pread(fd, iovs, count, offset, read) {
+  const handle = open.get(fd);
+  if (!handle) return BADF;
+  if (handle.node.kind !== "file") return ISDIR;
+  view().setUint32(read, readInto(handle.node, iovs, count, Number(offset)), true);
+  return SUCCESS;
+}
+
+export function fd_write(fd, iovs, count, written) {
+  const v = view();
+  if (fd === 1 || fd === 2) {
+    let total = 0, text = "";
+    for (let i = 0; i < count; i++) {
+      const ptr = v.getUint32(iovs + i * 8, true);
+      const len = v.getUint32(iovs + i * 8 + 4, true);
+      text += readString(ptr, len);
+      total += len;
+    }
+    pending[fd] += text;
+    let newline;
+    while ((newline = pending[fd].indexOf("\n")) >= 0) {
+      (fd === 1 ? console.log : console.error)(pending[fd].slice(0, newline));
+      pending[fd] = pending[fd].slice(newline + 1);
+    }
+    v.setUint32(written, total, true);
+    return SUCCESS;
+  }
+  const handle = open.get(fd);
+  if (!handle) return BADF;
+  if (handle.node.kind !== "file") return ISDIR;
+  if (handle.append) handle.at = handle.node.size;
+  const n = writeFrom(handle.node, iovs, count, handle.at);
+  handle.at += n;
+  changed(handle.path);
+  v.setUint32(written, n, true);
+  return SUCCESS;
+}
+export function fd_pwrite(fd, iovs, count, offset, written) {
+  const handle = open.get(fd);
+  if (!handle) return BADF;
+  if (handle.node.kind !== "file") return ISDIR;
+  const n = writeFrom(handle.node, iovs, count, Number(offset));
+  changed(handle.path);
+  view().setUint32(written, n, true);
+  return SUCCESS;
+}
+
+export function fd_seek(fd, offset, whence, position) {
+  const handle = open.get(fd);
+  if (!handle || handle.node.kind !== "file") return fd <= 2 ? SPIPE : BADF;
+  const base = whence === 0 ? 0 : whence === 1 ? handle.at : handle.node.size;
+  const at = base + Number(offset);
+  if (at < 0) return INVAL;
+  handle.at = at;
+  view().setBigUint64(position, BigInt(at), true);
+  return SUCCESS;
+}
+export function fd_tell(fd, position) {
+  const handle = open.get(fd);
+  if (!handle) return BADF;
+  view().setBigUint64(position, BigInt(handle.at), true);
+  return SUCCESS;
+}
+
+export function fd_readdir(fd, buf, len, cookie, used) {
+  const dir = fd === ROOT ? "/" : open.get(fd)?.node?.kind === "dir" ? open.get(fd).path : null;
+  if (dir === null) return NOTDIR;
+  const names = [".", "..", ...childrenOf(dir).sort()];
+  const v = view();
+  let at = 0;
+  for (let i = Number(cookie); i < names.length && at < len; i++) {
+    const name = encoder.encode(names[i]);
+    const child = names[i] === "." || names[i] === ".." ? null : nodes.get((dir === "/" ? "" : dir) + "/" + names[i]);
+    const entry = new Uint8Array(24 + name.length);
+    const ev = new DataView(entry.buffer);
+    ev.setBigUint64(0, BigInt(i + 1), true);
+    ev.setBigUint64(8, BigInt(i + 1), true);
+    ev.setUint32(16, name.length, true);
+    ev.setUint8(20, child?.kind === "file" ? FILE : DIR);
+    entry.set(name, 24);
+    const n = Math.min(entry.length, len - at);
+    bytes().set(entry.subarray(0, n), buf + at);
+    at += n;
+  }
+  v.setUint32(used, at, true);
+  return SUCCESS;
+}
+
+export function path_filestat_get(dirfd, _flags, pathPtr, pathLen, stat) {
+  const path = resolve(dirfd, pathPtr, pathLen);
+  if (path === null) return BADF;
+  const node = nodes.get(path);
+  if (!node) return NOENT;
+  fillStat(stat, node.kind === "dir" ? DIR : FILE, node.size ?? 0);
+  return SUCCESS;
+}
+
+export function path_create_directory(dirfd, pathPtr, pathLen) {
+  const path = resolve(dirfd, pathPtr, pathLen);
+  if (path === null) return BADF;
+  if (nodes.has(path)) return EXIST;
+  if (nodes.get(parentOf(path))?.kind !== "dir") return NOENT;
+  nodes.set(path, { kind: "dir" });
+  changed(path);
+  return SUCCESS;
+}
+
+export function path_remove_directory(dirfd, pathPtr, pathLen) {
+  const path = resolve(dirfd, pathPtr, pathLen);
+  if (path === null) return BADF;
+  const node = nodes.get(path);
+  if (!node) return NOENT;
+  if (node.kind !== "dir") return NOTDIR;
+  if (childrenOf(path).length > 0) return NOTEMPTY;
+  nodes.delete(path);
+  changed(path);
+  return SUCCESS;
+}
+
+export function path_unlink_file(dirfd, pathPtr, pathLen) {
+  const path = resolve(dirfd, pathPtr, pathLen);
+  if (path === null) return BADF;
+  const node = nodes.get(path);
+  if (!node) return NOENT;
+  if (node.kind === "dir") return ISDIR;
+  nodes.delete(path);
+  changed(path);
+  return SUCCESS;
+}
+
+export function path_rename(fromfd, fromPtr, fromLen, tofd, toPtr, toLen) {
+  const from = resolve(fromfd, fromPtr, fromLen), to = resolve(tofd, toPtr, toLen);
+  if (from === null || to === null) return BADF;
+  const node = nodes.get(from);
+  if (!node) return NOENT;
+  if (nodes.get(parentOf(to))?.kind !== "dir") return NOENT;
+  const target = nodes.get(to);
+  if (target?.kind === "dir" && (node.kind !== "dir" || childrenOf(to).length > 0)) return target.kind === "dir" && node.kind !== "dir" ? ISDIR : NOTEMPTY;
+  if (target?.kind === "file" && node.kind === "dir") return NOTDIR;
+  const moved = [[from, to]];
+  if (node.kind === "dir") {
+    for (const path of nodes.keys()) if (path.startsWith(from + "/")) moved.push([path, to + path.slice(from.length)]);
+  }
+  for (const [a, b] of moved) {
+    const n = nodes.get(a);
+    nodes.delete(a);
+    nodes.set(b, n);
+    changed(a);
+    changed(b);
+    for (const handle of open.values()) if (handle.path === a) handle.path = b;
+  }
+  return SUCCESS;
+}
+
+export function path_readlink() { return INVAL; }
+export function path_symlink() { return NOSYS; }
+export function path_link() { return NOSYS; }
+
+/**
+ * Keeps the mouse locked to the game while the game wants it, as a browser does not: it lets go on
+ * Escape, and the game is never sent that Escape; and it locks the mouse only in answer to a click.
+ * So a lock the browser let go of is told to the game as Escape is, which then does what Escape does
+ * there, a pause menu say; and while the game wants the lock and has not got it, a click into the
+ * game asks for it again.
+ */
+export function keepPointerLock() {
+  let wanted = null;
+  const request = Element.prototype.requestPointerLock;
+  const exit = Document.prototype.exitPointerLock;
+
+  Element.prototype.requestPointerLock = function (...options) {
+    wanted = this;
+    const asked = request.apply(this, options);
+    // Refused without a click to answer, or too soon after Escape: the next click asks again.
+    asked?.catch?.(() => {});
+    return asked;
+  };
+  Document.prototype.exitPointerLock = function () {
+    wanted = null;
+    return exit.call(this);
+  };
+
+  document.addEventListener("pointerlockchange", () => {
+    if (document.pointerLockElement || !wanted) return;
+    const target = wanted;
+    const press = (type) => target.dispatchEvent(new KeyboardEvent(type, { key: "Escape", code: "Escape", keyCode: 27, bubbles: true, cancelable: true }));
+    press("keydown");
+    // Let go a frame later, so the game sees it held for one.
+    requestAnimationFrame(() => requestAnimationFrame(() => press("keyup")));
+  });
+
+  addEventListener("pointerdown", (event) => {
+    if (wanted && !document.pointerLockElement && event.target === wanted) {
+      request.call(wanted)?.catch?.(() => {});
+    }
+  }, { capture: true });
+}
+
+/** Has every AudioContext the game makes start with the player's first press, click or touch. */
+export function resumeAudioOnInput() {
+  const Made = globalThis.AudioContext ?? globalThis.webkitAudioContext;
+  if (!Made) return;
+  const contexts = [];
+  globalThis.AudioContext = class extends Made {
+    constructor(...options) {
+      super(...options);
+      contexts.push(this);
+    }
+  };
+  const resume = () => contexts.forEach((context) => context.state !== "running" && context.resume());
+  for (const type of ["pointerdown", "keydown", "touchend"]) addEventListener(type, resume, { capture: true });
+}
+
+/**
+ * Which of the game's modules this browser plays, of the graphics APIs it was built for ("webgpu",
+ * "webgl2"): WebGPU where the browser gives the page an adapter to draw with, as Bevy's own pages
+ * choose, and WebGL2 otherwise. Null when it can draw through none of them.
+ */
+export async function graphicsFor(built) {
+  if (built.includes("webgpu") && navigator.gpu) {
+    try {
+      if (await navigator.gpu.requestAdapter()) return "webgpu";
+    } catch {
+      // A browser with WebGPU and no adapter for it, its GPU blocked say: WebGL2's, then.
+    }
+  }
+  if (built.includes("webgl2") && document.createElement("canvas").getContext("webgl2")) return "webgl2";
+  return null;
+}
+
+/** Fetches a file onto the disk at its path, saying how much of it has come as it does. */
+export async function fetchFile(url, path, progress) {
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`${url} could not be fetched: ${response.status} ${response.statusText}`);
+  const total = Number(response.headers.get("Content-Length")) || 0;
+  const reader = response.body.getReader();
+  const chunks = [];
+  let received = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    chunks.push(value);
+    received += value.length;
+    progress?.(received, total);
+  }
+  const bytes = new Uint8Array(received);
+  let at = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, at);
+    at += chunk.length;
+  }
+  addFile(path, bytes);
+  return received;
+}

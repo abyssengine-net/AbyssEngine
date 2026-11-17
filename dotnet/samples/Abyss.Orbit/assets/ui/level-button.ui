@@ -1,0 +1,58 @@
+{
+  "abyssScene": 9,
+  "ui": {
+    "class": "LevelButton"
+  },
+  "assets": [],
+  "entities": [
+    {
+      "id": 52102100000001,
+      "name": "Level",
+      "components": {
+        "Button": {},
+        "Node": {
+          "flex_shrink": 0,
+          "align_items": "Center",
+          "justify_content": "SpaceBetween"
+        },
+        "UiClasses": {
+          "0": "item"
+        },
+        "UiStyleSheets": {
+          "sheets": [
+            {
+              "css": "ui/level-button.css",
+              "guid": "e1a6c3f58b2d4a7e9c0f4b6d8a2e5c13"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": 52102100000002,
+      "name": "Name",
+      "parent": 0,
+      "components": {
+        "Text": {
+          "0": "Level"
+        },
+        "UiTransform": {
+          "rotation.sin": -0
+        }
+      }
+    },
+    {
+      "id": 52102100000003,
+      "name": "Best",
+      "parent": 0,
+      "components": {
+        "Text": {
+          "0": "best -"
+        },
+        "UiClasses": {
+          "0": "best"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "abyssMaterial": 2,
+  "ids": {
+    "shader": "d4cff657c44a4706b4bf02c7d0f4f231"
+  },
+  "shader": "shaders/glow.wesl",
+  "values": {
+    "alpha_cutoff": 0.5,
+    "alpha_mode": "opaque",
+    "base_color": [1, 0, 0, 1],
+    "double_sided": false,
+    "emissive": [0, 0, 0, 1],
+    "flip_normal_map_y": false,
+    "metallic": 0,
+    "perceptual_roughness": 0.5,
+    "reflectance": 0.5,
+    "unlit": false
+  }
+}

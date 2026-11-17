@@ -1,0 +1,30 @@
+<Solution>
+  <Folder Name="/bench/">
+    <Project Path="bench/Abyss.Bench/Abyss.Bench.csproj" />
+  </Folder>
+  <Folder Name="/samples/">
+    <Project Path="samples/Abyss.CubeGrid/Abyss.CubeGrid.csproj" />
+    <Project Path="samples/Abyss.Orbit/Abyss.Orbit.csproj" />
+    <Project Path="samples/Abyss.WindowDemo/Abyss.WindowDemo.csproj" />
+  </Folder>
+  <Folder Name="/src/">
+    <Project Path="src/Abyss.Core/Abyss.Core.csproj" />
+    <Project Path="src/Abyss.Editor.Gui/Abyss.Editor.Gui.csproj" />
+    <Project Path="src/Abyss.Editor.App/Abyss.Editor.App.csproj" />
+    <Project Path="src/Abyss.Editor.ViewModels/Abyss.Editor.ViewModels.csproj" />
+    <Project Path="src/Abyss.Native/Abyss.Native.csproj" />
+    <Project Path="src/Abyss.SourceGenerators/Abyss.SourceGenerators.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Abyss.ApiReference.Tests/Abyss.ApiReference.Tests.csproj" />
+    <Project Path="tests/Abyss.Core.Tests/Abyss.Core.Tests.csproj" />
+    <Project Path="tests/Abyss.Navigation.Tests/Abyss.Navigation.Tests.csproj" />
+    <Project Path="tests/Abyss.Physics2D.Tests/Abyss.Physics2D.Tests.csproj" />
+    <Project Path="tests/Abyss.Physics3D.Tests/Abyss.Physics3D.Tests.csproj" />
+    <Project Path="tests/Abyss.Editor.App.Tests/Abyss.Editor.App.Tests.csproj" />
+    <Project Path="tests/Abyss.Editor.Gui.Tests/Abyss.Editor.Gui.Tests.csproj" />
+    <Project Path="tests/Abyss.Editor.ViewModels.Tests/Abyss.Editor.ViewModels.Tests.csproj" />
+    <Project Path="tests/Abyss.Game.Tests/Abyss.Game.Tests.csproj" />
+    <Project Path="tests/Abyss.SourceGenerators.Tests/Abyss.SourceGenerators.Tests.csproj" />
+  </Folder>
+</Solution>

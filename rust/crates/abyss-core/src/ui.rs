@@ -1,0 +1,404 @@
+//! A game's interface: Bevy's own UI, given what Bevy leaves to a game.
+//!
+//! # Bevy's, not the engine's
+//!
+//! An element is an entity with a `Node`, laid out by Taffy (flexbox, grid and block), its text
+//! shaped by parley, drawn by a UI pass in the camera that draws it, and picked by Bevy's UI picking
+//! backend (bevy_ui 0.19.1, `src/lib.rs:140-200`; bevy_ui_render 0.19.1, `src/lib.rs:197-280`). The
+//! unstyled controls of `bevy_ui_widgets` — a button is a `Button` that sends `Activate` — are what
+//! is pressed (bevy_ui_widgets 0.19.1, `src/button.rs:22-56`). So an element is drawn, laid out and
+//! hit as anything Bevy draws is, and what the engine adds sits on top: which camera a game's
+//! document is drawn by, the pointer that reaches it, the font it starts in and how big it is drawn.
+//!
+//! # The pointer is the engine's
+//!
+//! Bevy's own mouse pointer reads the window's input as it comes (bevy_picking 0.19.1,
+//! `src/input.rs:116-200`), so in the editor every click on a panel would be the game's. It is left
+//! out, and the engine feeds a pointer of its own instead ([`pointer`]), from what the input gate
+//! says the game has: the cursor in the game's picture while the game has the mouse, on the target
+//! the camera drawing the interface draws to — the Game panel's image in the editor, the window in a
+//! game on its own. The same path serves both.
+//!
+//! # Roboto, until a game names its own
+//!
+//! Bevy's text draws in the font at the default asset id where an element names none (bevy_text
+//! 0.19.1, `src/text.rs:342-346`), which its `default_font` feature fills with a subset of Fira Mono
+//! (`src/lib.rs:80-82`, `:141-147`). The engine fills it with Roboto instead, the editor's own font,
+//! from `assets/fonts/Roboto`: a variable font, so every weight from thin to black, over Latin,
+//! Greek and Cyrillic. It is compiled into the engine, so it travels with every game, and its license
+//! with it (`CREDITS.md`).
+
+use bevy_app::App;
+use bevy_asset::{AssetId, Assets};
+use bevy_ecs::schedule::IntoScheduleConfigs;
+use bevy_text::Font;
+
+pub mod canvas;
+pub mod controls;
+pub mod document;
+pub mod dropdown;
+pub mod follow;
+pub mod image;
+pub(crate) mod conic;
+pub(crate) mod interpolate;
+pub mod localized;
+pub(crate) mod logical;
+pub mod material;
+pub mod mirror;
+pub mod navigation;
+pub mod opacity;
+pub mod origin;
+pub mod panel;
+pub mod pointer;
+pub mod rules;
+mod settled_text;
+mod shaders;
+pub(crate) mod shadow;
+pub mod sheet;
+pub mod sheet_image;
+pub mod style;
+pub mod template;
+pub(crate) mod visibility;
+
+pub use document::{
+    DocumentPart, DocumentRoot, Expected, UiDocument, UiEvent, UiEvents, UiWanted, click, expect,
+    focus, focused, hide, parts, set_text, show, text_of, ui_event_kind, wanted,
+};
+pub use follow::UiFollow;
+pub use mirror::UiMirror;
+pub use opacity::UiOpacity;
+pub use origin::UiTransformOrigin;
+pub use pointer::{POINTER, UiReference};
+pub use dropdown::{UiDropdown, UiDropdownLabel, UiDropdownList, UiDropdownOpens, UiDropdownOption};
+pub use style::{UiClasses, UiInline, UiStyleSheets, UiTheme, UiTouch};
+pub use template::TemplateRoot;
+
+/// Roboto's bytes: the font a game's interface is drawn in until the game names its own.
+pub(crate) const DEFAULT_FONT: &[u8] =
+    include_bytes!("../../../../assets/fonts/Roboto/Roboto-VariableFont_wdth,wght.ttf");
+
+/// The family name Roboto registers itself under, which the generic sans-serif family is pointed at.
+pub const DEFAULT_FONT_FAMILY: &str = "Roboto";
+
+/// Adds Bevy's UI to a world with assets: layout, text, picking from the engine's pointer, focus and
+/// the unstyled controls. A world with no renderer lays its interface out and hits it as a drawn one
+/// does, which is what makes it testable without a window.
+pub(crate) fn install(app: &mut App) {
+    use bevy_reflect::std_traits::ReflectDefault;
+
+    // Once: a world that draws is given its assets first and asks again as it is given its
+    // renderer, and a second observer would hear every click twice.
+    if app.world().contains_resource::<UiEvents>() {
+        return;
+    }
+
+    // What the interface's focus reads — buttons held, keys and wheels as they come (bevy_ui 0.19.1,
+    // `src/focus.rs:150-160`; bevy_input_focus 0.19.1, `src/lib.rs:287-309`) — which every world the
+    // engine makes has already, and an app made by hand may not.
+    if !app.is_plugin_added::<bevy_input::InputPlugin>() {
+        app.add_plugins(bevy_input::InputPlugin);
+    }
+    if !app.is_plugin_added::<bevy_text::TextPlugin>() {
+        app.add_plugins(bevy_text::TextPlugin);
+    }
+    if !app.is_plugin_added::<bevy_input_focus::InputFocusPlugin>() {
+        app.add_plugins(bevy_input_focus::InputFocusPlugin);
+    }
+    if !app.is_plugin_added::<bevy_input_focus::InputDispatchPlugin>() {
+        app.add_plugins(bevy_input_focus::InputDispatchPlugin);
+    }
+    // Picking without Bevy's own input: the pointer is the engine's ([`pointer`]).
+    if !app.is_plugin_added::<bevy_picking::PickingPlugin>() {
+        app.add_plugins(bevy_picking::PickingPlugin);
+    }
+    if !app.is_plugin_added::<bevy_picking::InteractionPlugin>() {
+        app.add_plugins(bevy_picking::InteractionPlugin);
+    }
+    if !app.is_plugin_added::<bevy_ui::UiPlugin>() {
+        app.add_plugins(bevy_ui::UiPlugin);
+    }
+    // A text field reads what an input method composes (bevy_ui_widgets 0.19.1,
+    // `src/text_input.rs:287-302`), which the window's plugin registers; a world with no window has
+    // none to read and is given the message anyway, so the field is there and hears nothing.
+    if !app.world().contains_resource::<bevy_ecs::message::Messages<bevy_window::Ime>>() {
+        app.add_message::<bevy_window::Ime>();
+    }
+    app.add_plugins(bevy_ui_widgets::UiWidgetsPlugins);
+
+    // Moving focus: Bevy's Tab order, its click to focus, and its directions between elements;
+    // driven by the UI map, and modal documents held, by the engine (see [`navigation`]).
+    if !app.is_plugin_added::<bevy_input_focus::tab_navigation::TabNavigationPlugin>() {
+        app.add_plugins(bevy_input_focus::tab_navigation::TabNavigationPlugin);
+    }
+    if !app
+        .is_plugin_added::<bevy_input_focus::directional_navigation::DirectionalNavigationPlugin>()
+    {
+        app.add_plugins(bevy_input_focus::directional_navigation::DirectionalNavigationPlugin);
+    }
+    controls::install(app);
+    dropdown::install(app);
+    localized::install(app);
+    app.init_resource::<navigation::ModalHold>();
+    app.add_observer(navigation::forget_directions);
+    app.add_observer(navigation::show_focused);
+    app.add_observer(navigation::stop_tab);
+
+    // Stylesheets: CSS read by bevy_flair and applied to the elements' components; see [`style`].
+    // It follows the window's theme for `prefers-color-scheme` and asks for a redraw as a style
+    // moves (bevy_flair_style 0.8.1, `src/systems.rs`), which a world with no window is given the
+    // messages of anyway.
+    if !app.world().contains_resource::<bevy_ecs::message::Messages<bevy_window::WindowEvent>>() {
+        app.add_message::<bevy_window::WindowEvent>();
+    }
+    if !app.world().contains_resource::<bevy_ecs::message::Messages<bevy_window::RequestRedraw>>() {
+        app.add_message::<bevy_window::RequestRedraw>();
+    }
+    app.add_plugins(bevy_flair::FlairPlugin);
+    // What flair keeps of an element it styles brought with its type, however the element's
+    // components come: flair types widgets that bring no Node, as Bevy's Button does not
+    // (bevy_flair_style 0.9.0, `src/lib.rs:354-365`; bevy_ui_widgets 0.20.1, `src/button.rs:27-31`),
+    // and the type's hook refuses an element without it (`src/components.rs:383-398`) — which a
+    // button added before its Node is, as the engine's probe of what a load gives adds them.
+    let _ = app.try_register_required_components::<
+        bevy_flair::style::components::TypeName,
+        bevy_flair::style::components::StyleData,
+    >();
+    // A sheet's conic gradients past half a turn as written, which flair reads as less.
+    conic::install(app);
+    // What moves an interface beyond what flair and Bevy draw: an element faded with what is
+    // under it, `visibility` stepping through a transition as on the web, and the point an element
+    // is scaled and turned around.
+    opacity::install(app);
+    visibility::install(app);
+    interpolate::install(app);
+    origin::install(app);
+    canvas::install(app);
+    app.register_type::<UiClasses>();
+    app.register_type::<UiInline>();
+    app.register_type::<UiMirror>();
+    app.register_type::<UiStyleSheets>();
+    app.init_resource::<UiTheme>();
+    app.init_resource::<UiTouch>();
+    app.add_observer(style::finish_transition);
+
+    // A button has a default (bevy_ui_widgets 0.19.1, `src/button.rs:25`) that its reflection does
+    // not say it has (`:27-28`), so it could be neither added from the inspector nor made again by a
+    // load, which starts a component from its default.
+    app.register_type_data::<bevy_ui_widgets::Button, ReflectDefault>();
+
+    default_font(app);
+    // A font for each language, which a stylesheet names by its localized asset's path.
+    crate::asset::localized::install_fonts(app);
+    // The images a stylesheet names, read as the engine reads an image, a localized one too.
+    sheet_image::install(app);
+
+    // A game's documents: each shown as it is built, which camera draws it, the engine's pointer,
+    // the focus let go of while the game has no keyboard, the reference resolution and what the
+    // game's code hears.
+    app.init_resource::<UiEvents>();
+    app.init_resource::<UiReference>();
+    app.init_resource::<Expected>();
+    app.init_resource::<pointer::Fed>();
+    app.add_observer(document::heard_activate);
+    app.add_observer(document::heard_press);
+    panel::install(app);
+    app.register_type::<UiFollow>();
+    app.add_systems(
+        bevy_app::PreUpdate,
+        (panel::route, pointer::feed, pointer::unfocus)
+            .chain()
+            .after(crate::input::actions::InputActionSystems)
+            .before(bevy_picking::PickingSystems::ProcessInput),
+    );
+    // Focus put back, and Tab taken into a modal document, before Bevy hands the keys to what has
+    // focus; and that only while the game has the keyboard.
+    app.add_systems(
+        bevy_app::PreUpdate,
+        navigation::tab_into_modal
+            .run_if(pointer::game_has_keyboard)
+            .after(pointer::unfocus)
+            // The modal document held as it is this frame, which Tab goes into.
+            .after(navigation::hold_for_modal)
+            .after(bevy_input::InputSystems)
+            .before(bevy_input_focus::InputFocusSystems::Dispatch),
+    );
+    app.configure_sets(
+        bevy_app::PreUpdate,
+        bevy_input_focus::InputFocusSystems::Dispatch.run_if(pointer::game_has_keyboard),
+    );
+    // A panel engaged let go of before a modal document holds the game, so it finds the maps as the
+    // game had them; one engaged by Submit after Bevy hands the keys to what has focus, so the Enter
+    // that engages it presses nothing on it too (see [`panel`]).
+    app.add_systems(
+        bevy_app::PreUpdate,
+        (
+            panel::let_go,
+            navigation::hold_for_modal,
+            navigation::drive.after(navigation::tab_into_modal),
+            panel::engage_by_keys.after(bevy_input_focus::InputFocusSystems::Dispatch),
+        )
+            .chain()
+            .after(pointer::feed)
+            .after(pointer::unfocus)
+            .after(crate::input::actions::InputActionSystems),
+    );
+    app.add_systems(
+        bevy_app::PostUpdate,
+        (
+            document::adopt,
+            // After what else moves what is drawn before the interface is laid out: it makes cameras
+            // and surfaces, and takes the world to do it. The sprites' frame preview follows the
+            // editor's model preview, so this comes after both.
+            panel::make.after(crate::sprite::preview::follow),
+            document::place,
+            pointer::scale,
+        )
+            .chain()
+            .after(bevy_camera::CameraUpdateSystems)
+            // After what animates it, Bevy's clips and the engine's curves and frames, as Bevy prepares its
+            // own interface after its animation (bevy_ui 0.19.1, `src/lib.rs:151`).
+            .after(crate::animation::AnimatorsSettled)
+            .before(bevy_ui::UiSystems::Prepare),
+    );
+    // Each document's sheet made of its own and the theme once it is shown, before flair styles it;
+    // a document being edited copied to its canvas before that, as it changes, and the copy shown in
+    // place of the last once flair has styled it.
+    app.add_systems(
+        bevy_app::PostUpdate,
+        (style::mark_touch, style::apply_classes, style::compose)
+            .chain()
+            .after(document::place)
+            .before(bevy_flair::style::StyleSystems::Prepare),
+    );
+    // Each dropdown closed as focus leaves it, its label saying its option once the options' texts
+    // are filled in the language shown, before its classes are given to flair; and each open one's
+    // list placed once the documents are laid out, as Bevy places a popover (see [`dropdown`]).
+    app.add_systems(
+        bevy_app::PostUpdate,
+        dropdown::follow
+            .after(localized::fill)
+            .before(style::mark_touch)
+            .before(panel::make)
+            .before(bevy_ui::UiSystems::Prepare),
+    );
+    app.add_systems(
+        bevy_app::PostUpdate,
+        dropdown::place
+            .in_set(bevy_ui::UiSystems::Layout)
+            .after(bevy_ui::ui_layout_system)
+            .before(bevy_transform::TransformSystems::Propagate),
+    );
+    // Each of the whole world, so before what of the world's comes after the interface is laid out:
+    // transforms placed, and the sounds played where they are.
+    app.add_systems(
+        bevy_app::PostUpdate,
+        canvas::follow
+            .after(pointer::scale)
+            .after(crate::sprite::preview::follow)
+            .before(style::mark_touch)
+            .before(style::apply_classes)
+            .before(style::compose)
+            .before(bevy_transform::TransformSystems::Propagate),
+    );
+    // Interface a game built in code mirrored where it asked, as the language reads right to left,
+    // before it is laid out (see [`mirror`]).
+    app.add_systems(
+        bevy_app::PostUpdate,
+        mirror::follow
+            // On what the frame has made of it: animated, its documents placed, its sliders' thumbs,
+            // the canvas's copies.
+            .after(crate::animation::AnimatorsSettled)
+            .after(pointer::scale)
+            .after(controls::place_thumbs)
+            .after(canvas::hold_open)
+            .before(bevy_ui::UiSystems::Prepare),
+    );
+    // A dropdown the canvas holds open opened, and a copy's top given `touch` as the canvas shows a
+    // phone, once the copies are made and before the classes are given to flair.
+    app.add_systems(
+        bevy_app::PostUpdate,
+        canvas::hold_open.after(canvas::follow).before(style::mark_touch),
+    );
+    // The states the editor holds an element of a document in, given to its copy as flair reads
+    // what Bevy says of it.
+    app.add_systems(
+        bevy_app::PostUpdate,
+        canvas::hold_states
+            .after(bevy_flair::style::StyleSystems::SetStyleData)
+            .before(bevy_flair::style::StyleSystems::MarkEntitiesForStyleRecalculation),
+    );
+    // What a clip holds of an element written again where its sheets wrote over it this frame; see
+    // `crate::animation`.
+    app.add_systems(
+        bevy_app::PostUpdate,
+        crate::animation::hold_curves
+            .after(bevy_flair::style::StyleSystems::ApplyComputedProperties)
+            .before(bevy_ui::UiSystems::Content)
+            .before(canvas::settle_styled)
+            .before(bevy_transform::TransformSystems::Propagate),
+    );
+    app.add_systems(
+        bevy_app::PostUpdate,
+        canvas::settle_styled
+            .after(bevy_flair::style::StyleSystems::ApplyComputedProperties)
+            .before(bevy_ui::UiSystems::Layout)
+            .before(bevy_transform::TransformSystems::Propagate),
+    );
+    // A text whose width is settled measured by the engine as Bevy measures it again, before it is
+    // laid out, and by the width its sheets settled; see [`settled_text`].
+    app.add_systems(
+        bevy_app::PostUpdate,
+        settled_text::measure
+            .in_set(bevy_ui::UiSystems::Content)
+            .after(bevy_ui::widget::measure_text_system)
+            .after(canvas::settle_styled),
+    );
+    // A document following a point in the world moved after what the sheets and the clips write of
+    // it, before it is laid out; see [`follow`].
+    app.add_systems(
+        bevy_app::PostUpdate,
+        follow::follow
+            .after(crate::animation::hold_curves)
+            .after(canvas::settle_styled)
+            .after(bevy_flair::style::StyleSystems::ApplyComputedProperties)
+            .after(document::place)
+            .after(bevy_camera::CameraUpdateSystems)
+            .before(bevy_ui::UiSystems::Layout)
+            .before(bevy_transform::TransformSystems::Propagate),
+    );
+}
+
+/// Adds what draws the interface, to a world that draws.
+pub(crate) fn install_rendering(app: &mut App) {
+    install(app);
+    if !app.is_plugin_added::<bevy_ui_render::UiRenderPlugin>() {
+        app.add_plugins(bevy_ui_render::UiRenderPlugin);
+    }
+    // An element faded as it is drawn, and a hard shadow's edge smoothed; see [`opacity`] and
+    // [`shadow`].
+    opacity::install_rendering(app);
+    shadow::install_rendering(app);
+    // The interface's boxes and shadows drawn by shaders of the engine's; see [`shaders`].
+    shaders::install_rendering(app);
+    // A document shown in the world, on a panel; see [`panel`].
+    panel::install_rendering(app);
+    // A UI element drawn with a material running a game's shader; see `crate::shading`.
+    if !app.is_plugin_added::<bevy_ui_render::UiMaterialPlugin<crate::shading::ShaderMaterial>>() {
+        app.add_plugins(
+            bevy_ui_render::UiMaterialPlugin::<crate::shading::ShaderMaterial>::default(),
+        );
+    }
+}
+
+/// Puts Roboto where an element that names no font finds one, as Bevy's own `default_font` puts
+/// Fira Mono there (bevy_text 0.19.1, `src/lib.rs:141-147`).
+fn default_font(app: &mut App) {
+    let mut fonts = app.world_mut().resource_mut::<Assets<Font>>();
+    if fonts.get(AssetId::<Font>::default()).is_none() {
+        // The default id is free in a world nothing has loaded into yet, which is every world here.
+        let _ = fonts.insert(AssetId::default(), Font::from_bytes(DEFAULT_FONT.to_vec()));
+    }
+}
+
+#[cfg(test)]
+mod tests;

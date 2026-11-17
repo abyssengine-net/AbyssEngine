@@ -1,0 +1,1812 @@
+using System.Globalization;
+using Abyss.Core;
+
+namespace Abyss.Editor.ViewModels;
+
+/// <summary>A clip the Animation window lists: a clip file, which it edits, or a model's, which it shows grayed.</summary>
+/// <param name="Path">What a state names it by: <c>sprites/coin.anim</c>, or <c>models/fox.glb#Walk</c>; where the file is now.</param>
+/// <param name="Name">What the list calls it: a clip file's name, or a model's clip's.</param>
+/// <param name="Id">The identity of the file it is in.</param>
+public sealed record AnimationWindowClip(string Path, string Name, AssetGuid Id)
+{
+    /// <summary>Whether it is a clip file, which the window edits; a model's is edited in its import settings.</summary>
+    public bool Editable => AnimationClipFiles.Is(Path);
+
+    /// <summary>The file it is in: the clip file, or the model.</summary>
+    public string File => Path.IndexOf('#', StringComparison.Ordinal) is var at and >= 0 ? Path[..at] : Path;
+}
+
+/// <summary>What the Animation window's Create asks of the editor: the entity it follows given an Animator running a controller.</summary>
+/// <param name="Entity">The entity.</param>
+/// <param name="Controller">The controller's path under the asset root.</param>
+/// <param name="Id">The controller's identity.</param>
+/// <param name="Unscaled">Whether the Animator plays on real time: one on a UI document's element, so a menu animates while the game is paused.</param>
+public sealed record AnimateRequest(ulong Entity, string Controller, AssetGuid Id, bool Unscaled = false);
+
+/// <summary>
+/// The Animation window: the clips of the picked entity's Animator, or a clip file opened on its own,
+/// and the picked one's timeline — its frames, events, sync markers and curves — edited, played, and
+/// shown on the entity's sprite at the playhead.
+/// </summary>
+/// <remarks>
+/// <para>
+/// <b>What it follows.</b> The entity picked in the hierarchy: the clips of the controller its
+/// Animator names, its states' and their blend spaces', a clip file each to edit and a model's clip
+/// grayed, which its model's import settings edit. A clip file double-clicked in the Project panel
+/// is followed on its own, with no entity.
+/// </para>
+/// <para>
+/// <b>An edit is the file written</b>: each changes a copy of the clip and raises an
+/// <see cref="AnimationClipFileChange"/>, the text before and after, which the editor writes, has the
+/// world read again, and keeps for an undo, as the Animator panel's edits are.
+/// </para>
+/// <para>
+/// <b>Frames on a ruler of the clip's samples.</b> A frame is a key, shown until the next. Frames
+/// dropped on the Sprite lane are put a sample apart from where they were let go of, in the natural
+/// order of their names, each replacing a frame at its time; frames dragged along land on whole
+/// samples, replacing what is there.
+/// </para>
+/// <para>
+/// <b>The sprite follows the playhead</b> while the window is shown and follows an entity: drawn at
+/// the frame there by a stand-in the engine owns (<see cref="World.PreviewSpriteFrame"/>), which is
+/// never saved, and taken away when the window lets go.
+/// </para>
+/// <para>
+/// <b>A UI document's element</b> is animated as anything else is, and what its Animator moves is
+/// what is under it: Add Property lists each element's values a clip animates
+/// (<see cref="UiAnimation"/>), its curves keyed from what the canvas shows, and the canvas shows
+/// the clip at the playhead (<see cref="World.PoseUiCanvas"/>), the document itself untouched.
+/// <b>Record</b> keys at the playhead what the Inspector or the canvas changes of what the Animator
+/// moves, in place of changing the document (<see cref="Record"/>).
+/// </para>
+/// <para>Interface thread, but for the work it posts to the engine.</para>
+/// </remarks>
+public sealed class AnimationWindowViewModel : ObservableObject, IClipLanes
+{
+    /// <summary>The most images a clip's frames show pictures of; the rest are diamonds.</summary>
+    public const int MostPictures = 8;
+
+    /// <summary>The largest a frame's image is read at, for its picture, in pixels each way.</summary>
+    private const uint PictureSize = 2048;
+
+    private readonly IEngineGateway _engine;
+    private readonly Func<AssetDatabase> _database;
+    private readonly Func<string?> _sceneFolder;
+    private readonly Action _rescan;
+    private readonly Func<ulong, IReadOnlyList<UiAnimated>> _animated;
+    private readonly Dictionary<string, ClipId> _clipIds = new(StringComparer.OrdinalIgnoreCase);
+    private (ulong Entity, string Clip)? _posed;
+    private ulong _shapesPosed;
+    private (ulong Animator, Dictionary<ulong, IReadOnlyList<string>> Names) _shapeNames = (0, []);
+    private string? _poseRefused;
+    private readonly Dictionary<string, (DateTime Written, SourcePicture? Picture)> _pictures = new(StringComparer.OrdinalIgnoreCase);
+    private readonly HashSet<SheetMark> _marks = [];
+    private readonly HashSet<string> _rows = new(StringComparer.Ordinal);
+    private readonly HashSet<string> _flipped = new(StringComparer.Ordinal);
+    private SheetClipboard? _clipboard;
+    private bool _syncing;
+    private bool _pending;
+    private (string Path, DateTime Written, IReadOnlyList<AnimationWindowClip> Clips)? _read;
+    private (ulong Entity, string Image, ulong? Slice)? _previewed;
+    private bool _lone;
+
+    /// <summary>Starts it following nothing.</summary>
+    /// <param name="engine">Where the sprite's preview is drawn.</param>
+    /// <param name="database">The asset folder's identities, which find a clip, its controller and its images.</param>
+    /// <param name="eventTypes">The game's animation events.</param>
+    /// <param name="curveFields">The fields a curve can write.</param>
+    /// <param name="sceneFolder">The folder under the assets the open scene is in, where Create makes a clip; null for the assets' own.</param>
+    /// <param name="rescan">Has the Project panel read what was made, and the world told its identity.</param>
+    /// <param name="animated">What a UI element's Animator moves, the element itself first; none where it is not one.</param>
+    public AnimationWindowViewModel(IEngineGateway engine, Func<AssetDatabase> database, Func<IReadOnlyList<AnimationEventType>> eventTypes, Func<IReadOnlyList<string>> curveFields, Func<string?> sceneFolder, Action rescan, Func<ulong, IReadOnlyList<UiAnimated>>? animated = null)
+    {
+        ArgumentNullException.ThrowIfNull(engine);
+        ArgumentNullException.ThrowIfNull(database);
+        ArgumentNullException.ThrowIfNull(eventTypes);
+        ArgumentNullException.ThrowIfNull(curveFields);
+        ArgumentNullException.ThrowIfNull(sceneFolder);
+        ArgumentNullException.ThrowIfNull(rescan);
+        _engine = engine;
+        _database = database;
+        _sceneFolder = sceneFolder;
+        _rescan = rescan;
+        _animated = animated ?? (_ => []);
+        Lanes = new ClipLanes(Timeline, Settings, EditSettings, eventTypes, curveFields, ShapesUnder);
+
+        // An event, a marker or a key picked by what edits it under the rows — put on, or moved —
+        // picked along the rows alone, once the clip it changed is read: see Picks.
+        Timeline.Picked += () =>
+        {
+            if (!_syncing)
+            {
+                _pending = true;
+                Notify(nameof(Marks));
+            }
+        };
+    }
+
+    /// <summary>An edit made: the file before and after, for the editor to write and keep for an undo.</summary>
+    public event Action<Change>? Changed;
+
+    /// <summary>Create wants the entity it follows given an Animator running a controller it made.</summary>
+    public event Action<AnimateRequest>? AnimatorWanted;
+
+    /// <summary>The entity it follows, or 0 for none.</summary>
+    public ulong Entity { get; private set; }
+
+    /// <summary>What the entity it follows is called.</summary>
+    public string EntityName { get; private set; } = string.Empty;
+
+    /// <summary>Whether the entity it follows carries an Animator.</summary>
+    public bool HasAnimator { get; private set; }
+
+    /// <summary>Whether the entity it follows carries a sprite, whose frames the Sprite row keys.</summary>
+    public bool HasSprite { get; private set; }
+
+    /// <summary>Whether the entity it follows is an element of the UI document open on its own: shown on the canvas, its values listed by Add Property.</summary>
+    public bool IsElement { get; private set; }
+
+    /// <summary>
+    /// Whether what the Inspector or the canvas changes of what its Animator moves is keyed at the
+    /// playhead, in place of changing the document; see <see cref="Record"/>.
+    /// </summary>
+    public bool Recording { get; private set; }
+
+    /// <summary>Why Record cannot be on, or null where it can.</summary>
+    public string? WhyNotRecord => !IsElement ? "Record keys a UI element's values: pick one of a document's elements with an Animator above it"
+        : Clip is not { Editable: true } ? "Pick a clip file to key"
+        : null;
+
+    /// <summary>What its Animator moves, the element with it first, each by the names down to it from the Animator: what Add Property lists.</summary>
+    public IReadOnlyList<UiAnimated> Animated => IsElement && HasAnimator && Entity != 0 ? _animated(Entity) : [];
+
+    /// <summary>The identity of the controller its Animator names, or <see cref="AssetGuid.None"/>.</summary>
+    public AssetGuid Controller { get; private set; }
+
+    /// <summary>Where that controller is now, or null.</summary>
+    public string? ControllerPath => Controller.Known ? _database().PathOf(Controller) : null;
+
+    /// <summary>The clips it lists, in the order the controller's states name them.</summary>
+    public IReadOnlyList<AnimationWindowClip> Clips { get; private set; } = [];
+
+    /// <summary>The clip picked, or null.</summary>
+    public AnimationWindowClip? Clip { get; private set; }
+
+    /// <summary>What the picked clip file says, or null for none, a model's clip, or one that cannot be read.</summary>
+    public AnimationClipDocument? Document { get; private set; }
+
+    /// <summary>Why the picked clip cannot be shown, or null.</summary>
+    public string? Problem { get; private set; }
+
+    /// <summary>The picked clip's playhead, and what of its lanes is picked.</summary>
+    public ClipTimeline Timeline { get; } = new();
+
+    /// <summary>The picked clip's events, sync markers and curves, as its lanes edit them.</summary>
+    public ClipLanes Lanes { get; }
+
+    /// <inheritdoc/>
+    public Func<IReadOnlyList<AnimationEventType>> EventTypes => Lanes.EventTypes;
+
+    /// <inheritdoc/>
+    public Func<IReadOnlyList<string>> CurveFields => Lanes.CurveFields;
+
+    /// <inheritdoc/>
+    public ClipEventViewModel? PickedEvent => Lanes.PickedEvent;
+
+    /// <summary>The earliest time the lanes show, in seconds.</summary>
+    public float ViewStart { get; private set; }
+
+    /// <summary>How many seconds the lanes show across.</summary>
+    public float ViewLength { get; private set; } = 1f;
+
+    /// <summary>The picked clip's frames, in the order of their times; none for no clip file.</summary>
+    public IReadOnlyList<ClipFrame> Frames => Document?.Frames ?? [];
+
+    /// <summary>How many samples a second the picked clip has; 12 for none.</summary>
+    public float Samples => Document?.Samples ?? AnimationClipFiles.Samples;
+
+    /// <summary>Whether the picked clip loops.</summary>
+    public bool Loop => Document?.Loop ?? false;
+
+    /// <summary>Whether what it follows is drawn at the playhead now: the sprite, or a UI element's Animator on the canvas.</summary>
+    public bool Previewing => _previewed is not null || _posed is not null;
+
+    /// <summary>The frame number the playhead is on, from 0.</summary>
+    public int FrameNumber => (int)MathF.Floor((Timeline.Time * Samples) + 1e-3f);
+
+    /// <summary>
+    /// What it says where there is nothing to edit: why, and whether <see cref="Create"/> helps.
+    /// Null where a clip is shown.
+    /// </summary>
+    public string? Empty => Clip is not null ? null
+        : Entity == 0 ? "Pick an entity in the hierarchy to animate it, or double-click an animation clip in the Project panel."
+        : $"To begin animating {EntityName}, create an Animation Clip.";
+
+    /// <summary>Why <see cref="Create"/> cannot make a clip, or null where it can.</summary>
+    public string? WhyNotCreate => Entity == 0 ? "Pick an entity in the hierarchy first"
+        : _database().Root.Length == 0 ? "No project is open, and a clip is made in its assets"
+        : null;
+
+    /// <summary>
+    /// Follows the entity picked: the clips its Animator's controller names. Called as the hierarchy's
+    /// pick is captured; the same entity again keeps the clip picked and the playhead where it is. A
+    /// clip file opened on its own is kept while nothing is picked.
+    /// </summary>
+    /// <param name="entity">The entity, or 0 for none.</param>
+    /// <param name="name">What it is called.</param>
+    /// <param name="animator">Whether it carries an Animator.</param>
+    /// <param name="controller">The controller its Animator names, or <see cref="AssetGuid.None"/>.</param>
+    /// <param name="element">Whether it is an element of the UI document open on its own.</param>
+    /// <param name="sprite">Whether it carries a sprite.</param>
+    public void Follow(ulong entity, string name, bool animator, AssetGuid controller, bool element = false, bool sprite = false)
+    {
+        ArgumentNullException.ThrowIfNull(name);
+        if (entity == 0 && _lone)
+        {
+            return;
+        }
+
+        if (entity != Entity)
+        {
+            EndPreview();
+            ClearPicks();
+            SetRecording(false);
+        }
+
+        _lone = false;
+        (Entity, EntityName, HasAnimator, Controller, IsElement, HasSprite) = (entity, name, animator, controller, element, sprite);
+        Reached();
+        IReadOnlyList<AnimationWindowClip> clips = entity == 0 ? [] : ClipsOf(ControllerPath);
+        if (!clips.SequenceEqual(Clips))
+        {
+            Clips = clips;
+            Notify(nameof(Clips));
+        }
+
+        if (Clip is { } now && Clips.FirstOrDefault(clip => clip.Path == now.Path) is { } kept)
+        {
+            if (kept != now)
+            {
+                Pick(kept);
+            }
+
+            return;
+        }
+
+        Pick(Clips.FirstOrDefault(clip => clip.Editable) ?? Clips.FirstOrDefault());
+    }
+
+    /// <summary>Follows a clip file on its own, as one double-clicked in the Project panel is: no entity, no preview.</summary>
+    /// <param name="path">The clip file, by its path under the asset root.</param>
+    public void FollowFile(string path)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(path);
+        EndPreview();
+        ClearPicks();
+        (Entity, EntityName, HasAnimator, Controller, IsElement, HasSprite) = (0, string.Empty, false, AssetGuid.None, false, false);
+        SetRecording(false);
+        _lone = true;
+        Clips = [new AnimationWindowClip(path, System.IO.Path.GetFileNameWithoutExtension(path), _database().IdOf(path))];
+        Notify(nameof(Clips));
+        Pick(Clips[0]);
+    }
+
+    /// <summary>Picks a clip of the list: at its start, its frames fitted across the lanes. Null picks none.</summary>
+    public void Pick(AnimationWindowClip? clip)
+    {
+        bool another = clip?.Path != Clip?.Path;
+        Clip = clip;
+        if (Clip is not { Editable: true })
+        {
+            SetRecording(false);
+        }
+
+        ClearPicks();
+        Read();
+        if (another)
+        {
+            Timeline.Pick(null);
+            Timeline.Pick(TimelineClip());
+            Fit();
+        }
+
+        Notify(nameof(Clip));
+    }
+
+    /// <summary>
+    /// Writes a clip file's text, as a change done or undone says it, and shows it where it is the one
+    /// picked.
+    /// </summary>
+    /// <returns>Whether it could be written.</returns>
+    public bool Write(string path, string text)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(path);
+        ArgumentNullException.ThrowIfNull(text);
+        if (_database().Root is not { Length: > 0 } root)
+        {
+            return false;
+        }
+
+        try
+        {
+            File.WriteAllText(_database().FileOf(path) ?? System.IO.Path.Combine(root, path), text);
+        }
+        catch (Exception unwritten) when (unwritten is IOException or UnauthorizedAccessException)
+        {
+            Problem = $"{path} cannot be written: {unwritten.Message}";
+            Notify(nameof(Problem));
+            return false;
+        }
+
+        if (string.Equals(path, Clip?.Path, StringComparison.OrdinalIgnoreCase))
+        {
+            Reread();
+        }
+
+        return true;
+    }
+
+    /// <summary>
+    /// A clip file or controller written, by the editor or by something else: the clip picked read
+    /// again, keeping the playhead and the frames picked where they still are, or the clips listed
+    /// again, whatever the file's time says. A file the editor wrote is read as it is, as nothing is
+    /// lost by that.
+    /// </summary>
+    /// <returns>Whether it is the clip picked or the controller followed.</returns>
+    public bool Saved(string path)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(path);
+        bool followed = false;
+        if (string.Equals(path, Clip?.Path, StringComparison.OrdinalIgnoreCase))
+        {
+            Reread();
+            followed = true;
+        }
+
+        if (string.Equals(path, ControllerPath, StringComparison.OrdinalIgnoreCase))
+        {
+            _read = null;
+            Follow(Entity, EntityName, HasAnimator, Controller);
+            followed = true;
+        }
+
+        return followed;
+    }
+
+    /// <summary>Sets how many samples a second the picked clip has; its frames keep their times.</summary>
+    public bool SetSamples(float samples) =>
+        float.IsFinite(samples) && samples is > 0f and <= AnimationClipFiles.MostSamples
+        && Edit("samples", document => document.Samples = MathF.Round(samples * 100f) / 100f);
+
+    /// <summary>Makes the picked clip loop, or play once.</summary>
+    public bool SetLoop(bool loop) => Edit("loop", document => document.Loop = loop);
+
+    /// <summary>
+    /// Whether the dopesheet has a Sprite row: the clip has frames, the entity it follows carries a
+    /// sprite, or a clip file opened on its own has nothing else on it yet.
+    /// </summary>
+    public bool ShowsSprite => Frames.Count > 0 || (Entity == 0 ? Document is { Curves.Count: 0 } : HasSprite);
+
+    /// <summary>The dopesheet's rows for the picked clip, folded as they were left; none for no clip file.</summary>
+    public IReadOnlyList<SheetRow> Rows => Document is { } document
+        ? AnimationSheet.Rows(document, EntityName.Length > 0 ? EntityName : "Animator", ShowsSprite, _flipped)
+        : [];
+
+    /// <summary>
+    /// The paths of what the Animator followed moves, the Animator's own empty: a row of an element not
+    /// among them writes on nothing. Null where it is not known, as for anything but a UI element.
+    /// </summary>
+    public IReadOnlySet<string>? PathsMoved => Animated is { Count: > 0 } animated
+        ? animated.Select(element => element.Path).ToHashSet(StringComparer.Ordinal)
+        : null;
+
+    /// <summary>Folds the rows under one away, or opens them.</summary>
+    public void Fold(SheetRow row)
+    {
+        ArgumentNullException.ThrowIfNull(row);
+        if (row.Foldable && !_flipped.Remove(row.Key))
+        {
+            _flipped.Add(row.Key);
+        }
+    }
+
+    /// <summary>What a row's diamonds are; see <see cref="AnimationSheet.MarksOf"/>.</summary>
+    public IReadOnlyList<SheetMark> MarksOf(SheetRow row) => Document is { } document ? AnimationSheet.MarksOf(document, row) : [];
+
+    /// <summary>The times a row has a diamond at, in order.</summary>
+    public IReadOnlyList<float> TimesOf(SheetRow row) => Document is { } document ? AnimationSheet.TimesOf(document, row) : [];
+
+    /// <summary>What of a row is on the sample <paramref name="time"/> is nearest: what its diamond there is.</summary>
+    public IReadOnlyList<SheetMark> At(SheetRow row, float time) => Document is { } document ? AnimationSheet.At(document, row, time) : [];
+
+    /// <summary>Everything picked along the rows: keys, frames, events and markers.</summary>
+    public IReadOnlyCollection<SheetMark> Marks => Picks;
+
+    /// <summary>Whether one thing on the clip is picked.</summary>
+    public bool IsPicked(SheetMark mark) => Picks.Contains(mark);
+
+    /// <summary>Whether a row's diamond at <paramref name="time"/> is picked: everything of the row on its sample.</summary>
+    public bool IsPicked(SheetRow row, float time)
+    {
+        HashSet<SheetMark> picks = Picks;
+        return At(row, time) is { Count: > 0 } there && there.All(picks.Contains);
+    }
+
+    /// <summary>Whether a row's name is picked, which K keys.</summary>
+    public bool IsPicked(SheetRow row)
+    {
+        ArgumentNullException.ThrowIfNull(row);
+        _ = Picks;
+        return _rows.Contains(row.Key);
+    }
+
+    /// <summary>Whether a frame is picked, by its place in <see cref="Frames"/>.</summary>
+    public bool IsPicked(int index) => index >= 0 && index < Frames.Count && Picks.Contains(FrameMark(Frames[index]));
+
+    /// <summary>How many frames are picked.</summary>
+    public int PickedCount => Picks.Count(mark => mark.Kind == MarkKind.Frame);
+
+    /// <summary>
+    /// Picks <paramref name="marks"/>: in place of what is picked, row names and all — but those
+    /// where <paramref name="keepRows"/>, as the Curves view picks, whose curves are those of the
+    /// rows picked; added to it where <paramref name="add"/>; or, where <paramref name="toggle"/>,
+    /// taken out of it where each is picked already, and added otherwise.
+    /// </summary>
+    public void PickMarks(IEnumerable<SheetMark> marks, bool add = false, bool toggle = false, bool keepRows = false)
+    {
+        ArgumentNullException.ThrowIfNull(marks);
+        List<SheetMark> these = [.. marks];
+        HashSet<SheetMark> picks = Picks;
+        if (!add && !toggle)
+        {
+            picks.Clear();
+            if (!keepRows)
+            {
+                _rows.Clear();
+            }
+        }
+
+        if (toggle && these.Count > 0 && these.All(picks.Contains))
+        {
+            picks.ExceptWith(these);
+        }
+        else
+        {
+            picks.UnionWith(these);
+        }
+
+        Picked();
+    }
+
+    /// <summary>
+    /// Picks a row's name and everything on it, in place of what is picked; or, where
+    /// <paramref name="toggle"/>, adds them, or takes them out where the row is picked already.
+    /// </summary>
+    public void PickRow(SheetRow row, bool toggle = false)
+    {
+        ArgumentNullException.ThrowIfNull(row);
+        HashSet<SheetMark> picks = Picks;
+        if (!toggle)
+        {
+            picks.Clear();
+            _rows.Clear();
+        }
+
+        IReadOnlyList<SheetMark> marks = MarksOf(row);
+        if (toggle && _rows.Remove(row.Key))
+        {
+            picks.ExceptWith(marks);
+        }
+        else
+        {
+            _rows.Add(row.Key);
+            picks.UnionWith(marks);
+        }
+
+        Picked();
+    }
+
+    /// <summary>
+    /// Picks what of <paramref name="rows"/> is from one time to another, either way round, in place of
+    /// what is picked or added to it where <paramref name="add"/>: what a rectangle dragged over the
+    /// rows picks, and a Shift click from the last.
+    /// </summary>
+    public void PickBetween(IEnumerable<SheetRow> rows, float from, float to, bool add = false)
+    {
+        ArgumentNullException.ThrowIfNull(rows);
+        if (Document is not { } document)
+        {
+            return;
+        }
+
+        HashSet<SheetMark> picks = Picks;
+        if (!add)
+        {
+            picks.Clear();
+            _rows.Clear();
+        }
+
+        foreach (SheetRow row in rows)
+        {
+            picks.UnionWith(AnimationSheet.Between(document, row, from, to));
+        }
+
+        Picked();
+    }
+
+    /// <summary>Picks nothing along the rows.</summary>
+    public void PickNone() => PickMarks([]);
+
+    /// <summary>
+    /// Picks a frame, by its place in <see cref="Frames"/>, and nothing else: alone, or added to what
+    /// is picked or taken out of it where <paramref name="toggle"/>. Null picks none.
+    /// </summary>
+    public void PickFrame(int? index, bool toggle = false) =>
+        PickMarks(index is int at && at >= 0 && at < Frames.Count ? [FrameMark(Frames[at])] : [], toggle: toggle);
+
+    /// <summary>How far what is picked goes for a drag of <paramref name="samples"/>: none of it before the start.</summary>
+    public int MoveBy(int samples) => AnimationSheet.Movable(Picks, samples, Samples);
+
+    /// <summary>
+    /// Where a frame lands moved along by <paramref name="samples"/>: on the sample it is nearest, so
+    /// many on. What a drag shows is where <see cref="MovePicked"/> puts it.
+    /// </summary>
+    /// <param name="index">The frame, by its place in <see cref="Frames"/>.</param>
+    /// <param name="samples">How many samples later; fewer for earlier.</param>
+    public float MovedTime(int index, int samples) => AnimationSheet.Moved(Frames[index].Time, samples, Samples);
+
+    /// <summary>What moving what is picked along by <paramref name="samples"/> would replace, which a drag shows faded.</summary>
+    /// <param name="samples">How many samples later; fewer for earlier.</param>
+    /// <param name="copy">Whether what is picked is copied there, staying where it is.</param>
+    public IReadOnlySet<SheetMark> Replaced(int samples, bool copy = false) =>
+        Document is { } document ? AnimationSheet.Replaced(document, Picks, samples, copy) : new HashSet<SheetMark>();
+
+    /// <summary>
+    /// Moves what is picked along by whole samples, none of it before the start, each thing landing on
+    /// the sample it is nearest, so many on, and replacing a key of its curve or a frame there, a
+    /// key's value moved by <paramref name="value"/> too; or, where <paramref name="copy"/>, puts a
+    /// copy of it there. What landed is picked.
+    /// </summary>
+    /// <param name="samples">How many samples later; fewer for earlier.</param>
+    /// <param name="copy">Whether what is picked is copied there, staying where it is.</param>
+    /// <param name="value">How much higher a key's value goes; less for lower.</param>
+    public bool MovePicked(int samples, bool copy = false, float value = 0f)
+    {
+        HashSet<SheetMark> picks = Picks;
+        samples = MoveBy(samples);
+        if (picks.Count == 0 || !float.IsFinite(value) || (samples == 0 && value == 0f && !copy))
+        {
+            return false;
+        }
+
+        List<SheetMark> marks = [.. picks];
+        List<SheetMark> landed = [];
+        return Edit(copy ? "keys copied" : "keys moved", document => landed.AddRange(AnimationSheet.Move(document, marks, samples, copy, value)), landed);
+    }
+
+    /// <summary>The picked clip as moving what is picked by <paramref name="samples"/> and a key's value by <paramref name="value"/> would leave it: what a drag in the Curves view draws.</summary>
+    public AnimationClipDocument? Previewed(int samples, float value)
+    {
+        if (Document is not { } document)
+        {
+            return null;
+        }
+
+        AnimationClipDocument copy = document.Copy();
+        AnimationSheet.Move(copy, [.. Picks], samples, false, value);
+        return copy;
+    }
+
+    /// <summary>Whether it shows the Curves view: the curves shown drawn together on a value axis, in place of the dopesheet's lanes.</summary>
+    public bool ShowsCurves { get; private set; }
+
+    /// <summary>Shows the Curves view, or the dopesheet; the Curves view fitting what it draws.</summary>
+    public void ShowCurves(bool curves)
+    {
+        if (curves != ShowsCurves)
+        {
+            ShowsCurves = curves;
+            ValueView = null;
+            Notify(nameof(ShowsCurves));
+        }
+    }
+
+    /// <summary>The curves the Curves view draws, by their places among the clip's: those of the rows picked by name, or every one where none is.</summary>
+    public IReadOnlyList<int> CurvesShown
+    {
+        get
+        {
+            if (Document is not { } document)
+            {
+                return [];
+            }
+
+            _ = Picks;
+            List<int> picked = [.. Rows.Where(row => _rows.Contains(row.Key)).SelectMany(row => row.Curves).Distinct().Where(curve => curve < document.Curves.Count)];
+            return picked.Count > 0 ? picked : [.. Enumerable.Range(0, document.Curves.Count)];
+        }
+    }
+
+    /// <summary>The values the Curves view shows from its bottom to its top, as they were zoomed or panned; null where it fits what it draws.</summary>
+    public (float Low, float High)? ValueView { get; private set; }
+
+    /// <summary>
+    /// The values the Curves view shows from its bottom to its top: <see cref="ValueView"/>, or the
+    /// lowest and highest the curves it draws reach across what the lanes show, at least a value's
+    /// width apart, and a tenth more each way.
+    /// </summary>
+    public (float Low, float High) Values
+    {
+        get
+        {
+            if (ValueView is { } view)
+            {
+                return view;
+            }
+
+            float low = float.MaxValue;
+            float high = float.MinValue;
+            foreach (ClipCurve curve in CurvesShown.Select(at => Document!.Curves[at]))
+            {
+                for (int step = 0; step <= 64; step++)
+                {
+                    float value = curve.Sample(ViewStart + (step / 64f * ViewLength));
+                    (low, high) = (MathF.Min(low, value), MathF.Max(high, value));
+                }
+
+                foreach (CurveKey key in curve.Keys)
+                {
+                    (low, high) = (MathF.Min(low, key.Value), MathF.Max(high, key.Value));
+                }
+            }
+
+            if (low > high)
+            {
+                (low, high) = (0f, 1f);
+            }
+
+            if (high - low < 1e-4f)
+            {
+                (low, high) = (low - 0.5f, high + 0.5f);
+            }
+
+            float margin = (high - low) * 0.1f;
+            return (low - margin, high + margin);
+        }
+    }
+
+    /// <summary>Zooms the values the Curves view shows about one, by a factor: more than 1 shows less.</summary>
+    public void ZoomValues(float about, float factor)
+    {
+        if (!(factor > 0f) || !float.IsFinite(about))
+        {
+            return;
+        }
+
+        (float low, float high) = Values;
+        float length = Math.Clamp((high - low) / factor, 1e-4f, 1e7f);
+        float start = about - ((about - low) * (length / (high - low)));
+        ValueView = (start, start + length);
+    }
+
+    /// <summary>Moves the values the Curves view shows up by some amount; less for down.</summary>
+    public void PanValues(float by)
+    {
+        if (float.IsFinite(by))
+        {
+            (float low, float high) = Values;
+            ValueView = (low + by, high + by);
+        }
+    }
+
+    /// <summary>Has the Curves view fit what it draws again.</summary>
+    public void FitValues() => ValueView = null;
+
+    /// <summary>How the keys picked go on, as their curves have them, where they all go on alike; null where they differ, or no key is picked.</summary>
+    public KeyEase? PickedEase => Document is { } document ? AnimationSheet.EaseOf(document, Picks) : null;
+
+    /// <summary>How a key goes on, as its curve has it: Smooth, Linear or Constant.</summary>
+    public KeyEase EaseOf(SheetMark mark) => Document is { } document ? AnimationSheet.EaseOf(document, [mark]) ?? KeyEase.Curve : KeyEase.Curve;
+
+    /// <summary>Has the keys picked go on as <paramref name="ease"/> says, each a step of Ctrl+Z.</summary>
+    public bool SetEase(KeyEase ease)
+    {
+        List<SheetMark> keys = [.. Picks.Where(mark => mark.Kind == MarkKind.Key)];
+        List<SheetMark> kept = [.. Picks];
+        return keys.Count > 0 && Edit($"keys {KeyEases.NameOf(ease) ?? "as their curves"}", document => AnimationSheet.SetEase(document, keys, ease), kept);
+    }
+
+    /// <summary>Keys one curve at <paramref name="time"/>, at its value there: a double-click on it in the Curves view.</summary>
+    public bool KeyCurve(int curve, float time) => KeyCurves([curve], time);
+
+    /// <summary>Takes what is picked off the clip: keys, frames, events and markers; a curve left with no key goes too.</summary>
+    public bool RemovePicked()
+    {
+        List<SheetMark> gone = [.. Picks];
+        return gone.Count > 0 && Edit(gone.Count == 1 ? $"{Said(gone[0].Kind)} removed" : "keys removed", document => AnimationSheet.Remove(document, gone), []);
+    }
+
+    /// <summary>Whether Paste has something to put on the clip.</summary>
+    public bool CanPaste => _clipboard is { Items.Count: > 0 } && Document is not null;
+
+    /// <summary>Copies what is picked, for Paste to put on at the playhead; see <see cref="AnimationSheet.Copy"/>.</summary>
+    /// <returns>Whether something was copied.</returns>
+    public bool CopyPicked()
+    {
+        if (Document is not { } document || Picks.Count == 0)
+        {
+            return false;
+        }
+
+        _clipboard = AnimationSheet.Copy(document, Picks);
+        Notify(nameof(CanPaste));
+        return _clipboard.Items.Count > 0;
+    }
+
+    /// <summary>Puts what was copied on the picked clip from the playhead on, onto the same rows, and picks it; see <see cref="AnimationSheet.Paste"/>.</summary>
+    public bool Paste()
+    {
+        if (_clipboard is not { Items.Count: > 0 } clipboard)
+        {
+            return false;
+        }
+
+        float at = Snapped(Timeline.Time);
+        List<SheetMark> pasted = [];
+        return Edit("pasted", document => pasted.AddRange(AnimationSheet.Paste(document, clipboard, at)), pasted);
+    }
+
+    /// <summary>Keys at the playhead the curves of the rows picked by name, or, with none picked, every curve: K.</summary>
+    public bool KeyPicked()
+    {
+        _ = Picks;
+        IEnumerable<int> curves = _rows.Count > 0
+            ? Rows.Where(row => _rows.Contains(row.Key)).SelectMany(row => row.Curves)
+            : Enumerable.Range(0, Document?.Curves.Count ?? 0);
+        return KeyCurves([.. curves], Timeline.Time);
+    }
+
+    /// <summary>Keys a row's curves at <paramref name="time"/>, at the values they have there: a double-click on its lane.</summary>
+    public bool KeyRow(SheetRow row, float time)
+    {
+        ArgumentNullException.ThrowIfNull(row);
+        return KeyCurves(row.Curves, time);
+    }
+
+    /// <summary>A curve's value at the playhead, which its row shows; 0 for none.</summary>
+    public float ValueOf(int curve) => Document is { } document && curve >= 0 && curve < document.Curves.Count
+        ? document.Curves[curve].Sample(Timeline.Time)
+        : 0f;
+
+    /// <summary>
+    /// Keys curves at the playhead, on the sample it is nearest, at the values given, replacing a key
+    /// there: what a row's value typed or dragged, or its color picked, does.
+    /// </summary>
+    /// <param name="values">Each curve, by its place among the clip's, and its value.</param>
+    public bool SetValues(IReadOnlyList<(int Curve, float Value)> values)
+    {
+        ArgumentNullException.ThrowIfNull(values);
+        if (Document is not { } shown || values.Count == 0 || values.Any(each => each.Curve < 0 || each.Curve >= shown.Curves.Count || !float.IsFinite(each.Value)))
+        {
+            return false;
+        }
+
+        float time = Snapped(Timeline.Time);
+        return Edit($"{shown.Curves[values[0].Curve].Field} keyed", document =>
+        {
+            foreach ((int curve, float value) in values)
+            {
+                document.Curves[curve] = AnimationSheet.WithKey(document.Curves[curve], time, value, document.Samples);
+            }
+        });
+    }
+
+    /// <summary>Takes a row's curves off the clip, every key on them: Remove Property.</summary>
+    public bool RemoveRow(SheetRow row)
+    {
+        ArgumentNullException.ThrowIfNull(row);
+        List<int> curves = [.. row.Curves.Distinct().OrderDescending()];
+        return row.Kind is SheetRowKind.Element or SheetRowKind.Property or SheetRowKind.Part && curves.Count > 0
+            && Edit($"{row.Label} removed", document =>
+            {
+                foreach (int curve in curves.Where(curve => curve < document.Curves.Count))
+                {
+                    document.Curves.RemoveAt(curve);
+                }
+            }, []);
+    }
+
+    /// <summary>Moves the playhead to the next time anything is keyed, or the one before for fewer: Alt with . or ,.</summary>
+    public void StepKey(int by)
+    {
+        if (Document is not { } document || by == 0)
+        {
+            return;
+        }
+
+        float rate = document.Samples;
+        int now = AnimationSheet.Sample(Timeline.Time, rate);
+        IEnumerable<int> keyed = AnimationSheet.Everything(document).Select(mark => AnimationSheet.Sample(mark.Time, rate)).Distinct();
+        int? to = by > 0
+            ? keyed.Where(sample => sample > now).Select(sample => (int?)sample).Min()
+            : keyed.Where(sample => sample < now).Select(sample => (int?)sample).Max();
+        if (to is int sample)
+        {
+            SeekFrame(sample / rate);
+        }
+    }
+
+    /// <summary>Shows what is picked across the lanes, and a little more; the whole clip where nothing is: F.</summary>
+    public void FitPicked()
+    {
+        HashSet<SheetMark> picks = Picks;
+        if (picks.Count == 0)
+        {
+            Fit();
+            return;
+        }
+
+        float low = picks.Min(mark => mark.Time);
+        float length = MathF.Max(picks.Max(mark => mark.Time) - low, 4f / Samples);
+        ViewStart = MathF.Max(0f, low - (length * 0.1f));
+        ViewLength = length * 1.2f;
+        FitValues();
+        Reached();
+    }
+
+    /// <summary>
+    /// Puts images or slices dropped on the Sprite lane into the picked clip: in the natural order of
+    /// their names, a sample apart from the sample <paramref name="time"/> is on, each replacing a frame
+    /// at its time; picked as they land.
+    /// </summary>
+    /// <param name="dropped">What was dropped.</param>
+    /// <param name="time">Where it was let go of, in seconds from the clip's start.</param>
+    public bool DropFrames(IReadOnlyList<DraggedFrame> dropped, float time)
+    {
+        ArgumentNullException.ThrowIfNull(dropped);
+        if (dropped.Count == 0 || Document is not { } document || !float.IsFinite(time))
+        {
+            return false;
+        }
+
+        float rate = document.Samples;
+        int start = Math.Max(0, SampleOf(time, rate));
+        AssetDatabase database = _database();
+        List<ClipFrame> added = [.. SpriteAnimation.Ordered(dropped).Select((frame, at) =>
+            new ClipFrame((start + at) / rate, frame.Image, database.IdOf(frame.Image), frame.Slice?.Id))];
+        return Edit(added.Count == 1 ? "frame dropped" : "frames dropped", copy =>
+        {
+            HashSet<int> landing = [.. added.Select(frame => SampleOf(frame.Time, rate))];
+            List<ClipFrame> kept = [.. copy.Frames.Where(frame => !landing.Contains(SampleOf(frame.Time, rate)))];
+            copy.Frames.Clear();
+            copy.Frames.AddRange(kept.Concat(added));
+        }, [.. added.Select(FrameMark)]);
+    }
+
+    /// <summary>The frame shown at <paramref name="time"/>: the last it has reached, or the first before it; null for none.</summary>
+    public ClipFrame? FrameAt(float time)
+    {
+        IReadOnlyList<ClipFrame> frames = Frames;
+        ClipFrame? shown = null;
+        foreach (ClipFrame frame in frames)
+        {
+            if (frame.Time > time + 1e-5f)
+            {
+                break;
+            }
+
+            shown = frame;
+        }
+
+        return shown ?? (frames.Count > 0 ? frames[0] : null);
+    }
+
+    /// <summary>Where a frame's image is now: by its identity, or as written.</summary>
+    public string ImageOf(ClipFrame frame) => _database().Resolve(frame.Guid, frame.Image) ?? frame.Image;
+
+    /// <summary>
+    /// The picture of an image a frame shows, read from its source no larger than 2048 pixels each
+    /// way and kept until the file changes; null for one that cannot be read.
+    /// </summary>
+    public SourcePicture? PictureOf(string image)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(image);
+        string full = _database().FileOf(image) ?? System.IO.Path.Combine(_database().Root, image);
+        DateTime written;
+        try
+        {
+            written = File.GetLastWriteTimeUtc(full);
+        }
+        catch (Exception unread) when (unread is IOException or UnauthorizedAccessException or ArgumentException)
+        {
+            return null;
+        }
+
+        if (_pictures.TryGetValue(image, out (DateTime Written, SourcePicture? Picture) kept) && kept.Written == written)
+        {
+            return kept.Picture;
+        }
+
+        SourcePicture? picture;
+        try
+        {
+            picture = TextureImporter.Source(full, PictureSize);
+        }
+        catch (Native.AbyssException)
+        {
+            picture = null;
+        }
+
+        _pictures[image] = (written, picture);
+        return picture;
+    }
+
+    /// <summary>
+    /// What of its image a frame shows, as fractions of the image from its top left: its slice's
+    /// rectangle, or the whole image; null where its image cannot be read.
+    /// </summary>
+    public (float U0, float V0, float U1, float V1)? PartOf(ClipFrame frame)
+    {
+        string image = ImageOf(frame);
+        if (PictureOf(image) is not { SourceWidth: > 0, SourceHeight: > 0 } picture)
+        {
+            return null;
+        }
+
+        if (frame.Slice is not ulong id || _database().SpritesOf(image).Slice(id) is not { } slice)
+        {
+            return (0f, 0f, 1f, 1f);
+        }
+
+        float width = picture.SourceWidth;
+        float height = picture.SourceHeight;
+        return (slice.X / width, slice.Y / height, (slice.X + slice.Width) / width, (slice.Y + slice.Height) / height);
+    }
+
+    /// <summary>The images the picked clip's frames show, where they are now, in the order they first show; at most <see cref="MostPictures"/>.</summary>
+    public IReadOnlyList<string> Images => [.. Frames.Select(ImageOf).Distinct(StringComparer.OrdinalIgnoreCase).Take(MostPictures)];
+
+    /// <summary>A time as the ruler says it: seconds and frames at the clip's samples, <c>1:06</c>.</summary>
+    public string Stamp(float time)
+    {
+        int rate = Math.Max(1, (int)MathF.Round(Samples));
+        int frame = (int)MathF.Round(time * Samples);
+        return string.Create(CultureInfo.InvariantCulture, $"{frame / rate}:{frame % rate:00}");
+    }
+
+    /// <summary>Moves the playhead to a time, on the sample it is nearest, within the clip.</summary>
+    public void SeekFrame(float time)
+    {
+        float rate = Samples;
+        float last = IsElement ? Timeline.Reach : MathF.Max(0f, Timeline.Duration - (0.5f / rate));
+        Timeline.Seek(Math.Clamp(MathF.Round(time * rate) / rate, 0f, MathF.Max(last, 0f)));
+    }
+
+    /// <summary>Moves the playhead a frame on, or back for fewer, within the clip.</summary>
+    public void StepFrame(int by) => SeekFrame((FrameNumber + by) / Samples);
+
+    /// <summary>Moves the playhead to the clip's last frame.</summary>
+    public void ToEnd() => SeekFrame(Frames.Count > 0 ? Frames[^1].Time : Timeline.Duration);
+
+    /// <summary>Shows the whole clip across the lanes, and a little more, and the Curves view what it draws.</summary>
+    public void Fit()
+    {
+        FitValues();
+        ViewStart = 0f;
+        ViewLength = MathF.Max(Timeline.Duration, IsElement ? 1f : 1f / Samples) * 1.05f;
+        Reached();
+    }
+
+    /// <summary>
+    /// Lets the playhead of a UI element's clip go as far as the ruler shows, where a key makes the
+    /// clip longer; a sprite's stays on its frames.
+    /// </summary>
+    private void Reached() => Timeline.Reach = IsElement ? ViewStart + ViewLength : 0f;
+
+    /// <summary>Zooms the lanes about a time, by a factor: more than 1 shows less.</summary>
+    public void Zoom(float about, float factor)
+    {
+        if (!(factor > 0f) || !float.IsFinite(about))
+        {
+            return;
+        }
+
+        float length = Math.Clamp(ViewLength / factor, 2f / Samples, 3600f);
+        ViewStart = MathF.Max(0f, about - ((about - ViewStart) * (length / ViewLength)));
+        ViewLength = length;
+        Reached();
+    }
+
+    /// <summary>Moves what the lanes show along by some seconds, never before the start.</summary>
+    public void Pan(float seconds)
+    {
+        if (float.IsFinite(seconds))
+        {
+            ViewStart = MathF.Max(0f, ViewStart + seconds);
+            Reached();
+        }
+    }
+
+    /// <summary>
+    /// Moves the playhead on while it plays, and has the sprite followed drawn at the frame there while
+    /// the window is <paramref name="shown"/>; taken away where it is not, or nothing is followed.
+    /// Called each frame the editor draws.
+    /// </summary>
+    public void Tick(float seconds, bool shown)
+    {
+        Timeline.Advance(seconds);
+        if (IsElement)
+        {
+            Pose(shown);
+            return;
+        }
+
+        PoseShapes(shown);
+        if (!shown || Entity == 0 || Clip is not { Editable: true } || FrameAt(Timeline.Time) is not { } frame)
+        {
+            EndSpritePreview();
+            return;
+        }
+
+        (ulong Entity, string Image, ulong? Slice) wanted = (Entity, ImageOf(frame), frame.Slice);
+        if (_previewed == wanted)
+        {
+            return;
+        }
+
+        _previewed = wanted;
+        _engine.Post(world =>
+        {
+            try
+            {
+                world.PreviewSpriteFrame(wanted.Entity, wanted.Image, wanted.Slice);
+            }
+            catch (Native.AbyssException refused)
+            {
+                Log.Write(LogSeverity.Warning, "animation", $"{wanted.Image} could not be shown: {refused.Message}");
+            }
+        });
+    }
+
+    /// <summary>Takes away the sprite's preview, lets go of the canvas, or the blend shapes' weights shown, where any is shown.</summary>
+    public void EndPreview()
+    {
+        if (_posed is { } posed)
+        {
+            _posed = null;
+            _engine.Post(world => world.EndUiCanvasPose(posed.Entity));
+        }
+
+        EndShapePose();
+        EndSpritePreview();
+    }
+
+    /// <summary>Takes away the sprite's preview, where it is shown.</summary>
+    private void EndSpritePreview()
+    {
+        if (_previewed is not { } previewed)
+        {
+            return;
+        }
+
+        _previewed = null;
+        _engine.Post(world => world.EndSpritePreview(previewed.Entity));
+    }
+
+    /// <summary>
+    /// Shows the weights the picked clip's curves give the blend shapes under the Animator followed,
+    /// at the playhead, in what is drawn alone — the scene saves its weights as they are — each
+    /// frame the window is shown; lets go where it is not, or the clip sets no shape.
+    /// </summary>
+    private void PoseShapes(bool shown)
+    {
+        if (!shown || Entity == 0 || !HasAnimator || Clip is not { Editable: true } clip
+            || !Lanes.CurvesOf(clip.Name).Any(curve => BlendShapes.ShapeOf(curve.Field) is not null))
+        {
+            EndShapePose();
+            return;
+        }
+
+        if (_shapesPosed != 0 && _shapesPosed != Entity)
+        {
+            EndShapePose();
+        }
+
+        (ulong entity, string path, float time) = (Entity, clip.Path, Timeline.Time);
+        _shapesPosed = entity;
+        _engine.Post(world =>
+        {
+            try
+            {
+                if (!_clipIds.TryGetValue(path, out ClipId id))
+                {
+                    id = world.LoadClip(path);
+                    _clipIds[path] = id;
+                }
+
+                world.PoseBlendShapes(entity, id, time);
+            }
+            catch (Native.AbyssException refused)
+            {
+                if (_poseRefused != path)
+                {
+                    _poseRefused = path;
+                    Log.Write(LogSeverity.Warning, "animation", $"{path}'s blend shapes could not be shown: {refused.Message}");
+                }
+            }
+        });
+    }
+
+    /// <summary>Lets go of the blend shapes' weights shown, where they are.</summary>
+    private void EndShapePose()
+    {
+        if (_shapesPosed == 0)
+        {
+            return;
+        }
+
+        ulong entity = _shapesPosed;
+        _shapesPosed = 0;
+        _engine.Post(world =>
+        {
+            try
+            {
+                world.EndBlendShapePose(entity);
+            }
+            catch (Native.AbyssException)
+            {
+                // Gone already, and its weights with it.
+            }
+        });
+    }
+
+    /// <summary>
+    /// Holds what the canvas draws of the element's Animator at the playhead, each frame it is shown,
+    /// as the canvas makes its copy again whenever the document changes; lets go where it is not.
+    /// </summary>
+    private void Pose(bool shown)
+    {
+        if (!shown || Entity == 0 || !HasAnimator || Clip is not { Editable: true } clip)
+        {
+            EndPreview();
+            return;
+        }
+
+        (ulong entity, string path, float time) = (Entity, clip.Path, Timeline.Time);
+        _posed = (entity, path);
+        _engine.Post(world =>
+        {
+            try
+            {
+                if (!_clipIds.TryGetValue(path, out ClipId id))
+                {
+                    id = world.LoadClip(path);
+                    _clipIds[path] = id;
+                }
+
+                world.PoseUiCanvas(entity, id, time);
+                _poseRefused = null;
+            }
+            catch (Native.AbyssException refused)
+            {
+                if (_poseRefused != path)
+                {
+                    _poseRefused = path;
+                    Log.Write(LogSeverity.Warning, "animation", $"{path} could not be shown on the canvas: {refused.Message}");
+                }
+            }
+        });
+    }
+
+    /// <summary>Turns Record on or off; on only where <see cref="WhyNotRecord"/> says nothing.</summary>
+    /// <returns>Whether it is on now.</returns>
+    public bool SetRecording(bool on)
+    {
+        bool now = on && WhyNotRecord is null;
+        if (now != Recording)
+        {
+            Recording = now;
+            Notify(nameof(Recording));
+        }
+
+        return Recording;
+    }
+
+    /// <summary>
+    /// Puts curves animating <paramref name="property"/> of <paramref name="element"/> on the picked
+    /// clip, a key each at the playhead holding what the canvas shows of it now, so nothing moves
+    /// until a key says otherwise; those it has already are left as they are. Read off the world, so
+    /// done with the work posted to it.
+    /// </summary>
+    public void AddProperty(UiAnimated element, UiProperty property)
+    {
+        ArgumentNullException.ThrowIfNull(element);
+        ArgumentNullException.ThrowIfNull(property);
+        if (Clip is not { Editable: true } || Document is null)
+        {
+            return;
+        }
+
+        float time = Snapped(Timeline.Time);
+        _engine.Post(world =>
+        {
+            List<RecordedKey> keys = [];
+            foreach (string field in property.Fields)
+            {
+                (float Value, LengthUnit Unit)? shown = null;
+                try
+                {
+                    shown = world.CurveValue(element.Entity, field);
+                }
+                catch (Native.AbyssException refused)
+                {
+                    Log.Write(LogSeverity.Warning, "animation", $"{element.Name}'s {field} cannot be read: {refused.Message}");
+                }
+
+                (float value, LengthUnit unit) = shown ?? (0f, LengthUnit.Px);
+                keys.Add(new RecordedKey(field, unit, value, value));
+            }
+
+            Edit($"add {element.Name} {property.Name}", document =>
+            {
+                foreach (RecordedKey key in keys.Where(key => !document.Curves.Exists(curve => curve.Path == element.Path && curve.Field == key.Field)))
+                {
+                    document.Curves.Add(new ClipCurve(key.Field, false, [new CurveKey(time, key.After)]) { Path = element.Path, Unit = key.Unit });
+                }
+            });
+        });
+    }
+
+    /// <summary>
+    /// With Record on, keys at the playhead what an edit changed of <paramref name="entity"/>, one
+    /// of what the Animator moves, in place of the edit: each value's curve given a key there,
+    /// replacing one at the same sample; a curve made for one with none, starting from the value
+    /// before the edit at the clip's start where the playhead is past it. False, keying nothing, where
+    /// Record is off or the entity is not one the Animator moves: the edit is made as it would be.
+    /// </summary>
+    public bool Record(ulong entity, IReadOnlyList<RecordedKey> keys)
+    {
+        ArgumentNullException.ThrowIfNull(keys);
+        if (!Recording || keys.Count == 0 || Animated.FirstOrDefault(each => each.Entity == entity) is not { } element)
+        {
+            return false;
+        }
+
+        float time = Snapped(Timeline.Time);
+        Edit($"record {element.Name}", document =>
+        {
+            foreach (RecordedKey key in keys)
+            {
+                int at = document.Curves.FindIndex(curve => curve.Path == element.Path && curve.Field == key.Field);
+                if (at < 0)
+                {
+                    List<CurveKey> made = time > 1e-4f ? [new CurveKey(0f, key.Before), new CurveKey(time, key.After)] : [new CurveKey(0f, key.After)];
+                    document.Curves.Add(new ClipCurve(key.Field, false, made) { Path = element.Path, Unit = key.Unit });
+                    continue;
+                }
+
+                ClipCurve curve = document.Curves[at];
+                float half = 0.5f / Samples;
+                List<CurveKey> placed = [.. curve.Keys.Where(each => MathF.Abs(each.Time - time) > half), new CurveKey(time, key.After)];
+                document.Curves[at] = curve with { Keys = [.. placed.OrderBy(each => each.Time)] };
+            }
+        });
+        return true;
+    }
+
+    /// <summary>A time on the sample it is nearest.</summary>
+    private float Snapped(float time) => MathF.Round(time * Samples) / Samples;
+
+    /// <summary>
+    /// Makes a clip for the entity followed, named after it, in the open scene's folder, with nothing
+    /// to type: a state playing it put in the controller its Animator names, or, where it names none,
+    /// a controller made beside the clip, and the Animator asked for (<see cref="AnimatorWanted"/>).
+    /// </summary>
+    /// <returns>Whether a clip was made.</returns>
+    public bool Create()
+    {
+        if (WhyNotCreate is not null)
+        {
+            return false;
+        }
+
+        AssetDatabase database = _database();
+        string folder = _sceneFolder() ?? string.Empty;
+        string name = SafeName(EntityName);
+        string? why = AssetFiles.MakeFile(database.Root, folder, name, AnimationClipFiles.Extension, AnimationClipFiles.New, out string clip);
+        if (why is not null
+            || !database.Set(clip, ImportSettings.NothingSaid) || database.IdOf(clip) is not { Known: true } clipId)
+        {
+            Problem = $"No clip could be made: {why ?? "it could not be given an identity"}";
+            Notify(nameof(Problem));
+            return false;
+        }
+
+        string stem = System.IO.Path.GetFileNameWithoutExtension(clip);
+        var state = new ControllerState { Name = stem, Clip = clip, Model = clipId };
+        if (ControllerPath is { } controller && ReadController(controller) is { } document)
+        {
+            string before = document.Text();
+            ControllerDocument copy = document.Copy();
+            if (copy.Layers.Count == 0)
+            {
+                copy.Layers.Add(new ControllerLayer { Name = "Base" });
+            }
+
+            ControllerLayer layer = copy.Layers[0];
+            state.Name = Unused(layer, stem);
+            layer.States.Add(state);
+            _read = null;
+            _rescan();
+            Changed?.Invoke(new ControllerFileChange(controller, before, copy.Text(), $"add {state.Name}"));
+        }
+        else
+        {
+            var made = new ControllerDocument();
+            made.Layers.Add(new ControllerLayer { Name = "Base", States = { state } });
+            string? unmade = AssetFiles.MakeFile(database.Root, System.IO.Path.GetDirectoryName(clip)?.Replace('\\', '/') ?? string.Empty, name, ControllerFiles.Extension, made.Text(), out string controllerPath);
+            if (unmade is not null
+                || !database.Set(controllerPath, ImportSettings.NothingSaid) || database.IdOf(controllerPath) is not { Known: true } controllerId)
+            {
+                Problem = $"No controller could be made: {unmade ?? "it could not be given an identity"}";
+                Notify(nameof(Problem));
+                return false;
+            }
+
+            _rescan();
+            Controller = controllerId;
+            HasAnimator = true;
+            AnimatorWanted?.Invoke(new AnimateRequest(Entity, controllerPath, controllerId, IsElement));
+        }
+
+        _read = null;
+        Clips = ClipsOf(ControllerPath);
+        Notify(nameof(Clips));
+        Pick(Clips.FirstOrDefault(listed => listed.Path == clip));
+        return true;
+    }
+
+    /// <inheritdoc/>
+    public IReadOnlyList<ClipCurve> CurvesOf(string clip) => Lanes.CurvesOf(clip);
+
+    /// <inheritdoc/>
+    public void AddCurve(string field) => Lanes.AddCurve(field);
+
+    /// <inheritdoc/>
+    public Func<IReadOnlyList<CurveShape>> CurveShapes => Lanes.CurveShapes;
+
+    /// <inheritdoc/>
+    public void AddShapeCurve(CurveShape shape) => Lanes.AddShapeCurve(shape);
+
+    /// <summary>
+    /// The blend shapes of the meshes under the Animator followed, the Animator's own with them, each
+    /// by the path down to it: what <b>+ Curve</b> lists. Each node's shapes are asked of the world
+    /// once while the Animator is followed, so a node's are listed from the frame after it is first
+    /// seen.
+    /// </summary>
+    private IReadOnlyList<CurveShape> ShapesUnder()
+    {
+        if (Entity == 0 || !HasAnimator)
+        {
+            return [];
+        }
+
+        if (_shapeNames.Animator != Entity)
+        {
+            _shapeNames = (Entity, []);
+        }
+
+        Dictionary<ulong, IReadOnlyList<string>> names = _shapeNames.Names;
+        var shapes = new List<CurveShape>();
+        foreach (UiAnimated under in _animated(Entity).Where(under => under.Carries.Contains(BlendShapes.List, StringComparer.Ordinal)))
+        {
+            if (names.TryGetValue(under.Entity, out IReadOnlyList<string>? known))
+            {
+                shapes.AddRange(known.Select(shape => new CurveShape(under.Path, shape)));
+                continue;
+            }
+
+            names[under.Entity] = [];
+            ulong node = under.Entity;
+            _engine.Post(world =>
+            {
+                try
+                {
+                    names[node] = world.BlendShapeNames(node);
+                }
+                catch (Native.AbyssException)
+                {
+                    // Gone since, which the next look sees.
+                }
+            });
+        }
+
+        return shapes;
+    }
+
+    /// <inheritdoc/>
+    public void RemoveCurve(int curve) => Lanes.RemoveCurve(curve);
+
+    /// <inheritdoc/>
+    public void SetSmooth(int curve, bool smooth) => Lanes.SetSmooth(curve, smooth);
+
+    /// <inheritdoc/>
+    public void AddKey(int curve) => Lanes.AddKey(curve);
+
+    /// <inheritdoc/>
+    public void MoveKey(int curve, int key, float time, float value) => Lanes.MoveKey(curve, key, time, value);
+
+    /// <inheritdoc/>
+    public void RemoveKey(int curve, int key) => Lanes.RemoveKey(curve, key);
+
+    /// <inheritdoc/>
+    public IReadOnlyList<ClipMarker> MarkersOf(string clip) => Lanes.MarkersOf(clip);
+
+    /// <inheritdoc/>
+    public IReadOnlyList<string> MarkerNames() => Lanes.MarkerNames();
+
+    /// <inheritdoc/>
+    public void AddMarker(string name) => Lanes.AddMarker(name);
+
+    /// <inheritdoc/>
+    public void MoveMarker(int index, float time) => Lanes.MoveMarker(index, time);
+
+    /// <inheritdoc/>
+    public void RenameMarker(int index, string name) => Lanes.RenameMarker(index, name);
+
+    /// <inheritdoc/>
+    public void RemoveMarker(int index) => Lanes.RemoveMarker(index);
+
+    /// <inheritdoc/>
+    public IReadOnlyList<ClipEvent> EventsOf(string clip) => Lanes.EventsOf(clip);
+
+    /// <inheritdoc/>
+    public void AddEvent(string type) => Lanes.AddEvent(type);
+
+    /// <inheritdoc/>
+    public void MoveEvent(int index, float time) => Lanes.MoveEvent(index, time);
+
+    /// <inheritdoc/>
+    public void RemoveEvent(int index) => Lanes.RemoveEvent(index);
+
+    /// <summary>The sample a time is nearest, at <paramref name="rate"/> a second.</summary>
+    private static int SampleOf(float time, float rate) => (int)MathF.Round(time * rate);
+
+    /// <summary>Whether two clips have the same curves in the same places, by what each writes.</summary>
+    private static bool SameCurves(AnimationClipDocument one, AnimationClipDocument other) =>
+        one.Curves.Select(curve => (curve.Path, curve.Field)).SequenceEqual(other.Curves.Select(curve => (curve.Path, curve.Field)));
+
+    /// <summary>A frame as the rows pick it.</summary>
+    private static SheetMark FrameMark(ClipFrame frame) => new(MarkKind.Frame, -1, frame.Time);
+
+    /// <summary>What an edit of one thing calls it: <c>key</c>, <c>frame</c>.</summary>
+    private static string Said(MarkKind kind) => kind switch
+    {
+        MarkKind.Frame => "frame",
+        MarkKind.Event => "event",
+        MarkKind.Marker => "marker",
+        _ => "key",
+    };
+
+    /// <summary>
+    /// What is picked along the rows, an event, marker or key the timeline was told to pick since
+    /// taken in first: what edits under the rows pick is told before the clip they change is read.
+    /// </summary>
+    private HashSet<SheetMark> Picks
+    {
+        get
+        {
+            if (_pending)
+            {
+                _pending = false;
+                _marks.Clear();
+                _rows.Clear();
+                if (TimelineMark() is { } mark)
+                {
+                    _marks.Add(mark);
+                }
+                else if (Timeline.PickedCurve is int curve)
+                {
+                    _rows.Add($"curve:{curve}");
+                }
+            }
+
+            return _marks;
+        }
+    }
+
+    /// <summary>What the timeline has picked, as the rows pick it; null for nothing, or a curve with no key.</summary>
+    private SheetMark? TimelineMark()
+    {
+        if (Document is not { } document)
+        {
+            return null;
+        }
+
+        if (Timeline.PickedEvent is int placed && placed < document.Events.Count)
+        {
+            return new SheetMark(MarkKind.Event, -1, document.Events[placed].Time);
+        }
+
+        if (Timeline.PickedMarker is int marker && marker < document.Markers.Count)
+        {
+            return new SheetMark(MarkKind.Marker, -1, document.Markers[marker].Time);
+        }
+
+        return Timeline.PickedCurve is int curve && curve < document.Curves.Count && Timeline.PickedKey is int key && key < document.Curves[curve].Keys.Count
+            ? new SheetMark(MarkKind.Key, curve, document.Curves[curve].Keys[key].Time)
+            : null;
+    }
+
+    /// <summary>
+    /// What is picked told to the timeline, so what is picked of one kind alone — an event, a marker,
+    /// a curve's key or keys — is shown under the rows to edit; and told about.
+    /// </summary>
+    private void Picked()
+    {
+        HashSet<SheetMark> picks = Picks;
+        _syncing = true;
+        try
+        {
+            Timeline.PickEvent(null);
+            Timeline.PickMarker(null);
+            Timeline.PickCurve(null);
+            if (Document is { } document && picks.Count > 0)
+            {
+                SheetMark first = picks.First();
+                bool alike = picks.All(mark => mark.Kind == first.Kind && mark.Curve == first.Curve);
+                bool once = picks.All(mark => mark.Time == first.Time);
+                if (alike && once && first.Kind == MarkKind.Event)
+                {
+                    Timeline.PickEvent(document.Events.FindIndex(placed => placed.Time == first.Time));
+                }
+                else if (alike && once && first.Kind == MarkKind.Marker)
+                {
+                    Timeline.PickMarker(document.Markers.FindIndex(marker => marker.Time == first.Time));
+                }
+                else if (alike && first.Kind == MarkKind.Key && first.Curve < document.Curves.Count)
+                {
+                    int key = document.Curves[first.Curve].Keys.ToList().FindIndex(each => each.Time == first.Time);
+                    Timeline.PickCurve(first.Curve, picks.Count == 1 ? key : null);
+                }
+            }
+        }
+        finally
+        {
+            _syncing = false;
+        }
+
+        Notify(nameof(Marks));
+        Notify(nameof(PickedCount));
+    }
+
+    /// <summary>Picks nothing, and no row's name, without telling the timeline: what a clip or an entity followed afresh starts with.</summary>
+    private void ClearPicks()
+    {
+        _pending = false;
+        _marks.Clear();
+        _rows.Clear();
+    }
+
+    /// <summary>
+    /// What is picked kept where it still is in <paramref name="document"/>; keys let go of where its
+    /// curves are not the <paramref name="same"/> as before, as a key is picked by its curve's place.
+    /// </summary>
+    private void Prune(AnimationClipDocument document, bool same)
+    {
+        HashSet<SheetMark> picks = Picks;
+        int before = picks.Count;
+        picks.IntersectWith(AnimationSheet.Everything(document));
+        if (!same)
+        {
+            picks.RemoveWhere(mark => mark.Kind == MarkKind.Key);
+            _rows.RemoveWhere(row => row.StartsWith("curve:", StringComparison.Ordinal));
+        }
+
+        if (picks.Count != before)
+        {
+            Notify(nameof(Marks));
+            Notify(nameof(PickedCount));
+        }
+    }
+
+    /// <summary>Keys curves at <paramref name="time"/>, on the sample it is nearest, at their values there, and picks the keys.</summary>
+    private bool KeyCurves(IReadOnlyList<int> curves, float time)
+    {
+        if (curves.Count == 0 || !float.IsFinite(time))
+        {
+            return false;
+        }
+
+        List<SheetMark> keyed = [];
+        return Edit(curves.Count == 1 ? "key" : "keys", document => keyed.AddRange(AnimationSheet.Key(document, curves, time)), keyed);
+    }
+
+    /// <summary>A file's name made of an entity's: what a path cannot hold made underscores; Animation for nothing.</summary>
+    private static string SafeName(string name) => AssetFiles.SafeName(name, "Animation");
+
+    /// <summary>A name no state of <paramref name="layer"/> has: <paramref name="wanted"/>, or numbered on from it.</summary>
+    private static string Unused(ControllerLayer layer, string wanted)
+    {
+        string name = wanted;
+        for (int number = 1; layer.States.Any(state => state.Name == name); number++)
+        {
+            name = $"{wanted} {number}";
+        }
+
+        return name;
+    }
+
+    /// <summary>The clips a controller's states name, each where it is now, in their order, once each.</summary>
+    private IReadOnlyList<AnimationWindowClip> ClipsOf(string? controller)
+    {
+        if (controller is null || _database().Root is not { Length: > 0 } root)
+        {
+            return [];
+        }
+
+        DateTime written;
+        try
+        {
+            written = File.GetLastWriteTimeUtc(_database().FileOf(controller) ?? System.IO.Path.Combine(root, controller));
+        }
+        catch (Exception unread) when (unread is IOException or UnauthorizedAccessException or ArgumentException)
+        {
+            return [];
+        }
+
+        if (_read is { } read && read.Path == controller && read.Written == written)
+        {
+            return read.Clips;
+        }
+
+        AssetDatabase database = _database();
+        List<AnimationWindowClip> clips = [];
+        foreach (ControllerState state in ReadController(controller)?.Layers.SelectMany(layer => layer.States) ?? [])
+        {
+            IEnumerable<(string Clip, AssetGuid Model)> named = (state.Blend?.Points.Select(point => (point.Clip, point.Model)) ?? []).Prepend((state.Clip, state.Model));
+            foreach ((string clip, AssetGuid model) in named.Where(each => each.Clip.Length > 0))
+            {
+                int at = clip.IndexOf('#', StringComparison.Ordinal);
+                string now = at >= 0
+                    ? (database.Resolve(model, clip[..at]) ?? clip[..at]) + clip[at..]
+                    : database.Resolve(model, clip) ?? clip;
+                string name = AnimationClipFiles.NameOf(now) ?? now;
+                if (!clips.Exists(listed => listed.Path == now))
+                {
+                    clips.Add(new AnimationWindowClip(now, name, model));
+                }
+            }
+        }
+
+        _read = (controller, written, clips);
+        return clips;
+    }
+
+    /// <summary>What a controller file says, or null where it cannot be read.</summary>
+    private ControllerDocument? ReadController(string controller)
+    {
+        try
+        {
+            return ControllerDocument.Parse(File.ReadAllText(_database().FileOf(controller) ?? System.IO.Path.Combine(_database().Root, controller)));
+        }
+        catch (Exception unread) when (unread is IOException or UnauthorizedAccessException or FormatException or ArgumentException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>Reads the picked clip file.</summary>
+    private void Read()
+    {
+        Document = null;
+        Problem = null;
+        if (Clip is { Editable: true } clip)
+        {
+            try
+            {
+                Document = AnimationClipDocument.Parse(File.ReadAllText(_database().FileOf(clip.Path) ?? System.IO.Path.Combine(_database().Root, clip.Path)));
+            }
+            catch (Exception unread) when (unread is IOException or UnauthorizedAccessException or FormatException or ArgumentException)
+            {
+                Problem = $"{clip.Path} cannot be read: {unread.Message}";
+            }
+        }
+
+        Notify(nameof(Document));
+        Notify(nameof(Problem));
+    }
+
+    /// <summary>Reads the picked clip file again, keeping the playhead and the frames picked where they still are.</summary>
+    private void Reread()
+    {
+        AnimationClipDocument? was = Document;
+        Read();
+        Timeline.Refresh(TimelineClip() is { } clip ? [clip] : []);
+        if (Document is { } document)
+        {
+            Prune(document, was is not null && SameCurves(was, document));
+        }
+    }
+
+    /// <summary>The picked clip as the timeline holds it, or null.</summary>
+    private Abyss.Core.Scenes.ModelClip? TimelineClip() => Clip is not { } clip ? null
+        : new Abyss.Core.Scenes.ModelClip(clip.Name, Document?.Length ?? 0f, Document?.Loop ?? false, 0, Document?.Frames.Count ?? 0);
+
+    /// <summary>The picked clip's events, curves and markers as clip settings keep a clip's, under its name.</summary>
+    private ClipSettings Settings()
+    {
+        if (Document is not { } document || Timeline.Clip is not { } clip)
+        {
+            return ClipSettings.Default;
+        }
+
+        return ClipSettings.Default with
+        {
+            Events = new Dictionary<string, IReadOnlyList<ClipEvent>>(StringComparer.Ordinal) { [clip.Name] = [.. document.Events] },
+            Curves = new Dictionary<string, IReadOnlyList<ClipCurve>>(StringComparer.Ordinal) { [clip.Name] = [.. document.Curves] },
+            Markers = new Dictionary<string, IReadOnlyList<ClipMarker>>(StringComparer.Ordinal) { [clip.Name] = [.. document.Markers] },
+        };
+    }
+
+    /// <summary>What the lanes changed, written into the picked clip.</summary>
+    private void EditSettings(ClipSettings settings)
+    {
+        if (Timeline.Clip is not { } clip)
+        {
+            return;
+        }
+
+        Edit("timeline", document =>
+        {
+            document.Events.Clear();
+            document.Events.AddRange(settings.EventsOf(clip.Name));
+            document.Curves.Clear();
+            document.Curves.AddRange(settings.CurvesOf(clip.Name));
+            document.Markers.Clear();
+            document.Markers.AddRange(settings.MarkersOf(clip.Name));
+        });
+    }
+
+    /// <summary>
+    /// Changes a copy of the picked clip, and the file, raising the change; what is
+    /// <paramref name="picked"/> picked once it is changed, or, where that is null, what is picked
+    /// kept where it still is.
+    /// </summary>
+    private bool Edit(string what, Action<AnimationClipDocument> change, IReadOnlyCollection<SheetMark>? picked = null)
+    {
+        if (Clip is not { Editable: true } clip || Document is not { } document)
+        {
+            return false;
+        }
+
+        string before = document.Text();
+        AnimationClipDocument copy = document.Copy();
+        change(copy);
+        copy.Order();
+        string after = copy.Text();
+        if (after == before)
+        {
+            return false;
+        }
+
+        bool same = SameCurves(document, copy);
+        Document = copy;
+        Timeline.Refresh(TimelineClip() is { } shown ? [shown] : []);
+        if (picked is not null)
+        {
+            _ = Picks;
+            _marks.Clear();
+            _marks.UnionWith(picked);
+            Picked();
+        }
+        else
+        {
+            Prune(copy, same);
+        }
+
+        Notify(nameof(Document));
+        Changed?.Invoke(new AnimationClipFileChange(clip.Path, before, after, $"{clip.Name} {what}"));
+        return true;
+    }
+}

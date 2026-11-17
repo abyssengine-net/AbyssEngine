@@ -1,0 +1,41 @@
+{
+  "abyssAudio": 2,
+  "next": 8,
+  "buses": [
+    {
+      "id": 0,
+      "name": "Master"
+    },
+    {
+      "id": 1,
+      "name": "SFX",
+      "send": 0
+    },
+    {
+      "id": 2,
+      "name": "UI",
+      "send": 1
+    },
+    {
+      "id": 3,
+      "name": "InGame",
+      "send": 1,
+      "followsTimeScale": true,
+      "effects": [
+        {
+          "kind": "delay",
+          "time": 839.59503,
+          "feedback": -6,
+          "mix": 0.5
+        },
+        {
+          "kind": "reverb",
+          "roomSize": 0.9,
+          "damping": 0.1,
+          "stereoWidth": 1,
+          "mix": 0.5
+        }
+      ]
+    }
+  ]
+}

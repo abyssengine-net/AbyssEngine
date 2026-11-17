@@ -1,0 +1,209 @@
+{
+  "abyssInput": 1,
+  "maps": [
+    {
+      "id": "122fb0bdbee384bd",
+      "name": "Player",
+      "priority": 0,
+      "enabled": true,
+      "actions": [
+        {
+          "id": "3219e890154b9e3f",
+          "name": "Move",
+          "type": "Vector2",
+          "bindings": [
+            {
+              "id": "cb15d39d0a6ebb53",
+              "composite": {
+                "up": {
+                  "key": "W"
+                },
+                "down": {
+                  "key": "S"
+                },
+                "left": {
+                  "key": "A"
+                },
+                "right": {
+                  "key": "D"
+                }
+              }
+            },
+            {
+              "id": "10aa2e6c25128fc7",
+              "composite": {
+                "up": {
+                  "key": "ArrowUp"
+                },
+                "down": {
+                  "key": "ArrowDown"
+                },
+                "left": {
+                  "key": "ArrowLeft"
+                },
+                "right": {
+                  "key": "ArrowRight"
+                }
+              }
+            },
+            {
+              "id": "8f0cb683886829da",
+              "stick": "Left",
+              "deadzone": 0.2
+            }
+          ]
+        },
+        {
+          "id": "1759d67866333d25",
+          "name": "Look",
+          "type": "Vector2",
+          "bindings": [
+            {
+              "id": "f8075b51ed0bf55a",
+              "mouse": "Motion"
+            },
+            {
+              "id": "ffa749919670f687",
+              "stick": "Right",
+              "deadzone": 0.2
+            }
+          ]
+        },
+        {
+          "id": "f903b5715b13271c",
+          "name": "Jump",
+          "type": "Button",
+          "bindings": [
+            {
+              "id": "bc867645c8803632",
+              "key": "Space"
+            },
+            {
+              "id": "2f8ddf52626fd2f3",
+              "button": "South"
+            }
+          ]
+        },
+        {
+          "id": "bf0469979f89ebc8",
+          "name": "Interact",
+          "type": "Button",
+          "bindings": [
+            {
+              "id": "558e74f8e51b27dd",
+              "key": "E"
+            },
+            {
+              "id": "cc714fafeeabd8fa",
+              "button": "West"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "38531e205f81529f",
+      "name": "UI",
+      "priority": 10,
+      "enabled": false,
+      "actions": [
+        {
+          "id": "8993696b24b416d5",
+          "name": "Navigate",
+          "type": "Vector2",
+          "bindings": [
+            {
+              "id": "1fc4a80448124893",
+              "composite": {
+                "up": {
+                  "key": "ArrowUp"
+                },
+                "down": {
+                  "key": "ArrowDown"
+                },
+                "left": {
+                  "key": "ArrowLeft"
+                },
+                "right": {
+                  "key": "ArrowRight"
+                }
+              }
+            },
+            {
+              "id": "93da59e15c2380f8",
+              "stick": "Left",
+              "deadzone": 0.5
+            },
+            {
+              "id": "2b44077543b549a4",
+              "stick": "DPad"
+            }
+          ]
+        },
+        {
+          "id": "05569d1fbc786f69",
+          "name": "Submit",
+          "type": "Button",
+          "bindings": [
+            {
+              "id": "36d98aa6acf7eaeb",
+              "key": "Enter"
+            },
+            {
+              "id": "db121ded18a5d73f",
+              "button": "South"
+            }
+          ]
+        },
+        {
+          "id": "0e1bf26b232cbdfc",
+          "name": "Cancel",
+          "type": "Button",
+          "bindings": [
+            {
+              "id": "b4a8094d147a79d2",
+              "key": "Escape"
+            },
+            {
+              "id": "88d5ce6894383241",
+              "button": "East"
+            }
+          ]
+        },
+        {
+          "id": "ef34ce538a530806",
+          "name": "Point",
+          "type": "Vector2",
+          "bindings": [
+            {
+              "id": "f0aec389be06c2c1",
+              "mouse": "Position"
+            }
+          ]
+        },
+        {
+          "id": "253c1680c1882495",
+          "name": "Click",
+          "type": "Button",
+          "bindings": [
+            {
+              "id": "3ce491c510e857c8",
+              "mouse": "Left"
+            }
+          ]
+        },
+        {
+          "id": "a0698058dda7cb38",
+          "name": "Scroll",
+          "type": "Vector2",
+          "bindings": [
+            {
+              "id": "9253129346917a15",
+              "mouse": "Scroll"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

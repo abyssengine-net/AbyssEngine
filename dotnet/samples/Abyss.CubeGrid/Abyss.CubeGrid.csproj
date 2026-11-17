@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    A light, a camera and a grid of four hundred cubes that turn as it plays: the scene
+    tools/inspect-editor.ps1 drives the editor against, whose clicks and pixels are written for it.
+    The scene is tools/make-cube-grid.cs's, and its cubes' turning this game's C#.
+  -->
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>Abyss.CubeGrid</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Abyss.Core\Abyss.Core.csproj" />
+    <ProjectReference Include="..\..\src\Abyss.SourceGenerators\Abyss.SourceGenerators.csproj"
+                      OutputItemType="Analyzer"
+                      ReferenceOutputAssembly="false" />
+  </ItemGroup>
+
+  <Import Project="..\..\build\Abyss.Game.targets" />
+
+</Project>

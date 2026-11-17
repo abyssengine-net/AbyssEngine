@@ -1,0 +1,206 @@
+using System.Buffers.Binary;
+using System.Runtime.InteropServices;
+using Abyss.Core;
+using Abyss.Native;
+
+namespace Abyss.Core.Tests;
+
+/// <summary>
+/// The engine's texture importer from C#: what it made crosses as the engine lays it out, a
+/// preview of it, a world reading it in place of its source, and what cannot be imported refused.
+/// </summary>
+public sealed class TextureImporterTests : IDisposable
+{
+    private readonly string _root = Path.Combine(Path.GetTempPath(), $"abyss-texture-importer-{Guid.NewGuid():N}");
+
+    public TextureImporterTests()
+    {
+        Directory.CreateDirectory(Path.Combine(_root, "assets", "textures"));
+        File.Copy(Path.Combine(AppContext.BaseDirectory, "assets", "textures", "checker.png"), Source);
+    }
+
+    private string Source => Path.Combine(_root, "assets", "textures", "checker.png");
+
+    private string Artifact => Path.Combine(_root, "cache", "checker.ktx2");
+
+    public void Dispose()
+    {
+        try
+        {
+            Directory.Delete(_root, recursive: true);
+        }
+        catch (IOException)
+        {
+            // A test that cannot tidy up is not a test that failed.
+        }
+    }
+
+    /// <summary>What an import made is the thirty-two bytes the engine writes.</summary>
+    [Fact]
+    public void AnImportedTextureIsTheSizeTheAbiNames()
+    {
+        Assert.Equal(32, Marshal.SizeOf<ImportedTexture>());
+        Assert.True(TextureImporter.Version >= 1);
+    }
+
+    /// <summary>
+    /// A texture imported at a Max Size, its mipmaps down to one texel; a preview of one mipmap's
+    /// red; and a world reading the import at once in place of its source.
+    /// </summary>
+    [Fact]
+    public void ATextureIsImportedPreviewedAndRead()
+    {
+        ImportedTexture made = TextureImporter.Import(Source, new ImportSettings(default, default, default, default, MaxSize: 32), Artifact);
+
+        Assert.Equal(new ImportedTexture(32, 32, 6, ImportedFormat.Bc1Srgb, 696, 64, 64), made);
+        Assert.Equal("BC1 sRGB", made.FormatName);
+
+        TexturePreview preview = TextureImporter.Preview(Artifact, 1, PreviewChannel.Red, 8);
+        Assert.Equal((8u, 8u, 8 * 8 * 4), (preview.Width, preview.Height, preview.Pixels.Length));
+        Assert.All(preview.Pixels.Chunk(4), pixel => Assert.Equal(pixel[0], pixel[1]));
+
+        using World world = World.Create(new WorldSetup { Assets = new AssetSetup(Path.Combine(_root, "assets")) });
+        world.UseImported("textures/checker.png", Artifact, ImportSettings.NothingSaid);
+        ImageId image = world.LoadImage("textures/checker.png");
+        Assert.Equal(AssetState.Loaded, world.StateOf(image));
+    }
+
+    /// <summary>A single channel is imported as its red alone, a byte a texel, and named so.</summary>
+    [Fact]
+    public void ASingleChannelIsAByteATexel()
+    {
+        var single = new ImportSettings(default, default, default, default, TextureType: ImportTextureType.SingleChannel, Compression: ImportCompression.Uncompressed);
+        ImportedTexture made = TextureImporter.Import(Source, single, Artifact);
+
+        Assert.Equal(ImportedFormat.R8, made.Format);
+        Assert.Equal("R8 linear", made.FormatName);
+        Assert.Equal(5461ul, made.Bytes);
+        Assert.Equal((64u, 64u), (TextureImporter.Preview(Artifact, 0, PreviewChannel.Rgb, 64).Width, TextureImporter.Preview(Artifact, 6, PreviewChannel.Rgb, 64).Width));
+    }
+
+    /// <summary>
+    /// Compressed, each type takes its format, named so: a single channel BC4, a normal map BC5,
+    /// color at high quality BC7; and a texture's every level is whole blocks.
+    /// </summary>
+    [Fact]
+    public void ATexturesTypeAndCompressionChooseItsFormat()
+    {
+        ImportedTexture Made(ImportTextureType type, ImportCompression compression) =>
+            TextureImporter.Import(Source, new ImportSettings(default, default, default, default, TextureType: type, Compression: compression), Artifact);
+
+        ImportedTexture single = Made(ImportTextureType.SingleChannel, ImportCompression.Default);
+        Assert.Equal((ImportedFormat.Bc4, "BC4 linear"), (single.Format, single.FormatName));
+        Assert.Equal(2744ul, single.Bytes);
+
+        ImportedTexture normal = Made(ImportTextureType.NormalMap, ImportCompression.HighQuality);
+        Assert.Equal((ImportedFormat.Bc5, "BC5 linear"), (normal.Format, normal.FormatName));
+
+        ImportedTexture high = Made(ImportTextureType.Default, ImportCompression.HighQuality);
+        Assert.Equal((ImportedFormat.Bc7Srgb, "BC7 sRGB"), (high.Format, high.FormatName));
+        Assert.Equal(single.Bytes * 2, high.Bytes);
+
+        ImportedTexture low = Made(ImportTextureType.Sprite, ImportCompression.LowQuality);
+        Assert.Equal(ImportedFormat.Bc1Srgb, low.Format);
+    }
+
+    /// <summary>What cannot be imported, previewed or read is refused, saying which file.</summary>
+    [Fact]
+    public void WhatCannotBeImportedIsRefused()
+    {
+        AbyssException missing = Assert.Throws<AbyssException>(() => TextureImporter.Import(Path.Combine(_root, "none.png"), ImportSettings.NothingSaid, Artifact));
+        Assert.Contains("none.png", missing.Message, StringComparison.Ordinal);
+        Assert.Throws<AbyssException>(() => TextureImporter.Import(Source, new ImportSettings(default, default, default, default, MaxSize: 100), Artifact));
+        Assert.Throws<AbyssException>(() => TextureImporter.Preview(Artifact, 0, PreviewChannel.Rgb, 16));
+
+        TextureImporter.Import(Source, ImportSettings.NothingSaid, Artifact);
+        Assert.Throws<AbyssException>(() => TextureImporter.Preview(Artifact, 9, PreviewChannel.Rgb, 16));
+
+        using World world = World.Create(new WorldSetup { Assets = new AssetSetup(Path.Combine(_root, "assets")) });
+        world.LoadImage("textures/checker.png");
+        Assert.Throws<AbyssException>(() => world.UseImported("textures/checker.png", Path.Combine(_root, "cache", "none.ktx2"), ImportSettings.NothingSaid));
+    }
+    /// <summary>
+    /// A JPEG, a BMP and a TGA are imported as a PNG is, and read by a world in its source's place:
+    /// their size, and their green, a JPEG's within what its compression loses.
+    /// </summary>
+    [Theory]
+    [InlineData("green.jpg", 4)]
+    [InlineData("green.JPEG", 4)]
+    [InlineData("green.bmp", 1)]
+    [InlineData("green.tga", 1)]
+    public void AJpegABmpAndATgaAreImported(string name, int within)
+    {
+        string source = Path.Combine(_root, "assets", "textures", name);
+        File.WriteAllBytes(source, Green(name));
+        string artifact = Path.Combine(_root, "cache", name + ".ktx2");
+
+        var uncompressed = new ImportSettings(default, default, default, default, Compression: ImportCompression.Uncompressed);
+        ImportedTexture made = TextureImporter.Import(source, uncompressed, artifact);
+        Assert.Equal((16u, 8u), (made.Width, made.Height));
+
+        byte[] texel = TextureImporter.Preview(artifact, 0, PreviewChannel.Rgb, 16).Pixels[..4];
+        Assert.InRange(texel[0], 30 - within, 30 + within);
+        Assert.InRange(texel[1], 160 - within, 160 + within);
+        Assert.InRange(texel[2], 90 - within, 90 + within);
+        Assert.Equal(255, texel[3]);
+
+        using World world = World.Create(new WorldSetup { Assets = new AssetSetup(Path.Combine(_root, "assets")) });
+        world.UseImported($"textures/{name}", artifact, uncompressed);
+        Assert.Equal(AssetState.Loaded, world.StateOf(world.LoadImage($"textures/{name}")));
+    }
+
+    /// <summary>A green image 16 by 8 in the format <paramref name="name"/>'s extension names.</summary>
+    private static byte[] Green(string name) => Path.GetExtension(name).ToLowerInvariant() switch
+    {
+        ".jpg" or ".jpeg" => Convert.FromBase64String(GreenJpeg),
+        ".bmp" => Bmp(16, 8, 30, 160, 90),
+        _ => Tga(16, 8, 30, 160, 90),
+    };
+
+    /// <summary>A JPEG 16 by 8 of one green, (30, 160, 90), as Windows' own encoder wrote it.</summary>
+    private const string GreenJpeg = "/9j/4AAQSkZJRgABAQEAYABgAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/2wBDAQkJCQwLDBgNDRgyIRwhMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjL/wAARCAAIABADASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwChRRRXGfFn/9k=";
+
+    /// <summary>A BMP of one color, 24 bits a pixel, its rows bottom up and padded to four bytes.</summary>
+    private static byte[] Bmp(int width, int height, byte red, byte green, byte blue)
+    {
+        int row = ((width * 3) + 3) & ~3;
+        byte[] bytes = new byte[54 + (row * height)];
+        bytes[0] = (byte)'B';
+        bytes[1] = (byte)'M';
+        BinaryPrimitives.WriteInt32LittleEndian(bytes.AsSpan(2), bytes.Length);
+        BinaryPrimitives.WriteInt32LittleEndian(bytes.AsSpan(10), 54);
+        BinaryPrimitives.WriteInt32LittleEndian(bytes.AsSpan(14), 40);
+        BinaryPrimitives.WriteInt32LittleEndian(bytes.AsSpan(18), width);
+        BinaryPrimitives.WriteInt32LittleEndian(bytes.AsSpan(22), height);
+        BinaryPrimitives.WriteInt16LittleEndian(bytes.AsSpan(26), 1);
+        BinaryPrimitives.WriteInt16LittleEndian(bytes.AsSpan(28), 24);
+        BinaryPrimitives.WriteInt32LittleEndian(bytes.AsSpan(34), row * height);
+        for (int y = 0; y < height; y++)
+        {
+            for (int x = 0; x < width; x++)
+            {
+                int at = 54 + (y * row) + (x * 3);
+                (bytes[at], bytes[at + 1], bytes[at + 2]) = (blue, green, red);
+            }
+        }
+
+        return bytes;
+    }
+
+    /// <summary>A TGA of one opaque color: uncompressed true color, 32 bits a pixel, top row first.</summary>
+    private static byte[] Tga(int width, int height, byte red, byte green, byte blue)
+    {
+        byte[] bytes = new byte[18 + (width * height * 4)];
+        bytes[2] = 2;
+        BinaryPrimitives.WriteInt16LittleEndian(bytes.AsSpan(12), (short)width);
+        BinaryPrimitives.WriteInt16LittleEndian(bytes.AsSpan(14), (short)height);
+        bytes[16] = 32;
+        bytes[17] = 0x28;
+        for (int at = 18; at < bytes.Length; at += 4)
+        {
+            (bytes[at], bytes[at + 1], bytes[at + 2], bytes[at + 3]) = (blue, green, red, 255);
+        }
+
+        return bytes;
+    }
+}

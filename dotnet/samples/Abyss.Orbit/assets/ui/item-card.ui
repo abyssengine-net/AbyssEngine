@@ -1,0 +1,90 @@
+{
+  "abyssScene": 9,
+  "ui": {
+    "class": "ItemCard"
+  },
+  "assets": [],
+  "entities": [
+    {
+      "id": 52101200000001,
+      "name": "Card",
+      "components": {
+        "Node": {},
+        "Button": {},
+        "UiClasses": {
+          "0": "card"
+        },
+        "UiStyleSheets": {
+          "sheets": [
+            {
+              "css": "ui/item-card.css",
+              "guid": "79f257a17b7840829c11f26c3c0e00d6"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": 52101200000002,
+      "name": "Icon",
+      "parent": 0,
+      "components": {
+        "Node": {},
+        "UiClasses": {
+          "0": "icon"
+        }
+      }
+    },
+    {
+      "id": 52101200000003,
+      "name": "Title",
+      "parent": 0,
+      "components": {
+        "Text": {
+          "0": "Item"
+        },
+        "UiClasses": {
+          "0": "name"
+        }
+      }
+    },
+    {
+      "id": 52101200000004,
+      "name": "Price",
+      "parent": 0,
+      "components": {
+        "Text": {
+          "0": "0 g"
+        },
+        "UiClasses": {
+          "0": "price"
+        }
+      }
+    },
+    {
+      "id": 52101200000005,
+      "name": "Discard",
+      "parent": 0,
+      "components": {
+        "Node": {},
+        "Button": {},
+        "UiClasses": {
+          "0": "discard"
+        }
+      }
+    },
+    {
+      "id": 52101200000006,
+      "name": "Discard Label",
+      "parent": 4,
+      "components": {
+        "Text": {
+          "0": "×"
+        },
+        "UiClasses": {
+          "0": "discard-label"
+        }
+      }
+    }
+  ]
+}

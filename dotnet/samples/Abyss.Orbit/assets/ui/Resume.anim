@@ -1,0 +1,185 @@
+{
+  "abyssClip": 2,
+  "samples": 30,
+  "loop": true,
+  "curves": [
+    {
+      "field": "BackgroundColor.r",
+      "keys": [
+        [
+          0,
+          0.9285714
+        ],
+        [
+          0.36666667,
+          1
+        ],
+        [
+          0.6666667,
+          0.9285714
+        ]
+      ]
+    },
+    {
+      "field": "BackgroundColor.g",
+      "keys": [
+        [
+          0,
+          1
+        ],
+        [
+          0.36666667,
+          0
+        ],
+        [
+          0.6666667,
+          1
+        ]
+      ]
+    },
+    {
+      "field": "BackgroundColor.b",
+      "keys": [
+        [
+          0,
+          0
+        ],
+        [
+          0.36666667,
+          0
+        ],
+        [
+          0.6666667,
+          0
+        ]
+      ]
+    },
+    {
+      "field": "BackgroundColor.a",
+      "keys": [
+        [
+          0,
+          1
+        ],
+        [
+          0.36666667,
+          1
+        ],
+        [
+          0.6666667,
+          1
+        ]
+      ]
+    },
+    {
+      "field": "UiTransform.scale.x",
+      "keys": [
+        [
+          0,
+          1,
+          "smooth"
+        ],
+        [
+          0.36666667,
+          1.1,
+          "smooth"
+        ],
+        [
+          0.6666667,
+          1
+        ]
+      ]
+    },
+    {
+      "field": "UiTransform.scale.y",
+      "keys": [
+        [
+          0,
+          1,
+          "smooth"
+        ],
+        [
+          0.36666667,
+          1.1,
+          "smooth"
+        ],
+        [
+          0.6666667,
+          1
+        ]
+      ]
+    },
+    {
+      "path": "Resume Label",
+      "field": "TextColor.r",
+      "keys": [
+        [
+          0,
+          0
+        ],
+        [
+          0.36666667,
+          1
+        ],
+        [
+          0.6666667,
+          0
+        ]
+      ]
+    },
+    {
+      "path": "Resume Label",
+      "field": "TextColor.g",
+      "keys": [
+        [
+          0,
+          0
+        ],
+        [
+          0.36666667,
+          1
+        ],
+        [
+          0.6666667,
+          0
+        ]
+      ]
+    },
+    {
+      "path": "Resume Label",
+      "field": "TextColor.b",
+      "keys": [
+        [
+          0,
+          0
+        ],
+        [
+          0.36666667,
+          1
+        ],
+        [
+          0.6666667,
+          0
+        ]
+      ]
+    },
+    {
+      "path": "Resume Label",
+      "field": "TextColor.a",
+      "keys": [
+        [
+          0,
+          1
+        ],
+        [
+          0.36666667,
+          1
+        ],
+        [
+          0.6666667,
+          1
+        ]
+      ]
+    }
+  ]
+}

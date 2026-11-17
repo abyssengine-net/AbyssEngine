@@ -1,0 +1,129 @@
+<Project InitialTargets="AbyssRestorePackages;AbyssPackageProjects;AbyssPackageNatives">
+
+  <!--
+    A game's packages, as projects of their own: imported by Abyss.Game.targets.
+
+    Each folder of the game's `packages` with a package.json in it is a package, and its C# — what
+    is under its `scripts` — is built into an assembly of its own, which the game references. The
+    project that builds it is not the package's: the engine writes it from the package's manifest
+    each time the game builds — its namespace, which the manifest's `namespace` says or its id spells
+    (acme.demo is Acme.Demo), and the packages it needs, from its `dependencies`, referenced as the
+    game references it. A package carries no project of its own, and nothing of the machine it was
+    made on. Abyss.Package.targets is what each project imports.
+
+    Written before anything else is done with the game's project, restore included, so the projects
+    it references are there to be read. And beside the game, `<game>.slnx`: the game's project and
+    every package's, for a code editor to open.
+
+    Each project is in its package's folder, as the game's is in the game's, so a code editor shows
+    the package's folders as they are and makes a script where it is asked to; named as its
+    namespace and its assembly are, packages/acme.demo/Acme.Demo.csproj; every path in it from
+    there; and what building it leaves in the game's obj, under the package's id. Never carried with
+    the package: only its manifest, its notes and its folders are. A manifest can name its
+    namespace, which nothing reads before this does, so the game references what was written rather
+    than a path worked out before it was.
+  -->
+
+  <PropertyGroup>
+    <!-- A package's C# is its own project's, not the game's. -->
+    <DefaultItemExcludes>$(DefaultItemExcludes);packages/**</DefaultItemExcludes>
+    <AbyssPackageProjects>$([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)', '$(BaseIntermediateOutputPath)', 'packages'))</AbyssPackageProjects>
+  </PropertyGroup>
+
+  <!--
+    The packages settings/packages.json lists, put back first, before anything else is done with the
+    game's project: each the game's packages folder is missing — git leaves out an engine package
+    nobody changed — and each engine package nobody changed moved to the version the list says, as a
+    teammate's update changed it, from the package registry (see AbyssRestorePackages.cs). The
+    registry is the folder AbyssRegistry names, or the variable ABYSS_REGISTRY, or else the one the
+    editor's preferences choose. What it put back is said in the build's output and added to
+    obj/packages-restored.txt, which the editor reads into its Logs. A version the registry has not is
+    downloaded into it first from the website, abyssengine.net or the one AbyssSite (ABYSS_SITE) names:
+    asked with AbyssRegistryToken (ABYSS_REGISTRY_TOKEN), a build server's access token, else with the
+    computer's sign-in the editor and the Hub keep, else as nobody, which the engine's own packages need
+    no more than; AbyssOffline (ABYSS_OFFLINE) true downloads nothing. A version neither has stops the
+    build, saying which, and why the website did not give it.
+
+    So the game's packages are read after it, as targets run, never as the project is read: a
+    package put back in this build is built in it.
+  -->
+  <PropertyGroup>
+    <AbyssRegistry Condition="'$(AbyssRegistry)' == ''">$(ABYSS_REGISTRY)</AbyssRegistry>
+    <AbyssSite Condition="'$(AbyssSite)' == ''">$(ABYSS_SITE)</AbyssSite>
+    <AbyssRegistryToken Condition="'$(AbyssRegistryToken)' == ''">$(ABYSS_REGISTRY_TOKEN)</AbyssRegistryToken>
+    <AbyssOffline Condition="'$(AbyssOffline)' == ''">$(ABYSS_OFFLINE)</AbyssOffline>
+  </PropertyGroup>
+
+  <UsingTask TaskName="AbyssRestorePackages" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)/Microsoft.Build.Tasks.Core.dll">
+    <ParameterGroup>
+      <Game ParameterType="System.String" Required="true" />
+      <Registry ParameterType="System.String" />
+      <Site ParameterType="System.String" />
+      <Token ParameterType="System.String" />
+      <Offline ParameterType="System.String" />
+      <Report ParameterType="System.String" Required="true" />
+    </ParameterGroup>
+    <Task>
+      <Code Type="Class" Language="cs" Source="$(MSBuildThisFileDirectory)AbyssRestorePackages.cs" />
+    </Task>
+  </UsingTask>
+
+  <Target Name="AbyssRestorePackages">
+    <AbyssRestorePackages Game="$(MSBuildProjectDirectory)"
+                          Registry="$(AbyssRegistry)"
+                          Site="$(AbyssSite)"
+                          Token="$(AbyssRegistryToken)"
+                          Offline="$(AbyssOffline)"
+                          Report="$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', '$(BaseIntermediateOutputPath)', 'packages-restored.txt'))" />
+  </Target>
+
+  <!--
+    A package's native libraries for the runtime the game is built for, from its native folder,
+    packages/<id>/native/<runtime>/ (see PackageFiles.Native): the machine's own for the editor and
+    dotnet run, the player's for its executable, which the player's build puts beside it. Beside
+    the game, where its C# calls them by name. The libraries alone: a license among them goes into
+    a built game's notices, not beside it. Copied whenever one differs from the one there.
+  -->
+  <PropertyGroup>
+    <AbyssNativeRuntime Condition="'$(AbyssNativeRuntime)' == '' AND '$(RuntimeIdentifier)' != ''">$(RuntimeIdentifier)</AbyssNativeRuntime>
+    <AbyssNativeRuntime Condition="'$(AbyssNativeRuntime)' == ''">$(NETCoreSdkRuntimeIdentifier)</AbyssNativeRuntime>
+  </PropertyGroup>
+
+  <Target Name="AbyssPackageNatives">
+    <ItemGroup>
+      <AbyssPackageNative Include="packages/*/native/$(AbyssNativeRuntime)/*.dll;packages/*/native/$(AbyssNativeRuntime)/*.so;packages/*/native/$(AbyssNativeRuntime)/*.so.*;packages/*/native/$(AbyssNativeRuntime)/*.dylib" />
+      <None Include="@(AbyssPackageNative)" Link="%(Filename)%(Extension)" CopyToOutputDirectory="IfDifferent" Visible="false" />
+    </ItemGroup>
+  </Target>
+
+  <UsingTask TaskName="AbyssWritePackageProjects" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)/Microsoft.Build.Tasks.Core.dll">
+    <ParameterGroup>
+      <Manifests ParameterType="Microsoft.Build.Framework.ITaskItem[]" Required="true" />
+      <Into ParameterType="System.String" Required="true" />
+      <Game ParameterType="System.String" Required="true" />
+      <Package ParameterType="System.String" Required="true" />
+      <Settings ParameterType="System.String" Required="true" />
+      <Sdk ParameterType="System.String" />
+      <Projects ParameterType="Microsoft.Build.Framework.ITaskItem[]" Output="true" />
+    </ParameterGroup>
+    <Task>
+      <Code Type="Class" Language="cs" Source="$(MSBuildThisFileDirectory)AbyssWritePackageProjects.cs" />
+    </Task>
+  </UsingTask>
+
+  <Target Name="AbyssPackageProjects">
+    <ItemGroup>
+      <_AbyssPackageManifest Include="packages/*/package.json" />
+    </ItemGroup>
+
+    <AbyssWritePackageProjects Manifests="@(_AbyssPackageManifest)"
+                               Into="$(AbyssPackageProjects)"
+                               Game="$(MSBuildProjectFullPath)"
+                               Package="$(MSBuildThisFileDirectory)Abyss.Package.targets"
+                               Sdk="$(AbyssSdkVersion)"
+                               Settings="TargetFramework=$(TargetFramework);LangVersion=$(LangVersion);Nullable=$(Nullable);ImplicitUsings=$(ImplicitUsings);AllowUnsafeBlocks=$(AllowUnsafeBlocks);TreatWarningsAsErrors=$(TreatWarningsAsErrors)">
+      <Output TaskParameter="Projects" ItemName="ProjectReference" />
+    </AbyssWritePackageProjects>
+  </Target>
+
+</Project>

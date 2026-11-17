@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    A game, in the shape the editor opens: a folder with the game's C# project in it, its
+    assets beside it in `assets`, and its C# in `scripts`, which the editor's Project panel shows
+    beside `assets`. The SDK builds every .cs
+    file under this folder wherever it is; `scripts` is where the editor looks for them.
+
+    Its C# declares a component of its own and the system that moves it. Its Rust is the plugin in
+    its `rust` folder, which the build links into the game's library with the engine, in the Cargo
+    workspace it writes beside this file: the engine's versions and features, and one build of Bevy
+    for the two.
+
+    How to play it and how to open it in the editor are at the top of scripts/Program.cs.
+  -->
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>Abyss.Orbit</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Abyss.Core\Abyss.Core.csproj" />
+    <ProjectReference Include="..\..\src\Abyss.SourceGenerators\Abyss.SourceGenerators.csproj"
+                      OutputItemType="Analyzer"
+                      ReferenceOutputAssembly="false" />
+  </ItemGroup>
+
+  <!-- A game: AbyssGame written into it, its settings copied beside it, and its player built on
+       `dotnet publish -p:AbyssPlayer=true`; and its Rust, in its `rust` folder. -->
+  <Import Project="..\..\build\Abyss.Game.targets" />
+
+</Project>

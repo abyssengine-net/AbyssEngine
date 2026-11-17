@@ -1,0 +1,18 @@
+# Box2D, Erin Catto's 2D physics engine (MIT, see box2d/LICENSE), built as a shared library of its
+# own — box2d.dll, libbox2d.so, libbox2d.dylib — for the engine's Physics 2D package, whose C# calls
+# it directly; nothing of the engine's Rust links it. The crate is only the build: `build.rs`
+# compiles Box2D's C with the platform's C compiler and links the library beside cargo's own output.
+#
+# Box2D's sources are 3.1.1's, as released (github.com/erincatto/box2d, tag v3.1.1), unchanged:
+# box2d/include and box2d/src.
+[package]
+name = "abyss-box2d"
+version.workspace = true
+authors.workspace = true
+edition.workspace = true
+license = "MIT"
+rust-version.workspace = true
+publish = false
+
+[build-dependencies]
+cc = "1.4"

@@ -1,0 +1,29 @@
+<Project>
+
+  <!--
+    Where cargo is, where the engine's Rust is, and where cargo builds it: imported by the
+    repository's Directory.Build.props, and by the engine's SDK for a game anywhere else.
+
+    `cargo` is usually on PATH, but a shell opened before rustup was installed will not have it,
+    and MSBuild inherits that stale environment. Resolving the well-known install location first
+    makes the build work regardless, and `AbyssCargo` can still be overridden on the command line
+    for unusual setups.
+
+    The engine's Rust is beside this folder's, as the repository keeps it and the SDK's package
+    does too. What cargo builds of it goes into its own `target` in the repository; the SDK names
+    a folder of the person's instead, as a package's own folder is no place to build in.
+  -->
+  <PropertyGroup>
+    <AbyssCargoHome Condition="'$(CARGO_HOME)' != ''">$(CARGO_HOME)</AbyssCargoHome>
+    <AbyssCargoHome Condition="'$(AbyssCargoHome)' == '' AND '$(OS)' == 'Windows_NT'">$(USERPROFILE)\.cargo</AbyssCargoHome>
+    <AbyssCargoHome Condition="'$(AbyssCargoHome)' == ''">$(HOME)/.cargo</AbyssCargoHome>
+
+    <AbyssCargo Condition="'$(AbyssCargo)' == '' AND Exists('$(AbyssCargoHome)\bin\cargo.exe')">$(AbyssCargoHome)\bin\cargo.exe</AbyssCargo>
+    <AbyssCargo Condition="'$(AbyssCargo)' == '' AND Exists('$(AbyssCargoHome)/bin/cargo')">$(AbyssCargoHome)/bin/cargo</AbyssCargo>
+    <AbyssCargo Condition="'$(AbyssCargo)' == ''">cargo</AbyssCargo>
+
+    <AbyssRustRoot Condition="'$(AbyssRustRoot)' == ''">$([MSBuild]::NormalizeDirectory('$(MSBuildThisFileDirectory)', '..', '..', 'rust'))</AbyssRustRoot>
+    <AbyssTargetRoot Condition="'$(AbyssTargetRoot)' == ''">$([MSBuild]::NormalizeDirectory('$(AbyssRustRoot)', 'target'))</AbyssTargetRoot>
+  </PropertyGroup>
+
+</Project>

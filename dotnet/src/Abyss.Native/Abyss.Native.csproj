@@ -1,0 +1,41 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>Abyss.Native</RootNamespace>
+    <!-- NativeAOT-friendly: no dynamic code paths anywhere in the bindings. -->
+    <IsAotCompatible>true</IsAotCompatible>
+  </PropertyGroup>
+
+  <!-- The cargo profile, and what each platform calls a library; shared with a game's own. -->
+  <Import Project="..\..\build\Abyss.Native.targets" />
+
+  <PropertyGroup>
+    <AbyssNativeName>$(AbyssNativePrefix)abyss_ffi$(AbyssNativeExtension)</AbyssNativeName>
+    <AbyssNativeLibrary>$(AbyssRustRoot)target\$(AbyssCargoProfile)\$(AbyssNativeName)</AbyssNativeLibrary>
+  </PropertyGroup>
+
+  <!--
+    Build the Rust core and stage its shared library next to the managed output.
+
+    This runs before AssignTargetPaths, and adds the item from inside the target, because item
+    globs are evaluated at project-load time: adding the library as a static <None> would miss it
+    on a clean checkout, where cargo has not produced it yet when the project is first evaluated.
+  -->
+  <Target Name="AbyssBuildNative" BeforeTargets="AssignTargetPaths">
+    <Message Importance="high" Text="abyss: cargo build -p abyss-ffi $(AbyssCargoFlags)" />
+
+    <Exec Command="&quot;$(AbyssCargo)&quot; build -p abyss-ffi $(AbyssCargoFlags)"
+          WorkingDirectory="$(AbyssRustRoot)" />
+
+    <Error Condition="!Exists('$(AbyssNativeLibrary)')"
+           Text="cargo reported success but '$(AbyssNativeLibrary)' is missing." />
+
+    <ItemGroup>
+      <None Include="$(AbyssNativeLibrary)">
+        <Link>$(AbyssNativeName)</Link>
+        <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      </None>
+    </ItemGroup>
+  </Target>
+
+</Project>

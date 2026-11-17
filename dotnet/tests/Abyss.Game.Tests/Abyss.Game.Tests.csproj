@@ -1,0 +1,37 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <!--
+    A game with a Rust plugin: the sample's, whose folder is named as the one its Rust is in, so
+    its library is built as the sample's own build builds it. This process loads that library in
+    place of the engine's, so these tests are the only ones that see the plugin — and the others
+    see the engine exactly as it was.
+  -->
+  <PropertyGroup>
+    <AbyssGameFolder>..\..\samples\Abyss.Orbit</AbyssGameFolder>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="coverlet.collector" Version="6.0.4" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Abyss.Core\Abyss.Core.csproj" />
+  </ItemGroup>
+
+  <Import Project="..\..\build\Abyss.Native.targets" />
+
+</Project>

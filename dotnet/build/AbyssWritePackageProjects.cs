@@ -1,0 +1,662 @@
+#nullable enable
+
+// What Abyss.Packages.targets runs before a game's project does anything else: writes the project
+// each of the game's packages is built by, and the game's .slnx. Compiled by MSBuild's
+// RoslynCodeTaskFactory as the build starts, against .NET Standard, so it reads a package's manifest
+// with the few lines of JSON reading below rather than a library a build may not have.
+
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Security;
+using System.Text;
+using Microsoft.Build.Framework;
+using Microsoft.Build.Utilities;
+
+public sealed class AbyssWritePackageProjects : Task
+{
+    /// <summary>Every package's package.json: packages/acme.demo/package.json.</summary>
+    [Required]
+    public ITaskItem[] Manifests { get; set; } = Array.Empty<ITaskItem>();
+
+    /// <summary>Where each package is built to, a folder each: the game's obj/packages. Its project is in its own folder (<see cref="ProjectPath"/>).</summary>
+    [Required]
+    public string Into { get; set; } = "";
+
+    /// <summary>The game's project file, its whole path.</summary>
+    [Required]
+    public string Game { get; set; } = "";
+
+    /// <summary>Abyss.Package.targets, which each project imports.</summary>
+    [Required]
+    public string Package { get; set; } = "";
+
+    /// <summary>The game's own settings a package is built with too: TargetFramework=net10.0;Nullable=enable.</summary>
+    [Required]
+    public string Settings { get; set; } = "";
+
+    /// <summary>The version of the engine's SDK the game is built with; empty for a game built from the engine's repository.</summary>
+    public string Sdk { get; set; } = "";
+
+    /// <summary>Each package's project as written, which the game references.</summary>
+    [Output]
+    public ITaskItem[] Projects { get; set; } = Array.Empty<ITaskItem>();
+
+    public override bool Execute()
+    {
+        var packages = new List<PackageCode>();
+        foreach (ITaskItem manifest in Manifests.OrderBy(item => item.GetMetadata("FullPath"), StringComparer.Ordinal))
+        {
+            PackageCode? read = Read(manifest.GetMetadata("FullPath"));
+            if (read != null)
+            {
+                packages.Add(read);
+            }
+        }
+
+        var ids = new HashSet<string>(packages.Select(package => package.Id), StringComparer.Ordinal);
+        foreach (PackageCode package in packages)
+        {
+            foreach (string needed in package.Needs.Where(needed => !ids.Contains(needed)))
+            {
+                Log.LogError(null, null, null, package.Manifest, 0, 0, 0, 0,
+                    "{0} needs the package {1}, which the game does not have in its packages folder", package.Id, needed);
+            }
+        }
+
+        if (Log.HasLoggedErrors)
+        {
+            return false;
+        }
+
+        // Each in the package's folder, as the game's is in the game's, so a code editor shows its
+        // folders as they are and makes a file where it is asked to; named as its namespace and
+        // assembly are, Acme.Demo. One this wrote under another name — by the id, or a namespace
+        // since changed — is gone, and so is one an older build wrote into the game's obj.
+        var namespaces = packages.ToDictionary(package => package.Id, package => package.Namespace, StringComparer.Ordinal);
+        foreach (PackageCode package in packages)
+        {
+            string project = ProjectPath(package);
+            foreach (string other in Directory.GetFiles(package.Folder, "*.csproj"))
+            {
+                if (!string.Equals(Path.GetFileName(other), Path.GetFileName(project), StringComparison.Ordinal) && File.ReadAllText(other).Contains(Written))
+                {
+                    File.Delete(other);
+                }
+            }
+
+            string built = Path.Combine(Into, package.Id);
+            foreach (string old in Directory.Exists(built) ? Directory.GetFiles(built, "*.csproj") : Array.Empty<string>())
+            {
+                File.Delete(old);
+            }
+
+            WriteIfChanged(project, ProjectOf(package, namespaces));
+        }
+
+        Projects = packages.Select(package => (ITaskItem)new TaskItem(ProjectPath(package))).ToArray();
+
+        WriteIfChanged(Path.ChangeExtension(Game, ".slnx"), SolutionOf(packages));
+        return true;
+    }
+
+    /// <summary>A package's manifest, read for what its project says; null, said, where it cannot be.</summary>
+    private PackageCode? Read(string manifest)
+    {
+        string folder = Path.GetFileName(Path.GetDirectoryName(manifest)) ?? "";
+        object? root;
+        try
+        {
+            root = new Json(File.ReadAllText(manifest)).Document();
+        }
+        catch (Exception unread) when (unread is FormatException or IOException or UnauthorizedAccessException)
+        {
+            Log.LogError(null, null, null, manifest, 0, 0, 0, 0, "the package's manifest could not be read: {0}", unread.Message);
+            return null;
+        }
+
+        if (root is not Dictionary<string, object?> fields)
+        {
+            Log.LogError(null, null, null, manifest, 0, 0, 0, 0, "the package's manifest is not a JSON object");
+            return null;
+        }
+
+        string? id = fields.TryGetValue("id", out object? said) ? said as string : null;
+        if (id == null || id != folder || !IsId(id))
+        {
+            Log.LogError(null, null, null, manifest, 0, 0, 0, 0,
+                "the package's id is '{0}', where it is its folder's name, '{1}', in dotted lowercase words: acme.demo", id ?? "", folder);
+            return null;
+        }
+
+        string space = DefaultNamespace(id);
+        if (fields.TryGetValue("namespace", out object? named) && named != null)
+        {
+            if (named is not string text || !IsNamespace(text))
+            {
+                Log.LogError(null, null, null, manifest, 0, 0, 0, 0,
+                    "{0}'s namespace is not a C# namespace: '{1}'", id, named);
+                return null;
+            }
+
+            space = text;
+        }
+
+        var needs = new List<string>();
+        if (fields.TryGetValue("dependencies", out object? dependencies) && dependencies is Dictionary<string, object?> versions)
+        {
+            needs.AddRange(versions.Keys.OrderBy(name => name, StringComparer.Ordinal));
+        }
+
+        // The NuGet packages its code uses, each at the version it says exactly, so it builds the
+        // same wherever it is built, whatever the feed has since.
+        var nuget = new List<KeyValuePair<string, string>>();
+        if (fields.TryGetValue("nuget", out object? used) && used != null)
+        {
+            if (used is not Dictionary<string, object?> referenced)
+            {
+                Log.LogError(null, null, null, manifest, 0, 0, 0, 0,
+                    "{0}'s \"nuget\" is not each NuGet package's id and its version: \"Newtonsoft.Json\": \"13.0.3\"", id);
+                return null;
+            }
+
+            foreach (KeyValuePair<string, object?> reference in referenced.OrderBy(pair => pair.Key, StringComparer.OrdinalIgnoreCase))
+            {
+                if (!IsNuGetId(reference.Key))
+                {
+                    Log.LogError(null, null, null, manifest, 0, 0, 0, 0,
+                        "{0}'s NuGet package '{1}' is no NuGet package's id: letters, digits, dots, hyphens and underscores", id, reference.Key);
+                }
+                else if (reference.Value is not string version || !IsExactVersion(version))
+                {
+                    Log.LogError(null, null, null, manifest, 0, 0, 0, 0,
+                        "{0}'s NuGet package {1} asks for '{2}', which is no exact version: a range or a floating one builds as the feed has it that day, so give one, 13.0.3",
+                        id, reference.Key, reference.Value ?? "");
+                }
+                else
+                {
+                    nuget.Add(new KeyValuePair<string, string>(reference.Key, version));
+                }
+            }
+
+            if (nuget.Count < referenced.Count)
+            {
+                return null;
+            }
+        }
+
+        return new PackageCode(manifest, Path.GetDirectoryName(manifest)!, id, space, needs, nuget);
+    }
+
+    /// <summary>What every project this writes says of itself, by which one it wrote is told from one a person did.</summary>
+    private const string Written = "written by the engine from the";
+
+    /// <summary>Where a package's project is: in its own folder, named by its namespace.</summary>
+    private static string ProjectPath(PackageCode package) => Path.Combine(package.Folder, package.Namespace + ".csproj");
+
+    /// <summary>
+    /// The project a package is built by, the packages it needs referenced by their namespaces; what
+    /// building it leaves in the game's obj, and every path in it from the package's folder, so it
+    /// says nothing of the machine it was written on.
+    /// </summary>
+    private string ProjectOf(PackageCode package, Dictionary<string, string> namespaces)
+    {
+        string built = Path.Combine(Into, package.Id);
+        var text = new StringBuilder();
+        text.AppendLine("<!--");
+        text.AppendLine("  The C# of the package " + package.Id + ", as a project of its own: " + Written);
+        text.AppendLine("  package's package.json each time the game builds, over whatever is here, and never carried");
+        text.AppendLine("  with the package. See the engine's dotnet/build/Abyss.Packages.targets.");
+        text.AppendLine("-->");
+        text.AppendLine("<Project>");
+        text.AppendLine();
+        text.AppendLine("  <PropertyGroup>");
+        Property(text, "BaseIntermediateOutputPath", Relative(package.Folder, Path.Combine(built, "obj")) + "/");
+        Property(text, "BaseOutputPath", Relative(package.Folder, Path.Combine(built, "bin")) + "/");
+        text.AppendLine("  </PropertyGroup>");
+        text.AppendLine();
+        text.AppendLine("  <Import Project=\"Sdk.props\" " + SdkOf() + " />");
+        text.AppendLine();
+        text.AppendLine("  <PropertyGroup>");
+        foreach (string setting in Settings.Split(';'))
+        {
+            int at = setting.IndexOf('=');
+            if (at > 0 && at < setting.Length - 1)
+            {
+                Property(text, setting.Substring(0, at), setting.Substring(at + 1));
+            }
+        }
+
+        Property(text, "AbyssPackageId", package.Id);
+        Property(text, "AbyssPackageNeeds", string.Join(";", package.Needs));
+        Property(text, "RootNamespace", package.Namespace);
+        Property(text, "AssemblyName", package.Namespace);
+        text.AppendLine("  </PropertyGroup>");
+        text.AppendLine();
+
+        if (package.Needs.Count > 0)
+        {
+            text.AppendLine("  <ItemGroup>");
+            foreach (string needed in package.Needs)
+            {
+                text.AppendLine("    <ProjectReference Include=\"../" + needed + "/" + namespaces[needed] + ".csproj\" />");
+            }
+
+            text.AppendLine("  </ItemGroup>");
+            text.AppendLine();
+        }
+
+        if (package.NuGet.Count > 0)
+        {
+            text.AppendLine("  <ItemGroup>");
+            foreach (KeyValuePair<string, string> reference in package.NuGet)
+            {
+                text.AppendLine("    <PackageReference Include=\"" + SecurityElement.Escape(reference.Key) + "\" Version=\"" + SecurityElement.Escape(reference.Value) + "\" />");
+            }
+
+            text.AppendLine("  </ItemGroup>");
+            text.AppendLine();
+        }
+
+        if (Sdk.Length == 0)
+        {
+            text.AppendLine("  <Import Project=\"" + SecurityElement.Escape(Relative(package.Folder, Package)) + "\" />");
+            text.AppendLine();
+        }
+
+        text.AppendLine("  <Import Project=\"Sdk.targets\" " + SdkOf() + " />");
+        text.AppendLine();
+        text.AppendLine("</Project>");
+        return text.ToString();
+    }
+
+    /// <summary>
+    /// The SDK a package's project imports: the engine's, at the version the game is built with,
+    /// which imports what a package is itself; or, a game built in the engine's repository, .NET's,
+    /// the project importing Abyss.Package.targets from where the repository keeps it.
+    /// </summary>
+    private string SdkOf() =>
+        Sdk.Length > 0 ? "Sdk=\"AbyssEngine.Sdk\" Version=\"" + SecurityElement.Escape(Sdk) + "\"" : "Sdk=\"Microsoft.NET.Sdk\"";
+
+    private static void Property(StringBuilder text, string name, string value) =>
+        text.AppendLine("    <" + name + ">" + SecurityElement.Escape(value) + "</" + name + ">");
+
+    /// <summary>The game's .slnx: its project, and every package's under a folder of the solution's.</summary>
+    private string SolutionOf(List<PackageCode> packages)
+    {
+        string home = Path.GetDirectoryName(Game)!;
+        var text = new StringBuilder();
+        text.AppendLine("<Solution>");
+        text.AppendLine("  <Project Path=\"" + SecurityElement.Escape(Path.GetFileName(Game)) + "\" />");
+        if (packages.Count > 0)
+        {
+            text.AppendLine("  <Folder Name=\"/packages/\">");
+            foreach (PackageCode package in packages)
+            {
+                text.AppendLine("    <Project Path=\"" + SecurityElement.Escape(Relative(home, ProjectPath(package))) + "\" />");
+            }
+
+            text.AppendLine("  </Folder>");
+        }
+
+        text.AppendLine("</Solution>");
+        return text.ToString();
+    }
+
+    /// <summary>
+    /// A path as one written from a folder, with forward slashes, climbing out of it with <c>..</c>
+    /// where it is not under it; whole where the two share no root, as two drives do.
+    /// </summary>
+    private static string Relative(string folder, string path)
+    {
+        string[] from = Path.GetFullPath(folder).TrimEnd('/', '\\').Split('/', '\\');
+        string[] to = Path.GetFullPath(path).Split('/', '\\');
+        StringComparison compare = Path.DirectorySeparatorChar == '\\' ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+        int same = 0;
+        while (same < from.Length && same < to.Length && string.Equals(from[same], to[same], compare))
+        {
+            same++;
+        }
+
+        return same == 0
+            ? Path.GetFullPath(path).Replace('\\', '/')
+            : string.Join("/", Enumerable.Repeat("..", from.Length - same).Concat(to.Skip(same)));
+    }
+
+    /// <summary>Writes a file only where what is there differs, so a build that changes nothing changes no file.</summary>
+    private static void WriteIfChanged(string path, string text)
+    {
+        if (File.Exists(path) && File.ReadAllText(path) == text)
+        {
+            return;
+        }
+
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        File.WriteAllText(path, text, new UTF8Encoding(false));
+    }
+
+    /// <summary>An id as the engine has one: dotted words of lowercase letters, digits and hyphens, each a letter first, two or more.</summary>
+    private static bool IsId(string id)
+    {
+        string[] words = id.Split('.');
+        return words.Length >= 2 && words.All(word =>
+            word.Length > 0
+            && word[0] >= 'a' && word[0] <= 'z'
+            && word.All(c => (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '-'));
+    }
+
+    /// <summary>The namespace an id spells: each word's parts between hyphens capitalized and joined, acme.fx-pack is Acme.FxPack.</summary>
+    private static string DefaultNamespace(string id) =>
+        string.Join(".", id.Split('.').Select(word => string.Concat(word.Split('-')
+            .Where(part => part.Length > 0)
+            .Select(part => char.ToUpperInvariant(part[0]) + part.Substring(1)))));
+
+    /// <summary>Whether a name is a C# namespace: dotted identifiers, each a letter or an underscore first.</summary>
+    private static bool IsNamespace(string name) =>
+        name.Split('.').All(part =>
+            part.Length > 0
+            && (char.IsLetter(part[0]) || part[0] == '_')
+            && part.All(c => char.IsLetterOrDigit(c) || c == '_'));
+
+    /// <summary>Whether a name is a NuGet package's id: letters, digits, underscores, dots and hyphens, a letter, digit or underscore first, a hundred at most.</summary>
+    private static bool IsNuGetId(string id) =>
+        id.Length > 0 && id.Length <= 100
+        && (char.IsLetterOrDigit(id[0]) || id[0] == '_')
+        && id.All(c => char.IsLetterOrDigit(c) || c == '_' || c == '.' || c == '-');
+
+    /// <summary>
+    /// Whether a version is one exact version as NuGet writes it: two to four numbers, then a
+    /// pre-release label after a hyphen and build metadata after a plus, if any — 13.0.3,
+    /// 2.0.0-beta.1 — and no range, [1.0,2.0), nor a floating one, 13.*.
+    /// </summary>
+    private static bool IsExactVersion(string version)
+    {
+        string core = version;
+        int plus = core.IndexOf('+');
+        if (plus >= 0)
+        {
+            if (!IsLabel(core.Substring(plus + 1)))
+            {
+                return false;
+            }
+
+            core = core.Substring(0, plus);
+        }
+
+        int hyphen = core.IndexOf('-');
+        if (hyphen >= 0)
+        {
+            if (!IsLabel(core.Substring(hyphen + 1)))
+            {
+                return false;
+            }
+
+            core = core.Substring(0, hyphen);
+        }
+
+        string[] numbers = core.Split('.');
+        return numbers.Length >= 2 && numbers.Length <= 4 && numbers.All(number => number.Length > 0 && number.All(c => c >= '0' && c <= '9'));
+    }
+
+    /// <summary>A pre-release label or build metadata: dotted words of letters, digits and hyphens.</summary>
+    private static bool IsLabel(string label) =>
+        label.Split('.').All(part => part.Length > 0 && part.All(c => (c >= '0' && c <= '9') || (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || c == '-'));
+
+    private sealed class PackageCode
+    {
+        public PackageCode(string manifest, string folder, string id, string space, List<string> needs, List<KeyValuePair<string, string>> nuget)
+        {
+            Manifest = manifest;
+            Folder = folder;
+            Id = id;
+            Namespace = space;
+            Needs = needs;
+            NuGet = nuget;
+        }
+
+        /// <summary>The NuGet packages its code uses, each by its id and its version.</summary>
+        public List<KeyValuePair<string, string>> NuGet { get; }
+
+        public string Manifest { get; }
+
+        public string Folder { get; }
+
+        public string Id { get; }
+
+        public string Namespace { get; }
+
+        public List<string> Needs { get; }
+    }
+
+    /// <summary>
+    /// JSON read into objects — a Dictionary for an object, a List for an array, a string, a double,
+    /// a bool, null — enough for a manifest; a FormatException saying where it is not JSON.
+    /// </summary>
+    private sealed class Json
+    {
+        private readonly string _text;
+        private int _at;
+
+        public Json(string text) => _text = text;
+
+        public object? Document()
+        {
+            object? value = Value();
+            Space();
+            if (_at < _text.Length)
+            {
+                throw Wrong("more after the end");
+            }
+
+            return value;
+        }
+
+        private object? Value()
+        {
+            Space();
+            if (_at >= _text.Length)
+            {
+                throw Wrong("it ends too soon");
+            }
+
+            char c = _text[_at];
+            if (c == '{')
+            {
+                return Object();
+            }
+
+            if (c == '[')
+            {
+                return Array();
+            }
+
+            if (c == '"')
+            {
+                return Text();
+            }
+
+            if (Word("true"))
+            {
+                return true;
+            }
+
+            if (Word("false"))
+            {
+                return false;
+            }
+
+            if (Word("null"))
+            {
+                return null;
+            }
+
+            return Number();
+        }
+
+        private Dictionary<string, object?> Object()
+        {
+            var fields = new Dictionary<string, object?>(StringComparer.Ordinal);
+            _at++;
+            Space();
+            if (Take('}'))
+            {
+                return fields;
+            }
+
+            do
+            {
+                Space();
+                if (_at >= _text.Length || _text[_at] != '"')
+                {
+                    throw Wrong("a field's name is a string");
+                }
+
+                string name = Text();
+                Space();
+                if (!Take(':'))
+                {
+                    throw Wrong("a ':' after a field's name");
+                }
+
+                fields[name] = Value();
+                Space();
+            }
+            while (Take(','));
+
+            if (!Take('}'))
+            {
+                throw Wrong("a ',' or a '}'");
+            }
+
+            return fields;
+        }
+
+        private List<object?> Array()
+        {
+            var items = new List<object?>();
+            _at++;
+            Space();
+            if (Take(']'))
+            {
+                return items;
+            }
+
+            do
+            {
+                items.Add(Value());
+                Space();
+            }
+            while (Take(','));
+
+            if (!Take(']'))
+            {
+                throw Wrong("a ',' or a ']'");
+            }
+
+            return items;
+        }
+
+        private string Text()
+        {
+            var text = new StringBuilder();
+            _at++;
+            while (_at < _text.Length)
+            {
+                char c = _text[_at++];
+                if (c == '"')
+                {
+                    return text.ToString();
+                }
+
+                if (c != '\\')
+                {
+                    text.Append(c);
+                    continue;
+                }
+
+                if (_at >= _text.Length)
+                {
+                    break;
+                }
+
+                char escaped = _text[_at++];
+                switch (escaped)
+                {
+                    case 'n': text.Append('\n'); break;
+                    case 't': text.Append('\t'); break;
+                    case 'r': text.Append('\r'); break;
+                    case 'b': text.Append('\b'); break;
+                    case 'f': text.Append('\f'); break;
+                    case 'u':
+                        if (_at + 4 > _text.Length)
+                        {
+                            throw Wrong("four hex digits");
+                        }
+
+                        text.Append((char)Convert.ToInt32(_text.Substring(_at, 4), 16));
+                        _at += 4;
+                        break;
+                    default: text.Append(escaped); break;
+                }
+            }
+
+            throw Wrong("a string that ends");
+        }
+
+        private double Number()
+        {
+            int start = _at;
+            while (_at < _text.Length && "+-0123456789.eE".IndexOf(_text[_at]) >= 0)
+            {
+                _at++;
+            }
+
+            if (_at == start || !double.TryParse(_text.Substring(start, _at - start), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double number))
+            {
+                throw Wrong("a value");
+            }
+
+            return number;
+        }
+
+        private bool Word(string word)
+        {
+            if (string.CompareOrdinal(_text, _at, word, 0, word.Length) != 0)
+            {
+                return false;
+            }
+
+            _at += word.Length;
+            return true;
+        }
+
+        private bool Take(char c)
+        {
+            if (_at < _text.Length && _text[_at] == c)
+            {
+                _at++;
+                return true;
+            }
+
+            return false;
+        }
+
+        private void Space()
+        {
+            while (_at < _text.Length && char.IsWhiteSpace(_text[_at]))
+            {
+                _at++;
+            }
+
+            // A byte order mark, which an editor on Windows may have put first.
+            if (_at == 0 && _text.Length > 0 && _text[0] == (char)0xFEFF)
+            {
+                _at++;
+                Space();
+            }
+        }
+
+        private FormatException Wrong(string wanted) => new FormatException("at character " + _at + ": " + wanted);
+    }
+}

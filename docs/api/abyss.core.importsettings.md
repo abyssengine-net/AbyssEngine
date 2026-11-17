@@ -1,0 +1,451 @@
+# ImportSettings
+
+Record struct in `Abyss.Core`, from `Abyss.Core`.
+
+How one file should be read, as twenty-one numbers.
+
+```csharp
+public readonly record struct ImportSettings
+```
+
+## Remarks
+
+**These belong to the file, not to whoever loads it.** A glTF is +Z forward; a PNG holds a color or a number a shader reads and does not say which. Each has one answer for every load, by a game, the editor or a scene years later, so it is written beside the file.
+
+**Zero means nothing was said**, in every field; [`ImportSettings.NothingSaid`](abyss.core.importsettings.md#nothingsaid) is a file nobody configured. For a model: the file's scale, the index size each mesh needs, its own normals and tangents, made where missing, and 60° for calculated normals. For an image: mipmaps by a box filter, no larger than [`ImportSettings.DefaultMaxSize`](abyss.core.importsettings.md#defaultmaxsize), bilinear, tiling, compressed at normal quality. The engine fills these in, so a sidecar holds only what was chosen.
+
+Laid out as the engine's `ImportSettings`: twenty-one `uint`s in this order, eighty-four bytes, crossing by value as a [`MaterialSpec`](abyss.core.materialspec.md) does, as Bevy's loader settings are Rust types of options and strings C\# cannot write.
+
+## Constructors
+
+### ImportSettings
+
+```csharp
+public ImportSettings(ImportAxes Axes, ImportColor Color, ImportFilter Filter, ImportWrap Wrap, ImportMipmaps Mipmaps = Default, ImportMipFilter MipFilter = Default, uint MaxSize = 0, uint Aniso = 0, ImportTextureType TextureType = Default, ImportCompression Compression = Default, uint Scale = 0, ImportIndexFormat IndexFormat = Auto, ImportNormals Normals = Default, uint SmoothingAngle = 0, ImportTangents Tangents = Default, uint PreserveHierarchy = 0, uint BlendShapes = 0, ImportShapeNormals BlendShapeNormals = Default, uint CastShadows = 0, uint ReceiveShadows = 0, uint ImportCameras = 0)
+```
+
+How one file should be read, as twenty-one numbers.
+
+**Parameters**
+
+- `Axes`: What to do about a model's axes. Models only.
+- `Color`: What an image's numbers mean. Images only.
+- `Filter`: How an image is sampled. Images only.
+- `Wrap`: What an image does past its edges. Images only.
+- `Mipmaps`: Whether an imported image has its mipmaps. Images only.
+- `MipFilter`: How each mipmap is made. Images only.
+- `MaxSize`: The longest side an imported image may have, a power of two from 32 to 8192, or zero for [`ImportSettings.DefaultMaxSize`](abyss.core.importsettings.md#defaultmaxsize). Images only.
+- `Aniso`: How many samples a slanted surface may take, 1 to 16, or zero for one. Images only.
+- `TextureType`: What an image is for. Images only.
+- `Compression`: Whether an imported image is block-compressed, and how well. Images only.
+- `Scale`: The Scale Factor a model's positions are multiplied by, as the bits of a `float` greater than zero, or zero for one; see [`ImportSettings.ScaleFactor`](abyss.core.importsettings.md#scalefactor). Models only.
+- `IndexFormat`: How big each number of an imported mesh's index buffer is. Models only.
+- `Normals`: Where an imported mesh's normals come from. Models only.
+- `SmoothingAngle`: The Smoothing Angle normals are calculated with, one more than its whole degrees so that zero can mean 60°; see [`ImportSettings.SmoothingDegrees`](abyss.core.importsettings.md#smoothingdegrees). Models only.
+- `Tangents`: Where an imported mesh's tangents come from. Models only.
+- `PreserveHierarchy`: Whether a model's prefab keeps a root of its own, named after its file, above the one node at the top of the file (one) or makes that node its root (zero); see [`ImportSettings.KeepsHierarchy`](abyss.core.importsettings.md#keepshierarchy). Models only, read by the prefab, not the mesh import.
+- `BlendShapes`: Whether a model's blend shapes, glTF's morph targets, are imported (zero or one) or left out (two); see [`ImportSettings.ImportsBlendShapes`](abyss.core.importsettings.md#importsblendshapes). Models only.
+- `BlendShapeNormals`: Where a model's blend shapes' turns of its normals come from. Models only.
+- `CastShadows`: Whether a model's meshes cast shadows (zero or one) or not ([`ImportSettings.Off`](abyss.core.importsettings.md#off)); see [`ImportSettings.CastsShadows`](abyss.core.importsettings.md#castsshadows). Models only, read by the prefab, not the mesh import.
+- `ReceiveShadows`: Whether shadows fall on a model's meshes (zero or one) or not ([`ImportSettings.Off`](abyss.core.importsettings.md#off)); see [`ImportSettings.ReceivesShadows`](abyss.core.importsettings.md#receivesshadows). Models only, read by the prefab, not the mesh import.
+- `ImportCameras`: Whether a model's cameras are imported (zero or one) or left out ([`ImportSettings.Off`](abyss.core.importsettings.md#off)); see [`ImportSettings.ImportsCameras`](abyss.core.importsettings.md#importscameras). Models only.
+
+**These belong to the file, not to whoever loads it.** A glTF is +Z forward; a PNG holds a color or a number a shader reads and does not say which. Each has one answer for every load, by a game, the editor or a scene years later, so it is written beside the file.
+
+**Zero means nothing was said**, in every field; [`ImportSettings.NothingSaid`](abyss.core.importsettings.md#nothingsaid) is a file nobody configured. For a model: the file's scale, the index size each mesh needs, its own normals and tangents, made where missing, and 60° for calculated normals. For an image: mipmaps by a box filter, no larger than [`ImportSettings.DefaultMaxSize`](abyss.core.importsettings.md#defaultmaxsize), bilinear, tiling, compressed at normal quality. The engine fills these in, so a sidecar holds only what was chosen.
+
+Laid out as the engine's `ImportSettings`: twenty-one `uint`s in this order, eighty-four bytes, crossing by value as a [`MaterialSpec`](abyss.core.materialspec.md) does, as Bevy's loader settings are Rust types of options and strings C\# cannot write.
+
+## Properties
+
+### Axes
+
+```csharp
+public ImportAxes Axes { get; init; }
+```
+
+What to do about a model's axes. Models only.
+
+### Color
+
+```csharp
+public ImportColor Color { get; init; }
+```
+
+What an image's numbers mean. Images only.
+
+### Filter
+
+```csharp
+public ImportFilter Filter { get; init; }
+```
+
+How an image is sampled. Images only.
+
+### Wrap
+
+```csharp
+public ImportWrap Wrap { get; init; }
+```
+
+What an image does past its edges. Images only.
+
+### Mipmaps
+
+```csharp
+public ImportMipmaps Mipmaps { get; init; }
+```
+
+Whether an imported image has its mipmaps. Images only.
+
+### MipFilter
+
+```csharp
+public ImportMipFilter MipFilter { get; init; }
+```
+
+How each mipmap is made. Images only.
+
+### MaxSize
+
+```csharp
+public uint MaxSize { get; init; }
+```
+
+The longest side an imported image may have, a power of two from 32 to 8192, or zero for [`ImportSettings.DefaultMaxSize`](abyss.core.importsettings.md#defaultmaxsize). Images only.
+
+### Aniso
+
+```csharp
+public uint Aniso { get; init; }
+```
+
+How many samples a slanted surface may take, 1 to 16, or zero for one. Images only.
+
+### TextureType
+
+```csharp
+public ImportTextureType TextureType { get; init; }
+```
+
+What an image is for. Images only.
+
+### Compression
+
+```csharp
+public ImportCompression Compression { get; init; }
+```
+
+Whether an imported image is block-compressed, and how well. Images only.
+
+### Scale
+
+```csharp
+public uint Scale { get; init; }
+```
+
+The Scale Factor a model's positions are multiplied by, as the bits of a `float` greater than zero, or zero for one; see [`ImportSettings.ScaleFactor`](abyss.core.importsettings.md#scalefactor). Models only.
+
+### IndexFormat
+
+```csharp
+public ImportIndexFormat IndexFormat { get; init; }
+```
+
+How big each number of an imported mesh's index buffer is. Models only.
+
+### Normals
+
+```csharp
+public ImportNormals Normals { get; init; }
+```
+
+Where an imported mesh's normals come from. Models only.
+
+### SmoothingAngle
+
+```csharp
+public uint SmoothingAngle { get; init; }
+```
+
+The Smoothing Angle normals are calculated with, one more than its whole degrees so that zero can mean 60°; see [`ImportSettings.SmoothingDegrees`](abyss.core.importsettings.md#smoothingdegrees). Models only.
+
+### Tangents
+
+```csharp
+public ImportTangents Tangents { get; init; }
+```
+
+Where an imported mesh's tangents come from. Models only.
+
+### PreserveHierarchy
+
+```csharp
+public uint PreserveHierarchy { get; init; }
+```
+
+Whether a model's prefab keeps a root of its own, named after its file, above the one node at the top of the file (one) or makes that node its root (zero); see [`ImportSettings.KeepsHierarchy`](abyss.core.importsettings.md#keepshierarchy). Models only, read by the prefab, not the mesh import.
+
+### BlendShapes
+
+```csharp
+public uint BlendShapes { get; init; }
+```
+
+Whether a model's blend shapes, glTF's morph targets, are imported (zero or one) or left out (two); see [`ImportSettings.ImportsBlendShapes`](abyss.core.importsettings.md#importsblendshapes). Models only.
+
+### BlendShapeNormals
+
+```csharp
+public ImportShapeNormals BlendShapeNormals { get; init; }
+```
+
+Where a model's blend shapes' turns of its normals come from. Models only.
+
+### CastShadows
+
+```csharp
+public uint CastShadows { get; init; }
+```
+
+Whether a model's meshes cast shadows (zero or one) or not ([`ImportSettings.Off`](abyss.core.importsettings.md#off)); see [`ImportSettings.CastsShadows`](abyss.core.importsettings.md#castsshadows). Models only, read by the prefab, not the mesh import.
+
+### ReceiveShadows
+
+```csharp
+public uint ReceiveShadows { get; init; }
+```
+
+Whether shadows fall on a model's meshes (zero or one) or not ([`ImportSettings.Off`](abyss.core.importsettings.md#off)); see [`ImportSettings.ReceivesShadows`](abyss.core.importsettings.md#receivesshadows). Models only, read by the prefab, not the mesh import.
+
+### ImportCameras
+
+```csharp
+public uint ImportCameras { get; init; }
+```
+
+Whether a model's cameras are imported (zero or one) or left out ([`ImportSettings.Off`](abyss.core.importsettings.md#off)); see [`ImportSettings.ImportsCameras`](abyss.core.importsettings.md#importscameras). Models only.
+
+### ScaleFactor
+
+```csharp
+public float ScaleFactor { get; }
+```
+
+What a model's positions are multiplied by, what was not said filled in.
+
+### SmoothingDegrees
+
+```csharp
+public uint SmoothingDegrees { get; }
+```
+
+The angle, in whole degrees, normals are smoothed up to, what was not said filled in.
+
+### MaxSizes
+
+```csharp
+public static IReadOnlyList<uint> MaxSizes { get; }
+```
+
+The Max Sizes a texture can be imported at, smallest first.
+
+### NothingSaid
+
+```csharp
+public static ImportSettings NothingSaid { get; }
+```
+
+The settings of a file nobody has configured.
+
+### SaysNothing
+
+```csharp
+public bool SaysNothing { get; }
+```
+
+Whether these settings say anything at all.
+
+### KeepsHierarchy
+
+```csharp
+public bool KeepsHierarchy { get; }
+```
+
+Whether a model's prefab keeps a root of its own above the one node at the top of its file.
+
+### ImportsBlendShapes
+
+```csharp
+public bool ImportsBlendShapes { get; }
+```
+
+Whether a model's meshes' blend shapes are imported: unless they are left out.
+
+### CastsShadows
+
+```csharp
+public bool CastsShadows { get; }
+```
+
+Whether a model's meshes cast shadows: unless Cast Shadows is off, which its prefab says.
+
+### ReceivesShadows
+
+```csharp
+public bool ReceivesShadows { get; }
+```
+
+Whether shadows fall on a model's meshes: unless Receive Shadows is off, which its prefab says.
+
+### ImportsCameras
+
+```csharp
+public bool ImportsCameras { get; }
+```
+
+Whether a model's cameras are imported: unless they are left out.
+
+### TouchesModels
+
+```csharp
+public bool TouchesModels { get; }
+```
+
+Whether anything here has anything to do with a model.
+
+### TouchesImages
+
+```csharp
+public bool TouchesImages { get; }
+```
+
+Whether anything here has anything to do with an image.
+
+### Srgb
+
+```csharp
+public bool Srgb { get; }
+```
+
+Whether an imported image's colors are sRGB-encoded: everything but numbers.
+
+A normal map and a single channel are numbers whatever their color setting says.
+
+### HasMipmaps
+
+```csharp
+public bool HasMipmaps { get; }
+```
+
+Whether an imported image has its mipmaps.
+
+### LongestSide
+
+```csharp
+public uint LongestSide { get; }
+```
+
+The longest side an imported image may have, what was not said filled in.
+
+### IsCompressed
+
+```csharp
+public bool IsCompressed { get; }
+```
+
+Whether an imported image is block-compressed.
+
+## Methods
+
+### ScaleOf
+
+```csharp
+public static uint ScaleOf(float factor)
+```
+
+A Scale Factor as [`ImportSettings.Scale`](abyss.core.importsettings.md#scale) holds it: one is nothing said.
+
+**Parameters**
+
+- `factor`
+
+### SmoothingOf
+
+```csharp
+public static uint SmoothingOf(uint degrees)
+```
+
+A Smoothing Angle in whole degrees as [`ImportSettings.SmoothingAngle`](abyss.core.importsettings.md#smoothingangle) holds it: 60° is nothing said.
+
+**Parameters**
+
+- `degrees`
+
+### MeshSettings
+
+```csharp
+public ImportSettings MeshSettings()
+```
+
+The settings that change a model's imported meshes, defaults spelled out, so two that differ only in how they say it are one import.
+
+The angle counts unless normals are left out: a mesh whose file has none gets them calculated with it.
+
+### PixelSettings
+
+```csharp
+public ImportSettings PixelSettings()
+```
+
+The settings that change an imported image's pixels, so two that differ only in how it is filtered are one import, drawn two ways.
+
+The wrap is one of them while there are mipmaps: each is made wrapping at its edges as the texture does, so a tiling texture's smaller levels still tile.
+
+A normal map is one once compressed, two channels where color as numbers is three; and the compression only where it chooses another format — low quality is normal quality for now, and high quality is BC7 for color alone.
+
+### PixelSettings
+
+```csharp
+public ImportSettings PixelSettings(ImportTarget target)
+```
+
+The settings that change an imported image's pixels on the GPUs `target` names: a desktop's as [`ImportSettings.PixelSettings`](abyss.core.importsettings.md#pixelsettings) says; on a phone's those, and what picks the ASTC block it takes besides — its compression at every quality, and whether it is a sprite or a normal map, or is drawn by its nearest texel, each of which keeps its size at normal quality.
+
+**Parameters**
+
+- `target`: What it is imported for.
+
+## Constants
+
+### Off
+
+```csharp
+public const uint Off = 2
+```
+
+What [`ImportSettings.CastShadows`](abyss.core.importsettings.md#castshadows), [`ImportSettings.ReceiveShadows`](abyss.core.importsettings.md#receiveshadows) and [`ImportSettings.ImportCameras`](abyss.core.importsettings.md#importcameras) hold when they are off.
+
+### LeaveOutBlendShapes
+
+```csharp
+public const uint LeaveOutBlendShapes = 2
+```
+
+What [`ImportSettings.BlendShapes`](abyss.core.importsettings.md#blendshapes) holds for a model whose blend shapes are left out.
+
+### DefaultMaxSize
+
+```csharp
+public const uint DefaultMaxSize = 2048
+```
+
+The longest side an image is imported at when nothing was said.
+
+### DefaultSmoothingDegrees
+
+```csharp
+public const uint DefaultSmoothingDegrees = 60
+```
+
+The angle normals are smoothed up to when nothing was said.

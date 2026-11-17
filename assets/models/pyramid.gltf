@@ -1,0 +1,143 @@
+{
+    "asset":  {
+                  "version":  "2.0",
+                  "generator":  "AbyssEngine tools/make-pyramid.ps1"
+              },
+    "scene":  0,
+    "scenes":  [
+                   {
+                       "name":  "Pyramid",
+                       "nodes":  [
+                                     0
+                                 ]
+                   }
+               ],
+    "nodes":  [
+                  {
+                      "name":  "Pyramid",
+                      "mesh":  0
+                  }
+              ],
+    "meshes":  [
+                   {
+                       "name":  "Pyramid",
+                       "primitives":  [
+                                          {
+                                              "attributes":  {
+                                                                 "POSITION":  0,
+                                                                 "NORMAL":  1,
+                                                                 "TEXCOORD_0":  2
+                                                             },
+                                              "indices":  3,
+                                              "material":  0
+                                          }
+                                      ]
+                   }
+               ],
+    "materials":  [
+                      {
+                          "name":  "Stone",
+                          "pbrMetallicRoughness":  {
+                                                       "baseColorFactor":  [
+                                                                               0.82,
+                                                                               0.8,
+                                                                               0.76,
+                                                                               1
+                                                                           ],
+                                                       "baseColorTexture":  {
+                                                                                "index":  0
+                                                                            },
+                                                       "metallicFactor":  0,
+                                                       "roughnessFactor":  0.75
+                                                   }
+                      }
+                  ],
+    "textures":  [
+                     {
+                         "sampler":  0,
+                         "source":  0
+                     }
+                 ],
+    "samplers":  [
+                     {
+                         "magFilter":  9729,
+                         "minFilter":  9987,
+                         "wrapS":  10497,
+                         "wrapT":  10497
+                     }
+                 ],
+    "images":  [
+                   {
+                       "name":  "StoneTiles",
+                       "uri":  "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAAAIGSURBVHhe7dChDcMAEATB9F+BKwhONS4gKF04dMDKDfjAkJf2wb1+3/O683kft6pRNapG1agaVaMNUJEqUjWqRtWoGlWjarQBKlJFqkbVqBpVo2pUjTZARapI1agaVaNqVI2q0Qaoo+qpqlE1qkbVqBpVow1QkSpSNapG1agaVaNqtAEqUkWqRtWoGlWjalSNNkBFqkjVqBpVo2pUjarRBqij6qmqUTWqRtWoGlWjDVCRKlI1qkbVqBpVo2q0ASpSRapG1agaVaNqVI02QEWqSNWoGlWjalSNqtEGqKPqqapRNapG1agaVaMNUJEqUjWqRtWoGlWjarQBKlJFqkbVqBpVo2pUjTZARapI1agaVaNqVI2q0Qaoo+qpqlE1qkbVqBpVow1QkSpSNapG1agaVaNqtAEqUkWqRtWoGlWjalSNNkBFqkjVqBpVo2pUjarRBqij6qmqUTWqRtWoGlWjDVCRKlI1qkbVqBpVo2q0ASpSRapG1agaVaNqVI02QEWqSNWoGlWjalSNqtEGqKPqqapRNapG1agaVaMNUJEqUjWqRtWoGlWjarQBKlJFqkbVqBpVo2pUjTZARapI1agaVaNqVI2q0Qaoo+qpqlE1qkbVqBpVow1QkSpSNapG1agaVaNqtAEqUkWqRtWoGlWjalSNNkBFqkjVqBpVo2pUjarRwwc4rz979mMNrUFC4wAAAABJRU5ErkJggg=="
+                   }
+               ],
+    "accessors":  [
+                      {
+                          "bufferView":  0,
+                          "componentType":  5126,
+                          "count":  18,
+                          "type":  "VEC3",
+                          "min":  [
+                                      -0.35,
+                                      -0.35,
+                                      -0.35
+                                  ],
+                          "max":  [
+                                      0.35,
+                                      0.35,
+                                      0.35
+                                  ]
+                      },
+                      {
+                          "bufferView":  1,
+                          "componentType":  5126,
+                          "count":  18,
+                          "type":  "VEC3"
+                      },
+                      {
+                          "bufferView":  2,
+                          "componentType":  5126,
+                          "count":  18,
+                          "type":  "VEC2"
+                      },
+                      {
+                          "bufferView":  3,
+                          "componentType":  5123,
+                          "count":  18,
+                          "type":  "SCALAR"
+                      }
+                  ],
+    "bufferViews":  [
+                        {
+                            "buffer":  0,
+                            "byteOffset":  0,
+                            "byteLength":  216,
+                            "target":  34962
+                        },
+                        {
+                            "buffer":  0,
+                            "byteOffset":  216,
+                            "byteLength":  216,
+                            "target":  34962
+                        },
+                        {
+                            "buffer":  0,
+                            "byteOffset":  432,
+                            "byteLength":  144,
+                            "target":  34962
+                        },
+                        {
+                            "buffer":  0,
+                            "byteOffset":  576,
+                            "byteLength":  36,
+                            "target":  34963
+                        }
+                    ],
+    "buffers":  [
+                    {
+                        "byteLength":  612,
+                        "uri":  "data:application/octet-stream;base64,AAAAADMzsz4AAAAAMzOzvjMzs74zM7M+MzOzPjMzs74zM7M+AAAAADMzsz4AAAAAMzOzPjMzs74zM7M+MzOzPjMzs74zM7O+AAAAADMzsz4AAAAAMzOzPjMzs74zM7O+MzOzvjMzs74zM7O+AAAAADMzsz4AAAAAMzOzvjMzs74zM7O+MzOzvjMzs74zM7M+MzOzvjMzs74zM7M+MzOzvjMzs74zM7O+MzOzPjMzs74zM7O+MzOzvjMzs74zM7M+MzOzPjMzs74zM7O+MzOzPjMzs74zM7M+AAAAAC755D4u+WQ/AAAAAC755D4u+WQ/AAAAAC755D4u+WQ/LvlkPy755D4AAAAALvlkPy755D4AAAAALvlkPy755D4AAAAAAAAAAC755D4u+WS/AAAAAC755D4u+WS/AAAAAC755D4u+WS/Lvlkvy755D4AAAAALvlkvy755D4AAAAALvlkvy755D4AAAAAAAAAAAAAgL8AAAAAAAAAAAAAgL8AAAAAAAAAAAAAgL8AAAAAAAAAAAAAgL8AAAAAAAAAAAAAgL8AAAAAAAAAAAAAgL8AAAAAAAAAPwAAAAAAAAAAAACAPwAAgD8AAIA/AAAAPwAAAAAAAAAAAACAPwAAgD8AAIA/AAAAPwAAAAAAAAAAAACAPwAAgD8AAIA/AAAAPwAAAAAAAAAAAACAPwAAgD8AAIA/AAAAAAAAAAAAAAAAAACAPwAAgD8AAIA/AAAAAAAAAAAAAIA/AACAPwAAgD8AAAAAAAABAAIAAwAEAAUABgAHAAgACQAKAAsADAANAA4ADwAQABEA"
+                    }
+                ]
+}

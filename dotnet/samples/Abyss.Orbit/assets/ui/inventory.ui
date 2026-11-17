@@ -1,0 +1,138 @@
+{
+  "abyssScene": 9,
+  "ui": {
+    "class": "Inventory"
+  },
+  "assets": [],
+  "entities": [
+    {
+      "id": 52101100000001,
+      "name": "Screen",
+      "components": {
+        "Node": {
+          "width": {
+            "Percent": 100.0
+          },
+          "height": {
+            "Percent": 100.0
+          },
+          "flex_direction": "Column",
+          "justify_content": "Center",
+          "align_items": "Center",
+          "row_gap": {
+            "Px": 24.0
+          }
+        },
+        "UiClasses": {
+          "0": "screen"
+        },
+        "UiStyleSheets": {
+          "sheets": [
+            {
+              "css": "ui/inventory.css",
+              "guid": "c24b2c7d28134495b0d5103074a8de80"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": 52101100000002,
+      "name": "Title",
+      "parent": 0,
+      "components": {
+        "Text": {
+          "0": "Inventory"
+        },
+        "UiClasses": {
+          "0": "title"
+        }
+      }
+    },
+    {
+      "id": 52101100000003,
+      "name": "Cards",
+      "parent": 0,
+      "components": {
+        "Node": {},
+        "UiClasses": {
+          "0": "cards"
+        }
+      }
+    },
+    {
+      "id": 52101100000004,
+      "name": "Buttons",
+      "parent": 0,
+      "components": {
+        "Node": {},
+        "UiClasses": {
+          "0": "buttons"
+        }
+      }
+    },
+    {
+      "id": 52101100000005,
+      "name": "Add",
+      "parent": 3,
+      "components": {
+        "Node": {},
+        "Button": {},
+        "UiClasses": {
+          "0": "button"
+        }
+      }
+    },
+    {
+      "id": 52101100000006,
+      "name": "Add Label",
+      "parent": 4,
+      "components": {
+        "Text": {
+          "0": "Add"
+        },
+        "UiClasses": {
+          "0": "button-label"
+        }
+      }
+    },
+    {
+      "id": 52101100000007,
+      "name": "Clear",
+      "parent": 3,
+      "components": {
+        "Node": {},
+        "Button": {},
+        "UiClasses": {
+          "0": "button"
+        }
+      }
+    },
+    {
+      "id": 52101100000008,
+      "name": "Clear Label",
+      "parent": 6,
+      "components": {
+        "Text": {
+          "0": "Clear"
+        },
+        "UiClasses": {
+          "0": "button-label"
+        }
+      }
+    },
+    {
+      "id": 52101100000009,
+      "name": "Hint",
+      "parent": 0,
+      "components": {
+        "Text": {
+          "0": "Click a card to pick it; its × takes it away."
+        },
+        "UiClasses": {
+          "0": "hint"
+        }
+      }
+    }
+  ]
+}

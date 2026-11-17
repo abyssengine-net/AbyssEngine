@@ -1,0 +1,33 @@
+# ShaderKinds
+
+Class in `Abyss.Core`, from `Abyss.Core`.
+
+What a shader's text says it draws, read as the engine reads it.
+
+```csharp
+public static class ShaderKinds
+```
+
+## Methods
+
+### Of
+
+```csharp
+public static ShaderKind Of(string source)
+```
+
+What the shader `source` draws: a UI element where it imports [`ShaderKinds.UiInput`](abyss.core.shaderkinds.md#uiinput) outside a comment, a mesh otherwise.
+
+**Parameters**
+
+- `source`
+
+## Constants
+
+### UiInput
+
+```csharp
+public const string UiInput = "bevy_ui_render::ui_vertex_output"
+```
+
+What a UI element's shader imports, and a mesh's does not.

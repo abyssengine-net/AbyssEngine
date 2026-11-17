@@ -1,0 +1,24 @@
+# A built game's executable: written by a build, from dotnet/build/player/Cargo.toml.in, beside the
+# game's intermediate files. The engine's player is @ABYSS_PLAYER@; the game's own crate, when it has
+# one, is added below as `game` by the build.
+[package]
+name = "abyss-game"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[[bin]]
+name = "game"
+path = "main.rs"
+
+[dependencies]
+abyss-player = { path = '@ABYSS_PLAYER@' }
+
+# As the engine is built for release, or for size where the game's Player says (opt-level "s").
+[profile.release]
+opt-level = @ABYSS_OPT_LEVEL@
+lto = "thin"
+codegen-units = 1
+
+# A crate of its own, whatever folder it is written in.
+[workspace]

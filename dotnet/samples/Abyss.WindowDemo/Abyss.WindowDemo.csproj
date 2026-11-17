@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>Abyss.WindowDemo</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Abyss.Core\Abyss.Core.csproj" />
+    <ProjectReference Include="..\..\src\Abyss.Editor.Gui\Abyss.Editor.Gui.csproj" />
+  </ItemGroup>
+
+  <!--
+    The project's assets, beside the executable. The sample only needs the font, and it needs it
+    because the interface deliberately has nothing to fall back to.
+  -->
+  <ItemGroup>
+    <Content Include="..\..\..\assets\fonts\**\*"
+             Link="assets\fonts\%(RecursiveDir)%(Filename)%(Extension)"
+             CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

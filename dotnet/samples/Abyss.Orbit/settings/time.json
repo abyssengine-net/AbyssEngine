@@ -1,0 +1,6 @@
+{
+  "abyssTime": 1,
+  "fixedTimestep": 0.0166667,
+  "maximumAllowedTimestep": 0.3333333333333333,
+  "timeScale": 1
+}

@@ -1,0 +1,15 @@
+# The C runtime linked in on Windows, as the .NET runtime's libraries are built against it: one C
+# runtime in the executable, and none for a player to install. Written to .cargo/config.toml beside
+# the crate, with where the build ran left out of what it makes on every platform, as
+# Abyss.Game.targets writes it.
+[target.x86_64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static", @ABYSS_RUSTFLAGS@]
+
+# On Linux and a Mac the symbols are left out of the executable, as Windows keeps them in a .pdb
+# beside the build rather than in what is shipped: a third of a game's size, read by debuggers alone,
+# a .NET stack trace's names being NativeAOT's own.
+[target.x86_64-unknown-linux-gnu]
+rustflags = ["-C", "strip=symbols", @ABYSS_RUSTFLAGS@]
+
+[target.aarch64-apple-darwin]
+rustflags = ["-C", "strip=symbols", @ABYSS_RUSTFLAGS@]

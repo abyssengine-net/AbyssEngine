@@ -1,0 +1,321 @@
+{
+  "abyssScene": 10,
+  "assets": [
+    {
+      "name": "models/pyramid.gltf#Mesh0/Primitive0",
+      "kind": "mesh",
+      "path": "models/pyramid.gltf#Mesh0/Primitive0",
+      "guid": "b612f1ee9f5e49a0b04e2e28e9f37485"
+    },
+    {
+      "name": "models/pyramid.gltf#Texture0",
+      "kind": "image",
+      "path": "models/pyramid.gltf#Texture0",
+      "guid": "b612f1ee9f5e49a0b04e2e28e9f37485"
+    },
+    {
+      "name": "material0",
+      "kind": "material",
+      "color": [
+        1,
+        0.40854818,
+        0,
+        1
+      ],
+      "metallic": 0,
+      "roughness": 0.75,
+      "texture": "models/pyramid.gltf#Texture0"
+    },
+    {
+      "name": "materials/test.mat",
+      "kind": "material",
+      "path": "materials/test.mat",
+      "guid": "a52619206bb74fffb33e8d44995bc2ae"
+    },
+    {
+      "name": "material2",
+      "kind": "material",
+      "color": [
+        0.82,
+        0.8,
+        0.76,
+        1
+      ],
+      "metallic": 0,
+      "roughness": 0.75,
+      "texture": "models/pyramid.gltf#Texture0"
+    },
+    {
+      "name": "pyramid",
+      "kind": "prefab",
+      "path": "models/pyramid.gltf",
+      "guid": "b612f1ee9f5e49a0b04e2e28e9f37485"
+    }
+  ],
+  "entities": [
+    {
+      "id": 176813910868910,
+      "name": "Main Camera",
+      "transform": {
+        "translation.y": 4.5,
+        "translation.z": 10,
+        "rotation.x": -0.20846,
+        "rotation.w": 0.97803
+      },
+      "components": {
+        "Camera3d": {},
+        "UiDocument": {
+          "document": {
+            "ui": "ui/main-menu.ui",
+            "guid": "206d0dadc26d49a0ae89e564583c40d5"
+          }
+        }
+      }
+    },
+    {
+      "id": 50975798895298,
+      "name": "Orbits",
+      "transform": {}
+    },
+    {
+      "id": 6624607741878,
+      "name": "Middle",
+      "parent": 1,
+      "mesh": "models/pyramid.gltf#Mesh0/Primitive0",
+      "material": "material0",
+      "transform": {
+        "scale.x": 1.6,
+        "scale.y": 1.6,
+        "scale.z": 1.6
+      }
+    },
+    {
+      "id": 184758235794091,
+      "name": "Pyramid 1",
+      "parent": 1,
+      "transform": {
+        "translation.x": 1.8,
+        "scale.x": 0.5,
+        "scale.y": 0.5,
+        "scale.z": 0.5
+      },
+      "components": {
+        "Abyss.Orbit.Wobble": {
+          "Height": 0.25,
+          "Speed": 2
+        },
+        "Orbit": {
+          "radius": 1.8,
+          "speed": 1.2
+        }
+      }
+    },
+    {
+      "id": 161482460332422,
+      "name": "Pyramid 2",
+      "parent": 1,
+      "mesh": "models/pyramid.gltf#Mesh0/Primitive0",
+      "material": "material0",
+      "transform": {
+        "translation.x": 1.2936847,
+        "translation.z": 2.2553003,
+        "scale.x": 0.5,
+        "scale.y": 0.5,
+        "scale.z": 0.5
+      },
+      "components": {
+        "Abyss.Orbit.Shimmer": {
+          "Speed": 0.25
+        },
+        "Abyss.Orbit.Wobble": {
+          "Height": 0.4,
+          "Speed": 1.6,
+          "Phase": 1.05
+        },
+        "Orbit": {
+          "radius": 2.6,
+          "speed": 0.9,
+          "angle": 1.05
+        }
+      }
+    },
+    {
+      "id": 113035950634282,
+      "name": "Pyramid 3",
+      "parent": 1,
+      "mesh": "models/pyramid.gltf#Mesh0/Primitive0",
+      "material": "materials/test.mat",
+      "transform": {
+        "translation.x": -1.7164766,
+        "translation.z": 2.9349122,
+        "scale.x": 0.5,
+        "scale.y": 0.5,
+        "scale.z": 0.5
+      },
+      "components": {
+        "Abyss.Orbit.Glow": {
+          "Speed": 3
+        },
+        "Abyss.Orbit.Wobble": {
+          "Height": 0.3,
+          "Speed": 2.4,
+          "Phase": 2.1
+        },
+        "EntityLayer": {
+          "layer": 3
+        },
+        "Orbit": {
+          "radius": 3.4,
+          "speed": 0.7,
+          "angle": 2.1
+        }
+      }
+    },
+    {
+      "id": 91252121244828,
+      "name": "Pyramid 4",
+      "parent": 1,
+      "mesh": "models/pyramid.gltf#Mesh0/Primitive0",
+      "material": "material0",
+      "transform": {
+        "translation.x": -4.1999946,
+        "translation.z": 0.006688701,
+        "scale.x": 0.5,
+        "scale.y": 0.5,
+        "scale.z": 0.5
+      },
+      "components": {
+        "Abyss.Orbit.Wobble": {
+          "Height": 0.5,
+          "Speed": 1.2,
+          "Phase": 3.14
+        },
+        "Orbit": {
+          "radius": 4.2,
+          "speed": 0.55,
+          "angle": 3.14
+        }
+      }
+    },
+    {
+      "id": 266571533768967,
+      "name": "Pyramid 5",
+      "parent": 1,
+      "mesh": "models/pyramid.gltf#Mesh0/Primitive0",
+      "material": "material0",
+      "transform": {
+        "translation.x": -2.4947593,
+        "translation.z": -4.3331485,
+        "scale.x": 0.5,
+        "scale.y": 0.5,
+        "scale.z": 0.5
+      },
+      "components": {
+        "Abyss.Orbit.Wobble": {
+          "Height": 0.35,
+          "Speed": 1.8,
+          "Phase": 4.19
+        },
+        "Orbit": {
+          "radius": 5,
+          "speed": 0.45,
+          "angle": 4.19
+        }
+      }
+    },
+    {
+      "id": 140358371445788,
+      "name": "Pyramid 6",
+      "parent": 1,
+      "mesh": "models/pyramid.gltf#Mesh0/Primitive0",
+      "material": "material0",
+      "transform": {
+        "translation.x": 2.9201288,
+        "translation.z": -5.0112724,
+        "scale.x": 0.5,
+        "scale.y": 0.5,
+        "scale.z": 0.5
+      },
+      "components": {
+        "Abyss.Orbit.Wobble": {
+          "Height": 0.6,
+          "Speed": 1,
+          "Phase": 5.24
+        },
+        "Orbit": {
+          "radius": 5.8,
+          "speed": 0.35,
+          "angle": 5.24
+        }
+      }
+    },
+    {
+      "id": 224644184439391,
+      "name": "pyramid",
+      "mesh": "models/pyramid.gltf#Mesh0/Primitive0",
+      "material": "material2",
+      "transform": {
+        "translation.x": 6.62
+      }
+    },
+    {
+      "id": 245419049995745,
+      "name": "pyramid",
+      "prefab": "pyramid",
+      "transform": {
+        "translation.x": -2.26,
+        "translation.y": -3.04
+      },
+      "overrides": [
+        {
+          "id": 94078432017986,
+          "parent": 98673828937998,
+          "name": "pyramid (3)",
+          "prefab": "pyramid"
+        }
+      ]
+    },
+    {
+      "id": 268088393610566,
+      "name": "pyramid (4)",
+      "prefab": "pyramid",
+      "transform": {
+        "translation.x": -2.26,
+        "translation.y": -3.04
+      },
+      "overrides": [
+        {
+          "id": 158383252119487,
+          "parent": 132261978795462,
+          "name": "pyramid (1)",
+          "transform": {
+            "translation.x": -1.1800001,
+            "translation.y": 3.04
+          }
+        },
+        {
+          "id": 80157806814683,
+          "parent": 158383252119487,
+          "name": "Pyramid",
+          "mesh": "models/pyramid.gltf#Mesh0/Primitive0",
+          "material": "material2",
+          "transform": {}
+        }
+      ]
+    },
+    {
+      "id": 177591256328673,
+      "name": "pyramid (2)",
+      "mesh": "models/pyramid.gltf#Mesh0/Primitive0",
+      "material": "material2",
+      "transform": {
+        "translation.x": 2.24
+      },
+      "components": {
+        "Acme.Demo.Spin": {
+          "Speed": 1.415
+        }
+      }
+    }
+  ]
+}

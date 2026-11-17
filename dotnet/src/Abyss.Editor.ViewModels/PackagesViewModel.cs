@@ -1,0 +1,899 @@
+using Abyss.Core;
+
+namespace Abyss.Editor.ViewModels;
+
+/// <summary>A package as Window ▸ Package Manager lists it.</summary>
+/// <param name="Id">Its id.</param>
+/// <param name="Name">What a person reads it as.</param>
+/// <param name="Version">Its version: the game's, or the registry's newest.</param>
+/// <param name="Newer">A newer version the registry has of one the game has; null for none.</param>
+/// <param name="Installed">Whether the game has it.</param>
+/// <param name="Changed">Whether the game's copy differs from what it was installed as.</param>
+/// <param name="Has">In a registry's list, the version the game has of it; null where it has none.</param>
+/// <param name="Online">Whether the registry has none of it yet, and it is the website's, the account's own: got from there.</param>
+public sealed record PackageRow(string Id, string Name, string Version, string? Newer, bool Installed, bool Changed = false, string? Has = null, bool Online = false);
+
+/// <summary>Where Window ▸ Package Manager lists packages from: its column of sources.</summary>
+public enum PackageView
+{
+    /// <summary>The game's packages, by where each came from, and those its list names that it is missing.</summary>
+    InProject,
+
+    /// <summary>The game's packages that the registry has a newer version of.</summary>
+    Updates,
+
+    /// <summary>Every package of the engine's the registry has, each the game has marked.</summary>
+    AbyssRegistry,
+
+    /// <summary>Every other package the registry has, and every one the account owns on the website, each the game has marked.</summary>
+    MyAssets,
+
+    /// <summary>The Abyss Engine website's packages, searched, got from there into the registry and the game.</summary>
+    Store,
+}
+
+/// <summary>The game's packages from one source, as In Project groups them.</summary>
+/// <param name="Heading">The source: Abyss Registry, My Assets, Made Here.</param>
+/// <param name="Rows">Its packages.</param>
+public sealed record PackageGroup(string Heading, IReadOnlyList<PackageRow> Rows);
+
+/// <summary>A package another needs, as its details list it.</summary>
+/// <param name="Id">Its id.</param>
+/// <param name="Range">The versions that will do.</param>
+/// <param name="Installed">The version the game has; null where it has none.</param>
+/// <param name="Fits">Whether the game's takes the range.</param>
+public sealed record PackageNeed(string Id, string Range, string? Installed, bool Fits);
+
+/// <summary>
+/// Window ▸ Package Manager: the game's packages and the registry's, a package picked shown with what its
+/// manifest says; a registry's package installed, with what it needs; a game's package exported into
+/// the registry as a version, or removed, with what uses it said first; a new package made; and a
+/// package's file added to the registry.
+/// </summary>
+/// <remarks>
+/// What is listed is read as the window is opened and after each change, not each frame: the
+/// registry is a folder of archives. Each change says what it did, or why it did not, in
+/// <see cref="Note"/>, and in the log.
+/// </remarks>
+public sealed class PackagesViewModel
+{
+    private const string Source = "packages";
+
+    private readonly Func<PackageRegistry> _registry;
+    private readonly ProjectViewModel _project;
+    private IReadOnlyList<RegisteredPackage> _registered = [];
+
+    /// <summary>
+    /// The window, on the registry <paramref name="registry"/> gives each time it is read and the game
+    /// <paramref name="project"/> has open; its Store browsed as the sign-in <paramref name="account"/> gives, or
+    /// signed out where none does.
+    /// </summary>
+    public PackagesViewModel(Func<PackageRegistry> registry, ProjectViewModel project, Func<AccountViewModel>? account = null)
+    {
+        ArgumentNullException.ThrowIfNull(registry);
+        ArgumentNullException.ThrowIfNull(project);
+        _registry = registry;
+        _project = project;
+        AccountViewModel? signedOut = null;
+        Store = new StoreViewModel(
+            account ?? (() => signedOut ??= new AccountViewModel(AbyssSite.FromEnvironment(), SecretStores.ForThisComputer(), "Computer")),
+            registry,
+            () => _registered,
+            InstallFromRegistry,
+            id => Installed.FirstOrDefault(row => row.Id == id)?.Version);
+    }
+
+    /// <summary>Window ▸ Package Manager's Store: the website's packages; see <see cref="StoreViewModel"/>.</summary>
+    public StoreViewModel Store { get; }
+
+    /// <summary>The game's packages, by id.</summary>
+    public IReadOnlyList<PackageRow> Installed { get; private set; } = [];
+
+    /// <summary>The registry's packages the game has not, by id, each at its newest.</summary>
+    public IReadOnlyList<PackageRow> Available { get; private set; } = [];
+
+    /// <summary>Which source the window lists packages from; another one leaves what My Assets picked of the website.</summary>
+    public PackageView View
+    {
+        get => _view;
+        set
+        {
+            if (value != _view)
+            {
+                _view = value;
+                PickedOnline = null;
+            }
+        }
+    }
+
+    private PackageView _view = PackageView.InProject;
+
+    /// <summary>
+    /// The game's packages by where each came from, as <c>settings/packages.json</c> says, or as it
+    /// would where it does not list one: the engine's, the person's own, then those made here; a
+    /// source the game has none from left out.
+    /// </summary>
+    public IReadOnlyList<PackageGroup> Groups
+    {
+        get
+        {
+            var registered = _registered.Select(package => package.Id).ToHashSet(StringComparer.Ordinal);
+            PackageSource SourceOf(PackageRow row) =>
+                _listed.TryGetValue(row.Id, out ListedPackage? listed) ? listed.From : PackageList.SourceOf(row.Id, registered.Contains(row.Id));
+
+            (string Heading, PackageSource From)[] sources = [("Abyss Registry", PackageSource.Abyss), ("My Assets", PackageSource.Assets), ("Made Here", PackageSource.Project)];
+            PackageRow[] shown = [.. Game.Where(Matches)];
+            return [.. sources
+                .Select(source => new PackageGroup(source.Heading, [.. shown.Where(row => SourceOf(row) == source.From)]))
+                .Where(group => group.Rows.Count > 0)];
+        }
+    }
+
+    /// <summary>The game's packages the registry or the website has a newer version of, as the search finds them.</summary>
+    public IReadOnlyList<PackageRow> Updates => [.. Game.Where(row => row.Newer is not null && Matches(row))];
+
+    /// <summary>The game's packages, each a newer version the website lists said where the registry has none as new.</summary>
+    private IEnumerable<PackageRow> Game => Installed.Select(row =>
+        Store.LatestOf(row.Id) is { } online && Newer(online, row.Newer ?? row.Version) ? row with { Newer = online } : row);
+
+    /// <summary>Whether <paramref name="version"/> comes after <paramref name="than"/>.</summary>
+    private static bool Newer(string version, string than) =>
+        PackageVersion.Parse(version) is { } at && PackageVersion.Parse(than) is { } other && at.CompareTo(other) > 0;
+
+    /// <summary>What is typed to search the game's and the registry's packages for, by name, id and keywords; empty for every one.</summary>
+    public string Search { get; set; } = string.Empty;
+
+    /// <summary>Whether a search is typed, which lists only what it finds.</summary>
+    public bool Searching => Search.Trim().Length > 0;
+
+    /// <summary>Whether a row is one the search finds: each of its words in the package's name, id or keywords.</summary>
+    private bool Matches(PackageRow row)
+    {
+        string[] words = Search.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        if (words.Length == 0)
+        {
+            return true;
+        }
+
+        IReadOnlyList<string> keywords = ManifestOf(row.Id)?.Keywords ?? [];
+        return words.All(word =>
+            row.Name.Contains(word, StringComparison.OrdinalIgnoreCase)
+            || row.Id.Contains(word, StringComparison.OrdinalIgnoreCase)
+            || keywords.Any(keyword => keyword.Contains(word, StringComparison.OrdinalIgnoreCase)));
+    }
+
+    /// <summary>A package's manifest: the game's copy's, or the registry's newest; null for one neither has.</summary>
+    private PackageManifest? ManifestOf(string id) =>
+        _project.Packages.FirstOrDefault(package => package.Manifest.Id == id)?.Manifest
+        ?? _registered.FirstOrDefault(package => package.Id == id)?.Newest.Manifest;
+
+    /// <summary>Every package of the engine's the registry has, at its newest, each the game has marked with the version it has.</summary>
+    public IReadOnlyList<PackageRow> AbyssRegistry => Catalog(engine: true);
+
+    /// <summary>
+    /// Every other package the registry has, the person's own, at its newest, and every one the account owns on the
+    /// website that the registry has none of yet, each the game has marked with the version it has.
+    /// </summary>
+    public IReadOnlyList<PackageRow> MyAssets
+    {
+        get
+        {
+            PackageRow[] kept = Catalog(engine: false);
+            var has = Installed.ToDictionary(row => row.Id, row => row.Version, StringComparer.Ordinal);
+            var registered = _registered.Select(package => package.Id).ToHashSet(StringComparer.Ordinal);
+            IEnumerable<PackageRow> online = Store.Assets
+                .Where(asset => !registered.Contains(asset.Id) && !asset.ByEngine && asset.LatestVersion is not null)
+                .Select(asset => new PackageRow(asset.Id, asset.Name, asset.LatestVersion!, null, has.ContainsKey(asset.Id), Has: has.GetValueOrDefault(asset.Id), Online: true))
+                .Where(Matches);
+            return [.. kept.Concat(online).OrderBy(row => row.Name, StringComparer.OrdinalIgnoreCase)];
+        }
+    }
+
+    /// <summary>The registry's packages that are the engine's, or not, as rows.</summary>
+    private PackageRow[] Catalog(bool engine)
+    {
+        var has = Installed.ToDictionary(row => row.Id, row => row.Version, StringComparer.Ordinal);
+        return [.. _registered
+            .Where(package => package.Id.StartsWith(PackageList.EnginePrefix, StringComparison.Ordinal) == engine)
+            .Select(package => new PackageRow(
+                package.Id,
+                package.Newest.Manifest.DisplayName,
+                package.Newest.Version,
+                null,
+                has.ContainsKey(package.Id),
+                Has: has.GetValueOrDefault(package.Id)))
+            .Where(Matches)];
+    }
+
+    /// <summary>Where the registry is.</summary>
+    public string RegistryFolder => _registry().Folder;
+
+    /// <summary>The package picked, by id; null for none.</summary>
+    public string? Picked
+    {
+        get => _picked;
+        set
+        {
+            _picked = value;
+            PickedChanges = ChangesOf(value);
+            if (value is not null)
+            {
+                PickedOnline = null;
+            }
+        }
+    }
+
+    /// <summary>
+    /// The package picked of those the account owns on the website that the registry has none of, by id, shown as
+    /// the Store shows it; null where none is.
+    /// </summary>
+    public string? PickedOnline { get; private set; }
+
+    /// <summary>Picks one of My Assets the registry has none of yet: shown, and got, as the Store shows and gets it.</summary>
+    public void PickOnline(string id)
+    {
+        Picked = null;
+        PickedOnline = id;
+        Store.Picked = id;
+    }
+
+    /// <summary>
+    /// Asks the website, in the background, what it has of the game's packages, for Updates, and what the account
+    /// owns, for My Assets; as the window opens.
+    /// </summary>
+    public void AskWebsite()
+    {
+        Store.Watch(Installed.Select(row => row.Id));
+        Store.ReadAssets();
+    }
+
+    private string? _picked;
+
+    /// <summary>
+    /// What the game's copy of the picked package has changed of what it was installed as; null where
+    /// it is not the game's, or keeps no original — one made here. Read as it is picked, and again
+    /// with <see cref="RefreshChanges"/>.
+    /// </summary>
+    public PackageChanges? PickedChanges { get; private set; }
+
+    /// <summary>The game's packages changed since they were installed, by id.</summary>
+    public IReadOnlySet<string> ChangedIds => Installed.Where(row => row.Changed).Select(row => row.Id).ToHashSet(StringComparer.Ordinal);
+
+    /// <summary>What the last change did, or why it did not; null before one.</summary>
+    public string? Note { get; private set; }
+
+    /// <summary>Whether <see cref="Note"/> says why something was not done.</summary>
+    public bool Refused { get; private set; }
+
+    /// <summary>The version of the picked package Export writes, as typed; set by <see cref="BeginExport"/>.</summary>
+    public string ExportVersion { get; set; } = string.Empty;
+
+    /// <summary>The new package's id, as typed.</summary>
+    public string NewId { get; set; } = string.Empty;
+
+    /// <summary>The new package's name, as typed; its id where it is left empty.</summary>
+    public string NewName { get; set; } = string.Empty;
+
+    /// <summary>Reads the game's packages and the registry's again.</summary>
+    public void Refresh()
+    {
+        PackageRegistry registry = _registry();
+        _registered = registry.Packages(refused => Log.Write(LogSeverity.Warning, Source, refused));
+        var registered = _registered.ToDictionary(package => package.Id, StringComparer.Ordinal);
+
+        Installed = [.. _project.Packages.Select(package =>
+        {
+            string? newer = registered.TryGetValue(package.Manifest.Id, out RegisteredPackage? found)
+                && PackageVersion.Parse(found.Newest.Version) is { } newest && PackageVersion.Parse(package.Manifest.Version) is { } has && newest.CompareTo(has) > 0
+                    ? found.Newest.Version
+                    : null;
+            return new PackageRow(package.Manifest.Id, package.Manifest.DisplayName, package.Manifest.Version, newer, true, PackageFiles.ChangesOf(package.Folder)?.Any == true);
+        })];
+        var installed = Installed.Select(row => row.Id).ToHashSet(StringComparer.Ordinal);
+        Available = [.. _registered.Where(package => !installed.Contains(package.Id)).Select(package => new PackageRow(package.Id, package.Newest.Manifest.DisplayName, package.Newest.Version, null, false))];
+
+        // The game's list: one it has not listed yet listed, and what it lists that no build could put back.
+        _listed = new Dictionary<string, ListedPackage>(StringComparer.Ordinal);
+        if (_project.Home.Length > 0)
+        {
+            try
+            {
+                foreach (ListedPackage added in PackageList.ListUnlisted(_project.Home, registered.ContainsKey))
+                {
+                    Log.Write(LogSeverity.Info, Source, $"Listed {added.Id} {added.Version} in {PackageList.PathName}, which did not list it");
+                }
+
+                _listed = PackageList.Read(_project.Home);
+            }
+            catch (Exception unread) when (unread is FormatException or IOException or UnauthorizedAccessException)
+            {
+                Log.Write(LogSeverity.Warning, Source, $"{PackageList.PathName} cannot be read: {unread.Message}");
+            }
+        }
+
+        Missing = [.. _listed.Values.Where(listed => !installed.Contains(listed.Id))];
+
+        if (Picked is not null && !installed.Contains(Picked) && !registered.ContainsKey(Picked) && !_listed.ContainsKey(Picked))
+        {
+            Picked = null;
+        }
+
+        PickedChanges = ChangesOf(Picked);
+    }
+
+    /// <summary>
+    /// Reads again what the game's packages have changed since they were installed, without the
+    /// registry: as a list of them is shown, a file of one hashed again only where it was written.
+    /// </summary>
+    public void RefreshChanges()
+    {
+        Installed = [.. Installed.Select(row => row with { Changed = _project.Packages.FirstOrDefault(package => package.Manifest.Id == row.Id) is { } package && PackageFiles.ChangesOf(package.Folder)?.Any == true })];
+        PickedChanges = ChangesOf(Picked);
+    }
+
+    /// <summary>What the game's copy of the package <paramref name="id"/> has changed; null where it is not the game's, or keeps no original.</summary>
+    private PackageChanges? ChangesOf(string? id) =>
+        id is not null && _project.Packages.FirstOrDefault(package => package.Manifest.Id == id) is { } package ? PackageFiles.ChangesOf(package.Folder) : null;
+
+    /// <summary>The picked package's manifest: the game's copy's, or the registry's newest; null for none.</summary>
+    public PackageManifest? Manifest =>
+        _project.Packages.FirstOrDefault(package => package.Manifest.Id == Picked)?.Manifest
+        ?? _registered.FirstOrDefault(package => package.Id == Picked)?.Newest.Manifest;
+
+    /// <summary>Whether the game has the picked package.</summary>
+    public bool PickedInstalled => _project.Packages.Any(package => package.Manifest.Id == Picked);
+
+    /// <summary>
+    /// The packages <c>settings/packages.json</c> lists that the game's packages folder has not, as of
+    /// the last <see cref="Refresh"/>: what no build could put back, as no registry has its version.
+    /// </summary>
+    public IReadOnlyList<ListedPackage> Missing { get; private set; } = [];
+
+    private IReadOnlyDictionary<string, ListedPackage> _listed = new Dictionary<string, ListedPackage>(StringComparer.Ordinal);
+
+    /// <summary>What <see cref="Missing"/> lists that the search finds, by id.</summary>
+    public IReadOnlyList<ListedPackage> MissingFound =>
+        [.. Missing.Where(listed => Search.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).All(word => listed.Id.Contains(word, StringComparison.OrdinalIgnoreCase)))];
+
+    /// <summary>Whether the picked package is listed and missing: <see cref="Missing"/>.</summary>
+    public bool PickedMissing => Missing.Any(listed => listed.Id == Picked);
+
+    /// <summary>
+    /// The version <c>settings/packages.json</c> lists the game's picked package at, where its copy is
+    /// another: a teammate's update the copy was not moved to, as it is changed or no registry has
+    /// that version. Null where they agree, or it is not listed.
+    /// </summary>
+    public string? ListedVersion =>
+        Picked is not null && _listed.TryGetValue(Picked, out ListedPackage? listed)
+        && _project.Packages.FirstOrDefault(package => package.Manifest.Id == Picked) is { } package
+        && package.Manifest.Version != listed.Version
+            ? listed.Version
+            : null;
+
+    /// <summary>Takes the picked package off <c>settings/packages.json</c>, where it is <see cref="Missing"/>; said in <see cref="Note"/>.</summary>
+    public bool Forget()
+    {
+        if (Missing.FirstOrDefault(listed => listed.Id == Picked) is not { } missing)
+        {
+            return false;
+        }
+
+        try
+        {
+            PackageList.Forget(_project.Home, missing.Id);
+        }
+        catch (Exception refused) when (refused is FormatException or IOException or UnauthorizedAccessException)
+        {
+            Say($"{missing.Id} was not taken off {PackageList.PathName}: {refused.Message}", refused: true);
+            return false;
+        }
+
+        Say($"Took {missing.Id} {missing.Version} off {PackageList.PathName}", refused: false);
+        Picked = null;
+        Refresh();
+        return true;
+    }
+
+    /// <summary>The versions the registry has of the picked package, newest first.</summary>
+    public IReadOnlyList<string> Versions =>
+        [.. (_registered.FirstOrDefault(package => package.Id == Picked)?.Versions ?? []).Select(version => version.Version).Reverse()];
+
+    /// <summary>Whether the picked package is made for this editor's engine, as its manifest's <c>engine</c> says; true where it says nothing.</summary>
+    public bool EngineFits => Manifest?.Engine is not { } range || (PackageVersion.Parse(EngineVersion.Current) is { } current && current.Satisfies(range));
+
+    /// <summary>What the picked package needs, each with the version the game has.</summary>
+    public IReadOnlyList<PackageNeed> Needs =>
+        [.. (Manifest?.Dependencies ?? new Dictionary<string, string>()).OrderBy(need => need.Key, StringComparer.Ordinal).Select(need =>
+        {
+            string? has = _project.Packages.FirstOrDefault(package => package.Manifest.Id == need.Key)?.Manifest.Version;
+            return new PackageNeed(need.Key, need.Value, has, has is not null && PackageVersion.Parse(has) is { } at && at.Satisfies(need.Value));
+        })];
+
+    /// <summary>Installs <paramref name="version"/> of the picked package, with what it needs; said in <see cref="Note"/>.</summary>
+    public bool Install(string version) => Picked is { } id && InstallFromRegistry(id, version);
+
+    /// <summary>Installs <paramref name="version"/> of the registry's package <paramref name="id"/>, with what it needs; said in <see cref="Note"/>.</summary>
+    private bool InstallFromRegistry(string id, string version)
+    {
+        try
+        {
+            IReadOnlyList<string> installed = _registry().Install(id, version, _project.Home);
+            IEnumerable<string> with = installed.Where(other => other != id);
+            Say($"Installed {id} {version}{(with.Any() ? $", with {string.Join(", ", with)}" : string.Empty)}", refused: false);
+            _project.Rescan();
+            Refresh();
+            Changed?.Invoke();
+            return true;
+        }
+        catch (Exception refused) when (refused is InvalidOperationException or IOException or UnauthorizedAccessException)
+        {
+            Say($"{id} {version} was not installed: {refused.Message}", refused: true);
+            return false;
+        }
+    }
+
+    /// <summary>Starts exporting the picked package: <see cref="ExportVersion"/> its next patch, or its own where the registry has not that.</summary>
+    public void BeginExport()
+    {
+        if (Manifest is not { } manifest)
+        {
+            return;
+        }
+
+        bool registered = _registered.Any(package => package.Id == manifest.Id && package.Versions.Any(version => version.Version == manifest.Version));
+        ExportVersion = registered && PackageVersion.Parse(manifest.Version) is { } current ? current.Next(PackageBump.Patch).ToString() : manifest.Version;
+    }
+
+    /// <summary>Sets <see cref="ExportVersion"/> to the picked package's version raised as <paramref name="bump"/> says.</summary>
+    public void Bump(PackageBump bump)
+    {
+        if (Manifest is { } manifest && PackageVersion.Parse(manifest.Version) is { } current)
+        {
+            ExportVersion = current.Next(bump).ToString();
+        }
+    }
+
+    /// <summary>Why <see cref="ExportVersion"/> cannot be exported; null where it can.</summary>
+    public string? ExportProblem =>
+        Manifest is not { } manifest ? "Nothing is picked"
+        : !PickedInstalled ? "Only a package the game has is exported"
+        : manifest.Id.StartsWith(PackageList.EnginePrefix, StringComparison.Ordinal) ? "The engine's own packages come with the engine; a copy changed here stays in the game, kept in git"
+        : !PackageManifest.IsVersion(ExportVersion) ? "A version is three numbers, major.minor.patch: 1.2.0"
+        : _registered.Any(package => package.Id == manifest.Id && package.Versions.Any(version => version.Version == ExportVersion)) ? $"The registry has {manifest.Id} {ExportVersion} already; a version, once made, stays as it was made"
+        : null;
+
+    /// <summary>Writes the picked package into the registry as <see cref="ExportVersion"/>; said in <see cref="Note"/>.</summary>
+    public bool Export()
+    {
+        if (ExportProblem is { } why || _project.Packages.FirstOrDefault(package => package.Manifest.Id == Picked) is not { } package)
+        {
+            return false;
+        }
+
+        try
+        {
+            // Read first, so a list that cannot be read stops the export before anything is written.
+            IReadOnlyDictionary<string, ListedPackage> listed = PackageList.Read(_project.Home);
+            string archive = _registry().Export(package.Folder, ExportVersion);
+            string id = package.Manifest.Id;
+            PackageList.Note(_project.Home, id, ExportVersion, listed.TryGetValue(id, out ListedPackage? was) ? was.From : PackageList.SourceOf(id, registered: true));
+            Say($"Exported {id} {ExportVersion} into the registry, {archive}", refused: false);
+            _project.Rescan();
+            Refresh();
+            return true;
+        }
+        catch (Exception refused) when (refused is InvalidOperationException or IOException or UnauthorizedAccessException or FormatException)
+        {
+            Say($"{package.Manifest.Id} was not exported: {refused.Message}", refused: true);
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// Why <see cref="NewId"/> cannot be made a package; null where it can. One word alone is told
+    /// what it lacks — its maker's name before it, so two makers' packages of one name never meet in
+    /// a registry or a namespace — with the word it has.
+    /// </summary>
+    public string? NewProblem =>
+        !PackagePath.IsId(NewId)
+            ? PackagePath.IsId("maker." + NewId)
+                ? $"An id names its maker first, then the package, joined by a dot: yourname.{NewId}"
+                : "An id is lowercase words joined by dots, its maker's first, each starting with a letter: acme.physics"
+        : NewId.StartsWith(PackageList.EnginePrefix, StringComparison.Ordinal)
+            ? $"{PackageList.EnginePrefix} names the engine's own packages, which git may leave out as every build puts them back: name it yours, yourname.{NewId[PackageList.EnginePrefix.Length..]}"
+        : Directory.Exists(Path.Combine(_project.Home, GamePackages.FolderName, NewId)) ? $"The game has a folder {GamePackages.FolderName}/{NewId} already"
+        : null;
+
+    /// <summary>
+    /// Makes a package in the game's <c>packages</c>, <see cref="NewId"/>, its manifest at 0.1.0 and
+    /// its three folders empty, and picks it; said in <see cref="Note"/>.
+    /// </summary>
+    public bool CreatePackage()
+    {
+        if (_project.Home.Length == 0 || NewProblem is not null)
+        {
+            return false;
+        }
+
+        string id = NewId;
+        string folder = Path.Combine(_project.Home, GamePackages.FolderName, id);
+        try
+        {
+            // Read first, so a list that cannot be read stops it before anything is made.
+            PackageList.Read(_project.Home);
+
+            // Its Rust's folder made when it has a crate to hold, its native libraries' when it has one built,
+            // and its scripts' for a web game's page when it has one, a folder alone being none of them.
+            foreach (string top in PackageFiles.Folders.Where(top => top is not (PackageFiles.Rust or PackageFiles.Native or PackageFiles.Web)))
+            {
+                Directory.CreateDirectory(Path.Combine(folder, top));
+            }
+
+            // Its name as a JSON string, and the engine it is made for: this editor's, to its minor.
+            string name = System.Text.Json.JsonEncodedText.Encode(NewName.Trim().Length > 0 ? NewName.Trim() : id, System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping).ToString();
+            string engine = PackageVersion.Parse(EngineVersion.Current) is { } current ? $"^{current.Major}.{current.Minor}" : "^0.1";
+            File.WriteAllText(
+                Path.Combine(folder, PackageManifest.FileName),
+                $$"""
+                {
+                  "abyssPackage": {{PackageManifest.CurrentVersion}},
+                  "id": "{{id}}",
+                  "displayName": "{{name}}",
+                  "version": "0.1.0",
+                  "engine": "{{engine}}"
+                }
+
+                """.ReplaceLineEndings("\n"),
+                new System.Text.UTF8Encoding(false));
+            PackageList.Note(_project.Home, id, "0.1.0", PackageSource.Project);
+        }
+        catch (Exception refused) when (refused is IOException or UnauthorizedAccessException or FormatException)
+        {
+            Say($"{id} was not made: {refused.Message}", refused: true);
+            return false;
+        }
+
+        Say($"Made {id} in {GamePackages.FolderName}/{id}", refused: false);
+        NewId = string.Empty;
+        NewName = string.Empty;
+        _project.Rescan();
+        Picked = id;
+        Refresh();
+        Changed?.Invoke();
+        return true;
+    }
+
+    /// <summary>
+    /// The programs that have a file open, by name, which a package that would not be removed is
+    /// said with; none where the platform cannot say. The editor gives it the platform's own.
+    /// </summary>
+    public Func<string, IReadOnlyList<string>>? Holders { get; set; }
+
+    /// <summary>
+    /// Said once a package has come into the project, gone from it or changed in it — installed,
+    /// made, updated, put back or removed — and not when that was refused: the game's code, which
+    /// its packages are part of, has changed, so the editor builds it at once, as it does when it
+    /// is come back to, rather than the next time it is.
+    /// </summary>
+    public event Action? Changed;
+
+    /// <summary>What uses the package being removed, read by <see cref="BeginRemove"/>; null before.</summary>
+    public PackageUsers? RemoveUsers { get; private set; }
+
+    /// <summary>What removing the picked package loses that the registry cannot give back, read by <see cref="BeginRemove"/>; null for nothing.</summary>
+    public string? RemoveLoses { get; private set; }
+
+    /// <summary>
+    /// Starts removing the picked package: what uses it, and whether the registry has it as it is
+    /// here — not where it was made here and never exported, or changed since it was installed.
+    /// </summary>
+    public void BeginRemove()
+    {
+        RemoveUsers = null;
+        RemoveLoses = null;
+        if (_project.Packages.FirstOrDefault(package => package.Manifest.Id == Picked) is not { } package)
+        {
+            return;
+        }
+
+        (string id, string version) = (package.Manifest.Id, package.Manifest.Version);
+        try
+        {
+            RemoveUsers = GamePackages.UsersOf(_project.Home, id);
+        }
+        catch (Exception unread) when (unread is InvalidOperationException or IOException or UnauthorizedAccessException)
+        {
+            RemoveUsers = new PackageUsers([], [], []);
+        }
+
+        bool registered = _registered.Any(found => found.Id == id && found.Versions.Any(each => each.Version == version));
+        RemoveLoses = !registered ? $"The registry has no {id} {version}, so nothing can install it again: Export it first to keep it"
+            : ChangedHere(package.Folder) ? $"It has been changed here since it was installed, and the registry's {version} has none of the changes"
+            : null;
+    }
+
+    /// <summary>Whether a game's copy of a package differs from what it was installed as, as its hashes say; true where it keeps none.</summary>
+    private static bool ChangedHere(string folder) => PackageFiles.ChangesOf(folder) is not { } changes || changes.Any;
+
+    /// <summary>
+    /// Takes the picked package out of the game, into the platform's trash; said in
+    /// <see cref="Note"/>. One the registry has stays picked, to install again.
+    /// </summary>
+    public bool Remove()
+    {
+        if (_project.Packages.FirstOrDefault(package => package.Manifest.Id == Picked) is not { } package)
+        {
+            return false;
+        }
+
+        (string id, string version) = (package.Manifest.Id, package.Manifest.Version);
+        if (_project.PutInTrash is not { } trash)
+        {
+            Say($"{id} was not removed: nothing here can delete a file", refused: true);
+            return false;
+        }
+
+        try
+        {
+            GamePackages.Remove(_project.Home, id, trash);
+        }
+        catch (PackageHeldException held)
+        {
+            string what = Path.GetRelativePath(_project.Home, held.Path).Replace('\\', '/');
+            IReadOnlyList<string> holders = Holders?.Invoke(held.Path) ?? [];
+            Say(
+                holders.Count > 0
+                    ? $"{id} was not removed, and is as it was: {string.Join(", ", holders)} {(holders.Count == 1 ? "has" : "have")} {what} open; close it there, then remove it again"
+                    : $"{id} was not removed, and is as it was: {what} would not be let go of ({held.Message.TrimEnd('.')}); close what has it open, then remove it again",
+                refused: true);
+            return false;
+        }
+        catch (Exception refused) when (refused is InvalidOperationException or IOException or UnauthorizedAccessException)
+        {
+            Say($"{id} was not removed, and is as it was: {refused.Message}", refused: true);
+            return false;
+        }
+
+        Say($"Removed {id} {version}, into the {_project.TrashName}", refused: false);
+        RemoveUsers = null;
+        RemoveLoses = null;
+        _project.Rescan();
+        Refresh();
+        Changed?.Invoke();
+        return true;
+    }
+
+    /// <summary>
+    /// Why the picked package cannot be put back as it was installed; null where it can: one of the
+    /// registry's, one made here with no original, one as it was, one whose version the registry
+    /// has not.
+    /// </summary>
+    public string? RevertProblem =>
+        _project.Packages.FirstOrDefault(package => package.Manifest.Id == Picked) is not { } package ? "Only a package the game has is put back"
+        : PickedChanges is not { } changes ? "It was made here, so it has no original to put back"
+        : !changes.Any ? "It is as it was installed"
+        : !_registered.Any(found => found.Id == package.Manifest.Id && found.Versions.Any(each => each.Version == package.Manifest.Version)) ? $"The registry has no {package.Manifest.Id} {package.Manifest.Version} to put it back as"
+        : null;
+
+    /// <summary>
+    /// Puts the picked package back as the registry has its version, the game's own versions of
+    /// what that changes going to the platform's trash; said in <see cref="Note"/>.
+    /// </summary>
+    public bool Revert()
+    {
+        if (RevertProblem is not null || _project.Packages.FirstOrDefault(package => package.Manifest.Id == Picked) is not { } package)
+        {
+            return false;
+        }
+
+        (string id, string version) = (package.Manifest.Id, package.Manifest.Version);
+        if (_project.PutInTrash is not { } trash)
+        {
+            Say($"{id} was not put back: nothing here can delete a file", refused: true);
+            return false;
+        }
+
+        try
+        {
+            PackageChanges put = _registry().Revert(id, _project.Home, trash);
+            string yours = put.Changed.Count + put.Added.Count > 0 ? $", your versions in the {_project.TrashName}" : string.Empty;
+            Say($"Put {id} back as the registry's {version}: {put.Count} {(put.Count == 1 ? "file" : "files")}{yours}", refused: false);
+        }
+        catch (PackageHeldException held)
+        {
+            string what = Path.GetRelativePath(_project.Home, held.Path).Replace('\\', '/');
+            IReadOnlyList<string> holders = Holders?.Invoke(held.Path) ?? [];
+            Say(
+                holders.Count > 0
+                    ? $"{id} was not put back, and is as it was: {string.Join(", ", holders)} {(holders.Count == 1 ? "has" : "have")} {what} open; close it there, then put it back again"
+                    : $"{id} was not put back, and is as it was: {what} would not be let go of ({held.Message.TrimEnd('.')}); close what has it open, then put it back again",
+                refused: true);
+            return false;
+        }
+        catch (Exception refused) when (refused is InvalidOperationException or IOException or UnauthorizedAccessException)
+        {
+            Say($"{id} was not put back, and is as it was: {refused.Message}", refused: true);
+            return false;
+        }
+
+        _project.Rescan();
+        Refresh();
+        Changed?.Invoke();
+        return true;
+    }
+
+    /// <summary>The versions the registry has of the picked package of the game's other than the one it has, newest first: what Update changes it to, newer or older.</summary>
+    public IReadOnlyList<string> UpdateVersions =>
+        _project.Packages.FirstOrDefault(package => package.Manifest.Id == Picked) is { } package
+            ? [.. Versions.Union(Store.VersionsOf(package.Manifest.Id), StringComparer.Ordinal)
+                .Where(version => version != package.Manifest.Version)
+                .OrderByDescending(version => PackageVersion.Parse(version) ?? default)]
+            : [];
+
+    /// <summary>
+    /// Every version the picked package of the game's could be, newest first: <see cref="UpdateVersions"/>
+    /// and the one it has among them, which is what the Package Manager shows picked where it is the
+    /// newest, with nothing to change to. Empty for a package the game has not.
+    /// </summary>
+    public IReadOnlyList<string> PickedVersions =>
+        _project.Packages.FirstOrDefault(package => package.Manifest.Id == Picked) is { } package
+            ? [.. UpdateVersions.Append(package.Manifest.Version).OrderByDescending(version => PackageVersion.Parse(version) ?? default)]
+            : [];
+
+    /// <summary>Whether a version of the picked package is the website's alone, downloaded into the registry before the game's copy changes to it.</summary>
+    public bool NeedsDownload(string version) =>
+        Picked is { } id && !(_registered.FirstOrDefault(package => package.Id == id)?.Versions.Any(had => had.Version == version) ?? false)
+        && Store.VersionsOf(id).Contains(version);
+
+    /// <summary>What changing the picked package to the version <see cref="BeginUpdate"/> was given would do; null before, or where it cannot be read.</summary>
+    public PackageUpdate? UpdatePlan { get; private set; }
+
+    /// <summary>The files of <see cref="UpdatePlan"/> ticked, by path: taken from the version; every other kept as the game has it.</summary>
+    public IReadOnlySet<string> Ticked => _ticked;
+
+    private readonly HashSet<string> _ticked = new(StringComparer.Ordinal);
+
+    /// <summary>
+    /// Starts changing the picked package to <paramref name="version"/>: what it would do, each file
+    /// only the version changed ticked, each the person changed too not, the manifest always;
+    /// said in <see cref="Note"/> where the version cannot be read.
+    /// </summary>
+    public void BeginUpdate(string version)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(version);
+        _ticked.Clear();
+        UpdatePlan = null;
+        if (Picked is not { } id)
+        {
+            return;
+        }
+
+        try
+        {
+            UpdatePlan = _registry().PlanUpdate(id, version, _project.Home);
+            _ticked.UnionWith(UpdatePlan.Files.Where(file => file.Locked || !file.Conflict).Select(file => file.Path));
+        }
+        catch (Exception refused) when (refused is InvalidOperationException or IOException or UnauthorizedAccessException)
+        {
+            Say($"{id} cannot be changed to {version}: {refused.Message}", refused: true);
+        }
+    }
+
+    /// <summary>Ticks or unticks each file of <see cref="UpdatePlan"/> whose path is <paramref name="path"/> or under it, the manifest staying ticked.</summary>
+    /// <param name="path">A file's path, a folder's ending in <c>/</c>, or empty for every file.</param>
+    /// <param name="take">Whether to take the version's.</param>
+    public void Tick(string path, bool take)
+    {
+        ArgumentNullException.ThrowIfNull(path);
+        foreach (UpdateFile file in UpdatePlan?.Files ?? [])
+        {
+            if (file.Locked || !(file.Path == path || ((path.Length == 0 || path.EndsWith('/')) && file.Path.StartsWith(path, StringComparison.Ordinal))))
+            {
+                continue;
+            }
+
+            if (take)
+            {
+                _ticked.Add(file.Path);
+            }
+            else
+            {
+                _ticked.Remove(file.Path);
+            }
+        }
+    }
+
+    /// <summary>Why <see cref="UpdatePlan"/> cannot be done; null where it can.</summary>
+    public string? UpdateProblem =>
+        UpdatePlan is not { } plan ? "Nothing is being updated"
+        : plan.Problems.Count > 0 ? plan.Problems[0]
+        : null;
+
+    /// <summary>
+    /// Whether <see cref="UpdatePlan"/> is the person's to look over before it is done: where it would
+    /// take a file they changed too, leave another package outside the versions it needs or the engine
+    /// outside those it is made for, or cannot be done. One that changes only files left as they were
+    /// installed, keeping the person's own that it leaves alone, is done at once.
+    /// </summary>
+    public bool UpdateAsks =>
+        UpdatePlan is { } plan && (plan.Files.Any(file => file.Conflict) || plan.Warnings.Count > 0 || plan.Problems.Count > 0);
+
+    /// <summary>
+    /// Changes the picked package to the version of <see cref="UpdatePlan"/>, taking the files ticked
+    /// and keeping every other, the person's versions of those taken over their own changes going
+    /// to the platform's trash; said in <see cref="Note"/>.
+    /// </summary>
+    public bool Update()
+    {
+        if (UpdatePlan is not { } plan || UpdateProblem is not null)
+        {
+            return false;
+        }
+
+        if (_project.PutInTrash is not { } trash)
+        {
+            Say($"{plan.Id} was not changed to {plan.To}: nothing here can delete a file", refused: true);
+            return false;
+        }
+
+        string verb = PackageVersion.Parse(plan.To) is { } to && PackageVersion.Parse(plan.From) is { } from && to.CompareTo(from) < 0 ? "Went back with" : "Updated";
+        try
+        {
+            UpdateDone done = _registry().Update(plan.Id, plan.To, _project.Home, _ticked, trash);
+            string kept = done.Kept > 0 ? $", {done.Kept} of yours kept" : string.Empty;
+            string yours = done.Trashed > 0 ? $", your versions of {done.Trashed} in the {_project.TrashName}" : string.Empty;
+            Say($"{verb} {plan.Id} {plan.From} to {plan.To}: {done.Taken} {(done.Taken == 1 ? "file" : "files")} taken{kept}{yours}", refused: false);
+        }
+        catch (PackageHeldException held)
+        {
+            string what = Path.GetRelativePath(_project.Home, held.Path).Replace('\\', '/');
+            IReadOnlyList<string> holders = Holders?.Invoke(held.Path) ?? [];
+            Say(
+                holders.Count > 0
+                    ? $"{plan.Id} was not changed to {plan.To}, and is as it was: {string.Join(", ", holders)} {(holders.Count == 1 ? "has" : "have")} {what} open; close it there, then update it again"
+                    : $"{plan.Id} was not changed to {plan.To}, and is as it was: {what} would not be let go of ({held.Message.TrimEnd('.')}); close what has it open, then update it again",
+                refused: true);
+            return false;
+        }
+        catch (Exception refused) when (refused is InvalidOperationException or IOException or UnauthorizedAccessException)
+        {
+            Say($"{plan.Id} was not changed to {plan.To}, and is as it was: {refused.Message}", refused: true);
+            return false;
+        }
+
+        UpdatePlan = null;
+        _ticked.Clear();
+        _project.Rescan();
+        Refresh();
+        Changed?.Invoke();
+        return true;
+    }
+
+    /// <summary>Adds a package's file to the registry, checked; said in <see cref="Note"/>, and the package picked.</summary>
+    public bool Add(string archive)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(archive);
+        try
+        {
+            string kept = _registry().Add(archive);
+            PackageManifest manifest = PackageArchive.Read(kept).Manifest;
+            Say($"Added {manifest.Id} {manifest.Version} to the registry", refused: false);
+            Picked = manifest.Id;
+            Refresh();
+            return true;
+        }
+        catch (Exception refused) when (refused is FormatException or InvalidOperationException or IOException or UnauthorizedAccessException)
+        {
+            Say($"{Path.GetFileName(archive)} was not added to the registry: {refused.Message}", refused: true);
+            return false;
+        }
+    }
+
+    private void Say(string note, bool refused)
+    {
+        Store.ForgetNote();
+        Note = note;
+        Refused = refused;
+        Log.Write(refused ? LogSeverity.Warning : LogSeverity.Info, Source, note);
+    }
+}

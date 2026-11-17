@@ -1,0 +1,288 @@
+<Project>
+
+  <!--
+    A game: a project the editor opens and the engine's player starts. A game's project imports
+    this file last. Its Rust, in its `rust` folder and its packages', is built by
+    Abyss.Native.targets, imported from here.
+
+    It says the project is a game, so the engine's source generator writes AbyssGame into it (see
+    dotnet/src/Abyss.SourceGenerators/GameGenerator.cs), and where the project is, which the game
+    plays from with `dotnet run`, nothing of it copied beside the game. And it builds the game into
+    one executable:
+
+      dotnet publish <game>.csproj -c Release -p:AbyssPlayer=true -p:AbyssPlayerOutput=<folder>
+
+    The game's C# is compiled ahead of time by NativeAOT into a static library, and Cargo links it
+    into a crate of the build's own — written into obj\player from dotnet/build/player — with the
+    engine's player and the game's own Rust. What is left in <folder> is <name>.exe; its pack goes
+    beside it. See rust/crates/abyss-player/src/lib.rs. For the web, Abyss.Web.targets.
+  -->
+
+  <!-- Where cargo is and the engine's Rust, for a game no Directory.Build.props of the engine's is above. -->
+  <Import Project="Abyss.Cargo.props" Condition="'$(AbyssRustRoot)' == ''" />
+
+  <!--
+    Rust's toolchain, which a game's own Rust plugins are built with, its player always is, and the
+    engine's library is where it is not published for the machine (see the SDK's Sdk.targets),
+    asked for before anything is built, so a machine without it is told how to get it rather than
+    failing far into a build.
+  -->
+  <Target Name="AbyssCheckCargo" BeforeTargets="BeforeBuild" DependsOnTargets="AbyssRustWorkspace">
+    <Exec Condition="'$(AbyssPlayer)' == 'true' OR '$(AbyssGameRust)' == 'true' OR '$(AbyssSdkNativeFromRust)' == 'true'" Command="&quot;$(AbyssCargo)&quot; --version" IgnoreExitCode="true" IgnoreStandardErrorWarningFormat="true" StandardOutputImportance="low" StandardErrorImportance="low" EchoOff="true">
+      <Output TaskParameter="ExitCode" PropertyName="_AbyssCargoExit" />
+    </Exec>
+    <Error Condition="'$(_AbyssCargoExit)' != '' AND '$(_AbyssCargoExit)' != '0' AND '$(AbyssPlayer)' == 'true'"
+           Text="Building $(MSBuildProjectName) into an executable needs Rust: the engine's player is compiled with cargo, and '$(AbyssCargo)' could not be run here. Install Rust from https://rustup.rs, then build again." />
+    <Error Condition="'$(_AbyssCargoExit)' != '' AND '$(_AbyssCargoExit)' != '0' AND '$(AbyssPlayer)' != 'true' AND '$(AbyssGameRust)' == 'true'"
+           Text="$(MSBuildProjectName)'s Rust, its own or its packages', needs Rust to be built: '$(AbyssCargo)' could not be run here. Install Rust from https://rustup.rs, then build again." />
+    <Error Condition="'$(_AbyssCargoExit)' != '' AND '$(_AbyssCargoExit)' != '0' AND '$(AbyssPlayer)' != 'true' AND '$(AbyssGameRust)' != 'true'"
+           Text="The engine's library is not published for $(NETCoreSdkRuntimeIdentifier), so $(MSBuildProjectName) builds it from the SDK's Rust, which needs Rust: '$(AbyssCargo)' could not be run here. Install Rust from https://rustup.rs, then build again." />
+  </Target>
+
+  <PropertyGroup>
+    <AbyssGame>true</AbyssGame>
+    <!-- The game's assets, which its addresses are under, for the keys the source generator writes. -->
+    <AbyssAssets Condition="'$(AbyssAssets)' == ''">$(MSBuildProjectDirectory)\assets</AbyssAssets>
+    <!-- And its shaders, a key each: Shaders.Glow. -->
+    <AbyssShaders Condition="'$(AbyssShaders)' == ''">$(MSBuildProjectDirectory)\shaders</AbyssShaders>
+    <!-- What the editor makes beside the game is no part of its project: its imports and its builds. -->
+    <DefaultItemExcludes>$(DefaultItemExcludes);cache/**;builds/**</DefaultItemExcludes>
+    <!--
+      Every assembly of a NuGet package it or one of its packages uses, copied beside it, where the
+      editor loads all that the game uses from: a game that is no executable would leave them in
+      NuGet's own folder.
+    -->
+    <CopyLocalLockFileAssemblies Condition="'$(AbyssPlayer)' != 'true' AND '$(CopyLocalLockFileAssemblies)' == ''">true</CopyLocalLockFileAssemblies>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <CompilerVisibleProperty Include="AbyssGame" />
+    <CompilerVisibleProperty Include="RootNamespace" />
+    <CompilerVisibleProperty Include="AbyssAssets" />
+    <CompilerVisibleProperty Include="AbyssShaders" />
+    <!-- Read by the engine's source generator, which names the game's actions in its code: Actions.Player.Jump. -->
+    <AdditionalFiles Include="settings\input.json" Condition="Exists('settings\input.json')" />
+    <!-- And its layers, for their names in its code: Layers.Player. -->
+    <AdditionalFiles Include="settings\layers.json" Condition="Exists('settings\layers.json')" />
+    <!-- Read by it too: each UI document, for the half of its class it writes. -->
+    <AdditionalFiles Include="assets\**\*.ui" />
+    <!-- And each string table, for a key of each entry, Strings.Menu.Play, and the game's languages, for what the default one says. -->
+    <AdditionalFiles Include="assets\**\*.strings" />
+    <AdditionalFiles Include="settings\localization.json" Condition="Exists('settings\localization.json')" />
+    <!--
+      And every sidecar: a UI document's identity, and each addressable asset's address, labels and a
+      model's clips, for the keys it writes - Addresses.Scenes.Moons, Labels.Enemies.
+    -->
+    <AdditionalFiles Include="assets\**\*.abyss" Visible="false" />
+    <!-- And every localized asset, for the kind of key its default makes it: an image's, a sound's. -->
+    <AdditionalFiles Include="assets\**\*.localized" Visible="false" />
+    <!-- And every shader's, for its key: Shaders.Glow. -->
+    <AdditionalFiles Include="shaders\**\*.abyss" Visible="false" />
+    <!-- And the game's own scripts for its page, for the functions its [JSImport] methods call: Ads.ShowRewarded, showRewarded in web/Ads.js. -->
+    <AdditionalFiles Include="web\*.js" />
+    <!-- The sidecars are the engine's, and a code editor lists none: copied as they are, not shown. -->
+    <None Update="**\*.abyss" Visible="false" />
+  </ItemGroup>
+
+  <!--
+    Where the project is, for the game played from its folders - dotnet run - which reads its assets,
+    shaders, settings and packages there, as the editor does, and draws its models from the imports
+    the editor made in the project's cache (see Abyss.Core's Player.HomeOf and CacheOf): a build
+    copies none of them beside the game. Left out of the player, which plays from its pack and
+    carries no path of the machine it was built on.
+  -->
+  <ItemGroup Condition="'$(AbyssPlayer)' != 'true'">
+    <AssemblyMetadata Include="AbyssProject" Value="$(MSBuildProjectDirectory)" />
+  </ItemGroup>
+
+  <!--
+    The player. Library rather than Exe, since its main is Rust's; a static library NativeAOT makes
+    of it (NativeLib), for the machine building it unless a runtime identifier says otherwise.
+  -->
+  <PropertyGroup Condition="'$(AbyssPlayer)' == 'true'">
+    <OutputType>Library</OutputType>
+    <PublishAot>true</PublishAot>
+    <NativeLib>Static</NativeLib>
+    <RuntimeIdentifier Condition="'$(RuntimeIdentifier)' == ''">$(NETCoreSdkRuntimeIdentifier)</RuntimeIdentifier>
+    <AbyssPlayerName Condition="'$(AbyssPlayerName)' == ''">$(AssemblyName)</AbyssPlayerName>
+    <AbyssPlayerCrate>$([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)', '$(BaseIntermediateOutputPath)', 'player'))</AbyssPlayerCrate>
+    <!--
+      Built apart from the engine's own target directory: the C runtime is linked in here (see
+      dotnet/build/player/config.toml), which changes how everything is compiled, Bevy included. Every
+      game's player shares it, so Bevy is compiled this way once.
+    -->
+    <AbyssPlayerTargetDir>$([MSBuild]::NormalizeDirectory('$(AbyssTargetRoot)', 'player'))</AbyssPlayerTargetDir>
+    <AbyssPlayerTemplates>$(MSBuildThisFileDirectory)player\</AbyssPlayerTemplates>
+    <!--
+      What the executable is compiled for, as the game's Player says ("optimize": "size" in its
+      settings/player.json, read here so `dotnet publish` alone does as the editor's Build does) or
+      the command line: Speed, the engine's Rust at opt-level 3, or Size, at "s" — about a third
+      smaller, some of the engine's speed given for it. Size in a target folder of its own, so a game
+      changing between them does not compile the engine again each time.
+    -->
+    <AbyssPlayerSettings>$(MSBuildProjectDirectory)\settings\player.json</AbyssPlayerSettings>
+    <AbyssPlayerOptimize Condition="'$(AbyssPlayerOptimize)' == '' AND Exists('$(AbyssPlayerSettings)') AND $([System.Text.RegularExpressions.Regex]::IsMatch($([System.IO.File]::ReadAllText('$(AbyssPlayerSettings)')), '&quot;optimize&quot;\s*:\s*&quot;size&quot;'))">size</AbyssPlayerOptimize>
+    <AbyssPlayerOptimize Condition="'$(AbyssPlayerOptimize)' == ''">speed</AbyssPlayerOptimize>
+    <AbyssPlayerOptLevel>3</AbyssPlayerOptLevel>
+    <AbyssPlayerOptLevel Condition="'$(AbyssPlayerOptimize)' == 'size'">"s"</AbyssPlayerOptLevel>
+    <AbyssPlayerTargetDir Condition="'$(AbyssPlayerOptimize)' == 'size'">$([MSBuild]::NormalizeDirectory('$(AbyssTargetRoot)', 'player-size'))</AbyssPlayerTargetDir>
+    <!--
+      Culture data, which .NET reads from ICU on Linux, where not every machine has it: a game is
+      built without it, every culture the invariant one, so it starts wherever it is copied, unless its
+      Player says "cultureData": true (PlayerSettings.CultureData), read here as Optimize is.
+    -->
+    <AbyssPlayerCultureData Condition="'$(AbyssPlayerCultureData)' == '' AND Exists('$(AbyssPlayerSettings)') AND $([System.Text.RegularExpressions.Regex]::IsMatch($([System.IO.File]::ReadAllText('$(AbyssPlayerSettings)')), '&quot;cultureData&quot;\s*:\s*true'))">true</AbyssPlayerCultureData>
+    <InvariantGlobalization Condition="'$(InvariantGlobalization)' == '' AND '$(AbyssPlayerCultureData)' != 'true'">true</InvariantGlobalization>
+    <!--
+      Where the executable was built, not said in it: Rust keeps the path of every file a panic can be
+      raised in, which on the builder's machine names them, C:\Users\name\.cargo\..., thousands of
+      times; each is given instead from the crates' registry, the engine's Rust or the game. And on
+      Windows the linker's note of a debug file, by its name alone.
+    -->
+    <AbyssPlayerRemaps>'--remap-path-prefix=$([MSBuild]::NormalizePath('$(AbyssCargoHome)', 'registry', 'src'))=crates', '--remap-path-prefix=$([MSBuild]::NormalizePath('$(AbyssCargoHome)', 'git', 'checkouts'))=git', '--remap-path-prefix=$(AbyssRustRoot.TrimEnd('\').TrimEnd('/'))=abyss', '--remap-path-prefix=$(MSBuildProjectDirectory)=game'</AbyssPlayerRemaps>
+    <AbyssPlayerRustFlags>$(AbyssPlayerRemaps)</AbyssPlayerRustFlags>
+    <AbyssPlayerRustFlags Condition="'$(OS)' == 'Windows_NT'">$(AbyssPlayerRemaps), '-C', 'link-arg=/PDBALTPATH:%_PDB%'</AbyssPlayerRustFlags>
+    <!--
+      A NuGet package NativeAOT cannot vouch for is warned of once, the whole of it — IL2104 for
+      trimming, IL3053 for compiling ahead — and said in Build's notes, where it would otherwise stop
+      a game that treats warnings as errors; whether it works is the game's to find out.
+    -->
+    <WarningsNotAsErrors>$(WarningsNotAsErrors);IL2104;IL3053</WarningsNotAsErrors>
+    <!--
+      For arm64, no static is preinitialized: .NET's arm64 JIT, compiling ahead of time,
+      gives a loop over a preinitialized static array of structs the compiler's handle for the array
+      as if it were its address, with nothing to relocate it, and the game stops the moment it runs
+      the loop — AbyssCraft's mesher on an Apple Silicon Mac, 10.0.11 and 10.0.14 alike. Without
+      preinitialization each static is made as its type is first used, the array loaded as any
+      static is. To go once .NET compiles it right; -p:AbyssPlayerPreinitialize=true says otherwise.
+    -->
+    <AbyssPlayerPreinitialize Condition="'$(AbyssPlayerPreinitialize)' == '' AND $(RuntimeIdentifier.EndsWith('-arm64'))">false</AbyssPlayerPreinitialize>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(AbyssPlayer)' == 'true'">
+    <!--
+      Every call into the engine a straight call within the executable, to what abyss-ffi exports,
+      rather than one into a library loaded at run time.
+    -->
+    <DirectPInvoke Include="abyss_ffi" />
+    <IlcArg Condition="'$(AbyssPlayerPreinitialize)' == 'false'" Include="--nopreinitstatics" />
+  </ItemGroup>
+
+  <!--
+    The MSVC tools NativeAOT finds, put right where what found them said more than where they are.
+    The SDK's findvcvarsall.bat runs Visual Studio's vcvarsall.bat and keeps everything printed
+    (Microsoft.NETCore.Native.Windows.targets, SetupOSSpecificProps, ConsoleToMSBuild); Visual
+    Studio 18's calls vswhere.exe by name, which is on no PATH a build has, so its complaint comes
+    first, joined to the tools' folder by a semicolon, and lib.exe is then looked for under it.
+  -->
+  <Target Name="AbyssPlayerTools" AfterTargets="SetupOSSpecificProps" Condition="'$(AbyssPlayer)' == 'true' AND $(CppLibCreator.Contains(';'))">
+    <PropertyGroup>
+      <CppLinker>$(CppLinker.Substring($([MSBuild]::Add($(CppLinker.LastIndexOf(';')), 1))))</CppLinker>
+      <CppLibCreator>$(CppLibCreator.Substring($([MSBuild]::Add($(CppLibCreator.LastIndexOf(';')), 1))))</CppLibCreator>
+    </PropertyGroup>
+  </Target>
+
+  <Target Name="AbyssPlayer" AfterTargets="Publish" Condition="'$(AbyssPlayer)' == 'true' AND '$(AbyssPlayerWeb)' != 'true' AND '$(AbyssPlayerAndroid)' != 'true'">
+    <PropertyGroup>
+      <AbyssPlayerOutput Condition="'$(AbyssPlayerOutput)' == ''">$(PublishDir)player\</AbyssPlayerOutput>
+      <AbyssPlayerOutput>$([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)', '$(AbyssPlayerOutput)'))</AbyssPlayerOutput>
+      <AbyssPlayerEngine>$([MSBuild]::NormalizePath('$(AbyssRustRoot)', 'crates', 'abyss-player'))</AbyssPlayerEngine>
+      <AbyssPlayerLibrary>$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', '$(NativeBinary)'))</AbyssPlayerLibrary>
+      <AbyssPlayerManifest>$(AbyssPlayerCrate)Cargo.toml</AbyssPlayerManifest>
+      <AbyssPlayerManifestText>$([System.IO.File]::ReadAllText('$(AbyssPlayerTemplates)Cargo.toml.in').Replace('@ABYSS_PLAYER@', '$(AbyssPlayerEngine)').Replace('@ABYSS_OPT_LEVEL@', '$(AbyssPlayerOptLevel)'))</AbyssPlayerManifestText>
+      <AbyssPlayerConfigText>$([System.IO.File]::ReadAllText('$(AbyssPlayerTemplates)config.toml').Replace('@ABYSS_RUSTFLAGS@', '$(AbyssPlayerRustFlags)'))</AbyssPlayerConfigText>
+      <AbyssPlayerFeatures Condition="'$(AbyssGameRust)' == 'true'">--features game</AbyssPlayerFeatures>
+      <AbyssPlayerTargetPath>$(AbyssPlayerTargetDir.TrimEnd('\').TrimEnd('/'))</AbyssPlayerTargetPath>
+      <AbyssPlayerBuilt>$(AbyssPlayerTargetDir)release\game</AbyssPlayerBuilt>
+      <AbyssPlayerBuilt Condition="'$(OS)' == 'Windows_NT'">$(AbyssPlayerTargetDir)release\game.exe</AbyssPlayerBuilt>
+      <AbyssPlayerFile>$(AbyssPlayerOutput)$(AbyssPlayerName)</AbyssPlayerFile>
+      <AbyssPlayerFile Condition="'$(OS)' == 'Windows_NT'">$(AbyssPlayerOutput)$(AbyssPlayerName).exe</AbyssPlayerFile>
+    </PropertyGroup>
+
+    <Error Condition="!Exists('$(AbyssPlayerLibrary)')" Text="NativeAOT reported success but '$(AbyssPlayerLibrary)', the game's C# as a static library, is missing." />
+
+    <!-- The crate: written afresh each time, and its lock the engine's to start from, so it is built with the versions the engine is. -->
+    <MakeDir Directories="$(AbyssPlayerCrate);$(AbyssPlayerCrate).cargo;$(AbyssPlayerOutput)" />
+    <WriteLinesToFile File="$(AbyssPlayerManifest)" Lines="$(AbyssPlayerManifestText)" Overwrite="true" />
+    <Copy SourceFiles="$(AbyssPlayerTemplates)main.rs;$(AbyssPlayerTemplates)build.rs" DestinationFolder="$(AbyssPlayerCrate)" SkipUnchangedFiles="true" />
+    <WriteLinesToFile File="$(AbyssPlayerCrate).cargo\config.toml" Lines="$(AbyssPlayerConfigText)" Overwrite="true" WriteOnlyWhenDifferent="true" />
+    <Copy SourceFiles="$(AbyssRustRoot)Cargo.lock" DestinationFolder="$(AbyssPlayerCrate)" Condition="!Exists('$(AbyssPlayerCrate)Cargo.lock')" />
+
+    <!--
+      What to link: the game's C#, then what the SDK lists for a static library of it — the .NET
+      runtime's libraries and the system's — as it would link them into an executable of its own
+      (Microsoft.NETCore.Native.Windows.targets, SetupOSSpecificProps).
+    -->
+    <!--
+      On Linux and macOS the system's libraries are listed apart, and NativeAOT's own link adds them
+      by name (Microsoft.NETCore.Native.Unix.targets, SetupOSSpecificProps): threads on Linux, each
+      library as -l, Swift's folder on a Mac, and a Mac's frameworks each as one argument, as every
+      line is passed to the linker whole. And on Linux the section the runtime finds the game's
+      compiled code by, __modules, kept: Rust links with lld and drops what nothing names, and lld
+      since 13 does not count the runtime's __start___modules and __stop___modules as naming it
+      (https://lld.llvm.org/ELF/start-stop-gc), which NativeAOT's own link keeps with a linker script
+      (Microsoft.NETCore.Native.targets, sections.ld).
+    -->
+    <!--
+      And on a Mac clang's own runtime library, which clang links into whatever it links, NativeAOT's
+      own link among them, and rustc's link leaves out (-nodefaultlibs): the .NET runtime's TLS
+      through Network.framework asks it which macOS it runs on, as Objective-C's @available compiles
+      to (__isPlatformVersionAtLeast, libSystem.Security.Cryptography.Native.Apple.a's
+      pal_networkframework.m), and a game whose C# downloads, as every game's add-ons are downloaded,
+      did not link without it. Where the clang NativeAOT links with keeps it.
+    -->
+    <Exec Condition="$(RuntimeIdentifier.StartsWith('osx'))" Command="&quot;$(CppLinker)&quot; -print-resource-dir" ConsoleToMSBuild="true" StandardOutputImportance="low">
+      <Output TaskParameter="ConsoleOutput" PropertyName="AbyssPlayerClangResources" />
+    </Exec>
+    <ItemGroup Condition="'$(OS)' != 'Windows_NT'">
+      <AbyssPlayerSystem Include="-pthread" Condition="!$(RuntimeIdentifier.StartsWith('osx'))" />
+      <AbyssPlayerSystem Include="-Wl,-z,nostart-stop-gc" Condition="!$(RuntimeIdentifier.StartsWith('osx'))" />
+      <AbyssPlayerSystem Include="@(NativeSystemLibrary->'-l%(Identity)')" />
+      <AbyssPlayerSystem Include="-L/usr/lib/swift" Condition="$(RuntimeIdentifier.StartsWith('osx'))" />
+      <AbyssPlayerSystem Include="@(NativeFramework->'-Wl,-framework,%(Identity)')" />
+      <AbyssPlayerSystem Include="$(AbyssPlayerClangResources)/lib/darwin/libclang_rt.osx.a" Condition="$(RuntimeIdentifier.StartsWith('osx'))" />
+    </ItemGroup>
+    <!--
+      And what the executable carries, when the build made it: AbyssPlayerResources, which the
+      editor's Build passes. On Windows its version information and its icon, as a compiled resource
+      file (see Abyss.Core's WindowsResources), which the linker takes as it takes an object; on Linux
+      its icon, an image its main links in, named in carries.txt (see build.rs), which is written
+      every time so that the icon taken away is heard as well.
+    -->
+    <PropertyGroup>
+      <AbyssPlayerResourceLine Condition="'$(OS)' == 'Windows_NT' AND '$(AbyssPlayerResources)' != '' AND Exists('$(AbyssPlayerResources)')">$(AbyssPlayerResources)</AbyssPlayerResourceLine>
+      <AbyssPlayerIcon Condition="$(RuntimeIdentifier.StartsWith('linux')) AND '$(AbyssPlayerResources)' != '' AND Exists('$(AbyssPlayerResources)')">$([System.IO.Path]::GetFullPath('$(AbyssPlayerResources)'))</AbyssPlayerIcon>
+    </PropertyGroup>
+    <WriteLinesToFile File="$(AbyssPlayerCrate)link.txt" Lines="$(AbyssPlayerLibrary);@(NativeLibrary);@(SdkNativeLibrary);@(AbyssPlayerSystem);$(AbyssPlayerResourceLine)" Overwrite="true" WriteOnlyWhenDifferent="true" />
+    <WriteLinesToFile File="$(AbyssPlayerCrate)carries.txt" Lines="icon=$(AbyssPlayerIcon)" Overwrite="true" WriteOnlyWhenDifferent="true" />
+
+    <!--
+      The game's library's crate, the game's own Rust and its packages' in it, by its package name,
+      which cargo reads from it: as `game`, linked in only when there is one.
+    -->
+    <Exec Condition="'$(AbyssGameRust)' == 'true'"
+          Command="&quot;$(AbyssCargo)&quot; add --quiet --manifest-path &quot;$(AbyssPlayerManifest)&quot; --path &quot;$(AbyssGameCrate.TrimEnd('\').TrimEnd('/'))&quot; --rename game --optional"
+          WorkingDirectory="$(AbyssPlayerCrate)" />
+
+    <Message Importance="high" Text="abyss: cargo build --release, the player for $(AbyssPlayerName)" />
+    <Exec Command="&quot;$(AbyssCargo)&quot; build --release --manifest-path &quot;$(AbyssPlayerManifest)&quot; --target-dir &quot;$(AbyssPlayerTargetPath)&quot; $(AbyssPlayerFeatures)"
+          WorkingDirectory="$(AbyssPlayerCrate)" />
+
+    <Copy SourceFiles="$(AbyssPlayerBuilt)" DestinationFiles="$(AbyssPlayerFile)" />
+    <!-- Its packages' native libraries for its runtime, beside it, where its C# calls them by name (see Abyss.Packages.targets). -->
+    <Copy SourceFiles="@(AbyssPackageNative)" DestinationFolder="$(AbyssPlayerOutput)" SkipUnchangedFiles="true" />
+    <Message Importance="high" Text="abyss: built $(AbyssPlayerFile)" />
+  </Target>
+
+  <!-- For the web, -p:AbyssPlayerWeb=true: a page and a WebAssembly module for each graphics API, in place of the executable. -->
+  <Import Project="Abyss.Web.targets" />
+
+  <!-- For Android, -p:AbyssPlayerAndroid=true: an APK, the engine and the game in one library its activity loads. -->
+  <Import Project="Abyss.Android.targets" />
+
+  <Import Project="Abyss.Native.targets" />
+
+  <!-- Its packages' C#, each built into an assembly of its own, which the game references. -->
+  <Import Project="Abyss.Packages.targets" />
+
+</Project>

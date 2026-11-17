@@ -1,0 +1,11 @@
+{
+  "abyssMaterial": 2,
+  "ids": {
+    "shader": "dab96d3d57fc4bf3838c33b700ef6274"
+  },
+  "shader": "shaders/coolfx.wesl",
+  "values": {
+    "color": [1, 1, 1, 1],
+    "fill": 0.5
+  }
+}

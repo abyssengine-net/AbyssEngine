@@ -1,0 +1,65 @@
+/* A card of the inventory, as each is made from code: its own look, which reaches nothing outside it. */
+
+.card {
+    flex-direction: column;
+    row-gap: 8px;
+    padding: 12px;
+    border-radius: 10px;
+    border-width: 2px;
+    border-color: #34405c;
+    background-color: #263047;
+    transition: background-color 0.12s;
+}
+
+.card:hover {
+    background-color: #2e3a57;
+}
+
+.card.picked {
+    border-color: #f5a623;
+}
+
+.icon {
+    height: 64px;
+    border-radius: 6px;
+    background-color: #3a63c4;
+}
+
+.icon.red {
+    background-color: #b0574a;
+}
+
+.icon.green {
+    background-color: #4f9a6a;
+}
+
+.icon.violet {
+    background-color: #8a6bc9;
+}
+
+.name {
+    font-size: 22px;
+    color: #dfe6f2;
+}
+
+.price {
+    font-size: 16px;
+    color: #8c94a3;
+}
+
+.discard {
+    position: absolute;
+    top: 4px;
+    right: 6px;
+    padding: 0px 7px;
+    border-radius: 6px;
+}
+
+.discard:hover {
+    background-color: #b0574a;
+}
+
+.discard-label {
+    font-size: 20px;
+    color: #c3cad6;
+}

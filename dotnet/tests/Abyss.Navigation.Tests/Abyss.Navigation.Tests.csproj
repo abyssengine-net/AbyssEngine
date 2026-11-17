@@ -1,0 +1,61 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The Navigation package, tested: its scripts compiled here with the engine's source generator, as a
+    game's build compiles them, and run against Recast & Detour's library built by cargo for whatever
+    this runs on.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+
+  <Import Project="..\..\build\Abyss.Native.targets" />
+
+  <ItemGroup>
+    <Compile Include="..\..\..\packages\abyss.navigation\scripts\**\*.cs" Link="Package\%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="coverlet.collector" Version="6.0.4" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Abyss.Core\Abyss.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Analyzers do not flow through ProjectReference, so declare it here too. -->
+    <ProjectReference Include="..\..\src\Abyss.SourceGenerators\Abyss.SourceGenerators.csproj"
+                      OutputItemType="Analyzer"
+                      ReferenceOutputAssembly="false" />
+  </ItemGroup>
+
+  <!-- Recast & Detour's library, the engine's entry points in it, built for this platform and put beside the tests. -->
+  <PropertyGroup>
+    <AbyssRecastName>$(AbyssNativePrefix)recast$(AbyssNativeExtension)</AbyssRecastName>
+    <AbyssRecastLibrary>$(AbyssRustRoot)target\$(AbyssCargoProfile)\$(AbyssRecastName)</AbyssRecastLibrary>
+  </PropertyGroup>
+
+  <Target Name="AbyssBuildRecast" BeforeTargets="AssignTargetPaths">
+    <Exec Command="&quot;$(AbyssCargo)&quot; build -p abyss-recast $(AbyssCargoFlags)" WorkingDirectory="$(AbyssRustRoot)" />
+    <Error Condition="!Exists('$(AbyssRecastLibrary)')" Text="cargo reported success but '$(AbyssRecastLibrary)' is missing." />
+    <ItemGroup>
+      <None Include="$(AbyssRecastLibrary)">
+        <Link>$(AbyssRecastName)</Link>
+        <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      </None>
+    </ItemGroup>
+  </Target>
+
+</Project>

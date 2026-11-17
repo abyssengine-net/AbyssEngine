@@ -1,0 +1,33 @@
+# A built game for the web: written by a build, from dotnet/build/player-web/Cargo.toml.in, beside the
+# game's intermediate files. The engine's player is @ABYSS_PLAYER@; the game's own crate, when it has
+# one, is added below as `game` by the build.
+[package]
+name = "abyss-web-game"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+# One WebAssembly module, which wasm-bindgen gives the page what to call it by.
+[lib]
+path = "lib.rs"
+crate-type = ["cdylib"]
+
+[dependencies]
+abyss-player = { path = '@ABYSS_PLAYER@' }
+
+# The graphics API the engine draws through, one a build: a module is built for each the game is
+# played on, and the page plays the one the browser has.
+[features]
+webgl2 = ["abyss-player/webgl2"]
+webgpu = ["abyss-player/webgpu"]
+
+# For size, as a page is downloaded each time it is played: the engine at opt-level "s", linked
+# whole; and a panic ends the game, as nothing in a browser unwinds.
+[profile.release]
+opt-level = "s"
+lto = "thin"
+codegen-units = 1
+panic = "abort"
+
+# A crate of its own, whatever folder it is written in.
+[workspace]

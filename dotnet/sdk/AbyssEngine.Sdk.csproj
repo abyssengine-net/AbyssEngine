@@ -1,0 +1,126 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The engine's SDK, packed: what a game names as <Project Sdk="AbyssEngine.Sdk/0.1.0">, from
+    anywhere.
+
+      dotnet pack dotnet/sdk -c Release
+
+    writes artifacts/packages/AbyssEngine.Sdk.<version>.nupkg, laid out as the repository is so the
+    build files find what they find there: Sdk/ (Sdk.props, Sdk.targets), dotnet/build, dotnet/lib
+    (the engine's library), dotnet/analyzers (its source generators) and rust (the engine's crates a
+    game's player is compiled from, in a workspace of their own). Beside it, a package for each
+    runtime there is a native library of the engine's for,
+    AbyssEngine.Sdk.Native.<runtime>.<version>.nupkg (see AbyssSdkNativePackages), which a machine
+    of that runtime alone downloads.
+
+    Nothing of it is a library of its own: it builds the engine, then packs what that made.
+  -->
+
+  <PropertyGroup>
+    <PackageId>AbyssEngine.Sdk</PackageId>
+    <PackageType>MSBuildSdk</PackageType>
+    <Description>The AbyssEngine SDK: a game's project is &lt;Project Sdk="AbyssEngine.Sdk/$(Version)"&gt;.</Description>
+    <PackageLicenseExpression>MIT OR Apache-2.0</PackageLicenseExpression>
+    <IsPackable>true</IsPackable>
+    <IncludeBuildOutput>false</IncludeBuildOutput>
+    <IncludeSymbols>false</IncludeSymbols>
+    <SuppressDependenciesWhenPacking>true</SuppressDependenciesWhenPacking>
+    <EnableDefaultItems>false</EnableDefaultItems>
+    <NoWarn>$(NoWarn);NU5100;NU5128</NoWarn>
+    <PackageOutputPath>$(MSBuildThisFileDirectory)..\artifacts\packages\</PackageOutputPath>
+    <TargetsForTfmSpecificContentInPackage>$(TargetsForTfmSpecificContentInPackage);AbyssSdkContent</TargetsForTfmSpecificContentInPackage>
+    <AbyssSdkWork>$(BaseIntermediateOutputPath)sdk\</AbyssSdkWork>
+    <!-- Where the engine's libraries built on other machines are put to be packed, a folder each by its runtime's name. -->
+    <AbyssSdkNatives Condition="'$(AbyssSdkNatives)' == ''">$(MSBuildThisFileDirectory)..\artifacts\native\</AbyssSdkNatives>
+  </PropertyGroup>
+
+  <!-- Built first, so what is packed is there; nothing of them is this project's. -->
+  <ItemGroup>
+    <ProjectReference Include="..\src\Abyss.Core\Abyss.Core.csproj" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="..\src\Abyss.SourceGenerators\Abyss.SourceGenerators.csproj" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+
+  <Import Project="..\build\Abyss.Native.targets" />
+
+  <Target Name="AbyssSdkContent">
+    <PropertyGroup>
+      <AbyssSdkCore>$(MSBuildThisFileDirectory)..\src\Abyss.Core\bin\$(Configuration)\$(TargetFramework)\</AbyssSdkCore>
+      <AbyssSdkGenerators>$(MSBuildThisFileDirectory)..\src\Abyss.SourceGenerators\bin\$(Configuration)\netstandard2.0\</AbyssSdkGenerators>
+      <AbyssSdkNative>$(AbyssNativePrefix)abyss_ffi$(AbyssNativeExtension)</AbyssSdkNative>
+      <AbyssSdkWorkspace>$([System.IO.File]::ReadAllText('$(AbyssRustRoot)Cargo.toml'))</AbyssSdkWorkspace>
+      <!-- The engine's workspace with the crates a player and the editor's library are built from alone: its benchmarks and samples are not packed. -->
+      <AbyssSdkWorkspace>$([System.Text.RegularExpressions.Regex]::Replace('$(AbyssSdkWorkspace)', 'members = \[[^\]]*\]', 'members = ["crates/abyss-core", "crates/abyss-ffi", "crates/abyss-macros", "crates/abyss-player", "crates/abyss-astcenc"]'))</AbyssSdkWorkspace>
+    </PropertyGroup>
+
+    <Error Condition="!Exists('$(AbyssTargetRoot)$(AbyssCargoProfile)\$(AbyssSdkNative)')" Text="The engine's native library, '$(AbyssTargetRoot)$(AbyssCargoProfile)\$(AbyssSdkNative)', is not built; Abyss.Native builds it." />
+
+    <MakeDir Directories="$(AbyssSdkWork)" />
+    <WriteLinesToFile File="$(AbyssSdkWork)Cargo.toml" Lines="$(AbyssSdkWorkspace)" Overwrite="true" WriteOnlyWhenDifferent="true" />
+    <WriteLinesToFile File="$(AbyssSdkWork)AbyssEngine.Sdk.Version.props" Lines="&lt;Project&gt;&lt;PropertyGroup&gt;&lt;AbyssSdkVersion&gt;$(PackageVersion)&lt;/AbyssSdkVersion&gt;&lt;/PropertyGroup&gt;&lt;/Project&gt;" Overwrite="true" WriteOnlyWhenDifferent="true" />
+
+    <!-- A path ending in a separator is a folder, the file's own below its glob added by the pack. -->
+    <ItemGroup>
+      <TfmSpecificPackageFile Include="Sdk\Sdk.props;Sdk\Sdk.targets;$(AbyssSdkWork)AbyssEngine.Sdk.Version.props" PackagePath="Sdk/" />
+      <TfmSpecificPackageFile Include="$(MSBuildThisFileDirectory)..\build\**\*" PackagePath="dotnet/build/" />
+      <TfmSpecificPackageFile Include="$(AbyssSdkCore)Abyss.Core.dll;$(AbyssSdkCore)Abyss.Core.xml;$(AbyssSdkCore)Abyss.Native.dll" PackagePath="dotnet/lib/" />
+      <TfmSpecificPackageFile Include="$(AbyssSdkGenerators)Abyss.SourceGenerators.dll" PackagePath="dotnet/analyzers/" />
+      <TfmSpecificPackageFile Include="$(AbyssSdkWork)Cargo.toml;$(AbyssRustRoot)Cargo.lock;$(AbyssRustRoot)rust-toolchain.toml" PackagePath="rust/" />
+      <TfmSpecificPackageFile Include="$(AbyssRustRoot)crates\abyss-core\**\*" Exclude="$(AbyssRustRoot)crates\abyss-core\target\**" PackagePath="rust/crates/abyss-core/" />
+      <TfmSpecificPackageFile Include="$(AbyssRustRoot)crates\abyss-ffi\**\*" Exclude="$(AbyssRustRoot)crates\abyss-ffi\target\**" PackagePath="rust/crates/abyss-ffi/" />
+      <TfmSpecificPackageFile Include="$(AbyssRustRoot)crates\abyss-macros\**\*" Exclude="$(AbyssRustRoot)crates\abyss-macros\target\**" PackagePath="rust/crates/abyss-macros/" />
+      <TfmSpecificPackageFile Include="$(AbyssRustRoot)crates\abyss-player\**\*" Exclude="$(AbyssRustRoot)crates\abyss-player\target\**" PackagePath="rust/crates/abyss-player/" />
+      <!-- ARM's ASTC encoder, which the editor's library compresses a phone's textures with, as a game whose Rust is its own builds that library. -->
+      <TfmSpecificPackageFile Include="$(AbyssRustRoot)crates\abyss-astcenc\**\*" Exclude="$(AbyssRustRoot)crates\abyss-astcenc\target\**" PackagePath="rust/crates/abyss-astcenc/" />
+      <!-- A crate patched until its next release, which a game's player for Android builds with (rust/patches/README.md). -->
+      <TfmSpecificPackageFile Include="$(AbyssRustRoot)patches\**\*" PackagePath="rust/patches/" />
+      <!-- The font a game's interface is drawn in until it names one, which abyss-core compiles in from where the repository keeps it, with its license. -->
+      <TfmSpecificPackageFile Include="$(AbyssRustRoot)..\assets\fonts\Roboto\**\*" PackagePath="assets/fonts/Roboto/" />
+    </ItemGroup>
+  </Target>
+
+  <!--
+    A version of the engine packed again is not read again by a game that has had it: NuGet keeps
+    each package it was given, by its version, and takes it from there. So the engine's own copy is
+    let go of as it is packed, and the next game built with it reads this one.
+  -->
+  <Target Name="AbyssSdkForgetCached" AfterTargets="Pack">
+    <RemoveDir Directories="$(NuGetPackageRoot)abyssengine.sdk\$(PackageVersion)" Condition="'$(NuGetPackageRoot)' != '' AND Exists('$(NuGetPackageRoot)abyssengine.sdk\$(PackageVersion)')" ContinueOnError="true" />
+  </Target>
+
+  <!--
+    The engine's native library, packed beside the SDK as a package of its own for each runtime
+    there is one for (see native/AbyssEngine.Sdk.Native.csproj): this machine's, just built, and
+    each put in AbyssSdkNatives, a folder by its runtime's name — artifacts\native\linux-x64\ — by
+    hand or by a build on that machine; one there for this machine's runtime is left out for the
+    one just built. A game is given the one for its machine's runtime, and a runtime with none builds its own
+    from the SDK's Rust (see Sdk\Sdk.targets). NuGet's copy of each let go of, as the SDK's is.
+  -->
+  <Target Name="AbyssSdkNativePackages" AfterTargets="Pack">
+    <PropertyGroup>
+      <_AbyssSdkNatives>$([MSBuild]::EnsureTrailingSlash('$(AbyssSdkNatives)'))</_AbyssSdkNatives>
+      <_AbyssSdkNativeProject>$(MSBuildThisFileDirectory)native\AbyssEngine.Sdk.Native.csproj</_AbyssSdkNativeProject>
+    </PropertyGroup>
+
+    <ItemGroup>
+      <_AbyssSdkNativeElsewhere Include="$(_AbyssSdkNatives)**\*abyss_ffi.dll;$(_AbyssSdkNatives)**\*abyss_ffi.so;$(_AbyssSdkNatives)**\*abyss_ffi.dylib"
+                                Exclude="$(_AbyssSdkNatives)$(NETCoreSdkRuntimeIdentifier)\**" />
+      <_AbyssSdkNativeLibrary Include="$(AbyssTargetRoot)$(AbyssCargoProfile)\$(AbyssNativePrefix)abyss_ffi$(AbyssNativeExtension)" Runtime="$(NETCoreSdkRuntimeIdentifier)" />
+      <_AbyssSdkNativeLibrary Include="@(_AbyssSdkNativeElsewhere)" Runtime="$([System.String]::Copy('%(_AbyssSdkNativeElsewhere.RecursiveDir)').TrimEnd('\').TrimEnd('/'))" />
+    </ItemGroup>
+
+    <!-- Restored on its own, as a build restores before it is read: it names no package, so once does for every runtime. -->
+    <MSBuild Projects="$(_AbyssSdkNativeProject)" Targets="Restore" Properties="MSBuildRestoreSessionId=$([System.Guid]::NewGuid());ExcludeRestorePackageImports=true" />
+    <MSBuild Projects="$(_AbyssSdkNativeProject)" Targets="Pack"
+             Properties="NoBuild=true;AbyssNativeRuntime=%(_AbyssSdkNativeLibrary.Runtime);AbyssNativeLibrary=%(_AbyssSdkNativeLibrary.FullPath);PackageVersion=$(PackageVersion);PackageOutputPath=$(PackageOutputPath)" />
+
+    <PropertyGroup>
+      <_AbyssSdkCachedVersion>$(PackageVersion.ToLowerInvariant())</_AbyssSdkCachedVersion>
+    </PropertyGroup>
+    <ItemGroup>
+      <_AbyssSdkNativeCached Include="@(_AbyssSdkNativeLibrary->'$(NuGetPackageRoot)abyssengine.sdk.native.%(Runtime)\$(_AbyssSdkCachedVersion)')" />
+    </ItemGroup>
+    <RemoveDir Directories="@(_AbyssSdkNativeCached)" Condition="'$(NuGetPackageRoot)' != ''" ContinueOnError="true" />
+  </Target>
+
+</Project>

@@ -1,0 +1,45 @@
+<Project>
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <!-- The whole engine is built on raw pointers into Bevy storage. -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <!--
+      No dynamic PGO where the JIT runs a game: in the editor, the samples and the tests. With it, a
+      system's loop over many entities, written as a lambda, never reaches its optimized tier, and
+      runs instead a version replaced on the stack and compiled from a synthesized profile, many
+      times slower. A built game is compiled ahead of time and has no JIT.
+    -->
+    <TieredPGO>false</TieredPGO>
+    <IsPackable>false</IsPackable>
+    <!--
+      The engine's version: one number for its C# and its Rust, whose workspace says the same
+      (rust/Cargo.toml), and a test holds the two together. What a project is stamped with, and
+      what the editor's title bar says.
+    -->
+    <Version>0.5.0</Version>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <!--
+      Who makes the engine: what every assembly of it says, the editor's executable shows among its
+      details, and the SDK's package names. Not a game's: one made with the SDK is under no file of
+      this folder, and a built game's executable says what its Player settings do.
+    -->
+    <Company>Null Software</Company>
+    <Authors>Null Software</Authors>
+    <Product>AbyssEngine</Product>
+    <Copyright>© Null Software LLC, 2026</Copyright>
+  </PropertyGroup>
+
+  <!-- Where cargo is, and the engine's Rust: shared with the engine's SDK. -->
+  <Import Project="build\Abyss.Cargo.props" />
+
+  <!-- Where a game built for the web restores: shared with the engine's SDK. -->
+  <Import Project="build\Abyss.Web.props" />
+
+</Project>

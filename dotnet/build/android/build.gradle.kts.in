@@ -1,0 +1,81 @@
+// A built game's Android app, as its Player says: written by a build from
+// dotnet/build/android/build.gradle.kts.in. libmain.so, the engine and the game in one library, is in
+// native/, and its packs in pack/, kept as they are so the game reads them where they lie.
+//
+// A release build, signed with the release key the build's environment names — the keystore, its
+// password, the key's alias and its password, which the editor gives Gradle and no file holds — or,
+// where it names none, with the debug key the Android Gradle plugin makes once on each computer.
+val releaseKeystore: String? = System.getenv("ABYSS_ANDROID_KEYSTORE")
+
+plugins {
+    id("com.android.application") version "9.5.1"
+}
+
+android {
+    namespace = "@ABYSS_PACKAGE@"
+    compileSdk = 36
+
+    defaultConfig {
+        applicationId = "@ABYSS_PACKAGE@"
+        minSdk = 26
+        targetSdk = 36
+        versionCode = @ABYSS_VERSION_CODE@
+        versionName = "@ABYSS_VERSION@"
+        ndk {
+            abiFilters += listOf(@ABYSS_ABIS@)
+        }
+    }
+
+    signingConfigs {
+        if (releaseKeystore != null) {
+            create("release") {
+                storeFile = file(releaseKeystore)
+                storePassword = System.getenv("ABYSS_ANDROID_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("ABYSS_ANDROID_KEY_ALIAS")
+                keyPassword = System.getenv("ABYSS_ANDROID_KEY_PASSWORD")
+            }
+        }
+    }
+
+    buildTypes {
+        getByName("release") {
+            isMinifyEnabled = false
+            signingConfig = signingConfigs.getByName(if (releaseKeystore != null) "release" else "debug")
+        }
+    }
+
+    // The checks a release build makes of the app's own Java and resources, which are the engine's and
+    // never the game's: a minute of each build spent, and nothing a game could change.
+    lint {
+        checkReleaseBuilds = false
+    }
+
+    sourceSets {
+        getByName("main") {
+            jniLibs.directories.add("native")
+            assets.directories.add("pack")
+        }
+    }
+
+    androidResources {
+        noCompress += listOf("abypack")
+    }
+
+    packaging {
+        jniLibs {
+            useLegacyPackaging = false
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    // GameActivity, the version the engine's Rust is built against (android-activity 0.6).
+    implementation("androidx.games:games-activity:4.4.0")
+    implementation("androidx.appcompat:appcompat:1.7.1")
+    implementation("androidx.core:core:1.16.0")
+}

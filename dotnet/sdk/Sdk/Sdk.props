@@ -1,0 +1,51 @@
+<Project>
+
+  <!--
+    The engine's SDK, as a game names it: <Project Sdk="AbyssEngine.Sdk/0.1.0">. Its package holds
+    the engine as the repository keeps it — its build files in dotnet/build, its library and its
+    source generators, and its Rust in rust — so a game anywhere is built as one in the repository
+    is, and its player compiled from the engine's Rust. Its native library is a package of its own for each
+    runtime, which a game downloads for its machine's alone.
+
+    Before the project: .NET's own SDK, where cargo is, and what a game is built with unless it says
+    otherwise. What building the engine's Rust leaves goes into a folder of the person's, a package's
+    own being no place to build in, shared by every game built with this version.
+  -->
+
+  <Import Project="AbyssEngine.Sdk.Version.props" />
+
+  <!--
+    The runtimes the engine's native library is published for, a package each beside the SDK,
+    AbyssEngine.Sdk.Native.<runtime>, made by the engine's build server on each (.github/workflows):
+    a machine of any other builds its own from the SDK's Rust (see Sdk.targets). No Intel Mac: the
+    engine is not made for one.
+  -->
+  <PropertyGroup>
+    <AbyssSdkNativeRuntimes Condition="'$(AbyssSdkNativeRuntimes)' == ''">win-x64;linux-x64;osx-arm64</AbyssSdkNativeRuntimes>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <AbyssSdk>true</AbyssSdk>
+    <AbyssSdkRoot>$([MSBuild]::NormalizeDirectory('$(MSBuildThisFileDirectory)', '..'))</AbyssSdkRoot>
+    <AbyssTargetRoot Condition="'$(AbyssTargetRoot)' == ''">$([MSBuild]::NormalizeDirectory($([System.Environment]::GetFolderPath(SpecialFolder.LocalApplicationData)), 'AbyssEngine', 'cargo', '$(AbyssSdkVersion)'))</AbyssTargetRoot>
+  </PropertyGroup>
+
+  <Import Project="$(AbyssSdkRoot)dotnet\build\Abyss.Cargo.props" />
+  <Import Project="$(AbyssSdkRoot)dotnet\build\Abyss.Web.props" />
+  <Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk" />
+
+  <!--
+    What a game is built with, as the engine is: unsafe code for its components' memory, and no
+    dynamic PGO, which leaves a system's loop over many entities on a slow tier.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <TieredPGO>false</TieredPGO>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+
+</Project>

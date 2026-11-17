@@ -1,0 +1,1012 @@
+using System.Diagnostics;
+using Abyss.Core;
+
+namespace Abyss.Editor.ViewModels;
+
+/// <summary>What building a game's executable made: the executable, or what went wrong.</summary>
+/// <param name="Executable">The executable, its whole path; null where it was not made.</param>
+/// <param name="Errors">What went wrong, in words; empty when it was made.</param>
+/// <param name="Took">How long it took.</param>
+public sealed record PlayerPublished(string? Executable, IReadOnlyList<string> Errors, TimeSpan Took)
+{
+    /// <summary>What went wrong beside it that did not stop it: notices that could not be written.</summary>
+    public IReadOnlyList<string> Notes { get; init; } = [];
+}
+
+/// <summary>Builds the executable a game is played from, with the platform's tools; see <see cref="GameBuilder"/>.</summary>
+public interface IPlayerPublisher
+{
+    /// <summary>Builds the game's executable into a folder, under a name, and says where it is or what went wrong.</summary>
+    /// <remarks>Called off the interface thread, and takes as long as compiling the game takes.</remarks>
+    /// <param name="folder">Where the executable goes, its whole path.</param>
+    /// <param name="name">What the executable is called, without an extension.</param>
+    /// <param name="resources">
+    /// What the executable carries, linked into it: on Windows its version information and its icon,
+    /// as a compiled resource file; on Linux its icon, a PNG; null for none, and on a Mac, whose
+    /// app carries them.
+    /// </param>
+    /// <param name="stop">
+    /// Said when the build is to stop, the editor closing: the tools it started are ended, and
+    /// nothing is made.
+    /// </param>
+    PlayerPublished Publish(string folder, string name, string? resources, CancellationToken stop);
+
+    /// <summary>
+    /// Builds the game for the web into a folder, under a name — its page, <c>index.html</c>, and a
+    /// WebAssembly module of it for each graphics API a browser draws it through — and says where
+    /// the page is or what went wrong.
+    /// </summary>
+    /// <remarks>Called off the interface thread, and takes as long as compiling the game takes, for each module.</remarks>
+    /// <param name="folder">Where the page goes, its whole path, the game's packs already there.</param>
+    /// <param name="name">What the page is titled: the game's name.</param>
+    /// <param name="page">The page, as Player's Web says: which, its colors, its badge and its icon.</param>
+    /// <param name="stop">Said when the build is to stop, the editor closing: the tools it started are ended.</param>
+    PlayerPublished PublishForWeb(string folder, string name, WebPageChoice page, CancellationToken stop);
+
+    /// <summary>
+    /// Builds the game for Android into a folder, under a name — an APK, <c>Orbit.apk</c>, the game's
+    /// packs inside it — and says where it is or what went wrong. None, unless a publisher says.
+    /// </summary>
+    /// <remarks>Called off the interface thread, and takes as long as compiling the game and the engine for Android takes.</remarks>
+    /// <param name="folder">Where the APK goes, its whole path, the game's packs already there to be put inside it.</param>
+    /// <param name="name">What the APK is called, and what the launcher calls the game.</param>
+    /// <param name="android">The app, as Player's Android says, and the tools it is built with.</param>
+    /// <param name="notices">
+    /// The third-party notices the app carries inside it, asked once the game is compiled and before
+    /// the app is made of it, as what it carries is known then; null for none.
+    /// </param>
+    /// <param name="stop">Said when the build is to stop, the editor closing: the tools it started are ended.</param>
+    PlayerPublished PublishForAndroid(string folder, string name, AndroidChoice android, Func<string?> notices, CancellationToken stop) =>
+        new(null, ["this editor builds no game for Android"], TimeSpan.Zero);
+
+    /// <summary>
+    /// What the app <see cref="PublishForAndroid"/> compiled carries of other people's code: as
+    /// <see cref="Notices"/> says of an executable, for Android. None, unless a publisher says.
+    /// </summary>
+    /// <remarks>Called off the interface thread, once the game is compiled for Android.</remarks>
+    /// <exception cref="InvalidOperationException">What it carries cannot be found out, saying why.</exception>
+    IReadOnlyList<ThirdPartyNotice> AndroidNotices() => [];
+
+    /// <summary>
+    /// What the executable <see cref="Publish"/> built carries of other people's code, each piece with
+    /// the texts of its license; see <see cref="ThirdPartyNotices"/>. None, unless a publisher says.
+    /// </summary>
+    /// <remarks>Called off the interface thread, once the executable is built.</remarks>
+    /// <exception cref="InvalidOperationException">What it carries cannot be found out, saying why.</exception>
+    IReadOnlyList<ThirdPartyNotice> Notices() => [];
+
+    /// <summary>
+    /// What the page <see cref="PublishForWeb"/> built carries of other people's code, in its modules:
+    /// as <see cref="Notices"/> says of an executable, for the web. None, unless a publisher says.
+    /// </summary>
+    /// <remarks>Called off the interface thread, once the page is built.</remarks>
+    /// <exception cref="InvalidOperationException">What it carries cannot be found out, saying why.</exception>
+    IReadOnlyList<ThirdPartyNotice> WebNotices() => [];
+
+    /// <summary>
+    /// Signs a Mac app ad hoc, as a Mac with Apple Silicon needs anything it runs to be; nothing
+    /// elsewhere, unless a publisher says.
+    /// </summary>
+    /// <remarks>Called off the interface thread, once the app is made of what <see cref="Publish"/> built.</remarks>
+    /// <param name="app">The app, its whole path.</param>
+    /// <returns>What went wrong, which does not stop the build; empty where nothing did.</returns>
+    IReadOnlyList<string> Sign(string app) => [];
+}
+
+/// <summary>What building a game made: the folder, its executable and its pack, and what went wrong.</summary>
+/// <param name="Folder">Where the game was built, its whole path.</param>
+/// <param name="Executable">Its executable, its whole path; null where it was not made.</param>
+/// <param name="Pack">Its pack, as building it went; null where it was not started.</param>
+/// <param name="Errors">What stopped it, in words; empty when it was built.</param>
+public sealed record GameBuilt(string Folder, string? Executable, PackBuilt? Pack, IReadOnlyList<string> Errors)
+{
+    /// <summary>How long it took, from the build's start to its end.</summary>
+    public TimeSpan Took { get; init; }
+
+    /// <summary>What went wrong beside it that did not stop it: notices that could not be written.</summary>
+    public IReadOnlyList<string> Notes { get; init; } = [];
+
+    /// <summary>Whether the game was built: its pack and its executable both made.</summary>
+    public bool Succeeded => Errors.Count == 0 && Executable is not null && Pack?.Written is not null;
+}
+
+/// <summary>
+/// Builds a game into a folder: its pack, <c>game.abypack</c>, and beside it the executable that
+/// plays it, named after the game — everything a player needs, and nothing else.
+/// </summary>
+/// <remarks>
+/// <para>
+/// <b>The packs first</b>, as Build Packs builds them, their imports made current before; then the
+/// executable, which <see cref="Publisher"/> makes with the platform's tools — the game's C# compiled
+/// ahead of time and linked with the engine and the game's Rust (<c>dotnet/build/Abyss.Game.targets</c>).
+/// A pack that could not be made stops it there.
+/// </para>
+/// <para>
+/// <b>Named after the game</b>: what its build's settings call it, or its folder where they call it
+/// nothing, with what a file name cannot hold taken out.
+/// </para>
+/// <para>
+/// <b>Into the game's own <c>builds</c> folder</b> unless told otherwise — <c>builds/win64</c>,
+/// <c>builds/linux64</c> or <c>builds/macos</c>, a folder a platform, as the editor keeps its imports
+/// in <c>cache</c>, and with a <c>.gitignore</c> of its own — so nobody is asked where to put a build
+/// each time (<see cref="StartDefault"/>). The command line can name another folder.
+/// </para>
+/// <para>
+/// <b>For the platform the editor runs on</b> (<see cref="GamePlatform.Host"/>): on Windows the
+/// executable carries its details and its icon; on a Mac what was built is made an app, its packs
+/// inside it, and signed (<see cref="MacBundle"/>). <b>Or for the web</b>, a page; <b>or for
+/// Android</b>, an APK with the packs inside it, which asks for a package name and Android's tools
+/// (<see cref="AndroidBuildSupport"/>) before anything is built.
+/// </para>
+/// <para>Interface thread, but for the executable's build; what it made reaches the interface at <see cref="Pump"/>.</para>
+/// </remarks>
+public sealed class GameBuilder
+{
+    private const string Source = "build";
+
+    /// <summary>The folder in a game's folder its builds go in, one folder inside it a target.</summary>
+    public const string BuildsFolder = "builds";
+
+    private readonly Stopwatch _clock = new();
+
+    private readonly ProjectViewModel _project;
+    private readonly PackBuilder _pack;
+    private string? _folder;
+    private string? _name;
+    private PackBuilt? _packed;
+    private Task<PlayerPublished>? _publishing;
+    private CancellationTokenSource? _stopping;
+
+    /// <param name="project">The game built.</param>
+    /// <param name="pack">What builds its pack.</param>
+    public GameBuilder(ProjectViewModel project, PackBuilder pack)
+    {
+        ArgumentNullException.ThrowIfNull(project);
+        ArgumentNullException.ThrowIfNull(pack);
+
+        _project = project;
+        _pack = pack;
+        _pack.Built += Packed;
+    }
+
+    /// <summary>What builds the game's executable; null with no game open, which builds nothing.</summary>
+    public IPlayerPublisher? Publisher { get; set; }
+
+    /// <summary>The platform it builds for: the one the editor runs on, unless a test says otherwise.</summary>
+    public GamePlatform Platform { get; set; } = GamePlatform.Host;
+
+    /// <summary>
+    /// What a build is told on the editor's command line past what Player says — its Version, its
+    /// Android version code — over what the environment tells it, read as each build starts; see
+    /// <see cref="BuildOverrides"/>. None unless the command line gives them.
+    /// </summary>
+    public BuildOverrides CommandLine { get; set; } = BuildOverrides.None;
+
+    /// <summary>Reads an environment variable for a build's overrides: the process's own unless a test says.</summary>
+    public Func<string, string?> Environment { get; set; } = System.Environment.GetEnvironmentVariable;
+
+    /// <summary>The passwords of a game's Android release key, typed, remembered or given in the environment; see <see cref="AndroidSigning"/>.</summary>
+    public AndroidSigning Signing { get; set; } = new(SecretStores.ForThisComputer);
+
+    /// <summary>
+    /// Whether the build is one Build And Run starts, which installs it: for Android an APK, whatever
+    /// Build Settings says of an App Bundle, which no phone installs.
+    /// </summary>
+    public bool ForRunning { get; set; }
+
+    /// <summary>
+    /// Opens a keystore with its password and finds a key in it before the build starts: Java's keytool
+    /// as <see cref="AndroidSigning.Aliases"/> runs it, unless a test says; the keys it holds, or why it
+    /// could not be opened.
+    /// </summary>
+    public Func<string, string, string, (IReadOnlyList<string> Aliases, string? Problem)> ListKeys { get; set; } = static (java, keystore, password) =>
+    {
+        IReadOnlyList<string> aliases = AndroidSigning.Aliases(java, keystore, password, out string? problem);
+        return (aliases, problem);
+    };
+
+    private AndroidKey? _key;
+
+    /// <summary>What the build under way is told past what Player says.</summary>
+    public BuildOverrides Overrides { get; private set; } = BuildOverrides.None;
+
+    /// <summary>What finds Android's tools for an Android build: <see cref="AndroidBuildSupport.Find(out IReadOnlyList{string})"/> unless a test says.</summary>
+    public AndroidToolsFinder FindAndroidTools { get; set; } = AndroidBuildSupport.Find;
+
+    /// <summary>What the last build made, once it has landed; null before.</summary>
+    public GameBuilt? Last { get; private set; }
+
+    /// <summary>Whether the executable is being built, after the pack: what has no count to show, only time.</summary>
+    public bool Publishing => _publishing is not null;
+
+    /// <summary>How long the build under way has taken so far.</summary>
+    public TimeSpan Elapsed => _clock.Elapsed;
+
+    /// <summary>Where a game's build for a platform goes by default: <c>builds/win64</c> in its folder, or the platform's own.</summary>
+    /// <param name="game">The game's folder.</param>
+    /// <param name="target">The platform's folder; null for the one the editor runs on.</param>
+    public static string FolderFor(string game, string? target = null) => Path.Combine(game, BuildsFolder, target ?? GamePlatform.Host.Folder);
+
+    /// <summary>
+    /// Where Build Packs puts a game's packs, beside its executable: its folder for the platform the
+    /// editor runs on — on a Mac its app's <c>Contents/Resources</c>, once there is an app.
+    /// </summary>
+    /// <param name="game">The game's folder.</param>
+    public static string PacksFor(string game)
+    {
+        string folder = FolderFor(game);
+        if (!GamePlatform.Host.Bundled)
+        {
+            return folder;
+        }
+
+        string inside = Path.Combine(folder, NameOf(game) + MacBundle.Extension, "Contents", "Resources");
+        return Directory.Exists(inside) ? inside : folder;
+    }
+
+    /// <summary>
+    /// Makes a game's <c>builds</c> folder if it is not there, with a <c>.gitignore</c> holding
+    /// <c>*</c>, which keeps what is built out of version control without touching the game's own.
+    /// </summary>
+    /// <param name="game">The game's folder.</param>
+    /// <exception cref="IOException">The folder could not be made.</exception>
+    public static void Prepare(string game)
+    {
+        string builds = Path.Combine(game, BuildsFolder);
+        Directory.CreateDirectory(builds);
+
+        string ignore = Path.Combine(builds, ".gitignore");
+        if (!File.Exists(ignore))
+        {
+            File.WriteAllText(ignore, "# What the editor builds, made again by building.\n*\n");
+        }
+    }
+
+    /// <summary>Starts building the game into its own folder for its platform, <c>builds/win64</c>, making <c>builds</c> first; nothing while one is being built.</summary>
+    public void StartDefault()
+    {
+        if (Busy || _pack.Busy)
+        {
+            return;
+        }
+
+        string home = _project.Home;
+        if (home.Length == 0 || Publisher is null)
+        {
+            Land(new GameBuilt(string.Empty, null, null, ["there is no game open to build"]));
+            return;
+        }
+
+        try
+        {
+            Prepare(home);
+        }
+        catch (Exception refused) when (refused is IOException or UnauthorizedAccessException)
+        {
+            _folder = Path.GetFullPath(FolderFor(home, Platform.Folder));
+            Land(new GameBuilt(_folder, null, null, [$"the builds folder could not be made: {refused.Message}"]));
+            return;
+        }
+
+        Start(FolderFor(home, Platform.Folder));
+    }
+
+    /// <summary>Whether a game is being built.</summary>
+    public bool Busy => _folder is not null;
+
+    /// <summary>
+    /// What the status bar says while the executable is built — <c>Building Orbit · the player ·
+    /// 0:42</c>, how long it has taken so far, and that the first build after the engine changes
+    /// takes minutes — and null otherwise: while the pack is built, the pack says.
+    /// </summary>
+    /// <remarks>
+    /// Minutes, since the game is linked with the engine compiled for a player, which is compiled
+    /// again whenever the engine has changed; and there is nothing to count, so how long it has
+    /// taken is the only sign it is going on.
+    /// </remarks>
+    public string? Status => _publishing is null
+        ? null
+        : $"Building {_name} · the player · {(int)Elapsed.TotalMinutes}:{Elapsed.Seconds:00} · the first build after the engine changes compiles it too, which takes minutes";
+
+    /// <summary>What a build stopped says went wrong.</summary>
+    public const string Stopped = "the executable's build was stopped";
+
+    /// <summary>What an Android build says where the game's Player gives it no package name.</summary>
+    public const string NoAndroidPackage =
+        "the app needs a package name, which Android and Google Play know it by: give the game an Identifier in Project Settings > Player > Identity, or Android a Package Name of its own, a domain you own reversed and the game, as net.example.game";
+
+    /// <summary>What a Mac app's build says where the game's Player gives it no bundle identifier.</summary>
+    public const string NoBundleIdentifier =
+        "the app needs a bundle identifier, which macOS knows it by: give the game an Identifier in Project Settings > Player > Identity, or macOS a Bundle Identifier of its own, a domain you own reversed and the game, as net.example.game";
+
+    /// <summary>Raised on the interface thread when a build lands, with what it made.</summary>
+    public event Action<GameBuilt>? Built;
+
+    /// <summary>Starts building the game into a folder; nothing while one is being built, or a pack is.</summary>
+    /// <param name="folder">Where the game goes: its pack and its executable.</param>
+    public void Start(string folder)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(folder);
+
+        if (Busy || _pack.Busy)
+        {
+            return;
+        }
+
+        _folder = Path.GetFullPath(folder);
+        _clock.Restart();
+        _name = NameOf(_project.Home);
+        _packed = null;
+
+        if (Publisher is null)
+        {
+            Land(new GameBuilt(_folder, null, null, ["there is no game open to build"]));
+            return;
+        }
+
+        // What this build is told past Player: the command line's, then the environment's.
+        BuildOverrides environment = BuildOverrides.FromEnvironment(Environment, out string? unreadable);
+        if (unreadable is not null)
+        {
+            Land(new GameBuilt(_folder, null, null, [unreadable]));
+            return;
+        }
+
+        Overrides = CommandLine.Over(environment);
+        if (!Overrides.SaysNothing)
+        {
+            Log.Write(LogSeverity.Info, Source, $"building {_name} with {Overrides.Said()}, past what Player says");
+        }
+
+        // Asked before minutes of compiling rather than after: the maker's to choose, as none made up
+        // would name a domain they own.
+        if (Platform.Bundled && MacRefused() is { } unnamed)
+        {
+            Land(new GameBuilt(_folder, null, null, [unnamed]));
+            return;
+        }
+
+        if (Platform.OnDevice && AndroidRefused() is { } refused)
+        {
+            Land(new GameBuilt(_folder, null, null, [refused]));
+            return;
+        }
+
+        _pack.Start(Path.Combine(_folder, Pack.Main), clean: true, Platform.Shaders, textures: Platform.Textures, overrides: Overrides);
+    }
+
+    /// <summary>What stops a Mac app's build before it starts: no bundle identifier, or one Apple refuses; null for nothing.</summary>
+    private string? MacRefused()
+    {
+        PlayerSettings player = PlayerSettings.Read(_project.Home);
+        string? identifier = player.EffectiveMacBundleIdentifier;
+        if (identifier is not { Length: > 0 })
+        {
+            return NoBundleIdentifier;
+        }
+
+        return PlayerSettings.IsBundleIdentifier(identifier)
+            ? null
+            : $"macOS takes no bundle identifier {identifier}: parts between dots, each of letters, digits and hyphens, as net.example.game. {Typed(player.MacBundleIdentifier is not null, "macOS", "Bundle Identifier")}";
+    }
+
+    /// <summary>What stops an Android build before it starts: no package name, or one Android refuses, or tools not on this computer; null for nothing.</summary>
+    private string? AndroidRefused()
+    {
+        PlayerSettings player = Overrides.Applied(PlayerSettings.Read(_project.Home));
+        string? package = player.EffectiveAndroidPackage;
+        if (package is not { Length: > 0 })
+        {
+            return NoAndroidPackage;
+        }
+
+        if (!PlayerSettings.IsAndroidPackage(package))
+        {
+            return $"Android takes no package name {package}: two parts or more between dots, each a letter and then letters, digits or underscores, as net.example.game. {Typed(player.AndroidPackage is not null, "Android", "Package Name")}";
+        }
+
+        if (player.AndroidVersionCode is { } code && !PlayerSettings.IsAndroidVersionCode(code))
+        {
+            return $"Google Play takes no version code {code}: a whole number from 1 to {PlayerSettings.MaxAndroidVersionCode:N0}. It is Project Settings > Player > Android's Version Code";
+        }
+
+        if (player.EffectiveAndroidVersionCode is null)
+        {
+            return $"no version code can be worked out of the Version {player.Version}, its minor or its patch 100 or more: type one in Project Settings > Player > Android's Version Code";
+        }
+
+        if (FindAndroidTools(out IReadOnlyList<string> missing) is not { } tools)
+        {
+            return $"building for Android needs {string.Join("; ", missing)}";
+        }
+
+        // The release key, opened before minutes of compiling: the keystore there, its password right,
+        // the key in it.
+        _key = Signing.KeyFor(_project.Home, player, out string? unsigned);
+        if (unsigned is not null)
+        {
+            return $"the app cannot be signed with its release key: {unsigned}";
+        }
+
+        if (_key is { } key)
+        {
+            (IReadOnlyList<string> aliases, string? unopened) = ListKeys(tools.JavaHome, key.Keystore, key.StorePassword);
+            if (unopened is not null)
+            {
+                return $"the app cannot be signed with its release key: {unopened}";
+            }
+
+            if (!aliases.Contains(key.Alias, StringComparer.Ordinal))
+            {
+                return $"the app cannot be signed with its release key: {key.Keystore} holds no key {key.Alias}{(aliases.Count > 0 ? $", only {string.Join(", ", aliases)}" : string.Empty)}";
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>Where a platform's name for the app a build refuses was typed: in the platform's own section, or the game's Identifier, which the platform can be given its own in place of.</summary>
+    private static string Typed(bool own, string platform, string field) => own
+        ? $"It is Project Settings > Player > {platform}'s {field}"
+        : $"It is the game's Identifier, in Project Settings > Player > Identity: give {platform} a {field} of its own";
+
+    /// <summary>Takes what the executable's build made once it has landed: every frame, after the pack's.</summary>
+    public void Pump()
+    {
+        if (_publishing is not { IsCompleted: true } publishing)
+        {
+            return;
+        }
+
+        _publishing = null;
+        bool stopped = _stopping?.IsCancellationRequested == true;
+        _stopping?.Dispose();
+        _stopping = null;
+        PlayerPublished published = stopped
+            ? new PlayerPublished(null, [Stopped], TimeSpan.Zero)
+            : publishing.IsCompletedSuccessfully
+                ? publishing.Result
+                : new PlayerPublished(null, [publishing.Exception?.InnerException?.Message ?? Stopped], TimeSpan.Zero);
+
+        Land(new GameBuilt(_folder!, published.Executable, _packed, published.Errors) { Notes = published.Notes });
+    }
+
+    /// <summary>
+    /// Stops the executable's build under way, and the tools it started with it: what closing the
+    /// editor does, so that nothing goes on compiling after it. It lands at the next <see cref="Pump"/>
+    /// as <see cref="Stopped"/>.
+    /// </summary>
+    public void Stop() => _stopping?.Cancel();
+
+    /// <summary>Waits for the build under way, the pack's and the executable's, and takes what it made: what a test does in place of frames.</summary>
+    public void Finish()
+    {
+        _pack.Finish();
+
+        try
+        {
+            _publishing?.Wait();
+        }
+        catch (AggregateException)
+        {
+            // Said by Pump, as any build that fails is.
+        }
+
+        Pump();
+    }
+
+    /// <summary>What a game's executable is called: what its Player calls it, or its folder's name, as a file can be named.</summary>
+    /// <param name="game">The game's folder.</param>
+    public static string NameOf(string game)
+    {
+        string named;
+        try
+        {
+            named = game.Length > 0 ? PlayerSettings.Read(game).Product : string.Empty;
+        }
+        catch (Exception unread) when (unread is FormatException or IOException)
+        {
+            named = string.Empty;
+        }
+
+        return NameFor(named, game);
+    }
+
+    /// <summary>What an executable is called with a product's name: that name as a file can be named, or the game's folder's.</summary>
+    /// <param name="product">What Player calls the game; empty for nothing.</param>
+    /// <param name="game">The game's folder.</param>
+    public static string NameFor(string product, string game)
+    {
+        ArgumentNullException.ThrowIfNull(product);
+        ArgumentNullException.ThrowIfNull(game);
+
+        string named = product.Length > 0 ? product : Path.GetFileName(Path.TrimEndingDirectorySeparator(game));
+        string kept = string.Concat(named.Where(letter => letter >= ' ' && Array.IndexOf(Unnamable, letter) < 0)).Trim().TrimEnd('.');
+        return kept.Length > 0 ? kept : "Game";
+    }
+
+    /// <summary>
+    /// What no file is named with, whatever the platform it is built on: what Windows refuses, which
+    /// Linux and macOS take, so a game built on each is called the same.
+    /// </summary>
+    private static readonly char[] Unnamable = ['<', '>', ':', '"', '/', '\\', '|', '?', '*'];
+
+    /// <summary>The pack this build asked for has landed: the executable next, unless it was not made.</summary>
+    private void Packed(PackBuilt built)
+    {
+        if (_folder is null || _publishing is not null || !string.Equals(built.File, Path.Combine(_folder, Pack.Main), StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        _packed = built;
+        if (built.Written is null)
+        {
+            Land(new GameBuilt(_folder, null, built, [$"the pack was not made: {string.Join("; ", built.Notes)}"]));
+            return;
+        }
+
+        Log.Write(LogSeverity.Info, Source, Platform.InBrowser
+            ? $"building {_name} for the web into {_folder}: compiling the game to WebAssembly and linking it with the engine for each graphics API"
+            : Platform.OnDevice
+                ? $"building {_name} for Android into {_folder}: compiling the game ahead of time for Android, linking it with the engine, and making the app"
+                : $"building {_name}'s player into {_folder}: compiling the game ahead of time and linking it with the engine");
+        IPlayerPublisher publisher = Publisher!;
+        string folder = _folder;
+        string name = _name!;
+        string home = _project.Home;
+        AssetDatabase database = _project.Database;
+        GamePlatform platform = Platform;
+        AndroidToolsFinder findAndroid = FindAndroidTools;
+        BuildOverrides overrides = Overrides;
+        AndroidKey? signedWith = _key;
+        bool appBundle = !ForRunning && AppBundleWanted(home);
+        _stopping = new CancellationTokenSource();
+        CancellationToken stop = _stopping.Token;
+        _publishing = Task.Run(() =>
+        {
+            // For the web, a page, and beside it what its modules carry of other people's code.
+            if (platform.InBrowser)
+            {
+                WebPageChoice page;
+                try
+                {
+                    page = WebPageOf(home, database);
+                }
+                catch (Exception unread) when (unread is FormatException or IOException)
+                {
+                    return new PlayerPublished(null, [$"the page could not be written, as Player's settings could not be read: {unread.Message}"], TimeSpan.Zero);
+                }
+
+                PlayerPublished built = publisher.PublishForWeb(folder, name, page, stop);
+                return built.Executable is null ? built : built with { Notes = [.. built.Notes, .. Notice(publisher, database, home, folder, name, web: true)] };
+            }
+
+            // For Android, an app, which carries the packs inside it.
+            if (platform.OnDevice)
+            {
+                AndroidChoice android;
+                try
+                {
+                    android = AndroidOf(home, findAndroid(out _) ?? throw new IOException(AndroidRefusedLater), overrides) with { AppBundle = appBundle, Key = signedWith, Icons = AndroidIcons(home, database) };
+                }
+                catch (Exception unread) when (unread is FormatException or IOException or Native.AbyssException)
+                {
+                    return new PlayerPublished(null, [$"the app could not be built: {unread.Message}"], TimeSpan.Zero);
+                }
+
+                // The notices inside the app, as there is no folder beside it to hold them.
+                List<string> missed = [];
+                string? Notices()
+                {
+                    try
+                    {
+                        if (!PlayerSettings.Read(home).ThirdPartyNotices)
+                        {
+                            return null;
+                        }
+
+                        (IReadOnlyList<ThirdPartyNotice> assets, IReadOnlyList<string> notRead) = ThirdPartyNotices.FromAssets(database);
+                        missed.AddRange(notRead);
+                        return ThirdPartyNotices.Compose(name, publisher.AndroidNotices(), assets);
+                    }
+                    catch (Exception refused) when (refused is InvalidOperationException or FormatException or IOException or UnauthorizedAccessException)
+                    {
+                        missed.Add($"{ThirdPartyNotices.FileName} was not put inside the app: {refused.Message}");
+                        return null;
+                    }
+                }
+
+                PlayerPublished made = publisher.PublishForAndroid(folder, name, android, Notices, stop);
+                return made with { Notes = [.. made.Notes, .. missed] };
+            }
+
+            // What the executable carries, linked into it: its details and icon on Windows, its icon on
+            // Linux; a Mac's are its app's.
+            string? resources = null;
+            try
+            {
+                resources = platform == GamePlatform.Windows ? Resources(home, database, name, overrides)
+                    : platform == GamePlatform.Linux ? LinuxIcon(home, database)
+                    : null;
+            }
+            catch (Exception refused) when (refused is FormatException or IOException or Native.AbyssException)
+            {
+                return new PlayerPublished(null, [$"the executable's details and icon could not be made: {refused.Message}"], TimeSpan.Zero);
+            }
+
+            PlayerPublished published = publisher.Publish(folder, name, resources, stop);
+            if (published.Executable is null)
+            {
+                return published;
+            }
+
+            IReadOnlyList<string> notes = [.. published.Notes, .. Notice(publisher, database, home, folder, name)];
+            if (!platform.Bundled)
+            {
+                return published with { Notes = notes };
+            }
+
+            // On a Mac, an app of it, signed.
+            string app;
+            try
+            {
+                app = Bundle(home, database, folder, name, overrides);
+            }
+            catch (Exception refused) when (refused is FormatException or IOException or UnauthorizedAccessException or Native.AbyssException)
+            {
+                return new PlayerPublished(null, [$"the app could not be made: {refused.Message}"], published.Took) { Notes = notes };
+            }
+
+            return published with { Executable = app, Notes = [.. notes, .. publisher.Sign(app)] };
+        });
+    }
+
+    /// <summary>
+    /// Writes <see cref="ThirdPartyNotices.FileName"/> beside a game's executable, or its page for the
+    /// web — the licenses of what it carries, and of its assets that its project keeps beside them —
+    /// or, where its Player says not to, takes away one an earlier build wrote there.
+    /// </summary>
+    /// <returns>What went wrong, which does not stop the build; empty where nothing did.</returns>
+    internal static IReadOnlyList<string> Notice(IPlayerPublisher publisher, AssetDatabase database, string home, string folder, string name, bool web = false)
+    {
+        string file = Path.Combine(folder, ThirdPartyNotices.FileName);
+        try
+        {
+            if (!PlayerSettings.Read(home).ThirdPartyNotices)
+            {
+                File.Delete(file);
+                return [];
+            }
+
+            (IReadOnlyList<ThirdPartyNotice> assets, IReadOnlyList<string> unread) = ThirdPartyNotices.FromAssets(database);
+            File.WriteAllText(file, ThirdPartyNotices.Compose(name, web ? publisher.WebNotices() : publisher.Notices(), assets), new System.Text.UTF8Encoding(false));
+            return unread;
+        }
+        catch (Exception refused) when (refused is InvalidOperationException or FormatException or IOException or UnauthorizedAccessException)
+        {
+            return [$"{ThirdPartyNotices.FileName} was not written beside it: {refused.Message}"];
+        }
+    }
+
+    /// <summary>Where a build keeps the resources it makes for an executable: in the editor's cache, beside the game.</summary>
+    /// <param name="game">The game's folder.</param>
+    public static string ResourcesIn(string game) => Path.Combine(game, TextureCache.FolderName, "build", "game.res");
+
+    /// <summary>
+    /// Writes what the executable carries on Windows — its details and its icon at every size, each
+    /// size's own image where Override for Windows gives it one — from the game's Player, and says
+    /// where; null for a game with no folder.
+    /// </summary>
+    /// <param name="game">The game's folder.</param>
+    /// <param name="database">Its assets, which the icons are under.</param>
+    /// <param name="name">What the executable is called, without an extension.</param>
+    /// <param name="overrides">What the build is told past Player, its Version the file's; none unless given.</param>
+    public static string? Resources(string game, AssetDatabase database, string name, BuildOverrides? overrides = null)
+    {
+        ArgumentNullException.ThrowIfNull(database);
+
+        if (game.Length == 0)
+        {
+            return null;
+        }
+
+        PlayerSettings player = (overrides ?? BuildOverrides.None).Applied(PlayerSettings.Read(game).Resolved(database));
+        var icons = new List<(int Size, byte[] Png)>();
+        foreach (int size in PlayerSettings.WindowsIconSizes)
+        {
+            if (player.WindowsIconFor(size) is { } image)
+            {
+                icons.Add((size, WindowsIcon.Png(Path.Combine(database.Root, image.Path), size)));
+            }
+        }
+
+        string path = ResourcesIn(game);
+        WindowsResources.Write(path, WindowsDetails.Of(player, name, DateTime.Now.Year), icons);
+        return path;
+    }
+
+    /// <summary>
+    /// How many pixels square the icon a game's executable carries on Linux is: one image, which the
+    /// window system scales for a title bar, a taskbar and a switcher alike, as large as a desktop
+    /// shows one.
+    /// </summary>
+    public const int LinuxIconSize = 256;
+
+    /// <summary>Where a build keeps the icon it gives an executable on Linux: in the editor's cache, beside the game.</summary>
+    /// <param name="game">The game's folder.</param>
+    public static string LinuxIconIn(string game) => Path.Combine(game, TextureCache.FolderName, "build", "icon.png");
+
+    /// <summary>Whether a game's Build Settings ask for an App Bundle on Android; none where they cannot be read, which the pack says.</summary>
+    private static bool AppBundleWanted(string home)
+    {
+        try
+        {
+            return home.Length > 0 && File.Exists(BuildSettings.FileIn(home)) && BuildSettings.Read(home).AndroidAppBundle;
+        }
+        catch (Exception unread) when (unread is FormatException or IOException)
+        {
+            return false;
+        }
+    }
+
+    /// <summary>What an Android build says where its tools went between its start and its compiling.</summary>
+    private const string AndroidRefusedLater = "Android's tools are no longer all on this computer";
+
+    /// <summary>
+    /// The app an Android build makes, as the game's Player says — its package name, its version,
+    /// which way it is held, whether it hides the system bars and whether it is built for x86-64 too —
+    /// with the tools it is built with.
+    /// </summary>
+    /// <param name="game">The game's folder.</param>
+    /// <param name="tools">Where Android's tools are.</param>
+    /// <param name="overrides">What the build is told past Player; none unless given.</param>
+    public static AndroidChoice AndroidOf(string game, AndroidTools tools, BuildOverrides? overrides = null)
+    {
+        PlayerSettings player = (overrides ?? BuildOverrides.None).Applied(PlayerSettings.Read(game));
+        int code = player.EffectiveAndroidVersionCode ?? 1;
+        Log.Write(
+            LogSeverity.Info,
+            Source,
+            $"the app's version is {player.Version}, its version code {code}, {(overrides?.AndroidVersionCode is not null ? $"from {overrides.AndroidVersionCodeFrom}" : player.AndroidVersionCode is not null ? "as Player says" : "worked out of the Version")}");
+        return new AndroidChoice(tools, player.EffectiveAndroidPackage ?? string.Empty, player.Version, code, AndroidChoice.ManifestOrientation(player.AndroidOrientation), player.AndroidFullscreen, X64: player.AndroidX64);
+    }
+
+    /// <summary>
+    /// The page a web build plays a game on, as its Player's Web says: which, its colors and badge,
+    /// and the file of its Default Icon, the page's icon and its tab's, where it has one.
+    /// </summary>
+    /// <param name="game">The game's folder.</param>
+    /// <param name="database">Its assets, which the icon is under.</param>
+    public static WebPageChoice WebPageOf(string game, AssetDatabase database)
+    {
+        ArgumentNullException.ThrowIfNull(database);
+        if (game.Length == 0)
+        {
+            return WebPageChoice.Default;
+        }
+
+        PlayerSettings player = PlayerSettings.Read(game).Resolved(database);
+        string? icon = player.Icon is { } image ? Path.Combine(database.Root, image.Path) : null;
+        return new WebPageChoice(
+            PlayerSettings.NameOf(player.WebPage),
+            player.WebBackground,
+            player.WebAccent,
+            player.WebBadge,
+            icon is not null && File.Exists(icon) ? icon : null);
+    }
+
+    /// <summary>
+    /// Writes the icon a game's executable carries on Linux, linked into it for its window — Player's,
+    /// <see cref="LinuxIconSize"/> pixels square — and says where; null for a game with no icon or no
+    /// folder. Written only when it changed, so an executable is not linked again for the same picture.
+    /// </summary>
+    /// <param name="game">The game's folder.</param>
+    /// <param name="database">Its assets, which the icon is under.</param>
+    public static string? LinuxIcon(string game, AssetDatabase database)
+    {
+        ArgumentNullException.ThrowIfNull(database);
+
+        if (game.Length == 0)
+        {
+            return null;
+        }
+
+        PlayerSettings player = PlayerSettings.Read(game).Resolved(database);
+        if (player.Icon is not { } icon)
+        {
+            return null;
+        }
+
+        byte[] png = WindowsIcon.Png(Path.Combine(database.Root, icon.Path), LinuxIconSize);
+        string path = LinuxIconIn(game);
+        if (!File.Exists(path) || !File.ReadAllBytes(path).AsSpan().SequenceEqual(png))
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            File.WriteAllBytes(path, png);
+        }
+
+        return path;
+    }
+
+    /// <summary>
+    /// Makes what a build put in <paramref name="folder"/> a Mac app, its icon Player's at every size an
+    /// app carries it, and says where it is (<see cref="MacBundle.Make"/>).
+    /// </summary>
+    /// <param name="game">The game's folder.</param>
+    /// <param name="database">Its assets, which its icon is under.</param>
+    /// <param name="folder">Where it was built.</param>
+    /// <param name="name">What the executable is called.</param>
+    /// <param name="overrides">What the build is told past Player, its Version the app's; none unless given.</param>
+    /// <exception cref="IOException">The executable is not there, or the app could not be made.</exception>
+    /// <exception cref="FormatException">Player could not be read.</exception>
+    public static string Bundle(string game, AssetDatabase database, string folder, string name, BuildOverrides? overrides = null)
+    {
+        ArgumentNullException.ThrowIfNull(database);
+
+        PlayerSettings player = (overrides ?? BuildOverrides.None).Applied(PlayerSettings.Read(game).Resolved(database));
+
+        // Its layers on Apple's plate, the Default Icon filling it until any is set.
+        var icons = new Dictionary<int, byte[]>();
+        if (player.MacIcon.For(player.Icon, out _) is { } layers)
+        {
+            string? Of(SettingsImage? image) => image is null ? null : Path.Combine(database.Root, image.Path);
+            foreach (int size in MacBundle.IconSizes)
+            {
+                icons[size] = LayeredIcon.MacPng(Of(layers.Background), layers.ColorValue, Of(layers.Foreground), size);
+            }
+        }
+
+        return MacBundle.Make(folder, name, player, icons);
+    }
+
+    /// <summary>
+    /// Writes an Android app's adaptive icon as the resources its project takes — each layer at every
+    /// density, its color, and the icon naming them — from the game's Player, into the editor's cache
+    /// beside the game, and says where its <c>res</c> folder is; null for a game with no icon at all,
+    /// which Android gives its own.
+    /// </summary>
+    /// <param name="game">The game's folder.</param>
+    /// <param name="database">Its assets, which the layers are under.</param>
+    /// <exception cref="Native.AbyssException">A layer's image cannot be read.</exception>
+    /// <exception cref="IOException">A resource cannot be written.</exception>
+    public static string? AndroidIcons(string game, AssetDatabase database)
+    {
+        ArgumentNullException.ThrowIfNull(database);
+
+        PlayerSettings player = PlayerSettings.Read(game).Resolved(database);
+        if (player.AndroidIcon.For(player.Icon, out bool inset) is not { } layers)
+        {
+            return null;
+        }
+
+        string res = Path.Combine(game, TextureCache.FolderName, "build", "android-icon", "res");
+        if (Directory.Exists(res))
+        {
+            Directory.Delete(res, recursive: true);
+        }
+
+        string Of(SettingsImage image) => Path.Combine(database.Root, image.Path);
+        foreach ((string density, int size) in LayeredIcon.AndroidSizes)
+        {
+            string folder = Directory.CreateDirectory(Path.Combine(res, $"mipmap-{density}")).FullName;
+            if (layers.Background is { } background)
+            {
+                File.WriteAllBytes(Path.Combine(folder, "ic_launcher_background.png"), LayeredIcon.AndroidLayerPng(Of(background), size, inset));
+            }
+
+            if (layers.Foreground is { } foreground)
+            {
+                File.WriteAllBytes(Path.Combine(folder, "ic_launcher_foreground.png"), LayeredIcon.AndroidLayerPng(Of(foreground), size, inset: false));
+            }
+
+            if (layers.Monochrome is { } monochrome)
+            {
+                File.WriteAllBytes(Path.Combine(folder, "ic_launcher_monochrome.png"), LayeredIcon.AndroidLayerPng(Of(monochrome), size, inset: false));
+            }
+        }
+
+        string backgroundDrawable = "@mipmap/ic_launcher_background";
+        if (layers.Background is null)
+        {
+            string values = Directory.CreateDirectory(Path.Combine(res, "values")).FullName;
+            string color = "#" + (layers.ColorValue >> 8).ToString("x6", System.Globalization.CultureInfo.InvariantCulture);
+            File.WriteAllText(Path.Combine(values, "ic_launcher_colors.xml"), $"""
+                <?xml version="1.0" encoding="utf-8"?>
+                <resources>
+                    <color name="ic_launcher_background">{color}</color>
+                </resources>
+
+                """);
+            backgroundDrawable = "@color/ic_launcher_background";
+        }
+
+        string foregroundDrawable = layers.Foreground is null ? "@android:color/transparent" : "@mipmap/ic_launcher_foreground";
+        string tinted = layers.Monochrome is null ? string.Empty : """
+
+                <monochrome android:drawable="@mipmap/ic_launcher_monochrome" />
+            """;
+        string adaptive = Directory.CreateDirectory(Path.Combine(res, "mipmap-anydpi-v26")).FullName;
+        File.WriteAllText(Path.Combine(adaptive, "ic_launcher.xml"), $"""
+            <?xml version="1.0" encoding="utf-8"?>
+            <!-- The game's adaptive icon, as its Player says: written by a build. -->
+            <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+                <background android:drawable="{backgroundDrawable}" />
+                <foreground android:drawable="{foregroundDrawable}" />{tinted}
+            </adaptive-icon>
+
+            """);
+        return res;
+    }
+
+    /// <summary>A build is over: said in the log, kept, and told to whoever listens.</summary>
+    private void Land(GameBuilt built)
+    {
+        _folder = null;
+        _clock.Stop();
+        built = built with { Took = _clock.Elapsed };
+        Last = built;
+
+        if (built.Succeeded)
+        {
+            Log.Write(LogSeverity.Info, Source, $"built {built.Executable}, and its pack beside it");
+        }
+        else
+        {
+            Log.Write(LogSeverity.Error, Source, $"{built.Folder} was not built: {string.Join("; ", built.Errors)}");
+        }
+
+        foreach (string note in built.Notes)
+        {
+            Log.Write(LogSeverity.Warning, Source, note);
+        }
+
+        Built?.Invoke(built);
+    }
+}
+
+/// <summary>Finds Android's tools: where they are, or null with what is missing; see <see cref="AndroidBuildSupport.Find(out IReadOnlyList{string})"/>.</summary>
+public delegate AndroidTools? AndroidToolsFinder(out IReadOnlyList<string> missing);
+
+/// <summary>The app an Android build makes, as the game's Player says, and the tools it is built with: see <see cref="GameBuilder.AndroidOf"/>.</summary>
+/// <param name="Tools">Where the SDK, the NDK, Java and Gradle are.</param>
+/// <param name="Package">Its package name, <c>net.example.game</c>.</param>
+/// <param name="Version">Its version as a player sees it, <c>1.2.0</c>.</param>
+/// <param name="VersionCode">Its version as Android compares them, a whole number each release raises.</param>
+/// <param name="Orientation">Which way it is held, as its manifest says it: <c>sensorLandscape</c>, <c>sensorPortrait</c>, <c>fullUser</c>.</param>
+/// <param name="Fullscreen">Whether it hides the status and navigation bars.</param>
+/// <param name="AppBundle">Whether it is made an App Bundle, which Google Play takes, rather than an APK.</param>
+/// <param name="Key">The release key it is signed with; null for this computer's debug key.</param>
+/// <param name="Icons">Its adaptive icon's resources, the <c>res</c> folder <see cref="GameBuilder.AndroidIcons"/> wrote; null for Android's own icon.</param>
+/// <param name="X64">Whether it is built for x86-64 as well as for 64-bit ARM.</param>
+public sealed record AndroidChoice(AndroidTools Tools, string Package, string Version, int VersionCode, string Orientation, bool Fullscreen, bool AppBundle = false, AndroidKey? Key = null, string? Icons = null, bool X64 = false)
+{
+    /// <summary>What the build makes: <c>Orbit.aab</c> for an App Bundle, <c>Orbit.apk</c> otherwise.</summary>
+    /// <param name="folder">Where it is built.</param>
+    /// <param name="name">What it is called, without an extension.</param>
+    public string Built(string folder, string name) =>
+        AppBundle ? Path.Combine(folder, name + ".aab") : GamePlatform.Android.Built(folder, name);
+
+    /// <summary>
+    /// What an app's manifest calls an orientation: on its side or upright either way round, turned
+    /// as the device is; or any way, unless the device's owner has locked it.
+    /// </summary>
+    public static string ManifestOrientation(ScreenOrientation orientation) => orientation switch
+    {
+        ScreenOrientation.Portrait => "sensorPortrait",
+        ScreenOrientation.Auto => "fullUser",
+        _ => "sensorLandscape",
+    };
+}
+
+/// <summary>
+/// The page a web build plays a game on, as its Player says: <see cref="Page"/> one of the engine's
+/// templates, <c>minimal</c>, <c>branded</c>, <c>framed</c>, <c>click</c>, or <c>own</c>, the game's
+/// <c>web/index.html</c>; its background and accent, <c>#rrggbb</c>; whether it says what the game
+/// was made with; and its icon's file, or none.
+/// </summary>
+public sealed record WebPageChoice(string Page, string Background, string Accent, bool Badge, string? Icon)
+{
+    /// <summary>A new game's page: Branded, in the engine's colors, its badge on, no icon.</summary>
+    public static WebPageChoice Default { get; } = new("branded", PlayerSettings.DefaultWebBackground, PlayerSettings.DefaultWebAccent, true, null);
+}

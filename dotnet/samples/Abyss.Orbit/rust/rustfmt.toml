@@ -1,0 +1,3 @@
+# Matches the width the codebase and its doc comments are written to.
+max_width = 100
+use_small_heuristics = "Max"

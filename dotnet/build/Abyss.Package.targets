@@ -1,0 +1,69 @@
+<Project>
+
+  <!--
+    A package's C#, as the project the engine writes for it imports this: see Abyss.Packages.targets,
+    which writes it into the package's folder with the package's id and namespace, and the game's
+    own settings, from TargetFramework to TreatWarningsAsErrors, so a package builds as the game it
+    is in does; what building it leaves goes into the game's obj.
+
+    Its code is what is under the package's `scripts`, and a code editor shows the package's folders
+    as they are, as it shows the game's, so a script made there is made where it is asked to be.
+    The sidecars are the engine's, and listed by none. It says it
+    is a package, so the engine's source generator names its components in full, in its namespace,
+    and writes AbyssPackage into it — its components registered in one call, which the game's own
+    registration calls — and holds its types to its namespace, as a game's are held to the game's.
+    Its UI documents and its addressable files are read as a game's are, from its own `assets`, for
+    the classes and keys the generator writes, public, for the game's code to use.
+  -->
+
+  <PropertyGroup>
+    <AbyssPackage>true</AbyssPackage>
+    <OutputType>Library</OutputType>
+    <!-- Its code is its scripts' alone; everything else beside it is listed as it is. -->
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <AbyssAssets>$(MSBuildProjectDirectory)/assets</AbyssAssets>
+    <AbyssShaders>$(MSBuildProjectDirectory)/shaders</AbyssShaders>
+    <!--
+      NuGet's packages restored with no feed to ask, as on a machine offline with them in its own
+      folder: that the feed could not be asked of their vulnerabilities is said, not a stop. One it
+      knows of still stops a package that treats warnings as errors.
+    -->
+    <WarningsNotAsErrors>$(WarningsNotAsErrors);NU1900</WarningsNotAsErrors>
+  </PropertyGroup>
+
+  <!--
+    Built into a game for the web, a package is compiled with ABYSS_WEB as the game is: its [JSImport]
+    methods call the page, and its [JSExport] methods are given to it. The game's publish says so to
+    every project it builds (AbyssPlayer, AbyssPlayerWeb), as a package has no web targets of its own.
+  -->
+  <PropertyGroup Condition="'$(AbyssPlayer)' == 'true' AND '$(AbyssPlayerWeb)' == 'true'">
+    <DefineConstants>$(DefineConstants);ABYSS_WEB</DefineConstants>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <CompilerVisibleProperty Include="AbyssPackage" />
+    <CompilerVisibleProperty Include="AbyssPackageId" />
+    <CompilerVisibleProperty Include="AbyssPackageNeeds" />
+    <CompilerVisibleProperty Include="RootNamespace" />
+    <CompilerVisibleProperty Include="AbyssAssets" />
+    <CompilerVisibleProperty Include="AbyssShaders" />
+    <Compile Include="scripts/**/*.cs" />
+    <AdditionalFiles Include="assets/**/*.ui" Visible="false" />
+    <AdditionalFiles Include="assets/**/*.strings" Visible="false" />
+    <AdditionalFiles Include="assets/**/*.abyss" Visible="false" />
+    <AdditionalFiles Include="assets/**/*.localized" Visible="false" />
+    <AdditionalFiles Include="shaders/**/*.abyss" Visible="false" />
+    <!-- The package's scripts for the page, for the functions its [JSImport] methods call: Ads.Show, show in its web/Ads.js. -->
+    <AdditionalFiles Include="web/*.js" />
+    <None Update="**/*.abyss" Visible="false" />
+  </ItemGroup>
+
+  <!-- The engine, built from the repository; the engine's SDK references what its package holds instead. -->
+  <ItemGroup Condition="'$(AbyssSdk)' != 'true'">
+    <ProjectReference Include="$(MSBuildThisFileDirectory)../src/Abyss.Core/Abyss.Core.csproj" />
+    <ProjectReference Include="$(MSBuildThisFileDirectory)../src/Abyss.SourceGenerators/Abyss.SourceGenerators.csproj"
+                      OutputItemType="Analyzer"
+                      ReferenceOutputAssembly="false" />
+  </ItemGroup>
+
+</Project>

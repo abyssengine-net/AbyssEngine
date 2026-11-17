@@ -1,0 +1,748 @@
+//! A sky behind everything a camera sees: a color straight up, one at the horizon and one straight
+//! down, blended by how high the camera looks, and a glow toward each directional light.
+//!
+//! # Where it is drawn, and how
+//!
+//! [`Sky`] on a 3D camera draws it. After the camera's opaque pass and before what it sees through
+//! (Bevy's transmissive pass) and what it blends (its transparent pass), a triangle covering the
+//! view is drawn at the far plane, depth-tested and writing no depth: it is seen where nothing
+//! opaque was drawn, which is where the camera's clear color would have shown, and water or a
+//! window drawn after it blends over it as it would over the clear color. That is how Bevy draws
+//! its own skybox, inside its opaque pass (bevy_core_pipeline 0.19.1, `src/skybox/mod.rs:183-205`,
+//! `src/core_3d/main_opaque_pass_3d_node.rs:99-110`), and its atmosphere, a pass of its own between
+//! the same two (bevy_pbr 0.19.1, `src/atmosphere/mod.rs:200-202`). A sky drawn over a skybox
+//! covers it. A 2D camera draws no sky.
+//!
+//! # The fog's colors, and the fog's glow
+//!
+//! The three colors are sRGB, as a person picks them, and drawn as they are given, as the clear
+//! color is, so a fog the horizon's color fogs the far world into the sky. Its glow is the fog's
+//! (bevy_pbr 0.19.1, `src/render/pbr_functions.wgsl:905-925`, `src/render/fog.wgsl:13-26`): toward
+//! each directional light the camera sees, as tight as its exponent, the light's color times its
+//! illuminance times the camera's exposure, times the glow's color and its alpha — so a sky and a
+//! fog given the same glow glow alike, and a world fogged whole at the horizon is the sky there to
+//! the pixel. Up to [`LIGHTS`] lights glow, in the order the world holds them; the fog's is
+//! shadowed where the fogged surface is, and the sky's is not, since nothing stands between the
+//! sky and the sun.
+//!
+//! # Tone-mapped as the camera maps
+//!
+//! A camera in HDR maps everything it drew after its passes, the sky among it. One that is not maps
+//! its materials as each is drawn and its clear color not at all, so a fog of the sky's color
+//! would show darker than the sky behind it; the sky is mapped as those materials are — the
+//! camera's Tonemapping in the shader, through Bevy's own `tone_mapping` and its lookup tables, then
+//! its Deband Dither — so it and its fog are one whatever the camera maps by (as bevy_pbr 0.19.1
+//! keys its meshes, `src/render/mesh.rs:477-485`, and maps them,
+//! `src/render/pbr_functions.wgsl:1014-1025`).
+//!
+//! # Which way a pixel looks
+//!
+//! From the eye through the near plane at the pixel, as Bevy's skybox finds it
+//! (`src/skybox/skybox.wgsl:19-47`). An orthographic camera looks one way at every pixel, which
+//! would make its sky one color; it is given the sky a perspective camera of 90 degrees would see
+//! there instead.
+
+use bevy_app::{App, Plugin};
+use bevy_asset::{Assets, Handle};
+use bevy_camera::visibility::{RenderLayers, ViewVisibility};
+use bevy_camera::{MainPassResolutionOverride, Viewport};
+use bevy_color::{Color, ColorToComponents, LinearRgba};
+use bevy_core_pipeline::core_3d::{
+    CORE_3D_DEPTH_FORMAT, main_opaque_pass_3d, main_transparent_pass_3d,
+};
+use bevy_core_pipeline::schedule::{Core3d, Core3dSystems};
+use bevy_core_pipeline::tonemapping::{
+    DebandDither, Tonemapping, TonemappingLuts, get_lut_bind_group_layout_entries, get_lut_bindings,
+};
+use bevy_ecs::prelude::*;
+use bevy_light::DirectionalLight;
+use bevy_math::{Vec3, Vec4};
+use bevy_reflect::Reflect;
+use bevy_reflect::std_traits::ReflectDefault;
+use bevy_render::camera::ExtractedCamera;
+use bevy_render::extract_component::{
+    ComponentUniforms, DynamicUniformIndex, UniformComponentPlugin,
+};
+use bevy_render::render_asset::RenderAssets;
+use bevy_render::render_resource::binding_types::uniform_buffer;
+use bevy_render::render_resource::{
+    BindGroup, BindGroupEntries, BindGroupLayoutDescriptor, BindGroupLayoutEntries,
+    CachedRenderPipelineId, ColorTargetState, ColorWrites, CompareFunction, DepthBiasState,
+    DepthStencilState, FragmentState, MultisampleState, PipelineCache, RenderPassDescriptor,
+    RenderPipelineDescriptor, ShaderStages, ShaderType, SpecializedRenderPipeline,
+    SpecializedRenderPipelines, StencilState, StoreOp, TextureFormat, VertexState,
+};
+use bevy_render::renderer::{RenderContext, RenderDevice, ViewQuery};
+use bevy_render::sync_component::{SyncComponent, SyncComponentPlugin};
+use bevy_render::sync_world::RenderEntity;
+use bevy_render::texture::{FallbackImage, GpuImage};
+use bevy_render::view::{
+    ExtractedView, Msaa, ViewDepthStencilTexture, ViewTarget, ViewUniform, ViewUniformOffset,
+    ViewUniforms,
+};
+use bevy_render::{
+    Extract, ExtractSchedule, GpuResourceAppExt, Render, RenderApp, RenderStartup, RenderSystems,
+};
+use bevy_shader::{Shader, ShaderDefVal};
+use bevy_transform::components::GlobalTransform;
+
+use crate::hint::{ColorUsage, Range, Tooltip};
+
+/// How many directional lights a sky glows toward, the first the world holds that the camera sees.
+pub const LIGHTS: usize = 4;
+
+/// A sky drawn behind everything the camera it is on sees; see the module's notes.
+#[derive(Component, Reflect, Debug, Clone, Copy, PartialEq)]
+#[reflect(Component, Default, Clone)]
+pub struct Sky {
+    /// The color straight up, sRGB.
+    #[reflect(@Tooltip("The color straight up."))]
+    #[reflect(@ColorUsage(false, false))]
+    pub top: Color,
+    /// The color at the horizon, sRGB: what a fog fogging the world into the sky is.
+    #[reflect(@Tooltip("The color at the horizon: give a fog this color and the far world fades into the sky."))]
+    #[reflect(@ColorUsage(false, false))]
+    pub horizon: Color,
+    /// The color straight down, sRGB.
+    #[reflect(@Tooltip("The color straight down, under the horizon."))]
+    #[reflect(@ColorUsage(false, false))]
+    pub bottom: Color,
+    /// How far above and below the horizon its color reaches, in degrees: past it the sky is the
+    /// top's color or the bottom's, and between the two blend smoothly.
+    #[reflect(@Range(1.0, 90.0))]
+    #[reflect(@Tooltip("How far above and below the horizon, in degrees, its color blends into the top's and the bottom's."))]
+    pub horizon_reach: f32,
+    /// What the sky glows toward each directional light, sRGB, its alpha how strongly; none for no
+    /// glow. Give the fog the same glow and the two glow alike.
+    #[reflect(@Tooltip("What the sky glows looking toward a directional light, its alpha how strongly: the fog's Sun Color, so the two glow alike."))]
+    #[reflect(@ColorUsage(true, false))]
+    pub sun_color: Color,
+    /// How tight the glow is: higher, a smaller glow.
+    #[reflect(@Range(1.0, 256.0))]
+    #[reflect(@Tooltip("How tight the glow is: higher, a smaller glow."))]
+    pub sun_exponent: f32,
+}
+
+impl Default for Sky {
+    fn default() -> Self {
+        Self {
+            top: Color::srgb(0.25, 0.47, 0.86),
+            horizon: Color::srgb(0.68, 0.81, 0.95),
+            bottom: Color::srgb(0.32, 0.34, 0.38),
+            horizon_reach: 45.0,
+            sun_color: Color::srgba(1.0, 0.9, 0.7, 0.0),
+            sun_exponent: 8.0,
+        }
+    }
+}
+
+/// A sky as a game gives one: [`Sky`]'s numbers, its colors sRGB. `#[repr(C)]`, 60 bytes,
+/// mirrored in C#.
+#[repr(C)]
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
+pub struct CameraSky {
+    /// The color straight up.
+    pub top: [f32; 3],
+    /// The color at the horizon.
+    pub horizon: [f32; 3],
+    /// The color straight down.
+    pub bottom: [f32; 3],
+    /// What it glows toward a directional light, its alpha how strongly.
+    pub sun_color: [f32; 4],
+    /// How tight the glow is.
+    pub sun_exponent: f32,
+    /// How far above and below the horizon its color reaches, in degrees.
+    pub horizon_reach: f32,
+}
+
+/// Gives a camera the sky `sky` says, or takes its sky away for none; nothing is written where it
+/// has that sky already, so a game may ask every frame.
+///
+/// # Errors
+///
+/// [`AbyssError::InvalidSky`] for an entity that is no camera, a reach outside 1 to 90 degrees, an
+/// exponent below 1, or a number that is not one.
+///
+/// [`AbyssError::InvalidSky`]: crate::error::AbyssError::InvalidSky
+pub fn set_sky(
+    world: &mut World,
+    camera: Entity,
+    sky: Option<&CameraSky>,
+) -> crate::error::AbyssResult<()> {
+    use crate::error::AbyssError;
+
+    if crate::render::projection_of(world, camera).is_err() {
+        return Err(AbyssError::InvalidSky(format!("entity {} is no camera", camera.to_bits())));
+    }
+
+    let Some(sky) = sky else {
+        world.entity_mut(camera).remove::<Sky>();
+        return Ok(());
+    };
+
+    let numbers = sky
+        .top
+        .iter()
+        .chain(&sky.horizon)
+        .chain(&sky.bottom)
+        .chain(&sky.sun_color)
+        .chain(&[sky.sun_exponent, sky.horizon_reach])
+        .all(|number| number.is_finite());
+    if !numbers {
+        return Err(AbyssError::InvalidSky("a number that is not one".into()));
+    }
+    if !(1.0..=90.0).contains(&sky.horizon_reach) {
+        return Err(AbyssError::InvalidSky(format!(
+            "the horizon reaches {} degrees, where it reaches from 1 to 90",
+            sky.horizon_reach
+        )));
+    }
+    if sky.sun_exponent < 1.0 {
+        return Err(AbyssError::InvalidSky(format!(
+            "a glow's exponent of {} is below 1, which would light the sky behind the light too",
+            sky.sun_exponent
+        )));
+    }
+
+    let srgb = |[r, g, b]: [f32; 3]| Color::srgb(r, g, b);
+    let [sr, sg, sb, sa] = sky.sun_color;
+    let wanted = Sky {
+        top: srgb(sky.top),
+        horizon: srgb(sky.horizon),
+        bottom: srgb(sky.bottom),
+        horizon_reach: sky.horizon_reach,
+        sun_color: Color::srgba(sr, sg, sb, sa),
+        sun_exponent: sky.sun_exponent,
+    };
+
+    let mut entity = world.entity_mut(camera);
+    match entity.get_mut::<Sky>() {
+        Some(now) if sky_as(&now) == *sky => {}
+        Some(mut now) => *now = wanted,
+        None => {
+            entity.insert(wanted);
+        }
+    }
+
+    Ok(())
+}
+
+/// The sky a camera has, as [`set_sky`] takes it; none where it has none.
+///
+/// # Errors
+///
+/// [`AbyssError::InvalidSky`] for an entity that is no camera.
+///
+/// [`AbyssError::InvalidSky`]: crate::error::AbyssError::InvalidSky
+pub fn sky_of(world: &World, camera: Entity) -> crate::error::AbyssResult<Option<CameraSky>> {
+    if crate::render::projection_of(world, camera).is_err() {
+        return Err(crate::error::AbyssError::InvalidSky(format!(
+            "entity {} is no camera",
+            camera.to_bits()
+        )));
+    }
+
+    Ok(world.get::<Sky>(camera).map(sky_as))
+}
+
+// A sky of the engine's as the numbers a game gives one.
+fn sky_as(sky: &Sky) -> CameraSky {
+    let srgb = |color: Color| {
+        let [r, g, b, _] = color.to_srgba().to_f32_array();
+        [r, g, b]
+    };
+    CameraSky {
+        top: srgb(sky.top),
+        horizon: srgb(sky.horizon),
+        bottom: srgb(sky.bottom),
+        sun_color: sky.sun_color.to_srgba().to_f32_array(),
+        sun_exponent: sky.sun_exponent,
+        horizon_reach: sky.horizon_reach,
+    }
+}
+
+/// What the sky's shader is given for a camera: its colors in linear light, the glow's color
+/// already times its alpha, and the lights it glows toward.
+#[derive(Component, ShaderType, Clone, Debug, PartialEq)]
+pub struct SkyUniform {
+    /// Straight up, linear.
+    pub top: Vec4,
+    /// At the horizon, linear.
+    pub horizon: Vec4,
+    /// Straight down, linear.
+    pub bottom: Vec4,
+    /// The glow, linear, times its alpha.
+    pub glow: Vec4,
+    /// How far the horizon reaches, in radians; the glow's exponent; how many lights there are.
+    pub shape: Vec4,
+    /// Toward each light, in the world.
+    pub toward: [Vec4; LIGHTS],
+    /// Each light's color times its illuminance, in lux.
+    pub light: [Vec4; LIGHTS],
+}
+
+/// A light a sky glows toward: which way it is, and its color times its illuminance.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Glowing {
+    /// Toward the light, in the world.
+    pub toward: Vec3,
+    /// Its color, linear, times its illuminance.
+    pub light: LinearRgba,
+}
+
+/// What `sky` gives its shader, glowing toward the first [`LIGHTS`] of `lights`.
+pub fn uniform_of(sky: &Sky, lights: impl IntoIterator<Item = Glowing>) -> SkyUniform {
+    let linear = |color: Color| LinearRgba::from(color).to_vec4().truncate().extend(1.0);
+    let sun = LinearRgba::from(sky.sun_color);
+
+    let mut uniform = SkyUniform {
+        top: linear(sky.top),
+        horizon: linear(sky.horizon),
+        bottom: linear(sky.bottom),
+        glow: (sun.to_vec4().truncate() * sun.alpha.max(0.0)).extend(0.0),
+        shape: Vec4::ZERO,
+        toward: [Vec4::ZERO; LIGHTS],
+        light: [Vec4::ZERO; LIGHTS],
+    };
+
+    let mut count = 0;
+    for (place, glowing) in lights.into_iter().take(LIGHTS).enumerate() {
+        uniform.toward[place] = glowing.toward.normalize_or_zero().extend(0.0);
+        uniform.light[place] = glowing.light.to_vec4().truncate().extend(0.0);
+        count = place + 1;
+    }
+
+    uniform.shape = Vec4::new(
+        sky.horizon_reach.clamp(1.0, 90.0).to_radians(),
+        sky.sun_exponent.max(1.0),
+        count as f32,
+        0.0,
+    );
+    uniform
+}
+
+/// Installs what draws a sky; see the module's notes. The renderer's, and after it.
+pub(crate) fn install_rendering(app: &mut App) {
+    app.add_plugins(SkyPlugin);
+}
+
+struct SkyPlugin;
+
+impl SyncComponent<bevy_render::RenderApp> for Sky {
+    type Target = (SkyUniform, SkyPipelineId, SkyBindGroup);
+}
+
+impl Plugin for SkyPlugin {
+    fn build(&self, app: &mut App) {
+        app.add_plugins((
+            SyncComponentPlugin::<Sky>::default(),
+            UniformComponentPlugin::<SkyUniform>::default(),
+        ));
+
+        let Some(render_app) = app.get_sub_app_mut(RenderApp) else {
+            return;
+        };
+
+        render_app
+            .init_gpu_resource::<SpecializedRenderPipelines<SkyPipeline>>()
+            .add_systems(ExtractSchedule, extract)
+            .add_systems(RenderStartup, init_pipeline)
+            .add_systems(
+                Render,
+                (
+                    prepare_pipelines.in_set(RenderSystems::Prepare),
+                    prepare_bind_groups.in_set(RenderSystems::PrepareBindGroups),
+                ),
+            )
+            .add_systems(
+                Core3d,
+                draw.after(main_opaque_pass_3d)
+                    .before(bevy_pbr::main_transmissive_pass_3d)
+                    .before(main_transparent_pass_3d)
+                    .in_set(Core3dSystems::MainPass),
+            );
+    }
+
+    fn finish(&self, app: &mut App) {
+        // Last, after every plugin that might have made the collection again; as the particles'
+        // shaders are put (see `crate::particles::draw`).
+        if let Some(mut shaders) = app.world_mut().get_resource_mut::<Assets<Shader>>() {
+            shaders
+                .insert(
+                    SHADER.id(),
+                    Shader::from_wesl(SHADER_SOURCE, "embedded://abyss_core/sky.wesl"),
+                )
+                .ok();
+        }
+    }
+}
+
+/// The sky's shader.
+const SHADER: Handle<Shader> = bevy_asset::uuid_handle!("5d2e8f41-9a7c-4b36-8e15-c0f3a6d9b247");
+
+/// Each camera's sky, worked out for its shader from the main world: the directional lights it
+/// glows toward are the ones its camera sees, as Bevy's lights are given to a view (bevy_pbr
+/// 0.19.1, `src/render/light.rs:1677-1687`), and only those shown (`:846-883` extracts no other).
+#[allow(
+    clippy::type_complexity,
+    reason = "the lights a camera sees, as Bevy writes a query of them"
+)]
+fn extract(
+    mut commands: Commands,
+    skies: Extract<Query<(RenderEntity, &Sky, Option<&RenderLayers>)>>,
+    lights: Extract<
+        Query<(
+            &DirectionalLight,
+            &GlobalTransform,
+            Option<&ViewVisibility>,
+            Option<&RenderLayers>,
+        )>,
+    >,
+) {
+    for (entity, sky, layers) in &skies {
+        let uniform = uniform_of(sky, seen_by(layers, lights.iter()));
+        commands.entity(entity).try_insert(uniform);
+    }
+}
+
+/// The directional lights among `lights` a camera on `layers` sees, as a sky glows toward them:
+/// those shown, on a layer of the camera's.
+#[allow(
+    clippy::type_complexity,
+    reason = "the lights a camera sees, as Bevy writes a query of them"
+)]
+pub fn seen_by<'a>(
+    layers: Option<&RenderLayers>,
+    lights: impl Iterator<
+        Item = (
+            &'a DirectionalLight,
+            &'a GlobalTransform,
+            Option<&'a ViewVisibility>,
+            Option<&'a RenderLayers>,
+        ),
+    >,
+) -> impl Iterator<Item = Glowing> {
+    let layers = layers.cloned().unwrap_or_default();
+    lights
+        .filter(|(_, _, shown, _)| shown.is_none_or(|shown| shown.get()))
+        .filter(move |(_, _, _, light_layers)| {
+            light_layers.cloned().unwrap_or_default().intersects(&layers)
+        })
+        .map(|(light, placed, _, _)| Glowing {
+            // Its back, as Bevy gives its own lights toward them (`src/render/light.rs:1733`).
+            toward: placed.back().into(),
+            light: LinearRgba::from(light.color) * light.illuminance,
+        })
+}
+
+#[derive(Resource)]
+struct SkyPipeline {
+    layout: BindGroupLayoutDescriptor,
+}
+
+fn init_pipeline(mut commands: Commands) {
+    let [lut_texture, lut_sampler] = get_lut_bind_group_layout_entries();
+    let layout = BindGroupLayoutDescriptor::new(
+        "abyss_sky_layout",
+        &BindGroupLayoutEntries::sequential(
+            ShaderStages::FRAGMENT,
+            (
+                uniform_buffer::<ViewUniform>(true),
+                uniform_buffer::<SkyUniform>(true),
+                lut_texture,
+                lut_sampler,
+            ),
+        ),
+    );
+    commands.insert_resource(SkyPipeline { layout });
+}
+
+/// How a camera's sky is drawn: into what, how many samples, and mapped how, where it maps in its
+/// shader.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+struct SkyKey {
+    format: TextureFormat,
+    samples: u32,
+    tonemapping: Option<Tonemapping>,
+    dither: bool,
+}
+
+/// The shader's switch for each way Bevy maps a picture (bevy_core_pipeline 0.19.1,
+/// `src/tonemapping/mod.rs:237-275`).
+fn tonemapping_def(tonemapping: Tonemapping) -> &'static str {
+    match tonemapping {
+        Tonemapping::None | Tonemapping::Linear => "TONEMAP_METHOD_LINEAR",
+        Tonemapping::Reinhard => "TONEMAP_METHOD_REINHARD",
+        Tonemapping::ReinhardLuminance => "TONEMAP_METHOD_REINHARD_LUMINANCE",
+        Tonemapping::AcesFitted => "TONEMAP_METHOD_ACES_FITTED",
+        Tonemapping::AgX => "TONEMAP_METHOD_AGX",
+        Tonemapping::SomewhatBoringDisplayTransform => {
+            "TONEMAP_METHOD_SOMEWHAT_BORING_DISPLAY_TRANSFORM"
+        }
+        Tonemapping::TonyMcMapface => "TONEMAP_METHOD_TONY_MC_MAPFACE",
+        Tonemapping::BlenderFilmic => "TONEMAP_METHOD_BLENDER_FILMIC",
+        Tonemapping::KhronosPbrNeutral => "TONEMAP_METHOD_PBR_NEUTRAL",
+    }
+}
+
+impl SpecializedRenderPipeline for SkyPipeline {
+    type Key = SkyKey;
+
+    fn specialize(&self, key: Self::Key) -> RenderPipelineDescriptor {
+        // Where the lookup tables are, which Bevy's mapping reads by these two switches
+        // (bevy_core_pipeline 0.19.1, `src/tonemapping/lut_bindings.wgsl`).
+        let mut defs: Vec<ShaderDefVal> = vec![
+            ShaderDefVal::UInt("TONEMAPPING_LUT_TEXTURE_BINDING_INDEX".into(), 2),
+            ShaderDefVal::UInt("TONEMAPPING_LUT_SAMPLER_BINDING_INDEX".into(), 3),
+        ];
+        if let Some(tonemapping) = key.tonemapping {
+            defs.push("TONEMAP_IN_SHADER".into());
+            defs.push(tonemapping_def(tonemapping).into());
+            if key.dither {
+                defs.push("DEBAND_DITHER".into());
+            }
+        }
+
+        RenderPipelineDescriptor {
+            label: Some("abyss_sky".into()),
+            layout: vec![self.layout.clone()],
+            vertex: VertexState { shader: SHADER, shader_defs: defs.clone(), ..Default::default() },
+            fragment: Some(FragmentState {
+                shader: SHADER,
+                shader_defs: defs,
+                targets: vec![Some(ColorTargetState {
+                    format: key.format,
+                    blend: None,
+                    write_mask: ColorWrites::ALL,
+                })],
+                ..Default::default()
+            }),
+            // At the far plane, where nothing was drawn: reversed, nothing is as far as zero.
+            depth_stencil: Some(DepthStencilState {
+                format: CORE_3D_DEPTH_FORMAT,
+                depth_write_enabled: Some(false),
+                depth_compare: Some(CompareFunction::GreaterEqual),
+                stencil: StencilState::default(),
+                bias: DepthBiasState::default(),
+            }),
+            multisample: MultisampleState {
+                count: key.samples,
+                mask: !0,
+                alpha_to_coverage_enabled: false,
+            },
+            ..Default::default()
+        }
+    }
+}
+
+/// The pipeline a camera draws its sky with, in the render world: public, as what a sky is synced
+/// to there is named by Bevy's public `SyncComponent` (bevy_extract 0.20.1, `src/sync_component.rs:49-53`).
+#[derive(Component)]
+pub struct SkyPipelineId(CachedRenderPipelineId);
+
+/// What a camera draws its sky with bound, in the render world; public as [`SkyPipelineId`] is.
+#[derive(Component)]
+pub struct SkyBindGroup(BindGroup);
+
+/// Each camera's pipeline, mapped in the shader as its materials are: by its Tonemapping and
+/// Deband Dither, unless it draws in HDR, whose mapping comes after.
+#[allow(
+    clippy::type_complexity,
+    reason = "what a camera's pipeline is keyed by, as Bevy writes a query of it"
+)]
+fn prepare_pipelines(
+    mut commands: Commands,
+    cache: Res<PipelineCache>,
+    mut pipelines: ResMut<SpecializedRenderPipelines<SkyPipeline>>,
+    pipeline: Res<SkyPipeline>,
+    views: Query<
+        (
+            Entity,
+            &ExtractedView,
+            &ExtractedCamera,
+            &Msaa,
+            Option<&Tonemapping>,
+            Option<&DebandDither>,
+        ),
+        With<SkyUniform>,
+    >,
+) {
+    for (entity, view, camera, msaa, tonemapping, dither) in &views {
+        let mapped = !camera.hdr;
+        let key = SkyKey {
+            format: view.target_format,
+            samples: msaa.samples(),
+            tonemapping: tonemapping.copied().filter(|_| mapped),
+            dither: mapped && dither == Some(&DebandDither::Enabled),
+        };
+        let id = pipelines.specialize(&cache, &pipeline, key);
+        commands.entity(entity).insert(SkyPipelineId(id));
+    }
+}
+
+#[allow(
+    clippy::too_many_arguments,
+    reason = "what a sky's bind group is made of, each a resource of Bevy's"
+)]
+fn prepare_bind_groups(
+    mut commands: Commands,
+    pipeline: Res<SkyPipeline>,
+    cache: Res<PipelineCache>,
+    device: Res<RenderDevice>,
+    view_uniforms: Res<ViewUniforms>,
+    skies: Res<ComponentUniforms<SkyUniform>>,
+    luts: Res<TonemappingLuts>,
+    images: Res<RenderAssets<GpuImage>>,
+    fallback: Res<FallbackImage>,
+    views: Query<(Entity, Option<&Tonemapping>), With<SkyUniform>>,
+) {
+    let (Some(view_binding), Some(sky_binding)) =
+        (view_uniforms.uniforms.binding(), skies.uniforms().binding())
+    else {
+        return;
+    };
+
+    for (entity, tonemapping) in &views {
+        let (lut_texture, lut_sampler) =
+            get_lut_bindings(&images, &luts, tonemapping.unwrap_or(&Tonemapping::None), &fallback);
+        let bind_group = device.create_bind_group(
+            "abyss_sky_bind_group",
+            &cache.get_bind_group_layout(&pipeline.layout),
+            &BindGroupEntries::sequential((
+                view_binding.clone(),
+                sky_binding.clone(),
+                lut_texture,
+                lut_sampler,
+            )),
+        );
+        commands.entity(entity).insert(SkyBindGroup(bind_group));
+    }
+}
+
+/// Draws a camera's sky over what its opaque pass left clear; see the module's notes.
+#[allow(
+    clippy::type_complexity,
+    reason = "what a camera's sky is drawn with, as Bevy writes a query of it"
+)]
+fn draw(
+    view: ViewQuery<(
+        &ExtractedCamera,
+        &ViewTarget,
+        &ViewDepthStencilTexture,
+        &ViewUniformOffset,
+        &DynamicUniformIndex<SkyUniform>,
+        &SkyPipelineId,
+        &SkyBindGroup,
+        Option<&MainPassResolutionOverride>,
+    )>,
+    cache: Res<PipelineCache>,
+    mut ctx: RenderContext,
+) {
+    let (camera, target, depth, view_offset, sky_offset, pipeline, bind_group, resolution) =
+        view.into_inner();
+    let Some(pipeline) = cache.get_render_pipeline(pipeline.0) else {
+        return;
+    };
+
+    let mut pass = ctx.begin_tracked_render_pass(RenderPassDescriptor {
+        label: Some("abyss_sky"),
+        color_attachments: &[Some(target.get_color_attachment())],
+        depth_stencil_attachment: Some(depth.get_attachment(StoreOp::Store)),
+        timestamp_writes: None,
+        occlusion_query_set: None,
+        multiview_mask: None,
+    });
+    if let Some(viewport) =
+        Viewport::from_viewport_and_override(camera.viewport.as_ref(), resolution)
+    {
+        pass.set_camera_viewport(&viewport);
+    }
+
+    pass.set_render_pipeline(pipeline);
+    pass.set_bind_group(0, &bind_group.0, &[view_offset.offset, sky_offset.index()]);
+    pass.draw(0..3, 0..1);
+}
+
+const SHADER_SOURCE: &str = "import bevy_render::view::View;
+import bevy_render::maths::powsafe;
+@if(TONEMAP_IN_SHADER)
+import bevy_core_pipeline::tonemapping::{tone_mapping, screen_space_dither};
+
+struct Sky {
+    top: vec4<f32>,
+    horizon: vec4<f32>,
+    bottom: vec4<f32>,
+    glow: vec4<f32>,
+    // How far the horizon reaches in radians, the glow's exponent, how many lights.
+    shape: vec4<f32>,
+    toward: array<vec4<f32>, 4>,
+    light: array<vec4<f32>, 4>,
+}
+
+@group(0) @binding(0) var<uniform> view: View;
+@group(0) @binding(1) var<uniform> sky: Sky;
+
+struct VertexOutput {
+    @builtin(position) position: vec4<f32>,
+}
+
+// One triangle over the whole view, at the far plane: corners at -1 and 3 in x and y.
+@vertex
+fn vertex(@builtin(vertex_index) index: u32) -> VertexOutput {
+    let corner = vec2<f32>(f32(index & 1u), f32((index >> 1u) & 1u)) * 4.0 - vec2<f32>(1.0);
+    return VertexOutput(vec4<f32>(corner, 0.0, 1.0));
+}
+
+// Which way the pixel at `position` looks, in the world.
+fn looking(position: vec2<f32>) -> vec3<f32> {
+    let uv = (position - view.viewport.xy) / view.viewport.zw;
+    let ndc = uv * vec2<f32>(2.0, -2.0) + vec2<f32>(-1.0, 1.0);
+    var seen: vec3<f32>;
+    if (view.clip_from_view[3][3] == 1.0) {
+        // Orthographic: what a perspective camera of 90 degrees would see there.
+        let aspect = view.viewport.z / view.viewport.w;
+        seen = vec3<f32>(ndc.x * aspect, ndc.y, -1.0);
+    } else {
+        let near = view.view_from_clip * vec4<f32>(ndc, 1.0, 1.0);
+        seen = near.xyz / near.w;
+    }
+    return normalize((view.world_from_view * vec4<f32>(seen, 0.0)).xyz);
+}
+
+// The three colors blended by how high the pixel looks: the horizon's within its reach, smoothly
+// into the top's above it and the bottom's below.
+fn gradient(ray: vec3<f32>) -> vec3<f32> {
+    let height = asin(clamp(ray.y, -1.0, 1.0));
+    let away = smoothstep(0.0, 1.0, min(abs(height) / sky.shape.x, 1.0));
+    let beyond = select(sky.bottom.rgb, sky.top.rgb, height >= 0.0);
+    return mix(sky.horizon.rgb, beyond, away);
+}
+
+// The fog's glow toward each light, as the camera's exposure sees it.
+fn glow(ray: vec3<f32>) -> vec3<f32> {
+    var lit = vec3<f32>(0.0);
+    let count = u32(sky.shape.z);
+    for (var i = 0u; i < count; i = i + 1u) {
+        lit += pow(max(dot(ray, sky.toward[i].xyz), 0.0), sky.shape.y) * sky.light[i].rgb;
+    }
+    return lit * view.exposure * sky.glow.rgb;
+}
+
+@fragment
+fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
+    let ray = looking(in.position.xy);
+    var color = vec4<f32>(gradient(ray) + glow(ray), 1.0);
+    @if(TONEMAP_IN_SHADER) {
+        color = tone_mapping(color, view.color_grading);
+        @if(DEBAND_DITHER) {
+            var rgb = powsafe(color.rgb, 1.0 / 2.2);
+            rgb += screen_space_dither(in.position.xy);
+            color = vec4<f32>(powsafe(rgb, 2.2), color.a);
+        }
+    }
+    return color;
+}
+";
+
+#[cfg(test)]
+mod tests;

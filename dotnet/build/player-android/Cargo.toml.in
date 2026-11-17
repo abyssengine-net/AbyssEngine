@@ -1,0 +1,34 @@
+# A built game for Android: written by a build, from dotnet/build/player-android/Cargo.toml.in, beside
+# the game's intermediate files. The engine's player is @ABYSS_PLAYER@; the game's own crate, when it
+# has one, is added below as `game` by the build.
+[package]
+name = "abyss-android-game"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+# libmain.so, the one library the game's activity loads, which plays the game from its android_main.
+[lib]
+name = "main"
+path = "lib.rs"
+crate-type = ["cdylib"]
+
+[dependencies]
+abyss-player = { path = '@ABYSS_PLAYER@' }
+
+# wgpu-hal with wgpu's fix of the Vulkan descriptor pools Mali's and Adreno's drivers refuse, at which
+# wgpu 30.0.2 ends the game as it draws; until a release of wgpu carries it (see rust/patches/README.md).
+[patch.crates-io]
+wgpu-hal = { path = '@ABYSS_PLAYER@/../../patches/wgpu-hal' }
+
+# As the engine is built for release, or for size where the game's Player says (opt-level "s"). A
+# panic ends the game, as on the web: the .NET runtime linked in brings its own copy of libunwind,
+# which Rust's unwinding would go through too (see build.rs), so nothing of Rust's unwinds.
+[profile.release]
+opt-level = @ABYSS_OPT_LEVEL@
+lto = "thin"
+codegen-units = 1
+panic = "abort"
+
+# A crate of its own, whatever folder it is written in.
+[workspace]
