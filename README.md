@@ -65,6 +65,18 @@ engine? Start with the [tutorials](docs/tutorials/index.md).
 | [Packages](docs/manual/packages/using.md) and [the web](docs/manual/web/javascript.md) | Using and making packages; a web game and its page |
 | [Scripting API](https://abyssengine.net/docs/api) | Every public type of the engine and the official packages, made from their code |
 
+## Versions
+
+An engine version has three numbers: major, minor and patch. From the first public release on,
+each kind of version promises this about the API, every public type and member the Scripting API
+lists:
+
+| Version | What it brings | The API |
+| :--- | :--- | :--- |
+| Patch, 1.4.2 to 1.4.3 | Bug fixes | Unchanged |
+| Minor, 1.4 to 1.5 | New features and bug fixes | Only added to: a game that builds on 1.4 builds on every later 1.x |
+| Major, 1.x to 2.0 | Anything, breaking changes among it | May break, and every break comes with a migration tool that moves a game's code across |
+
 ## How it works
 
 Bevy stores components in a table per archetype, contiguous within each table. A query resolves to
