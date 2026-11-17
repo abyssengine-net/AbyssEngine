@@ -1318,6 +1318,20 @@ mod tests {
         assert_eq!(locked, Some(BEVY_VERSION));
     }
 
+    /// Bevy's renderer is built to compile a pipeline on a thread of its own, so a frame drawing
+    /// something new does not wait for it: built without `multi_threaded`, it compiles each on the
+    /// render thread (bevy_render 0.20.1, `src/render_resource/pipeline_cache.rs:1058-1090`). No
+    /// test draws with a GPU, so the workspace's manifest is what says so.
+    #[test]
+    fn pipelines_are_compiled_off_the_frame() {
+        let manifest = include_str!("../../../Cargo.toml");
+        let features = manifest
+            .lines()
+            .find(|line| line.starts_with("bevy_render = "))
+            .and_then(|line| line.split("features = [").nth(1));
+        assert!(features.is_some_and(|features| features.contains("\"multi_threaded\"")));
+    }
+
     /// A 2D and a 3D camera that say no MSAA of their own take the one the renderer was given, in
     /// place of the four samples every camera has from Bevy; one that says its own keeps it. Bevy's
     /// requirement made first, as its renderer makes it before the engine's.

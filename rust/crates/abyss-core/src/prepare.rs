@@ -3,11 +3,15 @@
 //! # Why
 //!
 //! A pipeline, what the GPU draws one kind of thing with, is compiled the first time something
-//! needing it is drawn. Bevy compiles one off the frame where it has threads, and the thing shows a
-//! frame or two late; in a browser it has one, and the frame waits. Chrome on Windows draws WebGL
-//! through Direct3D 11, whose compiler can take seconds over one pipeline of Bevy's lit surface, so
-//! a game freezes the first time it draws something new. A browser keeps what it compiled, so it is
-//! the first visit that freezes, which is a new player's first look at the game.
+//! needing it is drawn. On Windows, Linux and Android Bevy compiles one off the frame, and the
+//! thing shows a frame or two late; on macOS and in a browser it compiles on the frame, which waits
+//! (bevy_render 0.20.1, `src/render_resource/pipeline_cache.rs:1058-1090`). Chrome on Windows
+//! draws WebGL through Direct3D 11, whose compiler can take seconds over one pipeline of Bevy's lit
+//! surface, so a game freezes the first time it draws something new. A browser keeps what it
+//! compiled, so it is the first visit that freezes, which is a new player's first look at the game.
+//!
+//! What decides a pipeline includes how the camera draws, its fog among it, so a batch prepared
+//! before the game sets its cameras up is compiled for cameras it will not draw with.
 //!
 //! So a game names what it will draw, meshes with their materials and instances of prefabs, while
 //! it loads ([`begin`]), and is told when every pipeline that took is compiled ([`done`]).

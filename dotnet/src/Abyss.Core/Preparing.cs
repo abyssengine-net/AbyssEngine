@@ -61,9 +61,16 @@ public abstract partial class GameCode
     /// a frame up the first time it is seen. Each is waited for to load first; one that fails is passed over.
     /// </summary>
     /// <remarks>
-    /// A desktop compiles off the frame, and what is new shows a frame or two late. A browser has one
-    /// thread, so the frame waits, which can take seconds a pipeline of Bevy's lit surface; a browser keeps
-    /// what it compiled, so this spares a new player's first visit.
+    /// <para>
+    /// On Windows, Linux and Android the engine compiles off the frame, and what is new shows a frame or
+    /// two late. On macOS and in a browser it compiles on the frame, which waits: tens of milliseconds a
+    /// pipeline, and in a browser seconds for one of Bevy's lit surface; a browser keeps what it compiled,
+    /// so this spares a new player's first visit.
+    /// </para>
+    /// <para>
+    /// What decides a pipeline includes how the camera draws, its fog among it: prepare once the cameras
+    /// are set up as the game will draw with them, or what is prepared is compiled for another camera.
+    /// </para>
     /// </remarks>
     /// <param name="draws">Each mesh, with the material it will be drawn with.</param>
     /// <param name="prefabs">Each prefab that will be instanced.</param>

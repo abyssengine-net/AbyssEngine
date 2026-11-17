@@ -62,8 +62,12 @@ bevy_gilrs = { version = "0.20", default-features = false }
 # Rendering. `bevy_core_pipeline` is what actually clears and presents a frame; `bevy_render`
 # alone builds a device and a render graph with nothing in it. See `abyss-core/src/render.rs`.
 # `shader_format_spirv` lets a game's shader be drawn from the SPIR-V the editor compiled for it, as a
-# built game's is; see `abyss-core/src/shading/variants.rs`.
-bevy_render = { version = "0.20", default-features = false, features = ["shader_format_spirv"] }
+# built game's is; see `abyss-core/src/shading/variants.rs`. `multi_threaded` compiles a pipeline on a
+# thread of its own, so a frame drawing something new does not wait the tens of milliseconds it takes;
+# without it each is compiled on the render thread (bevy_render 0.20.1,
+# `src/render_resource/pipeline_cache.rs:1058-1090`). On macOS and the web Bevy compiles on the frame
+# whatever it is built with.
+bevy_render = { version = "0.20", default-features = false, features = ["shader_format_spirv", "multi_threaded"] }
 # What carries a component to the render world, split out of `bevy_render` in Bevy 0.20 (its
 # migration guide `extract-extract`): the `ExtractComponent` derive names it.
 bevy_extract = { version = "0.20", default-features = false }

@@ -1,6 +1,6 @@
 # Shaders
 
-A shader is a program the GPU runs to draw a surface. Your game can have shaders of its own, written in WESL beside its assets, and draw with them through materials. This page covers the `shaders` folder and its templates, how a shader is written, what the engine reads out of it, materials that run one, how they blend and cast shadows, shaders that move a mesh's corners, and how a build compiles your shaders ahead of time.
+A shader is a program the GPU runs to draw a surface. Your game can have shaders of its own, written in WESL beside its assets, and draw with them through materials. This page covers the `shaders` folder and its templates, how a shader is written, what the engine reads out of it, materials that run one, how they blend and cast shadows, shaders that move a mesh's corners, what happens the first time something is drawn, and how a build compiles your shaders ahead of time.
 
 ## The shaders folder
 
@@ -194,9 +194,18 @@ fn vertex(packed: Vertex) -> VertexOutput {
 
 The fragment shader beside it is your own, as before. A UI element's shader keeps Bevy's vertex stage.
 
+## The first time something is drawn
+
+The GPU draws each kind of thing through a pipeline: shaders with the switches that draw asks for, compiled once, the first time something that needs it is drawn. A pipeline takes tens of milliseconds to compile, for Bevy's own shaders as much as for yours.
+
+- On Windows, Linux and Android it is compiled off the frame. The game keeps its frame rate, and the new thing shows a frame or two late.
+- On macOS and in a browser it is compiled on the frame, which waits for it. In a browser one pipeline can take seconds; the browser keeps what it compiled, so it is a player's first visit that waits.
+
+To compile them before the player sees them, a [flow](../scripting/lifecycle.md#flows) can wait on `Prepare(...)` while the game loads, with the meshes and materials it will draw and the prefabs it will instance. Call it once the cameras are set up as the game will draw with them, fog and all: how the camera draws is part of what decides a pipeline, so a batch prepared for a camera set up differently compiles pipelines the game won't use.
+
 ## Shaders compiled ahead for a build
 
-A built game compiles none of your shaders as it plays. Bevy composes a shader for each set of switches a draw asks for, from the mesh's attributes, the camera, the lights and the pass, and each set is a program of its own: a **variant**. The editor writes down every variant of your shaders it draws, in the Scene panel or as the game plays, and compiles each to SPIR-V in the background, exactly as the renderer would compose it. The status bar says how far along it is, such as *Compiling shaders 2 of 6 · glow.wesl*.
+A built game compiles none of your shaders from their text as it plays; only their pipelines are made, as above. Bevy composes a shader for each set of switches a draw asks for, from the mesh's attributes, the camera, the lights and the pass, and each set is a program of its own: a **variant**. The editor writes down every variant of your shaders it draws, in the Scene panel or as the game plays, and compiles each to SPIR-V in the background, exactly as the renderer would compose it. The status bar says how far along it is, such as *Compiling shaders 2 of 6 · glow.wesl*.
 
 Only your own shaders and your packages' have variants. Bevy's own, such as the standard material's, ship inside the engine.
 
