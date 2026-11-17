@@ -2569,7 +2569,7 @@ internal sealed partial class Panels
         }
 
         SettingsPlaced($"{key}:{empty}");
-        IReadOnlyList<string> images = _editor.Project.Images;
+        IReadOnlyList<string> images = _editor.Project.FlatImages;
         foreach (string image in images)
         {
             if (Buttons.Selectable($"{Icons.Image} {image}"))

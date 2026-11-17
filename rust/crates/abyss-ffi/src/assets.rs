@@ -47,6 +47,37 @@ pub unsafe extern "C" fn abyss_asset_load_image(
     })
 }
 
+/// Starts loading the cubemap the image at `path` is imported as, a sky's six faces, and writes the
+/// id it will be known by to `out_image`: its own, apart from the flat image the same path is. Read
+/// only from an import; until one is in hand, or where the file is imported as another Texture
+/// Type, nothing is in it. See `abyss_core::asset::AssetRegistry::load_cubemap`.
+///
+/// # Safety
+///
+/// `path` must be a null-terminated UTF-8 string and `out_image` valid for writing a `u64`. See also
+/// [`abyss_world_create`].
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn abyss_asset_load_cubemap(
+    world: *mut AbyssWorldHandle,
+    path: *const c_char,
+    out_image: *mut u64,
+) -> i32 {
+    guard(|| {
+        // SAFETY: forwarded to the caller's obligations.
+        let handle = unsafe { world_mut(world) }?;
+
+        if path.is_null() {
+            return Err(AbyssError::NullArgument("path"));
+        }
+        // SAFETY: the caller guarantees `path` is a live, null-terminated string.
+        let path = unsafe { CStr::from_ptr(path) }.to_str().map_err(|_| AbyssError::InvalidUtf8)?;
+
+        let id = handle.world.load_cubemap(path)?;
+        // SAFETY: forwarded to the caller's obligation on `out_image`.
+        unsafe { write_out(out_image, id, "out_image") }
+    })
+}
+
 /// Starts loading a mesh from a file and writes the id it will be known by to `out_mesh`.
 ///
 /// The path names a primitive inside a container, `models/pyramid.gltf#Mesh0/Primitive0`, as a glTF

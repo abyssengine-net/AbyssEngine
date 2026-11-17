@@ -128,6 +128,7 @@ pub mod seen;
 pub mod shapes;
 pub mod shading;
 pub mod sky;
+pub mod skybox;
 pub mod snapshot;
 pub mod sprite;
 pub mod system;

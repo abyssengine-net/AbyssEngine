@@ -83,6 +83,27 @@ world.SetSky(camera, CameraSky.Gradient(
 
 `CameraSky.Gradient` makes one with no glow; the full `CameraSky` adds `SunColor` and `SunExponent`. A reach outside 1 to 90 degrees and an exponent below 1 are refused.
 
+## Skybox
+
+**Add Component ▸ Skybox** on a camera draws an image imported as a Cubemap behind everything it sees, where its clear color would show: a sky photographed all round, or one painted. Set the image's **Texture Type** to **Cubemap** first (see [Cubemaps](textures.md#cubemaps)).
+
+| Field | What it does |
+| --- | --- |
+| **Image** | The cubemap. Its slot lists the project's images imported as a Cubemap, and takes one dragged from the Project panel. |
+| **Brightness** | How bright it is drawn, in candela per square meter: about 1,000 for a clear day at a camera's own exposure. |
+| **Turn** | How far it is turned about the up axis, in degrees, as the same turn about Y turns an entity. |
+
+A camera draws a Sky or a Skybox, not both: Add Component grays out the one a camera can't have, and says why when you rest the pointer on it. Only a 3D camera draws either. Nothing is drawn until the cubemap's import is done, nor while the image is imported as another Texture Type, and the log says why.
+
+From code, `LoadCubemap` gives the cubemap a file is imported as, with an id of its own, apart from the flat image `LoadImage` gives for the same file. `World.SetSkybox` gives a camera the skybox and `SkyboxOf` reads it back; null takes it away:
+
+```csharp
+ImageId day = flow.Assets.LoadCubemap(Addresses.Skies.Day);
+world.SetSkybox(camera, new CameraSkybox(day, Brightness: 1000f, Turn: 30f));
+```
+
+`SetSkybox` writes nothing where the camera has that skybox already, so a flow may turn the sky a little every frame. An id `LoadCubemap` did not give, a brightness below zero and a number that is not one are refused with an `AbyssException`, and the camera is left as it was. A cubemap loaded only from code goes into a built game when it is addressable, which is what gives it its key (see [Addresses and labels](../concepts/assets.md#addresses-and-labels)); one a scene's Skybox draws goes in with the scene.
+
 ## Distance Fog
 
 **Add Component ▸ Distance Fog** fades what the camera draws toward one color with distance: to hide where a world stops being drawn, for haze, or under water.
@@ -251,9 +272,9 @@ It is null where the camera sees nothing through the point, or has not drawn yet
 
 ## In the Scripting API
 
-- [World](../../api/abyss.core.world.md): [ScreenRay](../../api/abyss.core.world.md#screenray), [WorldToScreen](../../api/abyss.core.world.md#worldtoscreen), [SetProjection](../../api/abyss.core.world.md#setprojection), [SetSky](../../api/abyss.core.world.md#setsky), [SetFog](../../api/abyss.core.world.md#setfog), [SetBloom](../../api/abyss.core.world.md#setbloom), [SetDepthOfField](../../api/abyss.core.world.md#setdepthoffield), [SetClearColor](../../api/abyss.core.world.md#setclearcolor) and [SetCullingMask](../../api/abyss.core.world.md#setcullingmask).
+- [World](../../api/abyss.core.world.md): [ScreenRay](../../api/abyss.core.world.md#screenray), [WorldToScreen](../../api/abyss.core.world.md#worldtoscreen), [SetProjection](../../api/abyss.core.world.md#setprojection), [SetSky](../../api/abyss.core.world.md#setsky), [SetSkybox](../../api/abyss.core.world.md#setskybox), [LoadCubemap](../../api/abyss.core.world.md#loadcubemap), [SetFog](../../api/abyss.core.world.md#setfog), [SetBloom](../../api/abyss.core.world.md#setbloom), [SetDepthOfField](../../api/abyss.core.world.md#setdepthoffield), [SetClearColor](../../api/abyss.core.world.md#setclearcolor) and [SetCullingMask](../../api/abyss.core.world.md#setcullingmask).
 - [SceneProjection](../../api/abyss.core.sceneprojection.md): how a camera projects.
-- [CameraSky](../../api/abyss.core.camerasky.md), [CameraFog](../../api/abyss.core.camerafog.md) and [FogFalloff](../../api/abyss.core.fogfalloff.md): a camera's sky and fog.
+- [CameraSky](../../api/abyss.core.camerasky.md), [CameraSkybox](../../api/abyss.core.cameraskybox.md), [CameraFog](../../api/abyss.core.camerafog.md) and [FogFalloff](../../api/abyss.core.fogfalloff.md): a camera's sky and fog.
 - [CameraBloom](../../api/abyss.core.camerabloom.md), [BloomComposite](../../api/abyss.core.bloomcomposite.md), [CameraDepthOfField](../../api/abyss.core.cameradepthoffield.md) and [DepthOfFieldMode](../../api/abyss.core.depthoffieldmode.md): its bloom and depth of field.
 - [WorldCameras](../../api/abyss.core.worldcameras.md): cameras shaken from code.
 - [LayerMask](../../api/abyss.core.layermask.md): the layers a camera draws.

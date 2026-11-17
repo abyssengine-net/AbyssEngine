@@ -346,13 +346,7 @@ pub enum Registered {
 /// `#[reflect(Component)]`, and not resources; see the module docs.
 pub fn component_named(world: &World, name: &str) -> Option<Registered> {
     let registry = world.get_resource::<AppTypeRegistry>()?.read();
-    let registration = registry
-        .get_with_short_type_path(name)
-        .or_else(|| registry.get_with_type_path(name))
-        .or_else(|| {
-            let (_, path) = PREFERRED.iter().find(|(short, _)| *short == name)?;
-            registry.get_with_type_path(path)
-        })?;
+    let registration = registration_named(&registry, name)?;
 
     if registration.data::<ReflectResource>().is_some() {
         return None;
@@ -366,10 +360,33 @@ pub fn component_named(world: &World, name: &str) -> Option<Registered> {
     })
 }
 
-/// Short names two of Bevy's types share, of which the engine uses one, and which it is: a
-/// document's `Button` is the unstyled control (bevy_ui_widgets 0.19.1, `src/button.rs:22-35`), not the
-/// older marker of the same name (bevy_ui 0.19.1, `src/widget/button.rs:8-9`), which nothing uses.
-const PREFERRED: &[(&str, &str)] = &[("Button", "bevy_ui_widgets::button::Button")];
+/// The type a name finds in the registry, as [`component_named`] finds it, whether this world has
+/// registered it or not: what tells whether a short name finds a given type again.
+pub fn type_named(world: &World, name: &str) -> Option<TypeId> {
+    let registry = world.get_resource::<AppTypeRegistry>()?.read();
+    registration_named(&registry, name).map(TypeRegistration::type_id)
+}
+
+/// The short name, then the full type path, then the type [`PREFERRED`] says for a shared short name.
+fn registration_named<'a>(
+    registry: &'a bevy_reflect::TypeRegistry,
+    name: &str,
+) -> Option<&'a TypeRegistration> {
+    registry.get_with_short_type_path(name).or_else(|| registry.get_with_type_path(name)).or_else(
+        || {
+            let (_, path) = PREFERRED.iter().find(|(short, _)| *short == name)?;
+            registry.get_with_type_path(path)
+        },
+    )
+}
+
+/// Short names two types share, of which the engine uses one, and which it is: a document's
+/// `Button` is the unstyled control (bevy_ui_widgets 0.19.1, `src/button.rs:22-35`), not the older
+/// marker of the same name (bevy_ui 0.19.1, `src/widget/button.rs:8-9`), which nothing uses; and a
+/// camera's `Skybox` is the engine's, not Bevy's (bevy_light 0.20.1, `src/probe.rs:235`), which the
+/// engine works out from it (`crate::skybox`).
+const PREFERRED: &[(&str, &str)] =
+    &[("Button", "bevy_ui_widgets::button::Button"), ("Skybox", "abyss_core::skybox::Skybox")];
 
 /// The full type path of a component the registry would find by name, or `None`.
 ///

@@ -413,6 +413,57 @@ pub unsafe extern "C" fn abyss_camera_sky(
     })
 }
 
+/// Gives a camera of the game's the skybox `sky` says — `camera` an entity with a projection, `sky`'s
+/// image a cubemap `abyss_asset_load_cubemap` gave — or takes its skybox away where `sky` is null;
+/// see `abyss_core::skybox::set_skybox`.
+///
+/// # Safety
+///
+/// See [`abyss_world_create`]; `sky` must be null or valid for reading an
+/// `abyss_core::skybox::CameraSkybox`.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn abyss_camera_set_skybox(
+    world: *mut AbyssWorldHandle,
+    camera: u64,
+    sky: *const abyss_core::skybox::CameraSkybox,
+) -> i32 {
+    guard(|| {
+        // SAFETY: forwarded to the caller's obligations.
+        let handle = unsafe { world_mut(world) }?;
+        // SAFETY: the caller guarantees `sky` is null or valid for a read.
+        let sky = unsafe { sky.as_ref() };
+
+        handle.world.set_skybox_of(camera, sky)
+    })
+}
+
+/// The skybox a camera of the game's has: it to `out_sky` and 1 to `out_has` where it has one, 0
+/// where it has none; see `abyss_core::skybox::skybox_of`.
+///
+/// # Safety
+///
+/// See [`abyss_world_create`]; `out_sky` must be valid for writing an
+/// `abyss_core::skybox::CameraSkybox`, and `out_has` a `u32`.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn abyss_camera_skybox(
+    world: *mut AbyssWorldHandle,
+    camera: u64,
+    out_sky: *mut abyss_core::skybox::CameraSkybox,
+    out_has: *mut u32,
+) -> i32 {
+    guard(|| {
+        // SAFETY: forwarded to the caller's obligations.
+        let handle = unsafe { world_mut(world) }?;
+        let sky = handle.world.skybox_of(camera)?;
+
+        // SAFETY: forwarded to the caller's obligations on the out pointers.
+        unsafe {
+            write_out(out_sky, sky.unwrap_or_default(), "out_sky")?;
+            write_out(out_has, u32::from(sky.is_some()), "out_has")
+        }
+    })
+}
+
 /// Gives a camera of the game's the bloom `bloom` says, in HDR, or takes its bloom away where
 /// `bloom` is null; see `abyss_core::post::set_bloom`.
 ///

@@ -7,7 +7,8 @@ namespace Abyss.Editor.ViewModels;
 /// <param name="Component">The component adding it puts on, by the name that finds it again.</param>
 /// <param name="Module">Where it comes from — <c>bevy_light</c>, or <c>game</c>.</param>
 /// <param name="Editor">The editor that shows it, or null for the generic one.</param>
-public sealed record AddableEntry(string Title, string Component, string Module, ComponentEditor? Editor);
+/// <param name="WhyNot">Why it cannot be put on the entity, which the line then says grayed; null where it can.</param>
+public sealed record AddableEntry(string Title, string Component, string Module, ComponentEditor? Editor, string? WhyNot = null);
 
 /// <summary>
 /// Add Component: a list of what can be put on the entity, found by typing.
@@ -70,12 +71,15 @@ public sealed class AddComponentViewModel : ObservableObject
 
     /// <summary>
     /// Puts a component on the entity, as a click on its line does, and with several picked, on
-    /// each of them that does not carry it, as one change.
+    /// each of them that does not carry it, as one change; nothing for a line that says why not.
     /// </summary>
     public void Add(AddableEntry entry)
     {
         ArgumentNullException.ThrowIfNull(entry);
-        _inspector.Add(entry.Component);
+        if (entry.WhyNot is null)
+        {
+            _inspector.Add(entry.Component);
+        }
     }
 
     /// <summary>Takes what the engine says can be added. Interface thread.</summary>
@@ -125,7 +129,7 @@ public sealed class AddComponentViewModel : ObservableObject
                     title.Contains(word, StringComparison.OrdinalIgnoreCase) ||
                     component.Name.Contains(word, StringComparison.OrdinalIgnoreCase)))
             {
-                found.Add(new AddableEntry(title, component.Name, module, editor));
+                found.Add(new AddableEntry(title, component.Name, module, editor, editor?.WhyNotAdd(component.Name, carried)));
             }
         }
 

@@ -28,6 +28,18 @@ Starts loading an image by its key — `Addresses.Icons.Coin` — found by its i
 
 - `image`: The key the build wrote for an addressable image.
 
+### LoadCubemap
+
+```csharp
+public ImageId LoadCubemap(ImageAddress image)
+```
+
+Starts loading the cubemap an image is imported as, by its key — `Addresses.Skies.Day` — and returns the id it will be known by, for a camera's [`CameraSkybox`](abyss.core.cameraskybox.md): its own, apart from the flat image the same file is, which a material draws.
+
+**Parameters**
+
+- `image`: The key the build wrote for an addressable image.
+
 ### LoadMesh
 
 ```csharp

@@ -3959,6 +3959,67 @@ The sky a camera of the game's has; null where it has none.
 
 - `AbyssException`: `AbyssStatus.InvalidSky` for an entity that is no camera.
 
+### LoadCubemap
+
+```csharp
+public ImageId LoadCubemap(ImageAddress image)
+```
+
+Starts loading the cubemap an image is imported as, by its key — `Addresses.Skies.Day` — and returns the id it will be known by, for a camera's [`CameraSkybox`](abyss.core.cameraskybox.md): its own, apart from the flat image the same file is, which a material draws.
+
+**Parameters**
+
+- `image`: The key the build wrote for an addressable image.
+
+### LoadCubemap
+
+```csharp
+public ImageId LoadCubemap(string path)
+```
+
+Starts loading the cubemap the image at `path` is imported as and returns the id it will be known by. Only its import is read, the editor's or a pack's, and nothing is in it until one is in hand, or where the image is imported as another Texture Type.
+
+**Parameters**
+
+- `path`: Relative to the asset root.
+
+**Exceptions**
+
+- `AbyssException`: Assets are not enabled, or the path would escape the asset root.
+
+### SetSkybox
+
+```csharp
+public void SetSkybox(ulong camera, CameraSkybox? sky)
+```
+
+Gives a camera of the game's — a scene's camera — the skybox `sky` says, or takes its skybox away for null, its clear color showing again. Writes nothing where it has that skybox already, so it may be asked every frame: a sky turning slowly, say.
+
+**Parameters**
+
+- `camera`
+- `sky`
+
+**Exceptions**
+
+- `AbyssException`: `AbyssStatus.InvalidSky` for an entity that is no camera, an image that is no cubemap [`World.LoadCubemap`](abyss.core.world.md#loadcubemap) gave, a brightness below none, or a number that is not one.
+
+### SkyboxOf
+
+```csharp
+public CameraSkybox? SkyboxOf(ulong camera)
+```
+
+The skybox a camera of the game's has; null where it has none.
+
+**Parameters**
+
+- `camera`
+
+**Exceptions**
+
+- `AbyssException`: `AbyssStatus.InvalidSky` for an entity that is no camera.
+
 ### UseSortingLayers
 
 ```csharp

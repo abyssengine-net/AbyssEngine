@@ -3672,9 +3672,16 @@ internal sealed partial class Panels
     private string? DraggedMaterial =>
         _dragging is [AssetEntryViewModel { IsMaterial: true, AssetPath: { } path }] ? path : null;
 
-    /// <summary>The one image being dragged from the Project panel, by its path under the asset root; null for anything else.</summary>
+    /// <summary>
+    /// The one image being dragged from the Project panel, by its path under the asset root; null for
+    /// anything else, and for an image imported as a Cubemap, which nothing but a sky draws.
+    /// </summary>
     private string? DraggedImage =>
-        _dragging is [AssetEntryViewModel { Flavor: AssetFlavor.Image, AssetPath: { } path }] ? path : null;
+        _dragging is [AssetEntryViewModel { Flavor: AssetFlavor.Image, AssetPath: { } path }] && !_editor.Project.IsCubemap(path) ? path : null;
+
+    /// <summary>The one image imported as a Cubemap being dragged from the Project panel, by its path under the asset root: what a skybox takes; null for anything else.</summary>
+    private string? DraggedCubemap =>
+        _dragging is [AssetEntryViewModel { Flavor: AssetFlavor.Image, AssetPath: { } path }] && _editor.Project.IsCubemap(path) ? path : null;
 
     /// <summary>The one image, or localized image, being dragged from the Project panel, by its path under the asset root: what a sprite or an image slot takes; null for anything else.</summary>
     private string? DraggedImageOrLocalized => DraggedImage ?? DraggedLocalized(LocalizedKind.Image);

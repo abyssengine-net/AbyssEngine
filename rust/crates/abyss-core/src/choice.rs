@@ -251,6 +251,15 @@ pub fn choices_of(world: &World, component: ComponentId) -> Arc<[Choice]> {
         });
     }
 
+    // A Skybox's cubemap, kept as a sprite's image is; see `crate::skybox`.
+    if type_id == TypeId::of::<crate::skybox::Skybox>() {
+        choices.push(Choice {
+            path: crate::skybox::IMAGE_CHOICE.to_owned(),
+            type_id: TypeId::of::<bevy_asset::Handle<bevy_image::Image>>(),
+            variants: Vec::new(),
+        });
+    }
+
     // A UI element's material, which the engine keeps as it keeps an image; see
     // `crate::ui::material`.
     if type_id

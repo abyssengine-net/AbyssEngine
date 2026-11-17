@@ -1556,6 +1556,7 @@ public sealed partial class PackBuilder
             ? field.Name == SpriteImageRow.Path
             : component.Name == ParticleEmitterEditor.Component ? field.Name is ParticleEmitterEditor.Texture or ParticleEmitterEditor.TrailTexture
             : component.Name == TilemapComponent ? field.Name == TilemapTileset
+            : component.Name == SkyboxEditor.Component ? field.Name == SkyboxEditor.Image
             : component.Name is TrailEditor.Component or LineEditor.Component && field.Name == TrailEditor.Texture;
         if (!drawn || field.Choice is not string value)
         {

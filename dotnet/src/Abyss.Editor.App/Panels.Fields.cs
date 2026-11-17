@@ -1963,13 +1963,23 @@ internal sealed partial class Panels
             : row.Key == ParticleEmitterEditor.SameAsParticles ? SameAsParticles
             : SpriteKeyName(row.Key);
 
+        if (row.Cubemaps)
+        {
+            if (AssetSlot($"{row.Code}-slot", width, Icons.Image, null, shown, DraggedCubemap, _editor.Project.Cubemaps, empty: row.Empty, held: row.Mixed ? null : row.Key) is { } cube)
+            {
+                row.Set(cube);
+            }
+
+            return;
+        }
+
         // Each image, and each of its slices after it where it is cut into them; a trail's, the
         // particles' own first.
         AssetDatabase database = _editor.Project.Database;
         List<string> choices = row.OffersSame ? [ParticleEmitterEditor.SameAsParticles, .. SpriteImageRow.Shapes]
             : row.OffersShapes ? [.. SpriteImageRow.Shapes]
             : [];
-        foreach (string image in _editor.Project.Images)
+        foreach (string image in _editor.Project.FlatImages)
         {
             choices.Add(image);
             if (row.Slices && database.SettingsOf(image).TextureType == ImportTextureType.Sprite && database.SpritesOf(image) is { Cut: true } sheet)

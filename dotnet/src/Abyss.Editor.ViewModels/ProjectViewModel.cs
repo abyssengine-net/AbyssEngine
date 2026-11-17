@@ -2046,6 +2046,22 @@ public sealed class ProjectViewModel : ObservableObject
     public IReadOnlyList<string> Images =>
         [.. _entries.Where(entry => entry.Flavor == AssetFlavor.Image && entry.AssetPath is not null).Select(entry => entry.AssetPath!).Order(GameFirst)];
 
+    /// <summary>
+    /// Every image under the assets but those imported as a Cubemap, in order: what a sprite's, a
+    /// material's or a tile set's slot offers, since nothing but a sky draws a cubemap.
+    /// </summary>
+    public IReadOnlyList<string> FlatImages => [.. Images.Where(image => !IsCubemap(image))];
+
+    /// <summary>Every image under the assets imported as a Cubemap, in order: what a skybox's slot offers.</summary>
+    public IReadOnlyList<string> Cubemaps => [.. Images.Where(IsCubemap)];
+
+    /// <summary>Whether the image at <paramref name="path"/> under the assets is imported as a Cubemap.</summary>
+    public bool IsCubemap(string path)
+    {
+        ArgumentNullException.ThrowIfNull(path);
+        return Database.SettingsOf(path).TextureType == ImportTextureType.Cubemap;
+    }
+
     /// <summary>Every localized asset of a kind under the assets, by its path there, in order: what a slot of that kind offers beside the files of it.</summary>
     public IReadOnlyList<string> LocalizedOf(LocalizedKind kind) =>
         [.. _entries.Where(entry => entry.IsLocalized && entry.Localizes == kind && entry.AssetPath is not null).Select(entry => entry.AssetPath!).Order(GameFirst)];

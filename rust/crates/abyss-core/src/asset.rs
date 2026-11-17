@@ -732,6 +732,9 @@ pub struct AssetRegistry {
     loaded_meshes: HashMap<String, u64>,
     loaded_materials: HashMap<String, u64>,
     loaded_images: HashMap<String, u64>,
+    /// The cubemaps a path was imported as, each an image of its own beside the flat image the same
+    /// path is; see [`load_cubemap`](Self::load_cubemap).
+    loaded_cubemaps: HashMap<String, u64>,
     /// Each material a material file's was before a reload made the file's another — switched
     /// between Bevy's own surface and a shader — by its id and its asset, with the id of the one
     /// the file's is now: a snapshot taken before, Play's or an undo's, still holds the old one,
@@ -914,6 +917,7 @@ impl Default for AssetRegistry {
             loaded_meshes: HashMap::default(),
             loaded_materials: HashMap::default(),
             loaded_images: HashMap::default(),
+            loaded_cubemaps: HashMap::default(),
             replaced_materials: Vec::new(),
             missing_materials: std::collections::HashSet::default(),
             material_sources: HashMap::default(),
@@ -2805,8 +2809,9 @@ impl AssetRegistry {
             return self.load_localized_image(world, path, &file, color);
         }
 
-        // Imported into the project's cache: read at once, as it is, rather than the source.
-        if let Some(imported) = self.imports.get(path).cloned() {
+        // Imported into the project's cache: read at once, as it is, rather than the source. A
+        // cubemap's import is a sky's, never drawn flat, and kept for its sky; see `flat_import`.
+        if let Some(imported) = self.flat_import(path) {
             match self.read_import(world, &imported, color) {
                 Ok(image) => {
                     let mut images = world
@@ -2956,6 +2961,21 @@ impl AssetRegistry {
 
         let imported = Imported { artifact: artifact.to_owned(), settings };
         self.imports.insert(path.to_owned(), imported);
+
+        // Its sky, first: a cubemap's import is never a flat image's (see `flat_import`), and one of
+        // another type takes the sky drawn from the path away.
+        if let Some(&id) = self.loaded_cubemaps.get(path) {
+            self.fill_cubemap(world, path, id);
+        }
+        if self.flat_import(path).is_none() {
+            if self.loaded_images.contains_key(path) {
+                bevy_log::warn!(
+                    "{path} is imported as a Cubemap, which only a sky draws: a material, a sprite \
+                     or an interface drawing it is never given the cubemap"
+                );
+            }
+            return Ok(());
+        }
 
         if let Some(id) = self.loaded_images.get(path).copied()
             && let Err(why) = self.swap_import(world, id)
@@ -3211,6 +3231,98 @@ impl AssetRegistry {
         Ok((srgb, wanted.sampler(), formats))
     }
 
+    /// What `path` is imported as in the project's cache, for what draws it as a flat image: none
+    /// for a cubemap's import, which is a sky's six faces. It stays in [`imports`](Self) for the
+    /// sky; a flat image's load of the path reads its source instead.
+    fn flat_import(&self, path: &str) -> Option<Imported> {
+        self.imports
+            .get(path)
+            .filter(|imported| {
+                imported.settings.image().map(|wanted| wanted.texture_type)
+                    != Ok(crate::import::ImportTextureType::Cubemap)
+            })
+            .cloned()
+    }
+
+    /// Starts loading the cubemap the image at `path` is imported as, a sky's six faces, and
+    /// returns the id it is known by: its own, apart from the flat image the same path is, so a
+    /// material drawing the file and a sky drawing its cubemap never take each other's texture.
+    ///
+    /// **Only an import is read**: the one in the project's cache, or a pack's, at once; one made
+    /// later, or made again, as it lands ([`use_imported`](Self::use_imported)). A source is a flat
+    /// image, never read for it, so until a cubemap is in hand, or where the import is of another
+    /// Texture Type, the id names nothing in the world and nothing is drawn with it.
+    ///
+    /// # Errors
+    ///
+    /// [`AbyssError::AssetsNotEnabled`] with no asset collections in the world, and
+    /// [`AbyssError::InvalidAssetPath`] for a path that tries to leave the asset root.
+    pub fn load_cubemap(&mut self, world: &mut World, path: &str) -> AbyssResult<u64> {
+        validate_path(path)?;
+        if let Some(&found) = self.loaded_cubemaps.get(path) {
+            self.images.hold(found);
+            return Ok(found);
+        }
+
+        let handle = world
+            .get_resource::<Assets<Image>>()
+            .ok_or(AbyssError::AssetsNotEnabled)?
+            .reserve_handle();
+        let id = self.images.insert(handle);
+        self.loaded_cubemaps.insert(path.to_owned(), id);
+        self.paths.insert(id, path.to_owned());
+        self.fill_cubemap(world, path, id);
+        Ok(id)
+    }
+
+    /// Whether image `id` is a cubemap [`load_cubemap`](Self::load_cubemap) gave.
+    pub fn is_cubemap(&self, id: u64) -> bool {
+        self.loaded_cubemaps.values().any(|&found| found == id)
+    }
+
+    /// Puts what `path` is imported as into cubemap `id` where it is a cube; and empties it where
+    /// there is no import, or the import is of another Texture Type, which the log says.
+    fn fill_cubemap(&mut self, world: &mut World, path: &str, id: u64) {
+        let Ok(handle) = self.image(id) else {
+            return;
+        };
+        let read = match self.imports.get(path) {
+            Some(imported) => Self::import_reading(world, imported.settings, ImportColor::AsFormat)
+                .and_then(|(_, sampler, formats)| {
+                    crate::texture::read_cube(&imported.artifact, sampler, formats)
+                })
+                .map(Some),
+            None => self.packed_cube(world, path),
+        };
+
+        let Some(mut images) = world.get_resource_mut::<Assets<Image>>() else {
+            return;
+        };
+        match read {
+            Ok(Some(image)) => {
+                let _ = images.insert(handle.id(), image);
+            }
+            Ok(None) => {
+                images.remove(handle.id());
+            }
+            Err(why) => {
+                images.remove(handle.id());
+                bevy_log::warn!("{path} draws no sky: {why}");
+            }
+        }
+    }
+
+    /// The cubemap a pack mounted holds at `path`; `None` where no pack holds the path.
+    fn packed_cube(&self, world: &World, path: &str) -> AbyssResult<Option<Image>> {
+        let Some(bytes) = self.packs.read(path, EntryKind::Image)? else {
+            return Ok(None);
+        };
+        let (imported, ktx2) = crate::pack::image_of(path, &bytes)?;
+        let (_, sampler, formats) = Self::import_reading(world, imported, ImportColor::AsFormat)?;
+        crate::texture::read_cube_bytes(std::path::Path::new(path), ktx2, sampler, formats)
+            .map(Some)
+    }
+
     /// The image a pack mounted holds at `path`, read as its import is, its numbers read as `color`
     /// asks; `None` where no pack holds one.
     fn packed_image(
@@ -3236,7 +3348,7 @@ impl AssetRegistry {
         let Some(path) = self.paths.get(&id).cloned() else {
             return Ok(());
         };
-        let Some(imported) = self.imports.get(&path).cloned() else {
+        let Some(imported) = self.flat_import(&path) else {
             return Ok(());
         };
         let handle = self.image(id)?;
@@ -4217,6 +4329,15 @@ impl AssetRegistry {
             Some(AssetKind::Image) if self.awaiting_images.contains(&id) => {
                 self.image(id)?;
                 Some(LoadState::Loading)
+            }
+            // A cubemap is put in its handle from its import or a pack once either is in hand, and
+            // never asked of the server, which has not heard of the handle (see `load_cubemap`).
+            Some(AssetKind::Image) if self.loaded_cubemaps.values().any(|&cube| cube == id) => {
+                let handle = self.image(id)?;
+                world
+                    .get_resource::<Assets<Image>>()
+                    .is_some_and(|images| images.contains(handle.id()))
+                    .then_some(LoadState::Loaded)
             }
             Some(AssetKind::Image) => server.get_load_state(self.image(id)?.id()),
             // A material is one of two things, and the id alone cannot tell them apart — so this

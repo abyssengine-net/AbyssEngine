@@ -484,6 +484,12 @@
           "summary": "A sky drawn behind everything a camera sees, where its clear color would show: a color straight up, one at the horizon and one straight down, blended by how high the camera looks, and a glow toward each directional light."
         },
         {
+          "page": "abyss.core.cameraskybox",
+          "title": "CameraSkybox",
+          "kind": "Record struct",
+          "summary": "A sky drawn from a cubemap behind everything a camera sees, where its clear color would show: an image imported as a Cubemap, which World.LoadCubemap gives."
+        },
+        {
           "page": "abyss.core.catalogentry",
           "title": "CatalogEntry",
           "kind": "Record",

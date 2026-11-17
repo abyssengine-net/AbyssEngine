@@ -1017,6 +1017,43 @@ pub fn read_bytes(
     Ok(image)
 }
 
+/// A cubemap's import as an image: a cube texture's six faces, which a sky draws.
+///
+/// # Errors
+///
+/// As [`read`], and [`AbyssError::InvalidImage`] for an import that is no cubemap's.
+pub fn read_cube(
+    artifact: &Path,
+    sampler: ImageSamplerDescriptor,
+    formats: CompressedImageFormats,
+) -> AbyssResult<Image> {
+    let bytes =
+        std::fs::read(artifact).map_err(|error| unreadable(artifact, &error.to_string()))?;
+    read_cube_bytes(artifact, &bytes, sampler, formats)
+}
+
+/// [`read_cube`], of an import's bytes already in hand: a pack's.
+///
+/// # Errors
+///
+/// As [`read_cube`].
+pub fn read_cube_bytes(
+    artifact: &Path,
+    bytes: &[u8],
+    sampler: ImageSamplerDescriptor,
+    formats: CompressedImageFormats,
+) -> AbyssResult<Image> {
+    let image = read_any(artifact, bytes, false, sampler, formats)?;
+    if !is_cube(&image) {
+        return Err(unreadable(
+            artifact,
+            "it is not imported as a Cubemap, which a sky is drawn from: set its Texture Type to \
+             Cubemap",
+        ));
+    }
+    Ok(image)
+}
+
 /// Whether an image is a cube texture's six faces, as the KTX2 file of a cubemap is read
 /// (bevy_image 0.20.1, `src/ktx2.rs:286-293`).
 pub fn is_cube(image: &Image) -> bool {

@@ -136,6 +136,8 @@ public sealed class InspectorViewModel : ObservableObject, IComponentHost
         // The editors the engine's own components come with. A game registers its own beside them.
         Editors.Register(new TransformEditor());
         Editors.Register(new CameraEditor());
+        Editors.Register(new SkyEditor());
+        Editors.Register(new SkyboxEditor());
         Editors.Register(new MeshEditor());
         Editors.Register(new SpriteEditor());
         Editors.Register(new UiStyleSheetsEditor());

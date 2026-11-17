@@ -68,6 +68,14 @@ public abstract class ComponentEditor
         component == Components[0] ? Title : null;
 
     /// <summary>
+    /// Why Add Component cannot put a component it offers on an entity carrying
+    /// <paramref name="carried"/>, which the line then says grayed; null where it can.
+    /// </summary>
+    /// <param name="component">The component, by the engine's name.</param>
+    /// <param name="carried">What the entity carries, by the engine's names.</param>
+    protected internal virtual string? WhyNotAdd(string component, IReadOnlySet<string> carried) => null;
+
+    /// <summary>
     /// What its section says on the right of its header, of what the entity carries: which kind of
     /// material, for one that shows either. Null for nothing.
     /// </summary>

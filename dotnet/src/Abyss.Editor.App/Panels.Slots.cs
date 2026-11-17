@@ -325,7 +325,7 @@ internal sealed partial class Panels
                 : System.IO.Path.GetFileNameWithoutExtension(texture.Path);
 
             bool localized = texture.Filled && LocalizedAsset.Is(texture.Path);
-            IReadOnlyList<string> images = [.. _editor.Project.Images, .. _editor.Project.LocalizedOf(LocalizedKind.Image)];
+            IReadOnlyList<string> images = [.. _editor.Project.FlatImages, .. _editor.Project.LocalizedOf(LocalizedKind.Image)];
             if (AssetSlot(texture.Name, width, localized ? Icons.Globe : Icons.Image, missing ? WarningColor : localized ? LocalizedColor : null, shown, DraggedImageOrLocalized, images, empty: "None", held: texture.Filled && !missing ? texture.Path : null) is { } picked)
             {
                 file.PickTexture(texture.Name, picked.Length == 0 ? null : picked);

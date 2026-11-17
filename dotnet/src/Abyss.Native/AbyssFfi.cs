@@ -943,7 +943,7 @@ public static unsafe partial class AbyssFfi
     /// ABI version this binding was written against. Checked once at world creation so that a
     /// mismatched native library is a clear startup error rather than memory corruption.
     /// </summary>
-    public const uint ExpectedAbiVersion = 189;
+    public const uint ExpectedAbiVersion = 190;
 
     /// <summary>Returns the native library's ABI version.</summary>
     [LibraryImport(Library)]
@@ -1861,6 +1861,11 @@ public static unsafe partial class AbyssFfi
         string path,
         void* settings,
         ulong* outImage);
+
+    /// <summary>Starts loading the cubemap an image is imported as, a sky's, and returns the id it will be known by; see <c>abyss_core::asset::AssetRegistry::load_cubemap</c>.</summary>
+    [LibraryImport(Library, StringMarshalling = StringMarshalling.Utf8)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int abyss_asset_load_cubemap(nint world, string path, ulong* outImage);
 
     /// <summary>Starts loading a mesh from a file and returns the id it will be known by.</summary>
     /// <remarks><c>settings</c> may be null, meaning the file said nothing.</remarks>
@@ -3397,6 +3402,16 @@ public static unsafe partial class AbyssFfi
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial int abyss_camera_sky(nint world, ulong camera, void* outSky, uint* outHas);
+
+    /// <summary>Gives a camera of the game's a skybox, or takes it away for a null one; see <c>abyss_core::skybox::set_skybox</c>.</summary>
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int abyss_camera_set_skybox(nint world, ulong camera, void* sky);
+
+    /// <summary>The skybox a camera of the game's has, and whether it has one.</summary>
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int abyss_camera_skybox(nint world, ulong camera, void* outSky, uint* outHas);
 
     /// <summary>Gives a camera of the game's a bloom, in HDR, or takes it away for a null bloom; see <c>abyss_core::post::set_bloom</c>.</summary>
     [LibraryImport(Library)]

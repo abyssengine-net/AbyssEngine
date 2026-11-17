@@ -266,6 +266,59 @@ public sealed partial class PanelsTests
     }
 
     /// <summary>
+    /// A line of Add Component that says why it cannot be added — a Sky on an entity that is no
+    /// camera — is drawn grayed: Enter with it first adds nothing, nor does a click on it, the list
+    /// staying open; the pointer resting on it says why; and a click on the line after it adds that.
+    /// </summary>
+    [Fact]
+    public void AGrayedLineOfAddComponentAddsNothing()
+    {
+        using World world = Painting();
+        using GuiRuntime gui = Start(world);
+
+        EditorViewModel editor = Inspecting();
+        var changes = new List<Change>();
+        editor.Inspector.Changed += changes.Add;
+        bool asked = false;
+        editor.Inspector.AddComponent.CatalogWanted += () => asked = true;
+
+        var panels = new Panels(editor);
+        Settle(gui, panels);
+        (float left, float right) = InspectorEdges(panels);
+        float across = (left + right) / 2f;
+
+        for (float y = 400f; y >= 60f && !asked; y -= 4f)
+        {
+            Click(gui, panels, across, y);
+        }
+
+        Assert.True(asked, "nothing up the middle of the inspector opened the list");
+        editor.Apply(Inspection(3, [new("Sky", "abyss_core"), new("Spin", "game")]));
+        Frame(gui, panels, GuiInputProbe.At(across, 0f));
+        Frame(gui, panels, GuiInputProbe.At(across, 0f));
+        Assert.Equal(["Sky", "Spin"], editor.Inspector.AddComponent.Results.Select(entry => entry.Component));
+        Assert.NotNull(editor.Inspector.AddComponent.Results[0].WhyNot);
+
+        Press(gui, panels, Key.Enter);
+        Assert.Empty(changes);
+
+        (Vector2 min, Vector2 max) = Assert.NotNull(panels.PlaceOfAddable("Sky"));
+        Click(gui, panels, (min + max) / 2f);
+        Assert.Empty(changes);
+
+        // "Only a 3D camera draws a sky": the only 3 drawn is the tooltip's.
+        ImFontPtr face = ImGui.GetIO().Fonts.Fonts[0];
+        int Threes() => AtlasGlyph.Of(face, '3')!.Value.Places().Count();
+        int before = Threes();
+        Idle(gui, panels, (min.X + max.X) / 2f, (min.Y + max.Y) / 2f);
+        Assert.True(Threes() > before, "the pointer resting on the grayed line says why it is grayed");
+
+        (Vector2 spinMin, Vector2 spinMax) = Assert.NotNull(panels.PlaceOfAddable("Spin"));
+        Click(gui, panels, (spinMin + spinMax) / 2f);
+        Assert.Equal("Spin", Assert.IsType<AddComponentChange>(Assert.Single(changes)).Component);
+    }
+
+    /// <summary>
     /// A section with nothing to show, a marker such as an Audio Listener, says so while it is open; one
     /// with a field does not.
     /// </summary>

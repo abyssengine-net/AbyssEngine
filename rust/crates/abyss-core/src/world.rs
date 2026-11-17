@@ -417,6 +417,8 @@ impl AbyssWorld {
         // The project's layers, and every camera's mask of them: before a camera is made, as a
         // requirement is taken only then.
         crate::layer::install(&mut app);
+        // What draws each camera's Skybox: Bevy's skybox, given while its cubemap is in hand.
+        crate::skybox::install(&mut app);
         // What a project's Time settings say of the game's clock, Bevy's own until it says: there from
         // the start, as a resource is an entity, so the world's entities are counted without it.
         app.init_resource::<crate::time::TimeSettings>();
@@ -5139,6 +5141,51 @@ impl AbyssWorld {
         crate::sky::sky_of(self.try_bevy_world()?, entity)
     }
 
+    /// Gives a camera of the game's the skybox `sky` says, or takes its skybox away; see
+    /// [`crate::skybox::set_skybox`].
+    ///
+    /// # Errors
+    ///
+    /// [`AbyssError::MalformedEntityId`] for bits that name no entity, and as
+    /// [`crate::skybox::set_skybox`] says.
+    pub fn set_skybox_of(
+        &mut self,
+        camera: u64,
+        sky: Option<&crate::skybox::CameraSkybox>,
+    ) -> AbyssResult<()> {
+        let entity = Entity::try_from_bits(camera).ok_or(AbyssError::MalformedEntityId(camera))?;
+        let registry = core::mem::take(&mut self.asset_registry);
+        let set = self
+            .try_bevy_world_mut()
+            .and_then(|world| crate::skybox::set_skybox(world, &registry, entity, sky));
+        self.asset_registry = registry;
+        set
+    }
+
+    /// Starts loading the cubemap the image at `path` is imported as, a sky's, and returns its id;
+    /// see [`crate::asset::AssetRegistry::load_cubemap`].
+    ///
+    /// # Errors
+    ///
+    /// As [`crate::asset::AssetRegistry::load_cubemap`] says.
+    pub fn load_cubemap(&mut self, path: &str) -> AbyssResult<u64> {
+        let mut registry = core::mem::take(&mut self.asset_registry);
+        let loaded = self.try_bevy_world_mut().and_then(|world| registry.load_cubemap(world, path));
+        self.asset_registry = registry;
+        loaded
+    }
+
+    /// The skybox a camera of the game's has; see [`crate::skybox::skybox_of`].
+    ///
+    /// # Errors
+    ///
+    /// [`AbyssError::MalformedEntityId`] for bits that name no entity, and
+    /// [`AbyssError::InvalidSky`] for an entity that is no camera.
+    pub fn skybox_of(&self, camera: u64) -> AbyssResult<Option<crate::skybox::CameraSkybox>> {
+        let entity = Entity::try_from_bits(camera).ok_or(AbyssError::MalformedEntityId(camera))?;
+        crate::skybox::skybox_of(self.try_bevy_world()?, &self.asset_registry, entity)
+    }
+
     /// Gives a camera of the game's the bloom `bloom` says, or takes it away; see
     /// [`crate::post::set_bloom`].
     ///
@@ -5975,6 +6022,13 @@ impl AbyssWorld {
             values.push((crate::tilemap::TILESET_CHOICE.to_owned(), json));
         }
 
+        // And a Skybox's cubemap, the same way; see `crate::skybox`.
+        if crate::skybox::is_skybox(world, id)
+            && let Some(json) = crate::skybox::image_choice(world, &self.asset_registry, entity)
+        {
+            values.push((crate::skybox::IMAGE_CHOICE.to_owned(), json));
+        }
+
         // And a UI element's, which it keeps as it keeps a sprite's; see `crate::ui::image`.
         if crate::ui::image::is_image_node(world, id)
             && let Some(json) = crate::ui::image::image_choice(world, &self.asset_registry, entity)
@@ -6157,6 +6211,16 @@ impl AbyssWorld {
             return chosen;
         }
 
+        // And a Skybox's cubemap.
+        if path == crate::skybox::IMAGE_CHOICE && crate::skybox::is_skybox(world, id) {
+            let mut registry = core::mem::take(&mut self.asset_registry);
+            let chosen = self
+                .try_bevy_world_mut()
+                .and_then(|world| crate::skybox::choose_image(world, &mut registry, entity, json));
+            self.asset_registry = registry;
+            return chosen;
+        }
+
         // And a UI element's.
         if path == crate::ui::image::IMAGE_CHOICE && crate::ui::image::is_image_node(world, id) {
             let mut registry = core::mem::take(&mut self.asset_registry);
@@ -6230,13 +6294,10 @@ impl AbyssWorld {
                     .and_then(|info| info.type_id())
                     == Some(type_id)
             }
-            // The registry answered a short name only because exactly one type has it.
+            // The registry answered a short name because one type has it, or the engine prefers
+            // one of the two that do.
             Some(Named::Unregistered(_)) => {
-                self.bevy_world().get_resource::<bevy_ecs::reflect::AppTypeRegistry>().and_then(
-                    |registry| {
-                        registry.read().get_with_short_type_path(name).map(|found| found.type_id())
-                    },
-                ) == Some(type_id)
+                crate::reflect::type_named(self.bevy_world(), name) == Some(type_id)
             }
             None => false,
         }

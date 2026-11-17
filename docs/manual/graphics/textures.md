@@ -146,7 +146,7 @@ Each face is as large as the image holds one, a quarter of a panorama's width, n
 
 The preview lays the six faces out as a cross four faces wide and three tall, as above, light brighter than white shown white.
 
-A material, a sprite or an interface draws an image set to Cubemap from its source file, flat, and the log says why. An HDR file can't be drawn flat at all.
+Only a camera's [Skybox](cameras.md#skybox) draws a cubemap. A sprite's, a material's or an interface's slot doesn't list an image set to Cubemap, and doesn't take one dropped on it. One given it anyway, before its Texture Type changed or from code, is drawn flat from its source file in the editor, or keeps the picture it had where it was drawn before the change, and isn't drawn at all in a built game; the log says why. An HDR file can't be drawn flat at all.
 
 ## Transparent edges
 
@@ -241,6 +241,6 @@ A load must have finished before `PixelsOf`: wait for it in a flow with `flow.Lo
 ## In the Scripting API
 
 - [ImportSettings](../../api/abyss.core.importsettings.md): a file's import settings, with [ImportTextureType](../../api/abyss.core.importtexturetype.md), [ImportCompression](../../api/abyss.core.importcompression.md), [ImportFilter](../../api/abyss.core.importfilter.md) and [ImportWrap](../../api/abyss.core.importwrap.md).
-- [AssetAccess](../../api/abyss.core.assetaccess.md): `CreateImage`, `UpdateImage`, `SetImageSampling`, `PixelsOf` and `LoadImage` from a system or a flow.
+- [AssetAccess](../../api/abyss.core.assetaccess.md): `CreateImage`, `UpdateImage`, `SetImageSampling`, `PixelsOf`, `LoadImage` and `LoadCubemap` from a system or a flow.
 - [ImageId](../../api/abyss.core.imageid.md) and [ImageAddress](../../api/abyss.core.imageaddress.md): an image loaded or made, and the key an addressable one is loaded by.
 - [ImageColor](../../api/abyss.core.imagecolor.md), [ImageSampling](../../api/abyss.core.imagesampling.md) and [ImagePixels](../../api/abyss.core.imagepixels.md): what an image's numbers are, how it is drawn, and its pixels read back.

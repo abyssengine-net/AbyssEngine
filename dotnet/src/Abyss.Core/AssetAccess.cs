@@ -27,6 +27,9 @@ public readonly struct AssetAccess
     /// <param name="image">The key the build wrote for an addressable image.</param>
     public ImageId LoadImage(ImageAddress image) => _world.LoadImage(image);
 
+    /// <inheritdoc cref="World.LoadCubemap(ImageAddress)"/>
+    public ImageId LoadCubemap(ImageAddress image) => _world.LoadCubemap(image);
+
     /// <summary>Starts loading a part of a model's mesh by its key — <c>Addresses.Models.Door.Meshes.Frame</c> — its model found by its identity wherever it is, then by its address.</summary>
     /// <param name="mesh">The key the build wrote for a mesh of an addressable model.</param>
     public MeshId LoadMesh(MeshAddress mesh) => _world.LoadMesh(mesh);

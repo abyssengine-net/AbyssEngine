@@ -35,6 +35,7 @@ public sealed class CameraEffectsTests
     public void EachIsLaidOutAsTheEngines()
     {
         Assert.Equal(60, Unsafe.SizeOf<CameraSky>());
+        Assert.Equal(16, Unsafe.SizeOf<CameraSkybox>());
         Assert.Equal(40, Unsafe.SizeOf<CameraBloom>());
         Assert.Equal(24, Unsafe.SizeOf<CameraDepthOfField>());
     }
@@ -68,6 +69,41 @@ public sealed class CameraEffectsTests
         ulong plain = Plain(world);
         Assert.Equal(AbyssStatus.InvalidSky, Assert.Throws<AbyssException>(() => world.SkyOf(plain)).Status);
         Assert.Equal(AbyssStatus.InvalidSky, Assert.Throws<AbyssException>(() => world.SetSky(plain, day)).Status);
+    }
+
+    /// <summary>
+    /// A camera starts with no skybox; given one it has it, read back as given, a clear day's
+    /// brightness and no turn where nothing says; taken away it has none; and a flat image's id, a
+    /// brightness below none, a number that is not one and an entity that is no camera are refused,
+    /// the skybox left as it was.
+    /// </summary>
+    [Fact]
+    public void AGamesCameraHasTheSkyboxItIsGiven()
+    {
+        using World world = World.Create(new WorldSetup { Assets = new AssetSetup(Path.GetTempPath()) });
+        ulong camera = Camera(world);
+        Assert.Null(world.SkyboxOf(camera));
+
+        ImageId cube = world.LoadCubemap("skies/day.png");
+        var day = new CameraSkybox(cube, 800f, 45f);
+        world.SetSkybox(camera, day);
+        Assert.Equal(day, world.SkyboxOf(camera));
+        Assert.Equal(new CameraSkybox(cube, 1000f, 0f), new CameraSkybox(cube));
+
+        ImageId flat = world.LoadImage("skies/day.png");
+        Assert.NotEqual(cube, flat);
+        foreach (CameraSkybox nothing in new[] { day with { Image = flat }, day with { Brightness = -1f }, day with { Turn = float.NaN } })
+        {
+            Assert.Equal(AbyssStatus.InvalidSky, Assert.Throws<AbyssException>(() => world.SetSkybox(camera, nothing)).Status);
+        }
+
+        Assert.Equal(day, world.SkyboxOf(camera));
+        world.SetSkybox(camera, null);
+        Assert.Null(world.SkyboxOf(camera));
+
+        ulong plain = Plain(world);
+        Assert.Equal(AbyssStatus.InvalidSky, Assert.Throws<AbyssException>(() => world.SkyboxOf(plain)).Status);
+        Assert.Equal(AbyssStatus.InvalidSky, Assert.Throws<AbyssException>(() => world.SetSkybox(plain, day)).Status);
     }
 
     /// <summary>

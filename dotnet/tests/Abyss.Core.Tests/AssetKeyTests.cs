@@ -205,6 +205,7 @@ public sealed class AssetKeyTests : IDisposable
 
         Assert.Equal(world.LoadPrefab("prefabs/enemy.prefab"), world.LoadPrefab(new PrefabAddress("stale", Id("prefabs/enemy.prefab"))));
         Assert.Equal(world.LoadImage("textures/stone.png"), world.LoadImage(new ImageAddress("stale", Id("textures/stone.png"))));
+        Assert.Equal(world.LoadCubemap("textures/stone.png"), world.LoadCubemap(new ImageAddress("stale", Id("textures/stone.png"))));
         Assert.Equal(world.LoadMaterial("materials/stone.mat"), world.LoadMaterial(new MaterialAddress("stale", Id("materials/stone.mat"))));
         Assert.Equal(world.LoadClip("clips/coin.anim"), world.LoadClip(new ClipAddress("stale", Id("clips/coin.anim"))));
         Assert.Equal(world.LoadAudioClip("audio/hit.wav"), world.LoadAudioClip(new AudioAddress("stale", Id("audio/hit.wav"))));
@@ -212,6 +213,7 @@ public sealed class AssetKeyTests : IDisposable
         var access = new AssetAccess(world);
         Assert.Equal(world.LoadPrefab("prefabs/enemy.prefab"), access.LoadPrefab(new PrefabAddress("stale", Id("prefabs/enemy.prefab"))));
         Assert.Equal(world.LoadImage("textures/stone.png"), access.LoadImage(new ImageAddress("stale", Id("textures/stone.png"))));
+        Assert.Equal(world.LoadCubemap("textures/stone.png"), access.LoadCubemap(new ImageAddress("stale", Id("textures/stone.png"))));
         Assert.Equal(world.LoadMaterial("materials/stone.mat"), access.LoadMaterial(new MaterialAddress("stale", Id("materials/stone.mat"))));
         Assert.Equal(world.LoadClip("clips/coin.anim"), access.LoadClip(new ClipAddress("stale", Id("clips/coin.anim"))));
         Assert.Equal(world.LoadAudioClip("audio/hit.wav"), access.LoadAudioClip(new AudioAddress("stale", Id("audio/hit.wav"))));

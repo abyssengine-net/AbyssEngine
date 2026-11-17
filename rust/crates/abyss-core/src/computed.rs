@@ -135,6 +135,10 @@ impl<T> CreateTypeData<T> for ReflectComputed {
 /// which the engine works out from the entity's layer and the camera's culling mask whenever either
 /// changes ([`crate::layer`]), so a scene keeps those and leaves it out.
 ///
+/// So is Bevy's `Skybox`, which the engine gives a camera from its own
+/// [`Skybox`](crate::skybox::Skybox) while its cubemap is in hand ([`crate::skybox`]): a scene keeps
+/// the engine's, which names its file.
+///
 /// `CameraMainTextureUsages` is the engine's statement too: what the GPU may do with a camera's
 /// main texture, flags every `Camera` requires (bevy_camera 0.19.1, `src/camera.rs:376-383` and
 /// `:1044-1047`) that the renderer's defaults fill in. Its type is opaque to reflection, so no
@@ -162,7 +166,7 @@ impl<T> CreateTypeData<T> for ReflectComputed {
 /// ([`PanelParts`](crate::ui::panel::PanelParts)), and made again for a panel without it, or whose
 /// camera is gone. It holds the pictures and is not reflected, so every Play named it as lost, and
 /// every Delete and Duplicate of a panel, when nothing was.
-fn bevy_computed() -> [TypeId; 52] {
+fn bevy_computed() -> [TypeId; 53] {
     use bevy_camera::primitives::{Aabb, CascadesFrusta, CubemapFrusta, Frustum, Sphere};
     use bevy_camera::visibility::{
         CascadesVisibleEntities, CubemapVisibleEntities, InheritedVisibility, ViewVisibility,
@@ -227,6 +231,8 @@ fn bevy_computed() -> [TypeId; 52] {
         TypeId::of::<bevy_picking::hover::Hovered>(),
         // Worked out from an entity's layer and a camera's mask of them; see `crate::layer`.
         TypeId::of::<bevy_camera::visibility::RenderLayers>(),
+        // Worked out from a camera's own Skybox; see `crate::skybox`.
+        TypeId::of::<bevy_light::Skybox>(),
     ]
 }
 

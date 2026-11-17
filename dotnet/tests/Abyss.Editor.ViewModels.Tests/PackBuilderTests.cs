@@ -552,6 +552,81 @@ public sealed class PackBuilderTests : IDisposable
     }
 
     /// <summary>
+    /// The project tells an image imported as a Cubemap from the rest, which a sprite or a material
+    /// is given; the one a scene's Skybox draws goes into the pack as that cubemap; and a world with
+    /// nothing but the pack has it in hand for the scene's camera, the flat image of the same file
+    /// never asked for.
+    /// </summary>
+    [Fact]
+    public void ASkyboxsCubemapGoesIntoThePackAndAGameHasIt()
+    {
+        Directory.CreateDirectory(Path.Combine(Assets, "skies"));
+        File.WriteAllBytes(Path.Combine(Assets, "skies", "day.hdr"), Hdr(16, 8));
+        World made = Ready(Assets);
+        EditorViewModel editor = Editor(made, Assets);
+        AssetDatabase database = editor.Project.Database;
+        Assert.Contains("skies/day.hdr", editor.Project.FlatImages);
+        database.Set("skies/day.hdr", database.SettingsOf("skies/day.hdr") with { TextureType = ImportTextureType.Cubemap });
+        Assert.Equal(["skies/day.hdr"], editor.Project.Cubemaps);
+        Assert.Equal(["textures/stone.png"], editor.Project.FlatImages);
+        Assert.True(editor.Project.IsCubemap("skies/day.hdr"));
+
+        CommandBuffer commands = made.CreateCommandBuffer();
+        SpawnBatch batch = commands.Spawn(made.CreateArchetype(made.Transform().Id), 1);
+        batch.GetSpan<Transform>(0)[0] = Transform.Identity;
+        ulong eye = batch.Entities[0];
+        made.Apply(commands);
+        Assert.True(made.AddComponent(eye, made.ComponentByName("Camera3d")!.Value));
+        made.SetSkybox(eye, new CameraSkybox(made.LoadCubemap("skies/day.hdr"), 800f));
+        using (FileStream level = File.Create(Path.Combine(Assets, "scenes", "level.scene")))
+        {
+            SceneJson.Write(SceneFile.Capture(made, [eye]).Document, level);
+        }
+
+        editor.Show();
+        editor.Pack.Start(Packed);
+        Built(editor);
+        Assert.NotNull(editor.Pack.Last?.Written);
+        using (Pack pack = Pack.Open(Packed))
+        {
+            Assert.Equal(PackEntryKind.Image, pack.Find("skies/day.hdr").Kind);
+        }
+
+        World world = Ready(Path.Combine(_game, "player", "assets"));
+        world.MountPack(Packed);
+        SceneId scene = world.SceneLoader.Load("scenes/level.scene", SceneMode.Additive);
+        for (int step = 0; step < 2_000 && world.SceneLoader.StateOf(scene) != SceneState.Active; step++)
+        {
+            world.SceneLoader.Step();
+            world.Tick();
+            Thread.Sleep(0);
+        }
+
+        Assert.Equal(SceneState.Active, world.SceneLoader.StateOf(scene));
+        CameraSkybox sky = world.SkyboxOf(Assert.Single(world.EntitiesIn(scene)))!.Value;
+        Assert.Equal((800f, 0f), (sky.Brightness, sky.Turn));
+        Assert.Equal(world.LoadCubemap("skies/day.hdr"), sky.Image);
+        Assert.Equal(AssetState.Loaded, world.StateOf(sky.Image));
+    }
+
+    /// <summary>
+    /// A Radiance HDR file <paramref name="width"/> by <paramref name="height"/>, a sky's blue, its
+    /// rows written flat, which a reader takes where a row does not start with the run-length mark.
+    /// </summary>
+    private static byte[] Hdr(int width, int height)
+    {
+        byte[] header = System.Text.Encoding.ASCII.GetBytes($"#?RADIANCE\nFORMAT=32-bit_rle_rgbe\n\n-Y {height} +X {width}\n");
+        byte[] pixels = new byte[width * height * 4];
+        for (int at = 0; at < pixels.Length; at += 4)
+        {
+            // Red, green and blue over 256, times two to the exponent less 128: 0.75, 1.125, 1.875.
+            (pixels[at], pixels[at + 1], pixels[at + 2], pixels[at + 3]) = ((byte)96, (byte)144, (byte)240, (byte)129);
+        }
+
+        return [.. header, .. pixels];
+    }
+
+    /// <summary>
     /// The UI document a scene's UI Document names goes into the pack, as a prefab is, and the image
     /// one of its elements draws with it, named where it was before it moved; and a world with
     /// nothing but the pack shows it as the game plays, its class made, its text the document's and

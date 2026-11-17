@@ -621,7 +621,7 @@ internal sealed partial class Panels
 
         IReadOnlyList<AddableEntry> results = add.Results;
 
-        if (enter && results.Count > 0)
+        if (enter && results.Count > 0 && results[0].WhyNot is null)
         {
             add.Add(results[0]);
             ImGui.CloseCurrentPopup();
@@ -644,16 +644,22 @@ internal sealed partial class Panels
             {
                 ImGui.PushID(entry.Component);
 
+                ImGui.BeginDisabled(entry.WhyNot is not null);
                 if (Buttons.Selectable(entry.Title, false, ImGuiSelectableFlags.AllowOverlap))
                 {
                     add.Add(entry);
                     ImGui.CloseCurrentPopup();
                 }
 
+                ImGui.EndDisabled();
                 _addablePlaces[entry.Component] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
 
                 // What the code calls it, where the line reads otherwise, as a section's header says.
-                if (entry.Editor is null && entry.Title != entry.Component)
+                if (entry.WhyNot is not null)
+                {
+                    Tooltips.ForItem(entry.WhyNot);
+                }
+                else if (entry.Editor is null && entry.Title != entry.Component)
                 {
                     Tooltips.ForItem(entry.Component);
                 }

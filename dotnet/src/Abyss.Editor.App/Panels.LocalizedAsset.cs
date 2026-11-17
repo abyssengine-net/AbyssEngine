@@ -95,7 +95,7 @@ internal sealed partial class Panels
     {
         (string icon, Vector4? tint, IReadOnlyList<string> choices) = kind switch
         {
-            LocalizedKind.Image => (Icons.Image, (Vector4?)null, _editor.Project.Images),
+            LocalizedKind.Image => (Icons.Image, (Vector4?)null, _editor.Project.FlatImages),
             LocalizedKind.Sound => (Icons.FileAudio, AudioColor, _editor.Project.AudioClips),
             LocalizedKind.Font => (Icons.TextAa, (Vector4?)null, _editor.Project.Fonts),
             _ => (Icons.FileDashed, (Vector4?)null, (IReadOnlyList<string>)[]),

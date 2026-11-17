@@ -41,6 +41,7 @@ public sealed class ManualViewModel
 
         ["Camera"] = "manual/graphics/cameras#camera",
         ["Sky"] = "manual/graphics/cameras#sky",
+        ["Skybox"] = "manual/graphics/cameras#skybox",
         ["DistanceFog"] = "manual/graphics/cameras#distance-fog",
         ["Hdr"] = "manual/graphics/cameras#hdr",
         ["Bloom"] = "manual/graphics/cameras#bloom",
