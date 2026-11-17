@@ -1,0 +1,38 @@
+# AGENTS.md
+
+Instructions for AI coding agents working on the AbyssEngine repository itself: the engine, its editor and its packages. People read [CONTRIBUTING.md](CONTRIBUTING.md); everything there applies here too. For making a game with the engine, see the skills at https://github.com/abyssengine-net/AbyssSkills instead.
+
+## What is where
+
+- `rust/` — the engine's Rust: `abyss-core` (the world, rendering, assets, scenes, UI, input, audio, animation and the rest, on Bevy), `abyss-ffi` (the C ABI the C# side calls), `abyss-player` (a built game's executable), and the native libraries the packages wrap (`abyss-box2d`, `abyss-jolt`, `abyss-recast`, `abyss-astcenc`).
+- `dotnet/src/` — the C# side: `Abyss.Core` (the API games are written against), `Abyss.Native` (the bindings), `Abyss.SourceGenerators` (what a game's build generates, and the analyzers that refuse mistakes), and the editor: `Abyss.Editor.App` (the program and its Dear ImGui panels), `Abyss.Editor.Gui` (the Dear ImGui runtime), `Abyss.Editor.ViewModels` (the editor's logic, free of any UI toolkit).
+- `dotnet/tests/` — the C# test projects; `dotnet/samples/` — sample games (`Abyss.Orbit`, `Abyss.CubeGrid`).
+- `packages/` — the engine's own packages (Physics 2D, Physics 3D, Navigation), each with its C# and Rust.
+- `templates/` — the projects the Hub makes new games from.
+- `docs/` — the published manual (`docs/manual`, `docs/tutorials`) and the generated Scripting API reference (`docs/api`).
+- `tools/` — `build.ps1` (everything in one command), `test-linux.ps1` (the tests in a Linux container), `inspect-editor.ps1` (drives the real editor and checks it by screenshots).
+
+## Build and test
+
+```powershell
+./tools/build.ps1                                          # cargo fmt --check, clippy, cargo test, dotnet build and test
+dotnet build dotnet/Abyss.slnx                             # the C# side; it runs cargo itself
+dotnet test dotnet/tests/<Project>                         # one test project
+cargo test --manifest-path rust/Cargo.toml -p abyss-core   # one crate
+```
+
+- `Abyss.ApiReference.Tests` writes `docs/api` again from the public doc comments and fails once when it changed anything: run it a second time, and commit `docs/api` with the change.
+- `Abyss.Editor.App.Tests` takes several minutes. Run what your change touches, then everything before you finish.
+- Building the editor or a sample can stamp `dotnet/samples/*/settings/project.json` and `packages/.gitignore`; put them back unless the change is about them.
+
+## Rules
+
+- **Tests.** A change comes with tests. A bug fix comes with a test that fails without the fix: check that it does by undoing the fix once.
+- **Style.** Follow the code around you. C# builds with warnings as errors and enforced code style; Rust passes `cargo fmt` and `clippy -D warnings`.
+- **ECS.** Components are data with no methods; behavior lives in systems. Do not add object-style APIs on components.
+- **The editor.** Panels draw with Dear ImGui in `Abyss.Editor.App`; logic and state belong in `Abyss.Editor.ViewModels`, which must not reference any UI library. Buttons go through the `Buttons` helpers, never `ImGui.Button` (`ButtonsAreTheEditorsOwnTests` enforces it); icons are Phosphor's filled icons from the `Icons` class. Do not add hint lines or explanatory paragraphs to the editor's UI.
+- **Comments** say why the code is as it is — an upstream invariant with its file and line, a unit, a thread, an error case — not what it does. No history, no dates, no issue or task numbers. Every public member has a one-line summary: the API reference is made from them.
+- **Words.** American English everywhere, from identifiers to commit messages. Do not name other game engines in code, docs or commits; Bevy and the engine's dependencies are named.
+- **Commits** say what changed and why. No `Co-authored-by` trailers, for people or tools.
+- **The manual.** A change a game developer would notice is described in `docs/manual`.
+- **Versions.** A large feature raises the engine's minor version, a small fix the last number. A package is published when its version is raised on `main`, so raise it only with a change that should ship.
