@@ -171,6 +171,19 @@ public static unsafe class TextureImporter
     public static bool IsImage(string path) =>
         Extensions.Any(extension => path.EndsWith(extension, StringComparison.OrdinalIgnoreCase));
 
+    /// <summary>
+    /// What a pack names the light a cubemap's sky gives after the cubemap's own path: its diffuse cube,
+    /// then its specular one, as <c>abyss_core::texture::LIGHT_SUFFIXES</c> reads them.
+    /// </summary>
+    public static IReadOnlyList<string> LightSuffixes { get; } = ["#diffuse", "#specular"];
+
+    /// <summary>
+    /// Where a cubemap's import keeps the light its sky gives, beside <paramref name="artifact"/>:
+    /// <c>&lt;id&gt;.diffuse.ktx2</c>, then <c>&lt;id&gt;.specular.ktx2</c>, as the import writes them.
+    /// </summary>
+    public static IReadOnlyList<string> LightMapsOf(string artifact) =>
+        [Path.ChangeExtension(artifact, ".diffuse.ktx2"), Path.ChangeExtension(artifact, ".specular.ktx2")];
+
     /// <summary>The importer's version: a texture imported by any other is imported again.</summary>
     public static uint Version
     {

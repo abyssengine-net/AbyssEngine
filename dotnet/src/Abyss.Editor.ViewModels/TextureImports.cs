@@ -523,7 +523,7 @@ public sealed class TextureImports
             var file = new FileInfo(job.Source);
             string hash = TextureCache.HashOf(job.Source);
             ImportedTexture made = job.Held is { } held && held.Hash == hash && held.Pixels == job.Settings.PixelSettings()
-                && held.Importer == TextureImporter.Version && File.Exists(job.Artifact)
+                && held.Importer == TextureImporter.Version && TextureCache.IsWhole(job.Artifact, job.Settings)
                 ? held.Made
                 : TextureImporter.Import(job.Source, job.Settings, job.Artifact);
 

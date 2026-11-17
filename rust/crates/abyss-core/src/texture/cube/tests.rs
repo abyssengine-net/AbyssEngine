@@ -343,6 +343,45 @@ fn a_cubemap_is_read_as_a_cube_and_refused_where_a_flat_image_is() {
     }
 }
 
+/// A cubemap's import writes the light its sky gives beside it: the diffuse cube 32 texels a face,
+/// one level, and the specular cube as large as the sky's faces, mipmapped to one texel, its first
+/// level the sky; each readable as a cube. A sky brighter at the top lights what faces up more.
+#[test]
+fn a_cubemaps_import_writes_the_light_its_sky_gives() {
+    let root = folder("light");
+    let source = root.join("sky.png");
+    png(&source, 128, 64, |_, y| if y < 32 { [255, 255, 255] } else { [20, 20, 20] });
+    let artifact = root.join("sky.ktx2");
+    import(&source, &cubemap(0), &artifact).unwrap();
+    let [diffuse, specular] = crate::texture::light_maps_of(&artifact);
+    assert_eq!(diffuse, root.join("sky.diffuse.ktx2"));
+    assert_eq!(specular, root.join("sky.specular.ktx2"));
+
+    let (size, faces) = faces_of(&diffuse, 0);
+    assert_eq!(size, super::light::DIFFUSE_SIZE);
+    let middle = (size / 2 * size + size / 2) as usize;
+    assert!(
+        faces[2][middle][0] > faces[3][middle][0] * 4.0,
+        "up {:?}, down {:?}",
+        faces[2][middle],
+        faces[3][middle]
+    );
+
+    let (sky_size, sky) = faces_of(&artifact, 0);
+    let (size, first) = faces_of(&specular, 0);
+    assert_eq!((size, first), (sky_size, sky), "its first level is the sky");
+    let bytes = std::fs::read(&specular).unwrap();
+    assert_eq!(ktx2::Reader::new(&bytes[..]).unwrap().header().level_count, mip_count(size, size));
+
+    let sampler = cubemap(0).image().unwrap().sampler();
+    for map in [&diffuse, &specular] {
+        let bytes = std::fs::read(map).unwrap();
+        let read =
+            read_any(map, &bytes, false, sampler.clone(), CompressedImageFormats::all()).unwrap();
+        assert!(is_cube(&read));
+    }
+}
+
 /// A cubemap's preview is a cross four faces wide and three tall, each face where a cross has it
 /// and the cells none takes dark.
 #[test]

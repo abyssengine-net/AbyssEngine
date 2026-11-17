@@ -146,6 +146,8 @@ Each face is as large as the image holds one, a quarter of a panorama's width, n
 
 The preview lays the six faces out as a cross four faces wide and three tall, as above, light brighter than white shown white.
 
+The import also makes the light the sky gives a scene, for a [Skybox](cameras.md#skybox) that lights what its camera sees: a soft cube 32 pixels a face, the light a matte surface gets facing each way, and a cube as large as the sky's faces, at most 256 a face, whose smaller mipmaps hold the sky as rougher and rougher surfaces reflect it. Both are worked out when the image is imported, so a game draws them with no work of its own, in a browser too, and they take at most about 2 MB beside the sky, whatever its size.
+
 Only a camera's [Skybox](cameras.md#skybox) draws a cubemap. A sprite's, a material's or an interface's slot doesn't list an image set to Cubemap, and doesn't take one dropped on it. One given it anyway, before its Texture Type changed or from code, is drawn flat from its source file in the editor, or keeps the picture it had where it was drawn before the change, and isn't drawn at all in a built game; the log says why. An HDR file can't be drawn flat at all.
 
 ## Transparent edges

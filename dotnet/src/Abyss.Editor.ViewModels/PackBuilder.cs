@@ -1777,6 +1777,24 @@ public sealed partial class PackBuilder
                     {
                         writer.Add(image.Id, 1, PackEntryKind.SpriteSheet, image.Path + SheetSuffix, System.Text.Encoding.UTF8.GetBytes(sheet));
                     }
+
+                    // A cubemap's light beside it, under the names the world reads it by.
+                    if (image.Settings.TextureType == ImportTextureType.Cubemap)
+                    {
+                        IReadOnlyList<string> lights = TextureImporter.LightMapsOf(artifact);
+                        for (int at = 0; at < lights.Count; at++)
+                        {
+                            if (File.Exists(lights[at]))
+                            {
+                                writer.AddImage(image.Id, (uint)(2 + at), image.Path + TextureImporter.LightSuffixes[at], image.Settings, File.ReadAllBytes(lights[at]));
+                            }
+                            else
+                            {
+                                notes.Add($"{image.Path} has no light imported beside it, so the sky lights nothing in {pack.File}");
+                                break;
+                            }
+                        }
+                    }
                 }
 
                 foreach (Model model in plan.Models.Where(model => pack.Files.Contains(model.Path)))

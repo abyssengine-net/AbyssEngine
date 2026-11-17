@@ -15,10 +15,10 @@ public sealed partial class PanelsTests
             new ComponentSnapshot(
                 new ComponentId(31),
                 SkyboxEditor.Component,
-                16,
+                24,
                 true,
                 true,
-                [new FieldSnapshot("brightness", 8, FieldKind.F32, [1000]), new FieldSnapshot("turn", 12, FieldKind.F32, [0])],
+                [new FieldSnapshot("brightness", 8, FieldKind.F32, [1000]), new FieldSnapshot("turn", 12, FieldKind.F32, [0]), new FieldSnapshot("lights_scene", 16, FieldKind.Bool, [1]), new FieldSnapshot("light_intensity", 20, FieldKind.F32, [900])],
                 Choices: [new ChoiceSnapshot(new ComponentChoice(SkyboxEditor.Image, []), image)]),
         ]);
 

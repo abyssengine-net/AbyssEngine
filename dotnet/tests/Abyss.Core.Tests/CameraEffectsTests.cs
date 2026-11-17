@@ -35,7 +35,7 @@ public sealed class CameraEffectsTests
     public void EachIsLaidOutAsTheEngines()
     {
         Assert.Equal(60, Unsafe.SizeOf<CameraSky>());
-        Assert.Equal(16, Unsafe.SizeOf<CameraSkybox>());
+        Assert.Equal(24, Unsafe.SizeOf<SkyboxLayout>());
         Assert.Equal(40, Unsafe.SizeOf<CameraBloom>());
         Assert.Equal(24, Unsafe.SizeOf<CameraDepthOfField>());
     }
@@ -73,9 +73,10 @@ public sealed class CameraEffectsTests
 
     /// <summary>
     /// A camera starts with no skybox; given one it has it, read back as given, a clear day's
-    /// brightness and no turn where nothing says; taken away it has none; and a flat image's id, a
-    /// brightness below none, a number that is not one and an entity that is no camera are refused,
-    /// the skybox left as it was.
+    /// brightness, no turn and lighting the scene where nothing says, and whether it lights it read
+    /// back as told; taken away it has none; and a flat image's id, a brightness or a light below
+    /// none, a number that is not one and an entity that is no camera are refused, the skybox left as
+    /// it was.
     /// </summary>
     [Fact]
     public void AGamesCameraHasTheSkyboxItIsGiven()
@@ -85,14 +86,17 @@ public sealed class CameraEffectsTests
         Assert.Null(world.SkyboxOf(camera));
 
         ImageId cube = world.LoadCubemap("skies/day.png");
-        var day = new CameraSkybox(cube, 800f, 45f);
+        var day = new CameraSkybox(cube, 800f, 45f, LightsScene: false, LightIntensity: 600f);
         world.SetSkybox(camera, day);
         Assert.Equal(day, world.SkyboxOf(camera));
-        Assert.Equal(new CameraSkybox(cube, 1000f, 0f), new CameraSkybox(cube));
+        Assert.Equal(new CameraSkybox(cube, 1000f, 0f, true, 900f), new CameraSkybox(cube));
+        world.SetSkybox(camera, day with { LightsScene = true });
+        Assert.Equal(day with { LightsScene = true }, world.SkyboxOf(camera));
+        world.SetSkybox(camera, day);
 
         ImageId flat = world.LoadImage("skies/day.png");
         Assert.NotEqual(cube, flat);
-        foreach (CameraSkybox nothing in new[] { day with { Image = flat }, day with { Brightness = -1f }, day with { Turn = float.NaN } })
+        foreach (CameraSkybox nothing in new[] { day with { Image = flat }, day with { Brightness = -1f }, day with { Turn = float.NaN }, day with { LightIntensity = -1f } })
         {
             Assert.Equal(AbyssStatus.InvalidSky, Assert.Throws<AbyssException>(() => world.SetSkybox(camera, nothing)).Status);
         }

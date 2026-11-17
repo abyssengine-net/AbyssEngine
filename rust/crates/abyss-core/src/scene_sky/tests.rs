@@ -112,3 +112,26 @@ fn an_orthographic_view_leaves_the_skybox_out() {
     world.entity_mut(engine).insert(Projection::Perspective(PerspectiveProjection::default()));
     assert_eq!(drawn(&mut world, engine), (Some(day.top), Some(1000.0)));
 }
+
+/// The light the game's camera's sky gives lights the Scene panel too, in an orthographic view as
+/// in any, and goes with the switch.
+#[test]
+fn the_scene_panel_is_lit_by_the_game_s_sky() {
+    let mut world = World::new();
+    let engine = engine(&mut world);
+    let game = camera(&mut world, 0);
+    let light = bevy_light::EnvironmentMapLight { intensity: 700.0, ..Default::default() };
+    world.entity_mut(game).insert((skybox(1000.0), light));
+    let lit = |world: &mut World| {
+        world.run_system_once(follow).expect("it runs");
+        world.get::<bevy_light::EnvironmentMapLight>(engine).map(|light| light.intensity)
+    };
+
+    assert_eq!(lit(&mut world), None, "not until the switch is on");
+    set_scene_sky(&mut world, true);
+    assert_eq!(lit(&mut world), Some(700.0));
+    world.entity_mut(engine).insert(Projection::Orthographic(OrthographicProjection::default_3d()));
+    assert_eq!(lit(&mut world), Some(700.0), "orthographic too");
+    set_scene_sky(&mut world, false);
+    assert_eq!(lit(&mut world), None);
+}

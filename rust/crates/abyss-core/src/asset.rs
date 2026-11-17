@@ -56,6 +56,7 @@ use bevy_color::{Color, LinearRgba};
 use bevy_ecs::world::World;
 use bevy_image::{
     CompressedImageFormatSupport, CompressedImageFormats, Image, ImageLoaderSettings,
+    ImageSamplerDescriptor,
 };
 use bevy_material::AlphaMode;
 use bevy_mesh::{Indices, Mesh, PrimitiveTopology};
@@ -735,6 +736,9 @@ pub struct AssetRegistry {
     /// The cubemaps a path was imported as, each an image of its own beside the flat image the same
     /// path is; see [`load_cubemap`](Self::load_cubemap).
     loaded_cubemaps: HashMap<String, u64>,
+    /// The light each cubemap's sky gives, by the cubemap's id: its diffuse cube and its specular
+    /// one, filled with it; see [`crate::skybox::SkyLights`].
+    sky_lights: HashMap<u64, [Handle<Image>; 2]>,
     /// Each material a material file's was before a reload made the file's another — switched
     /// between Bevy's own surface and a shader — by its id and its asset, with the id of the one
     /// the file's is now: a snapshot taken before, Play's or an undo's, still holds the old one,
@@ -918,6 +922,7 @@ impl Default for AssetRegistry {
             loaded_materials: HashMap::default(),
             loaded_images: HashMap::default(),
             loaded_cubemaps: HashMap::default(),
+            sky_lights: HashMap::default(),
             replaced_materials: Vec::new(),
             missing_materials: std::collections::HashSet::default(),
             material_sources: HashMap::default(),
@@ -3264,12 +3269,15 @@ impl AssetRegistry {
             return Ok(found);
         }
 
-        let handle = world
-            .get_resource::<Assets<Image>>()
-            .ok_or(AbyssError::AssetsNotEnabled)?
-            .reserve_handle();
+        let images = world.get_resource::<Assets<Image>>().ok_or(AbyssError::AssetsNotEnabled)?;
+        let handle = images.reserve_handle();
+        let lights = [images.reserve_handle(), images.reserve_handle()];
+        if let Some(mut kept) = world.get_resource_mut::<crate::skybox::SkyLights>() {
+            kept.keep(&handle, lights.clone());
+        }
         let id = self.images.insert(handle);
         self.loaded_cubemaps.insert(path.to_owned(), id);
+        self.sky_lights.insert(id, lights);
         self.paths.insert(id, path.to_owned());
         self.fill_cubemap(world, path, id);
         Ok(id)
@@ -3280,21 +3288,33 @@ impl AssetRegistry {
         self.loaded_cubemaps.values().any(|&found| found == id)
     }
 
-    /// Puts what `path` is imported as into cubemap `id` where it is a cube; and empties it where
-    /// there is no import, or the import is of another Texture Type, which the log says.
+    /// Puts what `path` is imported as into cubemap `id` where it is a cube, and the light its sky
+    /// gives into that light's two cubes; and empties them where there is no import, or the import
+    /// is of another Texture Type, which the log says.
     fn fill_cubemap(&mut self, world: &mut World, path: &str, id: u64) {
         let Ok(handle) = self.image(id) else {
             return;
         };
-        let read = match self.imports.get(path) {
-            Some(imported) => Self::import_reading(world, imported.settings, ImportColor::AsFormat)
-                .and_then(|(_, sampler, formats)| {
+        let (read, lit) = match self.imports.get(path) {
+            Some(imported) => {
+                let reading = Self::import_reading(world, imported.settings, ImportColor::AsFormat);
+                let read = reading.clone().and_then(|(_, sampler, formats)| {
                     crate::texture::read_cube(&imported.artifact, sampler, formats)
-                })
-                .map(Some),
-            None => self.packed_cube(world, path),
+                });
+                let lit = reading.and_then(|(_, _, formats)| {
+                    let [diffuse, specular] = crate::texture::light_maps_of(&imported.artifact);
+                    let light = |at: &std::path::Path| {
+                        crate::texture::read_cube(at, ImageSamplerDescriptor::linear(), formats)
+                    };
+                    Ok([light(&diffuse)?, light(&specular)?])
+                });
+                (read.map(Some), lit.map(Some))
+            }
+            None => (self.packed_cube(world, path), self.packed_light(world, path)),
         };
 
+        let lights = self.sky_lights.get(&id).cloned();
+        let sky = matches!(read, Ok(Some(_)));
         let Some(mut images) = world.get_resource_mut::<Assets<Image>>() else {
             return;
         };
@@ -3310,6 +3330,26 @@ impl AssetRegistry {
                 bevy_log::warn!("{path} draws no sky: {why}");
             }
         }
+
+        let Some(lights) = lights else {
+            return;
+        };
+        match lit {
+            Ok(Some(maps)) => {
+                for (light, map) in lights.iter().zip(maps) {
+                    let _ = images.insert(light.id(), map);
+                }
+            }
+            failed => {
+                for light in &lights {
+                    images.remove(light.id());
+                }
+                // Where the sky was read, the light beside it was not: why the sky's own log says.
+                if let (true, Err(why)) = (sky, failed) {
+                    bevy_log::warn!("{path} lights nothing: {why}");
+                }
+            }
+        }
     }
 
     /// The cubemap a pack mounted holds at `path`; `None` where no pack holds the path.
@@ -3321,6 +3361,27 @@ impl AssetRegistry {
         let (_, sampler, formats) = Self::import_reading(world, imported, ImportColor::AsFormat)?;
         crate::texture::read_cube_bytes(std::path::Path::new(path), ktx2, sampler, formats)
             .map(Some)
+    }
+
+    /// The light a pack mounted holds beside the cubemap at `path`, its diffuse cube and its
+    /// specular one; `None` where no pack holds the path's light.
+    fn packed_light(&self, world: &World, path: &str) -> AbyssResult<Option<[Image; 2]>> {
+        let mut maps = Vec::with_capacity(2);
+        for suffix in crate::texture::LIGHT_SUFFIXES {
+            let entry = format!("{path}{suffix}");
+            let Some(bytes) = self.packs.read(&entry, EntryKind::Image)? else {
+                return Ok(None);
+            };
+            let (imported, ktx2) = crate::pack::image_of(&entry, &bytes)?;
+            let (_, _, formats) = Self::import_reading(world, imported, ImportColor::AsFormat)?;
+            maps.push(crate::texture::read_cube_bytes(
+                std::path::Path::new(&entry),
+                ktx2,
+                ImageSamplerDescriptor::linear(),
+                formats,
+            )?);
+        }
+        Ok(maps.try_into().ok())
     }
 
     /// The image a pack mounted holds at `path`, read as its import is, its numbers read as `color`

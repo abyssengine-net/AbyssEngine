@@ -103,6 +103,8 @@ Ambient light comes from no direction in particular and lights everything a litt
 | **Brightness** | How bright it is, in candela per square meter: about 500 for a day, 50 for a night. It starts at 80. |
 | **Affects Lightmapped Meshes** | Whether it lights meshes that carry a lightmap. |
 
+A camera whose [Skybox](cameras.md#skybox) lights the scene takes its ambient light from the sky instead of the world's, unless it has an Ambient Light of its own.
+
 From code, `World.SetAmbientLight` gives a camera its own ambient light, and null puts it back to the world's. `AmbientLightOf` reads it, null where the camera sees by the world's. The world's own ambient light is Bevy's `GlobalAmbientLight` resource, which your game's [Rust](../concepts/rust.md) can change.
 
 ## Layers

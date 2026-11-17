@@ -85,13 +85,17 @@ world.SetSky(camera, CameraSky.Gradient(
 
 ## Skybox
 
-**Add Component ▸ Skybox** on a camera draws an image imported as a Cubemap behind everything it sees, where its clear color would show: a sky photographed all round, or one painted. Set the image's **Texture Type** to **Cubemap** first (see [Cubemaps](textures.md#cubemaps)).
+**Add Component ▸ Skybox** on a camera draws an image imported as a Cubemap behind everything it sees, where its clear color would show: a sky photographed all round, or one painted. It also lights what the camera sees with that sky. Set the image's **Texture Type** to **Cubemap** first (see [Cubemaps](textures.md#cubemaps)).
 
 | Field | What it does |
 | --- | --- |
 | **Image** | The cubemap. Its slot lists the project's images imported as a Cubemap, and takes one dragged from the Project panel. |
 | **Brightness** | How bright it is drawn, in candela per square meter: about 1,000 for a clear day at a camera's own exposure. |
 | **Turn** | How far it is turned about the up axis, in degrees, as the same turn about Y turns an entity. |
+| **Lights the Scene** | Lights each surface the camera sees with the sky around it: a matte one by the light coming from the way it faces, a shiny one by reflecting the sky, sharp or blurred as its roughness says. On to begin with. |
+| **Light Intensity** | How strong that light is, in candela per square meter: about 900 beside a sky drawn at 1,000. |
+
+The sky's light adds to the scene's own lights, and takes the place of the world's ambient light for its camera: a mirror shows the sky, not a flat gray on top of it. An **Ambient Light** you put on the camera itself still adds to it. The sky's light casts no shadows, so a sun in the sky still wants a **Directional Light** of its own, turned to match it, for the shadows. Its import makes the light along with the sky (see [Cubemaps](textures.md#cubemaps)), so nothing is worked out while the game runs.
 
 A camera draws a Sky or a Skybox, not both: Add Component grays out the one a camera can't have, and says why when you rest the pointer on it. Only a 3D camera draws either. The Scene view draws the game camera's sky too while its **Sky** button is on (see [The sky](../editor/scene-view.md#the-sky)). Nothing is drawn until the cubemap's import is done, nor while the image is imported as another Texture Type, and the log says why.
 
@@ -99,10 +103,10 @@ From code, `LoadCubemap` gives the cubemap a file is imported as, with an id of 
 
 ```csharp
 ImageId day = flow.Assets.LoadCubemap(Addresses.Skies.Day);
-world.SetSkybox(camera, new CameraSkybox(day, Brightness: 1000f, Turn: 30f));
+world.SetSkybox(camera, new CameraSkybox(day, Brightness: 1000f, Turn: 30f, LightsScene: true, LightIntensity: 900f));
 ```
 
-`SetSkybox` writes nothing where the camera has that skybox already, so a flow may turn the sky a little every frame. An id `LoadCubemap` did not give, a brightness below zero and a number that is not one are refused with an `AbyssException`, and the camera is left as it was. A cubemap loaded only from code goes into a built game when it is addressable, which is what gives it its key (see [Addresses and labels](../concepts/assets.md#addresses-and-labels)); one a scene's Skybox draws goes in with the scene.
+`SetSkybox` writes nothing where the camera has that skybox already, so a flow may turn the sky a little every frame. An id `LoadCubemap` did not give, a brightness or a light intensity below zero and a number that is not one are refused with an `AbyssException`, and the camera is left as it was. A cubemap loaded only from code goes into a built game when it is addressable, which is what gives it its key (see [Addresses and labels](../concepts/assets.md#addresses-and-labels)); one a scene's Skybox draws goes in with the scene.
 
 ## Distance Fog
 

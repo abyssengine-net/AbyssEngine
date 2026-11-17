@@ -60,7 +60,13 @@ fn camera(world: &mut AbyssWorld) -> Entity {
 
 /// The day's sky, as a game gives one.
 fn day(world: &mut AbyssWorld, brightness: f32, turn: f32) -> CameraSkybox {
-    CameraSkybox { image: world.load_cubemap(DAY).unwrap(), brightness, turn }
+    CameraSkybox {
+        image: world.load_cubemap(DAY).unwrap(),
+        brightness,
+        turn,
+        lights_scene: 1,
+        light_intensity: 700.0,
+    }
 }
 
 /// Gives `camera` the day's sky, as bright and as turned as asked, and says what it was given.
@@ -76,7 +82,8 @@ fn drawn(world: &AbyssWorld, camera: Entity) -> Option<&bevy_light::Skybox> {
 }
 
 /// The inspector's Add Component offers one Skybox, the engine's, which starts at a clear day's
-/// brightness, unturned; a scene writes it by its short name, though Bevy's has the same.
+/// brightness, unturned, lighting what its camera sees; a scene writes it by its short name,
+/// though Bevy's has the same.
 #[test]
 fn a_skybox_is_offered_and_written_by_its_own_name() {
     let (mut world, _) = project("named");
@@ -90,6 +97,8 @@ fn a_skybox_is_offered_and_written_by_its_own_name() {
     assert!(world.add_component(camera.to_bits(), skybox).unwrap());
     assert_eq!(world.bevy_world().get::<Skybox>(camera), Some(&Skybox::default()));
     assert_eq!(Skybox::default().brightness, 1000.0);
+    assert!(Skybox::default().lights_scene);
+    assert_eq!(Skybox::default().light_intensity, 900.0);
     assert_eq!(world.component_name(skybox).as_deref(), Some("Skybox"));
 }
 
@@ -190,8 +199,8 @@ fn a_skyboxs_image_is_kept_by_its_file() {
 }
 
 /// A camera has no skybox until told one, then the one it is told, its cubemap read back by its id;
-/// told it again nothing is written. What is no camera, a brightness below none, what is not a
-/// number and a flat image's id are refused.
+/// told it again nothing is written. What is no camera, a brightness or a light below none, what is
+/// not a number and a flat image's id are refused.
 #[test]
 fn a_skybox_is_told_and_read_back_as_a_game_gives_it() {
     let (mut world, root) = project("told");
@@ -214,6 +223,8 @@ fn a_skybox_is_told_and_read_back_as_a_game_gives_it() {
         (thing, sky),
         (camera.to_bits(), CameraSkybox { brightness: -1.0, ..sky }),
         (camera.to_bits(), CameraSkybox { turn: f32::NAN, ..sky }),
+        (camera.to_bits(), CameraSkybox { light_intensity: -1.0, ..sky }),
+        (camera.to_bits(), CameraSkybox { light_intensity: f32::INFINITY, ..sky }),
         (camera.to_bits(), CameraSkybox { image: flat, ..sky }),
     ] {
         match world.set_skybox_of(on, Some(&sky)) {
@@ -221,4 +232,161 @@ fn a_skybox_is_told_and_read_back_as_a_game_gives_it() {
             other => panic!("{sky:?} on {on} refused, not {other:?}"),
         }
     }
+}
+
+/// Bevy's environment map light on `camera`, as the engine or a game gave it.
+fn lit(world: &AbyssWorld, camera: Entity) -> Option<&bevy_light::EnvironmentMapLight> {
+    world.bevy_world().get::<bevy_light::EnvironmentMapLight>(camera)
+}
+
+/// A Skybox lights what its camera sees once its cubemap and the light beside it are in hand: the
+/// two cubes of its import, as strong as the Skybox says, turned as the sky is; no more once it is
+/// told not to light the scene, the sky still drawn, nor once the Skybox is taken away.
+#[test]
+fn the_sky_lights_what_its_camera_sees() {
+    let (mut world, root) = project("lit");
+    let camera = camera(&mut world);
+    let sky = tell(&mut world, camera, 1000.0, 30.0);
+    frames(&mut world, 2);
+    assert!(lit(&world, camera).is_none(), "no light before the import");
+
+    imported(&mut world, &root, cubemap());
+    frames(&mut world, 2);
+    let image = world.bevy_world().get::<Skybox>(camera).unwrap().image.clone();
+    let maps = world.bevy_world().resource::<super::SkyLights>().of(&image).cloned().unwrap();
+    let light = lit(&world, camera).expect("lit once the import landed");
+    assert_eq!((&light.diffuse_map, &light.specular_map), (&maps[0], &maps[1]));
+    assert_eq!(light.intensity, 700.0);
+    assert_eq!(light.rotation, drawn(&world, camera).unwrap().rotation);
+    let images = world.bevy_world().resource::<Assets<Image>>();
+    for map in &maps {
+        assert!(crate::texture::is_cube(images.get(map).unwrap()));
+    }
+    let specular = images.get(&maps[1]).unwrap();
+    assert!(specular.texture_descriptor.mip_level_count > 1, "a level for each roughness");
+
+    world.set_skybox_of(camera.to_bits(), Some(&CameraSkybox { lights_scene: 0, ..sky })).unwrap();
+    frames(&mut world, 2);
+    assert!(lit(&world, camera).is_none(), "told not to light the scene");
+    assert!(drawn(&world, camera).is_some(), "the sky still drawn");
+
+    world.set_skybox_of(camera.to_bits(), Some(&sky)).unwrap();
+    frames(&mut world, 2);
+    assert!(lit(&world, camera).is_some());
+    world.set_skybox_of(camera.to_bits(), None).unwrap();
+    frames(&mut world, 2);
+    assert!(lit(&world, camera).is_none(), "nor once the Skybox is gone");
+}
+
+/// An environment map light a game's own code gave a camera is its own: kept beside a Skybox that
+/// does not light the scene, and where the camera has none.
+#[test]
+fn a_games_own_light_is_left_as_it_is() {
+    let (mut world, root) = project("own");
+    imported(&mut world, &root, cubemap());
+    let own = bevy_light::EnvironmentMapLight { intensity: 42.0, ..Default::default() };
+    let alone = camera(&mut world);
+    world.bevy_world_mut().entity_mut(alone).insert(own.clone());
+    let skied = camera(&mut world);
+    world.bevy_world_mut().entity_mut(skied).insert(own);
+    let sky = day(&mut world, 1000.0, 0.0);
+    world.set_skybox_of(skied.to_bits(), Some(&CameraSkybox { lights_scene: 0, ..sky })).unwrap();
+    frames(&mut world, 2);
+    world.set_skybox_of(skied.to_bits(), None).unwrap();
+    frames(&mut world, 2);
+
+    assert_eq!(lit(&world, alone).map(|light| light.intensity), Some(42.0));
+    assert_eq!(lit(&world, skied).map(|light| light.intensity), Some(42.0));
+}
+
+/// A game with nothing but its pack lights its scene by the sky as the editor does: the cubemap and
+/// the light beside it read from the pack, under the cubemap's path and its two names after it.
+#[test]
+fn a_packed_sky_lights_the_scene() {
+    let (_, root) = project("packed");
+    let artifact = root.join("cache/day.ktx2");
+    crate::texture::import(&root.join("assets").join(DAY), &cubemap(), &artifact).unwrap();
+    let pack = root.join(crate::pack::MAIN);
+    let mut writer = crate::pack::PackWriter::create(&pack, [9; 16]).unwrap();
+    let [diffuse, specular] = crate::texture::light_maps_of(&artifact);
+    let id = crate::asset::index::FileId([7; 16]);
+    for (index, (name, file)) in [
+        (DAY.to_owned(), artifact.clone()),
+        (format!("{DAY}{}", crate::texture::LIGHT_SUFFIXES[0]), diffuse),
+        (format!("{DAY}{}", crate::texture::LIGHT_SUFFIXES[1]), specular),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let entry = crate::pack::image_entry(cubemap(), &std::fs::read(file).unwrap());
+        writer.add(id, index as u32, crate::pack::EntryKind::Image, &name, &entry, &[]).unwrap();
+    }
+    writer.finish().unwrap();
+
+    let empty = root.join("game/assets");
+    std::fs::create_dir_all(&empty).unwrap();
+    let mut world = AbyssWorld::with(&WorldSetup::assets(Some(empty.to_str().unwrap()))).unwrap();
+    world.mount_pack(&pack).unwrap();
+    let camera = camera(&mut world);
+    tell(&mut world, camera, 1000.0, 0.0);
+    frames(&mut world, 2);
+    assert!(drawn(&world, camera).is_some(), "the sky drawn from the pack");
+    assert!(lit(&world, camera).is_some(), "and lighting the scene");
+}
+
+/// In the render world, a camera the engine gave a sky's light sees no flat ambient light beside
+/// it, and one with an Ambient Light of its own keeps it; a camera with a game's own environment
+/// light, or none, is left as Bevy has it; and once the sky's light is gone, the ambient is back.
+#[test]
+fn a_skys_light_takes_the_place_of_the_flat_ambient_light() {
+    use bevy_light::{AmbientLight, EnvironmentMapLight};
+    use bevy_render::sync_world::RenderEntity;
+
+    let images = Assets::<Image>::default();
+    let (sky, maps) = (images.reserve_handle(), [images.reserve_handle(), images.reserve_handle()]);
+    let ours = EnvironmentMapLight {
+        diffuse_map: maps[0].clone(),
+        specular_map: maps[1].clone(),
+        ..Default::default()
+    };
+    let theirs = EnvironmentMapLight { diffuse_map: images.reserve_handle(), ..Default::default() };
+
+    let mut render = bevy_ecs::world::World::new();
+    let [lit, own, game, plain] = std::array::from_fn(|_| render.spawn_empty().id());
+    let mut main = bevy_ecs::world::World::new();
+    let mut lights = super::SkyLights::default();
+    lights.keep(&sky, maps);
+    main.insert_resource(lights);
+    let mut camera = |light: Option<EnvironmentMapLight>, render: Entity| {
+        let mut made = main.spawn((bevy_camera::Camera::default(), RenderEntity::from(render)));
+        if let Some(light) = light {
+            made.insert(light);
+        }
+        made.id()
+    };
+    let lit_camera = camera(Some(ours.clone()), lit);
+    let own_camera = camera(Some(ours), own);
+    camera(Some(theirs), game);
+    camera(None, plain);
+    main.entity_mut(own_camera).insert(AmbientLight::default());
+    let mut extracted = bevy_render::MainWorld::default();
+    *extracted = main;
+    render.insert_resource(extracted);
+
+    let extract = render.register_system(super::extract_ambient);
+    render.run_system(extract).unwrap();
+    assert_eq!(render.get::<AmbientLight>(lit).map(|light| light.brightness), Some(0.0));
+    for left in [own, game, plain] {
+        assert!(render.get::<AmbientLight>(left).is_none(), "left as Bevy has it");
+    }
+
+    render
+        .resource_mut::<bevy_render::MainWorld>()
+        .entity_mut(lit_camera)
+        .remove::<EnvironmentMapLight>();
+    render.run_system(extract).unwrap();
+    assert!(
+        render.get::<AmbientLight>(lit).is_none(),
+        "the world's ambient once the sky's light is gone"
+    );
 }

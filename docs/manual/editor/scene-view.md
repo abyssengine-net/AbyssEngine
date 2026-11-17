@@ -170,7 +170,7 @@ The three buttons at the right end of the row draw the scene **Shaded**, the def
 
 ## The sky
 
-**Sky**, on to begin with, draws behind the scene the sky the game's camera draws: its [Sky](../graphics/cameras.md#sky) or its [Skybox](../graphics/cameras.md#skybox). With several cameras it is the sky of the one drawn first, by its order. A change to the sky in the Inspector shows in the Scene view at once, and so does one a playing game makes. An orthographic view, the 2D view among them, draws a Sky but leaves a Skybox out, which only a perspective view can show. Switched off, the Scene view shows its clear color, and the Game view still draws the sky.
+**Sky**, on to begin with, draws behind the scene the sky the game's camera draws: its [Sky](../graphics/cameras.md#sky) or its [Skybox](../graphics/cameras.md#skybox), and a Skybox's light on the scene as the game has it. With several cameras it is the sky of the one drawn first, by its order. A change to the sky in the Inspector shows in the Scene view at once, and so does one a playing game makes. An orthographic view, the 2D view among them, draws a Sky but leaves a Skybox out, which only a perspective view can show; its light still lights the scene. Switched off, the Scene view shows its clear color, and the Game view still draws the sky.
 
 ## Icons, outlines and shapes
 

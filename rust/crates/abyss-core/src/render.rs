@@ -384,6 +384,8 @@ pub fn enable_rendering(app: &mut App, spec: &RenderSpec) -> RenderEntities {
     crate::post::install_rendering(app);
     // A camera's sky, behind everything it sees; see `crate::sky`.
     crate::sky::install_rendering(app);
+    // A sky's light in place of the world's flat ambient light; see `crate::skybox`.
+    crate::skybox::install_rendering(app);
     // What takes an editor's screenshots of the Game view; see `crate::capture`.
     #[cfg(feature = "editor")]
     crate::capture::install_rendering(app);

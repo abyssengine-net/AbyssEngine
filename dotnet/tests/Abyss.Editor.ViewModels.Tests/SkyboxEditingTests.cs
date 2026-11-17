@@ -67,10 +67,11 @@ public sealed class SkyboxEditingTests : IDisposable
     }
 
     /// <summary>
-    /// A Skybox added to a camera is a section of its Image, a slot of cubemaps alone, and its
-    /// Brightness and Turn, a clear day's and none; given a file, the camera draws the cubemap that
-    /// file is, not its flat image, as bright and as turned as typed; kept in a scene by its file and
-    /// drawn from it in another world; and undone, it draws none again.
+    /// A Skybox added to a camera is a section of its Image, a slot of cubemaps alone, its Brightness
+    /// and Turn, a clear day's and none, and Lights the Scene, ticked, and its Light Intensity; given a
+    /// file, the camera draws the cubemap that file is, not its flat image, as bright, as turned and
+    /// lighting as typed; kept in a scene by its file and drawn from it in another world; and undone,
+    /// it draws none again.
     /// </summary>
     [Fact]
     public void ASkyboxsSectionChangesItsCubemapAndIsKeptInAScene()
@@ -91,14 +92,16 @@ public sealed class SkyboxEditingTests : IDisposable
         int added = editor.History.Count;
 
         InspectorSection section = Section(editor, "Skybox");
-        Assert.Equal([typeof(SpriteImageRow), typeof(FieldRow), typeof(FieldRow)], section.Rows!.Select(row => row.GetType()));
-        Assert.Equal(["Image", "Brightness", "Turn"], section.Rows!.Select(row => row.Label));
+        Assert.Equal([typeof(SpriteImageRow), typeof(FieldRow), typeof(FieldRow), typeof(FieldRow), typeof(FieldRow)], section.Rows!.Select(row => row.GetType()));
+        Assert.Equal(["Image", "Brightness", "Turn", "Lights the Scene", "Light Intensity"], section.Rows!.Select(row => row.Label));
         var image = (SpriteImageRow)section.Rows![0];
         Assert.True(image.Cubemaps);
         Assert.False(image.OffersShapes);
         Assert.Equal(string.Empty, image.Key);
         FieldRow Number(int at) => (FieldRow)Section(editor, "Skybox").Rows![at];
-        Assert.Equal((1000d, 0d), (Number(1).Field.Values[0].Value, Number(2).Field.Values[0].Value));
+        Assert.Equal((1000d, 0d, 900d), (Number(1).Field.Values[0].Value, Number(2).Field.Values[0].Value, Number(4).Field.Values[0].Value));
+        Assert.True(Number(3).Field.IsFlag);
+        Assert.True(Number(3).Field.Values[0].Flag, "the sky lights the scene to begin with");
         Assert.Equal(new CameraSkybox(default), world.SkyboxOf(camera));
 
         image.Set("textures/checker.png");
@@ -110,8 +113,10 @@ public sealed class SkyboxEditingTests : IDisposable
 
         Number(1).Field.Values[0].Value = 800;
         Number(2).Field.Values[0].Value = 45;
+        Number(3).Field.Values[0].Flag = false;
+        Number(4).Field.Values[0].Value = 600;
         Shown(editor);
-        Assert.Equal(new CameraSkybox(cube, 800f, 45f), world.SkyboxOf(camera));
+        Assert.Equal(new CameraSkybox(cube, 800f, 45f, false, 600f), world.SkyboxOf(camera));
 
         SceneDocument document = SceneFile.Capture(world, [camera]).Document;
         SceneComponent kept = Assert.Single(document.Entities[0].Components, component => component.Name == SkyboxEditor.Component);
@@ -121,7 +126,7 @@ public sealed class SkyboxEditingTests : IDisposable
         file.Position = 0;
         World other = Project();
         ulong again = SceneFile.Apply(other, SceneJson.Read(file)).Entities[0];
-        Assert.Equal(new CameraSkybox(other.LoadCubemap("textures/checker.png"), 800f, 45f), other.SkyboxOf(again));
+        Assert.Equal(new CameraSkybox(other.LoadCubemap("textures/checker.png"), 800f, 45f, false, 600f), other.SkyboxOf(again));
 
         editor.Inspector.AddComponent.Open();
         Shown(editor);

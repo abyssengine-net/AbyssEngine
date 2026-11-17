@@ -26,8 +26,9 @@ public sealed class SkyEditor : ComponentEditor
 
 /// <summary>
 /// The engine's <c>Skybox</c>: the image imported as a Cubemap a 3D camera draws behind everything it
-/// sees, how bright, and turned how far about the up axis. Kept by its file, as a sprite keeps its
-/// image, and only an image imported as a Cubemap is offered or taken.
+/// sees, how bright, turned how far about the up axis, and whether and how strongly it lights what
+/// the camera sees. Kept by its file, as a sprite keeps its image, and only an image imported as a
+/// Cubemap is offered or taken.
 /// </summary>
 public sealed class SkyboxEditor : ComponentEditor
 {
@@ -51,7 +52,9 @@ public sealed class SkyboxEditor : ComponentEditor
         rows.ChoiceOf(Component, Image) is { } image
         && rows.Numbers(Component, "brightness", "Brightness") is { } brightness
         && rows.Numbers(Component, "turn", "Turn") is { } turn
-            ? [new SpriteImageRow(image, "Image", "None", "The sky it draws: drop an image imported as a Cubemap here, or pick one of the project's with the button", offersShapes: false, cubemaps: true), brightness, turn]
+        && rows.Numbers(Component, "lights_scene", "Lights the Scene") is { } lights
+        && rows.Numbers(Component, "light_intensity", "Light Intensity") is { } intensity
+            ? [new SpriteImageRow(image, "Image", "None", "The sky it draws: drop an image imported as a Cubemap here, or pick one of the project's with the button", offersShapes: false, cubemaps: true), brightness, turn, lights, intensity]
             : null;
 
     /// <inheritdoc/>

@@ -9,11 +9,12 @@
 //!
 //! # Copied onto the engine's camera
 //!
-//! Its `Sky` and Bevy's skybox, which [`crate::skybox`] made from its Skybox, are copied onto the
-//! engine's camera in each frame they differ from what that camera has, and taken off while the
-//! switch is off or no camera draws one: a sky changed in the Inspector, or by a game playing, shows
-//! in the Scene panel in the same frame. The engine's Skybox, which a scene keeps, is never put on
-//! the engine's camera, which is in no scene.
+//! Its `Sky`, and Bevy's skybox and environment map light, which [`crate::skybox`] made from its
+//! Skybox, are copied onto the engine's camera in each frame they differ from what that camera has,
+//! and taken off while the switch is off or no camera draws one: a sky changed in the Inspector, or
+//! by a game playing, shows in the Scene panel in the same frame, and so does the light it gives.
+//! The engine's Skybox, which a scene keeps, is never put on the engine's camera, which is in no
+//! scene.
 //!
 //! # Not in an orthographic view
 //!
@@ -21,7 +22,8 @@
 //! 0.20.1, `src/skybox/skybox.wesl:20-37`), which is a way from the eye only under a perspective; an
 //! orthographic camera would see a ring round the middle of the view. So the Scene panel's
 //! orthographic views leave the skybox out. A [`Sky`] is drawn in them as a perspective camera of
-//! 90 degrees would see it (see [`crate::sky`]).
+//! 90 degrees would see it (see [`crate::sky`]), and the sky's light lights them as any view, by
+//! the way each surface faces.
 
 use bevy_camera::{Camera, Camera3d, Projection};
 use bevy_ecs::prelude::*;
@@ -57,6 +59,7 @@ type Seen<'a> = (
     Option<&'a Projection>,
     Option<&'a Sky>,
     Option<&'a bevy_light::Skybox>,
+    Option<&'a bevy_light::EnvironmentMapLight>,
     Has<EngineOwned>,
 );
 
@@ -70,21 +73,21 @@ pub(crate) fn follow(
     let Some(engine) = engine.as_deref() else {
         return;
     };
-    let Ok((_, _, projection, had_sky, had_box, _)) = cameras.get(engine.entity) else {
+    let Ok((_, _, projection, had_sky, had_box, had_light, _)) = cameras.get(engine.entity) else {
         return;
     };
 
     let game = sky.is_some_and(|sky| sky.shown).then(|| {
         cameras
             .iter()
-            .filter(|(_, camera, _, sky, skybox, owned)| {
+            .filter(|(_, camera, _, sky, skybox, _, owned)| {
                 !owned && camera.is_active && (sky.is_some() || skybox.is_some())
             })
             .min_by_key(|(entity, camera, ..)| (camera.order, *entity))
     });
-    let (wanted_sky, wanted_box) = match game.flatten() {
-        Some((_, _, _, sky, skybox, _)) => (sky.copied(), skybox.cloned()),
-        None => (None, None),
+    let (wanted_sky, wanted_box, wanted_light) = match game.flatten() {
+        Some((_, _, _, sky, skybox, light, _)) => (sky.copied(), skybox.cloned(), light.cloned()),
+        None => (None, None, None),
     };
     let perspective = !matches!(projection, Some(Projection::Orthographic(_)));
     let wanted_box = wanted_box.filter(|_| perspective);
@@ -107,6 +110,16 @@ pub(crate) fn follow(
         }
         (None, Some(_)) => {
             camera.remove::<bevy_light::Skybox>();
+        }
+        (None, None) => {}
+    }
+    match (wanted_light, had_light) {
+        (Some(wanted), Some(had)) if crate::skybox::same_light(&wanted, had) => {}
+        (Some(wanted), _) => {
+            camera.insert(wanted);
+        }
+        (None, Some(_)) => {
+            camera.remove::<bevy_light::EnvironmentMapLight>();
         }
         (None, None) => {}
     }

@@ -35,6 +35,8 @@
 //! of precision or better. Every GPU the engine draws with samples it, a browser's WebGL2
 //! included.
 
+pub mod light;
+
 #[cfg(test)]
 mod tests;
 
@@ -253,6 +255,11 @@ pub(super) fn encoded(face: &Linear) -> Vec<u8> {
         .iter()
         .flat_map(|texel| rgb9e5([texel[0], texel[1], texel[2]]).to_le_bytes())
         .collect()
+}
+
+/// A level of the light a sky gives, its six faces one after another, as RGB9E5.
+pub(super) fn encoded_level(level: &light::Level) -> Vec<u8> {
+    level.faces.iter().flatten().flat_map(|&texel| rgb9e5(texel).to_le_bytes()).collect()
 }
 
 /// Where face `face` is drawn in a preview's cross four faces wide and three tall, in faces.

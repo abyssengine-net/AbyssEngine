@@ -57,7 +57,7 @@ mod resample;
 #[cfg(test)]
 mod tests;
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use bevy_asset::RenderAssetUsages;
 use bevy_image::{CompressedImageFormats, Image, ImageSampler, ImageSamplerDescriptor, ImageType};
@@ -872,6 +872,23 @@ fn made_cube(
     let size = cube::face_size(layout, source_width, source_height, wanted.max_size);
     let count = if wanted.mipmaps { mip_count(size, size) } else { 1 };
     let mut faces = cube::faces(&image, layout, size);
+
+    // The light it gives, beside it and before it, so an import whose sky is there has its light.
+    let (diffuse, specular) = cube::light::maps(&faces);
+    let [diffuse_at, specular_at] = light_maps_of(artifact);
+    for (at, levels) in [(diffuse_at, std::slice::from_ref(&diffuse)), (specular_at, &specular[..])]
+    {
+        let encoded: Vec<Vec<u8>> = levels.iter().map(cube::encoded_level).collect();
+        let file = container::write(
+            levels[0].size,
+            levels[0].size,
+            6,
+            ImportedFormat::Rgb9e5.ktx2(),
+            &encoded,
+        )?;
+        write_whole(&at, &file).map_err(|error| refused(&at, &error.to_string()))?;
+    }
+
     let mut levels = Vec::with_capacity(count as usize);
     for index in 0..count {
         if index > 0 {
@@ -895,6 +912,16 @@ fn made_cube(
         source_height,
     })
 }
+
+/// Where a cubemap's import keeps the light its sky gives, beside `artifact`: the diffuse cube, then
+/// the specular one (see `cube::light`). The editor names them so too, to know an import is whole.
+pub fn light_maps_of(artifact: &Path) -> [PathBuf; 2] {
+    [artifact.with_extension("diffuse.ktx2"), artifact.with_extension("specular.ktx2")]
+}
+
+/// What a pack names the light a cubemap's sky gives after the cubemap's own path: its diffuse cube,
+/// then its specular one. The editor's packs name them so too.
+pub const LIGHT_SUFFIXES: [&str; 2] = ["#diffuse", "#specular"];
 
 /// An imported file as an image, its colors read as `srgb` says and drawn with `sampler`; a
 /// compressed one only if `formats` holds its format, which a GPU without it could not sample.

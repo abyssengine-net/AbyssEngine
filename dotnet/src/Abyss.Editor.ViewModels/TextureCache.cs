@@ -173,7 +173,7 @@ public sealed class TextureCache
             return null;
         }
 
-        if (!Made(held, settings, target) || !File.Exists(ArtifactOf(id)))
+        if (!Made(held, settings, target) || !Whole(id, settings))
         {
             return null;
         }
@@ -194,7 +194,18 @@ public sealed class TextureCache
         _entries.GetValueOrDefault(id) is { } held
         && held.Hash == hash
         && Made(held, settings, target)
-        && File.Exists(ArtifactOf(id));
+        && Whole(id, settings);
+
+    private bool Whole(AssetGuid id, ImportSettings settings) => IsWhole(ArtifactOf(id), settings);
+
+    /// <summary>
+    /// Whether a texture's import at <paramref name="artifact"/> is all there: a cubemap's light beside
+    /// it as well, which an import made before the importer wrote it lacks, and which a sky then
+    /// lights nothing without.
+    /// </summary>
+    internal static bool IsWhole(string artifact, ImportSettings settings) =>
+        File.Exists(artifact)
+        && (settings.TextureType != ImportTextureType.Cubemap || TextureImporter.LightMapsOf(artifact).All(File.Exists));
 
     /// <summary>Whether what the cache holds was made by this importer with these settings for this target.</summary>
     private static bool Made(CachedTexture held, ImportSettings settings, ImportTarget target) =>

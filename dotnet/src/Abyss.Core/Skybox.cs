@@ -4,16 +4,46 @@ using Abyss.Native;
 namespace Abyss.Core;
 
 /// <summary>
-/// A sky drawn from a cubemap behind everything a camera sees, where its clear color would show: an
-/// image imported as a Cubemap, which <see cref="World.LoadCubemap(ImageAddress)"/> gives. Nothing is
-/// drawn until the cubemap is in hand, or where the image is imported as another Texture Type.
+/// A sky drawn from a cubemap behind everything a camera sees, where its clear color would show, and
+/// lighting what the camera sees: an image imported as a Cubemap, which
+/// <see cref="World.LoadCubemap(ImageAddress)"/> gives. Nothing is drawn or lit until the cubemap is
+/// in hand, or where the image is imported as another Texture Type.
 /// </summary>
-/// <remarks>Laid out as <c>abyss_core::skybox::CameraSkybox</c> is, 16 bytes.</remarks>
 /// <param name="Image">The cubemap, as <see cref="World.LoadCubemap(ImageAddress)"/> gives it.</param>
 /// <param name="Brightness">How bright it is drawn, in candela per square meter: about 1,000 for a clear day at a camera's own exposure.</param>
 /// <param name="Turn">How far it is turned about the up axis, in degrees, as the same turn about Y turns an entity.</param>
+/// <param name="LightsScene">Whether it lights what the camera sees: each surface by the sky round it, a shiny one reflecting it.</param>
+/// <param name="LightIntensity">How strong the light it gives is, in candela per square meter: about 900 beside a sky drawn at 1,000.</param>
+public readonly record struct CameraSkybox(
+    ImageId Image,
+    float Brightness = 1000f,
+    float Turn = 0f,
+    bool LightsScene = true,
+    float LightIntensity = 900f);
+
+/// <summary>A <see cref="CameraSkybox"/> as the engine lays it out: <c>abyss_core::skybox::CameraSkybox</c>, 24 bytes.</summary>
 [StructLayout(LayoutKind.Sequential)]
-public readonly record struct CameraSkybox(ImageId Image, float Brightness = 1000f, float Turn = 0f);
+internal struct SkyboxLayout
+{
+    public ulong Image;
+    public float Brightness;
+    public float Turn;
+    public uint LightsScene;
+    public float LightIntensity;
+
+    /// <summary>The engine's layout of <paramref name="sky"/>.</summary>
+    public static SkyboxLayout Of(CameraSkybox sky) => new()
+    {
+        Image = sky.Image.Value,
+        Brightness = sky.Brightness,
+        Turn = sky.Turn,
+        LightsScene = sky.LightsScene ? 1u : 0u,
+        LightIntensity = sky.LightIntensity,
+    };
+
+    /// <summary>The skybox it lays out.</summary>
+    public readonly CameraSkybox Skybox => new(new ImageId(Image), Brightness, Turn, LightsScene != 0, LightIntensity);
+}
 
 public sealed unsafe partial class World
 {
@@ -54,14 +84,15 @@ public sealed unsafe partial class World
     /// </summary>
     /// <exception cref="AbyssException">
     /// <see cref="AbyssStatus.InvalidSky"/> for an entity that is no camera, an image that is no cubemap
-    /// <see cref="LoadCubemap(ImageAddress)"/> gave, a brightness below none, or a number that is not one.
+    /// <see cref="LoadCubemap(ImageAddress)"/> gave, a brightness or a light below none, or a number that is not one.
     /// </exception>
     public void SetSkybox(ulong camera, CameraSkybox? sky)
     {
         ThrowIfDisposed();
 
-        if (sky is CameraSkybox asked)
+        if (sky is CameraSkybox told)
         {
+            SkyboxLayout asked = SkyboxLayout.Of(told);
             AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_camera_set_skybox(_handle, camera, &asked), nameof(AbyssFfi.abyss_camera_set_skybox));
         }
         else
@@ -76,9 +107,9 @@ public sealed unsafe partial class World
     {
         ThrowIfDisposed();
 
-        CameraSkybox sky;
+        SkyboxLayout sky;
         uint has;
         AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_camera_skybox(_handle, camera, &sky, &has), nameof(AbyssFfi.abyss_camera_skybox));
-        return has != 0 ? sky : null;
+        return has != 0 ? sky.Skybox : null;
     }
 }

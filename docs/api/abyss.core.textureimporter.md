@@ -22,6 +22,14 @@ public static IReadOnlyList<string> Extensions { get; }
 
 The extensions of an image the engine imports as a texture, as its texture importer decodes them: PNG, JPEG, BMP, TGA and WebP, which Bevy's own loader reads too, and a sky's HDR files, Radiance's `.hdr` and OpenEXR's `.exr`, which only an import reads.
 
+### LightSuffixes
+
+```csharp
+public static IReadOnlyList<string> LightSuffixes { get; }
+```
+
+What a pack names the light a cubemap's sky gives after the cubemap's own path: its diffuse cube, then its specular one, as `abyss_core::texture::LIGHT_SUFFIXES` reads them.
+
 ### Version
 
 ```csharp
@@ -43,6 +51,18 @@ Whether `path` names an image the engine imports as a texture; see [`TextureImpo
 **Parameters**
 
 - `path`
+
+### LightMapsOf
+
+```csharp
+public static IReadOnlyList<string> LightMapsOf(string artifact)
+```
+
+Where a cubemap's import keeps the light its sky gives, beside `artifact`: `<id>.diffuse.ktx2`, then `<id>.specular.ktx2`, as the import writes them.
+
+**Parameters**
+
+- `artifact`
 
 ### Import
 

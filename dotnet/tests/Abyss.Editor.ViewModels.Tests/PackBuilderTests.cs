@@ -553,9 +553,9 @@ public sealed class PackBuilderTests : IDisposable
 
     /// <summary>
     /// The project tells an image imported as a Cubemap from the rest, which a sprite or a material
-    /// is given; the one a scene's Skybox draws goes into the pack as that cubemap; and a world with
-    /// nothing but the pack has it in hand for the scene's camera, the flat image of the same file
-    /// never asked for.
+    /// is given; the one a scene's Skybox draws goes into the pack as that cubemap, the light its sky
+    /// gives beside it; and a world with nothing but the pack has it in hand for the scene's camera,
+    /// the flat image of the same file never asked for.
     /// </summary>
     [Fact]
     public void ASkyboxsCubemapGoesIntoThePackAndAGameHasIt()
@@ -590,6 +590,8 @@ public sealed class PackBuilderTests : IDisposable
         using (Pack pack = Pack.Open(Packed))
         {
             Assert.Equal(PackEntryKind.Image, pack.Find("skies/day.hdr").Kind);
+            Assert.Equal(PackEntryKind.Image, pack.Find("skies/day.hdr#diffuse").Kind);
+            Assert.Equal(PackEntryKind.Image, pack.Find("skies/day.hdr#specular").Kind);
         }
 
         World world = Ready(Path.Combine(_game, "player", "assets"));
@@ -613,7 +615,7 @@ public sealed class PackBuilderTests : IDisposable
     /// A Radiance HDR file <paramref name="width"/> by <paramref name="height"/>, a sky's blue, its
     /// rows written flat, which a reader takes where a row does not start with the run-length mark.
     /// </summary>
-    private static byte[] Hdr(int width, int height)
+    internal static byte[] Hdr(int width, int height)
     {
         byte[] header = System.Text.Encoding.ASCII.GetBytes($"#?RADIANCE\nFORMAT=32-bit_rle_rgbe\n\n-Y {height} +X {width}\n");
         byte[] pixels = new byte[width * height * 4];

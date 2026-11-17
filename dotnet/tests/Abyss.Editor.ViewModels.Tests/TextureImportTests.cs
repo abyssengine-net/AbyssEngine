@@ -340,6 +340,36 @@ public sealed class TextureImportTests : IDisposable
         Assert.Contains("64 by 64", import.Problem, StringComparison.Ordinal);
     }
 
+    /// <summary>
+    /// A cubemap's import holds the light its sky gives beside it; one without it, as an import made
+    /// before the importer wrote it is, is imported again as the project opens, and a texture of
+    /// another type, whole, is not.
+    /// </summary>
+    [Fact]
+    public void ACubemapWithoutItsLightIsImportedAgain()
+    {
+        const string sky = "textures/sky.hdr";
+        File.WriteAllBytes(Path.Combine(Assets, sky), PackBuilderTests.Hdr(16, 8));
+        AssetDatabase database = AssetDatabase.Open(Assets);
+        Assert.True(database.Set(sky, database.SettingsOf(sky) with { TextureType = ImportTextureType.Cubemap }));
+        string[] lights;
+        using (World first = Project())
+        {
+            EditorViewModel editor = Editor(first, Assets);
+            Landed(editor);
+            lights = [.. TextureImporter.LightMapsOf(Assert.IsType<string>(editor.Textures.ArtifactOf(sky)))];
+            Assert.All(lights, light => Assert.True(File.Exists(light), light));
+        }
+
+        File.Delete(lights[0]);
+        using World world = Project();
+        EditorViewModel again = Editor(world, Assets);
+        Assert.True(again.Textures.IsImporting(sky), "without its light, imported again");
+        Assert.False(again.Textures.IsImporting(Checker), "whole, so not");
+        Landed(again);
+        Assert.All(lights, light => Assert.True(File.Exists(light), light));
+    }
+
     /// <summary>A texture that cannot be imported says why, in its inspector and in the log, and its source is drawn.</summary>
     [Fact]
     public void ATextureThatCannotBeImportedSaysWhy()

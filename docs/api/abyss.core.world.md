@@ -4020,7 +4020,7 @@ Gives a camera of the game's — a scene's camera — the skybox `sky` says, or 
 
 **Exceptions**
 
-- `AbyssException`: `AbyssStatus.InvalidSky` for an entity that is no camera, an image that is no cubemap [`World.LoadCubemap`](abyss.core.world.md#loadcubemap) gave, a brightness below none, or a number that is not one.
+- `AbyssException`: `AbyssStatus.InvalidSky` for an entity that is no camera, an image that is no cubemap [`World.LoadCubemap`](abyss.core.world.md#loadcubemap) gave, a brightness or a light below none, or a number that is not one.
 
 ### SkyboxOf
 

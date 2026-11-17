@@ -34,9 +34,26 @@
 //!
 //! A camera's gradient [`crate::sky::Sky`] is drawn over everything behind it, a skybox included,
 //! so an editor offers a camera one or the other.
+//!
+//! # Lighting what the camera sees
+//!
+//! A cubemap's import also holds the light its sky gives, two cube textures beside it (see
+//! `crate::texture::cube::light`), which the engine reads with the sky ([`SkyLights`]). While a
+//! Skybox's [`Skybox::lights_scene`] says so and both are in hand, its camera is given Bevy's
+//! environment map light of them (bevy_light 0.20.1, `src/probe.rs:107`), turned as the sky is:
+//! each surface the camera sees lit by the sky round it, matte ones by the light from the way they
+//! face and shiny ones reflecting it, as bright as [`Skybox::light_intensity`]. Bevy's environment
+//! map light is the engine's to work out from the Skybox too, never inspected or saved; one a
+//! game's own code gave a camera is left as it is, unless the camera's Skybox lights the scene.
+//!
+//! The sky's light is that camera's ambient light, in place of the world's flat one, which Bevy
+//! would add on top to every surface, a mirror's too, as a gray wash ([`extract_ambient`]). A
+//! camera's own Ambient Light, which somebody put on it, is still added.
+
+use std::collections::{HashMap, HashSet};
 
 use bevy_app::{App, PostUpdate};
-use bevy_asset::{Assets, Handle};
+use bevy_asset::{AssetId, Assets, Handle};
 use bevy_ecs::component::{Component, ComponentId};
 use bevy_ecs::entity::Entity;
 use bevy_ecs::lifecycle::RemovedComponents;
@@ -45,6 +62,8 @@ use bevy_image::Image;
 use bevy_math::Quat;
 use bevy_reflect::Reflect;
 use bevy_reflect::std_traits::ReflectDefault;
+use bevy_render::sync_world::RenderEntity;
+use bevy_render::{Extract, ExtractSchedule, RenderApp};
 
 use crate::asset::AssetRegistry;
 use crate::error::{AbyssError, AbyssResult};
@@ -60,6 +79,10 @@ pub const IMAGE_CHOICE: &str = "image";
 /// camera's own exposure, as Bevy's examples draw one.
 pub const DEFAULT_BRIGHTNESS: f32 = 1000.0;
 
+/// How strong the light a sky gives is when nothing says, in candela per square meter: as Bevy's
+/// examples light a scene beside a sky drawn at [`DEFAULT_BRIGHTNESS`].
+pub const DEFAULT_LIGHT_INTENSITY: f32 = 900.0;
+
 /// A sky drawn from a cubemap behind everything the camera it is on sees; see the module's notes.
 #[derive(Component, Reflect, Debug, Clone, PartialEq)]
 #[reflect(Component, Default, Clone)]
@@ -74,17 +97,54 @@ pub struct Skybox {
     /// entity.
     #[reflect(@Tooltip("How far the sky is turned about the up axis, in degrees."))]
     pub turn: f32,
+    /// Whether the sky lights what the camera sees; see the module's notes.
+    #[reflect(@Tooltip("Whether the sky lights what the camera sees: each surface by the sky round it, a shiny one reflecting it."))]
+    pub lights_scene: bool,
+    /// How strong the light the sky gives is, in candela per square meter.
+    #[reflect(@Tooltip("How strong the light the sky gives is, in candela per square meter: about 900 beside a sky drawn at 1,000."))]
+    pub light_intensity: f32,
 }
 
 impl Default for Skybox {
     fn default() -> Self {
-        Self { image: Handle::default(), brightness: DEFAULT_BRIGHTNESS, turn: 0.0 }
+        Self {
+            image: Handle::default(),
+            brightness: DEFAULT_BRIGHTNESS,
+            turn: 0.0,
+            lights_scene: true,
+            light_intensity: DEFAULT_LIGHT_INTENSITY,
+        }
+    }
+}
+
+/// The light each sky gives, by its cubemap: the diffuse cube, then the specular one, each filled
+/// as the sky is (see `crate::asset::AssetRegistry::load_cubemap`).
+#[derive(Resource, Debug, Default)]
+pub struct SkyLights {
+    maps: HashMap<AssetId<Image>, [Handle<Image>; 2]>,
+}
+
+impl SkyLights {
+    /// The light `sky`'s cubemap gives; none for an image that is no sky's.
+    pub fn of(&self, sky: &Handle<Image>) -> Option<&[Handle<Image>; 2]> {
+        self.maps.get(&sky.id())
+    }
+
+    /// Keeps `maps` as the light `sky`'s cubemap gives.
+    pub(crate) fn keep(&mut self, sky: &Handle<Image>, maps: [Handle<Image>; 2]) {
+        self.maps.insert(sky.id(), maps);
+    }
+
+    /// Whether `light` is one the engine gave a camera of a sky's, not one a game made itself.
+    fn gave(&self, light: &bevy_light::EnvironmentMapLight) -> bool {
+        self.maps.values().any(|[diffuse, _]| *diffuse == light.diffuse_map)
     }
 }
 
 /// Gives the world what draws a camera's skybox: [`show`], after the frame's own changes and
 /// before Bevy works out what is drawn.
 pub fn install(app: &mut App) {
+    app.init_resource::<SkyLights>();
     // After the animators and the interface, which reach every component by reflection and so
     // must be in an order with whatever reads one; nothing it writes is read before rendering.
     app.add_systems(
@@ -94,42 +154,133 @@ pub fn install(app: &mut App) {
     );
 }
 
+/// Gives the render world what keeps the sky's light from being added to the world's flat ambient
+/// light: [`extract_ambient`].
+pub(crate) fn install_rendering(app: &mut App) {
+    if let Some(render_app) = app.get_sub_app_mut(RenderApp) {
+        render_app.add_systems(ExtractSchedule, extract_ambient);
+    }
+}
+
+/// A camera in the main world as [`extract_ambient`] reads it: where it is drawn, its environment map
+/// light and whether it has an Ambient Light of its own.
+type Lit<'a> =
+    (RenderEntity, Option<&'a bevy_light::EnvironmentMapLight>, Has<bevy_light::AmbientLight>);
+
+/// A camera the engine gave a sky's light, and that has no Ambient Light of its own, is given one of
+/// no brightness in the render world, where Bevy reads a view's own before the world's (bevy_pbr
+/// 0.20.1, `src/render/light.rs:1063-1066`): the sky's light is that camera's ambient light, not
+/// one more on top of the world's flat one, which Bevy would add to every surface, a mirror's too
+/// (`src/render/pbr_functions.wesl:741-755`). Only in the render world, so nothing the Inspector
+/// shows or a scene keeps changes; taken away again once the sky's light is.
+fn extract_ambient(
+    mut commands: Commands,
+    lights: Extract<Option<Res<SkyLights>>>,
+    cameras: Extract<Query<Lit, With<bevy_camera::Camera>>>,
+    mut given: Local<HashSet<Entity>>,
+) {
+    let mut now = HashSet::with_capacity(given.len());
+    for (render, light, own) in &cameras {
+        let lit =
+            light.is_some_and(|light| lights.as_deref().is_some_and(|lights| lights.gave(light)));
+        if lit && !own {
+            if !given.contains(&render) {
+                commands
+                    .entity(render)
+                    .try_insert(bevy_light::AmbientLight { brightness: 0.0, ..Default::default() });
+            }
+            now.insert(render);
+        } else if given.contains(&render) && !own {
+            commands.entity(render).try_remove::<bevy_light::AmbientLight>();
+        }
+    }
+    *given = now;
+}
+
+/// A camera's Skybox, with Bevy's skybox and environment map light it has now.
+type Drawn<'a> = (
+    Entity,
+    &'a Skybox,
+    Option<&'a bevy_light::Skybox>,
+    Option<&'a bevy_light::EnvironmentMapLight>,
+);
+
 /// Gives each camera with a [`Skybox`] Bevy's for it while its image is a cube texture in hand, and
-/// takes Bevy's away where it is not, or where the camera's Skybox has gone. Nothing is written
-/// where Bevy's says as much already, so a frame that changes nothing changes nothing.
+/// the light it gives while the Skybox lights the scene and that is in hand too; takes them away
+/// where they are not, or where the camera's Skybox has gone. Nothing is written where Bevy's say
+/// as much already, so a frame that changes nothing changes nothing.
 pub(crate) fn show(
     mut commands: Commands,
     images: Option<Res<Assets<Image>>>,
-    skies: Query<(Entity, &Skybox, Option<&bevy_light::Skybox>)>,
+    lights: Option<Res<SkyLights>>,
+    skies: Query<Drawn>,
     mut gone: RemovedComponents<Skybox>,
-    left: Query<(), (With<bevy_light::Skybox>, Without<Skybox>)>,
+    left: Query<
+        (Has<bevy_light::Skybox>, Option<&bevy_light::EnvironmentMapLight>),
+        Without<Skybox>,
+    >,
 ) {
-    for (entity, sky, drawn) in &skies {
-        let cube = images
-            .as_deref()
-            .and_then(|images| images.get(&sky.image))
-            .is_some_and(crate::texture::is_cube);
+    let held = |image: &Handle<Image>| {
+        images.as_deref().and_then(|images| images.get(image)).is_some_and(crate::texture::is_cube)
+    };
+    let gave = |light: &bevy_light::EnvironmentMapLight| {
+        lights.as_deref().is_some_and(|lights| lights.gave(light))
+    };
+
+    for (entity, sky, drawn, lit) in &skies {
+        let rotation = Quat::from_rotation_y(sky.turn.to_radians());
+        let cube = held(&sky.image);
         let wanted = cube.then(|| bevy_light::Skybox {
             image: Some(sky.image.clone()),
             brightness: sky.brightness,
-            rotation: Quat::from_rotation_y(sky.turn.to_radians()),
+            rotation,
         });
+        let light = lights
+            .as_deref()
+            .and_then(|lights| lights.of(&sky.image))
+            .filter(|[diffuse, specular]| {
+                cube && sky.lights_scene && held(diffuse) && held(specular)
+            })
+            .map(|[diffuse, specular]| bevy_light::EnvironmentMapLight {
+                diffuse_map: diffuse.clone(),
+                specular_map: specular.clone(),
+                intensity: sky.light_intensity,
+                rotation,
+                affects_lightmapped_mesh_diffuse: true,
+            });
 
+        let mut camera = commands.entity(entity);
         match (wanted, drawn) {
             (Some(wanted), Some(drawn)) if same(&wanted, drawn) => {}
             (Some(wanted), _) => {
-                commands.entity(entity).insert(wanted);
+                camera.insert(wanted);
             }
             (None, Some(_)) => {
-                commands.entity(entity).remove::<bevy_light::Skybox>();
+                camera.remove::<bevy_light::Skybox>();
             }
             (None, None) => {}
+        }
+        match (light, lit) {
+            (Some(light), Some(lit)) if same_light(&light, lit) => {}
+            (Some(light), _) => {
+                camera.insert(light);
+            }
+            (None, Some(lit)) if gave(lit) => {
+                camera.remove::<bevy_light::EnvironmentMapLight>();
+            }
+            (None, _) => {}
         }
     }
 
     for entity in gone.read() {
-        if left.contains(entity) {
-            commands.entity(entity).try_remove::<bevy_light::Skybox>();
+        if let Ok((drawn, lit)) = left.get(entity) {
+            let mut camera = commands.entity(entity);
+            if drawn {
+                camera.try_remove::<bevy_light::Skybox>();
+            }
+            if lit.is_some_and(gave) {
+                camera.try_remove::<bevy_light::EnvironmentMapLight>();
+            }
         }
     }
 }
@@ -137,6 +288,18 @@ pub(crate) fn show(
 /// Whether two of Bevy's skyboxes draw alike: Bevy's is no `PartialEq`.
 pub(crate) fn same(one: &bevy_light::Skybox, other: &bevy_light::Skybox) -> bool {
     one.image == other.image && one.brightness == other.brightness && one.rotation == other.rotation
+}
+
+/// Whether two of Bevy's environment map lights light alike: Bevy's is no `PartialEq`.
+pub(crate) fn same_light(
+    one: &bevy_light::EnvironmentMapLight,
+    other: &bevy_light::EnvironmentMapLight,
+) -> bool {
+    one.diffuse_map == other.diffuse_map
+        && one.specular_map == other.specular_map
+        && one.intensity == other.intensity
+        && one.rotation == other.rotation
+        && one.affects_lightmapped_mesh_diffuse == other.affects_lightmapped_mesh_diffuse
 }
 
 /// Whether `component` is the Skybox.
@@ -208,8 +371,8 @@ pub(crate) fn choose_image(
 }
 
 /// A skybox as a game gives one: the cubemap it is drawn from, by the id
-/// [`AssetRegistry::load_cubemap`] gives, how bright and how far turned. `#[repr(C)]`, 16 bytes,
-/// mirrored in C#.
+/// [`AssetRegistry::load_cubemap`] gives, how bright and how far turned, and the light it gives.
+/// `#[repr(C)]`, 24 bytes, mirrored in C#.
 #[repr(C)]
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
 pub struct CameraSkybox {
@@ -219,6 +382,10 @@ pub struct CameraSkybox {
     pub brightness: f32,
     /// How far it is turned about the up axis, in degrees.
     pub turn: f32,
+    /// Whether it lights what the camera sees: 1, or 0.
+    pub lights_scene: u32,
+    /// How strong the light it gives is, in candela per square meter.
+    pub light_intensity: f32,
 }
 
 /// Gives a camera the skybox `sky` says, or takes its skybox away for none; nothing is written where
@@ -227,7 +394,8 @@ pub struct CameraSkybox {
 /// # Errors
 ///
 /// [`AbyssError::InvalidSky`] for an entity that is no camera, an image that is no cubemap
-/// [`AssetRegistry::load_cubemap`] gave, a brightness below zero or a number that is not one.
+/// [`AssetRegistry::load_cubemap`] gave, a brightness or a light below zero, or a number that is
+/// not one.
 pub fn set_skybox(
     world: &mut World,
     registry: &AssetRegistry,
@@ -243,14 +411,15 @@ pub fn set_skybox(
         return Ok(());
     };
 
-    if !(sky.brightness.is_finite() && sky.turn.is_finite()) {
+    if !(sky.brightness.is_finite() && sky.turn.is_finite() && sky.light_intensity.is_finite()) {
         return Err(AbyssError::InvalidSky("a number that is not one".into()));
     }
-    if sky.brightness < 0.0 {
-        return Err(AbyssError::InvalidSky(format!(
-            "a brightness of {} candela per square meter is below none",
-            sky.brightness
-        )));
+    for (what, value) in [("brightness", sky.brightness), ("light", sky.light_intensity)] {
+        if value < 0.0 {
+            return Err(AbyssError::InvalidSky(format!(
+                "a {what} of {value} candela per square meter is below none"
+            )));
+        }
     }
 
     let image = if sky.image == crate::asset::NO_ASSET {
@@ -263,7 +432,13 @@ pub fn set_skybox(
             sky.image
         )));
     };
-    let wanted = Skybox { image, brightness: sky.brightness, turn: sky.turn };
+    let wanted = Skybox {
+        image,
+        brightness: sky.brightness,
+        turn: sky.turn,
+        lights_scene: sky.lights_scene != 0,
+        light_intensity: sky.light_intensity,
+    };
     let mut entity = world.entity_mut(camera);
     match entity.get_mut::<Skybox>() {
         Some(now) if *now == wanted => {}
@@ -293,5 +468,7 @@ pub fn skybox_of(
         image: registry.image_id(&sky.image).unwrap_or(crate::asset::NO_ASSET),
         brightness: sky.brightness,
         turn: sky.turn,
+        lights_scene: u32::from(sky.lights_scene),
+        light_intensity: sky.light_intensity,
     }))
 }
