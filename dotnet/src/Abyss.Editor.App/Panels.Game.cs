@@ -164,7 +164,7 @@ internal sealed partial class Panels
         // Before it, the screenshot's camera, and under the arrow beside it how screenshots are taken.
         float caret = MathF.Round(ToolButton * 0.6f);
         var shot = at with { X = MathF.Max(min.X + side, at.X - 6f - caret - ToolButton) };
-        if (ToolButtonAt(shot, Icons.Camera, null, new Vector2(ToolButton), false, ScreenshotTip, "Screenshot"))
+        if (ToolButtonAt(shot, Icons.Camera, null, new Vector2(ToolButton), false, _screenshotTip ??= ScreenshotTip, "Screenshot"))
         {
             _editor.Screenshots.Take();
         }
@@ -186,7 +186,7 @@ internal sealed partial class Panels
             ImGui.PushStyleColor(ImGuiCol.Text, RecordColor);
         }
 
-        bool recordPressed = ToolButtonAt(record, Icons.Record, null, new Vector2(ToolButton), video.Busy, RecordTip, "Record");
+        bool recordPressed = ToolButtonAt(record, Icons.Record, null, new Vector2(ToolButton), video.Busy, _recordTip ??= RecordTip, "Record");
         if (video.Busy)
         {
             ImGui.PopStyleColor();
@@ -413,13 +413,30 @@ internal sealed partial class Panels
             : "Add-ons: the game plays with every add-on attached, as the project has them. Told to the game as Play starts");
     }
 
+    /// <summary>
+    /// How many times the camera's and Record's words were made, each naming the folder from the game's
+    /// Player settings, which reads them from the disk: only while the pointer rests on one, never
+    /// every frame.
+    /// </summary>
+    internal int FolderTipsMade { get; private set; }
+
+    /// <summary><see cref="ScreenshotTip"/>, made once, so the row hands over no new delegate a frame.</summary>
+    private Func<string?>? _screenshotTip;
+
+    /// <summary><see cref="RecordTip"/>, made once.</summary>
+    private Func<string?>? _recordTip;
+
     /// <summary>What the Game panel's camera button does, as resting on it says, and its key.</summary>
-    private string ScreenshotTip => _editor.Screenshots.Saving switch
+    private string ScreenshotTip()
     {
-        ScreenshotSaving.Clipboard => "Screenshot (F12): copied, to paste anywhere",
-        ScreenshotSaving.FileAndClipboard => $"Screenshot (F12): saved in {_editor.Screenshots.Folder}, and copied",
-        _ => $"Screenshot (F12): saved in {_editor.Screenshots.Folder}",
-    };
+        FolderTipsMade++;
+        return _editor.Screenshots.Saving switch
+        {
+            ScreenshotSaving.Clipboard => "Screenshot (F12): copied, to paste anywhere",
+            ScreenshotSaving.FileAndClipboard => $"Screenshot (F12): saved in {_editor.Screenshots.Folder}, and copied",
+            _ => $"Screenshot (F12): saved in {_editor.Screenshots.Folder}",
+        };
+    }
 
     /// <summary>Each screenshot's Save, as its list names it.</summary>
     private static readonly (ScreenshotSaving Saving, string Name)[] ScreenshotSavings =
@@ -578,13 +595,17 @@ internal sealed partial class Panels
     }
 
     /// <summary>What the Game panel's Record button does, as resting on it says, and its key.</summary>
-    private string RecordTip => _editor.Video.Phase switch
+    private string RecordTip()
     {
-        VideoPhase.Recording => $"Stop Recording (Shift+F12): {_editor.Video.Elapsed} so far",
-        VideoPhase.Starting => "Starting the video: click to give it up",
-        VideoPhase.Finishing => "Writing the video",
-        _ => $"Record (Shift+F12): a video of the game as it plays, saved in {_editor.Video.Folder}",
-    };
+        FolderTipsMade++;
+        return _editor.Video.Phase switch
+        {
+            VideoPhase.Recording => $"Stop Recording (Shift+F12): {_editor.Video.Elapsed} so far",
+            VideoPhase.Starting => "Starting the video: click to give it up",
+            VideoPhase.Finishing => "Writing the video",
+            _ => $"Record (Shift+F12): a video of the game as it plays, saved in {_editor.Video.Folder}",
+        };
+    }
 
     /// <summary>The qualities a video's pictures are, as its Quality names them.</summary>
     private static readonly (RecordingQuality Quality, string Name, string Tip)[] VideoQualities =

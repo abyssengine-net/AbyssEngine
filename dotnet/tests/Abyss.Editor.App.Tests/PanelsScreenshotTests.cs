@@ -126,4 +126,49 @@ public sealed partial class PanelsTests
             }
         }
     }
+
+    /// <summary>
+    /// The camera's and Record's words name the folder from the game's Player settings, which are read
+    /// from the disk each time: they are made only while the pointer rests on one of the two, not in
+    /// every frame the row is drawn, where reading them took a playing game off the display's rate.
+    /// </summary>
+    [Fact]
+    public void TheGamePanelsFolderWordsAreMadeOnlyWhileTheirButtonIsPointedAt()
+    {
+        using var game = new Folders();
+        EditorViewModel editor = Editor();
+        editor.Project.Scan(game.Root);
+        var panels = new Panels(editor);
+
+        using World world = Painting();
+        using GuiRuntime gui = Start(world);
+        Settle(gui, panels);
+        panels.Show(Panels.Game);
+        panels.GameCameras = 1;
+        panels.GamePixels = (1280, 720);
+        Settle(gui, panels);
+
+        // A second of frames with the pointer at rest in the Game view, away from the row.
+        (Vector2 shot, Vector2 shotEnd) = panels.ToolButtons["Screenshot"];
+        Vector2 away = new(shot.X, shotEnd.Y + 120f);
+        for (int frame = 0; frame < 60; frame++)
+        {
+            Frame(gui, panels, GuiInputProbe.At(away.X, away.Y));
+        }
+
+        Assert.Equal(0, panels.FolderTipsMade);
+
+        string[] buttons = ["Screenshot", "Record"];
+        foreach (string button in buttons)
+        {
+            int before = panels.FolderTipsMade;
+            Vector2 on = Middle(panels.ToolButtons[button]);
+            for (int frame = 0; frame < 60; frame++)
+            {
+                Frame(gui, panels, GuiInputProbe.At(on.X, on.Y));
+            }
+
+            Assert.True(panels.FolderTipsMade > before, $"{button}'s words were not made while it was pointed at");
+        }
+    }
 }

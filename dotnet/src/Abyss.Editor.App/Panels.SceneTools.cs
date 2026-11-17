@@ -1415,13 +1415,27 @@ internal sealed partial class Panels
 
     private bool ToolButtonAt(Vector2 at, string? icon, string? label, Vector2 size, bool lit, string tip, string name)
     {
+        bool pressed = ToolButtonAt(at, icon, label, size, lit, name);
+        Tooltips.ForItem(tip);
+        return pressed;
+    }
+
+    /// <summary>A row's button whose tooltip's words are made only while the pointer rests on it: words that read the disk, drawn every frame.</summary>
+    private bool ToolButtonAt(Vector2 at, string? icon, string? label, Vector2 size, bool lit, Func<string?> tip, string name)
+    {
+        bool pressed = ToolButtonAt(at, icon, label, size, lit, name);
+        Tooltips.ForItem(tip);
+        return pressed;
+    }
+
+    private bool ToolButtonAt(Vector2 at, string? icon, string? label, Vector2 size, bool lit, string name)
+    {
         ImGui.SetCursorScreenPos(at);
         ImGui.PushStyleColor(ImGuiCol.Button, lit ? ImGui.GetColorU32(ImGuiCol.ButtonActive) : 0u);
         bool pressed = icon is not null ? IconButton(name, icon, size) : Buttons.Text($"{label}##{name}", size);
         ImGui.PopStyleColor();
 
         ToolButtons[name] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
-        Tooltips.ForItem(tip);
         return pressed;
     }
 

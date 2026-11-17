@@ -53,6 +53,23 @@ public static class Tooltips
         Show(text);
     }
 
+    /// <summary>Shows the words <paramref name="words"/> makes while the pointer rests on the item just drawn, and makes them only then.</summary>
+    /// <remarks>
+    /// For an item drawn every frame whose words cost something to make: a folder named from a file
+    /// the game keeps, read from the disk each time they are made.
+    /// </remarks>
+    /// <param name="words">Makes the words; nothing is shown for none.</param>
+    public static void ForItem(Func<string?> words)
+    {
+        ArgumentNullException.ThrowIfNull(words);
+        if (!ImGui.IsItemHovered(ImGuiHoveredFlags.ForTooltip) || words() is not { Length: > 0 } text)
+        {
+            return;
+        }
+
+        Show(text);
+    }
+
     /// <summary>Shows <paramref name="text"/> this frame, beside the pointer and inside the window.</summary>
     /// <param name="text">The words.</param>
     public static void Show(string text)
