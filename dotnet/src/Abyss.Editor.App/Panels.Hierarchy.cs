@@ -722,6 +722,8 @@ internal sealed partial class Panels
             CreateItems(tree, row);
             ImGui.Separator();
             PrefabItems(tree, row);
+            ImGui.Separator();
+            ViewItems(_hierarchyItems, "", action => _hierarchyLater += action);
             ImGui.EndPopup();
         }
 
@@ -945,6 +947,45 @@ internal sealed partial class Panels
         }
 
         _hierarchyItems["Select All"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+    }
+
+    /// <summary>
+    /// Move to View, Align with View and Align View to Selected, on the Entity menu and a row's menu:
+    /// what is picked put where the Scene panel's view is, or the view taken to it. Grayed, saying why,
+    /// where they cannot; Ctrl+Alt+F and Ctrl+Shift+F do the first two, Cmd on a Mac.
+    /// </summary>
+    /// <param name="places">Where each item is recorded, under <paramref name="prefix"/>.</param>
+    /// <param name="prefix">What tells the Entity menu's from the row menu's.</param>
+    /// <param name="run">When what is chosen is done: at once from the Entity menu, once the rows are drawn from a row's.</param>
+    private void ViewItems(Dictionary<string, (Vector2 Min, Vector2 Max)> places, string prefix, Action<Action> run)
+    {
+        string command = OperatingSystem.IsMacOS() ? "Cmd" : "Ctrl";
+        string? whyNot = _editor.WhyNotAligned(Overlay);
+        string? whyNotViewed = _editor.WhyNotViewAligned(Overlay);
+
+        if (Menus.Item("Move to View", Icons.ArrowsOutCardinal, $"{command}+Alt+F", enabled: whyNot is null) && Overlay is { } moving)
+        {
+            run(() => _editor.MoveToView(moving));
+        }
+
+        places[prefix + "Move to View"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Tooltips.ForItem(whyNot);
+
+        if (Menus.Item("Align with View", Icons.VideoCamera, $"{command}+Shift+F", enabled: whyNot is null) && Overlay is { } aligning)
+        {
+            run(() => _editor.AlignWithView(aligning));
+        }
+
+        places[prefix + "Align with View"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Tooltips.ForItem(whyNot);
+
+        if (Menus.Item("Align View to Selected", Icons.Eye, enabled: whyNotViewed is null) && Overlay is { } viewing)
+        {
+            run(() => _editor.AlignViewToSelected(viewing));
+        }
+
+        places[prefix + "Align View to Selected"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Tooltips.ForItem(whyNotViewed);
     }
 
     /// <summary>

@@ -2748,7 +2748,9 @@ internal sealed partial class Panels
 
         // The Entity menu, after Edit: what it makes goes at the top, as the main menu has nothing
         // to put it under, and Create Empty Child under what is picked.
-        if (Buttons.BeginMenu("Entity"))
+        bool making = Buttons.BeginMenu("Entity");
+        _menuItems["Entity"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        if (making)
         {
             HierarchyViewModel tree = _editor.Hierarchy;
 
@@ -2764,6 +2766,8 @@ internal sealed partial class Panels
 
             ImGui.Separator();
             MadeItems(what => tree.Create(what, null));
+            ImGui.Separator();
+            ViewItems(_menuItems, "Entity/", action => action());
             ImGui.EndMenu();
         }
 
@@ -3151,7 +3155,8 @@ internal sealed partial class Panels
 
     /// <summary>
     /// W, E and R choose the Scene panel's Move, Rotate and Scale tools, Z and X where its handle is
-    /// and how it is turned, F frames what is picked in it, 2 takes it into its 2D view and out, and
+    /// and how it is turned, F frames what is picked in it, Ctrl+Shift+F aligns what is picked with
+    /// its view and Ctrl+Alt+F moves it to the view (Cmd on a Mac), 2 takes it into its 2D view and out, and
     /// the keypad's 5 switches its camera between perspective and orthographic, read by where they
     /// are on the keyboard, as every key is, so they are the same whatever layout is typing.
     /// </summary>
@@ -3202,6 +3207,20 @@ internal sealed partial class Panels
         else if (ImGui.IsKeyChordPressed(ImGuiKey.F))
         {
             _frameAsked = true;
+        }
+        else if (ImGui.IsKeyChordPressed(ImGuiKey.ModCtrl | ImGuiKey.ModShift | ImGuiKey.F))
+        {
+            if (Overlay is { } overlay)
+            {
+                _editor.AlignWithView(overlay);
+            }
+        }
+        else if (ImGui.IsKeyChordPressed(ImGuiKey.ModCtrl | ImGuiKey.ModAlt | ImGuiKey.F))
+        {
+            if (Overlay is { } overlay)
+            {
+                _editor.MoveToView(overlay);
+            }
         }
         else if (ImGui.IsKeyChordPressed(ImGuiKey._2))
         {

@@ -1874,7 +1874,7 @@ public sealed class SceneHandles
     }
 
     /// <summary>A way, or a point from the parent's origin, in the world, in the parent's own space.</summary>
-    private static Vector3 Local(Affine parent, Vector3 world)
+    internal static Vector3 Local(Affine parent, Vector3 world)
     {
         Matrix4x4 linear = parent.Matrix with { M41 = 0f, M42 = 0f, M43 = 0f };
         return Matrix4x4.Invert(linear, out Matrix4x4 inverse) ? Vector3.TransformNormal(world, inverse) : world;

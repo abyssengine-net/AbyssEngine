@@ -3310,8 +3310,140 @@ public sealed class EditorViewModel : ObservableObject
             _ => "scale",
         };
 
-        string what = after.Count == 1 ? Hierarchy.LabelOf(after[0].Entity) ?? "entity" : $"{after.Count} entities";
-        History.Record(new TransformChange(before, after, $"{done} {what}"));
+        History.Record(new TransformChange(before, after, $"{done} {Named(after)}"));
+        return true;
+    }
+
+    /// <summary>What a change of the transforms of <paramref name="placed"/> calls them: the one entity's name, or how many.</summary>
+    private string Named(IReadOnlyList<Placed> placed) =>
+        placed.Count == 1 ? Hierarchy.LabelOf(placed[0].Entity) ?? "entity" : $"{placed.Count} entities";
+
+    /// <summary>
+    /// Why the Entity menu's Align with View and Move to View cannot move what is picked, or null when
+    /// they can: nothing is picked, nothing picked has a place in the scene, or what is open on its own
+    /// is a model's prefab or a UI document, whose entities are placed elsewhere.
+    /// </summary>
+    /// <param name="overlay">The world, as the Scene panel reaches it; null while the panel draws none.</param>
+    public string? WhyNotAligned(ISceneOverlay? overlay) =>
+        Hierarchy.ReadOnly ? "A model's prefab is changed in the model's import settings"
+        : Stage is { IsUi: true } ? "A UI document's elements are placed by its layout"
+        : WhyNotViewAligned(overlay);
+
+    /// <summary>Why the Entity menu's Align View to Selected cannot take the Scene view to what is picked, or null when it can.</summary>
+    /// <param name="overlay">The world, as the Scene panel reaches it; null while the panel draws none.</param>
+    public string? WhyNotViewAligned(ISceneOverlay? overlay) =>
+        Hierarchy.PickedIds.Count == 0 ? "Nothing is picked"
+        : overlay is null || Movable(overlay).Length == 0 ? "Nothing picked has a place in the scene"
+        : null;
+
+    /// <summary>
+    /// Puts the topmost of what is picked where the Scene panel's view looks from, turned the way it
+    /// looks: Align with View, so a camera sees what the view sees. In the 2D view, which looks
+    /// straight at the scene from far off, each goes to the middle of the view instead, keeping its
+    /// depth and how it is turned. One change, which one Ctrl+Z puts back.
+    /// </summary>
+    /// <param name="overlay">The world, as the Scene panel reaches it.</param>
+    /// <returns>False, changing nothing, where it cannot; see <see cref="WhyNotAligned"/>.</returns>
+    public bool AlignWithView(ISceneOverlay overlay) =>
+        Align(overlay, toMiddle: Scene.Camera.TwoD, what => $"align {what} with view");
+
+    /// <summary>
+    /// Moves the topmost of what is picked to the middle of the Scene panel's view, as far in as the
+    /// point it turns round, each turned as it was: Move to View. In the 2D view each keeps its depth.
+    /// One change, which one Ctrl+Z puts back.
+    /// </summary>
+    /// <param name="overlay">The world, as the Scene panel reaches it.</param>
+    /// <returns>False, changing nothing, where it cannot; see <see cref="WhyNotAligned"/>.</returns>
+    public bool MoveToView(ISceneOverlay overlay) =>
+        Align(overlay, toMiddle: true, what => $"move {what} to view");
+
+    /// <summary>
+    /// Takes the Scene panel's view to look from where the picked entity is, the way it faces, as a
+    /// camera there would: Align View to Selected. Eased there as F frames, its size kept. In the 2D
+    /// view, and while the view's turning is locked, it keeps its turn and only moves there. The view
+    /// is not the scene's, so nothing is remembered to undo.
+    /// </summary>
+    /// <param name="overlay">The world, as the Scene panel reaches it.</param>
+    /// <returns>False, moving nothing, where it cannot; see <see cref="WhyNotViewAligned"/>.</returns>
+    public bool AlignViewToSelected(ISceneOverlay overlay)
+    {
+        ArgumentNullException.ThrowIfNull(overlay);
+
+        // The entity picked last, where it has a place; else the first of what does.
+        IReadOnlyList<HandlePlacement> lead = Hierarchy.SelectedId != 0 ? overlay.Placements([Hierarchy.SelectedId]) : [];
+        HandlePlacement[] movable = Movable(overlay);
+        if (lead.Count == 0 && movable.Length == 0)
+        {
+            return false;
+        }
+
+        HandlePlacement from = lead.Count > 0 ? lead[0] : movable[0];
+        FlyCamera camera = Scene.Camera;
+        float size = camera.TargetSize;
+        Vector3 at = from.World.Translation;
+
+        if (camera.TwoD)
+        {
+            camera.LookAt(at with { Z = camera.TargetPivot.Z }, camera.TargetRotation, size);
+            return true;
+        }
+
+        // LookAt puts the camera as far behind the pivot as its size has it see from: twice the size
+        // drawn orthographic (FlyCamera.Distance).
+        Quaternion turn = camera.RotationLocked ? camera.TargetRotation : SceneHandles.RotationOf(from.World);
+        float distance = camera.Orthographic ? 2f * size : FlyCamera.DistanceFor(size);
+        camera.LookAt(at + (Vector3.Transform(-Vector3.UnitZ, turn) * distance), turn, size);
+        return true;
+    }
+
+    /// <summary>What of what is picked the Scene panel's handles would move: those with a place, each under nothing else picked.</summary>
+    private HandlePlacement[] Movable(ISceneOverlay overlay) =>
+        [.. overlay.Placements(Hierarchy.PickedIds).Where(each => !each.UnderPicked)];
+
+    /// <summary>
+    /// Gives the topmost of what is picked the Scene view's place: where its camera is, turned as it
+    /// looks, or the middle of the view, turned as each was. Each is given it in its parent's space,
+    /// so where it is in the world is the view's whatever is above it.
+    /// </summary>
+    private bool Align(ISceneOverlay overlay, bool toMiddle, Func<string, string> named)
+    {
+        ArgumentNullException.ThrowIfNull(overlay);
+        if (WhyNotAligned(overlay) is not null)
+        {
+            return false;
+        }
+
+        FlyCamera camera = Scene.Camera;
+        HandlePlacement[] moved = Movable(overlay);
+        var before = new Placed[moved.Length];
+        var after = new Placed[moved.Length];
+        for (int i = 0; i < moved.Length; i++)
+        {
+            HandlePlacement each = moved[i];
+            Vector3 at = toMiddle ? camera.Pivot : camera.Position;
+            if (camera.TwoD)
+            {
+                at.Z = each.World.Translation.Z;
+            }
+
+            before[i] = new Placed(each.Entity, each.Translation, each.Rotation, each.Scale);
+            after[i] = before[i] with
+            {
+                Translation = SceneHandles.Local(each.Parent, at - each.Parent.Translation),
+                Rotation = toMiddle ? each.Rotation : Quaternion.Normalize(Quaternion.Inverse(SceneHandles.RotationOf(each.Parent)) * camera.Rotation),
+            };
+        }
+
+        try
+        {
+            overlay.Place(after);
+        }
+        catch (AbyssException)
+        {
+            return false;
+        }
+
+        History.Record(new TransformChange(before, after, named(Named(after))));
         return true;
     }
 

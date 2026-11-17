@@ -45,6 +45,14 @@ The tool keys work wherever the keyboard is, except while you type, while the ca
 
 **Framing.** F moves the pivot to the middle of what is picked and what is under it, and backs the camera off until all of it is in view, keeping the way the camera faces. The camera eases there in half a second; any move of your own stops it.
 
+**Lining up with the view.** The **Entity** menu, and a row's menu in the Hierarchy, have three items that use the view:
+
+- **Move to View** (Ctrl+Alt+F) moves what is picked to the middle of the view, as far in as the pivot, each turned as it was.
+- **Align with View** (Ctrl+Shift+F) puts what is picked where the view's camera is, turned the way it looks. To have a camera in your scene see what the Scene view sees, pick it and align it.
+- **Align View to Selected** takes the view to where the entity picked last is, looking the way it faces, eased there as framing is.
+
+On a Mac, use Cmd in place of Ctrl. In the 2D view, the first two move what is picked to the middle of the view, each keeping its depth and how it is turned, and the third moves the view without turning it. Moving what is picked is one change, which Ctrl+Z undoes; moving the view isn't a change to the scene.
+
 **Orthographic.** The camera narrows its field of view as it switches, and draws orthographic once the view is nearly flat. Zooming an orthographic view changes how much it shows.
 
 Each scene is looked at from where you left it, in 2D or 3D as it was. The editor keeps this in your game's `cache/scene-views.json`, which version control leaves out, so a scene renamed or moved keeps it.

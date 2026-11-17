@@ -1,5 +1,6 @@
 using System.Numerics;
 using Abyss.Core;
+using Abyss.Core.Scenes;
 using Abyss.Editor.Gui;
 using Abyss.Editor.Gui.Tests;
 using Abyss.Editor.ViewModels;
@@ -295,6 +296,67 @@ public sealed partial class PanelsTests
         Assert.True(Place(panels, 1).Min.Y > corner.Y + size.Y, "Row 1 is pushed below the panel");
         ClickOnCreate(gui, panels, "Rename");
         Assert.Equal(1UL, editor.Hierarchy.Renaming?.Id);
+    }
+
+    /// <summary>
+    /// Move to View, Align with View and Align View to Selected are on the Entity menu and on a row's
+    /// menu, and do nothing with nothing picked. A row's Move to View puts its entity at the middle of
+    /// the Scene view; Ctrl+Shift+F puts it where the view looks from and Ctrl+Alt+F back at the
+    /// middle, each one change to undo; the Entity menu's Align View to Selected takes the view to it.
+    /// </summary>
+    [Fact]
+    public void TheViewCommandsAreOnTheEntityMenuAndARowsMenu()
+    {
+        using World world = Painting();
+        using GuiRuntime gui = Start(world);
+        SceneId scene = world.CreateScene();
+        ulong crate = Assert.Single(SceneFile.Apply(world, SceneJson.Parse("""
+            { "abyssScene": 9, "assets": [], "entities": [ { "name": "Crate", "transform": { "translation.x": 2 } } ] }
+            """), scene, AssetDatabase.Empty, PrefabSource.None).Entities);
+        var editor = new EditorViewModel(new Immediately(world));
+        var panels = new Panels(editor) { Overlay = new WorldOverlay(world) };
+        Shown(editor, gui, panels);
+        FlyCamera camera = editor.Scene.Camera;
+        camera.Place(new Vector3(4f, 3f, 5f), FlyCamera.Looking(new Vector3(-4f, -3f, -5f)));
+
+        Vector3 At() => world.ReadTransform(crate) is { } now ? new Vector3(now.TranslationX, now.TranslationY, now.TranslationZ) : Vector3.Zero;
+        void Near(Vector3 expected) => Assert.True(Vector3.Distance(expected, At()) < 1e-3f, $"{At()}, not {expected}");
+
+        // Nothing picked: on the Entity menu, and grayed.
+        OnEntity(gui, panels, "Entity/Align with View");
+        Assert.NotNull(panels.PlaceOfMenuItem("Entity/Move to View"));
+        Assert.NotNull(panels.PlaceOfMenuItem("Entity/Align View to Selected"));
+        Near(new Vector3(2f, 0f, 0f));
+        Click(gui, panels, Middle(Assert.NotNull(panels.PlaceOfMenuItem("Entity"))));
+        Settle(gui, panels);
+
+        RightClick(gui, panels, Middle(panels, crate));
+        Assert.NotNull(panels.PlaceOfHierarchyItem("Align with View"));
+        Assert.NotNull(panels.PlaceOfHierarchyItem("Align View to Selected"));
+        ClickOnCreate(gui, panels, "Move to View");
+        Near(camera.Pivot);
+        Assert.Equal("Undo move Crate to view", editor.History.UndoName);
+
+        Keys(gui, panels, GuiInputProbe.Shortcut, Key.ShiftLeft, Key.F);
+        Near(camera.Position);
+        Assert.Equal("Undo align Crate with view", editor.History.UndoName);
+        Keys(gui, panels, GuiInputProbe.Shortcut, Key.AltLeft, Key.F);
+        Near(camera.Pivot);
+
+        Vector3 crateAt = At();
+        camera.Place(new Vector3(-6f, 2f, 1f), FlyCamera.Looking(new Vector3(6f, -2f, -1f)));
+        OnEntity(gui, panels, "Entity/Align View to Selected");
+        camera.Animate(FlyCamera.MoveSeconds * 2f);
+        Assert.True(Vector3.Distance(crateAt, camera.Position) < 1e-3f, $"the view is at {camera.Position}, not {crateAt}");
+    }
+
+    /// <summary>Opens the Entity menu and clicks <paramref name="item"/> on it.</summary>
+    private static void OnEntity(GuiRuntime gui, Panels panels, string item)
+    {
+        Click(gui, panels, Middle(Assert.NotNull(panels.PlaceOfMenuItem("Entity"))));
+        Settle(gui, panels);
+        Click(gui, panels, Middle(Assert.NotNull(panels.PlaceOfMenuItem(item))));
+        Settle(gui, panels);
     }
 
     /// <summary>

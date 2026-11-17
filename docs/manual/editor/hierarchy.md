@@ -143,7 +143,7 @@ Pasted beside an entity, a copy keeps the local transform it had; pasted at the 
 
 What the Hierarchy copies stays in the editor: it is not put on your computer's clipboard. The Inspector copies values to the clipboard; see [The clipboard](inspector.md#the-clipboard).
 
-The row's menu holds Cut, Copy, Paste, Paste Special, Rename, Duplicate, Delete and **Select All**, then the items that make entities, then **Prefab** with **Open Prefab**, **Unpack** and **Unpack Completely** (see [Nested instances and unpacking](../concepts/scenes-and-prefabs.md#nested-instances-and-unpacking)). A grayed item says why when you rest the pointer on it.
+The row's menu holds Cut, Copy, Paste, Paste Special, Rename, Duplicate, Delete and **Select All**, then the items that make entities, then **Prefab** with **Open Prefab**, **Unpack** and **Unpack Completely** (see [Nested instances and unpacking](../concepts/scenes-and-prefabs.md#nested-instances-and-unpacking)), and last **Move to View**, **Align with View** and **Align View to Selected** (see [Lining up with the view](scene-view.md#move-around)). A grayed item says why when you rest the pointer on it.
 
 ## Arrange by dragging
 
