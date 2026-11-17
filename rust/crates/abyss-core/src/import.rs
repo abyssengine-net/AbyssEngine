@@ -155,6 +155,9 @@ pub enum ImportTextureType {
     Sprite = 2,
     /// One channel, its red, as numbers: a mask, a height, a roughness.
     SingleChannel = 3,
+    /// A sky: six faces of a cube texture, made from a panorama, a cross or a strip of faces and
+    /// kept as light; see `crate::texture::cube`.
+    Cubemap = 4,
 }
 
 /// Whether an imported texture is block-compressed, and how well.
@@ -625,6 +628,7 @@ impl ImportSettings {
                 1 => ImportTextureType::NormalMap,
                 2 => ImportTextureType::Sprite,
                 3 => ImportTextureType::SingleChannel,
+                4 => ImportTextureType::Cubemap,
                 other => return Err(unknown("texture type", other)),
             },
             compression: match self.compression {
@@ -842,7 +846,7 @@ mod tests {
             (ImportSettings { max_size: 1000, ..Default::default() }, "max size", "1000"),
             (ImportSettings { max_size: 16384, ..Default::default() }, "max size", "16384"),
             (ImportSettings { aniso: 17, ..Default::default() }, "aniso", "17"),
-            (ImportSettings { texture_type: 4, ..Default::default() }, "texture type", "4"),
+            (ImportSettings { texture_type: 5, ..Default::default() }, "texture type", "5"),
             (ImportSettings { compression: 5, ..Default::default() }, "compression", "5"),
             (ImportSettings { axes: 2, ..Default::default() }, "axes", "2"),
             (ImportSettings { index_format: 3, ..Default::default() }, "index format", "3"),

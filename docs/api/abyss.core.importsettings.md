@@ -404,6 +404,8 @@ The wrap is one of them while there are mipmaps: each is made wrapping at its ed
 
 A normal map is one once compressed, two channels where color as numbers is three; and the compression only where it chooses another format — low quality is normal quality for now, and high quality is BC7 for color alone.
 
+A cubemap's are its own: it is always RGB9E5, whatever its compression, and sampled across its faces' edges, whatever its wrap.
+
 ### PixelSettings
 
 ```csharp

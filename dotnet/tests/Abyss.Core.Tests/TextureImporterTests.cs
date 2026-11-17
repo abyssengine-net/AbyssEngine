@@ -119,6 +119,86 @@ public sealed class TextureImporterTests : IDisposable
         world.LoadImage("textures/checker.png");
         Assert.Throws<AbyssException>(() => world.UseImported("textures/checker.png", Path.Combine(_root, "cache", "none.ktx2"), ImportSettings.NothingSaid));
     }
+
+    /// <summary>
+    /// An image twice as wide as it is tall imported as a Cubemap is six faces a quarter of its width
+    /// across, RGB9E5 with their mipmaps, named so; its preview is a cross four faces wide and three
+    /// tall; an image of no cubemap's shape is refused, saying its size. HDR files are images.
+    /// </summary>
+    [Fact]
+    public void APanoramaIsImportedAsACubemapsSixFaces()
+    {
+        string sky = Path.Combine(_root, "assets", "textures", "sky.png");
+        File.WriteAllBytes(sky, Png(64, 32));
+        ImportSettings cube = ImportSettings.NothingSaid with { TextureType = ImportTextureType.Cubemap };
+        string artifact = Path.Combine(_root, "cache", "sky.ktx2");
+
+        ImportedTexture made = TextureImporter.Import(sky, cube, artifact);
+        Assert.Equal(new ImportedTexture(16, 16, 5, ImportedFormat.Rgb9e5, 6 * 4 * (256 + 64 + 16 + 4 + 1), 64, 32), made);
+        Assert.Equal("RGB9E5 HDR", made.FormatName);
+
+        TexturePreview preview = TextureImporter.Preview(artifact, 0, PreviewChannel.Rgb, 64);
+        Assert.Equal((64u, 48u), (preview.Width, preview.Height));
+
+        AbyssException refused = Assert.Throws<AbyssException>(() => TextureImporter.Import(Source, cube, Artifact));
+        Assert.Contains("64 by 64", refused.Message, StringComparison.Ordinal);
+
+        Assert.True(TextureImporter.IsImage("skies/day.hdr"));
+        Assert.True(TextureImporter.IsImage("skies/night.EXR"));
+    }
+
+    /// <summary>A PNG <paramref name="width"/> by <paramref name="height"/>, sky blue.</summary>
+    private static byte[] Png(int width, int height)
+    {
+        using var raw = new MemoryStream();
+        for (int y = 0; y < height; y++)
+        {
+            raw.WriteByte(0);
+            for (int x = 0; x < width; x++)
+            {
+                raw.Write([90, 140, 220, 255]);
+            }
+        }
+
+        using var packed = new MemoryStream();
+        using (var zlib = new System.IO.Compression.ZLibStream(packed, System.IO.Compression.CompressionLevel.Optimal, leaveOpen: true))
+        {
+            zlib.Write(raw.ToArray());
+        }
+
+        using var png = new MemoryStream();
+        png.Write([0x89, (byte)'P', (byte)'N', (byte)'G', 0x0D, 0x0A, 0x1A, 0x0A]);
+        byte[] header = new byte[13];
+        BinaryPrimitives.WriteInt32BigEndian(header, width);
+        BinaryPrimitives.WriteInt32BigEndian(header.AsSpan(4), height);
+        header[8] = 8;
+        header[9] = 6;
+        Chunk(png, "IHDR", header);
+        Chunk(png, "IDAT", packed.ToArray());
+        Chunk(png, "IEND", []);
+        return png.ToArray();
+    }
+
+    private static void Chunk(Stream png, string type, byte[] data)
+    {
+        Span<byte> length = stackalloc byte[4];
+        BinaryPrimitives.WriteInt32BigEndian(length, data.Length);
+        png.Write(length);
+        byte[] typed = [.. System.Text.Encoding.ASCII.GetBytes(type), .. data];
+        png.Write(typed);
+        uint crc = 0xFFFFFFFFu;
+        foreach (byte b in typed)
+        {
+            crc ^= b;
+            for (int bit = 0; bit < 8; bit++)
+            {
+                crc = (crc & 1) != 0 ? (crc >> 1) ^ 0xEDB88320u : crc >> 1;
+            }
+        }
+
+        BinaryPrimitives.WriteUInt32BigEndian(length, crc ^ 0xFFFFFFFFu);
+        png.Write(length);
+    }
     /// <summary>
     /// A JPEG, a BMP and a TGA are imported as a PNG is, and read by a world in its source's place:
     /// their size, and their green, a JPEG's within what its compression loses.

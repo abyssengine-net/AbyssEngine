@@ -16,3 +16,4 @@ public enum ImportTextureType : uint
 | `NormalMap` | 1 | A normal map: numbers, whatever its sRGB setting says. |
 | `Sprite` | 2 | A sprite or an interface's picture: color, drawn at its size, so no mipmaps and clamped as it starts. |
 | `SingleChannel` | 3 | One channel, its red, as numbers, a byte a texel: a mask, a height, a roughness. |
+| `Cubemap` | 4 | A sky: the six faces of a cube texture, cut from a panorama twice as wide as it is tall, a cross of faces or a strip of six, and kept as light brighter than white where the file holds it. |

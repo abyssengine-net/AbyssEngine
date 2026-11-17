@@ -474,6 +474,63 @@ public sealed partial class PanelsTests
     }
 
     /// <summary>
+    /// A texture set to Cubemap shows what a cubemap has: its Max Face Size, and the layout its shape is
+    /// read as beside its format; and none of the compression or the platform tabs it never uses.
+    /// </summary>
+    [Fact]
+    public void ACubemapsImportSettingsAreItsOwn()
+    {
+        using var folder = new Folders("textures/");
+        File.WriteAllBytes(Path.Combine(folder.Root, "textures", "sky.tga"), Tga(128, 64));
+        using World world = World.Create(new WorldSetup { Assets = new AssetSetup(folder.Root) });
+        world.EnablePainting();
+        using GuiRuntime gui = Start(world);
+
+        var editor = new EditorViewModel(new Immediately(world));
+        editor.Project.Scan(folder.Root, AssetDatabase.Open(folder.Root), ["scripts"]);
+        var panels = new Panels(editor) { UploadTexture = (texture, width, height, pixels) => world.SetPaintTexture(texture, width, height, pixels) };
+        editor.Project.OpenFolder(editor.Project.FolderAt("assets/textures")!);
+        editor.Textures.Finish();
+        editor.Show();
+        Settle(gui, panels);
+
+        ClickOn(gui, panels, "assets/textures/sky.tga");
+        ImportViewModel import = Assert.IsType<ImportViewModel>(editor.Inspector.File);
+        Assert.NotNull(panels.PlaceOfMaterialItem("compression"));
+        Assert.Null(panels.PlaceOfMaterialItem("max-face-size"));
+
+        import.TextureType = ImportTextureType.Cubemap;
+        Assert.True(import.Save());
+        editor.Textures.Finish();
+        editor.Show();
+        Settle(gui, panels);
+
+        Assert.NotNull(panels.PlaceOfMaterialItem("max-face-size"));
+        Assert.NotNull(panels.PlaceOfMaterialItem("cubemap-layout"));
+        Assert.Null(panels.PlaceOfMaterialItem("compression"));
+        Assert.Null(panels.PlaceOfMaterialItem("texture-tab:Android"));
+        Assert.Equal("Panorama, 128 × 64", import.CubemapLayout);
+        Assert.StartsWith("RGB9E5 HDR · six faces of 32 × 32", import.Format, StringComparison.Ordinal);
+    }
+
+    /// <summary>An uncompressed TGA <paramref name="width"/> by <paramref name="height"/>, sky blue, its first row at the top.</summary>
+    private static byte[] Tga(int width, int height)
+    {
+        byte[] tga = new byte[18 + (width * height * 4)];
+        tga[2] = 2;
+        System.Buffers.Binary.BinaryPrimitives.WriteUInt16LittleEndian(tga.AsSpan(12), (ushort)width);
+        System.Buffers.Binary.BinaryPrimitives.WriteUInt16LittleEndian(tga.AsSpan(14), (ushort)height);
+        tga[16] = 32;
+        tga[17] = 0x28;
+        for (int at = 18; at < tga.Length; at += 4)
+        {
+            (tga[at], tga[at + 1], tga[at + 2], tga[at + 3]) = (220, 140, 90, 255);
+        }
+
+        return tga;
+    }
+
+    /// <summary>
     /// A sound clip importing turns on its tile and says so in the status bar, and its inspector
     /// says it is importing; once it lands, its sizes say what the import made.
     /// </summary>

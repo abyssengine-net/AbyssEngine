@@ -104,6 +104,12 @@ public enum ImportTextureType : uint
 
     /// <summary>One channel, its red, as numbers, a byte a texel: a mask, a height, a roughness.</summary>
     SingleChannel = 3,
+
+    /// <summary>
+    /// A sky: the six faces of a cube texture, cut from a panorama twice as wide as it is tall, a cross
+    /// of faces or a strip of six, and kept as light brighter than white where the file holds it.
+    /// </summary>
+    Cubemap = 4,
 }
 
 /// <summary>Whether an imported texture is block-compressed, and how well.</summary>
@@ -373,17 +379,24 @@ public readonly record struct ImportSettings(
     /// compression only where it chooses another format — low quality is normal quality for now,
     /// and high quality is BC7 for color alone.
     /// </para>
+    /// <para>
+    /// A cubemap's are its own: it is always RGB9E5, whatever its compression, and sampled across its
+    /// faces' edges, whatever its wrap.
+    /// </para>
     /// </remarks>
     public ImportSettings PixelSettings()
     {
+        bool cube = TextureType == ImportTextureType.Cubemap;
         ImportTextureType type = TextureType switch
         {
             ImportTextureType.SingleChannel => ImportTextureType.SingleChannel,
+            ImportTextureType.Cubemap => ImportTextureType.Cubemap,
             ImportTextureType.NormalMap when IsCompressed => ImportTextureType.NormalMap,
             _ => ImportTextureType.Default,
         };
         ImportCompression compression = Compression switch
         {
+            _ when cube => ImportCompression.Default,
             ImportCompression.Uncompressed => ImportCompression.Uncompressed,
             ImportCompression.HighQuality when type == ImportTextureType.Default => ImportCompression.HighQuality,
             _ => ImportCompression.Default,
@@ -393,7 +406,7 @@ public readonly record struct ImportSettings(
             ImportAxes.AsFile,
             Srgb ? ImportColor.AsFormat : ImportColor.Linear,
             ImportFilter.Default,
-            HasMipmaps && Wrap is ImportWrap.Clamp or ImportWrap.Mirror ? Wrap : ImportWrap.Default,
+            !cube && HasMipmaps && Wrap is ImportWrap.Clamp or ImportWrap.Mirror ? Wrap : ImportWrap.Default,
             HasMipmaps ? ImportMipmaps.Default : ImportMipmaps.Off,
             MipFilter == ImportMipFilter.Kaiser ? ImportMipFilter.Kaiser : ImportMipFilter.Default,
             LongestSide == DefaultMaxSize ? 0 : LongestSide,
@@ -412,8 +425,9 @@ public readonly record struct ImportSettings(
     public ImportSettings PixelSettings(ImportTarget target)
     {
         ImportSettings pixels = PixelSettings();
-        if (target.Gpu == ImportGpu.Desktop)
+        if (target.Gpu == ImportGpu.Desktop || TextureType == ImportTextureType.Cubemap)
         {
+            // A cubemap is the same RGB9E5 on a phone's GPU: ASTC's block never picks it.
             return pixels;
         }
 

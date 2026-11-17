@@ -309,6 +309,37 @@ public sealed class TextureImportTests : IDisposable
         Assert.StartsWith("BC4 linear · 64 × 64", import.Format, StringComparison.Ordinal);
     }
 
+    /// <summary>
+    /// A cubemap keeps its mipmaps and its sRGB, which an 8-bit sky's color needs, and names the
+    /// layout its shape is read as; a square image is no cubemap's shape, and its inspector says so.
+    /// </summary>
+    [Fact]
+    public void ACubemapSaysTheLayoutItsShapeIsReadAs()
+    {
+        Assert.Equal("Panorama, 4096 × 2048", ImportViewModel.LayoutOf(4096, 2048));
+        Assert.Equal("Cross, 4096 × 3072", ImportViewModel.LayoutOf(4096, 3072));
+        Assert.Equal("Cross, 3072 × 4096", ImportViewModel.LayoutOf(3072, 4096));
+        Assert.Equal("Strip, 6144 × 1024", ImportViewModel.LayoutOf(6144, 1024));
+        Assert.Equal("Strip, 1024 × 6144", ImportViewModel.LayoutOf(1024, 6144));
+        Assert.Equal("Not a cubemap's shape, 64 × 64", ImportViewModel.LayoutOf(64, 64));
+
+        using World world = Project();
+        EditorViewModel editor = Editor(world, Assets);
+        Landed(editor);
+        ImportViewModel import = Inspector(editor);
+
+        import.TextureType = ImportTextureType.Cubemap;
+        Assert.True(import.IsCubemap);
+        Assert.True(import.GenerateMipmaps);
+        Assert.True(import.ShowsSrgb);
+        Assert.True(import.Save());
+        Landed(editor);
+        import.Poll();
+
+        Assert.Equal(ImportTextureType.Cubemap, editor.Project.Database.SettingsOf(Checker).TextureType);
+        Assert.Contains("64 by 64", import.Problem, StringComparison.Ordinal);
+    }
+
     /// <summary>A texture that cannot be imported says why, in its inspector and in the log, and its source is drawn.</summary>
     [Fact]
     public void ATextureThatCannotBeImportedSaysWhy()

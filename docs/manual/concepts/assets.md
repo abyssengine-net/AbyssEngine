@@ -10,7 +10,7 @@ The Project panel shows `assets/`, with `scripts/` and `shaders/` beside it. Wha
 
 | Kind | Files |
 | --- | --- |
-| Images | `.png`, `.jpg` or `.jpeg`, `.bmp`, `.tga`, `.webp` |
+| Images | `.png`, `.jpg` or `.jpeg`, `.bmp`, `.tga`, `.webp`, and `.hdr` or `.exr` for a sky |
 | Models | `.gltf`, `.glb`, `.fbx`, `.obj` |
 | Sounds | `.wav`, `.ogg`, `.mp3`, `.flac` |
 | Scenes and prefabs | `.scene`, `.prefab` |

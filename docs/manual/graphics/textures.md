@@ -1,6 +1,6 @@
 # Textures
 
-A texture is an image the GPU draws with: on a material, as a sprite or in an interface. This page covers the image files Abyss reads, each import setting and what it changes, the formats compression picks on each platform, and how a game makes and reads images of its own from code.
+A texture is an image the GPU draws with: on a material, as a sprite or in an interface. This page covers the image files Abyss reads, each import setting and what it changes, the formats compression picks on each platform, cubemaps for a sky, and how a game makes and reads images of its own from code.
 
 ## Image files
 
@@ -13,6 +13,10 @@ Put images anywhere in your project's `assets/` folder. The editor reads these:
 | BMP | `.bmp` |
 | TGA | `.tga` |
 | WebP | `.webp`, lossy or lossless, with its alpha; an animated WebP imports its first frame |
+| Radiance HDR | `.hdr`, light brighter than white, as a sky is shared |
+| OpenEXR | `.exr`, the same |
+
+An HDR file keeps light brighter than white only as a [cubemap](#cubemaps); imported as any other type, what is brighter than white is white.
 
 In the Project panel, an image's tile is a small picture of it. Pixel art stays crisp there, each pixel enlarged whole. Drag an image onto a material's texture slot to draw with it (see [Meshes and materials](meshes-and-materials.md)), or set it to the Sprite type to draw it in 2D.
 
@@ -38,6 +42,7 @@ The settings are in four sections, each headed as below. A preview of the import
 | **Normal Map** | A normal map. Its numbers are read as numbers, never as color. |
 | **Sprite (2D and UI)** | An image drawn at its own size in 2D or in an interface |
 | **Single Channel** | One channel of numbers, a byte a texel: a mask, a height map, a roughness map. Only the image's red is kept. |
+| **Cubemap** | A sky: the six faces of a cube, made from a panorama, a cross or a strip. See [Cubemaps](#cubemaps). |
 
 A sprite adds two settings here: **Sprite Mode**, **Single** for the whole image or **Multiple** to cut it into slices, and **Pixels Per Unit**, how many of its pixels make a meter. With Multiple, the **Sprite Editor** button opens the image to cut. [Sprites](../2d/sprites.md) covers both.
 
@@ -123,6 +128,25 @@ The **Size and Compression** section has a tab for **Default** and one for each 
 Each platform's tab has its own **Format** line: what that platform's GPU is given, its size and its memory, such as `ASTC 6x6 sRGB · 1026 × 1026 · 2.4 MB`. Showing the Android tab imports the texture for Android in the background, and the preview shows that import while the tab is shown, so you can see what a phone draws before you build. **Apply** writes every tab's settings with the rest.
 
 A platform's imports are kept in its own folder of `cache/`, `cache/android` and `cache/web`, and stay there between builds. The first build for Android imports every texture, a model's own textures too; a build after it imports only what changed. A desktop build ships the editor's own imports as they are.
+
+## Cubemaps
+
+A cubemap is a sky: six square faces round the camera, which the GPU samples as one cube texture. Set an image's **Texture Type** to **Cubemap**, and its import cuts the six faces out of it by its shape:
+
+| The image | Read as |
+| --- | --- |
+| Twice as wide as it is tall | A panorama, equirectangular, as a sky photographed all round is shared. Its middle is straight ahead, along −Z, where a camera looks, with +X to its right; its left and right edges are behind. |
+| Four faces wide and three tall | A cross: −X, +Z, +X and −Z across its middle, +Y above +Z and −Y below it. |
+| Three faces wide and four tall | A cross: +Y, then −X, +Z and +X, then −Y, then −Z at the bottom, upside down. |
+| Six faces in a row or a column | A strip: +X, −X, +Y, −Y, +Z and −Z. |
+
+An image of any other shape is not imported, and the Inspector says why, with its size. Its **Layout** line says which of these the image was read as, and its size.
+
+Each face is as large as the image holds one, a quarter of a panorama's width, no larger than its **Max Face Size**, and a power of two at or below both, so each mipmap is half the one before. A cubemap is kept as RGB9E5 on every platform: three numbers sharing an exponent, four bytes a texel, so light brighter than white in an HDR file is kept, as a sun's is. An 8-bit image is color as its **sRGB** setting says. A cubemap has no compression or wrap to choose, and no platform tabs. With its mipmaps, a cubemap of 1024 a face takes 32 MB.
+
+The preview lays the six faces out as a cross four faces wide and three tall, as above, light brighter than white shown white.
+
+A material, a sprite or an interface draws an image set to Cubemap from its source file, flat, and the log says why. An HDR file can't be drawn flat at all.
 
 ## Transparent edges
 

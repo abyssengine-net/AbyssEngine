@@ -2408,6 +2408,10 @@ internal sealed partial class Panels
     /// </summary>
     private void DrawTextureSettings(ITextureImportSettings import, ImportViewModel? alone)
     {
+        // A cubemap is always RGB9E5, sampled across its faces' edges, its mipmaps boxed down: it has
+        // no compression, wrap or mip filter to choose.
+        bool cube = import.TextureType == ImportTextureType.Cubemap && !import.Differs(TextureSetting.TextureType);
+
         if (ImGui.CollapsingHeader("Texture", ImGuiTreeNodeFlags.DefaultOpen))
         {
             Choose("Texture Type", ImportViewModel.TypeOptions, import.TextureType, chosen => import.TextureType = chosen, TypeName, import.Differs(TextureSetting.TextureType));
@@ -2438,9 +2442,12 @@ internal sealed partial class Panels
                 import.GenerateMipmaps = mipmaps;
             }
 
-            ImGui.BeginDisabled(!import.GenerateMipmaps && !mipmapsMixed);
-            Choose("Mipmap Filtering", ImportViewModel.MipFilterOptions, import.MipFilter, chosen => import.MipFilter = chosen, mixed: import.Differs(TextureSetting.MipFilter));
-            ImGui.EndDisabled();
+            if (!cube)
+            {
+                ImGui.BeginDisabled(!import.GenerateMipmaps && !mipmapsMixed);
+                Choose("Mipmap Filtering", ImportViewModel.MipFilterOptions, import.MipFilter, chosen => import.MipFilter = chosen, mixed: import.Differs(TextureSetting.MipFilter));
+                ImGui.EndDisabled();
+            }
         }
 
         if (ImGui.CollapsingHeader("Sampling", ImGuiTreeNodeFlags.DefaultOpen))
@@ -2457,10 +2464,27 @@ internal sealed partial class Panels
             }
 
             ImGui.EndDisabled();
-            Choose("Wrap Mode", ImportViewModel.WrapOptions, import.WrapShown, chosen => import.Wrap = chosen, mixed: import.Differs(TextureSetting.Wrap));
+            if (!cube)
+            {
+                Choose("Wrap Mode", ImportViewModel.WrapOptions, import.WrapShown, chosen => import.Wrap = chosen, mixed: import.Differs(TextureSetting.Wrap));
+            }
         }
 
-        if (ImGui.CollapsingHeader("Size and Compression", ImGuiTreeNodeFlags.DefaultOpen))
+        if (cube && ImGui.CollapsingHeader("Size", ImGuiTreeNodeFlags.DefaultOpen))
+        {
+            Choose("Max Face Size", ImportSettings.MaxSizes, import.MaxSize, chosen => import.MaxSize = chosen, mixed: import.Differs(TextureSetting.MaxSize));
+            _inspectorPlaces["max-face-size"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            if (alone is not null)
+            {
+                Named("Layout", "How the six faces lie in the image, read from its shape", text: true);
+                Said(alone.CubemapLayout ?? "not imported yet");
+                _inspectorPlaces["cubemap-layout"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+                Named("Format", "What the GPU is given, as it was last imported", text: true);
+                Said(alone.Format);
+                alone.ShownOn = null;
+            }
+        }
+        else if (!cube && ImGui.CollapsingHeader("Size and Compression", ImGuiTreeNodeFlags.DefaultOpen))
         {
             DrawPlatformTabs(import);
             if (_textureTab is not { } platform)

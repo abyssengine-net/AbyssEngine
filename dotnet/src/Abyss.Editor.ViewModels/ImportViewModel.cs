@@ -1361,8 +1361,34 @@ public sealed class ImportViewModel : InspectedFileViewModel, ITextureImportSett
         set => Color = value ? ImportColor.AsFormat : ImportColor.Linear;
     }
 
-    /// <summary>Whether sRGB means anything for this texture's type: a picture's or a sprite's.</summary>
-    public bool ShowsSrgb => _type is ImportTextureType.Default or ImportTextureType.Sprite;
+    /// <summary>Whether sRGB means anything for this texture's type: a picture's, a sprite's or a cubemap's, whose 8-bit file is color.</summary>
+    public bool ShowsSrgb => _type is ImportTextureType.Default or ImportTextureType.Sprite or ImportTextureType.Cubemap;
+
+    /// <summary>Whether this texture is imported as a cubemap, a sky's six faces, whose compression, wrap and mip filter are never used.</summary>
+    public bool IsCubemap => _type == ImportTextureType.Cubemap;
+
+    /// <summary>
+    /// How a cubemap's faces lie in its source, as the import reads them from its shape: <c>Panorama</c>,
+    /// <c>Cross</c> or <c>Strip</c>, then the source's size; or why the source is no cubemap's shape.
+    /// Null for a texture of another type, or with no import yet.
+    /// </summary>
+    public string? CubemapLayout => IsCubemap && Imported is { Made: var made }
+        ? LayoutOf(made.SourceWidth, made.SourceHeight)
+        : null;
+
+    /// <summary>
+    /// The layout an image <paramref name="width"/> by <paramref name="height"/> is read as for a cubemap,
+    /// as the engine reads it (<c>abyss_core::texture::cube::CubeLayout::of</c>), with its size.
+    /// </summary>
+    internal static string LayoutOf(uint width, uint height)
+    {
+        (ulong w, ulong h) = (width, height);
+        string shape = w == 2 * h && h > 0 ? "Panorama"
+            : (w * 3 == h * 4 && w % 4 == 0) || (w * 4 == h * 3 && w % 3 == 0) ? "Cross"
+            : (w == 6 * h && h > 0) || (h == 6 * w && w > 0) ? "Strip"
+            : "Not a cubemap's shape";
+        return $"{shape}, {width} × {height}";
+    }
 
     /// <summary>
     /// What this texture is for. Changed, the settings that type starts with are taken as well:
@@ -1379,6 +1405,7 @@ public sealed class ImportViewModel : InspectedFileViewModel, ITextureImportSett
                 return;
             }
 
+            // A cubemap has its mipmaps, which a sky's reflections are drawn from.
             bool sprite = value == ImportTextureType.Sprite;
             _mipmaps = sprite ? ImportMipmaps.Off : ImportMipmaps.Default;
             _wrap = sprite ? ImportWrap.Clamp : ImportWrap.Default;
@@ -1467,7 +1494,9 @@ public sealed class ImportViewModel : InspectedFileViewModel, ITextureImportSett
     /// there is no import yet.
     /// </summary>
     public string Format => Imported is { Made: var made }
-        ? $"{made.FormatName} · {made.Width} × {made.Height} · {Bytes(made.Bytes)}"
+        ? made.Format == ImportedFormat.Rgb9e5
+            ? $"{made.FormatName} · six faces of {made.Width} × {made.Height} · {Bytes(made.Bytes)}"
+            : $"{made.FormatName} · {made.Width} × {made.Height} · {Bytes(made.Bytes)}"
         : Importing ? "importing" : "not imported yet";
 
     /// <summary>The preview's mipmap, from zero, the texture's own size.</summary>

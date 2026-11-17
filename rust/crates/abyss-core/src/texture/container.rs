@@ -15,8 +15,10 @@ use crate::error::{AbyssError, AbyssResult};
 /// What wrote the file, which the specification asks a writer to say.
 const WRITER: &str = "Abyss Engine";
 
-/// A KTX2 file holding a 2D texture `width` by `height` in `format`, its mipmaps `levels` from
-/// its own size down, each as many bytes as that level of that format takes.
+/// A KTX2 file holding a 2D texture `width` by `height` in `format`, or a cube texture of six
+/// faces that size where `faces` is six, its mipmaps `levels` from its own size down, each as many
+/// bytes as that level of that format takes for every face: a cube's faces one after another in a
+/// level, +X, −X, +Y, −Y, +Z, −Z, as the specification lays them out.
 ///
 /// # Errors
 ///
@@ -24,6 +26,7 @@ const WRITER: &str = "Abyss Engine";
 pub(crate) fn write(
     width: u32,
     height: u32,
+    faces: u32,
     format: Format,
     levels: &[Vec<u8>],
 ) -> AbyssResult<Vec<u8>> {
@@ -61,7 +64,7 @@ pub(crate) fn write(
         pixel_height: height,
         pixel_depth: 0,
         layer_count: 0,
-        face_count: 1,
+        face_count: faces,
         level_count: levels.len() as u32,
         supercompression_scheme: None,
         index: Index {
@@ -116,7 +119,10 @@ fn key_value(key: &str, value: &str) -> Vec<u8> {
 /// bytes and four.
 fn alignment(format: Format) -> usize {
     match format {
-        Format::R8G8B8A8_SRGB | Format::R8G8B8A8_UNORM | Format::R8_UNORM => 4,
+        Format::R8G8B8A8_SRGB
+        | Format::R8G8B8A8_UNORM
+        | Format::R8_UNORM
+        | Format::E5B9G9R9_UFLOAT_PACK32 => 4,
         Format::BC1_RGB_SRGB_BLOCK
         | Format::BC1_RGB_UNORM_BLOCK
         | Format::BC1_RGBA_SRGB_BLOCK

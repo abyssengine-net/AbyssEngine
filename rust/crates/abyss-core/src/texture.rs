@@ -50,6 +50,8 @@ mod bc1;
 #[cfg(feature = "editor")]
 pub(crate) mod container;
 #[cfg(feature = "editor")]
+pub(crate) mod cube;
+#[cfg(feature = "editor")]
 mod resample;
 
 #[cfg(test)]
@@ -130,6 +132,9 @@ pub enum ImportedFormat {
     Astc8x8Srgb = 18,
     /// Sixteen bytes a block of eight by eight, numbers.
     Astc8x8 = 19,
+    /// Four bytes a texel, light as three nine-bit numbers sharing a five-bit exponent, so light
+    /// brighter than white is kept: a cubemap's; see `cube`.
+    Rgb9e5 = 20,
 }
 
 impl ImportedFormat {
@@ -227,6 +232,7 @@ impl ImportedFormat {
             Self::Astc6x6 => ktx2::Format::ASTC_6x6_UNORM_BLOCK,
             Self::Astc8x8Srgb => ktx2::Format::ASTC_8x8_SRGB_BLOCK,
             Self::Astc8x8 => ktx2::Format::ASTC_8x8_UNORM_BLOCK,
+            Self::Rgb9e5 => ktx2::Format::E5B9G9R9_UFLOAT_PACK32,
         }
     }
 
@@ -252,6 +258,7 @@ impl ImportedFormat {
             Self::Astc6x6,
             Self::Astc8x8Srgb,
             Self::Astc8x8,
+            Self::Rgb9e5,
         ]
         .into_iter()
         .find(|known| known.ktx2() == format)
@@ -261,7 +268,7 @@ impl ImportedFormat {
     /// format of texels.
     fn block(self) -> Option<(u32, u32, usize)> {
         match self {
-            Self::Rgba8Srgb | Self::Rgba8 | Self::R8 => None,
+            Self::Rgba8Srgb | Self::Rgba8 | Self::R8 | Self::Rgb9e5 => None,
             Self::Bc1Srgb | Self::Bc1 | Self::Bc4 => Some((4, 4, 8)),
             Self::Bc3Srgb | Self::Bc3 | Self::Bc5 | Self::Bc7Srgb | Self::Bc7 => Some((4, 4, 16)),
             Self::Astc4x4Srgb | Self::Astc4x4 => Some((4, 4, 16)),
@@ -273,7 +280,17 @@ impl ImportedFormat {
 
     /// Whether it is one of ASTC's, a phone's.
     fn astc(self) -> bool {
-        self as u32 >= Self::Astc4x4Srgb as u32
+        matches!(
+            self,
+            Self::Astc4x4Srgb
+                | Self::Astc4x4
+                | Self::Astc5x5Srgb
+                | Self::Astc5x5
+                | Self::Astc6x6Srgb
+                | Self::Astc6x6
+                | Self::Astc8x8Srgb
+                | Self::Astc8x8
+        )
     }
 
     /// How many bytes a level `width` by `height` takes: every texel, or every block, a block
@@ -380,6 +397,8 @@ impl ImportedFormat {
             | Self::Astc8x8
             | Self::Rgba8Srgb
             | Self::Rgba8 => rgba.to_vec(),
+            // Light, not bytes: a cubemap's faces are encoded from their floats (`cube::encoded`).
+            Self::Rgb9e5 => return Err("RGB9E5 is made from light, not from bytes".into()),
             Self::R8 => rgba.iter().step_by(4).copied().collect(),
             Self::Bc1Srgb | Self::Bc1 => bc1::encode_level(&blocks, wide, tall),
             Self::Bc3Srgb | Self::Bc3 => {
@@ -448,6 +467,14 @@ impl ImportedFormat {
             let texels = rows.map(|y| y as usize * width).flat_map(|row| row..row + width);
             return match self {
                 Self::R8 => texels.map(|at| [data[at], 0, 0, 255]).collect(),
+                Self::Rgb9e5 => texels
+                    .map(|at| {
+                        let texel =
+                            u32::from_le_bytes(data[at * 4..at * 4 + 4].try_into().unwrap());
+                        let [r, g, b] = from_rgb9e5(texel).map(shown);
+                        [r, g, b, 255]
+                    })
+                    .collect(),
                 _ => texels.map(|at| data[at * 4..at * 4 + 4].try_into().unwrap()).collect(),
             };
         };
@@ -520,6 +547,7 @@ impl ImportedFormat {
             Self::Rgba8Srgb
             | Self::Rgba8
             | Self::R8
+            | Self::Rgb9e5
             | Self::Astc4x4Srgb
             | Self::Astc4x4
             | Self::Astc5x5Srgb
@@ -555,6 +583,21 @@ impl ImportedFormat {
         }
         texels
     }
+}
+
+/// An RGB9E5 texel's light, in the OpenGL and Vulkan shared-exponent encoding: three nine-bit
+/// numbers, red lowest, under a five-bit exponent biased by fifteen.
+pub(crate) fn from_rgb9e5(texel: u32) -> [f32; 3] {
+    let scale = 2f32.powi((texel >> 27) as i32 - 15 - 9);
+    [texel & 0x1FF, (texel >> 9) & 0x1FF, (texel >> 18) & 0x1FF].map(|value| value as f32 * scale)
+}
+
+/// Light as a screen shows it: sRGB-encoded, what is brighter than white shown white.
+pub(crate) fn shown(linear: f32) -> u8 {
+    let value = linear.clamp(0.0, 1.0);
+    let encoded =
+        if value <= 0.003_130_8 { value * 12.92 } else { 1.055 * value.powf(1.0 / 2.4) - 0.055 };
+    (encoded * 255.0).round() as u8
 }
 
 /// A side of `size` texels made whole blocks of `side`, which wgpu refuses a compressed texture's
@@ -719,6 +762,10 @@ fn made(
     target: TextureTarget,
     artifact: &Path,
 ) -> AbyssResult<ImportedTexture> {
+    if wanted.texture_type == ImportTextureType::Cubemap {
+        return made_cube(decoded, wanted, artifact);
+    }
+
     let (source_width, source_height) = (decoded.width(), decoded.height());
     let srgb = wanted.srgb();
     let mut level = Linear::from_rgba32f(source_width, source_height, decoded.into_rgba32f(), srgb);
@@ -777,7 +824,7 @@ fn made(
         .collect::<Result<_, String>>()
         .map_err(|why| refused(artifact, &why))?;
     let bytes = levels.iter().map(|level| level.len() as u64).sum();
-    let file = container::write(width, height, format.ktx2(), &levels)?;
+    let file = container::write(width, height, 1, format.ktx2(), &levels)?;
     write_whole(artifact, &file).map_err(|error| refused(artifact, &error.to_string()))?;
 
     Ok(ImportedTexture {
@@ -785,6 +832,64 @@ fn made(
         height,
         levels: count,
         format: format as u32,
+        bytes,
+        source_width,
+        source_height,
+    })
+}
+
+/// Steps 2 to 5 of [`import`] for a cubemap: the six faces cut from the image as its shape lays
+/// them out ([`cube::CubeLayout::of`]), each as large as the image holds one, no larger than its
+/// Max Size, a power of two; each mipmap the one above it boxed down a face at a time; every level
+/// RGB9E5, whatever the GPU, and its width and height a face's. **Light as the file holds it**: an
+/// HDR file's numbers are light already, and an 8-bit one's are made linear as its color setting
+/// says. The sampler's wrap is never read: a cube texture is sampled across its faces' edges.
+///
+/// # Errors
+///
+/// [`AbyssError::InvalidImage`] for an image of no cubemap's shape, naming its size, or an artifact
+/// that cannot be written.
+#[cfg(feature = "editor")]
+fn made_cube(
+    decoded: image::DynamicImage,
+    wanted: &crate::import::ImageImport,
+    artifact: &Path,
+) -> AbyssResult<ImportedTexture> {
+    let (source_width, source_height) = (decoded.width(), decoded.height());
+    let layout = cube::CubeLayout::of(source_width, source_height)
+        .map_err(|why| AbyssError::InvalidImage(format!("{why}.")))?;
+    let light = matches!(
+        decoded,
+        image::DynamicImage::ImageRgb32F(_) | image::DynamicImage::ImageRgba32F(_)
+    );
+    let image = Linear::from_rgba32f(
+        source_width,
+        source_height,
+        decoded.into_rgba32f(),
+        wanted.srgb() && !light,
+    );
+
+    let size = cube::face_size(layout, source_width, source_height, wanted.max_size);
+    let count = if wanted.mipmaps { mip_count(size, size) } else { 1 };
+    let mut faces = cube::faces(&image, layout, size);
+    let mut levels = Vec::with_capacity(count as usize);
+    for index in 0..count {
+        if index > 0 {
+            let side = (size >> index).max(1);
+            faces = faces.map(|face| face.resize(side, side, Filter::Box, resample::Edges::Clamp));
+        }
+        levels.push(faces.iter().flat_map(cube::encoded).collect::<Vec<u8>>());
+    }
+
+    let bytes = levels.iter().map(|level| level.len() as u64).sum();
+    let file = container::write(size, size, 6, ImportedFormat::Rgb9e5.ktx2(), &levels)?;
+    write_whole(artifact, &file).map_err(|error| refused(artifact, &error.to_string()))?;
+
+    Ok(ImportedTexture {
+        width: size,
+        height: size,
+        levels: count,
+        format: ImportedFormat::Rgb9e5 as u32,
         bytes,
         source_width,
         source_height,
@@ -889,9 +994,41 @@ fn first_level(image: &Image) -> Option<(ImportedFormat, u32, u32, &[u8])> {
 ///
 /// # Errors
 ///
-/// [`AbyssError::InvalidImage`] for bytes that are not an import this build wrote, or in a format
-/// `formats` does not hold.
+/// [`AbyssError::InvalidImage`] for bytes that are not an import this build wrote, are in a format
+/// `formats` does not hold, or are a cubemap's.
 pub fn read_bytes(
+    artifact: &Path,
+    bytes: &[u8],
+    srgb: bool,
+    sampler: ImageSamplerDescriptor,
+    formats: CompressedImageFormats,
+) -> AbyssResult<Image> {
+    let image = read_any(artifact, bytes, srgb, sampler, formats)?;
+
+    // A cube's six faces bound where a flat texture is asked for are refused by wgpu, which stops
+    // the renderer: an image set to Cubemap that a material or a sprite still draws.
+    if is_cube(&image) {
+        return Err(unreadable(
+            artifact,
+            "it is imported as a Cubemap, which a sky draws; a material, a sprite or an interface \
+             draws an image of another Texture Type",
+        ));
+    }
+    Ok(image)
+}
+
+/// Whether an image is a cube texture's six faces, as the KTX2 file of a cubemap is read
+/// (bevy_image 0.20.1, `src/ktx2.rs:286-293`).
+pub fn is_cube(image: &Image) -> bool {
+    use bevy_render::render_resource::TextureViewDimension;
+    image
+        .texture_view_descriptor
+        .as_ref()
+        .is_some_and(|view| view.dimension == Some(TextureViewDimension::Cube))
+}
+
+/// An import's bytes as an image, flat or a cube, as [`read_bytes`] reads them.
+fn read_any(
     artifact: &Path,
     bytes: &[u8],
     srgb: bool,
@@ -1009,8 +1146,13 @@ pub fn preview(
 
     let (width, height) =
         ((header.pixel_width >> level).max(1), (header.pixel_height.max(1) >> level).max(1));
-    if data.len() < format.level_bytes(width, height) {
+    let faces = header.face_count.max(1) as usize;
+    if data.len() < format.level_bytes(width, height) * faces {
         return Err(unreadable(artifact, &format!("mipmap {level} is shorter than its size says")));
+    }
+
+    if faces == 6 {
+        return Ok(cube_preview(data, format, width, channel, largest));
     }
 
     // Averaged down by a whole number to fit, so each preview pixel is a square of the level's; or,
@@ -1065,6 +1207,74 @@ pub fn preview(
     }
 
     Ok(Preview { width: shown_width, height: shown_height, pixels })
+}
+
+/// A level of a cube texture held in `data`, its faces `size` texels across one after another, as
+/// a preview shows it: a cross four faces wide and three tall ([`cube::preview_cell`]), the cells
+/// no face takes dark, each face as it is seen from inside the cube. Averaged down by a whole
+/// number to fit `largest`, in light before it is shown, or each texel drawn large, as a flat
+/// level is. Its faces are RGB9E5, the one format a cubemap is imported as; brighter than white
+/// is shown white.
+#[cfg(feature = "editor")]
+fn cube_preview(
+    data: &[u8],
+    format: ImportedFormat,
+    size: u32,
+    channel: PreviewChannel,
+    largest: u32,
+) -> Preview {
+    const DARK: [u8; 4] = [24, 24, 28, 255];
+
+    let (width, height) = (size * 4, size * 3);
+    let step = width.div_ceil(largest).max(1);
+    let grow = if step == 1 { (largest / width).max(1) } else { 1 };
+    let (fitted_width, fitted_height) = (width.div_ceil(step), height.div_ceil(step));
+    let face_bytes = format.level_bytes(size, size);
+    let mut pixels = Vec::with_capacity((fitted_width * grow * fitted_height * grow * 4) as usize);
+
+    for fy in 0..fitted_height {
+        let mut row = Vec::with_capacity((fitted_width * grow * 4) as usize);
+        for fx in 0..fitted_width {
+            let (x0, y0) = (fx * step, fy * step);
+            let cell = (x0 / size, y0 / size);
+            let texel = match (0..6).find(|&face| cube::preview_cell(face) == cell) {
+                Some(face) if format == ImportedFormat::Rgb9e5 => {
+                    let (left, top) = (cell.0 * size, cell.1 * size);
+                    let mut sum = [0.0f32; 3];
+                    let mut count = 0u32;
+                    for y in y0..(y0 + step).min(top + size) {
+                        for x in x0..(x0 + step).min(left + size) {
+                            let at =
+                                face * face_bytes + ((y - top) * size + (x - left)) as usize * 4;
+                            let packed = u32::from_le_bytes(data[at..at + 4].try_into().unwrap());
+                            for (total, value) in sum.iter_mut().zip(from_rgb9e5(packed)) {
+                                *total += value;
+                            }
+                            count += 1;
+                        }
+                    }
+                    let [r, g, b] = sum.map(|total| shown(total / count.max(1) as f32));
+                    match channel {
+                        PreviewChannel::Rgb => [r, g, b, 255],
+                        PreviewChannel::Red => [r, r, r, 255],
+                        PreviewChannel::Green => [g, g, g, 255],
+                        PreviewChannel::Blue => [b, b, b, 255],
+                        PreviewChannel::Alpha => [255, 255, 255, 255],
+                    }
+                }
+                _ => DARK,
+            };
+            for _ in 0..grow {
+                row.extend_from_slice(&texel);
+            }
+        }
+
+        for _ in 0..grow {
+            pixels.extend_from_slice(&row);
+        }
+    }
+
+    Preview { width: fitted_width * grow, height: fitted_height * grow, pixels }
 }
 
 /// A source image as it is, for an editor to draw it in its own pixels: four bytes a pixel, a row

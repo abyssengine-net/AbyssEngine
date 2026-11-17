@@ -35,3 +35,4 @@ The block formats are BC's, four by four texels a block, and ASTC's, a phone's, 
 | `Astc6x6` | 17 | Sixteen bytes a block of six by six, numbers. |
 | `Astc8x8Srgb` | 18 | Sixteen bytes a block of eight by eight, sRGB color and alpha. |
 | `Astc8x8` | 19 | Sixteen bytes a block of eight by eight, numbers. |
+| `Rgb9e5` | 20 | Four bytes a texel, light as three nine-bit numbers sharing a five-bit exponent, brighter than white kept: a cubemap's. |

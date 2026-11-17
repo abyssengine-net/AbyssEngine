@@ -54,6 +54,8 @@ editor = [
     "image/bmp",
     "image/tga",
     "image/webp",
+    "image/hdr",
+    "image/exr",
     "bevy_image/jpeg",
     "bevy_image/bmp",
     "bevy_image/tga",

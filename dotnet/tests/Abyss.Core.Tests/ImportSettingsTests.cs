@@ -654,6 +654,35 @@ public sealed class ImportSettingsTests : IDisposable
     }
 
     /// <summary>
+    /// A cubemap's pixels are its own, neither a picture's nor any other type's; its compression and
+    /// its wrap change none of them, as it is always RGB9E5 and sampled across its faces' edges, and a
+    /// phone's GPU is given the same; its size, mipmaps and sRGB do. Its sidecar names it in a word.
+    /// </summary>
+    [Fact]
+    public void ACubemapsPixelsAreItsOwn()
+    {
+        ImportSettings cube = ImportSettings.NothingSaid with { TextureType = ImportTextureType.Cubemap };
+        Assert.NotEqual(ImportSettings.NothingSaid.PixelSettings(), cube.PixelSettings());
+        Assert.Equal(ImportTextureType.Cubemap, cube.PixelSettings().TextureType);
+
+        Assert.Equal(cube.PixelSettings(), (cube with { Compression = ImportCompression.HighQuality }).PixelSettings());
+        Assert.Equal(cube.PixelSettings(), (cube with { Compression = ImportCompression.Uncompressed }).PixelSettings());
+        Assert.Equal(cube.PixelSettings(), (cube with { Wrap = ImportWrap.Mirror }).PixelSettings());
+        Assert.Equal(cube.PixelSettings(), cube.PixelSettings(new ImportTarget(ImportGpu.Mobile, ImportFormat.Astc8x8)));
+
+        Assert.NotEqual(cube.PixelSettings(), (cube with { MaxSize = 512 }).PixelSettings());
+        Assert.NotEqual(cube.PixelSettings(), (cube with { Mipmaps = ImportMipmaps.Off }).PixelSettings());
+        Assert.NotEqual(cube.PixelSettings(), (cube with { Color = ImportColor.Linear }).PixelSettings());
+        Assert.True(cube.Srgb, "an 8-bit sky is color");
+
+        Write("textures/sky.png");
+        AssetDatabase.Open(_root).Set("textures/sky.png", cube);
+        using JsonDocument read = JsonDocument.Parse(Sidecar("textures/sky.png"));
+        Assert.Equal("cubemap", read.RootElement.GetProperty("import").GetProperty("type").GetString());
+        Assert.Equal(cube, AssetDatabase.Open(_root).SettingsOf("textures/sky.png"));
+    }
+
+    /// <summary>
     /// A version 2 sidecar's filters, named before version 3 named them anew, are read as the two
     /// they were: nearest as Point and linear as Bilinear; a size or a count out of its range is
     /// nothing said, and said in the notes.

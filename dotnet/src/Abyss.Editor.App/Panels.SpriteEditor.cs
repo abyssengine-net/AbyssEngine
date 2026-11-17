@@ -992,6 +992,7 @@ internal sealed partial class Panels
         ImportTextureType.NormalMap => "Normal Map",
         ImportTextureType.Sprite => "Sprite (2D and UI)",
         ImportTextureType.SingleChannel => "Single Channel",
+        ImportTextureType.Cubemap => "Cubemap",
         _ => "Default",
     };
 

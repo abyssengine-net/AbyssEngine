@@ -63,6 +63,9 @@ public enum ImportedFormat : uint
 
     /// <summary>Sixteen bytes a block of eight by eight, numbers.</summary>
     Astc8x8 = 19,
+
+    /// <summary>Four bytes a texel, light as three nine-bit numbers sharing a five-bit exponent, brighter than white kept: a cubemap's.</summary>
+    Rgb9e5 = 20,
 }
 
 /// <summary>What an import made: its size, its mipmaps, its format and what it takes on the GPU.</summary>
@@ -106,6 +109,7 @@ public readonly record struct ImportedTexture(
         ImportedFormat.Astc6x6 => "ASTC 6x6 linear",
         ImportedFormat.Astc8x8Srgb => "ASTC 8x8 sRGB",
         ImportedFormat.Astc8x8 => "ASTC 8x8 linear",
+        ImportedFormat.Rgb9e5 => "RGB9E5 HDR",
         _ => Format.ToString(),
     };
 }
@@ -157,10 +161,11 @@ public static unsafe class TextureImporter
     private static uint? _version;
 
     /// <summary>
-    /// The extensions of an image the engine imports as a texture, as its texture importer and Bevy's
-    /// own loader decode them: PNG, JPEG, BMP, TGA and WebP.
+    /// The extensions of an image the engine imports as a texture, as its texture importer decodes them:
+    /// PNG, JPEG, BMP, TGA and WebP, which Bevy's own loader reads too, and a sky's HDR files, Radiance's
+    /// <c>.hdr</c> and OpenEXR's <c>.exr</c>, which only an import reads.
     /// </summary>
-    public static IReadOnlyList<string> Extensions { get; } = [".png", ".jpg", ".jpeg", ".bmp", ".tga", ".webp"];
+    public static IReadOnlyList<string> Extensions { get; } = [".png", ".jpg", ".jpeg", ".bmp", ".tga", ".webp", ".hdr", ".exr"];
 
     /// <summary>Whether <paramref name="path"/> names an image the engine imports as a texture; see <see cref="Extensions"/>.</summary>
     public static bool IsImage(string path) =>
