@@ -141,7 +141,8 @@ public sealed partial class PanelsTests
 
         (Vector2 corner, Vector2 size) = Assert.NotNull(panels.PlaceOf(Panels.Hierarchy));
         float bottom = corner.Y + size.Y;
-        Assert.True(Place(panels, 49).Min.Y > bottom, "Leaf 24, the last row, starts below the panel");
+        // Leaf 24, the last row, is below the panel, so it is not drawn.
+        Assert.Null(panels.PlaceOfEntity(49));
 
         // Not while another panel has the keyboard.
         (Vector2 inspector, Vector2 across) = Assert.NotNull(panels.PlaceOf(Panels.Inspector));
@@ -169,7 +170,7 @@ public sealed partial class PanelsTests
         Frame(gui, panels, GuiInputProbe.At(over.X, over.Y));
         Frame(gui, panels, GuiInputProbe.Scrolled(GuiInputProbe.At(over.X, over.Y), 1f), []);
         Settle(gui, panels);
-        Assert.True(Place(panels, 49).Min.Y > bottom, "the wheel scrolls Leaf 24 away");
+        Assert.True(panels.PlaceOfEntity(49) is not { } scrolled || scrolled.Min.Y > bottom, "the wheel scrolls Leaf 24 away");
 
         Press(gui, panels, Key.Home);
         Assert.Equal([2UL], tree.PickedIds);
@@ -200,6 +201,100 @@ public sealed partial class PanelsTests
         Assert.Equal("Root 1", tree.Search);
         Press(gui, panels, Key.ArrowDown);
         Assert.Equal([20UL], tree.PickedIds);
+    }
+
+    /// <summary>
+    /// Of thousands of rows, as a game playing makes, only those on show are drawn, each a line below
+    /// the one before as all of them would be. The list is as long as all of them: End scrolls to the
+    /// last, drawn at the bottom of the panel with the one before it above. A row being renamed is
+    /// drawn wherever it is scrolled to, so its box keeps what was typed and Enter gives the name.
+    /// </summary>
+    [Fact]
+    public void OfThousandsOfRowsOnlyThoseOnShowAreDrawn()
+    {
+        using World world = Painting();
+        using GuiRuntime gui = Start(world);
+
+        var editor = new EditorViewModel(new Nowhere());
+        List<EntitySnapshot> entities = [.. Enumerable.Range(1, 3000).Select(id => new EntitySnapshot((ulong)id, (uint)id, 0, $"Row {id}"))];
+        editor.Apply(new InspectionSnapshot(1, 0, entities.Count, 0, entities, [], null));
+        HierarchyViewModel tree = editor.Hierarchy;
+        var changes = new List<Change>();
+        tree.Changed += changes.Add;
+        var panels = new Panels(editor);
+        Settle(gui, panels);
+
+        (Vector2 corner, Vector2 size) = Assert.NotNull(panels.PlaceOf(Panels.Hierarchy));
+        float bottom = corner.Y + size.Y;
+        List<(ulong Id, Vector2 Min, Vector2 Max)> Drawn() =>
+            [.. entities.Select(entity => (entity.Id, Place: panels.PlaceOfEntity(entity.Id))).Where(row => row.Place is not null).Select(row => (row.Id, row.Place!.Value.Min, row.Place!.Value.Max))];
+
+        List<(ulong Id, Vector2 Min, Vector2 Max)> top = Drawn();
+        Assert.InRange(top.Count, 10, 60);
+        Assert.Equal(1UL, top[0].Id);
+        float line = top[1].Min.Y - top[0].Min.Y;
+        Assert.True(line > 0f);
+        for (int at = 1; at < top.Count; at++)
+        {
+            Assert.Equal(top[0].Id + (ulong)at, top[at].Id);
+            Assert.Equal(top[0].Min.Y + (at * line), top[at].Min.Y, 0.01f);
+        }
+
+        ClickRow(gui, panels, 1);
+        Press(gui, panels, Key.End);
+        Settle(gui, panels);
+        Assert.Equal([3000UL], tree.PickedIds);
+        (Vector2 last, Vector2 lastEnd) = Place(panels, 3000);
+        Assert.InRange(lastEnd.Y, corner.Y, bottom + 1f);
+        Assert.Equal(last.Y - line, Place(panels, 2999).Min.Y, 0.01f);
+        Assert.Null(panels.PlaceOfEntity(1));
+        Assert.InRange(Drawn().Count, 10, 60);
+
+        // Renamed, then scrolled all the way back to the top: the row is drawn far below the panel.
+        Keys(gui, panels, RenameKeys);
+        Assert.Equal(3000UL, tree.Renaming?.Id);
+        Type(gui, panels, "Far");
+        Vector2 over = (last + lastEnd) / 2f;
+        Frame(gui, panels, GuiInputProbe.Scrolled(GuiInputProbe.At(over.X, over.Y), 1000f), []);
+        Settle(gui, panels);
+        Assert.NotNull(panels.PlaceOfEntity(1));
+        Assert.Equal(3000UL, tree.Renaming?.Id);
+        Assert.True(Place(panels, 3000).Min.Y > bottom, "the row renamed is scrolled away");
+
+        Press(gui, panels, Key.Enter);
+        Assert.Null(tree.Renaming);
+        Assert.Equal(new NameChange(3000, "Row 3000", "Far"), Assert.Single(changes));
+    }
+
+    /// <summary>
+    /// A row's menu stays open, and works, when the game playing makes thousands of entities above
+    /// the row, which moves it far below what the panel shows: the row draws its menu, so it is
+    /// drawn while its menu is open.
+    /// </summary>
+    [Fact]
+    public void ARowsMenuStaysOpenWhenRowsAboveItPushItOutOfView()
+    {
+        using World world = Painting();
+        using GuiRuntime gui = Start(world);
+
+        var editor = new EditorViewModel(new Nowhere());
+        List<EntitySnapshot> entities = [.. Enumerable.Range(1, 20).Select(id => new EntitySnapshot((ulong)id, (uint)id, 0, $"Row {id}"))];
+        editor.Apply(new InspectionSnapshot(1, 0, entities.Count, 0, entities, [], null));
+        var panels = new Panels(editor);
+        Settle(gui, panels);
+
+        RightClick(gui, panels, Middle(panels, 1));
+        Assert.NotNull(panels.PlaceOfHierarchyItem("Rename"));
+
+        // Rows in an order of their own come before those in none.
+        List<EntitySnapshot> more = [.. Enumerable.Range(5001, 3000).Select(id => new EntitySnapshot((ulong)id, (uint)id, 0, $"Made {id}", Order: (uint)id)), .. entities];
+        editor.Apply(new InspectionSnapshot(2, 0, more.Count, 0, more, [], null));
+        Settle(gui, panels);
+
+        (Vector2 corner, Vector2 size) = Assert.NotNull(panels.PlaceOf(Panels.Hierarchy));
+        Assert.True(Place(panels, 1).Min.Y > corner.Y + size.Y, "Row 1 is pushed below the panel");
+        ClickOnCreate(gui, panels, "Rename");
+        Assert.Equal(1UL, editor.Hierarchy.Renaming?.Id);
     }
 
     /// <summary>

@@ -41,6 +41,7 @@ internal sealed partial class Panels
         }
 
         _hierarchyItems.Clear();
+        _entityPlaces.Clear();
 
         if (ImGui.IsWindowFocused(ImGuiFocusedFlags.RootAndChildWindows))
         {
@@ -66,7 +67,11 @@ internal sealed partial class Panels
         if (!DraggingEntity())
         {
             _draggingEntity = null;
+            _entityDragRow = 0;
         }
+
+        ulong menuRow = _entityMenuRow;
+        _entityMenuRow = 0;
 
         _refused = _refusing;
         _refusing = null;
@@ -219,22 +224,60 @@ internal sealed partial class Panels
             IReadOnlyList<SceneHeadingViewModel> headings = tree.Headings;
             float margin = padding.X + (headings.Count > 0 ? HeadingStep : 0f);
             int heading = 0;
-            int at = 0;
 
-            foreach (EntityViewModel row in tree.Entities)
+            // Only the rows on show are drawn, and those that must be wherever they are scrolled to;
+            // the others are counted into the list's height alone, so it scrolls as if they were all
+            // there. A game playing makes thousands of entities, and a row drawn for each costs a
+            // millisecond a frame. The few headings are always drawn.
+            IReadOnlyList<EntityViewModel> rows = tree.Entities;
+            float line = ImGui.GetTextLineHeight();
+            float from = ImGui.GetScrollY() - line;
+            float to = ImGui.GetScrollY() + ImGui.GetWindowHeight() + line;
+            float y = ImGui.GetCursorPosY();
+            bool flowing = true;
+
+            for (int at = 0; at < rows.Count; at++)
             {
                 while (heading < headings.Count && headings[heading].At <= at)
                 {
+                    ImGui.SetCursorPosY(y);
                     DrawHeading(headings[heading++], padding.X);
+                    y = ImGui.GetCursorPosY();
+                    flowing = true;
+                }
+
+                EntityViewModel row = rows[at];
+                bool shown = y + line > from && y < to;
+                if (!shown && row.Id != _keepInView && row.Id != _scrollTo && row.Id != _entityDragRow && row.Id != menuRow && !ReferenceEquals(row, tree.Renaming))
+                {
+                    y += line;
+                    flowing = false;
+                    continue;
+                }
+
+                if (!flowing)
+                {
+                    ImGui.SetCursorPosY(y);
+                    flowing = true;
                 }
 
                 DrawEntity(tree, row, margin, renameStarts);
-                at++;
+                y = ImGui.GetCursorPosY();
             }
 
             while (heading < headings.Count)
             {
+                ImGui.SetCursorPosY(y);
                 DrawHeading(headings[heading++], padding.X);
+                y = ImGui.GetCursorPosY();
+                flowing = true;
+            }
+
+            // The rows left out still reach as far down as they would.
+            if (!flowing)
+            {
+                ImGui.SetCursorPosY(y);
+                ImGui.Dummy(Vector2.Zero);
             }
 
             // Under the last row, as far down as the panel goes, or a row's height where the list
@@ -673,6 +716,7 @@ internal sealed partial class Panels
         ImGui.PushStyleVar(ImGuiStyleVar.ItemSpacing, _menuSpacing);
         if (ImGui.BeginPopupContextItem("##made"))
         {
+            _entityMenuRow = row.Id;
             ChangeEntityItems(tree, row);
             ImGui.Separator();
             CreateItems(tree, row);
@@ -1175,6 +1219,8 @@ internal sealed partial class Panels
         {
             return;
         }
+
+        _entityDragRow = row.Id;
 
         // Found as it begins, with the keys held then, and kept for as long as it goes on.
         ImGuiIOPtr io = ImGui.GetIO();

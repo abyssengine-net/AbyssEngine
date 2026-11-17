@@ -883,6 +883,12 @@ internal sealed partial class Panels
     /// <summary>Where the hierarchy's rows were drawn; see <see cref="PlaceOfEntity"/>.</summary>
     private readonly Dictionary<ulong, (Vector2 Min, Vector2 Max)> _entityPlaces = [];
 
+    /// <summary>The row a drag of entities began on, drawn while it goes on wherever it is scrolled to: the library shows a drag's own tooltip only while its source is drawn.</summary>
+    private ulong _entityDragRow;
+
+    /// <summary>The row whose menu was open as the last frame ended, drawn wherever it is scrolled to: a row's menu is drawn by the row.</summary>
+    private ulong _entityMenuRow;
+
     /// <summary>The hierarchy's rows being dragged, which the library's payload stands for; see <see cref="HierarchyViewModel.Dragged"/>.</summary>
     private IReadOnlyList<EntityViewModel>? _draggingEntity;
 
