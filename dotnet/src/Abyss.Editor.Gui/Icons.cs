@@ -124,6 +124,9 @@ public static class Icons
     /// <summary>Phosphor's <c>cloud-arrow-up</c>: Push, in the Version Control panel.</summary>
     public const string CloudArrowUp = "\uE1AE";
 
+    /// <summary>Phosphor's <c>cloud-sun</c>: the Scene panel's Sky switch.</summary>
+    public const string CloudSun = "\uE540";
+
     /// <summary>Phosphor's <c>code</c>, two angle brackets, for Help ▸ Scripting API.</summary>
     public const string Code = "\uE1BC";
 

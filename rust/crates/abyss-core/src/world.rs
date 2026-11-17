@@ -1411,6 +1411,15 @@ impl AbyssWorld {
         }
     }
 
+    /// Has the Scene panel draw the sky the game's camera draws, or its clear color; see
+    /// [`crate::scene_sky`]. Nothing in a world with no renderer.
+    #[cfg(feature = "editor")]
+    pub fn set_scene_sky(&mut self, shown: bool) {
+        if let Ok(world) = self.try_bevy_world_mut() {
+            crate::scene_sky::set_scene_sky(world, shown);
+        }
+    }
+
     /// The entities seen in the rectangle from `from` to `to` of the view `lens` sees, each once;
     /// see [`crate::seen::seen_in`]. None in a world with no meshes.
     #[cfg(feature = "editor")]

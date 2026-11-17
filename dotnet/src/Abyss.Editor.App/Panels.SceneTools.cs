@@ -1248,12 +1248,12 @@ internal sealed partial class Panels
         SnapStepsMenu();
         float snapEnd = at.X + ToolButton + caret;
 
-        // At the row's other end, the 2D lights, the grid, the bones, 2D, a line, then how the scene
-        // is drawn; never over the magnet, however narrow the panel.
+        // At the row's other end, the sky, the 2D lights, the grid, the bones, 2D, a line, then how
+        // the scene is drawn; never over the magnet, however narrow the panel.
         FlyCamera camera = _editor.Scene.Camera;
         float ways = (DrawWays.Length * ToolButton) + ((DrawWays.Length - 1) * gap);
         var twoDSize = new Vector2(ImGui.CalcTextSize("2D").X + 18f, ToolButton);
-        float drawFrom = MathF.Max(snapEnd + apart + ((ToolButton + gap) * 3f) + twoDSize.X + apart + 1f + apart, min.X + width - side - ways);
+        float drawFrom = MathF.Max(snapEnd + apart + ((ToolButton + gap) * 4f) + twoDSize.X + apart + 1f + apart, min.X + width - side - ways);
         float twoDFrom = drawFrom - apart - 1f - apart - twoDSize.X;
         string bonesTip = _editor.Scene.Bones
             ? "Bones: hide the skins' bones"
@@ -1279,6 +1279,15 @@ internal sealed partial class Panels
         if (ToolButtonAt(at with { X = twoDFrom - ((gap + ToolButton) * 3f) }, Icons.Lightbulb, null, new Vector2(ToolButton), _editor.Scene.Lights2D, lightsTip, "Lights2D"))
         {
             _editor.Scene.Lights2D = !_editor.Scene.Lights2D;
+            Layout.Changed();
+        }
+
+        string skyTip = _editor.Scene.Sky
+            ? "Sky: show the clear color behind the scene"
+            : "Sky: draw the sky the game's camera draws behind the scene, a Skybox in a perspective view";
+        if (ToolButtonAt(at with { X = twoDFrom - ((gap + ToolButton) * 4f) }, Icons.CloudSun, null, new Vector2(ToolButton), _editor.Scene.Sky, skyTip, "Sky"))
+        {
+            _editor.Scene.Sky = !_editor.Scene.Sky;
             Layout.Changed();
         }
 

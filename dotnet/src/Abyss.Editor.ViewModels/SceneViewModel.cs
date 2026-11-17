@@ -65,6 +65,12 @@ public sealed class SceneViewModel : ObservableObject
     public bool Lights2D { get; set; } = true;
 
     /// <summary>
+    /// Whether the Scene panel draws the sky the game's camera draws behind the scene, as the game
+    /// does, rather than its clear color: on until it is switched off; kept with the layout.
+    /// </summary>
+    public bool Sky { get; set; } = true;
+
+    /// <summary>
     /// Whether the handles snap without Ctrl held: the Scene row's magnet. On, Ctrl lets a drag go
     /// free; off, Ctrl snaps it. Kept with the layout, as whoever drags it works.
     /// </summary>
@@ -81,10 +87,11 @@ public sealed class SceneViewModel : ObservableObject
 
     /// <summary>
     /// Has the world draw the scene as <see cref="Draw"/> says, its grid as <see cref="Grid"/> says,
-    /// upright in the 2D view, and its 2D lights as <see cref="Lights2D"/> says, through
-    /// <paramref name="overlay"/>, and keeps how it is drawn: asked at every frame the panel is
-    /// drawn, which costs the world nothing where nothing changed. See <see cref="ISceneOverlay.Draw"/>,
-    /// <see cref="ISceneOverlay.Grid"/> and <see cref="ISceneOverlay.Lights2D"/>.
+    /// upright in the 2D view, its 2D lights as <see cref="Lights2D"/> says and the game's sky as
+    /// <see cref="Sky"/> does, through <paramref name="overlay"/>, and keeps how it is drawn: asked at
+    /// every frame the panel is drawn, which costs the world nothing where nothing changed. See
+    /// <see cref="ISceneOverlay.Draw"/>, <see cref="ISceneOverlay.Grid"/>,
+    /// <see cref="ISceneOverlay.Lights2D"/> and <see cref="ISceneOverlay.Sky"/>.
     /// </summary>
     public void Apply(ISceneOverlay overlay)
     {
@@ -92,5 +99,6 @@ public sealed class SceneViewModel : ObservableObject
         Drawn = overlay.Draw(Draw);
         overlay.Grid(Grid, Camera.TwoD);
         overlay.Lights2D(Lights2D);
+        overlay.Sky(Sky);
     }
 }

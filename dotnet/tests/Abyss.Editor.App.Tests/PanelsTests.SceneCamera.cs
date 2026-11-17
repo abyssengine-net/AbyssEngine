@@ -460,6 +460,56 @@ public sealed partial class PanelsTests
     }
 
     /// <summary>
+    /// The Sky button, the cloud and sun before the 2D Lights, has the Scene panel draw the game's sky
+    /// while it is on, which it is to begin with, and its clear color once it is switched off; kept
+    /// with the layout while it is off.
+    /// </summary>
+    [Fact]
+    public void TheSkyButtonSwitchesTheGamesSkyInTheScenePanel()
+    {
+        string folder = Path.Combine(Path.GetTempPath(), "abyss-panels-" + Guid.NewGuid().ToString("N"));
+        string file = Path.Combine(folder, "layout.ini");
+
+        try
+        {
+            EditorViewModel editor = Editor();
+            var overlay = new Boned([]);
+            var panels = new Panels(editor) { Overlay = overlay };
+
+            using (World world = Painting())
+            using (GuiRuntime gui = Remembering(world, file, panels))
+            {
+                Settle(gui, panels);
+                Assert.True(overlay.Skied);
+                Assert.True(panels.ToolButtons["Sky"].Max.X <= panels.ToolButtons["Lights2D"].Min.X, "before the 2D lights");
+                Assert.Equal(Icons.CloudSun, panels.IconButtons["Sky"].Icon);
+
+                Click(gui, panels, Center(panels.ToolButtons["Sky"]));
+                Settle(gui, panels);
+                Assert.False(editor.Scene.Sky);
+                Assert.False(overlay.Skied);
+            }
+
+            Assert.Contains("SceneNoSky", File.ReadAllLines(file));
+
+            EditorViewModel after = Editor();
+            using (World world = Painting())
+            using (GuiRuntime gui = Remembering(world, file, new Panels(after)))
+            {
+                Assert.False(after.Scene.Sky);
+                Assert.True(after.Scene.Lights2D, "the 2D lights' switch is its own");
+            }
+        }
+        finally
+        {
+            if (Directory.Exists(folder))
+            {
+                Directory.Delete(folder, recursive: true);
+            }
+        }
+    }
+
+    /// <summary>
     /// The Bones button, in the row just before 2D, draws every skin's bones over the scene while it
     /// is on: a bone of twelve lines and a dot at each joint, and nothing while it is off. A bone
     /// under the pointer is lit, and a click on it picks the joint it starts from, whose bone and

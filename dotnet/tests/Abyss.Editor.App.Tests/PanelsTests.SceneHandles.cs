@@ -381,7 +381,7 @@ public sealed partial class PanelsTests
         Assert.Equal(SceneTool.Move, drawn.Item2);
         Assert.Equal(new Vector3(0f, 0f, -5f), drawn.Item1.Position);
         Assert.NotEmpty(drawn.Item3);
-        Assert.Equal(["2D", "Bones", "Grid", "Lights2D", "Move", "Pivot", "Rect", "Rotate", "Scale", "Shaded", "ShadedWireframe", "Snap", "SnapSteps", "Space", "Wireframe"], panels.ToolButtons.Keys.Order());
+        Assert.Equal(["2D", "Bones", "Grid", "Lights2D", "Move", "Pivot", "Rect", "Rotate", "Scale", "Shaded", "ShadedWireframe", "Sky", "Snap", "SnapSteps", "Space", "Wireframe"], panels.ToolButtons.Keys.Order());
 
         // The tool in use is lit, and no other.
         uint lit = ImGui.GetColorU32(ImGuiCol.ButtonActive);

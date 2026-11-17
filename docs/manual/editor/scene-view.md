@@ -18,6 +18,7 @@ A row along the top of the panel holds the tools and how the scene is drawn. Res
 | **Local** or **Global** | X | Turns the handle as the entity picked last is turned, or as the world is |
 | The magnet | | Snaps without Ctrl; see [Snapping](#snapping) |
 | The arrow beside the magnet | | Opens the steps the handles snap to |
+| **Sky** | | Draws the sky the game's camera draws behind the scene, or the clear color; see [The sky](#the-sky) |
 | **2D Lights** | | Lights the scene by its 2D lights, as the game draws it, or shows its art unlit |
 | **Grid** | | Draws the world's grid, or hides it |
 | **Bones** | | Draws every skin's bones over the scene |
@@ -26,7 +27,7 @@ A row along the top of the panel holds the tools and how the scene is drawn. Res
 
 While exactly one entity with a Tilemap is picked, the tools for painting it come after Rect: **Select** (S), **Paint** (B), **Rectangle** (U), **Fill** (G), **Erase** (D) and **Pick** (I). See [Tilemaps](../2d/tilemaps.md).
 
-The tool keys work wherever the keyboard is, except while you type, while the camera flies, or while the playing game has the keyboard. They go by where the key is on the keyboard, so they work with any keyboard layout. The editor keeps the draw mode, 2D Lights, Grid, Bones, the 2D view and the magnet as you left them.
+The tool keys work wherever the keyboard is, except while you type, while the camera flies, or while the playing game has the keyboard. They go by where the key is on the keyboard, so they work with any keyboard layout. The editor keeps the draw mode, Sky, 2D Lights, Grid, Bones, the 2D view and the magnet as you left them.
 
 ## Move around
 
@@ -166,6 +167,10 @@ The three buttons at the right end of the row draw the scene **Shaded**, the def
 ## The grid
 
 **Grid** draws lines across the ground a unit apart, every tenth stronger, fading out round the camera and hidden behind what stands on them. Close to the ground they are a tenth of a unit apart, and ten or a hundred units far from it. In the 2D view the grid stands on the XY plane. It is the Scene view's alone, never a game's.
+
+## The sky
+
+**Sky**, on to begin with, draws behind the scene the sky the game's camera draws: its [Sky](../graphics/cameras.md#sky) or its [Skybox](../graphics/cameras.md#skybox). With several cameras it is the sky of the one drawn first, by its order. A change to the sky in the Inspector shows in the Scene view at once, and so does one a playing game makes. An orthographic view, the 2D view among them, draws a Sky but leaves a Skybox out, which only a perspective view can show. Switched off, the Scene view shows its clear color, and the Game view still draws the sky.
 
 ## Icons, outlines and shapes
 

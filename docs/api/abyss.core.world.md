@@ -3337,6 +3337,24 @@ Has the Scene panel draw what it shows lit by the 2D lights, as the game does, o
 
 Asked again the same, the world writes nothing, so the editor asks at every frame. See `abyss_core::light2d::SceneLights2D`.
 
+### SetSceneSky
+
+```csharp
+public void SetSceneSky(bool shown)
+```
+
+Has the Scene panel draw the sky the game's camera draws behind the scene — its Sky or its Skybox, of the camera drawn first — or its clear color. An orthographic view leaves a Skybox out, which only a perspective shows.
+
+**Parameters**
+
+- `shown`
+
+**Exceptions**
+
+- `AbyssException`: In a game's executable, which is built without what only the editor does (`AbyssStatus.NotInBuiltGame`).
+
+Asked again the same, the world writes nothing, so the editor asks at every frame. See `abyss_core::scene_sky`.
+
 ### DrawnVariants
 
 ```csharp

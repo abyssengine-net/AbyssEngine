@@ -131,6 +131,14 @@ public interface ISceneOverlay
     }
 
     /// <summary>
+    /// Has the Scene panel draw the sky the game's camera draws, or its clear color; see
+    /// <see cref="World.SetSceneSky"/>. Nothing for a world that draws none.
+    /// </summary>
+    void Sky(bool shown)
+    {
+    }
+
+    /// <summary>
     /// The elements of the UI document open on its own drawn under <paramref name="at"/> on its
     /// canvas, as a share of the picture's width and height, the one on top first; see
     /// <see cref="World.PickInUiCanvas"/>.
@@ -247,6 +255,9 @@ public sealed class WorldOverlay(World world) : ISceneOverlay
 
     /// <inheritdoc/>
     public void Lights2D(bool shown) => world.SetSceneLights2D(shown);
+
+    /// <inheritdoc/>
+    public void Sky(bool shown) => world.SetSceneSky(shown);
 
     /// <inheritdoc/>
     public ReadOnlySpan<OutlineEdge> Outline(IReadOnlyList<ulong> picked, Lens lens)

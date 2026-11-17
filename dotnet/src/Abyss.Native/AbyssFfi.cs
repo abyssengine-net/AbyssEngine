@@ -943,7 +943,7 @@ public static unsafe partial class AbyssFfi
     /// ABI version this binding was written against. Checked once at world creation so that a
     /// mismatched native library is a clear startup error rather than memory corruption.
     /// </summary>
-    public const uint ExpectedAbiVersion = 190;
+    public const uint ExpectedAbiVersion = 191;
 
     /// <summary>Returns the native library's ABI version.</summary>
     [LibraryImport(Library)]
@@ -1748,6 +1748,14 @@ public static unsafe partial class AbyssFfi
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial int abyss_world_set_scene_lights_2d(nint world, uint shown);
+
+    /// <summary>
+    /// Has the editor's Scene panel draw the sky the game's camera draws, or its clear color; asked
+    /// again the same, it writes nothing.
+    /// </summary>
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int abyss_world_set_scene_sky(nint world, uint shown);
 
     /// <summary>
     /// Fills a buffer of packed entities with those seen in a rectangle of the view an

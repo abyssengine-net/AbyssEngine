@@ -3219,6 +3219,22 @@ fn the_scene_panels_2d_lights_cross_the_abi() {
     }
 }
 
+/// Whether the Scene panel draws the game's sky crosses the boundary: off as a world starts, on and
+/// off again as asked.
+#[test]
+fn the_scene_panels_sky_crosses_the_abi() {
+    unsafe {
+        let mut world = ptr::null_mut();
+        assert_eq!(abyss_world_create(ptr::null(), &mut world), ABYSS_OK);
+        assert!(!abyss_core::scene_sky::scene_sky_shown((*world).world.bevy_world()));
+        assert_eq!(abyss_world_set_scene_sky(world, 1), ABYSS_OK);
+        assert!(abyss_core::scene_sky::scene_sky_shown((*world).world.bevy_world()));
+        assert_eq!(abyss_world_set_scene_sky(world, 0), ABYSS_OK);
+        assert!(!abyss_core::scene_sky::scene_sky_shown((*world).world.bevy_world()));
+        abyss_world_destroy(world);
+    }
+}
+
 /// A point of a camera's screen and of the world cross the boundary: each way through a camera
 /// with its projection worked out, nothing found through one with none, and bits that pack no
 /// entity, a point that is not one and a null point refused.

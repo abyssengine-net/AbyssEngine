@@ -177,4 +177,19 @@ public sealed unsafe partial class World
             AbyssFfi.abyss_world_set_scene_lights_2d(_handle, shown ? 1u : 0u),
             nameof(AbyssFfi.abyss_world_set_scene_lights_2d));
     }
+
+    /// <summary>
+    /// Has the Scene panel draw the sky the game's camera draws behind the scene — its Sky or its
+    /// Skybox, of the camera drawn first — or its clear color. An orthographic view leaves a Skybox
+    /// out, which only a perspective shows.
+    /// </summary>
+    /// <remarks>Asked again the same, the world writes nothing, so the editor asks at every frame. See <c>abyss_core::scene_sky</c>.</remarks>
+    /// <exception cref="AbyssException">In a game's executable, which is built without what only the editor does (<see cref="AbyssStatus.NotInBuiltGame"/>).</exception>
+    public void SetSceneSky(bool shown)
+    {
+        ThrowIfDisposed();
+        AbyssFfi.ThrowIfFailed(
+            AbyssFfi.abyss_world_set_scene_sky(_handle, shown ? 1u : 0u),
+            nameof(AbyssFfi.abyss_world_set_scene_sky));
+    }
 }

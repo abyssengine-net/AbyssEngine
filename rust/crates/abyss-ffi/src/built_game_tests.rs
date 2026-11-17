@@ -143,6 +143,7 @@ fn the_editors_entry_points_refuse_in_a_built_game() {
             abyss_world_forget_scene_drawing(nothing(), nothing()),
         );
         check("abyss_world_set_scene_lights_2d", abyss_world_set_scene_lights_2d(nothing(), 1));
+        check("abyss_world_set_scene_sky", abyss_world_set_scene_sky(nothing(), 1));
         check(
             "abyss_world_scene_markers",
             abyss_world_scene_markers(nothing(), nothing(), 0, nothing(), nothing()),

@@ -31,12 +31,12 @@
 //! The `editor` feature, on by default, is what the editor alone does: importing a model, a texture
 //! or a sound (`model`, `texture`, `audio::import`), the trash (`recycle`), a game's icon made for
 //! its executable (`icon`), the asset preview (`preview`) and the Scene panel's tools (`gizmo`,
-//! `seen`, `scene_grid`, `scene_draw`, `scene_drawing`). A game's executable is built without it
-//! (see `abyss-player`), so it carries none of that, nor the crates it is done with; what a game
-//! plays, the imports its pack holds, is read the same either way. Picking stays, as the panels a
-//! game places in its world see by it what is in front of them; so does what the handles read and
-//! write of a placement (`handle`), by which a prefab's instance is put where it is asked to be;
-//! and so do Bevy's gizmos, which a game's systems draw with whoever shows them.
+//! `seen`, `scene_grid`, `scene_sky`, `scene_draw`, `scene_drawing`). A game's executable is built
+//! without it (see `abyss-player`), so it carries none of that, nor the crates it is done with;
+//! what a game plays, the imports its pack holds, is read the same either way. Picking stays, as
+//! the panels a game places in its world see by it what is in front of them; so does what the
+//! handles read and write of a placement (`handle`), by which a prefab's instance is put where it
+//! is asked to be; and so do Bevy's gizmos, which a game's systems draw with whoever shows them.
 
 #![deny(unsafe_op_in_unsafe_fn)]
 #![warn(missing_docs, clippy::undocumented_unsafe_blocks)]
@@ -123,6 +123,8 @@ pub mod scene_draw;
 pub mod scene_drawing;
 #[cfg(feature = "editor")]
 pub mod scene_grid;
+#[cfg(feature = "editor")]
+pub mod scene_sky;
 #[cfg(feature = "editor")]
 pub mod seen;
 pub mod shapes;

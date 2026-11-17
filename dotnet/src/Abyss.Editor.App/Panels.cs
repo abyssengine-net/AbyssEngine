@@ -151,6 +151,9 @@ internal sealed partial class Panels
     /// <summary>The line the layout file has while the Scene panel's 2D lights are switched off.</summary>
     private const string SceneNoLights2DKey = "SceneNoLights2D";
 
+    /// <summary>The line the layout file has while the Scene panel draws the clear color in place of the game's sky.</summary>
+    private const string SceneNoSkyKey = "SceneNoSky";
+
     /// <summary>The line the layout file has while the Scene panel's magnet is on, the handles snapping without Ctrl.</summary>
     private const string SceneSnapKey = "SceneSnap";
 
@@ -1549,6 +1552,12 @@ internal sealed partial class Panels
             yield return SceneNoLights2DKey;
         }
 
+        // And whether it draws the game's sky, the same.
+        if (!_editor.Scene.Sky)
+        {
+            yield return SceneNoSkyKey;
+        }
+
         // And whether its handles snap without Ctrl, as whoever drags them works.
         if (_editor.Scene.Snap)
         {
@@ -1715,6 +1724,7 @@ internal sealed partial class Panels
         _editor.Scene.Bones = lines.Contains(SceneBonesKey);
         _editor.Scene.Grid = !lines.Contains(SceneNoGridKey);
         _editor.Scene.Lights2D = !lines.Contains(SceneNoLights2DKey);
+        _editor.Scene.Sky = !lines.Contains(SceneNoSkyKey);
         _editor.Scene.Snap = lines.Contains(SceneSnapKey);
         _editor.MuteAudio = lines.Contains(GameMuteKey);
         MaximizeOnPlay = lines.Contains(GameMaximizeKey);

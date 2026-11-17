@@ -1,0 +1,114 @@
+//! The Scene panel's sky: the game's camera drawn first gives its sky to the engine's camera while
+//! the switch is on, follows it as it changes, and takes it away again; an orthographic view keeps
+//! the gradient and leaves the skybox out.
+
+use bevy_camera::{Camera, Camera3d, OrthographicProjection, PerspectiveProjection, Projection};
+use bevy_color::Color;
+use bevy_ecs::prelude::*;
+use bevy_ecs::system::RunSystemOnce;
+
+use super::{follow, scene_sky_shown, set_scene_sky};
+use crate::engine::EngineOwned;
+use crate::render::EngineCamera;
+use crate::sky::Sky;
+
+fn skybox(brightness: f32) -> bevy_light::Skybox {
+    bevy_light::Skybox { brightness, ..Default::default() }
+}
+
+fn camera(world: &mut World, order: isize) -> Entity {
+    world.spawn((Camera3d::default(), Camera { order, ..Default::default() })).id()
+}
+
+/// The engine's camera, as the editor's Scene panel has it, perspective.
+fn engine(world: &mut World) -> Entity {
+    let entity = world
+        .spawn((
+            Camera3d::default(),
+            Camera { order: -10, ..Default::default() },
+            Projection::Perspective(PerspectiveProjection::default()),
+            EngineOwned,
+        ))
+        .id();
+    world.insert_resource(EngineCamera { entity, shown: true });
+    entity
+}
+
+/// What the engine's camera draws behind the scene after a frame: its Sky's top and its skybox's
+/// brightness.
+fn drawn(world: &mut World, engine: Entity) -> (Option<Color>, Option<f32>) {
+    world.run_system_once(follow).expect("it runs");
+    (
+        world.get::<Sky>(engine).map(|sky| sky.top),
+        world.get::<bevy_light::Skybox>(engine).map(|skybox| skybox.brightness),
+    )
+}
+
+/// Nothing until the switch is on; then the sky of the game's camera drawn first, by its order;
+/// another's once that one is switched off; followed as it changes; never a sky of one of the
+/// engine's other cameras; and nothing again once the switch is off.
+#[test]
+fn the_scene_panel_draws_the_sky_of_the_game_s_camera_drawn_first() {
+    let mut world = World::new();
+    let engine = engine(&mut world);
+    let day = Sky { top: Color::srgb(0.1, 0.4, 0.9), ..Default::default() };
+    let later = camera(&mut world, 1);
+    world.entity_mut(later).insert((day, skybox(700.0)));
+    let first = camera(&mut world, 0);
+    world.entity_mut(first).insert(skybox(500.0));
+    world.spawn((
+        Camera3d::default(),
+        Camera { order: -5, ..Default::default() },
+        Sky::default(),
+        EngineOwned,
+    ));
+
+    assert_eq!(drawn(&mut world, engine), (None, None), "not until the switch is on");
+    assert!(!scene_sky_shown(&world));
+
+    set_scene_sky(&mut world, true);
+    assert!(scene_sky_shown(&world));
+    assert_eq!(drawn(&mut world, engine), (None, Some(500.0)), "the one drawn first, alone");
+
+    world.get_mut::<Camera>(first).unwrap().is_active = false;
+    assert_eq!(
+        drawn(&mut world, engine),
+        (Some(day.top), Some(700.0)),
+        "one switched off is passed by"
+    );
+
+    world.get_mut::<bevy_light::Skybox>(later).unwrap().brightness = 900.0;
+    world.entity_mut(later).remove::<Sky>();
+    assert_eq!(drawn(&mut world, engine), (None, Some(900.0)), "followed as it changes");
+
+    world.entity_mut(later).remove::<bevy_light::Skybox>();
+    assert_eq!(
+        drawn(&mut world, engine),
+        (None, None),
+        "none where no camera of the game's draws one"
+    );
+
+    world.entity_mut(later).insert(skybox(700.0));
+    assert_eq!(drawn(&mut world, engine), (None, Some(700.0)));
+    set_scene_sky(&mut world, false);
+    assert_eq!(drawn(&mut world, engine), (None, None), "and none once the switch is off");
+}
+
+/// An orthographic view draws the game's gradient but not its skybox, which only a perspective
+/// shows; back in perspective, it draws both again.
+#[test]
+fn an_orthographic_view_leaves_the_skybox_out() {
+    let mut world = World::new();
+    let engine = engine(&mut world);
+    let day = Sky { top: Color::srgb(0.2, 0.5, 0.8), ..Default::default() };
+    let game = camera(&mut world, 0);
+    world.entity_mut(game).insert((day, skybox(1000.0)));
+    set_scene_sky(&mut world, true);
+    assert_eq!(drawn(&mut world, engine), (Some(day.top), Some(1000.0)));
+
+    world.entity_mut(engine).insert(Projection::Orthographic(OrthographicProjection::default_3d()));
+    assert_eq!(drawn(&mut world, engine), (Some(day.top), None));
+
+    world.entity_mut(engine).insert(Projection::Perspective(PerspectiveProjection::default()));
+    assert_eq!(drawn(&mut world, engine), (Some(day.top), Some(1000.0)));
+}

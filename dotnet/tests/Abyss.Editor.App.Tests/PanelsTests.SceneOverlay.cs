@@ -301,6 +301,11 @@ public sealed partial class PanelsTests
 
         public void Lights2D(bool shown) => Lit = shown;
 
+        /// <summary>Whether the Scene panel was last asked to draw the game's sky; null before it was asked.</summary>
+        public bool? Skied { get; private set; }
+
+        public void Sky(bool shown) => Skied = shown;
+
         public IReadOnlyList<SceneBone> Bones() => joints;
 
         public IReadOnlyList<SceneMarker> Markers() => markers ?? [];

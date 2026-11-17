@@ -282,6 +282,27 @@ pub unsafe extern "C" fn abyss_world_set_scene_lights_2d(
     })
 }
 
+/// Has the editor's Scene panel draw the sky the game's camera draws behind the scene — `shown` 1 —
+/// or its clear color, 0. Asked again the same, it writes nothing, so a host may ask every frame.
+/// See `abyss_core::scene_sky`.
+///
+/// # Safety
+///
+/// See [`abyss_world_create`].
+#[editor_only]
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn abyss_world_set_scene_sky(
+    world: *mut AbyssWorldHandle,
+    shown: u32,
+) -> i32 {
+    guard(|| {
+        // SAFETY: forwarded to the caller's obligations.
+        let handle = unsafe { world_mut(world) }?;
+        handle.world.set_scene_sky(shown != 0);
+        Ok(())
+    })
+}
+
 /// Fills `out_markers` with every light and camera the editor's Scene panel marks, where it is and
 /// what it is; see `abyss_core::gizmo::scene_markers`.
 ///

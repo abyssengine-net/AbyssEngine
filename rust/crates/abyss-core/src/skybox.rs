@@ -97,7 +97,7 @@ pub fn install(app: &mut App) {
 /// Gives each camera with a [`Skybox`] Bevy's for it while its image is a cube texture in hand, and
 /// takes Bevy's away where it is not, or where the camera's Skybox has gone. Nothing is written
 /// where Bevy's says as much already, so a frame that changes nothing changes nothing.
-fn show(
+pub(crate) fn show(
     mut commands: Commands,
     images: Option<Res<Assets<Image>>>,
     skies: Query<(Entity, &Skybox, Option<&bevy_light::Skybox>)>,
@@ -135,7 +135,7 @@ fn show(
 }
 
 /// Whether two of Bevy's skyboxes draw alike: Bevy's is no `PartialEq`.
-fn same(one: &bevy_light::Skybox, other: &bevy_light::Skybox) -> bool {
+pub(crate) fn same(one: &bevy_light::Skybox, other: &bevy_light::Skybox) -> bool {
     one.image == other.image && one.brightness == other.brightness && one.rotation == other.rotation
 }
 

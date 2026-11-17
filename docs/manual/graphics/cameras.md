@@ -93,7 +93,7 @@ world.SetSky(camera, CameraSky.Gradient(
 | **Brightness** | How bright it is drawn, in candela per square meter: about 1,000 for a clear day at a camera's own exposure. |
 | **Turn** | How far it is turned about the up axis, in degrees, as the same turn about Y turns an entity. |
 
-A camera draws a Sky or a Skybox, not both: Add Component grays out the one a camera can't have, and says why when you rest the pointer on it. Only a 3D camera draws either. Nothing is drawn until the cubemap's import is done, nor while the image is imported as another Texture Type, and the log says why.
+A camera draws a Sky or a Skybox, not both: Add Component grays out the one a camera can't have, and says why when you rest the pointer on it. Only a 3D camera draws either. The Scene view draws the game camera's sky too while its **Sky** button is on (see [The sky](../editor/scene-view.md#the-sky)). Nothing is drawn until the cubemap's import is done, nor while the image is imported as another Texture Type, and the log says why.
 
 From code, `LoadCubemap` gives the cubemap a file is imported as, with an id of its own, apart from the flat image `LoadImage` gives for the same file. `World.SetSkybox` gives a camera the skybox and `SkyboxOf` reads it back; null takes it away:
 
