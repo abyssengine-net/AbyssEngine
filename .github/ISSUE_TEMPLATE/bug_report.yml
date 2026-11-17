@@ -1,0 +1,57 @@
+name: Bug report
+description: Something in the engine, the editor or a built game does not work as it should.
+labels: ["bug", "S-Needs-Triage"]
+body:
+  - type: markdown
+    attributes:
+      value: A security vulnerability is reported privately instead, as the [security policy](https://github.com/abyssengine-net/AbyssEngine/security/policy) describes.
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: The engine's version, in the editor's Help ▸ About or in the Hub.
+      placeholder: "0.5.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Platform
+      description: Where it happens.
+      multiple: true
+      options:
+        - Windows
+        - macOS
+        - Linux
+        - Web
+        - Android
+        - iOS
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: What you did, step by step. A small project that shows it helps most.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected
+      description: What you expected to happen.
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual
+      description: What happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: The lines from the editor's Logs panel or the game's output around it, if any.
+      render: text

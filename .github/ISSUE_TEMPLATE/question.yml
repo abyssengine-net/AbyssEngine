@@ -1,0 +1,18 @@
+name: Question
+description: A question about using the engine that the manual does not answer.
+labels: ["question"]
+body:
+  - type: markdown
+    attributes:
+      value: The [manual](https://abyssengine.net/docs) may already answer it.
+  - type: textarea
+    id: question
+    attributes:
+      label: Question
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: The engine's version, if it matters.
