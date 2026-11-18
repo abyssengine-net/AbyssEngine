@@ -9,7 +9,7 @@ namespace Abyss.Editor.App;
 /// <param name="Scene">A scene to open once it has, relative to the game's assets or not.</param>
 /// <param name="Problems">What could not be understood, to be said once there is a log to say it in.</param>
 /// <param name="Build">
-/// A folder to build the game into, and then quit; empty for its own <c>builds/win64</c>; null to open
+/// A folder to build the game into, and then quit; empty for its own <c>builds/&lt;platform&gt;</c>; null to open
 /// it to be edited.
 /// </param>
 /// <param name="Document">A UI document to open on its own once the editor has, relative to the game's assets.</param>
@@ -23,7 +23,7 @@ namespace Abyss.Editor.App;
 /// <para>
 /// <c>--build</c> is a folder the game is built into — its pack and its executable — after which the
 /// editor quits, saying in its exit code whether it was: what a script or a build machine runs. On
-/// its own, it builds into the game's own <c>builds/win64</c>, as Build Settings does. <c>--platform</c>
+/// its own, it builds into the game's own <c>builds/&lt;platform&gt;</c>, as Build Settings does. <c>--platform</c>
 /// says what for, as Build Settings' platforms are called — <c>web</c> for a page a browser plays.
 /// </para>
 /// <para>

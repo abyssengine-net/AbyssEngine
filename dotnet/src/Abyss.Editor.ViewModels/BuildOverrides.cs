@@ -43,7 +43,7 @@ public sealed record BuildOverrides(string? Version, string? VersionFrom, int? A
     /// <param name="code">The version code as given; null or empty for none.</param>
     /// <param name="versionFrom">Where the Version was given.</param>
     /// <param name="codeFrom">Where the version code was given.</param>
-    /// <param name="problem">Why one of them cannot be taken; null where both can.</param>
+    /// <param name="problem">Why one of them, or each, cannot be taken; null where both can.</param>
     public static BuildOverrides Of(string? version, string? code, string versionFrom, string codeFrom, out string? problem)
     {
         problem = null;
@@ -71,7 +71,8 @@ public sealed record BuildOverrides(string? Version, string? VersionFrom, int? A
             }
             else
             {
-                problem = $"{codeFrom} gives the version code '{code}', which is not a whole number from 1 to {PlayerSettings.MaxAndroidVersionCode.ToString("N0", CultureInfo.InvariantCulture)}, as Google Play takes";
+                string refused = $"{codeFrom} gives the version code '{code}', which is not a whole number from 1 to {PlayerSettings.MaxAndroidVersionCode.ToString("N0", CultureInfo.InvariantCulture)}, as Google Play takes";
+                problem = problem is null ? refused : $"{problem}; and {refused}";
             }
         }
 

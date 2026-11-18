@@ -236,7 +236,7 @@ AbyssEditor --project path/to/SpaceRace --build --platform web
 - `--platform` says what to build for: `web`, `android`, `ios`, or the desktop the editor runs on.
 - `--version` gives the build its Version, and `--android-version-code` its Android version code, in place of Player's, for that build alone (see [On a build server](#on-a-build-server)).
 
-The exit code says whether the game built. The editor's executable is `AbyssEditor.exe` on Windows and `AbyssEditor` on Linux and macOS; the Hub installs each version in `%LOCALAPPDATA%\AbyssEngine\Editors\<version>` on Windows. A command-line build of a project last opened by another engine version says so, rather than asking.
+The exit code says whether the game built. A command line the editor doesn't wholly understand builds nothing and exits with 1, saying why: a switch it doesn't know, one with no value, or a version or version code it can't take. The editor's executable is `AbyssEditor.exe` on Windows and `AbyssEditor` on Linux and macOS; the Hub installs each version in `%LOCALAPPDATA%\AbyssEngine\Editors\<version>` on Windows. A command-line build of a project last opened by another engine version says so, rather than asking.
 
 A command-line build opens no window and needs no GPU and no screen, so it runs on a build machine as well as on yours:
 

@@ -43,11 +43,25 @@ internal static partial class Program
     /// <param name="into">The folder to build into; empty for the game's own <c>builds/&lt;platform&gt;</c>.</param>
     /// <param name="said">What was said before there was a log to say it in.</param>
     /// <returns>The process's exit code: 0 for built, 1 for not.</returns>
-    private static int BuildWithoutWindow(Launch launch, string into, List<(LogSeverity Severity, string Text)> said)
+    internal static int BuildWithoutWindow(Launch launch, string into, List<(LogSeverity Severity, string Text)> said)
     {
         if (OperatingSystem.IsWindows())
         {
             AttachConsole(AttachParentProcess);
+        }
+
+        // A command line not wholly understood builds nothing: a script's mistyped switch or a version
+        // that is not one would otherwise make the build Player says, and exit as if it had made the one
+        // asked for.
+        if (launch.Problems.Count > 0)
+        {
+            foreach (string problem in launch.Problems)
+            {
+                Console.Error.WriteLine(problem);
+            }
+
+            Console.Error.WriteLine("nothing was built, as the command line was not understood");
+            return 1;
         }
 
         if (launch.Project is not { } asked)

@@ -100,9 +100,45 @@ public sealed class GameProjectTests
         Assert.True(Launch.Read(["--build"]).Overrides.SaysNothing);
 
         Launch wrong = Launch.Read(["--version", "one", "--android-version-code", "0"]);
-        Assert.Contains(wrong.Problems, problem => problem.Contains("--android-version-code gives the version code '0'", StringComparison.Ordinal));
+        string both = Assert.Single(wrong.Problems);
+        Assert.Contains("--version gives the version 'one'", both, StringComparison.Ordinal);
+        Assert.Contains("; and --android-version-code gives the version code '0'", both, StringComparison.Ordinal);
         Assert.True(wrong.Overrides.SaysNothing);
         Assert.Contains("--version gives the version 'one'", Launch.Read(["--version", "one"]).Problems[0], StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// A build asked for on a command line the editor did not wholly understand — a version that is not
+    /// one, a code Google Play does not take, a switch it does not know — builds nothing and fails, saying
+    /// why, before it looks for the game: a build machine would otherwise get the build Player says, and
+    /// an exit code saying it got the one it asked for.
+    /// </summary>
+    [Fact]
+    public void ABuildOnACommandLineNotUnderstoodBuildsNothing()
+    {
+        string folder = Scratch();
+        TextWriter was = Console.Error;
+        try
+        {
+            foreach (string[] args in (string[][])[["--version", "one"], ["--android-version-code", "0"], ["--plaform", "web"]])
+            {
+                var said = new StringWriter();
+                Console.SetError(said);
+                Launch launch = Launch.Read(["--project", folder, "--build", .. args]);
+                Assert.NotEmpty(launch.Problems);
+
+                Assert.Equal(1, Program.BuildWithoutWindow(launch, launch.Build!, []));
+                string text = said.ToString();
+                Assert.Contains(launch.Problems[0], text, StringComparison.Ordinal);
+                Assert.Contains("nothing was built, as the command line was not understood", text, StringComparison.Ordinal);
+                Assert.DoesNotContain(folder, text, StringComparison.Ordinal);
+            }
+        }
+        finally
+        {
+            Console.SetError(was);
+            Directory.Delete(folder, recursive: true);
+        }
     }
 
     /// <summary>The command line can ask for the game to be built into a folder, or alone into its own builds folder.</summary>
