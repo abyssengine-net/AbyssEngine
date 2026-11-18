@@ -1,0 +1,102 @@
+using Abyss.Editor.ViewModels;
+
+namespace Abyss.Editor.ViewModels.Tests;
+
+/// <summary>Which Xcode an iOS build is made with: the first with SDKs for iOS and the Simulator older than the scene life cycle's.</summary>
+public sealed class IOSBuildSupportTests : IDisposable
+{
+    private readonly string _root = Path.Combine(Path.GetTempPath(), $"abyss-ios-support-{Guid.NewGuid():N}");
+
+    public IOSBuildSupportTests() => Directory.CreateDirectory(_root);
+
+    public void Dispose()
+    {
+        try
+        {
+            Directory.Delete(_root, recursive: true);
+        }
+        catch (IOException)
+        {
+            // A test that cannot tidy up is not a test that failed.
+        }
+    }
+
+    /// <summary>
+    /// The Xcode <c>DEVELOPER_DIR</c> names, then <c>xcode-select</c>'s, then those installed: the
+    /// first with both SDKs. The Command Line Tools, which have neither, are passed over, as an Xcode
+    /// with one alone is.
+    /// </summary>
+    [Fact]
+    public void TheFirstXcodeWithBothSdksIsTheOneBuiltWith()
+    {
+        string tools = Path.Combine(_root, "CommandLineTools");
+        Directory.CreateDirectory(tools);
+        string half = Xcode("Xcode-half.app", "26.0", simulator: false);
+        string xcode = Xcode("Xcode.app", "26.1");
+        string other = Xcode("Xcode-26.0.app", "26.0");
+
+        IOSTools? found = IOSBuildSupport.Find(null, tools, [half, xcode, other], out IReadOnlyList<string> missing);
+        Assert.Equal(new IOSTools(Developer(xcode), "26.1"), found);
+        Assert.Empty(missing);
+
+        Assert.Equal(Developer(other), IOSBuildSupport.Find(Developer(other), tools, [xcode], out _)?.Developer);
+        Assert.Equal(Developer(other), IOSBuildSupport.Find(null, Developer(other), [xcode], out _)?.Developer);
+    }
+
+    /// <summary>
+    /// An Xcode whose iOS SDK is 27 or later is passed over for an older one, as its apps launch only
+    /// with the scene life cycle; with none older, the build says why it cannot use it.
+    /// </summary>
+    [Fact]
+    public void AnSdkWhoseAppsNeedTheSceneLifeCycleIsPassedOver()
+    {
+        string newer = Xcode("Xcode-beta.app", "27.0");
+        string older = Xcode("Xcode.app", "26.1");
+
+        Assert.Equal("26.1", IOSBuildSupport.Find(null, Developer(newer), [newer, older], out _)?.Sdk);
+
+        Assert.Null(IOSBuildSupport.Find(null, Developer(newer), [newer], out IReadOnlyList<string> missing));
+        string said = Assert.Single(missing);
+        Assert.Contains("older than 27", said, StringComparison.Ordinal);
+        Assert.Contains("iOS 27.0 SDK", said, StringComparison.Ordinal);
+        Assert.Contains("scene life cycle", said, StringComparison.Ordinal);
+    }
+
+    /// <summary>With no Xcode at all, the build asks for one, from the App Store, with its iOS platform.</summary>
+    [Fact]
+    public void WithNoXcodeTheBuildAsksForOne()
+    {
+        Assert.Null(IOSBuildSupport.Find(null, "/Library/Developer/CommandLineTools-not-here", [], out IReadOnlyList<string> missing));
+        Assert.StartsWith("Xcode, from the App Store", Assert.Single(missing), StringComparison.Ordinal);
+    }
+
+    /// <summary>The Xcodes in a folder are the <c>Xcode*.app</c> in it, the last by name first; none in a folder that is not there.</summary>
+    [Fact]
+    public void TheXcodesInstalledAreThoseNamedSo()
+    {
+        Directory.CreateDirectory(Path.Combine(_root, "Xcode.app"));
+        Directory.CreateDirectory(Path.Combine(_root, "Xcode-beta.app"));
+        Directory.CreateDirectory(Path.Combine(_root, "Simulator.app"));
+
+        Assert.Equal(["Xcode.app", "Xcode-beta.app"], IOSBuildSupport.Installed(_root).Select(Path.GetFileName));
+        Assert.Empty(IOSBuildSupport.Installed(Path.Combine(_root, "nowhere")));
+        Assert.Equal(26, IOSBuildSupport.Major("26.1"));
+        Assert.Equal(int.MaxValue, IOSBuildSupport.Major("next"));
+    }
+
+    /// <summary>An Xcode app in the test's folder, with the SDKs asked for at a version, each with its <c>SDKSettings.json</c>.</summary>
+    private string Xcode(string name, string version, bool simulator = true)
+    {
+        string app = Path.Combine(_root, name);
+        foreach (string platform in simulator ? ["iPhoneOS", "iPhoneSimulator"] : new[] { "iPhoneOS" })
+        {
+            string sdk = Path.Combine(Developer(app), "Platforms", platform + ".platform", "Developer", "SDKs", platform + ".sdk");
+            Directory.CreateDirectory(sdk);
+            File.WriteAllText(Path.Combine(sdk, "SDKSettings.json"), $$"""{ "Version": "{{version}}", "CanonicalName": "{{platform.ToLowerInvariant()}}{{version}}" }""");
+        }
+
+        return app;
+    }
+
+    private static string Developer(string app) => Path.Combine(app, "Contents", "Developer");
+}

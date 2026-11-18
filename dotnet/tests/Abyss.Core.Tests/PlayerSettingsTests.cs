@@ -293,6 +293,37 @@ public sealed class PlayerSettingsTests : IDisposable
     }
 
     /// <summary>
+    /// iOS's: no bundle identifier until one is typed, following the game's Identifier until then, on
+    /// its side with the status bar hidden until a game says otherwise, and nothing written of it
+    /// while it is all as a game starts; what is typed and picked is written, read back and copied.
+    /// </summary>
+    [Fact]
+    public void IOSsAreNoneUntilWritten()
+    {
+        var player = new PlayerSettings();
+        Assert.Null(player.IOSBundleIdentifier);
+        Assert.Equal(ScreenOrientation.Landscape, player.IOSOrientation);
+        Assert.True(player.IOSStatusBarHidden);
+        Assert.DoesNotContain("\"ios\"", player.ToJson(), StringComparison.Ordinal);
+
+        player.Identifier = "net.abyssengine.orbit";
+        Assert.Equal("net.abyssengine.orbit", player.EffectiveIOSBundleIdentifier);
+        Assert.DoesNotContain("\"ios\"", player.ToJson(), StringComparison.Ordinal);
+
+        player.IOSBundleIdentifier = "net.abyssengine.orbit-ios";
+        player.IOSOrientation = ScreenOrientation.Auto;
+        player.IOSStatusBarHidden = false;
+        Assert.Equal("net.abyssengine.orbit-ios", player.EffectiveIOSBundleIdentifier);
+        PlayerSettings read = PlayerSettings.Parse(player.ToJson());
+        Assert.Equal(("net.abyssengine.orbit-ios", ScreenOrientation.Auto, false), (read.IOSBundleIdentifier, read.IOSOrientation, read.IOSStatusBarHidden));
+        PlayerSettings copy = player.Copy();
+        Assert.Equal(("net.abyssengine.orbit-ios", ScreenOrientation.Auto, false), (copy.IOSBundleIdentifier, copy.IOSOrientation, copy.IOSStatusBarHidden));
+
+        // An orientation the engine does not know of is on its side.
+        Assert.Equal(ScreenOrientation.Landscape, PlayerSettings.Parse("""{ "abyssPlayer": 1, "ios": { "orientation": "sideways" } }""").IOSOrientation);
+    }
+
+    /// <summary>
     /// The game's identifier is none until written, and nothing is written of it; written, it is read
     /// back and copied, and is what macOS and Android are built with until each is given its own.
     /// </summary>

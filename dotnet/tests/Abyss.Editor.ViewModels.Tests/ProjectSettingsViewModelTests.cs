@@ -224,20 +224,33 @@ public sealed class ProjectSettingsViewModelTests : IDisposable
         Assert.Equal(("net.abyss_samples.orbit", false), (settings.AndroidPackage, settings.AndroidPackageFollows));
         Assert.Null(settings.AndroidPackageProblem);
 
-        // An underscore Apple refuses, said at the Identifier while macOS follows it, and typed, under macOS's own.
+        // An underscore Apple refuses, said at the Identifier while macOS and iOS follow it, and typed,
+        // under each one's own.
         settings.SetIdentifier("net.abyss_samples.orbit");
         Assert.StartsWith("macOS takes ", settings.IdentifierProblem, StringComparison.Ordinal);
         settings.SetBundleIdentifier("net.abyss_samples.orbit");
-        Assert.Null(settings.IdentifierProblem);
+        Assert.StartsWith("iOS takes ", settings.IdentifierProblem, StringComparison.Ordinal);
+        Assert.Contains("give iOS a Bundle Identifier of its own", settings.IdentifierProblem, StringComparison.Ordinal);
         Assert.Equal("macOS takes letters, digits and hyphens between dots", settings.BundleIdentifierProblem);
+        Assert.Equal(("net.abyss_samples.orbit", true), (settings.IOSBundleIdentifier, settings.IOSBundleIdentifierFollows));
+        settings.SetIOSBundleIdentifier("net.abyss_samples.orbit");
+        Assert.Null(settings.IdentifierProblem);
+        Assert.Equal("iOS takes letters, digits and hyphens between dots", settings.IOSBundleIdentifierProblem);
+        settings.SetIOSBundleIdentifier("net.abyss-samples.orbit-ios");
+        Assert.Null(settings.IOSBundleIdentifierProblem);
+        settings.Save();
+        Assert.Equal("net.abyss-samples.orbit-ios", PlayerSettings.Read(_game).IOSBundleIdentifier);
 
         settings.SetBundleIdentifier(string.Empty);
         settings.SetAndroidPackage(string.Empty);
+        settings.SetIOSBundleIdentifier(string.Empty);
         settings.Save();
         Assert.Equal(("net.abyss_samples.orbit", true), (settings.BundleIdentifier, settings.BundleIdentifierFollows));
         Assert.True(settings.AndroidPackageFollows);
+        Assert.True(settings.IOSBundleIdentifierFollows);
         Assert.Null(PlayerSettings.Read(_game).MacBundleIdentifier);
         Assert.Null(PlayerSettings.Read(_game).AndroidPackage);
+        Assert.Null(PlayerSettings.Read(_game).IOSBundleIdentifier);
     }
 
     /// <summary>
@@ -438,7 +451,7 @@ public sealed class ProjectSettingsViewModelTests : IDisposable
     {
         EditorViewModel editor = Editor();
         ProjectSettingsViewModel settings = editor.ProjectSettings;
-        Assert.Equal(["Windows", "Linux", "macOS", "Web", "Android"], ProjectSettingsViewModel.PlayerPlatforms.Select(platform => platform.Name));
+        Assert.Equal(["Windows", "Linux", "macOS", "Web", "Android", "iOS"], ProjectSettingsViewModel.PlayerPlatforms.Select(platform => platform.Name));
 
         editor.BuildSettings.Platform = GamePlatform.Web;
         Assert.Equal(GamePlatform.Web, settings.PlayerPlatform);
@@ -459,6 +472,14 @@ public sealed class ProjectSettingsViewModelTests : IDisposable
 
         settings.Search = "icon";
         Assert.Equal([GamePlatform.Mac, GamePlatform.Android], ProjectSettingsViewModel.PlayerPlatforms.Where(settings.Found));
+        settings.Search = "orientation";
+        Assert.Equal([GamePlatform.Android, GamePlatform.IOS], ProjectSettingsViewModel.PlayerPlatforms.Where(settings.Found));
+        settings.Search = "status bar";
+        Assert.Equal([GamePlatform.IOS], ProjectSettingsViewModel.PlayerPlatforms.Where(settings.Found));
+        settings.Search = "bundle identifier";
+        Assert.Equal([GamePlatform.Mac, GamePlatform.IOS], ProjectSettingsViewModel.PlayerPlatforms.Where(settings.Found));
+        Assert.Equal(GamePlatform.IOS, settings.PlayerPlatform);
+        settings.PlayerPlatform = GamePlatform.Mac;
         settings.Search = "company";
         Assert.DoesNotContain(ProjectSettingsViewModel.PlayerPlatforms, settings.Found);
         Assert.Equal(GamePlatform.Mac, settings.PlayerPlatform);

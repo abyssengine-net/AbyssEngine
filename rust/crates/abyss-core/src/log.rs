@@ -332,14 +332,14 @@ pub fn install() -> Capture {
     })
 }
 
-/// Bevy's default filter at `info`, and [`QUIET_WINDOWS`] and [`QUIET_ANDROID`], with `RUST_LOG`
-/// on top.
+/// Bevy's default filter at `info`, and [`QUIET_WINDOWS`], [`QUIET_ANDROID`] and [`QUIET_IOS`],
+/// with `RUST_LOG` on top.
 ///
 /// The same as `LogPlugin` builds (bevy_log 0.19.1, `src/lib.rs:406-431`), down to falling back
 /// to the defaults alone when `RUST_LOG` does not parse rather than to some of it.
 fn filter() -> EnvFilter {
     let defaults = EnvFilter::builder().parse_lossy(format!(
-        "{},{},{QUIET_WINDOWS}{QUIET_ANDROID}",
+        "{},{},{QUIET_WINDOWS}{QUIET_ANDROID}{QUIET_IOS}",
         Level::INFO,
         bevy_log::DEFAULT_FILTER
     ));
@@ -376,6 +376,18 @@ const QUIET_WINDOWS: &str = "bevy_winit::state=error";
 const QUIET_ANDROID: &str = ",winit::platform_impl::android=error";
 #[cfg(not(target_os = "android"))]
 const QUIET_ANDROID: &str = "";
+
+/// On iOS, winit's iOS events from errors up, and not its warnings or its notes.
+///
+/// It warns of every call iOS has no answer to (winit 0.30.13, `src/platform_impl/ios/window.rs`),
+/// and the engine asks whether the window is minimized and maximized every frame, as it asks a
+/// desktop's; and it notes each event it handles outside the frame's loop (`app_state.rs`). Built
+/// for the Simulator, CubeGrid wrote 1,800 such lines in five seconds and nothing else.
+/// `RUST_LOG=winit::platform_impl::ios=warn` brings them back.
+#[cfg(target_os = "ios")]
+const QUIET_IOS: &str = ",winit::platform_impl::ios=error";
+#[cfg(not(target_os = "ios"))]
+const QUIET_IOS: &str = "";
 
 /// Says something into the engine's log, as `target`.
 ///

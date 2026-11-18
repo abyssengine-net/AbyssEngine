@@ -309,6 +309,33 @@ internal sealed class GameProject : IPlayerPublisher
         return finished with { Took = compiled.Took + finished.Took, Notes = [.. compiled.Notes, .. finished.Notes] };
     }
 
+    /// <summary>Builds the game's executable for iOS into a folder, under a name, and says where it is or what went wrong.</summary>
+    /// <remarks>
+    /// <c>dotnet publish</c> for <c>ios-arm64</c> or <c>iossimulator-arm64</c> with <c>AbyssPlayerIOS</c>
+    /// as well: the game's C# compiled by NativeAOT for iOS and linked with the engine by Cargo for
+    /// Rust's iOS target, as <c>dotnet/build/Abyss.IOS.targets</c> says, with the Xcode
+    /// <see cref="IOSBuildSupport"/> found named in <c>DEVELOPER_DIR</c>, where <c>xcrun</c> looks for
+    /// its SDK. Rust's iOS targets are added first where rustup has not got them.
+    /// </remarks>
+    public PlayerPublished PublishForIOS(string folder, string name, IOSChoice ios, CancellationToken stop)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(folder);
+        ArgumentException.ThrowIfNullOrEmpty(name);
+        ArgumentNullException.ThrowIfNull(ios);
+
+        try
+        {
+            IOSBuildSupport.AddRustTargets(stop).GetAwaiter().GetResult();
+        }
+        catch (IOException refused)
+        {
+            return new PlayerPublished(null, [refused.Message], TimeSpan.Zero);
+        }
+
+        Dictionary<string, string?> xcode = new() { ["DEVELOPER_DIR"] = ios.Tools.Developer };
+        return Published(folder, name, ["-r", ios.Runtime, "-p:AbyssPlayerIOS=true"], Path.Combine(folder, name), stop, environment: xcode);
+    }
+
     /// <summary>
     /// What Gradle said went wrong, from what a build printed — the lines under its
     /// <c>* What went wrong:</c>, to its <c>* Try:</c> — in one; null where it said nothing of it.
@@ -501,6 +528,10 @@ internal sealed class GameProject : IPlayerPublisher
     /// <summary>What the app <see cref="PublishForAndroid"/> compiled carries: as an executable does, for Android.</summary>
     /// <exception cref="InvalidOperationException">Cargo could not say, saying why.</exception>
     public IReadOnlyList<ThirdPartyNotice> AndroidNotices() => Notices("player-android", GamePlatform.Android);
+
+    /// <summary>What the executable <see cref="PublishForIOS"/> built carries: as an executable does, from the same crate, for iOS.</summary>
+    /// <exception cref="InvalidOperationException">Cargo could not say, saying why.</exception>
+    public IReadOnlyList<ThirdPartyNotice> IOSNotices() => Notices("player", GamePlatform.IOS);
 
     /// <summary>
     /// What the page <see cref="PublishForWeb"/> built carries in its modules: as an executable does,

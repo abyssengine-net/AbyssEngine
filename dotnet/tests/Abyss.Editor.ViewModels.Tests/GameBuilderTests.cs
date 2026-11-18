@@ -590,6 +590,103 @@ public sealed class GameBuilderTests : IDisposable
     }
 
     /// <summary>
+    /// For iOS, built into <c>builds/ios</c> with the Xcode found and Player's iOS, for the Simulator,
+    /// its pack in the folder first: the app of it, flat, the executable, the pack and the notices
+    /// inside, its <c>Info.plist</c> saying Player's bundle identifier and orientation; signed, and
+    /// said as what was built.
+    /// </summary>
+    [Fact]
+    public void ForIOSTheGameIsMadeAnAppForTheSimulatorAndSigned()
+    {
+        new PlayerSettings { Product = "Orbit", Version = "2.0.1", IOSBundleIdentifier = "net.abyssengine.orbit", IOSOrientation = ScreenOrientation.Portrait }.Write(_game);
+        EditorViewModel editor = Editor();
+        editor.Build.Platform = GamePlatform.IOS;
+        var xcode = new IOSTools("/Applications/Xcode.app/Contents/Developer", "26.1");
+        editor.Build.FindIOSTools = (out IReadOnlyList<string> missing) =>
+        {
+            missing = [];
+            return xcode;
+        };
+        var publisher = new Publisher { Carried = [new ThirdPartyNotice("Bevy", "0.20", "MIT", "https://bevy.org", [])] };
+        editor.Build.Publisher = publisher;
+        editor.Build.StartDefault();
+        GameBuilt built = Built(editor);
+
+        string folder = Path.Combine(_game, "builds", "ios");
+        string app = Path.Combine(folder, "Orbit.app");
+        Assert.True(built.Succeeded, string.Join("; ", built.Errors));
+        Assert.Equal(app, built.Executable);
+        Assert.True(publisher.PackWasThere);
+        Assert.Equal(new IOSChoice(xcode, Simulator: true, "net.abyssengine.orbit", ScreenOrientation.Portrait, StatusBarHidden: true), publisher.IOS);
+        Assert.Equal("iossimulator-arm64", publisher.IOS!.Runtime);
+        Assert.Equal([app], publisher.Signed);
+        Assert.Equal(1, publisher.AskedForIOS);
+        Assert.Equal(0, publisher.Asked);
+        Assert.True(File.Exists(Path.Combine(app, "Orbit")));
+        Assert.True(File.Exists(Path.Combine(app, Pack.Main)));
+        Assert.Contains("Bevy", File.ReadAllText(Path.Combine(app, ThirdPartyNotices.FileName)), StringComparison.Ordinal);
+        Assert.Equal(["Orbit.app"], Directory.EnumerateFileSystemEntries(folder).Select(Path.GetFileName));
+        string plist = File.ReadAllText(Path.Combine(app, "Info.plist"));
+        Assert.Contains("<string>net.abyssengine.orbit</string>", plist, StringComparison.Ordinal);
+        Assert.Contains("<string>2.0.1</string>", plist, StringComparison.Ordinal);
+        Assert.Contains("<string>UIInterfaceOrientationPortrait</string>", plist, StringComparison.Ordinal);
+        Assert.True(IOSBundle.IsApp(app));
+    }
+
+    /// <summary>
+    /// For iOS, a game whose Player gives no bundle identifier is not built, nor one Apple refuses,
+    /// nor one on a Mac with no Xcode that builds for iOS: each stops at once, before the pack, saying
+    /// why.
+    /// </summary>
+    [Fact]
+    public void ForIOSAGameIsNotBuiltWithoutABundleIdentifierOrXcode()
+    {
+        new PlayerSettings { Product = "Orbit" }.Write(_game);
+        EditorViewModel editor = Editor();
+        editor.Build.Platform = GamePlatform.IOS;
+        editor.Build.FindIOSTools = (out IReadOnlyList<string> missing) =>
+        {
+            missing = ["Xcode, from the App Store, with its iOS platform (Xcode > Settings > Components)"];
+            return null;
+        };
+        var publisher = new Publisher();
+        editor.Build.Publisher = publisher;
+        editor.Build.StartDefault();
+        GameBuilt built = Built(editor);
+
+        Assert.False(built.Succeeded);
+        Assert.Equal([GameBuilder.NoIOSBundleIdentifier], built.Errors);
+        Assert.Null(built.Pack);
+
+        new PlayerSettings { Product = "Orbit", Identifier = "net.abyss_samples.orbit" }.Write(_game);
+        editor.Build.StartDefault();
+        string refused = Assert.Single(Built(editor).Errors);
+        Assert.StartsWith("iOS takes no bundle identifier net.abyss_samples.orbit: ", refused, StringComparison.Ordinal);
+        Assert.EndsWith("give iOS a Bundle Identifier of its own", refused, StringComparison.Ordinal);
+
+        new PlayerSettings { Product = "Orbit", IOSBundleIdentifier = "net.abyss-samples.orbit" }.Write(_game);
+        editor.Build.StartDefault();
+        built = Built(editor);
+        Assert.Equal(["building for iOS needs Xcode, from the App Store, with its iOS platform (Xcode > Settings > Components)"], built.Errors);
+        Assert.Null(built.Pack);
+        Assert.Null(publisher.IOS);
+    }
+
+    /// <summary>For iOS, the game's Identifier is its bundle identifier where iOS is given none of its own.</summary>
+    [Fact]
+    public void ForIOSTheIdentifierIsTheBundleIdentifier()
+    {
+        new PlayerSettings { Product = "Orbit", Identifier = "net.abyss-samples.orbit" }.Write(_game);
+        var xcode = new IOSTools("/Applications/Xcode.app/Contents/Developer", "26.1");
+
+        IOSChoice ios = GameBuilder.IOSOf(_game, xcode);
+
+        Assert.Equal("net.abyss-samples.orbit", ios.BundleIdentifier);
+        Assert.True(ios.Simulator);
+        Assert.Equal((ScreenOrientation.Landscape, true), (ios.Orientation, ios.StatusBarHidden));
+    }
+
+    /// <summary>
     /// For Android, the app is built with Player's Android and the tools found — its package name,
     /// its version, its orientation as its manifest says it — its pack in the folder for the build to
     /// put inside it, and the APK is what was built.
@@ -1022,6 +1119,29 @@ public sealed class GameBuilderTests : IDisposable
         {
             AskedForWeb++;
             return Unknowable is { } why ? throw new InvalidOperationException(why) : Carried;
+        }
+
+        /// <summary>The app it was asked to build for iOS.</summary>
+        public IOSChoice? IOS { get; private set; }
+
+        public PlayerPublished PublishForIOS(string folder, string name, IOSChoice ios, CancellationToken stop)
+        {
+            IOS = ios;
+            Folder = folder;
+            Name = name;
+            PackWasThere = File.Exists(Path.Combine(folder, Pack.Main));
+            string executable = Path.Combine(folder, name);
+            File.WriteAllText(executable, "a game");
+            return new PlayerPublished(executable, [], TimeSpan.FromSeconds(1));
+        }
+
+        /// <summary>How many times it was asked what an executable for iOS carries.</summary>
+        public int AskedForIOS { get; private set; }
+
+        public IReadOnlyList<ThirdPartyNotice> IOSNotices()
+        {
+            AskedForIOS++;
+            return Carried;
         }
     }
 

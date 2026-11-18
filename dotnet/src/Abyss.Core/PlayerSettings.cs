@@ -71,8 +71,8 @@ public sealed record SettingsImage(string Path, AssetGuid Guid);
 /// which follow the product name and company unless written (null here). The icon: a PNG from the
 /// assets made into every size an executable carries, on Windows each size its own image under
 /// Override for Windows. The window: windowed or borderless, its size, and whether it resizes. What
-/// each platform knows it by: a Mac bundle identifier, an Android package name, and a phone's
-/// orientation.
+/// each platform knows it by: a Mac and an iOS bundle identifier, an Android package name, and a
+/// phone's orientation.
 /// </para>
 /// <para>
 /// A game with no <c>player.json</c> takes its name and window from <c>settings/build.json</c>, which
@@ -165,6 +165,23 @@ public sealed class PlayerSettings
     /// for one where neither is typed. Google Play never lets an app change it.
     /// </summary>
     public string? AndroidPackage { get; set; }
+
+    /// <summary>
+    /// The iOS app's bundle identifier, which iOS and the App Store know it by — its data, its updates,
+    /// its store page: a reversed domain and the game, <c>net.example.game</c>, letters, digits and
+    /// hyphens between dots. Null to follow <see cref="Identifier"/>, and an iOS build asks for one
+    /// where neither is typed.
+    /// </summary>
+    public string? IOSBundleIdentifier { get; set; }
+
+    /// <summary>The bundle identifier an iOS app is built with: <see cref="IOSBundleIdentifier"/>, or <see cref="Identifier"/>; null for neither.</summary>
+    public string? EffectiveIOSBundleIdentifier => IOSBundleIdentifier ?? Identifier;
+
+    /// <summary>Which way the game is held on an iPhone or an iPad; on its side unless a game says otherwise.</summary>
+    public ScreenOrientation IOSOrientation { get; set; } = ScreenOrientation.Landscape;
+
+    /// <summary>Whether iOS's status bar, the time and the battery, is hidden over the game; hidden unless a game says otherwise.</summary>
+    public bool IOSStatusBarHidden { get; set; } = true;
 
     /// <summary>The bundle identifier a Mac app is built with: <see cref="MacBundleIdentifier"/>, or <see cref="Identifier"/>; null for neither.</summary>
     public string? EffectiveMacBundleIdentifier => MacBundleIdentifier ?? Identifier;
@@ -443,6 +460,14 @@ public sealed class PlayerSettings
                 settings.AndroidX64 = android.TryGetProperty("x64", out JsonElement x64) && x64.ValueKind == JsonValueKind.True;
             }
 
+            if (root.TryGetProperty("ios", out JsonElement ios))
+            {
+                settings.IOSBundleIdentifier = Text(ios, "bundleIdentifier");
+                string? orientation = Text(ios, "orientation");
+                settings.IOSOrientation = Enum.GetValues<ScreenOrientation>().FirstOrDefault(each => NameOf(each) == orientation, ScreenOrientation.Landscape);
+                settings.IOSStatusBarHidden = !ios.TryGetProperty("statusBarHidden", out JsonElement hidden) || hidden.GetBoolean();
+            }
+
             // A page or a color the engine does not know of is its own default, as the build takes it.
             if (root.TryGetProperty("web", out JsonElement web))
             {
@@ -598,6 +623,19 @@ public sealed class PlayerSettings
                 writer.WriteEndObject();
             }
 
+            if (IOSBundleIdentifier is not null || IOSOrientation != ScreenOrientation.Landscape || !IOSStatusBarHidden)
+            {
+                writer.WriteStartObject("ios");
+                if (IOSBundleIdentifier is not null)
+                {
+                    writer.WriteString("bundleIdentifier", IOSBundleIdentifier);
+                }
+
+                writer.WriteString("orientation", NameOf(IOSOrientation));
+                writer.WriteBoolean("statusBarHidden", IOSStatusBarHidden);
+                writer.WriteEndObject();
+            }
+
             writer.WriteEndObject();
         }
 
@@ -689,6 +727,9 @@ public sealed class PlayerSettings
             AndroidFullscreen = AndroidFullscreen,
             AndroidMsaa = AndroidMsaa,
             AndroidX64 = AndroidX64,
+            IOSBundleIdentifier = IOSBundleIdentifier,
+            IOSOrientation = IOSOrientation,
+            IOSStatusBarHidden = IOSStatusBarHidden,
             ThirdPartyNotices = ThirdPartyNotices,
             Optimize = Optimize,
             CultureData = CultureData,

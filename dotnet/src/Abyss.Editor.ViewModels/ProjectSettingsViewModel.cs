@@ -96,7 +96,7 @@ public sealed class ProjectSettingsViewModel
     // Declared before the lists of fields below, whose initializers read it.
     /// <summary>The platforms Player has a tab for, in the order Build Settings lists them.</summary>
     public static IReadOnlyList<GamePlatform> PlayerPlatforms { get; } =
-        [GamePlatform.Windows, GamePlatform.Linux, GamePlatform.Mac, GamePlatform.Web, GamePlatform.Android];
+        [GamePlatform.Windows, GamePlatform.Linux, GamePlatform.Mac, GamePlatform.Web, GamePlatform.Android, GamePlatform.IOS];
 
     /// <summary>What Player's fields every platform shares are called, which the search finds them by.</summary>
     private static readonly string[] SharedPlayerFields =
@@ -122,6 +122,7 @@ public sealed class ProjectSettingsViewModel
             "Background Color", "Foreground", "Monochrome", "Publishing", "Release Key", "Keystore", "Keystore Password",
             "Key Alias", "Key Password",
         ],
+        [GamePlatform.IOS] = ["Bundle Identifier", "Orientation", "Hide Status Bar"],
     };
 
     /// <summary>What Player's fields are called, which the search finds it by: those every platform shares, then each tab's and its name.</summary>
@@ -289,6 +290,11 @@ public sealed class ProjectSettingsViewModel
                 refused.Add("Android takes two parts or more between dots, each a letter and then letters, digits or underscores: change it, or give Android a Package Name of its own");
             }
 
+            if (_player.IOSBundleIdentifier is null && !PlayerSettings.IsBundleIdentifier(name))
+            {
+                refused.Add("iOS takes letters, digits and hyphens between dots: change it, or give iOS a Bundle Identifier of its own");
+            }
+
             return refused.Count == 0 ? null : string.Join(". ", refused);
         }
     }
@@ -304,6 +310,32 @@ public sealed class ProjectSettingsViewModel
         _player.MacBundleIdentifier is { } name && !PlayerSettings.IsBundleIdentifier(name)
             ? "macOS takes letters, digits and hyphens between dots"
             : null;
+
+    /// <summary>The iOS app's bundle identifier as it will be built: the one typed, or the Identifier; empty for neither, which an iOS build asks for.</summary>
+    public string IOSBundleIdentifier => _player.EffectiveIOSBundleIdentifier ?? string.Empty;
+
+    /// <summary>Whether the iOS bundle identifier follows the Identifier, nobody having typed one.</summary>
+    public bool IOSBundleIdentifierFollows => _player.IOSBundleIdentifier is null;
+
+    /// <summary>What is wrong with the iOS bundle identifier typed, for the field to say; null when it is one Apple takes, or none is typed.</summary>
+    public string? IOSBundleIdentifierProblem =>
+        _player.IOSBundleIdentifier is { } name && !PlayerSettings.IsBundleIdentifier(name)
+            ? "iOS takes letters, digits and hyphens between dots"
+            : null;
+
+    /// <summary>Which way the game is held on an iPhone or an iPad.</summary>
+    public ScreenOrientation IOSOrientation
+    {
+        get => _player.IOSOrientation;
+        set => _player.IOSOrientation = value;
+    }
+
+    /// <summary>Whether iOS's status bar is hidden over the game.</summary>
+    public bool IOSStatusBarHidden
+    {
+        get => _player.IOSStatusBarHidden;
+        set => _player.IOSStatusBarHidden = value;
+    }
 
     /// <summary>The Android app's package name as it will be built: the one typed, or the Identifier; empty for neither, which an Android build asks for.</summary>
     public string AndroidPackage => _player.EffectiveAndroidPackage ?? string.Empty;
@@ -726,6 +758,9 @@ public sealed class ProjectSettingsViewModel
 
     /// <summary>Types the Android app's package name; empty goes back to following the Identifier.</summary>
     public void SetAndroidPackage(string text) => _player.AndroidPackage = string.IsNullOrEmpty(text) ? null : text;
+
+    /// <summary>Types the iOS app's bundle identifier; empty goes back to following the Identifier.</summary>
+    public void SetIOSBundleIdentifier(string text) => _player.IOSBundleIdentifier = string.IsNullOrEmpty(text) ? null : text;
 
     /// <summary>
     /// Makes an image the icon — a path under the assets, or a whole path inside them — and saves;

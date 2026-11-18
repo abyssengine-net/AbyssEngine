@@ -215,6 +215,17 @@ public sealed class BuildSettingsTests : IDisposable
         Assert.False(Player.WindowFor("Orbit", player, ["--pack", "game.abypack", "--no-vsync"]).VSync);
     }
 
+    /// <summary>On iOS a game's window fills the screen, borderless, whatever its Player says, at its Player's size until the screen's is known.</summary>
+    [Fact]
+    public void AnIPhonesWindowIsBorderlessWhateverPlayerSays()
+    {
+        var player = new PlayerSettings { Width = 1280, Height = 720, Fullscreen = FullscreenMode.Windowed };
+
+        WindowSetup phone = Player.WindowFor("Orbit", player, [], wholeScreen: true);
+        Assert.Equal((FullscreenMode.Borderless, 1280, 720), (phone.Fullscreen, phone.Width, phone.Height));
+        Assert.Equal(FullscreenMode.Windowed, Player.WindowFor("Orbit", player, [], wholeScreen: false).Fullscreen);
+    }
+
     /// <summary>A pack holding a scene and, unless there are none, the settings of the build it was made for.</summary>
     private static void Packed(string path, BuildSettings? settings)
     {

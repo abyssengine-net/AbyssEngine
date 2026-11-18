@@ -23,6 +23,11 @@ namespace Abyss.Editor.ViewModels;
 /// compiled by NativeAOT for Android's C library and linked by the NDK's tools, which every desktop
 /// has (<see cref="AndroidBuildSupport"/>).
 /// </para>
+/// <para>
+/// <b>And for iOS</b> (<see cref="IOS"/>) on a Mac: an app for an iPhone or an iPad, or for the
+/// Simulator (<see cref="IOSChoice"/>), with Xcode's SDK and tools, which a Mac alone runs
+/// (<see cref="IOSBuildSupport"/>).
+/// </para>
 /// </remarks>
 public sealed class GamePlatform
 {
@@ -51,11 +56,17 @@ public sealed class GamePlatform
     /// <summary>Android phones and tablets on 64-bit ARM: <c>builds/android/Orbit.apk</c>.</summary>
     public static GamePlatform Android { get; } = new("Android", "android", "linux-bionic-arm64", "aarch64-linux-android", "ARM64", "Windows, Linux or a Mac");
 
+    /// <summary>
+    /// iPhones and iPads: <c>builds/ios/Orbit.app</c>. Its runtime and Rust target are a device's;
+    /// a build for the Simulator takes the Simulator's (<see cref="IOSChoice"/>).
+    /// </summary>
+    public static GamePlatform IOS { get; } = new("iOS", "ios", "ios-arm64", "aarch64-apple-ios", "ARM64", "a Mac");
+
     /// <summary>The desktop platforms, in the order Build Settings lists them.</summary>
     public static IReadOnlyList<GamePlatform> Desktop { get; } = [Windows, Linux, Mac];
 
-    /// <summary>Every platform, in the order Build Settings lists them: the desktops, then Android, then the web.</summary>
-    public static IReadOnlyList<GamePlatform> All { get; } = [Windows, Linux, Mac, Android, Web];
+    /// <summary>Every platform: the desktops, then Android and iOS, then the web.</summary>
+    public static IReadOnlyList<GamePlatform> All { get; } = [Windows, Linux, Mac, Android, IOS, Web];
 
     /// <summary>The platform this editor runs on, the one it builds for.</summary>
     public static GamePlatform Host { get; } = OperatingSystem.IsMacOS() ? Mac : OperatingSystem.IsLinux() ? Linux : Windows;
@@ -84,8 +95,11 @@ public sealed class GamePlatform
     /// <summary>Whether a game built for it is played in a browser.</summary>
     public bool InBrowser => this == Web;
 
-    /// <summary>Whether a game built for it is installed on a device of its own, a phone or a tablet, rather than played where it was built.</summary>
-    public bool OnDevice => this == Android;
+    /// <summary>
+    /// Whether a game built for it is installed on a device of its own, a phone or a tablet, rather
+    /// than played where it was built: Android's, and iOS's, the Simulator's included.
+    /// </summary>
+    public bool OnDevice => this == Android || this == IOS;
 
     /// <summary>
     /// What a game's shaders are drawn on there: a desktop's GPU, or a phone's; or in a browser WebGPU
@@ -93,16 +107,17 @@ public sealed class GamePlatform
     /// loading the one it can.
     /// </summary>
     public IReadOnlyList<ShaderTarget> Shaders =>
-        InBrowser ? [ShaderTarget.WebGl2, ShaderTarget.WebGpu] : this == Android ? [ShaderTarget.Mobile] : [ShaderTarget.Native];
+        InBrowser ? [ShaderTarget.WebGl2, ShaderTarget.WebGpu] : OnDevice ? [ShaderTarget.Mobile] : [ShaderTarget.Native];
 
     /// <summary>
     /// Which tab of a texture's Inspector says how it is imported for it: Android's, whose GPUs take
-    /// ASTC; the web's; or, for Windows, Linux and macOS alike, Desktop's.
+    /// ASTC, as iOS's do, and the Simulator's, which takes no BC; the web's; or, for Windows, Linux
+    /// and macOS alike, Desktop's.
     /// </summary>
-    public TexturePlatform Textures => this == Android ? TexturePlatform.Android : InBrowser ? TexturePlatform.Web : TexturePlatform.Desktop;
+    public TexturePlatform Textures => OnDevice ? TexturePlatform.Android : InBrowser ? TexturePlatform.Web : TexturePlatform.Desktop;
 
-    /// <summary>Whether this editor builds for it: the platform the editor runs on, the web from Windows or Linux, and Android from any.</summary>
-    public bool Builds => this == Host || (InBrowser && Host != Mac) || this == Android;
+    /// <summary>Whether this editor builds for it: the platform the editor runs on, the web from Windows or Linux, Android from any, and iOS from a Mac.</summary>
+    public bool Builds => this == Host || (InBrowser && Host != Mac) || this == Android || (this == IOS && Host == Mac);
 
     /// <summary>Why this editor does not build for it — <c>Building for macOS needs the editor running on a Mac</c> — or null where it does.</summary>
     public string? WhyNot => Builds ? null : $"Building for {Name} needs the editor running on {Where}";
@@ -112,7 +127,7 @@ public sealed class GamePlatform
     /// <param name="name">What it is called, without an extension.</param>
     public string Built(string folder, string name) => Path.Combine(
         folder,
-        InBrowser ? "index.html" : Bundled ? name + MacBundle.Extension : this == Android ? name + ".apk" : this == Windows ? name + ".exe" : name);
+        InBrowser ? "index.html" : Bundled || this == IOS ? name + MacBundle.Extension : this == Android ? name + ".apk" : this == Windows ? name + ".exe" : name);
 
     /// <summary>The platform named <paramref name="name"/>, by what it is called or by its folder — <c>Web</c>, <c>web</c>, <c>win64</c> — or null for none.</summary>
     /// <param name="name">What it is called, or its folder.</param>

@@ -44,6 +44,7 @@ public sealed class BuildSettingsViewModel
     private Task<string>? _androidLicense;
     private bool _androidLicenseAccepted;
     private IReadOnlyList<string>? _androidMissing;
+    private IReadOnlyList<string>? _iosMissing;
     private GamePlatform? _installingFor;
     private Task? _installing;
     private CancellationTokenSource? _stopInstalling;
@@ -81,7 +82,7 @@ public sealed class BuildSettingsViewModel
     /// platform shown one the editor builds for — the builder's, or another this system builds, the
     /// web on Windows and Linux — with what it needs installed.
     /// </summary>
-    public bool CanBuild => HasGame && !_builder.Busy && !_pack.Busy && (Platform == _builder.Platform || Platform.Builds) && !NeedsWebBuildSupport && AndroidMissing.Count == 0;
+    public bool CanBuild => HasGame && !_builder.Busy && !_pack.Busy && (Platform == _builder.Platform || Platform.Builds) && !NeedsWebBuildSupport && AndroidMissing.Count == 0 && IOSMissing.Count == 0;
 
     /// <summary>Whether the platform shown is the web and the tools a web build needs are not installed: Install Web Build Support first.</summary>
     public bool NeedsWebBuildSupport => Platform.InBrowser && !(_webSupport ??= WebBuildSupportInstalled());
@@ -107,7 +108,7 @@ public sealed class BuildSettingsViewModel
     /// shown is Android; empty where nothing is, or another platform is shown. Asked as the window
     /// opens and once Install ends.
     /// </summary>
-    public IReadOnlyList<string> AndroidMissing => Platform.OnDevice ? _androidMissing ??= AndroidToolsMissing() : [];
+    public IReadOnlyList<string> AndroidMissing => Platform == GamePlatform.Android ? _androidMissing ??= AndroidToolsMissing() : [];
 
     /// <summary>What <see cref="AndroidMissing"/> asks: <see cref="AndroidBuildSupport.Find(out IReadOnlyList{string})"/>'s list unless a test says.</summary>
     public Func<IReadOnlyList<string>> AndroidToolsMissing { get; set; } = () =>
@@ -117,7 +118,22 @@ public sealed class BuildSettingsViewModel
     };
 
     /// <summary>Whether the platform shown is Android and anything Install Android Build Support installs is not here.</summary>
-    public bool NeedsAndroidBuildSupport => Platform.OnDevice && !AndroidPlan.Nothing;
+    public bool NeedsAndroidBuildSupport => Platform == GamePlatform.Android && !AndroidPlan.Nothing;
+
+    /// <summary>
+    /// What building for iOS lacks on this Mac, each as a sentence's end says it — <c>Xcode, from the
+    /// App Store, with its iOS platform</c> — while the platform shown is iOS on a Mac; empty where
+    /// nothing is, or another platform is shown, or the editor is not on a Mac, which
+    /// <see cref="GamePlatform.WhyNot"/> says. Asked as the window opens.
+    /// </summary>
+    public IReadOnlyList<string> IOSMissing => Platform == GamePlatform.IOS && Platform.Builds ? _iosMissing ??= IOSToolsMissing() : [];
+
+    /// <summary>What <see cref="IOSMissing"/> asks: <see cref="IOSBuildSupport.Find(out IReadOnlyList{string})"/>'s list unless a test says.</summary>
+    public Func<IReadOnlyList<string>> IOSToolsMissing { get; set; } = () =>
+    {
+        IOSBuildSupport.Find(out IReadOnlyList<string> missing);
+        return missing;
+    };
 
     /// <summary>What Install Android Build Support would install on this computer: asked as the window opens and once Install ends.</summary>
     public AndroidInstallPlan AndroidPlan => _androidPlan ??= AndroidPlanner();
@@ -221,7 +237,7 @@ public sealed class BuildSettingsViewModel
     /// <summary>Raised to start a built game, with its build: what Build And Run does once it is built.</summary>
     public event Action<GameBuilt>? RunRequested;
 
-    /// <summary>Reads the game's settings again, as the window opens, and asks again whether Web Build Support and Android's tools are installed.</summary>
+    /// <summary>Reads the game's settings again, as the window opens, and asks again whether Web Build Support, Android's tools and Xcode are installed.</summary>
     public void Reload()
     {
         Problem = null;
@@ -229,6 +245,7 @@ public sealed class BuildSettingsViewModel
         _webSupport = null;
         _androidPlan = null;
         _androidMissing = null;
+        _iosMissing = null;
 
         if (_project.Home.Length == 0)
         {

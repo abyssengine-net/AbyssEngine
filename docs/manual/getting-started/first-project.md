@@ -31,7 +31,7 @@ A project is a folder with one C# project file in it. For a game called SpaceRac
 
 | Path | What it holds |
 | --- | --- |
-| `SpaceRace.csproj` | The game's C# project. It names the engine version: `<Project Sdk="AbyssEngine.Sdk/0.5.0" />`. |
+| `SpaceRace.csproj` | The game's C# project. It names the engine version: `<Project Sdk="AbyssEngine.Sdk/0.6.0" />`. |
 | `SpaceRace.slnx` | A solution listing the game's project and each package's, for your code editor. Each build writes it. |
 | `assets/` | Everything the game ships that is not code: scenes, prefabs, models, images, sounds, materials. Beside each file is a `.abyss` sidecar holding its identity and import settings. |
 | `scripts/` | The game's C# code. |

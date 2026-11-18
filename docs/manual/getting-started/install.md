@@ -9,7 +9,7 @@ The Hub is a small desktop app with no engine of its own in it. Its sidebar has 
 - **Projects** lists your games, the most recently opened first, each with the engine version it is made with. **Open** starts the editor of that version. **New Project** makes a game from a template (see [Your first project](first-project.md)).
 - **Installs** lists the editors on your computer and the engine versions you can download. Each engine version is an editor of its own, so you can keep several side by side.
 
-Each project names its engine version in its C# project file, for example `<Project Sdk="AbyssEngine.Sdk/0.5.0" />`. That is how the Hub knows which editor to open it in, and why two projects on one computer can use different versions.
+Each project names its engine version in its C# project file, for example `<Project Sdk="AbyssEngine.Sdk/0.6.0" />`. That is how the Hub knows which editor to open it in, and why two projects on one computer can use different versions.
 
 ## Download and install the Hub
 
@@ -60,7 +60,7 @@ The editor compiles your game, so your computer needs a few developer tools. Eac
 | Xcode Command Line Tools | Linking your game's executable | macOS |
 | Libraries games build against (`pkg-config`, the ALSA, udev, X11 and xkbcommon development packages, `clang` and zlib's) | Building your game for Linux | Linux |
 
-If any tool is missing or older than the editor needs, the Hub lists them on a sheet headed with the version, such as **Abyss Engine 0.5.0 needs**. Tools already on your computer are ticked. From the sheet:
+If any tool is missing or older than the editor needs, the Hub lists them on a sheet headed with the version, such as **Abyss Engine 0.6.0 needs**. Tools already on your computer are ticked. From the sheet:
 
 - **Install** (or **Update**) runs the tool's own installer: Microsoft's `dotnet-install` for the .NET SDK, into your own folder; `rustup` for Rust; Apple's installer for the Xcode tools; and the Visual Studio Build Tools installer with the C++ workload, which asks for administrator rights.
 - On Linux, the sheet shows the `sudo apt install` command for the missing libraries, with **Copy**, for you to run in a terminal.

@@ -117,7 +117,7 @@ The GPU needs a compressed texture's sides to be a multiple of its block. A side
 
 ## Settings for each platform
 
-The **Size and Compression** section has a tab for **Default** and one for each platform a game is built for: **Desktop** for Windows, Linux and macOS, **Web**, and **Android**. Each platform takes the Default's Max Size and Compression until you turn on its **Override for** switch. The tab then starts from the Default's values and keeps its own from there. A tab that overrides shows a dot beside its name.
+The **Size and Compression** section has a tab for **Default** and one for each platform a game is built for: **Desktop** for Windows, Linux and macOS, **Web**, and **Android**, which a build for iOS takes too, as iPhones and iPads sample ASTC. Each platform takes the Default's Max Size and Compression until you turn on its **Override for** switch. The tab then starts from the Default's values and keeps its own from there. A tab that overrides shows a dot beside its name.
 
 | Tab | What it changes |
 | --- | --- |

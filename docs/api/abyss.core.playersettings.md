@@ -10,7 +10,7 @@ public sealed class PlayerSettings
 
 ## Remarks
 
-The company, product name and version, and on Windows the executable's description and copyright, which follow the product name and company unless written (null here). The icon: a PNG from the assets made into every size an executable carries, on Windows each size its own image under Override for Windows. The window: windowed or borderless, its size, and whether it resizes. What each platform knows it by: a Mac bundle identifier, an Android package name, and a phone's orientation.
+The company, product name and version, and on Windows the executable's description and copyright, which follow the product name and company unless written (null here). The icon: a PNG from the assets made into every size an executable carries, on Windows each size its own image under Override for Windows. The window: windowed or borderless, its size, and whether it resizes. What each platform knows it by: a Mac and an iOS bundle identifier, an Android package name, and a phone's orientation.
 
 A game with no `player.json` takes its name and window from `settings/build.json`, which held them first; writing Player takes them out of it.
 
@@ -151,6 +151,38 @@ public string? AndroidPackage { get; set; }
 ```
 
 The Android app's package name, which Android and Google Play know it by (its data, updates and store page): a reversed domain and the game, `net.example.game`, each part a letter then letters, digits and underscores. Null to follow [`PlayerSettings.Identifier`](abyss.core.playersettings.md#identifier); an Android build asks for one where neither is typed. Google Play never lets an app change it.
+
+### IOSBundleIdentifier
+
+```csharp
+public string? IOSBundleIdentifier { get; set; }
+```
+
+The iOS app's bundle identifier, which iOS and the App Store know it by — its data, its updates, its store page: a reversed domain and the game, `net.example.game`, letters, digits and hyphens between dots. Null to follow [`PlayerSettings.Identifier`](abyss.core.playersettings.md#identifier), and an iOS build asks for one where neither is typed.
+
+### EffectiveIOSBundleIdentifier
+
+```csharp
+public string? EffectiveIOSBundleIdentifier { get; }
+```
+
+The bundle identifier an iOS app is built with: [`PlayerSettings.IOSBundleIdentifier`](abyss.core.playersettings.md#iosbundleidentifier), or [`PlayerSettings.Identifier`](abyss.core.playersettings.md#identifier); null for neither.
+
+### IOSOrientation
+
+```csharp
+public ScreenOrientation IOSOrientation { get; set; }
+```
+
+Which way the game is held on an iPhone or an iPad; on its side unless a game says otherwise.
+
+### IOSStatusBarHidden
+
+```csharp
+public bool IOSStatusBarHidden { get; set; }
+```
+
+Whether iOS's status bar, the time and the battery, is hidden over the game; hidden unless a game says otherwise.
 
 ### EffectiveMacBundleIdentifier
 

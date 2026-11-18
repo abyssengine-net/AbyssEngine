@@ -53,6 +53,29 @@ jobs:
     needs: version
     uses: ./.github/workflows/natives.yml
 
+  # The engine's player checked for an iPhone and for the Simulator, which a Mac alone builds: a
+  # change made on Windows or Linux that iOS cannot compile is caught here, where nothing else
+  # compiles for it, rather than by the next game built for iOS.
+  ios:
+    needs: version
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: rust
+
+      - name: Rust
+        working-directory: rust
+        run: |
+          rustup toolchain install
+          rustup target add aarch64-apple-ios aarch64-apple-ios-sim
+
+      - name: The player for iOS
+        working-directory: rust
+        env:
+          IPHONEOS_DEPLOYMENT_TARGET: '18.0'
+        run: cargo check -p abyss-player --target aarch64-apple-ios --target aarch64-apple-ios-sim
+
   # OpenSSL and .NET's cryptography over it, built for Android with the runner's NDK
   # (tools/android-openssl/build.sh), for the SDK every editor carries: a game built for Android
   # links them, as Android gives an app no OpenSSL. The shim is the source of the .NET this run

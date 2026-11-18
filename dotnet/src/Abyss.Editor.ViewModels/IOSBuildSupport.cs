@@ -1,0 +1,169 @@
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Globalization;
+using System.Text.Json;
+
+namespace Abyss.Editor.ViewModels;
+
+/// <summary>The Xcode an iOS build is made with: its Developer folder, which the build names to the tools in <c>DEVELOPER_DIR</c>, and its iOS SDK's version.</summary>
+/// <param name="Developer">Xcode's Developer folder, <c>/Applications/Xcode.app/Contents/Developer</c>.</param>
+/// <param name="Sdk">The version of its SDKs for iOS and the Simulator, <c>26.1</c>.</param>
+public sealed record IOSTools(string Developer, string Sdk);
+
+/// <summary>Finds Xcode for an iOS build: where it is, or null with what is missing; see <see cref="IOSBuildSupport.Find(out IReadOnlyList{string})"/>.</summary>
+public delegate IOSTools? IOSToolsFinder(out IReadOnlyList<string> missing);
+
+/// <summary>
+/// What building a game for iOS needs on a Mac: Xcode, with its SDKs for iOS and the Simulator; and
+/// Rust's two iOS targets, which a build adds where they are not (<see cref="AddRustTargets"/>).
+/// </summary>
+/// <remarks>
+/// <para>
+/// <b>Xcode</b> is the one <c>DEVELOPER_DIR</c> names, then the one <c>xcode-select</c> names, then
+/// the newest in <c>/Applications</c>: the first with both SDKs. <c>xcode-select</c> often names the
+/// Command Line Tools, which have no SDK for iOS, and nobody need switch it: the build names the
+/// Xcode found to NativeAOT, rustc and cc in <c>DEVELOPER_DIR</c>, which <c>xcrun</c> reads first.
+/// </para>
+/// <para>
+/// <b>An iOS SDK older than <see cref="FirstSceneSdk"/></b>: an app built with it launches only with
+/// UIKit's scene life cycle ("UIScene life cycle is required for apps built with this SDK"), and the
+/// engine's window, winit 0.30's, starts with an app delegate alone
+/// (<c>src/platform_impl/ios/event_loop.rs</c>, <c>UIApplicationMain</c>). An app built with an older
+/// SDK launches on iOS 27 as well.
+/// </para>
+/// </remarks>
+public static class IOSBuildSupport
+{
+    /// <summary>The iOS SDK whose apps launch only with the scene life cycle, which the engine does not have yet.</summary>
+    public const int FirstSceneSdk = 27;
+
+    /// <summary>Rust's targets for an iPhone and for the Simulator, which rustup adds.</summary>
+    public static IReadOnlyList<string> RustTargets { get; } = ["aarch64-apple-ios", "aarch64-apple-ios-sim"];
+
+    /// <summary>
+    /// Where Xcode is; or null, with what is missing, each as a sentence's end says it, where none
+    /// can build for iOS. Asked of this Mac: its environment, <c>xcode-select</c> and <c>/Applications</c>.
+    /// </summary>
+    public static IOSTools? Find(out IReadOnlyList<string> missing) =>
+        Find(Environment.GetEnvironmentVariable("DEVELOPER_DIR"), Selected(), Installed("/Applications"), out missing);
+
+    /// <summary>
+    /// Where Xcode is of the folders given: <paramref name="environment"/>'s, <paramref name="selected"/>'s,
+    /// then each of <paramref name="applications"/>' Developer folders; see <see cref="Find(out IReadOnlyList{string})"/>.
+    /// </summary>
+    /// <param name="environment">What <c>DEVELOPER_DIR</c> says; null for nothing.</param>
+    /// <param name="selected">What <c>xcode-select -p</c> says; null for nothing.</param>
+    /// <param name="applications">The Xcodes installed, each app's whole path.</param>
+    /// <param name="missing">What is missing where it returns null; empty otherwise.</param>
+    internal static IOSTools? Find(string? environment, string? selected, IEnumerable<string> applications, out IReadOnlyList<string> missing)
+    {
+        ArgumentNullException.ThrowIfNull(applications);
+
+        List<IOSTools> xcodes = [];
+        IEnumerable<string?> folders = [environment, selected, .. applications.Select(app => Path.Combine(app, "Contents", "Developer"))];
+        foreach (string folder in folders.OfType<string>().Where(folder => folder.Length > 0).Distinct(StringComparer.Ordinal))
+        {
+            if (SdkVersion(folder) is { } sdk && !xcodes.Any(found => found.Developer == folder))
+            {
+                xcodes.Add(new IOSTools(folder, sdk));
+            }
+        }
+
+        if (xcodes.FirstOrDefault(xcode => Major(xcode.Sdk) < FirstSceneSdk) is { } usable)
+        {
+            missing = [];
+            return usable;
+        }
+
+        missing = xcodes.Count == 0
+            ? ["Xcode, from the App Store, with its iOS platform (Xcode > Settings > Components)"]
+            : [$"an Xcode whose iOS SDK is older than {FirstSceneSdk}: an app built with {xcodes[0].Developer}'s iOS {xcodes[0].Sdk} SDK launches only with UIKit's scene life cycle, which the engine does not have yet, and Xcode 26 builds one that launches on every iOS from 18"];
+        return null;
+    }
+
+    /// <summary>
+    /// The version of the SDKs for iOS and the Simulator in a Developer folder, as each SDK's
+    /// <c>SDKSettings.json</c> says it; null where either is not there, as in the Command Line Tools.
+    /// </summary>
+    /// <param name="developer">A Developer folder, Xcode's or the Command Line Tools'.</param>
+    internal static string? SdkVersion(string developer)
+    {
+        string? Version(string platform)
+        {
+            string settings = Path.Combine(developer, "Platforms", platform + ".platform", "Developer", "SDKs", platform + ".sdk", "SDKSettings.json");
+            try
+            {
+                using JsonDocument document = JsonDocument.Parse(File.ReadAllText(settings));
+                return document.RootElement.TryGetProperty("Version", out JsonElement version) && version.ValueKind == JsonValueKind.String ? version.GetString() : null;
+            }
+            catch (Exception unread) when (unread is IOException or UnauthorizedAccessException or JsonException)
+            {
+                return null;
+            }
+        }
+
+        return Version("iPhoneOS") is { } device && Version("iPhoneSimulator") is not null ? device : null;
+    }
+
+    /// <summary>The major number of an SDK's version, <c>26</c> of <c>26.1</c>; the largest there is where it has none, which no build takes.</summary>
+    internal static int Major(string version) =>
+        int.TryParse(version.Split('.')[0], NumberStyles.None, CultureInfo.InvariantCulture, out int major) ? major : int.MaxValue;
+
+    /// <summary>The Xcodes in a folder, <c>Xcode.app</c> and <c>Xcode-beta.app</c> among them, the newest name first; none where it cannot be read.</summary>
+    internal static IEnumerable<string> Installed(string folder)
+    {
+        try
+        {
+            return Directory.Exists(folder)
+                ? [.. Directory.GetDirectories(folder, "Xcode*.app").Order(StringComparer.Ordinal).Reverse()]
+                : [];
+        }
+        catch (Exception unread) when (unread is IOException or UnauthorizedAccessException)
+        {
+            return [];
+        }
+    }
+
+    /// <summary>What <c>xcode-select -p</c> says, the Developer folder this Mac's tools use; null where it says nothing or is not here.</summary>
+    private static string? Selected()
+    {
+        if (!OperatingSystem.IsMacOS())
+        {
+            return null;
+        }
+
+        try
+        {
+            using Process? selecting = Process.Start(new ProcessStartInfo("xcode-select", "-p")
+            {
+                UseShellExecute = false,
+                CreateNoWindow = true,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+            });
+            if (selecting is null)
+            {
+                return null;
+            }
+
+            string said = selecting.StandardOutput.ReadToEnd().Trim();
+            selecting.WaitForExit();
+            return selecting.ExitCode == 0 && said.Length > 0 ? said : null;
+        }
+        catch (Exception missing) when (missing is Win32Exception or InvalidOperationException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary><c>rustup target add</c> each of Rust's iOS targets not added yet, as a build starts; nothing where both are.</summary>
+    /// <exception cref="IOException">rustup could not be started, or could not add one.</exception>
+    public static async Task AddRustTargets(CancellationToken stop)
+    {
+        string rustup = AndroidBuildSupport.RustHome();
+        foreach (string target in RustTargets.Where(target => !AndroidBuildSupport.RustTargetAdded(rustup, target)))
+        {
+            await WebBuildSupport.AddRustTarget(target, stop).ConfigureAwait(false);
+        }
+    }
+}

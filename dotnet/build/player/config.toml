@@ -13,3 +13,10 @@ rustflags = ["-C", "strip=symbols", @ABYSS_RUSTFLAGS@]
 
 [target.aarch64-apple-darwin]
 rustflags = ["-C", "strip=symbols", @ABYSS_RUSTFLAGS@]
+
+# And so on an iPhone or an iPad, and in the Simulator (see Abyss.IOS.targets).
+[target.aarch64-apple-ios]
+rustflags = ["-C", "strip=symbols", @ABYSS_RUSTFLAGS@]
+
+[target.aarch64-apple-ios-sim]
+rustflags = ["-C", "strip=symbols", @ABYSS_RUSTFLAGS@]

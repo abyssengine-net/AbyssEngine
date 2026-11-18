@@ -17,7 +17,7 @@ MyGame/
 The project names the engine as an MSBuild SDK, and needs nothing else:
 
 ```xml
-<Project Sdk="AbyssEngine.Sdk/0.5.0" />
+<Project Sdk="AbyssEngine.Sdk/0.6.0" />
 ```
 
 The SDK builds the game with .NET 10, with unsafe code and nullable references on, and adds the engine's source generators, which write the code that connects your types to the engine. The entry point in `scripts/Program.cs` is one line, the same for every game:

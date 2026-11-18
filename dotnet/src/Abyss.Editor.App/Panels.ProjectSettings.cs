@@ -355,6 +355,7 @@ internal sealed partial class Panels
         (GamePlatform.Mac, Icons.AppleLogo),
         (GamePlatform.Web, Icons.Globe),
         (GamePlatform.Android, Icons.AndroidLogo),
+        (GamePlatform.IOS, Icons.DeviceMobile),
     ];
 
     /// <summary>The platform tab of Player the window last showed; null before it showed one.</summary>
@@ -426,6 +427,10 @@ internal sealed partial class Panels
             else if (platform == GamePlatform.Android)
             {
                 DrawAndroidPlayer(settings, column);
+            }
+            else if (platform == GamePlatform.IOS)
+            {
+                DrawIOSPlayer(settings, column);
             }
 
             if (GamePlatform.Desktop.Contains(platform))
@@ -540,6 +545,47 @@ internal sealed partial class Panels
             "What macOS knows the app by: a domain you own reversed and the game, as net.example.game. A macOS build asks for one.");
         Warned(settings.BundleIdentifierProblem);
         DrawLayeredIcon(settings, column, LayeredPlatform.Mac);
+    }
+
+    /// <summary>Player's iOS tab: what the app is known by, and how it is held.</summary>
+    private void DrawIOSPlayer(ProjectSettingsViewModel settings, float column)
+    {
+        SettingsLabel(settings, "Bundle Identifier", column);
+        FollowingText(
+            "ios-bundle",
+            settings.IOSBundleIdentifier,
+            settings.IOSBundleIdentifierFollows,
+            settings.SetIOSBundleIdentifier,
+            "The Identifier until you type one of your own; empty it to follow again",
+            "What iOS and the App Store know the app by: a domain you own reversed and the game, as net.example.game. The App Store never lets it change. An iOS build asks for one.");
+        Warned(settings.IOSBundleIdentifierProblem);
+
+        SettingsLabel(settings, "Orientation", column);
+        int orientation = (int)settings.IOSOrientation;
+        if (ImGui.Combo("##ios-orientation", ref orientation, "Landscape\0Portrait\0Auto Rotation\0"))
+        {
+            settings.IOSOrientation = (ScreenOrientation)orientation;
+            _settingsLater += settings.Save;
+        }
+
+        SettingsPlaced("ios-orientation");
+        Tooltips.ForItem(settings.IOSOrientation switch
+        {
+            ScreenOrientation.Landscape => "On its side, either way round, turned as the device is",
+            ScreenOrientation.Portrait => "Upright, turned as the device is, and upside down too on an iPad",
+            _ => "Any way, turned as the device is unless its owner has locked it",
+        });
+
+        SettingsLabel(settings, "Hide Status Bar", column);
+        bool hidden = settings.IOSStatusBarHidden;
+        if (ImGui.Checkbox("##ios-status-bar", ref hidden))
+        {
+            settings.IOSStatusBarHidden = hidden;
+            _settingsLater += settings.Save;
+        }
+
+        SettingsPlaced("ios-status-bar");
+        Tooltips.ForItem("The time, the signal and the battery hidden over the game");
     }
 
     /// <summary>Player's Web tab: the page the game plays on.</summary>

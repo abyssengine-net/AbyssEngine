@@ -161,14 +161,25 @@ public static class Player
     /// The window a game opens: its title, and its Player's size, mode and resizing; synced to the
     /// display unless the command line says <c>--no-vsync</c>, for measuring a game's speed.
     /// </summary>
-    public static WindowSetup WindowFor(string title, PlayerSettings player, IReadOnlyList<string> args)
+    public static WindowSetup WindowFor(string title, PlayerSettings player, IReadOnlyList<string> args) =>
+        WindowFor(title, player, args, wholeScreen: IOS.IsHost);
+
+    /// <summary>
+    /// The window a game opens, as <see cref="WindowFor(string, PlayerSettings, IReadOnlyList{string})"/>
+    /// says, borderless whatever Player says where it is to fill the screen: on iOS. There winit
+    /// makes the window at the size asked with no screen to ask about, and Bevy then scales it by
+    /// the screen's 3, drawing 3840 by 2160 into a screen of 2532 by 1170 and showing two thirds of
+    /// it; and the one size winit says comes before Bevy has the window. Borderless, Bevy sizes the
+    /// window by the screen itself.
+    /// </summary>
+    internal static WindowSetup WindowFor(string title, PlayerSettings player, IReadOnlyList<string> args, bool wholeScreen)
     {
         ArgumentNullException.ThrowIfNull(title);
         ArgumentNullException.ThrowIfNull(player);
         ArgumentNullException.ThrowIfNull(args);
         return new WindowSetup(title, player.Width, player.Height)
         {
-            Fullscreen = player.Fullscreen,
+            Fullscreen = wholeScreen ? FullscreenMode.Borderless : player.Fullscreen,
             Resizable = player.Resizable,
             VSync = !args.Contains("--no-vsync"),
         };

@@ -193,7 +193,13 @@
       <AbyssPlayerConfigText>$([System.IO.File]::ReadAllText('$(AbyssPlayerTemplates)config.toml').Replace('@ABYSS_RUSTFLAGS@', '$(AbyssPlayerRustFlags)'))</AbyssPlayerConfigText>
       <AbyssPlayerFeatures Condition="'$(AbyssGameRust)' == 'true'">--features game</AbyssPlayerFeatures>
       <AbyssPlayerTargetPath>$(AbyssPlayerTargetDir.TrimEnd('\').TrimEnd('/'))</AbyssPlayerTargetPath>
+      <!--
+        For a system other than the one building it, Rust's target for it (AbyssPlayerRustTarget, an
+        iPhone's: see Abyss.IOS.targets), and cargo's output under that target's own folder.
+      -->
+      <AbyssPlayerCargoTarget Condition="'$(AbyssPlayerRustTarget)' != ''">--target $(AbyssPlayerRustTarget)</AbyssPlayerCargoTarget>
       <AbyssPlayerBuilt>$(AbyssPlayerTargetDir)release\game</AbyssPlayerBuilt>
+      <AbyssPlayerBuilt Condition="'$(AbyssPlayerRustTarget)' != ''">$(AbyssPlayerTargetDir)$(AbyssPlayerRustTarget)\release\game</AbyssPlayerBuilt>
       <AbyssPlayerBuilt Condition="'$(OS)' == 'Windows_NT'">$(AbyssPlayerTargetDir)release\game.exe</AbyssPlayerBuilt>
       <AbyssPlayerFile>$(AbyssPlayerOutput)$(AbyssPlayerName)</AbyssPlayerFile>
       <AbyssPlayerFile Condition="'$(OS)' == 'Windows_NT'">$(AbyssPlayerOutput)$(AbyssPlayerName).exe</AbyssPlayerFile>
@@ -214,33 +220,42 @@
       (Microsoft.NETCore.Native.Windows.targets, SetupOSSpecificProps).
     -->
     <!--
-      On Linux and macOS the system's libraries are listed apart, and NativeAOT's own link adds them
-      by name (Microsoft.NETCore.Native.Unix.targets, SetupOSSpecificProps): threads on Linux, each
-      library as -l, Swift's folder on a Mac, and a Mac's frameworks each as one argument, as every
-      line is passed to the linker whole. And on Linux the section the runtime finds the game's
-      compiled code by, __modules, kept: Rust links with lld and drops what nothing names, and lld
-      since 13 does not count the runtime's __start___modules and __stop___modules as naming it
-      (https://lld.llvm.org/ELF/start-stop-gc), which NativeAOT's own link keeps with a linker script
-      (Microsoft.NETCore.Native.targets, sections.ld).
+      On Linux and Apple's systems the system's libraries are listed apart, and NativeAOT's own link
+      adds them by name (Microsoft.NETCore.Native.Unix.targets, SetupOSSpecificProps): threads on
+      Linux, each library as -l, Swift's folder on Apple's (/usr/lib/swift, which the linker finds
+      inside the SDK it links against, an iPhone's included), and their frameworks each as one
+      argument, as every line is passed to the linker whole. And on Linux the section the runtime
+      finds the game's compiled code by, __modules, kept: Rust links with lld and drops what nothing
+      names, and lld since 13 does not count the runtime's __start___modules and __stop___modules as
+      naming it (https://lld.llvm.org/ELF/start-stop-gc), which NativeAOT's own link keeps with a
+      linker script (Microsoft.NETCore.Native.targets, sections.ld). Those two are Linux's alone:
+      Apple's linker refuses both.
     -->
     <!--
-      And on a Mac clang's own runtime library, which clang links into whatever it links, NativeAOT's
-      own link among them, and rustc's link leaves out (-nodefaultlibs): the .NET runtime's TLS
-      through Network.framework asks it which macOS it runs on, as Objective-C's @available compiles
-      to (__isPlatformVersionAtLeast, libSystem.Security.Cryptography.Native.Apple.a's
-      pal_networkframework.m), and a game whose C# downloads, as every game's add-ons are downloaded,
-      did not link without it. Where the clang NativeAOT links with keeps it.
+      And on Apple's systems clang's own runtime library for the system, which clang links into
+      whatever it links, NativeAOT's own link among them, and rustc's link leaves out
+      (-nodefaultlibs): the .NET runtime's TLS through Network.framework asks it which system it runs
+      on, as Objective-C's @available compiles to (__isPlatformVersionAtLeast,
+      libSystem.Security.Cryptography.Native.Apple.a's pal_networkframework.m), and a game whose C#
+      downloads, as every game's add-ons are downloaded, did not link without it. Where the clang
+      NativeAOT links with keeps it, named for the system: osx, or an iPhone's (Abyss.IOS.targets).
     -->
-    <Exec Condition="$(RuntimeIdentifier.StartsWith('osx'))" Command="&quot;$(CppLinker)&quot; -print-resource-dir" ConsoleToMSBuild="true" StandardOutputImportance="low">
+    <PropertyGroup>
+      <_AbyssPlayerApple Condition="$(RuntimeIdentifier.StartsWith('osx')) OR $(RuntimeIdentifier.StartsWith('ios'))">true</_AbyssPlayerApple>
+      <AbyssPlayerClangRuntime Condition="'$(AbyssPlayerClangRuntime)' == ''">osx</AbyssPlayerClangRuntime>
+    </PropertyGroup>
+    <Exec Condition="'$(_AbyssPlayerApple)' == 'true'" Command="&quot;$(CppLinker)&quot; -print-resource-dir" ConsoleToMSBuild="true" StandardOutputImportance="low">
       <Output TaskParameter="ConsoleOutput" PropertyName="AbyssPlayerClangResources" />
     </Exec>
     <ItemGroup Condition="'$(OS)' != 'Windows_NT'">
-      <AbyssPlayerSystem Include="-pthread" Condition="!$(RuntimeIdentifier.StartsWith('osx'))" />
-      <AbyssPlayerSystem Include="-Wl,-z,nostart-stop-gc" Condition="!$(RuntimeIdentifier.StartsWith('osx'))" />
+      <AbyssPlayerSystem Include="-pthread" Condition="$(RuntimeIdentifier.StartsWith('linux'))" />
+      <AbyssPlayerSystem Include="-Wl,-z,nostart-stop-gc" Condition="$(RuntimeIdentifier.StartsWith('linux'))" />
       <AbyssPlayerSystem Include="@(NativeSystemLibrary->'-l%(Identity)')" />
-      <AbyssPlayerSystem Include="-L/usr/lib/swift" Condition="$(RuntimeIdentifier.StartsWith('osx'))" />
+      <AbyssPlayerSystem Include="-L/usr/lib/swift" Condition="'$(_AbyssPlayerApple)' == 'true'" />
       <AbyssPlayerSystem Include="@(NativeFramework->'-Wl,-framework,%(Identity)')" />
-      <AbyssPlayerSystem Include="$(AbyssPlayerClangResources)/lib/darwin/libclang_rt.osx.a" Condition="$(RuntimeIdentifier.StartsWith('osx'))" />
+      <AbyssPlayerSystem Include="$(AbyssPlayerClangResources)/lib/darwin/libclang_rt.$(AbyssPlayerClangRuntime).a" Condition="'$(_AbyssPlayerApple)' == 'true'" />
+      <!-- A package's native libraries linked in, on an iPhone, and the C++ library those in C++ call (Abyss.IOS.targets). -->
+      <AbyssPlayerSystem Include="@(AbyssIOSNative->'%(FullPath)');-lc++" Condition="'@(AbyssIOSNative)' != ''" />
     </ItemGroup>
     <!--
       And what the executable carries, when the build made it: AbyssPlayerResources, which the
@@ -264,8 +279,9 @@
           Command="&quot;$(AbyssCargo)&quot; add --quiet --manifest-path &quot;$(AbyssPlayerManifest)&quot; --path &quot;$(AbyssGameCrate.TrimEnd('\').TrimEnd('/'))&quot; --rename game --optional"
           WorkingDirectory="$(AbyssPlayerCrate)" />
 
-    <Message Importance="high" Text="abyss: cargo build --release, the player for $(AbyssPlayerName)" />
-    <Exec Command="&quot;$(AbyssCargo)&quot; build --release --manifest-path &quot;$(AbyssPlayerManifest)&quot; --target-dir &quot;$(AbyssPlayerTargetPath)&quot; $(AbyssPlayerFeatures)"
+    <Message Importance="high" Text="abyss: cargo build --release $(AbyssPlayerCargoTarget), the player for $(AbyssPlayerName)" />
+    <Exec Command="&quot;$(AbyssCargo)&quot; build --release $(AbyssPlayerCargoTarget) --manifest-path &quot;$(AbyssPlayerManifest)&quot; --target-dir &quot;$(AbyssPlayerTargetPath)&quot; $(AbyssPlayerFeatures)"
+          EnvironmentVariables="$(AbyssPlayerCargoEnvironment)"
           WorkingDirectory="$(AbyssPlayerCrate)" />
 
     <Copy SourceFiles="$(AbyssPlayerBuilt)" DestinationFiles="$(AbyssPlayerFile)" />
@@ -279,6 +295,9 @@
 
   <!-- For Android, -p:AbyssPlayerAndroid=true: an APK, the engine and the game in one library its activity loads. -->
   <Import Project="Abyss.Android.targets" />
+
+  <!-- For an iPhone, an iPad or the Simulator, -p:AbyssPlayerIOS=true: the executable an iOS app is made of. -->
+  <Import Project="Abyss.IOS.targets" />
 
   <Import Project="Abyss.Native.targets" />
 

@@ -1,12 +1,12 @@
 # Build and run your game
 
-Build your game into something players run: an executable for Windows, Linux or macOS, an app for Android, or a page for the web. This page covers Build Settings, what a build writes, how a built game starts, the Player settings a build uses, building from the command line, and the engine's SDK that every game's project names.
+Build your game into something players run: an executable for Windows, Linux or macOS, an app for Android or the iOS Simulator, or a page for the web. This page covers Build Settings, what a build writes, how a built game starts, the Player settings a build uses, building from the command line, and the engine's SDK that every game's project names.
 
 ## Before you build
 
 A build compiles your game's C# ahead of time with .NET's NativeAOT and links it with the engine and any Rust your game has. Players need no .NET runtime, and nothing is compiled while the game plays. To build, your computer needs Rust and your platform's build tools; see [The tools games are built with](install.md#the-tools-games-are-built-with).
 
-Each desktop platform is built on itself. The editor builds for the system it runs on: Windows on Windows, Linux on Linux, macOS on a Mac. The web is built from the editor on Windows or Linux, and Android from the editor on any of the three.
+Each desktop platform is built on itself. The editor builds for the system it runs on: Windows on Windows, Linux on Linux, macOS on a Mac. The web is built from the editor on Windows or Linux, Android from the editor on any of the three, and iOS from the editor on a Mac.
 
 The first build on a computer compiles the engine for your game's executable, which takes minutes; the status line says how long so far. Later builds reuse that work and are much quicker. Closing the editor stops a build.
 
@@ -30,9 +30,10 @@ The list is saved in `settings/build.json`. The window says where the build goes
 | Linux (x64) | Linux | `builds/linux64/<Name>`, an executable with no extension |
 | macOS (Apple Silicon) | a Mac | `builds/macos/<Name>.app` |
 | Android (ARM64) | Windows, Linux or a Mac | `builds/android/<Name>.apk` |
+| iOS (ARM64) | a Mac | `builds/ios/<Name>.app`, for the iOS Simulator |
 | Web | Windows or Linux | `builds/web/index.html` |
 
-`<Name>` is the Product Name in Player settings, or the project folder's name if that is empty. iOS is listed but grayed: it cannot be built yet. Picking a desktop platform other than your own says where it is built.
+`<Name>` is the Product Name in Player settings, or the project folder's name if that is empty. Picking a platform the editor does not build for on your computer says where it is built.
 
 ## What a build writes
 
@@ -76,7 +77,7 @@ What every platform shares comes first, in sections:
 
 | Section | Settings |
 | --- | --- |
-| **Identity** | **Company Name**; **Product Name**, the window's title and the executable's name; **Identifier**, what macOS and Android know the app by: a domain you own reversed, then the game, as `net.example.game`; **Version**, as `major.minor.patch`; **Copyright**, which follows the year and the Company Name until you type your own |
+| **Identity** | **Company Name**; **Product Name**, the window's title and the executable's name; **Identifier**, what macOS, Android and iOS know the app by: a domain you own reversed, then the game, as `net.example.game`; **Version**, as `major.minor.patch`; **Copyright**, which follows the year and the Company Name until you type your own |
 | **Icon** | **Default Icon**, an image from your assets. Each size an executable needs is made from it. |
 | **Licenses** | **Third-Party Notices**: untick it to leave the notices file out |
 | **Executable** | **Optimize For** and **Culture Data** |
@@ -90,6 +91,7 @@ Under them, each platform Build Settings lists has a tab of its own. **Player Se
 | **macOS** | **Bundle Identifier**, which follows the Identifier until you type your own: letters, digits and hyphens between dots; **Icon**, its layers (see [Icons on macOS and Android](#icons-on-macos-and-android)); and **Resolution** |
 | **Web** | **Web Page**, **Background Color**, **Accent Color** and **Engine Badge** (see below) |
 | **Android** | **Package Name**, which follows the Identifier until you type your own; **Version Code**, **Orientation**, **Hide System Bars**, **Anti-Aliasing** and **Target Architectures**; **Icon**, its layers; and **Publishing**, the release key (see [Build for Android](#build-for-android)) |
+| **iOS** | **Bundle Identifier**, which follows the Identifier until you type your own: letters, digits and hyphens between dots; **Orientation** and **Hide Status Bar** (see [Build for iOS](#build-for-ios)) |
 
 **Resolution**, the window a desktop game opens, is one setting for Windows, Linux and macOS, shown in each one's tab: **Fullscreen Mode** (Windowed or Borderless Fullscreen), **Default Window Size** and **Resizable Window**.
 
@@ -188,6 +190,25 @@ A build server builds from the command line (see [Build from the command line](#
 
 `--android-version-code` and `--version` on the command line come before the environment's, which come before Player's. A build server's run number makes a good version code, as it rises with every build. Upload from one source only: once Play holds a larger code than your build server's, every upload after it is refused.
 
+## Build for iOS
+
+1. On a Mac, install Xcode from the App Store, open it once, and add the iOS platform it offers, or later under **Xcode ▸ Settings ▸ Components**: its SDKs and the Simulator. Until Xcode is there, Build Settings lists what is missing.
+2. In **Player ▸ Identity**, give the game an **Identifier**: a domain you own reversed, then the game, as `net.example.game`. iOS's **Bundle Identifier** follows it, and iOS and the App Store know the app by it. The App Store never lets it change. iOS takes letters, digits and hyphens between dots, so an Identifier with an underscore needs a Bundle Identifier of its own under **Player ▸ iOS**. A build asks for one before it starts.
+3. In Build Settings, pick **iOS**, then click **Build** or **Build And Run**.
+
+An iOS build is an app for the iOS Simulator, `builds/ios/<Name>.app`: your C# compiled ahead of time for iOS and linked with the engine into one executable, with the packs and the notices beside it inside the app, signed ad hoc. It runs on iOS 18 or later, which every iPhone from the iPhone XS and XR has. **Build And Run** starts a simulated iPhone, the one already started or else an iPhone 16e, shows it in Simulator, installs the game on it, starts it, and shows what it writes in the Console. The game goes on playing in the Simulator after the next Build And Run or the editor closes; only the Console stops following it.
+
+The editor builds with the Xcode `DEVELOPER_DIR` names, else the one `xcode-select` names, else the newest in `/Applications`, so `xcode-select` may go on naming the Command Line Tools. The first build adds Rust's two iOS targets, for a device and for the Simulator. An Xcode whose iOS SDK is 27 or later is passed over: an app built with it launches only with UIKit's scene life cycle, which the engine does not have yet, while one built with Xcode 26 launches on iOS 27 too. Keep Xcode 26 to build for iOS.
+
+On iOS the game fills the screen, whatever **Resolution** says. **Player ▸ iOS** says how it is held and shown:
+
+| Setting | What it does |
+| --- | --- |
+| **Orientation** | **Landscape**, on its side either way round, unless you choose; **Portrait**, upright, and on an iPad upside down too; or **Auto Rotation**, any way, as the device turns |
+| **Hide Status Bar** | The time, the signal and the battery hidden over the game, as they are unless you untick it |
+
+Textures are imported for iOS as for Android, as ASTC, from each texture's **Android** tab: iPhones and iPads sample ASTC, and the Simulator samples no BC format. A game whose packages have native libraries, such as Physics 2D, Physics 3D and Navigation, is not built for iOS until each package carries its library built for iOS, and the build says which do not. Gamepads are not read on iOS.
+
 ## Build from the command line
 
 The editor builds a game and quits when you start it with `--build`, which suits scripts and build machines:
@@ -200,7 +221,7 @@ AbyssEditor --project path/to/SpaceRace --build --platform web
 
 - `--project` is the game's folder.
 - `--build` with no folder builds into the game's own `builds` folder, as Build Settings does; with one, it builds there.
-- `--platform` says what to build for: `web`, `android`, or the desktop the editor runs on.
+- `--platform` says what to build for: `web`, `android`, `ios`, or the desktop the editor runs on.
 - `--version` gives the build its Version, and `--android-version-code` its Android version code, in place of Player's, for that build alone (see [On a build server](#on-a-build-server)).
 
 The exit code says whether the game built. The editor's executable is `AbyssEditor.exe` on Windows and `AbyssEditor` on Linux and macOS; the Hub installs each version in `%LOCALAPPDATA%\AbyssEngine\Editors\<version>` on Windows. A command-line build of a project last opened by another engine version says so, rather than asking.
@@ -231,7 +252,7 @@ It needs Rust, and on Windows Visual Studio's C++ tools, which NativeAOT links w
 A game's project names the engine as an MSBuild SDK, at a version, and needs no `nuget.config`:
 
 ```xml
-<Project Sdk="AbyssEngine.Sdk/0.5.0" />
+<Project Sdk="AbyssEngine.Sdk/0.6.0" />
 ```
 
 Every editor carries its version of the SDK in the `sdk` folder beside its executable: the package `AbyssEngine.Sdk`, and the engine's native library for the editor's computer as a package of its own, `AbyssEngine.Sdk.Native.<runtime>`. As it starts, the editor copies them into a folder of your own, `%LOCALAPPDATA%\AbyssEngine\Sdk` on Windows and `~/.local/share/AbyssEngine/Sdk` on Linux, and adds that folder to your NuGet sources once, as `AbyssEngine`. So `dotnet build`, Visual Studio and any code editor find the SDK anywhere on the computer, offline. Every editor leaves its own version there, so a game is built with the version its project names, as long as that editor has run on the computer.

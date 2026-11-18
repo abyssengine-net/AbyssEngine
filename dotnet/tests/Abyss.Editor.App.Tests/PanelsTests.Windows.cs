@@ -56,8 +56,8 @@ public sealed partial class PanelsTests
     }
 
     /// <summary>
-    /// Build Settings lists the web after the desktops and before what cannot be built yet, and
-    /// picking it shows the web's build, with Install Web Build Support where it is not installed.
+    /// Build Settings lists the web after the desktops and before Android and iOS, and picking it
+    /// shows the web's build, with Install Web Build Support where it is not installed.
     /// </summary>
     [Fact]
     public void BuildSettingsListsTheWeb()
@@ -73,7 +73,7 @@ public sealed partial class PanelsTests
         Settle(gui, panels);
 
         Keys(gui, panels, GuiInputProbe.Shortcut, Key.ShiftLeft, Key.B);
-        float[] rows = [.. ((string[])["Windows", "Linux", "macOS", "Web", "Android"]).Select(name => panels.BuildPlaces["platform:" + name].Min.Y)];
+        float[] rows = [.. ((string[])["Windows", "Linux", "macOS", "Web", "Android", "iOS"]).Select(name => panels.BuildPlaces["platform:" + name].Min.Y)];
         Assert.Equal(rows.Order(), rows);
         Assert.DoesNotContain("install-web", panels.BuildPlaces.Keys);
 

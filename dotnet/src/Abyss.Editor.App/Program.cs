@@ -60,6 +60,9 @@ internal static partial class Program
     /// <summary>What Build And Run for Android installs and starts the game on the phone with, and follows its log.</summary>
     private static readonly AndroidRunner s_android = new();
 
+    /// <summary>What Build And Run for iOS installs and starts the game in the Simulator with, and follows what it writes.</summary>
+    private static readonly IOSRunner s_ios = new();
+
     /// <summary>
     /// How long after the Package Manager changes a package the game's code is built as soon as the
     /// platform says what changed, which it says a moment after; see <see cref="PackagesViewModel.Changed"/>.
@@ -1708,6 +1711,7 @@ internal static partial class Program
         editor.Build.Stop();
         editor.BuildSettings.StopInstalling();
         s_android.Dispose();
+        s_ios.Dispose();
         SaveViews();
 
         // Quit, the open scene's changes were asked about, so its backup goes; stopped by a panic, the
@@ -2710,6 +2714,31 @@ internal static partial class Program
             }
 
             s_android.Run(android.Tools, apk, android.Package, Path.GetFileNameWithoutExtension(apk));
+            return;
+        }
+
+        // A game for iOS, installed on a simulated iPhone and started there; before a Mac app is
+        // looked for, as both are .app folders.
+        if (built.Executable is { } ios && IOSBundle.IsApp(ios))
+        {
+            if (IOSBuildSupport.Find(out _) is not { } xcode)
+            {
+                Log.Write(LogSeverity.Error, IOSRunner.Source, $"{Path.GetFileName(ios)} could not be run, as no Xcode that builds for iOS is on this Mac any longer");
+                return;
+            }
+
+            IOSChoice choice;
+            try
+            {
+                choice = GameBuilder.IOSOf(game, xcode);
+            }
+            catch (Exception unread) when (unread is FormatException or IOException)
+            {
+                Log.Write(LogSeverity.Error, IOSRunner.Source, $"{Path.GetFileName(ios)} could not be run, as Player's settings could not be read: {unread.Message}");
+                return;
+            }
+
+            s_ios.Run(xcode, ios, choice.BundleIdentifier, Path.GetFileNameWithoutExtension(ios));
             return;
         }
 

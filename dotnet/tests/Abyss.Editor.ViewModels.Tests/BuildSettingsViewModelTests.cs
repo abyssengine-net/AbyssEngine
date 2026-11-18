@@ -263,6 +263,44 @@ public sealed class BuildSettingsViewModelTests : IDisposable
     }
 
     /// <summary>
+    /// iOS is built on a Mac alone, into <c>builds/ios</c>, an app installed on a device, with a phone's
+    /// shaders and Android's ASTC textures; picked on a Mac without Xcode, it is not built and says
+    /// what is missing, nor is anything asked of Xcode while another platform is shown.
+    /// </summary>
+    [Fact]
+    public void IOSIsBuiltOnAMacWithXcode()
+    {
+        GamePlatform ios = GamePlatform.IOS;
+        Assert.Equal(("iOS", "ios", "a Mac"), (ios.Name, ios.Folder, ios.Where));
+        Assert.Equal(GamePlatform.Host == GamePlatform.Mac, ios.Builds);
+        Assert.True(ios.OnDevice);
+        Assert.False(ios.Bundled);
+        Assert.Equal([ShaderTarget.Mobile], ios.Shaders);
+        Assert.Equal(TexturePlatform.Android, ios.Textures);
+        Assert.Equal(Path.Combine("builds", "ios", "Orbit.app"), ios.Built(Path.Combine("builds", "ios"), "Orbit"));
+        Assert.Same(ios, GamePlatform.Named("ios"));
+        Assert.Same(ios, GamePlatform.Named("iOS"));
+
+        EditorViewModel editor = Editor();
+        BuildSettingsViewModel build = editor.BuildSettings;
+        int asked = 0;
+        build.IOSToolsMissing = () =>
+        {
+            asked++;
+            return ["Xcode, from the App Store, with its iOS platform (Xcode > Settings > Components)"];
+        };
+        Assert.Empty(build.IOSMissing);
+        Assert.Equal(0, asked);
+
+        build.Platform = ios;
+        Assert.Equal(ios.Builds ? 1 : 0, build.IOSMissing.Count);
+        Assert.False(build.CanBuild);
+        build.Build(andRun: false);
+        Assert.False(editor.Build.Busy);
+        Assert.Equal($"{GameBuilder.BuildsFolder}/ios", build.Destination);
+    }
+
+    /// <summary>
     /// The web picked on a computer without Web Build Support is not built until it is installed:
     /// Install says how far it has come, and once it has, Build builds the game's page into
     /// <c>builds/web</c>, and Build for the editor's desktop again after builds its executable.

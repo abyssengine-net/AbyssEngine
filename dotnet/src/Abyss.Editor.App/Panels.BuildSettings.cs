@@ -19,9 +19,8 @@ internal sealed partial class Panels
     private const string BuildScenePayload = "abyss-build-scene";
 
     /// <summary>
-    /// The platforms the window lists: the desktop's, each picked to show it, the one the editor runs
-    /// on built for and the others saying where they are built; then those no editor builds for yet,
-    /// grayed.
+    /// The platforms the window lists, each picked to show it: the one the editor runs on and those it
+    /// builds for besides, and the others saying where they are built.
     /// </summary>
     private static readonly (string Icon, string Name, GamePlatform? Platform)[] Platforms =
     [
@@ -30,7 +29,7 @@ internal sealed partial class Panels
         (Icons.AppleLogo, "macOS", GamePlatform.Mac),
         (Icons.Globe, "Web", GamePlatform.Web),
         (Icons.AndroidLogo, "Android", GamePlatform.Android),
-        (Icons.DeviceMobile, "iOS", null),
+        (Icons.DeviceMobile, "iOS", GamePlatform.IOS),
     ];
 
     /// <summary>Where each of the Build Settings window's controls was drawn this frame, for a test to find.</summary>
@@ -195,6 +194,18 @@ internal sealed partial class Panels
         {
             DrawAndroidBuildSupport(build);
         }
+        else if (build.IOSMissing.Count > 0)
+        {
+            Said("Building for iOS needs, on this Mac:");
+            foreach (string missing in build.IOSMissing)
+            {
+                ImGui.Bullet();
+                ImGui.SameLine();
+                SaidWrapped(char.ToUpperInvariant(missing[0]) + missing[1..]);
+            }
+
+            BuildPlaced("ios-missing");
+        }
         else
         {
             ImGui.AlignTextToFramePadding();
@@ -206,17 +217,23 @@ internal sealed partial class Panels
             }
 
             BuildPlaced("reveal");
-            ImGui.PushTextWrapPos(0f);
-            Said(shown.Bundled
+            string? what = shown.Bundled
                 ? "The game's app, its C# compiled ahead of time and linked with the engine, its packs inside it — game.abypack with these scenes, what they reach and the default group, and a pack for each other group of Window › Addressables — signed ad hoc, as a Mac runs it."
-                : shown.OnDevice
+                : shown == GamePlatform.Android
                 ? "The game's app, an APK or with App Bundle the AAB Google Play takes, its C# compiled ahead of time for Android and linked with the engine, its packs inside it — game.abypack with these scenes, what they reach and the default group, and a pack for each other group of Window › Addressables — signed with the release key Player › Android names, or this computer's debug key. Build And Run makes an APK, installs it on the phone plugged in with USB debugging on, starts it, and shows what it logs in the Console."
                 : shown.InBrowser
                 ? "The game's page, index.html, its C# compiled to WebAssembly and linked with the engine once for WebGPU and once for WebGL2 — the page plays WebGPU's where the browser has it — and its packs beside it: game.abypack with these scenes, what they reach and the default group, and a pack for each other group of Window › Addressables, for any web server to serve."
-                : "The game's executable, its C# compiled ahead of time and linked with the engine, and its packs beside it: game.abypack with these scenes, what they reach and the default group, and a pack for each other group of Window › Addressables.");
-            ImGui.PopTextWrapPos();
+                : shown == GamePlatform.IOS
+                ? null
+                : "The game's executable, its C# compiled ahead of time and linked with the engine, and its packs beside it: game.abypack with these scenes, what they reach and the default group, and a pack for each other group of Window › Addressables.";
+            if (what is not null)
+            {
+                ImGui.PushTextWrapPos(0f);
+                Said(what);
+                ImGui.PopTextWrapPos();
+            }
 
-            if (shown.OnDevice)
+            if (shown == GamePlatform.Android)
             {
                 bool bundle = build.AndroidAppBundle;
                 if (ImGui.Checkbox("App Bundle (Google Play)", ref bundle))

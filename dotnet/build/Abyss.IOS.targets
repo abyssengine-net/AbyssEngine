@@ -1,0 +1,59 @@
+<Project>
+
+  <!--
+    A game for an iPhone, an iPad or the Simulator: the executable an iOS app is made of, its C#, the
+    engine and its Rust in one, as an executable is for a desktop (see Abyss.Game.targets' player).
+
+      dotnet publish <game>.csproj -c Release -r ios-arm64 -p:AbyssPlayer=true -p:AbyssPlayerIOS=true
+        -p:AbyssPlayerOutput=<folder> -p:AbyssPlayerName=<name>
+
+    with -r iossimulator-arm64 for the Simulator, and DEVELOPER_DIR naming Xcode's Developer folder
+    where xcode-select names the Command Line Tools, which have no iOS SDK: NativeAOT looks for it
+    with xcrun, and rustc and cc do too. The game's C# is compiled by NativeAOT for iOS from its
+    runtime pack, which it resolves only when asked (PublishAotUsingRuntimePack), with no workload;
+    Cargo links it into the engine's player for Rust's iOS target. What is left in <folder> is the
+    executable, <name>; the editor makes the app of it (see Abyss.Editor.ViewModels' IOSBundle).
+
+    iOS loads no code but what is in the app, so a package's native libraries are linked in, as a
+    browser's and Android's are (AbyssIOSNatives).
+
+    Its C# is compiled with ABYSS_IOS defined, as the editor's and a desktop's are not.
+  -->
+
+  <PropertyGroup Condition="'$(AbyssPlayer)' == 'true' AND '$(AbyssPlayerIOS)' == 'true'">
+    <RuntimeIdentifier Condition="'$(RuntimeIdentifier)' == '' OR !$(RuntimeIdentifier.StartsWith('ios'))">ios-arm64</RuntimeIdentifier>
+    <PublishAotUsingRuntimePack>true</PublishAotUsingRuntimePack>
+    <DefineConstants>$(DefineConstants);ABYSS_IOS</DefineConstants>
+    <!--
+      The oldest iOS the game runs on: every iPhone from the XS and XR, as iOS 17 is, so an older
+      one would add no iPhone. NativeAOT's object is stamped 12.2 whatever this says, which the
+      linker takes (it warns only of one newer than the app); rustc and cc read the variable.
+    -->
+    <AbyssIOSMinimum Condition="'$(AbyssIOSMinimum)' == ''">18.0</AbyssIOSMinimum>
+    <AppleMinOSVersion>$(AbyssIOSMinimum)</AppleMinOSVersion>
+    <AbyssPlayerRustTarget>aarch64-apple-ios</AbyssPlayerRustTarget>
+    <AbyssPlayerRustTarget Condition="'$(RuntimeIdentifier)' == 'iossimulator-arm64'">aarch64-apple-ios-sim</AbyssPlayerRustTarget>
+    <AbyssPlayerClangRuntime>ios</AbyssPlayerClangRuntime>
+    <AbyssPlayerClangRuntime Condition="'$(RuntimeIdentifier)' == 'iossimulator-arm64'">iossim</AbyssPlayerClangRuntime>
+    <AbyssPlayerCargoEnvironment>IPHONEOS_DEPLOYMENT_TARGET=$(AbyssIOSMinimum)</AbyssPlayerCargoEnvironment>
+  </PropertyGroup>
+
+  <!--
+    Its packages' native libraries for iOS, each packages/<id>/native/<runtime>/lib<name>.a, which
+    the package's C# calls as <name>: a straight call within the executable each, as the engine's
+    are, named before the compiler's list of them is written (WriteIlcRspFileForCompilation), and
+    linked with the game's C# (Abyss.Game.targets' player). A package with native libraries but
+    none built for the runtime stops the build: the game's C# would call into a library the app
+    does not carry, and end at the first call.
+  -->
+  <Target Name="AbyssIOSNatives" BeforeTargets="WriteIlcRspFileForCompilation" Condition="'$(AbyssPlayer)' == 'true' AND '$(AbyssPlayerIOS)' == 'true'">
+    <ItemGroup>
+      <AbyssIOSNative Include="$(MSBuildProjectDirectory)/packages/*/native/$(RuntimeIdentifier)/lib*.a" />
+      <DirectPInvoke Include="@(AbyssIOSNative->'%(Filename)'->Substring(3))" />
+      <_AbyssIOSPackage Include="$([System.IO.Directory]::GetDirectories('$(MSBuildProjectDirectory)/packages'))" Condition="Exists('$(MSBuildProjectDirectory)/packages')" />
+      <_AbyssIOSless Include="@(_AbyssIOSPackage)" Condition="Exists('%(FullPath)/native') AND !Exists('%(FullPath)/native/$(RuntimeIdentifier)')" />
+    </ItemGroup>
+    <Error Condition="'@(_AbyssIOSless)' != ''" Text="$(AbyssPlayerName) cannot be built for $(RuntimeIdentifier), as the app could not make the native calls of its packages with no native library built for it (native/$(RuntimeIdentifier)): @(_AbyssIOSless->'%(Filename)%(Extension)', ', '). A version of each built for it is needed." />
+  </Target>
+
+</Project>
