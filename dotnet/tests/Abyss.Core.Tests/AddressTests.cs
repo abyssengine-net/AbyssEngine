@@ -243,6 +243,73 @@ public sealed class AddressTests : IDisposable
     }
 
     /// <summary>
+    /// A file and its sidecar copied beside the original while the editor runs, the copy named so it is found
+    /// first: the original keeps its identity and its address, which the database knew it by, and the copy is
+    /// given a new one, which is said.
+    /// </summary>
+    [Fact]
+    public void ACopyFoundFirstDoesNotTakeTheIdentityTheOriginalHad()
+    {
+        string file = Write("enemy.prefab");
+        AssetDatabase database = AssetDatabase.Open(_root);
+        database.SetAddress("enemy.prefab", new AssetAddress("enemy"));
+        AssetGuid id = database.IdOf("enemy.prefab");
+        string copy = Copy(file, "a copy of enemy.prefab");
+
+        // Older than the original, as a copy that keeps its file's times is: only what the database knew
+        // tells them apart.
+        foreach (string made in new[] { copy, AssetDatabase.SidecarFor(copy) })
+        {
+            File.SetCreationTimeUtc(made, DateTime.UtcNow.AddHours(-2));
+        }
+
+        database.Refresh();
+
+        Assert.Equal(id, database.IdOf("enemy.prefab"));
+        Assert.NotEqual(id, database.IdOf("a copy of enemy.prefab"));
+        Assert.Equal("enemy.prefab", database.Addressed("enemy"));
+        Assert.Contains(database.Notes, note => note.Contains("'a copy of enemy.prefab' has the same id as 'enemy.prefab'", StringComparison.Ordinal));
+    }
+
+    /// <summary>
+    /// The same copy made while the editor was closed, so the database knows neither: the one made first,
+    /// the original, keeps the identity and the address.
+    /// </summary>
+    [Fact]
+    public void TheFileMadeFirstKeepsTheIdentityACopyShares()
+    {
+        string file = Write("enemy.prefab");
+        AssetDatabase.Open(_root).SetAddress("enemy.prefab", new AssetAddress("enemy"));
+        AssetGuid id = AssetDatabase.Open(_root).IdOf("enemy.prefab");
+        foreach (string made in new[] { file, AssetDatabase.SidecarFor(file) })
+        {
+            File.SetCreationTimeUtc(made, DateTime.UtcNow.AddHours(-1));
+        }
+
+        // A file system that keeps no creation time a program can set leaves nothing to compare.
+        if (File.GetCreationTimeUtc(file) > DateTime.UtcNow.AddMinutes(-30))
+        {
+            return;
+        }
+
+        Copy(file, "a copy of enemy.prefab");
+        AssetDatabase again = AssetDatabase.Open(_root);
+
+        Assert.Equal(id, again.IdOf("enemy.prefab"));
+        Assert.NotEqual(id, again.IdOf("a copy of enemy.prefab"));
+        Assert.Equal("enemy.prefab", again.Addressed("enemy"));
+    }
+
+    /// <summary>Copies a file and its sidecar beside it, as a file manager does, and says where the copy is.</summary>
+    private string Copy(string file, string name)
+    {
+        string copy = Path.Combine(_root, name);
+        File.Copy(file, copy);
+        File.Copy(AssetDatabase.SidecarFor(file), AssetDatabase.SidecarFor(copy));
+        return copy;
+    }
+
+    /// <summary>
     /// An address that cannot be used is a note and the file is not addressable; a label that is not
     /// a word is left out, and labels that are not a list are none — each said.
     /// </summary>

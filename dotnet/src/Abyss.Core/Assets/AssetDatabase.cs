@@ -1,6 +1,17 @@
 using System.Buffers.Binary;
 using System.Runtime.InteropServices;
 using System.Text.Json;
+using Identified = (
+    Abyss.Core.AssetGuid Id,
+    Abyss.Core.ImportSettings Settings,
+    Abyss.Core.AssetAddress? Address,
+    Abyss.Core.ClipSettings Clips,
+    Abyss.Core.MaterialRemap Materials,
+    Abyss.Core.AudioImport Audio,
+    Abyss.Core.SpriteSheet Sprites,
+    Abyss.Core.ModelNames Named,
+    Abyss.Core.TextImport Text,
+    Abyss.Core.TexturePlatforms Platforms);
 
 namespace Abyss.Core;
 
@@ -332,6 +343,7 @@ public sealed class AssetDatabase
 
         List<string> notes = [];
 
+        var found = new List<(string File, string Relative, Identified Said)>();
         foreach ((string prefix, string folder) in Folders())
         {
             foreach (string file in Directory.EnumerateFiles(folder, "*", SearchOption.AllDirectories))
@@ -341,9 +353,27 @@ public sealed class AssetDatabase
                     // Forward slashes and relative, because that is what a path means everywhere
                     // else in this engine: the asset root is Bevy's and Bevy joins with forward
                     // slashes. A package's after its id.
-                    Take(file, prefix + Path.GetRelativePath(folder, file).Replace('\\', '/'), mint, notes);
+                    string relative = prefix + Path.GetRelativePath(folder, file).Replace('\\', '/');
+                    found.Add((file, relative, Identify(file, relative, mint, notes)));
                 }
             }
+        }
+
+        // Which of several files with one identity keeps it, decided before any is taken, as the order
+        // they were found in is the file system's: by name on Windows, so a copy named before its
+        // original would otherwise take the original's identity and address.
+        var keepers = new Dictionary<AssetGuid, string>();
+        foreach (IGrouping<AssetGuid, (string File, string Relative, Identified Said)> sharing in found
+            .Where(each => each.Said.Id.Known)
+            .GroupBy(each => each.Said.Id)
+            .Where(sharing => sharing.Skip(1).Any()))
+        {
+            keepers[sharing.Key] = Keeper([.. sharing.Select(each => (each.File, each.Relative))], sharing.Key, before);
+        }
+
+        foreach ((string file, string relative, Identified said) in found)
+        {
+            Take(file, relative, said, keepers.GetValueOrDefault(said.Id), mint, notes);
         }
 
         ReadFolders(notes);
@@ -351,21 +381,70 @@ public sealed class AssetDatabase
         Notes = notes;
     }
 
-    /// <summary>Knows the file <paramref name="file"/> by <paramref name="relative"/>, as its sidecar says, giving it one where <paramref name="mint"/> says to.</summary>
-    private void Take(string file, string relative, bool mint, List<string> notes)
+    /// <summary>
+    /// Which of several files sharing <paramref name="id"/> keeps it: the one the database knew by it before
+    /// this scan, as a file copied beside it while the editor runs was not; else the one made first, the
+    /// file or its sidecar, as a copy made outside the editor is made new; else the first by its path.
+    /// </summary>
+    private static string Keeper(IReadOnlyList<(string File, string Relative)> sharing, AssetGuid id, Dictionary<string, AssetGuid> before)
     {
-        (AssetGuid id, ImportSettings settings, AssetAddress? address, ClipSettings clips, MaterialRemap materials, AudioImport audio, SpriteSheet sprites, ModelNames named, TextImport text, TexturePlatforms platforms) = Identify(file, relative, mint, notes);
+        foreach ((_, string relative) in sharing)
+        {
+            if (before.TryGetValue(relative, out AssetGuid was) && was == id)
+            {
+                return relative;
+            }
+        }
+
+        return sharing
+            .OrderBy(each => Made(each.File))
+            .ThenBy(each => each.Relative, StringComparer.Ordinal)
+            .First()
+            .Relative;
+    }
+
+    /// <summary>When a file was made: the earlier of it and its sidecar; the latest time there is where neither says.</summary>
+    private static DateTime Made(string file)
+    {
+        DateTime made = DateTime.MaxValue;
+        foreach (string path in new[] { file, SidecarFor(file) })
+        {
+            try
+            {
+                if (File.Exists(path) && File.GetCreationTimeUtc(path) is var created && created < made)
+                {
+                    made = created;
+                }
+            }
+            catch (Exception unread) when (unread is IOException or UnauthorizedAccessException)
+            {
+                // Unreadable times say nothing: the path decides.
+            }
+        }
+
+        return made;
+    }
+
+    /// <summary>
+    /// Knows the file <paramref name="file"/> by <paramref name="relative"/>, as its sidecar <paramref name="said"/>;
+    /// one whose identity <paramref name="keeper"/>, another file, keeps given its own where <paramref name="mint"/>
+    /// says to.
+    /// </summary>
+    private void Take(string file, string relative, Identified said, string? keeper, bool mint, List<string> notes)
+    {
+        (AssetGuid id, ImportSettings settings, AssetAddress? address, ClipSettings clips, MaterialRemap materials, AudioImport audio, SpriteSheet sprites, ModelNames named, TextImport text, TexturePlatforms platforms) = said;
 
         if (!id.Known)
         {
             return;
         }
 
-        if (_byId.TryGetValue(id, out string? clash))
+        if (keeper is not null && keeper != relative)
         {
-            // Two files with one identity, as copying a file with its sidecar makes: the first keeps it and
-            // the second mints its own, not addressable, so one address does not name two files.
-            notes.Add($"'{relative}' has the same id as '{clash}', so it was given a new one");
+            // Two files with one identity, as copying a file with its sidecar makes: the one that keeps it was
+            // chosen (see Keeper), and this one mints its own, not addressable, so one address does not name
+            // two files.
+            notes.Add($"'{relative}' has the same id as '{keeper}', so it was given a new one");
             id = Mint(file, relative, settings, notes, clips: clips, materials: materials, audio: audio, sprites: sprites, named: named, text: text, platforms: platforms);
             address = null;
 

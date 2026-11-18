@@ -40,7 +40,7 @@ A path says where a file is today. An identity says which file it is, wherever i
 
 ### Moving, renaming and copying
 
-Move or rename files in the Project panel, and the sidecar goes with the file, so every scene, prefab, material and key that uses it keeps working. If you move a file with another program, such as your file manager or `git mv`, move its `.abyss` file with it: a file that arrives without a sidecar is a new file to the editor, with a new identity.
+Move or rename files in the Project panel, and the sidecar goes with the file, so every scene, prefab, material and key that uses it keeps working. If you move a file with another program, such as your file manager or `git mv`, move its `.abyss` file with it: a file that arrives without a sidecar is a new file to the editor, with a new identity. A file copied with its sidecar by another program shares the original's identity until the editor sees it: the original keeps it, and its address, and the copy is given a new one, which Logs says. The editor tells the original by the path it knew it at, or, when it was closed while you copied, by which of the two was made first.
 
 A copy, made with Ctrl+D or copy and paste in the Project panel, keeps the original's import settings under an identity of its own.
 
