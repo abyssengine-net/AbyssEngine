@@ -378,22 +378,33 @@ internal sealed class Scene
     }
 
     /// <summary>
-    /// Replaces the scene's entities with the ones in a file.
+    /// Replaces the scene's entities with the ones in a file, read before anything is unloaded: a
+    /// file this build does not read leaves the scene as it was.
+    /// </summary>
+    /// <exception cref="SceneFormatException">The file is not a scene this build reads, and nothing changed.</exception>
+    public SceneLoad Open(string path) => Open(SceneFile.Read(path), path);
+
+    /// <summary>
+    /// Replaces the scene's entities with the ones of <paramref name="document"/>, which
+    /// <see cref="SceneFile.Read"/> read from <paramref name="path"/>.
     /// </summary>
     /// <remarks>
     /// Applying a scene only ever adds, so removing what is already there is done here — and
     /// "what is already there" is a question with an answer: everything in this scene, which is
-    /// unloaded with it. The camera and the light are untouched, because they never were.
+    /// unloaded with it. The camera and the light are untouched, because they never were. Where the
+    /// document cannot be built, what is open after is an empty scene.
     /// </remarks>
-    public SceneLoad Open(string path)
+    public SceneLoad Open(SceneDocument document, string path)
     {
+        ArgumentNullException.ThrowIfNull(document);
+
         _world.UnloadScene(_scene);
         Built.Clear();
 
         SceneLoad loaded;
         try
         {
-            loaded = SceneFile.Open(_world, path, Assets, Prefabs());
+            loaded = SceneFile.Open(_world, document, path, Assets, Prefabs());
         }
         catch
         {

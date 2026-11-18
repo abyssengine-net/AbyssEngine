@@ -481,6 +481,42 @@ Reads a scene from a file and applies it, building the prefabs it instances.
 
 - [`SceneFormatException`](abyss.core.scenes.sceneformatexception.md): The file is not a scene this build reads.
 
+### Read
+
+```csharp
+public static SceneDocument Read(string path)
+```
+
+Reads the scene a file holds without building any of it, so that a caller replacing what it has open can find the file refused while what it has open is still there.
+
+**Parameters**
+
+- `path`: Where to read from.
+
+**Exceptions**
+
+- [`SceneFormatException`](abyss.core.scenes.sceneformatexception.md): The file is not a scene this build reads: not one at all, or of a version it does not.
+
+### Open
+
+```csharp
+public static SceneLoad Open(World world, SceneDocument document, string path, AssetDatabase database, IPrefabSource prefabs)
+```
+
+Builds a scene [`SceneFile.Read`](abyss.core.scenes.scenefile.md#read) read from `path`, in a scene of the world's named after the file, building the prefabs it instances.
+
+**Parameters**
+
+- `world`: The world to build in.
+- `document`: What was read.
+- `path`: Where it was read from.
+- `database`: What every file under the asset root is called.
+- `prefabs`: Where the prefabs this scene instances come from.
+
+**Exceptions**
+
+- [`SceneFormatException`](abyss.core.scenes.sceneformatexception.md): The document is not a version this build applies.
+
 ### Apply
 
 ```csharp

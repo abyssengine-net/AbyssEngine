@@ -185,7 +185,8 @@ public sealed class SceneTests
 
     /// <summary>
     /// A scene opened from a file is called what the file is called, and knows it; a file this
-    /// build cannot apply leaves no empty scene behind.
+    /// build cannot apply leaves no empty scene behind; and one read alone, then built, is the same,
+    /// a file refused at the reading, before anything is built.
     /// </summary>
     [Fact]
     public void ASceneOpenedFromAFileIsCalledWhatTheFileIs()
@@ -208,6 +209,13 @@ public sealed class SceneTests
 
             Assert.Throws<SceneFormatException>(() => SceneFile.Open(world, future));
             Assert.Equal([loaded.Scene], world.Scenes());
+
+            // Read alone, then built: the same, and a file refused is refused before anything is built.
+            Assert.Throws<SceneFormatException>(() => SceneFile.Read(future));
+            SceneDocument read = SceneFile.Read(path);
+            SceneLoad built = SceneFile.Open(world, read, path, AssetDatabase.Empty, PrefabSource.None);
+            Assert.Equal(("orbit", path), (world.SceneName(built.Scene), world.ScenePath(built.Scene)));
+            Assert.Single(world.EntitiesIn(built.Scene));
         }
         finally
         {

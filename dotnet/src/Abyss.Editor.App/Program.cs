@@ -962,6 +962,10 @@ internal static partial class Program
             ? editor.Project.Database.IdOf(Path.GetRelativePath(Host.AssetRoot, file).Replace(Path.DirectorySeparatorChar, '/'))
             : AssetGuid.None;
 
+        // An empty scene left where a file could not be opened once the open one had gone: no file
+        // holds it, so a save asks where.
+        void Untitled() => sceneFile = null;
+
         // A scene opened, looked at from where it was left; whether it was.
         bool Opened(string chosen)
         {
@@ -985,7 +989,7 @@ internal static partial class Program
                 return;
             }
 
-            LeaveDocument(Opening(path), () => editor.Leave(Opening(path), () => OpenFile(host, editor, scene, notice, path, chosen => Opened(chosen))));
+            LeaveDocument(Opening(path), () => editor.Leave(Opening(path), () => OpenFile(host, editor, scene, notice, path, chosen => Opened(chosen), Untitled)));
         };
 
         // Saving the scene before what would lose its changes, when that is the answer: where it was
@@ -1012,13 +1016,13 @@ internal static partial class Program
         if (launch.Scene is { Length: > 0 } starting)
         {
             splash?.Say($"Opening {Path.GetFileName(starting)}…");
-            OpenFile(host, editor, scene, notice, Path.Combine(Host.AssetRoot, starting), chosen => Opened(chosen));
+            OpenFile(host, editor, scene, notice, Path.Combine(Host.AssetRoot, starting), chosen => Opened(chosen), Untitled);
         }
         else if (views.LastSceneIn(editor.Project.Database, Host.AssetRoot) is { } last)
         {
             // Asked for none, the scene open as the editor was last closed, looked at from where it was.
             splash?.Say($"Opening {Path.GetFileName(last)}…");
-            OpenFile(host, editor, scene, notice, Path.Combine(Host.AssetRoot, last), chosen => Opened(chosen));
+            OpenFile(host, editor, scene, notice, Path.Combine(Host.AssetRoot, last), chosen => Opened(chosen), Untitled);
         }
         else if (StartScene.Of(game.Folder, Host.AssetRoot, editor.Project.Database) is { } opening)
         {
@@ -1035,7 +1039,7 @@ internal static partial class Program
                 {
                     editor.Scene.Camera.SetTwoD(seen, instant: true);
                 }
-            });
+            }, Untitled);
         }
 
         if (launch.Document is { Length: > 0 } document)
@@ -1570,7 +1574,7 @@ internal static partial class Program
                     LeaveDocument($"before going back to {leaving.SetAside}", () => notice.Say($"back to {leaving.SetAside}"));
                     break;
                 case Panels.Request.OpenScene:
-                    LeaveDocument("before opening a scene", () => OpenScene(host, editor, scene, notice, sceneFile, chosen => Opened(chosen)));
+                    LeaveDocument("before opening a scene", () => OpenScene(host, editor, scene, notice, sceneFile, chosen => Opened(chosen), Untitled));
                     break;
                 case Panels.Request.SaveScene when sceneFile is { Length: > 0 } already:
                     SaveScene(host, editor, scene, notice, already);
@@ -2059,7 +2063,8 @@ internal static partial class Program
         Scene scene,
         Notice notice,
         string? current,
-        Action<string> opened)
+        Action<string> opened,
+        Action emptied)
     {
         notice.Say("waiting for a file...");
 
@@ -2073,7 +2078,7 @@ internal static partial class Program
 
             // Asked about the open scene's changes once it is known what replaces it, and on the
             // frame's thread, where the question is drawn: this is the dialog's.
-            host.Post(_ => editor.Leave(Opening(path), () => OpenFile(host, editor, scene, notice, path, opened)));
+            host.Post(_ => editor.Leave(Opening(path), () => OpenFile(host, editor, scene, notice, path, opened, emptied)));
         });
     }
 
@@ -2181,29 +2186,73 @@ internal static partial class Program
     /// <summary>What opening a scene's file is called at the end of the question about the open one's changes.</summary>
     private static string Opening(string path) => $"before opening {Path.GetFileName(path)}";
 
-    /// <summary>Replaces the open scene with the one in a file already chosen.</summary>
+    /// <summary>Replaces the open scene with the one in a file already chosen; see <see cref="OpenRead"/>.</summary>
     private static void OpenFile(
         Host host,
         EditorViewModel editor,
         Scene scene,
         Notice notice,
         string path,
-        Action<string> opened) =>
-        host.Post(_ =>
-        {
-            editor.History.Clear();
+        Action<string> opened,
+        Action emptied) =>
+        host.Post(_ => OpenRead(editor, scene, notice, path, opened, emptied));
 
-            try
-            {
-                SceneLoad loaded = scene.Open(path);
-                opened(path);
-                Said(notice, $"opened {Path.GetFileName(path)}: {loaded.Entities.Count:N0} entities", loaded.Notes);
-            }
-            catch (Exception error)
-            {
-                Failed(notice, $"'{Path.GetFileName(path)}' could not be opened: {error.Message}");
-            }
-        });
+    /// <summary>
+    /// Replaces the open scene with the one in the file at <paramref name="path"/>, the file read before
+    /// anything is let go of: one the editor does not read leaves the open scene, the file it is
+    /// saved to and its history as they were, so a save after writes what was open where it was.
+    /// </summary>
+    internal static void OpenRead(
+        EditorViewModel editor,
+        Scene scene,
+        Notice notice,
+        string path,
+        Action<string> opened,
+        Action emptied)
+    {
+        SceneDocument document;
+        try
+        {
+            document = SceneFile.Read(path);
+        }
+        catch (Exception error)
+        {
+            Failed(notice, $"'{Path.GetFileName(path)}' could not be opened: {error.Message}");
+            return;
+        }
+
+        OpenSceneDocument(editor, scene, notice, document, path, opened, emptied);
+    }
+
+    /// <summary>
+    /// Replaces the open scene with <paramref name="document"/>, read from <paramref name="path"/>.
+    /// Where it cannot be built once the open scene has gone, what is left is an empty scene no file
+    /// holds, so a save asks where rather than writing nothing over the file that was open.
+    /// </summary>
+    /// <remarks>The history is cleared before the world changes, not after; see <see cref="OpenScene"/>.</remarks>
+    internal static void OpenSceneDocument(
+        EditorViewModel editor,
+        Scene scene,
+        Notice notice,
+        SceneDocument document,
+        string path,
+        Action<string> opened,
+        Action emptied)
+    {
+        editor.History.Clear();
+
+        try
+        {
+            SceneLoad loaded = scene.Open(document, path);
+            opened(path);
+            Said(notice, $"opened {Path.GetFileName(path)}: {loaded.Entities.Count:N0} entities", loaded.Notes);
+        }
+        catch (Exception error)
+        {
+            emptied();
+            Failed(notice, $"'{Path.GetFileName(path)}' could not be opened, so an empty scene is open: {error.Message}");
+        }
+    }
 
     /// <summary>
     /// Replaces the open scene with a new one made from <paramref name="template"/>, which no file

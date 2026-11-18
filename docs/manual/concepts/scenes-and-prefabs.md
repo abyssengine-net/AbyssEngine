@@ -65,7 +65,7 @@ A built game does not read the JSON. The build writes each scene as an `.abyscen
 
 - **File ▸ New Scene...** (Ctrl+N) offers three templates: **Basic**, a Main Camera and a Directional Light; **2D**, a Main Camera that is a 2D camera; and **Empty**. Click one to pick it, or move the pick with Up and Down, then double-click it, press Enter or click **Create**; Escape or **Cancel** makes none. The new scene takes the open one's place, and is **Untitled** until the first Ctrl+S asks where to save it.
 - In the Project panel, **Scene** in the **+** button's Create menu, or **New Scene** in a folder's right-click menu, makes `NewScene.scene` there with a Main Camera and a Directional Light.
-- **File ▸ Open Scene...** (Ctrl+O), or a double-click on a `.scene`, opens it in place of the open scene.
+- **File ▸ Open Scene...** (Ctrl+O), or a double-click on a `.scene`, opens it in place of the open scene. A file the editor can't read, one from a newer version of the engine say, is refused before anything changes, and the bottom line says why: the open scene stays open, with its undo history, and Ctrl+S still saves it where it was.
 - **File ▸ Save Scene** (Ctrl+S) and **File ▸ Save Scene As...** (Ctrl+Shift+S) write it.
 
 A scene with unsaved changes has `*` after its name. What would lose them asks first: making a new scene, opening another, and quitting, from **File ▸ Quit**, the window's close button or Alt+F4. **Save** (Enter) writes the scene, asking where for one never saved, and then goes on; **Don't Save** (N) goes on without saving; **Cancel** (Escape) does neither.

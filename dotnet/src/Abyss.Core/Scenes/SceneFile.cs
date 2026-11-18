@@ -1572,11 +1572,43 @@ public static partial class SceneFile
         ArgumentNullException.ThrowIfNull(world);
         ArgumentException.ThrowIfNullOrEmpty(path);
 
-        SceneDocument document;
-        using (FileStream file = File.OpenRead(path))
-        {
-            document = SceneJson.Read(file);
-        }
+        return Open(world, Read(path), path, database, prefabs);
+    }
+
+    /// <summary>
+    /// Reads the scene a file holds without building any of it, so that a caller replacing what it
+    /// has open can find the file refused while what it has open is still there.
+    /// </summary>
+    /// <param name="path">Where to read from.</param>
+    /// <exception cref="SceneFormatException">The file is not a scene this build reads: not one at all, or of a version it does not.</exception>
+    public static SceneDocument Read(string path)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(path);
+
+        using FileStream file = File.OpenRead(path);
+        return SceneJson.Read(file);
+    }
+
+    /// <summary>
+    /// Builds a scene <see cref="Read"/> read from <paramref name="path"/>, in a scene of the world's named
+    /// after the file, building the prefabs it instances.
+    /// </summary>
+    /// <param name="world">The world to build in.</param>
+    /// <param name="document">What was read.</param>
+    /// <param name="path">Where it was read from.</param>
+    /// <param name="database">What every file under the asset root is called.</param>
+    /// <param name="prefabs">Where the prefabs this scene instances come from.</param>
+    /// <exception cref="SceneFormatException">The document is not a version this build applies.</exception>
+    public static SceneLoad Open(
+        World world,
+        SceneDocument document,
+        string path,
+        AssetDatabase database,
+        IPrefabSource prefabs)
+    {
+        ArgumentNullException.ThrowIfNull(world);
+        ArgumentNullException.ThrowIfNull(document);
+        ArgumentException.ThrowIfNullOrEmpty(path);
 
         return Apply(world, document, world.CreateScene(NameOf(path), path), database, prefabs);
     }
