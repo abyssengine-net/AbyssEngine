@@ -539,6 +539,15 @@ public sealed class EditorViewModel : ObservableObject
             Signing = () => Build.Signing,
             BuildPlatform = () => BuildSettings.Platform,
         };
+
+        // A build App Store Connect took with Player's build number, which it takes once only.
+        Build.Built += built =>
+        {
+            if (built.Uploaded is { } number)
+            {
+                ProjectSettings.RaiseIOSBuildNumber(number);
+            }
+        };
         Project.AudioApplied = (path, settings) => _engine.Post(world => world.UseAudioSettings(path, settings));
         // What the entity the Inspector shows changed of its prefab, read with each capture.
         _inspector.Differences = (world, entity) =>

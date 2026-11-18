@@ -604,6 +604,16 @@ internal sealed partial class Panels
         SettingsFinished("ios-team");
         Tooltips.ForItem("Your Apple Developer team's Team ID, as your account's Membership details show it: what an app for an iPhone or an iPad is signed for. The Simulator needs none");
         Warned(settings.IOSTeamProblem);
+
+        SettingsLabel(settings, "Build Number", column);
+        FollowingText(
+            "ios-build-number",
+            settings.IOSBuildNumber,
+            settings.IOSBuildNumberFollows,
+            settings.SetIOSBuildNumber,
+            "1 until you type a number of your own or upload; each upload to App Store Connect raises it by one",
+            $"The number App Store Connect tells one upload of a Version from another by, and takes once only; players see the Version. A build server gives its own with {BuildOverrides.IOSBuildNumberSwitch} or {BuildOverrides.IOSBuildNumberVariable}.");
+        Warned(settings.IOSBuildNumberProblem);
         DrawLayeredIcon(settings, column, LayeredPlatform.IOS);
     }
 

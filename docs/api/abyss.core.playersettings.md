@@ -192,6 +192,22 @@ public string? IOSTeam { get; set; }
 
 The Apple Developer team an iOS app for an iPhone or an iPad is signed for: its Team ID, ten letters and digits, as the developer's account's Membership details show it. Null until typed; a build for the Simulator needs none.
 
+### IOSBuildNumber
+
+```csharp
+public int? IOSBuildNumber { get; set; }
+```
+
+The iOS app's build number, `CFBundleVersion`, which App Store Connect tells one upload of a [`PlayerSettings.Version`](abyss.core.playersettings.md#version) from another by and takes once only; players see the Version. The editor raises it by one after each upload. Null for 1.
+
+### EffectiveIOSBuildNumber
+
+```csharp
+public int EffectiveIOSBuildNumber { get; }
+```
+
+The build number an iOS app is built with: [`PlayerSettings.IOSBuildNumber`](abyss.core.playersettings.md#iosbuildnumber), or 1.
+
 ### IOSIcon
 
 ```csharp
@@ -361,6 +377,18 @@ public IReadOnlyList<int> FileVersion { get; }
 The version as Windows' four numbers, `0.1.0` as 0, 1, 0, 0; what is not a number counts as nothing.
 
 ## Methods
+
+### IsIOSBuildNumber
+
+```csharp
+public static bool IsIOSBuildNumber(int number)
+```
+
+Whether App Store Connect takes `number` as an iOS app's build number: a whole number from 1.
+
+**Parameters**
+
+- `number`
 
 ### IsAppleTeam
 

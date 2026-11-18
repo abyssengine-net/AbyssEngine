@@ -48,19 +48,23 @@ public sealed class IOSBundleTests : IDisposable
 
         Assert.Equal(Path.Combine(_folder, "Orbit.app"), app);
         Assert.Equal(
-            ["Info.plist", "Orbit", "PkgInfo", ThirdPartyNotices.FileName, Pack.Main, "levels.abypack"],
+            ["Info.plist", "Orbit", "PkgInfo", "PrivacyInfo.xcprivacy", ThirdPartyNotices.FileName, Pack.Main, "levels.abypack"],
             Directory.EnumerateFiles(app).Select(Path.GetFileName).Order(StringComparer.Ordinal));
         Assert.Empty(Directory.EnumerateDirectories(app));
         Assert.Equal(["Orbit.app"], Directory.EnumerateFileSystemEntries(_folder).Select(Path.GetFileName));
         Assert.True(IOSBundle.IsApp(app));
+        System.Xml.Linq.XElement privacy = System.Xml.Linq.XDocument.Parse(File.ReadAllText(Path.Combine(app, IOSBundle.PrivacyManifestName))).Root!.Element("dict")!;
+        Assert.Equal(["NSPrivacyAccessedAPITypes", "NSPrivacyCollectedDataTypes", "NSPrivacyTracking", "NSPrivacyTrackingDomains"], privacy.Elements("key").Select(key => key.Value));
+        Assert.Equal(["35F9.1", "C617.1"], privacy.Descendants("string").Where(reason => reason.Value.Contains('.', StringComparison.Ordinal)).Select(reason => reason.Value));
 
         Assert.Throws<IOException>(() => IOSBundle.Make(_folder, "Orbit", Simulator, new PlayerSettings()));
     }
 
     /// <summary>
-    /// <c>Info.plist</c> names the app as Player does, its version three numbers, the bundle identifier
-    /// it was given, iPhone and iPad, iOS 18 the oldest, a launch screen, the Simulator's SDK it was
-    /// built with, and the status bar and the orientations Player chose.
+    /// <c>Info.plist</c> names the app as Player does, its version three numbers and its build number,
+    /// the bundle identifier it was given, iPhone and iPad, iOS 18 the oldest, a launch screen, the
+    /// Simulator's SDK it was built with, no encryption of its own, and the status bar and the
+    /// orientations Player chose; and what Xcode and Mac built it, where that was read, as Xcode says it.
     /// </summary>
     [Fact]
     public void TheInfoPlistSaysWhatTheAppIs()
@@ -80,6 +84,17 @@ public sealed class IOSBundleTests : IDisposable
         Assert.Contains("<key>UIStatusBarHidden</key>\n\t<true/>", plist, StringComparison.Ordinal);
         Assert.Contains("<key>UISupportedInterfaceOrientations</key>\n\t<array>\n\t\t<string>UIInterfaceOrientationLandscapeLeft</string>\n\t\t<string>UIInterfaceOrientationLandscapeRight</string>\n\t</array>", plist, StringComparison.Ordinal);
         Assert.Contains("<string>© ", plist, StringComparison.Ordinal);
+        Assert.Contains("<key>CFBundleVersion</key>\n\t<string>1</string>", plist, StringComparison.Ordinal);
+        Assert.Contains("<key>ITSAppUsesNonExemptEncryption</key>\n\t<false/>", plist, StringComparison.Ordinal);
+        Assert.DoesNotContain("DTXcode", plist, StringComparison.Ordinal);
+
+        string built = IOSBundle.InfoPlist(Simulator with { BuildNumber = 42, Toolchain = new XcodeToolchain("2611", "17B100", "23B77", "25F84") }, player, "Orbit");
+        Assert.Contains("<key>CFBundleVersion</key>\n\t<string>42</string>", built, StringComparison.Ordinal);
+        System.Xml.Linq.XDocument.Parse(built);
+        foreach ((string key, string value) in ((string Key, string Value)[])[("BuildMachineOSBuild", "25F84"), ("DTCompiler", "com.apple.compilers.llvm.clang.1_0"), ("DTPlatformBuild", "23B77"), ("DTSDKBuild", "23B77"), ("DTXcode", "2611"), ("DTXcodeBuild", "17B100")])
+        {
+            Assert.Contains($"<key>{key}</key>\n\t<string>{value}</string>", built, StringComparison.Ordinal);
+        }
 
         string upright = IOSBundle.InfoPlist(Simulator with { Orientation = ScreenOrientation.Portrait, StatusBarHidden = false }, new PlayerSettings(), "Orbit");
         Assert.Contains("<key>UIStatusBarHidden</key>\n\t<false/>", upright, StringComparison.Ordinal);
@@ -129,6 +144,43 @@ public sealed class IOSBundleTests : IDisposable
         Assert.False(IOSBundle.ForDevice(simulated));
         Assert.False(File.Exists(Path.Combine(simulated, IOSBundle.ProfileName)));
         Assert.DoesNotContain("UIRequiredDeviceCapabilities", File.ReadAllText(Path.Combine(simulated, "Info.plist")), StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// For App Store Connect an app is archived as Xcode archives one: moved into the archive's
+    /// Products/Applications, the archive's Info.plist saying where it is, its identifier, version,
+    /// build number and team; an archive there before goes first. The export options ask Xcode for
+    /// the App Store's signing, by the team, automatically, and an .ipa or an upload.
+    /// </summary>
+    [Fact]
+    public void ForAppStoreConnectTheAppIsArchivedAsXcodeArchivesOne()
+    {
+        File.WriteAllText(Path.Combine(_folder, "Orbit"), "a game");
+        IOSChoice store = Simulator with { Simulator = false, Team = "5KP73JJQPH", AppStore = true, BuildNumber = 9 };
+        string app = IOSBundle.Make(_folder, "Orbit", store, new PlayerSettings { Version = "2.0.1" });
+        Directory.CreateDirectory(Path.Combine(_folder, "Orbit.xcarchive", "stale"));
+
+        string archive = IOSBundle.Archive(_folder, app, "Orbit", store, new PlayerSettings { Version = "2.0.1" });
+
+        Assert.Equal(Path.Combine(_folder, "Orbit.xcarchive"), archive);
+        Assert.False(Directory.Exists(app));
+        Assert.False(Directory.Exists(Path.Combine(archive, "stale")));
+        Assert.True(IOSBundle.IsApp(Path.Combine(archive, "Products", "Applications", "Orbit.app")));
+        System.Xml.Linq.XElement said = System.Xml.Linq.XDocument.Parse(File.ReadAllText(Path.Combine(archive, "Info.plist"))).Root!.Element("dict")!;
+        string? Of(System.Xml.Linq.XElement dict, string key) => dict.Elements("key").FirstOrDefault(each => each.Value == key)?.ElementsAfterSelf().First().Value;
+        System.Xml.Linq.XElement properties = said.Elements("key").First(key => key.Value == "ApplicationProperties").ElementsAfterSelf().First();
+        Assert.Equal(
+            ("Applications/Orbit.app", Identifier, "2.0.1", "9", "5KP73JJQPH"),
+            (Of(properties, "ApplicationPath"), Of(properties, "CFBundleIdentifier"), Of(properties, "CFBundleShortVersionString"), Of(properties, "CFBundleVersion"), Of(properties, "Team")));
+        Assert.Equal(("2", "Orbit"), (Of(said, "ArchiveVersion"), Of(said, "Name")));
+
+        string exporting = IOSBundle.ExportOptions(store, upload: false);
+        Assert.Contains("<key>method</key>\n\t<string>app-store-connect</string>", exporting, StringComparison.Ordinal);
+        Assert.Contains("<key>signingStyle</key>\n\t<string>automatic</string>", exporting, StringComparison.Ordinal);
+        Assert.Contains("<key>teamID</key>\n\t<string>5KP73JJQPH</string>", exporting, StringComparison.Ordinal);
+        Assert.Contains("<key>destination</key>\n\t<string>export</string>", exporting, StringComparison.Ordinal);
+        Assert.Contains("<key>destination</key>\n\t<string>upload</string>", IOSBundle.ExportOptions(store, upload: true), StringComparison.Ordinal);
+        System.Xml.Linq.XDocument.Parse(exporting);
     }
 
     /// <summary>

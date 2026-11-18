@@ -99,4 +99,50 @@ public sealed class IOSBuildSupportTests : IDisposable
     }
 
     private static string Developer(string app) => Path.Combine(app, "Contents", "Developer");
+
+    /// <summary>Xcode's version as an app's <c>DTXcode</c> says it: its major in two digits, its minor and its patch in one each; none for what is not such a version.</summary>
+    [Fact]
+    public void XcodesVersionIsSaidAsItsInfoPlistSaysIt()
+    {
+        Assert.Equal("2611", IOSBuildSupport.XcodeNumber("26.1.1"));
+        Assert.Equal("1640", IOSBuildSupport.XcodeNumber("16.4"));
+        Assert.Equal("2600", IOSBuildSupport.XcodeNumber("26"));
+        Assert.Equal("0941", IOSBuildSupport.XcodeNumber("9.4.1"));
+        Assert.Null(IOSBuildSupport.XcodeNumber("26.10"));
+        Assert.Null(IOSBuildSupport.XcodeNumber("26.1.1.1"));
+        Assert.Null(IOSBuildSupport.XcodeNumber("twenty-six"));
+    }
+
+    /// <summary>
+    /// What an app says of what built it is read from Xcode's version.plist, the SDK's
+    /// SystemVersion.plist, the Simulator's or a device's, and macOS's; none where one is missing.
+    /// </summary>
+    [Fact]
+    public void WhatBuiltAnAppIsReadFromXcodeAndTheMac()
+    {
+        string app = Xcode("Xcode.app", "26.1");
+        Plist(Path.Combine(app, "Contents", "version.plist"), ("CFBundleShortVersionString", "26.1.1"), ("ProductBuildVersion", "17B100"));
+        foreach ((string platform, string build) in ((string Platform, string Build)[])[("iPhoneOS", "23B77"), ("iPhoneSimulator", "23B78")])
+        {
+            Plist(Path.Combine(Developer(app), "Platforms", platform + ".platform", "Developer", "SDKs", platform + ".sdk", "System", "Library", "CoreServices", "SystemVersion.plist"), ("ProductBuildVersion", build), ("ProductVersion", "26.1"));
+        }
+
+        string machine = Path.Combine(_root, "SystemVersion.plist");
+        Plist(machine, ("ProductBuildVersion", "25F84"));
+        var tools = new IOSTools(Developer(app), "26.1");
+
+        Assert.Equal(new XcodeToolchain("2611", "17B100", "23B77", "25F84"), IOSBuildSupport.Toolchain(tools, simulator: false, machine));
+        Assert.Equal("23B78", IOSBuildSupport.Toolchain(tools, simulator: true, machine)?.SdkBuild);
+        Assert.Null(IOSBuildSupport.Toolchain(tools, simulator: false, Path.Combine(_root, "none.plist")));
+        File.Delete(Path.Combine(app, "Contents", "version.plist"));
+        Assert.Null(IOSBuildSupport.Toolchain(tools, simulator: false, machine));
+    }
+
+    /// <summary>A plist of string values, as Apple's version files are.</summary>
+    private static void Plist(string path, params (string Key, string Value)[] values)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        File.WriteAllText(path, "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n<plist version=\"1.0\">\n<dict>\n"
+            + string.Concat(values.Select(value => $"\t<key>{value.Key}</key>\n\t<string>{value.Value}</string>\n")) + "</dict>\n</plist>\n");
+    }
 }

@@ -86,9 +86,10 @@ public sealed class GameProjectTests
     }
 
     /// <summary>
-    /// The command line can tell a build its Version and its Android version code past what Player
-    /// says, each from its switch; a version that is not whole numbers between dots, or a code Google
-    /// Play does not take, is a problem to say, and none given is nothing told.
+    /// The command line can tell a build its Version, its Android version code and its iOS build
+    /// number past what Player says, each from its switch; a version that is not whole numbers between
+    /// dots, or a code Google Play or a number App Store Connect does not take, is a problem to say,
+    /// and none given is nothing told.
     /// </summary>
     [Fact]
     public void TheCommandLineTellsABuildItsVersionAndVersionCode()
@@ -98,6 +99,11 @@ public sealed class GameProjectTests
         Assert.Equal(new BuildOverrides("1.4.0", "--version", 57, "--android-version-code"), told.Overrides);
 
         Assert.True(Launch.Read(["--build"]).Overrides.SaysNothing);
+
+        Launch numbered = Launch.Read(["--build", "--platform", "ios", "--ios-build-number", "57"]);
+        Assert.Empty(numbered.Problems);
+        Assert.Equal(new BuildOverrides(null, null, null, null, 57, "--ios-build-number"), numbered.Overrides);
+        Assert.Contains("--ios-build-number gives the build number '0'", Launch.Read(["--ios-build-number", "0"]).Problems[0], StringComparison.Ordinal);
 
         Launch wrong = Launch.Read(["--version", "one", "--android-version-code", "0"]);
         string both = Assert.Single(wrong.Problems);

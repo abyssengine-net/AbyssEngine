@@ -128,7 +128,7 @@ public sealed class ProjectSettingsViewModel
             "Background Color", "Foreground", "Monochrome", "Publishing", "Release Key", "Keystore", "Keystore Password",
             "Key Alias", "Key Password",
         ],
-        [GamePlatform.IOS] = ["Bundle Identifier", "Orientation", "Hide Status Bar", "Team ID", "Icon", "Background", "Background Color", "Foreground"],
+        [GamePlatform.IOS] = ["Bundle Identifier", "Orientation", "Hide Status Bar", "Team ID", "Build Number", "Icon", "Background", "Background Color", "Foreground"],
     };
 
     /// <summary>What Player's fields are called, which the search finds it by: those every platform shares, then each tab's and its name.</summary>
@@ -390,6 +390,45 @@ public sealed class ProjectSettingsViewModel
         else if (long.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out long typed))
         {
             _player.AndroidVersionCode = (int)Math.Min(typed, int.MaxValue);
+        }
+    }
+
+    /// <summary>The iOS app's build number as it will be built: the one Player keeps, or 1.</summary>
+    public string IOSBuildNumber => _player.IOSBuildNumber?.ToString(CultureInfo.InvariantCulture) ?? _player.EffectiveIOSBuildNumber.ToString(CultureInfo.InvariantCulture);
+
+    /// <summary>Whether the build number is 1 for want of one, nobody having typed one or uploaded.</summary>
+    public bool IOSBuildNumberFollows => _player.IOSBuildNumber is null;
+
+    /// <summary>What is wrong with the build number typed, for the field to say; null for none.</summary>
+    public string? IOSBuildNumberProblem => _player.IOSBuildNumber is { } number && !PlayerSettings.IsIOSBuildNumber(number)
+        ? "App Store Connect takes a whole number from 1"
+        : null;
+
+    /// <summary>
+    /// Raises the iOS build number past <paramref name="uploaded"/>, the one App Store Connect has
+    /// just taken, which it takes once only, and saves; Player read again first, as the build read it
+    /// from its file, and nothing done where the number is past it already.
+    /// </summary>
+    public void RaiseIOSBuildNumber(int uploaded)
+    {
+        Reload();
+        if (Problem is null && _player.EffectiveIOSBuildNumber <= uploaded && uploaded < int.MaxValue)
+        {
+            _player.IOSBuildNumber = uploaded + 1;
+            Save();
+        }
+    }
+
+    /// <summary>Types the iOS app's build number, digits alone; empty for 1 again.</summary>
+    public void SetIOSBuildNumber(string text)
+    {
+        if (string.IsNullOrEmpty(text))
+        {
+            _player.IOSBuildNumber = null;
+        }
+        else if (long.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out long typed))
+        {
+            _player.IOSBuildNumber = (int)Math.Min(typed, int.MaxValue);
         }
     }
 

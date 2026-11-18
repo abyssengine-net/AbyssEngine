@@ -77,6 +77,7 @@ public static class IOSBundle
 
         File.WriteAllText(Path.Combine(app, "Info.plist"), InfoPlist(ios, player, name), new UTF8Encoding(false));
         File.WriteAllText(Path.Combine(app, "PkgInfo"), "APPL????");
+        File.WriteAllText(Path.Combine(app, PrivacyManifestName), PrivacyManifest, new UTF8Encoding(false));
 
         // For a device, the profile that lets it run there, where iOS looks for it.
         if (ios.Signed is { } signed)
@@ -86,6 +87,155 @@ public static class IOSBundle
 
         return app;
     }
+
+    /// <summary>
+    /// Archives an app for App Store Connect as Xcode archives one, in <paramref name="folder"/>:
+    /// <c>name.xcarchive</c>, the app moved into its <c>Products/Applications</c>, and its
+    /// <c>Info.plist</c> saying what it holds, which <c>xcodebuild -exportArchive</c> reads; an
+    /// archive there before goes first. Says where it is.
+    /// </summary>
+    /// <param name="folder">Where the archive goes.</param>
+    /// <param name="app">The app, its whole path, which is moved.</param>
+    /// <param name="name">What the game is called, and the archive.</param>
+    /// <param name="ios">The app, its bundle identifier, build number and team.</param>
+    /// <param name="player">The game's Player, which the archive says its version from.</param>
+    /// <exception cref="IOException">It could not be written, or the app moved.</exception>
+    public static string Archive(string folder, string app, string name, IOSChoice ios, PlayerSettings player)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(folder);
+        ArgumentException.ThrowIfNullOrEmpty(app);
+        ArgumentException.ThrowIfNullOrEmpty(name);
+        ArgumentNullException.ThrowIfNull(ios);
+        ArgumentNullException.ThrowIfNull(player);
+
+        string archive = Path.Combine(folder, name + ".xcarchive");
+        if (Directory.Exists(archive))
+        {
+            Directory.Delete(archive, recursive: true);
+        }
+
+        string applications = Path.Combine(archive, "Products", "Applications");
+        Directory.CreateDirectory(applications);
+        string appName = Path.GetFileName(app);
+        Directory.Move(app, Path.Combine(applications, appName));
+
+        string version = string.Join('.', player.FileVersion.Take(3));
+        string build = ios.BuildNumber.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        string Escaped(string text) => SecurityElement.Escape(text) ?? string.Empty;
+        File.WriteAllText(Path.Combine(archive, "Info.plist"), $"""
+            <?xml version="1.0" encoding="UTF-8"?>
+            <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+            <plist version="1.0">
+            <dict>
+            	<key>ApplicationProperties</key>
+            	<dict>
+            		<key>ApplicationPath</key>
+            		<string>Applications/{Escaped(appName)}</string>
+            		<key>Architectures</key>
+            		<array>
+            			<string>arm64</string>
+            		</array>
+            		<key>CFBundleIdentifier</key>
+            		<string>{Escaped(ios.BundleIdentifier)}</string>
+            		<key>CFBundleShortVersionString</key>
+            		<string>{version}</string>
+            		<key>CFBundleVersion</key>
+            		<string>{build}</string>
+            		<key>Team</key>
+            		<string>{Escaped(ios.Team ?? string.Empty)}</string>
+            	</dict>
+            	<key>ArchiveVersion</key>
+            	<integer>2</integer>
+            	<key>CreationDate</key>
+            	<date>{DateTime.UtcNow.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", System.Globalization.CultureInfo.InvariantCulture)}</date>
+            	<key>Name</key>
+            	<string>{Escaped(name)}</string>
+            	<key>SchemeName</key>
+            	<string>{Escaped(name)}</string>
+            </dict>
+            </plist>
+
+            """, new UTF8Encoding(false));
+        return archive;
+    }
+
+    /// <summary>
+    /// The export options <c>xcodebuild -exportArchive</c> is given for App Store Connect: the App
+    /// Store's method, signed automatically for the app's team, so Xcode signs it with the team's
+    /// Apple Distribution certificate and an App Store profile it makes where there is none; the app
+    /// written as an <c>.ipa</c>, or, <paramref name="upload"/>, sent to App Store Connect.
+    /// </summary>
+    public static string ExportOptions(IOSChoice ios, bool upload)
+    {
+        ArgumentNullException.ThrowIfNull(ios);
+        return $"""
+            <?xml version="1.0" encoding="UTF-8"?>
+            <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+            <plist version="1.0">
+            <dict>
+            	<key>destination</key>
+            	<string>{(upload ? "upload" : "export")}</string>
+            	<key>manageAppVersionAndBuildNumber</key>
+            	<false/>
+            	<key>method</key>
+            	<string>app-store-connect</string>
+            	<key>signingStyle</key>
+            	<string>automatic</string>
+            	<key>teamID</key>
+            	<string>{SecurityElement.Escape(ios.Team ?? string.Empty)}</string>
+            	<key>uploadSymbols</key>
+            	<false/>
+            </dict>
+            </plist>
+
+            """;
+    }
+
+    /// <summary>What an app carries its privacy manifest as, beside its <c>Info.plist</c>.</summary>
+    public const string PrivacyManifestName = "PrivacyInfo.xcprivacy";
+
+    /// <summary>
+    /// The privacy manifest every app carries: no tracking and no data collected by the engine, and
+    /// the "required reason" APIs it calls with its reasons, which App Store Connect refuses an
+    /// upload without (ITMS-91053). The system's boot time, read by every clock a frame is timed with
+    /// (Rust's <c>Instant</c>, <c>mach_absolute_time</c>), to time what happens in the app (35F9.1);
+    /// and files' timestamps and sizes, read of the app's own packs and the player's preferences in
+    /// its container (C617.1).
+    /// </summary>
+    public const string PrivacyManifest = """
+        <?xml version="1.0" encoding="UTF-8"?>
+        <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+        <plist version="1.0">
+        <dict>
+        	<key>NSPrivacyAccessedAPITypes</key>
+        	<array>
+        		<dict>
+        			<key>NSPrivacyAccessedAPIType</key>
+        			<string>NSPrivacyAccessedAPICategorySystemBootTime</string>
+        			<key>NSPrivacyAccessedAPITypeReasons</key>
+        			<array>
+        				<string>35F9.1</string>
+        			</array>
+        		</dict>
+        		<dict>
+        			<key>NSPrivacyAccessedAPIType</key>
+        			<string>NSPrivacyAccessedAPICategoryFileTimestamp</string>
+        			<key>NSPrivacyAccessedAPITypeReasons</key>
+        			<array>
+        				<string>C617.1</string>
+        			</array>
+        		</dict>
+        	</array>
+        	<key>NSPrivacyCollectedDataTypes</key>
+        	<array/>
+        	<key>NSPrivacyTracking</key>
+        	<false/>
+        	<key>NSPrivacyTrackingDomains</key>
+        	<array/>
+        </dict>
+        </plist>
+
+        """;
 
     /// <summary>The name of the app icon set in the asset catalog an app's icon is compiled from, as Xcode names its own.</summary>
     public const string IconSet = "AppIcon";
@@ -239,6 +389,11 @@ public static class IOSBundle
             plist.Append("\t</array>\n");
         }
 
+        if (ios.Toolchain is { } toolchain)
+        {
+            Entry("BuildMachineOSBuild", toolchain.MachineBuild);
+        }
+
         Entry("CFBundleDevelopmentRegion", "en");
         Entry("CFBundleDisplayName", product);
         Entry("CFBundleExecutable", name);
@@ -248,10 +403,32 @@ public static class IOSBundle
         Entry("CFBundlePackageType", "APPL");
         Entry("CFBundleShortVersionString", version);
         Strings("CFBundleSupportedPlatforms", [ios.Simulator ? "iPhoneSimulator" : "iPhoneOS"]);
-        Entry("CFBundleVersion", version);
+        Entry("CFBundleVersion", ios.BuildNumber.ToString(System.Globalization.CultureInfo.InvariantCulture));
+
+        // What built it, as Xcode says it, which App Store Connect reads to take it or not.
+        if (ios.Toolchain is { } built)
+        {
+            Entry("DTCompiler", "com.apple.compilers.llvm.clang.1_0");
+            Entry("DTPlatformBuild", built.SdkBuild);
+        }
+
         Entry("DTPlatformName", ios.SdkName);
         Entry("DTPlatformVersion", ios.Tools.Sdk);
+        if (ios.Toolchain is { } sdk)
+        {
+            Entry("DTSDKBuild", sdk.SdkBuild);
+        }
+
         Entry("DTSDKName", ios.SdkName + ios.Tools.Sdk);
+        if (ios.Toolchain is { } xcode)
+        {
+            Entry("DTXcode", xcode.Xcode);
+            Entry("DTXcodeBuild", xcode.XcodeBuild);
+        }
+
+        // No encryption but Apple's own, HTTPS's, which is exempt: TestFlight and App Store Connect
+        // ask it of each build where an app does not say.
+        Flag("ITSAppUsesNonExemptEncryption", false);
         Flag("LSRequiresIPhoneOS", true);
         Entry("MinimumOSVersion", MinimumSystem);
         if (player.CopyrightFor(DateTime.Now.Year) is { Length: > 0 } copyright)

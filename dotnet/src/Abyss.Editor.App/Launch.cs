@@ -40,7 +40,7 @@ namespace Abyss.Editor.App;
 /// </remarks>
 internal sealed record Launch(string? Project, string? Scene, IReadOnlyList<string> Problems, string? Build = null, string? Document = null, string? Platform = null)
 {
-    /// <summary>What a build is told past what the game's Player says, on the command line: <c>--version</c> and <c>--android-version-code</c>.</summary>
+    /// <summary>What a build is told past what the game's Player says, on the command line: <c>--version</c>, <c>--android-version-code</c> and <c>--ios-build-number</c>.</summary>
     public BuildOverrides Overrides { get; init; } = BuildOverrides.None;
 
     /// <summary>Reads the command line.</summary>
@@ -57,13 +57,14 @@ internal sealed record Launch(string? Project, string? Scene, IReadOnlyList<stri
         var platform = Switch("--platform", "a platform");
         var version = Switch(BuildOverrides.VersionSwitch, "a version");
         var versionCode = Switch(BuildOverrides.AndroidVersionCodeSwitch, "a version code");
+        var buildNumber = Switch(BuildOverrides.IOSBuildNumberSwitch, "a build number");
         var build = Switch("--build", "a folder");
 
         // What is not one of these is kept, not refused, to be said as the editor says it.
         var root = new RootCommand { TreatUnmatchedTokensAsErrors = false };
         root.Options.Clear();
         root.Directives.Clear();
-        foreach (Option option in (Option[])[project, scene, document, build, platform, version, versionCode])
+        foreach (Option option in (Option[])[project, scene, document, build, platform, version, versionCode, buildNumber])
         {
             root.Options.Add(option);
         }
@@ -71,7 +72,7 @@ internal sealed record Launch(string? Project, string? Scene, IReadOnlyList<stri
         ParseResult read = root.Parse(args, new ParserConfiguration { ResponseFileTokenReplacer = null, EnablePosixBundling = false });
 
         List<string> problems = [];
-        foreach (Option<string> needing in (Option<string>[])[project, scene, document, platform, version, versionCode])
+        foreach (Option<string> needing in (Option<string>[])[project, scene, document, platform, version, versionCode, buildNumber])
         {
             if (read.GetResult(needing) is { Tokens.Count: 0 })
             {
@@ -86,10 +87,10 @@ internal sealed record Launch(string? Project, string? Scene, IReadOnlyList<stri
             problems.Add(
                 $"'{unknown}' is not an argument the editor knows; " +
                 "it takes --project <a game's folder>, --scene <a scene in it>, --document <a UI document in it>, --build [a folder to build it into], --platform <what to build it for>, " +
-                "--version <the build's version> and --android-version-code <the build's version code>.");
+                "--version <the build's version>, --android-version-code <the build's version code> and --ios-build-number <the build's build number>.");
         }
 
-        BuildOverrides overrides = BuildOverrides.Of(read.GetValue(version), read.GetValue(versionCode), BuildOverrides.VersionSwitch, BuildOverrides.AndroidVersionCodeSwitch, out string? refused);
+        BuildOverrides overrides = BuildOverrides.Of(read.GetValue(version), read.GetValue(versionCode), BuildOverrides.VersionSwitch, BuildOverrides.AndroidVersionCodeSwitch, out string? refused, read.GetValue(buildNumber));
         if (refused is not null)
         {
             problems.Add(refused + ".");

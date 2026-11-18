@@ -608,6 +608,7 @@ public sealed class GameBuilderTests : IDisposable
             missing = [];
             return xcode;
         };
+        editor.Build.ToolchainOf = (_, _) => null;
         var publisher = new Publisher { Carried = [new ThirdPartyNotice("Bevy", "0.20", "MIT", "https://bevy.org", [])] };
         editor.Build.Publisher = publisher;
         LogReader reader = LogReader.FromNow();
@@ -748,6 +749,160 @@ public sealed class GameBuilderTests : IDisposable
         (string signedApp, string by, string granted) = Assert.Single(publisher.SignedForDevice);
         Assert.Equal((app, identity.Sha1), (signedApp, by));
         Assert.Contains("<string>5KP73JJQPH.net.abyssengine.orbit</string>", granted, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// For App Store Connect, where Build Settings ask: the app made for a device with Player's build
+    /// number, a build server's over it, and what built it in its Info.plist; signed ad hoc, archived
+    /// as builds/ios/Orbit.xcarchive with the app inside, and exported by Xcode for the App Store, the
+    /// .ipa beside the archive and nothing else; no signing for a device asked; its icon compiled
+    /// before it is signed. Without a team or an icon, or where what Xcode built it cannot be read,
+    /// it is not built; an icon that cannot be compiled or a failed export stops the build, saying
+    /// why; and Build And Run makes an app to install all the same.
+    /// </summary>
+    [Fact]
+    public void ForAppStoreConnectTheAppIsArchivedAndExportedAsAnIpa()
+    {
+        new PlayerSettings { Product = "Orbit", Version = "2.0.1", IOSBundleIdentifier = "net.abyssengine.orbit", IOSBuildNumber = 7 }.Write(_game);
+        BuildSettings builds = BuildSettings.Read(_game);
+        builds.IOSAppStore = true;
+        builds.Write(_game);
+        EditorViewModel editor = Editor();
+        editor.Build.Platform = GamePlatform.IOS;
+        var xcode = new IOSTools("/Applications/Xcode.app/Contents/Developer", "26.1");
+        editor.Build.FindIOSTools = (out IReadOnlyList<string> missing) =>
+        {
+            missing = [];
+            return xcode;
+        };
+        var toolchain = new XcodeToolchain("2611", "17B100", "23B77", "25F84");
+        editor.Build.ToolchainOf = (tools, simulator) => toolchain;
+        editor.Build.SignForIOS = (tools, team, identifier, work, stop) => throw new InvalidOperationException("an App Store build is signed by Xcode as it exports it");
+        var publisher = new Publisher();
+        editor.Build.Publisher = publisher;
+        GameBuilt Build(bool run)
+        {
+            editor.Build.ForRunning = run;
+            editor.Build.StartDefault();
+            return Built(editor);
+        }
+
+        Assert.Equal([GameBuilder.NoIOSTeam], Build(run: false).Errors);
+
+        new PlayerSettings { Product = "Orbit", Version = "2.0.1", IOSBundleIdentifier = "net.abyssengine.orbit", IOSBuildNumber = 7, IOSTeam = "5KP73JJQPH" }.Write(_game);
+        Assert.Equal([GameBuilder.NoIOSIcon], Build(run: false).Errors);
+
+        new PlayerSettings { Product = "Orbit", Version = "2.0.1", IOSBundleIdentifier = "net.abyssengine.orbit", IOSBuildNumber = 7, IOSTeam = "5KP73JJQPH", IOSIcon = new IconLayers(null, "#1d2a44", null) }.Write(_game);
+        string written = File.ReadAllText(PlayerSettings.FileIn(_game));
+        GameBuilt built = Build(run: false);
+
+        Assert.True(built.Succeeded, string.Join("; ", built.Errors));
+        string folder = Path.Combine(_game, "builds", "ios");
+        Assert.Equal(Path.Combine(folder, "Orbit.ipa"), built.Executable);
+        Assert.Equal(["Orbit.ipa", "Orbit.xcarchive"], Directory.EnumerateFileSystemEntries(folder).Select(Path.GetFileName).Order(StringComparer.Ordinal));
+        Assert.Equal(("ios-arm64", true, "5KP73JJQPH"), (publisher.IOS!.Runtime, publisher.IOS.AppStore, publisher.IOS.Team));
+        Assert.Equal([Path.Combine(folder, "Orbit.app")], publisher.Signed);
+        Assert.Equal(["icon", "signed", "exported"], publisher.Steps);
+        (string archive, string options) = Assert.Single(publisher.Exported);
+        Assert.Equal(Path.Combine(folder, "Orbit.xcarchive"), archive);
+        Assert.Contains("<key>method</key>\n\t<string>app-store-connect</string>", options, StringComparison.Ordinal);
+        Assert.Contains("<key>destination</key>\n\t<string>export</string>", options, StringComparison.Ordinal);
+        Assert.Contains("<key>teamID</key>\n\t<string>5KP73JJQPH</string>", options, StringComparison.Ordinal);
+
+        string app = Path.Combine(archive, "Products", "Applications", "Orbit.app");
+        string plist = File.ReadAllText(Path.Combine(app, "Info.plist"));
+        Assert.True(IOSBundle.ForDevice(app));
+        Assert.Contains("<key>CFBundleVersion</key>\n\t<string>7</string>", plist, StringComparison.Ordinal);
+        Assert.Contains("<key>DTXcode</key>\n\t<string>2611</string>", plist, StringComparison.Ordinal);
+        Assert.False(File.Exists(Path.Combine(app, IOSBundle.ProfileName)));
+        string archived = File.ReadAllText(Path.Combine(archive, "Info.plist"));
+        Assert.Contains("<key>CFBundleVersion</key>\n\t\t<string>7</string>", archived, StringComparison.Ordinal);
+        Assert.Contains("<string>Applications/Orbit.app</string>", archived, StringComparison.Ordinal);
+
+        // A build server's build number over Player's, Player's file left as it was.
+        editor.Build.CommandLine = new BuildOverrides(null, null, null, null, 12, BuildOverrides.IOSBuildNumberSwitch);
+        Assert.True(Build(run: false).Succeeded);
+        Assert.Contains("<key>CFBundleVersion</key>\n\t<string>12</string>", File.ReadAllText(Path.Combine(archive, "Products", "Applications", "Orbit.app", "Info.plist")), StringComparison.Ordinal);
+        Assert.Equal(written, File.ReadAllText(PlayerSettings.FileIn(_game)));
+        editor.Build.CommandLine = BuildOverrides.None;
+
+        publisher.IconProblem = "error: the catalog is damaged";
+        Assert.Equal(["App Store Connect takes no app without an icon, and its own could not be compiled: error: the catalog is damaged"], Build(run: false).Errors);
+        publisher.IconProblem = null;
+
+        publisher.ExportProblem = "Xcode could not export the app for App Store Connect: No Accounts";
+        GameBuilt refused = Build(run: false);
+        Assert.Equal(["Xcode could not export the app for App Store Connect: No Accounts"], refused.Errors);
+        publisher.ExportProblem = null;
+
+        editor.Build.ToolchainOf = (_, _) => null;
+        Assert.Contains("which App Store Connect reads of every upload", Assert.Single(Build(run: false).Errors), StringComparison.Ordinal);
+
+        // Build And Run: an app for the Simulator, as Run On says, the App Store tick passed over.
+        publisher.Exported.Clear();
+        GameBuilt ran = Build(run: true);
+        Assert.True(ran.Succeeded, string.Join("; ", ran.Errors));
+        Assert.Equal(Path.Combine(folder, "Orbit.app"), ran.Executable);
+        Assert.False(publisher.IOS!.AppStore);
+        Assert.Empty(publisher.Exported);
+    }
+
+    /// <summary>
+    /// Where Build Settings ask for it too, an App Store build is sent to App Store Connect once its
+    /// .ipa is made: its archive exported again, to App Store Connect, and the build number it took,
+    /// Player's, raised past in Player's file. A build server's number is sent and nothing raised; one
+    /// App Store Connect refuses stops the build, saying so, the .ipa kept and nothing raised.
+    /// </summary>
+    [Fact]
+    public void ForAppStoreConnectTheIpaIsSentAndPlayersBuildNumberRaised()
+    {
+        new PlayerSettings { Product = "Orbit", Version = "2.0.1", IOSBundleIdentifier = "net.abyssengine.orbit", IOSBuildNumber = 7, IOSTeam = "5KP73JJQPH", IOSIcon = new IconLayers(null, "#1d2a44", null) }.Write(_game);
+        BuildSettings builds = BuildSettings.Read(_game);
+        builds.IOSAppStore = true;
+        builds.IOSUpload = true;
+        builds.Write(_game);
+        EditorViewModel editor = Editor();
+        editor.Build.Platform = GamePlatform.IOS;
+        editor.Build.FindIOSTools = (out IReadOnlyList<string> missing) =>
+        {
+            missing = [];
+            return new IOSTools("/Applications/Xcode.app/Contents/Developer", "26.1");
+        };
+        editor.Build.ToolchainOf = (_, _) => new XcodeToolchain("2611", "17B100", "23B77", "25F84");
+        var publisher = new Publisher();
+        editor.Build.Publisher = publisher;
+        GameBuilt Build()
+        {
+            editor.Build.StartDefault();
+            return Built(editor);
+        }
+
+        GameBuilt sent = Build();
+
+        Assert.True(sent.Succeeded, string.Join("; ", sent.Errors));
+        Assert.Equal(7, sent.Uploaded);
+        string folder = Path.Combine(_game, "builds", "ios");
+        Assert.Equal(Path.Combine(folder, "Orbit.ipa"), sent.Executable);
+        Assert.Equal(["Orbit.ipa", "Orbit.xcarchive"], Directory.EnumerateFileSystemEntries(folder).Select(Path.GetFileName).Order(StringComparer.Ordinal));
+        Assert.Equal(["icon", "signed", "exported", "exported"], publisher.Steps);
+        Assert.Contains("<key>destination</key>\n\t<string>export</string>", publisher.Exported[0].Options, StringComparison.Ordinal);
+        Assert.Contains("<key>destination</key>\n\t<string>upload</string>", publisher.Exported[1].Options, StringComparison.Ordinal);
+        Assert.Equal(publisher.Exported[0].Archive, publisher.Exported[1].Archive);
+        Assert.Equal(8, PlayerSettings.Read(_game).IOSBuildNumber);
+
+        // A build server's number: sent, Player's left as it is.
+        editor.Build.CommandLine = new BuildOverrides(null, null, null, null, 30, BuildOverrides.IOSBuildNumberSwitch);
+        GameBuilt served = Build();
+        Assert.True(served.Succeeded, string.Join("; ", served.Errors));
+        Assert.Null(served.Uploaded);
+        Assert.Equal(8, PlayerSettings.Read(_game).IOSBuildNumber);
+        editor.Build.CommandLine = BuildOverrides.None;
+
+        publisher.UploadProblem = "Xcode could not export the app for App Store Connect: The bundle version must be higher than the previously uploaded version.";
+        GameBuilt refused = Build();
+        Assert.Equal(["Orbit.ipa was made but App Store Connect did not take it: Xcode could not export the app for App Store Connect: The bundle version must be higher than the previously uploaded version."], refused.Errors);
+        Assert.True(File.Exists(Path.Combine(folder, "Orbit.ipa")));
+        Assert.Equal(8, PlayerSettings.Read(_game).IOSBuildNumber);
     }
 
     /// <summary>For iOS, the game's Identifier is its bundle identifier where iOS is given none of its own.</summary>
@@ -1208,6 +1363,35 @@ public sealed class GameBuilderTests : IDisposable
 
         /// <summary>What it says went wrong compiling an icon; nothing unless a test says.</summary>
         public string? IconProblem { get; set; }
+
+        /// <summary>The archives it was asked to export, each with what its options said.</summary>
+        public List<(string Archive, string Options)> Exported { get; } = [];
+
+        /// <summary>What it says went wrong exporting an archive; nothing unless a test says.</summary>
+        public string? ExportProblem { get; set; }
+
+        /// <summary>What it says went wrong sending an archive to App Store Connect; nothing unless a test says.</summary>
+        public string? UploadProblem { get; set; }
+
+        public IReadOnlyList<string> ExportIOS(string archive, string options, string exported, IOSChoice ios, CancellationToken stop)
+        {
+            string said = File.ReadAllText(options);
+            Exported.Add((archive, said));
+            Steps.Add("exported");
+            if (ExportProblem is { } problem)
+            {
+                return [problem];
+            }
+
+            if (said.Contains("<string>upload</string>", StringComparison.Ordinal))
+            {
+                return UploadProblem is { } refused ? [refused] : [];
+            }
+
+            File.WriteAllText(Path.Combine(exported, Path.GetFileNameWithoutExtension(archive) + ".ipa"), "an ipa");
+            File.WriteAllText(Path.Combine(exported, "Packaging.log"), "what Xcode did");
+            return [];
+        }
 
         public IReadOnlyList<string> CompileIOSAssets(string app, string catalog, string partial, IOSChoice ios)
         {

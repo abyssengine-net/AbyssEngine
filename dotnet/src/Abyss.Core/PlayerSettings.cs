@@ -190,6 +190,19 @@ public sealed class PlayerSettings
     /// </summary>
     public string? IOSTeam { get; set; }
 
+    /// <summary>
+    /// The iOS app's build number, <c>CFBundleVersion</c>, which App Store Connect tells one upload
+    /// of a <see cref="Version"/> from another by and takes once only; players see the Version. The
+    /// editor raises it by one after each upload. Null for 1.
+    /// </summary>
+    public int? IOSBuildNumber { get; set; }
+
+    /// <summary>The build number an iOS app is built with: <see cref="IOSBuildNumber"/>, or 1.</summary>
+    public int EffectiveIOSBuildNumber => IOSBuildNumber ?? 1;
+
+    /// <summary>Whether App Store Connect takes <paramref name="number"/> as an iOS app's build number: a whole number from 1.</summary>
+    public static bool IsIOSBuildNumber(int number) => number >= 1;
+
     /// <summary>The iOS app's icon in layers, filling the square iOS rounds; none set for the Default Icon filling it. See <see cref="IconLayers"/>.</summary>
     public IconLayers IOSIcon { get; set; } = IconLayers.None;
 
@@ -481,6 +494,7 @@ public sealed class PlayerSettings
                 settings.IOSOrientation = Enum.GetValues<ScreenOrientation>().FirstOrDefault(each => NameOf(each) == orientation, ScreenOrientation.Landscape);
                 settings.IOSStatusBarHidden = !ios.TryGetProperty("statusBarHidden", out JsonElement hidden) || hidden.GetBoolean();
                 settings.IOSTeam = Text(ios, "team");
+                settings.IOSBuildNumber = ios.TryGetProperty("buildNumber", out JsonElement build) && build.TryGetInt32(out int built) && IsIOSBuildNumber(built) ? built : null;
                 settings.IOSIcon = Layers(ios);
             }
 
@@ -639,7 +653,7 @@ public sealed class PlayerSettings
                 writer.WriteEndObject();
             }
 
-            if (IOSBundleIdentifier is not null || IOSOrientation != ScreenOrientation.Landscape || !IOSStatusBarHidden || IOSTeam is not null || !IOSIcon.SaysNothing)
+            if (IOSBundleIdentifier is not null || IOSOrientation != ScreenOrientation.Landscape || !IOSStatusBarHidden || IOSTeam is not null || IOSBuildNumber is not null || !IOSIcon.SaysNothing)
             {
                 writer.WriteStartObject("ios");
                 if (IOSBundleIdentifier is not null)
@@ -652,6 +666,11 @@ public sealed class PlayerSettings
                 if (IOSTeam is not null)
                 {
                     writer.WriteString("team", IOSTeam);
+                }
+
+                if (IOSBuildNumber is { } number)
+                {
+                    writer.WriteNumber("buildNumber", number);
                 }
 
                 WriteLayers(writer, IOSIcon);
@@ -755,6 +774,7 @@ public sealed class PlayerSettings
             IOSStatusBarHidden = IOSStatusBarHidden,
             IOSTeam = IOSTeam,
             IOSIcon = IOSIcon,
+            IOSBuildNumber = IOSBuildNumber,
             ThirdPartyNotices = ThirdPartyNotices,
             Optimize = Optimize,
             CultureData = CultureData,

@@ -11,6 +11,9 @@ public sealed record PlayerPublished(string? Executable, IReadOnlyList<string> E
 {
     /// <summary>What went wrong beside it that did not stop it: notices that could not be written.</summary>
     public IReadOnlyList<string> Notes { get; init; } = [];
+
+    /// <summary>The build number App Store Connect took of it, where it was sent there with Player's own; null otherwise.</summary>
+    public int? Uploaded { get; init; }
 }
 
 /// <summary>Builds the executable a game is played from, with the platform's tools; see <see cref="GameBuilder"/>.</summary>
@@ -137,6 +140,20 @@ public interface IPlayerPublisher
     /// <param name="ios">The app, for the Simulator or a device, and the Xcode it is built with.</param>
     /// <returns>What went wrong, which does not stop the build, the app keeping iOS's blank icon; empty where nothing did.</returns>
     IReadOnlyList<string> CompileIOSAssets(string app, string catalog, string partial, IOSChoice ios) => [];
+
+    /// <summary>
+    /// Has Xcode sign an iOS app archived for App Store Connect for the App Store and package it,
+    /// <c>xcodebuild -exportArchive</c>, the <c>.ipa</c> written into <paramref name="exported"/>; or
+    /// send it to App Store Connect, as <paramref name="options"/> says; nothing, unless a publisher says.
+    /// </summary>
+    /// <remarks>Called off the interface thread; Xcode may make the team's App Store profile as it goes, and asks Apple for it.</remarks>
+    /// <param name="archive">The archive, <c>Name.xcarchive</c>, its whole path (<see cref="IOSBundle.Archive"/>).</param>
+    /// <param name="options">Its export options' plist, its whole path (<see cref="IOSBundle.ExportOptions"/>).</param>
+    /// <param name="exported">Where Xcode writes what it made, its whole path.</param>
+    /// <param name="ios">The app, and the Xcode it is built with.</param>
+    /// <param name="stop">Stops it, as the build is.</param>
+    /// <returns>What went wrong, in Xcode's words, which stops the build; empty where nothing did.</returns>
+    IReadOnlyList<string> ExportIOS(string archive, string options, string exported, IOSChoice ios, CancellationToken stop) => [];
 }
 
 /// <summary>What building a game made: the folder, its executable and its pack, and what went wrong.</summary>
@@ -151,6 +168,13 @@ public sealed record GameBuilt(string Folder, string? Executable, PackBuilt? Pac
 
     /// <summary>What went wrong beside it that did not stop it: notices that could not be written.</summary>
     public IReadOnlyList<string> Notes { get; init; } = [];
+
+    /// <summary>
+    /// The build number App Store Connect took, where the build sent it there with the one Player
+    /// keeps, which is raised past it (<see cref="ProjectSettingsViewModel.RaiseIOSBuildNumber"/>);
+    /// null for a build that sent nothing, or sent a number a build server gave.
+    /// </summary>
+    public int? Uploaded { get; init; }
 
     /// <summary>Whether the game was built: its pack and its executable both made.</summary>
     public bool Succeeded => Errors.Count == 0 && Executable is not null && Pack?.Written is not null;
@@ -273,6 +297,12 @@ public sealed class GameBuilder
     /// </summary>
     public Func<IOSTools, string, string, string, CancellationToken, IOSSigned> SignForIOS { get; set; } = IOSSigning.Prepare;
 
+    /// <summary>
+    /// What an iOS app's <c>Info.plist</c> says of the Xcode and the Mac that built it, for the
+    /// Simulator or not: <see cref="IOSBuildSupport.Toolchain(IOSTools, bool)"/> unless a test says.
+    /// </summary>
+    public Func<IOSTools, bool, XcodeToolchain?> ToolchainOf { get; set; } = IOSBuildSupport.Toolchain;
+
     /// <summary>What the last build made, once it has landed; null before.</summary>
     public GameBuilt? Last { get; private set; }
 
@@ -378,6 +408,10 @@ public sealed class GameBuilder
     /// <summary>What a Mac app's build says where the game's Player gives it no bundle identifier.</summary>
     public const string NoBundleIdentifier =
         "the app needs a bundle identifier, which macOS knows it by: give the game an Identifier in Project Settings > Player > Identity, or macOS a Bundle Identifier of its own, a domain you own reversed and the game, as net.example.game";
+
+    /// <summary>What an iOS build for App Store Connect says where the game has no icon at all, which App Store Connect refuses an app without.</summary>
+    public const string NoIOSIcon =
+        "App Store Connect takes no app without an icon: give the game a Default Icon in Project Settings > Player > Identity, or iOS an Icon of its own in Player > iOS";
 
     /// <summary>What an iOS build for a device says where the game's Player gives it no team, or one Apple gives none of.</summary>
     public const string NoIOSTeam =
@@ -534,9 +568,15 @@ public sealed class GameBuilder
             return $"iOS takes no bundle identifier {identifier}: parts between dots, each of letters, digits and hyphens, as net.example.game. {Typed(player.IOSBundleIdentifier is not null, "iOS", "Bundle Identifier")}";
         }
 
-        if (IOSDeviceWanted(_project.Home) && !PlayerSettings.IsAppleTeam(player.IOSTeam))
+        bool appStore = !ForRunning && IOSAppStoreWanted(_project.Home);
+        if ((IOSDeviceWanted(_project.Home) || appStore) && !PlayerSettings.IsAppleTeam(player.IOSTeam))
         {
             return NoIOSTeam;
+        }
+
+        if (appStore && player.IOSIcon.For(player.Icon, out _) is null)
+        {
+            return NoIOSIcon;
         }
 
         return FindIOSTools(out IReadOnlyList<string> missing) is null ? $"building for iOS needs {string.Join("; ", missing)}" : null;
@@ -565,7 +605,7 @@ public sealed class GameBuilder
                 ? publishing.Result
                 : new PlayerPublished(null, [publishing.Exception?.InnerException?.Message ?? Stopped], TimeSpan.Zero);
 
-        Land(new GameBuilt(_folder!, published.Executable, _packed, published.Errors) { Notes = published.Notes });
+        Land(new GameBuilt(_folder!, published.Executable, _packed, published.Errors) { Notes = published.Notes, Uploaded = published.Uploaded });
     }
 
     /// <summary>
@@ -648,7 +688,7 @@ public sealed class GameBuilder
             : Platform == GamePlatform.Android
                 ? $"building {_name} for Android into {_folder}: compiling the game ahead of time for Android, linking it with the engine, and making the app"
                 : Platform == GamePlatform.IOS
-                ? $"building {_name} for {(IOSDeviceWanted(_project.Home) ? "an iPhone or an iPad" : "the iOS Simulator")} into {_folder}: compiling the game ahead of time for iOS, linking it with the engine, and making the app"
+                ? $"building {_name} for {(!ForRunning && IOSAppStoreWanted(_project.Home) ? "App Store Connect" : IOSDeviceWanted(_project.Home) ? "an iPhone or an iPad" : "the iOS Simulator")} into {_folder}: compiling the game ahead of time for iOS, linking it with the engine, and making the app"
                 : $"building {_name}'s player into {_folder}: compiling the game ahead of time and linking it with the engine");
         IPlayerPublisher publisher = Publisher!;
         string folder = _folder;
@@ -659,7 +699,10 @@ public sealed class GameBuilder
         AndroidToolsFinder findAndroid = FindAndroidTools;
         IOSToolsFinder findIOS = FindIOSTools;
         Func<IOSTools, string, string, string, CancellationToken, IOSSigned> signForIOS = SignForIOS;
-        bool iosDevice = platform == GamePlatform.IOS && IOSDeviceWanted(home);
+        Func<IOSTools, bool, XcodeToolchain?> toolchainOf = ToolchainOf;
+        bool iosAppStore = platform == GamePlatform.IOS && !ForRunning && IOSAppStoreWanted(home);
+        bool iosUpload = iosAppStore && IOSUploadWanted(home);
+        bool iosDevice = platform == GamePlatform.IOS && (iosAppStore || IOSDeviceWanted(home));
         BuildOverrides overrides = Overrides;
         AndroidKey? signedWith = _key;
         bool appBundle = !ForRunning && AppBundleWanted(home);
@@ -692,11 +735,17 @@ public sealed class GameBuilder
                 string signing = Path.Combine(home, TextureCache.FolderName, "build", "ios-signing");
                 try
                 {
-                    ios = IOSOf(home, findIOS(out _) ?? throw new IOException(IOSRefusedLater), overrides, iosDevice);
+                    ios = IOSOf(home, findIOS(out _) ?? throw new IOException(IOSRefusedLater), overrides, iosDevice, iosAppStore);
                     player = overrides.Applied(PlayerSettings.Read(home));
+                    ios = ios with { Toolchain = toolchainOf(ios.Tools, ios.Simulator) };
+                    if (iosAppStore && ios.Toolchain is null)
+                    {
+                        throw new IOException($"what Xcode and SDK build it could not be read from {ios.Tools.Developer}, which App Store Connect reads of every upload");
+                    }
 
-                    // For a device, what it is signed with, before minutes of compiling.
-                    if (ios.Team is { } team)
+                    // For a device, what it is signed with, before minutes of compiling; for App
+                    // Store Connect, Xcode signs it as it exports it.
+                    if (ios.Team is { } team && !iosAppStore)
                     {
                         ios = ios with { Signed = signForIOS(ios.Tools, team, ios.BundleIdentifier, signing, stop) };
                     }
@@ -718,7 +767,13 @@ public sealed class GameBuilder
                 try
                 {
                     made = IOSBundle.Make(folder, name, ios, player);
-                    noted = [.. noted, .. IconFor(publisher, made, ios, home, database)];
+                    IReadOnlyList<string> unmade = IconFor(publisher, made, ios, home, database);
+                    if (iosAppStore && unmade.Count > 0)
+                    {
+                        return new PlayerPublished(null, [.. unmade.Select(why => $"App Store Connect takes no app without an icon, and {why}")], compiled.Took) { Notes = noted };
+                    }
+
+                    noted = [.. noted, .. unmade.Select(why => $"the app has iOS's blank icon, as {why}")];
                     if (ios.Signed is { } signed)
                     {
                         Directory.CreateDirectory(signing);
@@ -729,6 +784,16 @@ public sealed class GameBuilder
                 catch (Exception refused) when (refused is IOException or UnauthorizedAccessException)
                 {
                     return new PlayerPublished(null, [$"the app could not be made: {refused.Message}"], compiled.Took) { Notes = noted };
+                }
+
+                // For App Store Connect: signed ad hoc, archived, and exported by Xcode, which signs it
+                // for the App Store, as its Organizer does an archive of its own.
+                if (iosAppStore)
+                {
+                    PlayerPublished exported = ExportForAppStore(publisher, compiled with { Notes = [.. noted, .. publisher.Sign(made)] }, made, folder, name, ios, player, stop);
+                    return iosUpload && exported.Executable is { } ipa
+                        ? Upload(publisher, exported, ipa, folder, name, ios, overrides.IOSBuildNumber is null, stop)
+                        : exported;
                 }
 
                 // Signed by the team's identity for a device, which runs no app that is not; ad hoc for the Simulator.
@@ -929,17 +994,59 @@ public sealed class GameBuilder
     /// <param name="tools">The Xcode it is built with.</param>
     /// <param name="overrides">What the build is told past Player; none unless given.</param>
     /// <param name="device">Whether it is for an iPhone or an iPad rather than the Simulator.</param>
+    /// <param name="appStore">Whether it is for App Store Connect, which is a device's too.</param>
     /// <exception cref="FormatException">Player could not be read.</exception>
     /// <exception cref="IOException">Player could not be read, or gives no bundle identifier, or for a device no team.</exception>
-    public static IOSChoice IOSOf(string game, IOSTools tools, BuildOverrides? overrides = null, bool device = false)
+    public static IOSChoice IOSOf(string game, IOSTools tools, BuildOverrides? overrides = null, bool device = false, bool appStore = false)
     {
         ArgumentNullException.ThrowIfNull(tools);
 
+        device |= appStore;
         PlayerSettings player = (overrides ?? BuildOverrides.None).Applied(PlayerSettings.Read(game));
         string identifier = player.EffectiveIOSBundleIdentifier is { Length: > 0 } named ? named : throw new IOException(NoIOSBundleIdentifier);
         string? team = device ? (PlayerSettings.IsAppleTeam(player.IOSTeam) ? player.IOSTeam : throw new IOException(NoIOSTeam)) : null;
-        Log.Write(LogSeverity.Info, Source, $"the app is {identifier}, version {player.Version}, for {(device ? $"an iPhone or an iPad, signed for the team {team}," : "the Simulator")} with Xcode's iOS {tools.Sdk} SDK in {tools.Developer}");
-        return new IOSChoice(tools, Simulator: !device, identifier, player.IOSOrientation, player.IOSStatusBarHidden, team);
+        string build = player.EffectiveIOSBuildNumber.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        string what = appStore ? $"App Store Connect, build {build}, signed for the App Store by the team {team}," : device ? $"an iPhone or an iPad, signed for the team {team}," : "the Simulator";
+        Log.Write(LogSeverity.Info, Source, $"the app is {identifier}, version {player.Version}, for {what} with Xcode's iOS {tools.Sdk} SDK in {tools.Developer}");
+        return new IOSChoice(tools, Simulator: !device, identifier, player.IOSOrientation, player.IOSStatusBarHidden, team) { AppStore = appStore, BuildNumber = player.EffectiveIOSBuildNumber };
+    }
+
+    /// <summary>
+    /// Makes an app for App Store Connect an <c>.ipa</c>: archived as <c>Name.xcarchive</c> where it
+    /// was made, the app moved into it, and exported by Xcode into a folder beside it, the
+    /// <c>.ipa</c> taken out of it and the rest of what Xcode wrote there let go.
+    /// </summary>
+    private static PlayerPublished ExportForAppStore(IPlayerPublisher publisher, PlayerPublished compiled, string app, string folder, string name, IOSChoice ios, PlayerSettings player, CancellationToken stop)
+    {
+        string exported = Path.Combine(folder, name + ".export");
+        string archive;
+        try
+        {
+            archive = IOSBundle.Archive(folder, app, name, ios, player);
+            if (Directory.Exists(exported))
+            {
+                Directory.Delete(exported, recursive: true);
+            }
+
+            Directory.CreateDirectory(exported);
+            File.WriteAllText(Path.Combine(exported, "ExportOptions.in.plist"), IOSBundle.ExportOptions(ios, upload: false));
+        }
+        catch (Exception refused) when (refused is IOException or UnauthorizedAccessException)
+        {
+            return new PlayerPublished(null, [$"the app could not be archived: {refused.Message}"], compiled.Took) { Notes = compiled.Notes };
+        }
+
+        IReadOnlyList<string> problems = publisher.ExportIOS(archive, Path.Combine(exported, "ExportOptions.in.plist"), exported, ios, stop);
+        string made = Path.Combine(exported, name + ".ipa");
+        if (problems.Count > 0 || !File.Exists(made))
+        {
+            return new PlayerPublished(null, problems.Count > 0 ? problems : [$"Xcode exported no {name}.ipa"], compiled.Took) { Notes = compiled.Notes };
+        }
+
+        string ipa = Path.Combine(folder, name + ".ipa");
+        File.Move(made, ipa, overwrite: true);
+        Directory.Delete(exported, recursive: true);
+        return compiled with { Executable = ipa };
     }
 
     /// <summary>
@@ -969,7 +1076,8 @@ public sealed class GameBuilder
     /// <summary>
     /// Gives an iOS app its icon, where its Player has one: the catalog written in the editor's cache
     /// beside the game, compiled into the app by <paramref name="publisher"/>, and what that adds to
-    /// <c>Info.plist</c> added; and says what went wrong, which leaves the app iOS's blank icon.
+    /// <c>Info.plist</c> added; and says what went wrong, which leaves the app iOS's blank icon, each
+    /// as the end of a sentence.
     /// </summary>
     private static IReadOnlyList<string> IconFor(IPlayerPublisher publisher, string app, IOSChoice ios, string home, AssetDatabase database)
     {
@@ -987,7 +1095,7 @@ public sealed class GameBuilder
             IReadOnlyList<string> problems = publisher.CompileIOSAssets(app, IOSBundle.IconCatalog(work, icon), partial, ios);
             if (problems.Count > 0)
             {
-                return [.. problems.Select(problem => $"the app has iOS's blank icon, as its own could not be compiled: {problem}")];
+                return [.. problems.Select(problem => $"its own could not be compiled: {problem}")];
             }
 
             if (File.Exists(partial))
@@ -999,7 +1107,79 @@ public sealed class GameBuilder
         }
         catch (Exception unmade) when (unmade is Native.AbyssException or IOException or FormatException or UnauthorizedAccessException or System.Xml.XmlException)
         {
-            return [$"the app has iOS's blank icon, as its own could not be made: {unmade.Message}"];
+            return [$"its own could not be made: {unmade.Message}"];
+        }
+    }
+
+    /// <summary>
+    /// Sends what an App Store build archived to App Store Connect, as its <c>.ipa</c> was made:
+    /// exported again by Xcode, to App Store Connect this time. Says the build number it took where it
+    /// was Player's own, which <paramref name="players"/> says, to be raised past.
+    /// </summary>
+    private static PlayerPublished Upload(IPlayerPublisher publisher, PlayerPublished exported, string ipa, string folder, string name, IOSChoice ios, bool players, CancellationToken stop)
+    {
+        string sending = Path.Combine(folder, name + ".upload");
+        string archive = Path.Combine(folder, name + ".xcarchive");
+        try
+        {
+            if (Directory.Exists(sending))
+            {
+                Directory.Delete(sending, recursive: true);
+            }
+
+            Directory.CreateDirectory(sending);
+            File.WriteAllText(Path.Combine(sending, "ExportOptions.in.plist"), IOSBundle.ExportOptions(ios, upload: true));
+        }
+        catch (Exception refused) when (refused is IOException or UnauthorizedAccessException)
+        {
+            return new PlayerPublished(null, [$"{Path.GetFileName(ipa)} was made but not sent to App Store Connect: {refused.Message}"], exported.Took) { Notes = exported.Notes };
+        }
+
+        Log.Write(LogSeverity.Info, Source, $"sending {name}, build {ios.BuildNumber.ToString(CultureInfoInvariant)}, to App Store Connect");
+        IReadOnlyList<string> problems = publisher.ExportIOS(archive, Path.Combine(sending, "ExportOptions.in.plist"), sending, ios, stop);
+        try
+        {
+            Directory.Delete(sending, recursive: true);
+        }
+        catch (IOException)
+        {
+            // What Xcode left of its sending, kept: the .ipa was made, and sent or not as it says.
+        }
+
+        if (problems.Count > 0)
+        {
+            return new PlayerPublished(null, [.. problems.Select(problem => $"{Path.GetFileName(ipa)} was made but App Store Connect did not take it: {problem}")], exported.Took) { Notes = exported.Notes };
+        }
+
+        Log.Write(LogSeverity.Info, Source, $"App Store Connect took {name}, build {ios.BuildNumber.ToString(CultureInfoInvariant)}: TestFlight has it once Apple has processed it, in a few minutes{(players ? ", and Player's Build Number is raised past it" : string.Empty)}");
+        return exported with { Uploaded = players ? ios.BuildNumber : null };
+    }
+
+    private static readonly IFormatProvider CultureInfoInvariant = System.Globalization.CultureInfo.InvariantCulture;
+
+    /// <summary>Whether a game's Build Settings ask for a build for App Store Connect to be sent there; not where they cannot be read.</summary>
+    private static bool IOSUploadWanted(string home)
+    {
+        try
+        {
+            return home.Length > 0 && File.Exists(BuildSettings.FileIn(home)) && BuildSettings.Read(home).IOSUpload;
+        }
+        catch (Exception unread) when (unread is FormatException or IOException)
+        {
+            return false;
+        }
+    }
+
+    /// <summary>Whether a game's Build Settings ask for an iOS build for App Store Connect; not where they cannot be read, which the pack says.</summary>
+    private static bool IOSAppStoreWanted(string home)
+    {
+        try
+        {
+            return home.Length > 0 && File.Exists(BuildSettings.FileIn(home)) && BuildSettings.Read(home).IOSAppStore;
+        }
+        catch (Exception unread) when (unread is FormatException or IOException)
+        {
+            return false;
         }
     }
 
@@ -1275,6 +1455,15 @@ public sealed record IOSChoice(IOSTools Tools, bool Simulator, string BundleIden
 {
     /// <summary>What it is signed with for a device, found or made as the build goes; null for the Simulator, and before.</summary>
     public IOSSigned? Signed { get; init; }
+
+    /// <summary>Whether it is made for App Store Connect, an <c>.ipa</c> Xcode signs for the App Store, rather than an app to install.</summary>
+    public bool AppStore { get; init; }
+
+    /// <summary>Its build number, <c>CFBundleVersion</c>, as Player says: 1 unless it says another.</summary>
+    public int BuildNumber { get; init; } = 1;
+
+    /// <summary>What its <c>Info.plist</c> says of the Xcode and the Mac that built it; null where they could not be read, which a build for App Store Connect is refused for.</summary>
+    public XcodeToolchain? Toolchain { get; init; }
 
     /// <summary>The .NET runtime its C# is compiled for: <c>iossimulator-arm64</c>, or a device's, <c>ios-arm64</c>.</summary>
     public string Runtime => Simulator ? "iossimulator-arm64" : GamePlatform.IOS.Runtime;

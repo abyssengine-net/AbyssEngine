@@ -217,9 +217,24 @@ On iOS the game fills the screen, whatever **Resolution** says, under the notch 
 | **Orientation** | **Landscape**, on its side either way round, unless you choose; **Portrait**, upright, and on an iPad upside down too; or **Auto Rotation**, any way, as the device turns |
 | **Hide Status Bar** | The time, the signal and the battery hidden over the game, as they are unless you untick it |
 | **Team ID** | Your Apple Developer team, which an app for an iPhone or an iPad is signed for; the Simulator needs none |
+| **Build Number** | The number App Store Connect tells one upload of a Version from another by: 1 until you type one (see [Publish on the App Store](#publish-on-the-app-store)) |
 | **Icon** | Its layers, filling the square iOS rounds (see [Icons on macOS, Android and iOS](#icons-on-macos-android-and-ios)); the Default Icon until any is set |
 
 Textures are imported for iOS as ASTC, as for Android, from each texture's **iOS** tab (see [Settings for each platform](../graphics/textures.md#settings-for-each-platform)): iPhones and iPads sample ASTC, and the Simulator samples no BC format. The engine's packages, Physics 2D, Physics 3D and Navigation, carry their libraries built for iOS, which the build links into the game's executable. Another package with native libraries is built for iOS once it carries them built for it too (see [Native libraries](../packages/making.md#native-libraries)); until then the build stops and says which. Gamepads are not read on iOS. The Simulator's GPU has fewer features than a device's: it has no cube map arrays, which the shadows of Bevy's point lights use, so a shader of your game's that draws a lit mesh is not drawn in the Simulator, and the Console says `Capability CUBE_ARRAY_TEXTURES is required`. Bevy's own materials draw there as they do everywhere.
+
+### Publish on the App Store
+
+App Store Connect takes an `.ipa`, signed with your team's Apple Distribution certificate and an App Store provisioning profile, whose build number it has not seen for that Version. TestFlight gives it to your testers from there, and the App Store to everyone once Apple has reviewed it.
+
+- **App Store**: tick **App Store (TestFlight)** in Build Settings' iOS pane, and **Build** makes `builds/ios/<Name>.ipa`. **Build And Run** always makes an app to install, for the Simulator or the device as **Run On** says.
+- **Team ID** in **Player ▸ iOS**, as for a device; no device need be plugged in.
+- **An icon**: the **Default Icon**, or iOS's own **Icon** layers. App Store Connect takes no app without one, so a build for it without one stops before it starts, and one whose icon cannot be made stops too.
+- **Upload to App Store Connect**, under the App Store tick: Build then sends the `.ipa` to App Store Connect with the Apple Account signed in to Xcode, no password asked of you. The app's record must be there first: in App Store Connect, **Apps ▸ + ▸ New App**, with the game's Bundle Identifier. TestFlight shows the build once Apple has processed it, in a few minutes, and your testers install it with the TestFlight app.
+- **Build Number** in **Player ▸ iOS**, `CFBundleVersion`: 1 until you type one. App Store Connect takes each number once for a Version, so after each upload it takes, the editor raises the Build Number by one. Players never see it; they see the Version.
+
+The build makes the app for a device and signs it ad hoc, then puts it in an Xcode archive, `builds/ios/<Name>.xcarchive`, and has Xcode export it, as Xcode's Organizer exports an archive of its own: Xcode signs it with your Apple Distribution certificate and an App Store profile for its Bundle Identifier, both made where your team has none yet, with the Apple Account signed in under **Xcode ▸ Settings ▸ Accounts**, and writes the `.ipa`. The app says which Xcode and SDK built it and that it uses no encryption but Apple's own, HTTPS's, so TestFlight does not ask of each build; and it carries a privacy manifest declaring the APIs the engine calls that Apple asks a reason for.
+
+A build server gives the build number with `--ios-build-number` on the command line, or in `ABYSS_IOS_BUILD_NUMBER`, the command line's first; nothing it gives is written into the project, and its uploads leave Player's Build Number as it is. Upload from one source at a time: App Store Connect refuses a number it has seen, wherever it came from.
 
 ## Build from the command line
 
@@ -234,7 +249,7 @@ AbyssEditor --project path/to/SpaceRace --build --platform web
 - `--project` is the game's folder.
 - `--build` with no folder builds into the game's own `builds` folder, as Build Settings does; with one, it builds there.
 - `--platform` says what to build for: `web`, `android`, `ios`, or the desktop the editor runs on.
-- `--version` gives the build its Version, and `--android-version-code` its Android version code, in place of Player's, for that build alone (see [On a build server](#on-a-build-server)).
+- `--version` gives the build its Version, `--android-version-code` its Android version code, and `--ios-build-number` its iOS build number, in place of Player's, for that build alone (see [On a build server](#on-a-build-server) and [Publish on the App Store](#publish-on-the-app-store)).
 
 The exit code says whether the game built. A command line the editor doesn't wholly understand builds nothing and exits with 1, saying why: a switch it doesn't know, one with no value, or a version or version code it can't take. The editor's executable is `AbyssEditor.exe` on Windows and `AbyssEditor` on Linux and macOS; the Hub installs each version in `%LOCALAPPDATA%\AbyssEngine\Editors\<version>` on Windows. A command-line build of a project last opened by another engine version says so as a warning, rather than asking, and then moves the project to its own version, as **Open** does in the editor: it rewrites `settings/project.json` and the engine SDK version the `.csproj` names. Build with the editor of the version the project names to leave both as they are.
 

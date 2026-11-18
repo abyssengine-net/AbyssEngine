@@ -58,6 +58,22 @@ public bool IOSDevice { get; set; }
 
 Whether a build for iOS is for an iPhone or an iPad, signed for the developer's team, rather than for the Simulator on this Mac, which needs no team; the Simulator unless a game says.
 
+### IOSAppStore
+
+```csharp
+public bool IOSAppStore { get; set; }
+```
+
+Whether a build for iOS makes an `.ipa` for App Store Connect, signed for the App Store with the team's Apple Distribution certificate, rather than an app to install. Build And Run always makes an app, for the Simulator or the device as [`BuildSettings.IOSDevice`](abyss.core.buildsettings.md#iosdevice) says.
+
+### IOSUpload
+
+```csharp
+public bool IOSUpload { get; set; }
+```
+
+Whether a build for App Store Connect is sent there once it is made, with the Apple Account signed in to Xcode, rather than left as an `.ipa` to send; only with [`BuildSettings.IOSAppStore`](abyss.core.buildsettings.md#iosappstore).
+
 ### Scenes
 
 ```csharp

@@ -254,6 +254,51 @@ public sealed class ProjectSettingsViewModelTests : IDisposable
     }
 
     /// <summary>
+    /// iOS's Team ID is typed in capitals, said under it where it is not ten capitals and digits; its
+    /// build number is 1 until a number is typed, 1 again emptied, what is not digits not taken, and
+    /// one App Store Connect does not take said under it. Each saved with Player.
+    /// </summary>
+    [Fact]
+    public void IOSsTeamAndBuildNumberAreTypedAndSaid()
+    {
+        ProjectSettingsViewModel settings = Editor().ProjectSettings;
+        Assert.Equal((string.Empty, null), (settings.IOSTeam, settings.IOSTeamProblem));
+        settings.SetIOSTeam(" 5kp73jjqph ");
+        Assert.Equal(("5KP73JJQPH", null), (settings.IOSTeam, settings.IOSTeamProblem));
+        settings.SetIOSTeam("5KP73");
+        Assert.Equal("A Team ID is ten capital letters and digits", settings.IOSTeamProblem);
+        settings.SetIOSTeam("5KP73JJQPH");
+
+        Assert.Equal(("1", true, null), (settings.IOSBuildNumber, settings.IOSBuildNumberFollows, settings.IOSBuildNumberProblem));
+        settings.SetIOSBuildNumber("12");
+        Assert.Equal(("12", false), (settings.IOSBuildNumber, settings.IOSBuildNumberFollows));
+        settings.SetIOSBuildNumber("twelve");
+        Assert.Equal("12", settings.IOSBuildNumber);
+        settings.SetIOSBuildNumber("0");
+        Assert.Equal("App Store Connect takes a whole number from 1", settings.IOSBuildNumberProblem);
+        settings.SetIOSBuildNumber("13");
+        settings.Save();
+        Assert.Equal(("5KP73JJQPH", 13), (PlayerSettings.Read(_game).IOSTeam, PlayerSettings.Read(_game).IOSBuildNumber));
+
+        settings.SetIOSBuildNumber(string.Empty);
+        settings.Save();
+        Assert.Equal(("1", true), (settings.IOSBuildNumber, settings.IOSBuildNumberFollows));
+        Assert.Null(PlayerSettings.Read(_game).IOSBuildNumber);
+
+        // An upload raises it past the number taken, Player read again first; never lowers it.
+        PlayerSettings onDisk = PlayerSettings.Read(_game);
+        onDisk.IOSTeam = "ABCDE12345";
+        onDisk.Write(_game);
+        settings.RaiseIOSBuildNumber(1);
+        Assert.Equal(("2", "ABCDE12345"), (settings.IOSBuildNumber, settings.IOSTeam));
+        Assert.Equal(2, PlayerSettings.Read(_game).IOSBuildNumber);
+        settings.SetIOSBuildNumber("40");
+        settings.Save();
+        settings.RaiseIOSBuildNumber(5);
+        Assert.Equal(40, PlayerSettings.Read(_game).IOSBuildNumber);
+    }
+
+    /// <summary>
     /// Android's version code follows the Version until a number is typed, and follows it again
     /// emptied; what is not digits is not taken; a number Google Play does not take is said under it,
     /// and so is a Version none can be worked out of while it follows.

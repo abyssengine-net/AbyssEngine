@@ -4,18 +4,27 @@ using Abyss.Core;
 namespace Abyss.Editor.ViewModels;
 
 /// <summary>
-/// What one build is told past what the game's Player says, and never writes back: its Version, and
-/// its Android version code. A build server gives them on the editor's command line —
-/// <c>--version 1.4.0</c>, <c>--android-version-code 57</c> — or in the environment,
-/// <see cref="VersionVariable"/> and <see cref="AndroidVersionCodeVariable"/>; the command line first,
-/// then the environment, then Player. Each says where it came from, for the build's log.
+/// What one build is told past what the game's Player says, and never writes back: its Version, its
+/// Android version code and its iOS build number. A build server gives them on the editor's command
+/// line — <c>--version 1.4.0</c>, <c>--android-version-code 57</c>, <c>--ios-build-number 57</c> — or
+/// in the environment, <see cref="VersionVariable"/>, <see cref="AndroidVersionCodeVariable"/> and
+/// <see cref="IOSBuildNumberVariable"/>; the command line first, then the environment, then Player.
+/// Each says where it came from, for the build's log.
 /// </summary>
 /// <param name="Version">The Version the build is made with; null for Player's.</param>
 /// <param name="VersionFrom">Where it was given: <c>--version</c>, or <see cref="VersionVariable"/>.</param>
 /// <param name="AndroidVersionCode">The version code an Android build is made with; null for Player's.</param>
 /// <param name="AndroidVersionCodeFrom">Where it was given: <c>--android-version-code</c>, or <see cref="AndroidVersionCodeVariable"/>.</param>
-public sealed record BuildOverrides(string? Version, string? VersionFrom, int? AndroidVersionCode, string? AndroidVersionCodeFrom)
+/// <param name="IOSBuildNumber">The build number an iOS build is made with; null for Player's.</param>
+/// <param name="IOSBuildNumberFrom">Where it was given: <c>--ios-build-number</c>, or <see cref="IOSBuildNumberVariable"/>.</param>
+public sealed record BuildOverrides(string? Version, string? VersionFrom, int? AndroidVersionCode, string? AndroidVersionCodeFrom, int? IOSBuildNumber = null, string? IOSBuildNumberFrom = null)
 {
+    /// <summary>The environment variable an iOS build's build number is given in.</summary>
+    public const string IOSBuildNumberVariable = "ABYSS_IOS_BUILD_NUMBER";
+
+    /// <summary>The command line's switch an iOS build's build number is given with.</summary>
+    public const string IOSBuildNumberSwitch = "--ios-build-number";
+
     /// <summary>The environment variable a build's Version is given in.</summary>
     public const string VersionVariable = "ABYSS_VERSION";
 
@@ -32,7 +41,7 @@ public sealed record BuildOverrides(string? Version, string? VersionFrom, int? A
     public static BuildOverrides None { get; } = new(null, null, null, null);
 
     /// <summary>Whether it tells a build nothing.</summary>
-    public bool SaysNothing => Version is null && AndroidVersionCode is null;
+    public bool SaysNothing => Version is null && AndroidVersionCode is null && IOSBuildNumber is null;
 
     /// <summary>
     /// What a Version and a version code given as text say, each from the switch or the variable
@@ -43,8 +52,10 @@ public sealed record BuildOverrides(string? Version, string? VersionFrom, int? A
     /// <param name="code">The version code as given; null or empty for none.</param>
     /// <param name="versionFrom">Where the Version was given.</param>
     /// <param name="codeFrom">Where the version code was given.</param>
-    /// <param name="problem">Why one of them, or each, cannot be taken; null where both can.</param>
-    public static BuildOverrides Of(string? version, string? code, string versionFrom, string codeFrom, out string? problem)
+    /// <param name="problem">Why one of them, or each, cannot be taken; null where all can.</param>
+    /// <param name="buildNumber">The iOS build number as given; null or empty for none.</param>
+    /// <param name="buildNumberFrom">Where the iOS build number was given.</param>
+    public static BuildOverrides Of(string? version, string? code, string versionFrom, string codeFrom, out string? problem, string? buildNumber = null, string buildNumberFrom = IOSBuildNumberSwitch)
     {
         problem = null;
         string? takenVersion = null;
@@ -76,16 +87,30 @@ public sealed record BuildOverrides(string? Version, string? VersionFrom, int? A
             }
         }
 
-        return new BuildOverrides(takenVersion, takenVersion is null ? null : versionFrom, takenCode, takenCode is null ? null : codeFrom);
+        int? takenNumber = null;
+        if (!string.IsNullOrWhiteSpace(buildNumber))
+        {
+            if (int.TryParse(buildNumber.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out int number) && PlayerSettings.IsIOSBuildNumber(number))
+            {
+                takenNumber = number;
+            }
+            else
+            {
+                string refused = $"{buildNumberFrom} gives the build number '{buildNumber}', which is not a whole number from 1, as App Store Connect takes";
+                problem = problem is null ? refused : $"{problem}; and {refused}";
+            }
+        }
+
+        return new BuildOverrides(takenVersion, takenVersion is null ? null : versionFrom, takenCode, takenCode is null ? null : codeFrom, takenNumber, takenNumber is null ? null : buildNumberFrom);
     }
 
-    /// <summary>What the environment gives: <see cref="VersionVariable"/> and <see cref="AndroidVersionCodeVariable"/>.</summary>
+    /// <summary>What the environment gives: <see cref="VersionVariable"/>, <see cref="AndroidVersionCodeVariable"/> and <see cref="IOSBuildNumberVariable"/>.</summary>
     /// <param name="environment">Reads a variable: <see cref="Environment.GetEnvironmentVariable(string)"/> unless a test says.</param>
-    /// <param name="problem">Why one of them cannot be taken; null where both can.</param>
+    /// <param name="problem">Why one of them, or each, cannot be taken; null where all can.</param>
     public static BuildOverrides FromEnvironment(Func<string, string?> environment, out string? problem)
     {
         ArgumentNullException.ThrowIfNull(environment);
-        return Of(environment(VersionVariable), environment(AndroidVersionCodeVariable), VersionVariable, AndroidVersionCodeVariable, out problem);
+        return Of(environment(VersionVariable), environment(AndroidVersionCodeVariable), VersionVariable, AndroidVersionCodeVariable, out problem, environment(IOSBuildNumberVariable), IOSBuildNumberVariable);
     }
 
     /// <summary>These, and for what they do not say, <paramref name="under"/>'s: the command line's over the environment's.</summary>
@@ -96,10 +121,12 @@ public sealed record BuildOverrides(string? Version, string? VersionFrom, int? A
             Version ?? under.Version,
             Version is null ? under.VersionFrom : VersionFrom,
             AndroidVersionCode ?? under.AndroidVersionCode,
-            AndroidVersionCode is null ? under.AndroidVersionCodeFrom : AndroidVersionCodeFrom);
+            AndroidVersionCode is null ? under.AndroidVersionCodeFrom : AndroidVersionCodeFrom,
+            IOSBuildNumber ?? under.IOSBuildNumber,
+            IOSBuildNumber is null ? under.IOSBuildNumberFrom : IOSBuildNumberFrom);
     }
 
-    /// <summary>A game's Player as this build is made with: its Version and its Android version code as these say, where they say them.</summary>
+    /// <summary>A game's Player as this build is made with: its Version, its Android version code and its iOS build number as these say, where they say them.</summary>
     /// <param name="player">The Player read for this build, which is changed and given back; never written.</param>
     public PlayerSettings Applied(PlayerSettings player)
     {
@@ -114,6 +141,11 @@ public sealed record BuildOverrides(string? Version, string? VersionFrom, int? A
             player.AndroidVersionCode = code;
         }
 
+        if (IOSBuildNumber is { } number)
+        {
+            player.IOSBuildNumber = number;
+        }
+
         return player;
     }
 
@@ -124,6 +156,7 @@ public sealed record BuildOverrides(string? Version, string? VersionFrom, int? A
         {
             Version is null ? null : $"version {Version} from {VersionFrom}",
             AndroidVersionCode is null ? null : $"Android version code {AndroidVersionCode.Value.ToString(CultureInfo.InvariantCulture)} from {AndroidVersionCodeFrom}",
+            IOSBuildNumber is null ? null : $"iOS build number {IOSBuildNumber.Value.ToString(CultureInfo.InvariantCulture)} from {IOSBuildNumberFrom}",
         }.OfType<string>());
 
     /// <summary>Whether a version is whole numbers between dots, one to four of them.</summary>

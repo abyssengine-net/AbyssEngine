@@ -301,6 +301,37 @@ public sealed class BuildSettingsViewModel
         }
     }
 
+    /// <summary>
+    /// Whether Build makes an iOS game an <c>.ipa</c> for App Store Connect, signed for the App Store,
+    /// rather than an app to install; Build And Run makes an app whatever it says. Written at once.
+    /// </summary>
+    public bool IOSAppStore
+    {
+        get => _settings.IOSAppStore;
+        set
+        {
+            if (_settings.IOSAppStore != value)
+            {
+                _settings.IOSAppStore = value;
+                Save();
+            }
+        }
+    }
+
+    /// <summary>Whether a build for App Store Connect is sent there once it is made, Player's build number raised after; only with <see cref="IOSAppStore"/>. Written at once.</summary>
+    public bool IOSUpload
+    {
+        get => _settings.IOSUpload;
+        set
+        {
+            if (_settings.IOSUpload != value)
+            {
+                _settings.IOSUpload = value;
+                Save();
+            }
+        }
+    }
+
     /// <summary>Ticks a scene into the build, or takes it out, keeping its place in the list.</summary>
     public void Toggle(int at)
     {

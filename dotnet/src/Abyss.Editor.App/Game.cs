@@ -554,6 +554,54 @@ internal sealed class GameProject : IPlayerPublisher
         }
     }
 
+    /// <summary>
+    /// Has Xcode export an archive for App Store Connect — <c>xcodebuild -exportArchive</c>, allowed
+    /// to ask Apple for what signing needs, so the team's App Store profile is made where there is
+    /// none, with the Apple Account signed in to Xcode — writing the <c>.ipa</c>, or sending it, as
+    /// the options say.
+    /// </summary>
+    public IReadOnlyList<string> ExportIOS(string archive, string options, string exported, IOSChoice ios, CancellationToken stop)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(archive);
+        ArgumentException.ThrowIfNullOrEmpty(options);
+        ArgumentException.ThrowIfNullOrEmpty(exported);
+        ArgumentNullException.ThrowIfNull(ios);
+
+        var start = new ProcessStartInfo("/usr/bin/xcrun")
+        {
+            UseShellExecute = false,
+            CreateNoWindow = true,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+        };
+
+        foreach (string argument in (string[])["xcodebuild", "-exportArchive", "-archivePath", archive, "-exportPath", exported, "-exportOptionsPlist", options, "-allowProvisioningUpdates"])
+        {
+            start.ArgumentList.Add(argument);
+        }
+
+        start.Environment["DEVELOPER_DIR"] = ios.Tools.Developer;
+        try
+        {
+            Ran done = Run(start, stop, "xcodebuild could not be started: Xcode has it");
+            if (done.ExitCode == 0)
+            {
+                return [];
+            }
+
+            // xcodebuild says why on standard error, as "error: …" lines, its own last.
+            string[] said = [.. (done.Errors + "\n" + done.Output).Split('\n', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
+                .Where(line => line.Contains("error:", StringComparison.Ordinal))
+                .Select(line => line[(line.IndexOf("error:", StringComparison.Ordinal) + 6)..].Trim())
+                .Distinct(StringComparer.Ordinal)];
+            return [said.Length > 0 ? $"Xcode could not export the app for App Store Connect: {string.Join(" ", said)}" : $"xcodebuild -exportArchive ended with {done.ExitCode}"];
+        }
+        catch (GameProjectException missing)
+        {
+            return [missing.Message];
+        }
+    }
+
     /// <summary>What a tool said, run to its end: its exit code, its two outputs, and whether it was stopped.</summary>
     internal readonly record struct Ran(int ExitCode, string Output, string Errors, bool Stopped);
 

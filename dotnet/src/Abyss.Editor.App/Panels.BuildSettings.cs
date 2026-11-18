@@ -250,6 +250,28 @@ internal sealed partial class Panels
                 Tooltips.ForItem(build.IOSDevice
                     ? "Signed for Player › iOS's Team ID, with the certificate and development profile Xcode makes where this Mac has none; Build And Run installs it on the iPhone or iPad plugged in"
                     : "Built for the Simulator on this Mac, which needs no team; Build And Run starts a simulated iPhone");
+
+                bool store = build.IOSAppStore;
+                if (ImGui.Checkbox("App Store (TestFlight)", ref store))
+                {
+                    _buildLater += () => build.IOSAppStore = store;
+                }
+
+                BuildPlaced("ios-app-store");
+                Tooltips.ForItem("Build makes the .ipa App Store Connect takes, signed by Xcode for the App Store for Player › iOS's Team ID; Build And Run always makes an app, for the Simulator or the device");
+                if (build.IOSAppStore)
+                {
+                    ImGui.Indent();
+                    bool upload = build.IOSUpload;
+                    if (ImGui.Checkbox("Upload to App Store Connect", ref upload))
+                    {
+                        _buildLater += () => build.IOSUpload = upload;
+                    }
+
+                    BuildPlaced("ios-upload");
+                    Tooltips.ForItem("Sends the .ipa to App Store Connect with the Apple Account signed in to Xcode, for TestFlight, then raises Player › iOS's Build Number by one");
+                    ImGui.Unindent();
+                }
             }
 
             if (shown == GamePlatform.Android)

@@ -331,6 +331,16 @@ public sealed class PlayerSettingsTests : IDisposable
         Assert.Contains("\"team\": \"5KP73JJQPH\"", teamed.ToJson(), StringComparison.Ordinal);
         Assert.Equal("5KP73JJQPH", PlayerSettings.Parse(teamed.ToJson()).IOSTeam);
         Assert.Equal("5KP73JJQPH", teamed.Copy().IOSTeam);
+
+        // The build number 1 until one is kept, written alone, read back and copied; one App Store
+        // Connect does not take, read as none.
+        Assert.Equal((null, 1), (new PlayerSettings().IOSBuildNumber, new PlayerSettings().EffectiveIOSBuildNumber));
+        var numbered = new PlayerSettings { IOSBuildNumber = 12 };
+        Assert.Contains("\"buildNumber\": 12", numbered.ToJson(), StringComparison.Ordinal);
+        Assert.Equal(12, PlayerSettings.Parse(numbered.ToJson()).EffectiveIOSBuildNumber);
+        Assert.Equal(12, numbered.Copy().IOSBuildNumber);
+        Assert.Null(PlayerSettings.Parse("""{ "abyssPlayer": 1, "ios": { "buildNumber": 0 } }""").IOSBuildNumber);
+        Assert.False(PlayerSettings.IsIOSBuildNumber(0));
     }
 
     /// <summary>A Team ID is ten capital letters and digits, as Apple gives one.</summary>

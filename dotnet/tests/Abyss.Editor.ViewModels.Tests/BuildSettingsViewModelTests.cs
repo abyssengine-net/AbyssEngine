@@ -264,8 +264,9 @@ public sealed class BuildSettingsViewModelTests : IDisposable
 
     /// <summary>
     /// iOS is built on a Mac alone, into <c>builds/ios</c>, an app installed on a device, with a phone's
-    /// shaders and Android's ASTC textures; picked on a Mac without Xcode, it is not built and says
-    /// what is missing, nor is anything asked of Xcode while another platform is shown.
+    /// shaders and its own tab's ASTC textures; picked on a Mac without Xcode, it is not built and says
+    /// what is missing, nor is anything asked of Xcode while another platform is shown. Run On and
+    /// App Store are written into the game's Build Settings at once.
     /// </summary>
     [Fact]
     public void IOSIsBuiltOnAMacWithXcode()
@@ -298,6 +299,13 @@ public sealed class BuildSettingsViewModelTests : IDisposable
         build.Build(andRun: false);
         Assert.False(editor.Build.Busy);
         Assert.Equal($"{GameBuilder.BuildsFolder}/ios", build.Destination);
+
+        Assert.Equal((false, false), (build.IOSDevice, build.IOSAppStore));
+        build.IOSDevice = true;
+        build.IOSAppStore = true;
+        build.IOSUpload = true;
+        BuildSettings written = BuildSettings.Read(editor.Project.Home);
+        Assert.Equal((true, true, true), (written.IOSDevice, written.IOSAppStore, written.IOSUpload));
     }
 
     /// <summary>

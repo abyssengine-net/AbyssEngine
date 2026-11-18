@@ -10,6 +10,16 @@ namespace Abyss.Editor.ViewModels;
 /// <param name="Sdk">The version of its SDKs for iOS and the Simulator, <c>26.1</c>.</param>
 public sealed record IOSTools(string Developer, string Sdk);
 
+/// <summary>
+/// What an app's <c>Info.plist</c> says of the Xcode and the Mac that built it, as Xcode writes it,
+/// which App Store Connect reads to tell an SDK and an Xcode it takes from one it does not.
+/// </summary>
+/// <param name="Xcode">Xcode's version as <c>DTXcode</c> says it: <c>2611</c> for 26.1.1.</param>
+/// <param name="XcodeBuild">Xcode's build, <c>DTXcodeBuild</c>: <c>17B100</c>.</param>
+/// <param name="SdkBuild">The SDK's build, <c>DTSDKBuild</c> and <c>DTPlatformBuild</c>: <c>23B77</c>.</param>
+/// <param name="MachineBuild">The Mac's macOS build, <c>BuildMachineOSBuild</c>: <c>25F84</c>.</param>
+public sealed record XcodeToolchain(string Xcode, string XcodeBuild, string SdkBuild, string MachineBuild);
+
 /// <summary>Finds Xcode for an iOS build: where it is, or null with what is missing; see <see cref="IOSBuildSupport.Find(out IReadOnlyList{string})"/>.</summary>
 public delegate IOSTools? IOSToolsFinder(out IReadOnlyList<string> missing);
 
@@ -103,6 +113,62 @@ public static class IOSBuildSupport
         }
 
         return Version("iPhoneOS") is { } device && Version("iPhoneSimulator") is not null ? device : null;
+    }
+
+    /// <summary>
+    /// What an app built with <paramref name="tools"/>, for the Simulator or a device, says of its
+    /// Xcode and this Mac (<see cref="XcodeToolchain"/>), read from Xcode's <c>version.plist</c>, the
+    /// SDK's <c>SystemVersion.plist</c> and macOS's; null where one cannot be read.
+    /// </summary>
+    public static XcodeToolchain? Toolchain(IOSTools tools, bool simulator) =>
+        Toolchain(tools, simulator, "/System/Library/CoreServices/SystemVersion.plist");
+
+    /// <summary>As <see cref="Toolchain(IOSTools, bool)"/>, macOS's own <c>SystemVersion.plist</c> at <paramref name="machine"/>.</summary>
+    internal static XcodeToolchain? Toolchain(IOSTools tools, bool simulator, string machine)
+    {
+        ArgumentNullException.ThrowIfNull(tools);
+        string platform = simulator ? "iPhoneSimulator" : "iPhoneOS";
+        string sdk = Path.Combine(tools.Developer, "Platforms", platform + ".platform", "Developer", "SDKs", platform + ".sdk", "System", "Library", "CoreServices", "SystemVersion.plist");
+        string? xcode = Read(Path.GetFullPath(Path.Combine(tools.Developer, "..", "version.plist")), "CFBundleShortVersionString");
+        return xcode is not null
+            && XcodeNumber(xcode) is { } number
+            && Read(Path.GetFullPath(Path.Combine(tools.Developer, "..", "version.plist")), "ProductBuildVersion") is { } xcodeBuild
+            && Read(sdk, "ProductBuildVersion") is { } sdkBuild
+            && Read(machine, "ProductBuildVersion") is { } machineBuild
+                ? new XcodeToolchain(number, xcodeBuild, sdkBuild, machineBuild)
+                : null;
+
+        static string? Read(string plist, string key)
+        {
+            try
+            {
+                return System.Xml.Linq.XDocument.Load(plist).Root?.Element("dict")?.Elements("key")
+                    .FirstOrDefault(said => said.Value == key)?.ElementsAfterSelf().FirstOrDefault()?.Value is { Length: > 0 } value ? value : null;
+            }
+            catch (Exception unread) when (unread is IOException or UnauthorizedAccessException or System.Xml.XmlException)
+            {
+                return null;
+            }
+        }
+    }
+
+    /// <summary>
+    /// Xcode's version as <c>DTXcode</c> says it, its major in two digits, its minor and its patch in
+    /// one each: <c>2611</c> for 26.1.1, <c>1640</c> for 16.4; null for one that is not numbers.
+    /// </summary>
+    internal static string? XcodeNumber(string version)
+    {
+        string[] parts = version.Split('.');
+        int[] numbers = new int[3];
+        for (int at = 0; at < parts.Length; at++)
+        {
+            if (at > 2 || !int.TryParse(parts[at], NumberStyles.None, CultureInfo.InvariantCulture, out numbers[at]) || (at > 0 && numbers[at] > 9))
+            {
+                return null;
+            }
+        }
+
+        return numbers[0] is >= 1 and <= 99 ? string.Create(CultureInfo.InvariantCulture, $"{numbers[0]:00}{numbers[1]}{numbers[2]}") : null;
     }
 
     /// <summary>The major number of an SDK's version, <c>26</c> of <c>26.1</c>; the largest there is where it has none, which no build takes.</summary>

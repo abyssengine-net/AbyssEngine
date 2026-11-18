@@ -79,6 +79,19 @@ public sealed class BuildSettings
     /// </summary>
     public bool IOSDevice { get; set; }
 
+    /// <summary>
+    /// Whether a build for iOS makes an <c>.ipa</c> for App Store Connect, signed for the App Store
+    /// with the team's Apple Distribution certificate, rather than an app to install. Build And Run
+    /// always makes an app, for the Simulator or the device as <see cref="IOSDevice"/> says.
+    /// </summary>
+    public bool IOSAppStore { get; set; }
+
+    /// <summary>
+    /// Whether a build for App Store Connect is sent there once it is made, with the Apple Account
+    /// signed in to Xcode, rather than left as an <c>.ipa</c> to send; only with <see cref="IOSAppStore"/>.
+    /// </summary>
+    public bool IOSUpload { get; set; }
+
     /// <summary>The scenes in the build, in its order: the first ticked is the one the game opens.</summary>
     public List<BuildScene> Scenes { get; } = [];
 
@@ -143,6 +156,8 @@ public sealed class BuildSettings
             if (root.TryGetProperty("ios", out JsonElement ios))
             {
                 settings.IOSDevice = ios.TryGetProperty("device", out JsonElement device) && device.ValueKind == JsonValueKind.True;
+                settings.IOSAppStore = ios.TryGetProperty("appStore", out JsonElement store) && store.ValueKind == JsonValueKind.True;
+                settings.IOSUpload = ios.TryGetProperty("upload", out JsonElement upload) && upload.ValueKind == JsonValueKind.True;
             }
 
             if (root.TryGetProperty("scenes", out JsonElement scenes))
@@ -197,10 +212,24 @@ public sealed class BuildSettings
                 writer.WriteEndObject();
             }
 
-            if (IOSDevice)
+            if (IOSDevice || IOSAppStore || IOSUpload)
             {
                 writer.WriteStartObject("ios");
-                writer.WriteBoolean("device", true);
+                if (IOSDevice)
+                {
+                    writer.WriteBoolean("device", true);
+                }
+
+                if (IOSAppStore)
+                {
+                    writer.WriteBoolean("appStore", true);
+                }
+
+                if (IOSUpload)
+                {
+                    writer.WriteBoolean("upload", true);
+                }
+
                 writer.WriteEndObject();
             }
 
@@ -249,7 +278,7 @@ public sealed class BuildSettings
     {
         ArgumentNullException.ThrowIfNull(database);
 
-        var resolved = new BuildSettings { Product = Product, Width = Width, Height = Height, AndroidAppBundle = AndroidAppBundle, IOSDevice = IOSDevice };
+        var resolved = new BuildSettings { Product = Product, Width = Width, Height = Height, AndroidAppBundle = AndroidAppBundle, IOSDevice = IOSDevice, IOSAppStore = IOSAppStore, IOSUpload = IOSUpload };
         foreach (BuildScene scene in Scenes)
         {
             string path = database.Resolve(scene.Guid, scene.Path) ?? scene.Path;

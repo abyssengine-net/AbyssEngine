@@ -84,20 +84,35 @@ public sealed class BuildSettingsTests : IDisposable
     }
 
     /// <summary>
-    /// A build for iOS is for the Simulator until a game says a device, nothing written of it till
-    /// then; said, it is written, read back and kept through resolving.
+    /// A build for iOS is for the Simulator until a game says a device, and an app to install until
+    /// it says App Store Connect, nothing written of either till then; each said is written alone,
+    /// read back and kept through resolving.
     /// </summary>
     [Fact]
     public void AnIOSBuildIsForTheSimulatorUntilADeviceIsChosen()
     {
         Assert.False(new BuildSettings().IOSDevice);
+        Assert.False(new BuildSettings().IOSAppStore);
         Assert.DoesNotContain("\"ios\"", new BuildSettings().ToJson(), StringComparison.Ordinal);
 
         var device = new BuildSettings { IOSDevice = true };
         Assert.True(BuildSettings.Parse(device.ToJson()).IOSDevice);
+        Assert.False(BuildSettings.Parse(device.ToJson()).IOSAppStore);
         string assets = Path.Combine(_root, "assets");
         Directory.CreateDirectory(assets);
         Assert.True(device.Resolved(AssetDatabase.Open(assets)).IOSDevice);
+
+        var store = new BuildSettings { IOSAppStore = true };
+        Assert.Contains("\"appStore\": true", store.ToJson(), StringComparison.Ordinal);
+        Assert.DoesNotContain("\"device\"", store.ToJson(), StringComparison.Ordinal);
+        Assert.True(BuildSettings.Parse(store.ToJson()).IOSAppStore);
+        Assert.True(store.Resolved(AssetDatabase.Open(assets)).IOSAppStore);
+
+        var sent = new BuildSettings { IOSAppStore = true, IOSUpload = true };
+        Assert.Contains("\"upload\": true", sent.ToJson(), StringComparison.Ordinal);
+        Assert.True(BuildSettings.Parse(sent.ToJson()).IOSUpload);
+        Assert.False(BuildSettings.Parse(store.ToJson()).IOSUpload);
+        Assert.True(sent.Resolved(AssetDatabase.Open(assets)).IOSUpload);
     }
 
     /// <summary>A game with no settings builds nothing in particular: no scene, the window a build assumes, no name.</summary>
