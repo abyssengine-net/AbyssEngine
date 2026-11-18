@@ -377,15 +377,29 @@ const QUIET_ANDROID: &str = ",winit::platform_impl::android=error";
 #[cfg(not(target_os = "android"))]
 const QUIET_ANDROID: &str = "";
 
-/// On iOS, winit's iOS events from errors up, and not its warnings or its notes.
+/// On iOS, winit's iOS events from errors up, and not its warnings or its notes; and not what
+/// `bevy_winit` says of a cursor and a screen, which a phone has none and one of.
 ///
-/// It warns of every call iOS has no answer to (winit 0.30.13, `src/platform_impl/ios/window.rs`),
-/// and the engine asks whether the window is minimized and maximized every frame, as it asks a
-/// desktop's; and it notes each event it handles outside the frame's loop (`app_state.rs`). Built
-/// for the Simulator, CubeGrid wrote 1,800 such lines in five seconds and nothing else.
-/// `RUST_LOG=winit::platform_impl::ios=warn` brings them back.
+/// - **winit** warns of every call iOS has no answer to (winit 0.30.13,
+///   `src/platform_impl/ios/window.rs`), and the engine asks whether the window is minimized and
+///   maximized every frame, as it asks a desktop's; and it notes each event it handles outside the
+///   frame's loop (`app_state.rs`). Built for the Simulator, CubeGrid wrote 1,800 such lines in
+///   five seconds and nothing else.
+/// - **`bevy_winit`** makes the window as iOS starts the app (bevy_winit 0.19.1,
+///   `src/state.rs:173-181`), and where no frame runs before it, its cursor system's first frame
+///   takes the window's cursor options as changed and has winit let go of the cursor
+///   (`src/system.rs:591-617`), which winit refuses on iOS: an error from `winit_windows`, whose
+///   other words are warnings of the screen a window opens on, and a warning from `system`, whose
+///   other warnings are of what an iOS game does not do, an exclusive video mode, a window dragged
+///   or made transparent, and whose notes are of the window made. The game cannot tell which start
+///   it gets, nor do anything about it.
+///
+/// `RUST_LOG=winit::platform_impl::ios=warn,bevy_winit=warn` brings them back.
+#[cfg(any(test, target_os = "ios"))]
+const IOS_QUIET: &str =
+    ",winit::platform_impl::ios=error,bevy_winit::winit_windows=off,bevy_winit::system=error";
 #[cfg(target_os = "ios")]
-const QUIET_IOS: &str = ",winit::platform_impl::ios=error";
+const QUIET_IOS: &str = IOS_QUIET;
 #[cfg(not(target_os = "ios"))]
 const QUIET_IOS: &str = "";
 
@@ -565,6 +579,27 @@ mod tests {
         assert!(
             !said.iter().any(|(_, _, message)| message == "a warning Bevy keeps out of the way")
         );
+    }
+
+    /// On iOS, winit's iOS warnings and what `bevy_winit` says of a cursor and a screen are left out;
+    /// `bevy_winit`'s errors from its systems, and everyone else's word, are not.
+    #[test]
+    fn on_ios_bevy_s_word_of_a_cursor_and_a_screen_is_not_kept() {
+        use bevy_log::tracing::{self, Level};
+
+        let quiet = EnvFilter::builder().parse_lossy(format!("{}{IOS_QUIET}", Level::INFO));
+        let subscriber = bevy_log::tracing_subscriber::registry().with(quiet);
+        tracing::subscriber::with_default(subscriber, || {
+            assert!(!tracing::enabled!(target: "bevy_winit::winit_windows", Level::ERROR));
+            assert!(!tracing::enabled!(target: "bevy_winit::winit_windows", Level::WARN));
+            assert!(!tracing::enabled!(target: "bevy_winit::system", Level::WARN));
+            assert!(!tracing::enabled!(target: "winit::platform_impl::ios::window", Level::WARN));
+            assert!(tracing::enabled!(target: "bevy_winit::system", Level::ERROR));
+            assert!(!tracing::enabled!(target: "bevy_winit::system", Level::INFO));
+            assert!(tracing::enabled!(target: "winit::platform_impl::ios::window", Level::ERROR));
+            assert!(tracing::enabled!(target: "player", Level::INFO));
+            assert!(tracing::enabled!(target: "bevy_render::renderer", Level::WARN));
+        });
     }
 
     /// `bevy_winit`'s warning about a window already closed is left out, and its errors are not.

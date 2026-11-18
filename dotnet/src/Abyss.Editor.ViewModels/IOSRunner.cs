@@ -21,9 +21,19 @@ public sealed record IOSSimulator(string Udid, string Name, string System, strin
     public bool IPhone => Name.StartsWith("iPhone", StringComparison.Ordinal);
 }
 
+/// <summary>An iPhone or an iPad this Mac knows, as <c>devicectl list devices</c> says it.</summary>
+/// <param name="Identifier">What <c>devicectl</c> names it by.</param>
+/// <param name="Name">What its owner called it: <c>Jane's iPhone</c>.</param>
+/// <param name="Udid">Its UDID, which a provisioning profile lists it by.</param>
+/// <param name="Model">What it is: <c>iPhone 16e</c>.</param>
+/// <param name="Connected">Whether this Mac reaches it now, plugged in or on its network.</param>
+/// <param name="DeveloperMode">Whether its Developer Mode is on, without which it starts no app a developer signed.</param>
+public sealed record IOSDevice(string Identifier, string Name, string Udid, string Model, bool Connected, bool DeveloperMode);
+
 /// <summary>
-/// Build And Run for the iOS Simulator: the app installed on a simulated iPhone, the game started on
-/// it, and what it writes said in the Console as it plays, until it ends or the next Build And Run.
+/// Build And Run for iOS: the app installed on a simulated iPhone, or on the iPhone or iPad plugged
+/// in, the game started on it, and what it writes said in the Console as it plays, until it ends or
+/// the next Build And Run.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -38,6 +48,11 @@ public sealed record IOSSimulator(string Udid, string Name, string System, strin
 /// following of it. The game is a process of this Mac's, so it is watched as one, and the files
 /// are read as they grow: the engine's log on standard error, an error and a warning as its levels
 /// say them, and the game's own lines on standard output.
+/// </para>
+/// <para>
+/// <b>On a device, with <c>devicectl</c></b>: the first iPhone or iPad this Mac reaches, its
+/// Developer Mode asked for; the app installed, and started with its console, whose lines are said
+/// as the engine's log says them.
 /// </para>
 /// <para>
 /// Off the interface thread, from start to end; the Console takes a line from any thread.
@@ -89,6 +104,101 @@ public sealed partial class IOSRunner : IDisposable
             _playing?.Dispose();
             _playing = null;
         }
+    }
+
+    /// <summary>
+    /// Installs <paramref name="app"/>, built for a device, on the iPhone or iPad plugged in, and starts
+    /// it, what it writes said in the Console as it plays; the game an earlier call started stops
+    /// being followed.
+    /// </summary>
+    /// <param name="tools">The Xcode whose <c>devicectl</c> reaches the device.</param>
+    /// <param name="app">The app, its whole path.</param>
+    /// <param name="identifier">Its bundle identifier, which the device starts it by.</param>
+    /// <param name="name">What the game is called, as the Console says it.</param>
+    public void RunOnDevice(IOSTools tools, string app, string identifier, string name)
+    {
+        ArgumentNullException.ThrowIfNull(tools);
+        ArgumentException.ThrowIfNullOrEmpty(app);
+        ArgumentException.ThrowIfNullOrEmpty(identifier);
+
+        CancellationToken stop;
+        lock (_lock)
+        {
+            _playing?.Cancel();
+            _playing?.Dispose();
+            _playing = new CancellationTokenSource();
+            stop = _playing.Token;
+        }
+
+        _ = Task.Run(() => PlayOnDevice(tools, app, identifier, name, stop), stop);
+    }
+
+    /// <summary>The iPhones and iPads this Mac knows, as <c>devicectl list devices</c> writes them to a JSON file, the stable way it says them to a program.</summary>
+    /// <exception cref="IOException"><c>devicectl</c> could not be run, or said nothing.</exception>
+    public static IReadOnlyList<IOSDevice> Devices(IOSTools tools)
+    {
+        ArgumentNullException.ThrowIfNull(tools);
+        string file = Path.Combine(Path.GetTempPath(), $"abyss-devices-{Guid.NewGuid():N}.json");
+        try
+        {
+            (int exit, _, string errors) = Ran(tools.Developer, ["devicectl", "list", "devices", "-q", "-j", file], CancellationToken.None);
+            if (exit != 0 || !File.Exists(file))
+            {
+                throw new IOException($"devicectl could not list the devices: {errors.Trim()}");
+            }
+
+            return Devices(File.ReadAllText(file));
+        }
+        catch (JsonException unread)
+        {
+            throw new IOException($"devicectl's list of devices could not be read: {unread.Message}", unread);
+        }
+        finally
+        {
+            File.Delete(file);
+        }
+    }
+
+    /// <summary>The physical iPhones and iPads in <c>devicectl list devices -j</c>'s JSON, paired with this Mac; none of a watch, a TV or a simulated one.</summary>
+    /// <exception cref="JsonException">It is not what devicectl writes.</exception>
+    public static IReadOnlyList<IOSDevice> Devices(string json)
+    {
+        ArgumentNullException.ThrowIfNull(json);
+        using JsonDocument document = JsonDocument.Parse(json);
+        var devices = new List<IOSDevice>();
+        if (!document.RootElement.TryGetProperty("result", out JsonElement result) || !result.TryGetProperty("devices", out JsonElement all))
+        {
+            return devices;
+        }
+
+        foreach (JsonElement device in all.EnumerateArray())
+        {
+            JsonElement hardware = Section(device, "hardwareProperties");
+            JsonElement properties = Section(device, "deviceProperties");
+            JsonElement connection = Section(device, "connectionProperties");
+            if (Text(hardware, "platform") != "iOS" || Text(hardware, "reality") != "physical" || Text(connection, "pairingState") != "paired"
+                || Text(device, "identifier") is not { } identifier || Text(hardware, "udid") is not { } udid)
+            {
+                continue;
+            }
+
+            string model = Text(hardware, "marketingName") ?? Text(hardware, "deviceType") ?? "iOS device";
+            devices.Add(new IOSDevice(
+                identifier,
+                Text(properties, "name") ?? model,
+                udid,
+                model,
+                Text(connection, "tunnelState") is { } tunnel && tunnel != "unavailable" && tunnel != "disconnected",
+                Text(properties, "developerModeStatus") == "enabled"));
+        }
+
+        return devices;
+
+        static JsonElement Section(JsonElement element, string name) =>
+            element.TryGetProperty(name, out JsonElement section) && section.ValueKind == JsonValueKind.Object ? section : default;
+
+        static string? Text(JsonElement element, string name) =>
+            element.ValueKind == JsonValueKind.Object && element.TryGetProperty(name, out JsonElement value) && value.ValueKind == JsonValueKind.String ? value.GetString() : null;
     }
 
     /// <summary>The simulated devices <c>simctl list devices available -j</c> says there are, each with the iOS it runs; none of another system's.</summary>
@@ -178,6 +288,29 @@ public sealed partial class IOSRunner : IDisposable
         return (severity, leveled.Groups["text"].Value);
     }
 
+    /// <summary>
+    /// A line <c>devicectl</c>'s launch writes as it follows the game on a device, as the Console
+    /// says it: the game's own as <see cref="Line"/> says them; <c>devicectl</c>'s error as an error;
+    /// what it says of its own progress, a tunnel acquired, the app launched and waited on, not said,
+    /// as the editor says it is playing the game.
+    /// </summary>
+    public static (LogSeverity Severity, string Text)? DeviceLine(string line)
+    {
+        ArgumentNullException.ThrowIfNull(line);
+        string plain = Colors().Replace(line, string.Empty).Trim();
+        if (Progress().IsMatch(plain)
+            || plain.StartsWith("Launched application with ", StringComparison.Ordinal)
+            || plain.StartsWith("Waiting for the application to terminate", StringComparison.Ordinal))
+        {
+            return null;
+        }
+
+        return plain.StartsWith("ERROR: ", StringComparison.Ordinal) ? (LogSeverity.Error, plain["ERROR: ".Length..]) : Line(line);
+    }
+
+    [GeneratedRegex(@"^\d{2}:\d{2}:\d{2}\s{2}")]
+    private static partial Regex Progress();
+
     [GeneratedRegex(@"\x1b\[[0-9;]*m")]
     private static partial Regex Colors();
 
@@ -249,6 +382,176 @@ public sealed partial class IOSRunner : IDisposable
         catch (OperationCanceledException)
         {
             // The next Build And Run, or the editor closing.
+        }
+    }
+
+    /// <summary>The whole of Build And Run on a device, said in the Console as it goes.</summary>
+    private static void PlayOnDevice(IOSTools tools, string app, string identifier, string name, CancellationToken stop)
+    {
+        try
+        {
+            IReadOnlyList<IOSDevice> devices = Devices(tools);
+            if (devices.FirstOrDefault(device => device.Connected) is not { } device)
+            {
+                Log.Write(LogSeverity.Error, Source, devices.Count == 0
+                    ? "no iPhone or iPad is plugged in to install the game on: plug one in by USB, unlock it and trust this Mac, then Build And Run again"
+                    : $"{devices[0].Name} is not reached: plug it in by USB and unlock it, then Build And Run again");
+                return;
+            }
+
+            if (!device.DeveloperMode)
+            {
+                Log.Write(LogSeverity.Error, Source, $"{device.Name} starts no app a developer signed until its Developer Mode is on: Settings > Privacy & Security > Developer Mode, then restart it and Build And Run again");
+                return;
+            }
+
+            Log.Write(LogSeverity.Info, Source, $"installing {Path.GetFileName(app)} on {device.Name}");
+            (int installed, string installOutput, string installErrors) = Ran(tools.Developer, ["devicectl", "device", "install", "app", "--device", device.Identifier, app], stop);
+            if (installed != 0)
+            {
+                Log.Write(LogSeverity.Error, Source, $"{name} could not be installed on {device.Name}: {Said(installErrors, installOutput)}");
+                return;
+            }
+
+            Log.Write(LogSeverity.Info, Source, $"playing {name} on {device.Name}");
+            FollowConsole(tools.Developer, ["devicectl", "device", "process", "launch", "--console", "--terminate-existing", "--device", device.Identifier, identifier], name, device.Name, stop);
+        }
+        catch (Exception failed) when (failed is IOException or Win32Exception or InvalidOperationException)
+        {
+            Log.Write(LogSeverity.Error, Source, $"{name} could not be run on the device: {failed.Message}");
+        }
+        catch (OperationCanceledException)
+        {
+            // The next Build And Run, or the editor closing.
+        }
+    }
+
+    /// <summary>What a tool said went wrong, its lines in one, its errors first.</summary>
+    private static string Said(string errors, string output) =>
+        string.Join(" ", (errors + "\n" + output).Split('\n', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries));
+
+    /// <summary>
+    /// Runs <c>devicectl</c>'s launch with the game's console, saying each line it writes in the
+    /// Console until the game ends, or it is told to stop: then <c>devicectl</c> is killed rather
+    /// than asked to end, as a signal it is sent it hands the game, which goes on playing.
+    /// </summary>
+    private static void FollowConsole(string developer, string[] arguments, string name, string device, CancellationToken stop)
+    {
+        var start = new ProcessStartInfo("/usr/bin/xcrun")
+        {
+            UseShellExecute = false,
+            CreateNoWindow = true,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+        };
+        foreach (string argument in arguments)
+        {
+            start.ArgumentList.Add(argument);
+        }
+
+        start.Environment["DEVELOPER_DIR"] = developer;
+        using Process launch = Process.Start(start) ?? throw new IOException("devicectl could not be started");
+        using CancellationTokenRegistration stopping = stop.Register(() =>
+        {
+            try
+            {
+                launch.Kill(entireProcessTree: true);
+            }
+            catch (Exception gone) when (gone is InvalidOperationException or Win32Exception)
+            {
+                // It ended on its own.
+            }
+        });
+        // Both outputs are read at once, standard error's on a thread of the process's own.
+        var console = new DeviceConsole(name, device);
+        var gate = new Lock();
+        void Take(string? text)
+        {
+            if (text is not { Length: > 0 })
+            {
+                return;
+            }
+
+            lock (gate)
+            {
+                foreach ((LogSeverity severity, string said) in console.Take(text))
+                {
+                    Log.Write(severity, Source, said);
+                }
+            }
+        }
+
+        launch.ErrorDataReceived += (_, line) => Take(line.Data);
+        launch.BeginErrorReadLine();
+        while (launch.StandardOutput.ReadLine() is { } line)
+        {
+            Take(line);
+        }
+
+        launch.WaitForExit();
+        if (!stop.IsCancellationRequested)
+        {
+            lock (gate)
+            {
+                (LogSeverity severity, string said) = console.End();
+                Log.Write(severity, Source, said);
+            }
+        }
+    }
+
+    /// <summary>
+    /// What <c>devicectl</c>'s launch writes, as the Console says it: before it says the game was
+    /// launched, kept back, as it is its own; once it has, the game's lines as
+    /// <see cref="DeviceLine"/> says them, those kept back first; at its end, that the game ended,
+    /// or why it could not be started, plainly, a locked device as one.
+    /// </summary>
+    /// <param name="name">What the game is called.</param>
+    /// <param name="device">The device's name.</param>
+    public sealed class DeviceConsole(string name, string device)
+    {
+        private const string Launched = "Launched application with ";
+        private const string Reason = "NSLocalizedFailureReason = ";
+        private readonly List<string> _before = [];
+        private bool _launched;
+
+        /// <summary>The lines to say for a line <c>devicectl</c> wrote; none while it is kept back.</summary>
+        public IReadOnlyList<(LogSeverity Severity, string Text)> Take(string line)
+        {
+            ArgumentNullException.ThrowIfNull(line);
+            if (_launched)
+            {
+                return DeviceLine(line) is { } said ? [said] : [];
+            }
+
+            // The game's first lines can come on one output before the other says it launched.
+            if (Colors().Replace(line, string.Empty).Trim().StartsWith(Launched, StringComparison.Ordinal))
+            {
+                _launched = true;
+                return [.. _before.Select(DeviceLine).OfType<(LogSeverity, string)>()];
+            }
+
+            _before.Add(line);
+            return [];
+        }
+
+        /// <summary>What to say as <c>devicectl</c> ends: that the game ended, or why it was not started.</summary>
+        public (LogSeverity Severity, string Text) End()
+        {
+            if (_launched)
+            {
+                return (LogSeverity.Info, $"{name} ended on {device}");
+            }
+
+            string[] said = [.. _before.Select(line => Colors().Replace(line, string.Empty).Trim())];
+            if (said.Any(line => line == "BSErrorCodeDescription = Locked"))
+            {
+                return (LogSeverity.Error, $"{name} could not be started, as {device} is locked: unlock it, then Build And Run again");
+            }
+
+            // The innermost reason, the last, is the plainest of Apple's errors nested in each other.
+            string? why = said.Where(line => line.StartsWith(Reason, StringComparison.Ordinal)).Select(line => line[Reason.Length..]).LastOrDefault()
+                ?? said.Where(line => line.StartsWith("ERROR: ", StringComparison.Ordinal)).Select(line => line["ERROR: ".Length..]).FirstOrDefault();
+            return (LogSeverity.Error, $"{name} could not be started on {device}: {why ?? "devicectl said nothing of why"}");
         }
     }
 

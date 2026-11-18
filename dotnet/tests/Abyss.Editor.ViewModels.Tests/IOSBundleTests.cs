@@ -104,6 +104,51 @@ public sealed class IOSBundleTests : IDisposable
         Assert.Equal(4, IOSBundle.Orientations(ScreenOrientation.Auto, pad: true).Count);
     }
 
+    /// <summary>
+    /// For a device, the app carries the provisioning profile it was signed with as
+    /// <c>embedded.mobileprovision</c> and asks for a 64-bit ARM device; its <c>Info.plist</c> says
+    /// it is a device's, as a Simulator's says it is not.
+    /// </summary>
+    [Fact]
+    public void ForADeviceTheAppCarriesItsProfile()
+    {
+        File.WriteAllText(Path.Combine(_folder, "Orbit"), "a game");
+        string profileFile = Path.Combine(_folder, "team.mobileprovision.in");
+        File.WriteAllText(profileFile, "a profile");
+        var profile = new ProvisioningProfile(profileFile, "iOS Team Provisioning Profile: *", "5KP73JJQPH", "5KP73JJQPH.*", ["PHONE"], DateTime.MaxValue, [], new System.Xml.Linq.XElement("dict"));
+        IOSChoice device = Simulator with { Simulator = false, Team = "5KP73JJQPH", Signed = new IOSSigned(new SigningIdentity(new string('A', 40), "Apple Development: Jane Doe (A1B2C3D4E5)", "5KP73JJQPH"), profile, "PHONE") };
+
+        string app = IOSBundle.Make(_folder, "Orbit", device, new PlayerSettings());
+
+        Assert.Equal("a profile", File.ReadAllText(Path.Combine(app, IOSBundle.ProfileName)));
+        Assert.Contains("<key>UIRequiredDeviceCapabilities</key>\n\t<array>\n\t\t<string>arm64</string>", File.ReadAllText(Path.Combine(app, "Info.plist")), StringComparison.Ordinal);
+        Assert.True(IOSBundle.ForDevice(app));
+
+        File.WriteAllText(Path.Combine(_folder, "Orbit"), "a game");
+        string simulated = IOSBundle.Make(_folder, "Orbit", Simulator, new PlayerSettings());
+        Assert.False(IOSBundle.ForDevice(simulated));
+        Assert.False(File.Exists(Path.Combine(simulated, IOSBundle.ProfileName)));
+        Assert.DoesNotContain("UIRequiredDeviceCapabilities", File.ReadAllText(Path.Combine(simulated, "Info.plist")), StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// An app is started by the bundle identifier it was built with, as its <c>Info.plist</c> says
+    /// it; one with no <c>Info.plist</c>, or one that names none or cannot be read, names none.
+    /// </summary>
+    [Fact]
+    public void AnAppIsStartedByTheIdentifierItWasBuiltWith()
+    {
+        File.WriteAllText(Path.Combine(_folder, "Orbit"), "a game");
+        string app = IOSBundle.Make(_folder, "Orbit", Simulator, new PlayerSettings());
+
+        Assert.Equal(Identifier, IOSBundle.Identifier(app));
+        Assert.Null(IOSBundle.Identifier(Path.Combine(_folder, "Nothing.app")));
+        File.WriteAllText(Path.Combine(app, "Info.plist"), "<plist version=\"1.0\"><dict><key>CFBundleName</key><string>Orbit</string></dict></plist>");
+        Assert.Null(IOSBundle.Identifier(app));
+        File.WriteAllText(Path.Combine(app, "Info.plist"), "not a plist");
+        Assert.Null(IOSBundle.Identifier(app));
+    }
+
     /// <summary>An iOS app is a <c>.app</c> folder with its <c>Info.plist</c> at its top; a Mac app's is in <c>Contents</c>, and a file is no app.</summary>
     [Fact]
     public void AnIOSAppIsToldFromAMacAppByItsInfoPlist()

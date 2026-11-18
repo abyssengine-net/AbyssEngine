@@ -51,6 +51,48 @@ public sealed class IOSRunnerTests : IDisposable
     }
 
     /// <summary>
+    /// What <c>devicectl list devices -j</c> writes, read: each physical iPhone and iPad paired with this
+    /// Mac, whether it is reached now and whether its Developer Mode is on; a watch, a simulated
+    /// device and one not paired left out.
+    /// </summary>
+    [Fact]
+    public void DevicectlsListIsReadIntoTheDevicesItReaches()
+    {
+        static string Device(string identifier, string name, string udid, string platform, string reality, string pairing, string tunnel, string developer) => $$"""
+            {
+              "identifier" : "{{identifier}}",
+              "deviceProperties" : { "name" : "{{name}}", "developerModeStatus" : "{{developer}}", "osVersionNumber" : "26.5" },
+              "hardwareProperties" : { "udid" : "{{udid}}", "platform" : "{{platform}}", "reality" : "{{reality}}", "marketingName" : "{{name}} model", "deviceType" : "iPhone" },
+              "connectionProperties" : { "pairingState" : "{{pairing}}", "tunnelState" : "{{tunnel}}" }
+            }
+            """;
+        string json = $$"""
+            {
+              "info" : { "jsonVersion" : 2 },
+              "result" : {
+                "devices" : [
+                  {{Device("CD4C", "Jane's iPhone", "00008140-000271400A7B801C", "iOS", "physical", "paired", "unavailable", "disabled")}},
+                  {{Device("AB12", "Jane's iPad", "00008103-0001", "iOS", "physical", "paired", "connected", "enabled")}},
+                  {{Device("WA7C", "Jane's Watch", "00008301-0002", "watchOS", "physical", "paired", "connected", "enabled")}},
+                  {{Device("SIM1", "iPhone 17", "SIM-UDID", "iOS", "virtual", "paired", "connected", "enabled")}},
+                  {{Device("NEW1", "A friend's iPhone", "00008140-0003", "iOS", "physical", "unpaired", "connected", "enabled")}}
+                ]
+              }
+            }
+            """;
+
+        IReadOnlyList<IOSDevice> devices = IOSRunner.Devices(json);
+
+        Assert.Equal(
+            [
+                new IOSDevice("CD4C", "Jane's iPhone", "00008140-000271400A7B801C", "Jane's iPhone model", Connected: false, DeveloperMode: false),
+                new IOSDevice("AB12", "Jane's iPad", "00008103-0001", "Jane's iPad model", Connected: true, DeveloperMode: true),
+            ],
+            devices);
+        Assert.Empty(IOSRunner.Devices("""{ "result" : {} }"""));
+    }
+
+    /// <summary>
     /// An iPhone already started first; else the iPhone 16e on the newest iOS that has one; else the
     /// newest iPhone; else what is started, then anything; none for none.
     /// </summary>
@@ -83,6 +125,83 @@ public sealed class IOSRunnerTests : IDisposable
         Assert.Equal((LogSeverity.Info, "player: playing Orbit"), IOSRunner.Line("2026-11-18T01:13:43.250011Z  INFO player: playing Orbit"));
         Assert.Equal((LogSeverity.Info, "   at Abyss.Core.Player.Run(Assembly) + 0x3a8"), IOSRunner.Line("   at Abyss.Core.Player.Run(Assembly) + 0x3a8"));
         Assert.Null(IOSRunner.Line("\u001b[0m  "));
+    }
+
+    /// <summary>
+    /// What <c>devicectl</c>'s launch writes following a game on a device: its own progress not
+    /// said, its error said as one, and the game's lines as the engine's log says them.
+    /// </summary>
+    [Fact]
+    public void OnADeviceDevicectlsOwnProgressIsNotSaid()
+    {
+        Assert.Null(IOSRunner.DeviceLine("23:03:10  Acquired tunnel connection to device."));
+        Assert.Null(IOSRunner.DeviceLine("23:03:10  Enabling developer disk image services."));
+        Assert.Null(IOSRunner.DeviceLine("Launched application with net.nullsoftware.cubegrid bundle identifier."));
+        Assert.Null(IOSRunner.DeviceLine("Waiting for the application to terminate…"));
+        Assert.Equal(
+            (LogSeverity.Error, "The application failed to launch. (com.apple.dt.CoreDeviceError error 10002.)"),
+            IOSRunner.DeviceLine("ERROR: The application failed to launch. (com.apple.dt.CoreDeviceError error 10002.)"));
+        Assert.Equal((LogSeverity.Info, "scene: loaded scenes/grid.scene: 403 entities"), IOSRunner.DeviceLine("2026-11-18T07:03:11.634988Z  INFO scene: loaded scenes/grid.scene: 403 entities"));
+        Assert.Equal((LogSeverity.Error, "player: the pack is damaged"), IOSRunner.DeviceLine("\u001b[2m2026-11-18T07:03:11.634988Z\u001b[0m \u001b[31mERROR\u001b[0m player: the pack is damaged"));
+        Assert.Equal((LogSeverity.Info, "App terminated due to signal 9."), IOSRunner.DeviceLine("App terminated due to signal 9."));
+    }
+
+    /// <summary>
+    /// A game <c>devicectl</c> launched: its own progress not said, the game's lines said once it
+    /// says it launched, one that came before that said then, and the game's end said as it ends.
+    /// </summary>
+    [Fact]
+    public void ALaunchedGamesLinesAreSaidThenItsEnd()
+    {
+        var console = new IOSRunner.DeviceConsole("Orbit", "Jane's iPhone");
+
+        Assert.Empty(console.Take("00:36:57  Acquired tunnel connection to device."));
+        Assert.Empty(console.Take("2026-11-18T08:19:42.879115Z  INFO player: playing Orbit"));
+        Assert.Equal([(LogSeverity.Info, "player: playing Orbit")], console.Take("Launched application with net.abyssengine.orbit bundle identifier."));
+        Assert.Empty(console.Take("Waiting for the application to terminate…"));
+        Assert.Equal([(LogSeverity.Warning, "scene: a slot was left empty")], console.Take("2026-11-18T08:19:43.020944Z  WARN scene: a slot was left empty"));
+        Assert.Equal((LogSeverity.Info, "Orbit ended on Jane's iPhone"), console.End());
+    }
+
+    /// <summary>
+    /// A game <c>devicectl</c> could not launch: nothing it wrote said as it came, and at its end,
+    /// for a locked device, that it is locked, else the innermost reason Apple gave, else its error.
+    /// </summary>
+    [Fact]
+    public void ALaunchRefusedIsSaidPlainlyAtItsEnd()
+    {
+        const string Locked = """
+            00:36:57  Acquired usage assertion.
+            ERROR: The application failed to launch. (com.apple.dt.CoreDeviceError error 10002 (0x2712))
+                   BundleIdentifier = net.abyssengine.orbit
+                   ----------------------------------------
+                       The request to open "net.abyssengine.orbit" failed. (FBSOpenApplicationServiceErrorDomain error 1 (0x01))
+                       BSErrorCodeDescription = RequestDenied
+                       NSLocalizedFailureReason = The request was denied by service delegate (SBMainWorkspace) for reason: Locked ("Unable to launch net.abyssengine.orbit because the device was not, or could not be, unlocked").
+                   ----------------------------------------
+                           The operation couldn’t be completed. Unable to launch net.abyssengine.orbit because the device was not, or could not be, unlocked. (FBSOpenApplicationErrorDomain error 7 (0x07))
+                           BSErrorCodeDescription = Locked
+                           NSLocalizedFailureReason = Unable to launch net.abyssengine.orbit because the device was not, or could not be, unlocked.
+            """;
+        static (LogSeverity, string) Ended(string said)
+        {
+            var console = new IOSRunner.DeviceConsole("Orbit", "Jane's iPhone");
+            foreach (string line in said.Split('\n'))
+            {
+                Assert.Empty(console.Take(line));
+            }
+
+            return console.End();
+        }
+
+        Assert.Equal((LogSeverity.Error, "Orbit could not be started, as Jane's iPhone is locked: unlock it, then Build And Run again"), Ended(Locked));
+        Assert.Equal(
+            (LogSeverity.Error, "Orbit could not be started on Jane's iPhone: Unable to launch net.abyssengine.orbit because the device was not, or could not be, unlocked."),
+            Ended(Locked.Replace("BSErrorCodeDescription = Locked", "BSErrorCodeDescription = Busy", StringComparison.Ordinal)));
+        Assert.Equal(
+            (LogSeverity.Error, "Orbit could not be started on Jane's iPhone: The application failed to launch. (com.apple.dt.CoreDeviceError error 10002 (0x2712))"),
+            Ended("ERROR: The application failed to launch. (com.apple.dt.CoreDeviceError error 10002 (0x2712))"));
+        Assert.Equal((LogSeverity.Error, "Orbit could not be started on Jane's iPhone: devicectl said nothing of why"), Ended(string.Empty));
     }
 
     /// <summary>A file read as another process writes it: whole lines alone, the end of one not written yet waiting for the rest; all of it once nothing more will come.</summary>

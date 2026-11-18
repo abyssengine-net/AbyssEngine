@@ -1025,6 +1025,30 @@ fn a_game_s_cursor_is_put_on_its_window_as_it_changes() {
     assert_eq!(options(&world).grab_mode, CursorGrabMode::None, "an editor's to put");
 }
 
+/// A game's first cursor, free and shown, is what a window has already: its options are not
+/// written, so nothing is handed to the platform, which on a phone has no cursor to let go of.
+#[test]
+fn a_cursor_as_the_window_has_it_is_not_written() {
+    use bevy_ecs::system::RunSystemOnce;
+    use bevy_window::{CursorOptions, PrimaryWindow, Window};
+
+    let mut world = World::new();
+    world.init_resource::<InputActions>();
+    let window = world.spawn((Window::default(), PrimaryWindow)).id();
+    let changed =
+        |world: &World| world.entity(window).get_ref::<CursorOptions>().unwrap().last_changed();
+    let spawned = changed(&world);
+    world.increment_change_tick();
+
+    world.run_system_once(put_cursor).unwrap();
+    assert_eq!(changed(&world), spawned);
+    assert_eq!(world.resource::<InputActions>().cursor(), GameCursor::default());
+
+    world.resource_mut::<InputActions>().set_cursor(GameCursor { locked: false, hidden: true });
+    world.run_system_once(put_cursor).unwrap();
+    assert_ne!(changed(&world), spawned, "hidden differs, so it is written");
+}
+
 /// Listening hears the mouse buttons it is asked to and no others: none, and a key after a click
 /// is what it hears; the middle and side buttons — an editor's page, clicked with the left and
 /// right to stop it — and a side button is heard where a left click is not.

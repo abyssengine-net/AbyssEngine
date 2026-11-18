@@ -2727,18 +2727,23 @@ internal static partial class Program
                 return;
             }
 
-            IOSChoice choice;
-            try
+            // The identifier the app was built with, which the build said, and which Player may no
+            // longer say where a build was told another.
+            if (IOSBundle.Identifier(ios) is not { } identifier)
             {
-                choice = GameBuilder.IOSOf(game, xcode);
-            }
-            catch (Exception unread) when (unread is FormatException or IOException)
-            {
-                Log.Write(LogSeverity.Error, IOSRunner.Source, $"{Path.GetFileName(ios)} could not be run, as Player's settings could not be read: {unread.Message}");
+                Log.Write(LogSeverity.Error, IOSRunner.Source, $"{Path.GetFileName(ios)} could not be run, as its Info.plist names no bundle identifier");
                 return;
             }
 
-            s_ios.Run(xcode, ios, choice.BundleIdentifier, Path.GetFileNameWithoutExtension(ios));
+            if (IOSBundle.ForDevice(ios))
+            {
+                s_ios.RunOnDevice(xcode, ios, identifier, Path.GetFileNameWithoutExtension(ios));
+            }
+            else
+            {
+                s_ios.Run(xcode, ios, identifier, Path.GetFileNameWithoutExtension(ios));
+            }
+
             return;
         }
 

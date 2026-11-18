@@ -1686,6 +1686,10 @@ pub(crate) fn install(app: &mut App) {
 /// `crate::window::capture_cursor`).
 ///
 /// A window brings its `CursorOptions` with it (bevy_window 0.19.1, `src/window.rs:163`).
+///
+/// They are written only where they differ: `bevy_winit` hands every change of them to the
+/// platform, grab and all (bevy_winit 0.19.1, `src/system.rs:591-617`), and on a phone, where
+/// winit holds no cursor, letting go of it is an error in the log on every start.
 fn put_cursor(
     mut actions: ResMut<InputActions>,
     mut windows: Query<&mut bevy_window::CursorOptions, With<bevy_window::PrimaryWindow>>,
@@ -1698,12 +1702,15 @@ fn put_cursor(
         return;
     };
 
-    options.grab_mode = if wanted.locked {
+    let grab_mode = if wanted.locked {
         bevy_window::CursorGrabMode::Locked
     } else {
         bevy_window::CursorGrabMode::None
     };
-    options.visible = !wanted.hidden;
+    if options.grab_mode != grab_mode || options.visible == wanted.hidden {
+        options.grab_mode = grab_mode;
+        options.visible = !wanted.hidden;
+    }
     actions.cursor_put = Some(wanted);
 }
 

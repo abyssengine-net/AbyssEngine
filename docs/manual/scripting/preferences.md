@@ -11,6 +11,8 @@ These are the player's, kept on their machine. What belongs to the project, the 
 | Windows | `%LOCALAPPDATA%\Company\Product` |
 | macOS | `~/Library/Application Support/Company/Product` |
 | Linux | `$XDG_DATA_HOME/Company/Product`, or `~/.local/share/Company/Product` where `XDG_DATA_HOME` is not set |
+| Android | `Company/Product` in the app's internal storage, which only the game reads and which goes when it is uninstalled |
+| iOS | `Library/Application Support/Company/Product` in the app's own container, which the device's backups keep and which goes when it is deleted |
 | A browser | The browser's own storage for the game's page |
 | The editor, or `dotnet run` from the game's folders | The project's `cache/preferences` |
 

@@ -183,6 +183,17 @@ public sealed class PlayerSettings
     /// <summary>Whether iOS's status bar, the time and the battery, is hidden over the game; hidden unless a game says otherwise.</summary>
     public bool IOSStatusBarHidden { get; set; } = true;
 
+    /// <summary>
+    /// The Apple Developer team an iOS app for an iPhone or an iPad is signed for: its Team ID, ten
+    /// letters and digits, as the developer's account's Membership details show it. Null until typed;
+    /// a build for the Simulator needs none.
+    /// </summary>
+    public string? IOSTeam { get; set; }
+
+    /// <summary>Whether <paramref name="team"/> is a Team ID Apple gives: ten capital letters and digits.</summary>
+    public static bool IsAppleTeam(string? team) =>
+        team is { Length: 10 } && team.All(letter => char.IsAsciiDigit(letter) || char.IsAsciiLetterUpper(letter));
+
     /// <summary>The bundle identifier a Mac app is built with: <see cref="MacBundleIdentifier"/>, or <see cref="Identifier"/>; null for neither.</summary>
     public string? EffectiveMacBundleIdentifier => MacBundleIdentifier ?? Identifier;
 
@@ -466,6 +477,7 @@ public sealed class PlayerSettings
                 string? orientation = Text(ios, "orientation");
                 settings.IOSOrientation = Enum.GetValues<ScreenOrientation>().FirstOrDefault(each => NameOf(each) == orientation, ScreenOrientation.Landscape);
                 settings.IOSStatusBarHidden = !ios.TryGetProperty("statusBarHidden", out JsonElement hidden) || hidden.GetBoolean();
+                settings.IOSTeam = Text(ios, "team");
             }
 
             // A page or a color the engine does not know of is its own default, as the build takes it.
@@ -623,7 +635,7 @@ public sealed class PlayerSettings
                 writer.WriteEndObject();
             }
 
-            if (IOSBundleIdentifier is not null || IOSOrientation != ScreenOrientation.Landscape || !IOSStatusBarHidden)
+            if (IOSBundleIdentifier is not null || IOSOrientation != ScreenOrientation.Landscape || !IOSStatusBarHidden || IOSTeam is not null)
             {
                 writer.WriteStartObject("ios");
                 if (IOSBundleIdentifier is not null)
@@ -633,6 +645,11 @@ public sealed class PlayerSettings
 
                 writer.WriteString("orientation", NameOf(IOSOrientation));
                 writer.WriteBoolean("statusBarHidden", IOSStatusBarHidden);
+                if (IOSTeam is not null)
+                {
+                    writer.WriteString("team", IOSTeam);
+                }
+
                 writer.WriteEndObject();
             }
 
@@ -730,6 +747,7 @@ public sealed class PlayerSettings
             IOSBundleIdentifier = IOSBundleIdentifier,
             IOSOrientation = IOSOrientation,
             IOSStatusBarHidden = IOSStatusBarHidden,
+            IOSTeam = IOSTeam,
             ThirdPartyNotices = ThirdPartyNotices,
             Optimize = Optimize,
             CultureData = CultureData,

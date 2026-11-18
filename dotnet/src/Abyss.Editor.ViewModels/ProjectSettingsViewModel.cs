@@ -122,7 +122,7 @@ public sealed class ProjectSettingsViewModel
             "Background Color", "Foreground", "Monochrome", "Publishing", "Release Key", "Keystore", "Keystore Password",
             "Key Alias", "Key Password",
         ],
-        [GamePlatform.IOS] = ["Bundle Identifier", "Orientation", "Hide Status Bar"],
+        [GamePlatform.IOS] = ["Bundle Identifier", "Orientation", "Hide Status Bar", "Team ID"],
     };
 
     /// <summary>What Player's fields are called, which the search finds it by: those every platform shares, then each tab's and its name.</summary>
@@ -336,6 +336,18 @@ public sealed class ProjectSettingsViewModel
         get => _player.IOSStatusBarHidden;
         set => _player.IOSStatusBarHidden = value;
     }
+
+    /// <summary>The Apple Developer team an iOS app for a device is signed for, its Team ID; empty for none.</summary>
+    public string IOSTeam => _player.IOSTeam ?? string.Empty;
+
+    /// <summary>What is wrong with the Team ID typed, for the field to say; null when it is one Apple gives, or none is typed.</summary>
+    public string? IOSTeamProblem =>
+        _player.IOSTeam is { } team && !PlayerSettings.IsAppleTeam(team)
+            ? "A Team ID is ten capital letters and digits"
+            : null;
+
+    /// <summary>Types the Apple Developer team's Team ID, its letters in capitals; empty for none.</summary>
+    public void SetIOSTeam(string text) => _player.IOSTeam = string.IsNullOrWhiteSpace(text) ? null : text.Trim().ToUpperInvariant();
 
     /// <summary>The Android app's package name as it will be built: the one typed, or the Identifier; empty for neither, which an Android build asks for.</summary>
     public string AndroidPackage => _player.EffectiveAndroidPackage ?? string.Empty;

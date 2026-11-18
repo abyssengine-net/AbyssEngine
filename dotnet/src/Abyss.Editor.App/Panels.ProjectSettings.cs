@@ -586,6 +586,17 @@ internal sealed partial class Panels
 
         SettingsPlaced("ios-status-bar");
         Tooltips.ForItem("The time, the signal and the battery hidden over the game");
+
+        SettingsLabel(settings, "Team ID", column);
+        string team = settings.IOSTeam;
+        if (ImGui.InputText("##ios-team", ref team, 16))
+        {
+            settings.SetIOSTeam(team);
+        }
+
+        SettingsFinished("ios-team");
+        Tooltips.ForItem("Your Apple Developer team's Team ID, as your account's Membership details show it: what an app for an iPhone or an iPad is signed for. The Simulator needs none");
+        Warned(settings.IOSTeamProblem);
     }
 
     /// <summary>Player's Web tab: the page the game plays on.</summary>

@@ -1,6 +1,6 @@
 # Build and run your game
 
-Build your game into something players run: an executable for Windows, Linux or macOS, an app for Android or the iOS Simulator, or a page for the web. This page covers Build Settings, what a build writes, how a built game starts, the Player settings a build uses, building from the command line, and the engine's SDK that every game's project names.
+Build your game into something players run: an executable for Windows, Linux or macOS, an app for Android or iOS, or a page for the web. This page covers Build Settings, what a build writes, how a built game starts, the Player settings a build uses, building from the command line, and the engine's SDK that every game's project names.
 
 ## Before you build
 
@@ -30,7 +30,7 @@ The list is saved in `settings/build.json`. The window says where the build goes
 | Linux (x64) | Linux | `builds/linux64/<Name>`, an executable with no extension |
 | macOS (Apple Silicon) | a Mac | `builds/macos/<Name>.app` |
 | Android (ARM64) | Windows, Linux or a Mac | `builds/android/<Name>.apk` |
-| iOS (ARM64) | a Mac | `builds/ios/<Name>.app`, for the iOS Simulator |
+| iOS (ARM64) | a Mac | `builds/ios/<Name>.app`, for an iPhone, an iPad or the Simulator |
 | Web | Windows or Linux | `builds/web/index.html` |
 
 `<Name>` is the Product Name in Player settings, or the project folder's name if that is empty. Picking a platform the editor does not build for on your computer says where it is built.
@@ -91,7 +91,7 @@ Under them, each platform Build Settings lists has a tab of its own. **Player Se
 | **macOS** | **Bundle Identifier**, which follows the Identifier until you type your own: letters, digits and hyphens between dots; **Icon**, its layers (see [Icons on macOS and Android](#icons-on-macos-and-android)); and **Resolution** |
 | **Web** | **Web Page**, **Background Color**, **Accent Color** and **Engine Badge** (see below) |
 | **Android** | **Package Name**, which follows the Identifier until you type your own; **Version Code**, **Orientation**, **Hide System Bars**, **Anti-Aliasing** and **Target Architectures**; **Icon**, its layers; and **Publishing**, the release key (see [Build for Android](#build-for-android)) |
-| **iOS** | **Bundle Identifier**, which follows the Identifier until you type your own: letters, digits and hyphens between dots; **Orientation** and **Hide Status Bar** (see [Build for iOS](#build-for-ios)) |
+| **iOS** | **Bundle Identifier**, which follows the Identifier until you type your own: letters, digits and hyphens between dots; **Orientation**, **Hide Status Bar** and **Team ID** (see [Build for iOS](#build-for-ios)) |
 
 **Resolution**, the window a desktop game opens, is one setting for Windows, Linux and macOS, shown in each one's tab: **Fullscreen Mode** (Windowed or Borderless Fullscreen), **Default Window Size** and **Resizable Window**.
 
@@ -194,9 +194,19 @@ A build server builds from the command line (see [Build from the command line](#
 
 1. On a Mac, install Xcode from the App Store, open it once, and add the iOS platform it offers, or later under **Xcode ▸ Settings ▸ Components**: its SDKs and the Simulator. Until Xcode is there, Build Settings lists what is missing.
 2. In **Player ▸ Identity**, give the game an **Identifier**: a domain you own reversed, then the game, as `net.example.game`. iOS's **Bundle Identifier** follows it, and iOS and the App Store know the app by it. The App Store never lets it change. iOS takes letters, digits and hyphens between dots, so an Identifier with an underscore needs a Bundle Identifier of its own under **Player ▸ iOS**. A build asks for one before it starts.
-3. In Build Settings, pick **iOS**, then click **Build** or **Build And Run**.
+3. In Build Settings, pick **iOS** and what it **Runs On**: the **Simulator**, as it does until you choose, or an **iPhone or iPad** (see [On an iPhone or an iPad](#on-an-iphone-or-an-ipad)). Then click **Build** or **Build And Run**.
 
-An iOS build is an app for the iOS Simulator, `builds/ios/<Name>.app`: your C# compiled ahead of time for iOS and linked with the engine into one executable, with the packs and the notices beside it inside the app, signed ad hoc. It runs on iOS 18 or later, which every iPhone from the iPhone XS and XR has. **Build And Run** starts a simulated iPhone, the one already started or else an iPhone 16e, shows it in Simulator, installs the game on it, starts it, and shows what it writes in the Console. The game goes on playing in the Simulator after the next Build And Run or the editor closes; only the Console stops following it.
+An iOS build is an app, `builds/ios/<Name>.app`: your C# compiled ahead of time for iOS and linked with the engine into one executable, with the packs and the notices beside it inside the app. It runs on iOS 18 or later, which every iPhone from the iPhone XS and XR has. For the Simulator it is signed ad hoc, and **Build And Run** starts a simulated iPhone, the one already started or else an iPhone 16e, shows it in Simulator, installs the game on it, starts it, and shows what it writes in the Console. The game goes on playing in the Simulator after the next Build And Run or the editor closes; only the Console stops following it.
+
+### On an iPhone or an iPad
+
+An app for a device is signed for your Apple Developer team, and runs only on the devices its provisioning profile lists:
+
+1. In **Player ▸ iOS**, type your team's **Team ID**, ten letters and digits, as your account's Membership details at developer.apple.com show it.
+2. In **Xcode ▸ Settings ▸ Accounts**, sign in with your Apple Account.
+3. Plug the iPhone or iPad in by USB, unlock it and trust this Mac. Turn on its **Developer Mode** under **Settings ▸ Privacy & Security**; it restarts, and asks once more as it starts again.
+
+The first build for a device finds your team's Apple Development certificate in this Mac's keychain, and a development profile for the app and the device among Xcode's. Where either is missing, Xcode makes it: the editor has it build an empty app with the same Bundle Identifier and team, which registers the device with your team, makes the certificate where this Mac has none, and makes the profile, in a few seconds. The app carries the profile, signed with your certificate. **Build And Run** installs it on the device plugged in, starts it, and shows what it writes in the Console until it ends; the game goes on playing after the next Build And Run or the editor closes.
 
 The editor builds with the Xcode `DEVELOPER_DIR` names, else the one `xcode-select` names, else the newest in `/Applications`, so `xcode-select` may go on naming the Command Line Tools. The first build adds Rust's two iOS targets, for a device and for the Simulator. An Xcode whose iOS SDK is 27 or later is passed over: an app built with it launches only with UIKit's scene life cycle, which the engine does not have yet, while one built with Xcode 26 launches on iOS 27 too. Keep Xcode 26 to build for iOS.
 
@@ -206,6 +216,7 @@ On iOS the game fills the screen, whatever **Resolution** says, under the notch 
 | --- | --- |
 | **Orientation** | **Landscape**, on its side either way round, unless you choose; **Portrait**, upright, and on an iPad upside down too; or **Auto Rotation**, any way, as the device turns |
 | **Hide Status Bar** | The time, the signal and the battery hidden over the game, as they are unless you untick it |
+| **Team ID** | Your Apple Developer team, which an app for an iPhone or an iPad is signed for; the Simulator needs none |
 
 Textures are imported for iOS as for Android, as ASTC, from each texture's **Android** tab: iPhones and iPads sample ASTC, and the Simulator samples no BC format. The engine's packages, Physics 2D, Physics 3D and Navigation, carry their libraries built for iOS, which the build links into the game's executable. Another package with native libraries is built for iOS once it carries them built for it too (see [Native libraries](../packages/making.md#native-libraries)); until then the build stops and says which. Gamepads are not read on iOS. The Simulator's GPU has fewer features than a device's: it has no cube map arrays, which the shadows of Bevy's point lights use, so a shader of your game's that draws a lit mesh is not drawn in the Simulator, and the Console says `Capability CUBE_ARRAY_TEXTURES is required`. Bevy's own materials draw there as they do everywhere.
 

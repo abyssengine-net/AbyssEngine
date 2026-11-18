@@ -21,8 +21,10 @@ namespace Abyss.Editor.ViewModels;
 /// runs an app at an old iPhone's size, with bars round it.
 /// </para>
 /// <para>
-/// <b>Signed</b> after, by whoever made it (<see cref="IPlayerPublisher.Sign"/>): ad hoc, which the
-/// Simulator takes.
+/// <b>Signed</b> after, by whoever made it: ad hoc for the Simulator, which takes that
+/// (<see cref="IPlayerPublisher.Sign"/>); for a device, by the team's identity, with the entitlements
+/// its provisioning profile grants, the profile inside it (<see cref="IPlayerPublisher.SignForDevice"/>,
+/// <see cref="IOSSigning"/>).
 /// </para>
 /// </remarks>
 public static class IOSBundle
@@ -75,7 +77,52 @@ public static class IOSBundle
 
         File.WriteAllText(Path.Combine(app, "Info.plist"), InfoPlist(ios, player, name), new UTF8Encoding(false));
         File.WriteAllText(Path.Combine(app, "PkgInfo"), "APPL????");
+
+        // For a device, the profile that lets it run there, where iOS looks for it.
+        if (ios.Signed is { } signed)
+        {
+            File.Copy(signed.Profile.Path, Path.Combine(app, ProfileName));
+        }
+
         return app;
+    }
+
+    /// <summary>What an app for a device carries its provisioning profile as.</summary>
+    public const string ProfileName = "embedded.mobileprovision";
+
+    /// <summary>Whether the iOS app <paramref name="app"/> is for an iPhone or an iPad, as its <c>Info.plist</c> says, rather than for the Simulator.</summary>
+    /// <param name="app">An iOS app, its whole path.</param>
+    public static bool ForDevice(string app)
+    {
+        ArgumentNullException.ThrowIfNull(app);
+        string plist = Path.Combine(app, "Info.plist");
+        return File.Exists(plist) && File.ReadAllText(plist).Contains("<string>iPhoneOS</string>", StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// The bundle identifier the iOS app <paramref name="app"/> was built with, as its
+    /// <c>Info.plist</c> says it, which a device or the Simulator starts it by; null where it says none.
+    /// </summary>
+    /// <param name="app">An iOS app, its whole path.</param>
+    public static string? Identifier(string app)
+    {
+        ArgumentNullException.ThrowIfNull(app);
+        string plist = Path.Combine(app, "Info.plist");
+        if (!File.Exists(plist))
+        {
+            return null;
+        }
+
+        try
+        {
+            return System.Xml.Linq.XDocument.Load(plist, System.Xml.Linq.LoadOptions.None).Root?.Element("dict")?
+                .Elements("key").FirstOrDefault(key => key.Value == "CFBundleIdentifier")?
+                .ElementsAfterSelf().FirstOrDefault()?.Value is { Length: > 0 } identifier ? identifier : null;
+        }
+        catch (System.Xml.XmlException)
+        {
+            return null;
+        }
     }
 
     /// <summary>Whether <paramref name="path"/> is an iOS app: a folder with its <c>Info.plist</c> at its top, where a Mac app's is in <c>Contents</c>.</summary>
@@ -151,6 +198,10 @@ public static class IOSBundle
         // iPhone and iPad, as UIKit numbers them.
         plist.Append("\t<key>UIDeviceFamily</key>\n\t<array>\n\t\t<integer>1</integer>\n\t\t<integer>2</integer>\n\t</array>\n");
         plist.Append("\t<key>UILaunchScreen</key>\n\t<dict/>\n");
+        if (!ios.Simulator)
+        {
+            Strings("UIRequiredDeviceCapabilities", ["arm64"]);
+        }
 
         // The whole screen, so an iPad does not offer to share it, which would ask for every way of
         // holding it; and the status bar as Player says, which the plist decides rather than the

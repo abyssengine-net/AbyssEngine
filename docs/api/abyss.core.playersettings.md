@@ -184,6 +184,14 @@ public bool IOSStatusBarHidden { get; set; }
 
 Whether iOS's status bar, the time and the battery, is hidden over the game; hidden unless a game says otherwise.
 
+### IOSTeam
+
+```csharp
+public string? IOSTeam { get; set; }
+```
+
+The Apple Developer team an iOS app for an iPhone or an iPad is signed for: its Team ID, ten letters and digits, as the developer's account's Membership details show it. Null until typed; a build for the Simulator needs none.
+
 ### EffectiveMacBundleIdentifier
 
 ```csharp
@@ -345,6 +353,18 @@ public IReadOnlyList<int> FileVersion { get; }
 The version as Windows' four numbers, `0.1.0` as 0, 1, 0, 0; what is not a number counts as nothing.
 
 ## Methods
+
+### IsAppleTeam
+
+```csharp
+public static bool IsAppleTeam(string? team)
+```
+
+Whether `team` is a Team ID Apple gives: ten capital letters and digits.
+
+**Parameters**
+
+- `team`
 
 ### VersionCodeOf
 

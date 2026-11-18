@@ -321,7 +321,26 @@ public sealed class PlayerSettingsTests : IDisposable
 
         // An orientation the engine does not know of is on its side.
         Assert.Equal(ScreenOrientation.Landscape, PlayerSettings.Parse("""{ "abyssPlayer": 1, "ios": { "orientation": "sideways" } }""").IOSOrientation);
+
+        // No team until one is typed, written alone where it is all iOS says, read back and copied.
+        Assert.Null(new PlayerSettings().IOSTeam);
+        var teamed = new PlayerSettings { IOSTeam = "5KP73JJQPH" };
+        Assert.Contains("\"team\": \"5KP73JJQPH\"", teamed.ToJson(), StringComparison.Ordinal);
+        Assert.Equal("5KP73JJQPH", PlayerSettings.Parse(teamed.ToJson()).IOSTeam);
+        Assert.Equal("5KP73JJQPH", teamed.Copy().IOSTeam);
     }
+
+    /// <summary>A Team ID is ten capital letters and digits, as Apple gives one.</summary>
+    [Theory]
+    [InlineData("5KP73JJQPH", true)]
+    [InlineData("ABCDE12345", true)]
+    [InlineData("5kp73jjqph", false)]
+    [InlineData("5KP73JJQP", false)]
+    [InlineData("5KP73JJQPH1", false)]
+    [InlineData("5KP73-JQPH", false)]
+    [InlineData(null, false)]
+    public void ATeamIsTenCapitalLettersAndDigits(string? team, bool taken) =>
+        Assert.Equal(taken, PlayerSettings.IsAppleTeam(team));
 
     /// <summary>
     /// The game's identifier is none until written, and nothing is written of it; written, it is read

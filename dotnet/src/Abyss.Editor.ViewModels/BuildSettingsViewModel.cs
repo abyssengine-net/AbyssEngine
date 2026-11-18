@@ -284,6 +284,23 @@ public sealed class BuildSettingsViewModel
         }
     }
 
+    /// <summary>
+    /// Whether a build for iOS is for an iPhone or an iPad, signed for Player's team, rather than for
+    /// the Simulator; Build And Run installs it on the one plugged in. Written at once.
+    /// </summary>
+    public bool IOSDevice
+    {
+        get => _settings.IOSDevice;
+        set
+        {
+            if (_settings.IOSDevice != value)
+            {
+                _settings.IOSDevice = value;
+                Save();
+            }
+        }
+    }
+
     /// <summary>Ticks a scene into the build, or takes it out, keeping its place in the list.</summary>
     public void Toggle(int at)
     {

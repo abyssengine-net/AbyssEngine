@@ -468,6 +468,41 @@ internal sealed class GameProject : IPlayerPublisher
         }
     }
 
+    /// <summary>
+    /// Signs an iOS app for a device — <c>codesign --force --sign &lt;identity&gt; --entitlements
+    /// &lt;file&gt;</c>, its entitlements written as DER too, as iOS reads them from iOS 15 — with no
+    /// timestamp, which a development build needs none of and Apple's server would be asked for.
+    /// </summary>
+    public IReadOnlyList<string> SignForDevice(string app, string identity, string entitlements)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(app);
+        ArgumentException.ThrowIfNullOrEmpty(identity);
+        ArgumentException.ThrowIfNullOrEmpty(entitlements);
+
+        var start = new ProcessStartInfo("codesign")
+        {
+            UseShellExecute = false,
+            CreateNoWindow = true,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+        };
+
+        foreach (string argument in (string[])["--force", "--sign", identity, "--entitlements", entitlements, "--generate-entitlement-der", "--timestamp=none", app])
+        {
+            start.ArgumentList.Add(argument);
+        }
+
+        try
+        {
+            Ran signed = Run(start, CancellationToken.None, "codesign could not be started to sign the app: Xcode has it");
+            return signed.ExitCode == 0 ? [] : [$"the app could not be signed for the device: {signed.Errors.Trim()}"];
+        }
+        catch (GameProjectException missing)
+        {
+            return [missing.Message];
+        }
+    }
+
     /// <summary>What a tool said, run to its end: its exit code, its two outputs, and whether it was stopped.</summary>
     internal readonly record struct Ran(int ExitCode, string Output, string Errors, bool Stopped);
 

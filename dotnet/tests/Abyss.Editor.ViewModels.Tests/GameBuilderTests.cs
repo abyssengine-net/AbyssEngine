@@ -609,6 +609,7 @@ public sealed class GameBuilderTests : IDisposable
         };
         var publisher = new Publisher { Carried = [new ThirdPartyNotice("Bevy", "0.20", "MIT", "https://bevy.org", [])] };
         editor.Build.Publisher = publisher;
+        LogReader reader = LogReader.FromNow();
         editor.Build.StartDefault();
         GameBuilt built = Built(editor);
 
@@ -616,6 +617,9 @@ public sealed class GameBuilderTests : IDisposable
         string app = Path.Combine(folder, "Orbit.app");
         Assert.True(built.Succeeded, string.Join("; ", built.Errors));
         Assert.Equal(app, built.Executable);
+        List<LogEntry> said = [];
+        reader.Read(said);
+        Assert.Contains(said, entry => entry.Source == "build" && entry.Message == $"built {app}, its pack inside it");
         Assert.True(publisher.PackWasThere);
         Assert.Equal(new IOSChoice(xcode, Simulator: true, "net.abyssengine.orbit", ScreenOrientation.Portrait, StatusBarHidden: true), publisher.IOS);
         Assert.Equal("iossimulator-arm64", publisher.IOS!.Runtime);
@@ -670,6 +674,64 @@ public sealed class GameBuilderTests : IDisposable
         Assert.Equal(["building for iOS needs Xcode, from the App Store, with its iOS platform (Xcode > Settings > Components)"], built.Errors);
         Assert.Null(built.Pack);
         Assert.Null(publisher.IOS);
+    }
+
+    /// <summary>
+    /// For an iPhone or an iPad, as Build Settings says: signed for Player's team with what was found
+    /// for it before anything was compiled — the identity, and the profile, which the app carries —
+    /// with the profile's entitlements for the app, and not ad hoc; its runtime a device's. With no
+    /// team in Player, or one Apple gives none of, it is not built.
+    /// </summary>
+    [Fact]
+    public void ForAnIPhoneTheAppIsSignedForThePlayersTeam()
+    {
+        new PlayerSettings { Product = "Orbit", IOSBundleIdentifier = "net.abyssengine.orbit" }.Write(_game);
+        BuildSettings builds = BuildSettings.Read(_game);
+        builds.IOSDevice = true;
+        builds.Write(_game);
+        EditorViewModel editor = Editor();
+        editor.Build.Platform = GamePlatform.IOS;
+        var xcode = new IOSTools("/Applications/Xcode.app/Contents/Developer", "26.1");
+        editor.Build.FindIOSTools = (out IReadOnlyList<string> missing) =>
+        {
+            missing = [];
+            return xcode;
+        };
+        string profileFile = Path.Combine(_game, "team.mobileprovision.in");
+        File.WriteAllText(profileFile, "a profile");
+        var entitlements = System.Xml.Linq.XElement.Parse("<dict><key>application-identifier</key><string>5KP73JJQPH.*</string><key>get-task-allow</key><true/></dict>");
+        var profile = new ProvisioningProfile(profileFile, "iOS Team Provisioning Profile: *", "5KP73JJQPH", "5KP73JJQPH.*", ["PHONE"], DateTime.MaxValue, [], entitlements);
+        var identity = new SigningIdentity(new string('A', 40), "Apple Development: Jane Doe (A1B2C3D4E5)", "5KP73JJQPH");
+        var asked = new List<(string Team, string Identifier)>();
+        editor.Build.SignForIOS = (tools, team, identifier, work, stop) =>
+        {
+            asked.Add((team, identifier));
+            return new IOSSigned(identity, profile, "PHONE");
+        };
+        var publisher = new Publisher();
+        editor.Build.Publisher = publisher;
+
+        // No team: refused before the pack, and nothing asked of the keychain or Xcode.
+        editor.Build.StartDefault();
+        GameBuilt refused = Built(editor);
+        Assert.Equal([GameBuilder.NoIOSTeam], refused.Errors);
+        Assert.Null(refused.Pack);
+        Assert.Empty(asked);
+
+        new PlayerSettings { Product = "Orbit", IOSBundleIdentifier = "net.abyssengine.orbit", IOSTeam = "5KP73JJQPH" }.Write(_game);
+        editor.Build.StartDefault();
+        GameBuilt built = Built(editor);
+
+        Assert.True(built.Succeeded, string.Join("; ", built.Errors));
+        Assert.Equal([("5KP73JJQPH", "net.abyssengine.orbit")], asked);
+        Assert.Equal(("ios-arm64", false, "5KP73JJQPH"), (publisher.IOS!.Runtime, publisher.IOS.Simulator, publisher.IOS.Team));
+        string app = built.Executable!;
+        Assert.Equal("a profile", File.ReadAllText(Path.Combine(app, IOSBundle.ProfileName)));
+        Assert.True(IOSBundle.ForDevice(app));
+        Assert.Empty(publisher.Signed);
+        (string signedApp, string by, string granted) = Assert.Single(publisher.SignedForDevice);
+        Assert.Equal((app, identity.Sha1), (signedApp, by));
+        Assert.Contains("<string>5KP73JJQPH.net.abyssengine.orbit</string>", granted, StringComparison.Ordinal);
     }
 
     /// <summary>For iOS, the game's Identifier is its bundle identifier where iOS is given none of its own.</summary>
@@ -1133,6 +1195,15 @@ public sealed class GameBuilderTests : IDisposable
             string executable = Path.Combine(folder, name);
             File.WriteAllText(executable, "a game");
             return new PlayerPublished(executable, [], TimeSpan.FromSeconds(1));
+        }
+
+        /// <summary>The apps it was asked to sign for a device, each with the identity and the entitlements' text.</summary>
+        public List<(string App, string Identity, string Entitlements)> SignedForDevice { get; } = [];
+
+        public IReadOnlyList<string> SignForDevice(string app, string identity, string entitlements)
+        {
+            SignedForDevice.Add((app, identity, File.ReadAllText(entitlements)));
+            return [];
         }
 
         /// <summary>How many times it was asked what an executable for iOS carries.</summary>

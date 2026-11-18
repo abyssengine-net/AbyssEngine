@@ -50,6 +50,14 @@ public bool AndroidAppBundle { get; set; }
 
 Whether a build for Android makes an App Bundle, `.aab`, the file Google Play takes and makes each phone's app from, rather than an APK a phone installs. Build And Run always makes an APK, to install.
 
+### IOSDevice
+
+```csharp
+public bool IOSDevice { get; set; }
+```
+
+Whether a build for iOS is for an iPhone or an iPad, signed for the developer's team, rather than for the Simulator on this Mac, which needs no team; the Simulator unless a game says.
+
 ### Scenes
 
 ```csharp

@@ -112,6 +112,18 @@ public interface IPlayerPublisher
     /// <param name="app">The app, its whole path.</param>
     /// <returns>What went wrong, which does not stop the build; empty where nothing did.</returns>
     IReadOnlyList<string> Sign(string app) => [];
+
+    /// <summary>
+    /// Signs an iOS app for a device: by <paramref name="identity"/>, with the entitlements of
+    /// <paramref name="entitlements"/>, as its provisioning profile grants them; nothing, unless a
+    /// publisher says.
+    /// </summary>
+    /// <remarks>Called off the interface thread, once the app is made with its profile inside it.</remarks>
+    /// <param name="app">The app, its whole path.</param>
+    /// <param name="identity">The SHA-1 of the identity's certificate, which <c>codesign</c> signs by.</param>
+    /// <param name="entitlements">The entitlements' plist, its whole path.</param>
+    /// <returns>What went wrong, which stops the build, as a device runs no app not signed; empty where nothing did.</returns>
+    IReadOnlyList<string> SignForDevice(string app, string identity, string entitlements) => [];
 }
 
 /// <summary>What building a game made: the folder, its executable and its pack, and what went wrong.</summary>
@@ -157,9 +169,11 @@ public sealed record GameBuilt(string Folder, string? Executable, PackBuilt? Pac
 /// executable carries its details and its icon; on a Mac what was built is made an app, its packs
 /// inside it, and signed (<see cref="MacBundle"/>). <b>Or for the web</b>, a page; <b>or for
 /// Android</b>, an APK with the packs inside it, which asks for a package name and Android's tools
-/// (<see cref="AndroidBuildSupport"/>) before anything is built; <b>or, on a Mac, for the iOS
-/// Simulator</b>, an app with the packs inside it, signed (<see cref="IOSBundle"/>), which asks for
-/// a bundle identifier and Xcode (<see cref="IOSBuildSupport"/>) before anything is built.
+/// (<see cref="AndroidBuildSupport"/>) before anything is built; <b>or, on a Mac, for iOS</b>, an
+/// app with the packs inside it (<see cref="IOSBundle"/>), which asks for a bundle identifier and
+/// Xcode (<see cref="IOSBuildSupport"/>) before anything is built: for the Simulator, signed ad hoc;
+/// for an iPhone or an iPad, signed for Player's team with a provisioning profile found or made
+/// (<see cref="IOSSigning"/>).
 /// </para>
 /// <para>Interface thread, but for the executable's build; what it made reaches the interface at <see cref="Pump"/>.</para>
 /// </remarks>
@@ -238,6 +252,13 @@ public sealed class GameBuilder
 
     /// <summary>What finds Xcode for an iOS build: <see cref="IOSBuildSupport.Find(out IReadOnlyList{string})"/> unless a test says.</summary>
     public IOSToolsFinder FindIOSTools { get; set; } = IOSBuildSupport.Find;
+
+    /// <summary>
+    /// What an iOS build for a device is signed with — its Xcode, team, bundle identifier, the folder
+    /// Xcode may make a profile in, and what stops it — off the interface thread:
+    /// <see cref="IOSSigning.Prepare(IOSTools, string, string, string, CancellationToken)"/> unless a test says. Throws <see cref="IOException"/> saying why it cannot be.
+    /// </summary>
+    public Func<IOSTools, string, string, string, CancellationToken, IOSSigned> SignForIOS { get; set; } = IOSSigning.Prepare;
 
     /// <summary>What the last build made, once it has landed; null before.</summary>
     public GameBuilt? Last { get; private set; }
@@ -344,6 +365,10 @@ public sealed class GameBuilder
     /// <summary>What a Mac app's build says where the game's Player gives it no bundle identifier.</summary>
     public const string NoBundleIdentifier =
         "the app needs a bundle identifier, which macOS knows it by: give the game an Identifier in Project Settings > Player > Identity, or macOS a Bundle Identifier of its own, a domain you own reversed and the game, as net.example.game";
+
+    /// <summary>What an iOS build for a device says where the game's Player gives it no team, or one Apple gives none of.</summary>
+    public const string NoIOSTeam =
+        "an iOS app for an iPhone or an iPad is signed for your Apple Developer team: type its Team ID, ten letters and digits, as your account's Membership details show it, in Project Settings > Player > iOS's Team ID";
 
     /// <summary>What an iOS app's build says where the game's Player gives it no bundle identifier.</summary>
     public const string NoIOSBundleIdentifier =
@@ -496,6 +521,11 @@ public sealed class GameBuilder
             return $"iOS takes no bundle identifier {identifier}: parts between dots, each of letters, digits and hyphens, as net.example.game. {Typed(player.IOSBundleIdentifier is not null, "iOS", "Bundle Identifier")}";
         }
 
+        if (IOSDeviceWanted(_project.Home) && !PlayerSettings.IsAppleTeam(player.IOSTeam))
+        {
+            return NoIOSTeam;
+        }
+
         return FindIOSTools(out IReadOnlyList<string> missing) is null ? $"building for iOS needs {string.Join("; ", missing)}" : null;
     }
 
@@ -605,7 +635,7 @@ public sealed class GameBuilder
             : Platform == GamePlatform.Android
                 ? $"building {_name} for Android into {_folder}: compiling the game ahead of time for Android, linking it with the engine, and making the app"
                 : Platform == GamePlatform.IOS
-                ? $"building {_name} for the iOS Simulator into {_folder}: compiling the game ahead of time for iOS, linking it with the engine, and making the app"
+                ? $"building {_name} for {(IOSDeviceWanted(_project.Home) ? "an iPhone or an iPad" : "the iOS Simulator")} into {_folder}: compiling the game ahead of time for iOS, linking it with the engine, and making the app"
                 : $"building {_name}'s player into {_folder}: compiling the game ahead of time and linking it with the engine");
         IPlayerPublisher publisher = Publisher!;
         string folder = _folder;
@@ -615,6 +645,8 @@ public sealed class GameBuilder
         GamePlatform platform = Platform;
         AndroidToolsFinder findAndroid = FindAndroidTools;
         IOSToolsFinder findIOS = FindIOSTools;
+        Func<IOSTools, string, string, string, CancellationToken, IOSSigned> signForIOS = SignForIOS;
+        bool iosDevice = platform == GamePlatform.IOS && IOSDeviceWanted(home);
         BuildOverrides overrides = Overrides;
         AndroidKey? signedWith = _key;
         bool appBundle = !ForRunning && AppBundleWanted(home);
@@ -644,10 +676,17 @@ public sealed class GameBuilder
             {
                 IOSChoice ios;
                 PlayerSettings player;
+                string signing = Path.Combine(home, TextureCache.FolderName, "build", "ios-signing");
                 try
                 {
-                    ios = IOSOf(home, findIOS(out _) ?? throw new IOException(IOSRefusedLater), overrides);
+                    ios = IOSOf(home, findIOS(out _) ?? throw new IOException(IOSRefusedLater), overrides, iosDevice);
                     player = overrides.Applied(PlayerSettings.Read(home));
+
+                    // For a device, what it is signed with, before minutes of compiling.
+                    if (ios.Team is { } team)
+                    {
+                        ios = ios with { Signed = signForIOS(ios.Tools, team, ios.BundleIdentifier, signing, stop) };
+                    }
                 }
                 catch (Exception unread) when (unread is FormatException or IOException)
                 {
@@ -662,13 +701,29 @@ public sealed class GameBuilder
 
                 IReadOnlyList<string> noted = [.. compiled.Notes, .. Notice(publisher, database, home, folder, name, GamePlatform.IOS)];
                 string made;
+                string? entitlements = null;
                 try
                 {
                     made = IOSBundle.Make(folder, name, ios, player);
+                    if (ios.Signed is { } signed)
+                    {
+                        Directory.CreateDirectory(signing);
+                        entitlements = Path.Combine(signing, "entitlements.plist");
+                        File.WriteAllText(entitlements, IOSSigning.Entitlements(signed.Profile, ios.BundleIdentifier));
+                    }
                 }
                 catch (Exception refused) when (refused is IOException or UnauthorizedAccessException)
                 {
                     return new PlayerPublished(null, [$"the app could not be made: {refused.Message}"], compiled.Took) { Notes = noted };
+                }
+
+                // Signed by the team's identity for a device, which runs no app that is not; ad hoc for the Simulator.
+                if (ios.Signed is { } by && entitlements is not null)
+                {
+                    IReadOnlyList<string> unsigned = publisher.SignForDevice(made, by.Identity.Sha1, entitlements);
+                    return unsigned.Count > 0
+                        ? new PlayerPublished(null, unsigned, compiled.Took) { Notes = noted }
+                        : compiled with { Executable = made, Notes = noted };
                 }
 
                 return compiled with { Executable = made, Notes = [.. noted, .. publisher.Sign(made)] };
@@ -853,21 +908,37 @@ public sealed class GameBuilder
 
     /// <summary>
     /// The app an iOS build makes, as the game's Player says — its bundle identifier, which way it is
-    /// held and whether the status bar shows — for the Simulator, with the Xcode it is built with.
+    /// held and whether the status bar shows — for the Simulator, or for a device signed for Player's
+    /// team, with the Xcode it is built with.
     /// </summary>
     /// <param name="game">The game's folder.</param>
     /// <param name="tools">The Xcode it is built with.</param>
     /// <param name="overrides">What the build is told past Player; none unless given.</param>
+    /// <param name="device">Whether it is for an iPhone or an iPad rather than the Simulator.</param>
     /// <exception cref="FormatException">Player could not be read.</exception>
-    /// <exception cref="IOException">Player could not be read, or gives no bundle identifier.</exception>
-    public static IOSChoice IOSOf(string game, IOSTools tools, BuildOverrides? overrides = null)
+    /// <exception cref="IOException">Player could not be read, or gives no bundle identifier, or for a device no team.</exception>
+    public static IOSChoice IOSOf(string game, IOSTools tools, BuildOverrides? overrides = null, bool device = false)
     {
         ArgumentNullException.ThrowIfNull(tools);
 
         PlayerSettings player = (overrides ?? BuildOverrides.None).Applied(PlayerSettings.Read(game));
         string identifier = player.EffectiveIOSBundleIdentifier is { Length: > 0 } named ? named : throw new IOException(NoIOSBundleIdentifier);
-        Log.Write(LogSeverity.Info, Source, $"the app is {identifier}, version {player.Version}, for the Simulator with Xcode's iOS {tools.Sdk} SDK in {tools.Developer}");
-        return new IOSChoice(tools, Simulator: true, identifier, player.IOSOrientation, player.IOSStatusBarHidden);
+        string? team = device ? (PlayerSettings.IsAppleTeam(player.IOSTeam) ? player.IOSTeam : throw new IOException(NoIOSTeam)) : null;
+        Log.Write(LogSeverity.Info, Source, $"the app is {identifier}, version {player.Version}, for {(device ? $"an iPhone or an iPad, signed for the team {team}," : "the Simulator")} with Xcode's iOS {tools.Sdk} SDK in {tools.Developer}");
+        return new IOSChoice(tools, Simulator: !device, identifier, player.IOSOrientation, player.IOSStatusBarHidden, team);
+    }
+
+    /// <summary>Whether a game's Build Settings ask for an iOS build for a device rather than the Simulator; the Simulator where they cannot be read, which the pack says.</summary>
+    private static bool IOSDeviceWanted(string home)
+    {
+        try
+        {
+            return home.Length > 0 && File.Exists(BuildSettings.FileIn(home)) && BuildSettings.Read(home).IOSDevice;
+        }
+        catch (Exception unread) when (unread is FormatException or IOException)
+        {
+            return false;
+        }
     }
 
     /// <summary>
@@ -1066,7 +1137,9 @@ public sealed class GameBuilder
 
         if (built.Succeeded)
         {
-            Log.Write(LogSeverity.Info, Source, $"built {built.Executable}, and its pack beside it");
+            // A desktop's packs are beside its executable; an app's and a package's, inside them.
+            bool beside = built.Executable is { } executable && File.Exists(Path.Combine(Path.GetDirectoryName(executable)!, Pack.Main));
+            Log.Write(LogSeverity.Info, Source, beside ? $"built {built.Executable}, and its pack beside it" : $"built {built.Executable}, its pack inside it");
         }
         else
         {
@@ -1122,8 +1195,12 @@ public sealed record AndroidChoice(AndroidTools Tools, string Package, string Ve
 /// <param name="BundleIdentifier">Its bundle identifier, <c>net.example.game</c>.</param>
 /// <param name="Orientation">Which way it is held.</param>
 /// <param name="StatusBarHidden">Whether iOS's status bar is hidden over it.</param>
-public sealed record IOSChoice(IOSTools Tools, bool Simulator, string BundleIdentifier, ScreenOrientation Orientation, bool StatusBarHidden)
+/// <param name="Team">The Apple Developer team it is signed for, for a device; null for the Simulator, which needs none.</param>
+public sealed record IOSChoice(IOSTools Tools, bool Simulator, string BundleIdentifier, ScreenOrientation Orientation, bool StatusBarHidden, string? Team = null)
 {
+    /// <summary>What it is signed with for a device, found or made as the build goes; null for the Simulator, and before.</summary>
+    public IOSSigned? Signed { get; init; }
+
     /// <summary>The .NET runtime its C# is compiled for: <c>iossimulator-arm64</c>, or a device's, <c>ios-arm64</c>.</summary>
     public string Runtime => Simulator ? "iossimulator-arm64" : GamePlatform.IOS.Runtime;
 

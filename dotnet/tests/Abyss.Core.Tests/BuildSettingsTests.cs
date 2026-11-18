@@ -83,6 +83,23 @@ public sealed class BuildSettingsTests : IDisposable
         Assert.Equal((BuildSettings.DefaultWidth, BuildSettings.DefaultHeight), (odd.Width, odd.Height));
     }
 
+    /// <summary>
+    /// A build for iOS is for the Simulator until a game says a device, nothing written of it till
+    /// then; said, it is written, read back and kept through resolving.
+    /// </summary>
+    [Fact]
+    public void AnIOSBuildIsForTheSimulatorUntilADeviceIsChosen()
+    {
+        Assert.False(new BuildSettings().IOSDevice);
+        Assert.DoesNotContain("\"ios\"", new BuildSettings().ToJson(), StringComparison.Ordinal);
+
+        var device = new BuildSettings { IOSDevice = true };
+        Assert.True(BuildSettings.Parse(device.ToJson()).IOSDevice);
+        string assets = Path.Combine(_root, "assets");
+        Directory.CreateDirectory(assets);
+        Assert.True(device.Resolved(AssetDatabase.Open(assets)).IOSDevice);
+    }
+
     /// <summary>A game with no settings builds nothing in particular: no scene, the window a build assumes, no name.</summary>
     [Fact]
     public void AGameWithNoSettingsHasABuildOfNothing()

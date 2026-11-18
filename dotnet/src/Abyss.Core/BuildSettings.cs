@@ -73,6 +73,12 @@ public sealed class BuildSettings
     /// </summary>
     public bool AndroidAppBundle { get; set; }
 
+    /// <summary>
+    /// Whether a build for iOS is for an iPhone or an iPad, signed for the developer's team, rather
+    /// than for the Simulator on this Mac, which needs no team; the Simulator unless a game says.
+    /// </summary>
+    public bool IOSDevice { get; set; }
+
     /// <summary>The scenes in the build, in its order: the first ticked is the one the game opens.</summary>
     public List<BuildScene> Scenes { get; } = [];
 
@@ -134,6 +140,11 @@ public sealed class BuildSettings
                 settings.AndroidAppBundle = android.TryGetProperty("appBundle", out JsonElement bundle) && bundle.ValueKind == JsonValueKind.True;
             }
 
+            if (root.TryGetProperty("ios", out JsonElement ios))
+            {
+                settings.IOSDevice = ios.TryGetProperty("device", out JsonElement device) && device.ValueKind == JsonValueKind.True;
+            }
+
             if (root.TryGetProperty("scenes", out JsonElement scenes))
             {
                 foreach (JsonElement scene in scenes.EnumerateArray())
@@ -186,6 +197,13 @@ public sealed class BuildSettings
                 writer.WriteEndObject();
             }
 
+            if (IOSDevice)
+            {
+                writer.WriteStartObject("ios");
+                writer.WriteBoolean("device", true);
+                writer.WriteEndObject();
+            }
+
             writer.WriteStartArray("scenes");
             foreach (BuildScene scene in Scenes)
             {
@@ -231,7 +249,7 @@ public sealed class BuildSettings
     {
         ArgumentNullException.ThrowIfNull(database);
 
-        var resolved = new BuildSettings { Product = Product, Width = Width, Height = Height, AndroidAppBundle = AndroidAppBundle };
+        var resolved = new BuildSettings { Product = Product, Width = Width, Height = Height, AndroidAppBundle = AndroidAppBundle, IOSDevice = IOSDevice };
         foreach (BuildScene scene in Scenes)
         {
             string path = database.Resolve(scene.Guid, scene.Path) ?? scene.Path;

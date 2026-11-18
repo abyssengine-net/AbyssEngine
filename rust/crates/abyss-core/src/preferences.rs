@@ -209,14 +209,25 @@ fn base_folder() -> Option<PathBuf> {
 /// The folder this platform keeps applications' data for a user in.
 #[cfg(not(any(target_arch = "wasm32", target_os = "android")))]
 fn base_folder() -> Option<PathBuf> {
-    let from =
-        |name: &str| std::env::var_os(name).filter(|value| !value.is_empty()).map(PathBuf::from);
-    if cfg!(windows) {
-        from("LOCALAPPDATA")
-    } else if cfg!(target_os = "macos") {
-        from("HOME").map(|home| home.join("Library").join("Application Support"))
-    } else {
-        from("XDG_DATA_HOME").or_else(|| from("HOME").map(|home| home.join(".local").join("share")))
+    base_on(std::env::consts::OS, |name| std::env::var_os(name))
+}
+
+/// The folder the platform `os`, as [`std::env::consts::OS`] names it, keeps applications' data for
+/// a user in, its environment's variables as `var` reads them; `None` where they say none.
+///
+/// iOS's is the app's own container, its `HOME`, under `Library/Application Support`, as a Mac
+/// user's is: iOS's sandbox lets an app write in its container's `Library`, `Documents` and `tmp`
+/// alone, and refuses a `.local` folder as `Operation not permitted`.
+#[cfg(any(test, not(any(target_arch = "wasm32", target_os = "android"))))]
+fn base_on(os: &str, var: impl Fn(&str) -> Option<std::ffi::OsString>) -> Option<PathBuf> {
+    let from = |name: &str| var(name).filter(|value| !value.is_empty()).map(PathBuf::from);
+    match os {
+        "windows" => from("LOCALAPPDATA"),
+        "macos" | "ios" => {
+            from("HOME").map(|home| home.join("Library").join("Application Support"))
+        }
+        _ => from("XDG_DATA_HOME")
+            .or_else(|| from("HOME").map(|home| home.join(".local").join("share"))),
     }
 }
 

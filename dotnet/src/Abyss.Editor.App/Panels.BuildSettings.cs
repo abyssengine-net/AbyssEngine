@@ -233,6 +233,25 @@ internal sealed partial class Panels
                 ImGui.PopTextWrapPos();
             }
 
+            if (shown == GamePlatform.IOS)
+            {
+                ImGui.AlignTextToFramePadding();
+                ImGui.TextUnformatted("Run On");
+                ImGui.SameLine();
+                int on = build.IOSDevice ? 1 : 0;
+                ImGui.SetNextItemWidth(ImGui.GetFontSize() * 12f);
+                if (ImGui.Combo("##ios-run-on", ref on, "Simulator\0iPhone or iPad\0"))
+                {
+                    bool device = on == 1;
+                    _buildLater += () => build.IOSDevice = device;
+                }
+
+                BuildPlaced("ios-run-on");
+                Tooltips.ForItem(build.IOSDevice
+                    ? "Signed for Player › iOS's Team ID, with the certificate and development profile Xcode makes where this Mac has none; Build And Run installs it on the iPhone or iPad plugged in"
+                    : "Built for the Simulator on this Mac, which needs no team; Build And Run starts a simulated iPhone");
+            }
+
             if (shown == GamePlatform.Android)
             {
                 bool bundle = build.AndroidAppBundle;

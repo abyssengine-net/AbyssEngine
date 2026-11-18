@@ -109,6 +109,40 @@ fn with_no_folder_nothing_is_kept() {
     assert_eq!(folder.folder(), None);
 }
 
+/// Each platform's own folder for its applications' data, from its environment: iOS's in the app's
+/// container under `Library/Application Support`, where its sandbox lets it write, as a Mac user's;
+/// Linux's `XDG_DATA_HOME`, else `.local/share`; Windows' `LOCALAPPDATA`; none where none is said.
+#[test]
+fn each_platform_keeps_applications_data_in_its_own_folder() {
+    fn vars<'a>(said: &'a [(&str, &str)]) -> impl Fn(&str) -> Option<std::ffi::OsString> + 'a {
+        move |name| said.iter().find(|(named, _)| *named == name).map(|(_, value)| value.into())
+    }
+    let container = "/var/mobile/Containers/Data/Application/5DF3C27B";
+
+    assert_eq!(
+        base_on("ios", vars(&[("HOME", container)])),
+        Some(Path::new(container).join("Library").join("Application Support"))
+    );
+    assert_eq!(
+        base_on("macos", vars(&[("HOME", "/Users/jane")])),
+        Some(PathBuf::from("/Users/jane/Library/Application Support"))
+    );
+    assert_eq!(
+        base_on("linux", vars(&[("HOME", "/home/jane")])),
+        Some(PathBuf::from("/home/jane/.local/share"))
+    );
+    assert_eq!(
+        base_on("linux", vars(&[("HOME", "/home/jane"), ("XDG_DATA_HOME", "/data")])),
+        Some(PathBuf::from("/data"))
+    );
+    assert_eq!(
+        base_on("windows", vars(&[("LOCALAPPDATA", r"C:\Users\jane\AppData\Local")])),
+        Some(PathBuf::from(r"C:\Users\jane\AppData\Local"))
+    );
+    assert_eq!(base_on("ios", vars(&[("HOME", "")])), None);
+    assert_eq!(base_on("windows", vars(&[])), None);
+}
+
 /// A game's folder is under the platform's own, its company's folder in it where it says one, a
 /// character a folder cannot be called written `_`, and Game where it says no name.
 #[test]
