@@ -425,7 +425,7 @@ internal sealed partial class Panels
         if (hovered || _sheetDrag is not null)
         {
             SheetGrip over = _sheetDrag?.Grip ?? (chosen is { } under
-                ? shaping ? CornerAt(under, io.MousePos, Screen) is not null ? SheetGrip.Corner : SheetGrip.None : GripAt(under, pointer, io.MousePos, zoom, Screen)
+                ? shaping ? CornerAt(under, io.MousePos, Screen) is not null ? SheetGrip.Corner : SheetGrip.None : GripAt(under, pointer, io.MousePos, Screen)
                 : SheetGrip.None);
             ImGui.SetMouseCursor(over switch
             {
@@ -452,7 +452,7 @@ internal sealed partial class Panels
         if (sheet.Picked is { } picked)
         {
             Vector2 Screen(Vector2 pixel) => at + ((pixel - pointer) * zoom);
-            SheetGrip grip = GripAt(picked, pointer, at, zoom, Screen);
+            SheetGrip grip = GripAt(picked, pointer, at, Screen);
             if (grip is not SheetGrip.None and not SheetGrip.Move)
             {
                 sheet.Hold();
@@ -715,7 +715,7 @@ internal sealed partial class Panels
     }
 
     /// <summary>The part of a slice under the pointer: its pivot, a corner, an edge, its inside, or none.</summary>
-    private static SheetGrip GripAt(SpriteSlice slice, Vector2 pointer, Vector2 at, float zoom, Func<Vector2, Vector2> screen)
+    private static SheetGrip GripAt(SpriteSlice slice, Vector2 pointer, Vector2 at, Func<Vector2, Vector2> screen)
     {
         if (Vector2.Distance(at, screen(SpriteEditorViewModel.PivotPoint(slice))) <= SheetPivotRadius)
         {

@@ -261,7 +261,7 @@ internal sealed partial class Panels
                     flowing = true;
                 }
 
-                DrawEntity(tree, row, margin, renameStarts);
+                DrawEntity(tree, row, margin);
                 y = ImGui.GetCursorPosY();
             }
 
@@ -662,8 +662,7 @@ internal sealed partial class Panels
 
     /// <summary>Draws one row of the hierarchy.</summary>
     /// <param name="margin">How far in from the panel's edge a root row's arrow starts.</param>
-    /// <param name="renameStarts">Whether a name began to be typed since the last frame, which the row's box then takes the keyboard for.</param>
-    private void DrawEntity(HierarchyViewModel tree, EntityViewModel row, float margin, bool renameStarts)
+    private void DrawEntity(HierarchyViewModel tree, EntityViewModel row, float margin)
     {
         ImGui.PushID((int)row.Index);
 

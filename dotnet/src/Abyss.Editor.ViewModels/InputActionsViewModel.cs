@@ -496,9 +496,6 @@ public sealed class InputActionsViewModel
         ? Describe(source)
         : binding.Parts.Count == 4 ? "Up/Down/Left/Right Composite" : "Negative/Positive Composite";
 
-    /// <summary>A key's name as people say it: <c>ArrowUp</c> is Up Arrow, <c>ShiftLeft</c> Left Shift, <c>Digit1</c> 1.</summary>
-    public static string KeyName(string name) => InputNames.Key(name);
-
     // ---- Within ----
 
     private static InputMap? Map(InputActions actions, int at) => at >= 0 && at < actions.Maps.Count ? actions.Maps[at] : null;

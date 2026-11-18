@@ -126,12 +126,6 @@ public sealed class ImportViewModel : InspectedFileViewModel, ITextureImportSett
         Extract = new RelayCommand(() => ExtractMaterials(), () => IsModel && _described is { Materials.Count: > 0 } && !Importing);
     }
 
-    /// <summary>Every answer to "what are this model's axes", for a list to show.</summary>
-    public static IReadOnlyList<ImportAxes> AxesOptions { get; } = Enum.GetValues<ImportAxes>();
-
-    /// <summary>Every answer to "what do this image's numbers mean".</summary>
-    public static IReadOnlyList<ImportColor> ColorOptions { get; } = Enum.GetValues<ImportColor>();
-
     /// <summary>Every filter a list offers: what nothing said is, Bilinear, is among them.</summary>
     public static IReadOnlyList<ImportFilter> FilterOptions { get; } = [ImportFilter.Point, ImportFilter.Bilinear, ImportFilter.Trilinear];
 

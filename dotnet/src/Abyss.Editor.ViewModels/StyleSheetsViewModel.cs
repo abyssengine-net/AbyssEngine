@@ -2,38 +2,22 @@ using Abyss.Core;
 
 namespace Abyss.Editor.ViewModels;
 
-/// <summary>What the Style Sheets panel asks of the engine: what a rule can set and sets, and an edit done to a sheet's text.</summary>
-public interface IStyleSheetEngine
-{
-    /// <summary>Every property a rule can set; see <see cref="World.StyleProperties"/>.</summary>
-    IReadOnlyList<StyleProperty> Properties();
-
-    /// <summary>What a rule of a sheet sets; see <see cref="World.StyleRuleValues"/>.</summary>
-    IReadOnlyList<StyleValue> Values(string text, int rule);
-
-    /// <summary>A sheet's text with an edit done to it, or why it cannot be; see <see cref="World.EditStyleSheet"/>.</summary>
-    (string Text, bool Done) Edit(string text, string edit);
-
-    /// <summary>Why a value is no value of a property, or null; see <see cref="World.StyleValueProblem"/>.</summary>
-    string? ValueProblem(string css, string value);
-}
-
-/// <summary>The engine's own answers, from the editor's world.</summary>
+/// <summary>What the Style Sheets panel asks of the engine, from the editor's world: what a rule can set and sets, and an edit done to a sheet's text.</summary>
 /// <param name="world">The world, whose interface knows bevy_flair's properties.</param>
-public sealed class WorldStyleSheets(World world) : IStyleSheetEngine
+public sealed class WorldStyleSheets(World world)
 {
     private IReadOnlyList<StyleProperty>? _properties;
 
-    /// <inheritdoc/>
+    /// <summary>Every property a rule can set; see <see cref="World.StyleProperties"/>.</summary>
     public IReadOnlyList<StyleProperty> Properties() => _properties ??= world.StyleProperties();
 
-    /// <inheritdoc/>
+    /// <summary>What a rule of a sheet sets; see <see cref="World.StyleRuleValues"/>.</summary>
     public IReadOnlyList<StyleValue> Values(string text, int rule) => world.StyleRuleValues(text, rule);
 
-    /// <inheritdoc/>
+    /// <summary>A sheet's text with an edit done to it, or why it cannot be; see <see cref="World.EditStyleSheet"/>.</summary>
     public (string Text, bool Done) Edit(string text, string edit) => world.EditStyleSheet(text, edit);
 
-    /// <inheritdoc/>
+    /// <summary>Why a value is no value of a property, or null; see <see cref="World.StyleValueProblem"/>.</summary>
     public string? ValueProblem(string css, string value) => world.StyleValueProblem(css, value);
 }
 
@@ -60,7 +44,7 @@ public sealed class StyleSheetsViewModel : ObservableObject
     private IReadOnlyList<UiMatch>? _matches;
 
     /// <summary>What answers for the engine; null until the editor gives it its world.</summary>
-    public IStyleSheetEngine? Engine { get; set; }
+    public WorldStyleSheets? Engine { get; set; }
 
     /// <summary>The sheets in reach, by their paths under the asset root.</summary>
     public Func<IReadOnlyList<string>> InReach { get; set; } = () => [];

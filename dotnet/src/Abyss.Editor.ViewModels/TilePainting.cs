@@ -304,9 +304,6 @@ public sealed class TilePainting
     /// <summary>Raised as a tool is chosen, so the Tile Palette is shown to pick a brush from.</summary>
     public event Action? Chosen;
 
-    /// <summary>Raised as the brush changes.</summary>
-    public event Action? BrushChanged;
-
     /// <summary>
     /// The cells Select has picked, empty or not; where a drag is moving them, where they are now.
     /// None while another tool is chosen.
@@ -343,11 +340,7 @@ public sealed class TilePainting
     public void SetBrush(TileBrush brush)
     {
         ArgumentNullException.ThrowIfNull(brush);
-        if (!ReferenceEquals(brush, Brush))
-        {
-            Brush = brush;
-            BrushChanged?.Invoke();
-        }
+        Brush = brush;
     }
 
     /// <summary>Mirrors the brush across, or with <paramref name="up"/> up, each of its tiles flipped too.</summary>

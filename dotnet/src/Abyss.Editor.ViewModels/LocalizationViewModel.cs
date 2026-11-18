@@ -537,9 +537,6 @@ public sealed class LocalizationViewModel
     /// <summary>How code names an entry of the open table: <c>Strings.Menu.Play</c>.</summary>
     public string CodeOf(StringEntry entry) => StringTable.CodeOf(TableName ?? string.Empty, entry.Key);
 
-    /// <summary>The plural forms a language has, Other last: the rows a string with a count has for it.</summary>
-    public static IReadOnlyList<PluralCategory> FormsOf(Language language) => language.Plurals;
-
     /// <summary>Whether an entry says nothing in a language: no text, or for a string with a count, no form of those the language has.</summary>
     public static bool IsMissing(StringEntry entry, string language)
     {

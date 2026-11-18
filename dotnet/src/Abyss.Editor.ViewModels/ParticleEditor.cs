@@ -399,9 +399,6 @@ public sealed class ChoicePart(ChoiceViewModel choice, IReadOnlyList<string> pat
     /// </summary>
     public JsonNode? Read() => Down(Whole());
 
-    /// <summary>What the part holds on <paramref name="choice"/>, the same part of the same enum on another entity.</summary>
-    internal JsonNode? ReadOn(ChoiceViewModel choice) => Down(Parse(choice.Value));
-
     /// <summary>
     /// Gives the part <paramref name="value"/> on <paramref name="on"/>, the rest of its enum's value
     /// as it was, as a change called <paramref name="what"/>.

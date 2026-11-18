@@ -109,7 +109,7 @@ internal sealed partial class Panels
             {
                 DrawFolderRow(project, top, renameInTree);
             }
-            RenameBox(project, renameStarts);
+            RenameBox(project);
         }
 
         ImGui.EndChild();
@@ -138,7 +138,7 @@ internal sealed partial class Panels
                     activated = project.IsList ? DrawProjectList(project) : DrawProjectGrid(project);
                 }
 
-                RenameBox(project, renameStarts);
+                RenameBox(project);
 
                 // A click on nothing lets go of what was picked, as it does in the hierarchy, unless
                 // Shift or Ctrl is held; and a drag from there is a rectangle, which picks what it
@@ -1108,8 +1108,7 @@ internal sealed partial class Panels
     /// click elsewhere; Escape leaves the name as it was.
     /// </summary>
     /// <param name="project">The browser.</param>
-    /// <param name="starting">Whether this is the first frame of the name: the box takes the keyboard.</param>
-    private void RenameBox(ProjectViewModel project, bool starting)
+    private void RenameBox(ProjectViewModel project)
     {
         if (_renameAt is not { } place || project.Renaming is null)
         {
@@ -1123,7 +1122,7 @@ internal sealed partial class Panels
         ImGui.SetNextItemWidth(place.Width);
 
         // The keyboard the first frame the box is drawn, as the hierarchy's name box takes it.
-        starting = !ReferenceEquals(_renameFocused, project.Renaming);
+        bool starting = !ReferenceEquals(_renameFocused, project.Renaming);
         if (starting)
         {
             _renameFocused = project.Renaming;

@@ -4238,20 +4238,6 @@ public sealed class ProjectViewModel : ObservableObject
 
     private void RequestOpen(string path) => OpenRequested?.Invoke(path);
 
-    /// <summary>
-    /// Asks for the file at <paramref name="path"/> under the asset root to be opened where the
-    /// platform opens one of its kind: a stylesheet whose rule the inspector names. Nothing with
-    /// nothing browsed.
-    /// </summary>
-    public void OpenAsset(string path)
-    {
-        ArgumentNullException.ThrowIfNull(path);
-        if (_root.Length > 0)
-        {
-            RequestOpen(Path.Combine(_root, path.Replace('/', Path.DirectorySeparatorChar)));
-        }
-    }
-
     /// <summary>A script made from a UI document's Inspector: the project read again, and the making said.</summary>
     private void ScriptMade(string made) =>
         Finish(new FileChange(FileChangeKind.Made, Path.GetDirectoryName(made)?.Replace(Path.DirectorySeparatorChar, '/') ?? string.Empty, made, $"made the script {Where(made)}", true), null);
