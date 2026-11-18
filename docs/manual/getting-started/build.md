@@ -207,7 +207,7 @@ On iOS the game fills the screen, whatever **Resolution** says. **Player ▸ iOS
 | **Orientation** | **Landscape**, on its side either way round, unless you choose; **Portrait**, upright, and on an iPad upside down too; or **Auto Rotation**, any way, as the device turns |
 | **Hide Status Bar** | The time, the signal and the battery hidden over the game, as they are unless you untick it |
 
-Textures are imported for iOS as for Android, as ASTC, from each texture's **Android** tab: iPhones and iPads sample ASTC, and the Simulator samples no BC format. A game whose packages have native libraries, such as Physics 2D, Physics 3D and Navigation, is not built for iOS until each package carries its library built for iOS, and the build says which do not. Gamepads are not read on iOS.
+Textures are imported for iOS as for Android, as ASTC, from each texture's **Android** tab: iPhones and iPads sample ASTC, and the Simulator samples no BC format. The engine's packages, Physics 2D, Physics 3D and Navigation, carry their libraries built for iOS, which the build links into the game's executable. Another package with native libraries is built for iOS once it carries them built for it too (see [Native libraries](../packages/making.md#native-libraries)); until then the build stops and says which. Gamepads are not read on iOS. The Simulator's GPU has fewer features than a device's: it has no cube map arrays, which the shadows of Bevy's point lights use, so a shader of your game's that draws a lit mesh is not drawn in the Simulator, and the Console says `Capability CUBE_ARRAY_TEXTURES is required`. Bevy's own materials draw there as they do everywhere.
 
 ## Build from the command line
 

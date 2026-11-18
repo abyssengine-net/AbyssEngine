@@ -181,7 +181,7 @@
     <AbyssBox2DProfile Condition="'$(AbyssBox2DProfile)' == ''">debug</AbyssBox2DProfile>
   </PropertyGroup>
 
-  <Target Name="AbyssEnginePackages" BeforeTargets="AssignTargetPaths" DependsOnTargets="AbyssEngineAndroidNatives">
+  <Target Name="AbyssEnginePackages" BeforeTargets="AssignTargetPaths" DependsOnTargets="AbyssEngineAndroidNatives;AbyssEngineIOSNatives">
     <PropertyGroup>
       <_AbyssPhysics2DNative>$(AbyssEnginePackages)abyss.physics2d\native\</_AbyssPhysics2DNative>
       <_AbyssPhysics3DNative>$(AbyssEnginePackages)abyss.physics3d\native\</_AbyssPhysics3DNative>
@@ -272,6 +272,49 @@
     <Copy Condition="'@(_AbyssAndroidTarget)' != '' AND Exists('$(AbyssTargetRoot)%(_AbyssAndroidTarget.Identity)\release\librecast.a')"
           SourceFiles="$(AbyssTargetRoot)%(_AbyssAndroidTarget.Identity)\release\librecast.a"
           DestinationFolder="$(AbyssEnginePackages)abyss.navigation\native\%(_AbyssAndroidTarget.Runtime)" SkipUnchangedFiles="true" />
+  </Target>
+
+  <!--
+    iOS's libraries of the engine's packages where this Mac has Xcode, a Release build only: Box2D's,
+    Jolt Physics' and Recast & Detour's for an iPhone and for the Simulator, built by cargo with
+    Xcode's clang for the oldest iOS a game runs on (AbyssIOSMinimum, dotnet/build/Abyss.IOS.targets)
+    as the engine's build server builds them (.github/workflows/natives.yml), into each package's
+    native/ios-arm64 and iossimulator-arm64; so a game made with an editor built here builds for iOS
+    with them. Xcode is DEVELOPER_DIR's, else /Applications/Xcode.app's, which cc and rustc are told
+    in DEVELOPER_DIR, as xcode-select may name the Command Line Tools, which have no SDK for iOS.
+    With none, or a cargo that fails, as without Rust's iOS targets, the build goes on without them,
+    saying so; -p:AbyssIOSNatives=false leaves them out.
+  -->
+  <Target Name="AbyssEngineIOSNatives" Condition="'$(Configuration)' == 'Release' AND '$(AbyssIOSNatives)' != 'false' AND $([MSBuild]::IsOSPlatform('OSX'))">
+    <PropertyGroup>
+      <_AbyssXcode Condition="'$(DEVELOPER_DIR)' != '' AND Exists('$(DEVELOPER_DIR)/Platforms/iPhoneOS.platform')">$(DEVELOPER_DIR)</_AbyssXcode>
+      <_AbyssXcode Condition="'$(_AbyssXcode)' == '' AND Exists('/Applications/Xcode.app/Contents/Developer/Platforms/iPhoneOS.platform')">/Applications/Xcode.app/Contents/Developer</_AbyssXcode>
+    </PropertyGroup>
+
+    <Message Condition="'$(_AbyssXcode)' == ''" Importance="high"
+             Text="abyss: no Xcode with iOS's SDK on this Mac, so the engine's packages carry no iOS libraries built here" />
+
+    <ItemGroup Condition="'$(_AbyssXcode)' != ''">
+      <_AbyssIOSTarget Include="aarch64-apple-ios" Runtime="ios-arm64" />
+      <_AbyssIOSTarget Include="aarch64-apple-ios-sim" Runtime="iossimulator-arm64" />
+    </ItemGroup>
+
+    <Message Condition="'@(_AbyssIOSTarget)' != ''" Importance="high"
+             Text="abyss: cargo build -p abyss-box2d -p abyss-jolt -p abyss-recast --release --target %(_AbyssIOSTarget.Identity), the packages' libraries for iOS with Xcode in $(_AbyssXcode)" />
+    <Exec Condition="'@(_AbyssIOSTarget)' != ''"
+          Command="&quot;$(AbyssCargo)&quot; build -p abyss-box2d -p abyss-jolt -p abyss-recast --release --target %(_AbyssIOSTarget.Identity)"
+          WorkingDirectory="$(AbyssRustRoot)"
+          EnvironmentVariables="DEVELOPER_DIR=$(_AbyssXcode);IPHONEOS_DEPLOYMENT_TARGET=18.0"
+          ContinueOnError="WarnAndContinue" />
+    <Copy Condition="'@(_AbyssIOSTarget)' != '' AND Exists('$(AbyssTargetRoot)%(_AbyssIOSTarget.Identity)\release\libbox2d.a')"
+          SourceFiles="$(AbyssTargetRoot)%(_AbyssIOSTarget.Identity)\release\libbox2d.a"
+          DestinationFolder="$(AbyssEnginePackages)abyss.physics2d\native\%(_AbyssIOSTarget.Runtime)" SkipUnchangedFiles="true" />
+    <Copy Condition="'@(_AbyssIOSTarget)' != '' AND Exists('$(AbyssTargetRoot)%(_AbyssIOSTarget.Identity)\release\libjolt.a')"
+          SourceFiles="$(AbyssTargetRoot)%(_AbyssIOSTarget.Identity)\release\libjolt.a"
+          DestinationFolder="$(AbyssEnginePackages)abyss.physics3d\native\%(_AbyssIOSTarget.Runtime)" SkipUnchangedFiles="true" />
+    <Copy Condition="'@(_AbyssIOSTarget)' != '' AND Exists('$(AbyssTargetRoot)%(_AbyssIOSTarget.Identity)\release\librecast.a')"
+          SourceFiles="$(AbyssTargetRoot)%(_AbyssIOSTarget.Identity)\release\librecast.a"
+          DestinationFolder="$(AbyssEnginePackages)abyss.navigation\native\%(_AbyssIOSTarget.Runtime)" SkipUnchangedFiles="true" />
   </Target>
 
   <!-- Where it goes, worked out as the build runs: OutDir is the SDK's to set, after this file is read. -->

@@ -59,8 +59,10 @@ fn main() {
     // For a game in a browser (`wasm32-wasip1`, with the WASI SDK's clang as cargo's C compiler for
     // it), a static library, `libbox2d.a`, which a game's build links into its module with its C#:
     // a page loads no library of its own. And so on Android (`aarch64-linux-android` and
-    // `x86_64-linux-android`, with the NDK's clang), linked into the game's libmain.so with its C#.
-    if target.starts_with("wasm32") || target.contains("android") {
+    // `x86_64-linux-android`, with the NDK's clang), linked into the game's libmain.so with its C#;
+    // and on iOS (`aarch64-apple-ios` and `aarch64-apple-ios-sim`, with Xcode's clang), linked into
+    // the game's executable, as an iOS app loads no library but the system's.
+    if target.starts_with("wasm32") || target.contains("android") || target.contains("apple-ios") {
         build.cargo_metadata(false).compile("box2d");
         copy(&out.join("libbox2d.a"), &profile.join("libbox2d.a"));
         return;

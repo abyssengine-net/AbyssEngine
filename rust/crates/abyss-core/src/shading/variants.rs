@@ -163,14 +163,16 @@ impl Variant {
     /// clustered decals, which WebGPU has none of.
     ///
     /// For a desktop, itself, and what a GPU with no binding arrays asks for instead: itself
-    /// without those, as WebGPU's (`src/light_probe/mod.rs:775-796`). For a phone, those two and
-    /// each without `MULTISAMPLED` too: a phone's cameras draw with no MSAA unless the game says
-    /// so, where the editor's draw with Bevy's four samples (see `crate::render::camera_msaa`).
+    /// without [`BINDING_ARRAYS`] (`src/light_probe/mod.rs:775-796`), its irradiance volumes kept,
+    /// as Bevy keeps them on every GPU but a browser's (`irradiance_volume.rs:161`). For a phone,
+    /// those two and each without `MULTISAMPLED` too: a phone's cameras draw with no MSAA unless
+    /// the game says so, where the editor's draw with Bevy's four samples (see
+    /// `crate::render::camera_msaa`).
     pub fn for_target(&self, target: Target) -> Vec<Variant> {
         match target {
             Target::Native | Target::Mobile => {
                 let mut variants = vec![self.clone()];
-                variants.push(self.without(&NATIVE_ONLY));
+                variants.push(self.without(&BINDING_ARRAYS));
                 if target == Target::Mobile {
                     let drawn = variants.clone();
                     variants.extend(drawn.iter().map(|variant| variant.without(&["MULTISAMPLED"])));
@@ -209,8 +211,19 @@ impl Variant {
     }
 }
 
-/// The switches a native GPU's variant may have that WebGL2's never does: what needs binding arrays,
-/// irradiance volumes or clustered decals; see [`Variant::for_target`].
+/// The switches a native GPU's variant has only where the GPU has binding arrays, which Bevy turns on
+/// together (bevy_pbr 0.20.1, `src/render/mesh.rs:3728-3742`; `src/decal/clustered.rs:575-584`): a
+/// GPU without, the iOS Simulator's for one, asks for a variant with none of them, its irradiance
+/// volumes kept. See [`Variant::for_target`].
+const BINDING_ARRAYS: [&str; 4] = [
+    "MULTIPLE_LIGHT_PROBES_IN_ARRAY",
+    "MULTIPLE_LIGHTMAPS_IN_ARRAY",
+    "CLUSTERED_DECALS_ARE_USABLE",
+    "LIGHT_TEXTURES",
+];
+
+/// The switches a native GPU's variant may have that a browser's never does: what needs binding
+/// arrays, irradiance volumes or clustered decals; see [`Variant::for_target`].
 const NATIVE_ONLY: [&str; 5] = [
     "MULTIPLE_LIGHT_PROBES_IN_ARRAY",
     "MULTIPLE_LIGHTMAPS_IN_ARRAY",

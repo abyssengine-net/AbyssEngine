@@ -371,6 +371,56 @@ public sealed class PlayerBuildTests : IDisposable
     }
 
     /// <summary>
+    /// Built for iOS, a game calls each of its packages' libraries built for the runtime straight, as
+    /// lib&lt;name&gt;.a's &lt;name&gt;, which its build links into its executable; and a package with
+    /// native libraries but none for the runtime stops the build, by its name, as the app could not
+    /// make its calls. For the Simulator, the Simulator's Rust target and clang's runtime library for
+    /// it; for a device, a device's; iOS 18 the oldest either runs on, which cargo is told; and the
+    /// game's C# compiled from NativeAOT's runtime pack, which needs no workload.
+    /// </summary>
+    [Fact]
+    public void APackagesLibrariesForIOSAreCalledStraightAndOneWithoutThemStopsTheBuild()
+    {
+        string[] simulator = ["-t:AbyssIOSNatives", "-p:AbyssPlayer=true", "-p:AbyssPlayerIOS=true", "-p:RuntimeIdentifier=iossimulator-arm64"];
+        string[] before = Called();
+        Assert.DoesNotContain("rock", before);
+
+        Add("acme.rock", "native/osx-arm64/librock.dylib", "native/ios-arm64/librock.a", "native/iossimulator-arm64/librock.a", "native/LICENSE.txt");
+        Add("acme.paper", "scripts/Paper.cs");
+        Assert.Equal([.. before.Append("rock").Order(StringComparer.Ordinal)], Called());
+        Assert.Equal(
+            ["packages/acme.rock/native/iossimulator-arm64/librock.a"],
+            [.. EvaluatedItems("AbyssIOSNative", simulator).Select(item => Path.GetRelativePath(_game, item).Replace('\\', '/'))]);
+
+        string[] read = ["AbyssPlayerRustTarget", "AbyssPlayerClangRuntime", "AppleMinOSVersion", "AbyssPlayerCargoEnvironment", "PublishAotUsingRuntimePack", "DefineConstants"];
+        Dictionary<string, string> sim = Evaluated(read, simulator[1..]);
+        Assert.Equal(
+            ("aarch64-apple-ios-sim", "iossim", "18.0", "IPHONEOS_DEPLOYMENT_TARGET=18.0", "true"),
+            (sim["AbyssPlayerRustTarget"], sim["AbyssPlayerClangRuntime"], sim["AppleMinOSVersion"], sim["AbyssPlayerCargoEnvironment"], sim["PublishAotUsingRuntimePack"]));
+        Assert.Contains("ABYSS_IOS", sim["DefineConstants"], StringComparison.Ordinal);
+        Dictionary<string, string> device = Evaluated(read, "-p:AbyssPlayer=true", "-p:AbyssPlayerIOS=true", "-p:RuntimeIdentifier=ios-arm64");
+        Assert.Equal(("aarch64-apple-ios", "ios"), (device["AbyssPlayerRustTarget"], device["AbyssPlayerClangRuntime"]));
+        Assert.Equal(string.Empty, Evaluated(["AbyssPlayerRustTarget", "AbyssPlayerCargoEnvironment"], "-p:AbyssPlayer=true")["AbyssPlayerRustTarget"]);
+
+        Add("acme.stone", "native/osx-arm64/libstone.dylib");
+        (int exit, string output, _) = MsBuild([Path.Combine(_game, "Built Game.csproj"), "-nologo", .. simulator]);
+        Assert.NotEqual(0, exit);
+        Assert.Contains("cannot be built for iossimulator-arm64, as the app could not make the native calls of its packages with no native library built for it (native/iossimulator-arm64): acme.stone.", output, StringComparison.Ordinal);
+
+        string[] Called() => [.. EvaluatedItems("DirectPInvoke", simulator).Order(StringComparer.Ordinal)];
+
+        void Add(string package, params string[] files)
+        {
+            foreach (string file in files)
+            {
+                string path = Path.Combine(_game, "packages", package, file.Replace('/', Path.DirectorySeparatorChar));
+                Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+                File.WriteAllText(path, file);
+            }
+        }
+    }
+
+    /// <summary>
     /// A game built for the web restores into obj/web, apart from the obj its editor's builds and an
     /// IDE restore into, as an IDE with the game open restored obj again within seconds of a web
     /// build's restore there, its compiler gone; its build's own files stay in obj. A game alone, by

@@ -243,7 +243,7 @@ Each variant taken out is collected again the next time it is drawn.
 A build compiles every variant in the list for the platform it builds for, as the packs are written. It needs nothing compiled before it, so it works from a fresh copy of the game with no `cache` folder, and on a computer with no GPU. One list serves every platform. What each one asks for is worked out from it:
 
 - **Windows, macOS and Linux**: each variant, plus, where a variant uses what needs binding arrays, the variant a GPU without them asks for.
-- **Android**: those, and each without MSAA, since a phone's cameras draw with none unless your game says so.
+- **Android and iOS**: those, and each without MSAA, since a camera on a phone may draw with none: on Android none unless your game says so.
 - **Web**: what WebGPU and WebGL2 ask for, each as WGSL with no names but its entry points.
 
 The compiled variants keep no name from your source, only the entry points'. In the editor, a variant is compiled again only when what it is made from changes: its file, a file of yours it imports, or Bevy's shader library. See [Build and run your game](../getting-started/build.md).

@@ -38,6 +38,10 @@
 //! **On Android** (`aarch64-linux-android` and `x86_64-linux-android`, with the NDK's clang as
 //! cargo's C++ compiler for each), a static library too, linked into the game's libmain.so with its
 //! C# and the NDK's C++ library.
+//!
+//! **On iOS** (`aarch64-apple-ios` and `aarch64-apple-ios-sim`, with Xcode's clang), a static library
+//! too, linked into the game's executable with its C# and the system's C++ library, as an iOS app
+//! loads no library but the system's (`dotnet/build/Abyss.IOS.targets`).
 
 use std::path::{Path, PathBuf};
 
@@ -111,7 +115,7 @@ fn main() {
     println!("cargo:rerun-if-changed=shim");
     println!("cargo:rerun-if-changed=build.rs");
 
-    if wasm || target.contains("android") {
+    if wasm || target.contains("android") || target.contains("apple-ios") {
         build.cargo_metadata(false).compile("jolt");
         copy(&out.join("libjolt.a"), &profile.join("libjolt.a"));
         return;

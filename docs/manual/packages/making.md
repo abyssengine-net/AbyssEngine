@@ -166,6 +166,8 @@ A package can carry native libraries built from C, C++ or any language, which it
 | `native/wasi-wasm` | The web | `libbox2d.a`, a static library |
 | `native/linux-bionic-arm64` | Android | `libbox2d.a`, a static library, built with the Android NDK |
 | `native/linux-bionic-x64` | Android on x86-64 | `libbox2d.a`, the same for x86-64, which a game builds where it ticks x86-64 |
+| `native/ios-arm64` | iPhones and iPads | `libbox2d.a`, a static library, built with Xcode for iOS 18 or later |
+| `native/iossimulator-arm64` | The iOS Simulator | `libbox2d.a`, the same for the Simulator |
 
 ```csharp
 using System.Runtime.InteropServices;
@@ -188,7 +190,7 @@ internal static partial class Box2D
 }
 ```
 
-The game's build copies the libraries for its own computer beside the game, and a build copies those of its platform beside the executable. The editor loads each from a copy of its own, so you can rebuild the game with the editor open, and a new library loads without a restart. A web build links each `native/wasi-wasm/lib<name>.a` into the game, and an Android build each `native/linux-bionic-arm64/lib<name>.a`, and `native/linux-bionic-x64/lib<name>.a` where it is built for x86-64 too, with the NDK's C++ library for those in C++; a package with native libraries but none for the platform stops that platform's build and says which.
+The game's build copies the libraries for its own computer beside the game, and a build copies those of its platform beside the executable. The editor loads each from a copy of its own, so you can rebuild the game with the editor open, and a new library loads without a restart. A web build links each `native/wasi-wasm/lib<name>.a` into the game, and an Android build each `native/linux-bionic-arm64/lib<name>.a`, and `native/linux-bionic-x64/lib<name>.a` where it is built for x86-64 too, with the NDK's C++ library for those in C++; an iOS build for the Simulator each `native/iossimulator-arm64/lib<name>.a`, with the system's C++ library, as an iOS app loads no library but the system's; a package with native libraries but none for the platform stops that platform's build and says which.
 
 Say in `package.json` what the libraries are built from, so the notices beside a built game carry each with its license:
 

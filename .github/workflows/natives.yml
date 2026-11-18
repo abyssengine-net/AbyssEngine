@@ -1,14 +1,14 @@
 # The libraries of the engine's own packages — Box2D's for Physics 2D, Jolt Physics' for Physics 3D,
-# Recast & Detour's for Navigation — built on each platform the engine runs on, and for the web and
-# Android, for the workflows that need all of them:
+# Recast & Detour's for Navigation — built on each platform the engine runs on, and for the web,
+# Android and iOS, for the workflows that need all of them:
 # Build, whose editors carry the packages with them, and Packages, which publishes them. Not run by
 # itself.
 #
 # What a run leaves, kept a day, for the job after it to gather:
 #
-#   box2d-<runtime>    box2d.dll, libbox2d.so, libbox2d.dylib or, for the web and Android, libbox2d.a
-#   jolt-<runtime>     jolt.dll, libjolt.so, libjolt.dylib or, for the web and Android, libjolt.a
-#   recast-<runtime>   recast.dll, librecast.so, librecast.dylib or, for the web and Android, librecast.a
+#   box2d-<runtime>    box2d.dll, libbox2d.so, libbox2d.dylib or, for the web, Android and iOS, libbox2d.a
+#   jolt-<runtime>     jolt.dll, libjolt.so, libjolt.dylib or, for the web, Android and iOS, libjolt.a
+#   recast-<runtime>   recast.dll, librecast.so, librecast.dylib or, for the web, Android and iOS, librecast.a
 
 name: Natives
 
@@ -69,6 +69,23 @@ jobs:
             jolt: libjolt.a
             recast: librecast.a
             built: x86_64-linux-android/release
+          # For iOS, static libraries a game's build links into its executable with its C#, built
+          # with Xcode's clang (see the crates' build.rs and dotnet/build/Abyss.IOS.targets): for an
+          # iPhone or an iPad, and for the Simulator.
+          - os: macos-latest
+            runtime: ios-arm64
+            target: aarch64-apple-ios
+            box2d: libbox2d.a
+            jolt: libjolt.a
+            recast: librecast.a
+            built: aarch64-apple-ios/release
+          - os: macos-latest
+            runtime: iossimulator-arm64
+            target: aarch64-apple-ios-sim
+            box2d: libbox2d.a
+            jolt: libjolt.a
+            recast: librecast.a
+            built: aarch64-apple-ios-sim/release
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
@@ -107,6 +124,16 @@ jobs:
           echo "CC_$variable=$bin/${TARGET}26-clang" >> "$GITHUB_ENV"
           echo "CXX_$variable=$bin/${TARGET}26-clang++" >> "$GITHUB_ENV"
           echo "AR_$variable=$bin/llvm-ar" >> "$GITHUB_ENV"
+          rustup target add "$TARGET"
+
+      # Rust's iOS target, and the oldest iOS a game runs on (AbyssIOSMinimum,
+      # dotnet/build/Abyss.IOS.targets), which cc tells Xcode's clang.
+      - name: iOS
+        if: contains(matrix.target, '-apple-ios')
+        env:
+          TARGET: ${{ matrix.target }}
+        run: |
+          echo "IPHONEOS_DEPLOYMENT_TARGET=18.0" >> "$GITHUB_ENV"
           rustup target add "$TARGET"
 
       - name: Box2D, Jolt Physics and Recast & Detour

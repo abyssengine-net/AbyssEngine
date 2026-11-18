@@ -593,14 +593,20 @@ fn without(words: &str, dropped: &[&str]) -> Variant {
 }
 
 /// For a desktop, a variant is itself, as the GPU it was drawn on asked for it, and what a GPU
-/// with no binding arrays asks for instead: itself without them.
+/// with no binding arrays asks for instead: itself without them, its irradiance volumes kept, as
+/// Bevy keeps them on any GPU but a browser's. The iOS Simulator's asked for that one, and Orbit's
+/// glow drew magenta where the twin had lost its irradiance volumes too.
 #[test]
 fn a_desktop_is_given_a_variant_and_its_twin_without_binding_arrays() {
     let native = Variant::parse(NATIVE_MAIN).unwrap();
 
-    assert_eq!(
-        native.for_target(Target::Native),
-        vec![native.clone(), without(NATIVE_MAIN, &super::NATIVE_ONLY)]
+    let given = native.for_target(Target::Native);
+
+    assert_eq!(given, vec![native.clone(), without(NATIVE_MAIN, &super::BINDING_ARRAYS)]);
+    assert!(given[1].has("IRRADIANCE_VOLUMES_ARE_USABLE"));
+    assert!(
+        !given[1].has("MULTIPLE_LIGHTMAPS_IN_ARRAY")
+            && !given[1].has("MULTIPLE_LIGHT_PROBES_IN_ARRAY")
     );
 }
 
@@ -618,7 +624,7 @@ fn a_variant_with_nothing_to_drop_is_given_once() {
 fn a_phone_is_given_each_variant_without_msaa_too() {
     let words = format!("{NATIVE_MAIN} MULTISAMPLED");
     let drawn = Variant::parse(&words).unwrap();
-    let lesser = without(&words, &super::NATIVE_ONLY);
+    let lesser = without(&words, &super::BINDING_ARRAYS);
 
     let given = drawn.for_target(Target::Mobile);
 
@@ -628,7 +634,7 @@ fn a_phone_is_given_each_variant_without_msaa_too() {
             drawn.clone(),
             lesser.clone(),
             without(&words, &["MULTISAMPLED"]),
-            without(&words, &[&super::NATIVE_ONLY[..], &["MULTISAMPLED"]].concat()),
+            without(&words, &[&super::BINDING_ARRAYS[..], &["MULTISAMPLED"]].concat()),
         ]
     );
     assert!(
