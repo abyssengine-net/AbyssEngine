@@ -60,6 +60,7 @@ use bevy_mesh::morph::{MAX_MORPH_WEIGHTS, MeshMorphWeights, MorphWeights};
 use bevy_mesh::{Mesh, Mesh3d};
 
 use crate::error::{AbyssError, AbyssResult};
+use crate::world::entity_of;
 
 /// The name of the engine's list of a node's blend shapes' weights, and what a curve's field setting
 /// one starts with: `BlendShapes.Smile`.
@@ -779,8 +780,4 @@ impl crate::world::AbyssWorld {
         }
         Ok(names_of(world, found).map(Targets::ranges).unwrap_or_default())
     }
-}
-
-fn entity_of(entity: u64) -> AbyssResult<Entity> {
-    Entity::try_from_bits(entity).ok_or(AbyssError::MalformedEntityId(entity))
 }

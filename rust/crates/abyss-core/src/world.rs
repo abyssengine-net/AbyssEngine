@@ -60,6 +60,11 @@ fn hosted_world_mut(hosted: &mut Hosted) -> AbyssResult<&mut World> {
     }
 }
 
+/// The entity `bits` name, or [`AbyssError::MalformedEntityId`] where they name none.
+pub(crate) fn entity_of(bits: u64) -> AbyssResult<Entity> {
+    Entity::try_from_bits(bits).ok_or(AbyssError::MalformedEntityId(bits))
+}
+
 /// A Bevy app, plus a structural version counter.
 ///
 /// # Why an `App` and not a bare `World`
@@ -1248,7 +1253,7 @@ impl AbyssWorld {
     pub fn adopt_preview(&mut self, root: u64) -> AbyssResult<()> {
         let root = match root {
             0 => None,
-            bits => Some(Entity::try_from_bits(bits).ok_or(AbyssError::MalformedEntityId(bits))?),
+            bits => Some(entity_of(bits)?),
         };
         crate::preview::adopt(self.try_bevy_world_mut()?, root)?;
         // Marking it puts every entity of it in another table.
@@ -1450,10 +1455,7 @@ impl AbyssWorld {
         picked: &[u64],
         lens: &crate::gizmo::Lens,
     ) -> AbyssResult<Vec<crate::gizmo::OutlineEdge>> {
-        let ids = picked
-            .iter()
-            .map(|&bits| Entity::try_from_bits(bits).ok_or(AbyssError::MalformedEntityId(bits)))
-            .collect::<AbyssResult<Vec<_>>>()?;
+        let ids = picked.iter().map(|&bits| entity_of(bits)).collect::<AbyssResult<Vec<_>>>()?;
 
         Ok(crate::gizmo::outline(self.try_bevy_world()?, &ids, lens))
     }
@@ -1466,10 +1468,7 @@ impl AbyssWorld {
     /// [`AbyssError::MalformedEntityId`] for bits that do not pack an entity, and what
     /// [`Self::try_bevy_world`] says where the world cannot be reached.
     pub fn placements(&self, picked: &[u64]) -> AbyssResult<Vec<crate::handle::Placement>> {
-        let ids = picked
-            .iter()
-            .map(|&bits| Entity::try_from_bits(bits).ok_or(AbyssError::MalformedEntityId(bits)))
-            .collect::<AbyssResult<Vec<_>>>()?;
+        let ids = picked.iter().map(|&bits| entity_of(bits)).collect::<AbyssResult<Vec<_>>>()?;
 
         Ok(crate::handle::placements(self.try_bevy_world()?, &ids))
     }
@@ -1513,10 +1512,7 @@ impl AbyssWorld {
     /// [`AbyssError::MalformedEntityId`] for bits that do not pack an entity, and what
     /// [`Self::try_bevy_world_mut`] says where the world cannot be reached. Nothing is said then.
     pub fn select(&mut self, picked: &[u64]) -> AbyssResult<Vec<u64>> {
-        let ids = picked
-            .iter()
-            .map(|&bits| Entity::try_from_bits(bits).ok_or(AbyssError::MalformedEntityId(bits)))
-            .collect::<AbyssResult<Vec<_>>>()?;
+        let ids = picked.iter().map(|&bits| entity_of(bits)).collect::<AbyssResult<Vec<_>>>()?;
 
         let kept = crate::game_gizmos::select(self.try_bevy_world_mut()?, &ids);
         Ok(kept.into_iter().map(Entity::to_bits).collect())
@@ -1719,8 +1715,7 @@ impl AbyssWorld {
     ///
     /// [`AbyssError::MalformedEntityId`] for bits that do not pack an entity.
     pub fn ui_canvas_corners(&mut self, element: u64) -> AbyssResult<Option<[f32; 8]>> {
-        let element =
-            Entity::try_from_bits(element).ok_or(AbyssError::MalformedEntityId(element))?;
+        let element = entity_of(element)?;
         let corners = crate::ui::canvas::corners(self.try_bevy_world_mut()?, element);
         Ok(corners
             .map(|at| [at[0].x, at[0].y, at[1].x, at[1].y, at[2].x, at[2].y, at[3].x, at[3].y]))
@@ -1734,8 +1729,7 @@ impl AbyssWorld {
     ///
     /// [`AbyssError::MalformedEntityId`] for bits that do not pack an entity.
     pub fn ui_canvas_rules(&mut self, element: u64) -> AbyssResult<Vec<crate::ui::rules::Ruled>> {
-        let element =
-            Entity::try_from_bits(element).ok_or(AbyssError::MalformedEntityId(element))?;
+        let element = entity_of(element)?;
         let roots = self.asset_registry.roots().clone();
         let world = self.try_bevy_world()?;
         let Some(drawn) = world
@@ -1782,8 +1776,7 @@ impl AbyssWorld {
         &mut self,
         element: u64,
     ) -> AbyssResult<Option<crate::ui::rules::Named>> {
-        let element =
-            Entity::try_from_bits(element).ok_or(AbyssError::MalformedEntityId(element))?;
+        let element = entity_of(element)?;
         let world = self.try_bevy_world()?;
         let Some(drawn) = world
             .get_resource::<crate::ui::canvas::Canvas>()
@@ -1801,8 +1794,7 @@ impl AbyssWorld {
     ///
     /// [`AbyssError::MalformedEntityId`] for bits that do not pack an entity.
     pub fn ui_canvas_hold(&mut self, element: u64, states: u32) -> AbyssResult<()> {
-        let element =
-            Entity::try_from_bits(element).ok_or(AbyssError::MalformedEntityId(element))?;
+        let element = entity_of(element)?;
         crate::ui::canvas::hold(self.try_bevy_world_mut()?, element, states);
         Ok(())
     }
@@ -1814,8 +1806,7 @@ impl AbyssWorld {
     ///
     /// [`AbyssError::MalformedEntityId`] for bits that do not pack an entity.
     pub fn ui_canvas_laid(&mut self, element: u64) -> AbyssResult<Option<crate::ui::canvas::Laid>> {
-        let element =
-            Entity::try_from_bits(element).ok_or(AbyssError::MalformedEntityId(element))?;
+        let element = entity_of(element)?;
         Ok(crate::ui::canvas::laid(self.try_bevy_world_mut()?, element))
     }
 
@@ -1826,8 +1817,8 @@ impl AbyssWorld {
     /// [`AbyssError::MalformedEntityId`] or [`AbyssError::EntityNotFound`] for bits that are no
     /// entity's, and [`AbyssError::AssetsNotEnabled`] in a world with no interface.
     pub fn show_ui_document(&mut self, root: u64, owner: u64) -> AbyssResult<()> {
-        let root = Entity::try_from_bits(root).ok_or(AbyssError::MalformedEntityId(root))?;
-        let owner = Entity::try_from_bits(owner).ok_or(AbyssError::MalformedEntityId(owner))?;
+        let root = entity_of(root)?;
+        let owner = entity_of(owner)?;
         let world = self.ui_world()?;
         crate::ui::show(world, root, owner)?;
         self.invalidate();
@@ -1843,7 +1834,7 @@ impl AbyssWorld {
     /// entity's, [`AbyssError::InvalidPlacement`] for an instance under no element of a document
     /// shown, and [`AbyssError::AssetsNotEnabled`] in a world with no interface.
     pub fn show_ui_template(&mut self, root: u64) -> AbyssResult<u64> {
-        let root = Entity::try_from_bits(root).ok_or(AbyssError::MalformedEntityId(root))?;
+        let root = entity_of(root)?;
         let world = self.ui_world()?;
         let host = crate::ui::template::show(world, root)?;
         self.invalidate();
@@ -1861,9 +1852,7 @@ impl AbyssWorld {
     pub fn expect_ui_document(&mut self, root: u64, owner: u64) -> AbyssResult<()> {
         let entity = |bits: u64| match bits {
             0 => Ok(None),
-            bits => {
-                Entity::try_from_bits(bits).map(Some).ok_or(AbyssError::MalformedEntityId(bits))
-            }
+            bits => entity_of(bits).map(Some),
         };
         let (root, owner) = (entity(root)?, entity(owner)?);
         crate::ui::expect(self.ui_world()?, root, owner);
@@ -1897,7 +1886,7 @@ impl AbyssWorld {
     ///
     /// As [`show_ui_document`](Self::show_ui_document).
     pub fn ui_parts(&mut self, root: u64) -> AbyssResult<Vec<u64>> {
-        let root = Entity::try_from_bits(root).ok_or(AbyssError::MalformedEntityId(root))?;
+        let root = entity_of(root)?;
         Ok(crate::ui::parts(self.ui_world()?, root).iter().map(|part| part.to_bits()).collect())
     }
 
@@ -1907,7 +1896,7 @@ impl AbyssWorld {
     ///
     /// As [`show_ui_document`](Self::show_ui_document).
     pub fn focus_ui(&mut self, entity: u64) -> AbyssResult<()> {
-        let entity = Entity::try_from_bits(entity).ok_or(AbyssError::MalformedEntityId(entity))?;
+        let entity = entity_of(entity)?;
         crate::ui::focus(self.ui_world()?, entity)
     }
 
@@ -1917,7 +1906,7 @@ impl AbyssWorld {
     ///
     /// As [`show_ui_document`](Self::show_ui_document).
     pub fn click_ui(&mut self, entity: u64) -> AbyssResult<()> {
-        let entity = Entity::try_from_bits(entity).ok_or(AbyssError::MalformedEntityId(entity))?;
+        let entity = entity_of(entity)?;
         crate::ui::click(self.ui_world()?, entity)
     }
 
@@ -1939,7 +1928,7 @@ impl AbyssWorld {
     pub fn engage_ui_panel(&mut self, panel: u64) -> AbyssResult<u64> {
         let world = self.ui_world()?;
         if panel != 0 {
-            let panel = Entity::try_from_bits(panel).ok_or(AbyssError::MalformedEntityId(panel))?;
+            let panel = entity_of(panel)?;
             crate::ui::panel::engage(world, panel);
         }
         Ok(crate::ui::panel::engaged(world).map_or(0, Entity::to_bits))
@@ -2022,7 +2011,7 @@ impl AbyssWorld {
     ///
     /// As [`show_ui_document`](Self::show_ui_document).
     pub fn ui_text(&mut self, entity: u64) -> AbyssResult<Option<String>> {
-        let entity = Entity::try_from_bits(entity).ok_or(AbyssError::MalformedEntityId(entity))?;
+        let entity = entity_of(entity)?;
         crate::ui::text_of(self.ui_world()?, entity)
     }
 
@@ -2032,7 +2021,7 @@ impl AbyssWorld {
     ///
     /// As [`show_ui_document`](Self::show_ui_document).
     pub fn set_ui_text(&mut self, entity: u64, text: &str) -> AbyssResult<()> {
-        let entity = Entity::try_from_bits(entity).ok_or(AbyssError::MalformedEntityId(entity))?;
+        let entity = entity_of(entity)?;
         let had = self.ui_world()?.get::<bevy_ui::widget::Text>(entity).is_some();
         crate::ui::set_text(self.ui_world()?, entity, text)?;
         if !had {
@@ -2056,7 +2045,7 @@ impl AbyssWorld {
         name: &str,
         arguments: Vec<(String, String, crate::localization::Kind)>,
     ) -> AbyssResult<()> {
-        let entity = Entity::try_from_bits(entity).ok_or(AbyssError::MalformedEntityId(entity))?;
+        let entity = entity_of(entity)?;
         crate::ui::localized::localize(self.ui_world()?, entity, table, entry, name, arguments)?;
         self.invalidate();
         Ok(())
@@ -2069,7 +2058,7 @@ impl AbyssWorld {
     ///
     /// [`AbyssError::MalformedEntityId`] or [`AbyssError::EntityNotFound`] for no element.
     pub fn unlocalize_ui(&mut self, entity: u64) -> AbyssResult<()> {
-        let entity = Entity::try_from_bits(entity).ok_or(AbyssError::MalformedEntityId(entity))?;
+        let entity = entity_of(entity)?;
         let world = self.ui_world()?;
         let mut found = world
             .get_entity_mut(entity)
@@ -2093,7 +2082,7 @@ impl AbyssWorld {
         image: u64,
         region: Option<[f32; 4]>,
     ) -> AbyssResult<()> {
-        let entity = Entity::try_from_bits(entity).ok_or(AbyssError::MalformedEntityId(entity))?;
+        let entity = entity_of(entity)?;
         let registry = core::mem::take(&mut self.asset_registry);
         let set = self.ui_world().and_then(|world| {
             let before = archetype_of(world, entity);
@@ -2116,7 +2105,7 @@ impl AbyssWorld {
     ///
     /// As [`crate::ui::document::move_to`], and as [`show_ui_document`](Self::show_ui_document).
     pub fn move_ui(&mut self, entity: u64, x: f32, y: f32) -> AbyssResult<()> {
-        let entity = Entity::try_from_bits(entity).ok_or(AbyssError::MalformedEntityId(entity))?;
+        let entity = entity_of(entity)?;
         let world = self.ui_world()?;
         let before = archetype_of(world, entity);
         crate::ui::document::move_to(world, entity, bevy_math::Vec2::new(x, y))?;
@@ -2209,7 +2198,7 @@ impl AbyssWorld {
     ///
     /// As [`show_ui_document`](Self::show_ui_document).
     pub fn ui_value(&mut self, entity: u64) -> AbyssResult<(crate::ui::controls::ValueKind, f32)> {
-        let entity = Entity::try_from_bits(entity).ok_or(AbyssError::MalformedEntityId(entity))?;
+        let entity = entity_of(entity)?;
         crate::ui::controls::value_of(self.ui_world()?, entity)
     }
 
@@ -2219,7 +2208,7 @@ impl AbyssWorld {
     ///
     /// As [`show_ui_document`](Self::show_ui_document).
     pub fn set_ui_value(&mut self, entity: u64, value: f32) -> AbyssResult<()> {
-        let entity = Entity::try_from_bits(entity).ok_or(AbyssError::MalformedEntityId(entity))?;
+        let entity = entity_of(entity)?;
         crate::ui::controls::set_value(self.ui_world()?, entity, value)?;
         self.invalidate();
         Ok(())
@@ -2232,7 +2221,7 @@ impl AbyssWorld {
     /// [`AbyssError::InvalidUiRequest`] for an element that is no dropdown, and as
     /// [`show_ui_document`](Self::show_ui_document).
     pub fn ui_dropdown_options(&mut self, entity: u64) -> AbyssResult<Vec<String>> {
-        let entity = Entity::try_from_bits(entity).ok_or(AbyssError::MalformedEntityId(entity))?;
+        let entity = entity_of(entity)?;
         crate::ui::dropdown::options(self.ui_world()?, entity)
     }
 
@@ -2242,7 +2231,7 @@ impl AbyssWorld {
     ///
     /// As [`ui_dropdown_options`](Self::ui_dropdown_options), and for a dropdown with no list.
     pub fn set_ui_dropdown_options(&mut self, entity: u64, words: &[&str]) -> AbyssResult<()> {
-        let entity = Entity::try_from_bits(entity).ok_or(AbyssError::MalformedEntityId(entity))?;
+        let entity = entity_of(entity)?;
         crate::ui::dropdown::set_options(self.ui_world()?, entity, words)?;
         self.invalidate();
         Ok(())
@@ -2254,7 +2243,7 @@ impl AbyssWorld {
     ///
     /// As [`ui_dropdown_options`](Self::ui_dropdown_options).
     pub fn ui_dropdown_is_open(&mut self, entity: u64) -> AbyssResult<bool> {
-        let entity = Entity::try_from_bits(entity).ok_or(AbyssError::MalformedEntityId(entity))?;
+        let entity = entity_of(entity)?;
         crate::ui::dropdown::is_open(self.ui_world()?, entity)
     }
 
@@ -2265,7 +2254,7 @@ impl AbyssWorld {
     ///
     /// As [`ui_dropdown_options`](Self::ui_dropdown_options).
     pub fn open_ui_dropdown(&mut self, entity: u64, open: bool) -> AbyssResult<()> {
-        let entity = Entity::try_from_bits(entity).ok_or(AbyssError::MalformedEntityId(entity))?;
+        let entity = entity_of(entity)?;
         let world = self.ui_world()?;
         if open {
             crate::ui::dropdown::open(world, entity, false)?;
@@ -2295,7 +2284,7 @@ impl AbyssWorld {
     /// [`AbyssError::EntityNotFound`] for one that is gone, and [`AbyssError::InvalidUiRequest`] for
     /// one that is no node of an interface.
     pub fn set_ui_mirror(&mut self, entity: u64, mirrored: bool) -> AbyssResult<()> {
-        let entity = Entity::try_from_bits(entity).ok_or(AbyssError::MalformedEntityId(entity))?;
+        let entity = entity_of(entity)?;
         let mut found = self
             .ui_world()?
             .get_entity_mut(entity)
@@ -2343,7 +2332,7 @@ impl AbyssWorld {
         name: &str,
         change: crate::ui::style::ClassChange,
     ) -> AbyssResult<bool> {
-        let entity = Entity::try_from_bits(entity).ok_or(AbyssError::MalformedEntityId(entity))?;
+        let entity = entity_of(entity)?;
         let had = self.ui_world()?.get::<crate::ui::UiClasses>(entity).is_some();
         let has = crate::ui::style::change_class(self.ui_world()?, entity, name, change)?;
         if !had && self.ui_world()?.get::<crate::ui::UiClasses>(entity).is_some() {
@@ -2430,7 +2419,7 @@ impl AbyssWorld {
     ///
     /// [`AbyssError::MalformedEntityId`] for bits that are no entity's.
     pub fn inject_pad_gone(&mut self, pad: u64) -> AbyssResult<()> {
-        let pad = Entity::try_from_bits(pad).ok_or(AbyssError::MalformedEntityId(pad))?;
+        let pad = entity_of(pad)?;
         crate::input::actions::inject_pad_gone(self.try_bevy_world_mut()?, pad);
         Ok(())
     }
@@ -2443,7 +2432,7 @@ impl AbyssWorld {
     /// [`AbyssError::InvalidInputActions`] for a number that is no button's.
     pub fn inject_pad_button(&mut self, pad: u64, button: u32, value: f32) -> AbyssResult<()> {
         use crate::input::actions::PadButton;
-        let pad = Entity::try_from_bits(pad).ok_or(AbyssError::MalformedEntityId(pad))?;
+        let pad = entity_of(pad)?;
         let button = PadButton::from_number(button).ok_or_else(|| {
             AbyssError::InvalidInputActions(format!("there is no gamepad button numbered {button}"))
         })?;
@@ -2458,7 +2447,7 @@ impl AbyssWorld {
     /// As [`inject_pad_button`](Self::inject_pad_button), for an axis.
     pub fn inject_pad_axis(&mut self, pad: u64, axis: u32, value: f32) -> AbyssResult<()> {
         use crate::input::actions::PadAxis;
-        let pad = Entity::try_from_bits(pad).ok_or(AbyssError::MalformedEntityId(pad))?;
+        let pad = entity_of(pad)?;
         let axis = PadAxis::from_number(axis).ok_or_else(|| {
             AbyssError::InvalidInputActions(format!("there is no gamepad axis numbered {axis}"))
         })?;
@@ -2687,7 +2676,7 @@ impl AbyssWorld {
     /// [`AbyssError::MalformedEntityId`] for bits that pack no entity, and
     /// [`AbyssError::AssetsNotEnabled`] for a world with no sound.
     pub fn play_source(&mut self, entity: u64) -> AbyssResult<crate::audio::Sound> {
-        let target = Entity::try_from_bits(entity).ok_or(AbyssError::MalformedEntityId(entity))?;
+        let target = entity_of(entity)?;
         let world = self.try_bevy_world_mut()?;
         let requests = world
             .get_resource::<crate::audio::AudioRequests>()
@@ -2702,7 +2691,7 @@ impl AbyssWorld {
     ///
     /// [`AbyssError::MalformedEntityId`] for bits that pack no entity.
     pub fn sound_of(&mut self, entity: u64) -> AbyssResult<crate::audio::Sound> {
-        let target = Entity::try_from_bits(entity).ok_or(AbyssError::MalformedEntityId(entity))?;
+        let target = entity_of(entity)?;
         Ok(self
             .try_bevy_world_mut()
             .ok()
@@ -2722,7 +2711,7 @@ impl AbyssWorld {
         entity: u64,
         request: crate::particles::ParticleRequest,
     ) -> AbyssResult<()> {
-        let target = Entity::try_from_bits(entity).ok_or(AbyssError::MalformedEntityId(entity))?;
+        let target = entity_of(entity)?;
         let world = self.try_bevy_world_mut()?;
         let requests = world
             .get_resource::<crate::particles::ParticleRequests>()
@@ -2738,7 +2727,7 @@ impl AbyssWorld {
     ///
     /// [`AbyssError::MalformedEntityId`] for bits that pack no entity.
     pub fn particle_state(&mut self, entity: u64) -> AbyssResult<crate::particles::ParticleState> {
-        let target = Entity::try_from_bits(entity).ok_or(AbyssError::MalformedEntityId(entity))?;
+        let target = entity_of(entity)?;
         Ok(self
             .try_bevy_world_mut()
             .ok()
@@ -2754,10 +2743,7 @@ impl AbyssWorld {
     ///
     /// [`AbyssError::MalformedEntityId`] for bits that pack no entity.
     pub fn preview_particles(&mut self, picked: &[u64], paused: bool) -> AbyssResult<()> {
-        let picked = picked
-            .iter()
-            .map(|&bits| Entity::try_from_bits(bits).ok_or(AbyssError::MalformedEntityId(bits)))
-            .collect::<AbyssResult<Vec<_>>>()?;
+        let picked = picked.iter().map(|&bits| entity_of(bits)).collect::<AbyssResult<Vec<_>>>()?;
         if let Some(mut preview) = self
             .try_bevy_world_mut()
             .ok()
@@ -2800,7 +2786,7 @@ impl AbyssWorld {
         &mut self,
         entity: u64,
     ) -> AbyssResult<Vec<crate::particles::ParticleView>> {
-        let target = Entity::try_from_bits(entity).ok_or(AbyssError::MalformedEntityId(entity))?;
+        let target = entity_of(entity)?;
         let Ok(world) = self.try_bevy_world_mut() else {
             return Ok(Vec::new());
         };
@@ -2848,7 +2834,7 @@ impl AbyssWorld {
     /// [`AbyssError::MalformedEntityId`] for bits that pack no entity, and
     /// [`AbyssError::AssetsNotEnabled`] for a world with no Trails.
     pub fn clear_trail(&mut self, entity: u64) -> AbyssResult<()> {
-        let target = Entity::try_from_bits(entity).ok_or(AbyssError::MalformedEntityId(entity))?;
+        let target = entity_of(entity)?;
         self.trail_runs()?.clear(target);
         Ok(())
     }
@@ -2860,7 +2846,7 @@ impl AbyssWorld {
     ///
     /// As [`clear_trail`](Self::clear_trail).
     pub fn add_trail_point(&mut self, entity: u64, position: [f32; 3]) -> AbyssResult<()> {
-        let target = Entity::try_from_bits(entity).ok_or(AbyssError::MalformedEntityId(entity))?;
+        let target = entity_of(entity)?;
         self.trail_runs()?.add_point(target, bevy_math::Vec3::from_array(position));
         Ok(())
     }
@@ -2872,7 +2858,7 @@ impl AbyssWorld {
     ///
     /// [`AbyssError::MalformedEntityId`] for bits that pack no entity.
     pub fn trail_points(&mut self, entity: u64) -> AbyssResult<Vec<bevy_math::Vec3>> {
-        let target = Entity::try_from_bits(entity).ok_or(AbyssError::MalformedEntityId(entity))?;
+        let target = entity_of(entity)?;
         Ok(self.trail_runs().map(|runs| runs.points(target)).unwrap_or_default())
     }
 
@@ -2882,7 +2868,7 @@ impl AbyssWorld {
     ///
     /// [`AbyssError::MalformedEntityId`] for bits that pack no entity.
     pub fn set_trail_emitting(&mut self, entity: u64, emitting: bool) -> AbyssResult<()> {
-        let target = Entity::try_from_bits(entity).ok_or(AbyssError::MalformedEntityId(entity))?;
+        let target = entity_of(entity)?;
         if let Ok(world) = self.try_bevy_world_mut()
             && let Some(mut trail) = world.get_mut::<crate::trail::Trail>(target)
             && trail.emitting != emitting
@@ -2898,7 +2884,7 @@ impl AbyssWorld {
     ///
     /// [`AbyssError::MalformedEntityId`] for bits that pack no entity.
     pub fn trail_emitting(&self, entity: u64) -> AbyssResult<bool> {
-        let target = Entity::try_from_bits(entity).ok_or(AbyssError::MalformedEntityId(entity))?;
+        let target = entity_of(entity)?;
         Ok(self
             .try_bevy_world()
             .ok()
@@ -2914,7 +2900,7 @@ impl AbyssWorld {
     /// [`AbyssError::MalformedEntityId`] for bits that pack no entity, [`AbyssError::EntityNotFound`]
     /// for an entity that is gone, and [`AbyssError::ComponentNotPresent`] for one with no Line.
     pub fn set_line_points(&mut self, entity: u64, points: &[[f32; 3]]) -> AbyssResult<()> {
-        let target = Entity::try_from_bits(entity).ok_or(AbyssError::MalformedEntityId(entity))?;
+        let target = entity_of(entity)?;
         let points: Vec<bevy_math::Vec3> =
             points.iter().map(|&point| bevy_math::Vec3::from_array(point)).collect();
         crate::line::set_points(self.try_bevy_world_mut()?, target, &points)
@@ -2927,7 +2913,7 @@ impl AbyssWorld {
     /// [`AbyssError::LinePointOutOfRange`] for an index past its last point, and those of
     /// [`set_line_points`](Self::set_line_points).
     pub fn set_line_point(&mut self, entity: u64, index: u32, point: [f32; 3]) -> AbyssResult<()> {
-        let target = Entity::try_from_bits(entity).ok_or(AbyssError::MalformedEntityId(entity))?;
+        let target = entity_of(entity)?;
         crate::line::set_point(
             self.try_bevy_world_mut()?,
             target,
@@ -2943,7 +2929,7 @@ impl AbyssWorld {
     ///
     /// [`AbyssError::MalformedEntityId`] for bits that pack no entity.
     pub fn line_points(&self, entity: u64) -> AbyssResult<Vec<[f32; 3]>> {
-        let target = Entity::try_from_bits(entity).ok_or(AbyssError::MalformedEntityId(entity))?;
+        let target = entity_of(entity)?;
         Ok(self
             .try_bevy_world()
             .ok()
@@ -2964,7 +2950,7 @@ impl AbyssWorld {
         entity: u64,
         cells: &[crate::tilemap::TileCell],
     ) -> AbyssResult<()> {
-        let target = Entity::try_from_bits(entity).ok_or(AbyssError::MalformedEntityId(entity))?;
+        let target = entity_of(entity)?;
         let cells: Vec<_> = cells.iter().map(crate::tilemap::TileCell::placed).collect();
         crate::tilemap::set_tiles(self.try_bevy_world_mut()?, target, &cells)
     }
@@ -2977,7 +2963,7 @@ impl AbyssWorld {
     /// [`AbyssError::MalformedEntityId`] for bits that pack no entity, and what
     /// [`crate::tilemap::fill_tiles`] refuses.
     pub fn fill_tiles(&mut self, entity: u64, cell: crate::tilemap::TileCell) -> AbyssResult<u32> {
-        let target = Entity::try_from_bits(entity).ok_or(AbyssError::MalformedEntityId(entity))?;
+        let target = entity_of(entity)?;
         let (at, tile) = cell.placed();
         crate::tilemap::fill_tiles(self.try_bevy_world_mut()?, target, at, tile)
     }
@@ -2993,7 +2979,7 @@ impl AbyssWorld {
         &mut self,
         entity: u64,
     ) -> AbyssResult<(u64, Vec<crate::tilemap::TileOutline>)> {
-        let target = Entity::try_from_bits(entity).ok_or(AbyssError::MalformedEntityId(entity))?;
+        let target = entity_of(entity)?;
         crate::tilemap::outlines(self.try_bevy_world_mut()?, target)
     }
 
@@ -3022,7 +3008,7 @@ impl AbyssWorld {
     /// [`AbyssError::MalformedEntityId`] for bits that pack no entity, and what
     /// [`crate::camera_follow::shake`] refuses.
     pub fn shake_camera(&mut self, camera: u64, strength: f32, seconds: f32) -> AbyssResult<()> {
-        let target = Entity::try_from_bits(camera).ok_or(AbyssError::MalformedEntityId(camera))?;
+        let target = entity_of(camera)?;
         crate::camera_follow::shake(self.try_bevy_world_mut()?, target, strength, seconds)
     }
 
@@ -3035,7 +3021,7 @@ impl AbyssWorld {
     /// [`AbyssError::MalformedEntityId`] for bits that pack no entity, and
     /// [`AbyssError::InvalidProjection`] for a point that is not one.
     pub fn screen_to_world(&mut self, camera: u64, at: [f32; 2]) -> AbyssResult<Option<[f32; 2]>> {
-        let target = Entity::try_from_bits(camera).ok_or(AbyssError::MalformedEntityId(camera))?;
+        let target = entity_of(camera)?;
         if !at.iter().all(|number| number.is_finite()) {
             return Err(AbyssError::InvalidProjection(
                 "a point of the screen that is not one".into(),
@@ -3061,7 +3047,7 @@ impl AbyssWorld {
         camera: u64,
         at: [f32; 2],
     ) -> AbyssResult<Option<([f32; 3], [f32; 3])>> {
-        let target = Entity::try_from_bits(camera).ok_or(AbyssError::MalformedEntityId(camera))?;
+        let target = entity_of(camera)?;
         if !at.iter().all(|number| number.is_finite()) {
             return Err(AbyssError::InvalidProjection(
                 "a point of the screen that is not one".into(),
@@ -3087,7 +3073,7 @@ impl AbyssWorld {
         camera: u64,
         point: [f32; 3],
     ) -> AbyssResult<Option<[f32; 2]>> {
-        let target = Entity::try_from_bits(camera).ok_or(AbyssError::MalformedEntityId(camera))?;
+        let target = entity_of(camera)?;
         if !point.iter().all(|number| number.is_finite()) {
             return Err(AbyssError::InvalidProjection(
                 "a point of the world that is not one".into(),
@@ -3108,7 +3094,7 @@ impl AbyssWorld {
     ///
     /// As [`tilemap_outlines`](Self::tilemap_outlines) says.
     pub fn tilemap_outline_version(&mut self, entity: u64) -> AbyssResult<u64> {
-        let target = Entity::try_from_bits(entity).ok_or(AbyssError::MalformedEntityId(entity))?;
+        let target = entity_of(entity)?;
         crate::tilemap::outline_version(self.try_bevy_world_mut()?, target)
     }
 
@@ -3119,7 +3105,7 @@ impl AbyssWorld {
     /// [`AbyssError::MalformedEntityId`] for bits that pack no entity, and what
     /// [`crate::tilemap::tile_at`] refuses.
     pub fn tile_at(&self, entity: u64, x: i32, y: i32) -> AbyssResult<crate::tilemap::TileCell> {
-        let target = Entity::try_from_bits(entity).ok_or(AbyssError::MalformedEntityId(entity))?;
+        let target = entity_of(entity)?;
         let cell = bevy_math::IVec2::new(x, y);
         let tile = crate::tilemap::tile_at(self.try_bevy_world()?, target, cell)?;
         Ok(crate::tilemap::TileCell::of(cell, tile))
@@ -3132,7 +3118,7 @@ impl AbyssWorld {
     /// [`AbyssError::MalformedEntityId`] for bits that pack no entity, and what
     /// [`crate::tilemap::tiles_of`] refuses.
     pub fn tiles(&self, entity: u64) -> AbyssResult<Vec<crate::tilemap::TileCell>> {
-        let target = Entity::try_from_bits(entity).ok_or(AbyssError::MalformedEntityId(entity))?;
+        let target = entity_of(entity)?;
         let tiles = crate::tilemap::tiles_of(self.try_bevy_world()?, target)?;
         Ok(tiles
             .into_iter()
@@ -3147,7 +3133,7 @@ impl AbyssWorld {
     /// [`AbyssError::MalformedEntityId`] for bits that pack no entity, and what
     /// [`crate::tilemap::clear_tiles`] refuses.
     pub fn clear_tiles(&mut self, entity: u64) -> AbyssResult<()> {
-        let target = Entity::try_from_bits(entity).ok_or(AbyssError::MalformedEntityId(entity))?;
+        let target = entity_of(entity)?;
         crate::tilemap::clear_tiles(self.try_bevy_world_mut()?, target)
     }
 
@@ -3159,7 +3145,7 @@ impl AbyssWorld {
     /// [`AbyssError::MalformedEntityId`] for bits that pack no entity, and what
     /// [`crate::tilemap::tile_size_of`] refuses.
     pub fn tilemap_tile_size(&self, entity: u64) -> AbyssResult<[f32; 2]> {
-        let target = Entity::try_from_bits(entity).ok_or(AbyssError::MalformedEntityId(entity))?;
+        let target = entity_of(entity)?;
         Ok(crate::tilemap::tile_size_of(self.try_bevy_world()?, target)?.to_array())
     }
 
@@ -3170,7 +3156,7 @@ impl AbyssWorld {
     /// [`AbyssError::MalformedEntityId`] for bits that pack no entity, and what
     /// [`crate::tilemap::cell_at`] refuses.
     pub fn tilemap_cell_at(&self, entity: u64, point: [f32; 3]) -> AbyssResult<[i32; 2]> {
-        let target = Entity::try_from_bits(entity).ok_or(AbyssError::MalformedEntityId(entity))?;
+        let target = entity_of(entity)?;
         let point = bevy_math::Vec3::from_array(point);
         Ok(crate::tilemap::cell_at(self.try_bevy_world()?, target, point)?.to_array())
     }
@@ -3182,7 +3168,7 @@ impl AbyssWorld {
     /// [`AbyssError::MalformedEntityId`] for bits that pack no entity, and what
     /// [`crate::tilemap::set_tileset`] refuses.
     pub fn set_tileset(&mut self, entity: u64, image: u64) -> AbyssResult<()> {
-        let target = Entity::try_from_bits(entity).ok_or(AbyssError::MalformedEntityId(entity))?;
+        let target = entity_of(entity)?;
         self.with_registry(|world, registry| {
             crate::tilemap::set_tileset(world, registry, target, image)
         })
@@ -3196,7 +3182,7 @@ impl AbyssWorld {
     /// [`AbyssError::MalformedEntityId`] for bits that pack no entity, and what
     /// [`crate::tilemap::tileset_of`] refuses.
     pub fn tileset_of(&self, entity: u64) -> AbyssResult<u64> {
-        let target = Entity::try_from_bits(entity).ok_or(AbyssError::MalformedEntityId(entity))?;
+        let target = entity_of(entity)?;
         crate::tilemap::tileset_of(self.try_bevy_world()?, &self.asset_registry, target)
     }
 
@@ -3207,7 +3193,7 @@ impl AbyssWorld {
     /// [`AbyssError::MalformedEntityId`] for bits that pack no entity, and what
     /// [`crate::tilemap::slice_named`] refuses.
     pub fn tileset_slice_named(&self, entity: u64, name: &str) -> AbyssResult<u64> {
-        let target = Entity::try_from_bits(entity).ok_or(AbyssError::MalformedEntityId(entity))?;
+        let target = entity_of(entity)?;
         crate::tilemap::slice_named(self.try_bevy_world()?, &self.asset_registry, target, name)
     }
 
@@ -3315,7 +3301,7 @@ impl AbyssWorld {
             }
         }
 
-        let target = Entity::try_from_bits(entity).ok_or(AbyssError::MalformedEntityId(entity))?;
+        let target = entity_of(entity)?;
         let mut found = Vec::new();
         if let Ok(world) = self.try_bevy_world_mut()
             && world.get::<ParticleEmitter>(target).is_some()
@@ -3495,7 +3481,7 @@ impl AbyssWorld {
         layer: u64,
         priority: i32,
     ) -> AbyssResult<u64> {
-        let target = Entity::try_from_bits(entity).ok_or(AbyssError::MalformedEntityId(entity))?;
+        let target = entity_of(entity)?;
         let handle = self.asset_registry.clip(clip)?;
         let fade = crate::animation::fade(fade)?;
         // Which layers add is not known until the controller is read: any but the first may.
@@ -3531,7 +3517,7 @@ impl AbyssWorld {
         entity: u64,
         action: u64,
     ) -> AbyssResult<crate::animation::ActionState> {
-        let target = Entity::try_from_bits(entity).ok_or(AbyssError::MalformedEntityId(entity))?;
+        let target = entity_of(entity)?;
         crate::animation::action_state(self.try_bevy_world()?, target, action)
     }
 
@@ -3550,7 +3536,7 @@ impl AbyssWorld {
         weight: f32,
         fade: f32,
     ) -> AbyssResult<()> {
-        let target = Entity::try_from_bits(entity).ok_or(AbyssError::MalformedEntityId(entity))?;
+        let target = entity_of(entity)?;
         let fade = crate::animation::fade(fade)?;
         crate::animation::set_layer_weight(self.try_bevy_world_mut()?, target, layer, weight, fade)
     }
@@ -3596,7 +3582,7 @@ impl AbyssWorld {
     /// As [`play_clip`](Self::play_clip), and [`AbyssError::InvalidAnimation`] for a time that is
     /// not one.
     pub fn pose_clip(&mut self, entity: u64, clip: u64, time: f32) -> AbyssResult<()> {
-        let target = Entity::try_from_bits(entity).ok_or(AbyssError::MalformedEntityId(entity))?;
+        let target = entity_of(entity)?;
         let handle = self.asset_registry.clip(clip)?;
         crate::animation::pose(self.try_bevy_world_mut()?, target, clip, &handle, time)
     }
@@ -3615,7 +3601,7 @@ impl AbyssWorld {
         entity: u64,
         field: &str,
     ) -> AbyssResult<Option<(f32, crate::model::animation::LengthUnit)>> {
-        let target = Entity::try_from_bits(entity).ok_or(AbyssError::MalformedEntityId(entity))?;
+        let target = entity_of(entity)?;
         crate::animation::values::shown(self.try_bevy_world()?, target, field)
             .map_err(AbyssError::InvalidAnimation)
     }
@@ -3645,8 +3631,7 @@ impl AbyssWorld {
     /// [`AbyssError::MalformedEntityId`] or [`AbyssError::EntityNotFound`], and a clip the world has
     /// none of.
     pub fn pose_blend_shapes(&mut self, entity: u64, clip: u64, time: f32) -> AbyssResult<bool> {
-        let animator =
-            Entity::try_from_bits(entity).ok_or(AbyssError::MalformedEntityId(entity))?;
+        let animator = entity_of(entity)?;
         let handle = self.asset_registry.clip(clip)?;
         crate::shapes::pose(self.try_bevy_world_mut()?, animator, handle.id(), time)
     }
@@ -3657,8 +3642,7 @@ impl AbyssWorld {
     ///
     /// [`AbyssError::MalformedEntityId`] for an id that is not one.
     pub fn end_blend_shape_pose(&mut self, entity: u64) -> AbyssResult<()> {
-        let animator =
-            Entity::try_from_bits(entity).ok_or(AbyssError::MalformedEntityId(entity))?;
+        let animator = entity_of(entity)?;
         crate::shapes::end_pose(self.try_bevy_world_mut()?, animator);
         Ok(())
     }
@@ -3679,7 +3663,7 @@ impl AbyssWorld {
 
     /// The copy a UI document's canvas draws for the draft's element `entity`, carrying an animator.
     fn canvas_copy(&self, entity: u64) -> AbyssResult<Option<u64>> {
-        let draft = Entity::try_from_bits(entity).ok_or(AbyssError::MalformedEntityId(entity))?;
+        let draft = entity_of(entity)?;
         let world = self.try_bevy_world()?;
         Ok(world
             .get_resource::<crate::ui::canvas::Canvas>()
@@ -3706,7 +3690,7 @@ impl AbyssWorld {
     ///
     /// As [`stop_clips`](Self::stop_clips).
     pub fn stop_layer(&mut self, entity: u64, layer: u64) -> AbyssResult<()> {
-        let target = Entity::try_from_bits(entity).ok_or(AbyssError::MalformedEntityId(entity))?;
+        let target = entity_of(entity)?;
         crate::animation::stop_layer(self.try_bevy_world_mut()?, target, layer)
     }
 
@@ -3719,7 +3703,7 @@ impl AbyssWorld {
     ///
     /// [`AbyssError::MalformedEntityId`] or [`AbyssError::EntityNotFound`] for no such entity.
     pub fn root_motion(&self, entity: u64) -> AbyssResult<Option<(bevy_math::Vec3, f32)>> {
-        let target = Entity::try_from_bits(entity).ok_or(AbyssError::MalformedEntityId(entity))?;
+        let target = entity_of(entity)?;
         let world = self.try_bevy_world()?;
         let found = world.get_entity(target).map_err(|_| AbyssError::EntityNotFound(entity))?;
         Ok(found.get::<crate::animation::root::RootMotion>().map(|step| (step.moved, step.turned)))
@@ -3755,7 +3739,7 @@ impl AbyssWorld {
     ///
     /// [`AbyssError::MalformedEntityId`] or [`AbyssError::EntityNotFound`] for no such entity.
     pub fn take_root_motion(&mut self, entity: u64) -> AbyssResult<(bevy_math::Vec3, f32)> {
-        let target = Entity::try_from_bits(entity).ok_or(AbyssError::MalformedEntityId(entity))?;
+        let target = entity_of(entity)?;
         let world = self.try_bevy_world_mut()?;
         let mut found =
             world.get_entity_mut(target).map_err(|_| AbyssError::EntityNotFound(entity))?;
@@ -3777,7 +3761,7 @@ impl AbyssWorld {
     /// As [`stop_clips`](Self::stop_clips), and [`AbyssError::InvalidAnimation`] for an entity with
     /// no animator.
     pub fn animator_state(&self, entity: u64) -> AbyssResult<Vec<crate::animation::ClipState>> {
-        let target = Entity::try_from_bits(entity).ok_or(AbyssError::MalformedEntityId(entity))?;
+        let target = entity_of(entity)?;
         crate::animation::state(self.try_bevy_world()?, target)
     }
 
@@ -3788,7 +3772,7 @@ impl AbyssWorld {
     ///
     /// As [`animator_state`](Self::animator_state).
     pub fn animator_layers(&self, entity: u64) -> AbyssResult<crate::animation::states::Report> {
-        let target = Entity::try_from_bits(entity).ok_or(AbyssError::MalformedEntityId(entity))?;
+        let target = entity_of(entity)?;
         crate::animation::states::layers(self.try_bevy_world()?, target)
     }
 
@@ -4459,7 +4443,7 @@ impl AbyssWorld {
     ///
     /// [`AbyssError::MalformedEntityId`] for bits that do not pack an entity.
     pub fn scene_of(&self, entity: u64) -> AbyssResult<u64> {
-        let id = Entity::try_from_bits(entity).ok_or(AbyssError::MalformedEntityId(entity))?;
+        let id = entity_of(entity)?;
         Ok(crate::scene::scene_of(self.try_bevy_world()?, id).map_or(0, Entity::to_bits))
     }
 
@@ -4508,7 +4492,7 @@ impl AbyssWorld {
     /// [`AbyssError::MalformedEntityId`] for bits that do not pack an entity, and what
     /// [`crate::scene::move_to`] refuses.
     pub fn move_to_scene(&mut self, entity: u64, scene: u64) -> AbyssResult<()> {
-        let id = Entity::try_from_bits(entity).ok_or(AbyssError::MalformedEntityId(entity))?;
+        let id = entity_of(entity)?;
         let into = match scene {
             0 => None,
             bits => Some(Entity::try_from_bits(bits).ok_or(AbyssError::NotAScene(bits))?),
@@ -4544,7 +4528,7 @@ impl AbyssWorld {
         path: &str,
         loading: bool,
     ) -> AbyssResult<()> {
-        let id = Entity::try_from_bits(entity).ok_or(AbyssError::MalformedEntityId(entity))?;
+        let id = entity_of(entity)?;
         crate::scene::create_at(self.try_bevy_world_mut()?, id, name, path, loading)?;
         self.invalidate();
         Ok(())
@@ -4580,10 +4564,7 @@ impl AbyssWorld {
     ///
     /// [`AbyssError::MalformedEntityId`] for bits that do not pack an entity.
     pub fn show_scene_entities(&mut self, entities: &[u64]) -> AbyssResult<usize> {
-        let ids = entities
-            .iter()
-            .map(|&bits| Entity::try_from_bits(bits).ok_or(AbyssError::MalformedEntityId(bits)))
-            .collect::<AbyssResult<Vec<_>>>()?;
+        let ids = entities.iter().map(|&bits| entity_of(bits)).collect::<AbyssResult<Vec<_>>>()?;
         let count = crate::scene::show(self.try_bevy_world_mut()?, &ids);
         self.invalidate();
         Ok(count)
@@ -4614,7 +4595,7 @@ impl AbyssWorld {
     ///
     /// [`AbyssError::MalformedEntityId`] for bits that do not pack an entity.
     pub fn set_entity_name(&mut self, entity: u64, name: Option<&str>) -> AbyssResult<bool> {
-        let id = Entity::try_from_bits(entity).ok_or(AbyssError::MalformedEntityId(entity))?;
+        let id = entity_of(entity)?;
         let world = self.try_bevy_world_mut()?;
 
         let Ok(mut found) = world.get_entity_mut(id) else {
@@ -4653,7 +4634,7 @@ impl AbyssWorld {
         before: u64,
         keep_world: bool,
     ) -> AbyssResult<(u64, u64)> {
-        let id = Entity::try_from_bits(entity).ok_or(AbyssError::MalformedEntityId(entity))?;
+        let id = entity_of(entity)?;
         let parent = optional_entity(parent)?;
         let before = optional_entity(before)?;
         let world = self.try_bevy_world_mut()?;
@@ -4674,10 +4655,7 @@ impl AbyssWorld {
     /// [`AbyssError::MalformedEntityId`] for bits that do not pack an entity, and what
     /// [`crate::order::order_roots`] refuses.
     pub fn order_roots(&mut self, entities: &[u64]) -> AbyssResult<()> {
-        let ids = entities
-            .iter()
-            .map(|&bits| Entity::try_from_bits(bits).ok_or(AbyssError::MalformedEntityId(bits)))
-            .collect::<AbyssResult<Vec<_>>>()?;
+        let ids = entities.iter().map(|&bits| entity_of(bits)).collect::<AbyssResult<Vec<_>>>()?;
         let world = self.try_bevy_world_mut()?;
 
         crate::order::order_roots(world, &ids)?;
@@ -4692,10 +4670,7 @@ impl AbyssWorld {
     ///
     /// [`AbyssError::MalformedEntityId`] for bits that do not pack an entity.
     pub fn sort_as_hierarchy(&self, entities: &mut [u64]) -> AbyssResult<()> {
-        let ids = entities
-            .iter()
-            .map(|&bits| Entity::try_from_bits(bits).ok_or(AbyssError::MalformedEntityId(bits)))
-            .collect::<AbyssResult<Vec<_>>>()?;
+        let ids = entities.iter().map(|&bits| entity_of(bits)).collect::<AbyssResult<Vec<_>>>()?;
         let world = self.try_bevy_world()?;
 
         for (slot, entity) in entities.iter_mut().zip(crate::order::depth_first(world, &ids)) {
@@ -4707,7 +4682,7 @@ impl AbyssWorld {
 
     /// What an entity is called, or `None` if nothing named it.
     pub fn entity_name(&self, entity: u64) -> AbyssResult<Option<&str>> {
-        let id = Entity::try_from_bits(entity).ok_or(AbyssError::MalformedEntityId(entity))?;
+        let id = entity_of(entity)?;
         let world = self.try_bevy_world()?;
 
         let found = world.get_entity(id).map_err(|_| AbyssError::EntityNotFound(entity))?;
@@ -4729,7 +4704,7 @@ impl AbyssWorld {
     /// [`AbyssError::MalformedEntityId`] for bits that do not pack an entity, and
     /// [`AbyssError::EntityNotFound`] if the world does not hold it.
     pub fn parent_of(&self, entity: u64) -> AbyssResult<Option<u64>> {
-        let id = Entity::try_from_bits(entity).ok_or(AbyssError::MalformedEntityId(entity))?;
+        let id = entity_of(entity)?;
         let world = self.try_bevy_world()?;
 
         let found = world.get_entity(id).map_err(|_| AbyssError::EntityNotFound(entity))?;
@@ -4745,7 +4720,7 @@ impl AbyssWorld {
     /// [`AbyssError::MalformedEntityId`] for bits that do not pack an entity, and
     /// [`AbyssError::EntityNotFound`] if the world does not hold it.
     pub fn children_of(&self, entity: u64) -> AbyssResult<Vec<u64>> {
-        let id = Entity::try_from_bits(entity).ok_or(AbyssError::MalformedEntityId(entity))?;
+        let id = entity_of(entity)?;
         let world = self.try_bevy_world()?;
 
         let found = world.get_entity(id).map_err(|_| AbyssError::EntityNotFound(entity))?;
@@ -4853,7 +4828,7 @@ impl AbyssWorld {
         camera: u64,
         projection: &crate::render::SceneProjection,
     ) -> AbyssResult<()> {
-        let entity = Entity::try_from_bits(camera).ok_or(AbyssError::MalformedEntityId(camera))?;
+        let entity = entity_of(camera)?;
         let world = self.try_bevy_world_mut()?;
         if crate::render::projection_of(world, entity).is_err() {
             return Err(AbyssError::InvalidProjection(format!("entity {camera} is no camera")));
@@ -4869,7 +4844,7 @@ impl AbyssWorld {
     /// [`AbyssError::MalformedEntityId`] for bits that name no entity, and
     /// [`AbyssError::InvalidProjection`] for an entity that is no camera.
     pub fn projection_of(&mut self, camera: u64) -> AbyssResult<crate::render::SceneProjection> {
-        let entity = Entity::try_from_bits(camera).ok_or(AbyssError::MalformedEntityId(camera))?;
+        let entity = entity_of(camera)?;
         crate::render::projection_of(self.try_bevy_world()?, entity)
             .map_err(|_| AbyssError::InvalidProjection(format!("entity {camera} is no camera")))
     }
@@ -4886,7 +4861,7 @@ impl AbyssWorld {
         light: u64,
         value: &crate::lighting::SceneLight,
     ) -> AbyssResult<()> {
-        let entity = Entity::try_from_bits(light).ok_or(AbyssError::MalformedEntityId(light))?;
+        let entity = entity_of(light)?;
         crate::lighting::set_light(self.try_bevy_world_mut()?, entity, value)
     }
 
@@ -4896,7 +4871,7 @@ impl AbyssWorld {
     ///
     /// As [`Self::set_light`].
     pub fn light_of(&mut self, light: u64) -> AbyssResult<crate::lighting::SceneLight> {
-        let entity = Entity::try_from_bits(light).ok_or(AbyssError::MalformedEntityId(light))?;
+        let entity = entity_of(light)?;
         crate::lighting::light_of(self.try_bevy_world()?, entity)
     }
 
@@ -4912,7 +4887,7 @@ impl AbyssWorld {
         camera: u64,
         ambient: Option<&crate::lighting::AmbientLighting>,
     ) -> AbyssResult<()> {
-        let entity = Entity::try_from_bits(camera).ok_or(AbyssError::MalformedEntityId(camera))?;
+        let entity = entity_of(camera)?;
         crate::lighting::set_ambient(self.try_bevy_world_mut()?, entity, ambient)
     }
 
@@ -4926,7 +4901,7 @@ impl AbyssWorld {
         &mut self,
         camera: u64,
     ) -> AbyssResult<Option<crate::lighting::AmbientLighting>> {
-        let entity = Entity::try_from_bits(camera).ok_or(AbyssError::MalformedEntityId(camera))?;
+        let entity = entity_of(camera)?;
         crate::lighting::ambient_of(self.try_bevy_world()?, entity)
     }
 
@@ -4942,7 +4917,7 @@ impl AbyssWorld {
         camera: u64,
         fog: Option<&crate::render::CameraFog>,
     ) -> AbyssResult<()> {
-        let entity = Entity::try_from_bits(camera).ok_or(AbyssError::MalformedEntityId(camera))?;
+        let entity = entity_of(camera)?;
         crate::render::set_fog(self.try_bevy_world_mut()?, entity, fog)
     }
 
@@ -4953,7 +4928,7 @@ impl AbyssWorld {
     /// [`AbyssError::MalformedEntityId`] for bits that name no entity, and
     /// [`AbyssError::InvalidFog`] for an entity that is no camera.
     pub fn fog_of(&mut self, camera: u64) -> AbyssResult<Option<crate::render::CameraFog>> {
-        let entity = Entity::try_from_bits(camera).ok_or(AbyssError::MalformedEntityId(camera))?;
+        let entity = entity_of(camera)?;
         crate::render::fog_of(self.try_bevy_world()?, entity)
     }
 
@@ -4969,7 +4944,7 @@ impl AbyssWorld {
         camera: u64,
         sky: Option<&crate::sky::CameraSky>,
     ) -> AbyssResult<()> {
-        let entity = Entity::try_from_bits(camera).ok_or(AbyssError::MalformedEntityId(camera))?;
+        let entity = entity_of(camera)?;
         crate::sky::set_sky(self.try_bevy_world_mut()?, entity, sky)
     }
 
@@ -4980,7 +4955,7 @@ impl AbyssWorld {
     /// [`AbyssError::MalformedEntityId`] for bits that name no entity, and
     /// [`AbyssError::InvalidSky`] for an entity that is no camera.
     pub fn sky_of(&mut self, camera: u64) -> AbyssResult<Option<crate::sky::CameraSky>> {
-        let entity = Entity::try_from_bits(camera).ok_or(AbyssError::MalformedEntityId(camera))?;
+        let entity = entity_of(camera)?;
         crate::sky::sky_of(self.try_bevy_world()?, entity)
     }
 
@@ -4996,7 +4971,7 @@ impl AbyssWorld {
         camera: u64,
         sky: Option<&crate::skybox::CameraSkybox>,
     ) -> AbyssResult<()> {
-        let entity = Entity::try_from_bits(camera).ok_or(AbyssError::MalformedEntityId(camera))?;
+        let entity = entity_of(camera)?;
         self.with_registry(|world, registry| {
             crate::skybox::set_skybox(world, registry, entity, sky)
         })
@@ -5019,7 +4994,7 @@ impl AbyssWorld {
     /// [`AbyssError::MalformedEntityId`] for bits that name no entity, and
     /// [`AbyssError::InvalidSky`] for an entity that is no camera.
     pub fn skybox_of(&self, camera: u64) -> AbyssResult<Option<crate::skybox::CameraSkybox>> {
-        let entity = Entity::try_from_bits(camera).ok_or(AbyssError::MalformedEntityId(camera))?;
+        let entity = entity_of(camera)?;
         crate::skybox::skybox_of(self.try_bevy_world()?, &self.asset_registry, entity)
     }
 
@@ -5035,7 +5010,7 @@ impl AbyssWorld {
         camera: u64,
         bloom: Option<&crate::post::CameraBloom>,
     ) -> AbyssResult<()> {
-        let entity = Entity::try_from_bits(camera).ok_or(AbyssError::MalformedEntityId(camera))?;
+        let entity = entity_of(camera)?;
         crate::post::set_bloom(self.try_bevy_world_mut()?, entity, bloom)
     }
 
@@ -5046,7 +5021,7 @@ impl AbyssWorld {
     /// [`AbyssError::MalformedEntityId`] for bits that name no entity, and
     /// [`AbyssError::InvalidCameraEffect`] for an entity that is no camera.
     pub fn bloom_of(&mut self, camera: u64) -> AbyssResult<Option<crate::post::CameraBloom>> {
-        let entity = Entity::try_from_bits(camera).ok_or(AbyssError::MalformedEntityId(camera))?;
+        let entity = entity_of(camera)?;
         crate::post::bloom_of(self.try_bevy_world()?, entity)
     }
 
@@ -5062,7 +5037,7 @@ impl AbyssWorld {
         camera: u64,
         depth: Option<&crate::post::CameraDepthOfField>,
     ) -> AbyssResult<()> {
-        let entity = Entity::try_from_bits(camera).ok_or(AbyssError::MalformedEntityId(camera))?;
+        let entity = entity_of(camera)?;
         crate::post::set_depth_of_field(self.try_bevy_world_mut()?, entity, depth)
     }
 
@@ -5076,7 +5051,7 @@ impl AbyssWorld {
         &mut self,
         camera: u64,
     ) -> AbyssResult<Option<crate::post::CameraDepthOfField>> {
-        let entity = Entity::try_from_bits(camera).ok_or(AbyssError::MalformedEntityId(camera))?;
+        let entity = entity_of(camera)?;
         crate::post::depth_of_field_of(self.try_bevy_world()?, entity)
     }
 
@@ -5272,7 +5247,7 @@ impl AbyssWorld {
     ///
     /// [`AbyssError::EntityNotFound`] if the entity is gone or never existed.
     pub fn components_of(&self, entity: u64) -> AbyssResult<Vec<u32>> {
-        let entity = Entity::try_from_bits(entity).ok_or(AbyssError::MalformedEntityId(entity))?;
+        let entity = entity_of(entity)?;
         let mut components = crate::inspect::components_of(self.try_bevy_world()?, entity)?;
 
         if !self.places.is_empty() {
@@ -5355,7 +5330,7 @@ impl AbyssWorld {
         roots: &[u32],
         asked: &[u32],
     ) -> AbyssResult<Vec<crate::implied::Given>> {
-        let entity = Entity::try_from_bits(entity).ok_or(AbyssError::MalformedEntityId(entity))?;
+        let entity = entity_of(entity)?;
 
         let known = |id: u32| {
             self.try_bevy_world()?
@@ -5606,7 +5581,7 @@ impl AbyssWorld {
     /// [`AbyssError::EntityNotFound`] for an entity that is gone, and whatever
     /// [`validate_table_component`](Self::validate_table_component) says about the id.
     pub fn add_component(&mut self, entity: u64, component: u32) -> AbyssResult<bool> {
-        let entity = Entity::try_from_bits(entity).ok_or(AbyssError::MalformedEntityId(entity))?;
+        let entity = entity_of(entity)?;
         self.validate_table_component(component)?;
 
         let id = ComponentId::new(component as usize);
@@ -5654,7 +5629,7 @@ impl AbyssWorld {
     /// [`AbyssError::NotAComponent`] for a resource's id, and
     /// [`AbyssError::ComponentNotRegistered`] for an id that names nothing.
     pub fn remove_component(&mut self, entity: u64, component: u32) -> AbyssResult<bool> {
-        let entity = Entity::try_from_bits(entity).ok_or(AbyssError::MalformedEntityId(entity))?;
+        let entity = entity_of(entity)?;
 
         // A resource is a component on a hidden entity; see `validate_table_component`.
         if self.resources.contains(&component) {
@@ -5773,7 +5748,7 @@ impl AbyssWorld {
     /// [`AbyssError::ComponentNotRegistered`], [`AbyssError::EntityNotFound`] and
     /// [`AbyssError::ComponentNotPresent`].
     pub fn read_choices(&self, entity: u64, component: u32) -> AbyssResult<Vec<(String, String)>> {
-        let entity = Entity::try_from_bits(entity).ok_or(AbyssError::MalformedEntityId(entity))?;
+        let entity = entity_of(entity)?;
         let world = self.try_bevy_world()?;
         let id = ComponentId::new(component as usize);
         if world.components().get_info(id).is_none() {
@@ -5908,7 +5883,7 @@ impl AbyssWorld {
         path: &str,
         json: &str,
     ) -> AbyssResult<()> {
-        let entity = Entity::try_from_bits(entity).ok_or(AbyssError::MalformedEntityId(entity))?;
+        let entity = entity_of(entity)?;
         let world = self.try_bevy_world_mut()?;
         let id = ComponentId::new(component as usize);
         if world.components().get_info(id).is_none() {
@@ -6110,7 +6085,7 @@ impl AbyssWorld {
         components: &[u32],
         token: u64,
     ) -> AbyssResult<u32> {
-        let entity = Entity::try_from_bits(entity).ok_or(AbyssError::MalformedEntityId(entity))?;
+        let entity = entity_of(entity)?;
         let plain: Vec<bool> =
             components.iter().map(|&component| self.is_made_from_bytes(component)).collect();
 
@@ -6195,7 +6170,7 @@ impl AbyssWorld {
     ///
     /// [`AbyssError::EntityNotFound`] for an entity that is gone.
     pub fn restore_components(&mut self, entity: u64, token: u64) -> AbyssResult<u32> {
-        let entity = Entity::try_from_bits(entity).ok_or(AbyssError::MalformedEntityId(entity))?;
+        let entity = entity_of(entity)?;
         let Some(kept) = self.kept.remove(&token) else {
             return Ok(0);
         };
@@ -6344,7 +6319,7 @@ impl AbyssWorld {
 
     /// Copies one entity's component into `out` and returns how many bytes were written.
     pub fn read_component(&self, entity: u64, component: u32, out: &mut [u8]) -> AbyssResult<u32> {
-        let entity = Entity::try_from_bits(entity).ok_or(AbyssError::MalformedEntityId(entity))?;
+        let entity = entity_of(entity)?;
         crate::inspect::read_component(self.try_bevy_world()?, entity, component, out)
     }
 
@@ -6364,7 +6339,7 @@ impl AbyssWorld {
         offset: u32,
         bytes: &[u8],
     ) -> AbyssResult<()> {
-        let entity = Entity::try_from_bits(entity).ok_or(AbyssError::MalformedEntityId(entity))?;
+        let entity = entity_of(entity)?;
 
         let size =
             self.component_size(component).ok_or(AbyssError::ComponentNotRegistered(component))?;
@@ -7117,7 +7092,7 @@ fn optional_entity(bits: u64) -> AbyssResult<Option<Entity>> {
         return Ok(None);
     }
 
-    Entity::try_from_bits(bits).map(Some).ok_or(AbyssError::MalformedEntityId(bits))
+    entity_of(bits).map(Some)
 }
 
 /// The archetype `entity`'s components are kept by, which a component given or taken changes; `None`

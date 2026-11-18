@@ -107,6 +107,7 @@ use bevy_ecs::relationship::{RelationshipAccessor, RelationshipHookMode};
 use bevy_ecs::world::{EntityRef, World, WorldId};
 use bevy_reflect::{PartialReflect, Reflect, TypeRegistry};
 
+use crate::world::entity_of;
 use crate::{AbyssError, AbyssResult};
 
 /// What a world's entities held at one moment; see the module documentation.
@@ -1004,10 +1005,8 @@ impl crate::world::AbyssWorld {
     /// [`AbyssError::MalformedEntityId`] for an id in `except` that is not one, and as
     /// [`try_bevy_world`](Self::try_bevy_world).
     pub fn snapshot(&self, except: &[u64]) -> AbyssResult<Snapshot> {
-        let except = except
-            .iter()
-            .map(|&bits| Entity::try_from_bits(bits).ok_or(AbyssError::MalformedEntityId(bits)))
-            .collect::<AbyssResult<Vec<Entity>>>()?;
+        let except =
+            except.iter().map(|&bits| entity_of(bits)).collect::<AbyssResult<Vec<Entity>>>()?;
 
         let mut snapshot = Snapshot::take(self.try_bevy_world()?, &except, &crate::game::crates());
         snapshot.assets = Some(self.assets().holds());
@@ -1058,7 +1057,7 @@ impl crate::world::AbyssWorld {
     ///
     /// As [`Taken::take`], and [`AbyssError::MalformedEntityId`] for an id that is not one.
     pub fn take_entities(&mut self, entity: u64, token: u64) -> AbyssResult<(u64, u64, u32)> {
-        let entity = Entity::try_from_bits(entity).ok_or(AbyssError::MalformedEntityId(entity))?;
+        let entity = entity_of(entity)?;
         let (taken, was) = Taken::take(self.try_bevy_world_mut()?, entity)?;
         let count = taken.len() as u32;
 
@@ -1078,7 +1077,7 @@ impl crate::world::AbyssWorld {
     ///
     /// As [`take_entities`](Self::take_entities).
     pub fn keep_entities(&mut self, entity: u64, token: u64) -> AbyssResult<(u64, u64, u32)> {
-        let entity = Entity::try_from_bits(entity).ok_or(AbyssError::MalformedEntityId(entity))?;
+        let entity = entity_of(entity)?;
         let (kept, was) = Taken::keep(self.try_bevy_world()?, entity)?;
         let count = kept.len() as u32;
 

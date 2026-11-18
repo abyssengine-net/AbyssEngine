@@ -4,7 +4,7 @@
 use bevy_ecs::component::ComponentId;
 use bevy_ecs::entity::Entity;
 
-use super::AbyssWorld;
+use super::{AbyssWorld, entity_of};
 use crate::error::{AbyssError, AbyssResult};
 use crate::list::{Item, ListHeader};
 
@@ -200,6 +200,6 @@ impl AbyssWorld {
 
 /// The entity and the component a list call names.
 fn list_target(entity: u64, component: u32) -> AbyssResult<(Entity, ComponentId)> {
-    let entity = Entity::try_from_bits(entity).ok_or(AbyssError::MalformedEntityId(entity))?;
+    let entity = entity_of(entity)?;
     Ok((entity, ComponentId::new(component as usize)))
 }

@@ -488,7 +488,7 @@ impl Place {
     ///
     /// [`AbyssError::MalformedEntityId`] for bits that pack no entity.
     pub fn on(bits: u64) -> AbyssResult<Self> {
-        Entity::try_from_bits(bits).map(Self::On).ok_or(AbyssError::MalformedEntityId(bits))
+        crate::world::entity_of(bits).map(Self::On)
     }
 }
 
