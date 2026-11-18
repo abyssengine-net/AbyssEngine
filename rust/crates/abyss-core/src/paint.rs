@@ -32,7 +32,8 @@
 //! # Color
 //!
 //! [`PaintVertex::color`] is four bytes, red first, as immediate-mode libraries pack it and as a
-//! person writes it. Bevy's shaders take vertex color as linear, so it goes through [`to_linear`];
+//! person writes it. Bevy's shaders take vertex color as linear, so it goes through
+//! [`Srgba::gamma_function`];
 //! without that an interface is visibly too dark and no theme can correct it.
 
 use std::collections::HashMap;
@@ -40,6 +41,7 @@ use std::collections::HashMap;
 use bevy_asset::{Assets, Handle, RenderAssetUsages};
 use bevy_camera::visibility::{NoFrustumCulling, RenderLayers, Visibility};
 use bevy_camera::{Camera, Camera3d, ClearColorConfig, OrthographicProjection, Projection};
+use bevy_color::Srgba;
 use bevy_ecs::entity::Entity;
 use bevy_ecs::prelude::Component;
 use bevy_ecs::world::World;
@@ -165,14 +167,6 @@ impl PaintRun {
     }
 }
 
-/// The sRGB transfer function, as the specification writes it.
-///
-/// Four lines rather than a dependency, and it is the difference between a color meaning what it
-/// says and the whole interface rendering too dark.
-pub(crate) fn to_linear(channel: f32) -> f32 {
-    if channel <= 0.04045 { channel / 12.92 } else { ((channel + 0.055) / 1.055).powf(2.4) }
-}
-
 /// One vertex while it is being clipped.
 ///
 /// Separate from [`PaintVertex`] because clipping interpolates color, and interpolating four
@@ -199,9 +193,9 @@ impl Corner {
             // Alpha stays as it was written: coverage is not a color and has no transfer
             // function. Only the three color channels go through one.
             color: [
-                to_linear(channel(0)),
-                to_linear(channel(8)),
-                to_linear(channel(16)),
+                Srgba::gamma_function(channel(0)),
+                Srgba::gamma_function(channel(8)),
+                Srgba::gamma_function(channel(16)),
                 channel(24),
             ],
         }

@@ -110,6 +110,7 @@ use bevy_reflect::{
 use serde::de::DeserializeSeed;
 
 use crate::hint::VariantDefault;
+use crate::reflect::join;
 use crate::{AbyssError, AbyssResult};
 
 /// How deep a type is followed looking for enums or entities, before giving up.
@@ -1178,10 +1179,6 @@ fn at_path_mut<'a>(
     }
 
     path.reflect_element_mut(value).map_err(|error| error.to_string())
-}
-
-fn join(path: &str, name: &str) -> String {
-    if path.is_empty() { name.to_string() } else { format!("{path}.{name}") }
 }
 
 fn cache() -> &'static Mutex<HashMap<TypeId, Arc<[Choice]>>> {

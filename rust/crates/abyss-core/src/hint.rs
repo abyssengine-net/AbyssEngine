@@ -138,7 +138,7 @@ use bevy_ecs::world::World;
 use bevy_reflect::attributes::CustomAttributes;
 use bevy_reflect::{Reflect, TypeInfo};
 
-use crate::reflect::Registered;
+use crate::reflect::{Registered, join};
 
 /// How deep a type is followed looking for hints, before giving up.
 ///
@@ -597,10 +597,6 @@ fn whole_number(id: TypeId) -> Option<bool> {
     ]
     .contains(&id)
     .then_some(true)
-}
-
-fn join(path: &str, name: &str) -> String {
-    if path.is_empty() { name.to_string() } else { format!("{path}.{name}") }
 }
 
 fn cache() -> &'static Mutex<HashMap<TypeId, Arc<[FieldHint]>>> {

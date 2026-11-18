@@ -25,6 +25,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 use bevy_app::App;
 use bevy_asset::Assets;
 use bevy_camera::{ImageRenderTarget, RenderTarget};
+use bevy_color::Srgba;
 use bevy_ecs::entity::Entity;
 use bevy_ecs::observer::On;
 use bevy_ecs::resource::Resource;
@@ -407,7 +408,8 @@ fn scaled_down(rgba: &[u8], size: UVec2, supersample: u32) -> (Vec<u8>, UVec2) {
     let n = supersample as usize;
     let (width, height) = (size.x as usize, size.y as usize);
     let (small_width, small_height) = (width / n, height / n);
-    let linear: [f32; 256] = std::array::from_fn(|value| to_linear(value as f32 / 255.0));
+    let linear: [f32; 256] =
+        std::array::from_fn(|value| Srgba::gamma_function(value as f32 / 255.0));
     let samples = (n * n) as f32;
 
     let mut out = Vec::with_capacity(small_width * small_height * 4);
@@ -424,23 +426,14 @@ fn scaled_down(rgba: &[u8], size: UVec2, supersample: u32) -> (Vec<u8>, UVec2) {
                 }
             }
             for total in sum {
-                out.push((to_srgb(total / samples) * 255.0).round().clamp(0.0, 255.0) as u8);
+                let encoded = Srgba::gamma_function_inverse(total / samples);
+                out.push((encoded * 255.0).round().clamp(0.0, 255.0) as u8);
             }
             out.push(u8::MAX);
         }
     }
 
     (out, UVec2::new(small_width as u32, small_height as u32))
-}
-
-/// An sRGB value from 0 to 1 as the light it stands for.
-fn to_linear(value: f32) -> f32 {
-    if value <= 0.04045 { value / 12.92 } else { ((value + 0.055) / 1.055).powf(2.4) }
-}
-
-/// Light from 0 to 1 as the sRGB value that stands for it.
-fn to_srgb(value: f32) -> f32 {
-    if value <= 0.003_130_8 { value * 12.92 } else { 1.055 * value.powf(1.0 / 2.4) - 0.055 }
 }
 
 #[cfg(test)]

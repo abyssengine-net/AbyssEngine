@@ -979,7 +979,7 @@ impl<'w> Registries<'w> {
 }
 
 /// A variant's name as CSS writes it: `FlexStart` as `flex-start`.
-fn kebab(name: &str) -> String {
+pub(super) fn kebab(name: &str) -> String {
     let mut words = String::new();
     for (at, letter) in name.chars().enumerate() {
         if letter.is_uppercase() && at > 0 {

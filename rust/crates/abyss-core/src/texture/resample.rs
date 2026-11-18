@@ -12,6 +12,8 @@
 
 use core::f32::consts::PI;
 
+use bevy_color::Srgba;
+
 /// The filter an output texel is a weighted sum of its source under.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum Filter {
@@ -189,7 +191,7 @@ impl Linear {
         if srgb {
             for texel in data.as_chunks_mut::<4>().0 {
                 for channel in &mut texel[..3] {
-                    *channel = to_linear(*channel);
+                    *channel = Srgba::gamma_function(*channel);
                 }
             }
         }
@@ -368,8 +370,13 @@ impl Linear {
             .0
             .iter()
             .flat_map(|texel| {
-                let color =
-                    |value: f32| byte(if srgb { to_srgb(value.clamp(0.0, 1.0)) } else { value });
+                let color = |value: f32| {
+                    byte(if srgb {
+                        Srgba::gamma_function_inverse(value.clamp(0.0, 1.0))
+                    } else {
+                        value
+                    })
+                };
                 [color(texel[0]), color(texel[1]), color(texel[2]), byte(texel[3])]
             })
             .collect()
@@ -420,14 +427,4 @@ fn halved(width: usize, height: usize, below: impl Fn(usize) -> [f32; 4]) -> Vec
     }
 
     level
-}
-
-/// An sRGB-encoded value as the light it stands for, by the sRGB standard's own curve.
-pub(super) fn to_linear(encoded: f32) -> f32 {
-    if encoded <= 0.04045 { encoded / 12.92 } else { ((encoded + 0.055) / 1.055).powf(2.4) }
-}
-
-/// Light as the sRGB-encoded value that stands for it.
-pub(super) fn to_srgb(light: f32) -> f32 {
-    if light <= 0.003_130_8 { light * 12.92 } else { 1.055 * light.powf(1.0 / 2.4) - 0.055 }
 }

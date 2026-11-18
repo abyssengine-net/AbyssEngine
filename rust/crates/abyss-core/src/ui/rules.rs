@@ -44,6 +44,8 @@ use bevy_flair::style::css_selector::CssSelector;
 use bevy_flair::style::{StyleBlock, StyleResolver, ToCss, VarResolver, VarTokens};
 use bevy_reflect::{PartialReflect, ReflectRef};
 
+use super::sheet::kebab;
+
 /// A field of an element a stylesheet's rule sets, and the rule.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Ruled {
@@ -401,13 +403,13 @@ pub(crate) fn written_reflect(value: &dyn PartialReflect) -> String {
                 // `src/text.rs:293-303`).
                 None => match field.map(PartialReflect::reflect_ref) {
                     Some(ReflectRef::Enum(inner)) if inner.field_len() == 0 => {
-                        hyphenated(inner.variant_name())
+                        kebab(inner.variant_name())
                     }
                     _ => format!("{value:?}"),
                 },
             }
         }
-        ReflectRef::Enum(variant) if variant.field_len() == 0 => hyphenated(variant.variant_name()),
+        ReflectRef::Enum(variant) if variant.field_len() == 0 => kebab(variant.variant_name()),
         _ => format!("{value:?}"),
     }
 }
@@ -419,18 +421,6 @@ pub(crate) fn written_reflect(value: &dyn PartialReflect) -> String {
 fn from_root(path: &bevy_asset::AssetPath) -> String {
     let written = path.to_string().replace('\\', "/");
     if written.contains("://") { written } else { format!("/{written}") }
-}
-
-/// A variant's name as CSS writes a keyword: `SansSerif` as `sans-serif`.
-fn hyphenated(name: &str) -> String {
-    let mut words = String::new();
-    for (at, letter) in name.chars().enumerate() {
-        if letter.is_uppercase() && at > 0 {
-            words.push('-');
-        }
-        words.extend(letter.to_lowercase());
-    }
-    words
 }
 
 /// A point of an element's box as a `transform-origin` names it: a side's word where it is on one

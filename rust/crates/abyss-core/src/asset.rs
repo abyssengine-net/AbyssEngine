@@ -52,7 +52,7 @@ mod material_file_tests;
 mod unread_tests;
 
 use bevy_asset::{AssetServer, Assets, Handle, LoadState, RenderAssetUsages};
-use bevy_color::{Color, LinearRgba};
+use bevy_color::{Color, LinearRgba, Srgba};
 use bevy_ecs::world::World;
 use bevy_image::{
     CompressedImageFormatSupport, CompressedImageFormats, Image, ImageLoaderSettings,
@@ -589,24 +589,10 @@ impl ImageSampling {
 fn mipmapped(width: u32, height: u32, top: &[u8], srgb: bool, levels: u32) -> Vec<u8> {
     let channel = |byte: u8| {
         let value = f32::from(byte) / 255.0;
-        if !srgb {
-            value
-        } else if value <= 0.04045 {
-            value / 12.92
-        } else {
-            ((value + 0.055) / 1.055).powf(2.4)
-        }
+        if srgb { Srgba::gamma_function(value) } else { value }
     };
     let byte = |value: f32| (value.clamp(0.0, 1.0) * 255.0).round() as u8;
-    let encode = |light: f32| {
-        if !srgb {
-            light
-        } else if light <= 0.003_130_8 {
-            light * 12.92
-        } else {
-            1.055 * light.powf(1.0 / 2.4) - 0.055
-        }
-    };
+    let encode = |light: f32| if srgb { Srgba::gamma_function_inverse(light) } else { light };
 
     // Each texel's color times its alpha, and its alpha.
     let mut level: Vec<[f32; 4]> = top

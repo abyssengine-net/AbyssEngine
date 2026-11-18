@@ -51,11 +51,12 @@ use bevy_mesh::{Indices, Mesh, PrimitiveTopology, VertexAttributeValues};
 use bevy_platform::collections::{HashMap, HashSet};
 
 use super::animation::{Interpolation, Property};
+use super::gltf::refused;
 use super::scene::{
     Alpha, CameraEntry, Description, Material, MeshEntry, Node, PrimitiveEntry, ShapeEntry, Texture,
 };
 use super::source::{Carried, Channel, Clip, Primitive, Shapes, Skin, Source};
-use crate::error::{AbyssError, AbyssResult};
+use crate::error::AbyssResult;
 use crate::import::{ImportColor, ImportSettings, ImportTextureType, ImportWrap};
 
 /// Whether `source` is a kind of file this reader reads, by its extension.
@@ -69,7 +70,8 @@ pub(crate) fn reads(source: &Path) -> bool {
 ///
 /// # Errors
 ///
-/// [`AbyssError::InvalidMesh`] for a file that cannot be read, saying why as ufbx does.
+/// [`AbyssError::InvalidMesh`](crate::error::AbyssError::InvalidMesh) for a file that cannot be
+/// read, saying why as ufbx does.
 pub(crate) fn read(source: &Path) -> AbyssResult<Source> {
     let scene = open(source)?;
     let turn = Turn::of(&scene);
@@ -960,7 +962,8 @@ fn rate_of(scene: &ufbx::Scene) -> Option<f32> {
 ///
 /// # Errors
 ///
-/// [`AbyssError::InvalidMesh`] for a stack ufbx cannot bake, saying why as ufbx does.
+/// [`AbyssError::InvalidMesh`](crate::error::AbyssError::InvalidMesh) for a stack ufbx cannot
+/// bake, saying why as ufbx does.
 fn clips(
     source: &Path,
     scene: &ufbx::Scene,
@@ -1073,9 +1076,4 @@ fn matrix(value: &ufbx::Matrix) -> Mat4 {
 /// A ufbx vector as the import keeps one.
 fn vector(value: ufbx::Vec3) -> [f32; 3] {
     [value.x as f32, value.y as f32, value.z as f32]
-}
-
-/// Why `path` could not be imported.
-fn refused(path: &Path, why: &str) -> AbyssError {
-    AbyssError::InvalidMesh(format!("`{}` could not be imported: {why}", path.display()))
 }

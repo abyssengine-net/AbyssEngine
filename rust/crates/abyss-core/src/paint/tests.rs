@@ -192,10 +192,6 @@ fn a_packed_color_is_unpacked_red_first_and_converted() {
 /// Mid-gray written in sRGB is much darker in linear, and alpha is not a color.
 #[test]
 fn colors_are_converted_out_of_srgb_and_alpha_is_not() {
-    assert_eq!(to_linear(0.0), 0.0);
-    assert_eq!(to_linear(1.0), 1.0);
-    assert!(to_linear(0.5) < 0.25, "mid sRGB is much darker than mid linear");
-
     // Half alpha over a mid-gray: the color moves and the coverage does not.
     let gray = 0x8080_8080;
     let vertices = vec![

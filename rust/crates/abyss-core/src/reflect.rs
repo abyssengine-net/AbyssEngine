@@ -698,7 +698,8 @@ fn address_of(value: &dyn PartialReflect) -> usize {
     core::ptr::from_ref(value).cast::<u8>() as usize
 }
 
-fn join(path: &str, name: &str) -> String {
+/// The path of `name` inside a value at `path`, dotted; `name` alone at the root.
+pub(crate) fn join(path: &str, name: &str) -> String {
     if path.is_empty() { name.to_string() } else { format!("{path}.{name}") }
 }
 
