@@ -229,11 +229,13 @@ public sealed class ComponentGeneratorTests
         Assert.Contains(diagnostics, d => d.Id == "ABYSS012");
     }
 
-    /// <summary>A component with nothing describable in it says so.</summary>
+    /// <summary>
+    /// A component whose fields are none the engine can describe says so; a marker, with no fields at
+    /// all, is a tag and says nothing.
+    /// </summary>
     /// <remarks>
-    /// Usually a mistake — the attribute was applied expecting an inspectable component — but a
-    /// marker component legitimately has no fields, so it is a warning that names the case rather
-    /// than a refusal.
+    /// A game registers its components through the attribute, so a marker has no other way to be one,
+    /// and the manual recommends markers as tags.
     /// </remarks>
     [Fact]
     public void AComponentWithNothingToDescribeIsWarnedAbout()
@@ -244,10 +246,22 @@ public sealed class ComponentGeneratorTests
             namespace Game;
 
             [AbyssComponent]
-            public partial struct Marker { }
+            public partial struct Ledger { public decimal Balance; }
             """);
 
-        Assert.Contains(diagnostics, d => d.Id == "ABYSS014");
+        Assert.Contains(diagnostics, d => d.Id == "ABYSS014" && d.GetMessage().Contains("'Ledger' has fields, but none the engine can describe", StringComparison.Ordinal));
+
+        (ImmutableArray<Diagnostic> marked, string source) = Run("""
+            using Abyss.Core;
+
+            namespace Game;
+
+            [AbyssComponent]
+            public partial struct Enemy { public const int Kind = 3; public static int Count; }
+            """);
+
+        Assert.DoesNotContain(marked, d => d.Id == "ABYSS014");
+        Assert.Contains("Enemy\"", source, StringComparison.Ordinal);
     }
 
     /// <summary>The engine's name for the component can be set, and the type's is the default.</summary>

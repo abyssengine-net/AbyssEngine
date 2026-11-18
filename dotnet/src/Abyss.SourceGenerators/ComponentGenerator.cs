@@ -225,7 +225,9 @@ public sealed class ComponentGenerator : IIncrementalGenerator
             }
         }
 
-        if (fields.Count == 0)
+        // A marker, with no fields at all, is a tag, which the attribute registers as it does any
+        // component; only fields of which none could be described are the mistake worth a warning.
+        if (fields.Count == 0 && type.GetMembers().OfType<IFieldSymbol>().Any(field => !field.IsStatic && !field.IsConst && !field.IsImplicitlyDeclared))
         {
             diagnostics.Add(Diagnostic.Create(
                 Diagnostics.NothingToDescribe,

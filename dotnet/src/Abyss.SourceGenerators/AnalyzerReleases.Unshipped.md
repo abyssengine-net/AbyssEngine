@@ -12,7 +12,7 @@ ABYSS004 | AbyssEngine | Error | Component types must be unmanaged.
 ABYSS005 | AbyssEngine | Error | Per-entity and per-chunk parameters cannot be mixed.
 ABYSS006 | AbyssEngine | Error | Unsupported system parameter.
 ABYSS007 | AbyssEngine | Error | System methods must not be generic.
-ABYSS008 | AbyssEngine | Error | A system must touch at least one component.
+ABYSS008 | AbyssEngine | Error | A system must touch a component or a resource.
 ABYSS009 | AbyssEngine | Error | System methods must return void.
 ABYSS010 | AbyssEngine | Warning | Per-entity systems should be aggressively inlined.
 ABYSS011 | AbyssEngine | Error | Described components must be partial.

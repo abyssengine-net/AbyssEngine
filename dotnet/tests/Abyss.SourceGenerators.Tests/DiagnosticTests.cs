@@ -212,10 +212,11 @@ public sealed class DiagnosticTests
             """);
     }
 
+    /// <summary>A parameter of no form a system takes is refused, the message naming every form it does take.</summary>
     [Fact]
-    public void AnUnrecognisedParameterIsRejected()
+    public void AnUnrecognizedParameterIsRejected()
     {
-        AssertReports("ABYSS006", """
+        Diagnostic reported = Assert.Single(Run("""
             using Abyss.Core;
 
             public static partial class Systems
@@ -225,7 +226,12 @@ public sealed class DiagnosticTests
             }
 
             public struct Position { public float X; }
-            """);
+            """), d => d.Id == "ABYSS006");
+        string message = reported.GetMessage();
+        foreach (string form in (string[])["'ref T' or 'in T'", "'Span<T>' or 'ReadOnlySpan<T>'", "'DynamicList<T>'", "'ListColumn<T>'", "'ChildrenView'", "'NameColumn'", "'Res<T>' or 'ResMut<T>' for a resource", "'in SystemContext'"])
+        {
+            Assert.Contains(form, message, StringComparison.Ordinal);
+        }
     }
 
     [Fact]
@@ -310,10 +316,11 @@ public sealed class DiagnosticTests
             """);
     }
 
+    /// <summary>A system of neither components nor resources is refused, saying both; one of resources alone is not.</summary>
     [Fact]
     public void ASystemWithNoComponentsIsRejected()
     {
-        AssertReports("ABYSS008", """
+        Diagnostic reported = Assert.Single(Run("""
             using Abyss.Core;
 
             public static partial class Systems
@@ -321,7 +328,20 @@ public sealed class DiagnosticTests
                 [AbyssSystem]
                 private static void Move(in SystemContext context) { }
             }
-            """);
+            """), d => d.Id == "ABYSS008");
+        Assert.Contains("declares no component and no resource", reported.GetMessage(), StringComparison.Ordinal);
+
+        Assert.DoesNotContain(Run("""
+            using Abyss.Core;
+
+            public static partial class Systems
+            {
+                [AbyssSystem]
+                private static void Tick(ResMut<Clock> clock) { }
+            }
+
+            public struct Clock { public float Seconds; }
+            """), d => d.Id == "ABYSS008");
     }
 
     [Fact]
@@ -514,6 +534,8 @@ public sealed class DiagnosticTests
     [InlineData("_ = context.Text(\"Hi\");", "Text")]
     [InlineData("_ = context.TextOf(default);", "TextOf")]
     [InlineData("_ = context.Localization;", "Localization")]
+    [InlineData("_ = context.Input;", "Input")]
+    [InlineData("_ = context.InputOf(1);", "InputOf")]
     [InlineData("context.ForEachChunkParallel(null!);", "ForEachChunkParallel")]
     public void AParallelSystemUsingWhatChangesTheWorldIsRejected(string line, string member)
     {

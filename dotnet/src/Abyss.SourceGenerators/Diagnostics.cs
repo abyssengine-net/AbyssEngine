@@ -58,7 +58,7 @@ internal static class Diagnostics
     internal static readonly DiagnosticDescriptor UnsupportedParameter = new(
         id: "ABYSS006",
         title: "Unsupported system parameter",
-        messageFormat: "Parameter '{0}' of system '{1}' is not a recognized form; use 'ref T' or 'in T' for a component, 'Span<T>' or 'ReadOnlySpan<T>' for a whole chunk, or 'in SystemContext'",
+        messageFormat: "Parameter '{0}' of system '{1}' is not a recognized form; use 'ref T' or 'in T' for a component, 'Span<T>' or 'ReadOnlySpan<T>' for a whole chunk, a list ('DynamicList<T>', 'ListColumn<T>' and their read-only forms), children or a name ('ChildrenView', 'ChildrenColumn', 'NameView', 'NameColumn'), 'Res<T>' or 'ResMut<T>' for a resource, or 'in SystemContext'",
         category: Category,
         defaultSeverity: DiagnosticSeverity.Error,
         isEnabledByDefault: true);
@@ -73,8 +73,8 @@ internal static class Diagnostics
 
     internal static readonly DiagnosticDescriptor MustHaveAComponent = new(
         id: "ABYSS008",
-        title: "A system must touch at least one component",
-        messageFormat: "System '{0}' declares no components; a query must have at least one term",
+        title: "A system must touch a component or a resource",
+        messageFormat: "System '{0}' declares no component and no resource, so it has nothing to read or write",
         category: Category,
         defaultSeverity: DiagnosticSeverity.Error,
         isEnabledByDefault: true);
@@ -141,17 +141,17 @@ internal static class Diagnostics
         isEnabledByDefault: true);
 
     /// <summary>
-    /// A component with nothing the engine can describe.
+    /// A component with fields, none of which the engine can describe.
     /// </summary>
     /// <remarks>
-    /// Almost always a mistake — the attribute was applied expecting an inspectable component and
-    /// produced one that is not — but not always: a marker component with no fields is legitimate
-    /// and describes nothing by nature. Hence a warning that says which case it thinks it is.
+    /// The attribute was applied expecting an inspectable component, and produced one that is not.
+    /// A marker component, with no fields at all, is a tag and is not warned about: a game registers
+    /// its components through the attribute alone.
     /// </remarks>
     internal static readonly DiagnosticDescriptor NothingToDescribe = new(
         id: "ABYSS014",
         title: "Component has no describable fields",
-        messageFormat: "Component '{0}' has no fields the engine can describe, so [AbyssComponent] buys it nothing over an ordinary registration",
+        messageFormat: "Component '{0}' has fields, but none the engine can describe, so none of them appears in the Inspector",
         category: Category,
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true);
