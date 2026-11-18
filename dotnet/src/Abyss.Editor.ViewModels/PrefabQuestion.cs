@@ -18,7 +18,7 @@ public enum PrefabKind
 /// <remarks>Answered once, as <see cref="SaveQuestion"/> is: a click and the key it is taken as in one frame are one answer.</remarks>
 public sealed class PrefabQuestion
 {
-    private readonly Action<PrefabKind?> _answered;
+    private readonly AnsweredOnce<PrefabKind?> _answered;
 
     /// <summary>Asks about what was dropped.</summary>
     /// <param name="question">What it says first: which of what was dropped are instances.</param>
@@ -28,11 +28,10 @@ public sealed class PrefabQuestion
     {
         ArgumentNullException.ThrowIfNull(question);
         ArgumentNullException.ThrowIfNull(detail);
-        ArgumentNullException.ThrowIfNull(answered);
 
         Question = question;
         Detail = detail;
-        _answered = answered;
+        _answered = new(answered);
     }
 
     /// <summary>What it is headed.</summary>
@@ -45,18 +44,9 @@ public sealed class PrefabQuestion
     public string Detail { get; }
 
     /// <summary>Whether it has been answered.</summary>
-    public bool IsAnswered { get; private set; }
+    public bool IsAnswered => _answered.IsAnswered;
 
     /// <summary>Answers it, and does what the answer says; a second answer does nothing.</summary>
     /// <param name="kind">What to make, or null to make nothing.</param>
-    public void Answer(PrefabKind? kind)
-    {
-        if (IsAnswered)
-        {
-            return;
-        }
-
-        IsAnswered = true;
-        _answered(kind);
-    }
+    public void Answer(PrefabKind? kind) => _answered.Answer(kind);
 }

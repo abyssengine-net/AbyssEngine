@@ -6,7 +6,7 @@ namespace Abyss.Editor.ViewModels;
 /// </summary>
 public sealed class NewSceneChoice
 {
-    private readonly Action<SceneTemplate?> _answered;
+    private readonly AnsweredOnce<SceneTemplate?> _answered;
     private SceneTemplate _picked;
 
     /// <summary>Lists <paramref name="templates"/>, the first picked.</summary>
@@ -15,12 +15,11 @@ public sealed class NewSceneChoice
     public NewSceneChoice(IReadOnlyList<SceneTemplate> templates, Action<SceneTemplate?> answered)
     {
         ArgumentNullException.ThrowIfNull(templates);
-        ArgumentNullException.ThrowIfNull(answered);
         ArgumentOutOfRangeException.ThrowIfZero(templates.Count);
 
         Templates = templates;
         _picked = templates[0];
-        _answered = answered;
+        _answered = new(answered);
     }
 
     /// <summary>What can be made, in the order they are listed.</summary>
@@ -43,7 +42,7 @@ public sealed class NewSceneChoice
     }
 
     /// <summary>Whether it has been answered.</summary>
-    public bool IsAnswered { get; private set; }
+    public bool IsAnswered => _answered.IsAnswered;
 
     /// <summary>Picks the template <paramref name="step"/> rows down the list, or up for a negative step, stopping at either end.</summary>
     public void Move(int step)
@@ -58,16 +57,7 @@ public sealed class NewSceneChoice
     /// <summary>Makes nothing.</summary>
     public void Cancel() => Answer(null);
 
-    private void Answer(SceneTemplate? chosen)
-    {
-        if (IsAnswered)
-        {
-            return;
-        }
-
-        IsAnswered = true;
-        _answered(chosen);
-    }
+    private void Answer(SceneTemplate? chosen) => _answered.Answer(chosen);
 
     private int IndexOf(SceneTemplate template)
     {

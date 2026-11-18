@@ -14,7 +14,7 @@ namespace Abyss.Editor.ViewModels;
 /// </remarks>
 public sealed class SceneChangedQuestion
 {
-    private readonly Action<bool> _answered;
+    private readonly AnsweredOnce<bool> _answered;
 
     /// <summary>Asks about one scene.</summary>
     /// <param name="scene">What the scene is called.</param>
@@ -22,10 +22,9 @@ public sealed class SceneChangedQuestion
     public SceneChangedQuestion(string scene, Action<bool> answered)
     {
         ArgumentNullException.ThrowIfNull(scene);
-        ArgumentNullException.ThrowIfNull(answered);
 
         Scene = scene;
-        _answered = answered;
+        _answered = new(answered);
     }
 
     /// <summary>What the scene is called.</summary>
@@ -41,18 +40,9 @@ public sealed class SceneChangedQuestion
     public string Detail => "Keep Mine keeps the scene as it is open, and saving it writes over the file. Reload opens the file as it is now, and your unsaved changes are lost.";
 
     /// <summary>Whether it has been answered.</summary>
-    public bool IsAnswered { get; private set; }
+    public bool IsAnswered => _answered.IsAnswered;
 
     /// <summary>Answers it, and does what the answer says; a second answer does nothing.</summary>
     /// <param name="reload">True to open the file again, false to keep what is open.</param>
-    public void Answer(bool reload)
-    {
-        if (IsAnswered)
-        {
-            return;
-        }
-
-        IsAnswered = true;
-        _answered(reload);
-    }
+    public void Answer(bool reload) => _answered.Answer(reload);
 }

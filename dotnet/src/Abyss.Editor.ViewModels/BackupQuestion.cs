@@ -16,7 +16,7 @@ namespace Abyss.Editor.ViewModels;
 /// </remarks>
 public sealed class BackupQuestion
 {
-    private readonly Action<bool> _answered;
+    private readonly AnsweredOnce<bool> _answered;
 
     /// <summary>Asks about the backup of one scene.</summary>
     /// <param name="scene">What the scene is called; null for one no file holds.</param>
@@ -24,11 +24,9 @@ public sealed class BackupQuestion
     /// <param name="answered">What to do with the answer, true for Restore; called once.</param>
     public BackupQuestion(string? scene, DateTime written, Action<bool> answered)
     {
-        ArgumentNullException.ThrowIfNull(answered);
-
         Scene = scene;
         Written = written;
-        _answered = answered;
+        _answered = new(answered);
     }
 
     /// <summary>What the scene is called; null for one no file holds.</summary>
@@ -52,20 +50,11 @@ public sealed class BackupQuestion
     public string Decline => Scene is null ? "Discard" : "Open Saved";
 
     /// <summary>Whether it has been answered.</summary>
-    public bool IsAnswered { get; private set; }
+    public bool IsAnswered => _answered.IsAnswered;
 
     /// <summary>Answers it, and does what the answer says; a second answer does nothing.</summary>
     /// <param name="restore">True to restore the backup, false to go on without it.</param>
-    public void Answer(bool restore)
-    {
-        if (IsAnswered)
-        {
-            return;
-        }
-
-        IsAnswered = true;
-        _answered(restore);
-    }
+    public void Answer(bool restore) => _answered.Answer(restore);
 
     /// <summary>When a backup was written, as it is said: the time for one of today, the day too for one before.</summary>
     /// <param name="written">When, in UTC.</param>

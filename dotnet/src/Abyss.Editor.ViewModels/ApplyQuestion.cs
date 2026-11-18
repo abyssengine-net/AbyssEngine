@@ -28,7 +28,7 @@ public enum ApplyAnswer
 /// </remarks>
 public sealed class ApplyQuestion
 {
-    private readonly Action<ApplyAnswer> _answered;
+    private readonly AnsweredOnce<ApplyAnswer> _answered;
 
     /// <summary>Asks about one file's settings, or several files' edited together.</summary>
     /// <param name="what">What they are of: <c>'models/door.gltf'</c>, or <c>3 models</c>.</param>
@@ -37,11 +37,10 @@ public sealed class ApplyQuestion
     public ApplyQuestion(string what, string? before, Action<ApplyAnswer> answered)
     {
         ArgumentNullException.ThrowIfNull(what);
-        ArgumentNullException.ThrowIfNull(answered);
 
         What = what;
         Before = before;
-        _answered = answered;
+        _answered = new(answered);
     }
 
     /// <summary>What the settings are of: <c>'models/door.gltf'</c>, or <c>3 models</c>.</summary>
@@ -60,17 +59,8 @@ public sealed class ApplyQuestion
     public string Detail => "They are lost if you revert them.";
 
     /// <summary>Whether it has been answered.</summary>
-    public bool IsAnswered { get; private set; }
+    public bool IsAnswered => _answered.IsAnswered;
 
     /// <summary>Answers it, and does what the answer says; a second answer does nothing.</summary>
-    public void Answer(ApplyAnswer answer)
-    {
-        if (IsAnswered)
-        {
-            return;
-        }
-
-        IsAnswered = true;
-        _answered(answer);
-    }
+    public void Answer(ApplyAnswer answer) => _answered.Answer(answer);
 }

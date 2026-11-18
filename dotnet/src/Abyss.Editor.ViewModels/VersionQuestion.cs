@@ -19,7 +19,7 @@ namespace Abyss.Editor.ViewModels;
 /// </remarks>
 public sealed class VersionQuestion
 {
-    private readonly Action<bool> _answered;
+    private readonly AnsweredOnce<bool> _answered;
 
     /// <summary>Asks about one project.</summary>
     /// <param name="project">What the project is called.</param>
@@ -32,13 +32,12 @@ public sealed class VersionQuestion
         ArgumentNullException.ThrowIfNull(project);
         ArgumentNullException.ThrowIfNull(made);
         ArgumentNullException.ThrowIfNull(engine);
-        ArgumentNullException.ThrowIfNull(answered);
 
         Project = project;
         Age = age;
         Made = made;
         Engine = engine;
-        _answered = answered;
+        _answered = new(answered);
     }
 
     /// <summary>What the project is called.</summary>
@@ -81,18 +80,9 @@ public sealed class VersionQuestion
     public string Open => Age == ProjectAge.Newer ? "Open Anyway" : "Open";
 
     /// <summary>Whether it has been answered.</summary>
-    public bool IsAnswered { get; private set; }
+    public bool IsAnswered => _answered.IsAnswered;
 
     /// <summary>Answers it, and does what the answer says; a second answer does nothing.</summary>
     /// <param name="open">True to open the project with this engine, false to quit.</param>
-    public void Answer(bool open)
-    {
-        if (IsAnswered)
-        {
-            return;
-        }
-
-        IsAnswered = true;
-        _answered(open);
-    }
+    public void Answer(bool open) => _answered.Answer(open);
 }

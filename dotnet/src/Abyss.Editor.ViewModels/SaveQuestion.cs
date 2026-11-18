@@ -31,7 +31,7 @@ public enum SaveAnswer
 /// </remarks>
 public sealed class SaveQuestion
 {
-    private readonly Action<SaveAnswer> _answered;
+    private readonly AnsweredOnce<SaveAnswer> _answered;
 
     /// <summary>Asks about one scene's changes.</summary>
     /// <param name="scene">What the scene is called.</param>
@@ -42,12 +42,11 @@ public sealed class SaveQuestion
     {
         ArgumentNullException.ThrowIfNull(scene);
         ArgumentNullException.ThrowIfNull(before);
-        ArgumentNullException.ThrowIfNull(answered);
 
         Scene = scene;
         File = file;
         Before = before;
-        _answered = answered;
+        _answered = new(answered);
     }
 
     /// <summary>What the scene is called.</summary>
@@ -69,17 +68,8 @@ public sealed class SaveQuestion
     public string Detail => "Your changes are lost if you don't save them.";
 
     /// <summary>Whether it has been answered.</summary>
-    public bool IsAnswered { get; private set; }
+    public bool IsAnswered => _answered.IsAnswered;
 
     /// <summary>Answers it, and does what the answer says; a second answer does nothing.</summary>
-    public void Answer(SaveAnswer answer)
-    {
-        if (IsAnswered)
-        {
-            return;
-        }
-
-        IsAnswered = true;
-        _answered(answer);
-    }
+    public void Answer(SaveAnswer answer) => _answered.Answer(answer);
 }

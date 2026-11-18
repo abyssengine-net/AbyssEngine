@@ -18,7 +18,7 @@ namespace Abyss.Editor.ViewModels;
 /// </remarks>
 public sealed class RestartQuestion
 {
-    private readonly Action<bool> _answered;
+    private readonly AnsweredOnce<bool> _answered;
 
     /// <summary>Asks about one game.</summary>
     /// <param name="game">What the game is called.</param>
@@ -26,10 +26,9 @@ public sealed class RestartQuestion
     public RestartQuestion(string game, Action<bool> answered)
     {
         ArgumentNullException.ThrowIfNull(game);
-        ArgumentNullException.ThrowIfNull(answered);
 
         Game = game;
-        _answered = answered;
+        _answered = new(answered);
     }
 
     /// <summary>What the game is called.</summary>
@@ -47,18 +46,9 @@ public sealed class RestartQuestion
         "Restarting asks about unsaved changes first, then opens this project and scene again.";
 
     /// <summary>Whether it has been answered.</summary>
-    public bool IsAnswered { get; private set; }
+    public bool IsAnswered => _answered.IsAnswered;
 
     /// <summary>Answers it, and does what the answer says; a second answer does nothing.</summary>
     /// <param name="restart">True to restart the editor, false to go on and restart later.</param>
-    public void Answer(bool restart)
-    {
-        if (IsAnswered)
-        {
-            return;
-        }
-
-        IsAnswered = true;
-        _answered(restart);
-    }
+    public void Answer(bool restart) => _answered.Answer(restart);
 }
