@@ -200,6 +200,13 @@ internal sealed partial class Panels
             return;
         }
 
+        if (settings.Category == ProjectSettingsViewModel.ServicesCategory)
+        {
+            DrawServicesSettings(settings, em);
+            ImGui.EndChild();
+            return;
+        }
+
         if (_editor.SettingsPages.PageTitled(settings.Category) is { } declared)
         {
             DrawDeclaredSettings(declared);
@@ -803,6 +810,7 @@ internal sealed partial class Panels
         ProjectSettingsViewModel.AddOnsCategory => Icons.PuzzlePiece,
         ProjectSettingsViewModel.ShaderVariantsCategory => Icons.FileCode,
         ProjectSettingsViewModel.VersionControlCategory => Icons.GitBranch,
+        ProjectSettingsViewModel.ServicesCategory => Icons.CloudArrowUp,
         _ when _editor.SettingsPages.PageTitled(category) is not null => Icons.SlidersHorizontal,
         _ => Icons.GameController,
     };

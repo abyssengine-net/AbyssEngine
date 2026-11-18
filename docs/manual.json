@@ -32,7 +32,8 @@
             { "path": "editor/project-panel", "title": "The Project panel" },
             { "path": "editor/game-view", "title": "The Game view" },
             { "path": "editor/profiler", "title": "The Profiler" },
-            { "path": "editor/version-control", "title": "Version Control" }
+            { "path": "editor/version-control", "title": "Version Control" },
+            { "path": "editor/online-projects", "title": "Online projects" }
           ]
         },
         {

@@ -2,7 +2,7 @@
 
 Record in `Abyss.Core`, from `Abyss.Core`.
 
-The engine a project was last opened with, the game's identity, and what keeps its history: `settings/project.json`, which the editor reads as it opens the project, asks about when it is another engine than its own, and then writes its own into, giving a game with no identity one.
+The engine a project was last opened with, the game's identity, what keeps its history and the online project it is linked to: `settings/project.json`, which the editor reads as it opens the project, asks about when it is another engine than its own, and then writes its own into, giving a game with no identity one.
 
 ```csharp
 public record ProjectStamp
@@ -20,7 +20,7 @@ What a newer engine wrote in the file that this one does not know is kept as it 
 public ProjectStamp(string Engine)
 ```
 
-The engine a project was last opened with, the game's identity, and what keeps its history: `settings/project.json`, which the editor reads as it opens the project, asks about when it is another engine than its own, and then writes its own into, giving a game with no identity one.
+The engine a project was last opened with, the game's identity, what keeps its history and the online project it is linked to: `settings/project.json`, which the editor reads as it opens the project, asks about when it is another engine than its own, and then writes its own into, giving a game with no identity one.
 
 **Parameters**
 
@@ -53,6 +53,14 @@ public string? VersionControl { get; init; }
 ```
 
 What keeps the game's history, `"versionControl"`: [`ProjectStamp.Git`](abyss.core.projectstamp.md#git), [`ProjectStamp.NoVersionControl`](abyss.core.projectstamp.md#noversioncontrol), or what a newer editor names; null where the file names none, which is Git, the game's folder looked at for a repository.
+
+### OnlineProject
+
+```csharp
+public Guid? OnlineProject { get; init; }
+```
+
+The online project the game is linked to, `"onlineProject"`: its place on the website, which the services it uses belong to, the same for everyone working on it; null for none.
 
 ### Now
 

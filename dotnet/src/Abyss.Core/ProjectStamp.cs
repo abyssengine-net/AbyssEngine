@@ -73,9 +73,9 @@ public enum ProjectAge
 }
 
 /// <summary>
-/// The engine a project was last opened with, the game's identity, and what keeps its history:
-/// <c>settings/project.json</c>, which the editor reads as it opens the project, asks about when it
-/// is another engine than its own, and then writes its own into, giving a game with no identity one.
+/// The engine a project was last opened with, the game's identity, what keeps its history and the online
+/// project it is linked to: <c>settings/project.json</c>, which the editor reads as it opens the project, asks
+/// about when it is another engine than its own, and then writes its own into, giving a game with no identity one.
 /// </summary>
 /// <remarks>What a newer engine wrote in the file that this one does not know is kept as it is written again.</remarks>
 /// <param name="Engine">The engine's version, <c>0.1.0</c>.</param>
@@ -88,7 +88,7 @@ public sealed record ProjectStamp(string Engine)
     public const string NoVersionControl = "none";
 
     /// <summary>What the file says that this build reads and writes itself; anything else in it is kept as it is.</summary>
-    private static readonly string[] Known = ["abyssProject", "engine", "game", "versionControl"];
+    private static readonly string[] Known = ["abyssProject", "engine", "game", "versionControl", "onlineProject"];
 
     /// <summary>
     /// The game's identity, the same for every build of it: what each pack a build makes is stamped
@@ -103,6 +103,12 @@ public sealed record ProjectStamp(string Engine)
     /// looked at for a repository.
     /// </summary>
     public string? VersionControl { get; init; }
+
+    /// <summary>
+    /// The online project the game is linked to, <c>"onlineProject"</c>: its place on the website, which the
+    /// services it uses belong to, the same for everyone working on it; null for none.
+    /// </summary>
+    public Guid? OnlineProject { get; init; }
 
     /// <summary>The file, under the game's settings folder.</summary>
     public const string FileName = "project.json";
@@ -155,8 +161,9 @@ public sealed record ProjectStamp(string Engine)
             string? engine = root.TryGetProperty("engine", out JsonElement named) ? named.GetString() : null;
             AssetGuid identity = root.TryGetProperty("game", out JsonElement id) && id.ValueKind == JsonValueKind.String ? AssetGuid.Parse(id.GetString()) : AssetGuid.None;
             string? control = root.TryGetProperty("versionControl", out JsonElement keeps) && keeps.ValueKind == JsonValueKind.String && keeps.GetString() is { Length: > 0 } kept ? kept : null;
+            Guid? online = root.TryGetProperty("onlineProject", out JsonElement linked) && linked.ValueKind == JsonValueKind.String && Guid.TryParse(linked.GetString(), out Guid project) ? project : null;
             return engine is { Length: > 0 }
-                ? new ProjectStamp(engine) { Game = identity, VersionControl = control }
+                ? new ProjectStamp(engine) { Game = identity, VersionControl = control, OnlineProject = online }
                 : throw new FormatException($"{PathName} names no engine");
         }
         catch (Exception refused) when (refused is JsonException or InvalidOperationException)
@@ -187,6 +194,11 @@ public sealed record ProjectStamp(string Engine)
             if (VersionControl is { Length: > 0 } control)
             {
                 writer.WriteString("versionControl", control);
+            }
+
+            if (OnlineProject is { } project)
+            {
+                writer.WriteString("onlineProject", project.ToString("D"));
             }
 
             foreach ((string name, JsonNode? value) in before)

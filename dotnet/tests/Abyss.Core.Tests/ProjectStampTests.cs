@@ -86,6 +86,29 @@ public sealed class ProjectStampTests : IDisposable
         Assert.Null(ProjectStamp.Read(_root)?.VersionControl);
     }
 
+    /// <summary>
+    /// The online project a game is linked to is read and written as <c>"onlineProject"</c>, kept by whatever writes
+    /// the stamp again, and left out where there is none; an id that is not one links nothing.
+    /// </summary>
+    [Fact]
+    public void TheOnlineProjectIsKeptAsTheStampIsWrittenAgain()
+    {
+        var project = Guid.Parse("01a1ecfa-66e0-7976-92a5-95fbc535db5f");
+        (ProjectStamp.Now with { OnlineProject = project }).Write(_root);
+        Assert.Contains("\"onlineProject\": \"01a1ecfa-66e0-7976-92a5-95fbc535db5f\"", File.ReadAllText(ProjectStamp.FileIn(_root)), StringComparison.Ordinal);
+
+        ProjectStamp read = ProjectStamp.Read(_root)!;
+        Assert.Equal(project, read.OnlineProject);
+        (read with { Engine = "0.0.2", VersionControl = ProjectStamp.Git }).Write(_root);
+        Assert.Equal(project, ProjectStamp.Read(_root)!.OnlineProject);
+
+        (read with { OnlineProject = null }).Write(_root);
+        Assert.DoesNotContain("onlineProject", File.ReadAllText(ProjectStamp.FileIn(_root)), StringComparison.Ordinal);
+
+        File.WriteAllText(ProjectStamp.FileIn(_root), """{ "abyssProject": 1, "engine": "0.0.1", "onlineProject": "not a project" }""");
+        Assert.Null(ProjectStamp.Read(_root)!.OnlineProject);
+    }
+
     /// <summary>A project made with an older engine is older, one made with a newer is newer, and one made with this is the same.</summary>
     [Fact]
     public void AProjectIsOlderNewerOrTheSame()

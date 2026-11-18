@@ -545,9 +545,10 @@ public sealed class ProjectSettingsViewModelTests : IDisposable
     /// finds; what is nothing there finds nothing; an empty search finds everything and lights nothing.
     /// </summary>
     [Theory]
-    [InlineData("", "Player", "Input", "Layers", "Time", "UI", "Localization", "Add-ons", "Shader Variants", "Version Control")]
+    [InlineData("", "Player", "Input", "Layers", "Time", "UI", "Localization", "Add-ons", "Shader Variants", "Version Control", "Services")]
     [InlineData("content address", "Add-ons")]
     [InlineData("dlc", "Add-ons")]
+    [InlineData("online project", "Services")]
     [InlineData("variant", "Shader Variants")]
     [InlineData("switch", "Shader Variants")]
     [InlineData("user layer", "Layers")]

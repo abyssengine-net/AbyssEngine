@@ -23,7 +23,7 @@ These pages explain the ideas the rest of the manual builds on:
 
 ## The editor
 
-- [The Hierarchy](editor/hierarchy.md), [the Inspector](editor/inspector.md), [the Scene view](editor/scene-view.md), [the Project panel](editor/project-panel.md), [the Game view](editor/game-view.md), [the Profiler](editor/profiler.md) and [Version Control](editor/version-control.md), each in depth.
+- [The Hierarchy](editor/hierarchy.md), [the Inspector](editor/inspector.md), [the Scene view](editor/scene-view.md), [the Project panel](editor/project-panel.md), [the Game view](editor/game-view.md), [the Profiler](editor/profiler.md), [Version Control](editor/version-control.md) and [online projects](editor/online-projects.md), each in depth.
 
 ## Making a game
 

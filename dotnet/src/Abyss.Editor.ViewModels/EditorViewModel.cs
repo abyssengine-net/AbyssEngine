@@ -512,6 +512,7 @@ public sealed class EditorViewModel : ObservableObject
         Project.Variants = Variants;
         VariantsPage = new ShaderVariantsPageViewModel(Variants, () => Project.Shaders);
         VersionControl = new VersionControlViewModel(() => Project.PutInTrash);
+        Services = new OnlineProjectViewModel(() => Account);
 
         // And every asset of the game written into the pack a built game reads, from all three.
         Pack = new PackBuilder(engine, Project, Textures, Models, Variants)
@@ -584,6 +585,7 @@ public sealed class EditorViewModel : ObservableObject
                 Clips.Open(Project.Home, Project.Database, () => Project.AudioClips);
                 Variants.Open(Textures.Cache.Root, Project.Home);
                 VersionControl.Open(Project.Home, look: UsesGit);
+                Services.Open(Project.Home);
                 return;
             }
 
@@ -845,6 +847,9 @@ public sealed class EditorViewModel : ObservableObject
 
     /// <summary>Window ▸ Version Control: Git in the editor, and each file's state for the Project panel; see <see cref="VersionControlViewModel"/>.</summary>
     public VersionControlViewModel VersionControl { get; }
+
+    /// <summary>Project Settings' Services: the online project the game is linked to; see <see cref="OnlineProjectViewModel"/>.</summary>
+    public OnlineProjectViewModel Services { get; }
 
     /// <summary>
     /// Whether the project is looked at with Git as it opens: on in the editor; off in a build from
@@ -1909,6 +1914,7 @@ public sealed class EditorViewModel : ObservableObject
         Clips.Pump();
         Variants.Pump();
         VersionControl.Pump();
+        Services.Pump();
         Pack.Pump();
         Build.Pump();
         BuildSettings.Pump();

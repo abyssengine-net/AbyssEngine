@@ -150,7 +150,7 @@ public sealed partial class AbyssSite
             byte[] body = await response.Content.ReadAsByteArrayAsync(cancellationToken).ConfigureAwait(false);
             if (!response.IsSuccessStatusCode)
             {
-                throw new SiteException(DetailOf(body) ?? $"{Address.Host} answered {(int)response.StatusCode} {response.ReasonPhrase}.");
+                throw new SiteException(DetailOf(body) ?? $"{Address.Host} answered {(int)response.StatusCode} {response.ReasonPhrase}.", response.StatusCode);
             }
 
             try
@@ -226,4 +226,14 @@ public sealed class SiteException : Exception
         : base(message, inner)
     {
     }
+
+    /// <summary>Says why the website refused it, with what it answered.</summary>
+    public SiteException(string message, HttpStatusCode status)
+        : base(message)
+    {
+        Status = status;
+    }
+
+    /// <summary>What the website answered, where it answered: <c>404</c> for what the account has none of, <c>403</c> for what its token may not do; null where it could not be reached.</summary>
+    public HttpStatusCode? Status { get; }
 }

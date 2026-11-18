@@ -91,6 +91,9 @@ public sealed class ProjectSettingsViewModel
     /// <summary>The category of what keeps the game's history, <c>settings/project.json</c>; see <see cref="VersionControlViewModel"/>.</summary>
     public const string VersionControlCategory = "Version Control";
 
+    /// <summary>The category of the online project the game is linked to, <c>settings/project.json</c>; see <see cref="OnlineProjectViewModel"/>.</summary>
+    public const string ServicesCategory = "Services";
+
     /// <summary>The size the icon is shown at, large, in its slot.</summary>
     public const int SlotSize = 96;
 
@@ -152,6 +155,8 @@ public sealed class ProjectSettingsViewModel
 
     /// <summary>What the Version Control page's fields are called, which the search finds it by.</summary>
     private static readonly string[] VersionControlFields = ["Mode", "Git", "None"];
+
+    private static readonly string[] ServicesFields = ["Online Project", "Id", "New Project", "Owner", "Make Project", "Link", "Unlink"];
 
     private static readonly string[] InputFields =
     [
@@ -219,7 +224,7 @@ public sealed class ProjectSettingsViewModel
 
     /// <summary>The categories the search finds, in their order: the engine's own, then those code declares.</summary>
     public IReadOnlyList<string> Categories =>
-        [.. new[] { (PlayerCategory, (IReadOnlyList<string>)PlayerFields), (InputCategory, InputFields), (LayersCategory, LayersFields), (TimeCategory, TimeFields), (UiCategory, UiFields), (LocalizationCategory, LocalizationFields), (AddOnsCategory, AddOnsFields), (ShaderVariantsCategory, ShaderVariantsFields), (VersionControlCategory, VersionControlFields) }
+        [.. new[] { (PlayerCategory, (IReadOnlyList<string>)PlayerFields), (InputCategory, InputFields), (LayersCategory, LayersFields), (TimeCategory, TimeFields), (UiCategory, UiFields), (LocalizationCategory, LocalizationFields), (AddOnsCategory, AddOnsFields), (ShaderVariantsCategory, ShaderVariantsFields), (VersionControlCategory, VersionControlFields), (ServicesCategory, ServicesFields) }
             .Concat(Declared())
             .Where(category => Search.Trim().Length == 0 || Found(category.Item1) || category.Item2.Any(Found))
             .Select(category => category.Item1)];

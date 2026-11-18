@@ -2275,7 +2275,7 @@
           "page": "abyss.core.projectstamp",
           "title": "ProjectStamp",
           "kind": "Record",
-          "summary": "The engine a project was last opened with, the game's identity, and what keeps its history: settings/project.json, which the editor reads as it opens the project, asks about when it is another engine than its own, and then writes its own into, giving a game with no identity one."
+          "summary": "The engine a project was last opened with, the game's identity, what keeps its history and the online project it is linked to: settings/project.json, which the editor reads as it opens the project, asks about when it is another engine than its own, and then writes its own into, giving a game with no identity one."
         },
         {
           "page": "abyss.core.query",
