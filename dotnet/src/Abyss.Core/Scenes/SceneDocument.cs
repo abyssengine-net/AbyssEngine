@@ -39,10 +39,14 @@ public sealed class SceneDocument
     public static int WrittenAt(SceneDocument document)
     {
         ArgumentNullException.ThrowIfNull(document);
-        return document.Entities.Exists(entity => BevyTwenty(entity.Components) || HoldsBevyTwenty(entity.Overrides)) ? CurrentVersion
-            : document.Entities.Exists(entity => entity.Removed.Count > 0 || Removes(entity.Overrides)) ? 12
+
+        // What an entity that is no instance says it took off, and its overrides, are not written
+        // (SceneJson.WriteEntity), so they ask for no version.
+        List<SceneEntity> instances = document.Entities.FindAll(entity => entity.Prefab is not null);
+        return document.Entities.Exists(entity => BevyTwenty(entity.Components)) || instances.Exists(entity => HoldsBevyTwenty(entity.Overrides)) ? CurrentVersion
+            : instances.Exists(entity => entity.Removed.Count > 0 || Removes(entity.Overrides)) ? 12
             : document.NamesThrough ? 11
-            : document.Entities.Exists(entity => entity.Overrides.Exists(over => over.Prefab is not null)) ? 10
+            : instances.Exists(entity => entity.Overrides.Exists(over => over.Prefab is not null)) ? 10
             : 9;
 
         static bool Removes(List<SceneOverride> overrides) =>

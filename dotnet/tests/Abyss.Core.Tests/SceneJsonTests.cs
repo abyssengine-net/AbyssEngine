@@ -452,6 +452,19 @@ public sealed class SceneJsonTests
         document.Entities[0] = new SceneEntity { Id = 7, Prefab = "lamp", Overrides = [new SceneOverride { Id = 2 }] };
         Assert.Contains("\"abyssScene\": 9", SceneJson.ToJson(document), StringComparison.Ordinal);
         Assert.DoesNotContain("removed", SceneJson.ToJson(document), StringComparison.Ordinal);
+
+        // On an entity that is no instance, neither what it took off nor overrides are written, so
+        // they ask for no version: the file is the 9 it holds.
+        document.Entities[0] = new SceneEntity
+        {
+            Id = 7,
+            Removed = ["Follower"],
+            Overrides = [new SceneOverride { Id = 8, Parent = 1, Prefab = "lamp", Removed = ["Mesh3d"] }],
+        };
+        string plain = SceneJson.ToJson(document);
+        Assert.Contains("\"abyssScene\": 9", plain, StringComparison.Ordinal);
+        Assert.DoesNotContain("removed", plain, StringComparison.Ordinal);
+        Assert.Equal(9, SceneDocument.WrittenAt(document));
     }
 
     /// <summary>
