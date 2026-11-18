@@ -22,8 +22,10 @@ namespace Abyss.Editor.Gui;
 /// every control anybody ever wants.
 /// </para>
 /// <para>
-/// <b>The interface arbitrates the mouse</b>, as a click on a panel must not also turn the camera:
-/// <see cref="WantsMouse"/> answers for the frame that has just been built.
+/// <b>The interface arbitrates the mouse and the keyboard</b>, as a click on a panel must not also
+/// turn the camera. <see cref="WantsMouse"/> and
+/// <see cref="WantsKeyboard"/> are what the game reads before acting on input, and they answer for
+/// the frame that has just been built.
 /// </para>
 /// </remarks>
 public sealed unsafe partial class GuiRuntime : IDisposable
@@ -90,6 +92,15 @@ public sealed unsafe partial class GuiRuntime : IDisposable
     /// ignores this turns its camera every time somebody drags a slider.
     /// </remarks>
     public bool WantsMouse => ImGui.GetIO().WantCaptureMouse;
+
+    /// <summary>
+    /// Whether the interface is using the keyboard, so the game should not.
+    /// </summary>
+    /// <remarks>
+    /// True while a text field has focus. A game that ignores this walks forward while somebody
+    /// types the letter W into a name.
+    /// </remarks>
+    public bool WantsKeyboard => ImGui.GetIO().WantCaptureKeyboard;
 
     /// <summary>
     /// Starts Dear ImGui and gives the engine its font atlas.
