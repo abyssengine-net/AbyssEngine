@@ -147,6 +147,58 @@ public sealed class GameBuilderTests : IDisposable
         editor.Build.Stop();
     }
 
+    /// <summary>
+    /// Stopped while its pack is built, a build stops at the pack's next piece and builds no executable; stopped while
+    /// its pack still waits for the imports, at once. Either lands as stopped, which the log says as no fault.
+    /// </summary>
+    [Fact]
+    public void ABuildStoppedWhileItsPackIsBuiltBuildsNoExecutable()
+    {
+        LogReader reader = LogReader.FromNow();
+        EditorViewModel editor = Editor();
+        var publisher = new Publisher();
+        editor.Build.Publisher = publisher;
+        using var reached = new ManualResetEventSlim();
+        using var going = new ManualResetEventSlim();
+        editor.Pack.Stepping = _ =>
+        {
+            reached.Set();
+            going.Wait(TimeSpan.FromSeconds(30));
+        };
+
+        editor.Build.Start(Output);
+        editor.Textures.Finish();
+        editor.Models.Finish();
+        editor.Show();
+        Assert.True(reached.Wait(TimeSpan.FromSeconds(30)), "the pack reached no piece");
+        Assert.False(editor.Build.Stopping);
+        editor.Build.Stop();
+        Assert.True(editor.Build.Stopping);
+        going.Set();
+        editor.Build.Finish();
+
+        GameBuilt built = Assert.IsType<GameBuilt>(editor.Build.Last);
+        Assert.Equal([GameBuilder.Stopped], built.Errors);
+        Assert.Null(built.Executable);
+        Assert.Null(publisher.Folder);
+        Assert.Equal([PackBuilder.Stopped], editor.Pack.Last?.Notes);
+        Assert.False(editor.Build.Busy);
+        Assert.False(editor.Build.Stopping);
+
+        editor.Pack.Stepping = null;
+        editor.Build.Start(Output);
+        Assert.True(editor.Build.Busy);
+        editor.Build.Stop();
+        Assert.False(editor.Build.Busy);
+        Assert.Equal([GameBuilder.Stopped], editor.Build.Last?.Errors);
+        Assert.Null(publisher.Folder);
+
+        List<LogEntry> said = [];
+        reader.Read(said);
+        Assert.DoesNotContain(said, entry => entry.Severity == LogSeverity.Error);
+        Assert.Contains(said, entry => entry.Source == "build" && entry.Message.EndsWith($"was not built: {GameBuilder.Stopped}", StringComparison.Ordinal));
+    }
+
     /// <summary>The executable not made is said, with what the game's project said; the pack is there still.</summary>
     [Fact]
     public void AnExecutableNotMadeIsSaid()

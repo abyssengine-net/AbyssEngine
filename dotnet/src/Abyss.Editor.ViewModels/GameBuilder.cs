@@ -230,6 +230,7 @@ public sealed class GameBuilder
     private PackBuilt? _packed;
     private Task<PlayerPublished>? _publishing;
     private CancellationTokenSource? _stopping;
+    private bool _stopAsked;
 
     /// <param name="project">The game built.</param>
     /// <param name="pack">What builds its pack.</param>
@@ -399,7 +400,10 @@ public sealed class GameBuilder
         : $"Building {_name} · the player · {(int)Elapsed.TotalMinutes}:{Elapsed.Seconds:00} · the first build after the engine changes compiles it too, which takes minutes";
 
     /// <summary>What a build stopped says went wrong.</summary>
-    public const string Stopped = "the executable's build was stopped";
+    public const string Stopped = "the build was stopped";
+
+    /// <summary>Whether the build under way was told to stop, and has not landed yet.</summary>
+    public bool Stopping => Busy && (_stopAsked || _stopping?.IsCancellationRequested == true);
 
     /// <summary>What an Android build says where the game's Player gives it no package name.</summary>
     public const string NoAndroidPackage =
@@ -609,11 +613,26 @@ public sealed class GameBuilder
     }
 
     /// <summary>
-    /// Stops the executable's build under way, and the tools it started with it: what closing the
-    /// editor does, so that nothing goes on compiling after it. It lands at the next <see cref="Pump"/>
-    /// as <see cref="Stopped"/>.
+    /// Stops the build under way: its pack at the next piece, and no executable built after it; or the executable's
+    /// build, and the tools it started with it, so that nothing goes on compiling after closing the editor. It lands
+    /// as <see cref="Stopped"/>. Nothing where no build is.
     /// </summary>
-    public void Stop() => _stopping?.Cancel();
+    public void Stop()
+    {
+        if (!Busy)
+        {
+            return;
+        }
+
+        if (_publishing is not null)
+        {
+            _stopping?.Cancel();
+            return;
+        }
+
+        _stopAsked = true;
+        _pack.Stop();
+    }
 
     /// <summary>Waits for the build under way, the pack's and the executable's, and takes what it made: what a test does in place of frames.</summary>
     public void Finish()
@@ -668,7 +687,7 @@ public sealed class GameBuilder
     /// </summary>
     private static readonly char[] Unnamable = ['<', '>', ':', '"', '/', '\\', '|', '?', '*'];
 
-    /// <summary>The pack this build asked for has landed: the executable next, unless it was not made.</summary>
+    /// <summary>The pack this build asked for has landed: the executable next, unless it was not made, or the build was stopped.</summary>
     private void Packed(PackBuilt built)
     {
         if (_folder is null || _publishing is not null || !string.Equals(built.File, Path.Combine(_folder, Pack.Main), StringComparison.OrdinalIgnoreCase))
@@ -677,6 +696,12 @@ public sealed class GameBuilder
         }
 
         _packed = built;
+        if (_stopAsked)
+        {
+            Land(new GameBuilt(_folder, null, built, [Stopped]));
+            return;
+        }
+
         if (built.Written is null)
         {
             Land(new GameBuilt(_folder, null, built, [$"the pack was not made: {string.Join("; ", built.Notes)}"]));
@@ -1386,6 +1411,7 @@ public sealed class GameBuilder
     private void Land(GameBuilt built)
     {
         _folder = null;
+        _stopAsked = false;
         _clock.Stop();
         built = built with { Took = _clock.Elapsed };
         Last = built;
@@ -1395,6 +1421,11 @@ public sealed class GameBuilder
             // A desktop's packs are beside its executable; an app's and a package's, inside them.
             bool beside = built.Executable is { } executable && File.Exists(Path.Combine(Path.GetDirectoryName(executable)!, Pack.Main));
             Log.Write(LogSeverity.Info, Source, beside ? $"built {built.Executable}, and its pack beside it" : $"built {built.Executable}, its pack inside it");
+        }
+        else if (built.Errors is [Stopped])
+        {
+            // A build stopped is the person's own doing, no fault.
+            Log.Write(LogSeverity.Info, Source, $"{built.Folder} was not built: {Stopped}");
         }
         else
         {

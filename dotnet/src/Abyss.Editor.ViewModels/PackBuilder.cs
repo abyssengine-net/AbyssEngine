@@ -100,6 +100,7 @@ public sealed partial class PackBuilder
     private Task<PackBuilt>? _running;
     private int _total;
     private int _done;
+    private int _stop;
     private string? _current;
 
     /// <param name="engine">Where the game's world packs what needs it.</param>
@@ -218,6 +219,7 @@ public sealed partial class PackBuilder
             Plan plan = Gather();
             _total = plan.Pieces;
             Volatile.Write(ref _done, 0);
+            Volatile.Write(ref _stop, 0);
             _running = Task.Run(() => Build(file, addOns, plan, clean));
         }
 
@@ -226,12 +228,38 @@ public sealed partial class PackBuilder
             _running = null;
             PackBuilt built = running.IsCompletedSuccessfully
                 ? running.Result
-                : new PackBuilt(_file!, null, [running.Exception?.InnerException?.Message ?? "it was stopped"]);
-
-            Last = built;
-            Say(built);
-            Built?.Invoke(built);
+                : new PackBuilt(_file!, null, [Volatile.Read(ref _stop) == 1 ? Stopped : running.Exception?.InnerException?.Message ?? Stopped]);
+            Land(built);
         }
+    }
+
+    /// <summary>
+    /// Stops the pack's build under way at its next piece, or the one still waiting for its imports at once: it lands
+    /// as <see cref="Stopped"/>, no pack made. Nothing where no build is.
+    /// </summary>
+    public void Stop()
+    {
+        if (_waiting is { } file)
+        {
+            _waiting = null;
+            Land(new PackBuilt(file, null, [Stopped]));
+            return;
+        }
+
+        if (_running is not null)
+        {
+            Volatile.Write(ref _stop, 1);
+        }
+    }
+
+    /// <summary>What a build stopped before its end says.</summary>
+    public const string Stopped = "the pack's build was stopped";
+
+    private void Land(PackBuilt built)
+    {
+        Last = built;
+        Say(built);
+        Built?.Invoke(built);
     }
 
     /// <summary>
@@ -266,7 +294,8 @@ public sealed partial class PackBuilder
     {
         if (built.Written is not { } written)
         {
-            Log.Write(LogSeverity.Error, Source, $"{built.File} was not made: {string.Join("; ", built.Notes)}");
+            // A build stopped is the person's own doing, no fault.
+            Log.Write(built.Notes is [Stopped] ? LogSeverity.Info : LogSeverity.Error, Source, $"{built.File} was not made: {string.Join("; ", built.Notes)}");
             return;
         }
 
@@ -2369,9 +2398,19 @@ public sealed partial class PackBuilder
         }
     }
 
-    /// <summary>Notes the piece a build is on, and counts the one before it done.</summary>
+    /// <summary>Told each piece a build reaches, on the build's thread, before it is packed: where a test stops a build in its middle.</summary>
+    internal Action<string>? Stepping { get; set; }
+
+    /// <summary>Notes the piece a build is on, and counts the one before it done; where the build was stopped, goes no further.</summary>
+    /// <exception cref="OperationCanceledException">The build was stopped.</exception>
     private void Step(string piece)
     {
+        Stepping?.Invoke(piece);
+        if (Volatile.Read(ref _stop) == 1)
+        {
+            throw new OperationCanceledException(Stopped);
+        }
+
         if (Volatile.Read(ref _current) is not null)
         {
             Interlocked.Increment(ref _done);

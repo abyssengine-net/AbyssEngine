@@ -8,7 +8,7 @@ A build compiles your game's C# ahead of time with .NET's NativeAOT and links it
 
 Each desktop platform is built on itself. The editor builds for the system it runs on: Windows on Windows, Linux on Linux, macOS on a Mac. The web is built from the editor on Windows or Linux, Android from the editor on any of the three, and iOS from the editor on a Mac.
 
-The first build on a computer compiles the engine for your game's executable, which takes minutes; the status line says how long so far. Later builds reuse that work and are much quicker. Closing the editor stops a build.
+The first build on a computer compiles the engine for your game's executable, which takes minutes; the status line says how long so far. Later builds reuse that work and are much quicker. **Stop** in Build Settings, or closing the editor, stops a build.
 
 ## Build with Build Settings
 
@@ -18,7 +18,7 @@ The first build on a computer compiles the engine for your game's executable, wh
 4. Pick a platform on the left.
 5. Click **Build**, or **Build And Run** to start the game once it is built.
 
-The list is saved in `settings/build.json`. The window says where the build goes, such as `Builds to builds/win64`, with a button that shows the folder in your file manager. A bar beside the buttons shows how far along a build is, and if it fails, the Logs panel says why.
+The list is saved in `settings/build.json`. The window says where the build goes, such as `Builds to builds/win64`, with a button that shows the folder in your file manager. A bar beside the buttons shows how far along a build is, and if it fails, the Logs panel says why. While a build runs, **Stop** takes the buttons' place: it stops the build where it is, building no executable after the packs, and **Build And Run** then starts nothing. The folder keeps what the build had written until the next build writes its own.
 
 **Last Build** lists each pack the build wrote, its size and what it holds, and names any assets it left out because nothing reaches them.
 

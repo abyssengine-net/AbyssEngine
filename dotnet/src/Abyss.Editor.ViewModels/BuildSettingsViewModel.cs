@@ -210,6 +210,11 @@ public sealed class BuildSettingsViewModel
                 return null;
             }
 
+            if (ended.Errors is [GameBuilder.Stopped])
+            {
+                return $"Stopped after {(int)ended.Took.TotalMinutes}:{ended.Took.Seconds:00}";
+            }
+
             if (!ended.Succeeded)
             {
                 return $"Not built: {ended.Errors.FirstOrDefault() ?? "it stopped"}";
@@ -425,6 +430,15 @@ public sealed class BuildSettingsViewModel
         _builder.ForRunning = andRun;
         _builder.StartDefault();
     }
+
+    /// <summary>Stops the build under way, its pack or its executable; Build And Run then runs nothing.</summary>
+    public void Stop() => _builder.Stop();
+
+    /// <summary>Whether the build under way was told to stop, and has not ended yet.</summary>
+    public bool Stopping => _builder.Stopping;
+
+    /// <summary>Whether the last build this window started was stopped before its end.</summary>
+    public bool Stopped => _ended?.Errors is [GameBuilder.Stopped];
 
     /// <summary>
     /// Installs Web Build Support, the tools a web build needs, once for this computer: downloaded

@@ -592,7 +592,11 @@ internal sealed partial class Panels
 
         string buildLabel = $"{Icons.Hammer} Build";
         string runLabel = $"{Icons.Play} Build And Run";
-        float buttons = ImGui.CalcTextSize(buildLabel).X + ImGui.CalcTextSize(runLabel).X + (style.FramePadding.X * 4f) + style.ItemSpacing.X;
+        string stopLabel = $"{Icons.Stop} Stop";
+        bool building = build.Working is not null;
+        float buttons = building
+            ? ImGui.CalcTextSize(stopLabel).X + (style.FramePadding.X * 2f)
+            : ImGui.CalcTextSize(buildLabel).X + ImGui.CalcTextSize(runLabel).X + (style.FramePadding.X * 4f) + style.ItemSpacing.X;
         float right = end - buttons;
         float room = MathF.Max(1f, right - ImGui.GetCursorPosX() - style.ItemSpacing.X);
 
@@ -609,15 +613,29 @@ internal sealed partial class Panels
         else if (build.Outcome is { } outcome)
         {
             ImGui.SetCursorPosY(style.FramePadding.Y);
-            ImGui.PushStyleColor(ImGuiCol.Text, build.Succeeded ? ImGui.GetColorU32(ImGuiCol.CheckMark) : ImGui.GetColorU32(WarningColor));
+            ImGui.PushStyleColor(ImGuiCol.Text, build.Succeeded ? ImGui.GetColorU32(ImGuiCol.CheckMark) : build.Stopped ? ImGui.GetColorU32(ImGuiCol.TextDisabled) : ImGui.GetColorU32(WarningColor));
             ImGui.TextUnformatted(outcome);
             ImGui.PopStyleColor();
-            Tooltips.ForItem(build.Succeeded ? null : "The Logs panel says all of it");
+            Tooltips.ForItem(build.Succeeded || build.Stopped ? null : "The Logs panel says all of it");
         }
 
         ImGui.EndChild();
 
         ImGui.SameLine(right);
+
+        // A build under way has one thing to ask: to stop it, where Build and Build And Run stand.
+        if (building)
+        {
+            ImGui.BeginDisabled(build.Stopping);
+            if (Buttons.Text(stopLabel))
+            {
+                _buildLater += build.Stop;
+            }
+
+            ImGui.EndDisabled();
+            BuildPlaced("stop");
+            return;
+        }
         string? why = build.Platform.WhyNot
             ?? (build.CanBuild ? null
             : !build.HasGame ? "No game is open: the editor's own scene has nothing to build"
