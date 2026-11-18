@@ -489,6 +489,23 @@ public sealed class ProjectViewModel : ObservableObject
     }
 
     /// <summary>
+    /// Asks for the file or folder at <paramref name="path"/>, whole, to be shown in the platform's file manager:
+    /// one the panel does not list, as the game's <c>settings/project.json</c>.
+    /// </summary>
+    /// <returns>Whether there was a project, and the file there, to show.</returns>
+    public bool RevealOnDisk(string path)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(path);
+        if (_home.Length == 0 || (!File.Exists(path) && !Directory.Exists(path)))
+        {
+            return false;
+        }
+
+        RevealRequested?.Invoke(path);
+        return true;
+    }
+
+    /// <summary>
     /// What Copy Path copies of <paramref name="items"/>: the whole path on the disk of each, a line
     /// each; a slice's is its image's, a model's part's its model's.
     /// </summary>

@@ -150,4 +150,49 @@ public sealed partial class PanelsTests
         Assert.Equal(ProjectStamp.NoVersionControl, ProjectStamp.Read(folder.Home)?.VersionControl);
         Assert.Equal(GitPresence.Off, editor.VersionControl.Presence);
     }
+
+    /// <summary>
+    /// Show in Explorer on a changed file the Project panel does not list, the game's settings/project.json, shows it
+    /// in the platform's file manager all the same; one the panel lists is picked there as it is shown.
+    /// </summary>
+    [Fact]
+    public void ShowInExplorerShowsAChangedFileTheProjectPanelDoesNotList()
+    {
+        Environment.SetEnvironmentVariable("GIT_AUTHOR_NAME", "Tester");
+        Environment.SetEnvironmentVariable("GIT_AUTHOR_EMAIL", "tester@example.com");
+        Environment.SetEnvironmentVariable("GIT_COMMITTER_NAME", "Tester");
+        Environment.SetEnvironmentVariable("GIT_COMMITTER_EMAIL", "tester@example.com");
+        using var folder = new Folders("rock.mat");
+        ProjectStamp.Now.Write(folder.Home);
+        Git(folder.Home, "init", "--quiet", "--initial-branch=main");
+        Git(folder.Home, "add", "--all");
+        Git(folder.Home, "commit", "--quiet", "--message", "first");
+        (ProjectStamp.Read(folder.Home)! with { VersionControl = ProjectStamp.Git }).Write(folder.Home);
+        File.WriteAllText(Path.Combine(folder.Root, "rock.mat"), "rougher");
+
+        using World world = World.Create(new WorldSetup { Assets = new AssetSetup(folder.Root) });
+        world.EnablePainting();
+        using GuiRuntime gui = Start(world);
+        var editor = new EditorViewModel(new Immediately(world)) { UsesGit = true };
+        editor.Project.Scan(folder.Root, AssetDatabase.Open(folder.Root), []);
+        List<string> revealed = [];
+        editor.Project.RevealRequested += revealed.Add;
+        editor.VersionControl.Finish();
+        editor.Show();
+        var panels = new Panels(editor);
+        Settle(gui, panels);
+        panels.Show(Panels.VersionControlPanel);
+        Settle(gui, panels);
+
+        RightClick(gui, panels, Center(Assert.NotNull(panels.PlaceOfGitItem("git:row:settings/project.json"))));
+        Click(gui, panels, Center(Assert.NotNull(panels.PlaceOfGitItem("git:menu:reveal"))));
+        Settle(gui, panels);
+        Assert.Equal([ProjectStamp.FileIn(folder.Home)], revealed);
+
+        RightClick(gui, panels, Center(Assert.NotNull(panels.PlaceOfGitItem("git:row:assets/rock.mat"))));
+        Click(gui, panels, Center(Assert.NotNull(panels.PlaceOfGitItem("git:menu:reveal"))));
+        Settle(gui, panels);
+        Assert.Equal(Path.Combine(folder.Root, "rock.mat"), revealed[^1]);
+        Assert.Equal("rock.mat", Assert.Single(editor.Project.PickedItems).Name);
+    }
 }

@@ -563,14 +563,21 @@ internal sealed partial class Panels
         {
             Later(() =>
             {
+                // Picked in the Project panel as it is shown where the panel lists it; shown on the disk all the
+                // same where it does not, as a game's settings.
                 ProjectViewModel project = _editor.Project;
                 if (project.ShowFile(full))
                 {
                     project.Reveal(project.PickedItems.FirstOrDefault());
                 }
+                else
+                {
+                    project.RevealOnDisk(full);
+                }
             });
         }
 
+        GitPlaced("git:menu:reveal");
         ImGui.EndDisabled();
         if (Menus.Item("Copy Path", Icons.Copy))
         {
