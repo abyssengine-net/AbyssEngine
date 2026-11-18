@@ -48,6 +48,18 @@ pub(crate) enum Hosted {
     Exited,
 }
 
+/// The world `hosted` holds, if it can be reached now: apart from [`AbyssWorld`], so its other
+/// fields can be borrowed beside the world.
+fn hosted_world_mut(hosted: &mut Hosted) -> AbyssResult<&mut World> {
+    match hosted {
+        Hosted::Owned(app) => Ok(app.world_mut()),
+        // SAFETY: see `Hosted::Lent`; as `try_bevy_world`.
+        Hosted::Lent(world) => Ok(unsafe { world.as_mut() }),
+        Hosted::Driving => Err(AbyssError::AppIsDriving),
+        Hosted::Exited => Err(AbyssError::AppExited),
+    }
+}
+
 /// A Bevy app, plus a structural version counter.
 ///
 /// # Why an `App` and not a bare `World`
@@ -797,13 +809,11 @@ impl AbyssWorld {
         background: u32,
         title: &str,
     ) -> AbyssResult<u64> {
-        let mut paint = core::mem::take(&mut self.paint);
-
-        let result = self.try_bevy_world_mut().and_then(|world| {
+        let result = self.with_paint(|world, paint| {
             let window = crate::window::spawn_secondary(world, position, size, flags, title)?;
 
             if paint.enabled()
-                && let Err(error) = crate::paint::attach(world, &mut paint, window, background)
+                && let Err(error) = crate::paint::attach(world, paint, window, background)
             {
                 world.despawn(window);
                 return Err(error);
@@ -812,7 +822,6 @@ impl AbyssWorld {
             Ok(window.to_bits())
         });
 
-        self.paint = paint;
         self.invalidate();
         result
     }
@@ -829,9 +838,7 @@ impl AbyssWorld {
     /// [`AbyssError::WindowNotFound`] for an id that is not a secondary window.
     pub fn despawn_window(&mut self, id: u64) -> AbyssResult<()> {
         let camera = self.render_entities.map(|entities| entities.camera);
-        let mut paint = core::mem::take(&mut self.paint);
-
-        let result = self.try_bevy_world_mut().and_then(|world| {
+        let result = self.with_paint(|world, paint| {
             let window = crate::window::secondary(world, id)?;
 
             if let Some(camera) = camera
@@ -840,15 +847,14 @@ impl AbyssWorld {
                 crate::render::set_target(world, camera, None)?;
             }
 
-            crate::paint::detach(world, &mut paint, window);
+            crate::paint::detach(world, paint, window);
             if paint.scene_window() == Some(window) {
-                crate::paint::host_scene(world, &mut paint, None);
+                crate::paint::host_scene(world, paint, None);
             }
 
             crate::window::despawn_secondary(world, id)
         });
 
-        self.paint = paint;
         self.invalidate();
         result
     }
@@ -1007,14 +1013,11 @@ impl AbyssWorld {
         batches: &[crate::paint::PaintBatch],
         size: (f32, f32),
     ) -> AbyssResult<u32> {
-        let mut paint = core::mem::take(&mut self.paint);
-
-        let result = self.try_bevy_world_mut().and_then(|world| {
+        let result = self.with_paint(|world, paint| {
             let window = crate::window::secondary(world, id)?;
-            crate::paint::submit_to(world, &mut paint, window, vertices, indices, batches, size)
+            crate::paint::submit_to(world, paint, window, vertices, indices, batches, size)
         });
 
-        self.paint = paint;
         self.invalidate();
         result
     }
@@ -1032,22 +1035,17 @@ impl AbyssWorld {
     /// [`AbyssError::WindowNotFound`] for an id that is not a secondary window.
     pub fn set_camera_window(&mut self, id: u64) -> AbyssResult<()> {
         let camera = self.render_entities.ok_or(AbyssError::NoRenderer)?.camera;
-        let mut paint = core::mem::take(&mut self.paint);
-
-        let result = self.try_bevy_world_mut().and_then(|world| {
+        self.with_paint(|world, paint| {
             let window = if id == 0 { None } else { Some(crate::window::secondary(world, id)?) };
 
             crate::render::set_target(world, camera, window)?;
 
             if paint.scene_window() != window {
-                crate::paint::host_scene(world, &mut paint, window);
+                crate::paint::host_scene(world, paint, window);
             }
 
             Ok(())
-        });
-
-        self.paint = paint;
-        result
+        })
     }
 
     /// Switches the engine's camera on or off.
@@ -1063,9 +1061,7 @@ impl AbyssWorld {
     /// [`AbyssError::NoRenderer`] if rendering was never enabled.
     pub fn set_camera_active(&mut self, active: bool) -> AbyssResult<()> {
         let camera = self.render_entities.ok_or(AbyssError::NoRenderer)?.camera;
-        let mut paint = core::mem::take(&mut self.paint);
-
-        let result = self.try_bevy_world_mut().and_then(|world| {
+        self.with_paint(|world, paint| {
             crate::render::set_active(world, camera, active)?;
 
             // What the camera standing aside for a game's own starts from, at the end of the frame;
@@ -1075,14 +1071,11 @@ impl AbyssWorld {
             }
 
             if paint.scene_shown() != active {
-                crate::paint::show_scene(world, &mut paint, active);
+                crate::paint::show_scene(world, paint, active);
             }
 
             Ok(())
-        });
-
-        self.paint = paint;
-        result
+        })
     }
 
     /// The camera and light the renderer spawned, so a game can move them.
@@ -1115,14 +1108,11 @@ impl AbyssWorld {
             return Err(AbyssError::NoRenderer);
         }
 
-        let mut paint = core::mem::take(&mut self.paint);
-
-        let result = self.try_bevy_world_mut().and_then(|world| {
-            let image = crate::paint::set_view_texture(world, &mut paint, texture, width, height)?;
+        let result = self.with_paint(|world, paint| {
+            let image = crate::paint::set_view_texture(world, paint, texture, width, height)?;
             crate::render::show_game_in(world, image, scale)
         });
 
-        self.paint = paint;
         self.invalidate();
         result
     }
@@ -1227,14 +1217,11 @@ impl AbyssWorld {
             return Err(AbyssError::NoRenderer);
         }
 
-        let mut paint = core::mem::take(&mut self.paint);
-
-        let result = self.try_bevy_world_mut().and_then(|world| {
-            let image = crate::paint::set_view_texture(world, &mut paint, texture, width, height)?;
+        let result = self.with_paint(|world, paint| {
+            let image = crate::paint::set_view_texture(world, paint, texture, width, height)?;
             crate::preview::show_in(world, image, scale)
         });
 
-        self.paint = paint;
         self.invalidate();
         result
     }
@@ -1688,9 +1675,8 @@ impl AbyssWorld {
         }
         let scene = Entity::try_from_bits(scene).ok_or(AbyssError::NotAScene(scene))?;
 
-        let mut paint = core::mem::take(&mut self.paint);
-        let result = self.try_bevy_world_mut().and_then(|world| {
-            let image = crate::paint::set_view_texture(world, &mut paint, texture, width, height)?;
+        let result = self.with_paint(|world, paint| {
+            let image = crate::paint::set_view_texture(world, paint, texture, width, height)?;
             crate::ui::canvas::show_in(
                 world,
                 scene,
@@ -1699,7 +1685,6 @@ impl AbyssWorld {
                 bevy_math::Vec2::new(screen_width, screen_height),
             )
         });
-        self.paint = paint;
         self.invalidate();
         result
     }
@@ -2493,21 +2478,14 @@ impl AbyssWorld {
         // The registry has to be mutated while the world is borrowed, which `self` will not allow.
         // Taking it out for the duration keeps the two borrows disjoint; putting it back is
         // unconditional, including on the error path, so a rejected mesh loses nothing.
-        let mut registry = core::mem::take(&mut self.asset_registry);
-        let result = self.try_bevy_world_mut().and_then(|world| registry.create_mesh(world, data));
-        self.asset_registry = registry;
-        result
+        self.with_registry(|world, registry| registry.create_mesh(world, data))
     }
 
     /// Replaces a mesh made by code with other vertex data, whole, under the same id; see
     /// [`crate::asset::AssetRegistry::update_mesh`].
     pub fn update_mesh(&mut self, id: u64, data: &crate::asset::MeshData) -> AbyssResult<()> {
         // Taken out and put back unconditionally, as `create_mesh` does.
-        let mut registry = core::mem::take(&mut self.asset_registry);
-        let result =
-            self.try_bevy_world_mut().and_then(|world| registry.update_mesh(world, id, data));
-        self.asset_registry = registry;
-        result
+        self.with_registry(|world, registry| registry.update_mesh(world, id, data))
     }
 
     /// How many times a mesh's data has been replaced since it was made; see
@@ -2532,12 +2510,7 @@ impl AbyssWorld {
         path: &str,
         settings: crate::import::ImportSettings,
     ) -> AbyssResult<u64> {
-        let mut registry = core::mem::take(&mut self.asset_registry);
-        let result = self
-            .try_bevy_world_mut()
-            .and_then(|world| registry.load_image_with(world, path, settings));
-        self.asset_registry = registry;
-        result
+        self.with_registry(|world, registry| registry.load_image_with(world, path, settings))
     }
 
     /// Says how the project's image at `path` is read where it is read from its source; see
@@ -2559,12 +2532,7 @@ impl AbyssWorld {
         artifact: &std::path::Path,
         settings: crate::import::ImportSettings,
     ) -> AbyssResult<()> {
-        let mut registry = core::mem::take(&mut self.asset_registry);
-        let result = self
-            .try_bevy_world_mut()
-            .and_then(|world| registry.use_imported(world, path, artifact, settings));
-        self.asset_registry = registry;
-        result
+        self.with_registry(|world, registry| registry.use_imported(world, path, artifact, settings))
     }
 
     /// Says that the model at `path` has been imported into `artifact`, so every mesh of it is read
@@ -2606,30 +2574,19 @@ impl AbyssWorld {
         path: &str,
         settings: crate::import::ImportSettings,
     ) -> AbyssResult<u64> {
-        let mut registry = core::mem::take(&mut self.asset_registry);
-        let result = self
-            .try_bevy_world_mut()
-            .and_then(|world| registry.load_mesh_with(world, path, settings));
-        self.asset_registry = registry;
-        result
+        self.with_registry(|world, registry| registry.load_mesh_with(world, path, settings))
     }
 
     /// Starts loading a model's clip — `models/fox.gltf#Walk` — and gives the id it is known by. See
     /// [`crate::asset::AssetRegistry::load_clip`].
     pub fn load_clip(&mut self, path: &str) -> AbyssResult<u64> {
-        let mut registry = core::mem::take(&mut self.asset_registry);
-        let result = self.try_bevy_world_mut().and_then(|world| registry.load_clip(world, path));
-        self.asset_registry = registry;
-        result
+        self.with_registry(|world, registry| registry.load_clip(world, path))
     }
 
     /// Starts loading the sound clip at `path` and gives the id it is known by. See
     /// [`crate::asset::AssetRegistry::load_audio`].
     pub fn load_audio(&mut self, path: &str) -> AbyssResult<u64> {
-        let mut registry = core::mem::take(&mut self.asset_registry);
-        let result = self.try_bevy_world_mut().and_then(|world| registry.load_audio(world, path));
-        self.asset_registry = registry;
-        result
+        self.with_registry(|world, registry| registry.load_audio(world, path))
     }
 
     /// Says what the project's clip at `path` is played with; see
@@ -2639,12 +2596,7 @@ impl AbyssWorld {
         path: &str,
         settings: crate::audio::AudioSettings,
     ) -> AbyssResult<()> {
-        let mut registry = core::mem::take(&mut self.asset_registry);
-        let result = self
-            .try_bevy_world_mut()
-            .and_then(|world| registry.use_audio_settings(world, path, settings));
-        self.asset_registry = registry;
-        result
+        self.with_registry(|world, registry| registry.use_audio_settings(world, path, settings))
     }
 
     /// Asks for the clip `clip` names to be played from `place`, and says the sound it will be; see
@@ -2717,23 +2669,14 @@ impl AbyssWorld {
         path: &str,
         artifact: Option<&std::path::Path>,
     ) -> AbyssResult<()> {
-        let mut registry = core::mem::take(&mut self.asset_registry);
-        let result = self
-            .try_bevy_world_mut()
-            .and_then(|world| registry.use_imported_audio(world, path, artifact));
-        self.asset_registry = registry;
-        result
+        self.with_registry(|world, registry| registry.use_imported_audio(world, path, artifact))
     }
 
     /// Says the localized asset at `path` shows `file` from now on, or its default for `None`,
     /// and has what is loaded of it show it, in place; see
     /// [`crate::asset::AssetRegistry::use_localized`].
     pub fn use_localized(&mut self, path: &str, file: Option<&str>) -> AbyssResult<()> {
-        let mut registry = core::mem::take(&mut self.asset_registry);
-        let result =
-            self.try_bevy_world_mut().and_then(|world| registry.use_localized(world, path, file));
-        self.asset_registry = registry;
-        result
+        self.with_registry(|world, registry| registry.use_localized(world, path, file))
     }
 
     /// Asks the source on `entity` to play, what it was playing stopped, and says the sound it will
@@ -3240,12 +3183,9 @@ impl AbyssWorld {
     /// [`crate::tilemap::set_tileset`] refuses.
     pub fn set_tileset(&mut self, entity: u64, image: u64) -> AbyssResult<()> {
         let target = Entity::try_from_bits(entity).ok_or(AbyssError::MalformedEntityId(entity))?;
-        let registry = core::mem::take(&mut self.asset_registry);
-        let set = self
-            .try_bevy_world_mut()
-            .and_then(|world| crate::tilemap::set_tileset(world, &registry, target, image));
-        self.asset_registry = registry;
-        set
+        self.with_registry(|world, registry| {
+            crate::tilemap::set_tileset(world, registry, target, image)
+        })
     }
 
     /// The image the Tilemap on `entity` takes its tiles from: 0 for none, and for one the engine
@@ -3562,12 +3502,9 @@ impl AbyssWorld {
         let relative = if layer == 0 {
             None
         } else {
-            let mut registry = core::mem::take(&mut self.asset_registry);
-            let relative = self
-                .try_bevy_world_mut()
-                .and_then(|world| registry.relative_clip(world, clip))
-                .and_then(|relative| registry.clip(relative));
-            self.asset_registry = registry;
+            let relative = self.with_registry(|world, registry| {
+                registry.relative_clip(world, clip).and_then(|relative| registry.clip(relative))
+            });
             Some(relative?)
         };
         let on = crate::animation::ActionOn { layer, priority, relative };
@@ -3862,11 +3799,7 @@ impl AbyssWorld {
     ///
     /// As that, and [`AbyssError::AssetsNotEnabled`] in a world with no Bevy world.
     pub fn reload_controller(&mut self, path: &str) -> AbyssResult<()> {
-        let mut registry = core::mem::take(&mut self.asset_registry);
-        let result =
-            self.try_bevy_world_mut().and_then(|world| registry.reload_controller(world, path));
-        self.asset_registry = registry;
-        result
+        self.with_registry(|world, registry| registry.reload_controller(world, path))
     }
 
     /// What a built game reads of the controller at `path`; see
@@ -3886,11 +3819,7 @@ impl AbyssWorld {
     ///
     /// As that, and [`AbyssError::AssetsNotEnabled`] in a world with no Bevy world.
     pub fn reload_clip_file(&mut self, path: &str) -> AbyssResult<()> {
-        let mut registry = core::mem::take(&mut self.asset_registry);
-        let result =
-            self.try_bevy_world_mut().and_then(|world| registry.reload_clip_file(world, path));
-        self.asset_registry = registry;
-        result
+        self.with_registry(|world, registry| registry.reload_clip_file(world, path))
     }
 
     /// What a built game reads of the clip file at `path`; see
@@ -3945,11 +3874,7 @@ impl AbyssWorld {
 
     /// Creates a material and returns the id the caller names it by.
     pub fn create_material(&mut self, spec: &crate::asset::MaterialSpec) -> AbyssResult<u64> {
-        let mut registry = core::mem::take(&mut self.asset_registry);
-        let result =
-            self.try_bevy_world_mut().and_then(|world| registry.create_material(world, spec));
-        self.asset_registry = registry;
-        result
+        self.with_registry(|world, registry| registry.create_material(world, spec))
     }
 
     /// Starts loading a material from a file and returns the id it will be known by.
@@ -3969,12 +3894,7 @@ impl AbyssWorld {
         path: &str,
         settings: crate::import::ImportSettings,
     ) -> AbyssResult<u64> {
-        let mut registry = core::mem::take(&mut self.asset_registry);
-        let result = self
-            .try_bevy_world_mut()
-            .and_then(|world| registry.load_material_with(world, path, settings));
-        self.asset_registry = registry;
-        result
+        self.with_registry(|world, registry| registry.load_material_with(world, path, settings))
     }
 
     /// What a material is, in the terms the engine can write down.
@@ -3983,10 +3903,7 @@ impl AbyssWorld {
     /// textures ids, and an id is a thing the registry has to remember. See
     /// [`crate::asset::AssetRegistry::material_spec`].
     pub fn material_spec(&mut self, id: u64) -> AbyssResult<crate::asset::MaterialSpec> {
-        let mut registry = core::mem::take(&mut self.asset_registry);
-        let result = self.try_bevy_world().and_then(|world| registry.material_spec(world, id));
-        self.asset_registry = registry;
-        result
+        self.with_registry(|world, registry| registry.material_spec(world, id))
     }
 
     /// Changes a material that already exists, for everything drawn with it at once.
@@ -3999,11 +3916,7 @@ impl AbyssWorld {
         id: u64,
         spec: &crate::asset::MaterialSpec,
     ) -> AbyssResult<()> {
-        let mut registry = core::mem::take(&mut self.asset_registry);
-        let result =
-            self.try_bevy_world_mut().and_then(|world| registry.update_material(world, id, spec));
-        self.asset_registry = registry;
-        result
+        self.with_registry(|world, registry| registry.update_material(world, id, spec))
     }
 
     /// The material standing for a material file that is not there; see
@@ -4038,10 +3951,7 @@ impl AbyssWorld {
     /// Makes a material that starts as another is; see
     /// [`crate::asset::AssetRegistry::copy_material`].
     pub fn copy_material(&mut self, id: u64) -> AbyssResult<u64> {
-        let mut registry = core::mem::take(&mut self.asset_registry);
-        let result = self.try_bevy_world_mut().and_then(|world| registry.copy_material(world, id));
-        self.asset_registry = registry;
-        result
+        self.with_registry(|world, registry| registry.copy_material(world, id))
     }
 
     /// Makes an image from 8-bit RGBA pixels; see [`crate::asset::AssetRegistry::create_image`].
@@ -4052,12 +3962,9 @@ impl AbyssWorld {
         pixels: &[u8],
         color: crate::asset::ImageColor,
     ) -> AbyssResult<u64> {
-        let mut registry = core::mem::take(&mut self.asset_registry);
-        let result = self
-            .try_bevy_world_mut()
-            .and_then(|world| registry.create_image(world, width, height, pixels, color));
-        self.asset_registry = registry;
-        result
+        self.with_registry(|world, registry| {
+            registry.create_image(world, width, height, pixels, color)
+        })
     }
 
     /// Gives an image new pixels in place; see [`crate::asset::AssetRegistry::update_image`].
@@ -4068,12 +3975,9 @@ impl AbyssWorld {
         height: u32,
         pixels: &[u8],
     ) -> AbyssResult<()> {
-        let mut registry = core::mem::take(&mut self.asset_registry);
-        let result = self
-            .try_bevy_world_mut()
-            .and_then(|world| registry.update_image(world, id, width, height, pixels));
-        self.asset_registry = registry;
-        result
+        self.with_registry(|world, registry| {
+            registry.update_image(world, id, width, height, pixels)
+        })
     }
 
     /// Tells an image made from pixels how to be drawn, its mipmaps made; see
@@ -4083,20 +3987,12 @@ impl AbyssWorld {
         id: u64,
         sampling: crate::asset::ImageSampling,
     ) -> AbyssResult<()> {
-        let mut registry = core::mem::take(&mut self.asset_registry);
-        let result = self
-            .try_bevy_world_mut()
-            .and_then(|world| registry.set_image_sampling(world, id, sampling));
-        self.asset_registry = registry;
-        result
+        self.with_registry(|world, registry| registry.set_image_sampling(world, id, sampling))
     }
 
     /// An image's pixels; see [`crate::asset::AssetRegistry::image_pixels`].
     pub fn image_pixels(&mut self, id: u64) -> AbyssResult<(u32, u32, Vec<u8>)> {
-        let registry = core::mem::take(&mut self.asset_registry);
-        let result = self.try_bevy_world_mut().and_then(|world| registry.image_pixels(world, id));
-        self.asset_registry = registry;
-        result
+        self.with_registry(|world, registry| registry.image_pixels(world, id))
     }
 
     /// Lets go of an asset, which stays while anything else holds it; see
@@ -4108,20 +4004,13 @@ impl AbyssWorld {
     /// Reads a shader file out of the world's `shaders` folder; see
     /// [`crate::asset::AssetRegistry::load_shader`].
     pub fn load_shader(&mut self, path: &str) -> AbyssResult<u64> {
-        let mut registry = core::mem::take(&mut self.asset_registry);
-        let result = self.try_bevy_world_mut().and_then(|world| registry.load_shader(world, path));
-        self.asset_registry = registry;
-        result
+        self.with_registry(|world, registry| registry.load_shader(world, path))
     }
 
     /// Reads a shader file again if it has been read, and says whether it had; see
     /// [`crate::asset::AssetRegistry::reload_shader`].
     pub fn reload_shader(&mut self, path: &str) -> AbyssResult<bool> {
-        let mut registry = core::mem::take(&mut self.asset_registry);
-        let result =
-            self.try_bevy_world_mut().and_then(|world| registry.reload_shader(world, path));
-        self.asset_registry = registry;
-        result
+        self.with_registry(|world, registry| registry.reload_shader(world, path))
     }
 
     /// Every variant drawing has asked a shader for since they were last read; see
@@ -4144,11 +4033,7 @@ impl AbyssWorld {
     /// Draws every game shader from its compiled variants, or from its text again; see
     /// [`crate::asset::AssetRegistry::use_compiled_shaders`].
     pub fn use_compiled_shaders(&mut self, on: bool) -> AbyssResult<()> {
-        let mut registry = core::mem::take(&mut self.asset_registry);
-        let result =
-            self.try_bevy_world_mut().and_then(|world| registry.use_compiled_shaders(world, on));
-        self.asset_registry = registry;
-        result
+        self.with_registry(|world, registry| registry.use_compiled_shaders(world, on))
     }
 
     /// Gives a shader the compiled variants it is drawn from; see
@@ -4158,12 +4043,7 @@ impl AbyssWorld {
         path: &str,
         variants: &[(crate::shading::variants::Variant, std::path::PathBuf)],
     ) -> AbyssResult<bool> {
-        let mut registry = core::mem::take(&mut self.asset_registry);
-        let result = self
-            .try_bevy_world_mut()
-            .and_then(|world| registry.use_compiled_variants(world, path, variants));
-        self.asset_registry = registry;
-        result
+        self.with_registry(|world, registry| registry.use_compiled_variants(world, path, variants))
     }
 
     /// A compiler of the game's shaders as their files are now, for `target`; see
@@ -4178,20 +4058,13 @@ impl AbyssWorld {
     /// Reads a material file again if it has been read, and returns the id its material is known
     /// by now; see [`crate::asset::AssetRegistry::reload_material`].
     pub fn reload_material(&mut self, path: &str) -> AbyssResult<Option<u64>> {
-        let mut registry = core::mem::take(&mut self.asset_registry);
-        let result =
-            self.try_bevy_world_mut().and_then(|world| registry.reload_material(world, path));
-        self.asset_registry = registry;
-        result
+        self.with_registry(|world, registry| registry.reload_material(world, path))
     }
 
     /// A material as a material file says it; see
     /// [`crate::asset::AssetRegistry::material_file_text`].
     pub fn material_file_text(&mut self, id: u64) -> AbyssResult<String> {
-        let mut registry = core::mem::take(&mut self.asset_registry);
-        let result = self.try_bevy_world().and_then(|world| registry.material_file_text(world, id));
-        self.asset_registry = registry;
-        result
+        self.with_registry(|world, registry| registry.material_file_text(world, id))
     }
 
     /// Says where every file the engine may be asked for by its identity is now; see
@@ -4209,33 +4082,19 @@ impl AbyssWorld {
     /// Makes the material a packed `.abymat` says; see
     /// [`crate::asset::AssetRegistry::load_packed_material`].
     pub fn load_packed_material(&mut self, bytes: &[u8]) -> AbyssResult<u64> {
-        let mut registry = core::mem::take(&mut self.asset_registry);
-        let result =
-            self.try_bevy_world_mut().and_then(|world| registry.load_packed_material(world, bytes));
-        self.asset_registry = registry;
-        result
+        self.with_registry(|world, registry| registry.load_packed_material(world, bytes))
     }
 
     /// Makes a material that runs a shader; see
     /// [`crate::asset::AssetRegistry::create_shader_material`].
     pub fn create_shader_material(&mut self, shader: u64) -> AbyssResult<u64> {
-        let mut registry = core::mem::take(&mut self.asset_registry);
-        let result = self
-            .try_bevy_world_mut()
-            .and_then(|world| registry.create_shader_material(world, shader));
-        self.asset_registry = registry;
-        result
+        self.with_registry(|world, registry| registry.create_shader_material(world, shader))
     }
 
     /// Gives one of a material's values new words; see
     /// [`crate::asset::AssetRegistry::set_value`].
     pub fn set_value(&mut self, material: u64, name: &str, words: &[u32]) -> AbyssResult<()> {
-        let mut registry = core::mem::take(&mut self.asset_registry);
-        let result = self
-            .try_bevy_world_mut()
-            .and_then(|world| registry.set_value(world, material, name, words));
-        self.asset_registry = registry;
-        result
+        self.with_registry(|world, registry| registry.set_value(world, material, name, words))
     }
 
     /// The words one of a material's values holds; see [`crate::asset::AssetRegistry::get_value`].
@@ -4250,12 +4109,7 @@ impl AbyssWorld {
         material: u64,
         alpha: crate::asset::AlphaKind,
     ) -> AbyssResult<()> {
-        let mut registry = core::mem::take(&mut self.asset_registry);
-        let result = self
-            .try_bevy_world_mut()
-            .and_then(|world| registry.set_shader_alpha(world, material, alpha));
-        self.asset_registry = registry;
-        result
+        self.with_registry(|world, registry| registry.set_shader_alpha(world, material, alpha))
     }
 
     /// How a material running a shader is drawn over what is behind it; see
@@ -4267,12 +4121,7 @@ impl AbyssWorld {
     /// Says whether a material running a shader is drawn from both sides; see
     /// [`crate::asset::AssetRegistry::set_shader_double_sided`].
     pub fn set_shader_double_sided(&mut self, material: u64, on: bool) -> AbyssResult<()> {
-        let mut registry = core::mem::take(&mut self.asset_registry);
-        let result = self
-            .try_bevy_world_mut()
-            .and_then(|world| registry.set_shader_double_sided(world, material, on));
-        self.asset_registry = registry;
-        result
+        self.with_registry(|world, registry| registry.set_shader_double_sided(world, material, on))
     }
 
     /// Whether a material running a shader is drawn from both sides.
@@ -4282,12 +4131,7 @@ impl AbyssWorld {
 
     /// Gives a material's texture slot an image; see [`crate::asset::AssetRegistry::set_texture`].
     pub fn set_texture(&mut self, material: u64, name: &str, image: u64) -> AbyssResult<()> {
-        let mut registry = core::mem::take(&mut self.asset_registry);
-        let result = self
-            .try_bevy_world_mut()
-            .and_then(|world| registry.set_texture(world, material, name, image));
-        self.asset_registry = registry;
-        result
+        self.with_registry(|world, registry| registry.set_texture(world, material, name, image))
     }
 
     /// What a shader takes, or what a material's shader does, as JSON; see
@@ -4315,10 +4159,7 @@ impl AbyssWorld {
     /// Mounts a pack over any mounted already, and says how many entries it holds; see
     /// [`crate::asset::AssetRegistry::mount_pack`].
     pub fn mount_pack(&mut self, path: &std::path::Path) -> AbyssResult<usize> {
-        let mut registry = core::mem::take(&mut self.asset_registry);
-        let result = self.try_bevy_world_mut().and_then(|world| registry.mount_pack(world, path));
-        self.asset_registry = registry;
-        result
+        self.with_registry(|world, registry| registry.mount_pack(world, path))
     }
 
     /// The packs mounted; see [`mount_pack`](Self::mount_pack).
@@ -4364,13 +4205,7 @@ impl AbyssWorld {
             return self.asset_registry.mesh_by_name(name);
         };
 
-        let mut registry = core::mem::take(&mut self.asset_registry);
-        let made = self
-            .try_bevy_world_mut()
-            .and_then(|world| registry.primitive_mesh(world, primitive))
-            .ok();
-        self.asset_registry = registry;
-        made
+        self.with_registry(|world, registry| registry.primitive_mesh(world, primitive)).ok()
     }
 
     /// What a mesh is called, if anything named it.
@@ -4383,11 +4218,7 @@ impl AbyssWorld {
     pub fn image_by_name(&mut self, name: &str) -> Option<u64> {
         let shape = crate::sprite::Shape::named(name)?;
 
-        let mut registry = core::mem::take(&mut self.asset_registry);
-        let made =
-            self.try_bevy_world_mut().and_then(|world| registry.shape_image(world, shape)).ok();
-        self.asset_registry = registry;
-        made
+        self.with_registry(|world, registry| registry.shape_image(world, shape)).ok()
     }
 
     /// What an image is called: the name of the engine's shape it is, if it is one.
@@ -4421,9 +4252,8 @@ impl AbyssWorld {
             return Ok(false);
         };
 
-        let registry = core::mem::take(&mut self.asset_registry);
-        let set = self.try_bevy_world_mut().and_then(|world| {
-            let set = crate::asset::set_sprite_image(world, &registry, entity, image)?;
+        let set = self.with_registry(|world, registry| {
+            let set = crate::asset::set_sprite_image(world, registry, entity, image)?;
 
             // The file its image was read from, for its Pixels Per Unit, as a scene's image choice
             // names it: an image given by code is drawn at its file's size, as one a scene gives is,
@@ -4436,7 +4266,6 @@ impl AbyssWorld {
             }
             Ok(set)
         });
-        self.asset_registry = registry;
 
         // A sprite given where there was none moves the entity to another table.
         if set == Ok(true) {
@@ -4458,11 +4287,9 @@ impl AbyssWorld {
             return Ok(false);
         };
 
-        let registry = core::mem::take(&mut self.asset_registry);
-        let set = self.try_bevy_world_mut().and_then(|world| {
-            crate::sprite::sheet::show_named(world, &registry, entity, image, name)
+        let set = self.with_registry(|world, registry| {
+            crate::sprite::sheet::show_named(world, registry, entity, image, name)
         });
-        self.asset_registry = registry;
 
         // A sprite given where there was none moves the entity to another table.
         if set == Ok(true) {
@@ -4490,12 +4317,9 @@ impl AbyssWorld {
             return Ok(false);
         };
 
-        let mut registry = core::mem::take(&mut self.asset_registry);
-        let shown = self.try_bevy_world_mut().and_then(|world| {
-            crate::sprite::preview::show(world, &mut registry, entity, path, slice)
-        });
-        self.asset_registry = registry;
-        shown
+        self.with_registry(|world, registry| {
+            crate::sprite::preview::show(world, registry, entity, path, slice)
+        })
     }
 
     /// Stops drawing an entity's sprite at another frame; see [`crate::sprite::preview::end`].
@@ -5173,12 +4997,9 @@ impl AbyssWorld {
         sky: Option<&crate::skybox::CameraSkybox>,
     ) -> AbyssResult<()> {
         let entity = Entity::try_from_bits(camera).ok_or(AbyssError::MalformedEntityId(camera))?;
-        let registry = core::mem::take(&mut self.asset_registry);
-        let set = self
-            .try_bevy_world_mut()
-            .and_then(|world| crate::skybox::set_skybox(world, &registry, entity, sky));
-        self.asset_registry = registry;
-        set
+        self.with_registry(|world, registry| {
+            crate::skybox::set_skybox(world, registry, entity, sky)
+        })
     }
 
     /// Starts loading the cubemap the image at `path` is imported as, a sky's, and returns its id;
@@ -5188,10 +5009,7 @@ impl AbyssWorld {
     ///
     /// As [`crate::asset::AssetRegistry::load_cubemap`] says.
     pub fn load_cubemap(&mut self, path: &str) -> AbyssResult<u64> {
-        let mut registry = core::mem::take(&mut self.asset_registry);
-        let loaded = self.try_bevy_world_mut().and_then(|world| registry.load_cubemap(world, path));
-        self.asset_registry = registry;
-        loaded
+        self.with_registry(|world, registry| registry.load_cubemap(world, path))
     }
 
     /// The skybox a camera of the game's has; see [`crate::skybox::skybox_of`].
@@ -5340,10 +5158,7 @@ impl AbyssWorld {
     /// [`AbyssError::AssetsNotEnabled`] if assets were never enabled, or the usual
     /// [`AbyssError::AppIsDriving`] / [`AbyssError::AppExited`] when the app is not the host's.
     pub fn enable_painting(&mut self) -> AbyssResult<Entity> {
-        let mut paint = core::mem::take(&mut self.paint);
-        let result =
-            self.try_bevy_world_mut().and_then(|world| crate::paint::enable(world, &mut paint));
-        self.paint = paint;
+        let result = self.with_paint(crate::paint::enable);
         self.invalidate();
         result
     }
@@ -5378,11 +5193,9 @@ impl AbyssWorld {
         pixels: &[u8],
         nearest: bool,
     ) -> AbyssResult<()> {
-        let mut paint = core::mem::take(&mut self.paint);
-        let result = self.try_bevy_world_mut().and_then(|world| {
-            crate::paint::set_texture_sampled(world, &mut paint, id, width, height, pixels, nearest)
+        let result = self.with_paint(|world, paint| {
+            crate::paint::set_texture_sampled(world, paint, id, width, height, pixels, nearest)
         });
-        self.paint = paint;
         self.invalidate();
         result
     }
@@ -5402,11 +5215,9 @@ impl AbyssWorld {
         // The same two-disjoint-borrows problem the asset registry has, and the same answer: take
         // it out for the duration and put it back unconditionally, so a rejected frame loses
         // neither the entity pool nor the textures that were already uploaded.
-        let mut paint = core::mem::take(&mut self.paint);
-        let result = self
-            .try_bevy_world_mut()
-            .and_then(|world| crate::paint::submit(world, &mut paint, vertices, indices, batches));
-        self.paint = paint;
+        let result = self.with_paint(|world, paint| {
+            crate::paint::submit(world, paint, vertices, indices, batches)
+        });
 
         // A frame can add a pooled entity, which is a structural change like any other.
         self.invalidate();
@@ -6106,11 +5917,9 @@ impl AbyssWorld {
 
         // A sprite's image, which the world keeps, finding the file it names; see `crate::sprite`.
         if path == crate::sprite::IMAGE_CHOICE && crate::sprite::is_sprite(world, id) {
-            let mut registry = core::mem::take(&mut self.asset_registry);
-            let chosen = self
-                .try_bevy_world_mut()
-                .and_then(|world| crate::sprite::choose_image(world, &mut registry, entity, json));
-            self.asset_registry = registry;
+            let chosen = self.with_registry(|world, registry| {
+                crate::sprite::choose_image(world, registry, entity, json)
+            });
             return chosen;
         }
 
@@ -6118,11 +5927,9 @@ impl AbyssWorld {
         if path == crate::particles::mesh::MESH_CHOICE
             && crate::particles::texture::is_emitter(world, id)
         {
-            let mut registry = core::mem::take(&mut self.asset_registry);
-            let chosen = self.try_bevy_world_mut().and_then(|world| {
-                crate::particles::mesh::choose_mesh(world, &mut registry, entity, id, json)
+            let chosen = self.with_registry(|world, registry| {
+                crate::particles::mesh::choose_mesh(world, registry, entity, id, json)
             });
-            self.asset_registry = registry;
             return chosen;
         }
 
@@ -6130,11 +5937,9 @@ impl AbyssWorld {
         if path == crate::particles::material::MATERIAL_CHOICE
             && crate::particles::texture::is_emitter(world, id)
         {
-            let mut registry = core::mem::take(&mut self.asset_registry);
-            let chosen = self.try_bevy_world_mut().and_then(|world| {
-                crate::particles::material::choose_material(world, &mut registry, entity, id, json)
+            let chosen = self.with_registry(|world, registry| {
+                crate::particles::material::choose_material(world, registry, entity, id, json)
             });
-            self.asset_registry = registry;
             return chosen;
         }
 
@@ -6142,33 +5947,17 @@ impl AbyssWorld {
         if path == crate::particles::trails::TRAIL_TEXTURE_CHOICE
             && crate::particles::texture::is_emitter(world, id)
         {
-            let mut registry = core::mem::take(&mut self.asset_registry);
-            let chosen = self.try_bevy_world_mut().and_then(|world| {
-                crate::particles::trails::choose_trail_texture(
-                    world,
-                    &mut registry,
-                    entity,
-                    id,
-                    json,
-                )
+            let chosen = self.with_registry(|world, registry| {
+                crate::particles::trails::choose_trail_texture(world, registry, entity, id, json)
             });
-            self.asset_registry = registry;
             return chosen;
         }
         if path == crate::particles::trails::TRAIL_MATERIAL_CHOICE
             && crate::particles::texture::is_emitter(world, id)
         {
-            let mut registry = core::mem::take(&mut self.asset_registry);
-            let chosen = self.try_bevy_world_mut().and_then(|world| {
-                crate::particles::trails::choose_trail_material(
-                    world,
-                    &mut registry,
-                    entity,
-                    id,
-                    json,
-                )
+            let chosen = self.with_registry(|world, registry| {
+                crate::particles::trails::choose_trail_material(world, registry, entity, id, json)
             });
-            self.asset_registry = registry;
             return chosen;
         }
 
@@ -6176,77 +5965,61 @@ impl AbyssWorld {
         if path == crate::particles::texture::TEXTURE_CHOICE
             && crate::particles::texture::is_emitter(world, id)
         {
-            let mut registry = core::mem::take(&mut self.asset_registry);
-            let chosen = self.try_bevy_world_mut().and_then(|world| {
-                crate::particles::texture::choose_texture(world, &mut registry, entity, id, json)
+            let chosen = self.with_registry(|world, registry| {
+                crate::particles::texture::choose_texture(world, registry, entity, id, json)
             });
-            self.asset_registry = registry;
             return chosen;
         }
 
         // And a Trail's texture, and its material.
         if path == crate::trail::TEXTURE_CHOICE && crate::trail::is_trail(world, id) {
-            let mut registry = core::mem::take(&mut self.asset_registry);
-            let chosen = self.try_bevy_world_mut().and_then(|world| {
-                crate::trail::choose_texture(world, &mut registry, entity, id, json)
+            let chosen = self.with_registry(|world, registry| {
+                crate::trail::choose_texture(world, registry, entity, id, json)
             });
-            self.asset_registry = registry;
             return chosen;
         }
         if path == crate::trail::MATERIAL_CHOICE && crate::trail::is_trail(world, id) {
-            let mut registry = core::mem::take(&mut self.asset_registry);
-            let chosen = self.try_bevy_world_mut().and_then(|world| {
-                crate::trail::choose_material(world, &mut registry, entity, id, json)
+            let chosen = self.with_registry(|world, registry| {
+                crate::trail::choose_material(world, registry, entity, id, json)
             });
-            self.asset_registry = registry;
             return chosen;
         }
 
         // And a Line's texture, and its material.
         if path == crate::line::TEXTURE_CHOICE && crate::line::is_line(world, id) {
-            let mut registry = core::mem::take(&mut self.asset_registry);
-            let chosen = self.try_bevy_world_mut().and_then(|world| {
-                crate::line::choose_texture(world, &mut registry, entity, id, json)
+            let chosen = self.with_registry(|world, registry| {
+                crate::line::choose_texture(world, registry, entity, id, json)
             });
-            self.asset_registry = registry;
             return chosen;
         }
         if path == crate::line::MATERIAL_CHOICE && crate::line::is_line(world, id) {
-            let mut registry = core::mem::take(&mut self.asset_registry);
-            let chosen = self.try_bevy_world_mut().and_then(|world| {
-                crate::line::choose_material(world, &mut registry, entity, id, json)
+            let chosen = self.with_registry(|world, registry| {
+                crate::line::choose_material(world, registry, entity, id, json)
             });
-            self.asset_registry = registry;
             return chosen;
         }
 
         // And a Tilemap's tile set.
         if path == crate::tilemap::TILESET_CHOICE && crate::tilemap::is_tilemap(world, id) {
-            let mut registry = core::mem::take(&mut self.asset_registry);
-            let chosen = self.try_bevy_world_mut().and_then(|world| {
-                crate::tilemap::choose_tileset(world, &mut registry, entity, json)
+            let chosen = self.with_registry(|world, registry| {
+                crate::tilemap::choose_tileset(world, registry, entity, json)
             });
-            self.asset_registry = registry;
             return chosen;
         }
 
         // And a Skybox's cubemap.
         if path == crate::skybox::IMAGE_CHOICE && crate::skybox::is_skybox(world, id) {
-            let mut registry = core::mem::take(&mut self.asset_registry);
-            let chosen = self
-                .try_bevy_world_mut()
-                .and_then(|world| crate::skybox::choose_image(world, &mut registry, entity, json));
-            self.asset_registry = registry;
+            let chosen = self.with_registry(|world, registry| {
+                crate::skybox::choose_image(world, registry, entity, json)
+            });
             return chosen;
         }
 
         // And a UI element's.
         if path == crate::ui::image::IMAGE_CHOICE && crate::ui::image::is_image_node(world, id) {
-            let mut registry = core::mem::take(&mut self.asset_registry);
-            let chosen = self.try_bevy_world_mut().and_then(|world| {
-                crate::ui::image::choose_image(world, &mut registry, entity, json)
+            let chosen = self.with_registry(|world, registry| {
+                crate::ui::image::choose_image(world, registry, entity, json)
             });
-            self.asset_registry = registry;
             return chosen;
         }
 
@@ -6254,21 +6027,17 @@ impl AbyssWorld {
         if path == crate::ui::material::MATERIAL_CHOICE
             && crate::ui::material::is_material_node(world, id)
         {
-            let mut registry = core::mem::take(&mut self.asset_registry);
-            let chosen = self.try_bevy_world_mut().and_then(|world| {
-                crate::ui::material::choose_material(world, &mut registry, entity, json)
+            let chosen = self.with_registry(|world, registry| {
+                crate::ui::material::choose_material(world, registry, entity, json)
             });
-            self.asset_registry = registry;
             return chosen;
         }
 
         // And a document's stylesheets.
         if path == crate::ui::style::SHEETS_CHOICE && crate::ui::style::is_style_sheets(world, id) {
-            let registry = core::mem::take(&mut self.asset_registry);
-            let chosen = self
-                .try_bevy_world_mut()
-                .and_then(|world| crate::ui::style::choose_sheets(world, &registry, entity, json));
-            self.asset_registry = registry;
+            let chosen = self.with_registry(|world, registry| {
+                crate::ui::style::choose_sheets(world, registry, entity, json)
+            });
             return chosen;
         }
 
@@ -6283,12 +6052,7 @@ impl AbyssWorld {
     ///
     /// [`AbyssError::InvalidChoice`] for JSON naming no sheet that way.
     pub fn set_ui_theme(&mut self, json: &str) -> AbyssResult<()> {
-        let registry = core::mem::take(&mut self.asset_registry);
-        let chosen = self
-            .try_bevy_world_mut()
-            .and_then(|world| crate::ui::style::choose_theme(world, &registry, json));
-        self.asset_registry = registry;
-        chosen
+        self.with_registry(|world, registry| crate::ui::style::choose_theme(world, registry, json))
     }
 
     /// Reads the stylesheet at `path`, under the asset root, again, and restyles each document it
@@ -6708,13 +6472,25 @@ impl AbyssWorld {
     /// Callers that change the world's shape must call [`invalidate`](Self::invalidate)
     /// afterwards, or outstanding chunk pointers will not be detected as stale.
     pub fn try_bevy_world_mut(&mut self) -> AbyssResult<&mut World> {
-        match &mut self.hosted {
-            Hosted::Owned(app) => Ok(app.world_mut()),
-            // SAFETY: as `try_bevy_world`.
-            Hosted::Lent(world) => Ok(unsafe { world.as_mut() }),
-            Hosted::Driving => Err(AbyssError::AppIsDriving),
-            Hosted::Exited => Err(AbyssError::AppExited),
-        }
+        hosted_world_mut(&mut self.hosted)
+    }
+
+    /// Runs `work` with the Bevy world and the asset registry, each borrowed on its own; an
+    /// unreachable world as [`try_bevy_world_mut`](Self::try_bevy_world_mut) says.
+    fn with_registry<T>(
+        &mut self,
+        work: impl FnOnce(&mut World, &mut crate::asset::AssetRegistry) -> AbyssResult<T>,
+    ) -> AbyssResult<T> {
+        work(hosted_world_mut(&mut self.hosted)?, &mut self.asset_registry)
+    }
+
+    /// Runs `work` with the Bevy world and the paint runtime, each borrowed on its own; an
+    /// unreachable world as [`try_bevy_world_mut`](Self::try_bevy_world_mut) says.
+    fn with_paint<T>(
+        &mut self,
+        work: impl FnOnce(&mut World, &mut crate::paint::PaintRuntime) -> AbyssResult<T>,
+    ) -> AbyssResult<T> {
+        work(hosted_world_mut(&mut self.hosted)?, &mut self.paint)
     }
 
     /// Borrows the underlying Bevy world.
@@ -7270,11 +7046,9 @@ impl AbyssWorld {
         // What no component holds of the texts made before the last sweep; see `crate::text`.
         crate::text::sweep(self.bevy_world(), &self.texts);
 
-        let mut registry = core::mem::take(&mut self.asset_registry);
-        if let Ok(world) = self.try_bevy_world_mut() {
-            registry.settle_imports(world);
+        if let Ok(world) = hosted_world_mut(&mut self.hosted) {
+            self.asset_registry.settle_imports(world);
         }
-        self.asset_registry = registry;
 
         self.asset_registry.retire();
     }
