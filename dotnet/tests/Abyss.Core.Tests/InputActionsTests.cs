@@ -175,7 +175,8 @@ public sealed class InputActionsTests : IDisposable
             ("{}", "which version"),
             ("""{"abyssInput": 2, "maps": []}""", "version 2"),
             ("""{"abyssInput": 1}""", "no maps"),
-            ("""{"abyssInput": 1, "maps": [{"name": "Player"}]}""", "no identity"),
+            ("""{"abyssInput": 1, "maps": [{"id": "12", "name": "Player"}]}""", "not sixteen hexadecimal digits"),
+            ("""{"abyssInput": 1, "maps": [{"id": 7, "name": "Player"}]}""", "not sixteen hexadecimal digits"),
             ("""{"abyssInput": 1, "maps": [{"id": "0000000000000001", "name": "A"}, {"id": "0000000000000001", "name": "B"}]}""", "which another has"),
             ("""{"abyssInput": 1, "maps": [{"id": "0000000000000001", "name": "A"}, {"id": "0000000000000002", "name": "A"}]}""", "two maps are called A"),
             (One("Trigger", "\"key\": \"Space\""), "Trigger: Button, Axis or Vector2"),
@@ -195,6 +196,46 @@ public sealed class InputActionsTests : IDisposable
             FormatException refused = Assert.Throws<FormatException>(() => InputActions.Parse(json));
             Assert.Contains(says, refused.Message, StringComparison.Ordinal);
         }
+    }
+
+    /// <summary>
+    /// A file written by hand without identities is read, each map, action and binding given one out
+    /// of where it is: the same each time the file is read, so a player's rebinding stays theirs, none
+    /// alike, and written into the file as it is saved; one the file gives is kept.
+    /// </summary>
+    [Fact]
+    public void AFileWithoutIdentitiesIsGivenTheSameOnesEachTime()
+    {
+        const string Hand = """
+            {
+              "abyssInput": 1,
+              "maps": [
+                {
+                  "name": "Player",
+                  "actions": [
+                    { "name": "Jump", "type": "Button", "bindings": [ { "key": "Space" }, { "button": "South" } ] },
+                    { "name": "Fire", "type": "Button", "bindings": [ { "id": "00000000000000aa", "key": "F" } ] }
+                  ]
+                }
+              ]
+            }
+            """;
+
+        InputActions read = InputActions.Parse(Hand);
+        InputActions again = InputActions.Parse(Hand);
+        Assert.Equal(read.ToJson(), again.ToJson());
+
+        InputMap player = Assert.Single(read.Maps);
+        InputAction jump = player.Action("Jump")!;
+        ulong[] ids = [player.Id, jump.Id, .. jump.Bindings.Select(binding => binding.Id), player.Action("Fire")!.Id];
+        Assert.DoesNotContain(0UL, ids);
+        Assert.Equal(ids.Length, ids.Distinct().Count());
+        Assert.Equal(0xaaUL, Assert.Single(player.Action("Fire")!.Bindings).Id);
+
+        // Saved, the file says them, and reads back as it was.
+        string saved = read.ToJson();
+        Assert.Contains($"\"id\": \"{jump.Id:x16}\"", saved, StringComparison.Ordinal);
+        Assert.Equal(saved, InputActions.Parse(saved).ToJson());
     }
 
     /// <summary>

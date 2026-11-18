@@ -131,11 +131,11 @@ public sealed class ActionsGenerator : IIncrementalGenerator
                         throw new FormatException($"an action of {mapName} has no name");
                     }
 
-                    actions.Add((actionName, IdOf(action)));
+                    actions.Add((actionName, IdOf(action, $"{mapName}/{actionName}")));
                 }
             }
 
-            read.Add(new MapRead(mapName, IdOf(map), actions));
+            read.Add(new MapRead(mapName, IdOf(map, mapName), actions));
         }
 
         return read;
@@ -144,12 +144,29 @@ public sealed class ActionsGenerator : IIncrementalGenerator
     private static string? NameOf(Dictionary<string, object?> element) =>
         element.TryGetValue("name", out object? name) && name is string text && text.Trim().Length > 0 ? text : null;
 
-    private static ulong IdOf(Dictionary<string, object?> element) =>
-        element.TryGetValue("id", out object? id)
-        && id is string { Length: 16 } text
-        && ulong.TryParse(text, NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out ulong value)
-            ? value
-            : 0;
+    /// <summary>
+    /// An element's identity: the one it is written with, zero for one this cannot read, which finds it
+    /// by its path; or, where it is written with none, the one the engine works out of where it is,
+    /// <c>Abyss.Core.InputActions</c>' 64-bit FNV-1a of <paramref name="place"/>.
+    /// </summary>
+    private static ulong IdOf(Dictionary<string, object?> element, string place)
+    {
+        if (!element.TryGetValue("id", out object? id))
+        {
+            ulong hash = 14695981039346656037;
+            foreach (byte octet in Encoding.UTF8.GetBytes(place))
+            {
+                hash = unchecked((hash ^ octet) * 1099511628211);
+            }
+
+            return hash == 0 ? 1 : hash;
+        }
+
+        return id is string { Length: 16 } text
+            && ulong.TryParse(text, NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out ulong value)
+                ? value
+                : 0;
+    }
 
     // -----------------------------------------------------------------------------------------
     // Emission

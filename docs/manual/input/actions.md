@@ -68,7 +68,7 @@ The page also shows what code calls the map or action picked, such as `input.Pre
 
 ## settings/input.json
 
-The page writes the file; you can also write it by hand, or merge it in version control. Each map, action and binding has an identity of sixteen hexadecimal digits that stays with it as it is renamed or moved:
+The page writes the file; you can also write it by hand, or merge it in version control. Each map, action and binding has an identity of sixteen hexadecimal digits that stays with it as it is renamed or moved. Leave it out when you write one by hand: it is worked out of where the entry is, the same each time the file is read, and written into the file the next time the editor saves it.
 
 ```json
 {

@@ -727,11 +727,15 @@ public sealed class InputActions
 
             var read = new InputActions();
             var ids = new HashSet<ulong>();
+            // One a file made by hand leaves out is worked out of where it is, so it is the same each
+            // time the file is read and what a player rebound of it stays theirs; the editor writes
+            // it into the file the next time it saves it.
             ulong Identity(JsonElement element, string what)
             {
-                ulong id = (element.TryGetProperty("id", out JsonElement written) && written.ValueKind == JsonValueKind.String
-                    ? ParseId(written.GetString())
-                    : null) ?? throw new FormatException($"{what} has no identity of sixteen hexadecimal digits");
+                ulong id = !element.TryGetProperty("id", out JsonElement written)
+                    ? IdOfPlace(what)
+                    : (written.ValueKind == JsonValueKind.String ? ParseId(written.GetString()) : null)
+                        ?? throw new FormatException($"{what} has an identity that is not sixteen hexadecimal digits");
                 if (!ids.Add(id))
                 {
                     throw new FormatException($"{what} has the identity {id:x16}, which another has");
@@ -1072,6 +1076,21 @@ public sealed class InputActions
     }
 
     private static string IdText(ulong id) => id.ToString("x16", CultureInfo.InvariantCulture);
+
+    /// <summary>
+    /// The identity of a map, action or binding a file leaves without one, from where it is in the file
+    /// (<c>Player/Jump's binding 2</c>): 64-bit FNV-1a of its UTF-8, never zero.
+    /// </summary>
+    private static ulong IdOfPlace(string place)
+    {
+        ulong hash = 14695981039346656037;
+        foreach (byte octet in System.Text.Encoding.UTF8.GetBytes(place))
+        {
+            hash = unchecked((hash ^ octet) * 1099511628211);
+        }
+
+        return hash == 0 ? 1 : hash;
+    }
 
     private static ulong? ParseId(string? text) =>
         text is { Length: 16 } && ulong.TryParse(text, NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out ulong id) && id != 0

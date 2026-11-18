@@ -75,6 +75,23 @@ public sealed class ActionsGeneratorTests
         Assert.DoesNotContain(output.GetDiagnostics(), diagnostic => diagnostic.Severity >= DiagnosticSeverity.Warning);
     }
 
+    /// <summary>
+    /// A file written by hand without identities has each map and action named with the identity the
+    /// engine works out of where it is, so the code finds it as the game reads the same file.
+    /// </summary>
+    [Fact]
+    public void AFileWithoutIdentitiesIsNamedWithTheOnesTheEngineGivesIt()
+    {
+        const string Hand = """{ "abyssInput": 1, "maps": [ { "name": "Player", "actions": [ { "name": "Jump", "type": "Button", "bindings": [ { "key": "Space" } ] } ] } ] }""";
+        (_, string generated, IReadOnlyList<Diagnostic> diagnostics) = Run(string.Empty, Hand, isGame: true);
+        Assert.Empty(diagnostics);
+
+        Abyss.Core.InputMap player = Assert.Single(Abyss.Core.InputActions.Parse(Hand).Maps);
+        static string Hex(ulong id) => $"0x{id.ToString("X16", System.Globalization.CultureInfo.InvariantCulture)}UL";
+        Assert.Contains($"ActionName Jump = new(\"Player/Jump\", {Hex(player.Action("Jump")!.Id)});", generated, StringComparison.Ordinal);
+        Assert.Contains($"MapName Player = new(\"Player\", {Hex(player.Id)});", generated, StringComparison.Ordinal);
+    }
+
     /// <summary>A game with no file has the engine's default actions named, found by their paths.</summary>
     [Fact]
     public void AGameWithNoFileHasTheDefaultActionsNamed()
