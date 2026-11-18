@@ -1509,6 +1509,41 @@ public sealed class AssetDatabase
         return hash < 0 || hash == path.Length - 1 ? null : path[(hash + 1)..];
     }
 
+    /// <summary>
+    /// Whether the sidecar of <paramref name="path"/> says what this database holds of it, word for
+    /// word as it would write it: false for one something else wrote since — a merge, a tool, a person —
+    /// which <see cref="Refresh"/> reads, and for a file or a folder this does not know.
+    /// </summary>
+    /// <param name="path">The file's or folder's path relative to the root, with forward slashes.</param>
+    public bool Holds(string path)
+    {
+        ArgumentNullException.ThrowIfNull(path);
+
+        string source = Source(path);
+        byte[] said;
+        if (_byPath.TryGetValue(source, out AssetGuid id))
+        {
+            said = Said(id, SettingsOf(source), _addresses.GetValueOrDefault(source), ClipsOf(source), MaterialsOf(source), AudioOf(source), SpritesOf(source), NamesOf(source), TextImportOf(source), PlatformsOf(source));
+        }
+        else if (_folderIds.TryGetValue(source, out AssetGuid folder) && _folders.TryGetValue(source, out AssetAddress? address))
+        {
+            said = Said(folder, ImportSettings.NothingSaid, address, null, null, null, null, null, null, null);
+        }
+        else
+        {
+            return false;
+        }
+
+        try
+        {
+            return File.ReadAllBytes(SidecarFor(Path.Combine(Root, source.Replace('/', Path.DirectorySeparatorChar)))).AsSpan().SequenceEqual(said);
+        }
+        catch (Exception unread) when (unread is IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
+    }
+
     /// <summary>Where a source file's sidecar lives.</summary>
     /// <param name="file">The absolute path of the source file.</param>
     public static string SidecarFor(string file)
@@ -2040,22 +2075,48 @@ public sealed class AssetDatabase
         TextImport? text = null,
         TexturePlatforms? platforms = null)
     {
+        try
+        {
+            File.WriteAllBytes(SidecarFor(file), Said(id, settings, address, clips, materials, audio, sprites, named, text, platforms));
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            complaint = $"'{relative}' could not be written: {error.Message}";
+            return false;
+        }
+
+        complaint = string.Empty;
+        return true;
+    }
+
+    /// <summary>A whole sidecar, as <see cref="Write"/> writes it and <see cref="Holds"/> compares one on disk with it.</summary>
+    private static byte[] Said(
+        AssetGuid id,
+        ImportSettings settings,
+        AssetAddress? address,
+        ClipSettings? clips,
+        MaterialRemap? materials,
+        AudioImport? audio,
+        SpriteSheet? sprites,
+        ModelNames? named,
+        TextImport? text,
+        TexturePlatforms? platforms)
+    {
         clips ??= ClipSettings.Default;
         materials ??= MaterialRemap.None;
         audio ??= AudioImport.Default;
         sprites ??= SpriteSheet.None;
         text ??= TextImport.Default;
         platforms ??= TexturePlatforms.None;
-        try
-        {
-            using var stream = new FileStream(SidecarFor(file), FileMode.Create, FileAccess.Write);
-            // Relaxed, as a scene is, so an address or a label in any language reads as itself.
-            using var writer = new Utf8JsonWriter(stream, new JsonWriterOptions
-            {
-                Indented = true,
-                Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
-            });
+        using var stream = new MemoryStream();
 
+        // Relaxed, as a scene is, so an address or a label in any language reads as itself.
+        using (var writer = new Utf8JsonWriter(stream, new JsonWriterOptions
+        {
+            Indented = true,
+            Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
+        }))
+        {
             writer.WriteStartObject();
             writer.WriteNumber("version", SidecarVersion);
             writer.WriteString("guid", id.ToString());
@@ -2269,14 +2330,8 @@ public sealed class AssetDatabase
             writer.WriteEndObject();
             writer.Flush();
         }
-        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
-        {
-            complaint = $"'{relative}' could not be written: {error.Message}";
-            return false;
-        }
 
-        complaint = string.Empty;
-        return true;
+        return stream.ToArray();
     }
 
     /// <summary>Writes one setting, unless it is the one that means nothing was said.</summary>

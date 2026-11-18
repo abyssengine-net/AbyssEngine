@@ -64,6 +64,19 @@ The prefabs kept that `current` says otherwise of now.
 
 A prefab `current` cannot read — deleted, or moved out of the project — is not among them: its instances keep what they were built of, as a scene opened now would keep nothing.
 
+### Changed
+
+```csharp
+public IReadOnlyList<AssetGuid> Changed(IPrefabSource current, ICollection<(AssetGuid Prefab, string Why)> unread)
+```
+
+The prefabs kept that `current` says otherwise of now, and into `unread` each kept one it cannot read, with why: its instances keep what they were built of, which is worth saying of a file written wrong.
+
+**Parameters**
+
+- `current`: Where the prefabs are read now.
+- `unread`: Where each prefab that could not be read is put, with why, in the words of `current`.
+
 ### Settle
 
 ```csharp

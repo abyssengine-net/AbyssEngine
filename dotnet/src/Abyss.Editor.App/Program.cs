@@ -361,6 +361,26 @@ internal static partial class Program
         // what the open scene's instances of it are built of, as one written by the editor is.
         using var prefabFiles = new SaveWatcher(Host.AssetRoot, "*" + SceneFile.PrefabExtension);
 
+        // And the sidecars, so one written by anything else — a pull, a merge — gives its file the
+        // identity, address and import settings it says now; see ProjectViewModel.Reread.
+        using var sidecars = new SaveWatcher(Host.AssetRoot, "*" + AssetDatabase.Sidecar);
+
+        // And the scenes, so the open one's file written by anything else is opened again, or asked
+        // about where the scene has unsaved changes; see Scene.ChangedOnDisk.
+        using var sceneSaves = new SaveWatcher(Host.AssetRoot, "*" + SceneFile.SceneExtension);
+        bool sceneWritten = false;
+
+        // A component renamed rewrites the scenes that name it, the open one's file among them: the
+        // editor's own write, and no change by another program.
+        void Rewrote(ScenesRenamed scenes)
+        {
+            if (sceneFile is { } open
+                && scenes.Rewritten.Contains(Path.GetRelativePath(Host.AssetRoot, open).Replace(Path.DirectorySeparatorChar, '/'), StringComparer.OrdinalIgnoreCase))
+            {
+                scene.Know(open);
+            }
+        }
+
         // And every file of the game's packages, each read again as the project's of its kind is.
         using var packageSaves = new SaveWatcher(Path.Combine(game.Folder, GamePackages.FolderName), "*");
 
@@ -553,6 +573,7 @@ internal static partial class Program
                 ComponentRenames.Chain(renamedSinceLoad, was.Name, now.Name);
 
                 ScenesRenamed scenes = ComponentRenames.RenameInScenes(game.Folder, game.Assets, was, now);
+                Rewrote(scenes);
                 files.AddRange(scenes.Rewritten.Select(Path.GetFileName).OfType<string>());
                 notes.AddRange(scenes.Notes);
                 what = $"renamed the component {was.Name} to {now.Name} in {ComponentRenames.Listed(files)}";
@@ -584,6 +605,7 @@ internal static partial class Program
             foreach ((string was, string now) in renamedSinceLoad.Where(pair => world.ComponentByName(pair.Now) is not null).ToList())
             {
                 ScenesRenamed scenes = ComponentRenames.RenameInScenes(game.Folder, game.Assets, was, now);
+                Rewrote(scenes);
                 notes.AddRange(scenes.Rewritten.Select(scene => $"{scene} was saved naming {was} after it was renamed, and names {now} now"));
                 notes.AddRange(scenes.Notes);
                 renamedSinceLoad.Remove((was, now));
@@ -1341,9 +1363,16 @@ internal static partial class Program
                 Copied(notice, editor.Project, copied);
             }
 
-            if (watcher.Due())
+            // Files come or gone, or a sidecar something else wrote: the project read again, and
+            // whatever imports from its files after it.
+            bool cameOrWent = watcher.Due();
+            bool reread = editor.Project.Reread(sidecars.Due());
+            if (cameOrWent || reread)
             {
-                editor.Project.Rescan();
+                if (!reread)
+                {
+                    editor.Project.Rescan();
+                }
 
                 // And a top-level folder come since, or gone, watched or waited for in turn: a game's
                 // rust folder made, say.
@@ -1512,6 +1541,32 @@ internal static partial class Program
                 if (backups.Due(editor.Preferences.Backups, editor.History.Unsaved, editor.History.Edits, backupClock.Elapsed))
                 {
                     BackUp();
+                }
+            }
+
+            // The open scene's file written by something else — a pull, a merge, another program —
+            // opened again where the scene has no unsaved changes, and asked about where it has: once
+            // the game has stopped, the document open on its own is closed and no question is up.
+            sceneWritten |= sceneSaves.Due().Count > 0;
+            if (sceneWritten && !play.IsPlaying && editor.Stage is null && !quitting
+                && editor.SaveQuestion is null && editor.BackupQuestion is null && editor.SceneChangedQuestion is null)
+            {
+                sceneWritten = false;
+                if (sceneFile is { } written && scene.ChangedOnDisk(written))
+                {
+                    scene.Know(written);
+                    if (!editor.History.Unsaved)
+                    {
+                        Log.Write(LogSeverity.Info, SceneSource, $"{Path.GetFileName(written)} was changed by another program, and is opened again as it is now");
+                        OpenFile(host, editor, scene, notice, backups, written, chosen => Opened(chosen), Untitled);
+                    }
+                    else
+                    {
+                        editor.AskSceneChanged(
+                            Path.GetFileNameWithoutExtension(written),
+                            () => OpenFile(host, editor, scene, notice, backups, written, chosen => Opened(chosen), Untitled),
+                            () => notice.Say($"kept {Path.GetFileName(written)} as it is open: saving it writes over what the other program wrote"));
+                    }
                 }
             }
 

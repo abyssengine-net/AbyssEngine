@@ -737,6 +737,18 @@ The sub-asset label of a path, or `null` if it names a whole file.
 
 - `path`: A path, with or without a label.
 
+### Holds
+
+```csharp
+public bool Holds(string path)
+```
+
+Whether the sidecar of `path` says what this database holds of it, word for word as it would write it: false for one something else wrote since — a merge, a tool, a person — which [`AssetDatabase.Refresh`](abyss.core.assetdatabase.md#refresh) reads, and for a file or a folder this does not know.
+
+**Parameters**
+
+- `path`: The file's or folder's path relative to the root, with forward slashes.
+
 ### SidecarFor
 
 ```csharp

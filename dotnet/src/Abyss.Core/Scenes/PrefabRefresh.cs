@@ -61,9 +61,19 @@ public sealed class BuiltPrefabs
     /// not among them: its instances keep what they were built of, as a scene opened now would
     /// keep nothing.
     /// </remarks>
-    public IReadOnlyList<AssetGuid> Changed(IPrefabSource current)
+    public IReadOnlyList<AssetGuid> Changed(IPrefabSource current) => Changed(current, []);
+
+    /// <summary>
+    /// The prefabs kept that <paramref name="current"/> says otherwise of now, and into
+    /// <paramref name="unread"/> each kept one it cannot read, with why: its instances keep what they
+    /// were built of, which is worth saying of a file written wrong.
+    /// </summary>
+    /// <param name="current">Where the prefabs are read now.</param>
+    /// <param name="unread">Where each prefab that could not be read is put, with why, in the words of <paramref name="current"/>.</param>
+    public IReadOnlyList<AssetGuid> Changed(IPrefabSource current, ICollection<(AssetGuid Prefab, string Why)> unread)
     {
         ArgumentNullException.ThrowIfNull(current);
+        ArgumentNullException.ThrowIfNull(unread);
 
         KeyValuePair<AssetGuid, SceneDocument>[] kept;
         lock (_gate)
@@ -74,8 +84,11 @@ public sealed class BuiltPrefabs
         var changed = new List<AssetGuid>();
         foreach ((AssetGuid id, SceneDocument was) in kept)
         {
-            if (current.Open(id, null, out _) is SceneDocument now
-                && !string.Equals(SceneJson.ToJson(now), SceneJson.ToJson(was), StringComparison.Ordinal))
+            if (current.Open(id, null, out string why) is not SceneDocument now)
+            {
+                unread.Add((id, why));
+            }
+            else if (!string.Equals(SceneJson.ToJson(now), SceneJson.ToJson(was), StringComparison.Ordinal))
             {
                 changed.Add(id);
             }

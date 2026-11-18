@@ -639,6 +639,92 @@ internal sealed partial class Panels
     }
 
     /// <summary>
+    /// The question asked as the open scene's file is written by something else while the scene has
+    /// unsaved changes: Keep Mine, lit, which Enter and Escape give, or Reload. See
+    /// <see cref="EditorViewModel.AskSceneChanged"/>.
+    /// </summary>
+    /// <remarks>
+    /// In the main window, centered, as the other questions are, with no close button. Keep Mine is the
+    /// one the keys give, as it loses nothing now; Reload throws the changes away, so it takes a click.
+    /// </remarks>
+    private unsafe void DrawSceneChangedQuestion()
+    {
+        if (_editor.SceneChangedQuestion is not { } question)
+        {
+            return;
+        }
+
+        if (!ImGui.IsPopupOpen(SceneChangedTitle))
+        {
+            ImGui.OpenPopup(SceneChangedTitle);
+        }
+
+        ImGuiViewportPtr viewport = ImGui.GetMainViewport();
+        ImGui.SetNextWindowViewport(viewport.ID);
+        ImGui.SetNextWindowPos(viewport.GetCenter(), ImGuiCond.Appearing, new Vector2(0.5f, 0.5f));
+
+        // Natively, which takes no close button where the wrapper's overload with flags has one.
+        bool begun;
+        fixed (byte* title = System.Text.Encoding.UTF8.GetBytes($"{Icons.ArrowsClockwise} {question.Title}{SceneChangedTitle}\0"))
+        {
+            begun = ImGuiNative.igBeginPopupModal(title, null, ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.NoSavedSettings) != 0;
+        }
+
+        if (!begun)
+        {
+            return;
+        }
+
+        SceneChangedShown = true;
+        _sceneChangedPlaces.Clear();
+        float em = ImGui.GetFontSize();
+        ImGui.PushTextWrapPos(ImGui.GetCursorPosX() + (em * 30f));
+        ImGui.TextUnformatted($"{question.Question} {question.Detail}");
+        ImGui.PopTextWrapPos();
+        ImGui.Spacing();
+
+        // Reload, then Keep Mine on the right, lit as the one the keys give.
+        var button = new Vector2(em * 7f, 0f);
+        float right = ImGui.GetCursorPosX() + MathF.Max((em * 30f) - (button.X * 2f) - ImGui.GetStyle().ItemSpacing.X, 0f);
+        bool? answer = null;
+
+        ImGui.SetCursorPosX(right);
+        if (Buttons.Text("Reload", button))
+        {
+            answer = true;
+        }
+
+        _sceneChangedPlaces["reload"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        ImGui.SameLine();
+
+        ImGui.PushStyleColor(ImGuiCol.Button, ImGui.GetColorU32(ImGuiCol.ButtonActive));
+        if (Buttons.Text("Keep Mine", button))
+        {
+            answer = false;
+        }
+
+        ImGui.PopStyleColor();
+        _sceneChangedPlaces["keep"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+
+        if (answer is null && (ImGui.IsKeyPressed(ImGuiKey.Enter, false) || ImGui.IsKeyPressed(ImGuiKey.KeypadEnter, false) || ImGui.IsKeyPressed(ImGuiKey.Escape, false)))
+        {
+            answer = false;
+        }
+
+        if (answer is not null)
+        {
+            ImGui.CloseCurrentPopup();
+        }
+
+        ImGui.EndPopup();
+
+        if (answer is { } said)
+        {
+            question.Answer(said);
+        }
+    }
+
+    /// <summary>
     /// The question asked as instances of prefabs are dropped on a folder to be made prefabs: Variant,
     /// lit, which Enter gives, Original, or Cancel, which Escape and the close button give. See
     /// <see cref="EditorViewModel.DropForPrefabs"/>.

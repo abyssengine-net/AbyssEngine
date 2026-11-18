@@ -422,6 +422,9 @@ internal sealed partial class Panels
     /// <summary>What the question about a scene's backup, asked as the scene opens, is known as.</summary>
     internal const string BackupTitle = "###scene-backup";
 
+    /// <summary>What the question about the open scene's file written by something else is known as.</summary>
+    internal const string SceneChangedTitle = "###scene-changed";
+
     /// <summary>What the question asked as instances are dropped on a folder to be made prefabs is known as.</summary>
     internal const string PrefabQuestionTitle = "###make-prefab";
 
@@ -654,6 +657,7 @@ internal sealed partial class Panels
     private readonly Dictionary<string, (Vector2 Min, Vector2 Max)> _versionPlaces = new(StringComparer.Ordinal);
     private readonly Dictionary<string, (Vector2 Min, Vector2 Max)> _restartPlaces = new(StringComparer.Ordinal);
     private readonly Dictionary<string, (Vector2 Min, Vector2 Max)> _backupPlaces = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, (Vector2 Min, Vector2 Max)> _sceneChangedPlaces = new(StringComparer.Ordinal);
     private readonly Dictionary<string, (Vector2 Min, Vector2 Max)> _prefabQuestionPlaces = new(StringComparer.Ordinal);
 
     /// <summary>Where the inspector's buttons for what is picked of each kind were; see <see cref="PlaceOfPickedKind"/>.</summary>
@@ -1294,6 +1298,13 @@ internal sealed partial class Panels
     /// </summary>
     internal (Vector2 Min, Vector2 Max)? PlaceOfBackupButton(string key) =>
         _backupPlaces.TryGetValue(key, out (Vector2, Vector2) place) ? place : null;
+
+    /// <summary>
+    /// Where a button of the question about the open scene's file written by something else was during
+    /// the last frame drawn, or null if it was not: <c>keep</c> or <c>reload</c>.
+    /// </summary>
+    internal (Vector2 Min, Vector2 Max)? PlaceOfSceneChangedButton(string key) =>
+        _sceneChangedPlaces.TryGetValue(key, out (Vector2, Vector2) place) ? place : null;
 
     /// <summary>
     /// Where a button of the question asked as instances are dropped on a folder was during the last
@@ -2134,6 +2145,9 @@ internal sealed partial class Panels
     /// <summary>Whether the last frame asked about a scene's backup; see <see cref="DrawBackupQuestion"/>.</summary>
     internal bool BackupShown { get; private set; }
 
+    /// <summary>Whether the last frame asked about the open scene's file written by something else; see <see cref="DrawSceneChangedQuestion"/>.</summary>
+    internal bool SceneChangedShown { get; private set; }
+
     /// <summary>Whether the last frame asked what instances dropped on a folder are made; see <see cref="DrawPrefabQuestion"/>.</summary>
     internal bool PrefabQuestionShown { get; private set; }
 
@@ -2215,6 +2229,7 @@ internal sealed partial class Panels
         VersionShown = false;
         RestartShown = false;
         BackupShown = false;
+        SceneChangedShown = false;
         PrefabQuestionShown = false;
         AboutShown = false;
         _pickerDrawn = false;
@@ -2350,6 +2365,7 @@ internal sealed partial class Panels
         Guarded("Version question", DrawVersionQuestion);
         Guarded("Restart question", DrawRestartQuestion);
         Guarded("Backup question", DrawBackupQuestion);
+        Guarded("Scene changed question", DrawSceneChangedQuestion);
         Guarded("Prefab question", DrawPrefabQuestion);
         Guarded("Localized question", DrawLocalizedQuestion);
         Guarded("About", DrawAbout);

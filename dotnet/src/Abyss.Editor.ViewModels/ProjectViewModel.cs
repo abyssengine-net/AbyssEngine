@@ -1461,6 +1461,30 @@ public sealed class ProjectViewModel : ObservableObject
         return true;
     }
 
+    /// <summary>
+    /// Reads every sidecar again where one of <paramref name="sidecars"/>, written since, says what the
+    /// asset database does not hold — a merge, a tool or a person changed an identity, an address or
+    /// import settings — and the browser with them; what imports from the files then sees what they say.
+    /// </summary>
+    /// <param name="sidecars">The sidecars written, relative to the asset root with <c>/</c> between names.</param>
+    /// <returns>Whether one did, and everything was read again.</returns>
+    /// <remarks>The editor's own writes say what the database holds, so they are nothing done.</remarks>
+    public bool Reread(IReadOnlyList<string> sidecars)
+    {
+        ArgumentNullException.ThrowIfNull(sidecars);
+
+        if (_home.Length == 0 || !sidecars.Any(sidecar =>
+            sidecar.EndsWith(AssetDatabase.Sidecar, StringComparison.OrdinalIgnoreCase)
+            && !_database.Holds(sidecar[..^AssetDatabase.Sidecar.Length])))
+        {
+            return false;
+        }
+
+        _database.Refresh();
+        Scan(_root, _database, _beside);
+        return true;
+    }
+
     /// <summary>What a drag from the desktop said: files coming over the window, dropped, or taken away.</summary>
     /// <param name="drops">What the engine reported since the last frame, in order.</param>
     /// <returns>What copying what was dropped did, or null if nothing was dropped.</returns>

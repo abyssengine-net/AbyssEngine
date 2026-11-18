@@ -110,6 +110,34 @@ public sealed class AddressTests : IDisposable
         Assert.Equal(before, File.ReadAllText(AssetDatabase.SidecarFor(Path.Combine(_root, "prefabs/enemy.prefab"))));
     }
 
+    /// <summary>
+    /// A sidecar the database wrote holds what it holds, a file's and a folder's; one something else
+    /// wrote since does not, until it is read again; and one of a file it does not know never does.
+    /// </summary>
+    [Fact]
+    public void ADatabaseKnowsASidecarItDidNotWrite()
+    {
+        Write("prefabs/enemy.prefab");
+        Write("levels/first.scene");
+        AssetDatabase database = AssetDatabase.Open(_root);
+        Assert.True(database.Holds("prefabs/enemy.prefab"));
+        Assert.True(database.SetAddress("prefabs/enemy.prefab", new AssetAddress("enemy", ["wave1"])));
+        Assert.True(database.Holds("prefabs/enemy.prefab"));
+        Assert.True(database.SetAddress("levels", new AssetAddress("levels", [])));
+        Assert.True(database.Holds("levels"));
+
+        // A pull gives it another address.
+        string sidecar = AssetDatabase.SidecarFor(Path.Combine(_root, "prefabs", "enemy.prefab"));
+        File.WriteAllText(sidecar, File.ReadAllText(sidecar).Replace("\"enemy\"", "\"boss\"", StringComparison.Ordinal));
+        Assert.False(database.Holds("prefabs/enemy.prefab"));
+        Assert.True(database.Holds("levels"));
+
+        database.Refresh();
+        Assert.Equal("boss", database.AddressOf("prefabs/enemy.prefab")!.Address);
+        Assert.True(database.Holds("prefabs/enemy.prefab"));
+        Assert.False(database.Holds("prefabs/nothing.prefab"));
+    }
+
     /// <summary>An address with no labels writes none, and a file nothing ticked writes no address.</summary>
     [Fact]
     public void NoLabelsWriteNone()

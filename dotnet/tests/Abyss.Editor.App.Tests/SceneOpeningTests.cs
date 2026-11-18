@@ -95,6 +95,39 @@ public sealed class SceneOpeningTests : IDisposable
         Assert.Contains("an empty scene is open", notice.Over(string.Empty), StringComparison.Ordinal);
     }
 
+    /// <summary>
+    /// The open scene's file is as the editor has it once opened or saved; written since by something
+    /// else it has changed, until the editor says it knows it; a scene no file holds never has.
+    /// </summary>
+    [Fact]
+    public void TheOpenScenesFileWrittenByAnythingElseHasChangedOnDisk()
+    {
+        using World world = World.Create(new WorldSetup { Assets = new AssetSetup() });
+        var scene = new Scene(world);
+        var editor = new EditorViewModel(new Nowhere());
+        string kept = Write("kept.scene", Kept);
+        File.SetLastWriteTimeUtc(kept, DateTime.UtcNow.AddMinutes(-5));
+
+        Program.OpenRead(editor, scene, new Notice(), kept, _ => { }, () => { });
+        Assert.False(scene.ChangedOnDisk(kept));
+
+        // A pull writes it.
+        File.WriteAllText(kept, Kept.Replace("Kept", "Pulled", StringComparison.Ordinal));
+        Assert.True(scene.ChangedOnDisk(kept));
+        scene.Know(kept);
+        Assert.False(scene.ChangedOnDisk(kept));
+
+        // The editor's own save is no change.
+        File.SetLastWriteTimeUtc(kept, DateTime.UtcNow.AddMinutes(-1));
+        Assert.True(scene.ChangedOnDisk(kept));
+        scene.Save(kept);
+        Assert.False(scene.ChangedOnDisk(kept));
+
+        scene.New(new SceneDocument());
+        File.WriteAllText(kept, Kept);
+        Assert.False(scene.ChangedOnDisk(kept));
+    }
+
     /// <summary>Nothing to post to: opening a scene posts nothing.</summary>
     private sealed class Nowhere : IEngineGateway
     {

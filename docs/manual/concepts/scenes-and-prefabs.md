@@ -72,6 +72,8 @@ A scene with unsaved changes has `*` after its name. What would lose them asks f
 
 Unsaved means the undo history has moved from where you saved: undo back to the save and there is nothing to save, redo and there is again. An instance of a prefab you placed counts as a change until the next save. While the game plays, the `*` stays as it was at Play, since Stop puts back what was done in play, and quitting stops the game before it asks.
 
+When another program writes the open scene's file, as a pull or a merge does, the editor opens it again as it is now. Where the scene has unsaved changes, it asks first: **Keep Mine** (Enter) keeps the scene as it is open, so saving it writes over the file, and **Reload** opens the file, losing the changes. It waits until the game stops, or until a prefab open on its own is closed.
+
 The editor edits one scene at a time. In the Hierarchy, a band with the scene's name heads its entities, its **⋮** menu repeating the save commands. While the game plays, each scene it loads gets a band of its own, with **Unload Scene** in its menu.
 
 ### Backups
@@ -181,6 +183,8 @@ A prefab can hold instances of other prefabs, and a change to the inner prefab r
 ### A prefab that can't be found
 
 An instance whose prefab file is missing or can't be read, one deleted, from a package not yet restored, or from a newer version of the engine, is left as a single entity holding its own changes, and Logs says why. It is still an instance of that prefab: saving the scene keeps the link and everything the instance changed and added inside the prefab, so it is built again, as it was, once the prefab is back.
+
+A prefab that stops being readable while a scene using it is open, written wrong by a merge, say, leaves its instances as they were built, and Logs says why, once. Fixed, it builds them again of what it holds now.
 
 ## Models are prefabs
 

@@ -147,6 +147,7 @@ public sealed class EditorViewModel : ObservableObject
     private VersionQuestion? _versionQuestion;
     private RestartQuestion? _restartQuestion;
     private BackupQuestion? _backupQuestion;
+    private SceneChangedQuestion? _sceneChangedQuestion;
     private long _shown;
     private int _capturing;
     private string _status = "starting the engine...";
@@ -1597,6 +1598,47 @@ public sealed class EditorViewModel : ObservableObject
             else
             {
                 decline();
+            }
+        });
+        return true;
+    }
+
+    /// <summary>The question being asked about the open scene's file written by something else, or null when none is; see <see cref="AskSceneChanged"/>.</summary>
+    public SceneChangedQuestion? SceneChangedQuestion
+    {
+        get => _sceneChangedQuestion;
+        private set => Set(ref _sceneChangedQuestion, value);
+    }
+
+    /// <summary>
+    /// Asks whether to open <paramref name="scene"/> again, its file written by something else while it
+    /// has unsaved changes: <see cref="SceneChangedQuestion"/>, whose Reload calls <paramref name="reload"/>
+    /// and whose Keep Mine calls <paramref name="keep"/>. Not asked a second time while it is up.
+    /// </summary>
+    /// <param name="scene">What the scene is called.</param>
+    /// <param name="reload">What Reload does: opens the file again.</param>
+    /// <param name="keep">What Keep Mine does.</param>
+    /// <returns>Whether this asked it.</returns>
+    public bool AskSceneChanged(string scene, Action reload, Action keep)
+    {
+        ArgumentNullException.ThrowIfNull(reload);
+        ArgumentNullException.ThrowIfNull(keep);
+
+        if (SceneChangedQuestion is not null)
+        {
+            return false;
+        }
+
+        SceneChangedQuestion = new SceneChangedQuestion(scene, answer =>
+        {
+            SceneChangedQuestion = null;
+            if (answer)
+            {
+                reload();
+            }
+            else
+            {
+                keep();
             }
         });
         return true;

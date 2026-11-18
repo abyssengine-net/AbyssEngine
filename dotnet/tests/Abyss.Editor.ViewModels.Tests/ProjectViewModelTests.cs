@@ -250,4 +250,24 @@ public sealed class ProjectViewModelTests : IDisposable
         Assert.All(["a/b.wav", "a/b.OGG", "a/b.mp3", "a/b.flac"], sound => Assert.Equal(AssetFlavor.Audio, AssetShelf.FlavorOf(sound)));
         Assert.Equal(AssetFlavor.Unknown, AssetShelf.FlavorOf("a/b.aiff"));
     }
+
+    /// <summary>
+    /// A sidecar the editor wrote itself is nothing to read again; one a pull or a person wrote since
+    /// is, and what it says is the project's from then on.
+    /// </summary>
+    [Fact]
+    public void ASidecarWrittenByAnythingElseIsReadAgain()
+    {
+        var project = new ProjectViewModel();
+        project.Scan(_root, AssetDatabase.Open(_root));
+        Assert.True(project.Database.SetAddress("textures/wall.png", new AssetAddress("wall", [])));
+        Assert.False(project.Reread(["textures/wall.png.abyss"]));
+        Assert.False(project.Reread(["textures/wall.png"]));
+
+        string sidecar = AssetDatabase.SidecarFor(Path.Combine(_root, "textures", "wall.png"));
+        File.WriteAllText(sidecar, File.ReadAllText(sidecar).Replace("\"wall\"", "\"brick\"", StringComparison.Ordinal));
+        Assert.True(project.Reread(["textures/wall.png.abyss"]));
+        Assert.Equal("brick", project.Database.AddressOf("textures/wall.png")!.Address);
+        Assert.False(project.Reread(["textures/wall.png.abyss"]));
+    }
 }

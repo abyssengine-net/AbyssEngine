@@ -486,4 +486,23 @@ public sealed class PrefabRefreshTests : IDisposable
         _built.Clear();
         Assert.Equal(0, _built.Count);
     }
+
+    /// <summary>
+    /// A kept prefab that cannot be read now is not among the changed, as its instances keep what they
+    /// were built of, and is told with why; read again, it is neither.
+    /// </summary>
+    [Fact]
+    public void AKeptPrefabThatCannotBeReadIsToldWithWhy()
+    {
+        AssetGuid lamp = _shelf.Add(Lamp());
+        _ = _built.Reading(_shelf).Open(lamp, null, out _);
+
+        List<(AssetGuid Prefab, string Why)> unread = [];
+        Assert.Empty(_built.Changed(new Shelf(), unread));
+        Assert.Equal([(lamp, "nothing on this shelf has that identity")], unread);
+
+        unread.Clear();
+        Assert.Empty(_built.Changed(_shelf, unread));
+        Assert.Empty(unread);
+    }
 }

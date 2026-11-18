@@ -166,7 +166,35 @@ internal sealed class Scene
         // changed in them from what the prefab has changed since.
         SceneCapture captured = SceneFile.Save(_world, SceneFile.EntitiesIn(_world, _scene), path, Assets, Built.Before(new PrefabFolder(Assets)), Writing);
         _world.SceneSavedAs(_scene, SceneFile.NameOf(path), path);
+        Know(path);
         return captured;
+    }
+
+    /// <summary>When the scene's file was written as the editor last read or wrote it, in UTC; null for a scene no file holds.</summary>
+    private DateTime? _known;
+
+    /// <summary>Says the scene's file at <paramref name="file"/> is as the editor has it now: opened, saved, or asked about.</summary>
+    public void Know(string file)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(file);
+        _known = File.Exists(file) ? File.GetLastWriteTimeUtc(file) : null;
+    }
+
+    /// <summary>
+    /// Whether <paramref name="file"/>, the scene's, was written since the editor last read or wrote it:
+    /// by a pull, a merge, another program. A move or a rename keeps when it was written, so it is not.
+    /// </summary>
+    public bool ChangedOnDisk(string file)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(file);
+        try
+        {
+            return _known is { } known && File.Exists(file) && File.GetLastWriteTimeUtc(file) != known;
+        }
+        catch (Exception unread) when (unread is IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
     }
 
     /// <summary>
@@ -234,6 +262,7 @@ internal sealed class Scene
         }
 
         DocumentBuilt.Clear();
+        _documentUnread.Clear();
         SceneId made = PrefabStage.Open(_world, path, Assets, DocumentPrefabs(), _scene);
         Document = made;
         _prefabOpen = true;
@@ -263,6 +292,7 @@ internal sealed class Scene
         }
 
         DocumentBuilt.Clear();
+        _documentUnread.Clear();
         (SceneId made, string? named) = UiDocumentDraft.Open(_world, path, Assets, DocumentPrefabs());
         Document = made;
         return (made, named);
@@ -300,6 +330,7 @@ internal sealed class Scene
         Document = null;
         _prefabOpen = false;
         DocumentBuilt.Clear();
+        _documentUnread.Clear();
     }
 
     /// <summary>
@@ -324,6 +355,33 @@ internal sealed class Scene
     /// </summary>
     private static readonly BuiltPrefabs DocumentBuilt = new();
 
+    /// <summary>
+    /// Why each prefab the open scene's instances were built of could not be read when it was last
+    /// looked at, so each is said once, and again only once what is wrong with it changes.
+    /// </summary>
+    private readonly Dictionary<AssetGuid, string> _unread = [];
+
+    /// <summary>The same of the templates of the document open on its own.</summary>
+    private readonly Dictionary<AssetGuid, string> _documentUnread = [];
+
+    /// <summary>
+    /// What to say of the prefabs that could not be read now, as <paramref name="said"/> did not say it
+    /// last: their instances keep what they were built of. <paramref name="said"/> becomes what is wrong now.
+    /// </summary>
+    internal static List<string> Newly(Dictionary<AssetGuid, string> said, List<(AssetGuid Prefab, string Why)> unread)
+    {
+        List<string> told = [.. unread
+            .Where(each => !said.TryGetValue(each.Prefab, out string? was) || was != each.Why)
+            .Select(each => $"instances of a prefab keep what they were built of: {each.Why}")];
+        said.Clear();
+        foreach ((AssetGuid prefab, string why) in unread)
+        {
+            said[prefab] = why;
+        }
+
+        return told;
+    }
+
     /// <summary>Where the document open on its own reads its templates: this project's folder, each kept as it is read.</summary>
     private static IPrefabSource DocumentPrefabs() => DocumentBuilt.Reading(new PrefabFolder(Assets));
 
@@ -340,13 +398,16 @@ internal sealed class Scene
         }
 
         var current = new PrefabFolder(Assets);
-        IReadOnlyList<AssetGuid> changed = DocumentBuilt.Changed(current);
+        List<(AssetGuid Prefab, string Why)> unread = [];
+        IReadOnlyList<AssetGuid> changed = DocumentBuilt.Changed(current, unread);
+        List<string> told = Newly(_documentUnread, unread);
         if (changed.Count == 0)
         {
-            return null;
+            return told.Count == 0 ? null : new PrefabRefreshed(0, [], told);
         }
 
         PrefabRefreshed refreshed = PrefabRefresh.Refresh(_world, document, changed, DocumentBuilt.Before(current), DocumentBuilt.Reading(current), Assets);
+        refreshed = refreshed with { Notes = [.. told, .. refreshed.Notes] };
         foreach (AssetGuid id in changed)
         {
             if (current.Open(id, null, out _) is SceneDocument now)
@@ -366,13 +427,16 @@ internal sealed class Scene
     public PrefabRefreshed? RefreshPrefabs()
     {
         var current = new PrefabFolder(Assets);
-        IReadOnlyList<AssetGuid> changed = Built.Changed(current);
+        List<(AssetGuid Prefab, string Why)> unread = [];
+        IReadOnlyList<AssetGuid> changed = Built.Changed(current, unread);
+        List<string> told = Newly(_unread, unread);
         if (changed.Count == 0)
         {
-            return null;
+            return told.Count == 0 ? null : new PrefabRefreshed(0, [], told);
         }
 
         PrefabRefreshed refreshed = PrefabRefresh.Refresh(_world, _scene, changed, Built.Before(current), Built.Reading(current), Assets);
+        refreshed = refreshed with { Notes = [.. told, .. refreshed.Notes] };
         foreach (AssetGuid id in changed)
         {
             if (current.Open(id, null, out _) is SceneDocument now)
@@ -407,6 +471,7 @@ internal sealed class Scene
 
         _world.UnloadScene(_scene);
         Built.Clear();
+        _unread.Clear();
 
         SceneLoad loaded;
         try
@@ -421,6 +486,7 @@ internal sealed class Scene
         }
 
         _scene = loaded.Scene;
+        Know(path);
         return loaded;
     }
 
@@ -435,6 +501,8 @@ internal sealed class Scene
 
         _world.UnloadScene(_scene);
         Built.Clear();
+        _known = null;
+        _unread.Clear();
         _scene = _world.CreateScene();
         return SceneFile.Apply(_world, document, _scene, Assets);
     }

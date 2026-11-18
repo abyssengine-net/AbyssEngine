@@ -53,6 +53,44 @@ public sealed partial class PanelsTests
     }
 
     /// <summary>
+    /// The open scene's file written by something else is asked about over the editor: Enter and
+    /// Escape keep what is open, as Keep Mine does, and only a click on Reload opens it again.
+    /// </summary>
+    [Fact]
+    public void TheSceneChangedQuestionIsAskedOverTheEditor()
+    {
+        using World world = Painting();
+        using GuiRuntime gui = Start(world);
+        var editor = new EditorViewModel(new Nowhere());
+        var panels = new Panels(editor);
+        int reloaded = 0;
+        int kept = 0;
+
+        foreach (Key key in (Key[])[Key.Enter, Key.Escape])
+        {
+            Assert.True(editor.AskSceneChanged("Level 1", () => reloaded++, () => kept++));
+            Settle(gui, panels);
+            Assert.True(panels.SceneChangedShown);
+            Press(gui, panels, key);
+        }
+
+        Assert.Equal((0, 2), (reloaded, kept));
+
+        editor.AskSceneChanged("Level 1", () => reloaded++, () => kept++);
+        Settle(gui, panels);
+        Click(gui, panels, Middle(panels.PlaceOfSceneChangedButton("keep")));
+        Assert.Equal((0, 3), (reloaded, kept));
+
+        editor.AskSceneChanged("Level 1", () => reloaded++, () => kept++);
+        Settle(gui, panels);
+        Click(gui, panels, Middle(panels.PlaceOfSceneChangedButton("reload")));
+        Assert.Equal((1, 3), (reloaded, kept));
+        Settle(gui, panels);
+        Assert.False(panels.SceneChangedShown);
+        Assert.Null(editor.SceneChangedQuestion);
+    }
+
+    /// <summary>
     /// Preferences' Scenes ▸ Backups says when scenes are backed up, Every 10 Minutes and at Play to
     /// begin with; a choice from its list is written to the preferences' file at once.
     /// </summary>
