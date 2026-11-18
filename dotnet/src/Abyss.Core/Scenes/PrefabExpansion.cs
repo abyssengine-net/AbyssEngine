@@ -38,7 +38,31 @@ public sealed record SceneExpansion(
     /// instance of this document changes it; null for an entity with no id.
     /// </summary>
     internal ulong? AddressOf(int at) => Addresses.TryGetValue(at, out ulong address) ? address : Document.Entities[at].Id;
+
+    /// <summary>
+    /// Which of <see cref="Instances"/> stand in for an instance whose prefab could not be built, and what
+    /// the document said of each; see <see cref="UnbuiltInstance"/>.
+    /// </summary>
+    internal IReadOnlyDictionary<int, UnbuiltInstance> Unbuilt { get; init; } = new Dictionary<int, UnbuiltInstance>();
 }
+
+/// <summary>
+/// What a scene's file said of an instance whose prefab could not be built when it was loaded, beyond
+/// what the entity standing in for it carries: what it changed and added below the prefab's root and
+/// what it took off it, and the file's assets those name by their keys. A capture writes it back as it
+/// was, since without the prefab nothing else could say it; see <see cref="World.UnbuiltInstances"/>.
+/// </summary>
+/// <param name="Prefab">The prefab it is an instance of.</param>
+/// <param name="Path">Where the file said the prefab was, which a capture names where the project no longer knows it.</param>
+/// <param name="Overrides">What it changed and added below the prefab's root.</param>
+/// <param name="Removed">What it took off the prefab's root.</param>
+/// <param name="Assets">The file's assets, which the overrides name by their keys.</param>
+internal sealed record UnbuiltInstance(
+    AssetGuid Prefab,
+    string? Path,
+    IReadOnlyList<SceneOverride> Overrides,
+    IReadOnlyList<string> Removed,
+    IReadOnlyList<SceneAsset> Assets);
 
 /// <summary>
 /// Where an id a field names is looked for in an expanded document: in the prefab instance holding the
@@ -143,7 +167,7 @@ public static class PrefabExpansion
 
         var state = new Expansion(prefabs);
         SceneDocument result = state.Run(document);
-        return new SceneExpansion(result, state.Instances, state.Notes, state.Supplied, state.Templates) { Scopes = state.Scopes, Addresses = state.Addresses };
+        return new SceneExpansion(result, state.Instances, state.Notes, state.Supplied, state.Templates) { Scopes = state.Scopes, Addresses = state.Addresses, Unbuilt = state.Unbuilt };
     }
 
     /// <summary>
@@ -284,6 +308,9 @@ public static class PrefabExpansion
         public SceneScopes Scopes { get; }
 
         public Dictionary<int, AssetGuid> Instances { get; } = [];
+
+        /// <summary>Which of <see cref="Instances"/> stand in for one whose prefab was not built; see <see cref="UnbuiltInstance"/>.</summary>
+        public Dictionary<int, UnbuiltInstance> Unbuilt { get; } = [];
 
         public List<string> Notes { get; } = [];
 
@@ -437,7 +464,7 @@ public static class PrefabExpansion
                 Notes.Add(
                     $"'{where}' contains itself, through {string.Join(" -> ", _paths)}, so the " +
                     "instance inside it was left empty");
-                return Copy(entity, null, keys);
+                return StandIn(document, entity, keys, of, asset);
             }
 
             if (_stack.Count >= MaximumDepth)
@@ -445,7 +472,7 @@ public static class PrefabExpansion
                 Notes.Add(
                     $"prefabs are nested more than {MaximumDepth} deep at '{where}', which is " +
                     "further than this build follows");
-                return Copy(entity, null, keys);
+                return StandIn(document, entity, keys, of, asset);
             }
 
             SceneDocument? prefab = _prefabs.Open(asset.Guid, asset.Path, out string why);
@@ -453,7 +480,7 @@ public static class PrefabExpansion
             if (prefab is null)
             {
                 Notes.Add($"'{where}' could not be built: {why}");
-                return Copy(entity, null, keys);
+                return StandIn(document, entity, keys, of, asset);
             }
 
             if (!SceneDocument.Reads(prefab.Version))
@@ -462,7 +489,7 @@ public static class PrefabExpansion
                     $"'{where}' is version {prefab.Version} and this build reads versions " +
                     $"{SceneDocument.OldestReadable} to {SceneDocument.CurrentVersion}, so " +
                     "nothing was built for it");
-                return Copy(entity, null, keys);
+                return StandIn(document, entity, keys, of, asset);
             }
 
             foreach (string note in prefab.RepeatedIds(where))
@@ -477,7 +504,7 @@ public static class PrefabExpansion
                 Notes.Add(
                     $"'{where}' has {roots.Length} roots and a prefab has exactly one, so nothing " +
                     "was built for it");
-                return Copy(entity, null, keys);
+                return StandIn(document, entity, keys, of, asset);
             }
 
             // The prefab's own keys, translated once into the result's. Two instances of one
@@ -546,6 +573,26 @@ public static class PrefabExpansion
             finally
             {
                 Close();
+            }
+
+            return placed;
+        }
+
+        /// <summary>
+        /// An instance whose prefab was not built, in its place as an entity with its overrides alone. One the
+        /// scene itself places is still marked an instance of its prefab, and keeps what its file said below
+        /// the prefab's root and took off it, which a capture writes back as it was: saved, it is still an
+        /// instance with all it changed, there for when the prefab can be built again. One inside a prefab is
+        /// the prefab's, which a scene never writes.
+        /// </summary>
+        private int StandIn(SceneDocument document, SceneEntity entity, Dictionary<string, string> keys, AssetGuid? of, SceneAsset asset)
+        {
+            int placed = Copy(entity, null, keys);
+
+            if (of is null && asset.Guid.Known)
+            {
+                Instances[placed] = asset.Guid;
+                Unbuilt[placed] = new UnbuiltInstance(asset.Guid, asset.Path, entity.Overrides, entity.Removed, document.Assets);
             }
 
             return placed;

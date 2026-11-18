@@ -165,6 +165,10 @@ A prefab can hold instances of other prefabs, and a change to the inner prefab r
 
 **Prefab ▸ Unpack** in an instance's right-click menu turns it into the scene's own entities, leaving the instances nested in it as instances; **Unpack Completely** leaves none. Ctrl+Z packs it again.
 
+### A prefab that can't be found
+
+An instance whose prefab file is missing or can't be read, one deleted, from a package not yet restored, or from a newer version of the engine, is left as a single entity holding its own changes, and Logs says why. It is still an instance of that prefab: saving the scene keeps the link and everything the instance changed and added inside the prefab, so it is built again, as it was, once the prefab is back.
+
 ## Models are prefabs
 
 When the editor imports a model (glTF, GLB, FBX or OBJ), it makes the model's prefab, and you place a model as you place any prefab. Each node of the file is an entity. A file with one node at its top has that node as the prefab's root; a file with several, or with **Preserve Hierarchy** ticked, gets a root of its own above them, named after the file. Its materials are the file's, or the material files you give them in its import settings. Each entity's identity comes from the model's identity and the names of the nodes above it, so importing again keeps the overrides inside its instances.

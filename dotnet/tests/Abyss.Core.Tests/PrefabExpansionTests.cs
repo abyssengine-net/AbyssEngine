@@ -840,7 +840,10 @@ public sealed class PrefabExpansionTests
         Assert.Equal(2, expanded.Document.Entities.Count);
     }
 
-    /// <summary>A prefab that cannot be read leaves the instance in place, carrying its overrides.</summary>
+    /// <summary>
+    /// A prefab that cannot be read leaves the instance in place, carrying its overrides, and still an
+    /// instance of its prefab, what its file said of it kept for a save to write back.
+    /// </summary>
     /// <remarks>
     /// <b>The shape of the scene does not also collapse.</b> Anything the scene parented to the
     /// instance stays where it was put; the note says what is missing.
@@ -863,7 +866,8 @@ public sealed class PrefabExpansionTests
         Assert.Equal(2, expanded.Document.Entities.Count);
         Assert.Equal(7, Value(expanded.Document.Entities[0], "Transform", "translation.x"));
         Assert.Equal(0, expanded.Document.Entities[1].Parent);
-        Assert.Empty(expanded.Instances);
+        Assert.Equal(absent, Assert.Single(expanded.Instances, instance => instance.Key == 0).Value);
+        Assert.Equal(absent, expanded.Unbuilt[0].Prefab);
     }
 
     /// <summary>A prefab with more than one root is refused rather than guessed at.</summary>

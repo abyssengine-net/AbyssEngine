@@ -435,6 +435,20 @@ public static partial class SceneFile
                 Lay(_instanced.Value);
                 ids.Add(_instanced.Value);
                 present.Add(Mark(came));
+
+                // What the file said below the root of one whose prefab could not be built, for a capture to
+                // write back; one built from its prefab has the world's own, and nothing kept of it before.
+                if (entity.Id is ulong instance)
+                {
+                    if (_expansion.Unbuilt.TryGetValue(at, out UnbuiltInstance? unbuilt))
+                    {
+                        _world.UnbuiltInstances[instance] = unbuilt;
+                    }
+                    else
+                    {
+                        _world.UnbuiltInstances.Remove(instance);
+                    }
+                }
             }
 
             // What a prefab supplied inside an instance, marked with whose it is, as the root is;

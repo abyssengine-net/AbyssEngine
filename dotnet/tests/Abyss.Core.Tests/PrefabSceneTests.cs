@@ -29,6 +29,8 @@ public sealed class PrefabSceneTests : IDisposable
             return id;
         }
 
+        public void Put(AssetGuid id, SceneDocument prefab) => _held[id] = prefab;
+
         public SceneDocument? Open(AssetGuid id, string? path, out string why)
         {
             if (_held.TryGetValue(id, out SceneDocument? found))
@@ -95,7 +97,10 @@ public sealed class PrefabSceneTests : IDisposable
     private const ulong Shade = 1003;
 
     /// <summary>A lamp: a placed root with two children hanging off it.</summary>
-    private AssetGuid Lamp()
+    private AssetGuid Lamp() => _shelf.Add(LampDocument());
+
+    /// <summary>The lamp's own document.</summary>
+    private static SceneDocument LampDocument()
     {
         var prefab = new SceneDocument();
 
@@ -103,7 +108,7 @@ public sealed class PrefabSceneTests : IDisposable
         prefab.Entities.Add(new SceneEntity { Id = Bulb, Name = "Bulb", Parent = 0, Components = [Placed(0, 2, 0)] });
         prefab.Entities.Add(new SceneEntity { Id = Shade, Name = "Shade", Parent = 0, Components = [Placed(0, 3, 0)] });
 
-        return _shelf.Add(prefab);
+        return prefab;
     }
 
     private static SceneDocument Scene(AssetGuid prefab, params SceneEntity[] entities)
@@ -217,6 +222,61 @@ public sealed class PrefabSceneTests : IDisposable
         Assert.Equal(SceneAssetKind.Prefab, reference.Kind);
         Assert.Equal(lamp, reference.Guid);
         Assert.Equal(written.Prefab, reference.Name);
+    }
+
+    /// <summary>
+    /// An instance whose prefab cannot be read is still an instance: its stand-in is marked with its
+    /// prefab, and saved it names the prefab where the file said it was, with what it changed and added
+    /// below the prefab's root, the mesh one change draws with, and what it took off, as the file had
+    /// them. Once the prefab can be read again, the saved scene builds it with all of that.
+    /// </summary>
+    [Fact]
+    public void AnInstanceWhosePrefabCannotBeReadIsSavedAsTheInstanceItWas()
+    {
+        World world = Ready();
+        var lamp = new AssetGuid(Guid.NewGuid());
+        SceneDocument file = Scene(lamp, new SceneEntity
+        {
+            Id = 77,
+            Prefab = "lamp",
+            Components = [Placed(7, 1, 0)],
+            Removed = ["Visibility"],
+            Overrides =
+            [
+                new SceneOverride { Id = Bulb, Mesh = "cube", Components = [Placed(0, 9, 0)] },
+                new SceneOverride { Id = 4242, Parent = Shade, Name = "Moth" },
+            ],
+        });
+        file.Assets.Add(new SceneAsset { Name = "cube", Kind = SceneAssetKind.Mesh, Path = "models/cube.gltf#Mesh0/Primitive0" });
+        SceneId scene = world.CreateScene();
+
+        SceneLoad loaded = SceneFile.Apply(world, file, scene, AssetDatabase.Empty, _shelf);
+        Assert.Contains(loaded.Notes, note => note.Contains("could not be built", StringComparison.Ordinal));
+        ulong standIn = Assert.Single(loaded.Entities);
+        Assert.Equal(lamp, SceneFile.PrefabOf(world, standIn));
+
+        SceneDocument saved = SceneFile.Capture(world, SceneFile.EntitiesIn(world, scene), AssetDatabase.Empty, _shelf).Document;
+        SceneEntity written = Assert.Single(saved.Entities);
+        SceneAsset reference = Assert.Single(saved.Assets, asset => asset.Name == written.Prefab);
+        Assert.Equal((lamp, "prefabs/lamp.prefab"), (reference.Guid, reference.Path));
+        Assert.Equal(["Visibility"], written.Removed);
+        Assert.Equal([Bulb, 4242ul], written.Overrides.Select(change => change.Id));
+        SceneAsset cube = Assert.Single(saved.Assets, asset => asset.Name == written.Overrides[0].Mesh);
+        Assert.Equal("models/cube.gltf#Mesh0/Primitive0", cube.Path);
+        Assert.Equal(("Moth", Shade), (written.Overrides[1].Name, written.Overrides[1].Parent));
+        Assert.Contains(written.Components, component => component.Name == "Transform");
+
+        _shelf.Put(lamp, LampDocument());
+        World again = Ready();
+        SceneLoad rebuilt = SceneFile.Apply(again, saved, again.CreateScene(), AssetDatabase.Empty, _shelf);
+        Assert.Equal(4, rebuilt.Entities.Count);
+        Assert.Equal(rebuilt.Named["Shade"], again.ParentOf(rebuilt.Named["Moth"]));
+        ComponentType<Transform> transform = again.Transform();
+        var placed = new Transform();
+        again.ReadComponent(rebuilt.Named["Bulb"], transform.Id, MemoryMarshal.AsBytes(new Span<Transform>(ref placed)));
+        Assert.Equal(9f, placed.TranslationY);
+        again.ReadComponent(rebuilt.Named["Lamp"], transform.Id, MemoryMarshal.AsBytes(new Span<Transform>(ref placed)));
+        Assert.Equal(7f, placed.TranslationX);
     }
 
     /// <summary>Only what differs from the prefab is written.</summary>

@@ -198,6 +198,28 @@ public static partial class SceneFile
         Surroundings around,
         NoteBook notes)
     {
+        // One whose prefab could not be built when it was loaded has none of the prefab's entities to compare,
+        // so what its file said below the root and took off it is written back as it was; its root's own
+        // components are what it carries, those the prefab's root has as well left out where that can be read.
+        if (around.Named.TryGetValue(entity, out ulong id)
+            && world.UnbuiltInstances.TryGetValue(id, out UnbuiltInstance? unbuilt)
+            && unbuilt.Prefab == came)
+        {
+            List<SceneComponent> carried = described.Written();
+            if (Root(around.Prefabs, came, around.Database, new NoteBook()) is (SceneDocument, SceneEntity top))
+            {
+                carried = Overrides(world, described, top);
+            }
+
+            return (
+                around.Assets.Prefab(came, unbuilt.Path),
+                carried,
+                mesh,
+                material,
+                [.. unbuilt.Overrides.Select(change => around.Assets.Carried(change, unbuilt.Assets))],
+                [.. unbuilt.Removed]);
+        }
+
         string reference = around.Assets.Prefab(came);
         List<SceneComponent> components = described.Written();
         List<string> removed = [];
@@ -2646,14 +2668,20 @@ public static partial class SceneFile
         /// The key for a prefab an instance came from, adding it if it is new: the instance holds only the
         /// identity, so its path comes from the database, and with none the reference is identity alone.
         /// </summary>
-        public string Prefab(AssetGuid prefab)
+        public string Prefab(AssetGuid prefab) => Prefab(prefab, null);
+
+        /// <summary>
+        /// The key for a prefab, as <see cref="Prefab(AssetGuid)"/> gives it, named by <paramref name="said"/> where
+        /// the database no longer knows where it is: a prefab gone from the project, which a file named.
+        /// </summary>
+        public string Prefab(AssetGuid prefab, string? said)
         {
             if (_prefabs.TryGetValue(prefab, out string? known))
             {
                 return known;
             }
 
-            string? path = database.PathOf(prefab);
+            string? path = database.PathOf(prefab) ?? said;
 
             // `lamp.prefab` wants to be called `lamp`. A key is read by a person; it is not the
             // file's name and does not have to be.
@@ -2857,6 +2885,54 @@ public static partial class SceneFile
             }
 
             return (database.Resolve(id, loaded) ?? loaded, id);
+        }
+
+        /// <summary>
+        /// <paramref name="change"/>, which another file wrote, its assets' keys that file's
+        /// (<paramref name="from"/>): the same change, naming the same assets by this document's keys,
+        /// each added once.
+        /// </summary>
+        public SceneOverride Carried(SceneOverride change, IReadOnlyList<SceneAsset> from) => new()
+        {
+            Id = change.Id,
+            Parent = change.Parent,
+            Name = change.Name,
+            Mesh = Carried(change.Mesh, from),
+            Material = Carried(change.Material, from),
+            Prefab = Carried(change.Prefab, from),
+            Components = change.Components,
+            Overrides = [.. change.Overrides.Select(inner => Carried(inner, from))],
+            Removed = change.Removed,
+        };
+
+        /// <summary>This document's key for the asset another file called <paramref name="key"/>; the key as it was where that file has none.</summary>
+        private string? Carried(string? key, IReadOnlyList<SceneAsset> from)
+        {
+            if (key is null || from.FirstOrDefault(asset => asset.Name == key) is not SceneAsset asset)
+            {
+                return key;
+            }
+
+            if (asset.Kind == SceneAssetKind.Prefab && asset.Guid.Known)
+            {
+                return Prefab(asset.Guid, asset.Path);
+            }
+
+            if (document.Assets.Find(written => written.Kind == asset.Kind && written.Path == asset.Path && written.Guid == asset.Guid && written.Material == asset.Material) is { } same)
+            {
+                return same.Name;
+            }
+
+            string name = Unique(asset.Name);
+            document.Assets.Add(new SceneAsset
+            {
+                Name = name,
+                Kind = asset.Kind,
+                Path = asset.Path,
+                Guid = asset.Guid,
+                Material = asset.Material,
+            });
+            return name;
         }
 
         private string Unique(string wanted)

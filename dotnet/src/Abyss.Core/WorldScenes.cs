@@ -24,6 +24,14 @@ public sealed unsafe partial class World
     /// <summary>How many scenes are asked for before asking how many there are.</summary>
     private const int FirstScenes = 16;
 
+    /// <summary>
+    /// What a scene's file said of each instance whose prefab could not be built when it was loaded, by
+    /// the instance's id in the file: a capture writes it back as it was, the prefab not there to say it
+    /// from; an instance built again from its prefab takes its own back out. See
+    /// <see cref="Scenes.UnbuiltInstance"/>.
+    /// </summary>
+    internal Dictionary<ulong, Scenes.UnbuiltInstance> UnbuiltInstances { get; } = [];
+
     /// <summary>Makes a scene with nothing in it, called <c>Untitled</c>, from no file.</summary>
     public SceneId CreateScene() => CreateScene("Untitled", string.Empty);
 
