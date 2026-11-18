@@ -118,11 +118,16 @@ pub fn known_as(code: &str) -> Option<&'static Known> {
 pub fn canonical(code: &str) -> Option<String> {
     let mut parts = Vec::new();
     for (index, part) in code.trim().split(['-', '_']).enumerate() {
-        if part.is_empty() || part.len() > 8 || !part.bytes().all(|byte| byte.is_ascii_alphanumeric()) {
+        if part.is_empty()
+            || part.len() > 8
+            || !part.bytes().all(|byte| byte.is_ascii_alphanumeric())
+        {
             return None;
         }
         let written = if index == 0 {
-            if !(2..=3).contains(&part.len()) || !part.bytes().all(|byte| byte.is_ascii_alphabetic()) {
+            if !(2..=3).contains(&part.len())
+                || !part.bytes().all(|byte| byte.is_ascii_alphabetic())
+            {
                 return None;
             }
             part.to_ascii_lowercase()
@@ -147,14 +152,19 @@ pub fn best_match<'a>(wanted: &str, languages: &'a [String]) -> Option<&'a str> 
     let wanted = canonical(wanted)?;
     let parts: Vec<&str> = wanted.split('-').collect();
     let shared = |code: &str| {
-        code.split('-').zip(&parts).take_while(|(theirs, ours)| theirs.eq_ignore_ascii_case(ours)).count()
+        code.split('-')
+            .zip(&parts)
+            .take_while(|(theirs, ours)| theirs.eq_ignore_ascii_case(ours))
+            .count()
     };
     languages
         .iter()
         .map(|code| (shared(code), code))
         .filter(|&(count, _)| count > 0)
         // The most parts shared, then the fewest parts left over: `pt-PT` takes `pt` before `pt-BR`.
-        .max_by(|(a, first), (b, second)| a.cmp(b).then_with(|| second.split('-').count().cmp(&first.split('-').count())))
+        .max_by(|(a, first), (b, second)| {
+            a.cmp(b).then_with(|| second.split('-').count().cmp(&first.split('-').count()))
+        })
         .map(|(_, code)| code.as_str())
 }
 
@@ -168,7 +178,11 @@ mod tests {
     fn the_known_languages_are_written_canonically_once() {
         for (index, known) in KNOWN.iter().enumerate() {
             assert_eq!(canonical(known.code).as_deref(), Some(known.code), "{}", known.code);
-            assert!(KNOWN[index + 1..].iter().all(|other| other.code != known.code), "{} twice", known.code);
+            assert!(
+                KNOWN[index + 1..].iter().all(|other| other.code != known.code),
+                "{} twice",
+                known.code
+            );
             assert!(!known.native.is_empty() && !known.english.is_empty());
             let rules = super::super::plural::Rules::of(known.code);
             assert!(rules.categories().contains(&super::super::plural::Category::Other));

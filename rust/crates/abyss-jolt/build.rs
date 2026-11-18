@@ -151,7 +151,8 @@ fn main() {
 /// The C++ files of Jolt's first list in `Jolt.cmake`, `JOLT_PHYSICS_SRC_FILES` as it is first set:
 /// what its build compiles whatever it is asked.
 fn always_compiled(root: &Path) -> Vec<PathBuf> {
-    let listing = std::fs::read_to_string(root.join("Jolt.cmake")).expect("Jolt's own build, Jolt/Jolt.cmake");
+    let listing = std::fs::read_to_string(root.join("Jolt.cmake"))
+        .expect("Jolt's own build, Jolt/Jolt.cmake");
     let mut lines = listing.lines().skip_while(|line| line.trim() != "set(JOLT_PHYSICS_SRC_FILES");
     assert!(lines.next().is_some(), "Jolt.cmake sets JOLT_PHYSICS_SRC_FILES");
     let sources: Vec<PathBuf> = lines

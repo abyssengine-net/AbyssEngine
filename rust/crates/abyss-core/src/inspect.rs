@@ -407,7 +407,9 @@ pub fn check_write(
     // is padding, and padding in a `#[repr(Rust)]` type is the compiler's to use. And not an
     // entity's: one is read, never written (`FieldKind::Entity`).
     let inside = fields.iter().any(|field| {
-        field.kind != FieldKind::Entity && offset >= field.offset && end <= field.offset + field.size()
+        field.kind != FieldKind::Entity
+            && offset >= field.offset
+            && end <= field.offset + field.size()
     });
 
     if inside { Ok(()) } else { Err(AbyssError::ComponentNotWritable(component)) }
@@ -1041,17 +1043,18 @@ mod tests {
                 Err(AbyssError::ComponentNotWritable(_))
             ));
         }
-        assert_eq!(world.bevy_world().get::<bevy_ecs::hierarchy::ChildOf>(child).unwrap().0, parent);
+        assert_eq!(
+            world.bevy_world().get::<bevy_ecs::hierarchy::ChildOf>(child).unwrap().0,
+            parent
+        );
     }
 
     /// A parent is described before any entity has one: what reads parents is built first.
     #[test]
     fn a_parent_is_described_before_anything_has_one() {
         let mut world = AbyssWorld::new();
-        let id = world
-            .bevy_world_mut()
-            .register_component::<bevy_ecs::hierarchy::ChildOf>()
-            .index() as u32;
+        let id = world.bevy_world_mut().register_component::<bevy_ecs::hierarchy::ChildOf>().index()
+            as u32;
 
         let fields = world.component_fields(id).expect("described from a placeholder");
         assert_eq!((fields.len(), fields[0].kind), (1, FieldKind::Entity));

@@ -34,12 +34,12 @@ use bevy_ecs::schedule::IntoScheduleConfigs;
 use bevy_text::Font;
 
 pub mod canvas;
+pub(crate) mod conic;
 pub mod controls;
 pub mod document;
 pub mod dropdown;
 pub mod follow;
 pub mod image;
-pub(crate) mod conic;
 pub(crate) mod interpolate;
 pub mod localized;
 pub(crate) mod logical;
@@ -64,12 +64,14 @@ pub use document::{
     DocumentPart, DocumentRoot, Expected, UiDocument, UiEvent, UiEvents, UiWanted, click, expect,
     focus, focused, hide, parts, set_text, show, text_of, ui_event_kind, wanted,
 };
+pub use dropdown::{
+    UiDropdown, UiDropdownLabel, UiDropdownList, UiDropdownOpens, UiDropdownOption,
+};
 pub use follow::UiFollow;
 pub use mirror::UiMirror;
 pub use opacity::UiOpacity;
 pub use origin::UiTransformOrigin;
 pub use pointer::{POINTER, UiReference};
-pub use dropdown::{UiDropdown, UiDropdownLabel, UiDropdownList, UiDropdownOpens, UiDropdownOption};
 pub use style::{UiClasses, UiInline, UiStyleSheets, UiTheme, UiTouch};
 pub use template::TemplateRoot;
 

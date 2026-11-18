@@ -107,14 +107,21 @@ impl Strings {
                     }
                     Value::Plural { by, forms }
                 }
-                kind => return Err(AbyssError::InvalidStrings(format!("a string of kind {kind}, which is none"))),
+                kind => {
+                    return Err(AbyssError::InvalidStrings(format!(
+                        "a string of kind {kind}, which is none"
+                    )));
+                }
             };
             if values.insert((table, entry), value).is_some() {
                 return Err(AbyssError::InvalidStrings(format!("entry {entry} of a table twice")));
             }
         }
         if reader.at != bytes.len() {
-            return Err(AbyssError::InvalidStrings(format!("{} bytes after the strings", bytes.len() - reader.at)));
+            return Err(AbyssError::InvalidStrings(format!(
+                "{} bytes after the strings",
+                bytes.len() - reader.at
+            )));
         }
         Ok(Strings { values })
     }
@@ -182,7 +189,9 @@ struct Reader<'a> {
 impl<'a> Reader<'a> {
     fn take(&mut self, count: usize) -> AbyssResult<&'a [u8]> {
         let end = self.at.checked_add(count).filter(|&end| end <= self.bytes.len());
-        let end = end.ok_or_else(|| AbyssError::InvalidStrings("the strings end in the middle of one".to_owned()))?;
+        let end = end.ok_or_else(|| {
+            AbyssError::InvalidStrings("the strings end in the middle of one".to_owned())
+        })?;
         let taken = &self.bytes[self.at..end];
         self.at = end;
         Ok(taken)
@@ -195,7 +204,8 @@ impl<'a> Reader<'a> {
     fn text(&mut self) -> AbyssResult<&'a str> {
         let length = self.number()? as usize;
         let bytes = self.take(length)?;
-        std::str::from_utf8(bytes).map_err(|_| AbyssError::InvalidStrings("a string that is not UTF-8".to_owned()))
+        std::str::from_utf8(bytes)
+            .map_err(|_| AbyssError::InvalidStrings("a string that is not UTF-8".to_owned()))
     }
 
     fn form(&mut self) -> AbyssResult<Option<&'a str>> {
@@ -242,13 +252,21 @@ impl Localization {
     ///
     /// [`AbyssError::InvalidStrings`] for a code that is none, one twice, or a default the languages
     /// do not have. Nothing changes.
-    pub fn configure(&mut self, languages: &[&str], default: &str, falls_back: bool) -> AbyssResult<()> {
+    pub fn configure(
+        &mut self,
+        languages: &[&str],
+        default: &str,
+        falls_back: bool,
+    ) -> AbyssResult<()> {
         let mut codes: Vec<String> = Vec::with_capacity(languages.len());
         for &code in languages {
-            let written =
-                languages::canonical(code).ok_or_else(|| AbyssError::InvalidStrings(format!("{code:?} is no language's code")))?;
+            let written = languages::canonical(code).ok_or_else(|| {
+                AbyssError::InvalidStrings(format!("{code:?} is no language's code"))
+            })?;
             if codes.contains(&written) {
-                return Err(AbyssError::InvalidStrings(format!("{written} is among the languages twice")));
+                return Err(AbyssError::InvalidStrings(format!(
+                    "{written} is among the languages twice"
+                )));
             }
             codes.push(written);
         }
@@ -256,7 +274,11 @@ impl Localization {
             true => String::new(),
             false => languages::canonical(default)
                 .filter(|default| codes.contains(default))
-                .ok_or_else(|| AbyssError::InvalidStrings(format!("the default, {default:?}, is not among the languages")))?,
+                .ok_or_else(|| {
+                    AbyssError::InvalidStrings(format!(
+                        "the default, {default:?}, is not among the languages"
+                    ))
+                })?,
         };
 
         self.strings.retain(|code, _| codes.contains(code));
@@ -319,7 +341,8 @@ impl Localization {
 
     /// Whether the game is shown right to left: its language in use is written so, or Pseudo RTL is on.
     pub fn right_to_left(&self) -> bool {
-        self.pseudo_right_to_left || (!self.current.is_empty() && format::right_to_left(&self.current))
+        self.pseudo_right_to_left
+            || (!self.current.is_empty() && format::right_to_left(&self.current))
     }
 
     /// A value written as the language in use writes it, in the game's digits, by its kind and
@@ -334,9 +357,10 @@ impl Localization {
     ///
     /// [`AbyssError::InvalidStrings`] for a language the game does not have.
     pub fn set_language(&mut self, code: &str) -> AbyssResult<()> {
-        let found = languages::canonical(code)
-            .filter(|code| self.languages.contains(code))
-            .ok_or_else(|| AbyssError::InvalidStrings(format!("the game has no language {code:?}")))?;
+        let found =
+            languages::canonical(code).filter(|code| self.languages.contains(code)).ok_or_else(
+                || AbyssError::InvalidStrings(format!("the game has no language {code:?}")),
+            )?;
         if found != self.current {
             self.current = found;
             self.version += 1;
@@ -350,9 +374,10 @@ impl Localization {
     ///
     /// [`AbyssError::InvalidStrings`] for a language the game does not have.
     pub fn set_strings(&mut self, code: &str, strings: Strings) -> AbyssResult<()> {
-        let found = languages::canonical(code)
-            .filter(|code| self.languages.contains(code))
-            .ok_or_else(|| AbyssError::InvalidStrings(format!("the game has no language {code:?}")))?;
+        let found =
+            languages::canonical(code).filter(|code| self.languages.contains(code)).ok_or_else(
+                || AbyssError::InvalidStrings(format!("the game has no language {code:?}")),
+            )?;
         self.strings.insert(found, strings);
         self.version += 1;
         Ok(())
@@ -367,7 +392,12 @@ impl Localization {
     /// back, its code shortened a part at a time where the game has that language, then the default.
     pub fn chain(&self) -> Vec<&str> {
         if !self.falls_back {
-            return self.languages.iter().filter(|code| **code == self.current).map(String::as_str).collect();
+            return self
+                .languages
+                .iter()
+                .filter(|code| **code == self.current)
+                .map(String::as_str)
+                .collect();
         }
         let mut chain: Vec<&str> = Vec::new();
         let mut code = self.current.as_str();
@@ -389,7 +419,9 @@ impl Localization {
     /// A string as the player is shown it, and the language it was found in: in the language in use,
     /// else in those it falls back to. None where none of them has it.
     pub fn find(&self, key: Key) -> Option<(&str, &Value)> {
-        self.chain().into_iter().find_map(|code| self.strings.get(code)?.get(key).map(|value| (code, value)))
+        self.chain()
+            .into_iter()
+            .find_map(|code| self.strings.get(code)?.get(key).map(|value| (code, value)))
     }
 
     /// A string filled in with `arguments`, as the player is shown it, each written as the language it
@@ -400,7 +432,10 @@ impl Localization {
         let template = match value {
             Value::Text(text) => text,
             Value::Plural { by, forms } => {
-                let number = arguments.iter().find(|(name, _, _)| *name == &**by).and_then(|(_, value, _)| Operands::of_text(value));
+                let number = arguments
+                    .iter()
+                    .find(|(name, _, _)| *name == &**by)
+                    .and_then(|(_, value, _)| Operands::of_text(value));
                 let category = match (number, self.rules.get(code)) {
                     (Some(number), Some(rules)) => rules.select(&number),
                     _ => Category::Other,
@@ -465,7 +500,9 @@ pub fn fill(template: &str, arguments: &[Argument], code: &str, digits: Digits) 
 /// The language the system is set to, as BCP 47 writes it, its encoding and variant left off
 /// (`en_US.UTF-8` is `en-US`); none where it does not say, or says no language (`C`).
 pub fn system_language() -> Option<String> {
-    sys_locale::get_locale().and_then(|locale| languages::canonical(locale.split(['.', '@']).next().unwrap_or_default()))
+    sys_locale::get_locale().and_then(|locale| {
+        languages::canonical(locale.split(['.', '@']).next().unwrap_or_default())
+    })
 }
 
 #[cfg(test)]

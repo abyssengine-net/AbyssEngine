@@ -2,7 +2,7 @@
 //! filled in with its arguments, and what the engine knows of languages. See
 //! `abyss_core::localization`.
 
-use abyss_core::localization::{languages, plural, Digits, Kind, Localization, Strings};
+use abyss_core::localization::{Digits, Kind, Localization, Strings, languages, plural};
 
 use super::*;
 
@@ -110,7 +110,8 @@ pub unsafe extern "C" fn abyss_localization_language(
 /// Reads the arguments a string is filled in with: how many as a `u32`, then each one's kind as a
 /// byte (`Kind`), its name and its value, each a `u32` length and UTF-8.
 fn arguments(bytes: &[u8]) -> AbyssResult<Vec<(&str, &str, Kind)>> {
-    let refused = || AbyssError::InvalidStrings("arguments not in the form they are read in".to_owned());
+    let refused =
+        || AbyssError::InvalidStrings("arguments not in the form they are read in".to_owned());
     let mut at = 0;
     let mut take = |count: usize| -> AbyssResult<&[u8]> {
         let end = at + count;
@@ -162,8 +163,12 @@ pub unsafe extern "C" fn abyss_ui_localize(
         // SAFETY: as above.
         let name = unsafe { text_arg(name, "name") }?;
         // SAFETY: as above.
-        let given = arguments(unsafe { bytes_arg(arguments_bytes, arguments_length, "arguments") }?)?;
-        let given = given.into_iter().map(|(name, value, kind)| (name.to_owned(), value.to_owned(), kind)).collect();
+        let given =
+            arguments(unsafe { bytes_arg(arguments_bytes, arguments_length, "arguments") }?)?;
+        let given = given
+            .into_iter()
+            .map(|(name, value, kind)| (name.to_owned(), value.to_owned(), kind))
+            .collect();
         handle.world.localize_ui(entity, table, entry, name, given)
     })
 }
@@ -214,11 +219,17 @@ pub unsafe extern "C" fn abyss_localization_format(
         // SAFETY: checked non-null; the caller guarantees 16 readable bytes.
         let table = u128::from_le_bytes(unsafe { table.read() });
         // SAFETY: forwarded to the caller's obligations.
-        let given = arguments(unsafe { bytes_arg(arguments_bytes, arguments_length, "arguments") }?)?;
+        let given =
+            arguments(unsafe { bytes_arg(arguments_bytes, arguments_length, "arguments") }?)?;
         let text = handle.world.localization()?.format((table, entry), &given);
         // SAFETY: forwarded to the caller's obligations on the out pointers.
         unsafe {
-            write_bytes(text.as_deref().unwrap_or_default().as_bytes(), out, capacity, out_written)?;
+            write_bytes(
+                text.as_deref().unwrap_or_default().as_bytes(),
+                out,
+                capacity,
+                out_written,
+            )?;
             write_out(out_found, u32::from(text.is_some()), "out_found")
         }
     })
@@ -238,8 +249,10 @@ pub unsafe extern "C" fn abyss_localization_known(
     out_written: *mut u32,
 ) -> i32 {
     guard(|| {
-        let listed: String =
-            languages::KNOWN.iter().map(|known| format!("{}\t{}\t{}\n", known.code, known.english, known.native)).collect();
+        let listed: String = languages::KNOWN
+            .iter()
+            .map(|known| format!("{}\t{}\t{}\n", known.code, known.english, known.native))
+            .collect();
         // SAFETY: forwarded to the caller's obligations.
         unsafe { write_text(&listed, out, capacity, out_written) }
     })
@@ -281,7 +294,10 @@ pub unsafe extern "C" fn abyss_localization_best_match(
         // SAFETY: forwarded to the caller's obligations.
         let wanted = unsafe { text_arg(wanted, "wanted") }?;
         // SAFETY: as above.
-        let given: Vec<String> = lines(unsafe { text_arg(languages, "languages") }?).into_iter().map(str::to_owned).collect();
+        let given: Vec<String> = lines(unsafe { text_arg(languages, "languages") }?)
+            .into_iter()
+            .map(str::to_owned)
+            .collect();
         let index = languages::best_match(wanted, &given)
             .and_then(|found| given.iter().position(|code| code == found))
             .map_or(-1, |index| index as i32);
@@ -330,7 +346,9 @@ pub unsafe extern "C" fn abyss_localization_categories(
     guard(|| {
         // SAFETY: forwarded to the caller's obligations.
         let code = unsafe { text_arg(code, "code") }?;
-        let bits = Localization::categories(code).into_iter().fold(0u32, |bits, category| bits | 1 << category as u32);
+        let bits = Localization::categories(code)
+            .into_iter()
+            .fold(0u32, |bits, category| bits | 1 << category as u32);
         // SAFETY: forwarded to the caller's obligation on `out_categories`.
         unsafe { write_out(out_categories, bits, "out_categories") }
     })
@@ -417,11 +435,15 @@ pub unsafe extern "C" fn abyss_localization_set_options(
 ///
 /// `code` must be a null-terminated UTF-8 string, and `out_right_to_left` valid for writing a `u32`.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn abyss_localization_right_to_left(code: *const c_char, out_right_to_left: *mut u32) -> i32 {
+pub unsafe extern "C" fn abyss_localization_right_to_left(
+    code: *const c_char,
+    out_right_to_left: *mut u32,
+) -> i32 {
     guard(|| {
         // SAFETY: forwarded to the caller's obligations.
         let code = unsafe { text_arg(code, "code") }?;
-        let found = languages::canonical(code).is_some_and(|code| abyss_core::localization::format::right_to_left(&code));
+        let found = languages::canonical(code)
+            .is_some_and(|code| abyss_core::localization::format::right_to_left(&code));
         // SAFETY: forwarded to the caller's obligation on `out_right_to_left`.
         unsafe { write_out(out_right_to_left, u32::from(found), "out_right_to_left") }
     })

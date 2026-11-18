@@ -199,7 +199,10 @@ fn a_pixel_camera_is_drawn_small_and_shown_large() {
     let back = screen_to_world(&world, camera, left).unwrap();
     assert!((back - Vec2::new(0.5 / 32.0 - 5.0, 0.0)).length() < 1.0 / 32.0, "{back}");
     let (through, along) = screen_ray(&world, camera, left).unwrap();
-    assert!((through.truncate() - back).length() < 1e-4, "a ray from where the point is, {through}");
+    assert!(
+        (through.truncate() - back).length() < 1e-4,
+        "a ray from where the point is, {through}"
+    );
     assert!((along - Vec3::NEG_Z).length() < 1e-4, "{along}");
     assert_eq!(shown_area(&world, camera), Some([-10.0, -5.625, 10.0, 5.625]));
     let marked = crate::gizmo::scene_markers(&mut world)

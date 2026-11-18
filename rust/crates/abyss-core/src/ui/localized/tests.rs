@@ -50,19 +50,26 @@ fn kept(world: &mut AbyssWorld, element: Entity) -> String {
 #[test]
 fn a_localized_text_says_its_entry_in_the_language_in_use() {
     let mut world = localized();
-    let element = world.bevy_world_mut().spawn((Node::default(), Text::new("Play now"), play())).id();
+    let element =
+        world.bevy_world_mut().spawn((Node::default(), Text::new("Play now"), play())).id();
     world.update_bevy().unwrap();
     assert_eq!(text(&mut world, element), "Play");
 
     world.localization().unwrap().set_language("ru").unwrap();
     world.update_bevy().unwrap();
-    assert_eq!((text(&mut world, element), kept(&mut world, element)), ("Играть".into(), "Play now".into()));
+    assert_eq!(
+        (text(&mut world, element), kept(&mut world, element)),
+        ("Играть".into(), "Play now".into())
+    );
 
     // Written over, as a scene loaded or the editor writes it.
     let (id, ..) = world.component_lookup("Text").unwrap();
     world.write_choice(element.to_bits(), id, "0", "\"Start\"").unwrap();
     world.update_bevy().unwrap();
-    assert_eq!((text(&mut world, element), kept(&mut world, element)), ("Играть".into(), "Start".into()));
+    assert_eq!(
+        (text(&mut world, element), kept(&mut world, element)),
+        ("Играть".into(), "Start".into())
+    );
 
     world.bevy_world_mut().get_mut::<LocalizedText>(element).unwrap().entry = 9;
     world.update_bevy().unwrap();
@@ -78,7 +85,10 @@ fn a_localized_text_says_its_entry_in_the_language_in_use() {
     world.update_bevy().unwrap();
     world.bevy_world_mut().entity_mut(element).remove::<LocalizedText>();
     world.update_bevy().unwrap();
-    assert_eq!((text(&mut world, element), kept(&mut world, element)), ("Start".into(), "Start".into()));
+    assert_eq!(
+        (text(&mut world, element), kept(&mut world, element)),
+        ("Start".into(), "Start".into())
+    );
     assert!(world.bevy_world_mut().get::<WrittenText>(element).is_none());
 }
 
@@ -89,7 +99,9 @@ fn nothing_is_filled_in_a_frame_where_nothing_moved() {
     let mut world = localized();
     let element = world.bevy_world_mut().spawn((Node::default(), Text::new("Play"), play())).id();
     world.update_bevy().unwrap();
-    let changed = |world: &mut AbyssWorld| world.bevy_world_mut().entity(element).get_ref::<Text>().unwrap().last_changed();
+    let changed = |world: &mut AbyssWorld| {
+        world.bevy_world_mut().entity(element).get_ref::<Text>().unwrap().last_changed()
+    };
     let was = changed(&mut world);
     world.update_bevy().unwrap();
     world.update_bevy().unwrap();
@@ -108,25 +120,52 @@ fn code_localizes_an_element_with_arguments() {
     let mut world = localized();
     let bevy = world.bevy_world_mut();
     let element = bevy.spawn((Node::default(), Text::new("Gold"))).id();
-    localize(bevy, element, MENU, 2, "Menu.Coins", vec![("count".into(), "5".into(), crate::localization::Kind::Text)]).unwrap();
+    localize(
+        bevy,
+        element,
+        MENU,
+        2,
+        "Menu.Coins",
+        vec![("count".into(), "5".into(), crate::localization::Kind::Text)],
+    )
+    .unwrap();
     assert_eq!(bevy.get::<Text>(element).unwrap().0, "5 coins");
-    localize(bevy, element, MENU, 2, "Menu.Coins", vec![("count".into(), "7".into(), crate::localization::Kind::Text)]).unwrap();
+    localize(
+        bevy,
+        element,
+        MENU,
+        2,
+        "Menu.Coins",
+        vec![("count".into(), "7".into(), crate::localization::Kind::Text)],
+    )
+    .unwrap();
     assert_eq!(bevy.get::<Text>(element).unwrap().0, "7 coins");
     world.update_bevy().unwrap();
-    assert_eq!((text(&mut world, element), kept(&mut world, element)), ("7 coins".into(), "Gold".into()));
+    assert_eq!(
+        (text(&mut world, element), kept(&mut world, element)),
+        ("7 coins".into(), "Gold".into())
+    );
 
     let bevy = world.bevy_world_mut();
     set_text(bevy, element, "Silver").unwrap();
     bevy.flush();
-    assert!(bevy.get::<LocalizedText>(element).is_none() && bevy.get::<LocalizedArguments>(element).is_none());
+    assert!(
+        bevy.get::<LocalizedText>(element).is_none()
+            && bevy.get::<LocalizedArguments>(element).is_none()
+    );
     world.update_bevy().unwrap();
-    assert_eq!((text(&mut world, element), kept(&mut world, element)), ("Silver".into(), "Silver".into()));
+    assert_eq!(
+        (text(&mut world, element), kept(&mut world, element)),
+        ("Silver".into(), "Silver".into())
+    );
 
     let bevy = world.bevy_world_mut();
     let bare = bevy.spawn(Node::default()).id();
     localize(bevy, bare, MENU, 1, "Menu.Play", Vec::new()).unwrap();
     assert_eq!(bevy.get::<Text>(bare).unwrap().0, "Play");
-    assert!(localize(bevy, Entity::from_bits(u64::MAX >> 1), MENU, 1, "Menu.Play", Vec::new()).is_err());
+    assert!(
+        localize(bevy, Entity::from_bits(u64::MAX >> 1), MENU, 1, "Menu.Play", Vec::new()).is_err()
+    );
 }
 
 /// Arguments changed in the world, as a Rust plugin changes them, fill the text again.
@@ -135,9 +174,18 @@ fn arguments_changed_in_the_world_fill_it_again() {
     let mut world = localized();
     let bevy = world.bevy_world_mut();
     let element = bevy.spawn((Node::default(), Text::new("Gold"))).id();
-    localize(bevy, element, MENU, 2, "Menu.Coins", vec![("count".into(), "5".into(), crate::localization::Kind::Text)]).unwrap();
+    localize(
+        bevy,
+        element,
+        MENU,
+        2,
+        "Menu.Coins",
+        vec![("count".into(), "5".into(), crate::localization::Kind::Text)],
+    )
+    .unwrap();
     world.update_bevy().unwrap();
-    world.bevy_world_mut().get_mut::<LocalizedArguments>(element).unwrap().0 = vec![("count".into(), "9".into(), crate::localization::Kind::Text)];
+    world.bevy_world_mut().get_mut::<LocalizedArguments>(element).unwrap().0 =
+        vec![("count".into(), "9".into(), crate::localization::Kind::Text)];
     world.update_bevy().unwrap();
     assert_eq!(text(&mut world, element), "9 coins");
 }

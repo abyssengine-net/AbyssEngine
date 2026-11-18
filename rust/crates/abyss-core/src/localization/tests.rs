@@ -27,7 +27,8 @@ fn strings(values: Vec<(Key, Value)>) -> Strings {
 fn game() -> Localization {
     let mut localization = Localization::default();
     localization.configure(&["en", "ru", "pt", "pt-BR"], "en", true).unwrap();
-    let coins = |one: &str, other: &str| plural(COUNT, &[(Category::One, one), (Category::Other, other)]);
+    let coins =
+        |one: &str, other: &str| plural(COUNT, &[(Category::One, one), (Category::Other, other)]);
     localization
         .set_strings(
             "en",
@@ -60,7 +61,12 @@ fn game() -> Localization {
             ]),
         )
         .unwrap();
-    localization.set_strings("pt", strings(vec![((MENU, 1), text("Jogar")), ((MENU, 2), text("Definições"))])).unwrap();
+    localization
+        .set_strings(
+            "pt",
+            strings(vec![((MENU, 1), text("Jogar")), ((MENU, 2), text("Definições"))]),
+        )
+        .unwrap();
     localization.set_strings("pt-BR", strings(vec![((MENU, 2), text("Configurações"))])).unwrap();
     localization
 }
@@ -72,7 +78,13 @@ fn strings_are_read_as_they_were_written() {
     let written = strings(vec![
         ((MENU, 7), text("Play")),
         ((MENU, 1), text("")),
-        ((HUD, 3), plural("lives", &[(Category::One, "один"), (Category::Many, "много"), (Category::Other, "")])),
+        (
+            (HUD, 3),
+            plural(
+                "lives",
+                &[(Category::One, "один"), (Category::Many, "много"), (Category::Other, "")],
+            ),
+        ),
     ]);
     let bytes = written.write();
     let read = Strings::read(&bytes).unwrap();
@@ -89,11 +101,22 @@ fn strings_are_read_as_they_were_written() {
     assert!(refused(&[bytes.as_slice(), &[0]].concat()).contains("1 bytes after"));
     assert!(refused(&[]).contains("end in the middle"));
 
-    let one = |kind: u8, payload: &[u8]| [&1u32.to_le_bytes()[..], &MENU.to_le_bytes(), &5u32.to_le_bytes(), &[kind], payload].concat();
+    let one = |kind: u8, payload: &[u8]| {
+        [&1u32.to_le_bytes()[..], &MENU.to_le_bytes(), &5u32.to_le_bytes(), &[kind], payload]
+            .concat()
+    };
     assert!(refused(&one(2, &[])).contains("kind 2"));
-    assert!(refused(&one(KIND_TEXT, &[&2u32.to_le_bytes()[..], &[0xff, 0xfe]].concat())).contains("not UTF-8"));
+    assert!(
+        refused(&one(KIND_TEXT, &[&2u32.to_le_bytes()[..], &[0xff, 0xfe]].concat()))
+            .contains("not UTF-8")
+    );
 
-    let twice = [&2u32.to_le_bytes()[..], &one(KIND_TEXT, &0u32.to_le_bytes())[4..], &one(KIND_TEXT, &0u32.to_le_bytes())[4..]].concat();
+    let twice = [
+        &2u32.to_le_bytes()[..],
+        &one(KIND_TEXT, &0u32.to_le_bytes())[4..],
+        &one(KIND_TEXT, &0u32.to_le_bytes())[4..],
+    ]
+    .concat();
     assert!(refused(&twice).contains("twice"));
 }
 
@@ -120,12 +143,23 @@ fn a_games_languages_are_used_as_they_are_set() {
     assert!(localization.strings("pt-BR").is_none());
 
     let before = localization.version();
-    for (languages, default) in [(&["ru", "xyz1"][..], "ru"), (&["ru", "RU"][..], "ru"), (&["ru"][..], "en")] {
-        assert!(matches!(localization.configure(languages, default, true), Err(AbyssError::InvalidStrings(_))));
+    for (languages, default) in
+        [(&["ru", "xyz1"][..], "ru"), (&["ru", "RU"][..], "ru"), (&["ru"][..], "en")]
+    {
+        assert!(matches!(
+            localization.configure(languages, default, true),
+            Err(AbyssError::InvalidStrings(_))
+        ));
     }
-    assert_eq!((localization.languages(), localization.version()), (&["ru".to_owned()][..], before));
+    assert_eq!(
+        (localization.languages(), localization.version()),
+        (&["ru".to_owned()][..], before)
+    );
     assert!(matches!(localization.set_language("de"), Err(AbyssError::InvalidStrings(_))));
-    assert!(matches!(localization.set_strings("de", Strings::default()), Err(AbyssError::InvalidStrings(_))));
+    assert!(matches!(
+        localization.set_strings("de", Strings::default()),
+        Err(AbyssError::InvalidStrings(_))
+    ));
 
     localization.configure(&[], "", true).unwrap();
     assert!(!localization.is_enabled());
@@ -185,7 +219,11 @@ fn a_plural_form_is_picked_by_the_found_languages_rules() {
     let mut sparse = game();
     let few_only = plural("n", &[(Category::Few, "a few")]);
     let few_and_other = plural("n", &[(Category::Few, "a few"), (Category::Other, "some")]);
-    let values = vec![((HUD, 5), plural("n", &[(Category::Other, "some")])), ((HUD, 6), few_only), ((HUD, 7), few_and_other)];
+    let values = vec![
+        ((HUD, 5), plural("n", &[(Category::Other, "some")])),
+        ((HUD, 6), few_only),
+        ((HUD, 7), few_and_other),
+    ];
     sparse.set_strings("en", strings(values)).unwrap();
     assert_eq!(sparse.format((HUD, 5), &[("n", "1", Kind::Text)]).unwrap(), "some");
     assert_eq!(sparse.format((HUD, 6), &[("n", "1", Kind::Text)]).unwrap(), "a few");
@@ -198,9 +236,15 @@ fn a_plural_form_is_picked_by_the_found_languages_rules() {
 fn arguments_go_where_their_names_are() {
     let arguments = [("score", "120", Kind::Text), ("name", "Ада", Kind::Text)];
     assert_eq!(fill("Score: {score}", &arguments, "en", Digits::Language), "Score: 120");
-    assert_eq!(fill("{name} has {score}, {name}!", &arguments, "en", Digits::Language), "Ада has 120, Ада!");
+    assert_eq!(
+        fill("{name} has {score}, {name}!", &arguments, "en", Digits::Language),
+        "Ада has 120, Ада!"
+    );
     assert_eq!(fill("{{score}} is {score}", &arguments, "en", Digits::Language), "{score} is 120");
-    assert_eq!(fill("{missing} and {score}", &arguments, "en", Digits::Language), "{missing} and 120");
+    assert_eq!(
+        fill("{missing} and {score}", &arguments, "en", Digits::Language),
+        "{missing} and 120"
+    );
     assert_eq!(fill("a } b { c", &arguments, "en", Digits::Language), "a } b { c");
     assert_eq!(fill("{sc{score}", &arguments, "en", Digits::Language), "{sc120");
     assert_eq!(fill("{score", &arguments, "en", Digits::Language), "{score");
@@ -212,7 +256,10 @@ fn arguments_go_where_their_names_are() {
 /// A language's plural categories are its rules', those a string's forms are written for.
 #[test]
 fn a_languages_categories_are_its_rules() {
-    assert_eq!(Localization::categories("ru"), [Category::One, Category::Few, Category::Many, Category::Other]);
+    assert_eq!(
+        Localization::categories("ru"),
+        [Category::One, Category::Few, Category::Many, Category::Other]
+    );
     assert_eq!(Localization::categories("ja"), [Category::Other]);
     if let Some(system) = system_language() {
         assert_eq!(languages::canonical(&system).as_deref(), Some(system.as_str()));
@@ -225,10 +272,19 @@ fn a_languages_categories_are_its_rules() {
 #[test]
 fn a_tables_identity_is_read_as_dotnet_writes_it() {
     // `Guid.Parse("0f8a3c2e7b1d4e5f9a6b8c7d6e5f4a3b").ToByteArray()`.
-    let dotnet = [0x2e, 0x3c, 0x8a, 0x0f, 0x1d, 0x7b, 0x5f, 0x4e, 0x9a, 0x6b, 0x8c, 0x7d, 0x6e, 0x5f, 0x4a, 0x3b];
+    let dotnet = [
+        0x2e, 0x3c, 0x8a, 0x0f, 0x1d, 0x7b, 0x5f, 0x4e, 0x9a, 0x6b, 0x8c, 0x7d, 0x6e, 0x5f, 0x4a,
+        0x3b,
+    ];
     assert_eq!(table_of("0f8a3c2e7b1d4e5f9a6b8c7d6e5f4a3b"), Some(u128::from_le_bytes(dotnet)));
     assert_eq!(table_of("0F8A3C2E7B1D4E5F9A6B8C7D6E5F4A3B"), Some(u128::from_le_bytes(dotnet)));
-    for wrong in ["", "0f8a3c2e", "0f8a3c2e-7b1d-4e5f-9a6b-8c7d6e5f4a3b", "0f8a3c2e7b1d4e5f9a6b8c7d6e5f4a3g", "0f8a3c2e7b1d4e5f9a6b8c7d6e5f4a3b0"] {
+    for wrong in [
+        "",
+        "0f8a3c2e",
+        "0f8a3c2e-7b1d-4e5f-9a6b-8c7d6e5f4a3b",
+        "0f8a3c2e7b1d4e5f9a6b8c7d6e5f4a3g",
+        "0f8a3c2e7b1d4e5f9a6b8c7d6e5f4a3b0",
+    ] {
         assert_eq!(table_of(wrong), None, "{wrong:?}");
     }
 }
@@ -245,13 +301,29 @@ fn an_argument_is_written_as_the_string_s_language_writes_its_kind() {
         "1\u{a0}234 монеты",
         "Russian's form for 1234, its number grouped"
     );
-    localization.set_strings("ru", strings(vec![((HUD, 2), text("Очки: {score}, {done:percent}, {score:weird}"))])).unwrap();
+    localization
+        .set_strings(
+            "ru",
+            strings(vec![((HUD, 2), text("Очки: {score}, {done:percent}, {score:weird}"))]),
+        )
+        .unwrap();
     let score = [("score", "1234567.5", Kind::Number), ("done", "0.45", Kind::Number)];
-    assert_eq!(localization.format((HUD, 2), &score).unwrap(), "Очки: 1\u{a0}234\u{a0}567,5, 45\u{a0}%, {score:weird}");
+    assert_eq!(
+        localization.format((HUD, 2), &score).unwrap(),
+        "Очки: 1\u{a0}234\u{a0}567,5, 45\u{a0}%, {score:weird}"
+    );
 
     localization.set_strings("ru", strings(vec![])).unwrap();
-    assert_eq!(localization.format((HUD, 2), &score).unwrap(), "Score: 1,234,567.5", "found in English, written as English writes it");
-    assert_eq!(localization.value(Kind::Number, "1234.5", "").as_deref(), Some("1\u{a0}234,5"), "a value in the language in use");
+    assert_eq!(
+        localization.format((HUD, 2), &score).unwrap(),
+        "Score: 1,234,567.5",
+        "found in English, written as English writes it"
+    );
+    assert_eq!(
+        localization.value(Kind::Number, "1234.5", "").as_deref(),
+        Some("1\u{a0}234,5"),
+        "a value in the language in use"
+    );
 }
 
 /// Digits told change what every number is written in, and what a string filled with one says.

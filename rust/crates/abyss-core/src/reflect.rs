@@ -842,10 +842,7 @@ mod tests {
 
         let (fields, complete) = describe_all(&Aimed::default());
         assert_eq!(field(&fields, "target").kind, FieldKind::Entity);
-        assert_eq!(
-            field(&fields, "target").offset as usize,
-            core::mem::offset_of!(Aimed, target)
-        );
+        assert_eq!(field(&fields, "target").offset as usize, core::mem::offset_of!(Aimed, target));
         assert_eq!(field(&fields, "weight").kind, FieldKind::F32);
         assert!(!complete);
     }
@@ -908,7 +905,10 @@ mod tests {
         assert_eq!(field(&fields, "step").kind, FieldKind::I8);
         assert_eq!(field(&fields, "depth").kind, FieldKind::I16);
         assert_eq!(field(&fields, "span").kind, FieldKind::U16);
-        assert_eq!((field(&fields, "steps").kind, field(&fields, "steps").count), (FieldKind::I16, 3));
+        assert_eq!(
+            (field(&fields, "steps").kind, field(&fields, "steps").count),
+            (FieldKind::I16, 3)
+        );
         assert_eq!(field(&fields, "depth").offset as usize, &raw const value.depth as usize - base);
         assert_eq!(field(&fields, "span").offset as usize, &raw const value.span as usize - base);
     }

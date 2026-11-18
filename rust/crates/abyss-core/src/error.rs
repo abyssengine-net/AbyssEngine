@@ -699,7 +699,9 @@ impl fmt::Display for AbyssError {
             Self::InvalidCameraEffect(why) => write!(f, "{why}"),
             Self::InvalidTiles(why) => write!(f, "a Tilemap's tiles cannot be read: {why}"),
             Self::InvalidLink(why) => write!(f, "{why}"),
-            Self::NoPage => write!(f, "there is no page to call: the game is not playing in a browser"),
+            Self::NoPage => {
+                write!(f, "there is no page to call: the game is not playing in a browser")
+            }
             Self::InvalidScreenshot(why) => write!(f, "{why}"),
             Self::InvalidRecording(why) => write!(f, "{why}"),
             Self::InvalidStrings(why) => write!(f, "{why}"),

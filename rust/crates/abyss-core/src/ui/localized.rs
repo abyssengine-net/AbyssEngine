@@ -91,7 +91,11 @@ pub(crate) fn fill(
             Some(kept) => text.is_changed() && text.0 != kept.shown,
             None => true,
         };
-        if !(all || rewritten || localized.is_changed() || arguments.as_ref().is_some_and(Ref::is_changed)) {
+        if !(all
+            || rewritten
+            || localized.is_changed()
+            || arguments.as_ref().is_some_and(Ref::is_changed))
+        {
             continue;
         }
         let written = match &kept {
@@ -113,15 +117,29 @@ pub(crate) fn fill(
 
 /// What a localized text says: its entry in the language in use, filled with its arguments; its
 /// name where no language it is looked for in has it; its own words while the game is not localized.
-pub fn said(localization: &Localization, localized: &LocalizedText, arguments: Option<&LocalizedArguments>, written: &str) -> String {
+pub fn said(
+    localization: &Localization,
+    localized: &LocalizedText,
+    arguments: Option<&LocalizedArguments>,
+    written: &str,
+) -> String {
     if !localization.is_enabled() {
         return written.to_owned();
     }
-    let given: Vec<Argument> =
-        arguments.map(|given| given.0.iter().map(|(name, value, kind)| (name.as_str(), value.as_str(), *kind)).collect()).unwrap_or_default();
+    let given: Vec<Argument> = arguments
+        .map(|given| {
+            given
+                .0
+                .iter()
+                .map(|(name, value, kind)| (name.as_str(), value.as_str(), *kind))
+                .collect()
+        })
+        .unwrap_or_default();
     table_of(&localized.table)
         .and_then(|table| localization.format((table, localized.entry), &given))
-        .unwrap_or_else(|| if localized.name.is_empty() { written.to_owned() } else { localized.name.clone() })
+        .unwrap_or_else(|| {
+            if localized.name.is_empty() { written.to_owned() } else { localized.name.clone() }
+        })
 }
 
 /// Runs as the component goes, a hook rather than an observer: an observer is an entity, and one
@@ -156,9 +174,18 @@ fn unfill(world: &mut World, entity: Entity) {
 /// # Errors
 ///
 /// [`crate::AbyssError::EntityNotFound`] when `entity` is none.
-pub fn localize(world: &mut World, entity: Entity, table: &str, entry: u32, name: &str, arguments: Vec<(String, String, Kind)>) -> crate::AbyssResult<()> {
+pub fn localize(
+    world: &mut World,
+    entity: Entity,
+    table: &str,
+    entry: u32,
+    name: &str,
+    arguments: Vec<(String, String, Kind)>,
+) -> crate::AbyssResult<()> {
     let localized = LocalizedText { table: table.to_owned(), entry, name: name.to_owned() };
-    let mut found = world.get_entity_mut(entity).map_err(|_| crate::AbyssError::EntityNotFound(entity.to_bits()))?;
+    let mut found = world
+        .get_entity_mut(entity)
+        .map_err(|_| crate::AbyssError::EntityNotFound(entity.to_bits()))?;
     if found.get::<LocalizedText>() != Some(&localized) {
         found.insert(localized.clone());
     }
@@ -174,11 +201,15 @@ pub fn localize(world: &mut World, entity: Entity, table: &str, entry: u32, name
             String::new()
         }
     };
-    let written = found.get::<WrittenText>().filter(|kept| kept.shown == text).map_or(text, |kept| kept.written.clone());
+    let written = found
+        .get::<WrittenText>()
+        .filter(|kept| kept.shown == text)
+        .map_or(text, |kept| kept.written.clone());
 
     // Filled now, so what the element says is read back at once, as code that gave it expects.
     if let Some(localization) = world.get_resource::<Localization>() {
-        let shown = said(localization, &localized, world.get::<LocalizedArguments>(entity), &written);
+        let shown =
+            said(localization, &localized, world.get::<LocalizedArguments>(entity), &written);
         let mut found = world.entity_mut(entity);
         if let Some(mut text) = found.get_mut::<Text>()
             && text.0 != shown
