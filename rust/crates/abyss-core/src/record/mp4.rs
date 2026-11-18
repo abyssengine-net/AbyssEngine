@@ -126,8 +126,8 @@ impl Mp4Writer {
     ) -> AbyssResult<(IMFSinkWriter, u32, Option<(u32, SoundSpec)>)> {
         let mf = started.functions;
         let attributes = mf.attributes(2)?;
-        // SAFETY: a key and a value on attributes alive for the call.
         tried(
+            // SAFETY: a key and a value on attributes alive for the call.
             unsafe {
                 attributes.SetUINT32(&MF_READWRITE_ENABLE_HARDWARE_TRANSFORMS, u32::from(hardware))
             },
@@ -302,8 +302,8 @@ fn add_video(mf: &Functions, writer: &IMFSinkWriter, spec: VideoSpec) -> AbyssRe
         &numbers,
         &shape,
     )?;
-    // SAFETY: as above; no encoding parameters.
     tried(
+        // SAFETY: as above; no encoding parameters.
         unsafe { writer.SetInputMediaType(stream, &input, None::<&IMFAttributes>) },
         "encode its pictures as H.264",
     )?;
@@ -341,8 +341,8 @@ fn add_sound(mf: &Functions, writer: &IMFSinkWriter, sound: SoundSpec) -> AbyssR
         ],
         &[],
     )?;
-    // SAFETY: as above; no encoding parameters.
     tried(
+        // SAFETY: as above; no encoding parameters.
         unsafe { writer.SetInputMediaType(stream, &input, None::<&IMFAttributes>) },
         "encode its sound as AAC",
     )?;

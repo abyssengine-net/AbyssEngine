@@ -179,7 +179,7 @@ impl Relation {
             // A remainder by a power of ten no larger than what is kept is read from the kept digits
             // alone; anything else of a longer number matches nothing.
             match self.modulo {
-                Some(by) if KEPT % by == 0 => Some(digits.low % by),
+                Some(by) if KEPT.is_multiple_of(by) => Some(digits.low % by),
                 Some(by) if !digits.longer => Some(digits.low % by),
                 None if !digits.longer => Some(digits.low),
                 _ => None,

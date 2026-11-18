@@ -1240,7 +1240,8 @@ mod tests {
         let mut snapshot = Snapshot::take(world.bevy_world(), &[], &[GAME]);
         assert_eq!(snapshot.changed(world.bevy_world()), None, "nothing done yet");
 
-        let changes: [(&str, Box<dyn Fn(&mut World)>); 7] = [
+        type Change = (&'static str, Box<dyn Fn(&mut World)>);
+        let changes: [Change; 7] = [
             (
                 "Transform on",
                 Box::new(move |bevy| {

@@ -730,7 +730,11 @@ pub(crate) fn apply_classes(
 /// which its sheets read as the same (`super::sheet`): beneath every rule, as its elements' own
 /// values are, so a sheet can set them itself; and made again as the safe area moves, the phone
 /// turned ([`crate::display::SafeArea`]).
-#[allow(clippy::too_many_arguments, reason = "one parameter for each thing a sheet is made of")]
+#[allow(
+    clippy::too_many_arguments,
+    clippy::type_complexity,
+    reason = "one parameter for each thing a sheet is made of, the documents in one query"
+)]
 pub(crate) fn compose(
     mut commands: Commands,
     mut events: MessageReader<AssetEvent<StyleSheet>>,

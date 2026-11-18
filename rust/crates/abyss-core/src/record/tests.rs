@@ -177,8 +177,8 @@ pub(in crate::record) mod windows_encoders {
 
         let (mut frames, mut squares) = (0u64, 0f64);
         while has_sound && let Some((_, bytes)) = next(&reader, audio) {
-            for sample in bytes.chunks_exact(2) {
-                let value = f64::from(i16::from_le_bytes([sample[0], sample[1]])) / 32768.0;
+            for sample in bytes.as_chunks::<2>().0 {
+                let value = f64::from(i16::from_le_bytes(*sample)) / 32768.0;
                 squares += value * value;
             }
             frames += bytes.len() as u64 / 4;

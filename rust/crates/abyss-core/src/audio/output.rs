@@ -167,8 +167,8 @@ impl DeviceOutput {
         if self.shared.heard.load(Ordering::Acquire)
             && let Ok(mut made) = self.shared.made.lock()
         {
-            for frame in out.chunks_exact(2) {
-                if made.push([frame[0], frame[1]]).is_err() {
+            for frame in out.as_chunks::<2>().0 {
+                if made.push(*frame).is_err() {
                     break;
                 }
             }

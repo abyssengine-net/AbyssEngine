@@ -76,8 +76,8 @@ fn copy_of(index: u64, width: u32, height: u32) -> Vec<u8> {
     let [r, g, b] = color(index);
     let mut bytes = vec![0; row * height as usize];
     for line in bytes.chunks_exact_mut(row) {
-        for pixel in line[..width as usize * 4].chunks_exact_mut(4) {
-            pixel.copy_from_slice(&[r, g, b, 255]);
+        for pixel in line[..width as usize * 4].as_chunks_mut::<4>().0 {
+            *pixel = [r, g, b, 255];
         }
     }
     bytes

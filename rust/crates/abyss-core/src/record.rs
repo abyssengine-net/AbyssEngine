@@ -82,7 +82,11 @@ impl VideoSpec {
     /// or above [`MOST_FPS`], or no bits a second.
     pub fn check(&self) -> AbyssResult<()> {
         let refused = |why: String| Err(AbyssError::InvalidRecording(why));
-        if self.width < 2 || self.height < 2 || self.width % 2 != 0 || self.height % 2 != 0 {
+        if self.width < 2
+            || self.height < 2
+            || !self.width.is_multiple_of(2)
+            || !self.height.is_multiple_of(2)
+        {
             return refused(format!(
                 "a video is an even number of pixels each way, not {} by {}",
                 self.width, self.height

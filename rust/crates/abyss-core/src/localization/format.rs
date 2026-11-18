@@ -619,7 +619,7 @@ fn dated(pattern: &str, moment: &Moment, formats: &Formats, own: Option<&str>) -
             run += 1;
         }
         at += run;
-        let twelve = if moment.hour % 12 == 0 { 12 } else { moment.hour % 12 };
+        let twelve = if moment.hour.is_multiple_of(12) { 12 } else { moment.hour % 12 };
         match c {
             'G' => out.push_str(formats.era),
             'y' | 'Y' | 'u' => {

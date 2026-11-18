@@ -53,7 +53,7 @@ pub fn nv12(
 
     for row in 0..height {
         let line = &rgba[row * stride..row * stride + width * 4];
-        for (x, pixel) in line.chunks_exact(4).enumerate() {
+        for (x, pixel) in line.as_chunks::<4>().0.iter().enumerate() {
             let [r, g, b] = [i32::from(pixel[0]), i32::from(pixel[1]), i32::from(pixel[2])];
             let value = (16 << 16) + y[0] * r + y[1] * g + y[2] * b + (1 << 15);
             luma[row * width + x] = (value >> 16).clamp(0, 255) as u8;
@@ -65,7 +65,7 @@ pub fn nv12(
         for x in 0..width / 2 {
             let mut sum = [0i32; 3];
             for line in [top, bottom] {
-                for pixel in line[x * 8..x * 8 + 8].chunks_exact(4) {
+                for pixel in line[x * 8..x * 8 + 8].as_chunks::<4>().0 {
                     for (channel, value) in sum.iter_mut().zip(pixel) {
                         *channel += i32::from(*value);
                     }
