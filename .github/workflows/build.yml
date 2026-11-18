@@ -79,6 +79,18 @@ jobs:
           IPHONEOS_DEPLOYMENT_TARGET: '18.0'
         run: cargo check -p abyss-player --target aarch64-apple-ios --target aarch64-apple-ios-sim
 
+      # winit with the scene life cycle, which a game's player for iOS is built with in place of the
+      # published one (rust/patches/README.md): checked from a copy, as the engine's workspace, which
+      # the folder is inside, does not take it as a member; run from rust/ for its toolchain, which
+      # has the targets.
+      - name: winit patched for iOS
+        working-directory: rust
+        env:
+          IPHONEOS_DEPLOYMENT_TARGET: '18.0'
+        run: |
+          cp -R patches/winit "$RUNNER_TEMP/winit"
+          cargo check --manifest-path "$RUNNER_TEMP/winit/Cargo.toml" --target aarch64-apple-ios --target aarch64-apple-ios-sim
+
   # OpenSSL and .NET's cryptography over it, built for Android with the runner's NDK
   # (tools/android-openssl/build.sh), for the SDK every editor carries: a game built for Android
   # links them, as Android gives an app no OpenSSL. The shim is the source of the .NET this run

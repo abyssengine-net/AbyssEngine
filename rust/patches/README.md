@@ -18,3 +18,25 @@ Only a game built for Android uses it, as its player's crate names it
 (`dotnet/build/player-android/Cargo.toml.in`); the editor and every other build of the engine use
 wgpu-hal as published. Take it out when a wgpu 30 release carries #10264: the folder, the
 `[patch.crates-io]` of that template, and its line in `dotnet/sdk/AbyssEngine.Sdk.csproj`.
+
+## winit 0.30.13
+
+winit as Bevy 0.20.1 has it, with [rust-windowing/winit#4723](https://github.com/rust-windowing/winit/pull/4723)'s
+own backport to 0.30.13 applied (its author's branch `uiscene-minimal-v0.30` of molenick/winit,
+commit 94d6a23c42): `UIScene` and `UIWindowScene` among objc2-ui-kit's features in `Cargo.toml` and
+`Cargo.toml.orig`, a `scenes` capability in `src/platform_impl/ios/app_state.rs`, and in
+`src/platform_impl/ios/window.rs` a new window attached to the scene connected, where the iOS it runs
+on has scenes. One change of the engine's own beside it: the window is attached before its root view
+controller is set rather than after, as a controller set before takes no orientation from the scene,
+and a landscape game's window then had a portrait one's safe area, its insets at the top and the
+bottom where the notch is at a side (checked in the iPhone 16e simulator, a landscape app's inner
+rectangle 2532 by 927 at 0, 141 against 2250 by 1110 at 141, 0 without the scene manifest, and the
+same as without once the order is changed, turned or not). Nothing else of it changed. An app built with the iOS 27 SDK launches only with
+UIKit's scene life cycle, which an app adopts by declaring a scene manifest in its `Info.plist`, as
+every iOS app the editor builds does (`IOSBundle.InfoPlist`); and in such an app winit 0.30.13 makes
+a window no scene shows.
+
+Only a game built for iOS uses it, as its player's manifest is given `dotnet/build/player/ios-patch.toml`
+after the rest; the editor and every other build use winit as published. Take it out when a winit
+0.30 release carries #4723: the folder, that file and the line of `dotnet/build/Abyss.Game.targets`
+that writes it.

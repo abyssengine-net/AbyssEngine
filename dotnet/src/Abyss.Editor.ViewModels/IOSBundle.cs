@@ -438,6 +438,28 @@ public static class IOSBundle
             Entry("NSHumanReadableCopyright", copyright);
         }
 
+        // UIKit's scene life cycle, which an app built with the iOS 27 SDK launches only with: one
+        // scene, of no delegate of its own, which winit attaches its window to
+        // (rust/patches/winit, src/platform_impl/ios/window.rs).
+        plist.Append("""
+            	<key>UIApplicationSceneManifest</key>
+            	<dict>
+            		<key>UIApplicationSupportsMultipleScenes</key>
+            		<false/>
+            		<key>UISceneConfigurations</key>
+            		<dict>
+            			<key>UIWindowSceneSessionRoleApplication</key>
+            			<array>
+            				<dict>
+            					<key>UISceneConfigurationName</key>
+            					<string>Default Configuration</string>
+            				</dict>
+            			</array>
+            		</dict>
+            	</dict>
+
+            """);
+
         // iPhone and iPad, as UIKit numbers them.
         plist.Append("\t<key>UIDeviceFamily</key>\n\t<array>\n\t\t<integer>1</integer>\n\t\t<integer>2</integer>\n\t</array>\n");
         plist.Append("\t<key>UILaunchScreen</key>\n\t<dict/>\n");

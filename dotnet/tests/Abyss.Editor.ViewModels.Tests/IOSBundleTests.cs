@@ -63,8 +63,9 @@ public sealed class IOSBundleTests : IDisposable
     /// <summary>
     /// <c>Info.plist</c> names the app as Player does, its version three numbers and its build number,
     /// the bundle identifier it was given, iPhone and iPad, iOS 18 the oldest, a launch screen, the
-    /// Simulator's SDK it was built with, no encryption of its own, and the status bar and the
-    /// orientations Player chose; and what Xcode and Mac built it, where that was read, as Xcode says it.
+    /// Simulator's SDK it was built with, no encryption of its own, UIKit's scene life cycle, and the
+    /// status bar and the orientations Player chose; and what Xcode and Mac built it, where that was
+    /// read, as Xcode says it.
     /// </summary>
     [Fact]
     public void TheInfoPlistSaysWhatTheAppIs()
@@ -86,6 +87,15 @@ public sealed class IOSBundleTests : IDisposable
         Assert.Contains("<string>© ", plist, StringComparison.Ordinal);
         Assert.Contains("<key>CFBundleVersion</key>\n\t<string>1</string>", plist, StringComparison.Ordinal);
         Assert.Contains("<key>ITSAppUsesNonExemptEncryption</key>\n\t<false/>", plist, StringComparison.Ordinal);
+
+        // The scene life cycle: one scene of the application's role, no delegate, not several.
+        System.Xml.Linq.XElement root = System.Xml.Linq.XDocument.Parse(plist).Root!.Element("dict")!;
+        System.Xml.Linq.XElement Under(System.Xml.Linq.XElement dict, string key) => dict.Elements("key").First(each => each.Value == key).ElementsAfterSelf().First();
+        System.Xml.Linq.XElement scenes = Under(root, "UIApplicationSceneManifest");
+        Assert.Equal("false", Under(scenes, "UIApplicationSupportsMultipleScenes").Name.LocalName);
+        System.Xml.Linq.XElement scene = Assert.Single(Under(Under(scenes, "UISceneConfigurations"), "UIWindowSceneSessionRoleApplication").Elements("dict"));
+        Assert.Equal(["UISceneConfigurationName"], scene.Elements("key").Select(key => key.Value));
+        Assert.Equal("Default Configuration", Under(scene, "UISceneConfigurationName").Value);
         Assert.DoesNotContain("DTXcode", plist, StringComparison.Ordinal);
 
         string built = IOSBundle.InfoPlist(Simulator with { BuildNumber = 42, Toolchain = new XcodeToolchain("2611", "17B100", "23B77", "25F84") }, player, "Orbit");

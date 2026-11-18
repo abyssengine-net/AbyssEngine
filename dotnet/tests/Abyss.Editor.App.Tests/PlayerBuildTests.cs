@@ -529,6 +529,30 @@ public sealed class PlayerBuildTests : IDisposable
         return (process.ExitCode, output, errors.Result);
     }
 
+    /// <summary>
+    /// Each crate patched until its next release (rust/patches) is the version the engine's lock
+    /// names, so a game's player builds with it, where cargo would pass a patch of another version
+    /// over with a warning and build the published one; and an iPhone's app patches winit with its
+    /// folder there, which an iOS 27 SDK's app launches only with.
+    /// </summary>
+    [Fact]
+    public void EachPatchedCrateIsTheVersionTheEngineLocks()
+    {
+        string rust = Path.Combine(Repository(), "rust");
+        string locked = File.ReadAllText(Path.Combine(rust, "Cargo.lock")).ReplaceLineEndings("\n");
+        string[] patched = Directory.GetDirectories(Path.Combine(rust, "patches"));
+        Assert.Contains(patched, folder => Path.GetFileName(folder) == "winit");
+        foreach (string folder in patched)
+        {
+            string name = Path.GetFileName(folder);
+            string version = System.Text.RegularExpressions.Regex.Match(File.ReadAllText(Path.Combine(folder, "Cargo.toml")), "^version = \"([^\"]+)\"", System.Text.RegularExpressions.RegexOptions.Multiline).Groups[1].Value;
+            Assert.Contains($"name = \"{name}\"\nversion = \"{version}\"\n", locked, StringComparison.Ordinal);
+        }
+
+        string ios = File.ReadAllText(Path.Combine(Repository(), "dotnet", "build", "player", "ios-patch.toml"));
+        Assert.Contains("[patch.crates-io]\nwinit = { path = '@ABYSS_RUST@patches/winit' }", ios.ReplaceLineEndings("\n"), StringComparison.Ordinal);
+    }
+
     private static string Repository()
     {
         for (DirectoryInfo? folder = new(AppContext.BaseDirectory); folder is not null; folder = folder.Parent)

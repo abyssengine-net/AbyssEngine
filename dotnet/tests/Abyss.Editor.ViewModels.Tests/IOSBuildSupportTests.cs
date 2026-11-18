@@ -2,7 +2,7 @@ using Abyss.Editor.ViewModels;
 
 namespace Abyss.Editor.ViewModels.Tests;
 
-/// <summary>Which Xcode an iOS build is made with: the first with SDKs for iOS and the Simulator older than the scene life cycle's.</summary>
+/// <summary>Which Xcode an iOS build is made with: the first with SDKs for iOS and the Simulator.</summary>
 public sealed class IOSBuildSupportTests : IDisposable
 {
     private readonly string _root = Path.Combine(Path.GetTempPath(), $"abyss-ios-support-{Guid.NewGuid():N}");
@@ -44,22 +44,18 @@ public sealed class IOSBuildSupportTests : IDisposable
     }
 
     /// <summary>
-    /// An Xcode whose iOS SDK is 27 or later is passed over for an older one, as its apps launch only
-    /// with the scene life cycle; with none older, the build says why it cannot use it.
+    /// An Xcode whose iOS SDK is 27 or later is built with as any other, its apps launching with the
+    /// scene life cycle every app adopts.
     /// </summary>
     [Fact]
-    public void AnSdkWhoseAppsNeedTheSceneLifeCycleIsPassedOver()
+    public void AnXcodeWithTheIOS27SdkIsBuiltWith()
     {
         string newer = Xcode("Xcode-beta.app", "27.0");
         string older = Xcode("Xcode.app", "26.1");
 
-        Assert.Equal("26.1", IOSBuildSupport.Find(null, Developer(newer), [newer, older], out _)?.Sdk);
-
-        Assert.Null(IOSBuildSupport.Find(null, Developer(newer), [newer], out IReadOnlyList<string> missing));
-        string said = Assert.Single(missing);
-        Assert.Contains("older than 27", said, StringComparison.Ordinal);
-        Assert.Contains("iOS 27.0 SDK", said, StringComparison.Ordinal);
-        Assert.Contains("scene life cycle", said, StringComparison.Ordinal);
+        Assert.Equal("27.0", IOSBuildSupport.Find(null, Developer(newer), [newer, older], out IReadOnlyList<string> missing)?.Sdk);
+        Assert.Empty(missing);
+        Assert.Equal("27.0", IOSBuildSupport.Find(null, null, [newer], out _)?.Sdk);
     }
 
     /// <summary>With no Xcode at all, the build asks for one, from the App Store, with its iOS platform.</summary>
@@ -80,8 +76,6 @@ public sealed class IOSBuildSupportTests : IDisposable
 
         Assert.Equal(["Xcode.app", "Xcode-beta.app"], IOSBuildSupport.Installed(_root).Select(Path.GetFileName));
         Assert.Empty(IOSBuildSupport.Installed(Path.Combine(_root, "nowhere")));
-        Assert.Equal(26, IOSBuildSupport.Major("26.1"));
-        Assert.Equal(int.MaxValue, IOSBuildSupport.Major("next"));
     }
 
     /// <summary>An Xcode app in the test's folder, with the SDKs asked for at a version, each with its <c>SDKSettings.json</c>.</summary>

@@ -1,0 +1,6 @@
+
+# For iOS alone, written after the rest: winit with the scene life cycle an app built with the iOS 27
+# SDK launches only with, from rust-windowing/winit#4723, until a release of winit carries it (see
+# rust/patches/README.md).
+[patch.crates-io]
+winit = { path = '@ABYSS_RUST@patches/winit' }

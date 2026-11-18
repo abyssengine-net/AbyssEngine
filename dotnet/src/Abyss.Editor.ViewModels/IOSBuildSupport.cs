@@ -35,18 +35,15 @@ public delegate IOSTools? IOSToolsFinder(out IReadOnlyList<string> missing);
 /// Xcode found to NativeAOT, rustc and cc in <c>DEVELOPER_DIR</c>, which <c>xcrun</c> reads first.
 /// </para>
 /// <para>
-/// <b>An iOS SDK older than <see cref="FirstSceneSdk"/></b>: an app built with it launches only with
-/// UIKit's scene life cycle ("UIScene life cycle is required for apps built with this SDK"), and the
-/// engine's window, winit 0.30's, starts with an app delegate alone
-/// (<c>src/platform_impl/ios/event_loop.rs</c>, <c>UIApplicationMain</c>). An app built with an older
-/// SDK launches on iOS 27 as well.
+/// <b>Any iOS SDK</b>: an app built with the iOS 27 SDK or a later one launches only with UIKit's
+/// scene life cycle ("UIScene life cycle is required for apps built with this SDK"), which every app
+/// the editor builds adopts, its <c>Info.plist</c> declaring a scene manifest
+/// (<see cref="IOSBundle.InfoPlist"/>) and its winit attaching the window to the scene
+/// (<c>rust/patches/winit</c>).
 /// </para>
 /// </remarks>
 public static class IOSBuildSupport
 {
-    /// <summary>The iOS SDK whose apps launch only with the scene life cycle, which the engine does not have yet.</summary>
-    public const int FirstSceneSdk = 27;
-
     /// <summary>Rust's targets for an iPhone and for the Simulator, which rustup adds.</summary>
     public static IReadOnlyList<string> RustTargets { get; } = ["aarch64-apple-ios", "aarch64-apple-ios-sim"];
 
@@ -79,15 +76,13 @@ public static class IOSBuildSupport
             }
         }
 
-        if (xcodes.FirstOrDefault(xcode => Major(xcode.Sdk) < FirstSceneSdk) is { } usable)
+        if (xcodes.FirstOrDefault() is { } usable)
         {
             missing = [];
             return usable;
         }
 
-        missing = xcodes.Count == 0
-            ? ["Xcode, from the App Store, with its iOS platform (Xcode > Settings > Components)"]
-            : [$"an Xcode whose iOS SDK is older than {FirstSceneSdk}: an app built with {xcodes[0].Developer}'s iOS {xcodes[0].Sdk} SDK launches only with UIKit's scene life cycle, which the engine does not have yet, and Xcode 26 builds one that launches on every iOS from 18"];
+        missing = ["Xcode, from the App Store, with its iOS platform (Xcode > Settings > Components)"];
         return null;
     }
 
@@ -170,10 +165,6 @@ public static class IOSBuildSupport
 
         return numbers[0] is >= 1 and <= 99 ? string.Create(CultureInfo.InvariantCulture, $"{numbers[0]:00}{numbers[1]}{numbers[2]}") : null;
     }
-
-    /// <summary>The major number of an SDK's version, <c>26</c> of <c>26.1</c>; the largest there is where it has none, which no build takes.</summary>
-    internal static int Major(string version) =>
-        int.TryParse(version.Split('.')[0], NumberStyles.None, CultureInfo.InvariantCulture, out int major) ? major : int.MaxValue;
 
     /// <summary>The Xcodes in a folder, <c>Xcode.app</c> and <c>Xcode-beta.app</c> among them, the newest name first; none where it cannot be read.</summary>
     internal static IEnumerable<string> Installed(string folder)

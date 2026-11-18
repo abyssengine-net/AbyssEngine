@@ -210,6 +210,8 @@
     <!-- The crate: written afresh each time, and its lock the engine's to start from, so it is built with the versions the engine is. -->
     <MakeDir Directories="$(AbyssPlayerCrate);$(AbyssPlayerCrate).cargo;$(AbyssPlayerOutput)" />
     <WriteLinesToFile File="$(AbyssPlayerManifest)" Lines="$(AbyssPlayerManifestText)" Overwrite="true" />
+    <!-- For an iPhone's app, the crates patched until their next release that iOS needs (rust/patches/README.md). -->
+    <WriteLinesToFile Condition="'$(AbyssPlayerIOS)' == 'true'" File="$(AbyssPlayerManifest)" Lines="$([System.IO.File]::ReadAllText('$(AbyssPlayerTemplates)ios-patch.toml').Replace('@ABYSS_RUST@', '$(AbyssRustRoot)'))" Overwrite="false" />
     <Copy SourceFiles="$(AbyssPlayerTemplates)main.rs;$(AbyssPlayerTemplates)build.rs" DestinationFolder="$(AbyssPlayerCrate)" SkipUnchangedFiles="true" />
     <WriteLinesToFile File="$(AbyssPlayerCrate).cargo\config.toml" Lines="$(AbyssPlayerConfigText)" Overwrite="true" WriteOnlyWhenDifferent="true" />
     <Copy SourceFiles="$(AbyssRustRoot)Cargo.lock" DestinationFolder="$(AbyssPlayerCrate)" Condition="!Exists('$(AbyssPlayerCrate)Cargo.lock')" />
