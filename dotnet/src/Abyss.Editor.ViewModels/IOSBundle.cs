@@ -168,6 +168,8 @@ public static class IOSBundle
     public static string ExportOptions(IOSChoice ios, bool upload)
     {
         ArgumentNullException.ThrowIfNull(ios);
+
+        // A raw string's lines end as its file's do, which a Windows checkout makes \r\n.
         return $"""
             <?xml version="1.0" encoding="UTF-8"?>
             <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -188,7 +190,7 @@ public static class IOSBundle
             </dict>
             </plist>
 
-            """;
+            """.ReplaceLineEndings("\n");
     }
 
     /// <summary>What an app carries its privacy manifest as, beside its <c>Info.plist</c>.</summary>

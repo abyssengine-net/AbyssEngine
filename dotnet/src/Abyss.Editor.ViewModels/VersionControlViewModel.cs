@@ -565,7 +565,8 @@ public sealed partial class VersionControlViewModel : ObservableObject
     public void Finish() => _tail.Wait();
 
     /// <summary>The engine's <c>.gitignore</c> for a game made without one, as its templates have it.</summary>
-    internal const string GameIgnore = """
+    /// <remarks>Its lines end in <c>\n</c> whatever this file's checkout ends them with, which a raw string takes on.</remarks>
+    internal static readonly string GameIgnore = """
         # What .NET builds
         bin/
         obj/
@@ -584,7 +585,7 @@ public sealed partial class VersionControlViewModel : ObservableObject
         .idea/
         *.user
 
-        """;
+        """.ReplaceLineEndings("\n");
 
     /// <summary>A fetch, pull or push: what it says while it runs, what it asks Git, and what it says where it fails; nothing said for one by itself.</summary>
     private void Remote(string? doing, string[] arguments, string? failed)
