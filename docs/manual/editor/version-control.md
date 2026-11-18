@@ -61,6 +61,29 @@ The list at the top left shows the branch you are on. Pick another to switch to 
 
 They need a remote; add one with `git remote add origin <address>`. What went wrong is shown under the list, as Git said it.
 
+While one runs, a bar under the buttons shows how far it is, as Git says it, such as `Writing objects: 45% (9/20)`. While [large files](#large-files) move, it shows how much of them, how many are done and how fast they go, such as `Uploading large files: 45 MB of 120 MB, 2 of 5 files, 3.2 MB/s`.
+
+## Large files
+
+Git keeps every version of every file, so a game's textures, models and sounds make each clone heavier with every change. Git LFS keeps those files on a server of their own: the repository holds a small pointer in their place, and a checkout downloads only the versions it needs. Set it up under **Edit ▸ Project Settings ▸ Version Control ▸ Large Files**.
+
+| Storage | Where the files are kept |
+| --- | --- |
+| **Abyss Engine** | The storage of the game's [online project](online-projects.md) on abyssengine.net. Offered when the game is linked to one and the storage is open to you; while it is tried, that is the site's staff only, with up to 5 GB a file and 10 GB a project. **Kept** shows how much the project holds. |
+| **Git host's own** | The Git LFS of the host your remote is on, such as GitHub or GitLab. |
+| **Custom URL** | A Git LFS server of your own: type its address in **Server**. |
+| **Off** | Git keeps every file itself. |
+
+**Files** ticks the kinds of file kept in Git LFS: Images, Models, Audio, Video and Fonts. Hold the pointer over one to see its file types. A storage picked for the first time ticks them all.
+
+The editor writes its lines into the game's `.gitattributes` between two marker lines, leaving any of your own as they are, and the server into `.lfsconfig` at the root of the repository. When a kind is ticked or unticked, the files of that kind already committed are added again, so they show as changed in the Version Control panel; commit them, with `.gitattributes`, to move them into Git LFS or back out. History stays as it was.
+
+Git LFS has to be on the computer: Git for Windows includes it, and on a computer without it the page shows **Get Git LFS**. Everyone who clones the game needs it too.
+
+With Abyss Engine storage, the editor hands its sign-in to Git's credential store, such as Windows Credential Manager or the macOS keychain, so a push from the editor, the command line or another Git client signs in. Signing out of the editor takes it back.
+
+Files pushed before a change of storage stay where they were. To copy them all to the new one, run `git lfs push --all origin` once.
+
 ## In the Project panel
 
 Each changed file's tile shows its badge at the bottom right of its picture, from the table above, and a folder with a change inside it shows an amber dot there. In the list view, the mark is at the right end of the row.

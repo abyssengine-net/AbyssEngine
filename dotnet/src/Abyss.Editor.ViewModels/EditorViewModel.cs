@@ -513,6 +513,7 @@ public sealed class EditorViewModel : ObservableObject
         VariantsPage = new ShaderVariantsPageViewModel(Variants, () => Project.Shaders);
         VersionControl = new VersionControlViewModel(() => Project.PutInTrash);
         Services = new OnlineProjectViewModel(() => Account);
+        LargeFiles = new LargeFilesViewModel(VersionControl, Services);
 
         // And every asset of the game written into the pack a built game reads, from all three.
         Pack = new PackBuilder(engine, Project, Textures, Models, Variants)
@@ -850,6 +851,9 @@ public sealed class EditorViewModel : ObservableObject
 
     /// <summary>Project Settings' Services: the online project the game is linked to; see <see cref="OnlineProjectViewModel"/>.</summary>
     public OnlineProjectViewModel Services { get; }
+
+    /// <summary>Project Settings ▸ Version Control's Large Files: the game's Git LFS; see <see cref="LargeFilesViewModel"/>.</summary>
+    public LargeFilesViewModel LargeFiles { get; }
 
     /// <summary>
     /// Whether the project is looked at with Git as it opens: on in the editor; off in a build from
@@ -1915,6 +1919,7 @@ public sealed class EditorViewModel : ObservableObject
         Variants.Pump();
         VersionControl.Pump();
         Services.Pump();
+        LargeFiles.Pump();
         Pack.Pump();
         Build.Pump();
         BuildSettings.Pump();

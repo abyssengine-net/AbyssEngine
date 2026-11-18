@@ -152,6 +152,64 @@ public sealed partial class PanelsTests
     }
 
     /// <summary>
+    /// Project Settings ▸ Version Control's Large Files: the Git host's own storage picked keeps every kind in Git
+    /// LFS, the game's picture moved in for the next commit; Images clicked takes the kind out, and Off all of them.
+    /// </summary>
+    [Fact]
+    public void ProjectSettingsKeepsTheGamesLargeFilesInGitLfs()
+    {
+        Environment.SetEnvironmentVariable("GIT_AUTHOR_NAME", "Tester");
+        Environment.SetEnvironmentVariable("GIT_AUTHOR_EMAIL", "tester@example.com");
+        Environment.SetEnvironmentVariable("GIT_COMMITTER_NAME", "Tester");
+        Environment.SetEnvironmentVariable("GIT_COMMITTER_EMAIL", "tester@example.com");
+        using var folder = new Folders("rock.mat");
+        File.WriteAllBytes(Path.Combine(folder.Root, "rock.png"), [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 1, 2, 3]);
+        (ProjectStamp.Now with { VersionControl = ProjectStamp.Git }).Write(folder.Home);
+        Git(folder.Home, "init", "--quiet", "--initial-branch=main");
+        Git(folder.Home, "add", "--all");
+        Git(folder.Home, "commit", "--quiet", "--message", "first");
+
+        using World world = World.Create(new WorldSetup { Assets = new AssetSetup(folder.Root) });
+        world.EnablePainting();
+        using GuiRuntime gui = Start(world);
+        var editor = new EditorViewModel(new Immediately(world)) { UsesGit = true };
+        editor.Project.Scan(folder.Root, AssetDatabase.Open(folder.Root), ["scripts"]);
+        var panels = new Panels(editor);
+        Settle(gui, panels);
+        editor.VersionControl.Finish();
+        editor.Show();
+        Settle(gui, panels);
+        Assert.Equal((GitPresence.Repository, (bool?)true), (editor.VersionControl.Presence, editor.VersionControl.LfsInstalled));
+        Assert.Equal(LfsStorage.Off, editor.LargeFiles.Storage);
+
+        OnEdit(gui, panels, "Edit/Project Settings...");
+        Click(gui, panels, Middle(panels.SettingsPlaces[$"category:{ProjectSettingsViewModel.VersionControlCategory}"]));
+        Click(gui, panels, Middle(panels.SettingsPlaces["large-files-storage"]));
+        Click(gui, panels, Middle(panels.SettingsPlaces[$"large-files-storage:{LfsStorage.GitHost}"]));
+        editor.VersionControl.Finish();
+        editor.Show();
+        Settle(gui, panels);
+        Assert.Equal(LfsStorage.GitHost, editor.LargeFiles.Storage);
+        Assert.Contains(GitLfs.LineOf("png"), File.ReadAllText(Path.Combine(folder.Home, GitLfs.AttributesName)), StringComparison.Ordinal);
+        Assert.StartsWith("version https://git-lfs.github.com/spec/v1", Git(folder.Home, "show", ":assets/rock.png"), StringComparison.Ordinal);
+
+        Click(gui, panels, Middle(panels.SettingsPlaces[$"large-files-kind:{LfsKind.Images}"]));
+        editor.VersionControl.Finish();
+        editor.Show();
+        Settle(gui, panels);
+        Assert.DoesNotContain(LfsKind.Images, editor.LargeFiles.Kinds);
+        Assert.Contains(LfsKind.Audio, editor.LargeFiles.Kinds);
+
+        Click(gui, panels, Middle(panels.SettingsPlaces["large-files-storage"]));
+        Click(gui, panels, Middle(panels.SettingsPlaces[$"large-files-storage:{LfsStorage.Off}"]));
+        editor.VersionControl.Finish();
+        editor.Show();
+        Settle(gui, panels);
+        Assert.Equal(LfsStorage.Off, editor.LargeFiles.Storage);
+        Assert.False(File.Exists(Path.Combine(folder.Home, GitLfs.AttributesName)));
+    }
+
+    /// <summary>
     /// Show in Explorer on a changed file the Project panel does not list, the game's settings/project.json, shows it
     /// in the platform's file manager all the same; one the panel lists is picked there as it is shown.
     /// </summary>

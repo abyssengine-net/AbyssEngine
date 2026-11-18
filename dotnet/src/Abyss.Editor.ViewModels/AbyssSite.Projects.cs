@@ -72,6 +72,23 @@ public sealed partial class AbyssSite
         return [.. answer.RootElement.EnumerateArray().Select(team => new SiteTeam(Text(team, "name"), Text(team, "displayName")))];
     }
 
+    /// <summary>Whether the website's Git LFS storage is open to the account, and how much it keeps.</summary>
+    /// <exception cref="SiteException">The website refused it, or could not be reached.</exception>
+    public async Task<SiteLfsStorage> LfsStorageAsync(string token, CancellationToken cancellationToken)
+    {
+        using HttpRequestMessage request = Asking(HttpMethod.Get, "/api/v1/projects/lfs", token);
+        using JsonDocument answer = await SendAsync(request, cancellationToken).ConfigureAwait(false)
+            ?? throw new SiteException("The website said nothing of its Git LFS storage.");
+        JsonElement root = answer.RootElement;
+        return new SiteLfsStorage(
+            root.TryGetProperty("open", out JsonElement open) && open.ValueKind == JsonValueKind.True,
+            Number(root, "projectQuota"),
+            Number(root, "fileMaxSize"));
+    }
+
+    /// <summary>Where git-lfs keeps the large files of the online project <paramref name="id"/>, as a game's <c>.lfsconfig</c> names it.</summary>
+    public Uri LfsAddress(Guid id) => new(Address, $"/api/v1/projects/{id:D}/lfs");
+
     private static OnlineProject ProjectOf(JsonElement root)
     {
         JsonElement owner = root.GetProperty("owner");
@@ -81,8 +98,12 @@ public sealed partial class AbyssSite
             Text(owner, "name"),
             Text(owner, "displayName"),
             Optional(owner, "kind") == "Team",
-            Text(root, "role"));
+            Text(root, "role"),
+            Number(root, "lfsUsed"));
     }
+
+    private static long Number(JsonElement root, string name) =>
+        root.TryGetProperty(name, out JsonElement value) && value.ValueKind == JsonValueKind.Number ? value.GetInt64() : 0;
 }
 
 /// <summary>An online project, as the website tells the account of it.</summary>
@@ -92,7 +113,14 @@ public sealed partial class AbyssSite
 /// <param name="OwnerDisplayName">What the website shows its owner as.</param>
 /// <param name="Team">Whether it is a team's, which its members use.</param>
 /// <param name="Role">What the account may do with it: Owner, Admin or Member.</param>
-public sealed record OnlineProject(Guid Id, string Name, string Owner, string OwnerDisplayName, bool Team, string Role);
+/// <param name="LfsUsed">How many bytes its Git LFS storage on the website keeps.</param>
+public sealed record OnlineProject(Guid Id, string Name, string Owner, string OwnerDisplayName, bool Team, string Role, long LfsUsed = 0);
 
 /// <summary>A team the account owns or administers, by its name and what the website shows it as.</summary>
 public sealed record SiteTeam(string Name, string DisplayName);
+
+/// <summary>The website's Git LFS storage, as the account may use it.</summary>
+/// <param name="Open">Whether it is open to the account.</param>
+/// <param name="ProjectQuota">How many bytes one project keeps at most.</param>
+/// <param name="FileMaxSize">How many bytes one file is at most.</param>
+public sealed record SiteLfsStorage(bool Open, long ProjectQuota, long FileMaxSize);

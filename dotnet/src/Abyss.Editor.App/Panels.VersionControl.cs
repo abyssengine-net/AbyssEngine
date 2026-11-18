@@ -304,6 +304,19 @@ internal sealed partial class Panels
         ImGui.SetCursorPosX(MathF.Max(ImGui.GetCursorPosX(), ImGui.GetCursorPosX() + ImGui.GetContentRegionAvail().X - wide));
         ImGui.AlignTextToFramePadding();
         Dim(said);
+
+        // How far a fetch, pull or push is, as Git and git-lfs say: a large file's upload takes minutes.
+        if (git.Progress is { } progress)
+        {
+            float em = ImGui.GetFontSize();
+            float line = ImGui.GetTextLineHeight();
+            ImGui.SetCursorPosY(ImGui.GetCursorPosY() + (line - em * 0.45f) * 0.5f);
+            ImGui.ProgressBar(progress.Fraction, new Vector2(em * 8f, em * 0.45f), string.Empty);
+            GitPlaced("git:progress");
+            ImGui.SameLine();
+            ImGui.SetCursorPosY(ImGui.GetCursorPosY() - (line - em * 0.45f) * 0.5f);
+            Dim(progress.Text);
+        }
     }
 
     /// <summary>
@@ -824,5 +837,7 @@ internal sealed partial class Panels
         Tooltips.ForItem("What keeps the game's history, as settings/project.json says: Git, the computer's own, or none, and the editor runs no Git");
         SettingsPlaced("version-control-mode");
         ImGui.EndDisabled();
+
+        DrawLargeFiles(settings, em);
     }
 }

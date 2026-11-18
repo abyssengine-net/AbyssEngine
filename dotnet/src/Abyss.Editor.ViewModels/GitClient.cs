@@ -86,8 +86,25 @@ public sealed class GitClient(string folder, string program = "git")
     /// <summary>The game's folder.</summary>
     public string Folder { get; } = folder;
 
+    /// <summary>How often a run tells of its progress at most.</summary>
+    private static readonly TimeSpan TellEvery = TimeSpan.FromSeconds(0.1);
+
     /// <summary>Runs git with <paramref name="arguments"/>, <paramref name="input"/> on its input where given.</summary>
-    public async Task<GitRun> RunAsync(IReadOnlyList<string> arguments, string? input = null, CancellationToken cancellationToken = default)
+    public Task<GitRun> RunAsync(IReadOnlyList<string> arguments, string? input = null, CancellationToken cancellationToken = default) =>
+        RunCoreAsync(arguments, input, null, cancellationToken);
+
+    /// <summary>
+    /// Runs git with <paramref name="arguments"/> — a push, a pull or a fetch asked for <c>--progress</c> — telling
+    /// <paramref name="progress"/> how far it is as Git and git-lfs say it, a few times a second, on a thread of its
+    /// own. Git's progress lines are left out of what the run says it wrote, so a failure reads as Git said it.
+    /// </summary>
+    public Task<GitRun> RunWithProgressAsync(IReadOnlyList<string> arguments, Action<GitProgress> progress, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(progress);
+        return RunCoreAsync(arguments, null, progress, cancellationToken);
+    }
+
+    private async Task<GitRun> RunCoreAsync(IReadOnlyList<string> arguments, string? input, Action<GitProgress>? progress, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(arguments);
 
@@ -112,6 +129,13 @@ public sealed class GitClient(string folder, string program = "git")
             start.ArgumentList.Add(argument);
         }
 
+        // git-lfs, with no terminal to draw on, writes its progress only to the file this names.
+        GrowingFile? lfs = progress is null ? null : new GrowingFile(Path.Combine(Path.GetTempPath(), $"abyss-lfs-{Guid.NewGuid():N}.txt"));
+        if (lfs is not null)
+        {
+            start.Environment["GIT_LFS_PROGRESS"] = lfs.Path;
+        }
+
         try
         {
             using var process = new Process { StartInfo = start };
@@ -123,7 +147,9 @@ public sealed class GitClient(string folder, string program = "git")
             }
 
             Task<string> output = process.StandardOutput.ReadToEndAsync(cancellationToken);
-            Task<string> error = process.StandardError.ReadToEndAsync(cancellationToken);
+            Task<string> error = progress is null || lfs is null
+                ? process.StandardError.ReadToEndAsync(cancellationToken)
+                : ReadProgressAsync(process.StandardError, lfs, progress, cancellationToken);
             await process.WaitForExitAsync(cancellationToken).ConfigureAwait(false);
             return new GitRun(process.ExitCode, await output.ConfigureAwait(false), await error.ConfigureAwait(false));
         }
@@ -131,6 +157,119 @@ public sealed class GitClient(string folder, string program = "git")
         {
             return new GitRun(-1, string.Empty, $"git could not be run: {refused.Message}");
         }
+        finally
+        {
+            if (lfs is not null)
+            {
+                try
+                {
+                    File.Delete(lfs.Path);
+                }
+                catch (IOException)
+                {
+                    // A file in the temporary folder, which the system clears.
+                }
+            }
+        }
+    }
+
+    /// <summary>
+    /// Reads Git's error output as it comes, and git-lfs's progress file beside it, telling <paramref name="progress"/>
+    /// of both; what Git wrote but its progress lines, each of which ends in a carriage return, or in a line end once
+    /// a stage is done.
+    /// </summary>
+    private static async Task<string> ReadProgressAsync(StreamReader error, GrowingFile lfs, Action<GitProgress> progress, CancellationToken cancellationToken)
+    {
+        var reader = new GitProgressReader();
+        var said = new StringBuilder();
+        var line = new StringBuilder();
+        var clock = Stopwatch.StartNew();
+        TimeSpan told = -TellEvery;
+        object gate = new();
+
+        void Tell(bool now)
+        {
+            if (reader.Current is { } current && (now || clock.Elapsed - told >= TellEvery))
+            {
+                told = clock.Elapsed;
+                progress(current);
+            }
+        }
+
+        void TakeLfs()
+        {
+            foreach (string each in lfs.ReadNew())
+            {
+                lock (gate)
+                {
+                    if (reader.TakeLfs(each, clock.Elapsed))
+                    {
+                        Tell(false);
+                    }
+                }
+            }
+        }
+
+        using var reading = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        Task tail = Task.Run(async () =>
+        {
+            while (!reading.IsCancellationRequested)
+            {
+                TakeLfs();
+                try
+                {
+                    await Task.Delay(TellEvery, reading.Token).ConfigureAwait(false);
+                }
+                catch (OperationCanceledException)
+                {
+                    break;
+                }
+            }
+
+            TakeLfs();
+        });
+
+        char[] buffer = new char[4096];
+        int read;
+        while ((read = await error.ReadAsync(buffer, cancellationToken).ConfigureAwait(false)) > 0)
+        {
+            for (int at = 0; at < read; at++)
+            {
+                char each = buffer[at];
+                if (each is not ('\r' or '\n'))
+                {
+                    line.Append(each);
+                    continue;
+                }
+
+                string stretch = line.ToString();
+                line.Clear();
+                bool progressed;
+                lock (gate)
+                {
+                    progressed = reader.TakeGit(stretch);
+                    if (progressed)
+                    {
+                        Tell(false);
+                    }
+                }
+
+                if (!progressed && each == '\n')
+                {
+                    said.Append(stretch).Append('\n');
+                }
+            }
+        }
+
+        said.Append(line);
+        await reading.CancelAsync().ConfigureAwait(false);
+        await tail.ConfigureAwait(false);
+        lock (gate)
+        {
+            Tell(true);
+        }
+
+        return said.ToString();
     }
 
     /// <summary>Runs git with <paramref name="arguments"/> and every one of <paramref name="paths"/> after them, given in a file.</summary>
@@ -270,8 +409,16 @@ public sealed class GitClient(string folder, string program = "git")
             }
         }
 
-        changes.Sort((a, b) => string.CompareOrdinal(a.Path, b.Path));
-        return new GitStatus(branch, upstream, ahead, behind, changes);
+        // A file whose deletion is staged while it is there again, as `git rm --cached` leaves one, Git lists twice:
+        // deleted in the index, and not tracked. It is one file, changed from the commit's.
+        List<GitChange> once = [.. changes.GroupBy(change => change.Path, StringComparer.Ordinal).Select(listed =>
+            listed.Skip(1).Any()
+                ? listed.Any(change => change.State == GitState.Deleted) && listed.Any(change => change.State == GitState.Untracked)
+                    ? new GitChange(listed.Key, GitState.Modified)
+                    : listed.FirstOrDefault(change => change.State != GitState.Untracked) ?? listed.First()
+                : listed.First())];
+        once.Sort((a, b) => string.CompareOrdinal(a.Path, b.Path));
+        return new GitStatus(branch, upstream, ahead, behind, once);
     }
 
     /// <summary>What an ordinary entry's two letters — the index's, then the folder's — make it.</summary>

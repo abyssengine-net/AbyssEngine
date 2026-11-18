@@ -154,7 +154,7 @@ public sealed class ProjectSettingsViewModel
     private static readonly string[] ShaderVariantsFields = ["Shader", "Variant", "Switch", "Clear All"];
 
     /// <summary>What the Version Control page's fields are called, which the search finds it by.</summary>
-    private static readonly string[] VersionControlFields = ["Mode", "Git", "None"];
+    private static readonly string[] VersionControlFields = ["Mode", "Git", "None", "Large Files", "Git LFS", "Storage", "Server", "Kept", "Files"];
 
     private static readonly string[] ServicesFields = ["Online Project", "Id", "New Project", "Owner", "Make Project", "Link", "Unlink"];
 

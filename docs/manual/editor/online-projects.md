@@ -22,6 +22,8 @@ The link is `"onlineProject"` in `settings/project.json`, which you commit with 
 
 A game linked to a project you cannot see, one that is another account's or was removed, says so on the Services page; link it to one of yours, or unlink it.
 
+A linked game can keep its large files in its project's storage: see [Large files](version-control.md#large-files).
+
 ## On the website
 
 **Account ▸ Projects** on abyssengine.net lists your projects and your teams'. Open one to copy its id, rename it or remove it, and make new ones there too. Removing a project leaves every game linked to it linked to nothing.

@@ -862,6 +862,7 @@ internal static partial class Program
         // Help ▸ Manual, a component's ? and F1: the manual's pages in the browser, a C# component's as it names one.
         editor.Manual.Browse += address => OpenInBrowser(notice, address);
         editor.Services.Browse += address => OpenInBrowser(notice, address);
+        editor.LargeFiles.Browse += address => OpenInBrowser(notice, address);
         editor.Manual.Declared = name => scripts.Documented.TryGetValue(name, out (string Type, string? Page) declared) ? declared : null;
 
         // A stylesheet's rules edited in the Style Sheets panel, read and written by the engine; a

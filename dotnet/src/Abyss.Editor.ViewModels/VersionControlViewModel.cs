@@ -63,7 +63,7 @@ public sealed record VersionControlRow(GitChange Change, bool Ticked, IReadOnlyL
 /// </para>
 /// <para>Interface thread; Git runs on a thread of its own, one thing at a time, and what it did lands at <see cref="Pump"/>.</para>
 /// </remarks>
-public sealed class VersionControlViewModel : ObservableObject
+public sealed partial class VersionControlViewModel : ObservableObject
 {
     /// <summary>How long after the last read the status is read again by itself.</summary>
     public static readonly TimeSpan StatusEvery = TimeSpan.FromSeconds(5);
@@ -127,6 +127,9 @@ public sealed class VersionControlViewModel : ObservableObject
 
     /// <summary>What Git is doing now — <c>Pushing…</c> — or null while it is doing nothing it says.</summary>
     public string? Doing { get; private set; }
+
+    /// <summary>How far a fetch, pull or push is, as Git and git-lfs say; null while none runs, or before they said.</summary>
+    public GitProgress? Progress { get; private set; }
 
     /// <summary>What went wrong the last time Git was asked to do something, as it said it; null when nothing did.</summary>
     public string? Problem { get; private set; }
@@ -206,6 +209,10 @@ public sealed class VersionControlViewModel : ObservableObject
         _states.Clear();
         _folders.Clear();
         _sinceFetch.Reset();
+        _lfsInstalled = null;
+        _lfsOn = false;
+        _lfsServer = null;
+        _lfsKinds = new HashSet<LfsKind>();
         Bump();
         if (_git is not null)
         {
@@ -356,21 +363,21 @@ public sealed class VersionControlViewModel : ObservableObject
     }
 
     /// <summary>Fetches the remote, for Pull's count to be current.</summary>
-    public void Fetch() => Remote("Fetching…", ["fetch", "--prune"], "Nothing was fetched");
+    public void Fetch() => Remote("Fetching…", ["fetch", "--progress", "--prune"], "Nothing was fetched");
 
     /// <summary>Pulls the upstream's commits into the branch, as the person's Git pulls.</summary>
-    public void Pull() => Remote("Pulling…", ["pull"], "Nothing was pulled");
+    public void Pull() => Remote("Pulling…", ["pull", "--progress"], "Nothing was pulled");
 
     /// <summary>Pushes the branch's commits, setting its upstream where it has none.</summary>
     public void Push()
     {
         if (Status is { Upstream: null, Branch.Length: > 0 })
         {
-            Remote("Pushing…", ["push", "--set-upstream", "origin", "HEAD"], "Nothing was pushed");
+            Remote("Pushing…", ["push", "--progress", "--set-upstream", "origin", "HEAD"], "Nothing was pushed");
         }
         else
         {
-            Remote("Pushing…", ["push"], "Nothing was pushed");
+            Remote("Pushing…", ["push", "--progress"], "Nothing was pushed");
         }
     }
 
@@ -600,14 +607,29 @@ public sealed class VersionControlViewModel : ObservableObject
 
         Queue(doing, async () =>
         {
-            GitRun run = await git.RunAsync(arguments).ConfigureAwait(false);
+            // One the person asked for shows how far it is; the fetch every few minutes runs unseen.
+            GitRun run = doing is null
+                ? await git.RunAsync(arguments).ConfigureAwait(false)
+                : await git.RunWithProgressAsync(arguments, progress => _landed.Enqueue(() =>
+                {
+                    if (Doing == doing)
+                    {
+                        Progress = progress;
+                    }
+                })).ConfigureAwait(false);
             Action looked = await Look(git).ConfigureAwait(false);
             return () =>
             {
                 looked();
+                Progress = null;
                 if (failed is not null)
                 {
                     Problem = run.Succeeded ? null : $"{failed}: {run.Said}";
+                }
+
+                if (run.Succeeded && arguments[0] == "push")
+                {
+                    Pushed?.Invoke();
                 }
             };
         });
@@ -667,6 +689,7 @@ public sealed class VersionControlViewModel : ObservableObject
                     {
                         Interlocked.Decrement(ref _queued);
                         Doing = null;
+                        Progress = null;
                         Problem = failed.Message;
                     });
                 }
@@ -701,8 +724,10 @@ public sealed class VersionControlViewModel : ObservableObject
             : [];
         bool remote = remotes.Succeeded && remotes.Output.Trim().Length > 0;
         string? problem = status.Succeeded ? null : $"Git could not say what changed: {status.Said}";
+        Action lfs = await LookLfs(git).ConfigureAwait(false);
         return () =>
         {
+            lfs();
             Take(GitPresence.Repository, read, names, remote, inside);
             if (problem is not null)
             {

@@ -11,7 +11,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         pkg-config libasound2-dev libudev-dev libx11-dev libxkbcommon-dev \
         libxcursor1 libxrandr2 libxi6 libxkbcommon-x11-0 libx11-xcb1 \
         mesa-vulkan-drivers libvulkan1 xvfb xauth \
-        cmake clang git ca-certificates curl \
+        cmake clang git git-lfs ca-certificates curl \
     && rm -rf /var/lib/apt/lists/*
 
 # The toolchain rust/rust-toolchain.toml names, so a run does not fetch it.

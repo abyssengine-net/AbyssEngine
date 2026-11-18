@@ -35,6 +35,7 @@ public sealed class OnlineProjectViewModel : ObservableObject
     private bool _busy;
     private string? _problem;
     private string? _newTeam;
+    private SiteLfsStorage? _lfsStorage;
 
     /// <summary>Services for the account <paramref name="account"/> gives, as it is now.</summary>
     public OnlineProjectViewModel(Func<AccountViewModel> account)
@@ -79,6 +80,13 @@ public sealed class OnlineProjectViewModel : ObservableObject
     {
         get => _problem;
         private set => Set(ref _problem, value);
+    }
+
+    /// <summary>The website's Git LFS storage as the account may use it; null until the website said, or where it could not.</summary>
+    public SiteLfsStorage? LfsStorage
+    {
+        get => _lfsStorage;
+        private set => Set(ref _lfsStorage, value);
     }
 
     /// <summary>The account's projects, its own and its teams', any of which the game may be linked to.</summary>
@@ -157,10 +165,23 @@ public sealed class OnlineProjectViewModel : ObservableObject
         Missing = false;
         Projects = [];
         Teams = [];
+        LfsStorage = null;
         if (token is not null)
         {
             Ask(token);
         }
+    }
+
+    /// <summary>Asks the website again, as <see cref="Look"/> does, though the sign-in is the same: after a push, for what the storage keeps.</summary>
+    public void LookAgain()
+    {
+        if (Busy)
+        {
+            return;
+        }
+
+        _askedWith = null;
+        Look();
     }
 
     /// <summary>Makes a project called <see cref="NewName"/>, the account's own or <see cref="NewTeam"/>'s, and links the game to it.</summary>
@@ -250,6 +271,17 @@ public sealed class OnlineProjectViewModel : ObservableObject
         {
             try
             {
+                // Git LFS on the website is offered where it says it is open; one that cannot say is offered nothing.
+                SiteLfsStorage? storage;
+                try
+                {
+                    storage = await site.LfsStorageAsync(token, CancellationToken.None).ConfigureAwait(false);
+                }
+                catch (SiteException)
+                {
+                    storage = null;
+                }
+
                 if (linked is { } id)
                 {
                     OnlineProject? found = await site.ProjectAsync(id, token, CancellationToken.None).ConfigureAwait(false);
@@ -262,6 +294,7 @@ public sealed class OnlineProjectViewModel : ObservableObject
                             Project = found;
                             Missing = found is null;
                             Projects = mine;
+                            LfsStorage = storage;
                         }
                     });
                     return;
@@ -286,6 +319,7 @@ public sealed class OnlineProjectViewModel : ObservableObject
                         Busy = false;
                         Projects = projects;
                         Teams = teams;
+                        LfsStorage = storage;
                         NewTeam = NewTeam is { } team && teams.Any(each => each.Name == team) ? team : null;
                     }
                 });

@@ -134,6 +134,29 @@ public sealed class VersionControlTests : IDisposable
     }
 
     /// <summary>
+    /// A file whose deletion is staged while it is still there, as <c>git rm --cached</c> leaves it, which Git lists
+    /// twice, deleted and new, is one changed row, and commits as the file it is.
+    /// </summary>
+    [Fact]
+    public void AFileGitListsDeletedAndNewIsOneChangedRow()
+    {
+        string game = Game();
+        File.WriteAllText(Path.Combine(game, "assets", "rock.mat"), "rougher\n");
+        Git(game, "rm", "--cached", "--quiet", "assets/rock.mat");
+        VersionControlViewModel control = Opened(game);
+
+        VersionControlRow row = Assert.Single(control.Rows);
+        Assert.Equal(new GitChange("assets/rock.mat", GitState.Modified), row.Change);
+        Assert.Equal(GitState.Modified, control.StateOf("assets/rock.mat"));
+
+        control.Message = "Rougher";
+        Assert.True(control.Commit());
+        Landed(control);
+        Assert.Empty(control.Rows);
+        Assert.Equal("rougher\n", Git(game, "show", "HEAD:assets/rock.mat"));
+    }
+
+    /// <summary>
     /// A game in no repository says so, and Create Repository makes one of its folder: the engine's
     /// .gitignore where it has none, and its files the first commit; a computer with no Git says so.
     /// </summary>
@@ -368,6 +391,7 @@ public sealed class VersionControlTests : IDisposable
         control.Push();
         Landed(control);
         Assert.Null(control.Problem);
+        Assert.Null(control.Progress);
         Assert.Equal("origin/main", control.Status?.Upstream);
 
         // Another clone's commit, pushed.
@@ -399,5 +423,35 @@ public sealed class VersionControlTests : IDisposable
         Landed(control);
         Assert.Equal(0, control.Status?.Ahead);
         Assert.Contains("A rougher rock", Git(remote, "log", "--format=%s", "main"), StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// A push asked for its progress tells it as Git writes it, its last stage last, and leaves Git's progress lines
+    /// out of what it says Git wrote, the rest kept.
+    /// </summary>
+    [Fact]
+    public async Task APushTellsItsProgress_AndSaysOnlyWhatIsNotProgress()
+    {
+        string game = Game();
+        string remote = Path.Combine(_root, "remote.git");
+        Git(_root, "init", "--quiet", "--bare", remote);
+        Git(game, "remote", "add", "origin", remote);
+
+        var told = new List<GitProgress>();
+        GitRun run = await new GitClient(game).RunWithProgressAsync(["push", "--progress", "origin", "main"], progress =>
+        {
+            lock (told)
+            {
+                told.Add(progress);
+            }
+        });
+
+        Assert.True(run.Succeeded, run.Error);
+        Assert.NotEmpty(told);
+        Assert.StartsWith("Writing objects: 100% (", told[^1].Text, StringComparison.Ordinal);
+        Assert.Equal(1f, told[^1].Fraction);
+        Assert.DoesNotContain("Writing objects", run.Error, StringComparison.Ordinal);
+        Assert.DoesNotContain('\r', run.Error);
+        Assert.Contains("main -> main", run.Error, StringComparison.Ordinal);
     }
 }
