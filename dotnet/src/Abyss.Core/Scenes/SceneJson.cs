@@ -15,19 +15,6 @@ public static class SceneJson
 {
     private const string VersionProperty = "abyssScene";
 
-    /// <summary>How a scene is written out.</summary>
-    /// <remarks>
-    /// The line ending is pinned, so a file in a repository does not change when opened on another
-    /// operating system. The relaxed encoder, as the file is never HTML: paths and non-ASCII names stay as
-    /// they are.
-    /// </remarks>
-    private static readonly JsonWriterOptions Options = new()
-    {
-        Indented = true,
-        NewLine = "\n",
-        Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
-    };
-
     /// <summary>Writes the document to a stream as UTF-8 JSON.</summary>
     /// <param name="document">What to write.</param>
     /// <param name="into">Where to write it. Left open.</param>
@@ -36,7 +23,7 @@ public static class SceneJson
         ArgumentNullException.ThrowIfNull(document);
         ArgumentNullException.ThrowIfNull(into);
 
-        using var writer = new Utf8JsonWriter(into, Options);
+        using var writer = new Utf8JsonWriter(into, JsonFiles.Options);
         Write(document, writer);
         writer.Flush();
     }

@@ -89,13 +89,6 @@ public sealed class AudioMix
     /// <summary>What a bus added is called, a number after it where that is taken.</summary>
     public const string NewBusName = "New Bus";
 
-    private static readonly JsonWriterOptions Options = new()
-    {
-        Indented = true,
-        NewLine = "\n",
-        Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
-    };
-
     private readonly List<AudioBus> _buses;
     private ulong _next;
 
@@ -138,17 +131,7 @@ public sealed class AudioMix
         {
             using JsonDocument document = JsonDocument.Parse(json);
             JsonElement root = document.RootElement;
-            if (root.ValueKind != JsonValueKind.Object
-                || !root.TryGetProperty("abyssAudio", out JsonElement version)
-                || !version.TryGetInt32(out int number))
-            {
-                throw new FormatException("it does not say which version of a mix it is (\"abyssAudio\")");
-            }
-
-            if (number < 1 || number > CurrentVersion)
-            {
-                throw new FormatException($"it is version {number}, and this build reads up to {CurrentVersion}");
-            }
+            int number = JsonFiles.VersionOf(root, "abyssAudio", "a mix", CurrentVersion);
 
             if (!root.TryGetProperty("buses", out JsonElement written) || written.ValueKind != JsonValueKind.Array)
             {
@@ -280,7 +263,7 @@ public sealed class AudioMix
     public string ToJson()
     {
         using var buffer = new MemoryStream();
-        using (var writer = new Utf8JsonWriter(buffer, Options))
+        using (var writer = new Utf8JsonWriter(buffer, JsonFiles.Options))
         {
             writer.WriteStartObject();
             writer.WriteNumber("abyssAudio", CurrentVersion);
@@ -478,16 +461,8 @@ public sealed class AudioMix
     }
 
     /// <summary><paramref name="name"/>, or it and the first number from two after it that no bus but <paramref name="except"/> is called.</summary>
-    private string Free(string name, ulong? except)
-    {
-        string attempt = name;
-        for (int number = 2; _buses.Exists(bus => bus.Id != except && bus.Name == attempt); number++)
-        {
-            attempt = string.Create(CultureInfo.InvariantCulture, $"{name} {number}");
-        }
-
-        return attempt;
-    }
+    private string Free(string name, ulong? except) =>
+        InputActions.Free(name, taken => _buses.Exists(bus => bus.Id != except && bus.Name == taken));
 
     /// <summary>Bypasses a bus's effects, each turned dry, or lifts it.</summary>
     public void SetBypass(ulong id, bool bypass) => Change(id, bus => bus with { Bypass = bypass });

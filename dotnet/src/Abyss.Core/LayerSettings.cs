@@ -45,13 +45,6 @@ public sealed class LayerSettings
     /// <summary>The longest a layer's name may be.</summary>
     public const int LongestName = 64;
 
-    private static readonly JsonWriterOptions Options = new()
-    {
-        Indented = true,
-        NewLine = "\n",
-        Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
-    };
-
     private readonly string?[] _names = new string?[Count];
 
     /// <summary>A project's layers before it names any: Default, and 31 unnamed.</summary>
@@ -170,17 +163,7 @@ public sealed class LayerSettings
         {
             using JsonDocument document = JsonDocument.Parse(json);
             JsonElement root = document.RootElement;
-            if (root.ValueKind != JsonValueKind.Object
-                || !root.TryGetProperty("abyssLayers", out JsonElement version)
-                || !version.TryGetInt32(out int number))
-            {
-                throw new FormatException("it does not say which version of layers it is (\"abyssLayers\")");
-            }
-
-            if (number < 1 || number > CurrentVersion)
-            {
-                throw new FormatException($"it is version {number}, and this build reads up to {CurrentVersion}");
-            }
+            int number = JsonFiles.VersionOf(root, "abyssLayers", "layers", CurrentVersion);
 
             var settings = new LayerSettings();
             if (root.TryGetProperty("layers", out JsonElement layers))
@@ -215,7 +198,7 @@ public sealed class LayerSettings
     public string ToJson()
     {
         using var buffer = new MemoryStream();
-        using (var writer = new Utf8JsonWriter(buffer, Options))
+        using (var writer = new Utf8JsonWriter(buffer, JsonFiles.Options))
         {
             writer.WriteStartObject();
             writer.WriteNumber("abyssLayers", CurrentVersion);

@@ -422,11 +422,6 @@ public sealed unsafe partial class World : IDisposable
         return described;
     }
 
-    /// <summary>The struct an animation event's name names, and its component, if one is registered by it.</summary>
-    /// <param name="name">The name a clip's event names it by.</param>
-    internal (Type Type, ComponentId Component)? AnimationEventOf(string name) =>
-        _animationEvents.TryGetValue(name, out (Type, ComponentId) found) ? found : null;
-
     /// <summary>
     /// The component <typeparamref name="T"/>, as this world first registered it: for what needs one it
     /// did not register, a game's plugin above all, since registering again declares a second component.

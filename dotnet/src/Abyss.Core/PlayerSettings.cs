@@ -96,13 +96,6 @@ public sealed class PlayerSettings
     /// <summary>The sizes a Windows executable carries its icon at, the largest first: what Explorer, the taskbar and the title bar ask for.</summary>
     public static IReadOnlyList<int> WindowsIconSizes { get; } = [256, 128, 64, 48, 32, 24, 16];
 
-    private static readonly JsonWriterOptions Options = new()
-    {
-        Indented = true,
-        NewLine = "\n",
-        Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
-    };
-
     /// <summary>Who makes the game.</summary>
     public string Company { get; set; } = string.Empty;
 
@@ -415,35 +408,25 @@ public sealed class PlayerSettings
         {
             using JsonDocument document = JsonDocument.Parse(json);
             JsonElement root = document.RootElement;
-            if (root.ValueKind != JsonValueKind.Object
-                || !root.TryGetProperty("abyssPlayer", out JsonElement version)
-                || !version.TryGetInt32(out int number))
-            {
-                throw new FormatException("it does not say which version of Player settings it is (\"abyssPlayer\")");
-            }
-
-            if (number < 1 || number > CurrentVersion)
-            {
-                throw new FormatException($"it is version {number}, and this build reads up to {CurrentVersion}");
-            }
+            int number = JsonFiles.VersionOf(root, "abyssPlayer", "Player settings", CurrentVersion);
 
             var settings = new PlayerSettings
             {
-                Company = Text(root, "company") ?? string.Empty,
-                Product = Text(root, "product") ?? string.Empty,
-                Version = Text(root, "version") ?? DefaultVersion,
+                Company = JsonFiles.StringOrNull(root, "company") ?? string.Empty,
+                Product = JsonFiles.StringOrNull(root, "product") ?? string.Empty,
+                Version = JsonFiles.StringOrNull(root, "version") ?? DefaultVersion,
                 Icon = Image(root, "icon"),
-                Description = Text(root, "description"),
-                Copyright = Text(root, "copyright"),
-                Identifier = Text(root, "identifier"),
+                Description = JsonFiles.StringOrNull(root, "description"),
+                Copyright = JsonFiles.StringOrNull(root, "copyright"),
+                Identifier = JsonFiles.StringOrNull(root, "identifier"),
                 ThirdPartyNotices = !root.TryGetProperty("thirdPartyNotices", out JsonElement notices) || notices.GetBoolean(),
-                Optimize = Text(root, "optimize") == "size" ? BuildOptimization.Size : BuildOptimization.Speed,
+                Optimize = JsonFiles.StringOrNull(root, "optimize") == "size" ? BuildOptimization.Size : BuildOptimization.Speed,
                 CultureData = root.TryGetProperty("cultureData", out JsonElement culture) && culture.ValueKind == JsonValueKind.True,
             };
 
             if (root.TryGetProperty("window", out JsonElement window))
             {
-                settings.Fullscreen = Text(window, "fullscreen") == "borderless" ? FullscreenMode.Borderless : FullscreenMode.Windowed;
+                settings.Fullscreen = JsonFiles.StringOrNull(window, "fullscreen") == "borderless" ? FullscreenMode.Borderless : FullscreenMode.Windowed;
                 settings.Width = Size(window, "width", BuildSettings.DefaultWidth);
                 settings.Height = Size(window, "height", BuildSettings.DefaultHeight);
                 settings.Resizable = !window.TryGetProperty("resizable", out JsonElement resizable) || resizable.GetBoolean();
@@ -468,19 +451,19 @@ public sealed class PlayerSettings
 
             if (root.TryGetProperty("mac", out JsonElement mac))
             {
-                settings.MacBundleIdentifier = Text(mac, "bundleIdentifier");
+                settings.MacBundleIdentifier = JsonFiles.StringOrNull(mac, "bundleIdentifier");
                 settings.MacIcon = Layers(mac);
             }
 
             if (root.TryGetProperty("android", out JsonElement android))
             {
-                settings.AndroidPackage = Text(android, "package");
+                settings.AndroidPackage = JsonFiles.StringOrNull(android, "package");
                 settings.AndroidVersionCode = android.TryGetProperty("versionCode", out JsonElement code) && code.TryGetInt32(out int typed) ? typed : null;
                 settings.AndroidReleaseKey = android.TryGetProperty("releaseKey", out JsonElement release) && release.ValueKind == JsonValueKind.True;
-                settings.AndroidKeystore = Text(android, "keystore");
-                settings.AndroidKeyAlias = Text(android, "keyAlias");
+                settings.AndroidKeystore = JsonFiles.StringOrNull(android, "keystore");
+                settings.AndroidKeyAlias = JsonFiles.StringOrNull(android, "keyAlias");
                 settings.AndroidIcon = Layers(android);
-                string? orientation = Text(android, "orientation");
+                string? orientation = JsonFiles.StringOrNull(android, "orientation");
                 settings.AndroidOrientation = Enum.GetValues<ScreenOrientation>().FirstOrDefault(each => NameOf(each) == orientation, ScreenOrientation.Landscape);
                 settings.AndroidFullscreen = !android.TryGetProperty("fullscreen", out JsonElement full) || full.GetBoolean();
                 settings.AndroidMsaa = android.TryGetProperty("msaa", out JsonElement msaa) && msaa.TryGetInt32(out int samples) && IsMsaa(samples) ? samples : 1;
@@ -489,11 +472,11 @@ public sealed class PlayerSettings
 
             if (root.TryGetProperty("ios", out JsonElement ios))
             {
-                settings.IOSBundleIdentifier = Text(ios, "bundleIdentifier");
-                string? orientation = Text(ios, "orientation");
+                settings.IOSBundleIdentifier = JsonFiles.StringOrNull(ios, "bundleIdentifier");
+                string? orientation = JsonFiles.StringOrNull(ios, "orientation");
                 settings.IOSOrientation = Enum.GetValues<ScreenOrientation>().FirstOrDefault(each => NameOf(each) == orientation, ScreenOrientation.Landscape);
                 settings.IOSStatusBarHidden = !ios.TryGetProperty("statusBarHidden", out JsonElement hidden) || hidden.GetBoolean();
-                settings.IOSTeam = Text(ios, "team");
+                settings.IOSTeam = JsonFiles.StringOrNull(ios, "team");
                 settings.IOSBuildNumber = ios.TryGetProperty("buildNumber", out JsonElement build) && build.TryGetInt32(out int built) && IsIOSBuildNumber(built) ? built : null;
                 settings.IOSIcon = Layers(ios);
             }
@@ -501,10 +484,10 @@ public sealed class PlayerSettings
             // A page or a color the engine does not know of is its own default, as the build takes it.
             if (root.TryGetProperty("web", out JsonElement web))
             {
-                string? page = Text(web, "page");
+                string? page = JsonFiles.StringOrNull(web, "page");
                 settings.WebPage = Enum.GetValues<WebPage>().FirstOrDefault(each => NameOf(each) == page, WebPage.Branded);
-                settings.WebBackground = Text(web, "background") is { } background && IsWebColor(background) ? background.ToLowerInvariant() : DefaultWebBackground;
-                settings.WebAccent = Text(web, "accent") is { } accent && IsWebColor(accent) ? accent.ToLowerInvariant() : DefaultWebAccent;
+                settings.WebBackground = JsonFiles.StringOrNull(web, "background") is { } background && IsWebColor(background) ? background.ToLowerInvariant() : DefaultWebBackground;
+                settings.WebAccent = JsonFiles.StringOrNull(web, "accent") is { } accent && IsWebColor(accent) ? accent.ToLowerInvariant() : DefaultWebAccent;
                 settings.WebBadge = !web.TryGetProperty("badge", out JsonElement badge) || badge.GetBoolean();
             }
 
@@ -520,7 +503,7 @@ public sealed class PlayerSettings
     public string ToJson()
     {
         using var buffer = new MemoryStream();
-        using (var writer = new Utf8JsonWriter(buffer, Options))
+        using (var writer = new Utf8JsonWriter(buffer, JsonFiles.Options))
         {
             writer.WriteStartObject();
             writer.WriteNumber("abyssPlayer", CurrentVersion);
@@ -800,7 +783,7 @@ public sealed class PlayerSettings
             return IconLayers.None;
         }
 
-        string? color = Text(icon, "backgroundColor");
+        string? color = JsonFiles.StringOrNull(icon, "backgroundColor");
         return new IconLayers(
             Image(icon, "background"),
             IconLayers.Parse(color) is null ? null : color!.ToLowerInvariant(),
@@ -840,15 +823,13 @@ public sealed class PlayerSettings
         writer.WriteEndObject();
     }
 
-    private static string? Text(JsonElement element, string name) =>
-        element.TryGetProperty(name, out JsonElement value) && value.ValueKind == JsonValueKind.String ? value.GetString() : null;
 
     private static SettingsImage? Image(JsonElement element, string name) =>
         element.TryGetProperty(name, out JsonElement value) ? Image(value) : null;
 
     private static SettingsImage? Image(JsonElement value) =>
-        value.ValueKind == JsonValueKind.Object && Text(value, "path") is { Length: > 0 } path
-            ? new SettingsImage(path, AssetGuid.Parse(Text(value, "guid")))
+        value.ValueKind == JsonValueKind.Object && JsonFiles.StringOrNull(value, "path") is { Length: > 0 } path
+            ? new SettingsImage(path, AssetGuid.Parse(JsonFiles.StringOrNull(value, "guid")))
             : null;
 
     private static int Size(JsonElement window, string name, int fallback) =>

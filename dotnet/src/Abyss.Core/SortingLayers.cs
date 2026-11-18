@@ -61,13 +61,6 @@ public sealed class SortingLayers
     /// <summary>What a layer added is called, a number after it where that is taken.</summary>
     public const string NewLayerName = "New Layer";
 
-    private static readonly JsonWriterOptions Options = new()
-    {
-        Indented = true,
-        NewLine = "\n",
-        Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
-    };
-
     private readonly List<SortingLayer> _layers;
     private uint _next;
 
@@ -114,17 +107,7 @@ public sealed class SortingLayers
         {
             using JsonDocument document = JsonDocument.Parse(json);
             JsonElement root = document.RootElement;
-            if (root.ValueKind != JsonValueKind.Object
-                || !root.TryGetProperty("abyssSorting", out JsonElement version)
-                || !version.TryGetInt32(out int number))
-            {
-                throw new FormatException("it does not say which version of sorting layers it is (\"abyssSorting\")");
-            }
-
-            if (number < 1 || number > CurrentVersion)
-            {
-                throw new FormatException($"it is version {number}, and this build reads up to {CurrentVersion}");
-            }
+            int number = JsonFiles.VersionOf(root, "abyssSorting", "sorting layers", CurrentVersion);
 
             if (!root.TryGetProperty("layers", out JsonElement written) || written.ValueKind != JsonValueKind.Array)
             {
@@ -201,7 +184,7 @@ public sealed class SortingLayers
     public string ToJson()
     {
         using var buffer = new MemoryStream();
-        using (var writer = new Utf8JsonWriter(buffer, Options))
+        using (var writer = new Utf8JsonWriter(buffer, JsonFiles.Options))
         {
             writer.WriteStartObject();
             writer.WriteNumber("abyssSorting", CurrentVersion);
@@ -312,16 +295,8 @@ public sealed class SortingLayers
         return true;
     }
 
-    private string Free(string name, uint? except)
-    {
-        string attempt = name;
-        for (int number = 2; _layers.Exists(layer => layer.Id != except && layer.Name == attempt); number++)
-        {
-            attempt = string.Create(CultureInfo.InvariantCulture, $"{name} {number}");
-        }
-
-        return attempt;
-    }
+    private string Free(string name, uint? except) =>
+        InputActions.Free(name, taken => _layers.Exists(layer => layer.Id != except && layer.Name == taken));
 }
 
 public sealed unsafe partial class World

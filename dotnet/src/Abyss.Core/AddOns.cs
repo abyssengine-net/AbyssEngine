@@ -141,13 +141,6 @@ public sealed class AddOnList
     /// <summary>The version this build writes, and the newest it reads.</summary>
     public const int CurrentVersion = 1;
 
-    private static readonly JsonWriterOptions Options = new()
-    {
-        Indented = true,
-        NewLine = "\n",
-        Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
-    };
-
     /// <summary>The add-ons of a game, in the order its groups are listed.</summary>
     /// <param name="game">The game's identity; none for a game that has none.</param>
     /// <param name="addOns">Its add-ons, each by its own name.</param>
@@ -191,35 +184,25 @@ public sealed class AddOnList
         {
             using JsonDocument document = JsonDocument.Parse(json);
             JsonElement root = document.RootElement;
-            if (root.ValueKind != JsonValueKind.Object
-                || !root.TryGetProperty("abyssContent", out JsonElement version)
-                || !version.TryGetInt32(out int number))
-            {
-                throw new FormatException("it does not say which version of a game's add-ons it is (\"abyssContent\")");
-            }
-
-            if (number < 1 || number > CurrentVersion)
-            {
-                throw new FormatException($"it is version {number}, and this build reads up to {CurrentVersion}");
-            }
+            int number = JsonFiles.VersionOf(root, "abyssContent", "a game's add-ons", CurrentVersion);
 
             List<AddOn> addOns = [];
             if (root.TryGetProperty("addOns", out JsonElement listed) && listed.ValueKind == JsonValueKind.Array)
             {
                 foreach (JsonElement addOn in listed.EnumerateArray())
                 {
-                    string name = Text(addOn, "name") ?? throw new FormatException("an add-on has no name");
-                    string file = Text(addOn, "file") ?? throw new FormatException($"the add-on {name} has no file");
+                    string name = JsonFiles.StringOrNull(addOn, "name") ?? throw new FormatException("an add-on has no name");
+                    string file = JsonFiles.StringOrNull(addOn, "file") ?? throw new FormatException($"the add-on {name} has no file");
                     long size = addOn.TryGetProperty("size", out JsonElement length) && length.TryGetInt64(out long bytes) && bytes >= 0
                         ? bytes
                         : throw new FormatException($"the add-on {name} says no size");
-                    string sha256 = Text(addOn, "sha256") is { Length: 64 } hash ? hash.ToLowerInvariant() : throw new FormatException($"the add-on {name} says no SHA-256");
+                    string sha256 = JsonFiles.StringOrNull(addOn, "sha256") is { Length: 64 } hash ? hash.ToLowerInvariant() : throw new FormatException($"the add-on {name} says no SHA-256");
                     addOns.Add(new AddOn(name, file, size, sha256)
                     {
-                        Pack = AssetGuid.Parse(Text(addOn, "pack")),
-                        Hosted = Text(addOn, "hosted"),
-                        Language = Text(addOn, "language"),
-                        Group = Text(addOn, "group") ?? name,
+                        Pack = AssetGuid.Parse(JsonFiles.StringOrNull(addOn, "pack")),
+                        Hosted = JsonFiles.StringOrNull(addOn, "hosted"),
+                        Language = JsonFiles.StringOrNull(addOn, "language"),
+                        Group = JsonFiles.StringOrNull(addOn, "group") ?? name,
                         Catalog = addOn.TryGetProperty("catalog", out JsonElement catalog) && catalog.ValueKind == JsonValueKind.Object
                             ? AssetCatalog.Parse(catalog.GetRawText())
                             : AssetCatalog.Empty,
@@ -227,10 +210,10 @@ public sealed class AddOnList
                 }
             }
 
-            DateTimeOffset built = Text(root, "built") is { } when && DateTimeOffset.TryParse(when, System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.AssumeUniversal, out DateTimeOffset at)
+            DateTimeOffset built = JsonFiles.StringOrNull(root, "built") is { } when && DateTimeOffset.TryParse(when, System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.AssumeUniversal, out DateTimeOffset at)
                 ? at
                 : DateTimeOffset.MinValue;
-            return new AddOnList(AssetGuid.Parse(Text(root, "game")), addOns) { Built = built };
+            return new AddOnList(AssetGuid.Parse(JsonFiles.StringOrNull(root, "game")), addOns) { Built = built };
         }
         catch (JsonException error)
         {
@@ -242,7 +225,7 @@ public sealed class AddOnList
     public string ToJson()
     {
         using var stream = new MemoryStream();
-        using (var writer = new Utf8JsonWriter(stream, Options))
+        using (var writer = new Utf8JsonWriter(stream, JsonFiles.Options))
         {
             writer.WriteStartObject();
             writer.WriteNumber("abyssContent", CurrentVersion);
@@ -301,8 +284,6 @@ public sealed class AddOnList
         return read.Length == addOn.Size && Convert.ToHexStringLower(Digests.Sha256(read)) == addOn.Sha256;
     }
 
-    private static string? Text(JsonElement element, string name) =>
-        element.TryGetProperty(name, out JsonElement value) && value.ValueKind == JsonValueKind.String ? value.GetString() : null;
 }
 
 /// <summary>A world's add-ons: the list its main pack holds, and whose each pack mounted is.</summary>

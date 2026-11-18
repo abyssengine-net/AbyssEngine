@@ -46,8 +46,6 @@ public sealed class LocalizationSettings
     /// <summary>The version of the file this build writes, and the newest it reads.</summary>
     public const int CurrentVersion = 1;
 
-    private static readonly JsonWriterOptions Options = new() { Indented = true, NewLine = "\n" };
-
     /// <summary>Whether the game is localized; false keeps the languages, unused.</summary>
     public bool Enabled { get; set; }
 
@@ -99,17 +97,7 @@ public sealed class LocalizationSettings
         {
             using JsonDocument document = JsonDocument.Parse(json);
             JsonElement root = document.RootElement;
-            if (root.ValueKind != JsonValueKind.Object
-                || !root.TryGetProperty("abyssLocalization", out JsonElement version)
-                || !version.TryGetInt32(out int number))
-            {
-                throw new FormatException("it does not say which version of localization settings it is (\"abyssLocalization\")");
-            }
-
-            if (number < 1 || number > CurrentVersion)
-            {
-                throw new FormatException($"it is version {number}, and this build reads up to {CurrentVersion}");
-            }
+            int number = JsonFiles.VersionOf(root, "abyssLocalization", "localization settings", CurrentVersion);
 
             var settings = new LocalizationSettings();
             if (root.TryGetProperty("enabled", out JsonElement enabled))
@@ -209,7 +197,7 @@ public sealed class LocalizationSettings
     public string ToJson()
     {
         using var buffer = new MemoryStream();
-        using (var writer = new Utf8JsonWriter(buffer, Options))
+        using (var writer = new Utf8JsonWriter(buffer, JsonFiles.Escaped))
         {
             writer.WriteStartObject();
             writer.WriteNumber("abyssLocalization", CurrentVersion);

@@ -115,13 +115,6 @@ public sealed unsafe class Preferences
 
     private const string Source = "preferences";
 
-    private static readonly JsonWriterOptions Options = new()
-    {
-        Indented = true,
-        NewLine = "\n",
-        Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
-    };
-
     private readonly World _world;
 
     internal Preferences(World world) => _world = world;
@@ -349,7 +342,7 @@ public sealed unsafe class Preferences
     {
         ArgumentNullException.ThrowIfNull(preferences);
         using var buffer = new MemoryStream();
-        using (var writer = new Utf8JsonWriter(buffer, Options))
+        using (var writer = new Utf8JsonWriter(buffer, JsonFiles.Options))
         {
             writer.WriteStartObject();
             writer.WriteNumber("abyssPreferences", CurrentVersion);

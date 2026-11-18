@@ -180,13 +180,6 @@ public sealed class StringTable
     /// <summary>The argument an entry's plural forms are picked by where it names none.</summary>
     public const string Count = "count";
 
-    private static readonly JsonWriterOptions Options = new()
-    {
-        Indented = true,
-        NewLine = "\n",
-        Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
-    };
-
     /// <summary>The identity the next entry made is given.</summary>
     public uint NextId { get; private set; } = 1;
 
@@ -249,17 +242,7 @@ public sealed class StringTable
         {
             using JsonDocument document = JsonDocument.Parse(json);
             JsonElement root = document.RootElement;
-            if (root.ValueKind != JsonValueKind.Object
-                || !root.TryGetProperty("abyssStrings", out JsonElement version)
-                || !version.TryGetInt32(out int number))
-            {
-                throw new FormatException("it does not say which version of a string table it is (\"abyssStrings\")");
-            }
-
-            if (number < 1 || number > CurrentVersion)
-            {
-                throw new FormatException($"it is version {number}, and this build reads up to {CurrentVersion}");
-            }
+            int number = JsonFiles.VersionOf(root, "abyssStrings", "a string table", CurrentVersion);
 
             var table = new StringTable();
             uint highest = 0;
@@ -373,7 +356,7 @@ public sealed class StringTable
     public string ToJson()
     {
         using var buffer = new MemoryStream();
-        using (var writer = new Utf8JsonWriter(buffer, Options))
+        using (var writer = new Utf8JsonWriter(buffer, JsonFiles.Options))
         {
             writer.WriteStartObject();
             writer.WriteNumber("abyssStrings", CurrentVersion);

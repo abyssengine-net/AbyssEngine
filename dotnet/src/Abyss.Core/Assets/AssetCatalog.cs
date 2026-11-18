@@ -169,10 +169,10 @@ public sealed class AssetCatalog
             {
                 foreach (JsonElement asset in assets.EnumerateArray())
                 {
-                    string path = Text(asset, "path") ?? throw new FormatException("an asset in it has no path");
-                    AssetGuid id = AssetGuid.Parse(Text(asset, "id"));
+                    string path = JsonFiles.StringOrNull(asset, "path") ?? throw new FormatException("an asset in it has no path");
+                    AssetGuid id = AssetGuid.Parse(JsonFiles.StringOrNull(asset, "id"));
                     AssetAddress? address = null;
-                    if (Text(asset, "address") is string named && AssetAddress.Problem(named) is null)
+                    if (JsonFiles.StringOrNull(asset, "address") is string named && AssetAddress.Problem(named) is null)
                     {
                         IEnumerable<string> labels = asset.TryGetProperty("labels", out JsonElement listed) && listed.ValueKind == JsonValueKind.Array
                             ? listed.EnumerateArray().Where(label => label.ValueKind == JsonValueKind.String).Select(label => label.GetString()!)
@@ -203,6 +203,4 @@ public sealed class AssetCatalog
             : Empty;
     }
 
-    private static string? Text(JsonElement asset, string name) =>
-        asset.TryGetProperty(name, out JsonElement value) && value.ValueKind == JsonValueKind.String ? value.GetString() : null;
 }

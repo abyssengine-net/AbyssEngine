@@ -200,13 +200,13 @@ public sealed class PackageManifest
                 throw new FormatException($"it is version {marker.GetRawText()}, and this build reads up to {CurrentVersion}");
             }
 
-            string id = Text(root, "id") ?? throw new FormatException("it gives no \"id\"");
+            string id = JsonFiles.StringOrNull(root, "id") ?? throw new FormatException("it gives no \"id\"");
             if (!PackagePath.IsId(id))
             {
                 throw new FormatException($"\"{id}\" is no package's id: two or more words of lowercase letters, digits and - joined by dots, such as acme.physics");
             }
 
-            string version = Text(root, "version") ?? throw new FormatException("it gives no \"version\"");
+            string version = JsonFiles.StringOrNull(root, "version") ?? throw new FormatException("it gives no \"version\"");
             if (!IsVersion(version))
             {
                 throw new FormatException($"\"{version}\" is no version: major.minor.patch, such as 1.2.0");
@@ -294,20 +294,20 @@ public sealed class PackageManifest
             return new PackageManifest
             {
                 Id = id,
-                DisplayName = Text(root, "displayName") is { Length: > 0 } shown ? shown : id,
+                DisplayName = JsonFiles.StringOrNull(root, "displayName") is { Length: > 0 } shown ? shown : id,
                 Namespace = space,
                 Version = version,
-                Description = Text(root, "description"),
+                Description = JsonFiles.StringOrNull(root, "description"),
                 Author = AuthorOf(root),
-                Copyright = Text(root, "copyright"),
-                License = Text(root, "license"),
-                Engine = Text(root, "engine"),
+                Copyright = JsonFiles.StringOrNull(root, "copyright"),
+                License = JsonFiles.StringOrNull(root, "license"),
+                Engine = JsonFiles.StringOrNull(root, "engine"),
                 Dependencies = dependencies,
                 NuGet = nuget,
                 Native = native,
-                Category = Text(root, "category"),
+                Category = JsonFiles.StringOrNull(root, "category"),
                 Keywords = keywords,
-                Documentation = Text(root, "documentation"),
+                Documentation = JsonFiles.StringOrNull(root, "documentation"),
             };
         }
         catch (JsonException error)
@@ -404,8 +404,6 @@ public sealed class PackageManifest
             && part.All(c => char.IsLetterOrDigit(c) || c == '_'));
     }
 
-    private static string? Text(JsonElement root, string name) =>
-        root.TryGetProperty(name, out JsonElement found) && found.ValueKind == JsonValueKind.String ? found.GetString() : null;
 
     /// <summary>One entry of <c>"native"</c>: its name, version and license, each given; where it comes from and its license's file, if said.</summary>
     private static PackageNativeSource NativeSourceOf(JsonElement source)
@@ -415,17 +413,17 @@ public sealed class PackageManifest
             throw new FormatException($"its \"native\" lists {source.GetRawText()}, which is not what a native library is built from: a name, a version and a license");
         }
 
-        string name = Text(source, "name") is { Length: > 0 } given ? given : throw new FormatException("one of its \"native\" gives no \"name\"");
-        string version = Text(source, "version") is { Length: > 0 } built ? built : throw new FormatException($"its native {name} gives no \"version\"");
-        string license = Text(source, "license") is { Length: > 0 } under ? under : throw new FormatException($"its native {name} gives no \"license\"");
+        string name = JsonFiles.StringOrNull(source, "name") is { Length: > 0 } given ? given : throw new FormatException("one of its \"native\" gives no \"name\"");
+        string version = JsonFiles.StringOrNull(source, "version") is { Length: > 0 } built ? built : throw new FormatException($"its native {name} gives no \"version\"");
+        string license = JsonFiles.StringOrNull(source, "license") is { Length: > 0 } under ? under : throw new FormatException($"its native {name} gives no \"license\"");
 
-        string? file = Text(source, "licenseFile");
+        string? file = JsonFiles.StringOrNull(source, "licenseFile");
         if (file is not null && !(file.StartsWith(PackageFiles.Native + "/", StringComparison.Ordinal) && PackageArchive.IsCarried(file)))
         {
             throw new FormatException($"its native {name}'s \"licenseFile\", \"{file}\", is not a file in its {PackageFiles.Native} folder: native/LICENSE-{name}.txt");
         }
 
-        return new PackageNativeSource(name, version, license, Text(source, "url"), file);
+        return new PackageNativeSource(name, version, license, JsonFiles.StringOrNull(source, "url"), file);
     }
 
     private static PackageAuthor? AuthorOf(JsonElement root)
@@ -438,7 +436,7 @@ public sealed class PackageManifest
         return author.ValueKind switch
         {
             JsonValueKind.String when author.GetString() is { Length: > 0 } name => new PackageAuthor(name),
-            JsonValueKind.Object when Text(author, "name") is { Length: > 0 } name => new PackageAuthor(name, Text(author, "url"), Text(author, "email")),
+            JsonValueKind.Object when JsonFiles.StringOrNull(author, "name") is { Length: > 0 } name => new PackageAuthor(name, JsonFiles.StringOrNull(author, "url"), JsonFiles.StringOrNull(author, "email")),
             _ => null,
         };
     }

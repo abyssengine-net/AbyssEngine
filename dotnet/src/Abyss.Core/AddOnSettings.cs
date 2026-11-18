@@ -48,13 +48,6 @@ public sealed class AddOnSettings
     /// <summary>What a content address names the game's version by: <c>{version}</c>, Player's Version.</summary>
     public const string VersionToken = "{version}";
 
-    private static readonly JsonWriterOptions Options = new()
-    {
-        Indented = true,
-        NewLine = "\n",
-        Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
-    };
-
     /// <summary>Where the add-ons are, <see cref="PlatformToken"/> in it for the platform's folder: <c>https://cdn.example.com/knight/{platform}/</c>; empty for none.</summary>
     public string Address { get; set; } = string.Empty;
 
@@ -162,17 +155,7 @@ public sealed class AddOnSettings
         {
             using JsonDocument document = JsonDocument.Parse(json);
             JsonElement root = document.RootElement;
-            if (root.ValueKind != JsonValueKind.Object
-                || !root.TryGetProperty("abyssAddOns", out JsonElement version)
-                || !version.TryGetInt32(out int number))
-            {
-                throw new FormatException("it does not say which version of add-on settings it is (\"abyssAddOns\")");
-            }
-
-            if (number < 1 || number > CurrentVersion)
-            {
-                throw new FormatException($"it is version {number}, and this build reads up to {CurrentVersion}");
-            }
+            int number = JsonFiles.VersionOf(root, "abyssAddOns", "add-on settings", CurrentVersion);
 
             var settings = new AddOnSettings();
             if (root.TryGetProperty("address", out JsonElement address) && address.ValueKind == JsonValueKind.String)
@@ -203,7 +186,7 @@ public sealed class AddOnSettings
     public string ToJson()
     {
         using var buffer = new MemoryStream();
-        using (var writer = new Utf8JsonWriter(buffer, Options))
+        using (var writer = new Utf8JsonWriter(buffer, JsonFiles.Options))
         {
             writer.WriteStartObject();
             writer.WriteNumber("abyssAddOns", CurrentVersion);

@@ -146,20 +146,13 @@ public sealed class ActionsGenerator : IIncrementalGenerator
 
     /// <summary>
     /// An element's identity: the one it is written with, zero for one this cannot read, which finds it
-    /// by its path; or, where it is written with none, the one the engine works out of where it is,
-    /// <c>Abyss.Core.InputActions</c>' 64-bit FNV-1a of <paramref name="place"/>.
+    /// by its path; or, where it is written with none, the one the engine works out of where it is.
     /// </summary>
     private static ulong IdOf(Dictionary<string, object?> element, string place)
     {
         if (!element.TryGetValue("id", out object? id))
         {
-            ulong hash = 14695981039346656037;
-            foreach (byte octet in Encoding.UTF8.GetBytes(place))
-            {
-                hash = unchecked((hash ^ octet) * 1099511628211);
-            }
-
-            return hash == 0 ? 1 : hash;
+            return InputCodeNames.IdOfPlace(place);
         }
 
         return id is string { Length: 16 } text

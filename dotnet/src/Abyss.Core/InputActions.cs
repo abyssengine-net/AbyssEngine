@@ -595,13 +595,6 @@ public sealed class InputActions
     /// <summary>The interface's map's priority in <see cref="Default"/>.</summary>
     public const int UiPriority = 10;
 
-    private static readonly JsonWriterOptions Options = new()
-    {
-        Indented = true,
-        NewLine = "\n",
-        Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
-    };
-
     private readonly List<InputMap> _maps = [];
 
     /// <summary>No maps at all; see <see cref="Default"/> for what a game starts with.</summary>
@@ -708,17 +701,7 @@ public sealed class InputActions
         {
             using JsonDocument document = JsonDocument.Parse(json);
             JsonElement root = document.RootElement;
-            if (root.ValueKind != JsonValueKind.Object
-                || !root.TryGetProperty("abyssInput", out JsonElement version)
-                || !version.TryGetInt32(out int number))
-            {
-                throw new FormatException("it does not say which version of input actions it is (\"abyssInput\")");
-            }
-
-            if (number < 1 || number > CurrentVersion)
-            {
-                throw new FormatException($"it is version {number}, and this build reads up to {CurrentVersion}");
-            }
+            int number = JsonFiles.VersionOf(root, "abyssInput", "input actions", CurrentVersion);
 
             if (!root.TryGetProperty("maps", out JsonElement maps) || maps.ValueKind != JsonValueKind.Array)
             {
@@ -817,7 +800,7 @@ public sealed class InputActions
     public string ToJson()
     {
         using var buffer = new MemoryStream();
-        using (var writer = new Utf8JsonWriter(buffer, Options))
+        using (var writer = new Utf8JsonWriter(buffer, JsonFiles.Options))
         {
             writer.WriteStartObject();
             writer.WriteNumber("abyssInput", CurrentVersion);
@@ -1077,20 +1060,7 @@ public sealed class InputActions
 
     private static string IdText(ulong id) => id.ToString("x16", CultureInfo.InvariantCulture);
 
-    /// <summary>
-    /// The identity of a map, action or binding a file leaves without one, from where it is in the file
-    /// (<c>Player/Jump's binding 2</c>): 64-bit FNV-1a of its UTF-8, never zero.
-    /// </summary>
-    private static ulong IdOfPlace(string place)
-    {
-        ulong hash = 14695981039346656037;
-        foreach (byte octet in System.Text.Encoding.UTF8.GetBytes(place))
-        {
-            hash = unchecked((hash ^ octet) * 1099511628211);
-        }
-
-        return hash == 0 ? 1 : hash;
-    }
+    private static ulong IdOfPlace(string place) => InputCodeNames.IdOfPlace(place);
 
     private static ulong? ParseId(string? text) =>
         text is { Length: 16 } && ulong.TryParse(text, NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out ulong id) && id != 0

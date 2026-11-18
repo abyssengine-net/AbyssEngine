@@ -32,13 +32,6 @@ public sealed class AddressableSettings
     /// <summary>The version this build writes, and the newest it reads: 2 writes each group as an object, which says whether it is an add-on; 1 wrote names.</summary>
     public const int CurrentVersion = 2;
 
-    private static readonly JsonWriterOptions Options = new()
-    {
-        Indented = true,
-        NewLine = "\n",
-        Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
-    };
-
     /// <summary>The groups besides <see cref="AssetAddress.DefaultGroup"/>, in their order, each once.</summary>
     public List<string> Groups { get; } = [];
 
@@ -151,7 +144,7 @@ public sealed class AddressableSettings
     public string ToJson()
     {
         using var stream = new MemoryStream();
-        using (var writer = new Utf8JsonWriter(stream, Options))
+        using (var writer = new Utf8JsonWriter(stream, JsonFiles.Options))
         {
             writer.WriteStartObject();
             writer.WriteNumber("abyssAddressables", CurrentVersion);

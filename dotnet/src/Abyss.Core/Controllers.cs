@@ -422,14 +422,12 @@ public sealed class ControllerDocument
         return list.EnumerateArray().ToArray();
     }
 
-    private static string? Text(JsonElement owner, string key) =>
-        owner.TryGetProperty(key, out JsonElement value) && value.ValueKind == JsonValueKind.String ? value.GetString() : null;
 
     private static float? Number(JsonElement owner, string key) =>
         owner.TryGetProperty(key, out JsonElement value) && value.ValueKind == JsonValueKind.Number ? value.GetSingle() : null;
 
     private static FadeCurve CurveOf(JsonElement owner) =>
-        Text(owner, "curve") == "smooth" ? FadeCurve.Smooth : FadeCurve.Linear;
+        JsonFiles.StringOrNull(owner, "curve") == "smooth" ? FadeCurve.Smooth : FadeCurve.Linear;
 
     private static ControllerLayer ReadLayer(JsonElement layer)
     {
@@ -440,15 +438,15 @@ public sealed class ControllerDocument
 
         var read = new ControllerLayer
         {
-            Name = Text(layer, "name") ?? string.Empty,
+            Name = JsonFiles.StringOrNull(layer, "name") ?? string.Empty,
             Weight = Number(layer, "weight") ?? 1f,
-            Blending = Text(layer, "blending") == "additive" ? LayerBlending.Additive : LayerBlending.Override,
+            Blending = JsonFiles.StringOrNull(layer, "blending") == "additive" ? LayerBlending.Additive : LayerBlending.Override,
             Fade = Number(layer, "fade") ?? ControllerLayer.DefaultFade,
             Curve = CurveOf(layer),
         };
         if (layer.TryGetProperty("mask", out JsonElement mask) && mask.ValueKind == JsonValueKind.Object)
         {
-            read.Mask = new BoneMask { From = Text(mask, "from") ?? string.Empty, Model = AssetGuid.Parse(Text(mask, "model")) };
+            read.Mask = new BoneMask { From = JsonFiles.StringOrNull(mask, "from") ?? string.Empty, Model = AssetGuid.Parse(JsonFiles.StringOrNull(mask, "model")) };
             read.Mask.Bones.AddRange(Items(mask, "bones").Where(bone => bone.ValueKind == JsonValueKind.String).Select(bone => bone.GetString() ?? string.Empty));
         }
         foreach (JsonElement rule in Items(layer, "fades"))
@@ -460,8 +458,8 @@ public sealed class ControllerDocument
 
             read.Fades.Add(new FadeRule
             {
-                From = Text(rule, "from") is { Length: > 0 } from ? from : null,
-                To = Text(rule, "to") ?? string.Empty,
+                From = JsonFiles.StringOrNull(rule, "from") is { Length: > 0 } from ? from : null,
+                To = JsonFiles.StringOrNull(rule, "to") ?? string.Empty,
                 Seconds = Number(rule, "seconds") ?? 0f,
                 Curve = CurveOf(rule),
             });
@@ -476,10 +474,10 @@ public sealed class ControllerDocument
 
             var each = new ControllerState
             {
-                Name = Text(state, "name") ?? string.Empty,
-                When = Text(state, "when") ?? string.Empty,
-                Clip = Text(state, "clip") ?? string.Empty,
-                Model = AssetGuid.Parse(Text(state, "model")),
+                Name = JsonFiles.StringOrNull(state, "name") ?? string.Empty,
+                When = JsonFiles.StringOrNull(state, "when") ?? string.Empty,
+                Clip = JsonFiles.StringOrNull(state, "clip") ?? string.Empty,
+                Model = AssetGuid.Parse(JsonFiles.StringOrNull(state, "model")),
                 Speed = Number(state, "speed") ?? 1f,
             };
             if (state.TryGetProperty("blend", out JsonElement blend) && blend.ValueKind == JsonValueKind.Object)
@@ -529,7 +527,7 @@ public sealed class ControllerDocument
                 continue;
             }
 
-            var each = new BlendPoint { Clip = Text(point, "clip") ?? string.Empty, Model = AssetGuid.Parse(Text(point, "model")) };
+            var each = new BlendPoint { Clip = JsonFiles.StringOrNull(point, "clip") ?? string.Empty, Model = AssetGuid.Parse(JsonFiles.StringOrNull(point, "model")) };
             if (point.TryGetProperty("at", out JsonElement at))
             {
                 if (at.ValueKind == JsonValueKind.Number)
@@ -555,7 +553,7 @@ public sealed class ControllerDocument
     public string Text()
     {
         using var stream = new MemoryStream();
-        using (var json = new Utf8JsonWriter(stream, new JsonWriterOptions { Indented = true, NewLine = "\n", Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping }))
+        using (var json = new Utf8JsonWriter(stream, JsonFiles.Options))
         {
             json.WriteStartObject();
             json.WriteNumber(ControllerFiles.Key, ControllerFiles.Version);

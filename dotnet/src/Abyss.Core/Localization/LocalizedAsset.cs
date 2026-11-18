@@ -51,13 +51,6 @@ public sealed class LocalizedAsset
     /// <summary>The version of the file this build writes and reads up to.</summary>
     public const int CurrentVersion = 1;
 
-    private static readonly JsonWriterOptions Options = new()
-    {
-        Indented = true,
-        NewLine = "\n",
-        Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
-    };
-
     /// <summary>A localized asset with <paramref name="default"/> as its default and no language's file.</summary>
     public LocalizedAsset(LocalizedFile @default) => Default = @default;
 
@@ -258,7 +251,7 @@ public sealed class LocalizedAsset
     public string ToJson(bool ids = true)
     {
         using var buffer = new MemoryStream();
-        using (var writer = new Utf8JsonWriter(buffer, Options))
+        using (var writer = new Utf8JsonWriter(buffer, JsonFiles.Options))
         {
             writer.WriteStartObject();
             writer.WriteNumber("abyssLocalized", CurrentVersion);

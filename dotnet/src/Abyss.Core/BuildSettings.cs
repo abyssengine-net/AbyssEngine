@@ -50,13 +50,6 @@ public sealed class BuildSettings
     /// <summary>The height a window opens at when nothing says otherwise.</summary>
     public const int DefaultHeight = 720;
 
-    private static readonly JsonWriterOptions Options = new()
-    {
-        Indented = true,
-        NewLine = "\n",
-        Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
-    };
-
     /// <summary>What the game is called: its window's title; empty for its assembly's name.</summary>
     public string Product { get; set; } = string.Empty;
 
@@ -188,7 +181,7 @@ public sealed class BuildSettings
     public string ToJson()
     {
         using var buffer = new MemoryStream();
-        using (var writer = new Utf8JsonWriter(buffer, Options))
+        using (var writer = new Utf8JsonWriter(buffer, JsonFiles.Options))
         {
             writer.WriteStartObject();
             writer.WriteNumber("abyssBuild", CurrentVersion);

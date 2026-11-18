@@ -19,8 +19,9 @@ internal static class InputCodeNames
     /// <summary>The class inside it the maps are named in.</summary>
     internal const string Maps = "Maps";
 
-    private static readonly string[] Keywords =
-    [
+    /// <summary>C#'s reserved words, which a name written as one is given an <c>@</c> before, here and for a game's strings.</summary>
+    internal static readonly System.Collections.Generic.HashSet<string> Keywords = new(System.StringComparer.Ordinal)
+    {
         "abstract", "as", "base", "bool", "break", "byte", "case", "catch", "char", "checked", "class", "const",
         "continue", "decimal", "default", "delegate", "do", "double", "else", "enum", "event", "explicit", "extern",
         "false", "finally", "fixed", "float", "for", "foreach", "goto", "if", "implicit", "in", "int", "interface",
@@ -28,7 +29,7 @@ internal static class InputCodeNames
         "params", "private", "protected", "public", "readonly", "ref", "return", "sbyte", "sealed", "short",
         "sizeof", "stackalloc", "static", "string", "struct", "switch", "this", "throw", "true", "try", "typeof",
         "uint", "ulong", "unchecked", "unsafe", "ushort", "using", "virtual", "void", "volatile", "while",
-    ];
+    };
 
     /// <summary>
     /// Each map's class and each of its actions' field, in their order: <paramref name="maps"/>
@@ -40,12 +41,12 @@ internal static class InputCodeNames
         var named = new (string Map, string[] Actions)[maps.Count];
         for (int at = 0; at < maps.Count; at++)
         {
-            string map = Free(Identifier(maps[at].Map), taken);
+            string map = AddressCodeNames.Free(Identifier(maps[at].Map), taken);
             var inMap = new System.Collections.Generic.HashSet<string>(System.StringComparer.Ordinal) { map };
             string[] actions = new string[maps[at].Actions.Length];
             for (int action = 0; action < actions.Length; action++)
             {
-                actions[action] = Free(Identifier(maps[at].Actions[action]), inMap);
+                actions[action] = AddressCodeNames.Free(Identifier(maps[at].Actions[action]), inMap);
             }
 
             named[at] = (map, actions);
@@ -78,19 +79,22 @@ internal static class InputCodeNames
         }
 
         string name = built.ToString();
-        return System.Array.IndexOf(Keywords, name) >= 0 ? "@" + name : name;
+        return Keywords.Contains(name) ? "@" + name : name;
     }
 
-    /// <summary><paramref name="name"/>, or it and the first number after it that is not taken; taken from then on.</summary>
-    private static string Free(string name, System.Collections.Generic.HashSet<string> taken)
+    /// <summary>
+    /// The identity of an input map, action or binding a file leaves without one, from where it is in the file
+    /// (<c>Player/Jump's binding 2</c>): the 64-bit FNV-1a hash of its UTF-8, never 0, the same for the engine and
+    /// the build.
+    /// </summary>
+    internal static ulong IdOfPlace(string place)
     {
-        string attempt = name;
-        for (int number = 2; taken.Contains(attempt); number++)
+        ulong hash = 14695981039346656037;
+        foreach (byte octet in System.Text.Encoding.UTF8.GetBytes(place))
         {
-            attempt = name + number.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            hash = unchecked((hash ^ octet) * 1099511628211);
         }
 
-        taken.Add(attempt);
-        return attempt;
+        return hash == 0 ? 1 : hash;
     }
 }

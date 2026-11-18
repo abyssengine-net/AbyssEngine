@@ -49,8 +49,6 @@ public sealed class TimeSettings
     /// <summary>The fastest a game's time can run.</summary>
     public const double Fastest = 100.0;
 
-    private static readonly JsonWriterOptions Options = new() { Indented = true, NewLine = "\n" };
-
     /// <summary>Seconds between two runs of the game's fixed systems.</summary>
     public double FixedTimestep { get; set; } = 1.0 / 60.0;
 
@@ -87,17 +85,7 @@ public sealed class TimeSettings
         {
             using JsonDocument document = JsonDocument.Parse(json);
             JsonElement root = document.RootElement;
-            if (root.ValueKind != JsonValueKind.Object
-                || !root.TryGetProperty("abyssTime", out JsonElement version)
-                || !version.TryGetInt32(out int number))
-            {
-                throw new FormatException("it does not say which version of time settings it is (\"abyssTime\")");
-            }
-
-            if (number < 1 || number > CurrentVersion)
-            {
-                throw new FormatException($"it is version {number}, and this build reads up to {CurrentVersion}");
-            }
+            int number = JsonFiles.VersionOf(root, "abyssTime", "time settings", CurrentVersion);
 
             var settings = new TimeSettings();
             if (root.TryGetProperty("fixedTimestep", out JsonElement step))
@@ -154,7 +142,7 @@ public sealed class TimeSettings
     public string ToJson()
     {
         using var buffer = new MemoryStream();
-        using (var writer = new Utf8JsonWriter(buffer, Options))
+        using (var writer = new Utf8JsonWriter(buffer, JsonFiles.Escaped))
         {
             writer.WriteStartObject();
             writer.WriteNumber("abyssTime", CurrentVersion);
