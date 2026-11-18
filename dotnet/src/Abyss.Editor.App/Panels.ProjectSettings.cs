@@ -547,7 +547,7 @@ internal sealed partial class Panels
         DrawLayeredIcon(settings, column, LayeredPlatform.Mac);
     }
 
-    /// <summary>Player's iOS tab: what the app is known by, and how it is held.</summary>
+    /// <summary>Player's iOS tab: what the app is known by, how it is held, the team it is signed for, and its icon.</summary>
     private void DrawIOSPlayer(ProjectSettingsViewModel settings, float column)
     {
         SettingsLabel(settings, "Bundle Identifier", column);
@@ -597,6 +597,7 @@ internal sealed partial class Panels
         SettingsFinished("ios-team");
         Tooltips.ForItem("Your Apple Developer team's Team ID, as your account's Membership details show it: what an app for an iPhone or an iPad is signed for. The Simulator needs none");
         Warned(settings.IOSTeamProblem);
+        DrawLayeredIcon(settings, column, LayeredPlatform.IOS);
     }
 
     /// <summary>Player's Web tab: the page the game plays on.</summary>
@@ -1895,14 +1896,14 @@ internal sealed partial class Panels
 
     /// <summary>
     /// A platform's icon in layers: the icon as the platform shows it — a Mac's on its plate, an
-    /// Android app's as a launcher cuts it — then its Background, an image or a color, its Foreground,
-    /// and on Android its Monochrome, each image a slot that takes one dropped on it or picked.
-    /// Until any is set, the Default Icon fills the shape.
+    /// Android app's as a launcher cuts it, an iOS app's as a home screen rounds it — then its
+    /// Background, an image or a color, its Foreground, and on Android its Monochrome, each image a
+    /// slot that takes one dropped on it or picked. Until any is set, the Default Icon fills the shape.
     /// </summary>
     private void DrawLayeredIcon(ProjectSettingsViewModel settings, float column, LayeredPlatform platform)
     {
-        string key = platform == LayeredPlatform.Mac ? "mac" : "android";
-        uint first = LayeredIconTextures - IconTextures + (platform == LayeredPlatform.Mac ? 0u : 4u);
+        string key = platform switch { LayeredPlatform.Mac => "mac", LayeredPlatform.Android => "android", _ => "ios" };
+        uint first = LayeredIconTextures - IconTextures + (4u * (uint)platform);
         IconLayers layers = settings.LayersOf(platform);
 
         ImGui.Spacing();
@@ -1915,9 +1916,12 @@ internal sealed partial class Panels
         ImGui.Dummy(new Vector2(shown));
         SettingsPlaced($"{key}-icon-shown");
         bool drawn = IconImage(first, settings.LayeredPicture(platform, (int)shown), at, shown, 1f);
-        Tooltips.ForItem(platform == LayeredPlatform.Mac
-            ? "What a Mac shows: the layers on its rounded plate, the Default Icon filling it until any is set"
-            : "What a phone's launcher shows, cut here by a circle and by its own shape there; the Default Icon filling it until any is set");
+        Tooltips.ForItem(platform switch
+        {
+            LayeredPlatform.Mac => "What a Mac shows: the layers on its rounded plate, the Default Icon filling it until any is set",
+            LayeredPlatform.Android => "What a phone's launcher shows, cut here by a circle and by its own shape there; the Default Icon filling it until any is set",
+            _ => "What an iPhone's home screen shows: the layers filling the square it rounds, white where they leave it clear; the Default Icon filling it until any is set",
+        });
         if (!drawn)
         {
             ImGui.SameLine();

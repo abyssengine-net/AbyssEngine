@@ -13,6 +13,9 @@ public enum TexturePlatform
 
     /// <summary>Android's phones and tablets, whose GPUs sample ASTC and no BC format.</summary>
     Android,
+
+    /// <summary>iPhones and iPads, whose GPUs sample ASTC, and the iOS Simulator, which samples no BC format.</summary>
+    IOS,
 }
 
 /// <summary>The block a texture imported for a phone takes, where its platform's tab names one: its Format.</summary>
@@ -70,33 +73,38 @@ public readonly record struct TextureOverride(uint MaxSize, ImportCompression Co
 
 /// <summary>
 /// A texture's overrides for the platforms it is built for: in place of its Default's Max Size and
-/// Compression, each platform's own where its tab's switch is on, and on Android the ASTC block it
-/// takes. A texture none overrides is imported for every platform as its Default says, a phone's in
-/// the ASTC its Compression picks.
+/// Compression, each platform's own where its tab's switch is on, and on a phone's platform, Android
+/// or iOS, the ASTC block it takes. A texture none overrides is imported for every platform as its
+/// Default says, a phone's in the ASTC its Compression picks.
 /// </summary>
 /// <remarks>
 /// Kept in the texture's sidecar with its other settings, in its <c>import</c> block, only where a
 /// platform overrides: <c>"platforms": { "android": { "maxSize": 1024, "compression":
-/// "highquality", "format": "astc6x6" } }</c>, each of the three left out where it says what
-/// nothing said would.
+/// "highquality", "format": "astc6x6" }, "ios": { … } }</c>, each of the three left out where it
+/// says what nothing said would.
 /// </remarks>
 /// <param name="Desktop">Windows', Linux's and macOS's, or null for the Default's.</param>
 /// <param name="Web">A browser's, or null for the Default's.</param>
-/// <param name="Android">A phone's, or null for the Default's.</param>
-public sealed record TexturePlatforms(TextureOverride? Desktop, TextureOverride? Web, TextureOverride? Android)
+/// <param name="Android">An Android phone's, or null for the Default's.</param>
+/// <param name="IOS">An iPhone's, or null for the Default's.</param>
+public sealed record TexturePlatforms(TextureOverride? Desktop, TextureOverride? Web, TextureOverride? Android, TextureOverride? IOS = null)
 {
     /// <summary>A texture no platform overrides.</summary>
     public static TexturePlatforms None { get; } = new(null, null, null);
 
     /// <summary>Whether no platform overrides it.</summary>
-    public bool SaysNothing => Desktop is null && Web is null && Android is null;
+    public bool SaysNothing => Desktop is null && Web is null && Android is null && IOS is null;
+
+    /// <summary>Whether <paramref name="platform"/> is a phone's, Android or iOS, whose GPUs sample ASTC: what its textures are imported for, and its tab names a Format.</summary>
+    public static bool IsPhone(TexturePlatform platform) => platform is TexturePlatform.Android or TexturePlatform.IOS;
 
     /// <summary>What <paramref name="platform"/>'s tab overrides, or null where its switch is off.</summary>
     public TextureOverride? For(TexturePlatform platform) => platform switch
     {
         TexturePlatform.Desktop => Desktop,
         TexturePlatform.Web => Web,
-        _ => Android,
+        TexturePlatform.Android => Android,
+        _ => IOS,
     };
 
     /// <summary>These with <paramref name="platform"/>'s override <paramref name="changed"/>; null turns its switch off.</summary>
@@ -104,7 +112,8 @@ public sealed record TexturePlatforms(TextureOverride? Desktop, TextureOverride?
     {
         TexturePlatform.Desktop => this with { Desktop = changed },
         TexturePlatform.Web => this with { Web = changed },
-        _ => this with { Android = changed },
+        TexturePlatform.Android => this with { Android = changed },
+        _ => this with { IOS = changed },
     };
 
     /// <summary>How the texture is imported for <paramref name="platform"/>: its Default's settings with its platform's Max Size and Compression where it overrides them.</summary>
@@ -113,9 +122,9 @@ public sealed record TexturePlatforms(TextureOverride? Desktop, TextureOverride?
     public ImportSettings Apply(ImportSettings settings, TexturePlatform platform) =>
         For(platform) is { } said ? settings with { MaxSize = said.MaxSize, Compression = said.Compression } : settings;
 
-    /// <summary>What the texture is imported for on <paramref name="platform"/>: a phone's GPUs on Android, its tab's Format with them, and a desktop's elsewhere.</summary>
-    public ImportTarget TargetFor(TexturePlatform platform) => platform == TexturePlatform.Android
-        ? new ImportTarget(ImportGpu.Mobile, Android?.Format ?? ImportFormat.Automatic)
+    /// <summary>What the texture is imported for on <paramref name="platform"/>: a phone's GPUs on Android and iOS, its tab's Format with them, and a desktop's elsewhere.</summary>
+    public ImportTarget TargetFor(TexturePlatform platform) => IsPhone(platform)
+        ? new ImportTarget(ImportGpu.Mobile, For(platform)?.Format ?? ImportFormat.Automatic)
         : ImportTarget.Desktop;
 
     /// <summary>Writes what it says into a sidecar's import block: nothing where no platform overrides.</summary>
@@ -194,13 +203,16 @@ public sealed record TexturePlatforms(TextureOverride? Desktop, TextureOverride?
             read = read.With(platform, new TextureOverride(
                 MaxSize(entry.Value, relative, entry.Name, notes),
                 Word(entry.Value, "compression", ImportCompression.Default, relative, entry.Name, notes),
-                platform == TexturePlatform.Android ? Word(entry.Value, "format", ImportFormat.Automatic, relative, entry.Name, notes) : ImportFormat.Automatic));
+                IsPhone(platform) ? Word(entry.Value, "format", ImportFormat.Automatic, relative, entry.Name, notes) : ImportFormat.Automatic));
         }
 
         return read;
     }
 
-    /// <summary>A platform's name in a sidecar: <c>desktop</c>, <c>web</c>, <c>android</c>.</summary>
+    /// <summary>A platform's name as the editor says it, its tab's: Desktop, Web, Android, iOS.</summary>
+    public static string Shown(TexturePlatform platform) => platform == TexturePlatform.IOS ? "iOS" : platform.ToString();
+
+    /// <summary>A platform's name in a sidecar: <c>desktop</c>, <c>web</c>, <c>android</c>, <c>ios</c>.</summary>
     public static string NameOf(TexturePlatform platform) => platform.ToString().ToLowerInvariant();
 
     private static readonly Dictionary<string, TexturePlatform> ByName =

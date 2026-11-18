@@ -417,9 +417,9 @@ public sealed partial class PanelsTests
 
     /// <summary>
     /// A texture's Size and Compression has a tab for its Default and each platform: a platform's
-    /// clicked shows its switch in place of the Default's rows, and its Format on Android; the switch
-    /// clicked overrides the Default there; the tab shown imports it for a phone, and says what that
-    /// made; and the Default's tab clicked shows the Default's rows again.
+    /// clicked shows its switch in place of the Default's rows, and its Format on Android and iOS; the
+    /// switch clicked overrides the Default there alone; the tab shown imports it for a phone, and
+    /// says what that made; and the Default's tab clicked shows the Default's rows again.
     /// </summary>
     [Fact]
     public void ATexturesPlatformTabsOverrideItsSizeAndCompression()
@@ -460,6 +460,11 @@ public sealed partial class PanelsTests
         Settle(gui, panels);
         Assert.StartsWith("ASTC 6x6 sRGB · 66 × 66", import.FormatShownOn(TexturePlatform.Android), StringComparison.Ordinal);
         Assert.Contains("ASTC 6x6 sRGB", import.PreviewInfo, StringComparison.Ordinal);
+
+        Click(gui, panels, Center(Assert.NotNull(panels.PlaceOfMaterialItem("texture-tab:iOS"))));
+        Settle(gui, panels);
+        Assert.NotNull(panels.PlaceOfMaterialItem("format:iOS"));
+        Assert.False(import.Overridden(TexturePlatform.IOS), "Android's override is Android's alone");
 
         Click(gui, panels, Center(Assert.NotNull(panels.PlaceOfMaterialItem("texture-tab:Web"))));
         Settle(gui, panels);

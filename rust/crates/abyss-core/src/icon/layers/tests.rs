@@ -67,6 +67,47 @@ fn a_mac_icons_background_may_be_an_image() {
     let _ = std::fs::remove_dir_all(&root);
 }
 
+/// An iOS icon is its layers filling the whole square, corner to corner, with no alpha channel: the
+/// foreground over the background, and white where a clear background leaves it clear, as iOS cuts
+/// the square itself and App Store Connect refuses an icon with an alpha channel.
+#[test]
+fn an_ios_icon_is_its_layers_filling_an_opaque_square() {
+    let root = folder("ios");
+    let dot = root.join("dot.png");
+    square(&dot, 64, |x, y| {
+        if (24..40).contains(&x) && (24..40).contains(&y) { [255, 0, 0, 255] } else { [0, 0, 0, 0] }
+    });
+    let clear = root.join("clear.png");
+    square(&clear, 8, |x, _| if x < 4 { [0, 0, 200, 128] } else { [0, 0, 0, 0] });
+
+    let icon = decoded(&ios(Background::Color([30, 40, 70, 255]), Some(&dot), 1024).unwrap());
+    assert_eq!((icon.width(), icon.height()), (1024, 1024));
+    assert_eq!(icon.get_pixel(512, 512).0, [255, 0, 0, 255], "the foreground in the middle");
+    assert_eq!(icon.get_pixel(0, 0).0, [30, 40, 70, 255], "the background to the very corner");
+    assert_eq!(icon.get_pixel(1023, 1023).0, [30, 40, 70, 255]);
+
+    let png = ios(Background::Image(&clear), None, 64).unwrap();
+    let read = image::load_from_memory_with_format(&png, image::ImageFormat::Png).unwrap();
+    assert_eq!(read.color(), image::ColorType::Rgb8, "red, green and blue alone");
+    let flattened = read.to_rgba8();
+    assert!(near(flattened.get_pixel(60, 32).0, [255, 255, 255, 255]), "white under what is clear");
+    assert!(near(flattened.get_pixel(4, 32).0, [127, 127, 227, 255]), "half blue over white");
+    assert!(ios(Background::Color([0, 0, 0, 255]), None, 0).is_err());
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+/// The iOS icon the editor shows is the same square cut as a home screen cuts it: clear at its
+/// corners, whole in its middle and along the middle of each side.
+#[test]
+fn an_ios_icon_is_shown_cut_by_its_rounded_shape() {
+    let shown = ios_preview(Background::Color([30, 40, 70, 255]), None, 128).unwrap();
+
+    assert_eq!(shown.get_pixel(1, 1)[3], 0, "clear at the corner");
+    assert_eq!(shown.get_pixel(64, 64).0, [30, 40, 70, 255]);
+    assert_eq!(shown.get_pixel(64, 1)[3], 255, "whole along the side");
+    assert_eq!(shown.get_pixel(1, 64)[3], 255);
+}
+
 /// An Android layer is its image filling the layer at a density's size; a game's own square icon,
 /// inset, fills the middle 72 dp the launcher shows, its edge carried out to the layer's.
 #[test]

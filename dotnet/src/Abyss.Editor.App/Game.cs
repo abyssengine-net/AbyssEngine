@@ -503,6 +503,57 @@ internal sealed class GameProject : IPlayerPublisher
         }
     }
 
+    /// <summary>
+    /// Compiles an iOS app's asset catalog into it with Xcode's <c>actool</c>, for the Simulator or a
+    /// device as it was built, iPhone and iPad, iOS 18 the oldest: its app icon set, from whose one
+    /// image it makes every size, and what it adds to <c>Info.plist</c> written to
+    /// <paramref name="partial"/>.
+    /// </summary>
+    public IReadOnlyList<string> CompileIOSAssets(string app, string catalog, string partial, IOSChoice ios)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(app);
+        ArgumentException.ThrowIfNullOrEmpty(catalog);
+        ArgumentException.ThrowIfNullOrEmpty(partial);
+        ArgumentNullException.ThrowIfNull(ios);
+
+        var start = new ProcessStartInfo("/usr/bin/xcrun")
+        {
+            UseShellExecute = false,
+            CreateNoWindow = true,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+        };
+
+        foreach (string argument in (string[])[
+            "actool", catalog, "--compile", app,
+            "--platform", ios.Simulator ? "iphonesimulator" : "iphoneos",
+            "--minimum-deployment-target", IOSBundle.MinimumSystem,
+            "--target-device", "iphone", "--target-device", "ipad",
+            "--app-icon", IOSBundle.IconSet,
+            "--output-partial-info-plist", partial,
+            "--output-format", "human-readable-text", "--errors", "--warnings"])
+        {
+            start.ArgumentList.Add(argument);
+        }
+
+        start.Environment["DEVELOPER_DIR"] = ios.Tools.Developer;
+        try
+        {
+            Ran compiled = Run(start, CancellationToken.None, "actool could not be started: Xcode has it");
+
+            // actool says its errors and warnings on standard output, under "error:" and "warning:".
+            string[] said = [.. (compiled.Output + "\n" + compiled.Errors).Split('\n', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
+                .Where(line => line.Contains("error:", StringComparison.Ordinal))];
+            return compiled.ExitCode == 0 && said.Length == 0
+                ? []
+                : [said.Length > 0 ? string.Join("; ", said) : $"actool ended with {compiled.ExitCode}: {compiled.Errors.Trim()}"];
+        }
+        catch (GameProjectException missing)
+        {
+            return [missing.Message];
+        }
+    }
+
     /// <summary>What a tool said, run to its end: its exit code, its two outputs, and whether it was stopped.</summary>
     internal readonly record struct Ran(int ExitCode, string Output, string Errors, bool Stopped);
 

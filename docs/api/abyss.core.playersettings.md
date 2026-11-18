@@ -192,6 +192,14 @@ public string? IOSTeam { get; set; }
 
 The Apple Developer team an iOS app for an iPhone or an iPad is signed for: its Team ID, ten letters and digits, as the developer's account's Membership details show it. Null until typed; a build for the Simulator needs none.
 
+### IOSIcon
+
+```csharp
+public IconLayers IOSIcon { get; set; }
+```
+
+The iOS app's icon in layers, filling the square iOS rounds; none set for the Default Icon filling it. See [`IconLayers`](abyss.core.iconlayers.md).
+
 ### EffectiveMacBundleIdentifier
 
 ```csharp

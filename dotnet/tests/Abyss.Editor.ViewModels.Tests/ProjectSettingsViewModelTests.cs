@@ -400,10 +400,10 @@ public sealed class ProjectSettingsViewModelTests : IDisposable
     }
 
     /// <summary>
-    /// macOS's and Android's icon layers are images from the assets, a background's color taking the
-    /// place of its image; each platform's picture follows the Default Icon until a layer is set, and
-    /// is kept while both are shown at once, frame after frame, made again only as its own layers or
-    /// their files change.
+    /// macOS's, Android's and iOS's icon layers are images from the assets, a background's color taking
+    /// the place of its image; each platform's picture follows the Default Icon until a layer is set,
+    /// and is kept while they are shown at once, frame after frame, made again only as its own layers
+    /// or their files change.
     /// </summary>
     [Fact]
     public void EachPlatformsIconIsKeptWhileBothAreShown()
@@ -414,11 +414,15 @@ public sealed class ProjectSettingsViewModelTests : IDisposable
 
         IconPicture mac = Assert.IsType<IconPicture>(settings.LayeredPicture(LayeredPlatform.Mac, 48));
         IconPicture android = Assert.IsType<IconPicture>(settings.LayeredPicture(LayeredPlatform.Android, 48));
-        Assert.Equal((48 * 48 * 4, 48 * 48 * 4), (mac.Pixels?.Length, android.Pixels?.Length));
+        IconPicture ios = Assert.IsType<IconPicture>(settings.LayeredPicture(LayeredPlatform.IOS, 48));
+        Assert.Equal((48 * 48 * 4, 48 * 48 * 4, 48 * 48 * 4), (mac.Pixels?.Length, android.Pixels?.Length, ios.Pixels?.Length));
+        Assert.Equal(0, ios.Pixels![3]);
+        Assert.Equal(255, ios.Pixels[((24 * 48) + 24) * 4 + 3]);
         for (int frame = 0; frame < 3; frame++)
         {
             Assert.Same(mac, settings.LayeredPicture(LayeredPlatform.Mac, 48));
             Assert.Same(android, settings.LayeredPicture(LayeredPlatform.Android, 48));
+            Assert.Same(ios, settings.LayeredPicture(LayeredPlatform.IOS, 48));
         }
 
         Assert.True(settings.SetIconLayer(LayeredPlatform.Android, IconLayer.Foreground, "art/small.png"));
@@ -438,6 +442,13 @@ public sealed class ProjectSettingsViewModelTests : IDisposable
         Assert.True(settings.SetIconLayer(LayeredPlatform.Android, IconLayer.Background, "art/logo.png"));
         Assert.False(settings.BackgroundIsColor(LayeredPlatform.Android));
         Assert.Null(Written.AndroidIcon.BackgroundColor);
+
+        Assert.Same(ios, settings.LayeredPicture(LayeredPlatform.IOS, 48));
+        settings.SetIconBackgroundColor(LayeredPlatform.IOS, "#0A0B0C");
+        Assert.True(settings.SetIconLayer(LayeredPlatform.IOS, IconLayer.Foreground, "art/small.png"));
+        Assert.Equal(new IconLayers(null, "#0a0b0c", new SettingsImage("art/small.png", Written.IOSIcon.Foreground!.Guid)), Written.IOSIcon);
+        Assert.NotSame(ios, settings.LayeredPicture(LayeredPlatform.IOS, 48));
+        Assert.Equal(IconLayers.None, Written.MacIcon);
     }
 
     /// <summary>
@@ -471,7 +482,7 @@ public sealed class ProjectSettingsViewModelTests : IDisposable
         Assert.Equal(GamePlatform.Mac, settings.PlayerPlatform);
 
         settings.Search = "icon";
-        Assert.Equal([GamePlatform.Mac, GamePlatform.Android], ProjectSettingsViewModel.PlayerPlatforms.Where(settings.Found));
+        Assert.Equal([GamePlatform.Mac, GamePlatform.Android, GamePlatform.IOS], ProjectSettingsViewModel.PlayerPlatforms.Where(settings.Found));
         settings.Search = "orientation";
         Assert.Equal([GamePlatform.Android, GamePlatform.IOS], ProjectSettingsViewModel.PlayerPlatforms.Where(settings.Found));
         settings.Search = "status bar";

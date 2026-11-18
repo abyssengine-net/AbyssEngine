@@ -333,7 +333,7 @@ public sealed partial class PackBuilder
                 database.MaterialsOf(path).Materials.ToDictionary(pair => pair.Key, pair => database.Resolve(pair.Value.Guid, pair.Value.Path) ?? pair.Value.Path, StringComparer.Ordinal),
                 _models.BakesOf(path))
             {
-                Source = _platform == TexturePlatform.Android && Carries(_models.ArtifactOf(path)) ? OnDisk(database, path) : null,
+                Source = TexturePlatforms.IsPhone(_platform) && Carries(_models.ArtifactOf(path)) ? OnDisk(database, path) : null,
             });
         }
 
@@ -1686,7 +1686,7 @@ public sealed partial class PackBuilder
     {
         if (plan.Imports is not { Root.Length: > 0 } cache)
         {
-            notes.Add($"the cache folder {PlatformTextures.FolderOf(plan.Platform)} could not be opened, so no texture is imported for {plan.Platform}: {plan.Imports?.Problem}");
+            notes.Add($"the cache folder {PlatformTextures.FolderOf(plan.Platform)} could not be opened, so no texture is imported for {TexturePlatforms.Shown(plan.Platform)}: {plan.Imports?.Problem}");
             return plan with
             {
                 Images = [.. plan.Images.Select(image => image.Own is null ? image : image with { Artifact = null, Problem = plan.Imports?.Problem ?? "no cache" })],
@@ -1818,9 +1818,9 @@ public sealed partial class PackBuilder
                         if (texture.File is null && texture.Problem is null)
                         {
                             string carried = ModelImporter.TextureOf(model.Textures ?? artifact, texture.Label);
-                            if (plan.Platform == TexturePlatform.Android && (model.Textures is null || !File.Exists(carried)))
+                            if (TexturePlatforms.IsPhone(plan.Platform) && (model.Textures is null || !File.Exists(carried)))
                             {
-                                notes.Add($"{model.Path}#{texture.Label} is not imported for {plan.Platform}, so it is not in {pack.File}");
+                                notes.Add($"{model.Path}#{texture.Label} is not imported for {TexturePlatforms.Shown(plan.Platform)}, so it is not in {pack.File}");
                                 continue;
                             }
 

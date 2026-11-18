@@ -124,6 +124,19 @@ public interface IPlayerPublisher
     /// <param name="entitlements">The entitlements' plist, its whole path.</param>
     /// <returns>What went wrong, which stops the build, as a device runs no app not signed; empty where nothing did.</returns>
     IReadOnlyList<string> SignForDevice(string app, string identity, string entitlements) => [];
+
+    /// <summary>
+    /// Compiles an iOS app's asset catalog into it with Xcode's <c>actool</c>: its icon, as
+    /// <c>Assets.car</c> and the files an iPhone and an iPad read, what it adds to <c>Info.plist</c>
+    /// written to <paramref name="partial"/>; nothing, unless a publisher says.
+    /// </summary>
+    /// <remarks>Called off the interface thread, once the app is made and before it is signed, as its signature covers the icon.</remarks>
+    /// <param name="app">The app, its whole path.</param>
+    /// <param name="catalog">The asset catalog, <c>Assets.xcassets</c>, its whole path (<see cref="IOSBundle.IconCatalog"/>).</param>
+    /// <param name="partial">Where <c>actool</c> writes what it adds to <c>Info.plist</c>, its whole path.</param>
+    /// <param name="ios">The app, for the Simulator or a device, and the Xcode it is built with.</param>
+    /// <returns>What went wrong, which does not stop the build, the app keeping iOS's blank icon; empty where nothing did.</returns>
+    IReadOnlyList<string> CompileIOSAssets(string app, string catalog, string partial, IOSChoice ios) => [];
 }
 
 /// <summary>What building a game made: the folder, its executable and its pack, and what went wrong.</summary>
@@ -705,6 +718,7 @@ public sealed class GameBuilder
                 try
                 {
                     made = IOSBundle.Make(folder, name, ios, player);
+                    noted = [.. noted, .. IconFor(publisher, made, ios, home, database)];
                     if (ios.Signed is { } signed)
                     {
                         Directory.CreateDirectory(signing);
@@ -926,6 +940,67 @@ public sealed class GameBuilder
         string? team = device ? (PlayerSettings.IsAppleTeam(player.IOSTeam) ? player.IOSTeam : throw new IOException(NoIOSTeam)) : null;
         Log.Write(LogSeverity.Info, Source, $"the app is {identifier}, version {player.Version}, for {(device ? $"an iPhone or an iPad, signed for the team {team}," : "the Simulator")} with Xcode's iOS {tools.Sdk} SDK in {tools.Developer}");
         return new IOSChoice(tools, Simulator: !device, identifier, player.IOSOrientation, player.IOSStatusBarHidden, team);
+    }
+
+    /// <summary>
+    /// An iOS app's icon, made of Player's iOS layers or its Default Icon filling the square, opaque
+    /// and 1024 pixels square, as a PNG; null for a game with no icon at all, which iOS gives a blank
+    /// one of its own.
+    /// </summary>
+    /// <param name="game">The game's folder.</param>
+    /// <param name="database">Its assets, which the layers are under.</param>
+    /// <exception cref="Native.AbyssException">A layer's image cannot be read.</exception>
+    /// <exception cref="FormatException">Player could not be read.</exception>
+    /// <exception cref="IOException">Player could not be read.</exception>
+    public static byte[]? IOSIcon(string game, AssetDatabase database)
+    {
+        ArgumentNullException.ThrowIfNull(database);
+
+        PlayerSettings player = PlayerSettings.Read(game).Resolved(database);
+        if (player.IOSIcon.For(player.Icon, out _) is not { } layers)
+        {
+            return null;
+        }
+
+        string? Of(SettingsImage? image) => image is null ? null : Path.Combine(database.Root, image.Path);
+        return LayeredIcon.IOSPng(Of(layers.Background), layers.ColorValue, Of(layers.Foreground), LayeredIcon.IOSSize);
+    }
+
+    /// <summary>
+    /// Gives an iOS app its icon, where its Player has one: the catalog written in the editor's cache
+    /// beside the game, compiled into the app by <paramref name="publisher"/>, and what that adds to
+    /// <c>Info.plist</c> added; and says what went wrong, which leaves the app iOS's blank icon.
+    /// </summary>
+    private static IReadOnlyList<string> IconFor(IPlayerPublisher publisher, string app, IOSChoice ios, string home, AssetDatabase database)
+    {
+        try
+        {
+            if (IOSIcon(home, database) is not { } icon)
+            {
+                return [];
+            }
+
+            string work = Path.Combine(home, TextureCache.FolderName, "build", "ios-icon");
+            Directory.CreateDirectory(work);
+            string partial = Path.Combine(work, "partial.plist");
+            File.Delete(partial);
+            IReadOnlyList<string> problems = publisher.CompileIOSAssets(app, IOSBundle.IconCatalog(work, icon), partial, ios);
+            if (problems.Count > 0)
+            {
+                return [.. problems.Select(problem => $"the app has iOS's blank icon, as its own could not be compiled: {problem}")];
+            }
+
+            if (File.Exists(partial))
+            {
+                IOSBundle.AddToInfoPlist(app, partial);
+            }
+
+            return [];
+        }
+        catch (Exception unmade) when (unmade is Native.AbyssException or IOException or FormatException or UnauthorizedAccessException or System.Xml.XmlException)
+        {
+            return [$"the app has iOS's blank icon, as its own could not be made: {unmade.Message}"];
+        }
     }
 
     /// <summary>Whether a game's Build Settings ask for an iOS build for a device rather than the Simulator; the Simulator where they cannot be read, which the pack says.</summary>

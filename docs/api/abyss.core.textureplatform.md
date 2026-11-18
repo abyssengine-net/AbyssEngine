@@ -15,3 +15,4 @@ public enum TexturePlatform
 | `Desktop` | 0 | Windows, Linux and macOS, whose GPUs take the same formats. |
 | `Web` | 1 | A game in a browser, whose download its textures' sizes make longer. |
 | `Android` | 2 | Android's phones and tablets, whose GPUs sample ASTC and no BC format. |
+| `IOS` | 3 | iPhones and iPads, whose GPUs sample ASTC, and the iOS Simulator, which samples no BC format. |

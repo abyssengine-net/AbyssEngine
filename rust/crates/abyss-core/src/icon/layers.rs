@@ -10,6 +10,10 @@
 //! each, the middle 72 dp of them shown; the build writes each layer at each density
 //! ([`android_layer`]) and the launcher puts them together. [`android_preview`] shows them as a
 //! launcher does, cut by a circle.
+//!
+//! **iOS** cuts an app's icon to its rounded shape itself, from one square of 1024 pixels, opaque,
+//! that Xcode's `actool` makes every size from ([`ios`]); [`ios_preview`] shows it as a home screen
+//! does, cut by the same curve as a Mac's plate.
 
 use std::path::Path;
 
@@ -97,6 +101,63 @@ pub fn mac_pixels(
     } else {
         image::imageops::resize(&canvas, size, size, FilterType::Lanczos3)
     })
+}
+
+/// An icon for an iOS app of `size` pixels square, as a PNG of red, green and blue alone:
+/// `background` filling the square and `foreground` over it, over white where they leave it clear.
+/// iOS cuts the square to its own rounded shape itself, and an app icon holds no transparency:
+/// what is clear in one is shown black on a device, and App Store Connect refuses one with an alpha
+/// channel at all, opaque or not (ITMS-90717).
+///
+/// # Errors
+///
+/// As [`mac`].
+pub fn ios(
+    background: Background<'_>,
+    foreground: Option<&Path>,
+    size: u32,
+) -> AbyssResult<Vec<u8>> {
+    let opaque =
+        image::DynamicImage::ImageRgba8(ios_square(background, foreground, size)?).to_rgb8();
+    let mut written = Vec::new();
+    image::codecs::png::PngEncoder::new(&mut written)
+        .write_image(opaque.as_raw(), size, size, image::ExtendedColorType::Rgb8)
+        .map_err(|why| AbyssError::InvalidWindowIcon(format!("icon: {why}")))?;
+    Ok(written)
+}
+
+/// The same icon as [`ios`] as a home screen shows it, cut by its rounded shape, `size` pixels
+/// square, as its pixels: what the editor shows.
+///
+/// # Errors
+///
+/// As [`mac`].
+pub fn ios_preview(
+    background: Background<'_>,
+    foreground: Option<&Path>,
+    size: u32,
+) -> AbyssResult<RgbaImage> {
+    let mut square = ios_square(background, foreground, size)?;
+    for (pixel, covered) in square.pixels_mut().zip(&squircle(size)) {
+        pixel[3] = (covered * 255.0).round() as u8;
+    }
+    Ok(square)
+}
+
+/// The layers of an iOS icon on white, `size` square: the background filling it, the foreground
+/// fitted over it.
+fn ios_square(
+    background: Background<'_>,
+    foreground: Option<&Path>,
+    size: u32,
+) -> AbyssResult<RgbaImage> {
+    check(size)?;
+    let mut square = RgbaImage::from_pixel(size, size, Rgba([255, 255, 255, 255]));
+    image::imageops::overlay(&mut square, &layer(background, size)?, 0, 0);
+    if let Some(foreground) = foreground {
+        image::imageops::overlay(&mut square, &fitted(foreground, size)?, 0, 0);
+    }
+    Ok(square)
 }
 
 /// One layer of an Android app's adaptive icon, `size` pixels square — its 108 dp at a density — as

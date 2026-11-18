@@ -132,6 +132,97 @@ public sealed class IOSBundleTests : IDisposable
     }
 
     /// <summary>
+    /// An app's icon is compiled from an asset catalog of one app icon set, its one image the icon,
+    /// 1024 pixels square for every size, as Xcode makes one; a catalog there before goes first.
+    /// </summary>
+    [Fact]
+    public void TheIconsCatalogIsOneImageForEverySize()
+    {
+        string stale = Path.Combine(_folder, "Assets.xcassets", "Old.imageset");
+        Directory.CreateDirectory(stale);
+
+        string catalog = IOSBundle.IconCatalog(_folder, [1, 2, 3]);
+
+        Assert.Equal(Path.Combine(_folder, "Assets.xcassets"), catalog);
+        Assert.False(Directory.Exists(stale));
+        string set = Path.Combine(catalog, "AppIcon.appiconset");
+        Assert.Equal([1, 2, 3], File.ReadAllBytes(Path.Combine(set, "icon.png")));
+        using var contents = System.Text.Json.JsonDocument.Parse(File.ReadAllText(Path.Combine(set, "Contents.json")));
+        System.Text.Json.JsonElement image = Assert.Single(contents.RootElement.GetProperty("images").EnumerateArray());
+        Assert.Equal(
+            ("icon.png", "universal", "ios", "1024x1024"),
+            (image.GetProperty("filename").GetString(), image.GetProperty("idiom").GetString(), image.GetProperty("platform").GetString(), image.GetProperty("size").GetString()));
+        using var top = System.Text.Json.JsonDocument.Parse(File.ReadAllText(Path.Combine(catalog, "Contents.json")));
+        Assert.Equal(1, top.RootElement.GetProperty("info").GetProperty("version").GetInt32());
+    }
+
+    /// <summary>
+    /// What actool wrote of the icon it compiled is added to the app's <c>Info.plist</c>, which stays
+    /// a plist saying all it said; a key the app's says already is not said twice, and a partial one
+    /// with nothing in it changes nothing.
+    /// </summary>
+    [Fact]
+    public void WhatActoolSaysOfTheIconIsAddedToTheInfoPlist()
+    {
+        const string Partial = """
+            <?xml version="1.0" encoding="UTF-8"?>
+            <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+            <plist version="1.0">
+            <dict>
+            	<key>CFBundleIcons</key>
+            	<dict>
+            		<key>CFBundlePrimaryIcon</key>
+            		<dict>
+            			<key>CFBundleIconFiles</key>
+            			<array>
+            				<string>AppIcon60x60</string>
+            			</array>
+            			<key>CFBundleIconName</key>
+            			<string>AppIcon</string>
+            		</dict>
+            	</dict>
+            	<key>CFBundleIcons~ipad</key>
+            	<dict>
+            		<key>CFBundlePrimaryIcon</key>
+            		<dict>
+            			<key>CFBundleIconFiles</key>
+            			<array>
+            				<string>AppIcon60x60</string>
+            				<string>AppIcon76x76</string>
+            			</array>
+            			<key>CFBundleIconName</key>
+            			<string>AppIcon</string>
+            		</dict>
+            	</dict>
+            	<key>CFBundleIdentifier</key>
+            	<string>net.other.app</string>
+            </dict>
+            </plist>
+            """;
+        File.WriteAllText(Path.Combine(_folder, "Orbit"), "a game");
+        string app = IOSBundle.Make(_folder, "Orbit", Simulator, new PlayerSettings());
+        string partial = Path.Combine(_folder, "partial.plist");
+        File.WriteAllText(partial, Partial);
+
+        IOSBundle.AddToInfoPlist(app, partial);
+
+        string plist = File.ReadAllText(Path.Combine(app, "Info.plist"));
+        System.Xml.Linq.XElement dict = System.Xml.Linq.XDocument.Parse(plist).Root!.Element("dict")!;
+        string[] keys = [.. dict.Elements("key").Select(key => key.Value)];
+        Assert.Equal(1, keys.Count(key => key == "CFBundleIcons"));
+        Assert.Contains("CFBundleIcons~ipad", keys);
+        Assert.Equal(1, keys.Count(key => key == "CFBundleIdentifier"));
+        Assert.Equal(Identifier, IOSBundle.Identifier(app));
+        Assert.Contains("<string>AppIcon76x76</string>", plist, StringComparison.Ordinal);
+        Assert.Contains("<key>UILaunchScreen</key>\n\t<dict/>", plist, StringComparison.Ordinal);
+        Assert.DoesNotContain(" />", plist, StringComparison.Ordinal);
+
+        File.WriteAllText(partial, "<plist version=\"1.0\"><dict/></plist>");
+        IOSBundle.AddToInfoPlist(app, partial);
+        Assert.Equal(plist, File.ReadAllText(Path.Combine(app, "Info.plist")));
+    }
+
+    /// <summary>
     /// An app is started by the bundle identifier it was built with, as its <c>Info.plist</c> says
     /// it; one with no <c>Info.plist</c>, or one that names none or cannot be read, names none.
     /// </summary>

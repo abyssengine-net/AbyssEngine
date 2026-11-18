@@ -563,6 +563,62 @@ pub unsafe extern "C" fn abyss_icon_mac_pixels(
     })
 }
 
+/// Makes an iOS app's icon, `size` pixels square, as a PNG: the background — the image
+/// `background`, or `color`, `0xRRGGBBAA`, where it is null — filling it and the image
+/// `foreground` over it, or none, opaque, as iOS cuts it to its own shape; see
+/// `abyss_core::icon::layers::ios`. Its bytes go to `out` as [`abyss_icon_png`]'s do.
+///
+/// # Safety
+///
+/// As [`abyss_icon_mac_png`].
+#[editor_only]
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn abyss_icon_ios_png(
+    background: *const c_char,
+    color: u32,
+    foreground: *const c_char,
+    size: u32,
+    out: *mut u8,
+    capacity: u32,
+    out_written: *mut u32,
+) -> i32 {
+    guard(|| {
+        // SAFETY: forwarded to the caller's obligations on the paths.
+        let (under, over) =
+            unsafe { (icon_background(background, color)?, icon_layer(foreground)?) };
+        let bytes = abyss_core::icon::layers::ios(under, over, size)?;
+        // SAFETY: forwarded to the caller's obligations on the buffer and the out pointer.
+        unsafe { write_bytes(&bytes, out, capacity, out_written) }
+    })
+}
+
+/// The icon [`abyss_icon_ios_png`] makes as a home screen shows it, cut by its rounded shape, as its
+/// pixels, `size` by `size`, four bytes each, to `out`, which must hold all of them: what the editor
+/// shows it with.
+///
+/// # Safety
+///
+/// As [`abyss_icon_mac_pixels`].
+#[editor_only]
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn abyss_icon_ios_pixels(
+    background: *const c_char,
+    color: u32,
+    foreground: *const c_char,
+    size: u32,
+    out: *mut u8,
+    capacity: u32,
+) -> i32 {
+    guard(|| {
+        // SAFETY: forwarded to the caller's obligations on the paths.
+        let (under, over) =
+            unsafe { (icon_background(background, color)?, icon_layer(foreground)?) };
+        let pixels = abyss_core::icon::layers::ios_preview(under, over, size)?;
+        // SAFETY: forwarded to the caller's obligation on the buffer.
+        unsafe { write_pixels(pixels.as_raw(), out, capacity, size) }
+    })
+}
+
 /// Makes one layer of an Android app's adaptive icon at one density's size, as a PNG: the image at
 /// `path` filling it, or, `inset` not 0, filling the middle 72 dp a launcher shows; see
 /// `abyss_core::icon::layers::android_layer`. Its bytes go to `out` as [`abyss_icon_png`]'s do.

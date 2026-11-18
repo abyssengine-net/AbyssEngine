@@ -276,7 +276,7 @@ public sealed class BuildSettingsViewModelTests : IDisposable
         Assert.True(ios.OnDevice);
         Assert.False(ios.Bundled);
         Assert.Equal([ShaderTarget.Mobile], ios.Shaders);
-        Assert.Equal(TexturePlatform.Android, ios.Textures);
+        Assert.Equal(TexturePlatform.IOS, ios.Textures);
         Assert.Equal(Path.Combine("builds", "ios", "Orbit.app"), ios.Built(Path.Combine("builds", "ios"), "Orbit"));
         Assert.Same(ios, GamePlatform.Named("ios"));
         Assert.Same(ios, GamePlatform.Named("iOS"));

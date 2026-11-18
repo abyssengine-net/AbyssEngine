@@ -190,6 +190,9 @@ public sealed class PlayerSettings
     /// </summary>
     public string? IOSTeam { get; set; }
 
+    /// <summary>The iOS app's icon in layers, filling the square iOS rounds; none set for the Default Icon filling it. See <see cref="IconLayers"/>.</summary>
+    public IconLayers IOSIcon { get; set; } = IconLayers.None;
+
     /// <summary>Whether <paramref name="team"/> is a Team ID Apple gives: ten capital letters and digits.</summary>
     public static bool IsAppleTeam(string? team) =>
         team is { Length: 10 } && team.All(letter => char.IsAsciiDigit(letter) || char.IsAsciiLetterUpper(letter));
@@ -478,6 +481,7 @@ public sealed class PlayerSettings
                 settings.IOSOrientation = Enum.GetValues<ScreenOrientation>().FirstOrDefault(each => NameOf(each) == orientation, ScreenOrientation.Landscape);
                 settings.IOSStatusBarHidden = !ios.TryGetProperty("statusBarHidden", out JsonElement hidden) || hidden.GetBoolean();
                 settings.IOSTeam = Text(ios, "team");
+                settings.IOSIcon = Layers(ios);
             }
 
             // A page or a color the engine does not know of is its own default, as the build takes it.
@@ -635,7 +639,7 @@ public sealed class PlayerSettings
                 writer.WriteEndObject();
             }
 
-            if (IOSBundleIdentifier is not null || IOSOrientation != ScreenOrientation.Landscape || !IOSStatusBarHidden || IOSTeam is not null)
+            if (IOSBundleIdentifier is not null || IOSOrientation != ScreenOrientation.Landscape || !IOSStatusBarHidden || IOSTeam is not null || !IOSIcon.SaysNothing)
             {
                 writer.WriteStartObject("ios");
                 if (IOSBundleIdentifier is not null)
@@ -650,6 +654,7 @@ public sealed class PlayerSettings
                     writer.WriteString("team", IOSTeam);
                 }
 
+                WriteLayers(writer, IOSIcon);
                 writer.WriteEndObject();
             }
 
@@ -707,6 +712,7 @@ public sealed class PlayerSettings
         IconLayers Layered(IconLayers layers) => layers with { Background = Resolve(layers.Background), Foreground = Resolve(layers.Foreground), Monochrome = Resolve(layers.Monochrome) };
         resolved.MacIcon = Layered(MacIcon);
         resolved.AndroidIcon = Layered(AndroidIcon);
+        resolved.IOSIcon = Layered(IOSIcon);
         foreach (int size in WindowsIcons.Keys)
         {
             resolved.WindowsIcons[size] = Resolve(WindowsIcons[size])!;
@@ -748,6 +754,7 @@ public sealed class PlayerSettings
             IOSOrientation = IOSOrientation,
             IOSStatusBarHidden = IOSStatusBarHidden,
             IOSTeam = IOSTeam,
+            IOSIcon = IOSIcon,
             ThirdPartyNotices = ThirdPartyNotices,
             Optimize = Optimize,
             CultureData = CultureData,

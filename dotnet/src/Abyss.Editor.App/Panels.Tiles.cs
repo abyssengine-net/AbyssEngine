@@ -24,8 +24,9 @@ internal sealed partial class Panels
     internal const uint TilePaletteTexture = ThumbnailTextures + ThumbnailSlots;
 
     /// <summary>
-    /// The first of the paint textures Player's layered icons are drawn in, macOS's and Android's:
-    /// each platform's icon as it is shown, then its layers' pictures, after the Tile Palette's.
+    /// The first of the paint textures Player's layered icons are drawn in, macOS's, Android's and
+    /// iOS's, four each in that order: each platform's icon as it is shown, then its layers'
+    /// pictures, after the Tile Palette's.
     /// </summary>
     internal const uint LayeredIconTextures = TilePaletteTexture + 1;
 

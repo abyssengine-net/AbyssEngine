@@ -2517,6 +2517,7 @@ internal sealed partial class Panels
         (TexturePlatform.Desktop, Icons.Monitor, "Desktop"),
         (TexturePlatform.Web, Icons.Globe, "Web"),
         (TexturePlatform.Android, Icons.AndroidLogo, "Android"),
+        (TexturePlatform.IOS, Icons.DeviceMobile, "iOS"),
     ];
 
     /// <summary>Which tab of a texture's Size and Compression is shown: its Default's, or a platform's. Kept from texture to texture.</summary>
@@ -2569,12 +2570,13 @@ internal sealed partial class Panels
 
     /// <summary>
     /// A platform's tab of a texture's Size and Compression: its switch, then its Max Size and
-    /// Compression, and on Android the ASTC block its Format names, each grayed while the switch is
-    /// off, when they say the Default's; and what the platform takes of it, as it was last imported.
+    /// Compression, and on Android and iOS the ASTC block its Format names, each grayed while the
+    /// switch is off, when they say the Default's; and what the platform takes of it, as it was last
+    /// imported. Each is named as the editor says the platform, iOS's as iOS.
     /// </summary>
     private void DrawPlatformOverride(ITextureImportSettings import, ImportViewModel? alone, TexturePlatform platform)
     {
-        string name = platform.ToString();
+        string name = TexturePlatforms.Shown(platform);
         bool overridden = import.Overridden(platform);
         bool overrideMixed = import.DiffersOn(platform, TextureSetting.Override);
         if (Switch($"Override for {name}", ref overridden, $"Its own Max Size and Compression for {name}, in place of the Default's", mixed: overrideMixed))
@@ -2588,7 +2590,7 @@ internal sealed partial class Panels
         _inspectorPlaces[$"max-size:{name}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
         Choose("Compression", ImportViewModel.CompressionOptions, import.CompressionOn(platform), chosen => import.SetCompressionOn(platform, chosen), CompressionName, import.DiffersOn(platform, TextureSetting.Compression));
         _inspectorPlaces[$"compression:{name}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
-        if (platform == TexturePlatform.Android)
+        if (TexturePlatforms.IsPhone(platform))
         {
             ImGui.BeginDisabled(import.CompressionOn(platform) == ImportCompression.Uncompressed);
             Choose("Format", ImportViewModel.FormatOptions, import.FormatOn(platform), chosen => import.SetFormatOn(platform, chosen), FormatName, import.DiffersOn(platform, TextureSetting.Format));

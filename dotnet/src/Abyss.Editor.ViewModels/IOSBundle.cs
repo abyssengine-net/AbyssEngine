@@ -87,6 +87,70 @@ public static class IOSBundle
         return app;
     }
 
+    /// <summary>The name of the app icon set in the asset catalog an app's icon is compiled from, as Xcode names its own.</summary>
+    public const string IconSet = "AppIcon";
+
+    /// <summary>
+    /// Writes the asset catalog an iOS app's icon is compiled from into <paramref name="folder"/>,
+    /// and says where it is: <c>Assets.xcassets</c>, its app icon set of one image, <paramref name="icon"/>,
+    /// 1024 pixels square, which Xcode makes every size an iPhone and an iPad show from. A catalog
+    /// written there before goes first.
+    /// </summary>
+    /// <exception cref="IOException">It could not be written.</exception>
+    public static string IconCatalog(string folder, byte[] icon)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(folder);
+        ArgumentNullException.ThrowIfNull(icon);
+
+        string catalog = Path.Combine(folder, "Assets.xcassets");
+        if (Directory.Exists(catalog))
+        {
+            Directory.Delete(catalog, recursive: true);
+        }
+
+        string set = Path.Combine(catalog, IconSet + ".appiconset");
+        Directory.CreateDirectory(set);
+        const string Info = "\"info\" : { \"author\" : \"xcode\", \"version\" : 1 }";
+        File.WriteAllText(Path.Combine(catalog, "Contents.json"), $"{{\n  {Info}\n}}\n");
+        File.WriteAllBytes(Path.Combine(set, "icon.png"), icon);
+        File.WriteAllText(
+            Path.Combine(set, "Contents.json"),
+            $"{{\n  \"images\" : [\n    {{ \"filename\" : \"icon.png\", \"idiom\" : \"universal\", \"platform\" : \"ios\", \"size\" : \"{LayeredIcon.IOSSize}x{LayeredIcon.IOSSize}\" }}\n  ],\n  {Info}\n}}\n");
+        return catalog;
+    }
+
+    /// <summary>
+    /// Adds to the app's <c>Info.plist</c> what Xcode's <c>actool</c> wrote of the icon it compiled
+    /// into the app, its partial <c>Info.plist</c> <paramref name="partial"/>: the icon set's name and
+    /// files, for an iPhone and an iPad. A key the app's says already is left as it is.
+    /// </summary>
+    /// <exception cref="IOException">Either could not be read, or the app's could not be written.</exception>
+    /// <exception cref="System.Xml.XmlException">The partial one is no plist.</exception>
+    public static void AddToInfoPlist(string app, string partial)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(app);
+        ArgumentException.ThrowIfNullOrEmpty(partial);
+
+        string file = Path.Combine(app, "Info.plist");
+        string plist = File.ReadAllText(file);
+        var said = System.Xml.Linq.XDocument.Parse(plist).Root?.Element("dict")?.Elements("key").Select(key => key.Value).ToHashSet(StringComparer.Ordinal) ?? [];
+        var added = new StringBuilder();
+        foreach (System.Xml.Linq.XElement key in System.Xml.Linq.XDocument.Load(partial).Root?.Element("dict")?.Elements("key") ?? [])
+        {
+            if (!said.Contains(key.Value) && key.ElementsAfterSelf().FirstOrDefault() is { } value)
+            {
+                // Written as the rest of it is, a tab deep, empty elements as <true/>.
+                added.Append('\t').Append(key).Append("\n\t").Append(value.ToString().Replace("\n", "\n\t", StringComparison.Ordinal).Replace(" />", "/>", StringComparison.Ordinal)).Append('\n');
+            }
+        }
+
+        int end = plist.LastIndexOf("</dict>", StringComparison.Ordinal);
+        if (added.Length > 0 && end >= 0)
+        {
+            File.WriteAllText(file, plist[..end] + added + plist[end..], new UTF8Encoding(false));
+        }
+    }
+
     /// <summary>What an app for a device carries its provisioning profile as.</summary>
     public const string ProfileName = "embedded.mobileprovision";
 

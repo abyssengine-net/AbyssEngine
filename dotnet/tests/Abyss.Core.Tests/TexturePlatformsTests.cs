@@ -47,10 +47,13 @@ public sealed class TexturePlatformsTests : IDisposable
 
         var platforms = TexturePlatforms.None
             .With(TexturePlatform.Android, new TextureOverride(1024, ImportCompression.HighQuality, ImportFormat.Astc6x6))
-            .With(TexturePlatform.Web, new TextureOverride(512, ImportCompression.Default));
+            .With(TexturePlatform.Web, new TextureOverride(512, ImportCompression.Default))
+            .With(TexturePlatform.IOS, new TextureOverride(2048, ImportCompression.Default, ImportFormat.Astc4x4));
         Assert.True(database.SetPlatforms("textures/wall.png", platforms));
         string written = File.ReadAllText(SidecarPath);
         Assert.Contains("\"android\": {", written, StringComparison.Ordinal);
+        Assert.Contains("\"ios\": {", written, StringComparison.Ordinal);
+        Assert.Contains("\"format\": \"astc4x4\"", written, StringComparison.Ordinal);
         Assert.Contains("\"format\": \"astc6x6\"", written, StringComparison.Ordinal);
         Assert.Contains("\"compression\": \"highquality\"", written, StringComparison.Ordinal);
         Assert.Contains("\"maxSize\": 512", written, StringComparison.Ordinal);
@@ -73,8 +76,9 @@ public sealed class TexturePlatformsTests : IDisposable
 
     /// <summary>
     /// A platform's override takes the place of the Default's Max Size and Compression on that
-    /// platform alone, every other setting the Default's; and a texture is imported for a phone's GPUs
-    /// on Android, with its tab's Format, and for a desktop's everywhere else.
+    /// platform alone, every other setting the Default's, Android's not iOS's; and a texture is
+    /// imported for a phone's GPUs on Android and iOS, each with its own tab's Format, and for a
+    /// desktop's everywhere else.
     /// </summary>
     [Fact]
     public void AnOverrideAppliesToItsPlatformAlone()
@@ -85,10 +89,20 @@ public sealed class TexturePlatformsTests : IDisposable
         Assert.Equal(settings with { MaxSize = 256, Compression = ImportCompression.Uncompressed }, platforms.Apply(settings, TexturePlatform.Android));
         Assert.Equal(settings, platforms.Apply(settings, TexturePlatform.Desktop));
         Assert.Equal(settings, platforms.Apply(settings, TexturePlatform.Web));
+        Assert.Equal(settings, platforms.Apply(settings, TexturePlatform.IOS));
 
         Assert.Equal(new ImportTarget(ImportGpu.Mobile, ImportFormat.Astc8x8), platforms.TargetFor(TexturePlatform.Android));
         Assert.Equal(new ImportTarget(ImportGpu.Mobile, ImportFormat.Automatic), TexturePlatforms.None.TargetFor(TexturePlatform.Android));
         Assert.Equal(ImportTarget.Desktop, platforms.TargetFor(TexturePlatform.Web));
+        Assert.Equal(new ImportTarget(ImportGpu.Mobile, ImportFormat.Automatic), platforms.TargetFor(TexturePlatform.IOS));
+        TexturePlatforms both = platforms.With(TexturePlatform.IOS, new TextureOverride(512, ImportCompression.Default, ImportFormat.Astc4x4));
+        Assert.Equal(new ImportTarget(ImportGpu.Mobile, ImportFormat.Astc4x4), both.TargetFor(TexturePlatform.IOS));
+        Assert.Equal(new ImportTarget(ImportGpu.Mobile, ImportFormat.Astc8x8), both.TargetFor(TexturePlatform.Android));
+        Assert.Equal(settings with { MaxSize = 512, Compression = ImportCompression.Default }, both.Apply(settings, TexturePlatform.IOS));
+        Assert.False(both.SaysNothing);
+        Assert.True(TexturePlatforms.None.With(TexturePlatform.IOS, TextureOverride.Of(settings)).With(TexturePlatform.IOS, null).SaysNothing);
+        Assert.Equal([TexturePlatform.Android, TexturePlatform.IOS], Enum.GetValues<TexturePlatform>().Where(TexturePlatforms.IsPhone));
+        Assert.Equal(["Desktop", "Web", "Android", "iOS"], Enum.GetValues<TexturePlatform>().Select(TexturePlatforms.Shown));
 
         Assert.Equal(new TextureOverride(4096, ImportCompression.LowQuality), TextureOverride.Of(settings));
         Assert.Null(platforms.With(TexturePlatform.Android, null).For(TexturePlatform.Android));

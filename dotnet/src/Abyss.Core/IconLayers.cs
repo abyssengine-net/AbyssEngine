@@ -5,7 +5,8 @@ namespace Abyss.Core;
 
 /// <summary>
 /// A game's icon in layers on a platform that cuts it to a shape of its own: macOS, which puts it on
-/// its rounded plate, and Android, whose launcher masks it to its own shape. A <see cref="Background"/>
+/// its rounded plate; Android, whose launcher masks it to its own shape; and iOS, which rounds the
+/// corners of a square that it fills. A <see cref="Background"/>
 /// image, or a <see cref="BackgroundColor"/>; a <see cref="Foreground"/> over it; and on Android a
 /// <see cref="Monochrome"/> layer, which a themed launcher tints. Each image is a whole layer, as
 /// each platform's own tools make them, a foreground keeping its own margin.
@@ -88,6 +89,45 @@ public static class LayeredIcon
         fixed (byte* output = pixels)
         {
             AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_icon_mac_pixels(background, color, foreground, (uint)size, output, (uint)pixels.Length), nameof(AbyssFfi.abyss_icon_mac_pixels));
+        }
+
+        return pixels;
+    }
+
+    /// <summary>The size an iOS app's icon is made at, in pixels: the one image Xcode makes every size an iPhone and an iPad show from.</summary>
+    public const int IOSSize = 1024;
+
+    /// <summary>
+    /// An iOS app's icon <paramref name="size"/> pixels square, as a PNG: the background filling the
+    /// square and the foreground over it, opaque, white where they leave it clear, as iOS cuts it to
+    /// its own shape and takes no transparency in it.
+    /// </summary>
+    /// <param name="background">The background's image, its whole path; null for <paramref name="color"/>.</param>
+    /// <param name="color">The background's color, <c>0xRRGGBBAA</c>, where there is no image.</param>
+    /// <param name="foreground">The foreground's image, its whole path; null for none.</param>
+    /// <param name="size">How many pixels square, 1 to 1024.</param>
+    /// <exception cref="AbyssException">An image cannot be read, or the size is none an icon has.</exception>
+    public static unsafe byte[] IOSPng(string? background, uint color, string? foreground, int size)
+    {
+        uint needed;
+        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_icon_ios_png(background, color, foreground, (uint)size, null, 0, &needed), nameof(AbyssFfi.abyss_icon_ios_png));
+        byte[] bytes = new byte[needed];
+        fixed (byte* output = bytes)
+        {
+            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_icon_ios_png(background, color, foreground, (uint)size, output, needed, &needed), nameof(AbyssFfi.abyss_icon_ios_png));
+        }
+
+        return bytes;
+    }
+
+    /// <summary>The icon <see cref="IOSPng"/> makes as a home screen shows it, cut by its rounded shape, as its pixels, four bytes each: what the editor shows.</summary>
+    /// <exception cref="AbyssException">As <see cref="IOSPng"/>.</exception>
+    public static unsafe byte[] IOSPixels(string? background, uint color, string? foreground, int size)
+    {
+        byte[] pixels = new byte[size * size * 4];
+        fixed (byte* output = pixels)
+        {
+            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_icon_ios_pixels(background, color, foreground, (uint)size, output, (uint)pixels.Length), nameof(AbyssFfi.abyss_icon_ios_pixels));
         }
 
         return pixels;

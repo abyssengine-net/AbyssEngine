@@ -111,10 +111,10 @@ public sealed class GamePlatform
 
     /// <summary>
     /// Which tab of a texture's Inspector says how it is imported for it: Android's, whose GPUs take
-    /// ASTC, as iOS's do, and the Simulator's, which takes no BC; the web's; or, for Windows, Linux
-    /// and macOS alike, Desktop's.
+    /// ASTC; iOS's, as iPhones' do, and the Simulator, which takes no BC; the web's; or, for Windows,
+    /// Linux and macOS alike, Desktop's.
     /// </summary>
-    public TexturePlatform Textures => OnDevice ? TexturePlatform.Android : InBrowser ? TexturePlatform.Web : TexturePlatform.Desktop;
+    public TexturePlatform Textures => this == IOS ? TexturePlatform.IOS : OnDevice ? TexturePlatform.Android : InBrowser ? TexturePlatform.Web : TexturePlatform.Desktop;
 
     /// <summary>Whether this editor builds for it: the platform the editor runs on, the web from Windows or Linux, Android from any, and iOS from a Mac.</summary>
     public bool Builds => this == Host || (InBrowser && Host != Mac) || this == Android || (this == IOS && Host == Mac);

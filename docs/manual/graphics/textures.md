@@ -117,17 +117,18 @@ The GPU needs a compressed texture's sides to be a multiple of its block. A side
 
 ## Settings for each platform
 
-The **Size and Compression** section has a tab for **Default** and one for each platform a game is built for: **Desktop** for Windows, Linux and macOS, **Web**, and **Android**, which a build for iOS takes too, as iPhones and iPads sample ASTC. Each platform takes the Default's Max Size and Compression until you turn on its **Override for** switch. The tab then starts from the Default's values and keeps its own from there. A tab that overrides shows a dot beside its name.
+The **Size and Compression** section has a tab for **Default** and one for each platform a game is built for: **Desktop** for Windows, Linux and macOS, **Web**, **Android**, and **iOS** for iPhones, iPads and the Simulator. Each platform takes the Default's Max Size and Compression until you turn on its **Override for** switch. The tab then starts from the Default's values and keeps its own from there. A tab that overrides shows a dot beside its name.
 
 | Tab | What it changes |
 | --- | --- |
 | **Desktop** | Max Size and Compression for Windows, Linux and macOS. The editor runs on a desktop, so the Scene and Game views draw a texture as this tab says. |
 | **Web** | Max Size and Compression for a game in a browser. A smaller Max Size here makes the game's download smaller. |
 | **Android** | Max Size, Compression and **Format**: **Automatic**, the block its Compression picks (see [On Android](#on-android)), or **ASTC 4x4**, **5x5**, **6x6** or **8x8** whatever its Compression says. Format is grayed at a Compression of None. |
+| **iOS** | The same as Android's, for iPhones and iPads, which sample ASTC as Android phones do, and for the Simulator, which samples no BC format. A texture can be given a finer block for iOS than for Android, or the other way round. |
 
-Each platform's tab has its own **Format** line: what that platform's GPU is given, its size and its memory, such as `ASTC 6x6 sRGB · 1026 × 1026 · 2.4 MB`. Showing the Android tab imports the texture for Android in the background, and the preview shows that import while the tab is shown, so you can see what a phone draws before you build. **Apply** writes every tab's settings with the rest.
+Each platform's tab has its own **Format** line: what that platform's GPU is given, its size and its memory, such as `ASTC 6x6 sRGB · 1026 × 1026 · 2.4 MB`. Showing the Android or iOS tab imports the texture for that platform in the background, and the preview shows that import while the tab is shown, so you can see what a phone draws before you build. **Apply** writes every tab's settings with the rest.
 
-A platform's imports are kept in its own folder of `cache/`, `cache/android` and `cache/web`, and stay there between builds. The first build for Android imports every texture, a model's own textures too; a build after it imports only what changed. A desktop build ships the editor's own imports as they are.
+A platform's imports are kept in its own folder of `cache/`, `cache/android`, `cache/ios` and `cache/web`, and stay there between builds. The first build for Android or iOS imports every texture, a model's own textures too; a build after it imports only what changed. A desktop build ships the editor's own imports as they are.
 
 ## Cubemaps
 

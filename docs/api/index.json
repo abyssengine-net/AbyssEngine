@@ -1297,7 +1297,7 @@
           "page": "abyss.core.iconlayers",
           "title": "IconLayers",
           "kind": "Record",
-          "summary": "A game's icon in layers on a platform that cuts it to a shape of its own: macOS, which puts it on its rounded plate, and Android, whose launcher masks it to its own shape."
+          "summary": "A game's icon in layers on a platform that cuts it to a shape of its own: macOS, which puts it on its rounded plate; Android, whose launcher masks it to its own shape; and iOS, which rounds the corners of a square that it fills."
         },
         {
           "page": "abyss.core.imageaddress",
@@ -2923,7 +2923,7 @@
           "page": "abyss.core.textureplatforms",
           "title": "TexturePlatforms",
           "kind": "Record",
-          "summary": "A texture's overrides for the platforms it is built for: in place of its Default's Max Size and Compression, each platform's own where its tab's switch is on, and on Android the ASTC block it takes."
+          "summary": "A texture's overrides for the platforms it is built for: in place of its Default's Max Size and Compression, each platform's own where its tab's switch is on, and on a phone's platform, Android or iOS, the ASTC block it takes."
         },
         {
           "page": "abyss.core.texturepreview",

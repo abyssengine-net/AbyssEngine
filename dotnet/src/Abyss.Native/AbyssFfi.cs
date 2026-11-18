@@ -943,7 +943,7 @@ public static unsafe partial class AbyssFfi
     /// ABI version this binding was written against. Checked once at world creation so that a
     /// mismatched native library is a clear startup error rather than memory corruption.
     /// </summary>
-    public const uint ExpectedAbiVersion = 194;
+    public const uint ExpectedAbiVersion = 195;
 
     /// <summary>Returns the native library's ABI version.</summary>
     [LibraryImport(Library)]
@@ -3524,6 +3524,16 @@ public static unsafe partial class AbyssFfi
     [LibraryImport(Library, StringMarshalling = StringMarshalling.Utf8)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial int abyss_icon_mac_pixels(string? background, uint color, string? foreground, uint size, byte* output, uint capacity);
+
+    /// <summary>An iOS app's icon at one size, its layers filling an opaque square, as a PNG: <c>background</c> null for <c>color</c>, <c>0xRRGGBBAA</c>.</summary>
+    [LibraryImport(Library, StringMarshalling = StringMarshalling.Utf8)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int abyss_icon_ios_png(string? background, uint color, string? foreground, uint size, byte* output, uint capacity, uint* outWritten);
+
+    /// <summary>An iOS app's icon at one size, cut as a home screen shows it, as four bytes a pixel.</summary>
+    [LibraryImport(Library, StringMarshalling = StringMarshalling.Utf8)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int abyss_icon_ios_pixels(string? background, uint color, string? foreground, uint size, byte* output, uint capacity);
 
     /// <summary>One layer of an Android app's adaptive icon at one density's size, as a PNG, <c>inset</c> not 0 to fill its middle 72 dp.</summary>
     [LibraryImport(Library, StringMarshalling = StringMarshalling.Utf8)]

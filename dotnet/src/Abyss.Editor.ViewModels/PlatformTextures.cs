@@ -43,14 +43,14 @@ public sealed class PlatformTextures
         }
     }
 
-    /// <summary>The folder a platform's imports are kept in, inside the project's cache: <c>android</c>.</summary>
+    /// <summary>The folder a platform's imports are kept in, inside the project's cache: <c>android</c>, <c>ios</c>.</summary>
     public static string FolderOf(TexturePlatform platform) => TexturePlatforms.NameOf(platform);
 
     /// <summary>
     /// Whether a texture is imported for <paramref name="platform"/> on its own, rather than shipped
-    /// as the editor imported it, which is as its Desktop tab says: on Android always, its formats
-    /// being a phone's; on the web where its tab makes other pixels than the Desktop's; on a desktop
-    /// never.
+    /// as the editor imported it, which is as its Desktop tab says: on Android and iOS always, their
+    /// formats being a phone's; on the web where its tab makes other pixels than the Desktop's; on a
+    /// desktop never.
     /// </summary>
     /// <param name="platform">The platform it is built for.</param>
     /// <param name="settings">Its Default's settings.</param>
@@ -58,7 +58,7 @@ public sealed class PlatformTextures
     public static bool Needs(TexturePlatform platform, ImportSettings settings, TexturePlatforms platforms)
     {
         ArgumentNullException.ThrowIfNull(platforms);
-        return platform == TexturePlatform.Android
+        return TexturePlatforms.IsPhone(platform)
             || platforms.Apply(settings, platform).PixelSettings() != platforms.Apply(settings, TexturePlatform.Desktop).PixelSettings();
     }
 

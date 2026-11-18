@@ -64,6 +64,11 @@ fn the_editors_entry_points_refuse_in_a_built_game() {
         );
         check("abyss_icon_mac_pixels", abyss_icon_mac_pixels(none(), 0, none(), 16, nothing(), 0));
         check(
+            "abyss_icon_ios_png",
+            abyss_icon_ios_png(none(), 0, none(), 16, nothing(), 0, nothing()),
+        );
+        check("abyss_icon_ios_pixels", abyss_icon_ios_pixels(none(), 0, none(), 16, nothing(), 0));
+        check(
             "abyss_icon_android_layer_png",
             abyss_icon_android_layer_png(none(), 16, 0, nothing(), 0, nothing()),
         );

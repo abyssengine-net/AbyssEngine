@@ -292,7 +292,7 @@ public sealed class ImportViewModel : InspectedFileViewModel, ITextureImportSett
     /// <inheritdoc/>
     public void SetFormatOn(TexturePlatform platform, ImportFormat format)
     {
-        if (platform == TexturePlatform.Android && _platforms.For(platform) is { } said)
+        if (TexturePlatforms.IsPhone(platform) && _platforms.For(platform) is { } said)
         {
             EditPlatforms(_platforms.With(platform, said with { Format = format }));
         }

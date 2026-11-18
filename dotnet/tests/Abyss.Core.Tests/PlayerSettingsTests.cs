@@ -72,7 +72,7 @@ public sealed class PlayerSettingsTests : IDisposable
     }
 
     /// <summary>
-    /// macOS's and Android's icon layers are written in their sections only where any is set, and read
+    /// macOS's, Android's and iOS's icon layers are written in their sections only where any is set, and read
     /// back the same; a color that is not #rrggbb is none. Until any is set, a platform's icon is the
     /// Default Icon as its background, inset where it stands in for layers; with none either, none.
     /// </summary>
@@ -86,16 +86,19 @@ public sealed class PlayerSettingsTests : IDisposable
             Icon = logo,
             MacIcon = new IconLayers(null, "#1d2a44", front),
             AndroidIcon = new IconLayers(logo, null, front, new SettingsImage("textures/mono.png", AssetGuid.None)),
+            IOSIcon = new IconLayers(null, "#0a0b0c", front),
         };
         written.Write(_root);
         PlayerSettings read = PlayerSettings.Read(_root);
         Assert.Equal(written.MacIcon, read.MacIcon);
         Assert.Equal(written.AndroidIcon, read.AndroidIcon);
+        Assert.Equal(written.IOSIcon, read.IOSIcon);
         Assert.Equal(0x1D2A44FFu, read.MacIcon.ColorValue);
         Assert.Contains("\"backgroundColor\": \"#1d2a44\"", written.ToJson(), StringComparison.Ordinal);
         string plain = new PlayerSettings { Icon = logo }.ToJson();
         Assert.DoesNotContain("\"mac\"", plain, StringComparison.Ordinal);
         Assert.DoesNotContain("\"android\"", plain, StringComparison.Ordinal);
+        Assert.DoesNotContain("\"ios\"", plain, StringComparison.Ordinal);
 
         Assert.Same(read.MacIcon, read.MacIcon.For(logo, out bool inset));
         Assert.False(inset);

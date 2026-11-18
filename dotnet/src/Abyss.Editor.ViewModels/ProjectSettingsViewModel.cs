@@ -19,6 +19,9 @@ public enum LayeredPlatform
 
     /// <summary>Android, its adaptive icon.</summary>
     Android,
+
+    /// <summary>iOS, its layers filling the square it rounds.</summary>
+    IOS,
 }
 
 /// <summary>One of a layered icon's images.</summary>
@@ -122,7 +125,7 @@ public sealed class ProjectSettingsViewModel
             "Background Color", "Foreground", "Monochrome", "Publishing", "Release Key", "Keystore", "Keystore Password",
             "Key Alias", "Key Password",
         ],
-        [GamePlatform.IOS] = ["Bundle Identifier", "Orientation", "Hide Status Bar", "Team ID"],
+        [GamePlatform.IOS] = ["Bundle Identifier", "Orientation", "Hide Status Bar", "Team ID", "Icon", "Background", "Background Color", "Foreground"],
     };
 
     /// <summary>What Player's fields are called, which the search finds it by: those every platform shares, then each tab's and its name.</summary>
@@ -792,7 +795,12 @@ public sealed class ProjectSettingsViewModel
     }
 
     /// <summary>A platform's icon layers as Player says them; none set for the Default Icon filling its shape.</summary>
-    public IconLayers LayersOf(LayeredPlatform platform) => platform == LayeredPlatform.Mac ? _player.MacIcon : _player.AndroidIcon;
+    public IconLayers LayersOf(LayeredPlatform platform) => platform switch
+    {
+        LayeredPlatform.Mac => _player.MacIcon,
+        LayeredPlatform.Android => _player.AndroidIcon,
+        _ => _player.IOSIcon,
+    };
 
     /// <summary>Whether a platform's icon background is a color rather than an image.</summary>
     public bool BackgroundIsColor(LayeredPlatform platform) => LayersOf(platform) is { Background: null, BackgroundColor: not null };
@@ -831,9 +839,9 @@ public sealed class ProjectSettingsViewModel
 
     /// <summary>
     /// A platform's icon as its build makes it, <paramref name="size"/> pixels square, for the window
-    /// to show: a Mac's on its plate, an Android app's as a launcher cuts it with a circle. Made again
-    /// as its layers or their files change, each platform's kept apart from the other's, as both are
-    /// shown at once; null with no icon at all.
+    /// to show: a Mac's on its plate, an Android app's as a launcher cuts it with a circle, an iOS
+    /// app's as a home screen rounds it. Made again as its layers or their files change, each
+    /// platform's kept apart from the others', as they are shown at once; null with no icon at all.
     /// </summary>
     public IconPicture? LayeredPicture(LayeredPlatform platform, int size)
     {
@@ -854,9 +862,12 @@ public sealed class ProjectSettingsViewModel
         IconPicture picture;
         try
         {
-            byte[] pixels = platform == LayeredPlatform.Mac
-                ? LayeredIcon.MacPixels(background, layers.ColorValue, foreground, size)
-                : LayeredIcon.AndroidPixels(background, layers.ColorValue, inset, foreground, size);
+            byte[] pixels = platform switch
+            {
+                LayeredPlatform.Mac => LayeredIcon.MacPixels(background, layers.ColorValue, foreground, size),
+                LayeredPlatform.Android => LayeredIcon.AndroidPixels(background, layers.ColorValue, inset, foreground, size),
+                _ => LayeredIcon.IOSPixels(background, layers.ColorValue, foreground, size),
+            };
             picture = new IconPicture(size, pixels, null, ++_pictured);
         }
         catch (AbyssException refused)
@@ -874,13 +885,17 @@ public sealed class ProjectSettingsViewModel
 
     private void Layers(LayeredPlatform platform, IconLayers layers)
     {
-        if (platform == LayeredPlatform.Mac)
+        switch (platform)
         {
-            _player.MacIcon = layers;
-        }
-        else
-        {
-            _player.AndroidIcon = layers;
+            case LayeredPlatform.Mac:
+                _player.MacIcon = layers;
+                break;
+            case LayeredPlatform.Android:
+                _player.AndroidIcon = layers;
+                break;
+            default:
+                _player.IOSIcon = layers;
+                break;
         }
 
         Save();

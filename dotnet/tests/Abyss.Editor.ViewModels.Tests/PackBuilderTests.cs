@@ -172,8 +172,10 @@ public sealed class PackBuilderTests : IDisposable
     /// A game built for Android ships every texture imported for a phone's GPUs, as ASTC: an image
     /// in the block its Android tab names, and the one a model carries in the one its Compression
     /// picks, 6x6, which grows its 64 texels to 66; each kept in the cache's android folder and not
-    /// imported again by the next build. Built for the web, an image whose Web tab overrides its Max
-    /// Size is imported again at it; and for a desktop, each is the editor's own import, BC.
+    /// imported again by the next build. Built for iOS, as ASTC too, but by its own tab, which says
+    /// nothing here, so the image takes the block its Compression picks, kept in an ios folder of its
+    /// own. Built for the web, an image whose Web tab overrides its Max Size is imported again at it;
+    /// and for a desktop, each is the editor's own import, BC.
     /// </summary>
     [Fact]
     public void EachPlatformShipsItsOwnImports()
@@ -206,6 +208,20 @@ public sealed class PackBuilderTests : IDisposable
 
         editor.Pack.Start(Packed, textures: TexturePlatform.Android);
         Built(editor);
+        Assert.Equal(written, File.GetLastWriteTimeUtc(imported));
+
+        editor.Pack.Start(Packed, textures: TexturePlatform.IOS);
+        Built(editor);
+        Assert.DoesNotContain(editor.Pack.Last!.Notes, note => note.Contains("import", StringComparison.Ordinal));
+        using (Pack pack = Pack.Open(Packed))
+        {
+            Assert.Equal((Astc6x6Srgb, 66u), Ktx2(pack.Read("textures/stone.png")!));
+            Assert.Equal((Astc6x6Srgb, 66u), Ktx2(pack.Read("models/pyramid.gltf#Texture0")!));
+        }
+
+        PlatformTextures ios = editor.Textures.For(TexturePlatform.IOS);
+        Assert.Equal(Path.Combine(editor.Project.Home, TextureCache.FolderName, "ios"), ios.Root);
+        Assert.Equal(ImportedFormat.Astc6x6Srgb, ios.Of(database.IdOf("textures/stone.png"))!.Made.Format);
         Assert.Equal(written, File.GetLastWriteTimeUtc(imported));
 
         editor.Pack.Start(Packed, textures: TexturePlatform.Web);

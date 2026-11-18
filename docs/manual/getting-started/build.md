@@ -88,28 +88,28 @@ Under them, each platform Build Settings lists has a tab of its own. **Player Se
 | --- | --- |
 | **Windows** | **File Description**, and **Override for Windows** to give each icon size an image of its own; what File Explorer will show of the executable; and **Resolution** |
 | **Linux** | **Resolution** |
-| **macOS** | **Bundle Identifier**, which follows the Identifier until you type your own: letters, digits and hyphens between dots; **Icon**, its layers (see [Icons on macOS and Android](#icons-on-macos-and-android)); and **Resolution** |
+| **macOS** | **Bundle Identifier**, which follows the Identifier until you type your own: letters, digits and hyphens between dots; **Icon**, its layers (see [Icons on macOS, Android and iOS](#icons-on-macos-android-and-ios)); and **Resolution** |
 | **Web** | **Web Page**, **Background Color**, **Accent Color** and **Engine Badge** (see below) |
 | **Android** | **Package Name**, which follows the Identifier until you type your own; **Version Code**, **Orientation**, **Hide System Bars**, **Anti-Aliasing** and **Target Architectures**; **Icon**, its layers; and **Publishing**, the release key (see [Build for Android](#build-for-android)) |
-| **iOS** | **Bundle Identifier**, which follows the Identifier until you type your own: letters, digits and hyphens between dots; **Orientation**, **Hide Status Bar** and **Team ID** (see [Build for iOS](#build-for-ios)) |
+| **iOS** | **Bundle Identifier**, which follows the Identifier until you type your own: letters, digits and hyphens between dots; **Orientation**, **Hide Status Bar** and **Team ID** (see [Build for iOS](#build-for-ios)); and **Icon**, its layers |
 
 **Resolution**, the window a desktop game opens, is one setting for Windows, Linux and macOS, shown in each one's tab: **Fullscreen Mode** (Windowed or Borderless Fullscreen), **Default Window Size** and **Resizable Window**.
 
 On Windows, the company, description, version, copyright and product name are written into the executable, and File Explorer shows them in its Details tab.
 
-### Icons on macOS and Android
+### Icons on macOS, Android and iOS
 
-macOS and Android cut an app's icon to a shape of their own: macOS puts it on a rounded plate, and from macOS 26 puts a picture that is not that plate on a gray plate of its own; an Android launcher masks it to its own shape, a circle, a squircle or a rounded square. So each has an **Icon** of layers in its own Player tab, made as the platform takes them:
+macOS, Android and iOS cut an app's icon to a shape of their own: macOS puts it on a rounded plate, and from macOS 26 puts a picture that is not that plate on a gray plate of its own; an Android launcher masks it to its own shape, a circle, a squircle or a rounded square; iOS rounds the corners of a square the icon fills. So each has an **Icon** of layers in its own Player tab, made as the platform takes them:
 
-| Layer | macOS | Android |
-| --- | --- | --- |
-| **Background** | An image filling the plate, or a color | An image filling the shape, or a color |
-| **Foreground** | An image over the background | An image over the background |
-| **Monochrome** | | The layer a themed launcher tints on Android 13 and later, its alpha alone read |
+| Layer | macOS | Android | iOS |
+| --- | --- | --- | --- |
+| **Background** | An image filling the plate, or a color | An image filling the shape, or a color | An image filling the square, or a color |
+| **Foreground** | An image over the background | An image over the background | An image over the background |
+| **Monochrome** | | The layer a themed launcher tints on Android 13 and later, its alpha alone read | |
 
-Each image is a whole layer, as each platform's own tools make them: a foreground keeps its own margin, so what matters stays inside what every shape keeps. On a Mac the build puts the layers together on the plate, with its shadow, at every size the app carries; on Android it writes each layer at every screen density and the launcher puts them together. The section shows the icon as the platform does.
+Each image is a whole layer, as each platform's own tools make them: a foreground keeps its own margin, so what matters stays inside what every shape keeps. On a Mac the build puts the layers together on the plate, with its shadow, at every size the app carries; on Android it writes each layer at every screen density and the launcher puts them together; on iOS it puts them together on one square of 1024 pixels, white wherever they leave it clear, as an iOS icon has no transparency, and Xcode makes every size an iPhone and an iPad show from it. The section shows the icon as the platform does.
 
-Until any layer is set, a platform's icon is the **Default Icon** filling its shape: cut to the plate on a Mac, and on Android filling what the launcher shows. That suits a square picture. A picture with transparency, such as a logo, looks best as a Foreground over a Background color.
+Until any layer is set, a platform's icon is the **Default Icon** filling its shape: cut to the plate on a Mac, on Android filling what the launcher shows, and on iOS filling the square. That suits a square picture. A picture with transparency, such as a logo, looks best as a Foreground over a Background color. A game with no icon at all has the platform's own.
 
 **Optimize For** builds for **Speed**, or for **Size**: about a third smaller and about 8% slower in the engine's own work, with your C# compiled the same either way. Each is built separately, so the first build after switching takes longer.
 
@@ -217,8 +217,9 @@ On iOS the game fills the screen, whatever **Resolution** says, under the notch 
 | **Orientation** | **Landscape**, on its side either way round, unless you choose; **Portrait**, upright, and on an iPad upside down too; or **Auto Rotation**, any way, as the device turns |
 | **Hide Status Bar** | The time, the signal and the battery hidden over the game, as they are unless you untick it |
 | **Team ID** | Your Apple Developer team, which an app for an iPhone or an iPad is signed for; the Simulator needs none |
+| **Icon** | Its layers, filling the square iOS rounds (see [Icons on macOS, Android and iOS](#icons-on-macos-android-and-ios)); the Default Icon until any is set |
 
-Textures are imported for iOS as for Android, as ASTC, from each texture's **Android** tab: iPhones and iPads sample ASTC, and the Simulator samples no BC format. The engine's packages, Physics 2D, Physics 3D and Navigation, carry their libraries built for iOS, which the build links into the game's executable. Another package with native libraries is built for iOS once it carries them built for it too (see [Native libraries](../packages/making.md#native-libraries)); until then the build stops and says which. Gamepads are not read on iOS. The Simulator's GPU has fewer features than a device's: it has no cube map arrays, which the shadows of Bevy's point lights use, so a shader of your game's that draws a lit mesh is not drawn in the Simulator, and the Console says `Capability CUBE_ARRAY_TEXTURES is required`. Bevy's own materials draw there as they do everywhere.
+Textures are imported for iOS as ASTC, as for Android, from each texture's **iOS** tab (see [Settings for each platform](../graphics/textures.md#settings-for-each-platform)): iPhones and iPads sample ASTC, and the Simulator samples no BC format. The engine's packages, Physics 2D, Physics 3D and Navigation, carry their libraries built for iOS, which the build links into the game's executable. Another package with native libraries is built for iOS once it carries them built for it too (see [Native libraries](../packages/making.md#native-libraries)); until then the build stops and says which. Gamepads are not read on iOS. The Simulator's GPU has fewer features than a device's: it has no cube map arrays, which the shadows of Bevy's point lights use, so a shader of your game's that draws a lit mesh is not drawn in the Simulator, and the Console says `Capability CUBE_ARRAY_TEXTURES is required`. Bevy's own materials draw there as they do everywhere.
 
 ## Build from the command line
 

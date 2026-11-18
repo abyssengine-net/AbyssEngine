@@ -598,7 +598,8 @@ public sealed class GameBuilderTests : IDisposable
     [Fact]
     public void ForIOSTheGameIsMadeAnAppForTheSimulatorAndSigned()
     {
-        new PlayerSettings { Product = "Orbit", Version = "2.0.1", IOSBundleIdentifier = "net.abyssengine.orbit", IOSOrientation = ScreenOrientation.Portrait }.Write(_game);
+        File.Copy(Logo(256), Path.Combine(Assets, "logo.png"));
+        new PlayerSettings { Product = "Orbit", Version = "2.0.1", IOSBundleIdentifier = "net.abyssengine.orbit", IOSOrientation = ScreenOrientation.Portrait, Icon = new SettingsImage("logo.png", AssetGuid.None) }.Write(_game);
         EditorViewModel editor = Editor();
         editor.Build.Platform = GamePlatform.IOS;
         var xcode = new IOSTools("/Applications/Xcode.app/Contents/Developer", "26.1");
@@ -635,6 +636,21 @@ public sealed class GameBuilderTests : IDisposable
         Assert.Contains("<string>2.0.1</string>", plist, StringComparison.Ordinal);
         Assert.Contains("<string>UIInterfaceOrientationPortrait</string>", plist, StringComparison.Ordinal);
         Assert.True(IOSBundle.IsApp(app));
+
+        // Its icon compiled into it before it is signed, what actool says of it in its Info.plist.
+        (string iconed, string catalog) = Assert.Single(publisher.CompiledIcons);
+        Assert.Equal(app, iconed);
+        Assert.Equal(["icon", "signed"], publisher.Steps);
+        Assert.Equal(GameBuilder.IOSIcon(_game, AssetDatabase.Open(Assets)), File.ReadAllBytes(Path.Combine(catalog, "AppIcon.appiconset", "icon.png")));
+        Assert.Contains("<key>CFBundleIconName</key>", plist, StringComparison.Ordinal);
+
+        // One that cannot be compiled leaves the app iOS's blank icon, and says so.
+        publisher.IconProblem = "error: the catalog is damaged";
+        editor.Build.StartDefault();
+        GameBuilt blank = Built(editor);
+        Assert.True(blank.Succeeded, string.Join("; ", blank.Errors));
+        Assert.Contains("the app has iOS's blank icon, as its own could not be compiled: error: the catalog is damaged", blank.Notes);
+        Assert.DoesNotContain("CFBundleIconName", File.ReadAllText(Path.Combine(app, "Info.plist")), StringComparison.Ordinal);
     }
 
     /// <summary>
@@ -912,7 +928,9 @@ public sealed class GameBuilderTests : IDisposable
     /// An Android app's adaptive icon is written as its project's resources: each layer at every
     /// density, a color's own resource, the monochrome layer where there is one, and the icon naming
     /// them; the Default Icon as the background, inset to what a launcher shows, until any layer is
-    /// set; none with no icon at all. The Mac app's icon is its layers on Apple's plate.
+    /// set; none with no icon at all. The Mac app's icon is its layers on Apple's plate; an iOS app's,
+    /// its layers filling an opaque square 1024 pixels on a side, the Default Icon filling it until any
+    /// is set, none with no icon at all.
     /// </summary>
     [Fact]
     public void EachPlatformsIconIsMadeOfItsLayers()
@@ -954,7 +972,20 @@ public sealed class GameBuilderTests : IDisposable
         byte[] icns = File.ReadAllBytes(Path.Combine(app, "Contents", "Resources", "Orbit.icns"));
         byte[] plate = LayeredIcon.MacPng(null, 0x1D2A44FF, Path.Combine(Assets, "front.png"), 256);
         Assert.True(icns.AsSpan().IndexOf(plate) >= 0, "the plate at 256 among the icon's sizes");
+
+        // iOS's: the Default Icon filling the square until a layer is set, then the layers.
+        Assert.Equal(LayeredIcon.IOSPng(Path.Combine(Assets, "logo.png"), 0xFFFFFFFF, null, 1024), GameBuilder.IOSIcon(_game, database));
+        new PlayerSettings { Product = "Orbit", Icon = logo, IOSIcon = new IconLayers(null, "#1d2a44", front) }.Write(_game);
+        byte[] square = Assert.IsType<byte[]>(GameBuilder.IOSIcon(_game, database));
+        Assert.Equal(LayeredIcon.IOSPng(null, 0x1D2A44FF, Path.Combine(Assets, "front.png"), 1024), square);
+        Assert.Equal((1024, 1024), PngSize(square));
+        new PlayerSettings { Product = "Orbit" }.Write(_game);
+        Assert.Null(GameBuilder.IOSIcon(_game, database));
     }
+
+    /// <summary>A PNG's width and height, as its header says them.</summary>
+    private static (int Width, int Height) PngSize(byte[] png) =>
+        (System.Buffers.Binary.BinaryPrimitives.ReadInt32BigEndian(png.AsSpan(16)), System.Buffers.Binary.BinaryPrimitives.ReadInt32BigEndian(png.AsSpan(20)));
 
     /// <summary>What the last build's main pack says of Player.</summary>
     private static PlayerSettings Packed(EditorViewModel editor)
@@ -1165,6 +1196,29 @@ public sealed class GameBuilderTests : IDisposable
         public IReadOnlyList<string> Sign(string app)
         {
             Signed.Add(app);
+            Steps.Add("signed");
+            return [];
+        }
+
+        /// <summary>What it was asked to do to an app, in order: its icon compiled, signed.</summary>
+        public List<string> Steps { get; } = [];
+
+        /// <summary>The apps it was asked to compile an icon into, each with its catalog.</summary>
+        public List<(string App, string Catalog)> CompiledIcons { get; } = [];
+
+        /// <summary>What it says went wrong compiling an icon; nothing unless a test says.</summary>
+        public string? IconProblem { get; set; }
+
+        public IReadOnlyList<string> CompileIOSAssets(string app, string catalog, string partial, IOSChoice ios)
+        {
+            CompiledIcons.Add((app, catalog));
+            Steps.Add("icon");
+            if (IconProblem is { } problem)
+            {
+                return [problem];
+            }
+
+            File.WriteAllText(partial, "<plist version=\"1.0\"><dict><key>CFBundleIcons</key><dict><key>CFBundlePrimaryIcon</key><dict><key>CFBundleIconName</key><string>AppIcon</string></dict></dict></dict></plist>");
             return [];
         }
 
