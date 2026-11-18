@@ -70,15 +70,9 @@ public static class LayeredIcon
     /// <exception cref="AbyssException">An image cannot be read, or the size is none an icon has.</exception>
     public static unsafe byte[] MacPng(string? background, uint color, string? foreground, int size)
     {
-        uint needed;
-        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_icon_mac_png(background, color, foreground, (uint)size, null, 0, &needed), nameof(AbyssFfi.abyss_icon_mac_png));
-        byte[] bytes = new byte[needed];
-        fixed (byte* output = bytes)
-        {
-            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_icon_mac_png(background, color, foreground, (uint)size, output, needed, &needed), nameof(AbyssFfi.abyss_icon_mac_png));
-        }
-
-        return bytes;
+        return World.CallForBytes(
+            (output, capacity, written) => AbyssFfi.abyss_icon_mac_png(background, color, foreground, (uint)size, output, capacity, written),
+            nameof(AbyssFfi.abyss_icon_mac_png));
     }
 
     /// <summary>The same icon as <see cref="MacPng"/> makes, as its pixels, four bytes each: what the editor shows.</summary>
@@ -109,15 +103,9 @@ public static class LayeredIcon
     /// <exception cref="AbyssException">An image cannot be read, or the size is none an icon has.</exception>
     public static unsafe byte[] IOSPng(string? background, uint color, string? foreground, int size)
     {
-        uint needed;
-        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_icon_ios_png(background, color, foreground, (uint)size, null, 0, &needed), nameof(AbyssFfi.abyss_icon_ios_png));
-        byte[] bytes = new byte[needed];
-        fixed (byte* output = bytes)
-        {
-            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_icon_ios_png(background, color, foreground, (uint)size, output, needed, &needed), nameof(AbyssFfi.abyss_icon_ios_png));
-        }
-
-        return bytes;
+        return World.CallForBytes(
+            (output, capacity, written) => AbyssFfi.abyss_icon_ios_png(background, color, foreground, (uint)size, output, capacity, written),
+            nameof(AbyssFfi.abyss_icon_ios_png));
     }
 
     /// <summary>The icon <see cref="IOSPng"/> makes as a home screen shows it, cut by its rounded shape, as its pixels, four bytes each: what the editor shows.</summary>
@@ -142,15 +130,9 @@ public static class LayeredIcon
     {
         ArgumentException.ThrowIfNullOrEmpty(path);
 
-        uint needed;
-        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_icon_android_layer_png(path, (uint)size, inset ? 1u : 0u, null, 0, &needed), nameof(AbyssFfi.abyss_icon_android_layer_png));
-        byte[] bytes = new byte[needed];
-        fixed (byte* output = bytes)
-        {
-            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_icon_android_layer_png(path, (uint)size, inset ? 1u : 0u, output, needed, &needed), nameof(AbyssFfi.abyss_icon_android_layer_png));
-        }
-
-        return bytes;
+        return World.CallForBytes(
+            (output, capacity, written) => AbyssFfi.abyss_icon_android_layer_png(path, (uint)size, inset ? 1u : 0u, output, capacity, written),
+            nameof(AbyssFfi.abyss_icon_android_layer_png));
     }
 
     /// <summary>An Android app's adaptive icon as a launcher shows it, cut by a circle, as its pixels: what the editor shows.</summary>

@@ -344,15 +344,10 @@ public sealed unsafe partial class World
     {
         ThrowIfDisposed();
 
-        uint needed;
-        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_clip_events(_handle, clip.Value, null, 0, &needed), nameof(AbyssFfi.abyss_clip_events));
-        var bytes = new byte[needed];
-        fixed (byte* into = bytes)
-        {
-            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_clip_events(_handle, clip.Value, into, needed, &needed), nameof(AbyssFfi.abyss_clip_events));
-        }
-
-        using var document = System.Text.Json.JsonDocument.Parse(bytes.AsMemory(0, (int)needed - 1));
+        string json = World.CallForText(
+            (output, capacity, written) => AbyssFfi.abyss_clip_events(_handle, clip.Value, output, capacity, written),
+            nameof(AbyssFfi.abyss_clip_events));
+        using var document = System.Text.Json.JsonDocument.Parse(json);
         return [.. document.RootElement.EnumerateArray().Select(ClipEvent.Read)];
     }
 

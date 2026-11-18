@@ -266,20 +266,9 @@ public sealed unsafe partial class World
                 return known;
             }
 
-            uint needed;
-            AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_shader_layout(_handle, id, null, 0, &needed),
-                nameof(AbyssFfi.abyss_shader_layout));
-
-            var bytes = new byte[needed];
-            fixed (byte* buffer = bytes)
-            {
-                AbyssFfi.ThrowIfFailed(
-                    AbyssFfi.abyss_shader_layout(_handle, id, buffer, needed, &needed),
-                    nameof(AbyssFfi.abyss_shader_layout));
-            }
-
-            ShaderLayout layout = ShaderLayout.Parse(Encoding.UTF8.GetString(bytes, 0, (int)needed - 1));
+            ShaderLayout layout = ShaderLayout.Parse(World.CallForText(
+                (output, capacity, written) => AbyssFfi.abyss_shader_layout(_handle, id, output, capacity, written),
+                nameof(AbyssFfi.abyss_shader_layout)));
             _layouts[id] = layout;
             return layout;
         }

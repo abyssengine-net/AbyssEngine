@@ -222,18 +222,10 @@ public static unsafe class ModelImporter
     {
         ArgumentException.ThrowIfNullOrEmpty(artifact);
 
-        uint needed;
-        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_model_contents(artifact, null, 0, &needed), nameof(AbyssFfi.abyss_model_contents));
-
-        var bytes = new byte[needed];
-        fixed (byte* buffer = bytes)
-        {
-            AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_model_contents(artifact, buffer, needed, &needed),
-                nameof(AbyssFfi.abyss_model_contents));
-        }
-
-        using JsonDocument document = JsonDocument.Parse(Encoding.UTF8.GetString(bytes, 0, (int)needed - 1));
+        string json = World.CallForText(
+            (output, capacity, written) => AbyssFfi.abyss_model_contents(artifact, output, capacity, written),
+            nameof(AbyssFfi.abyss_model_contents));
+        using JsonDocument document = JsonDocument.Parse(json);
         var meshes = new List<ImportedMesh>();
         foreach (JsonElement mesh in document.RootElement.GetProperty("meshes").EnumerateArray())
         {

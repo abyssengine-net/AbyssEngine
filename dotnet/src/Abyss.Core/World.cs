@@ -3259,11 +3259,18 @@ public sealed unsafe partial class World : IDisposable
             nameof(AbyssFfi.abyss_entity_choice_set));
     }
 
-    /// <summary>A call that writes text into a buffer and always says how many bytes it needs.</summary>
+    /// <summary>A call that writes text or bytes into a buffer and always says how many bytes it needs.</summary>
     internal delegate int TextCall(byte* output, uint capacity, uint* written);
 
-    /// <summary>Makes a <see cref="TextCall"/> twice — once to ask how much, once to read it.</summary>
+    /// <summary>Makes a <see cref="TextCall"/> that writes null-terminated text twice — once to ask how much, once to read it.</summary>
     internal static string CallForText(TextCall call, string name)
+    {
+        byte[] bytes = CallForBytes(call, name);
+        return Encoding.UTF8.GetString(bytes, 0, bytes.Length - 1);
+    }
+
+    /// <summary>Makes a <see cref="TextCall"/> twice, as <see cref="CallForText"/> does, and gives every byte it wrote.</summary>
+    internal static byte[] CallForBytes(TextCall call, string name)
     {
         uint needed;
         AbyssFfi.ThrowIfFailed(call(null, 0, &needed), name);
@@ -3274,7 +3281,7 @@ public sealed unsafe partial class World : IDisposable
             AbyssFfi.ThrowIfFailed(call(buffer, needed, &needed), name);
         }
 
-        return Encoding.UTF8.GetString(bytes, 0, (int)needed - 1);
+        return needed == bytes.Length ? bytes : bytes[..(int)needed];
     }
 
     /// <summary>

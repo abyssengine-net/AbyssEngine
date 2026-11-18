@@ -143,20 +143,9 @@ public sealed unsafe partial class World
 
         lock (_assets)
         {
-            uint needed;
-            AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_material_file(_handle, material.Value, null, 0, &needed),
+            return World.CallForText(
+                (output, capacity, written) => AbyssFfi.abyss_material_file(_handle, material.Value, output, capacity, written),
                 nameof(AbyssFfi.abyss_material_file));
-
-            var bytes = new byte[needed];
-            fixed (byte* buffer = bytes)
-            {
-                AbyssFfi.ThrowIfFailed(
-                    AbyssFfi.abyss_material_file(_handle, material.Value, buffer, needed, &needed),
-                    nameof(AbyssFfi.abyss_material_file));
-            }
-
-            return Encoding.UTF8.GetString(bytes, 0, (int)needed - 1);
         }
     }
 

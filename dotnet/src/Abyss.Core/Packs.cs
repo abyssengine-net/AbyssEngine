@@ -453,15 +453,9 @@ public sealed unsafe partial class World
 
         lock (_assets)
         {
-            uint needed;
-            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_material_pack(_handle, path, null, 0, &needed), nameof(AbyssFfi.abyss_material_pack));
-            var bytes = new byte[needed];
-            fixed (byte* output = bytes)
-            {
-                AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_material_pack(_handle, path, output, needed, &needed), nameof(AbyssFfi.abyss_material_pack));
-            }
-
-            return bytes;
+            return World.CallForBytes(
+                (output, capacity, written) => AbyssFfi.abyss_material_pack(_handle, path, output, capacity, written),
+                nameof(AbyssFfi.abyss_material_pack));
         }
     }
 
@@ -473,15 +467,9 @@ public sealed unsafe partial class World
 
         lock (_assets)
         {
-            uint needed;
-            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_shader_packed_layout(_handle, shader.Value, null, 0, &needed), nameof(AbyssFfi.abyss_shader_packed_layout));
-            var bytes = new byte[needed];
-            fixed (byte* output = bytes)
-            {
-                AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_shader_packed_layout(_handle, shader.Value, output, needed, &needed), nameof(AbyssFfi.abyss_shader_packed_layout));
-            }
-
-            return bytes;
+            return World.CallForBytes(
+                (output, capacity, written) => AbyssFfi.abyss_shader_packed_layout(_handle, shader.Value, output, capacity, written),
+                nameof(AbyssFfi.abyss_shader_packed_layout));
         }
     }
 

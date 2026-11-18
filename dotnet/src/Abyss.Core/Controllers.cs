@@ -801,15 +801,9 @@ public sealed unsafe partial class World
 
         lock (_assets)
         {
-            uint needed;
-            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_controller_pack(_handle, path, null, 0, &needed), nameof(AbyssFfi.abyss_controller_pack));
-            var bytes = new byte[needed];
-            fixed (byte* output = bytes)
-            {
-                AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_controller_pack(_handle, path, output, needed, &needed), nameof(AbyssFfi.abyss_controller_pack));
-            }
-
-            return bytes;
+            return World.CallForBytes(
+                (output, capacity, written) => AbyssFfi.abyss_controller_pack(_handle, path, output, capacity, written),
+                nameof(AbyssFfi.abyss_controller_pack));
         }
     }
 
@@ -849,15 +843,9 @@ public sealed unsafe partial class World
     {
         ThrowIfDisposed();
 
-        uint needed;
-        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_condition_fields(_handle, null, 0, &needed), nameof(AbyssFfi.abyss_condition_fields));
-        var bytes = new byte[needed];
-        fixed (byte* output = bytes)
-        {
-            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_condition_fields(_handle, output, needed, &needed), nameof(AbyssFfi.abyss_condition_fields));
-        }
-
-        string text = Encoding.UTF8.GetString(bytes, 0, Math.Max(0, (int)needed - 1));
+        string text = World.CallForText(
+            (output, capacity, written) => AbyssFfi.abyss_condition_fields(_handle, output, capacity, written),
+            nameof(AbyssFfi.abyss_condition_fields));
         var fields = new List<ConditionField>();
         foreach (string line in text.Split('\n', StringSplitOptions.RemoveEmptyEntries))
         {

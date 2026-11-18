@@ -381,24 +381,10 @@ public static class JSCalls
         }
     }
 
-    // The page's text `which`, in the two-call shape: its length, then the text.
-    private static unsafe string Text(uint which)
-    {
-        uint needed;
-        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_page_text(which, null, 0, &needed), nameof(AbyssFfi.abyss_page_text));
-        if (needed <= 1)
-        {
-            return string.Empty;
-        }
-
-        byte[] buffer = new byte[needed];
-        fixed (byte* start = buffer)
-        {
-            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_page_text(which, start, needed, &needed), nameof(AbyssFfi.abyss_page_text));
-        }
-
-        return Encoding.UTF8.GetString(buffer, 0, (int)needed - 1);
-    }
+    // The page's text `which`.
+    private static unsafe string Text(uint which) => World.CallForText(
+        (output, capacity, written) => AbyssFfi.abyss_page_text(which, output, capacity, written),
+        nameof(AbyssFfi.abyss_page_text));
 
     private static string Shortened(string json) => json.Length <= 80 ? json : json[..77] + "...";
 }

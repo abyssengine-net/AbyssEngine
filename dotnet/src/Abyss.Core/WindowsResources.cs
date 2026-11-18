@@ -248,16 +248,9 @@ public static class WindowsIcon
         ArgumentException.ThrowIfNullOrEmpty(path);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(size);
 
-        uint needed;
-        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_icon_png(path, (uint)size, null, 0, &needed), nameof(AbyssFfi.abyss_icon_png));
-
-        byte[] bytes = new byte[needed];
-        fixed (byte* output = bytes)
-        {
-            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_icon_png(path, (uint)size, output, needed, &needed), nameof(AbyssFfi.abyss_icon_png));
-        }
-
-        return bytes;
+        return World.CallForBytes(
+            (output, capacity, written) => AbyssFfi.abyss_icon_png(path, (uint)size, output, capacity, written),
+            nameof(AbyssFfi.abyss_icon_png));
     }
 
     /// <summary>
@@ -283,15 +276,6 @@ public static class WindowsIcon
     /// <summary>The engine's version as its Rust says it, which its C#'s, <see cref="EngineVersion.Current"/>, is held to.</summary>
     public static unsafe string EngineVersionOfRust()
     {
-        uint needed;
-        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_engine_version(null, 0, &needed), nameof(AbyssFfi.abyss_engine_version));
-
-        byte[] bytes = new byte[needed];
-        fixed (byte* output = bytes)
-        {
-            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_engine_version(output, needed, &needed), nameof(AbyssFfi.abyss_engine_version));
-        }
-
-        return Encoding.UTF8.GetString(bytes);
+        return Encoding.UTF8.GetString(World.CallForBytes(AbyssFfi.abyss_engine_version, nameof(AbyssFfi.abyss_engine_version)));
     }
 }
