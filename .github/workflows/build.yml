@@ -60,9 +60,12 @@ jobs:
     needs: version
     runs-on: macos-latest
     steps:
+      # The engine compiles its interface's font in from assets/fonts (abyss-core ui.rs).
       - uses: actions/checkout@v7
         with:
-          sparse-checkout: rust
+          sparse-checkout: |
+            rust
+            assets/fonts
 
       - name: Rust
         working-directory: rust
