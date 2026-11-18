@@ -106,7 +106,9 @@ pub(crate) fn physical_bytes(bytes: Vec<u8>, right_to_left: bool) -> Vec<u8> {
 /// where `right_to_left`, and a shorthand of both sides two declarations. Right to left, an
 /// `@import`ed sheet is its twin. A `background` that may hold a conic gradient or an image is
 /// named as the engine's twin of it, which reads its angles as written and its image as the engine
-/// reads one ([`super::conic`]). Comments and strings, and every other declaration, are as they are.
+/// reads one ([`super::conic`]). A web page's `env(safe-area-inset-top)` and the other sides are the
+/// variables the engine gives a document's top ([`safe_area`]). Comments and strings, and every
+/// other declaration, are as they are.
 pub(crate) fn physical(css: &str, right_to_left: bool) -> String {
     let sides = if right_to_left { ("right", "left") } else { ("left", "right") };
     let mut out = String::with_capacity(css.len());
@@ -119,6 +121,14 @@ pub(crate) fn physical(css: &str, right_to_left: bool) -> String {
             let close = comment.find("*/").map_or(rest.len(), |found| found + 4);
             out.push_str(&rest[..close]);
             at += close;
+            continue;
+        }
+        if !declaration
+            && !out.ends_with(|letter: char| letter.is_ascii_alphanumeric() || letter == '-')
+            && let Some((written, read)) = safe_area(rest)
+        {
+            out.push_str(&written);
+            at += read;
             continue;
         }
         match rest.as_bytes()[0] {
@@ -195,6 +205,8 @@ fn logical(rest: &str, name_length: usize, (start, end): (&str, &str)) -> Option
     if let Some(twin) = super::conic::twin(name, value) {
         return Some((twin.to_owned(), name_length));
     }
+    let rewritten = with_safe_area(value);
+    let value = rewritten.as_str();
     if let Some((_, physical)) = PAIRS.iter().find(|(logical, _)| *logical == name) {
         let (values, important) = split_important(value);
         let words = top_level_words(values);
@@ -215,6 +227,42 @@ fn logical(rest: &str, name_length: usize, (start, end): (&str, &str)) -> Option
         );
         (written, value_end)
     })
+}
+
+/// The `env()` `rest` starts with, where it names a side of the safe area, as the variable the
+/// engine gives a document's top for it (`super::style::compose`), and how much of `rest` it was:
+/// `env(safe-area-inset-top)` as `var(--safe-area-inset-top)`. A fallback after a comma is left
+/// out: the variable is always there, and flair passes over a `var()` with one
+/// (`super::sheet::falls_back`). `None` for anything else, which flair reads as it does.
+fn safe_area(rest: &str) -> Option<(String, usize)> {
+    let inside = rest.get(..4).filter(|name| name.eq_ignore_ascii_case("env("))?;
+    let close = inside.len() + rest[inside.len()..].find(')')?;
+    let named = rest[inside.len()..close].split(',').next()?.trim();
+    let side = named.strip_prefix(super::style::SAFE_AREA_VARIABLE)?;
+    ["top", "right", "bottom", "left"]
+        .contains(&side)
+        .then(|| (format!("var(--{}{side})", super::style::SAFE_AREA_VARIABLE), close + 1))
+}
+
+/// `value` with each `env()` of the safe area in it its variable, as [`safe_area`] writes one: for a
+/// declaration written whole, a shorthand's two, which the reading of a sheet does not go through.
+fn with_safe_area(value: &str) -> String {
+    let mut out = String::with_capacity(value.len());
+    let mut at = 0;
+    while at < value.len() {
+        let rest = &value[at..];
+        if !out.ends_with(|letter: char| letter.is_ascii_alphanumeric() || letter == '-')
+            && let Some((written, read)) = safe_area(rest)
+        {
+            out.push_str(&written);
+            at += read;
+            continue;
+        }
+        let letter = rest.chars().next().map_or(1, char::len_utf8);
+        out.push_str(&rest[..letter]);
+        at += letter;
+    }
+    out
 }
 
 /// The length of the string literal `text` starts with, its closing quote included.

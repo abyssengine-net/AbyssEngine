@@ -1020,6 +1020,38 @@ mod styles {
         move |bevy| matches!(bevy.get::<Styled>(root), Some(Styled::StyleSheet(_)))
     }
 
+    /// A document's sheet reads the screen's safe area as the variables of its top, and a web page's
+    /// `env()` of it as the same; and reads it again as it moves, the phone turned: upright, the
+    /// notch at the top, then on its side, the notch at the left.
+    #[test]
+    fn a_documents_sheet_reads_the_safe_area() {
+        let (mut world, folder) = project(
+            "safe",
+            &[(
+                "ui/menu.css",
+                ".bar { padding-top: var(--safe-area-inset-top); padding-left: env(safe-area-inset-left); }",
+            )],
+        );
+        let upright = crate::display::SafeArea { top: 47.0, right: 0.0, bottom: 34.0, left: 0.0 };
+        world.bevy_world_mut().insert_resource(upright);
+        let bevy = world.bevy_world_mut();
+        let root = bevy.spawn(Node::default()).id();
+        let bar = bevy.spawn((Node::default(), UiClasses("bar".into()), ChildOf(root))).id();
+        shown(&mut world, root, &["ui/menu.css"]);
+        let padded = |top: f32, left: f32| {
+            move |bevy: &World| {
+                let padding = bevy.get::<Node>(bar).unwrap().padding;
+                padding.top == Val::Px(top) && padding.left == Val::Px(left)
+            }
+        };
+        until(&mut world, padded(47.0, 0.0));
+
+        let sideways = crate::display::SafeArea { top: 0.0, right: 47.0, bottom: 21.0, left: 47.0 };
+        world.bevy_world_mut().insert_resource(sideways);
+        until(&mut world, padded(0.0, 47.0));
+        let _ = std::fs::remove_dir_all(folder);
+    }
+
     /// A document is styled by a package's sheet as by one of the game's, read through its package by
     /// its path there; read again, the rule it says now is drawn.
     #[test]

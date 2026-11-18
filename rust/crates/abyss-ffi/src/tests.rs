@@ -4718,3 +4718,22 @@ fn the_profile_crosses_the_abi() {
         abyss_world_destroy(world);
     }
 }
+
+/// The safe area crosses the boundary as the engine measured it, each side in its place as the C#
+/// lays it out (`SafeAreaRecord`: top, right, bottom, left); and nowhere to write it is refused.
+#[test]
+fn the_safe_area_crosses_the_abi() {
+    unsafe {
+        let mut world = ptr::null_mut();
+        assert_eq!(abyss_world_create(ptr::null(), &mut world), ABYSS_OK);
+        let measured =
+            abyss_core::display::SafeArea { top: 1.0, right: 2.0, bottom: 3.0, left: 4.0 };
+        (*world).world.bevy_world_mut().insert_resource(measured);
+
+        let mut sides = [0.0f32; 4];
+        assert_eq!(abyss_display_safe_area(world, sides.as_mut_ptr().cast()), ABYSS_OK);
+        assert_eq!(sides, [1.0, 2.0, 3.0, 4.0]);
+        assert_ne!(abyss_display_safe_area(world, ptr::null_mut()), ABYSS_OK);
+        abyss_world_destroy(world);
+    }
+}

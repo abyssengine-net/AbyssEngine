@@ -2452,6 +2452,12 @@
           "summary": "What the engine reads of a crate's manifest, the Cargo.toml in a game's or a package's rust folder: its package's name, and whether it names another crate as one it needs."
         },
         {
+          "page": "abyss.core.safearea",
+          "title": "SafeArea",
+          "kind": "Record struct",
+          "summary": "The part of the screen nothing covers, as how far in from each edge it starts, in the screen's logical pixels, an iPhone's points: GameDisplay.SafeArea."
+        },
+        {
           "page": "abyss.core.sceneaccess",
           "title": "SceneAccess",
           "kind": "Struct",

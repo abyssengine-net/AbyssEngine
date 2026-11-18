@@ -908,6 +908,27 @@ pub unsafe extern "C" fn abyss_display_frame_rate(
     })
 }
 
+/// The part of the screen nothing covers, as how far in from each edge it starts, in logical pixels,
+/// to `out_safe`: an iPhone's notch, rounded corners and home bar outside it; none on a desktop. See
+/// `abyss_core::display::safe_area`.
+///
+/// # Safety
+///
+/// See [`abyss_world_create`]; `out_safe` must be valid for writing a `SafeArea`.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn abyss_display_safe_area(
+    world: *mut AbyssWorldHandle,
+    out_safe: *mut abyss_core::display::SafeArea,
+) -> i32 {
+    guard(|| {
+        // SAFETY: forwarded to the caller's obligations.
+        let handle = unsafe { world_mut(world) }?;
+        let safe = handle.world.safe_area()?;
+        // SAFETY: the caller guarantees `out_safe` is valid for a write.
+        unsafe { write_out(out_safe, safe, "out_safe") }
+    })
+}
+
 /// The refresh rates the game's display shows, in hertz, highest first: as many as `capacity` to
 /// `out_rates`, how many there are to `out_count`, which may be more, and the one it shows now to
 /// `out_now`, 0 where it is not known. See `abyss_core::display::refresh_rates`.

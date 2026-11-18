@@ -133,6 +133,20 @@ public sealed class DisplayTests
         Assert.Equal(0f, world.Display.RefreshRate);
     }
 
+    /// <summary>
+    /// The safe area is what the engine measured, side for side, through its own layout of it: none
+    /// in a world nothing covers, as a desktop's and one with no window; how it is measured on an
+    /// iPhone is the engine's own test's (<c>abyss_core::display</c>).
+    /// </summary>
+    [Fact]
+    public void TheSafeAreaIsNoneWhereNothingCoversTheScreen()
+    {
+        using World world = World.Create();
+        world.RunBevyFrame();
+        Assert.Equal(SafeArea.None, world.Display.SafeArea);
+        Assert.Equal(new SafeArea(0f, 0f, 0f, 0f), world.Display.SafeArea);
+    }
+
     /// <summary>A display that cannot be shown is refused by the engine too, with InvalidDisplay.</summary>
     [Fact]
     public void TheEngineRefusesADisplayItCannotShow()

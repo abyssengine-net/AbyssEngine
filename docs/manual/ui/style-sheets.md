@@ -139,6 +139,20 @@ A rule can say **variables**, `--name: value;`, and a property can use one, `var
 }
 ```
 
+### The safe area
+
+On a phone, part of the screen is covered: an iPhone's notch or camera, its rounded corners and its home bar. The game is drawn under them, so keep what a player reads and touches inside the **safe area**, the part nothing covers. Every document has four variables saying how far in from each edge it starts, `--safe-area-inset-top`, `--safe-area-inset-right`, `--safe-area-inset-bottom` and `--safe-area-inset-left`, in the document's own pixels, so they cover as much of the screen whatever your reference resolution. A web page's `env(safe-area-inset-top)` and the other three sides are read as the same.
+
+```css
+.hud {
+    padding-top: env(safe-area-inset-top);
+    padding-left: var(--safe-area-inset-left);
+    padding-right: var(--safe-area-inset-right);
+}
+```
+
+They change as the phone turns, and the document is styled again. On a desktop they are all 0. Code reads the same area in the screen's points as `World.Display.SafeArea`. On Android they are 0 for now.
+
 ### Fonts
 
 To draw text in a font of your own, put its `.ttf` or `.otf` file in your assets and name it in an `@font-face` rule by its path ([Paths in a sheet](#paths-in-a-sheet)). Then use the family that rule gives it:

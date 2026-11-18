@@ -62,7 +62,7 @@ use bevy_flair::style::components::{AttributeList, ClassList, RawInlineStyle, St
 use bevy_flair::style::css_selector::CssSelector;
 use bevy_flair::style::{
     BlockBuilder, StyleBlock, StyleBlockBuilder, StyleBuilderProperty, StyleSheet,
-    StyleSheetBuilder,
+    StyleSheetBuilder, VarToken, VarTokens,
 };
 use bevy_reflect::Reflect;
 use bevy_reflect::std_traits::ReflectDefault;
@@ -151,6 +151,8 @@ pub(crate) struct DocumentStyle {
     /// Whether its sheets were asked for as their right-to-left twins, their logical sides read so
     /// (`super::logical`).
     twins: bool,
+    /// The safe area its sheet was made with, as its top's variables, in its own pixels ([`compose`]).
+    insets: crate::display::SafeArea,
 }
 
 /// The class every shown document's top has while the game is shown right to left, so a sheet can
@@ -721,6 +723,13 @@ pub(crate) fn apply_classes(
 /// Makes the sheet each shown document is styled by, of its elements' own values, the theme and
 /// its own sheets, as they are all read; and again as any of them is read again, or changes. A
 /// document whose sheets are still being read stays hidden; one that cannot be read is left out.
+///
+/// Its top is given the screen's safe area as four variables, `--safe-area-inset-top`, `-right`,
+/// `-bottom` and `-left`, in the document's own pixels as the reference resolution scales them
+/// (`bevy_ui::UiScale`), so they pad by the screen's points: as a web page's `env(safe-area-inset-top)` and the rest are,
+/// which its sheets read as the same (`super::sheet`): beneath every rule, as its elements' own
+/// values are, so a sheet can set them itself; and made again as the safe area moves, the phone
+/// turned ([`crate::display::SafeArea`]).
 #[allow(clippy::too_many_arguments, reason = "one parameter for each thing a sheet is made of")]
 pub(crate) fn compose(
     mut commands: Commands,
@@ -741,8 +750,16 @@ pub(crate) fn compose(
     )>,
     parts: Query<&ElementBase>,
     localization: Option<Res<crate::localization::Localization>>,
+    safe: Option<Res<crate::display::SafeArea>>,
+    ui_scale: Option<Res<bevy_ui::UiScale>>,
 ) {
     let rtl = right_to_left(localization.as_deref());
+    // In the document's own pixels, as the reference resolution scales it.
+    let insets = safe
+        .as_deref()
+        .copied()
+        .unwrap_or_default()
+        .in_interface(ui_scale.as_deref().map_or(1.0, |scale| scale.0));
     let sides = if rtl { other_sides(&properties, &css) } else { FxHashMap::default() };
     let read_again: Vec<AssetId<StyleSheet>> = events
         .read()
@@ -798,6 +815,7 @@ pub(crate) fn compose(
         let stale = style.composed.is_none()
             || style.made_of != ids
             || style.mirrored != rtl
+            || style.insets != insets
             || ids.iter().any(|id| read_again.contains(id));
         if !stale {
             continue;
@@ -838,6 +856,17 @@ pub(crate) fn compose(
             }
         }
 
+        // The safe area, on the top, which `prepare` numbers first.
+        if let Ok(selector) = CssSelector::parse_single(&format!("[{ELEMENT_ATTRIBUTE}=\"0\"]")) {
+            let mut rules = builder.new_ruleset();
+            rules.add_css_selector(selector.with_layer(BASE_LAYER.to_owned()));
+            for (side, inset) in safe_sides(insets) {
+                let pixels = VarToken::Dimension { value: inset, unit: "px".into() };
+                rules
+                    .add_var(format!("{SAFE_AREA_VARIABLE}{side}"), VarTokens::from_iter([pixels]));
+            }
+        }
+
         for source in &sources {
             let Some(sheet) = sheets.get(source.id()).cloned() else {
                 continue;
@@ -872,7 +901,17 @@ pub(crate) fn compose(
         style.composed = Some(composed);
         style.made_of = ids;
         style.mirrored = rtl;
+        style.insets = insets;
     }
+}
+
+/// What the safe area's variables are called before their side, as a web page's `env()` names
+/// them: `--safe-area-inset-top`, flair keeping a variable's name without its dashes.
+pub(crate) const SAFE_AREA_VARIABLE: &str = "safe-area-inset-";
+
+/// Each side of a safe area by the name its variable ends in, as CSS orders sides.
+fn safe_sides(safe: crate::display::SafeArea) -> [(&'static str, f32); 4] {
+    [("top", safe.top), ("right", safe.right), ("bottom", safe.bottom), ("left", safe.left)]
 }
 
 /// Reads the sheet at `path` again, and its right-to-left twin where it was read, and restyles every

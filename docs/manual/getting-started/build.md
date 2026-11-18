@@ -200,7 +200,7 @@ An iOS build is an app for the iOS Simulator, `builds/ios/<Name>.app`: your C# c
 
 The editor builds with the Xcode `DEVELOPER_DIR` names, else the one `xcode-select` names, else the newest in `/Applications`, so `xcode-select` may go on naming the Command Line Tools. The first build adds Rust's two iOS targets, for a device and for the Simulator. An Xcode whose iOS SDK is 27 or later is passed over: an app built with it launches only with UIKit's scene life cycle, which the engine does not have yet, while one built with Xcode 26 launches on iOS 27 too. Keep Xcode 26 to build for iOS.
 
-On iOS the game fills the screen, whatever **Resolution** says. **Player ▸ iOS** says how it is held and shown:
+On iOS the game fills the screen, whatever **Resolution** says, under the notch and the home bar too: keep its interface inside the [safe area](../ui/style-sheets.md#the-safe-area). **Player ▸ iOS** says how it is held and shown:
 
 | Setting | What it does |
 | --- | --- |

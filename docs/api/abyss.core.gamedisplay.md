@@ -82,6 +82,14 @@ public float RefreshRate { get; }
 
 The refresh rate the display the game is shown on shows now, in hertz; 0 where it is not known, as in a browser.
 
+### SafeArea
+
+```csharp
+public SafeArea SafeArea { get; }
+```
+
+The part of the screen nothing covers, as how far in from each edge it starts: on an iPhone its notch or camera, its rounded corners and its home bar are outside it, which the game's window is drawn under; [`SafeArea.None`](abyss.core.safearea.md#none) on a desktop. Read as it is asked for, as it changes when the phone is turned. In the screen's logical pixels, an iPhone's points. A UI document's stylesheet reads it too, as `var(--safe-area-inset-top)` or `env(safe-area-inset-top)` and the other three sides, in the document's own pixels, as its reference resolution scales them, so it pads by as much of the screen.
+
 ## Methods
 
 ### Start

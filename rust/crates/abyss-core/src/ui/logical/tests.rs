@@ -52,6 +52,33 @@ fn the_rest_of_a_sheet_is_as_it_is() {
     assert_eq!(physical(plain, true), plain);
 }
 
+/// A web page's `env()` of the safe area is the variable the engine gives a document's top, its
+/// fallback left out, in a shorthand of both sides as anywhere; any other `env()`, a name that only
+/// ends in one, a comment and a string are as they are.
+#[test]
+fn a_pages_safe_area_is_the_engines_variable() {
+    assert_eq!(
+        physical(
+            ".top { padding: env(safe-area-inset-top) 0 ENV( safe-area-inset-bottom , 34px); }",
+            false
+        ),
+        ".top { padding: var(--safe-area-inset-top) 0 var(--safe-area-inset-bottom); }"
+    );
+    assert_eq!(
+        physical(
+            "a { margin-inline: env(safe-area-inset-left) env(safe-area-inset-right); }",
+            true
+        ),
+        "a { margin-right: var(--safe-area-inset-left); margin-left: var(--safe-area-inset-right); }"
+    );
+    assert_eq!(
+        physical("a { left: calc(env(safe-area-inset-left) + 8px); }", false),
+        "a { left: calc(var(--safe-area-inset-left) + 8px); }"
+    );
+    let kept = "a { top: env(titlebar-area-y); width: myenv(safe-area-inset-top); } /* env(safe-area-inset-top) */ b { content: \"env(safe-area-inset-top)\" }";
+    assert_eq!(physical(kept, false), kept);
+}
+
 /// Right to left, a sheet it imports is that sheet's twin; left to right, as it is.
 #[test]
 fn a_twin_imports_twins() {

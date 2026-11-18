@@ -1108,7 +1108,8 @@ fn typed_as(read: &dyn bevy_reflect::PartialReflect, value: &mut RuleValue) {
 }
 
 /// Why `value` is no value of the property `css` flair reads, or none where it is one — or holds a
-/// variable, read only as it is used — or `css` is no property flair has a reader for.
+/// variable, read only as it is used, an `env()` of the safe area among them as a sheet is read so
+/// (`super::logical::physical`) — or `css` is no property flair has a reader for.
 pub fn value_problem(world: &bevy_ecs::world::World, css: &str, value: &str) -> Option<String> {
     if falls_back(value) {
         return Some(format!(
@@ -1116,7 +1117,7 @@ pub fn value_problem(world: &bevy_ecs::world::World, css: &str, value: &str) -> 
             value.trim()
         ));
     }
-    if value.contains("var(") {
+    if value.contains("var(") || value.contains("env(") {
         return None;
     }
     match Registries::of(world)?.read(css, value.trim())? {

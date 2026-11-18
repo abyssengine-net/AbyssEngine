@@ -943,7 +943,7 @@ public static unsafe partial class AbyssFfi
     /// ABI version this binding was written against. Checked once at world creation so that a
     /// mismatched native library is a clear startup error rather than memory corruption.
     /// </summary>
-    public const uint ExpectedAbiVersion = 193;
+    public const uint ExpectedAbiVersion = 194;
 
     /// <summary>Returns the native library's ABI version.</summary>
     [LibraryImport(Library)]
@@ -1483,6 +1483,11 @@ public static unsafe partial class AbyssFfi
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial int abyss_display_frame_rate(nint world, float* outRate);
+
+    /// <summary>The part of the screen nothing covers, as how far in from each edge it starts, in logical pixels, laid out as <c>abyss_core::display::SafeArea</c>: an iPhone's notch, rounded corners and home bar outside it; none on a desktop.</summary>
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int abyss_display_safe_area(nint world, void* outSafe);
 
     /// <summary>The refresh rates the game's display shows, highest first: as many as <paramref name="capacity"/> to <paramref name="outRates"/>, how many there are, which may be more, and the one it shows now, 0 where it is not known.</summary>
     [LibraryImport(Library)]

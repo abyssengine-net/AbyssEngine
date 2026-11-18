@@ -40,6 +40,17 @@
 //! Where the display refreshes at the cap and the game waits for it, the cap holds each frame for
 //! a little less than its share, and the display paces the frames: a cap a hair slower than the
 //! display, as two clocks are, would leave it a refresh with nothing new now and then.
+//!
+//! # The safe area
+//!
+//! The part of the screen nothing covers, as how far in from each edge it starts ([`SafeArea`]):
+//! on an iPhone the notch or the camera's island, the rounded corners and the home bar are outside
+//! it, and a game's window, which fills the whole screen, is drawn under them. winit says it on iOS
+//! alone, as its window's inner rectangle within its outer one (winit 0.30.13,
+//! `src/platform_impl/ios/window.rs:158-204`, the window's `safeAreaInsets`), read every frame, as
+//! it changes when the phone is turned and winit says nothing of it. Everywhere else it is none.
+//! A document's stylesheets read it as variables, in the document's own pixels as its reference
+//! resolution scales them ([`SafeArea::in_interface`], `crate::ui::style`).
 
 use std::time::Duration;
 
@@ -128,13 +139,105 @@ pub(crate) struct FrameRate {
     rate: f32,
 }
 
+/// How far in from each edge of the screen the part nothing covers starts, in logical pixels, as a
+/// stylesheet's pixels are; see the module's "The safe area". All none where nothing covers any.
+#[repr(C)]
+#[derive(Resource, Clone, Copy, Debug, Default, PartialEq)]
+pub struct SafeArea {
+    /// From the top edge: a phone's notch or camera, held upright.
+    pub top: f32,
+    /// From the right edge.
+    pub right: f32,
+    /// From the bottom edge: a phone's home bar.
+    pub bottom: f32,
+    /// From the left edge.
+    pub left: f32,
+}
+
+impl SafeArea {
+    /// The safe area of a screen whose whole is `outer` and whose part nothing covers is `inner`,
+    /// each a position and a size in physical pixels as winit says them, at `scale` physical pixels
+    /// to a logical one. A part bigger than the whole, which no platform says, is none.
+    pub fn between(
+        outer: ((i32, i32), (u32, u32)),
+        inner: ((i32, i32), (u32, u32)),
+        scale: f64,
+    ) -> Self {
+        let ((outer_x, outer_y), (outer_width, outer_height)) = outer;
+        let ((inner_x, inner_y), (inner_width, inner_height)) = inner;
+        let scale = if scale > 0.0 { scale } else { 1.0 };
+        let left = f64::from(inner_x - outer_x);
+        let top = f64::from(inner_y - outer_y);
+        let right = f64::from(outer_width) - f64::from(inner_width) - left;
+        let bottom = f64::from(outer_height) - f64::from(inner_height) - top;
+        let logical = |inset: f64| (inset.max(0.0) / scale) as f32;
+        Self {
+            top: logical(top),
+            right: logical(right),
+            bottom: logical(bottom),
+            left: logical(left),
+        }
+    }
+
+    /// The safe area in the pixels of an interface drawn `scale` of the screen's logical pixels to
+    /// one of its own, as Bevy's `UiScale` draws a document laid out for a reference resolution
+    /// (`crate::ui::UiReference`): what its stylesheet pads by. A scale of none is taken as one.
+    pub fn in_interface(self, scale: f32) -> Self {
+        let scale = if scale > 0.0 { scale } else { 1.0 };
+        Self {
+            top: self.top / scale,
+            right: self.right / scale,
+            bottom: self.bottom / scale,
+            left: self.left / scale,
+        }
+    }
+}
+
 /// Counts the frames and caps them, in every world: one with no window has its frames all the same.
 pub(crate) fn install(app: &mut App) {
     app.init_resource::<FrameRate>();
     app.init_resource::<FrameCap>();
+    app.init_resource::<SafeArea>();
     // After Bevy moves its clock on, and so after a paused game's step is started.
     app.add_systems(bevy_app::First, count_frames.after(bevy_time::TimeSystems));
     app.add_systems(bevy_app::Last, pace);
+    #[cfg(target_os = "ios")]
+    app.add_systems(bevy_app::First, measure_safe_area);
+}
+
+/// The safe area of the main window, from winit's window: on the main thread, as an exclusive system
+/// runs, where Bevy keeps winit's windows (bevy_winit 0.20.1, `WINIT_WINDOWS`). Changed only where it
+/// moved, so what reads it hears a change alone.
+#[cfg(target_os = "ios")]
+fn measure_safe_area(world: &mut World) {
+    let Some(primary) = world
+        .try_query_filtered::<Entity, With<PrimaryWindow>>()
+        .and_then(|mut windows| windows.iter(world).next())
+    else {
+        return;
+    };
+    let measured = bevy_winit::WINIT_WINDOWS.with_borrow(|windows| {
+        let window = windows.get_window(primary)?;
+        let outer = window.outer_position().ok()?;
+        let inner = window.inner_position().ok()?;
+        let (outer_size, inner_size) = (window.outer_size(), window.inner_size());
+        Some(SafeArea::between(
+            ((outer.x, outer.y), (outer_size.width, outer_size.height)),
+            ((inner.x, inner.y), (inner_size.width, inner_size.height)),
+            window.scale_factor(),
+        ))
+    });
+    if let Some(measured) = measured
+        && let Some(mut safe) = world.get_resource_mut::<SafeArea>()
+    {
+        safe.set_if_neq(measured);
+    }
+}
+
+/// The safe area of the screen the game is shown on, as last measured; none where nothing covers
+/// any of it, as on a desktop, and in a world with no window.
+pub fn safe_area(world: &World) -> SafeArea {
+    world.get_resource::<SafeArea>().copied().unwrap_or_default()
 }
 
 // Timed by the clock on the wall rather than Bevy's, which a world with no window may not move.
@@ -405,6 +508,31 @@ mod tests {
         let mut world = World::new();
         let window = world.spawn((Window::default(), PrimaryWindow)).id();
         (world, window)
+    }
+
+    /// The safe area from winit's two rectangles, in logical pixels: an iPhone 16e on its side,
+    /// 2532 by 1170 at 3, its notch's side and the other kept clear by 47 points and its home bar by
+    /// 21; upright, its notch's 47 at the top and its home bar's 34 at the bottom; and in a scaled
+    /// interface's pixels. A desktop's are the same rectangle, none; and a world that never measured
+    /// says none.
+    #[test]
+    fn the_safe_area_is_how_far_in_the_part_nothing_covers_starts() {
+        let sideways = SafeArea::between(((0, 0), (2532, 1170)), ((141, 0), (2250, 1107)), 3.0);
+        assert_eq!(sideways, SafeArea { top: 0.0, right: 47.0, bottom: 21.0, left: 47.0 });
+
+        let upright = SafeArea::between(((0, 0), (1170, 2532)), ((0, 141), (1170, 2289)), 3.0);
+        assert_eq!(upright, SafeArea { top: 47.0, right: 0.0, bottom: 34.0, left: 0.0 });
+
+        // In an interface laid out for 1080 pixels high, drawn on the 390 points of the phone on its
+        // side, as many of its pixels as pad by those points.
+        let drawn = sideways.in_interface(390.0 / 1080.0);
+        assert!((drawn.left - 47.0 * 1080.0 / 390.0).abs() < 1e-3 && drawn.top == 0.0);
+        assert_eq!(sideways.in_interface(0.0), sideways);
+
+        let desktop =
+            SafeArea::between(((200, 100), (2560, 1440)), ((200, 100), (2560, 1440)), 2.0);
+        assert_eq!(desktop, SafeArea::default());
+        assert_eq!(safe_area(&World::new()), SafeArea::default());
     }
 
     /// Told, the main window is shown as it says — borderless across the screen it is on, or framed;

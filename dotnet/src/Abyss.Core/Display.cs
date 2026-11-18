@@ -12,6 +12,30 @@ internal struct DisplayRecord
     public uint FrameCap;
 }
 
+/// <summary>Laid out as <c>abyss_core::display::SafeArea</c> is.</summary>
+[StructLayout(LayoutKind.Sequential)]
+internal struct SafeAreaRecord
+{
+    public float Top;
+    public float Right;
+    public float Bottom;
+    public float Left;
+}
+
+/// <summary>
+/// The part of the screen nothing covers, as how far in from each edge it starts, in the screen's
+/// logical pixels, an iPhone's points: <see cref="GameDisplay.SafeArea"/>.
+/// </summary>
+/// <param name="Top">From the top edge: a phone's notch or camera, held upright.</param>
+/// <param name="Right">From the right edge.</param>
+/// <param name="Bottom">From the bottom edge: a phone's home bar.</param>
+/// <param name="Left">From the left edge.</param>
+public readonly record struct SafeArea(float Top, float Right, float Bottom, float Left)
+{
+    /// <summary>A screen nothing covers any of, as a desktop's.</summary>
+    public static SafeArea None => default;
+}
+
 /// <summary>
 /// How the game is shown as it plays, as a settings screen offers it: its window framed or across
 /// the screen (<see cref="Mode"/>), waiting for the display to refresh before it shows a frame
@@ -112,6 +136,17 @@ public sealed unsafe class GameDisplay
     /// <summary>The refresh rate the display the game is shown on shows now, in hertz; 0 where it is not known, as in a browser.</summary>
     public float RefreshRate => _world.RefreshRatesNow().Now;
 
+    /// <summary>
+    /// The part of the screen nothing covers, as how far in from each edge it starts: on an iPhone
+    /// its notch or camera, its rounded corners and its home bar are outside it, which the game's
+    /// window is drawn under; <see cref="SafeArea.None"/> on a desktop. Read as it is asked for, as
+    /// it changes when the phone is turned. In the screen's logical pixels, an iPhone's points. A UI
+    /// document's stylesheet reads it too, as <c>var(--safe-area-inset-top)</c> or
+    /// <c>env(safe-area-inset-top)</c> and the other three sides, in the document's own pixels, as
+    /// its reference resolution scales them, so it pads by as much of the screen.
+    /// </summary>
+    public SafeArea SafeArea => _world.SafeAreaNow();
+
     /// <summary>How the engine shows the game now, as it was last told: what a test reads back.</summary>
     internal (FullscreenMode Mode, bool VSync, int FrameRateCap) Shown()
     {
@@ -166,6 +201,14 @@ public sealed unsafe partial class World
         DisplayRecord shown;
         AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_display(_handle, &shown), nameof(AbyssFfi.abyss_display));
         return shown;
+    }
+
+    internal SafeArea SafeAreaNow()
+    {
+        ThrowIfDisposed();
+        SafeAreaRecord safe;
+        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_display_safe_area(_handle, &safe), nameof(AbyssFfi.abyss_display_safe_area));
+        return new SafeArea(safe.Top, safe.Right, safe.Bottom, safe.Left);
     }
 
     internal float FrameRateNow()

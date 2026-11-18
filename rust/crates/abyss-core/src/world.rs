@@ -2170,6 +2170,16 @@ impl AbyssWorld {
         Ok(crate::display::frame_rate(self.try_bevy_world_mut()?))
     }
 
+    /// The part of the screen nothing covers, as how far in from each edge it starts; see
+    /// [`crate::display::safe_area`].
+    ///
+    /// # Errors
+    ///
+    /// [`AbyssError::AppExited`] once the app has exited.
+    pub fn safe_area(&mut self) -> AbyssResult<crate::display::SafeArea> {
+        Ok(crate::display::safe_area(self.try_bevy_world_mut()?))
+    }
+
     /// The refresh rates the game's display shows, and the one it shows now; see
     /// [`crate::display::refresh_rates`].
     ///
