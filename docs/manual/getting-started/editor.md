@@ -123,7 +123,7 @@ The tools have keys too: W for Move, E for Rotate, R for Scale and T for Rect. H
 | Window | Where | What it holds |
 | --- | --- | --- |
 | **Project Settings** | **Edit ▸ Project Settings…** | The game's settings, by page: Player, Input, Layers, Time, UI, Localization, Add-ons, Shader Variants, Version Control, and pages your code and packages add. Saved in `settings/`, for everyone on the project; the Add-ons page's Test Server is kept on your computer only. |
-| **Preferences** | **Edit ▸ Preferences…** | Your own settings: where the package registry is, and where screenshots and videos go. |
+| **Preferences** | **Edit ▸ Preferences…** | Your own settings: where the package registry is, where screenshots and videos go, and when scenes are backed up. See [Backups](../concepts/scenes-and-prefabs.md#backups). |
 | **Build Settings** | **File ▸ Build Settings…** (Ctrl+Shift+B) | The scenes in the build, the platform, and Build. See [Build and run your game](build.md). |
 | **Package Manager** | **Window ▸ Package Manager** | Packages from the Abyss Registry, your My Assets and the Store, to install, update and remove. |
 | **Addressables** | **Window ▸ Addressables** | The assets your code loads by name, their groups, and Build Packs. See [Assets, identities and addresses](../concepts/assets.md). |

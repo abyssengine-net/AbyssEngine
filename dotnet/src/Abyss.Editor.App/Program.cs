@@ -315,6 +315,17 @@ internal static partial class Program
 
         editor.Project.Scan(Host.AssetRoot, Scene.Assets, Host.Beside);
 
+        // The file the open scene is read from and saved to, once it has been opened or saved: null
+        // for one no file holds, which a Save asks where to write.
+        string? sceneFile = null;
+
+        // The open scene's unsaved changes backed up into the project's cache, as Preferences says, to
+        // be restored as the scene opens after a crash or a game that hung the editor; see SceneBackups.
+        SceneBackups? backups = editor.Project.Home.Length > 0 ? SceneBackups.InProject(editor.Project.Home) : null;
+        var backupClock = System.Diagnostics.Stopwatch.StartNew();
+        bool backedUpAtPlay = false;
+        void BackUp() => backups?.Write(BackupKey(editor, sceneFile), scene.Capture, editor.History.Edits);
+
         // What changes in the project's folders while the editor is open, from anywhere: the browser
         // is read again once it is quiet; see ProjectWatcher.
         using var watcher = new ProjectWatcher(editor.Project.TopPaths);
@@ -591,6 +602,14 @@ internal static partial class Program
                 return;
             }
 
+            // The scene's changes backed up first, as Preferences says: a game that hangs the editor
+            // does so as it plays, where no backup is made, so these are the changes it would lose.
+            if (backups is not null && backups.DueAtPlay(editor.Preferences.Backups, editor.History.Unsaved, editor.History.Edits))
+            {
+                BackUp();
+            }
+
+            backedUpAtPlay = backups?.Holds(editor.History.Edits) ?? false;
             beforePlay = editor.History.Mark();
 
             // What the game loads while it plays is found as the editor finds a file: by identity,
@@ -690,6 +709,12 @@ internal static partial class Program
             {
                 editor.History.ReturnTo(beforePlay);
                 beforePlay = null;
+
+                // Put back as it was at Play, which the backup held then, it holds it still.
+                if (backedUpAtPlay)
+                {
+                    backups?.Holding(editor.History.Edits);
+                }
             }
 
             editor.Play.Report(play.State);
@@ -835,9 +860,6 @@ internal static partial class Program
             }
         };
         editor.BuildSettings.RunRequested += built => RunBuilt(editor.AddOnSettings, built, editor.Project.Home);
-
-        // Opened as the first thing the editor does, and the same way the menu opens one.
-        string? sceneFile = null;
 
         // Where the Scene panel looked in each of the game's scenes, and the scene open last: the
         // editor opens again on that scene, and each scene opened is looked at from where it was left.
@@ -989,7 +1011,7 @@ internal static partial class Program
                 return;
             }
 
-            LeaveDocument(Opening(path), () => editor.Leave(Opening(path), () => OpenFile(host, editor, scene, notice, path, chosen => Opened(chosen), Untitled)));
+            LeaveDocument(Opening(path), () => editor.Leave(Opening(path), () => OpenFile(host, editor, scene, notice, backups, path, chosen => Opened(chosen), Untitled)));
         };
 
         // Saving the scene before what would lose its changes, when that is the answer: where it was
@@ -1016,13 +1038,13 @@ internal static partial class Program
         if (launch.Scene is { Length: > 0 } starting)
         {
             splash?.Say($"Opening {Path.GetFileName(starting)}…");
-            OpenFile(host, editor, scene, notice, Path.Combine(Host.AssetRoot, starting), chosen => Opened(chosen), Untitled);
+            OpenFile(host, editor, scene, notice, backups, Path.Combine(Host.AssetRoot, starting), chosen => Opened(chosen), Untitled);
         }
         else if (views.LastSceneIn(editor.Project.Database, Host.AssetRoot) is { } last)
         {
             // Asked for none, the scene open as the editor was last closed, looked at from where it was.
             splash?.Say($"Opening {Path.GetFileName(last)}…");
-            OpenFile(host, editor, scene, notice, Path.Combine(Host.AssetRoot, last), chosen => Opened(chosen), Untitled);
+            OpenFile(host, editor, scene, notice, backups, Path.Combine(Host.AssetRoot, last), chosen => Opened(chosen), Untitled);
         }
         else if (StartScene.Of(game.Folder, Host.AssetRoot, editor.Project.Database) is { } opening)
         {
@@ -1033,13 +1055,19 @@ internal static partial class Program
             // another game.
             string file = Path.Combine(Host.AssetRoot, opening);
             bool? twoD = StartScene.TwoD(file);
-            OpenFile(host, editor, scene, notice, file, chosen =>
+            OpenFile(host, editor, scene, notice, backups, file, chosen =>
             {
                 if (!Opened(chosen) && twoD is { } seen)
                 {
                     editor.Scene.Camera.SetTwoD(seen, instant: true);
                 }
             }, Untitled);
+        }
+
+        // And a scene no file held, backed up before a crash or a hang, asked about once that is open.
+        if (backups is not null)
+        {
+            host.Post(_ => OfferUntitled(host, editor, scene, notice, backups, Untitled));
         }
 
         if (launch.Document is { Length: > 0 } document)
@@ -1468,6 +1496,22 @@ internal static partial class Program
                 SaveViews();
             }
 
+            // The open scene's changes backed up every ten minutes as it is edited, and its backup
+            // deleted once it has none, saved or undone: while it is the scene edited, not a document
+            // open on its own nor the game playing it, and not while a backup is asked about.
+            if (backups is not null && !play.IsPlaying && editor.Stage is null && editor.BackupQuestion is null && !quitting)
+            {
+                if (!editor.History.Unsaved && backups.HasBackup)
+                {
+                    backups.Forget();
+                }
+
+                if (backups.Due(editor.Preferences.Backups, editor.History.Unsaved, editor.History.Edits, backupClock.Elapsed))
+                {
+                    BackUp();
+                }
+            }
+
             // What the game's plugins and its packages' put in the editor's menus, read again as it
             // changes — the scripts built again, Play started or stopped — each package's named by
             // its manifest.
@@ -1574,7 +1618,7 @@ internal static partial class Program
                     LeaveDocument($"before going back to {leaving.SetAside}", () => notice.Say($"back to {leaving.SetAside}"));
                     break;
                 case Panels.Request.OpenScene:
-                    LeaveDocument("before opening a scene", () => OpenScene(host, editor, scene, notice, sceneFile, chosen => Opened(chosen), Untitled));
+                    LeaveDocument("before opening a scene", () => OpenScene(host, editor, scene, notice, backups, sceneFile, chosen => Opened(chosen), Untitled));
                     break;
                 case Panels.Request.SaveScene when sceneFile is { Length: > 0 } already:
                     SaveScene(host, editor, scene, notice, already);
@@ -1665,6 +1709,17 @@ internal static partial class Program
         editor.BuildSettings.StopInstalling();
         s_android.Dispose();
         SaveViews();
+
+        // Quit, the open scene's changes were asked about, so its backup goes; stopped by a panic, the
+        // backup being written is finished, to be restored as the scene opens again.
+        if (quitting)
+        {
+            backups?.Forget();
+        }
+        else
+        {
+            backups?.Finish();
+        }
 
         if (restarting)
         {
@@ -2062,6 +2117,7 @@ internal static partial class Program
         EditorViewModel editor,
         Scene scene,
         Notice notice,
+        SceneBackups? backups,
         string? current,
         Action<string> opened,
         Action emptied)
@@ -2078,7 +2134,7 @@ internal static partial class Program
 
             // Asked about the open scene's changes once it is known what replaces it, and on the
             // frame's thread, where the question is drawn: this is the dialog's.
-            host.Post(_ => editor.Leave(Opening(path), () => OpenFile(host, editor, scene, notice, path, opened, emptied)));
+            host.Post(_ => editor.Leave(Opening(path), () => OpenFile(host, editor, scene, notice, backups, path, opened, emptied)));
         });
     }
 
@@ -2186,16 +2242,146 @@ internal static partial class Program
     /// <summary>What opening a scene's file is called at the end of the question about the open one's changes.</summary>
     private static string Opening(string path) => $"before opening {Path.GetFileName(path)}";
 
-    /// <summary>Replaces the open scene with the one in a file already chosen; see <see cref="OpenRead"/>.</summary>
+    /// <summary>Replaces the open scene with the one in a file already chosen; see <see cref="OpenBackedUp"/>.</summary>
     private static void OpenFile(
         Host host,
         EditorViewModel editor,
         Scene scene,
         Notice notice,
+        SceneBackups? backups,
         string path,
         Action<string> opened,
         Action emptied) =>
-        host.Post(_ => OpenRead(editor, scene, notice, path, opened, emptied));
+        host.Post(_ => OpenBackedUp(host, editor, scene, notice, backups, path, opened, emptied));
+
+    /// <summary>The name of the backup of the scene in <paramref name="file"/>, null for one no file holds; see <see cref="SceneBackups.KeyOf"/>.</summary>
+    internal static string BackupKey(EditorViewModel editor, string? file) => SceneBackups.KeyOf(
+        file is { Length: > 0 } ? editor.Project.Database.IdOf(Path.GetRelativePath(Host.AssetRoot, file).Replace(Path.DirectorySeparatorChar, '/')) : AssetGuid.None,
+        file);
+
+    /// <summary>
+    /// Replaces the open scene with the one in <paramref name="path"/>, as <see cref="OpenRead"/> does,
+    /// asking first about a backup of it written after its file was: Restore opens the backup in the
+    /// file's place, and Open Saved deletes it and opens the file. The backup of the scene open until now
+    /// is deleted before, as its changes were asked about before this.
+    /// </summary>
+    /// <param name="post">Where the answer's work is done: the engine's frame, after the question is drawn.</param>
+    /// <param name="editor">The editor, whose history the scene replaces.</param>
+    /// <param name="scene">The open scene.</param>
+    /// <param name="notice">The line along the bottom.</param>
+    /// <param name="backups">The project's backups, or null for a project with none.</param>
+    /// <param name="path">The scene's file, whole.</param>
+    /// <param name="opened">Called with <paramref name="path"/> once it is open.</param>
+    /// <param name="emptied">Called where it could not be built once the open scene had gone.</param>
+    internal static void OpenBackedUp(
+        IEngineGateway post,
+        EditorViewModel editor,
+        Scene scene,
+        Notice notice,
+        SceneBackups? backups,
+        string path,
+        Action<string> opened,
+        Action emptied)
+    {
+        if (backups is null)
+        {
+            OpenRead(editor, scene, notice, path, opened, emptied);
+            return;
+        }
+
+        backups.Forget();
+        if (backups.Of(BackupKey(editor, path), path) is not { } backup
+            || !editor.AskBackup(
+                Path.GetFileNameWithoutExtension(path),
+                backup.Written,
+                () => post.Post(_ => Restore(editor, scene, notice, backups, backup, path, opened, emptied)),
+                () => post.Post(_ =>
+                {
+                    backups.Discard(backup);
+                    OpenRead(editor, scene, notice, path, opened, emptied);
+                })))
+        {
+            OpenRead(editor, scene, notice, path, opened, emptied);
+        }
+    }
+
+    /// <summary>
+    /// Asks about the backup of a scene no file held, where one was left, as the editor starts: Restore
+    /// opens it in place of the open scene, as a scene no file holds, and Discard deletes it. Not while
+    /// another backup is asked about, which leaves it for the next start.
+    /// </summary>
+    /// <param name="post">Where the answer's work is done.</param>
+    /// <param name="editor">The editor.</param>
+    /// <param name="scene">The open scene.</param>
+    /// <param name="notice">The line along the bottom.</param>
+    /// <param name="backups">The project's backups.</param>
+    /// <param name="untitled">Says the open scene is one no file holds, so a save asks where.</param>
+    internal static void OfferUntitled(
+        IEngineGateway post,
+        EditorViewModel editor,
+        Scene scene,
+        Notice notice,
+        SceneBackups backups,
+        Action untitled)
+    {
+        if (editor.BackupQuestion is not null || backups.Of(SceneBackups.Untitled, null) is not { } backup)
+        {
+            return;
+        }
+
+        editor.AskBackup(
+            null,
+            backup.Written,
+            () => post.Post(_ => Restore(editor, scene, notice, backups, backup, null, _ => untitled(), untitled)),
+            () => post.Post(_ => backups.Discard(backup)));
+    }
+
+    /// <summary>
+    /// Opens <paramref name="backup"/> in place of the open scene, as the scene in <paramref name="path"/> —
+    /// or one no file holds, for null — with its changes unsaved, so a save writes them to the file; the
+    /// backup kept until then. One that cannot be read is said and kept, and the file opened instead.
+    /// </summary>
+    internal static void Restore(
+        EditorViewModel editor,
+        Scene scene,
+        Notice notice,
+        SceneBackups backups,
+        SceneBackup backup,
+        string? path,
+        Action<string> opened,
+        Action emptied)
+    {
+        string name = path is null ? "the untitled scene" : Path.GetFileName(path);
+        SceneDocument document;
+        try
+        {
+            document = SceneFile.Read(backup.Path);
+        }
+        catch (Exception error)
+        {
+            Failed(notice, $"the backup of {name} could not be read, and is left at {backup.Path}: {error.Message}");
+            if (path is not null)
+            {
+                OpenRead(editor, scene, notice, path, opened, emptied);
+            }
+
+            return;
+        }
+
+        bool built = false;
+        OpenSceneDocument(editor, scene, notice, document, path ?? backup.Path, chosen =>
+        {
+            built = true;
+            opened(chosen);
+        }, emptied);
+
+        if (built)
+        {
+            editor.History.MarkUnsaved();
+            backups.Restored(backup, editor.History.Edits);
+            Said(notice, $"restored {name} from its backup of {BackupQuestion.When(backup.Written, DateTime.Now)}: {document.Entities.Count:N0} entities, not saved", []);
+        }
+    }
 
     /// <summary>
     /// Replaces the open scene with the one in the file at <paramref name="path"/>, the file read before

@@ -52,6 +52,13 @@ internal sealed partial class Panels
     private string? _chosenVideos;
 
     private readonly Dictionary<string, (Vector2 Min, Vector2 Max)> _packagePlaces = [];
+    private readonly Dictionary<string, (Vector2 Min, Vector2 Max)> _preferencesPlaces = [];
+
+    /// <summary>What each way of backing scenes up is called in Preferences, in <see cref="SceneBackupMode"/>'s order.</summary>
+    internal static readonly string[] BackupNames = ["Off", "Every 10 Minutes", "Every 10 Minutes and at Play"];
+
+    /// <summary>Where Preferences' controls were drawn this frame: <c>backups</c>, and <c>backups:1</c> for a choice while its list is open.</summary>
+    internal IReadOnlyDictionary<string, (Vector2 Min, Vector2 Max)> PreferencesPlaces => _preferencesPlaces;
 
     /// <summary>Whether Window ▸ Package Manager was drawn this frame.</summary>
     internal bool PackagesShown { get; private set; }
@@ -120,8 +127,8 @@ internal sealed partial class Panels
     }
 
     /// <summary>
-    /// Edit ▸ Preferences: where the package registry is, and where the Game panel's screenshots go,
-    /// each chosen with a folder dialog or set back to the person's own.
+    /// Edit ▸ Preferences: where the package registry is, where the Game panel's screenshots and videos
+    /// go, each chosen with a folder dialog or set back to the person's own, and when scenes are backed up.
     /// </summary>
     private void DrawPreferences()
     {
@@ -145,7 +152,7 @@ internal sealed partial class Panels
             return;
         }
 
-        if (BeginOwnWindow(Icons.SlidersHorizontal, PreferencesTitle, new Vector2(36f, 16f), ref _preferencesOpen, ref _preferencesFocus))
+        if (BeginOwnWindow(Icons.SlidersHorizontal, PreferencesTitle, new Vector2(36f, 19f), ref _preferencesOpen, ref _preferencesFocus))
         {
             EditorPreferences preferences = _editor.Preferences;
             ImGui.SeparatorText("Packages");
@@ -239,6 +246,31 @@ internal sealed partial class Panels
             ImGui.EndDisabled();
             Tooltips.ForItem($"Your own: {VideoViewModel.DefaultRoot}");
 
+            // When the open scene's unsaved changes are backed up into the project's cache.
+            ImGui.SeparatorText("Scenes");
+            _preferencesPlaces.Clear();
+            float backupsWidth = Named("Backups", "When the open scene's unsaved changes are backed up into the project's cache, to be restored after a crash or a game that hangs the editor");
+            ImGui.SetNextItemWidth(backupsWidth);
+            int backups = (int)preferences.Backups;
+            if (ImGui.BeginCombo("##backups", BackupNames[backups]))
+            {
+                for (int mode = 0; mode < BackupNames.Length; mode++)
+                {
+                    if (Buttons.Selectable(BackupNames[mode], mode == backups))
+                    {
+                        SetBackups((SceneBackupMode)mode);
+                    }
+
+                    _preferencesPlaces[$"backups:{mode}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+                }
+
+                ImGui.EndCombo();
+            }
+            else
+            {
+                _preferencesPlaces["backups"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            }
+
             if (_preferencesProblem is { } problem)
             {
                 ImGui.PushTextWrapPos(0f);
@@ -248,6 +280,20 @@ internal sealed partial class Panels
         }
 
         ImGui.End();
+    }
+
+    /// <summary>Sets when scenes are backed up, saying where it could not be written.</summary>
+    private void SetBackups(SceneBackupMode mode)
+    {
+        try
+        {
+            _editor.Preferences.SetBackups(mode);
+            _preferencesProblem = null;
+        }
+        catch (Exception refused) when (refused is IOException or UnauthorizedAccessException)
+        {
+            _preferencesProblem = $"The preferences could not be written to {_editor.Preferences.File}: {refused.Message}";
+        }
     }
 
     /// <summary>Sets where videos go, saying where it could not be written.</summary>

@@ -169,6 +169,13 @@ internal sealed class Scene
         return captured;
     }
 
+    /// <summary>
+    /// The scene's entities captured as <see cref="Save"/> writes them, for a backup: nothing is written
+    /// and the scene is called what it was, so the document can be written anywhere, on any thread.
+    /// </summary>
+    public SceneDocument Capture() =>
+        SceneFile.Capture(_world, SceneFile.EntitiesIn(_world, _scene), Assets, Built.Before(new PrefabFolder(Assets)), Writing).Document;
+
     /// <summary>Makes an entity in the open scene, as a file would say it, and gives its id.</summary>
     /// <param name="document">
     /// The entity, what it is called and what it carries, with what it is drawn with; see

@@ -74,6 +74,19 @@ Unsaved means the undo history has moved from where you saved: undo back to the 
 
 The editor edits one scene at a time. In the Hierarchy, a band with the scene's name heads its entities, its **⋮** menu repeating the save commands. While the game plays, each scene it loads gets a band of its own, with **Unload Scene** in its menu.
 
+### Backups
+
+The editor backs up the open scene's unsaved changes, so a crash, or a game that freezes the editor in an endless loop, costs you ten minutes of work at most. A backup is made after ten minutes of edits no backup holds, and again as you press Play, since a game that freezes does so while it plays. It is an ordinary scene file in the project's `cache/backups` folder, which version control leaves out. Saving the scene deletes it, and so does leaving the scene or quitting, once you have said whether to save.
+
+Open a scene that has a backup newer than its file, as the editor does when it starts again after a crash, and it asks what to do:
+
+- **Restore** (Enter) opens the backup in place of the file. Its changes are unsaved, so Ctrl+S writes them to the scene's file. The backup stays until you save.
+- **Open Saved** opens the scene as its file has it and deletes the backup.
+
+A scene that was never saved is backed up too. When the editor starts, it offers that backup the same way, with **Discard** in place of Open Saved. A restored one stays Untitled until Ctrl+S asks where to save it.
+
+To change when backups are made, use **Backups** under **Scenes** in **Edit ▸ Preferences…**. **Every 10 Minutes and at Play** is the default; **Every 10 Minutes** leaves out the backup at Play; **Off** makes none.
+
 ## Load scenes while the game plays
 
 Your code loads scenes through `context.Scenes` in a system, or `flow.Scenes` in a flow, and gets the scene's `SceneId` back at once. The file is read on a background thread, then the scene is built a few pieces each frame within a budget, 4 ms unless you change `world.SceneLoader.Budget`. Until it is complete, no system sees its entities and nothing of it is drawn; then all of it is shown in one frame.

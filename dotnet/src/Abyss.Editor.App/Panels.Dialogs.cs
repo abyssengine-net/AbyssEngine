@@ -552,6 +552,93 @@ internal sealed partial class Panels
     }
 
     /// <summary>
+    /// The question asked as a scene opens with a backup its file is older than: Restore, lit, which
+    /// Enter gives, or Open Saved — Discard for a scene no file holds. See
+    /// <see cref="EditorViewModel.AskBackup"/>.
+    /// </summary>
+    /// <remarks>
+    /// In the main window, centered, as the other questions are, with no close button, and Escape
+    /// answers nothing: either answer does something that cannot be taken back, and the backup is what
+    /// the question is there to keep.
+    /// </remarks>
+    private unsafe void DrawBackupQuestion()
+    {
+        if (_editor.BackupQuestion is not { } question)
+        {
+            return;
+        }
+
+        if (!ImGui.IsPopupOpen(BackupTitle))
+        {
+            ImGui.OpenPopup(BackupTitle);
+        }
+
+        ImGuiViewportPtr viewport = ImGui.GetMainViewport();
+        ImGui.SetNextWindowViewport(viewport.ID);
+        ImGui.SetNextWindowPos(viewport.GetCenter(), ImGuiCond.Appearing, new Vector2(0.5f, 0.5f));
+
+        // Natively, which takes no close button where the wrapper's overload with flags has one.
+        bool begun;
+        fixed (byte* title = System.Text.Encoding.UTF8.GetBytes($"{Icons.ArrowCounterClockwise} {question.Title}{BackupTitle}\0"))
+        {
+            begun = ImGuiNative.igBeginPopupModal(title, null, ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.NoSavedSettings) != 0;
+        }
+
+        if (!begun)
+        {
+            return;
+        }
+
+        BackupShown = true;
+        _backupPlaces.Clear();
+        float em = ImGui.GetFontSize();
+        ImGui.PushTextWrapPos(ImGui.GetCursorPosX() + (em * 30f));
+        ImGui.TextUnformatted($"{question.Question} {question.Detail}");
+        ImGui.PopTextWrapPos();
+        ImGui.Spacing();
+
+        // The other answer, then Restore on the right, lit as the one Enter gives.
+        var button = new Vector2(em * 7f, 0f);
+        float right = ImGui.GetCursorPosX() + MathF.Max((em * 30f) - (button.X * 2f) - ImGui.GetStyle().ItemSpacing.X, 0f);
+        bool? answer = null;
+
+        ImGui.SetCursorPosX(right);
+        if (Buttons.Text(question.Decline, button))
+        {
+            answer = false;
+        }
+
+        _backupPlaces["decline"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        ImGui.SameLine();
+
+        ImGui.PushStyleColor(ImGuiCol.Button, ImGui.GetColorU32(ImGuiCol.ButtonActive));
+        if (Buttons.Text("Restore", button))
+        {
+            answer = true;
+        }
+
+        ImGui.PopStyleColor();
+        _backupPlaces["restore"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+
+        if (answer is null && (ImGui.IsKeyPressed(ImGuiKey.Enter, false) || ImGui.IsKeyPressed(ImGuiKey.KeypadEnter, false)))
+        {
+            answer = true;
+        }
+
+        if (answer is not null)
+        {
+            ImGui.CloseCurrentPopup();
+        }
+
+        ImGui.EndPopup();
+
+        if (answer is { } said)
+        {
+            question.Answer(said);
+        }
+    }
+
+    /// <summary>
     /// The question asked as instances of prefabs are dropped on a folder to be made prefabs: Variant,
     /// lit, which Enter gives, Original, or Cancel, which Escape and the close button give. See
     /// <see cref="EditorViewModel.DropForPrefabs"/>.

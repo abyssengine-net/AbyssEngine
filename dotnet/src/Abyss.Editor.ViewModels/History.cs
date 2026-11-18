@@ -1113,6 +1113,13 @@ public sealed class History : ObservableObject
     /// </remarks>
     public bool Unsaved => _lost || _sinceSaved != 0;
 
+    /// <summary>
+    /// A count that rises as the world changes through here — a change made, folded into the last,
+    /// undone, done again, gone back to, marked — so two readings that are the same say nothing has
+    /// changed between them; what a scene's backup goes by.
+    /// </summary>
+    public int Edits { get; private set; }
+
     /// <summary>Remembers a change a person just made.</summary>
     /// <remarks>
     /// <para>
@@ -1150,6 +1157,7 @@ public sealed class History : ObservableObject
             // Nothing a menu reads changes: the entry is the same one, going further.
             _done[^1] = folded;
             _open = folded;
+            Edits++;
             return;
         }
 
@@ -1263,6 +1271,7 @@ public sealed class History : ObservableObject
     /// </summary>
     public void MarkUnsaved()
     {
+        Edits++;
         if (_lost)
         {
             return;
@@ -1450,6 +1459,7 @@ public sealed class History : ObservableObject
 
     private void Announce()
     {
+        Edits++;
         Notify(nameof(CanUndo));
         Notify(nameof(CanRedo));
         Notify(nameof(UndoName));

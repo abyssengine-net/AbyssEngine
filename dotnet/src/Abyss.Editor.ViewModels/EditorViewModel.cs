@@ -146,6 +146,7 @@ public sealed class EditorViewModel : ObservableObject
     private bool _framing;
     private VersionQuestion? _versionQuestion;
     private RestartQuestion? _restartQuestion;
+    private BackupQuestion? _backupQuestion;
     private long _shown;
     private int _capturing;
     private string _status = "starting the engine...";
@@ -1554,6 +1555,48 @@ public sealed class EditorViewModel : ObservableObject
             else
             {
                 later();
+            }
+        });
+        return true;
+    }
+
+    /// <summary>The question being asked about a scene's backup as the scene opens, or null when none is; see <see cref="AskBackup"/>.</summary>
+    public BackupQuestion? BackupQuestion
+    {
+        get => _backupQuestion;
+        private set => Set(ref _backupQuestion, value);
+    }
+
+    /// <summary>
+    /// Asks whether to restore the backup of <paramref name="scene"/> written at <paramref name="written"/>:
+    /// <see cref="BackupQuestion"/>, whose Restore calls <paramref name="restore"/> and whose Open Saved, or
+    /// Discard, calls <paramref name="decline"/>. Not asked a second time while it is up.
+    /// </summary>
+    /// <param name="scene">What the scene is called; null for one no file holds.</param>
+    /// <param name="written">When the backup was written, in UTC.</param>
+    /// <param name="restore">What Restore does: opens the backup.</param>
+    /// <param name="decline">What the other answer does: deletes the backup, and opens the file.</param>
+    /// <returns>Whether this asked it.</returns>
+    public bool AskBackup(string? scene, DateTime written, Action restore, Action decline)
+    {
+        ArgumentNullException.ThrowIfNull(restore);
+        ArgumentNullException.ThrowIfNull(decline);
+
+        if (BackupQuestion is not null)
+        {
+            return false;
+        }
+
+        BackupQuestion = new BackupQuestion(scene, written, answer =>
+        {
+            BackupQuestion = null;
+            if (answer)
+            {
+                restore();
+            }
+            else
+            {
+                decline();
             }
         });
         return true;
