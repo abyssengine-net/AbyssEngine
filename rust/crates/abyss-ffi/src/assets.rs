@@ -32,11 +32,8 @@ pub unsafe extern "C" fn abyss_asset_load_image(
         // SAFETY: forwarded to the caller's obligations.
         let handle = unsafe { world_mut(world) }?;
 
-        if path.is_null() {
-            return Err(AbyssError::NullArgument("path"));
-        }
-        // SAFETY: the caller guarantees `path` is a live, null-terminated string.
-        let path = unsafe { CStr::from_ptr(path) }.to_str().map_err(|_| AbyssError::InvalidUtf8)?;
+        // SAFETY: forwarded to the caller's obligation on `path`.
+        let path = unsafe { text_arg(path, "path") }?;
 
         // SAFETY: forwarded to the caller's obligation on `settings`.
         let settings = unsafe { import_settings(settings) };
@@ -66,11 +63,8 @@ pub unsafe extern "C" fn abyss_asset_load_cubemap(
         // SAFETY: forwarded to the caller's obligations.
         let handle = unsafe { world_mut(world) }?;
 
-        if path.is_null() {
-            return Err(AbyssError::NullArgument("path"));
-        }
-        // SAFETY: the caller guarantees `path` is a live, null-terminated string.
-        let path = unsafe { CStr::from_ptr(path) }.to_str().map_err(|_| AbyssError::InvalidUtf8)?;
+        // SAFETY: forwarded to the caller's obligation on `path`.
+        let path = unsafe { text_arg(path, "path") }?;
 
         let id = handle.world.load_cubemap(path)?;
         // SAFETY: forwarded to the caller's obligation on `out_image`.
@@ -103,11 +97,8 @@ pub unsafe extern "C" fn abyss_asset_load_mesh(
         // SAFETY: forwarded to the caller's obligations.
         let handle = unsafe { world_mut(world) }?;
 
-        if path.is_null() {
-            return Err(AbyssError::NullArgument("path"));
-        }
-        // SAFETY: the caller guarantees `path` is a live, null-terminated string.
-        let path = unsafe { CStr::from_ptr(path) }.to_str().map_err(|_| AbyssError::InvalidUtf8)?;
+        // SAFETY: forwarded to the caller's obligation on `path`.
+        let path = unsafe { text_arg(path, "path") }?;
 
         // SAFETY: forwarded to the caller's obligation on `settings`.
         let settings = unsafe { import_settings(settings) };
@@ -145,11 +136,8 @@ pub unsafe extern "C" fn abyss_asset_load_material(
         // SAFETY: forwarded to the caller's obligations.
         let handle = unsafe { world_mut(world) }?;
 
-        if path.is_null() {
-            return Err(AbyssError::NullArgument("path"));
-        }
-        // SAFETY: the caller guarantees `path` is a live, null-terminated string.
-        let path = unsafe { CStr::from_ptr(path) }.to_str().map_err(|_| AbyssError::InvalidUtf8)?;
+        // SAFETY: forwarded to the caller's obligation on `path`.
+        let path = unsafe { text_arg(path, "path") }?;
 
         // SAFETY: forwarded to the caller's obligation on `settings`.
         let settings = unsafe { import_settings(settings) };
@@ -207,20 +195,8 @@ pub unsafe extern "C" fn abyss_asset_path(
         let handle = unsafe { world_mut(world) }?;
 
         let path = handle.world.asset_path(asset)?;
-        let bytes = path.as_bytes();
-        let needed = bytes.len() + 1;
-
-        if !out.is_null() && capacity as usize >= needed {
-            // SAFETY: checked against `capacity` immediately above, and the caller guarantees the
-            // buffer is valid for that many bytes.
-            unsafe {
-                core::ptr::copy_nonoverlapping(bytes.as_ptr(), out.cast::<u8>(), bytes.len());
-                out.add(bytes.len()).write(0);
-            }
-        }
-
-        // SAFETY: forwarded to the caller's obligation on `out_written`.
-        unsafe { write_out(out_written, needed as u32, "out_written") }
+        // SAFETY: forwarded to the caller's obligations on `out` and `out_written`.
+        unsafe { write_text(path, out, capacity, out_written) }
     })
 }
 

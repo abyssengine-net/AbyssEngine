@@ -144,13 +144,8 @@ pub unsafe extern "C" fn abyss_particles_read(
         // SAFETY: forwarded to the caller's obligations.
         let handle = unsafe { world_mut(world) }?;
         let particles = handle.world.particles_of(entity)?;
-        if !out.is_null() {
-            let written = particles.len().min(capacity as usize);
-            // SAFETY: the caller guarantees `out` holds `capacity` particles, and no more are written.
-            unsafe { core::ptr::copy_nonoverlapping(particles.as_ptr(), out, written) };
-        }
-        // SAFETY: forwarded to the caller's obligation on `out_count`.
-        unsafe { write_out(out_count, particles.len() as u32, "out_count") }
+        // SAFETY: forwarded to the caller's obligations on `out` and `out_count`.
+        unsafe { write_some(&particles, out, capacity, out_count, "out_count") }
     })
 }
 
@@ -222,13 +217,8 @@ pub unsafe extern "C" fn abyss_lines_points(
         // SAFETY: forwarded to the caller's obligations.
         let handle = unsafe { world_mut(world) }?;
         let points = handle.world.line_points(entity)?;
-        if !out.is_null() {
-            let written = points.len().min(capacity as usize);
-            // SAFETY: the caller guarantees `out` holds `capacity` points, and no more are written.
-            unsafe { core::ptr::copy_nonoverlapping(points.as_ptr(), out, written) };
-        }
-        // SAFETY: forwarded to the caller's obligation on `out_count`.
-        unsafe { write_out(out_count, points.len() as u32, "out_count") }
+        // SAFETY: forwarded to the caller's obligations on `out` and `out_count`.
+        unsafe { write_some(&points, out, capacity, out_count, "out_count") }
     })
 }
 
@@ -286,13 +276,8 @@ pub unsafe extern "C" fn abyss_trails_points(
         let handle = unsafe { world_mut(world) }?;
         let points: Vec<[f32; 3]> =
             handle.world.trail_points(entity)?.iter().map(|point| point.to_array()).collect();
-        if !out.is_null() {
-            let written = points.len().min(capacity as usize);
-            // SAFETY: the caller guarantees `out` holds `capacity` points, and no more are written.
-            unsafe { core::ptr::copy_nonoverlapping(points.as_ptr(), out, written) };
-        }
-        // SAFETY: forwarded to the caller's obligation on `out_count`.
-        unsafe { write_out(out_count, points.len() as u32, "out_count") }
+        // SAFETY: forwarded to the caller's obligations on `out` and `out_count`.
+        unsafe { write_some(&points, out, capacity, out_count, "out_count") }
     })
 }
 

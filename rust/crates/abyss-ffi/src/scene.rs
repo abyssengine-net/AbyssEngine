@@ -334,21 +334,9 @@ pub unsafe extern "C" fn abyss_entity_name(
         let handle = unsafe { world_mut(world) }?;
 
         let found = handle.world.entity_name(entity)?;
-        let bytes = found.unwrap_or_default().as_bytes();
-        let needed = bytes.len() + 1;
-
-        if !out.is_null() && capacity as usize >= needed {
-            // SAFETY: checked against `capacity` immediately above, and the caller guarantees the
-            // buffer is valid for that many bytes.
-            unsafe {
-                core::ptr::copy_nonoverlapping(bytes.as_ptr(), out.cast::<u8>(), bytes.len());
-                out.add(bytes.len()).write(0);
-            }
-        }
-
         // SAFETY: forwarded to the caller's obligations on the out pointers.
         unsafe {
-            write_out(out_written, needed as u32, "out_written")?;
+            write_text(found.unwrap_or_default(), out, capacity, out_written)?;
             write_out(out_found, u32::from(found.is_some()), "out_found")
         }
     })

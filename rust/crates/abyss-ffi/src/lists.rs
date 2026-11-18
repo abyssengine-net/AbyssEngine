@@ -25,7 +25,7 @@ pub unsafe extern "C" fn abyss_list_register(
         // SAFETY: forwarded to the caller's obligations.
         let handle = unsafe { world_mut(world) }?;
         // SAFETY: forwarded to the caller's obligation on `name`.
-        let name = unsafe { str_from(name, "name") }?;
+        let name = unsafe { text_arg(name, "name") }?;
         // SAFETY: forwarded to the caller's obligations on `fields`.
         let declared = unsafe { declared_fields(fields, field_count) }?;
 

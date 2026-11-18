@@ -21,13 +21,8 @@ pub unsafe extern "C" fn abyss_animation_fired(
         // SAFETY: forwarded to the caller's obligations.
         let handle = unsafe { world_mut(world) }?;
         let fired = handle.world.fired_events();
-        if !out.is_null() {
-            let copied = fired.len().min(capacity as usize);
-            // SAFETY: the caller guarantees `out` holds `capacity` events, and no more are copied.
-            unsafe { core::ptr::copy_nonoverlapping(fired.as_ptr(), out, copied) };
-        }
-        // SAFETY: forwarded to the caller's obligation on `out_count`.
-        unsafe { write_out(out_count, fired.len() as u32, "out_count") }
+        // SAFETY: forwarded to the caller's obligations on `out` and `out_count`.
+        unsafe { write_some(&fired, out, capacity, out_count, "out_count") }
     })
 }
 

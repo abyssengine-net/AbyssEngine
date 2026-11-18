@@ -23,15 +23,8 @@ pub unsafe extern "C" fn abyss_entity_children(
         // SAFETY: forwarded to the caller's obligations.
         let handle = unsafe { world_mut(world) }?;
         let children = handle.world.children_of(entity)?;
-        if !out_children.is_null() {
-            let copied = children.len().min(capacity as usize);
-            // SAFETY: the caller guarantees `out_children` is valid for `capacity` values, and
-            // `copied` is no more than that.
-            unsafe { core::ptr::copy_nonoverlapping(children.as_ptr(), out_children, copied) };
-        }
-
-        // SAFETY: forwarded to the caller's obligation on `out_count`.
-        unsafe { write_out(out_count, children.len() as u32, "out_count") }
+        // SAFETY: forwarded to the caller's obligations on `out_children` and `out_count`.
+        unsafe { write_some(&children, out_children, capacity, out_count, "out_count") }
     })
 }
 

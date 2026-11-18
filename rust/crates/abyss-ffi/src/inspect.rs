@@ -337,11 +337,8 @@ pub unsafe extern "C" fn abyss_component_by_name(
         // SAFETY: forwarded to the caller's obligations.
         let handle = unsafe { world_mut(world) }?;
 
-        if name.is_null() {
-            return Err(AbyssError::NullArgument("name"));
-        }
-        // SAFETY: the caller guarantees `name` is a live, null-terminated string.
-        let name = unsafe { CStr::from_ptr(name) }.to_str().map_err(|_| AbyssError::InvalidUtf8)?;
+        // SAFETY: forwarded to the caller's obligation on `name`.
+        let name = unsafe { text_arg(name, "name") }?;
 
         let found = handle.world.component_by_name(name);
 
@@ -378,11 +375,8 @@ pub unsafe extern "C" fn abyss_component_formerly_named(
         // SAFETY: forwarded to the caller's obligations.
         let handle = unsafe { world_mut(world) }?;
 
-        if name.is_null() {
-            return Err(AbyssError::NullArgument("name"));
-        }
-        // SAFETY: the caller guarantees `name` is a live, null-terminated string.
-        let name = unsafe { CStr::from_ptr(name) }.to_str().map_err(|_| AbyssError::InvalidUtf8)?;
+        // SAFETY: forwarded to the caller's obligation on `name`.
+        let name = unsafe { text_arg(name, "name") }?;
 
         let components = handle.world.components_formerly_named(name);
 
@@ -429,20 +423,8 @@ pub unsafe extern "C" fn abyss_component_name(
         let handle = unsafe { world_mut(world) }?;
 
         let name = handle.world.component_name(component).unwrap_or_default();
-        let bytes = name.as_bytes();
-        let needed = bytes.len() + 1;
-
-        if !out.is_null() && capacity as usize >= needed {
-            // SAFETY: checked against `capacity` immediately above, and the caller guarantees the
-            // buffer is valid for that many bytes.
-            unsafe {
-                core::ptr::copy_nonoverlapping(bytes.as_ptr(), out.cast::<u8>(), bytes.len());
-                out.add(bytes.len()).write(0);
-            }
-        }
-
-        // SAFETY: forwarded to the caller's obligation on `out_written`.
-        unsafe { write_out(out_written, needed as u32, "out_written") }
+        // SAFETY: forwarded to the caller's obligations on `out` and `out_written`.
+        unsafe { write_text(&name, out, capacity, out_written) }
     })
 }
 

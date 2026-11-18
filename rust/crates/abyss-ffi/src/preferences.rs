@@ -70,17 +70,9 @@ pub unsafe extern "C" fn abyss_preferences_folder(
         let folder =
             handle.world.player_folder()?.folder().map(|at| at.to_string_lossy().into_owned());
         let text = folder.as_deref().unwrap_or_default();
-        let bytes = text.as_bytes();
-        if !out.is_null() && capacity as usize >= bytes.len() {
-            // SAFETY: checked against `capacity` immediately above, and the caller guarantees the
-            // buffer is valid for that many bytes.
-            unsafe {
-                core::ptr::copy_nonoverlapping(bytes.as_ptr(), out.cast::<u8>(), bytes.len())
-            };
-        }
         // SAFETY: forwarded to the caller's obligations on the out pointers.
         unsafe {
-            write_out(out_written, bytes.len() as u32, "out_written")?;
+            write_bytes(text.as_bytes(), out.cast::<u8>(), capacity, out_written)?;
             write_out(out_has, u32::from(folder.is_some()), "out_has")
         }
     })

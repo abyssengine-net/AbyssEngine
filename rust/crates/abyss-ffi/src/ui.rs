@@ -409,17 +409,14 @@ pub unsafe extern "C" fn abyss_ui_text(
         // SAFETY: forwarded to the caller's obligations.
         let handle = unsafe { world_mut(world) }?;
         let text = handle.world.ui_text(entity)?;
-        let bytes = text.as_deref().unwrap_or_default().as_bytes();
-        if !out.is_null() && capacity as usize >= bytes.len() {
-            // SAFETY: checked against `capacity` immediately above, and the caller guarantees the
-            // buffer is valid for that many bytes.
-            unsafe {
-                core::ptr::copy_nonoverlapping(bytes.as_ptr(), out.cast::<u8>(), bytes.len())
-            };
-        }
         // SAFETY: forwarded to the caller's obligations on the out pointers.
         unsafe {
-            write_out(out_written, bytes.len() as u32, "out_written")?;
+            write_bytes(
+                text.as_deref().unwrap_or_default().as_bytes(),
+                out.cast::<u8>(),
+                capacity,
+                out_written,
+            )?;
             write_out(out_has, u32::from(text.is_some()), "out_has")
         }
     })
@@ -1071,16 +1068,8 @@ pub unsafe extern "C" fn abyss_ui_dropdown_options(
             joined.push_str(word);
             joined.push(OPTION_SEPARATOR);
         }
-        let bytes = joined.as_bytes();
-        if !out.is_null() && capacity as usize >= bytes.len() {
-            // SAFETY: checked against `capacity` immediately above, and the caller guarantees the
-            // buffer is valid for that many bytes.
-            unsafe {
-                core::ptr::copy_nonoverlapping(bytes.as_ptr(), out.cast::<u8>(), bytes.len())
-            };
-        }
-        // SAFETY: forwarded to the caller's obligation on `out_written`.
-        unsafe { write_out(out_written, bytes.len() as u32, "out_written") }
+        // SAFETY: forwarded to the caller's obligations on `out` and `out_written`.
+        unsafe { write_bytes(joined.as_bytes(), out.cast::<u8>(), capacity, out_written) }
     })
 }
 

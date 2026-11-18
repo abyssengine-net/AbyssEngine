@@ -27,11 +27,8 @@ pub unsafe extern "C" fn abyss_component_register(
         // SAFETY: forwarded to the caller's obligations.
         let handle = unsafe { world_mut(world) }?;
 
-        if name.is_null() {
-            return Err(AbyssError::NullArgument("name"));
-        }
-        // SAFETY: the caller guarantees `name` is a live, null-terminated string.
-        let name = unsafe { CStr::from_ptr(name) }.to_str().map_err(|_| AbyssError::InvalidUtf8)?;
+        // SAFETY: forwarded to the caller's obligation on `name`.
+        let name = unsafe { text_arg(name, "name") }?;
 
         let id = handle.world.register_component(&ComponentSpec::new(name, size, align))?;
         // SAFETY: forwarded to the caller's obligation on `out_component_id`.
@@ -67,7 +64,7 @@ pub unsafe extern "C" fn abyss_component_register_described(
         // SAFETY: forwarded to the caller's obligations.
         let handle = unsafe { world_mut(world) }?;
         // SAFETY: forwarded to the caller's obligation on `name`.
-        let name = unsafe { str_from(name, "name") }?;
+        let name = unsafe { text_arg(name, "name") }?;
         // SAFETY: forwarded to the caller's obligations on `fields`.
         let declared = unsafe { declared_fields(fields, field_count) }?;
 
@@ -78,20 +75,6 @@ pub unsafe extern "C" fn abyss_component_register_described(
         // SAFETY: forwarded to the caller's obligation on `out_component_id`.
         unsafe { write_out(out_component_id, id, "out_component_id") }
     })
-}
-
-/// Reads a string that must be there.
-///
-/// # Safety
-///
-/// `text` must be null or a live, null-terminated UTF-8 string.
-pub(crate) unsafe fn str_from<'a>(text: *const c_char, name: &'static str) -> AbyssResult<&'a str> {
-    if text.is_null() {
-        return Err(AbyssError::NullArgument(name));
-    }
-
-    // SAFETY: forwarded to the caller's obligation on `text`.
-    unsafe { CStr::from_ptr(text) }.to_str().map_err(|_| AbyssError::InvalidUtf8)
 }
 
 /// Reads a field table off the wire, each name copied.
@@ -113,7 +96,7 @@ pub(crate) unsafe fn declared_fields(
         // SAFETY: the caller guarantees `fields` is valid for `field_count` descriptors.
         let field = unsafe { &*fields.add(index) };
         // SAFETY: the caller guarantees each name is a live, null-terminated string.
-        let field_name = unsafe { str_from(field.name, "field name") }?;
+        let field_name = unsafe { text_arg(field.name, "field name") }?;
 
         declared.push(DeclaredField {
             name: field_name.to_owned(),

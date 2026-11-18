@@ -903,6 +903,31 @@ unsafe fn write_rows<T: Copy>(
     }
 }
 
+/// Writes as many of `rows` as fit in `capacity` to `out`, none where it is null, and how many
+/// there are to `out_total`, which `name` names in the error for a null one.
+///
+/// # Safety
+///
+/// `out` must be null or valid for writing `capacity` rows, and `out_total` valid for writing a
+/// `u32`.
+unsafe fn write_some<T: Copy>(
+    rows: &[T],
+    out: *mut T,
+    capacity: u32,
+    out_total: *mut u32,
+    name: &'static str,
+) -> AbyssResult<()> {
+    let written = rows.len().min(capacity as usize);
+    if !out.is_null() && written > 0 {
+        // SAFETY: `written <= capacity`, and the caller guarantees `out` is valid for that many
+        // rows; `rows` is the engine's memory, never the caller's, so the two cannot overlap.
+        unsafe { core::ptr::copy_nonoverlapping(rows.as_ptr(), out, written) };
+    }
+
+    // SAFETY: forwarded to the caller's obligation on `out_total`.
+    unsafe { write_out(out_total, rows.len() as u32, name) }
+}
+
 /// Copies `text` into `out` as null-terminated UTF-8 if it fits in `capacity`, and always writes the
 /// bytes it needs to `out_written` — the two-call shape every call handing out text has.
 ///

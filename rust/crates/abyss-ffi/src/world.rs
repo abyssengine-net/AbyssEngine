@@ -361,12 +361,8 @@ pub unsafe extern "C" fn abyss_window_set_icon(
         // SAFETY: forwarded to the caller's obligations.
         let handle = unsafe { world_mut(world) }?;
 
-        if path.is_null() {
-            return Err(AbyssError::NullArgument("path"));
-        }
-
         // SAFETY: forwarded to the caller's obligation on `path`.
-        let path = unsafe { CStr::from_ptr(path) }.to_str().map_err(|_| AbyssError::InvalidUtf8)?;
+        let path = unsafe { text_arg(path, "path") }?;
 
         let applied = handle.world.set_window_icon(path)?;
 

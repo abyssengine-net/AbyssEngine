@@ -120,14 +120,7 @@ pub unsafe extern "C" fn abyss_text_read(
         // SAFETY: forwarded to the caller's obligations.
         let store = lock(unsafe { store_ref(store) }?);
         let read = store.read(text).ok_or(AbyssError::TextGone(text))?;
-        if !out_bytes.is_null() {
-            let copied = read.len().min(capacity as usize);
-            // SAFETY: the caller guarantees `out_bytes` is valid for `capacity` bytes, and `copied`
-            // is no more than that.
-            unsafe { core::ptr::copy_nonoverlapping(read.as_ptr(), out_bytes, copied) };
-        }
-
-        // SAFETY: forwarded to the caller's obligation on `out_len`.
-        unsafe { write_out(out_len, read.len() as u32, "out_len") }
+        // SAFETY: forwarded to the caller's obligations on `out_bytes` and `out_len`.
+        unsafe { write_some(read.as_bytes(), out_bytes, capacity, out_len, "out_len") }
     })
 }

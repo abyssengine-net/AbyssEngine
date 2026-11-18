@@ -29,11 +29,8 @@ pub unsafe extern "C" fn abyss_engine_component_lookup(
         // SAFETY: forwarded to the caller's obligations.
         let handle = unsafe { world_mut(world) }?;
 
-        if name.is_null() {
-            return Err(AbyssError::NullArgument("name"));
-        }
-        // SAFETY: the caller guarantees `name` is a live, null-terminated string.
-        let name = unsafe { CStr::from_ptr(name) }.to_str().map_err(|_| AbyssError::InvalidUtf8)?;
+        // SAFETY: forwarded to the caller's obligation on `name`.
+        let name = unsafe { text_arg(name, "name") }?;
 
         let component = handle.world.engine_component(name)?;
 
@@ -120,11 +117,8 @@ pub unsafe extern "C" fn abyss_component_lookup(
         // SAFETY: forwarded to the caller's obligations.
         let handle = unsafe { world_mut(world) }?;
 
-        if name.is_null() {
-            return Err(AbyssError::NullArgument("name"));
-        }
-        // SAFETY: the caller guarantees `name` is a live, null-terminated string.
-        let name = unsafe { CStr::from_ptr(name) }.to_str().map_err(|_| AbyssError::InvalidUtf8)?;
+        // SAFETY: forwarded to the caller's obligation on `name`.
+        let name = unsafe { text_arg(name, "name") }?;
 
         let (component, size, align) = handle.world.component_lookup(name)?;
 
@@ -194,21 +188,9 @@ pub unsafe extern "C" fn abyss_components_addable(
             text.push('\n');
         }
 
-        let bytes = text.as_bytes();
-        let needed = bytes.len() + 1;
-
-        if !out.is_null() && capacity as usize >= needed {
-            // SAFETY: checked against `capacity` immediately above, and the caller guarantees the
-            // buffer is valid for that many bytes.
-            unsafe {
-                core::ptr::copy_nonoverlapping(bytes.as_ptr(), out.cast::<u8>(), bytes.len());
-                out.add(bytes.len()).write(0);
-            }
-        }
-
         // SAFETY: forwarded to the caller's obligations on the out pointers.
         unsafe {
-            write_out(out_written, needed as u32, "out_written")?;
+            write_text(&text, out, capacity, out_written)?;
             write_out(out_count, addable.len() as u32, "out_count")
         }
     })
@@ -338,19 +320,8 @@ pub unsafe extern "C" fn abyss_entity_choice_set(
         // SAFETY: forwarded to the caller's obligations.
         let handle = unsafe { world_mut(world) }?;
 
-        if path.is_null() {
-            return Err(AbyssError::NullArgument("path"));
-        }
-
-        if value.is_null() {
-            return Err(AbyssError::NullArgument("value"));
-        }
-
-        // SAFETY: the caller guarantees live, null-terminated strings, checked non-null above.
-        let path = unsafe { CStr::from_ptr(path) }.to_str().map_err(|_| AbyssError::InvalidUtf8)?;
-        // SAFETY: as above.
-        let value =
-            unsafe { CStr::from_ptr(value) }.to_str().map_err(|_| AbyssError::InvalidUtf8)?;
+        // SAFETY: forwarded to the caller's obligations on `path` and `value`.
+        let (path, value) = unsafe { (text_arg(path, "path")?, text_arg(value, "value")?) };
 
         handle.world.write_choice(entity, component, path, value)
     })
@@ -648,11 +619,8 @@ pub unsafe extern "C" fn abyss_system_lookup(
         // SAFETY: forwarded to the caller's obligations.
         let handle = unsafe { world_mut(world) }?;
 
-        if name.is_null() {
-            return Err(AbyssError::NullArgument("name"));
-        }
-        // SAFETY: the caller guarantees `name` is a live, null-terminated string.
-        let name = unsafe { CStr::from_ptr(name) }.to_str().map_err(|_| AbyssError::InvalidUtf8)?;
+        // SAFETY: forwarded to the caller's obligation on `name`.
+        let name = unsafe { text_arg(name, "name") }?;
 
         let id = handle.world.system_by_name(name)?;
         // SAFETY: forwarded to the caller's obligation on `out_system_id`.
@@ -703,11 +671,8 @@ pub unsafe extern "C" fn abyss_system_run(world: *mut AbyssWorldHandle, system_i
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn abyss_native_body_lookup(name: *const c_char, out_body: *mut u32) -> i32 {
     guard(|| {
-        if name.is_null() {
-            return Err(AbyssError::NullArgument("name"));
-        }
-        // SAFETY: the caller guarantees `name` is a live, null-terminated string.
-        let name = unsafe { CStr::from_ptr(name) }.to_str().map_err(|_| AbyssError::InvalidUtf8)?;
+        // SAFETY: forwarded to the caller's obligation on `name`.
+        let name = unsafe { text_arg(name, "name") }?;
 
         let body = native::lookup_body(name)?;
         // SAFETY: forwarded to the caller's obligation on `out_body`.
@@ -998,11 +963,8 @@ pub unsafe extern "C" fn abyss_resource_register(
         // SAFETY: forwarded to the caller's obligations.
         let handle = unsafe { world_mut(world) }?;
 
-        if name.is_null() {
-            return Err(AbyssError::NullArgument("name"));
-        }
-        // SAFETY: the caller guarantees `name` is a live, null-terminated string.
-        let name = unsafe { CStr::from_ptr(name) }.to_str().map_err(|_| AbyssError::InvalidUtf8)?;
+        // SAFETY: forwarded to the caller's obligation on `name`.
+        let name = unsafe { text_arg(name, "name") }?;
 
         let id = handle.world.register_resource(&ComponentSpec::new(name, size, align))?;
         // SAFETY: forwarded to the caller's obligation on `out_resource_id`.
@@ -1194,11 +1156,8 @@ pub unsafe extern "C" fn abyss_system_register(
         // SAFETY: forwarded to the caller's obligations.
         let handle = unsafe { world_mut(world) }?;
 
-        if name.is_null() {
-            return Err(AbyssError::NullArgument("name"));
-        }
-        // SAFETY: the caller guarantees `name` is a live, null-terminated string.
-        let name = unsafe { CStr::from_ptr(name) }.to_str().map_err(|_| AbyssError::InvalidUtf8)?;
+        // SAFETY: forwarded to the caller's obligation on `name`.
+        let name = unsafe { text_arg(name, "name") }?;
 
         // SAFETY: forwarded to the caller's obligations.
         let terms = unsafe { slice_from(terms, term_count, "terms") }?;

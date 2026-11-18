@@ -72,13 +72,8 @@ pub unsafe extern "C" fn abyss_tilemaps_tiles(
         // SAFETY: forwarded to the caller's obligations.
         let handle = unsafe { world_mut(world) }?;
         let cells = handle.world.tiles(entity)?;
-        let written = cells.len().min(capacity as usize);
-        if !out.is_null() && written > 0 {
-            // SAFETY: the caller guarantees `out` holds `capacity` cells, and no more are written.
-            unsafe { core::ptr::copy_nonoverlapping(cells.as_ptr(), out, written) };
-        }
-        // SAFETY: forwarded to the caller's obligation on `out_count`.
-        unsafe { write_out(out_count, cells.len() as u32, "out_count") }
+        // SAFETY: forwarded to the caller's obligations on `out` and `out_count`.
+        unsafe { write_some(&cells, out, capacity, out_count, "out_count") }
     })
 }
 

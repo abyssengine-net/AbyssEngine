@@ -65,20 +65,8 @@ pub unsafe extern "C" fn abyss_render_adapter(
         let handle = unsafe { world_mut(world) }?;
 
         let description = handle.world.adapter_description().unwrap_or_default();
-        let bytes = description.as_bytes();
-        let needed = bytes.len() + 1;
-
-        if !out.is_null() && capacity as usize >= needed {
-            // SAFETY: checked against `capacity` immediately above, and the caller guarantees the
-            // buffer is valid for that many bytes.
-            unsafe {
-                core::ptr::copy_nonoverlapping(bytes.as_ptr(), out.cast::<u8>(), bytes.len());
-                out.add(bytes.len()).write(0);
-            }
-        }
-
-        // SAFETY: forwarded to the caller's obligation on `out_written`.
-        unsafe { write_out(out_written, needed as u32, "out_written") }
+        // SAFETY: forwarded to the caller's obligations on `out` and `out_written`.
+        unsafe { write_text(&description, out, capacity, out_written) }
     })
 }
 
