@@ -389,77 +389,24 @@ internal sealed partial class Panels
     /// closing it would be neither answer. Enter opens; there is no key for Quit, which a stray
     /// Escape should not be.
     /// </remarks>
-    private unsafe void DrawVersionQuestion()
+    private void DrawVersionQuestion()
     {
         if (_editor.VersionQuestion is not { } question)
         {
             return;
         }
 
-        if (!ImGui.IsPopupOpen(VersionTitle))
-        {
-            ImGui.OpenPopup(VersionTitle);
-        }
-
-        ImGuiViewportPtr viewport = ImGui.GetMainViewport();
-        ImGui.SetNextWindowViewport(viewport.ID);
-        ImGui.SetNextWindowPos(viewport.GetCenter(), ImGuiCond.Appearing, new Vector2(0.5f, 0.5f));
-
-        // Natively, which takes no close button where the wrapper's overload with flags has one.
-        bool newer = question.Age == ProjectAge.Newer;
-        bool begun;
-        fixed (byte* title = System.Text.Encoding.UTF8.GetBytes($"{(newer ? Icons.Warning : Icons.Info)} {question.Title}{VersionTitle}\0"))
-        {
-            begun = ImGuiNative.igBeginPopupModal(title, null, ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.NoSavedSettings) != 0;
-        }
-
-        if (!begun)
-        {
-            return;
-        }
-
-        VersionShown = true;
-        _versionPlaces.Clear();
-        float em = ImGui.GetFontSize();
-        ImGui.PushTextWrapPos(ImGui.GetCursorPosX() + (em * 30f));
-        ImGui.TextUnformatted($"{question.Question} {question.Detail}");
-        ImGui.PopTextWrapPos();
-        ImGui.Spacing();
-        Said(question.Where);
-        ImGui.Spacing();
-
-        // Quit, then the answer that opens it on the right, lit as the one Enter gives.
-        var button = new Vector2(em * 7f, 0f);
-        float right = ImGui.GetCursorPosX() + MathF.Max((em * 30f) - (button.X * 2f) - ImGui.GetStyle().ItemSpacing.X, 0f);
-        bool? answer = null;
-
-        ImGui.SetCursorPosX(right);
-        if (Buttons.Text("Quit", button))
-        {
-            answer = false;
-        }
-
-        _versionPlaces["quit"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
-        ImGui.SameLine();
-
-        ImGui.PushStyleColor(ImGuiCol.Button, ImGui.GetColorU32(ImGuiCol.ButtonActive));
-        if (Buttons.Text(question.Open, button))
-        {
-            answer = true;
-        }
-
-        ImGui.PopStyleColor();
-        _versionPlaces["open"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
-
-        answer ??= ImGui.IsKeyPressed(ImGuiKey.Enter, false) || ImGui.IsKeyPressed(ImGuiKey.KeypadEnter, false) ? true : null;
-
-        if (answer is not null)
-        {
-            ImGui.CloseCurrentPopup();
-        }
-
-        ImGui.EndPopup();
-
+        (bool drawn, bool? answer) = TwoAnswerQuestion(
+            VersionTitle,
+            $"{(question.Age == ProjectAge.Newer ? Icons.Warning : Icons.Info)} {question.Title}",
+            $"{question.Question} {question.Detail}",
+            question.Where,
+            ("Quit", "quit", false),
+            (question.Open, "open", true),
+            enter: true,
+            escape: null,
+            _versionPlaces);
+        VersionShown |= drawn;
         if (answer is { } said)
         {
             question.Answer(said);
@@ -475,76 +422,24 @@ internal sealed partial class Panels
     /// In the main window, centered, as the question about the engine's version is, with no close
     /// button: Enter restarts, and Escape is Later, which leaves everything as it is.
     /// </remarks>
-    private unsafe void DrawRestartQuestion()
+    private void DrawRestartQuestion()
     {
         if (_editor.RestartQuestion is not { } question)
         {
             return;
         }
 
-        if (!ImGui.IsPopupOpen(RestartTitle))
-        {
-            ImGui.OpenPopup(RestartTitle);
-        }
-
-        ImGuiViewportPtr viewport = ImGui.GetMainViewport();
-        ImGui.SetNextWindowViewport(viewport.ID);
-        ImGui.SetNextWindowPos(viewport.GetCenter(), ImGuiCond.Appearing, new Vector2(0.5f, 0.5f));
-
-        // Natively, which takes no close button where the wrapper's overload with flags has one.
-        bool begun;
-        fixed (byte* title = System.Text.Encoding.UTF8.GetBytes($"{Icons.ArrowsClockwise} {question.Title}{RestartTitle}\0"))
-        {
-            begun = ImGuiNative.igBeginPopupModal(title, null, ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.NoSavedSettings) != 0;
-        }
-
-        if (!begun)
-        {
-            return;
-        }
-
-        RestartShown = true;
-        _restartPlaces.Clear();
-        float em = ImGui.GetFontSize();
-        ImGui.PushTextWrapPos(ImGui.GetCursorPosX() + (em * 30f));
-        ImGui.TextUnformatted($"{question.Question} {question.Detail}");
-        ImGui.PopTextWrapPos();
-        ImGui.Spacing();
-
-        // Later, then Restart on the right, lit as the one Enter gives.
-        var button = new Vector2(em * 7f, 0f);
-        float right = ImGui.GetCursorPosX() + MathF.Max((em * 30f) - (button.X * 2f) - ImGui.GetStyle().ItemSpacing.X, 0f);
-        bool? answer = null;
-
-        ImGui.SetCursorPosX(right);
-        if (Buttons.Text("Later", button))
-        {
-            answer = false;
-        }
-
-        _restartPlaces["later"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
-        ImGui.SameLine();
-
-        ImGui.PushStyleColor(ImGuiCol.Button, ImGui.GetColorU32(ImGuiCol.ButtonActive));
-        if (Buttons.Text("Restart", button))
-        {
-            answer = true;
-        }
-
-        ImGui.PopStyleColor();
-        _restartPlaces["restart"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
-
-        answer ??= ImGui.IsKeyPressed(ImGuiKey.Enter, false) || ImGui.IsKeyPressed(ImGuiKey.KeypadEnter, false) ? true
-            : ImGui.IsKeyPressed(ImGuiKey.Escape, false) ? false
-            : null;
-
-        if (answer is not null)
-        {
-            ImGui.CloseCurrentPopup();
-        }
-
-        ImGui.EndPopup();
-
+        (bool drawn, bool? answer) = TwoAnswerQuestion(
+            RestartTitle,
+            $"{Icons.ArrowsClockwise} {question.Title}",
+            $"{question.Question} {question.Detail}",
+            where: null,
+            ("Later", "later", false),
+            ("Restart", "restart", true),
+            enter: true,
+            escape: false,
+            _restartPlaces);
+        RestartShown |= drawn;
         if (answer is { } said)
         {
             question.Answer(said);
@@ -561,77 +456,24 @@ internal sealed partial class Panels
     /// answers nothing: either answer does something that cannot be taken back, and the backup is what
     /// the question is there to keep.
     /// </remarks>
-    private unsafe void DrawBackupQuestion()
+    private void DrawBackupQuestion()
     {
         if (_editor.BackupQuestion is not { } question)
         {
             return;
         }
 
-        if (!ImGui.IsPopupOpen(BackupTitle))
-        {
-            ImGui.OpenPopup(BackupTitle);
-        }
-
-        ImGuiViewportPtr viewport = ImGui.GetMainViewport();
-        ImGui.SetNextWindowViewport(viewport.ID);
-        ImGui.SetNextWindowPos(viewport.GetCenter(), ImGuiCond.Appearing, new Vector2(0.5f, 0.5f));
-
-        // Natively, which takes no close button where the wrapper's overload with flags has one.
-        bool begun;
-        fixed (byte* title = System.Text.Encoding.UTF8.GetBytes($"{Icons.ArrowCounterClockwise} {question.Title}{BackupTitle}\0"))
-        {
-            begun = ImGuiNative.igBeginPopupModal(title, null, ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.NoSavedSettings) != 0;
-        }
-
-        if (!begun)
-        {
-            return;
-        }
-
-        BackupShown = true;
-        _backupPlaces.Clear();
-        float em = ImGui.GetFontSize();
-        ImGui.PushTextWrapPos(ImGui.GetCursorPosX() + (em * 30f));
-        ImGui.TextUnformatted($"{question.Question} {question.Detail}");
-        ImGui.PopTextWrapPos();
-        ImGui.Spacing();
-
-        // The other answer, then Restore on the right, lit as the one Enter gives.
-        var button = new Vector2(em * 7f, 0f);
-        float right = ImGui.GetCursorPosX() + MathF.Max((em * 30f) - (button.X * 2f) - ImGui.GetStyle().ItemSpacing.X, 0f);
-        bool? answer = null;
-
-        ImGui.SetCursorPosX(right);
-        if (Buttons.Text(question.Decline, button))
-        {
-            answer = false;
-        }
-
-        _backupPlaces["decline"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
-        ImGui.SameLine();
-
-        ImGui.PushStyleColor(ImGuiCol.Button, ImGui.GetColorU32(ImGuiCol.ButtonActive));
-        if (Buttons.Text("Restore", button))
-        {
-            answer = true;
-        }
-
-        ImGui.PopStyleColor();
-        _backupPlaces["restore"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
-
-        if (answer is null && (ImGui.IsKeyPressed(ImGuiKey.Enter, false) || ImGui.IsKeyPressed(ImGuiKey.KeypadEnter, false)))
-        {
-            answer = true;
-        }
-
-        if (answer is not null)
-        {
-            ImGui.CloseCurrentPopup();
-        }
-
-        ImGui.EndPopup();
-
+        (bool drawn, bool? answer) = TwoAnswerQuestion(
+            BackupTitle,
+            $"{Icons.ArrowCounterClockwise} {question.Title}",
+            $"{question.Question} {question.Detail}",
+            where: null,
+            (question.Decline, "decline", false),
+            ("Restore", "restore", true),
+            enter: true,
+            escape: null,
+            _backupPlaces);
+        BackupShown |= drawn;
         if (answer is { } said)
         {
             question.Answer(said);
@@ -647,16 +489,58 @@ internal sealed partial class Panels
     /// In the main window, centered, as the other questions are, with no close button. Keep Mine is the
     /// one the keys give, as it loses nothing now; Reload throws the changes away, so it takes a click.
     /// </remarks>
-    private unsafe void DrawSceneChangedQuestion()
+    private void DrawSceneChangedQuestion()
     {
         if (_editor.SceneChangedQuestion is not { } question)
         {
             return;
         }
 
-        if (!ImGui.IsPopupOpen(SceneChangedTitle))
+        (bool drawn, bool? answer) = TwoAnswerQuestion(
+            SceneChangedTitle,
+            $"{Icons.ArrowsClockwise} {question.Title}",
+            $"{question.Question} {question.Detail}",
+            where: null,
+            ("Reload", "reload", true),
+            ("Keep Mine", "keep", false),
+            enter: false,
+            escape: false,
+            _sceneChangedPlaces);
+        SceneChangedShown |= drawn;
+        if (answer is { } said)
         {
-            ImGui.OpenPopup(SceneChangedTitle);
+            question.Answer(said);
+        }
+    }
+
+    /// <summary>
+    /// A question of two answers in the main window, centered, with no close button, as closing it would be
+    /// neither: its text wrapped at 30 em, then the two buttons on the right, the second lit; each button's
+    /// place written under its key. Whether it was drawn, and what was answered, null while nothing was.
+    /// </summary>
+    /// <param name="popup">The popup's id, <c>###…</c>, which its title ends with.</param>
+    /// <param name="title">What its title bar says, its icon first.</param>
+    /// <param name="text">What it asks.</param>
+    /// <param name="where">A line under it; null for none.</param>
+    /// <param name="plain">The first button: its label, its place's key, and what it answers.</param>
+    /// <param name="lit">The second, lit.</param>
+    /// <param name="enter">What Enter answers; null for nothing.</param>
+    /// <param name="escape">What Escape answers; null for nothing.</param>
+    /// <param name="places">Where its buttons are, by their keys, for a test to click.</param>
+    private static unsafe (bool Drawn, bool? Answer) TwoAnswerQuestion(
+        string popup,
+        string title,
+        string text,
+        string? where,
+        (string Label, string Key, bool Answer) plain,
+        (string Label, string Key, bool Answer) lit,
+        bool? enter,
+        bool? escape,
+        Dictionary<string, (Vector2 Min, Vector2 Max)> places)
+    {
+        if (!ImGui.IsPopupOpen(popup))
+        {
+            ImGui.OpenPopup(popup);
         }
 
         ImGuiViewportPtr viewport = ImGui.GetMainViewport();
@@ -665,51 +549,53 @@ internal sealed partial class Panels
 
         // Natively, which takes no close button where the wrapper's overload with flags has one.
         bool begun;
-        fixed (byte* title = System.Text.Encoding.UTF8.GetBytes($"{Icons.ArrowsClockwise} {question.Title}{SceneChangedTitle}\0"))
+        fixed (byte* bytes = System.Text.Encoding.UTF8.GetBytes($"{title}{popup}\0"))
         {
-            begun = ImGuiNative.igBeginPopupModal(title, null, ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.NoSavedSettings) != 0;
+            begun = ImGuiNative.igBeginPopupModal(bytes, null, ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.NoSavedSettings) != 0;
         }
 
         if (!begun)
         {
-            return;
+            return (false, null);
         }
 
-        SceneChangedShown = true;
-        _sceneChangedPlaces.Clear();
+        places.Clear();
         float em = ImGui.GetFontSize();
         ImGui.PushTextWrapPos(ImGui.GetCursorPosX() + (em * 30f));
-        ImGui.TextUnformatted($"{question.Question} {question.Detail}");
+        ImGui.TextUnformatted(text);
         ImGui.PopTextWrapPos();
         ImGui.Spacing();
+        if (where is not null)
+        {
+            Said(where);
+            ImGui.Spacing();
+        }
 
-        // Reload, then Keep Mine on the right, lit as the one the keys give.
         var button = new Vector2(em * 7f, 0f);
         float right = ImGui.GetCursorPosX() + MathF.Max((em * 30f) - (button.X * 2f) - ImGui.GetStyle().ItemSpacing.X, 0f);
         bool? answer = null;
 
         ImGui.SetCursorPosX(right);
-        if (Buttons.Text("Reload", button))
+        if (Buttons.Text(plain.Label, button))
         {
-            answer = true;
+            answer = plain.Answer;
         }
 
-        _sceneChangedPlaces["reload"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        places[plain.Key] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
         ImGui.SameLine();
 
         ImGui.PushStyleColor(ImGuiCol.Button, ImGui.GetColorU32(ImGuiCol.ButtonActive));
-        if (Buttons.Text("Keep Mine", button))
+        if (Buttons.Text(lit.Label, button))
         {
-            answer = false;
+            answer = lit.Answer;
         }
 
         ImGui.PopStyleColor();
-        _sceneChangedPlaces["keep"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        places[lit.Key] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
 
-        if (answer is null && (ImGui.IsKeyPressed(ImGuiKey.Enter, false) || ImGui.IsKeyPressed(ImGuiKey.KeypadEnter, false) || ImGui.IsKeyPressed(ImGuiKey.Escape, false)))
-        {
-            answer = false;
-        }
+        answer ??= ImGui.IsKeyPressed(ImGuiKey.Enter, false) || ImGui.IsKeyPressed(ImGuiKey.KeypadEnter, false) ? enter
+            : ImGui.IsKeyPressed(ImGuiKey.Escape, false) ? escape
+            : null;
 
         if (answer is not null)
         {
@@ -717,11 +603,7 @@ internal sealed partial class Panels
         }
 
         ImGui.EndPopup();
-
-        if (answer is { } said)
-        {
-            question.Answer(said);
-        }
+        return (true, answer);
     }
 
     /// <summary>
