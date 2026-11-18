@@ -41,3 +41,7 @@ These pages explain the ideas the rest of the manual builds on:
 ## Tutorials
 
 Step by step: [coming from another engine](../tutorials/index.md), and [a first 3D game](../tutorials/first-3d-game.md) or [a first 2D game](../tutorials/first-2d-game.md).
+
+## Code in this manual
+
+The C# examples leave out the `namespace` line, and often the `using` lines a file needs. Put what you copy into your game's namespace, as a script the Project panel makes starts: a type outside it is a build error (see [C# in a game](concepts/csharp.md)).

@@ -27,7 +27,7 @@ The SDK builds the game with .NET 10, with unsafe code and nullable references o
 public static int Main(string[] args) => AbyssGame.Run(args);
 ```
 
-`AbyssGame` is generated: it registers every component your game and its packages declare, then hands over to the engine, which opens the window and the first scene of the build. Every type of yours must be in the game's namespace or one inside it, which by default is the project's name; a type outside it is a build error (`ABYSS027`).
+`AbyssGame` is generated: it registers every component your game and its packages declare, then hands over to the engine, which opens the window and the first scene of the build. Every type of yours must be in the game's namespace or one inside it, which by default is the project's name; a type outside it is a build error (`ABYSS027`). The examples in this manual leave out the `namespace` line, and often the `using` lines a file needs: put what you copy into a script in your game's namespace, as one the Project panel makes starts.
 
 The editor builds this project when it opens the game. You can also run it from its folders with `dotnet run`. [Your first project](../getting-started/first-project.md) walks through making one.
 

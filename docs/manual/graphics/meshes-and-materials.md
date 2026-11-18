@@ -139,7 +139,7 @@ A material file keeps it among its values as `"alpha_mode"`, written in lowercas
 
 ## How a scene keeps what an entity is drawn with
 
-A scene writes an entity's mesh and material together. A mesh from a model is written by its path, such as `models/pyramid.gltf#Mesh0/Primitive0`, an engine shape by its name, and a material file by its path and identity. A surface of an entity's own, such as a 3D object's white one changed in the Inspector, is written into the scene as its values. A material running one of your shaders is kept only as the material file it came from. An entity with a mesh and no material, or a material and no mesh, keeps neither when the scene is saved, so give it both.
+A scene writes an entity's mesh and material together. A mesh from a model is written by its path, such as `models/pyramid.gltf#Mesh0/Primitive0`, an engine shape by its name, and a material file by its path and identity. A surface of an entity's own, such as a 3D object's white one changed in the Inspector, is written into the scene as its values. A material running one of your shaders is kept only as the material file it came from. An entity of the scene's own with a mesh and no material, or a material and no mesh, keeps neither when the scene is saved, so give it both; a prefab instance that took its mesh or material off keeps that as an override (see [Overrides](../concepts/scenes-and-prefabs.md#overrides)).
 
 ## Materials from code
 

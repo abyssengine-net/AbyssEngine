@@ -20,7 +20,7 @@ The Project panel shows `assets/`, with `scripts/` and `shaders/` beside it. Wha
 
 ## Sidecars and identities
 
-Next to every file and folder in your assets, the editor writes a **sidecar**: a small JSON file with the same name and `.abyss` added, such as `abyss_logo.png.abyss`. The Project panel hides sidecars, but keep them in version control with their files. Each holds the file's identity, `guid`, 32 hex digits made once and never changed; its import settings under `import`, where they differ from the defaults; and its address, labels and group once you make it addressable.
+Next to every file in your assets, the editor writes a **sidecar**: a small JSON file with the same name and `.abyss` added, such as `abyss_logo.png.abyss`. A folder has one only while it is ticked Addressable, such as `enemies.abyss`. The Project panel hides sidecars, but keep them in version control with their files. Each holds the file's identity, `guid`, 32 hex digits made once and never changed; its import settings under `import`, where they differ from the defaults; and its address, labels and group once you make it addressable.
 
 ```json
 {

@@ -35,8 +35,8 @@ A language with no file of its own falls back as a string does: `pt-BR` shows `p
 
 A localized asset goes wherever its default's kind does:
 
-- **Images**: a Sprite's **Image**, a UI image, a material's texture slots, a stylesheet's `url()`, as in `background-image: url("/ui/flag.localized");`, and `world.LoadImage("ui/flag.localized")`.
-- **Sounds**: an Audio Source's **Clip**, and `world.LoadAudio("voices/intro.localized")`.
+- **Images**: a Sprite's **Image**, a UI image, a material's texture slots, a stylesheet's `url()`, as in `background-image: url("/ui/flag.localized");`, and `world.LoadImage(Addresses.Ui.FlagLocalized)`, by its key once it is addressable.
+- **Sounds**: an Audio Source's **Clip**, and `world.LoadAudioClip(Addresses.Voices.IntroLocalized)`, by its key.
 - **Fonts**: a stylesheet's `@font-face`, with one localized font for each font the game uses, such as a title font and a body font:
 
 ```css

@@ -74,7 +74,7 @@ A few more things depend on your platform:
 
 - **Linux:** the editor needs glibc 2.38 or later, as in Ubuntu 24.04, Debian 13, Fedora 39 and newer. `clang` and zlib's development headers are what .NET's ahead-of-time compiler links a game with; editors before 0.1.5 do not list them, so install them yourself there.
 - **Web builds** need Web Build Support, which the editor installs for you the first time you build for the web. See [Build and run your game](build.md#build-for-the-web).
-- **Android builds** need Android Studio with its NDK, and Android Build Support, which the editor installs for you the first time you build for Android. See [Build for Android](build.md#build-for-android).
+- **Android builds** need Android Build Support, which the editor installs for you the first time you build for Android: Java, the Android SDK with its NDK, Gradle, and Rust's Android targets. Android Studio is not needed; where it is installed, with an NDK 27 or newer, its SDK is used. See [Build for Android](build.md#build-for-android).
 
 ## Sign in
 

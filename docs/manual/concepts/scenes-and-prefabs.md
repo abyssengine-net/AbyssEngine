@@ -6,11 +6,11 @@ A scene is a file of entities that the editor opens and your game loads. A prefa
 
 A scene is a `.scene` file in your project's assets. It lists entities, each with its name, its parent, its transform and visibility, what it is drawn with, and the values of its components. If entities and components are new to you, read [Entities, components and systems](ecs.md) first.
 
-The file is JSON, so you can read, diff and merge it in version control. Components are written under their full names and fields under the names your code gives them. Files the scene uses are named by their path and their identity, so a model or a texture you move still loads (see [Assets, identities and addresses](assets.md)).
+The file is JSON, so you can read, diff and merge it in version control. A component declared in C#, your game's or a package's, is written under its full name, such as `Abyss.Orbit.Wobble`, and one of the engine's, of Bevy's or of your Rust under its short name, such as `Camera3d`, or its full Rust path where two types share that name. Fields are written under the names your code gives them. Files the scene uses are named by their path and their identity, so a model or a texture you move still loads (see [Assets, identities and addresses](assets.md)).
 
 ```json
 {
-  "abyssScene": 10,
+  "abyssScene": 9,
   "assets": [],
   "entities": [
     { "id": 50975798895298, "name": "Orbits", "transform": {} },
@@ -55,7 +55,7 @@ Values are written exactly. A 64-bit whole number, such as a counter, a hash or 
 
 A mesh, a material or an image read from a file is written as the file's path and identity. A mesh your code made is written by a name, which you give it with `world.NameMesh`, and a scene that names a mesh nobody supplied says so when it loads; a material your code made is written as its values.
 
-A scene saved by an older version of the engine opens as it always did, and is written in the current form the next time you save it.
+A scene saved by an older version of the engine opens as it always did. Each save writes the oldest format version that holds what the scene says, version 9 at the least, so a scene that uses nothing newer still opens in an older engine that reads that version.
 
 Three things are never part of a scene: entities in no scene, which the Hierarchy lists last under **Outside Scenes**; anything done while the game plays, since Stop puts the scene back as it was at Play; and edits to a material file, which are saved to the `.mat` file as you make them.
 
