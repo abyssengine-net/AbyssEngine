@@ -394,6 +394,15 @@ public sealed class ModelImportTests : IDisposable
         Assert.Empty(import.Meshes);
     }
 
+    /// <summary>A model cache opened before any other makes the cache folder as a texture cache does, out of version control.</summary>
+    [Fact]
+    public void AModelCacheOpenedFirstKeepsTheCacheOutOfVersionControl()
+    {
+        Assert.True(new ModelCache().Open(_game));
+
+        Assert.Equal("# The editor's, made again whenever it is deleted.\n*\n", File.ReadAllText(Path.Combine(Cache, ".gitignore")));
+    }
+
     /// <summary>
     /// The cache's record of models is read back as it was written — every setting that made its
     /// meshes, blend shapes and cameras with them, and the shadows its prefab was made with — and one

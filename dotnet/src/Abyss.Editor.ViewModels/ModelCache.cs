@@ -99,7 +99,7 @@ public sealed class ModelCache
     /// <summary>How many models it holds.</summary>
     public int Count => _entries.Count;
 
-    /// <summary>Opens the cache folder in a project's folder, making it if it is not there, and reads what it holds of models.</summary>
+    /// <summary>Opens the cache folder in a project's folder, making it and its <c>.gitignore</c> if they are not there, and reads what it holds of models.</summary>
     /// <param name="home">The project's folder, which holds <c>assets</c>; empty for none, which caches nothing.</param>
     /// <returns>Whether there is a cache to use.</returns>
     public bool Open(string home)
@@ -110,19 +110,9 @@ public sealed class ModelCache
         Problem = null;
         Root = string.Empty;
 
-        if (home.Length == 0)
+        if (TextureCache.MakeFolder(home, out string? problem) is not { } root)
         {
-            return false;
-        }
-
-        string root = Path.Combine(home, TextureCache.FolderName);
-        try
-        {
-            Directory.CreateDirectory(root);
-        }
-        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
-        {
-            Problem = $"the cache folder could not be made: {error.Message}";
+            Problem = problem;
             return false;
         }
 
