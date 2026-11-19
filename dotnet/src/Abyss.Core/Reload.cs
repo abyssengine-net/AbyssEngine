@@ -263,47 +263,35 @@ public sealed unsafe partial class World
         ArgumentException.ThrowIfNullOrEmpty(name);
         ArgumentNullException.ThrowIfNull(fields);
 
-        // Every name in one buffer, as RegisterComponent passes them: the engine copies what it keeps.
-        byte[] names = new byte[fields.Sum(field => Encoding.UTF8.GetByteCount(field.Name) + 1)];
-        var table = new NativeFieldDescriptor[fields.Count];
-        uint offset = 0;
-        uint registered;
-
-        fixed (byte* buffer = names)
+        // A text and a double are each eight bytes, so every field stays where the last ended.
+        var specs = new ComponentFieldSpec[fields.Count];
+        int offset = 0;
+        for (int i = 0; i < fields.Count; i++)
         {
-            int at = 0;
-            for (int i = 0; i < fields.Count; i++)
-            {
-                (string field, int count, bool text) = fields[i];
-                uint values = text ? 1u : (uint)Math.Max(1, count);
+            (string field, int count, bool text) = fields[i];
+            int values = text ? 1 : Math.Max(1, count);
+            specs[i] = new ComponentFieldSpec(field, offset, text ? FieldKind.Text : FieldKind.F64, values);
+            offset += values * sizeof(double);
+        }
 
-                // A text and a double are each eight bytes, so every field stays where the last ended.
-                table[i] = new NativeFieldDescriptor
-                {
-                    Name = buffer + at,
-                    Offset = offset,
-                    Kind = (uint)(text ? FieldKind.Text : FieldKind.F64),
-                    Count = values,
-                };
-
-                at += Encoding.UTF8.GetBytes(field, names.AsSpan(at));
-                names[at++] = 0;
-                offset += values * sizeof(double);
-            }
-
-            fixed (NativeFieldDescriptor* descriptors = table)
-            {
-                AbyssFfi.ThrowIfFailed(
-                    AbyssFfi.abyss_component_register_described(
-                        _handle,
-                        name,
-                        offset,
-                        sizeof(double),
-                        descriptors,
-                        (uint)table.Length,
-                        &registered),
-                    nameof(AbyssFfi.abyss_component_register_described));
-            }
+        // Every name in one buffer, as RegisterComponent passes them: the engine copies what it keeps.
+        byte[] names = new byte[specs.Length == 0 ? 1 : NamesLength(specs)];
+        var table = new NativeFieldDescriptor[specs.Length];
+        uint registered;
+        fixed (byte* held = names)
+        fixed (NativeFieldDescriptor* descriptors = table)
+        {
+            FillTable(specs, held, descriptors);
+            AbyssFfi.ThrowIfFailed(
+                AbyssFfi.abyss_component_register_described(
+                    _handle,
+                    name,
+                    (uint)offset,
+                    sizeof(double),
+                    descriptors,
+                    (uint)table.Length,
+                    &registered),
+                nameof(AbyssFfi.abyss_component_register_described));
         }
 
         var id = new ComponentId(registered);

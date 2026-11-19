@@ -483,47 +483,24 @@ public sealed unsafe partial class World : IDisposable
 
         // Every name in one buffer rather than one allocation each: the engine reads them all
         // during the call and copies what it keeps, so they only have to survive until it returns.
-        int bytes = 0;
-        foreach (ComponentFieldSpec field in fields)
-        {
-            bytes += Encoding.UTF8.GetByteCount(field.Name) + 1;
-        }
-
-        byte[] names = new byte[bytes];
+        byte[] names = new byte[fields.Length == 0 ? 1 : NamesLength(fields)];
         var descriptors = new NativeFieldDescriptor[fields.Length];
 
         uint id;
-        fixed (byte* buffer = names)
+        fixed (byte* held = names)
+        fixed (NativeFieldDescriptor* table = descriptors)
         {
-            int at = 0;
-            for (int i = 0; i < fields.Length; i++)
-            {
-                ComponentFieldSpec field = fields[i];
-                descriptors[i] = new NativeFieldDescriptor
-                {
-                    Name = buffer + at,
-                    Offset = (uint)field.Offset,
-                    Kind = (uint)field.Kind,
-                    Count = (uint)field.Count,
-                };
-
-                at += Encoding.UTF8.GetBytes(field.Name, names.AsSpan(at));
-                names[at++] = 0;
-            }
-
-            fixed (NativeFieldDescriptor* table = descriptors)
-            {
-                AbyssFfi.ThrowIfFailed(
-                    AbyssFfi.abyss_component_register_described(
-                        _handle,
-                        name ?? typeof(T).Name,
-                        (uint)sizeof(T),
-                        (uint)AlignmentOf<T>(),
-                        table,
-                        (uint)fields.Length,
-                        &id),
-                    nameof(AbyssFfi.abyss_component_register_described));
-            }
+            FillTable(fields, held, table);
+            AbyssFfi.ThrowIfFailed(
+                AbyssFfi.abyss_component_register_described(
+                    _handle,
+                    name ?? typeof(T).Name,
+                    (uint)sizeof(T),
+                    (uint)AlignmentOf<T>(),
+                    table,
+                    (uint)fields.Length,
+                    &id),
+                nameof(AbyssFfi.abyss_component_register_described));
         }
 
         if (hints.Length > 0)
