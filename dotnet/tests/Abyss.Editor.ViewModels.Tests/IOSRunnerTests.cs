@@ -204,6 +204,27 @@ public sealed class IOSRunnerTests : IDisposable
         Assert.Equal((LogSeverity.Error, "Orbit could not be started on Jane's iPhone: devicectl said nothing of why"), Ended(string.Empty));
     }
 
+    /// <summary>
+    /// A simulated device is shown in Xcode's Simulator, on that device, where Xcode keeps it in its
+    /// Developer folder, as until Xcode 26; else in DeviceHub, among Xcode's own apps, as from Xcode
+    /// 27; and in neither where Xcode has neither.
+    /// </summary>
+    [Fact]
+    public void ASimulatedDeviceIsShownInWhatThisXcodeHas()
+    {
+        string developer = Path.Combine(_folder, "Xcode.app", "Contents", "Developer");
+        Directory.CreateDirectory(developer);
+        Assert.Null(IOSRunner.SimulatorWindow(developer, "A3E67EC1"));
+
+        string hub = Path.Combine(_folder, "Xcode.app", "Contents", "Applications", "DeviceHub.app");
+        Directory.CreateDirectory(hub);
+        Assert.Equal(["-a", hub], Assert.IsType<string[]>(IOSRunner.SimulatorWindow(developer, "A3E67EC1")));
+
+        string simulator = Path.Combine(developer, "Applications", "Simulator.app");
+        Directory.CreateDirectory(simulator);
+        Assert.Equal(["-a", simulator, "--args", "-CurrentDeviceUDID", "A3E67EC1"], Assert.IsType<string[]>(IOSRunner.SimulatorWindow(developer, "A3E67EC1")));
+    }
+
     /// <summary>A file read as another process writes it: whole lines alone, the end of one not written yet waiting for the rest; all of it once nothing more will come.</summary>
     [Fact]
     public void AGrowingFileIsReadAWholeLineAtATime()

@@ -317,6 +317,26 @@ public sealed partial class IOSRunner : IDisposable
     [GeneratedRegex(@"^\S+Z\s+(?<level>ERROR|WARN|INFO|DEBUG|TRACE)\s+(?<text>.*)$")]
     private static partial Regex Leveled();
 
+    /// <summary>
+    /// What <c>open</c> is given to show a simulated device on this Mac's screen: Xcode's Simulator,
+    /// on the device <paramref name="udid"/>, which Xcode keeps in its Developer folder up to Xcode 26;
+    /// or Xcode 27's DeviceHub, which took its place among Xcode's own apps and shows the simulators
+    /// started, and is given no device; null where this Xcode has neither.
+    /// </summary>
+    /// <param name="developer">Xcode's Developer folder.</param>
+    /// <param name="udid">The simulated device the game is played on.</param>
+    internal static string[]? SimulatorWindow(string developer, string udid)
+    {
+        string simulator = Path.Combine(developer, "Applications", "Simulator.app");
+        if (Directory.Exists(simulator))
+        {
+            return ["-a", simulator, "--args", "-CurrentDeviceUDID", udid];
+        }
+
+        string hub = Path.GetFullPath(Path.Combine(developer, "..", "Applications", "DeviceHub.app"));
+        return Directory.Exists(hub) ? ["-a", hub] : null;
+    }
+
     /// <summary>The whole of Build And Run in the Simulator, said in the Console as it goes.</summary>
     private static void Play(string developer, string app, string identifier, string name, CancellationToken stop)
     {
@@ -340,8 +360,11 @@ public sealed partial class IOSRunner : IDisposable
                 }
             }
 
-            // Simulator's window, on the device the game is played on.
-            Ran("/usr/bin/open", ["-a", Path.Combine(developer, "Applications", "Simulator.app"), "--args", "-CurrentDeviceUDID", simulator.Udid], stop, developer);
+            // A window on the device the game is played on, where this Xcode has an app to show one.
+            if (SimulatorWindow(developer, simulator.Udid) is { } opening)
+            {
+                Ran("/usr/bin/open", opening, stop, developer);
+            }
 
             Log.Write(LogSeverity.Info, Source, $"installing {Path.GetFileName(app)} on the {simulator.Name} simulator");
             (int installed, _, string installErrors) = Ran(developer, ["simctl", "install", simulator.Udid, app], stop);
