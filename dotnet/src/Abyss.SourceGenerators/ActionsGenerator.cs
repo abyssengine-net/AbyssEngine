@@ -31,10 +31,6 @@ namespace Abyss.SourceGenerators;
 [Generator(LanguageNames.CSharp)]
 public sealed class ActionsGenerator : IIncrementalGenerator
 {
-    private const string GameProperty = "build_property.AbyssGame";
-
-    private const string NamespaceProperty = "build_property.RootNamespace";
-
     /// <summary>What a game with no file has, as <c>InputActions.Default</c> makes them.</summary>
     private static readonly (string Map, string[] Actions)[] Defaults =
     [
@@ -46,12 +42,7 @@ public sealed class ActionsGenerator : IIncrementalGenerator
     public void Initialize(IncrementalGeneratorInitializationContext context)
     {
         IncrementalValueProvider<(bool Game, string? Namespace)> project = context.AnalyzerConfigOptionsProvider.Select(static (options, _) =>
-        {
-            bool game = options.GlobalOptions.TryGetValue(GameProperty, out string? value)
-                && string.Equals(value, "true", StringComparison.OrdinalIgnoreCase);
-            options.GlobalOptions.TryGetValue(NamespaceProperty, out string? ns);
-            return (game, string.IsNullOrWhiteSpace(ns) ? null : ns!.Trim());
-        });
+            (Projects.KindOf(options.GlobalOptions) == ProjectKind.Game, Projects.NamespaceOf(options.GlobalOptions)));
 
         IncrementalValueProvider<ImmutableArray<(string Path, string? Text)>> files = context.AdditionalTextsProvider
             .Where(static file => IsInputFile(file.Path))
