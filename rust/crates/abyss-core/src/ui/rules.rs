@@ -546,7 +546,7 @@ fn written_bevy(value: &dyn PartialReflect) -> Option<String> {
         return Some(match font.path() {
             Some(path) => format!("\"{}\"", from_root(path)),
             // What the engine puts in Bevy's default font: see `super` on Roboto.
-            None if *font == bevy_asset::Handle::default() => "Roboto".to_owned(),
+            None if *font == bevy_asset::Handle::default() => super::DEFAULT_FONT_FAMILY.to_owned(),
             None => return None,
         });
     }

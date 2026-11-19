@@ -4485,24 +4485,6 @@ impl AbyssWorld {
         crate::scene::saved_as(self.try_bevy_world_mut()?, id, name, path)
     }
 
-    /// Puts an entity with no parent, and everything under it, in a scene; in none for zero.
-    ///
-    /// # Errors
-    ///
-    /// [`AbyssError::MalformedEntityId`] for bits that do not pack an entity, and what
-    /// [`crate::scene::move_to`] refuses.
-    pub fn move_to_scene(&mut self, entity: u64, scene: u64) -> AbyssResult<()> {
-        let id = entity_of(entity)?;
-        let into = match scene {
-            0 => None,
-            bits => Some(Entity::try_from_bits(bits).ok_or(AbyssError::NotAScene(bits))?),
-        };
-
-        crate::scene::move_to(self.try_bevy_world_mut()?, id, into)?;
-        self.invalidate();
-        Ok(())
-    }
-
     /// Unloads a scene: despawns it and everything in it. Returns how many entities were in it.
     ///
     /// # Errors
@@ -5138,28 +5120,13 @@ impl AbyssWorld {
         result
     }
 
-    /// Puts an RGBA image where batches naming `id` will find it.
+    /// Puts an RGBA image where batches naming `id` will find it, its pixels drawn as squares
+    /// however large where `nearest` says so; see [`crate::paint::set_texture_sampled`].
     ///
     /// # Errors
     ///
     /// [`AbyssError::InvalidPaintFrame`] if the pixels do not describe an image of that size, and
     /// [`AbyssError::AssetsNotEnabled`] if assets were never enabled.
-    pub fn set_paint_texture(
-        &mut self,
-        id: u32,
-        width: u32,
-        height: u32,
-        pixels: &[u8],
-    ) -> AbyssResult<()> {
-        self.set_paint_texture_sampled(id, width, height, pixels, false)
-    }
-
-    /// [`Self::set_paint_texture`], its pixels drawn as squares however large, where `nearest`
-    /// says so; see [`crate::paint::set_texture_sampled`].
-    ///
-    /// # Errors
-    ///
-    /// As [`Self::set_paint_texture`].
     pub fn set_paint_texture_sampled(
         &mut self,
         id: u32,

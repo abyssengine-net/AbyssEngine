@@ -189,24 +189,11 @@ pub unsafe extern "C" fn abyss_shader_compiled_variants(
 }
 
 /// Makes a compiler of the game's shaders as their files are now, against Bevy's shader library as
-/// the world holds it, for the world's GPU, and writes a handle to it to `out_compiler`; see
-/// `abyss_core::shading::variants::Compiler`. Made on the world's thread, used on any — one at a
-/// time — and destroyed with [`abyss_shader_compiler_destroy`].
-///
-/// # Safety
-///
-/// See [`abyss_world_create`]; `out_compiler` must be valid for writing a pointer.
-#[unsafe(no_mangle)]
-pub unsafe extern "C" fn abyss_shader_compiler_create(
-    world: *mut AbyssWorldHandle,
-    out_compiler: *mut *mut AbyssShaderCompilerHandle,
-) -> i32 {
-    // SAFETY: forwarded to the caller's obligations.
-    unsafe { abyss_shader_compiler_create_for(world, 0, out_compiler) }
-}
-
-/// As [`abyss_shader_compiler_create`], for `target`: 0 a desktop's GPU, 1 WebGL2 and 2 WebGPU, as
-/// a game built for the web is drawn, 3 a phone's GPU; see `abyss_core::shading::variants::Target`.
+/// the world holds it, for `target` — 0 a desktop's GPU, 1 WebGL2 and 2 WebGPU, as a game built for
+/// the web is drawn, 3 a phone's GPU (`abyss_core::shading::variants::Target`) — and writes a
+/// handle to it to `out_compiler`; see `abyss_core::shading::variants::Compiler`. Made on the
+/// world's thread, used on any — one at a time — and destroyed with
+/// [`abyss_shader_compiler_destroy`].
 ///
 /// # Safety
 ///
@@ -235,7 +222,7 @@ pub unsafe extern "C" fn abyss_shader_compiler_create_for(
 ///
 /// # Safety
 ///
-/// `compiler` must be a live handle from [`abyss_shader_compiler_create`] nothing else is using,
+/// `compiler` must be a live handle from [`abyss_shader_compiler_create_for`] nothing else is using,
 /// `path` a null-terminated UTF-8 string, `out` null or valid for writing `capacity` bytes, and
 /// `out_written` valid for writing a `u32`.
 #[unsafe(no_mangle)]
@@ -294,7 +281,7 @@ pub unsafe extern "C" fn abyss_shader_variants_for(
 ///
 /// # Safety
 ///
-/// `compiler` must be a live handle from [`abyss_shader_compiler_create`] nothing else is using,
+/// `compiler` must be a live handle from [`abyss_shader_compiler_create_for`] nothing else is using,
 /// `path`, `variant` and `artifact` null-terminated UTF-8 strings, and `out` valid for writing a
 /// `CompiledShader`.
 #[unsafe(no_mangle)]
@@ -325,7 +312,7 @@ pub unsafe extern "C" fn abyss_shader_compile(
 ///
 /// # Safety
 ///
-/// `compiler` must be null, or a handle from [`abyss_shader_compiler_create`] that has not been
+/// `compiler` must be null, or a handle from [`abyss_shader_compiler_create_for`] that has not been
 /// destroyed and that nothing else is using.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn abyss_shader_compiler_destroy(compiler: *mut AbyssShaderCompilerHandle) {
@@ -333,7 +320,7 @@ pub unsafe extern "C" fn abyss_shader_compiler_destroy(compiler: *mut AbyssShade
         return;
     }
     // SAFETY: the caller guarantees this pointer came from `Box::into_raw` in
-    // `abyss_shader_compiler_create` and has not already been reclaimed.
+    // `abyss_shader_compiler_create_for` and has not already been reclaimed.
     drop(unsafe { Box::from_raw(compiler) });
 }
 

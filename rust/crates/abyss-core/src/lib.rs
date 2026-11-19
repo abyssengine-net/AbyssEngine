@@ -152,18 +152,15 @@ compile_error!("a build for the web needs the engine's `webgl2` or `webgpu` feat
 pub mod window;
 pub mod world;
 
-pub use borrow::BorrowLedger;
-pub use chunk::{Access, Chunk, FilterKind, Query, QueryFilter, QueryTerm};
-pub use command::{ArchetypeRegistry, ArchetypeSpec, CommandHeader, CommandKind, CommandOutcome};
+pub use chunk::{Chunk, Query, QueryFilter, QueryTerm};
+pub use command::{CommandHeader, CommandOutcome};
 pub use component::ComponentSpec;
 pub use engine::{GlobalTransform, Transform};
-pub use error::{ABYSS_OK, AbyssError, AbyssResult};
-pub use layout::{DescribedLayout, FieldDescriptor, FieldKind};
-pub use native::{NativeBody, NativeBodySpec, NativeColumn, NativeContext};
-pub use reflect::ReflectedField;
+pub use error::{AbyssError, AbyssResult};
+pub use layout::FieldKind;
 pub use resource::ResourceTerm;
-pub use system::{RegisteredSystem, SystemConflict, SystemKind, SystemRegistry, SystemSpec};
-pub use world::{AbyssWorld, AssetSpec, EngineComponent, WorldSetup};
+pub use system::SystemSpec;
+pub use world::{AbyssWorld, AssetSpec, WorldSetup};
 
 /// What [`plugin!`] expands to, reachable from the game's crate without it naming `inventory`.
 #[doc(hidden)]

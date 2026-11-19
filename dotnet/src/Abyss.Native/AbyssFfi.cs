@@ -329,7 +329,7 @@ public static class AbyssStatus
 }
 
 /// <summary>
-/// One column a native body expects. Layout must match <c>abyss_core::NativeColumn</c>.
+/// One column a native body expects. Layout must match <c>abyss_core::native::NativeColumn</c>.
 /// </summary>
 [StructLayout(LayoutKind.Sequential)]
 public struct NativeColumn
@@ -943,7 +943,7 @@ public static unsafe partial class AbyssFfi
     /// ABI version this binding was written against. Checked once at world creation so that a
     /// mismatched native library is a clear startup error rather than memory corruption.
     /// </summary>
-    public const uint ExpectedAbiVersion = 195;
+    public const uint ExpectedAbiVersion = 196;
 
     /// <summary>Returns the native library's ABI version.</summary>
     [LibraryImport(Library)]
@@ -2594,12 +2594,7 @@ public static unsafe partial class AbyssFfi
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial int abyss_shader_compiled_variants(nint world, string path, string variants, uint* outUsed);
 
-    /// <summary>Makes a compiler of the game's shaders as their files are now.</summary>
-    [LibraryImport(Library)]
-    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial int abyss_shader_compiler_create(nint world, nint* outCompiler);
-
-    /// <summary>Makes a compiler of the game's shaders as their files are now, for a target: 0 the world's GPU, 1 WebGL2.</summary>
+    /// <summary>Makes a compiler of the game's shaders as their files are now, for a target: 0 a desktop's GPU, 1 WebGL2, 2 WebGPU, 3 a phone's GPU.</summary>
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial int abyss_shader_compiler_create_for(nint world, uint target, nint* outCompiler);
@@ -3554,17 +3549,6 @@ public static unsafe partial class AbyssFfi
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial int abyss_paint_enable(nint world, ulong* outCamera);
-
-    /// <summary>Puts an RGBA image where batches naming an id will find it.</summary>
-    [LibraryImport(Library)]
-    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial int abyss_paint_texture(
-        nint world,
-        uint id,
-        uint width,
-        uint height,
-        byte* pixels,
-        uint pixelsLength);
 
     /// <summary>Puts an RGBA image where batches naming an id will find it, its pixels drawn as squares however large where <c>nearest</c> is one.</summary>
     [LibraryImport(Library)]

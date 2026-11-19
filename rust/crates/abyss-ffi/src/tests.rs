@@ -2960,7 +2960,7 @@ fn a_painted_frame_crosses_the_abi() {
         // A texture that is not four bytes a pixel is refused rather than read past.
         let short = [0xffu8; 4];
         assert_ne!(
-            abyss_paint_texture(world, 1, 2, 2, short.as_ptr(), short.len() as u32),
+            abyss_paint_texture_sampled(world, 1, 2, 2, short.as_ptr(), short.len() as u32, 0),
             ABYSS_OK
         );
 
@@ -3503,7 +3503,7 @@ fn a_shader_s_variants_cross_the_abi() {
         assert!(needed > 1, "told again once forgotten");
 
         let mut compiler = ptr::null_mut();
-        assert_eq!(abyss_shader_compiler_create(world, &mut compiler), ABYSS_OK);
+        assert_eq!(abyss_shader_compiler_create_for(world, 0, &mut compiler), ABYSS_OK);
 
         assert_eq!(
             abyss_shader_compiler_stamp(

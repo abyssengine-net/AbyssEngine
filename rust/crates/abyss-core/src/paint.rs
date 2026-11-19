@@ -482,11 +482,6 @@ impl PaintRuntime {
         self.textures.contains_key(&id)
     }
 
-    /// Whether a window besides the primary has a surface to paint into.
-    pub fn paints_into(&self, window: Entity) -> bool {
-        self.windows.contains_key(&window)
-    }
-
     /// The window the engine's camera draws into, or `None` for the primary.
     pub fn scene_window(&self) -> Option<Entity> {
         self.scene

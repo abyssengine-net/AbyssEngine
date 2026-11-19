@@ -203,11 +203,6 @@ pub unsafe fn run_body(id: u32, context: &NativeContext<'_>) -> AbyssResult<()> 
     Ok(())
 }
 
-/// Number of registered bodies. Only useful for diagnostics.
-pub fn body_count() -> usize {
-    BODIES.read().expect("the native body registry is never held across a panic").len()
-}
-
 /// `a += b * delta_time`, over two three-`f32` columns.
 ///
 /// The engine's reference body. It is kept deliberately: it is the workload every benchmark in

@@ -33,7 +33,9 @@ pub unsafe extern "C" fn abyss_paint_enable(
     })
 }
 
-/// Puts an RGBA image where batches naming `id` will find it.
+/// Puts an RGBA image where batches naming `id` will find it, its pixels drawn as squares however
+/// large it is drawn where `nearest` is one, rather than smoothed. See
+/// `abyss_core::paint::set_texture_sampled`.
 ///
 /// Replacing an id that already exists keeps the same underlying image, so nothing already drawn
 /// with it has to be rebuilt — which is what a font atlas being remade at a different size needs.
@@ -42,36 +44,6 @@ pub unsafe extern "C" fn abyss_paint_enable(
 ///
 /// See [`abyss_world_create`]. `pixels` must be valid for reading `pixels_len` bytes, which must
 /// be exactly `width * height * 4`.
-#[unsafe(no_mangle)]
-pub unsafe extern "C" fn abyss_paint_texture(
-    world: *mut AbyssWorldHandle,
-    id: u32,
-    width: u32,
-    height: u32,
-    pixels: *const u8,
-    pixels_len: u32,
-) -> i32 {
-    guard(|| {
-        // SAFETY: forwarded to the caller's obligations.
-        let handle = unsafe { world_mut(world) }?;
-
-        if pixels.is_null() {
-            return Err(AbyssError::NullArgument("pixels"));
-        }
-
-        // SAFETY: forwarded to the caller's obligation on `pixels`.
-        let pixels = unsafe { slice::from_raw_parts(pixels, pixels_len as usize) };
-
-        handle.world.set_paint_texture(id, width, height, pixels)
-    })
-}
-
-/// [`abyss_paint_texture`], its pixels drawn as squares however large it is drawn where `nearest`
-/// is one, rather than smoothed. See `abyss_core::paint::set_texture_sampled`.
-///
-/// # Safety
-///
-/// As [`abyss_paint_texture`].
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn abyss_paint_texture_sampled(
     world: *mut AbyssWorldHandle,

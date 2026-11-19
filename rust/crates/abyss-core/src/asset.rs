@@ -1006,11 +1006,6 @@ impl AssetRegistry {
         self.roots.shaders = folder;
     }
 
-    /// The folder shader files are read from.
-    pub fn shader_folder(&self) -> &std::path::Path {
-        &self.roots.shaders
-    }
-
     /// Reads a shader file out of the `shaders` folder and returns the id it is known by.
     ///
     /// **At once, not on the asset server's time**, unlike an image or a model: a shader is a few
@@ -1730,11 +1725,6 @@ impl AssetRegistry {
     pub fn shader_handle(&self, id: u64) -> AbyssResult<Handle<Shader>> {
         self.shaders.handle(id)
     }
-
-    /// How many shaders have ids now.
-    pub fn shader_count(&self) -> u32 {
-        self.shaders.len() as u32
-    }
 }
 
 /// Materials as files of their own, `.mat` files in the assets; see [`material_file`].
@@ -1742,11 +1732,6 @@ impl AssetRegistry {
     /// Where material files are read from from now on: the world's asset root on disk.
     pub fn set_asset_folder(&mut self, folder: PathBuf) {
         self.roots.assets = folder;
-    }
-
-    /// The world's asset root on disk, where a file of the assets is read from by its path.
-    pub fn asset_folder(&self) -> &std::path::Path {
-        &self.roots.assets
     }
 
     /// Reads the packages from `packages` from now on: the table the world's asset server reads

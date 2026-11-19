@@ -80,7 +80,7 @@ pub(crate) const DEFAULT_FONT: &[u8] =
     include_bytes!("../../../../assets/fonts/Roboto/Roboto-VariableFont_wdth,wght.ttf");
 
 /// The family name Roboto registers itself under, which the generic sans-serif family is pointed at.
-pub const DEFAULT_FONT_FAMILY: &str = "Roboto";
+pub(crate) const DEFAULT_FONT_FAMILY: &str = "Roboto";
 
 /// Adds Bevy's UI to a world with assets: layout, text, picking from the engine's pointer, focus and
 /// the unstyled controls. A world with no renderer lays its interface out and hits it as a drawn one

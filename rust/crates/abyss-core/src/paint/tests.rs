@@ -477,10 +477,12 @@ fn a_texture_can_be_replaced_at_a_different_size() {
     let mut world = headless();
     world.enable_painting().expect("assets are enabled");
 
-    world.set_paint_texture(1, 2, 2, &[0xff; 16]).expect("four white pixels");
+    world.set_paint_texture_sampled(1, 2, 2, &[0xff; 16], false).expect("four white pixels");
     assert!(world.has_paint_texture(1));
 
-    world.set_paint_texture(1, 4, 1, &[0x80; 16]).expect("the same bytes, a different shape");
+    world
+        .set_paint_texture_sampled(1, 4, 1, &[0x80; 16], false)
+        .expect("the same bytes, a different shape");
     assert!(world.has_paint_texture(1));
 }
 
@@ -597,7 +599,8 @@ fn a_texture_whose_pixels_do_not_match_its_size_is_refused() {
     let mut world = headless();
     world.enable_painting().expect("assets are enabled");
 
-    let error = world.set_paint_texture(1, 2, 2, &[0xff; 4]).expect_err("that is one pixel");
+    let error =
+        world.set_paint_texture_sampled(1, 2, 2, &[0xff; 4], false).expect_err("that is one pixel");
 
     let AbyssError::InvalidPaintFrame(why) = error else {
         panic!("wrong error");
@@ -613,7 +616,7 @@ fn a_texture_whose_pixels_do_not_match_its_size_is_refused() {
 fn a_smaller_frame_hides_the_layers_it_no_longer_needs() {
     let mut world = headless();
     world.enable_painting().expect("assets are enabled");
-    world.set_paint_texture(1, 1, 1, &[0xff; 4]).expect("one white pixel");
+    world.set_paint_texture_sampled(1, 1, 1, &[0xff; 4], false).expect("one white pixel");
 
     let (vertices, mut indices) = triangle();
     indices.extend_from_slice(&[0, 1, 2]);
