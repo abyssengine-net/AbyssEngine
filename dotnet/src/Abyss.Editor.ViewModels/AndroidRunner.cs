@@ -229,7 +229,7 @@ public sealed class AndroidRunner : IDisposable
     {
         using Process logcat = Process.Start(Start(adb, [.. on, "logcat", "-v", "tag", $"--pid={pid}", $"{Tag}:V", "AndroidRuntime:E", "libc:F", "*:S"]))
             ?? throw new IOException("adb logcat could not be started");
-        using CancellationTokenRegistration stopping = stop.Register(() => End(logcat));
+        using CancellationTokenRegistration stopping = stop.Register(() => ToolProcess.End(logcat));
         logcat.ErrorDataReceived += (_, _) => { };
         logcat.BeginErrorReadLine();
 
@@ -243,7 +243,7 @@ public sealed class AndroidRunner : IDisposable
                     if (!stop.IsCancellationRequested && Ran(adb, [.. on, "shell", "pidof", package], CancellationToken.None).Output.Trim().Split(' ').All(each => each != pid))
                     {
                         Log.Write(LogSeverity.Info, Source, $"{name} ended on {model}");
-                        End(logcat);
+                        ToolProcess.End(logcat);
                         return;
                     }
                 }
@@ -261,29 +261,12 @@ public sealed class AndroidRunner : IDisposable
         watching.Wait(TimeSpan.FromSeconds(5));
     }
 
-    /// <summary>Ends a process, where it has not ended on its own first.</summary>
-    private static void End(Process process)
-    {
-        try
-        {
-            process.Kill(entireProcessTree: true);
-        }
-        catch (Exception gone) when (gone is InvalidOperationException or Win32Exception)
-        {
-            // It ended on its own.
-        }
-    }
-
     /// <summary>Runs adb to its end, both its outputs read; ended where it is told to stop.</summary>
     private static (int ExitCode, string Output, string Errors) Ran(string adb, string[] arguments, CancellationToken stop)
     {
-        using Process process = Process.Start(Start(adb, arguments)) ?? throw new IOException($"adb could not be started at {adb}");
-        using CancellationTokenRegistration stopping = stop.Register(() => End(process));
-        Task<string> errors = process.StandardError.ReadToEndAsync(CancellationToken.None);
-        string output = process.StandardOutput.ReadToEnd();
-        process.WaitForExit();
+        (int ExitCode, string Output, string Errors) ran = ToolProcess.Run(adb, arguments, stop: stop);
         stop.ThrowIfCancellationRequested();
-        return (process.ExitCode, output, errors.Result);
+        return ran;
     }
 
     /// <summary>Runs adb to its end with nothing of its output read: what starts its server, which goes on after it.</summary>

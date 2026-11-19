@@ -1,5 +1,3 @@
-using System.ComponentModel;
-using System.Diagnostics;
 using System.Globalization;
 using System.Security.Cryptography.X509Certificates;
 using System.Text;
@@ -420,47 +418,6 @@ public static class IOSSigning
 
     /// <summary>Runs a tool to its end, both its outputs read, with <c>DEVELOPER_DIR</c> naming Xcode where <paramref name="developer"/> says.</summary>
     /// <exception cref="IOException">It could not be started.</exception>
-    internal static (int ExitCode, string Output, string Errors) Run(string tool, string[] arguments, string? developer = null, CancellationToken stop = default)
-    {
-        var start = new ProcessStartInfo(tool)
-        {
-            UseShellExecute = false,
-            CreateNoWindow = true,
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-        };
-        foreach (string argument in arguments)
-        {
-            start.ArgumentList.Add(argument);
-        }
-
-        if (developer is not null)
-        {
-            start.Environment["DEVELOPER_DIR"] = developer;
-        }
-
-        try
-        {
-            using Process process = Process.Start(start) ?? throw new IOException($"{tool} could not be started");
-            using CancellationTokenRegistration stopping = stop.Register(() =>
-            {
-                try
-                {
-                    process.Kill(entireProcessTree: true);
-                }
-                catch (Exception gone) when (gone is InvalidOperationException or Win32Exception)
-                {
-                    // It ended on its own.
-                }
-            });
-            Task<string> errors = process.StandardError.ReadToEndAsync(CancellationToken.None);
-            string output = process.StandardOutput.ReadToEnd();
-            process.WaitForExit();
-            return (process.ExitCode, output, errors.Result);
-        }
-        catch (Win32Exception missing)
-        {
-            throw new IOException($"{tool} could not be started: {missing.Message}", missing);
-        }
-    }
+    internal static (int ExitCode, string Output, string Errors) Run(string tool, string[] arguments, string? developer = null, CancellationToken stop = default) =>
+        ToolProcess.Run(tool, arguments, developer is null ? null : new Dictionary<string, string> { ["DEVELOPER_DIR"] = developer }, stop);
 }

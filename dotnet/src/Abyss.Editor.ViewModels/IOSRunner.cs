@@ -474,17 +474,7 @@ public sealed partial class IOSRunner : IDisposable
 
         start.Environment["DEVELOPER_DIR"] = developer;
         using Process launch = Process.Start(start) ?? throw new IOException("devicectl could not be started");
-        using CancellationTokenRegistration stopping = stop.Register(() =>
-        {
-            try
-            {
-                launch.Kill(entireProcessTree: true);
-            }
-            catch (Exception gone) when (gone is InvalidOperationException or Win32Exception)
-            {
-                // It ended on its own.
-            }
-        });
+        using CancellationTokenRegistration stopping = stop.Register(() => ToolProcess.End(launch));
         // Both outputs are read at once, standard error's on a thread of the process's own.
         var console = new DeviceConsole(name, device);
         var gate = new Lock();
@@ -662,35 +652,8 @@ public sealed partial class IOSRunner : IDisposable
     /// <summary>Runs <paramref name="tool"/> to its end with <c>DEVELOPER_DIR</c> naming the Xcode, both its outputs read; ended where it is told to stop.</summary>
     private static (int ExitCode, string Output, string Errors) Ran(string tool, string[] arguments, CancellationToken stop, string developer)
     {
-        var start = new ProcessStartInfo(tool)
-        {
-            UseShellExecute = false,
-            CreateNoWindow = true,
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-        };
-        foreach (string argument in arguments)
-        {
-            start.ArgumentList.Add(argument);
-        }
-
-        start.Environment["DEVELOPER_DIR"] = developer;
-        using Process process = Process.Start(start) ?? throw new IOException($"{tool} could not be started");
-        using CancellationTokenRegistration stopping = stop.Register(() =>
-        {
-            try
-            {
-                process.Kill(entireProcessTree: true);
-            }
-            catch (Exception gone) when (gone is InvalidOperationException or Win32Exception)
-            {
-                // It ended on its own.
-            }
-        });
-        Task<string> errors = process.StandardError.ReadToEndAsync(CancellationToken.None);
-        string output = process.StandardOutput.ReadToEnd();
-        process.WaitForExit();
+        (int ExitCode, string Output, string Errors) ran = IOSSigning.Run(tool, arguments, developer, stop);
         stop.ThrowIfCancellationRequested();
-        return (process.ExitCode, output, errors.Result);
+        return ran;
     }
 }

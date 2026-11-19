@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using Abyss.Core;
 
 namespace Abyss.Editor.ViewModels;
@@ -244,37 +243,15 @@ public sealed class AndroidSigning
     private static (int Exit, string Output) Keytool(string javaHome, IEnumerable<string> arguments, Dictionary<string, string> environment)
     {
         string keytool = Path.Combine(javaHome, "bin", OperatingSystem.IsWindows() ? "keytool.exe" : "keytool");
-        var start = new ProcessStartInfo(keytool)
-        {
-            UseShellExecute = false,
-            CreateNoWindow = true,
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-        };
-
-        // In English whatever the computer speaks, as what it says is read here.
-        start.ArgumentList.Add("-J-Duser.language=en");
-        foreach (string argument in arguments)
-        {
-            start.ArgumentList.Add(argument);
-        }
-
-        foreach ((string name, string value) in environment)
-        {
-            start.Environment[name] = value;
-        }
-
         try
         {
-            using Process process = Process.Start(start) ?? throw new IOException("keytool did not start");
-            Task<string> errors = process.StandardError.ReadToEndAsync();
-            string output = process.StandardOutput.ReadToEnd();
-            process.WaitForExit();
-            return (process.ExitCode, output + "\n" + errors.Result);
+            // In English whatever the computer speaks, as what it says is read here.
+            (int exit, string output, string errors) = ToolProcess.Run(keytool, ["-J-Duser.language=en", .. arguments], environment);
+            return (exit, output + "\n" + errors);
         }
-        catch (Exception refused) when (refused is System.ComponentModel.Win32Exception or IOException)
+        catch (IOException refused)
         {
-            return (-1, $"keytool could not be run from {keytool}: {refused.Message}");
+            return (-1, $"keytool could not be run from {keytool}: {(refused.InnerException ?? refused).Message}");
         }
     }
 
