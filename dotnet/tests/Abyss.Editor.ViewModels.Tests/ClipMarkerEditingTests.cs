@@ -92,42 +92,42 @@ public sealed class ClipMarkerEditingTests : IDisposable
         import.Timeline.Pick(open);
         import.Timeline.Seek(0.5f);
         float end = import.Timeline.Duration;
-        import.AddMarker(" Wide ");
-        Assert.Equal([new ClipMarker(0.5f, "Wide")], import.MarkersOf("Open"));
+        import.Lanes.AddMarker(" Wide ");
+        Assert.Equal([new ClipMarker(0.5f, "Wide")], import.Lanes.MarkersOf("Open"));
         Assert.Equal(0, import.Timeline.PickedMarker);
         Assert.True(import.Changed);
 
         import.Timeline.Pick(close);
         import.Timeline.Seek(0.25f);
-        import.AddMarker("Ajar");
-        Assert.Equal(["Ajar", "Wide"], import.MarkerNames());
+        import.Lanes.AddMarker("Ajar");
+        Assert.Equal(["Ajar", "Wide"], import.Lanes.MarkerNames());
 
         import.Timeline.Pick(open);
         import.Timeline.Seek(0.25f);
-        import.AddMarker("Ajar");
-        Assert.Equal([new ClipMarker(0.25f, "Ajar"), new ClipMarker(0.5f, "Wide")], import.MarkersOf("Open"));
+        import.Lanes.AddMarker("Ajar");
+        Assert.Equal([new ClipMarker(0.25f, "Ajar"), new ClipMarker(0.5f, "Wide")], import.Lanes.MarkersOf("Open"));
         Assert.Equal(0, import.Timeline.PickedMarker);
-        Assert.Equal(["Ajar", "Wide"], import.MarkerNames());
+        Assert.Equal(["Ajar", "Wide"], import.Lanes.MarkerNames());
 
-        import.MoveMarker(1, 0.125f);
-        Assert.Equal([new ClipMarker(0.125f, "Wide"), new ClipMarker(0.25f, "Ajar")], import.MarkersOf("Open"));
+        import.Lanes.MoveMarker(1, 0.125f);
+        Assert.Equal([new ClipMarker(0.125f, "Wide"), new ClipMarker(0.25f, "Ajar")], import.Lanes.MarkersOf("Open"));
         Assert.Equal(0, import.Timeline.PickedMarker);
-        import.MoveMarker(0, 5f);
-        Assert.Equal(new ClipMarker(end, "Wide"), import.MarkersOf("Open")[1]);
+        import.Lanes.MoveMarker(0, 5f);
+        Assert.Equal(new ClipMarker(end, "Wide"), import.Lanes.MarkersOf("Open")[1]);
         Assert.Equal(1, import.Timeline.PickedMarker);
-        import.MoveMarker(1, float.NaN);
-        Assert.Equal(end, import.MarkersOf("Open")[1].Time);
+        import.Lanes.MoveMarker(1, float.NaN);
+        Assert.Equal(end, import.Lanes.MarkersOf("Open")[1].Time);
 
-        import.RenameMarker(0, " Shut ");
-        Assert.Equal([new ClipMarker(0.25f, "Shut"), new ClipMarker(end, "Wide")], import.MarkersOf("Open"));
+        import.Lanes.RenameMarker(0, " Shut ");
+        Assert.Equal([new ClipMarker(0.25f, "Shut"), new ClipMarker(end, "Wide")], import.Lanes.MarkersOf("Open"));
         Assert.Equal(0, import.Timeline.PickedMarker);
-        import.RenameMarker(0, "  ");
-        import.AddMarker("  ");
-        Assert.Equal(["Shut", "Wide"], import.MarkersOf("Open").Select(marker => marker.Name));
+        import.Lanes.RenameMarker(0, "  ");
+        import.Lanes.AddMarker("  ");
+        Assert.Equal(["Shut", "Wide"], import.Lanes.MarkersOf("Open").Select(marker => marker.Name));
 
-        import.RemoveMarker(0);
+        import.Lanes.RemoveMarker(0);
         Assert.Null(import.Timeline.PickedMarker);
-        Assert.Equal([new ClipMarker(end, "Wide")], import.MarkersOf("Open"));
+        Assert.Equal([new ClipMarker(end, "Wide")], import.Lanes.MarkersOf("Open"));
 
         Assert.True(import.Save());
         editor.Models.Finish();
@@ -147,7 +147,7 @@ public sealed class ClipMarkerEditingTests : IDisposable
     {
         (EditorViewModel _, ImportViewModel import) = Door();
         import.Timeline.Pick(import.Clips.Single(clip => clip.Name == "Close"));
-        import.AddMarker("Ajar");
+        import.Lanes.AddMarker("Ajar");
         import.Timeline.PickEvent(0);
         Assert.Null(import.Timeline.PickedMarker);
         import.Timeline.PickMarker(0);

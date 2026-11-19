@@ -205,7 +205,7 @@ public sealed partial class PanelsTests
 
         Click(gui, panels, Center(Reveal(gui, panels, "add-event")));
         Click(gui, panels, Center(Assert.NotNull(panels.PlaceOfMaterialItem("event-type:Creak"))));
-        Assert.Equal([new ClipEvent(0f, "Creak", "{}")], import.EventsOf("Open"));
+        Assert.Equal([new ClipEvent(0f, "Creak", "{}")], import.Lanes.EventsOf("Open"));
         Assert.Equal(0, import.Timeline.PickedEvent);
         Assert.NotNull(panels.PlaceOfMaterialItem("event:0"));
         Assert.NotNull(panels.PlaceOfMaterialItem("event-head"));
@@ -220,13 +220,13 @@ public sealed partial class PanelsTests
 
         Vector2 mark = Center(Reveal(gui, panels, "event:0"));
         DragTo(gui, panels, mark, mark + new Vector2(40f, 0f));
-        Assert.True(import.EventsOf("Open")[0].Time > 0.05f, $"{import.EventsOf("Open")[0]}");
+        Assert.True(import.Lanes.EventsOf("Open")[0].Time > 0.05f, $"{import.Lanes.EventsOf("Open")[0]}");
         Assert.Equal(0, import.Timeline.PickedEvent);
 
         Reveal(gui, panels, "event-delete");
         Centered(panels, "event-remove");
         Click(gui, panels, Center(Reveal(gui, panels, "event-delete")));
-        Assert.Empty(import.EventsOf("Open"));
+        Assert.Empty(import.Lanes.EventsOf("Open"));
         Assert.Null(panels.PlaceOfMaterialItem("event:0"));
     }
 
@@ -267,7 +267,7 @@ public sealed partial class PanelsTests
         Assert.NotNull(panels.PlaceOfMaterialItem("marker-new"));
         Type(gui, panels, "LeftDown");
         Press(gui, panels, Key.Enter);
-        Assert.Equal([new ClipMarker(0f, "LeftDown")], import.MarkersOf("Open"));
+        Assert.Equal([new ClipMarker(0f, "LeftDown")], import.Lanes.MarkersOf("Open"));
         Assert.Equal(0, import.Timeline.PickedMarker);
         Assert.NotNull(panels.PlaceOfMaterialItem("marker:0"));
         Assert.NotNull(panels.PlaceOfMaterialItem("marker-head"));
@@ -278,29 +278,29 @@ public sealed partial class PanelsTests
         Assert.NotNull(panels.PlaceOfMaterialItem("marker-name:LeftDown"));
         Type(gui, panels, "RightDown");
         Press(gui, panels, Key.Enter);
-        Assert.Equal([new ClipMarker(0f, "LeftDown"), new ClipMarker(0.5f, "RightDown")], import.MarkersOf("Open"));
+        Assert.Equal([new ClipMarker(0f, "LeftDown"), new ClipMarker(0.5f, "RightDown")], import.Lanes.MarkersOf("Open"));
         Assert.Equal(1, import.Timeline.PickedMarker);
 
         import.Timeline.Seek(0.25f);
         Click(gui, panels, Center(Reveal(gui, panels, "add-marker")));
         Click(gui, panels, Center(Assert.NotNull(panels.PlaceOfMaterialItem("marker-name:LeftDown"))));
-        Assert.Equal([new ClipMarker(0f, "LeftDown"), new ClipMarker(0.25f, "LeftDown"), new ClipMarker(0.5f, "RightDown")], import.MarkersOf("Open"));
+        Assert.Equal([new ClipMarker(0f, "LeftDown"), new ClipMarker(0.25f, "LeftDown"), new ClipMarker(0.5f, "RightDown")], import.Lanes.MarkersOf("Open"));
         Assert.Equal(1, import.Timeline.PickedMarker);
 
         Click(gui, panels, Center(Reveal(gui, panels, "marker:0")));
         Assert.Equal(0, import.Timeline.PickedMarker);
         Click(gui, panels, Center(Reveal(gui, panels, "marker-names")));
         Click(gui, panels, Center(Assert.NotNull(panels.PlaceOfMaterialItem("marker-rename:RightDown"))));
-        Assert.Equal(["RightDown", "LeftDown", "RightDown"], import.MarkersOf("Open").Select(marker => marker.Name));
+        Assert.Equal(["RightDown", "LeftDown", "RightDown"], import.Lanes.MarkersOf("Open").Select(marker => marker.Name));
 
         Vector2 last = Center(Reveal(gui, panels, "marker:2"));
         DragTo(gui, panels, last, last + new Vector2(30f, 0f));
         Assert.Equal(2, import.Timeline.PickedMarker);
-        Assert.True(import.MarkersOf("Open")[2].Time > 0.55f, $"{import.MarkersOf("Open")[2]}");
+        Assert.True(import.Lanes.MarkersOf("Open")[2].Time > 0.55f, $"{import.Lanes.MarkersOf("Open")[2]}");
         Reveal(gui, panels, "marker-delete");
         Centered(panels, "marker-remove");
         Click(gui, panels, Center(Reveal(gui, panels, "marker-delete")));
-        Assert.Equal([new ClipMarker(0f, "RightDown"), new ClipMarker(0.25f, "LeftDown")], import.MarkersOf("Open"));
+        Assert.Equal([new ClipMarker(0f, "RightDown"), new ClipMarker(0.25f, "LeftDown")], import.Lanes.MarkersOf("Open"));
         Assert.Null(panels.PlaceOfMaterialItem("marker-head"));
 
         Click(gui, panels, Center(Reveal(gui, panels, "marker:1")));
@@ -308,7 +308,7 @@ public sealed partial class PanelsTests
         Press(gui, panels, Key.End);
         Type(gui, panels, "Late");
         Press(gui, panels, Key.Enter);
-        Assert.Equal([new ClipMarker(0f, "RightDown"), new ClipMarker(0.25f, "LeftDownLate")], import.MarkersOf("Open"));
+        Assert.Equal([new ClipMarker(0f, "RightDown"), new ClipMarker(0.25f, "LeftDownLate")], import.Lanes.MarkersOf("Open"));
     }
 
     /// <summary>A hinge, as a game declares one, registered by hand with the table the generator would measure.</summary>
@@ -357,7 +357,7 @@ public sealed partial class PanelsTests
         Click(gui, panels, Center(Reveal(gui, panels, "add-curve")));
         Assert.NotNull(panels.PlaceOfMaterialItem("curve-field:Hinged.Turns"));
         Click(gui, panels, Center(Assert.NotNull(panels.PlaceOfMaterialItem("curve-field:Hinged.Open"))));
-        Assert.Equal([new ClipCurve("Hinged.Open", false, [new CurveKey(0f, 0f)])], import.CurvesOf("Open"));
+        Assert.Equal([new ClipCurve("Hinged.Open", false, [new CurveKey(0f, 0f)])], import.Lanes.CurvesOf("Open"));
         Assert.Equal((0, 0), (import.Timeline.PickedCurve, import.Timeline.PickedKey));
         Assert.NotNull(panels.PlaceOfMaterialItem("curve:0"));
         Assert.NotNull(panels.PlaceOfMaterialItem("key:0:0"));
@@ -371,31 +371,31 @@ public sealed partial class PanelsTests
         Centered(panels, "key-remove");
 
         Click(gui, panels, Center(Reveal(gui, panels, "curve-smooth")));
-        Assert.True(import.CurvesOf("Open")[0].Smooth);
+        Assert.True(import.Lanes.CurvesOf("Open")[0].Smooth);
 
         import.Timeline.Seek(0.5f);
         Click(gui, panels, Center(Reveal(gui, panels, "curve-add-key")));
-        Assert.Equal([0f, 0.5f], import.CurvesOf("Open")[0].Keys.Select(key => key.Time));
+        Assert.Equal([0f, 0.5f], import.Lanes.CurvesOf("Open")[0].Keys.Select(key => key.Time));
         Assert.Equal(1, import.Timeline.PickedKey);
         Assert.NotNull(panels.PlaceOfMaterialItem("key:0:1"));
 
         Click(gui, panels, Center(Reveal(gui, panels, "key:0:0")));
         Assert.Equal((0, 0), (import.Timeline.PickedCurve, import.Timeline.PickedKey));
-        Assert.Equal([0f, 0.5f], import.CurvesOf("Open")[0].Keys.Select(key => key.Time));
+        Assert.Equal([0f, 0.5f], import.Lanes.CurvesOf("Open")[0].Keys.Select(key => key.Time));
 
         Vector2 second = Center(Reveal(gui, panels, "key:0:1"));
         DragTo(gui, panels, second, second + new Vector2(30f, -8f));
         Assert.Equal(1, import.Timeline.PickedKey);
-        CurveKey dragged = import.CurvesOf("Open")[0].Keys[1];
+        CurveKey dragged = import.Lanes.CurvesOf("Open")[0].Keys[1];
         Assert.True(dragged.Time > 0.55f && dragged.Value > 0.05f, $"{dragged}");
 
         Click(gui, panels, Center(Reveal(gui, panels, "key:0:0")));
         Click(gui, panels, Center(Reveal(gui, panels, "key-delete")));
-        Assert.Equal([dragged], import.CurvesOf("Open")[0].Keys);
+        Assert.Equal([dragged], import.Lanes.CurvesOf("Open")[0].Keys);
         Assert.Null(panels.PlaceOfMaterialItem("key-value"));
 
         Click(gui, panels, Center(Reveal(gui, panels, "curve-delete")));
-        Assert.Empty(import.CurvesOf("Open"));
+        Assert.Empty(import.Lanes.CurvesOf("Open"));
         Assert.Null(panels.PlaceOfMaterialItem("curve:0"));
     }
 

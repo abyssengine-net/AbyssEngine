@@ -103,36 +103,36 @@ public sealed class ClipEventEditingTests : IDisposable
 
         import.Timeline.Pick(import.Clips.Single(clip => clip.Name == "Open"));
         import.Timeline.Seek(0.4f);
-        import.AddEvent("Creak");
-        Assert.Equal([new ClipEvent(0.4f, "Creak", "{}")], import.EventsOf("Open"));
+        import.Lanes.AddEvent("Creak");
+        Assert.Equal([new ClipEvent(0.4f, "Creak", "{}")], import.Lanes.EventsOf("Open"));
         Assert.Equal(0, import.Timeline.PickedEvent);
         Assert.True(import.Changed);
 
-        ClipEventViewModel picked = Assert.IsType<ClipEventViewModel>(import.PickedEvent);
+        ClipEventViewModel picked = Assert.IsType<ClipEventViewModel>(import.Lanes.PickedEvent);
         Assert.True(picked.Known);
         Assert.Equal(["Loudness", "Times"], picked.Fields.Select(field => field.Name));
         Assert.Equal(0d, picked.Fields[0].Values[0].Value);
 
         picked.Fields[0].Values[0].Value = 0.5;
-        Assert.Equal("""{"Loudness":0.5,"Times":0}""", import.EventsOf("Open")[0].Fields);
-        Assert.Same(picked, import.PickedEvent);
+        Assert.Equal("""{"Loudness":0.5,"Times":0}""", import.Lanes.EventsOf("Open")[0].Fields);
+        Assert.Same(picked, import.Lanes.PickedEvent);
 
         import.Timeline.Seek(0.2f);
-        import.AddEvent("Creak");
-        Assert.Equal([0.2f, 0.4f], import.EventsOf("Open").Select(placed => placed.Time));
+        import.Lanes.AddEvent("Creak");
+        Assert.Equal([0.2f, 0.4f], import.Lanes.EventsOf("Open").Select(placed => placed.Time));
         Assert.Equal(0, import.Timeline.PickedEvent);
 
         import.Timeline.PickEvent(1);
-        import.MoveEvent(1, 0.1f);
-        Assert.Equal([(0.1f, 0.5)], import.EventsOf("Open").Where(placed => placed.Fields.Contains("0.5", StringComparison.Ordinal)).Select(placed => (placed.Time, 0.5)));
+        import.Lanes.MoveEvent(1, 0.1f);
+        Assert.Equal([(0.1f, 0.5)], import.Lanes.EventsOf("Open").Where(placed => placed.Fields.Contains("0.5", StringComparison.Ordinal)).Select(placed => (placed.Time, 0.5)));
         Assert.Equal(0, import.Timeline.PickedEvent);
-        import.MoveEvent(0, 5f);
-        Assert.Equal([0.2f, 0.8f], import.EventsOf("Open").Select(placed => placed.Time));
+        import.Lanes.MoveEvent(0, 5f);
+        Assert.Equal([0.2f, 0.8f], import.Lanes.EventsOf("Open").Select(placed => placed.Time));
         Assert.Equal(1, import.Timeline.PickedEvent);
 
-        import.RemoveEvent(0);
+        import.Lanes.RemoveEvent(0);
         Assert.Null(import.Timeline.PickedEvent);
-        Assert.Null(import.PickedEvent);
+        Assert.Null(import.Lanes.PickedEvent);
 
         Assert.True(import.Save());
         editor.Models.Finish();
@@ -169,9 +169,9 @@ public sealed class ClipEventEditingTests : IDisposable
     {
         (World _, EditorViewModel editor, ImportViewModel import) = Door();
         import.Timeline.Pick(import.Clips.Single(clip => clip.Name == "Close"));
-        import.AddEvent("Ghost");
+        import.Lanes.AddEvent("Ghost");
 
-        ClipEventViewModel picked = Assert.IsType<ClipEventViewModel>(import.PickedEvent);
+        ClipEventViewModel picked = Assert.IsType<ClipEventViewModel>(import.Lanes.PickedEvent);
         Assert.False(picked.Known);
         Assert.Empty(picked.Fields);
         Assert.Equal("{}", picked.Event.Fields);

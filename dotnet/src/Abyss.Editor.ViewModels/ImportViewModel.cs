@@ -681,12 +681,6 @@ public sealed class ImportViewModel : InspectedFileViewModel, ITextureImportSett
     /// <summary>The picked clip's events, sync markers and curves as its lanes edit them; see <see cref="ClipLanes"/>.</summary>
     public ClipLanes Lanes { get; }
 
-    /// <inheritdoc cref="ClipLanes.CurvesOf"/>
-    public IReadOnlyList<ClipCurve> CurvesOf(string clip) => Lanes.CurvesOf(clip);
-
-    /// <inheritdoc cref="ClipLanes.AddCurve"/>
-    public void AddCurve(string field) => Lanes.AddCurve(field);
-
     /// <summary>
     /// The blend shapes of a model's meshes, each by the path down to the node drawing it, as its
     /// clips name its nodes, and its name; each node's shapes in its mesh's order.
@@ -712,54 +706,6 @@ public sealed class ImportViewModel : InspectedFileViewModel, ITextureImportSett
 
         return shapes;
     }
-
-    /// <inheritdoc cref="ClipLanes.RemoveCurve"/>
-    public void RemoveCurve(int curve) => Lanes.RemoveCurve(curve);
-
-    /// <inheritdoc cref="ClipLanes.SetSmooth"/>
-    public void SetSmooth(int curve, bool smooth) => Lanes.SetSmooth(curve, smooth);
-
-    /// <inheritdoc cref="ClipLanes.AddKey"/>
-    public void AddKey(int curve) => Lanes.AddKey(curve);
-
-    /// <inheritdoc cref="ClipLanes.MoveKey"/>
-    public void MoveKey(int curve, int key, float time, float value) => Lanes.MoveKey(curve, key, time, value);
-
-    /// <inheritdoc cref="ClipLanes.RemoveKey"/>
-    public void RemoveKey(int curve, int key) => Lanes.RemoveKey(curve, key);
-
-    /// <inheritdoc cref="ClipLanes.MarkersOf"/>
-    public IReadOnlyList<ClipMarker> MarkersOf(string clip) => Lanes.MarkersOf(clip);
-
-    /// <inheritdoc cref="ClipLanes.MarkerNames"/>
-    public IReadOnlyList<string> MarkerNames() => Lanes.MarkerNames();
-
-    /// <inheritdoc cref="ClipLanes.AddMarker"/>
-    public void AddMarker(string name) => Lanes.AddMarker(name);
-
-    /// <inheritdoc cref="ClipLanes.MoveMarker"/>
-    public void MoveMarker(int index, float time) => Lanes.MoveMarker(index, time);
-
-    /// <inheritdoc cref="ClipLanes.RenameMarker"/>
-    public void RenameMarker(int index, string name) => Lanes.RenameMarker(index, name);
-
-    /// <inheritdoc cref="ClipLanes.RemoveMarker"/>
-    public void RemoveMarker(int index) => Lanes.RemoveMarker(index);
-
-    /// <inheritdoc cref="ClipLanes.EventsOf"/>
-    public IReadOnlyList<ClipEvent> EventsOf(string clip) => Lanes.EventsOf(clip);
-
-    /// <inheritdoc cref="ClipLanes.AddEvent"/>
-    public void AddEvent(string type) => Lanes.AddEvent(type);
-
-    /// <inheritdoc cref="ClipLanes.MoveEvent"/>
-    public void MoveEvent(int index, float time) => Lanes.MoveEvent(index, time);
-
-    /// <inheritdoc cref="ClipLanes.RemoveEvent"/>
-    public void RemoveEvent(int index) => Lanes.RemoveEvent(index);
-
-    /// <inheritdoc cref="ClipLanes.PickedEvent"/>
-    public ClipEventViewModel? PickedEvent => Lanes.PickedEvent;
 
     /// <summary>Whether a clip loops, as the settings shown say: its Loop, which a clip starts without.</summary>
     /// <param name="clip">The clip, by its name.</param>

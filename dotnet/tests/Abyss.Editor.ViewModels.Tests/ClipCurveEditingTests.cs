@@ -121,33 +121,33 @@ public sealed class ClipCurveEditingTests : IDisposable
 
         import.Timeline.Pick(import.Clips.Single(clip => clip.Name == "Open"));
         import.Timeline.Seek(0.25f);
-        import.AddCurve("Hinged.Open");
-        Assert.Equal([new CurveKey(0.25f, 0f)], import.CurvesOf("Open").Single().Keys);
+        import.Lanes.AddCurve("Hinged.Open");
+        Assert.Equal([new CurveKey(0.25f, 0f)], import.Lanes.CurvesOf("Open").Single().Keys);
         Assert.Equal((0, 0), (import.Timeline.PickedCurve, import.Timeline.PickedKey));
         Assert.True(import.Changed);
-        import.AddCurve("Hinged.Open");
-        Assert.Single(import.CurvesOf("Open"));
+        import.Lanes.AddCurve("Hinged.Open");
+        Assert.Single(import.Lanes.CurvesOf("Open"));
 
         import.Timeline.Seek(0.75f);
-        import.AddKey(0);
+        import.Lanes.AddKey(0);
         Assert.Equal((0, 1), (import.Timeline.PickedCurve, import.Timeline.PickedKey));
-        import.MoveKey(0, 1, 0.75f, 1f);
+        import.Lanes.MoveKey(0, 1, 0.75f, 1f);
         import.Timeline.Seek(0.5f);
-        import.AddKey(0);
-        Assert.Equal([new CurveKey(0.25f, 0f), new CurveKey(0.5f, 0.5f), new CurveKey(0.75f, 1f)], import.CurvesOf("Open")[0].Keys);
+        import.Lanes.AddKey(0);
+        Assert.Equal([new CurveKey(0.25f, 0f), new CurveKey(0.5f, 0.5f), new CurveKey(0.75f, 1f)], import.Lanes.CurvesOf("Open")[0].Keys);
         Assert.Equal(1, import.Timeline.PickedKey);
-        import.AddKey(0);
-        Assert.Equal(3, import.CurvesOf("Open")[0].Keys.Count);
+        import.Lanes.AddKey(0);
+        Assert.Equal(3, import.Lanes.CurvesOf("Open")[0].Keys.Count);
 
-        import.MoveKey(0, 0, 5f, 2f);
-        Assert.Equal([new CurveKey(0.5f, 0.5f), new CurveKey(0.75f, 1f), new CurveKey(import.Timeline.Duration, 2f)], import.CurvesOf("Open")[0].Keys);
+        import.Lanes.MoveKey(0, 0, 5f, 2f);
+        Assert.Equal([new CurveKey(0.5f, 0.5f), new CurveKey(0.75f, 1f), new CurveKey(import.Timeline.Duration, 2f)], import.Lanes.CurvesOf("Open")[0].Keys);
         Assert.Equal(2, import.Timeline.PickedKey);
-        import.MoveKey(0, 2, float.NaN, 0f);
-        Assert.Equal(2f, import.CurvesOf("Open")[0].Keys[2].Value);
+        import.Lanes.MoveKey(0, 2, float.NaN, 0f);
+        Assert.Equal(2f, import.Lanes.CurvesOf("Open")[0].Keys[2].Value);
 
-        import.SetSmooth(0, true);
-        Assert.True(import.CurvesOf("Open")[0].Smooth);
-        import.RemoveKey(0, 2);
+        import.Lanes.SetSmooth(0, true);
+        Assert.True(import.Lanes.CurvesOf("Open")[0].Smooth);
+        import.Lanes.RemoveKey(0, 2);
         Assert.Equal((0, (int?)null), (import.Timeline.PickedCurve, import.Timeline.PickedKey));
 
         Assert.True(import.Save());
@@ -169,12 +169,12 @@ public sealed class ClipCurveEditingTests : IDisposable
     {
         (World _, EditorViewModel _, ImportViewModel import) = Door();
         import.Timeline.Pick(import.Clips.Single(clip => clip.Name == "Close"));
-        import.AddCurve("Hinged.Open");
-        import.AddCurve("Hinged.Turns");
-        Assert.Equal(["Hinged.Open", "Hinged.Turns"], import.CurvesOf("Close").Select(curve => curve.Field));
+        import.Lanes.AddCurve("Hinged.Open");
+        import.Lanes.AddCurve("Hinged.Turns");
+        Assert.Equal(["Hinged.Open", "Hinged.Turns"], import.Lanes.CurvesOf("Close").Select(curve => curve.Field));
 
-        import.RemoveKey(0, 0);
-        Assert.Equal(["Hinged.Turns"], import.CurvesOf("Close").Select(curve => curve.Field));
+        import.Lanes.RemoveKey(0, 0);
+        Assert.Equal(["Hinged.Turns"], import.Lanes.CurvesOf("Close").Select(curve => curve.Field));
         Assert.Null(import.Timeline.PickedCurve);
 
         import.Timeline.PickCurve(0, 0);
@@ -187,8 +187,8 @@ public sealed class ClipCurveEditingTests : IDisposable
 
         import.Timeline.Pick(import.Clips.Single(clip => clip.Name == "Close"));
         import.Timeline.PickCurve(0);
-        import.RemoveCurve(0);
-        Assert.Empty(import.CurvesOf("Close"));
+        import.Lanes.RemoveCurve(0);
+        Assert.Empty(import.Lanes.CurvesOf("Close"));
         Assert.Null(import.Timeline.PickedCurve);
         Assert.False(import.Changed);
     }
@@ -247,9 +247,9 @@ public sealed class ClipCurveEditingTests : IDisposable
         (World _, EditorViewModel _, ImportViewModel import) = Door();
         import.Timeline.Pick(import.Clips.Single(clip => clip.Name == "Open"));
         import.Lanes.AddShapeCurve(new CurveShape("Head", "Smile"));
-        ClipCurve curve = Assert.Single(import.CurvesOf("Open"));
+        ClipCurve curve = Assert.Single(import.Lanes.CurvesOf("Open"));
         Assert.Equal(("BlendShapes.Smile", "Head"), (curve.Field, curve.Path));
         import.Lanes.AddShapeCurve(new CurveShape("Head", "Smile"));
-        Assert.Single(import.CurvesOf("Open"));
+        Assert.Single(import.Lanes.CurvesOf("Open"));
     }
 }
