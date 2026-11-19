@@ -355,8 +355,7 @@ public sealed class StringTable
     /// <summary>The table as its file holds it: its entries in order, each language's text by its code in code order.</summary>
     public string ToJson()
     {
-        using var buffer = new MemoryStream();
-        using (var writer = new Utf8JsonWriter(buffer, JsonFiles.Options))
+        return JsonFiles.FileText(writer =>
         {
             writer.WriteStartObject();
             writer.WriteNumber("abyssStrings", CurrentVersion);
@@ -404,9 +403,7 @@ public sealed class StringTable
 
             writer.WriteEndObject();
             writer.WriteEndObject();
-        }
-
-        return Encoding.UTF8.GetString(buffer.ToArray()) + "\n";
+        }, JsonFiles.Options);
     }
 
     /// <summary>

@@ -341,16 +341,13 @@ public sealed unsafe class Preferences
     public static string ToJson(IPreferencesData preferences)
     {
         ArgumentNullException.ThrowIfNull(preferences);
-        using var buffer = new MemoryStream();
-        using (var writer = new Utf8JsonWriter(buffer, JsonFiles.Options))
+        return JsonFiles.FileText(writer =>
         {
             writer.WriteStartObject();
             writer.WriteNumber("abyssPreferences", CurrentVersion);
             preferences.WritePreferences(writer);
             writer.WriteEndObject();
-        }
-
-        return Encoding.UTF8.GetString(buffer.ToArray()) + "\n";
+        }, JsonFiles.Options);
     }
 
     private static string FileOf<T>()

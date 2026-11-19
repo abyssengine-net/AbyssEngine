@@ -1,4 +1,3 @@
-using System.Text;
 using System.Text.Json;
 using Abyss.Native;
 
@@ -197,8 +196,7 @@ public sealed class LayerSettings
     /// <summary>The layers as their file holds them, the named ones but Default, in order.</summary>
     public string ToJson()
     {
-        using var buffer = new MemoryStream();
-        using (var writer = new Utf8JsonWriter(buffer, JsonFiles.Options))
+        return JsonFiles.FileText(writer =>
         {
             writer.WriteStartObject();
             writer.WriteNumber("abyssLayers", CurrentVersion);
@@ -213,9 +211,7 @@ public sealed class LayerSettings
 
             writer.WriteEndArray();
             writer.WriteEndObject();
-        }
-
-        return Encoding.UTF8.GetString(buffer.ToArray()) + "\n";
+        }, JsonFiles.Options);
     }
 
     /// <summary>Writes the layers into a game's folder.</summary>

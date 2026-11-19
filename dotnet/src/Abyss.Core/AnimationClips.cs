@@ -240,8 +240,7 @@ public sealed class AnimationClipDocument
     /// <summary>The file's text: two spaces in, its keys in one order, a list with nothing in it left out.</summary>
     public string Text()
     {
-        using var stream = new MemoryStream();
-        using (var json = new Utf8JsonWriter(stream, new JsonWriterOptions { Indented = true, NewLine = "\n", Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping }))
+        return JsonFiles.FileText(json =>
         {
             json.WriteStartObject();
             json.WriteNumber(AnimationClipFiles.Key, AnimationClipFiles.Version);
@@ -314,9 +313,7 @@ public sealed class AnimationClipDocument
             }
 
             json.WriteEndObject();
-        }
-
-        return Encoding.UTF8.GetString(stream.ToArray()) + "\n";
+        }, new JsonWriterOptions { Indented = true, NewLine = "\n", Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping });
     }
 
     private static IEnumerable<JsonElement> Items(JsonElement owner, string key)

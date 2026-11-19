@@ -39,13 +39,10 @@ public sealed record ClipEvent(float Time, string Type, string Fields)
     /// <summary>JSON as short as it is written with no spaces between its parts.</summary>
     private static string Compact(System.Text.Json.JsonElement element)
     {
-        using var buffer = new MemoryStream();
-        using (var writer = new System.Text.Json.Utf8JsonWriter(buffer))
+        return JsonFiles.Text(writer =>
         {
             element.WriteTo(writer);
-        }
-
-        return System.Text.Encoding.UTF8.GetString(buffer.ToArray());
+        });
     }
 }
 

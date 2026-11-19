@@ -102,12 +102,7 @@ public sealed class AssetCatalog
     /// <summary>The catalog as the words a pack keeps it in.</summary>
     public string ToJson()
     {
-        using var stream = new MemoryStream();
-        using (var writer = new Utf8JsonWriter(stream, new JsonWriterOptions
-        {
-            Indented = true,
-            Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
-        }))
+        return JsonFiles.Text(writer =>
         {
             writer.WriteStartObject();
             writer.WriteNumber("abyssCatalog", Version);
@@ -137,9 +132,11 @@ public sealed class AssetCatalog
 
             writer.WriteEndArray();
             writer.WriteEndObject();
-        }
-
-        return System.Text.Encoding.UTF8.GetString(stream.ToArray());
+        }, new JsonWriterOptions
+        {
+            Indented = true,
+            Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
+        });
     }
 
     /// <summary>A catalog from its words.</summary>

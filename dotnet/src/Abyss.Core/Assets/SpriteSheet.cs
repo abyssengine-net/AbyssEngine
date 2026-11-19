@@ -1,6 +1,5 @@
 using System.Globalization;
 using System.Numerics;
-using System.Text;
 using System.Text.Json;
 using Abyss.Native;
 
@@ -216,8 +215,7 @@ public sealed record SpriteSheet(SpriteMode Mode, int Width, int Height, IReadOn
                 && slice.X + slice.Width <= width && slice.Y + slice.Height <= height)]
             : [];
 
-        using var stream = new MemoryStream();
-        using (var writer = new Utf8JsonWriter(stream))
+        return JsonFiles.Text(writer =>
         {
             writer.WriteStartObject();
             if (sized)
@@ -236,9 +234,7 @@ public sealed record SpriteSheet(SpriteMode Mode, int Width, int Height, IReadOn
             }
 
             writer.WriteEndObject();
-        }
-
-        return Encoding.UTF8.GetString(stream.ToArray());
+        });
     }
 
     /// <summary>Writes what it says into a sidecar's import block, only where it says something.</summary>

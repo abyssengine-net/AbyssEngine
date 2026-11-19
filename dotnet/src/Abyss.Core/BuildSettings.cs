@@ -1,4 +1,3 @@
-using System.Text;
 using System.Text.Json;
 
 namespace Abyss.Core;
@@ -180,8 +179,7 @@ public sealed class BuildSettings
     /// <summary>The settings as their file holds them: only what differs from what a build assumes, and every scene.</summary>
     public string ToJson()
     {
-        using var buffer = new MemoryStream();
-        using (var writer = new Utf8JsonWriter(buffer, JsonFiles.Options))
+        return JsonFiles.FileText(writer =>
         {
             writer.WriteStartObject();
             writer.WriteNumber("abyssBuild", CurrentVersion);
@@ -246,9 +244,7 @@ public sealed class BuildSettings
 
             writer.WriteEndArray();
             writer.WriteEndObject();
-        }
-
-        return Encoding.UTF8.GetString(buffer.ToArray()) + "\n";
+        }, JsonFiles.Options);
     }
 
     /// <summary>Writes the settings into a game's folder, making its settings folder if it has none.</summary>

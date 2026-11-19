@@ -201,16 +201,13 @@ public static unsafe class StyleSheetText
 
     private static string Edit(string op, Action<Utf8JsonWriter> fields)
     {
-        using var stream = new MemoryStream();
-        using (var writer = new Utf8JsonWriter(stream))
+        return JsonFiles.Text(writer =>
         {
             writer.WriteStartObject();
             writer.WriteString("op", op);
             fields(writer);
             writer.WriteEndObject();
-        }
-
-        return Encoding.UTF8.GetString(stream.ToArray());
+        });
     }
 
     internal static IReadOnlyList<StyleProperty> ReadProperties(string json)

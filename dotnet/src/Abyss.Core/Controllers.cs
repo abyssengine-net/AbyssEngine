@@ -552,8 +552,7 @@ public sealed class ControllerDocument
     /// <remarks>A condition is written as it was typed, <c>&amp;&amp;</c> and <c>&lt;</c> as they are, not escaped for a web page.</remarks>
     public string Text()
     {
-        using var stream = new MemoryStream();
-        using (var json = new Utf8JsonWriter(stream, JsonFiles.Options))
+        return JsonFiles.FileText(json =>
         {
             json.WriteStartObject();
             json.WriteNumber(ControllerFiles.Key, ControllerFiles.Version);
@@ -671,9 +670,7 @@ public sealed class ControllerDocument
 
             json.WriteEndArray();
             json.WriteEndObject();
-        }
-
-        return Encoding.UTF8.GetString(stream.ToArray()) + "\n";
+        }, JsonFiles.Options);
     }
 
     private static void WriteBlend(Utf8JsonWriter json, BlendSpace blend)

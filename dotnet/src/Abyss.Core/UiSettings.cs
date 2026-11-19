@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Text;
 using System.Text.Json;
 using Abyss.Native;
 
@@ -116,13 +115,10 @@ public sealed class UiSettings
             return "null";
         }
 
-        using var buffer = new MemoryStream();
-        using (var writer = new Utf8JsonWriter(buffer))
+        return JsonFiles.Text(writer =>
         {
             WriteTheme(writer);
-        }
-
-        return Encoding.UTF8.GetString(buffer.ToArray());
+        });
     }
 
     private void WriteTheme(Utf8JsonWriter writer)
@@ -140,8 +136,7 @@ public sealed class UiSettings
     /// <summary>The settings as their file holds them.</summary>
     public string ToJson()
     {
-        using var buffer = new MemoryStream();
-        using (var writer = new Utf8JsonWriter(buffer, JsonFiles.Options))
+        return JsonFiles.FileText(writer =>
         {
             writer.WriteStartObject();
             writer.WriteNumber("abyssUi", CurrentVersion);
@@ -162,9 +157,7 @@ public sealed class UiSettings
             writer.WriteBoolean("scaled", Scaled);
             writer.WriteEndObject();
             writer.WriteEndObject();
-        }
-
-        return Encoding.UTF8.GetString(buffer.ToArray()) + "\n";
+        }, JsonFiles.Options);
     }
 
     /// <summary>Writes the settings into a game's folder.</summary>

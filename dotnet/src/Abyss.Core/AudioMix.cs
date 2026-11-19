@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Text;
 using System.Text.Json;
 
 namespace Abyss.Core;
@@ -262,8 +261,7 @@ public sealed class AudioMix
     /// <summary>The mix as its file holds it, which the engine reads as it is: what each bus says that a bus does not start with.</summary>
     public string ToJson()
     {
-        using var buffer = new MemoryStream();
-        using (var writer = new Utf8JsonWriter(buffer, JsonFiles.Options))
+        return JsonFiles.FileText(writer =>
         {
             writer.WriteStartObject();
             writer.WriteNumber("abyssAudio", CurrentVersion);
@@ -320,9 +318,7 @@ public sealed class AudioMix
 
             writer.WriteEndArray();
             writer.WriteEndObject();
-        }
-
-        return Encoding.UTF8.GetString(buffer.ToArray()) + "\n";
+        }, JsonFiles.Options);
     }
 
     /// <summary>An effect as the file holds it: its kind, <c>"on": false</c> where it is off, and every setting, a choice by its key.</summary>

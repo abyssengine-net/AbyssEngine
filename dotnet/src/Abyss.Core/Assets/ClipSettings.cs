@@ -302,8 +302,7 @@ public sealed record ClipSettings(bool Import, IReadOnlyList<string> Looped)
             return null;
         }
 
-        using var stream = new MemoryStream();
-        using (var writer = new Utf8JsonWriter(stream))
+        return JsonFiles.Text(writer =>
         {
             writer.WriteStartObject();
             if (!Import)
@@ -328,9 +327,7 @@ public sealed record ClipSettings(bool Import, IReadOnlyList<string> Looped)
             WriteRootMotion(writer);
             WriteCuts(writer);
             writer.WriteEndObject();
-        }
-
-        return System.Text.Encoding.UTF8.GetString(stream.ToArray());
+        });
     }
 
     /// <summary>

@@ -1,5 +1,4 @@
 using System.Runtime.InteropServices;
-using System.Text;
 using System.Text.Json;
 using Abyss.Native;
 
@@ -504,13 +503,10 @@ public sealed unsafe partial class World
 
     private static string ToJson(List<Rebinding> rebindings)
     {
-        using var buffer = new MemoryStream();
-        using (var writer = new Utf8JsonWriter(buffer))
+        return JsonFiles.Text(writer =>
         {
             WriteRebindings(writer, rebindings);
-        }
-
-        return Encoding.UTF8.GetString(buffer.ToArray());
+        });
     }
 
     private static void WriteRebindings(Utf8JsonWriter writer, List<Rebinding> rebindings)

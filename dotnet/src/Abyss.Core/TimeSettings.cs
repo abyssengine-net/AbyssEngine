@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Text;
 using System.Text.Json;
 using Abyss.Native;
 
@@ -141,8 +140,7 @@ public sealed class TimeSettings
     /// <summary>The settings as their file holds them.</summary>
     public string ToJson()
     {
-        using var buffer = new MemoryStream();
-        using (var writer = new Utf8JsonWriter(buffer, JsonFiles.Escaped))
+        return JsonFiles.FileText(writer =>
         {
             writer.WriteStartObject();
             writer.WriteNumber("abyssTime", CurrentVersion);
@@ -150,9 +148,7 @@ public sealed class TimeSettings
             writer.WriteNumber("maximumAllowedTimestep", MaximumAllowedTimestep);
             writer.WriteNumber("timeScale", TimeScale);
             writer.WriteEndObject();
-        }
-
-        return Encoding.UTF8.GetString(buffer.ToArray()) + "\n";
+        }, JsonFiles.Escaped);
     }
 
     /// <summary>Writes the settings into a game's folder.</summary>

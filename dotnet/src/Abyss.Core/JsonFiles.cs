@@ -42,4 +42,23 @@ internal static class JsonFiles
     /// <summary>The string the object <paramref name="element"/>'s <paramref name="name"/> holds; null where it holds none, or something else.</summary>
     internal static string? StringOrNull(JsonElement element, string name) =>
         element.TryGetProperty(name, out JsonElement value) && value.ValueKind == JsonValueKind.String ? value.GetString() : null;
+
+    /// <summary>What <paramref name="write"/> writes with <paramref name="options"/>, as UTF-8.</summary>
+    internal static byte[] Bytes(Action<Utf8JsonWriter> write, JsonWriterOptions options = default)
+    {
+        using var stream = new MemoryStream();
+        using (var writer = new Utf8JsonWriter(stream, options))
+        {
+            write(writer);
+        }
+
+        return stream.ToArray();
+    }
+
+    /// <summary>What <paramref name="write"/> writes with <paramref name="options"/>, as text.</summary>
+    internal static string Text(Action<Utf8JsonWriter> write, JsonWriterOptions options = default) =>
+        System.Text.Encoding.UTF8.GetString(Bytes(write, options));
+
+    /// <summary>What <paramref name="write"/> writes with <paramref name="options"/>, as a file's text: its last line ended.</summary>
+    internal static string FileText(Action<Utf8JsonWriter> write, JsonWriterOptions options = default) => Text(write, options) + "\n";
 }

@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Text;
 using System.Text.Json;
 using Abyss.Native;
 
@@ -183,8 +182,7 @@ public sealed class SortingLayers
     /// <summary>The list as its file holds it, which the engine reads as it is.</summary>
     public string ToJson()
     {
-        using var buffer = new MemoryStream();
-        using (var writer = new Utf8JsonWriter(buffer, JsonFiles.Options))
+        return JsonFiles.FileText(writer =>
         {
             writer.WriteStartObject();
             writer.WriteNumber("abyssSorting", CurrentVersion);
@@ -201,9 +199,7 @@ public sealed class SortingLayers
 
             writer.WriteEndArray();
             writer.WriteEndObject();
-        }
-
-        return Encoding.UTF8.GetString(buffer.ToArray()) + "\n";
+        }, JsonFiles.Options);
     }
 
     /// <summary>Writes the list into a game's folder.</summary>

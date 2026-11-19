@@ -1,4 +1,3 @@
-using System.Text;
 using System.Text.Json;
 
 namespace Abyss.Core;
@@ -81,8 +80,7 @@ public sealed class MaterialRemap : IEquatable<MaterialRemap>
             return string.Empty;
         }
 
-        using var stream = new MemoryStream();
-        using (var writer = new Utf8JsonWriter(stream))
+        return JsonFiles.Text(writer =>
         {
             writer.WriteStartObject();
             foreach ((string name, RemappedMaterial to) in _by)
@@ -91,9 +89,7 @@ public sealed class MaterialRemap : IEquatable<MaterialRemap>
             }
 
             writer.WriteEndObject();
-        }
-
-        return Encoding.UTF8.GetString(stream.ToArray());
+        });
     }
 
     /// <summary>Writes <c>"materials"</c> into a sidecar's import block, unless it says nothing.</summary>

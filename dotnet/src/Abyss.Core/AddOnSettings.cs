@@ -1,4 +1,3 @@
-using System.Text;
 using System.Text.Json;
 
 namespace Abyss.Core;
@@ -185,8 +184,7 @@ public sealed class AddOnSettings
     /// <summary>The settings as their file holds them.</summary>
     public string ToJson()
     {
-        using var buffer = new MemoryStream();
-        using (var writer = new Utf8JsonWriter(buffer, JsonFiles.Options))
+        return JsonFiles.FileText(writer =>
         {
             writer.WriteStartObject();
             writer.WriteNumber("abyssAddOns", CurrentVersion);
@@ -194,9 +192,7 @@ public sealed class AddOnSettings
             writer.WriteBoolean("checkOnStart", CheckOnStart);
             writer.WriteBoolean("hashedNames", HashedNames);
             writer.WriteEndObject();
-        }
-
-        return Encoding.UTF8.GetString(buffer.ToArray()) + "\n";
+        }, JsonFiles.Options);
     }
 
     /// <summary>Writes the settings into a game's folder.</summary>

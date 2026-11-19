@@ -799,8 +799,7 @@ public sealed class InputActions
     /// <summary>The actions as their file holds them, which the engine reads as it is.</summary>
     public string ToJson()
     {
-        using var buffer = new MemoryStream();
-        using (var writer = new Utf8JsonWriter(buffer, JsonFiles.Options))
+        return JsonFiles.FileText(writer =>
         {
             writer.WriteStartObject();
             writer.WriteNumber("abyssInput", CurrentVersion);
@@ -835,9 +834,7 @@ public sealed class InputActions
 
             writer.WriteEndArray();
             writer.WriteEndObject();
-        }
-
-        return Encoding.UTF8.GetString(buffer.ToArray()) + "\n";
+        }, JsonFiles.Options);
     }
 
     /// <summary>Writes the actions into a game's folder.</summary>

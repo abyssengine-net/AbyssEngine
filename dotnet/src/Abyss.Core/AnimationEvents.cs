@@ -1,5 +1,4 @@
 using System.Runtime.InteropServices;
-using System.Text;
 using System.Text.Json;
 using Abyss.Core.Scenes;
 
@@ -72,8 +71,7 @@ public static class ClipEventFields
     public static string Write(IEnumerable<(string Name, FieldValue[] Values)> fields)
     {
         ArgumentNullException.ThrowIfNull(fields);
-        using var buffer = new MemoryStream();
-        using (var writer = new Utf8JsonWriter(buffer))
+        return JsonFiles.Text(writer =>
         {
             writer.WriteStartObject();
             foreach ((string name, FieldValue[] values) in fields)
@@ -95,9 +93,7 @@ public static class ClipEventFields
             }
 
             writer.WriteEndObject();
-        }
-
-        return Encoding.UTF8.GetString(buffer.ToArray());
+        });
     }
 
     /// <summary>

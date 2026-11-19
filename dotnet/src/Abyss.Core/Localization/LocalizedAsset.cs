@@ -250,8 +250,7 @@ public sealed class LocalizedAsset
     /// <summary>Its file, as <see cref="Parse"/> reads it; with no identities where <paramref name="ids"/> is false, as a pack keeps it.</summary>
     public string ToJson(bool ids = true)
     {
-        using var buffer = new MemoryStream();
-        using (var writer = new Utf8JsonWriter(buffer, JsonFiles.Options))
+        return JsonFiles.FileText(writer =>
         {
             writer.WriteStartObject();
             writer.WriteNumber("abyssLocalized", CurrentVersion);
@@ -280,8 +279,6 @@ public sealed class LocalizedAsset
             }
 
             writer.WriteEndObject();
-        }
-
-        return System.Text.Encoding.UTF8.GetString(buffer.ToArray()) + "\n";
+        }, JsonFiles.Options);
     }
 }

@@ -224,8 +224,7 @@ public sealed class AddOnList
     /// <summary>The list as the words its file and the main pack hold.</summary>
     public string ToJson()
     {
-        using var stream = new MemoryStream();
-        using (var writer = new Utf8JsonWriter(stream, JsonFiles.Options))
+        return JsonFiles.FileText(writer =>
         {
             writer.WriteStartObject();
             writer.WriteNumber("abyssContent", CurrentVersion);
@@ -265,9 +264,7 @@ public sealed class AddOnList
 
             writer.WriteEndArray();
             writer.WriteEndObject();
-        }
-
-        return Encoding.UTF8.GetString(stream.ToArray()) + "\n";
+        }, JsonFiles.Options);
     }
 
     /// <summary>

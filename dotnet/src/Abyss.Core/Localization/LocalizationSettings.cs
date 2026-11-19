@@ -1,4 +1,3 @@
-using System.Text;
 using System.Text.Json;
 
 namespace Abyss.Core;
@@ -196,8 +195,7 @@ public sealed class LocalizationSettings
     /// <summary>The settings as their file holds them.</summary>
     public string ToJson()
     {
-        using var buffer = new MemoryStream();
-        using (var writer = new Utf8JsonWriter(buffer, JsonFiles.Escaped))
+        return JsonFiles.FileText(writer =>
         {
             writer.WriteStartObject();
             writer.WriteNumber("abyssLocalization", CurrentVersion);
@@ -224,9 +222,7 @@ public sealed class LocalizationSettings
             }
 
             writer.WriteEndObject();
-        }
-
-        return Encoding.UTF8.GetString(buffer.ToArray()) + "\n";
+        }, JsonFiles.Escaped);
     }
 
     /// <summary>Writes the settings into a game's folder.</summary>

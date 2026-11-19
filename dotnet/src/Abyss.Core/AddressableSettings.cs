@@ -143,8 +143,7 @@ public sealed class AddressableSettings
     /// <summary>The groups as the words the file holds.</summary>
     public string ToJson()
     {
-        using var stream = new MemoryStream();
-        using (var writer = new Utf8JsonWriter(stream, JsonFiles.Options))
+        return JsonFiles.FileText(writer =>
         {
             writer.WriteStartObject();
             writer.WriteNumber("abyssAddressables", CurrentVersion);
@@ -163,9 +162,7 @@ public sealed class AddressableSettings
 
             writer.WriteEndArray();
             writer.WriteEndObject();
-        }
-
-        return System.Text.Encoding.UTF8.GetString(stream.ToArray()) + "\n";
+        }, JsonFiles.Options);
     }
 
     /// <summary>Writes them into a game's folder, making its settings folder if it has none.</summary>
