@@ -155,7 +155,7 @@ public static class IOSBundle
             </dict>
             </plist>
 
-            """, new UTF8Encoding(false));
+            """.ReplaceLineEndings("\n"), new UTF8Encoding(false));
         return archive;
     }
 
@@ -204,7 +204,8 @@ public static class IOSBundle
     /// and files' timestamps and sizes, read of the app's own packs and the player's preferences in
     /// its container (C617.1).
     /// </summary>
-    public const string PrivacyManifest = """
+    /// <remarks>A raw string's lines end as its file's do, which a Windows checkout makes \r\n.</remarks>
+    public static string PrivacyManifest { get; } = """
         <?xml version="1.0" encoding="UTF-8"?>
         <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
         <plist version="1.0">
@@ -237,7 +238,7 @@ public static class IOSBundle
         </dict>
         </plist>
 
-        """;
+        """.ReplaceLineEndings("\n");
 
     /// <summary>The name of the app icon set in the asset catalog an app's icon is compiled from, as Xcode names its own.</summary>
     public const string IconSet = "AppIcon";
@@ -478,7 +479,8 @@ public static class IOSBundle
         Strings("UISupportedInterfaceOrientations~ipad", Orientations(ios.Orientation, pad: true));
 
         plist.Append("</dict>\n</plist>\n");
-        return plist.ToString();
+        // Its raw strings' lines end as this file's do, which a Windows checkout makes \r\n.
+        return plist.ToString().ReplaceLineEndings("\n");
     }
 
     /// <summary>

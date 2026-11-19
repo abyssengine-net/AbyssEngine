@@ -56,6 +56,8 @@ public sealed class IOSBundleTests : IDisposable
         System.Xml.Linq.XElement privacy = System.Xml.Linq.XDocument.Parse(File.ReadAllText(Path.Combine(app, IOSBundle.PrivacyManifestName))).Root!.Element("dict")!;
         Assert.Equal(["NSPrivacyAccessedAPITypes", "NSPrivacyCollectedDataTypes", "NSPrivacyTracking", "NSPrivacyTrackingDomains"], privacy.Elements("key").Select(key => key.Value));
         Assert.Equal(["35F9.1", "C617.1"], privacy.Descendants("string").Where(reason => reason.Value.Contains('.', StringComparison.Ordinal)).Select(reason => reason.Value));
+        Assert.DoesNotContain('\r', File.ReadAllText(Path.Combine(app, IOSBundle.PrivacyManifestName)));
+        Assert.DoesNotContain('\r', File.ReadAllText(Path.Combine(app, "Info.plist")));
 
         Assert.Throws<IOException>(() => IOSBundle.Make(_folder, "Orbit", Simulator, new PlayerSettings()));
     }
@@ -183,6 +185,7 @@ public sealed class IOSBundleTests : IDisposable
             ("Applications/Orbit.app", Identifier, "2.0.1", "9", "5KP73JJQPH"),
             (Of(properties, "ApplicationPath"), Of(properties, "CFBundleIdentifier"), Of(properties, "CFBundleShortVersionString"), Of(properties, "CFBundleVersion"), Of(properties, "Team")));
         Assert.Equal(("2", "Orbit"), (Of(said, "ArchiveVersion"), Of(said, "Name")));
+        Assert.DoesNotContain('\r', File.ReadAllText(Path.Combine(archive, "Info.plist")));
 
         string exporting = IOSBundle.ExportOptions(store, upload: false);
         Assert.Contains("<key>method</key>\n\t<string>app-store-connect</string>", exporting, StringComparison.Ordinal);
