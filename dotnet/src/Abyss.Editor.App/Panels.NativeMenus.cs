@@ -57,9 +57,9 @@ internal sealed partial class Panels
             Title = Name,
             Items =
             [
-                new() { Title = $"About {Name}", Act = () => _editor.About.Open() },
+                new() { Title = $"About {Name}", Symbol = "info.circle", Act = () => _editor.About.Open() },
                 NativeItem.Separator,
-                new() { Title = "Preferences…", Shortcut = "Ctrl+,", Act = OpenPreferences },
+                new() { Title = "Preferences…", Symbol = "slider.horizontal.3", Shortcut = "Ctrl+,", Act = OpenPreferences },
                 NativeItem.Separator,
                 new() { Title = "Services", IsServices = true },
                 NativeItem.Separator,
@@ -67,7 +67,7 @@ internal sealed partial class Panels
                 new() { Title = "Hide Others", Shortcut = "Ctrl+Alt+H", Selector = "hideOtherApplications:" },
                 new() { Title = "Show All", Selector = "unhideAllApplications:" },
                 NativeItem.Separator,
-                new() { Title = $"Quit {Name}", Shortcut = "Ctrl+Q", Act = () => _chosenRequest = Request.Quit },
+                new() { Title = $"Quit {Name}", Symbol = "xmark.rectangle", Shortcut = "Ctrl+Q", Act = () => _chosenRequest = Request.Quit },
             ],
         };
 
@@ -76,14 +76,14 @@ internal sealed partial class Panels
             Title = "File",
             Items =
             [
-                new() { Title = "New Scene…", Shortcut = "Ctrl+N", Answered = true, Enabled = Free, Act = () => _chosenRequest = Request.NewScene },
-                new() { Title = "Open Scene…", Shortcut = "Ctrl+O", Answered = true, Enabled = Free, Act = () => _chosenRequest = Request.OpenScene },
-                new() { Title = "Save Scene", Shortcut = "Ctrl+S", Answered = true, Enabled = Free, Act = () => _chosenRequest = Request.SaveScene },
-                new() { Title = "Save Scene As…", Shortcut = "Ctrl+Shift+S", Answered = true, Enabled = Free, Act = () => _chosenRequest = Request.SaveSceneAs },
+                new() { Title = "New Scene…", Symbol = "plus", Shortcut = "Ctrl+N", Answered = true, Enabled = Free, Act = () => _chosenRequest = Request.NewScene },
+                new() { Title = "Open Scene…", Symbol = "arrow.up.forward", Shortcut = "Ctrl+O", Answered = true, Enabled = Free, Act = () => _chosenRequest = Request.OpenScene },
+                new() { Title = "Save Scene", Symbol = "square.and.arrow.down", Shortcut = "Ctrl+S", Answered = true, Enabled = Free, Act = () => _chosenRequest = Request.SaveScene },
+                new() { Title = "Save Scene As…", Symbol = "square.and.arrow.down.on.square", Shortcut = "Ctrl+Shift+S", Answered = true, Enabled = Free, Act = () => _chosenRequest = Request.SaveSceneAs },
                 NativeItem.Separator,
-                new() { Title = "Build Settings…", Shortcut = "Ctrl+Shift+B", Answered = true, Enabled = Free, Act = OpenBuildSettings },
+                new() { Title = "Build Settings…", Symbol = "hammer", Shortcut = "Ctrl+Shift+B", Answered = true, Enabled = Free, Act = OpenBuildSettings },
                 NativeItem.Separator,
-                new() { Title = "Refresh", Shortcut = "Ctrl+R", Answered = true, Act = () => _chosenRequest = Request.Refresh },
+                new() { Title = "Refresh", Symbol = "arrow.clockwise", Shortcut = "Ctrl+R", Answered = true, Act = () => _chosenRequest = Request.Refresh },
             ],
         };
 
@@ -92,12 +92,12 @@ internal sealed partial class Panels
             Title = "Edit",
             Items =
             [
-                new() { Title = "Undo", Titled = () => history.UndoName, Shortcut = "Ctrl+Z", Answered = true, Enabled = () => history.CanUndo, Act = () => history.Undo.Execute(null) },
-                new() { Title = "Redo", Titled = () => history.RedoName, Shortcut = "Ctrl+Shift+Z", Answered = true, Enabled = () => history.CanRedo, Act = () => history.Redo.Execute(null) },
+                new() { Title = "Undo", Symbol = "arrow.uturn.backward", Titled = () => history.UndoName, Shortcut = "Ctrl+Z", Answered = true, Enabled = () => history.CanUndo, Act = () => history.Undo.Execute(null) },
+                new() { Title = "Redo", Symbol = "arrow.uturn.forward", Titled = () => history.RedoName, Shortcut = "Ctrl+Shift+Z", Answered = true, Enabled = () => history.CanRedo, Act = () => history.Redo.Execute(null) },
                 NativeItem.Separator,
                 new()
                 {
-                    Title = "Cut", Shortcut = "Ctrl+X", Answered = true,
+                    Title = "Cut", Symbol = "scissors", Shortcut = "Ctrl+X", Answered = true,
                     Enabled = () => OnTiles() ? painting.HasSelection : (OnFiles() ? project.WhyNotCut() : tree.WhyNotCut()) is null,
                     Act = () =>
                     {
@@ -113,7 +113,7 @@ internal sealed partial class Panels
                 },
                 new()
                 {
-                    Title = "Copy", Shortcut = "Ctrl+C", Answered = true,
+                    Title = "Copy", Symbol = "document.on.document", Shortcut = "Ctrl+C", Answered = true,
                     Enabled = () => OnTiles() ? painting.HasSelection : (OnFiles() ? project.WhyNotCopied() : tree.WhyNotCopied()) is null,
                     Act = () =>
                     {
@@ -129,7 +129,7 @@ internal sealed partial class Panels
                 },
                 new()
                 {
-                    Title = "Paste", Shortcut = "Ctrl+V", Answered = true,
+                    Title = "Paste", Symbol = "document.on.clipboard", Shortcut = "Ctrl+V", Answered = true,
                     Enabled = () => OnTiles() ? !painting.Brush.IsEmpty : (OnFiles() ? project.WhyNotPasted() : tree.WhyNotPasted()) is null,
                     Act = () =>
                     {
@@ -168,13 +168,13 @@ internal sealed partial class Panels
                 },
                 new()
                 {
-                    Title = "Rename", Shortcut = "Enter", Answered = true,
+                    Title = "Rename", Symbol = "pencil", Shortcut = "Enter", Answered = true,
                     Enabled = () => !OnTiles() && (OnFiles() ? project.WhyNotRenamed() : tree.WhyNotRenamed()) is null,
                     Act = () => _ = OnFiles() ? project.BeginRename() : tree.BeginRename(),
                 },
                 new()
                 {
-                    Title = "Duplicate", Shortcut = "Ctrl+D", Answered = true,
+                    Title = "Duplicate", Symbol = "plus.square.on.square", Shortcut = "Ctrl+D", Answered = true,
                     Enabled = () => !OnTiles() && (OnFiles() ? project.WhyNotDuplicated() : tree.WhyNotDuplicated()) is null,
                     Act = () =>
                     {
@@ -190,7 +190,7 @@ internal sealed partial class Panels
                 },
                 new()
                 {
-                    Title = "Delete", Shortcut = "Cmd+Backspace", Answered = true,
+                    Title = "Delete", Symbol = "trash", Shortcut = "Cmd+Backspace", Answered = true,
                     Enabled = () => OnTiles() ? painting.HasSelection : OnFiles() ? project.Picked is not null : tree.PickedIds.Count > 0 && tree.WhyNotDeleted() is null,
                     Act = () =>
                     {
@@ -207,7 +207,7 @@ internal sealed partial class Panels
                 NativeItem.Separator,
                 new()
                 {
-                    Title = "Select All", Shortcut = "Ctrl+A", Answered = true,
+                    Title = "Select All", Symbol = "character.textbox", Shortcut = "Ctrl+A", Answered = true,
                     Enabled = () => OnTiles() || (OnFiles() ? project.Contents.Count > 0 : tree.Entities.Count > 0),
                     Act = () =>
                     {
@@ -226,12 +226,12 @@ internal sealed partial class Panels
                     },
                 },
                 NativeItem.Separator,
-                new() { Title = "Play", Shortcut = "Ctrl+P", Answered = true, Ticked = () => play.IsPlaying, Act = () => play.Play.Execute(null) },
-                new() { Title = "Pause", Shortcut = "Ctrl+Shift+P", Answered = true, Ticked = () => play.IsPaused, Enabled = () => play.IsPlaying, Act = () => play.Pause.Execute(null) },
-                new() { Title = "Step", Shortcut = "Ctrl+Alt+P", Answered = true, Act = () => play.Step.Execute(null) },
+                new() { Title = "Play", Symbol = "play", Shortcut = "Ctrl+P", Answered = true, Ticked = () => play.IsPlaying, Act = () => play.Play.Execute(null) },
+                new() { Title = "Pause", Symbol = "pause", Shortcut = "Ctrl+Shift+P", Answered = true, Ticked = () => play.IsPaused, Enabled = () => play.IsPlaying, Act = () => play.Pause.Execute(null) },
+                new() { Title = "Step", Symbol = "forward.frame", Shortcut = "Ctrl+Alt+P", Answered = true, Act = () => play.Step.Execute(null) },
                 new() { Title = "Use Compiled Shaders", Ticked = () => variants.UseCompiled, Act = () => variants.SetUseCompiled(!variants.UseCompiled) },
                 NativeItem.Separator,
-                new() { Title = "Project Settings…", Act = () => OpenProjectSettings() },
+                new() { Title = "Project Settings…", Symbol = "gearshape", Act = () => OpenProjectSettings() },
             ],
         };
 
@@ -239,9 +239,9 @@ internal sealed partial class Panels
         NativeItem tools = new() { Title = "Tools", Made = ToolsItems };
 
         List<NativeItem> panels = [];
-        foreach ((string title, _, string shortcut, _) in WindowMenu)
+        foreach ((string title, _, string symbol, string shortcut, _) in WindowMenu)
         {
-            panels.Add(new() { Title = title, Shortcut = shortcut, Answered = shortcut.Length > 0, Act = () => Show(title) });
+            panels.Add(new() { Title = title, Symbol = symbol, Shortcut = shortcut, Answered = shortcut.Length > 0, Act = () => Show(title) });
         }
 
         // Made as it opens, as the windows plugins give change with the game's scripts.
@@ -256,11 +256,11 @@ internal sealed partial class Panels
                 NativeItem.Separator,
                 .. panels,
                 NativeItem.Separator,
-                new() { Title = AddressablesTitle, Act = OpenAddressables },
-                new() { Title = PackagesTitle, Act = OpenPackages },
+                new() { Title = AddressablesTitle, Symbol = "tag", Act = OpenAddressables },
+                new() { Title = PackagesTitle, Symbol = "shippingbox", Act = OpenPackages },
                 .. NativePluginWindowItems(),
                 NativeItem.Separator,
-                new() { Title = "Reset Layout", Act = () => _chosenRequest = Request.ResetLayout },
+                new() { Title = "Reset Layout", Symbol = "arrow.counterclockwise", Act = () => _chosenRequest = Request.ResetLayout },
             ],
         };
 
@@ -272,8 +272,8 @@ internal sealed partial class Panels
             IsHelp = true,
             Items =
             [
-                new() { Title = "Manual", Shortcut = "F1", Answered = true, Act = _editor.Manual.OpenManual },
-                new() { Title = "Scripting API", Act = _editor.Manual.OpenScriptingApi },
+                new() { Title = "Manual", Symbol = "book", Shortcut = "F1", Answered = true, Act = _editor.Manual.OpenManual },
+                new() { Title = "Scripting API", Symbol = "chevron.left.forwardslash.chevron.right", Act = _editor.Manual.OpenScriptingApi },
             ],
         };
 

@@ -129,6 +129,38 @@ public sealed partial class PanelsTests
         Assert.Equal(shortcuts.Length, shortcuts.Distinct().Count());
     }
 
+    /// <summary>
+    /// The menu bar's items have the symbols the system gives the same actions in every application, and every panel
+    /// of the Window menu one of its own; no two items have one symbol, and each is a symbol the system has.
+    /// </summary>
+    [Fact]
+    public void TheMenuBarsSymbols_AreTheSystemsForItsActions_EachItemsOwn()
+    {
+        using World world = Painting();
+        using GuiRuntime gui = Start(world);
+        var panels = new Panels(Editor()) { MenusNative = true };
+        Settle(gui, panels);
+        IReadOnlyList<NativeItem> bar = panels.NativeMenuBar();
+
+        Assert.Equal(
+            new string?[] { "square.and.arrow.down", "arrow.uturn.backward", "document.on.document", "trash", "info.circle" },
+            new[] { Native(bar, "File", "Save Scene"), Native(bar, "Edit", "Undo"), Native(bar, "Edit", "Copy"), Native(bar, "Edit", "Delete"), Native(bar, "Abyss Engine", "About Abyss Engine") }
+                .Select(item => item.Symbol));
+        Assert.All(Panels.RenamedWindows.Keys, panel => Assert.NotNull(Native(bar, "Window", panel).Symbol));
+        Assert.Null(Native(bar, "Window", "Minimize").Symbol);
+
+        string[] symbols = [.. Everything(bar).Select(item => item.Symbol).OfType<string>()];
+        Assert.Equal(symbols.Length, symbols.Distinct().Count());
+        if (OperatingSystem.IsMacOS())
+        {
+            Assert.Equal(0, MacMenuBar.Symbol("no.such.symbol"));
+            foreach (string symbol in symbols)
+            {
+                Assert.True(MacMenuBar.Symbol(symbol) != 0, $"macOS has no symbol {symbol}");
+            }
+        }
+    }
+
     // An item of a menu of the bar, by the menu's title and its own.
     private static NativeItem Native(IReadOnlyList<NativeItem> bar, string menu, string title)
     {

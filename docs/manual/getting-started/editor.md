@@ -130,4 +130,4 @@ The tools have keys too: W for Move, E for Rotate, R for Scale and T for Rect. H
 
 ## On a Mac
 
-The menus are in the macOS menu bar: **Abyss Engine** (About, **Preferences…** with ⌘, and Quit), then File, Edit, Entity, Tools, Window and Help, where macOS adds its search of the menus. Cmd takes the place of Ctrl in every shortcut. Redo is ⌘⇧Z, Delete is ⌘⌫, and Enter renames. F1 and F12 are fn+F1 and fn+F12 unless macOS is set to use the F keys as standard function keys.
+The menus are in the macOS menu bar: **Abyss Engine** (About, **Preferences…** with ⌘, and Quit), then File, Edit, Entity, Tools, Window and Help, where macOS adds its search of the menus. From macOS 26 their items have the system's symbols beside them, as the system's own apps' menus do. Cmd takes the place of Ctrl in every shortcut. Redo is ⌘⇧Z, Delete is ⌘⌫, and Enter renames. F1 and F12 are fn+F1 and fn+F12 unless macOS is set to use the F keys as standard function keys.

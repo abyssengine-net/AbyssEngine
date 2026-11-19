@@ -485,33 +485,34 @@ internal sealed partial class Panels
 
     /// <summary>
     /// The panels as the Window menu lists them, with the icon each has on its tab and in the menu,
-    /// and the shortcut that opens each.
+    /// the SF Symbol each has in a Mac's menu bar, and the shortcut that opens each.
     /// </summary>
     /// <remarks>
     /// <para>
     /// The log's panel is Logs, for the lines it holds.
     /// </para>
     /// <para>
-    /// Each panel's icon is shown on its tab and beside its name in the Window menu.
+    /// Each panel's icon is shown on its tab and beside its name in the Window menu; its symbol is
+    /// the same picture as the system draws it, beside its name in the Window menu of a Mac's menu bar.
     /// </para>
     /// </remarks>
-    private static readonly (string Title, string Icon, string Shortcut, ImGuiKey Chord)[] WindowMenu =
+    private static readonly (string Title, string Icon, string Symbol, string Shortcut, ImGuiKey Chord)[] WindowMenu =
     [
-        (Viewport, Icons.CubeFocus, "Ctrl+1", ImGuiKey.ModCtrl | ImGuiKey._1),
-        (Game, Icons.GameController, "Ctrl+2", ImGuiKey.ModCtrl | ImGuiKey._2),
-        (Inspector, Icons.Wrench, "Ctrl+3", ImGuiKey.ModCtrl | ImGuiKey._3),
-        (Hierarchy, Icons.TreeView, "Ctrl+4", ImGuiKey.ModCtrl | ImGuiKey._4),
-        (Project, Icons.FolderOpen, "Ctrl+5", ImGuiKey.ModCtrl | ImGuiKey._5),
-        (Logs, Icons.Scroll, "Ctrl+Shift+C", ImGuiKey.ModCtrl | ImGuiKey.ModShift | ImGuiKey.C),
-        (Audio, Icons.Faders, "Ctrl+8", ImGuiKey.ModCtrl | ImGuiKey._8),
-        (Animator, Icons.PersonSimpleRun, "Ctrl+9", ImGuiKey.ModCtrl | ImGuiKey._9),
-        (SpriteEditorPanel, Icons.SquaresFour, "Ctrl+7", ImGuiKey.ModCtrl | ImGuiKey._7),
-        (AnimationPanel, Icons.FilmStrip, "Ctrl+6", ImGuiKey.ModCtrl | ImGuiKey._6),
-        (StyleSheetsPanel, Icons.FileCss, string.Empty, ImGuiKey.None),
-        (TilePalettePanel, Icons.Palette, string.Empty, ImGuiKey.None),
-        (ProfilerPanel, Icons.Gauge, string.Empty, ImGuiKey.None),
-        (LocalizationPanel, Icons.Translate, string.Empty, ImGuiKey.None),
-        (VersionControlPanel, Icons.GitBranch, string.Empty, ImGuiKey.None),
+        (Viewport, Icons.CubeFocus, "cube.transparent", "Ctrl+1", ImGuiKey.ModCtrl | ImGuiKey._1),
+        (Game, Icons.GameController, "gamecontroller", "Ctrl+2", ImGuiKey.ModCtrl | ImGuiKey._2),
+        (Inspector, Icons.Wrench, "wrench.adjustable", "Ctrl+3", ImGuiKey.ModCtrl | ImGuiKey._3),
+        (Hierarchy, Icons.TreeView, "list.bullet.indent", "Ctrl+4", ImGuiKey.ModCtrl | ImGuiKey._4),
+        (Project, Icons.FolderOpen, "folder", "Ctrl+5", ImGuiKey.ModCtrl | ImGuiKey._5),
+        (Logs, Icons.Scroll, "scroll", "Ctrl+Shift+C", ImGuiKey.ModCtrl | ImGuiKey.ModShift | ImGuiKey.C),
+        (Audio, Icons.Faders, "slider.vertical.3", "Ctrl+8", ImGuiKey.ModCtrl | ImGuiKey._8),
+        (Animator, Icons.PersonSimpleRun, "figure.run", "Ctrl+9", ImGuiKey.ModCtrl | ImGuiKey._9),
+        (SpriteEditorPanel, Icons.SquaresFour, "square.grid.2x2", "Ctrl+7", ImGuiKey.ModCtrl | ImGuiKey._7),
+        (AnimationPanel, Icons.FilmStrip, "film", "Ctrl+6", ImGuiKey.ModCtrl | ImGuiKey._6),
+        (StyleSheetsPanel, Icons.FileCss, "paintbrush", string.Empty, ImGuiKey.None),
+        (TilePalettePanel, Icons.Palette, "paintpalette", string.Empty, ImGuiKey.None),
+        (ProfilerPanel, Icons.Gauge, "gauge.with.dots.needle.67percent", string.Empty, ImGuiKey.None),
+        (LocalizationPanel, Icons.Translate, "character.bubble", string.Empty, ImGuiKey.None),
+        (VersionControlPanel, Icons.GitBranch, "arrow.triangle.branch", string.Empty, ImGuiKey.None),
     ];
 
     /// <summary>
@@ -2826,7 +2827,7 @@ internal sealed partial class Panels
         Placed(_menuItems, "Window");
         if (windows)
         {
-            foreach ((string title, string icon, string shortcut, _) in WindowMenu)
+            foreach ((string title, string icon, _, string shortcut, _) in WindowMenu)
             {
                 if (Menus.Item(title, icon, shortcut))
                 {
@@ -3406,7 +3407,7 @@ internal sealed partial class Panels
         }
 
         // A chord is matched with exactly its modifiers, so Ctrl+Shift+C is not also Ctrl+C.
-        foreach ((string title, _, _, ImGuiKey chord) in WindowMenu)
+        foreach ((string title, _, _, _, ImGuiKey chord) in WindowMenu)
         {
             if (chord != ImGuiKey.None && ImGui.IsKeyChordPressed(chord))
             {

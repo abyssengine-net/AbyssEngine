@@ -187,6 +187,11 @@ internal static unsafe partial class MacMenuBar
                 }
             }
 
+            if (item.Symbol is { } symbol && SymbolsShown)
+            {
+                Send(added, Selector("setImage:"), Symbol(symbol));
+            }
+
             if (kept is null)
             {
                 Send(menu, Selector("addItem:"), added);
@@ -203,6 +208,20 @@ internal static unsafe partial class MacMenuBar
             }
         }
     }
+
+    /// <summary>
+    /// The SF Symbol of that name, an image AppKit sizes and tints as its menu's text; nil where the system has no
+    /// symbol of that name, which an item then shows nothing for.
+    /// </summary>
+    internal static nint Symbol(string name)
+    {
+        Frameworks();
+        return Send(Class("NSImage"), Selector("imageWithSystemSymbolName:accessibilityDescription:"), Text(name), 0);
+    }
+
+    // The system's own menus show a symbol beside an item from macOS 26, and none before it, where the editor's would
+    // be the only ones in the menu bar; from macOS 27 AppKit shows or hides an item's symbol as it does the system's.
+    private static bool SymbolsShown => OperatingSystem.IsMacOSVersionAtLeast(26);
 
     // What was made with alloc and init let go of, once what holds it has it: a menu its item, an item its menu.
     private static void Release(nint made) => Send(made, Selector("release"));

@@ -26,6 +26,13 @@ internal sealed class NativeItem
 
     public string Title { get; init; } = string.Empty;
 
+    /// <summary>
+    /// The SF Symbol beside its title: for an action AppKit gives an image of its own in every application, that
+    /// image's, Save's <c>square.and.arrow.down</c>; else the picture of its icon in the editor's own menus. One of
+    /// AppKit's own actions (<see cref="Selector"/>) needs none, as AppKit gives it its image itself.
+    /// </summary>
+    public string? Symbol { get; init; }
+
     /// <summary>What it says as its menu opens, where that changes: Undo's, which names what it takes back.</summary>
     public Func<string>? Titled { get; init; }
 
