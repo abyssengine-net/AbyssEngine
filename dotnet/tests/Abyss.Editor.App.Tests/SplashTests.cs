@@ -194,7 +194,7 @@ public sealed class SplashTests
         {
             Assert.True(splash.Running);
             Assert.Null(WindowsSplash.Open("again", null, Splash.Logo, () => { }, visible: false));
-            uint[] first = Presented(splash, []);
+            uint[] first = Presented(splash, _ => true);
             Assert.Equal(splash.Size * splash.Size, first.Length);
 
             // Its name drawn: a box of the ground with letters in it.
@@ -206,8 +206,10 @@ public sealed class SplashTests
             // Said to again, its status line changes.
             SplashLine status = look.Lines("0.1.0", "x", null)[3];
             splash.Say("Starting the engine…", null);
-            uint[] second = Presented(splash, first);
-            Assert.NotEqual(Box(first, splash.Size, status), Box(second, splash.Size, status));
+            int size = splash.Size;
+            uint[] said = Box(first, size, status);
+            uint[] second = Presented(splash, now => !Same(Box(now, size, status), said));
+            Assert.NotEqual(said, Box(second, size, status));
 
             splash.Stop();
             Assert.True(stopped.Wait(TimeSpan.FromSeconds(5)));
@@ -269,14 +271,19 @@ public sealed class SplashTests
         Assert.Equal(Environment.CurrentManagedThreadId, Splash.Meanwhile(null, () => Environment.CurrentManagedThreadId));
     }
 
-    /// <summary>What the window presents once it differs from <paramref name="before"/>, waiting a second at the most.</summary>
+    /// <summary>
+    /// The first frame the window presents that is <paramref name="wanted"/>, waiting five seconds at
+    /// the most. Its bar moves in every frame, so a frame painted before what the test changed is not
+    /// one after it.
+    /// </summary>
     [System.Runtime.Versioning.SupportedOSPlatform("windows")]
-    private static uint[] Presented(WindowsSplash splash, uint[] before)
+    private static uint[] Presented(WindowsSplash splash, Func<uint[], bool> wanted)
     {
-        for (int tries = 0; tries < 100; tries++)
+        var waited = System.Diagnostics.Stopwatch.StartNew();
+        while (waited.Elapsed < TimeSpan.FromSeconds(5))
         {
             uint[] now = splash.Presented;
-            if (now.Length > 0 && !ReferenceEquals(now, before) && !Same(now, before))
+            if (now.Length > 0 && wanted(now))
             {
                 return now;
             }
