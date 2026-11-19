@@ -911,7 +911,6 @@ public sealed class ProjectViewModel : ObservableObject
             _left = (_inspected, before);
         }
         Inspected = inspected;
-        Act.Revalidate();
         Notify(nameof(FileActionName));
 
         if (shown)
@@ -2146,7 +2145,6 @@ public sealed class ProjectViewModel : ObservableObject
 
         _left = null;
         Inspected = file;
-        Act.Revalidate();
         Notify(nameof(FileActionName));
         Inspecting?.Invoke(_inspected);
         NotifyPicked();

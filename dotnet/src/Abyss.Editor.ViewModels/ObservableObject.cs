@@ -1,6 +1,5 @@
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
-using System.Windows.Input;
 
 namespace Abyss.Editor.ViewModels;
 
@@ -37,12 +36,12 @@ public abstract class ObservableObject : INotifyPropertyChanged
     }
 }
 
-/// <summary>A command that runs a delegate.</summary>
+/// <summary>A command that runs a delegate, which a panel's button and a test drive alike.</summary>
 /// <remarks>
-/// <see cref="ICommand"/> comes from the base class library rather than from any toolkit, which is
-/// what lets a button in the shell and a test in this project drive the same object.
+/// A panel asks <see cref="CanExecute"/> each frame it draws the button, so nothing is told when
+/// the answer changes.
 /// </remarks>
-public sealed class RelayCommand : ICommand
+public sealed class RelayCommand
 {
     private readonly Action _run;
     private readonly Func<bool>? _allowed;
@@ -57,15 +56,11 @@ public sealed class RelayCommand : ICommand
         _allowed = allowed;
     }
 
-    /// <inheritdoc/>
-    public event EventHandler? CanExecuteChanged;
-
-    /// <inheritdoc/>
+    /// <summary>Whether it may run now.</summary>
+    /// <param name="parameter">Not read.</param>
     public bool CanExecute(object? parameter) => _allowed?.Invoke() ?? true;
 
-    /// <inheritdoc/>
+    /// <summary>Runs it.</summary>
+    /// <param name="parameter">Not read.</param>
     public void Execute(object? parameter) => _run();
-
-    /// <summary>Tells bindings to ask <see cref="CanExecute"/> again.</summary>
-    public void Revalidate() => CanExecuteChanged?.Invoke(this, EventArgs.Empty);
 }

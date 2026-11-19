@@ -372,11 +372,6 @@ public sealed class AccountViewModel : ObservableObject
         Set(ref _userName, userName, nameof(UserName));
         Set(ref _unverified, unverified, nameof(Unverified));
         Set(ref _problem, problem, nameof(Problem));
-        if (Set(ref _state, state, nameof(State)))
-        {
-            SignIn.Revalidate();
-            CancelSignIn.Revalidate();
-            SignOut.Revalidate();
-        }
+        Set(ref _state, state, nameof(State));
     }
 }

@@ -1623,7 +1623,6 @@ public sealed class ImportViewModel : InspectedFileViewModel, ITextureImportSett
         }
 
         Notify(nameof(ClipRows));
-        Extract.Revalidate();
     }
 
     /// <summary>Writes the settings down. The same thing the Apply button does.</summary>
@@ -1821,8 +1820,6 @@ public sealed class ImportViewModel : InspectedFileViewModel, ITextureImportSett
     {
         Notify(nameof(Wanted));
         Notify(nameof(Changed));
-        Apply.Revalidate();
-        Revert.Revalidate();
     }
 }
 

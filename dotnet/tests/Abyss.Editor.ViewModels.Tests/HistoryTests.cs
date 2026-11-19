@@ -173,21 +173,15 @@ public sealed class HistoryTests
         Assert.Equal(0, history.Count);
     }
 
-    /// <summary>The menu items tell bindings to ask again as the stacks change.</summary>
-    /// <remarks>
-    /// Without this a grayed-out Undo stays grayed out after the first edit, which reads as the
-    /// feature not being there at all.
-    /// </remarks>
+    /// <summary>Undo is offered once something is done, and not before.</summary>
     [Fact]
-    public void TheCommandsSayWhenTheyBecomeAvailable()
+    public void UndoIsOfferedOnceSomethingIsDone()
     {
         var history = new History();
-        int asked = 0;
-        history.Undo.CanExecuteChanged += (_, _) => asked++;
+        Assert.False(history.Undo.CanExecute(null));
 
         history.Record(Moved(1, 2));
 
-        Assert.True(asked > 0);
         Assert.True(history.Undo.CanExecute(null));
     }
 

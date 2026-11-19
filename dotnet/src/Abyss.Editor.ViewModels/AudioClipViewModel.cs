@@ -311,7 +311,5 @@ public sealed class AudioClipViewModel : InspectedFileViewModel, IImportSettings
     private void Touched()
     {
         Notify(nameof(Changed));
-        Apply.Revalidate();
-        Revert.Revalidate();
     }
 }

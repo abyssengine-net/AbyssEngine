@@ -140,7 +140,6 @@ public sealed class ShaderViewModel : InspectedFileViewModel
         _sizes = compiled == 0 ? string.Empty : $"{ImportViewModel.Bytes(bytes)} · {ImportViewModel.Bytes(packed)} packed";
 
         Notify(string.Empty);
-        Clear.Revalidate();
         return true;
     }
 

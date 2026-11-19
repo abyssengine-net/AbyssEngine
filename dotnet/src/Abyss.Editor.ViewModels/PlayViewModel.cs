@@ -81,6 +81,5 @@ public sealed class PlayViewModel : ObservableObject
 
         Notify(nameof(IsPlaying));
         Notify(nameof(IsPaused));
-        Pause.Revalidate();
     }
 }

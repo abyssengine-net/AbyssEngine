@@ -182,7 +182,5 @@ public sealed class TextFileViewModel : InspectedFileViewModel, IImportSettings
     {
         Notify(nameof(Changed));
         Notify(nameof(IsLicense));
-        Apply.Revalidate();
-        Revert.Revalidate();
     }
 }

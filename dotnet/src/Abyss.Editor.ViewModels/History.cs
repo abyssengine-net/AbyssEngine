@@ -1466,9 +1466,6 @@ public sealed class History : ObservableObject
         Notify(nameof(RedoName));
         Notify(nameof(Count));
         Notify(nameof(Unsaved));
-
-        Undo.Revalidate();
-        Redo.Revalidate();
     }
 
     /// <summary>Moves entries onto components registered again; see <see cref="Move"/>.</summary>
