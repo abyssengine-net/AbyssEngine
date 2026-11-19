@@ -389,7 +389,7 @@ internal sealed partial class Panels
     private readonly record struct ItemLayout(Vector2 Origin, Vector2 Tile, Vector2 Step, int Across);
 
     /// <summary>Notes where the item just drawn is, under <paramref name="key"/>; see <see cref="PlaceOfProjectItem"/>.</summary>
-    private void Placed(string key) => _projectPlaces[key] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+    private void Placed(string key) => Placed(_projectPlaces, key);
 
     /// <summary>
     /// Does <paramref name="action"/> once every panel has been drawn this frame, whichever were: what

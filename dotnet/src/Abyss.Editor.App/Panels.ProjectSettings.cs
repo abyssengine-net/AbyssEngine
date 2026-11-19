@@ -226,9 +226,7 @@ internal sealed partial class Panels
 
         if (settings.Problem is { } problem)
         {
-            ImGui.PushStyleColor(ImGuiCol.Text, WarningColor);
-            SaidWrapped(problem);
-            ImGui.PopStyleColor();
+            SaidWrapped(problem, WarningColor);
         }
 
         ImGui.BeginDisabled(settings.Problem is not null);
@@ -843,9 +841,7 @@ internal sealed partial class Panels
 
         if (page.Problem is { } problem)
         {
-            ImGui.PushStyleColor(ImGuiCol.Text, WarningColor);
-            SaidWrapped(problem);
-            ImGui.PopStyleColor();
+            SaidWrapped(problem, WarningColor);
         }
 
         Help($"Declared in code by {page.Type.Name}, and kept in {page.Type.PathName}, which a built game's pack carries.");
@@ -886,9 +882,7 @@ internal sealed partial class Panels
 
         if (ui.Problem is { } problem)
         {
-            ImGui.PushStyleColor(ImGuiCol.Text, WarningColor);
-            SaidWrapped(problem);
-            ImGui.PopStyleColor();
+            SaidWrapped(problem, WarningColor);
         }
 
         ImGui.BeginDisabled(ui.WhyNot is not null);
@@ -982,9 +976,7 @@ internal sealed partial class Panels
 
         if (time.Problem is { } problem)
         {
-            ImGui.PushStyleColor(ImGuiCol.Text, WarningColor);
-            SaidWrapped(problem);
-            ImGui.PopStyleColor();
+            SaidWrapped(problem, WarningColor);
         }
 
         ImGui.BeginDisabled(time.WhyNot is not null);
@@ -1092,9 +1084,7 @@ internal sealed partial class Panels
         LayersViewModel layers = _editor.Layers;
         if (layers.Problem is { } problem)
         {
-            ImGui.PushStyleColor(ImGuiCol.Text, WarningColor);
-            SaidWrapped(problem);
-            ImGui.PopStyleColor();
+            SaidWrapped(problem, WarningColor);
         }
 
         Help("What an entity belongs to, picked in the Inspector under its name. A camera draws only the layers its Culling Mask ticks, and physics and rays take them too. Not the order sprites are drawn in: that is Sorting Layers, above.");
@@ -1141,9 +1131,7 @@ internal sealed partial class Panels
 
             if (_projectLayerRefused is { } refused && refused.Layer == layer)
             {
-                ImGui.PushStyleColor(ImGuiCol.Text, WarningColor);
-                SaidWrapped(refused.Why);
-                ImGui.PopStyleColor();
+                SaidWrapped(refused.Why, WarningColor);
             }
 
             ImGui.PopID();
@@ -1165,9 +1153,7 @@ internal sealed partial class Panels
 
         if (sorting.Problem is { } problem)
         {
-            ImGui.PushStyleColor(ImGuiCol.Text, WarningColor);
-            SaidWrapped(problem);
-            ImGui.PopStyleColor();
+            SaidWrapped(problem, WarningColor);
         }
 
         ImGui.BeginDisabled(sorting.WhyNot is not null);
@@ -1310,9 +1296,7 @@ internal sealed partial class Panels
         ImGui.PushTextWrapPos(0f);
         if (input.Problem is { } problem)
         {
-            ImGui.PushStyleColor(ImGuiCol.Text, WarningColor);
-            ImGui.TextUnformatted(problem);
-            ImGui.PopStyleColor();
+            Said(problem, WarningColor);
         }
 
         if (input.Said is { } said)
@@ -1622,9 +1606,7 @@ internal sealed partial class Panels
             }
 
             SettingsPlaced("input-on-at-start");
-            ImGui.PushTextWrapPos(0f);
-            Said($"Of two maps a player has on that bind one key, the higher priority has it. A game switches a map with input.Enable({input.PickedCodeName}) and input.Disable.");
-            ImGui.PopTextWrapPos();
+            Wrapped($"Of two maps a player has on that bind one key, the higher priority has it. A game switches a map with input.Enable({input.PickedCodeName}) and input.Disable.");
             return;
         }
 
@@ -1698,9 +1680,7 @@ internal sealed partial class Panels
         {
             InputLabel("Composite", column);
             ImGui.TextUnformatted(InputActionsViewModel.Describe(binding));
-            ImGui.PushTextWrapPos(0f);
-            Said("Pick a part under it to bind it.");
-            ImGui.PopTextWrapPos();
+            Wrapped("Pick a part under it to bind it.");
         }
 
         InputLabel("Dead Zone", column);
@@ -2299,9 +2279,7 @@ internal sealed partial class Panels
 
         if (_newProblem is { } problem)
         {
-            ImGui.PushTextWrapPos();
-            Said(problem, WarningColor);
-            ImGui.PopTextWrapPos();
+            Wrapped(problem, WarningColor);
         }
 
         ImGui.Spacing();
@@ -2356,9 +2334,7 @@ internal sealed partial class Panels
     {
         if (wrong is not null)
         {
-            ImGui.PushStyleColor(ImGuiCol.Text, WarningColor);
-            SaidWrapped(wrong);
-            ImGui.PopStyleColor();
+            SaidWrapped(wrong, WarningColor);
         }
     }
 
@@ -2442,9 +2418,7 @@ internal sealed partial class Panels
         ImGui.SetCursorPosY(top + 48f + caption + style.ItemSpacing.Y);
         if (settings.Picture(icon, 16) is { Problem: { } problem })
         {
-            ImGui.PushStyleColor(ImGuiCol.Text, WarningColor);
-            ImGui.TextUnformatted(problem);
-            ImGui.PopStyleColor();
+            Said(problem, WarningColor);
         }
         else
         {
@@ -2710,5 +2684,5 @@ internal sealed partial class Panels
         return true;
     }
 
-    private void SettingsPlaced(string key) => _settingsPlaces[key] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+    private void SettingsPlaced(string key) => Placed(_settingsPlaces, key);
 }

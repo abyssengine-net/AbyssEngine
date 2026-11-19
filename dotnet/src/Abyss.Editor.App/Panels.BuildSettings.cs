@@ -155,9 +155,7 @@ internal sealed partial class Panels
 
         if (build.Problem is { } problem)
         {
-            ImGui.PushStyleColor(ImGuiCol.Text, WarningColor);
-            SaidWrapped(problem);
-            ImGui.PopStyleColor();
+            SaidWrapped(problem, WarningColor);
         }
 
         DrawBuildScenes(build, em);
@@ -181,9 +179,7 @@ internal sealed partial class Panels
         if (shown.WhyNot is { } why)
         {
             // A game's C# is compiled for the system the editor runs on: built for another there alone.
-            ImGui.PushStyleColor(ImGuiCol.Text, WarningColor);
-            SaidWrapped(why);
-            ImGui.PopStyleColor();
+            SaidWrapped(why, WarningColor);
             BuildPlaced("elsewhere");
         }
         else if (build.NeedsWebBuildSupport)
@@ -228,9 +224,7 @@ internal sealed partial class Panels
                 : "The game's executable, its C# compiled ahead of time and linked with the engine, and its packs beside it: game.abypack with these scenes, what they reach and the default group, and a pack for each other group of Window › Addressables.";
             if (what is not null)
             {
-                ImGui.PushTextWrapPos(0f);
-                Said(what);
-                ImGui.PopTextWrapPos();
+                Wrapped(what);
             }
 
             if (shown == GamePlatform.IOS)
@@ -329,9 +323,7 @@ internal sealed partial class Panels
         }
         else if (build.AndroidLicenseProblem is { } problem)
         {
-            ImGui.PushStyleColor(ImGuiCol.Text, WarningColor);
-            SaidWrapped($"Google's license could not be read: {problem}");
-            ImGui.PopStyleColor();
+            SaidWrapped($"Google's license could not be read: {problem}", WarningColor);
         }
         else
         {
@@ -401,7 +393,7 @@ internal sealed partial class Panels
                 ImGui.TableNextRow();
                 ImGui.TableNextColumn();
                 ImGui.TextUnformatted(pack.AddOn ? $"{Icons.PuzzlePiece} {System.IO.Path.GetFileName(pack.File)}" : System.IO.Path.GetFileName(pack.File));
-                _buildPlaces[$"pack:{System.IO.Path.GetFileName(pack.File)}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+                Placed(_buildPlaces, $"pack:{System.IO.Path.GetFileName(pack.File)}");
                 Tooltips.ForItem(pack.AddOn ? $"{pack.File}: an add-on, which does not ship with the game; upload {System.IO.Path.GetFileName(built.AddOns)} as it is, with its {AddOnList.FileName}" : pack.File);
                 ImGui.TableNextColumn();
                 ImGui.TextUnformatted($"{pack.Written.Stored / 1048576.0:F1} MB");
@@ -428,7 +420,7 @@ internal sealed partial class Panels
             const int Named = 5;
             string named = string.Join(", ", built.LeftOut.Take(Named));
             Said($"{Icons.Info} Left out, as nothing reaches them and they are not addressable: {named}{(built.LeftOut.Count > Named ? $" and {built.LeftOut.Count - Named:N0} more" : string.Empty)}.");
-            _buildPlaces["left-out"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(_buildPlaces, "left-out");
         }
 
         foreach (string removed in built.Removed)
@@ -673,9 +665,7 @@ internal sealed partial class Panels
     private void DrawWebBuildSupport(BuildSettingsViewModel build)
     {
         float em = ImGui.GetFontSize();
-        ImGui.PushTextWrapPos(0f);
-        Said($"Building for the web needs Web Build Support, installed once for this computer: the WASI SDK, wasm-bindgen and Binaryen, {WebBuildSupport.DownloadSize / 1048576} MB to download from their releases, and Rust's WebAssembly target.");
-        ImGui.PopTextWrapPos();
+        Wrapped($"Building for the web needs Web Build Support, installed once for this computer: the WASI SDK, wasm-bindgen and Binaryen, {WebBuildSupport.DownloadSize / 1048576} MB to download from their releases, and Rust's WebAssembly target.");
 
         if (build.WebBuildSupportProgress is { } progress)
         {
@@ -688,9 +678,7 @@ internal sealed partial class Panels
 
         if (build.WebBuildSupportProblem is { } problem)
         {
-            ImGui.PushStyleColor(ImGuiCol.Text, WarningColor);
-            SaidWrapped(problem);
-            ImGui.PopStyleColor();
+            SaidWrapped(problem, WarningColor);
         }
 
         if (Buttons.Text($"{Icons.Wrench} Install Web Build Support"))
@@ -728,9 +716,7 @@ internal sealed partial class Panels
 
         if (build.AndroidBuildSupportProblem is { } problem)
         {
-            ImGui.PushStyleColor(ImGuiCol.Text, WarningColor);
-            SaidWrapped(problem);
-            ImGui.PopStyleColor();
+            SaidWrapped(problem, WarningColor);
         }
 
         if (!build.NeedsAndroidBuildSupport)
@@ -770,5 +756,5 @@ internal sealed partial class Panels
         ImGui.Dummy(size);
     }
 
-    private void BuildPlaced(string key) => _buildPlaces[key] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+    private void BuildPlaced(string key) => Placed(_buildPlaces, key);
 }

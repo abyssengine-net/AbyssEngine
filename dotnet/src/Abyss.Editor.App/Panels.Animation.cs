@@ -68,9 +68,7 @@ internal sealed partial class Panels
 
         if (window.Clip is not { } clip)
         {
-            ImGui.PushTextWrapPos(0f);
-            Dim(window.Empty ?? string.Empty);
-            ImGui.PopTextWrapPos();
+            DimWrapped(window.Empty ?? string.Empty);
             if (window.Entity != 0)
             {
                 ImGui.BeginDisabled(window.WhyNotCreate is not null);
@@ -80,7 +78,7 @@ internal sealed partial class Panels
                 }
 
                 ImGui.EndDisabled();
-                _animationPlaces["create"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+                Placed(_animationPlaces, "create");
                 Tooltips.ForItem(window.WhyNotCreate ?? "Make a clip named after it, in the scene's folder, played by its Animator");
             }
 
@@ -90,15 +88,13 @@ internal sealed partial class Panels
 
         if (!clip.Editable)
         {
-            ImGui.PushTextWrapPos(0f);
-            Dim($"{clip.Name} is a clip of {clip.File}, which its import settings edit: its events, sync markers and curves are in its inspector.");
-            ImGui.PopTextWrapPos();
+            DimWrapped($"{clip.Name} is a clip of {clip.File}, which its import settings edit: its events, sync markers and curves are in its inspector.");
             if (Buttons.Text("Show Model"))
             {
                 _editor.Project.ShowFile(clip.File);
             }
 
-            _animationPlaces["show-model"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(_animationPlaces, "show-model");
             ImGui.End();
             return;
         }
@@ -149,7 +145,7 @@ internal sealed partial class Panels
                     ImGui.PopStyleColor();
                 }
 
-                _animationPlaces[$"clip:{each.Name}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+                Placed(_animationPlaces, $"clip:{each.Name}");
                 Tooltips.ForItem(each.Editable ? each.Path : $"{each.Path}: edited in its model's inspector");
                 ImGui.PopID();
             }
@@ -164,13 +160,13 @@ internal sealed partial class Panels
                 }
 
                 ImGui.EndDisabled();
-                _animationPlaces["create-clip"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+                Placed(_animationPlaces, "create-clip");
             }
 
             ImGui.EndCombo();
         }
 
-        _animationPlaces["clips"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_animationPlaces, "clips");
         if (window.Document is not { } document)
         {
             return;
@@ -191,7 +187,7 @@ internal sealed partial class Panels
             timeline.ToStart();
         }
 
-        _animationPlaces["start"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_animationPlaces, "start");
         Tooltips.ForItem("Back to its start");
         ImGui.SameLine();
         if (IconButton("animation-back", Icons.CaretLeft, SmallIcon(Icons.CaretLeft)))
@@ -199,18 +195,18 @@ internal sealed partial class Panels
             window.StepFrame(-1);
         }
 
-        _animationPlaces["back"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_animationPlaces, "back");
         Tooltips.ForItem("A frame back");
         ImGui.SameLine();
         PlayButton(timeline, "animation-play");
-        _animationPlaces["play"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_animationPlaces, "play");
         ImGui.SameLine();
         if (IconButton("animation-on", Icons.CaretRight, SmallIcon(Icons.CaretRight)))
         {
             window.StepFrame(1);
         }
 
-        _animationPlaces["on"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_animationPlaces, "on");
         Tooltips.ForItem("A frame on");
         ImGui.SameLine();
         if (IconButton("animation-end", Icons.SkipForward, SmallIcon(Icons.SkipForward)))
@@ -218,7 +214,7 @@ internal sealed partial class Panels
             window.ToEnd();
         }
 
-        _animationPlaces["end"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_animationPlaces, "end");
         Tooltips.ForItem("To its last frame");
         ImGui.SameLine();
         int frame = window.FrameNumber;
@@ -228,7 +224,7 @@ internal sealed partial class Panels
             window.SeekFrame(frame / window.Samples);
         }
 
-        _animationPlaces["frame"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_animationPlaces, "frame");
         Tooltips.ForItem("The frame the playhead is on, from 0");
 
         SameLineIfFits(ImGui.CalcTextSize("Samples").X + (ImGui.GetFontSize() * 4f));
@@ -242,7 +238,7 @@ internal sealed partial class Panels
             window.SetSamples(samples);
         }
 
-        _animationPlaces["samples"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_animationPlaces, "samples");
         Tooltips.ForItem("How many frames a second its keys are placed at");
         SameLineIfFits(ImGui.GetFrameHeight() + ImGui.CalcTextSize("Loop").X + ImGui.GetStyle().ItemInnerSpacing.X);
         bool loop = document.Loop;
@@ -251,7 +247,7 @@ internal sealed partial class Panels
             window.SetLoop(loop);
         }
 
-        _animationPlaces["loop"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_animationPlaces, "loop");
         Tooltips.ForItem("Plays round and round when nothing says otherwise");
         SameLineIfFits($"{Icons.Lightning} Event");
         DrawAddEvent(window, _animationPlaces);
@@ -276,7 +272,7 @@ internal sealed partial class Panels
 
         ImGui.PopStyleColor(2);
         ImGui.EndDisabled();
-        _animationPlaces["record"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_animationPlaces, "record");
         if (ImGui.IsItemHovered(ImGuiHoveredFlags.ForTooltip | ImGuiHoveredFlags.AllowWhenDisabled))
         {
             Tooltips.Show(window.WhyNotRecord ?? (on
@@ -296,7 +292,7 @@ internal sealed partial class Panels
         }
 
         ImGui.PopStyleColor();
-        _animationPlaces["curves-view"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_animationPlaces, "curves-view");
         Tooltips.ForItem(on
             ? "Curves: the picked rows' curves on a value axis, their keys dragged up and down. Click for the dopesheet"
             : "Curves: draw the picked rows' curves together on a value axis, to shape their keys");
@@ -314,7 +310,7 @@ internal sealed partial class Panels
             ImGui.OpenPopup("##properties");
         }
 
-        _animationPlaces["add-property"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_animationPlaces, "add-property");
         Tooltips.ForItem("Animate a value of an element the Animator moves: keyed at the playhead from what the canvas shows");
         if (!ImGui.BeginPopup("##properties"))
         {
@@ -331,7 +327,7 @@ internal sealed partial class Panels
 
             ImGui.PushID(element.Path);
             bool open = Buttons.BeginMenu($"{Icons.Square} {element.Name}");
-            _animationPlaces[$"element:{element.Path}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(_animationPlaces, $"element:{element.Path}");
             if (open)
             {
                 foreach (UiProperty property in properties)
@@ -341,7 +337,7 @@ internal sealed partial class Panels
                         window.AddProperty(element, property);
                     }
 
-                    _animationPlaces[$"property:{element.Path}:{property.Name}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+                    Placed(_animationPlaces, $"property:{element.Path}:{property.Name}");
                 }
 
                 ImGui.EndMenu();
@@ -384,7 +380,7 @@ internal sealed partial class Panels
         float rulerHeight = MathF.Round(line * 1.6f);
         ImGui.SetCursorScreenPos(top);
         ImGui.InvisibleButton("##animation-ruler", new Vector2(width, rulerHeight));
-        _animationPlaces["ruler"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_animationPlaces, "ruler");
         if (ImGui.IsItemActive())
         {
             window.SeekFrame(axis.Time(top.X, width, io.MousePos.X));
@@ -495,7 +491,7 @@ internal sealed partial class Panels
         float edge = left.X + column;
         ImGui.SetCursorScreenPos(new Vector2(edge - 6f, top.Y));
         ImGui.InvisibleButton("##names-edge", new Vector2(6f, rulerHeight));
-        _animationPlaces["names-edge"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_animationPlaces, "names-edge");
         bool dragged = ImGui.IsItemActive();
         if (dragged)
         {
@@ -997,7 +993,7 @@ internal sealed partial class Panels
             window.RemovePicked();
         }
 
-        _animationPlaces["ease:delete"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_animationPlaces, "ease:delete");
         ImGui.EndPopup();
     }
 
@@ -1013,7 +1009,7 @@ internal sealed partial class Panels
                 window.SetEase(ease);
             }
 
-            _animationPlaces[$"ease:{KeyEases.NameOf(ease)}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(_animationPlaces, $"ease:{KeyEases.NameOf(ease)}");
         }
     }
 
@@ -1109,7 +1105,7 @@ internal sealed partial class Panels
                 window.Fold(row);
             }
 
-            _animationPlaces[$"fold:{row.Key}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(_animationPlaces, $"fold:{row.Key}");
             draw.AddText(new Vector2(at, textY), ImGui.GetColorU32(ImGuiCol.TextDisabled), row.Folded ? Icons.CaretRight : Icons.CaretDown);
         }
 
@@ -1130,7 +1126,7 @@ internal sealed partial class Panels
             _dopeMenu = (row.Key, null);
         }
 
-        _animationPlaces[$"name:{row.Key}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_animationPlaces, $"name:{row.Key}");
         if (ImGui.IsItemHovered(ImGuiHoveredFlags.ForTooltip))
         {
             Tooltips.Show(SheetTip(window, row, faint));
@@ -1200,7 +1196,7 @@ internal sealed partial class Panels
                 window.SetValues([(row.Curves[0], value.X), (row.Curves[1], value.Y), (row.Curves[2], value.Z), (row.Curves[3], value.W)]);
             }
 
-            _animationPlaces[$"value:{row.Key}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(_animationPlaces, $"value:{row.Key}");
             Tooltips.ForItem("Its color at the playhead: picked, its four parts are keyed there");
             return;
         }
@@ -1212,7 +1208,7 @@ internal sealed partial class Panels
             window.SetValues([(row.Curves[0], number)]);
         }
 
-        _animationPlaces[$"value:{row.Key}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_animationPlaces, $"value:{row.Key}");
         Tooltips.ForItem("Its value at the playhead: dragged or typed, it is keyed there");
     }
 
@@ -1436,7 +1432,7 @@ internal sealed partial class Panels
                     window.KeyRow(row, window.Timeline.Time);
                 }
 
-                _animationPlaces["menu:add-key"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+                Placed(_animationPlaces, "menu:add-key");
                 if (row.Kind is SheetRowKind.Element or SheetRowKind.Property or SheetRowKind.Part)
                 {
                     if (Buttons.MenuItem("Remove Property"))
@@ -1444,7 +1440,7 @@ internal sealed partial class Panels
                         window.RemoveRow(row);
                     }
 
-                    _animationPlaces["menu:remove-property"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+                    Placed(_animationPlaces, "menu:remove-property");
                 }
             }
 
@@ -1460,7 +1456,7 @@ internal sealed partial class Panels
                     window.KeyRow(row, at);
                 }
 
-                _animationPlaces["menu:lane-add-key"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+                Placed(_animationPlaces, "menu:lane-add-key");
             }
 
             if (Buttons.MenuItem("Delete", "Del", false, window.Marks.Count > 0))
@@ -1468,19 +1464,19 @@ internal sealed partial class Panels
                 window.RemovePicked();
             }
 
-            _animationPlaces["menu:delete"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(_animationPlaces, "menu:delete");
             if (Buttons.MenuItem("Copy", "Ctrl+C", false, window.Marks.Count > 0))
             {
                 window.CopyPicked();
             }
 
-            _animationPlaces["menu:copy"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(_animationPlaces, "menu:copy");
             if (Buttons.MenuItem("Paste", "Ctrl+V", false, window.CanPaste))
             {
                 window.Paste();
             }
 
-            _animationPlaces["menu:paste"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(_animationPlaces, "menu:paste");
             if (window.Marks.Any(mark => mark.Kind == MarkKind.Key))
             {
                 ImGui.Separator();

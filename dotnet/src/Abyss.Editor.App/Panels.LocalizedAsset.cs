@@ -18,10 +18,8 @@ internal sealed partial class Panels
     {
         if (file.Problem is { } problem)
         {
-            ImGui.PushStyleColor(ImGuiCol.Text, WarningColor);
-            SaidWrapped(problem);
-            ImGui.PopStyleColor();
-            _inspectorPlaces["localized-problem"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            SaidWrapped(problem, WarningColor);
+            Placed(_inspectorPlaces, "localized-problem");
             return;
         }
 
@@ -33,7 +31,7 @@ internal sealed partial class Panels
         }
 
         ImGui.SeparatorText("Languages");
-        _inspectorPlaces["localized-languages"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_inspectorPlaces, "localized-languages");
         foreach (Language language in file.Languages)
         {
             ImGui.PushID(language.Code);
@@ -72,16 +70,14 @@ internal sealed partial class Panels
                 });
             }
 
-            _inspectorPlaces["localized-find"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(_inspectorPlaces, "localized-find");
             Tooltips.ForItem("Fills each language with no file of its own from the files named after the default and its code: flag-ru.png, flag.ru.png or ru/flag.png");
         }
 
         if (file.Refused is { } refused)
         {
-            ImGui.PushStyleColor(ImGuiCol.Text, WarningColor);
-            SaidWrapped(refused);
-            ImGui.PopStyleColor();
-            _inspectorPlaces["localized-refused"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            SaidWrapped(refused, WarningColor);
+            Placed(_inspectorPlaces, "localized-refused");
         }
     }
 

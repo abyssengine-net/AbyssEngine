@@ -18,9 +18,7 @@ internal sealed partial class Panels
         ImGui.PushTextWrapPos(0f);
         if (file.Problem is { } problem)
         {
-            ImGui.PushStyleColor(ImGuiCol.Text, WarningColor);
-            ImGui.TextUnformatted($"It cannot be read: {problem}");
-            ImGui.PopStyleColor();
+            Said($"It cannot be read: {problem}", WarningColor);
             ImGui.PopTextWrapPos();
             return;
         }
@@ -28,10 +26,10 @@ internal sealed partial class Panels
         ImGui.PopTextWrapPos();
         Named("Frames", "How many images or slices it shows, one after another", text: true);
         ImGui.TextUnformatted(file.Frames);
-        _inspectorPlaces["clip-frames"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_inspectorPlaces, "clip-frames");
         Named("Length", "How long it plays, in seconds: to its last frame and a sample past it", text: true);
         ImGui.TextUnformatted(file.Length);
-        _inspectorPlaces["clip-length"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_inspectorPlaces, "clip-length");
         // Its Samples and Loop edited here as in the Animation window, where it can be written.
         bool editable = file.Editable;
         float wide = Named("Samples", "How many samples a second it has, which its frames are placed by", text: !editable);
@@ -50,7 +48,7 @@ internal sealed partial class Panels
             ImGui.TextUnformatted(file.Samples);
         }
 
-        _inspectorPlaces["clip-samples"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_inspectorPlaces, "clip-samples");
         Named("Loop", "Whether it plays round and round when nothing says otherwise", text: !editable);
         if (editable)
         {
@@ -65,10 +63,8 @@ internal sealed partial class Panels
             ImGui.TextUnformatted(file.Loops ? "Yes" : "No");
         }
 
-        _inspectorPlaces["clip-loop"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
-        ImGui.PushTextWrapPos(0f);
-        Dim("A controller's state plays it, as it plays a model's clip, and its frames show on the sprite the Animator is on.");
-        ImGui.PopTextWrapPos();
+        Placed(_inspectorPlaces, "clip-loop");
+        DimWrapped("A controller's state plays it, as it plays a model's clip, and its frames show on the sprite the Animator is on.");
     }
 
     /// <summary>
@@ -99,7 +95,7 @@ internal sealed partial class Panels
                 narrowed = kind;
             }
 
-            _kindPlaces[kind.Label] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(_kindPlaces, kind.Label);
             Tooltips.ForItem(kind.Items.Count == 1 ? "Pick it alone" : "Pick them alone");
 
             ImGui.SameLine(left);
@@ -157,7 +153,7 @@ internal sealed partial class Panels
             address.Addressable = ticked;
         }
 
-        _inspectorPlaces["addressable"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_inspectorPlaces, "addressable");
         Tooltips.ForItem(address.IsFolder
             ? "Whether a game can load every file inside it by the folder's address and the file's path in it"
             : "Whether a game can load it by its address, in the editor and in a built game");
@@ -179,7 +175,7 @@ internal sealed partial class Panels
             _addressDraft = (address.Path, address.Address);
         }
 
-        _inspectorPlaces["address"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_inspectorPlaces, "address");
         Tooltips.ForItem("What a game loads it by: its path, or any name without #");
 
         if (ImGui.IsItemDeactivatedAfterEdit() && _addressDraft is { } typed && typed.Path == address.Path)
@@ -200,7 +196,7 @@ internal sealed partial class Panels
         }
 
         ImGui.EndDisabled();
-        _inspectorPlaces["simplify"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_inspectorPlaces, "simplify");
         Tooltips.ForItem($"Make the address its name: {address.Simplified}");
         ImGui.EndDisabled();
         ImGui.EndDisabled();
@@ -218,7 +214,7 @@ internal sealed partial class Panels
             float width = Named("Key", "What the game's code loads it by, written by its build: a key that names nothing does not compile");
             ImGui.SetNextItemWidth(width);
             ImGui.InputText("##key", ref key, NameLimit, ImGuiInputTextFlags.ReadOnly);
-            _inspectorPlaces["key"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(_inspectorPlaces, "key");
         }
 
         ImGui.PushTextWrapPos(0f);
@@ -260,13 +256,13 @@ internal sealed partial class Panels
                     address.Group = group;
                 }
 
-                _inspectorPlaces[$"group:{group}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+                Placed(_inspectorPlaces, $"group:{group}");
             }
 
             ImGui.EndCombo();
         }
 
-        _inspectorPlaces["group"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_inspectorPlaces, "group");
     }
 
     /// <summary>
@@ -350,7 +346,7 @@ internal sealed partial class Panels
                 removed = label;
             }
 
-            _inspectorPlaces[$"label:{label}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(_inspectorPlaces, $"label:{label}");
             Tooltips.ForItem($"Take {label} away");
         }
 
@@ -365,7 +361,7 @@ internal sealed partial class Panels
         }
 
         ImGui.PopStyleVar();
-        _inspectorPlaces["add-label"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_inspectorPlaces, "add-label");
         Tooltips.ForItem("Give it a label: one the project has, or a new one");
 
         if (ImGui.BeginPopup("##labels"))
@@ -378,7 +374,7 @@ internal sealed partial class Panels
                     address.Toggle(label);
                 }
 
-                _inspectorPlaces[$"labels:{label}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+                Placed(_inspectorPlaces, $"labels:{label}");
             }
 
             if (address.AllLabels.Count == 0)
@@ -400,7 +396,7 @@ internal sealed partial class Panels
                 ImGui.SetKeyboardFocusHere(-1);
             }
 
-            _inspectorPlaces["new-label"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(_inspectorPlaces, "new-label");
             ImGui.EndPopup();
         }
 
@@ -507,7 +503,7 @@ internal sealed partial class Panels
                 shown = ImGuiNative.igBeginTabItem(bytes, null, flags) != 0;
             }
 
-            _inspectorPlaces[$"model-tab:{name}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(_inspectorPlaces, $"model-tab:{name}");
             if (shown)
             {
                 _modelTab = tab;
@@ -566,9 +562,7 @@ internal sealed partial class Panels
         }
         else if (import.Problem is { } problem)
         {
-            ImGui.PushTextWrapPos();
-            Said($"Could not be imported: {problem}", WarningColor);
-            ImGui.PopTextWrapPos();
+            Wrapped($"Could not be imported: {problem}", WarningColor);
         }
 
         DrawModelTabs("one");
@@ -643,9 +637,7 @@ internal sealed partial class Panels
         ImGui.TextUnformatted($"{several.Count} models");
         ImGui.SameLine();
         Said("model importers");
-        ImGui.PushTextWrapPos();
-        Said(several.NamesShown());
-        ImGui.PopTextWrapPos();
+        Wrapped(several.NamesShown());
 
         if (several.Importing)
         {
@@ -687,7 +679,7 @@ internal sealed partial class Panels
             several.ImportAnimation = imported;
         }
 
-        _inspectorPlaces["import-animation"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_inspectorPlaces, "import-animation");
         DrawSkeletonSlot(several);
 
         if (several.HasClips)
@@ -698,7 +690,7 @@ internal sealed partial class Panels
                 several.ClipsLoop = loops;
             }
 
-            _inspectorPlaces["loop-all"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(_inspectorPlaces, "loop-all");
         }
     }
 
@@ -712,7 +704,7 @@ internal sealed partial class Panels
         }
 
         ImGui.EndDisabled();
-        _inspectorPlaces["extract-all"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_inspectorPlaces, "extract-all");
         Tooltips.ForItem("Writes each model's materials as material files in a folder of its own beside it, the images it carries beside them, and gives each to its material");
     }
 
@@ -731,7 +723,7 @@ internal sealed partial class Panels
                 import.ScaleFactor = (float)scale;
             }
 
-            _inspectorPlaces["scale-factor"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(_inspectorPlaces, "scale-factor");
 
             bool axes = import.ConvertAxes;
             if (Switch("Bake Axis Conversion", ref axes, "Turns the model from its file's +Z forward to the engine's -Z forward as it is imported", mixed: import.Differs(ModelSetting.ConvertAxes)))
@@ -739,7 +731,7 @@ internal sealed partial class Panels
                 import.ConvertAxes = axes;
             }
 
-            _inspectorPlaces["convert-axes"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(_inspectorPlaces, "convert-axes");
 
             bool hierarchy = import.PreserveHierarchy;
             if (Switch("Preserve Hierarchy", ref hierarchy, "Gives the model's prefab a root of its own, named after the file, even where the file has one node at its top", mixed: import.Differs(ModelSetting.PreserveHierarchy)))
@@ -747,7 +739,7 @@ internal sealed partial class Panels
                 import.PreserveHierarchy = hierarchy;
             }
 
-            _inspectorPlaces["preserve-hierarchy"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(_inspectorPlaces, "preserve-hierarchy");
 
             bool casts = import.CastShadows;
             if (Switch("Cast Shadows", ref casts, "Whether the model's meshes cast shadows from the lights that cast them; an instance's mesh can still say otherwise in its Inspector", mixed: import.Differs(ModelSetting.CastShadows)))
@@ -755,7 +747,7 @@ internal sealed partial class Panels
                 import.CastShadows = casts;
             }
 
-            _inspectorPlaces["cast-shadows"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(_inspectorPlaces, "cast-shadows");
 
             bool receives = import.ReceiveShadows;
             if (Switch("Receive Shadows", ref receives, "Whether shadows fall on the model's meshes; an instance's mesh can still say otherwise in its Inspector", mixed: import.Differs(ModelSetting.ReceiveShadows)))
@@ -763,7 +755,7 @@ internal sealed partial class Panels
                 import.ReceiveShadows = receives;
             }
 
-            _inspectorPlaces["receive-shadows"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(_inspectorPlaces, "receive-shadows");
 
             bool cameras = import.ImportCameras;
             if (Switch("Import Cameras", ref cameras, "The cameras the file has, each on its node and switched off until something switches it on; off, such a node is an empty entity", mixed: import.Differs(ModelSetting.ImportCameras)))
@@ -771,14 +763,14 @@ internal sealed partial class Panels
                 import.ImportCameras = cameras;
             }
 
-            _inspectorPlaces["import-cameras"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(_inspectorPlaces, "import-cameras");
         }
 
         if (ImGui.CollapsingHeader("Geometry", ImGuiTreeNodeFlags.DefaultOpen))
         {
             Choose("Index Format", ImportViewModel.IndexFormatOptions, import.IndexFormat, chosen => import.IndexFormat = chosen, IndexFormatName, import.Differs(ModelSetting.IndexFormat));
             Choose("Normals", ImportViewModel.NormalsOptions, import.Normals, chosen => import.Normals = chosen, mixed: import.Differs(ModelSetting.Normals));
-            _inspectorPlaces["normals"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(_inspectorPlaces, "normals");
 
             // Only what calculated normals are made with, so grayed otherwise.
             ImGui.BeginDisabled(!import.SmoothingApplies);
@@ -789,7 +781,7 @@ internal sealed partial class Panels
                 import.SmoothingAngle = angle;
             }
 
-            _inspectorPlaces["smoothing-angle"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(_inspectorPlaces, "smoothing-angle");
             ImGui.EndDisabled();
 
             ImGui.BeginDisabled(!import.TangentsApply);
@@ -802,11 +794,11 @@ internal sealed partial class Panels
                 import.ImportBlendShapes = shapes;
             }
 
-            _inspectorPlaces["import-blend-shapes"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(_inspectorPlaces, "import-blend-shapes");
 
             ImGui.BeginDisabled(!import.BlendShapeNormalsApply);
             Choose("Blend Shape Normals", ImportViewModel.BlendShapeNormalsOptions, import.BlendShapeNormals, chosen => import.BlendShapeNormals = chosen, mixed: import.Differs(ModelSetting.BlendShapeNormals));
-            _inspectorPlaces["blend-shape-normals"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(_inspectorPlaces, "blend-shape-normals");
             ImGui.EndDisabled();
         }
 
@@ -870,18 +862,16 @@ internal sealed partial class Panels
         }
 
         ImGui.TextUnformatted(counts);
-        _inspectorPlaces[$"{place}:{mesh.Label}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_inspectorPlaces, $"{place}:{mesh.Label}");
 
-        ImGui.PushTextWrapPos();
-        Said(details);
-        ImGui.PopTextWrapPos();
+        Wrapped(details);
 
         // Its key, where the model is addressable, picked and copied as the model's own is.
         if (import.KeyOf(mesh) is { } key)
         {
             ImGui.SetNextItemWidth(-1f);
             ImGui.InputText("##key", ref key, NameLimit, ImGuiInputTextFlags.ReadOnly);
-            _inspectorPlaces[$"{place}-key:{mesh.Label}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(_inspectorPlaces, $"{place}-key:{mesh.Label}");
         }
     }
 
@@ -929,7 +919,7 @@ internal sealed partial class Panels
                     ImGui.SeparatorText("As the model has it");
                     Named("Color", "Its color, as the model's file has it");
                     ImGui.ColorButton("##color", facts.Color, ImGuiColorEditFlags.NoTooltip | ImGuiColorEditFlags.AlphaPreviewHalf | ImGuiColorEditFlags.NoDragDrop, new Vector2(ImGui.GetFrameHeight() * 2f, ImGui.GetFrameHeight()));
-                    _inspectorPlaces["part-color"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+                    Placed(_inspectorPlaces, "part-color");
                     Fact("Metallic", "0 for a dielectric, 1 for a metal", facts.Metallic.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture));
                     Fact("Roughness", "0 for a mirror, 1 for chalk", facts.Roughness.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture));
                     Fact("Transparency", "How it is drawn over what is behind it", facts.Transparency.ToString());
@@ -965,7 +955,7 @@ internal sealed partial class Panels
                         ImGui.PopStyleColor();
                         ImGui.SameLine();
                         ImGui.TextUnformatted(name);
-                        _inspectorPlaces[$"part-node:{at}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+                        Placed(_inspectorPlaces, $"part-node:{at}");
                     }
                 }
 
@@ -999,13 +989,13 @@ internal sealed partial class Panels
             import.ImportAnimation = imported;
         }
 
-        _inspectorPlaces["import-animation"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_inspectorPlaces, "import-animation");
 
         Named("Rig", "The joints its meshes bend by, which a clip moves by their names", text: true);
         Said(Icons.Bone);
         ImGui.SameLine();
         ImGui.TextUnformatted(import.Rig);
-        _inspectorPlaces["rig"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_inspectorPlaces, "rig");
 
         // The model its clips are for, where they are another's: what the picture plays them on. And
         // the bone their root motion is taken from.
@@ -1045,7 +1035,7 @@ internal sealed partial class Panels
                 else
                 {
                     bool clicked = Buttons.Selectable(row.Name, picked, ImGuiSelectableFlags.SpanAllColumns | ImGuiSelectableFlags.AllowOverlap);
-                    _inspectorPlaces[$"clip:{row.Name}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+                    Placed(_inspectorPlaces, $"clip:{row.Name}");
 
                     // A double-click names it again, as a file is renamed: on the second press, where a
                     // click is on its release, the first click having picked it.
@@ -1065,7 +1055,7 @@ internal sealed partial class Panels
                             rename = true;
                         }
 
-                        _inspectorPlaces["clip-menu:rename"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+                        Placed(_inspectorPlaces, "clip-menu:rename");
                         string? kept = import.WhyNotRemoved(row.Name);
                         string removed = row.Name;
                         if (Menus.Item("Remove", Icons.Trash, enabled: kept is null))
@@ -1074,7 +1064,7 @@ internal sealed partial class Panels
                         }
 
                         Tooltips.ForItem(kept);
-                        _inspectorPlaces["clip-menu:remove"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+                        Placed(_inspectorPlaces, "clip-menu:remove");
                         ImGui.EndPopup();
                     }
 
@@ -1084,9 +1074,7 @@ internal sealed partial class Panels
                     }
                 }
 
-                ImGui.PushTextWrapPos(0f);
-                Said(details);
-                ImGui.PopTextWrapPos();
+                Wrapped(details);
 
                 ImGui.TableNextColumn();
                 ImGui.TextUnformatted(length);
@@ -1098,7 +1086,7 @@ internal sealed partial class Panels
                     import.SetLoop(row.Name, loops);
                 }
 
-                _inspectorPlaces[$"loop:{row.Name}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+                Placed(_inspectorPlaces, $"loop:{row.Name}");
                 Tooltips.ForItem("Loops when a game plays it and says nothing else of it; Apply imports it so");
                 ImGui.PopID();
             }
@@ -1129,9 +1117,7 @@ internal sealed partial class Panels
 
         if (import.AnimationNote.Length > 0)
         {
-            ImGui.PushTextWrapPos(0f);
-            Said(import.AnimationNote);
-            ImGui.PopTextWrapPos();
+            Wrapped(import.AnimationNote);
         }
     }
 
@@ -1179,7 +1165,7 @@ internal sealed partial class Panels
             ImGui.PopStyleColor();
         }
 
-        _inspectorPlaces[$"clip-name:{row.Name}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_inspectorPlaces, $"clip-name:{row.Name}");
         Tooltips.ForItem(problem);
         typed = _clipName.Trim();
         problem = typed == row.Name ? null : import.ClipNameProblem(typed, row.Name);
@@ -1228,7 +1214,7 @@ internal sealed partial class Panels
             }
         }
 
-        _inspectorPlaces["add-clip"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_inspectorPlaces, "add-clip");
         Tooltips.ForItem("Cuts another clip from one of the file's takes");
         if (ImGui.BeginPopup("##add-clip"))
         {
@@ -1240,7 +1226,7 @@ internal sealed partial class Panels
                     Later(() => PickAdded(import, import.AddClip(from)));
                 }
 
-                _inspectorPlaces[$"add-clip:{take.Name}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+                Placed(_inspectorPlaces, $"add-clip:{take.Name}");
             }
 
             ImGui.EndPopup();
@@ -1263,7 +1249,7 @@ internal sealed partial class Panels
     {
         Named("Take", "The animation of the file it is cut from", text: true);
         ImGui.TextUnformatted(row.Take);
-        _inspectorPlaces["clip-take"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_inspectorPlaces, "clip-take");
 
         var culture = System.Globalization.CultureInfo.InvariantCulture;
         float width = Named("Frames", $"Its first and last frame of its take, which has {row.TakeFrames.ToString(culture)} at {row.Rate.ToString("0.##", culture)} a second; Apply imports it so");
@@ -1273,13 +1259,13 @@ internal sealed partial class Panels
         int last = row.LastFrame;
         ImGui.SetNextItemWidth(half);
         bool changed = ImGui.DragInt("##first-frame", ref first, 0.2f, 0, row.TakeFrames);
-        _inspectorPlaces["clip-first"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_inspectorPlaces, "clip-first");
         ImGui.SameLine(0f, gap);
         ImGui.TextUnformatted("to");
         ImGui.SameLine(0f, gap);
         ImGui.SetNextItemWidth(half);
         changed |= ImGui.DragInt("##last-frame", ref last, 0.2f, 0, row.TakeFrames);
-        _inspectorPlaces["clip-last"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_inspectorPlaces, "clip-last");
         if (changed)
         {
             float rate = MathF.Max(row.Rate, 1f);
@@ -1306,7 +1292,7 @@ internal sealed partial class Panels
         string shown = import.RootBoneName ?? "None";
         string? held = import.RootBone is { Count: > 0 } bone ? string.Join('/', bone) : null;
         string? picked = AssetSlot("root-bone", width, Icons.Bone, import.RootBoneNamed ? ClipColor : null, shown, null, choices, empty: TopBone, held: held, nested: true);
-        _inspectorPlaces["root-bone"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_inspectorPlaces, "root-bone");
         if (picked is not null)
         {
             import.SetRootBone(picked);
@@ -1329,15 +1315,15 @@ internal sealed partial class Panels
         (bool moves, bool turns, bool height) = (parts.Moves, parts.Turns, parts.Height);
         Named("Root Motion", "What the clip's root bone gives the animator's entity as it plays, rather than keeping: its travel along the ground, its turning about the up axis, its rising and falling. Apply imports it so", text: true);
         bool changed = ImGui.Checkbox("Moves##root", ref moves);
-        _inspectorPlaces["root:moves"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_inspectorPlaces, "root:moves");
         Tooltips.ForItem("Its travel along the ground moves the entity");
         ImGui.SameLine();
         changed |= ImGui.Checkbox("Turns##root", ref turns);
-        _inspectorPlaces["root:turns"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_inspectorPlaces, "root:turns");
         Tooltips.ForItem("Its turning about the up axis turns the entity");
         ImGui.SameLine();
         changed |= ImGui.Checkbox("Height##root", ref height);
-        _inspectorPlaces["root:height"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_inspectorPlaces, "root:height");
         Tooltips.ForItem("Its rising and falling moves the entity up and down");
         if (changed)
         {
@@ -1360,7 +1346,7 @@ internal sealed partial class Panels
         int unfound = bones.Count(bone => bone.LandsOn is null);
         string title = unfound == 0 ? $"Bones ({bones.Count})" : $"Bones ({bones.Count}, {unfound} on none)";
         bool open = Buttons.TreeNode($"{title}###clip-bones", ImGuiTreeNodeFlags.SpanAvailWidth | ImGuiTreeNodeFlags.FramePadding);
-        _inspectorPlaces["clip-bones"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_inspectorPlaces, "clip-bones");
         Tooltips.ForItem(import.Skeleton is { } skeleton
             ? $"Each bone the clip moves, and the one of {System.IO.Path.GetFileNameWithoutExtension(skeleton)} it moves there"
             : "Each bone the clip moves, and the one of this model it moves");
@@ -1389,7 +1375,7 @@ internal sealed partial class Panels
                     Said("None of its name", WarningColor);
                 }
 
-                _inspectorPlaces[$"bone:{bone.Bone}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+                Placed(_inspectorPlaces, $"bone:{bone.Bone}");
             }
 
             ImGui.EndTable();
@@ -1415,13 +1401,13 @@ internal sealed partial class Panels
             timeline.ToStart();
         }
 
-        _inspectorPlaces["timeline-start"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_inspectorPlaces, "timeline-start");
         Tooltips.ForItem("Back to its start");
         ImGui.SameLine();
         PlayButton(timeline, "timeline-play");
         ImGui.SameLine();
         ImGui.TextUnformatted(timeline.TimeText);
-        _inspectorPlaces["timeline-time"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_inspectorPlaces, "timeline-time");
         SameLineIfFits($"{Icons.Lightning} Event");
         DrawAddEvent(import.Lanes, _inspectorPlaces);
         SameLineIfFits($"{Icons.FlagPennant} Sync");
@@ -1433,7 +1419,7 @@ internal sealed partial class Panels
         float height = MathF.Round(ImGui.GetTextLineHeight() * 1.6f);
         Vector2 corner = ImGui.GetCursorScreenPos();
         ImGui.InvisibleButton("##ruler", new Vector2(width, height));
-        _inspectorPlaces["timeline-ruler"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_inspectorPlaces, "timeline-ruler");
         if (ImGui.IsItemActive())
         {
             timeline.Seek((ImGui.GetIO().MousePos.X - corner.X) / width * timeline.Duration);
@@ -1503,7 +1489,7 @@ internal sealed partial class Panels
             ImGui.OpenPopup("##event-types");
         }
 
-        places["add-event"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(places, "add-event");
         Tooltips.ForItem("Put an event on the clip at the playhead: one of the game's [AnimationEvent] structs");
 
         if (!ImGui.BeginPopup("##event-types"))
@@ -1526,7 +1512,7 @@ internal sealed partial class Panels
                 import.AddEvent(type.Name);
             }
 
-            places[$"event-type:{type.Name}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(places, $"event-type:{type.Name}");
         }
 
         ImGui.EndPopup();
@@ -1545,7 +1531,7 @@ internal sealed partial class Panels
             ImGui.OpenPopup("##marker-names");
         }
 
-        places["add-marker"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(places, "add-marker");
         Tooltips.ForItem("Put a sync marker on the clip at the playhead: a clip faded into starts at the marker of the same name");
 
         if (!ImGui.BeginPopup("##marker-names"))
@@ -1562,7 +1548,7 @@ internal sealed partial class Panels
                 import.AddMarker(name);
             }
 
-            places[$"marker-name:{name}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(places, $"marker-name:{name}");
         }
 
         ImGui.SetNextItemWidth(MathF.Round(ImGui.GetTextLineHeight() * 10f));
@@ -1578,7 +1564,7 @@ internal sealed partial class Panels
             ImGui.CloseCurrentPopup();
         }
 
-        places["marker-new"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(places, "marker-new");
         ImGui.EndPopup();
     }
 
@@ -1670,7 +1656,7 @@ internal sealed partial class Panels
         Said(Icons.FlagPennant, SyncColor);
         ImGui.SameLine();
         ImGui.TextUnformatted("Sync marker");
-        places["marker-head"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(places, "marker-head");
         float box = MathF.Round(ImGui.GetTextLineHeight() * 5f);
         SameLineIfFits(box);
         float time = marker.Time;
@@ -1680,7 +1666,7 @@ internal sealed partial class Panels
             import.MoveMarker(index, time);
         }
 
-        places["marker-time"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(places, "marker-time");
         Tooltips.ForItem("When, in seconds from the clip's start");
         SameLineIfFits(Icons.Trash);
         if (IconButton("marker-remove", Icons.Trash, SmallIcon(Icons.Trash)))
@@ -1690,7 +1676,7 @@ internal sealed partial class Panels
             return;
         }
 
-        places["marker-delete"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(places, "marker-delete");
         Tooltips.ForItem("Take the marker off");
 
         Said("Name");
@@ -1712,7 +1698,7 @@ internal sealed partial class Panels
             import.RenameMarker(index, _markerDraft);
         }
 
-        places["marker-rename"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(places, "marker-rename");
         Tooltips.ForItem("What it is called: a clip faded into starts at its marker of the same name");
         ImGui.SameLine(0f, 0f);
         if (ImGui.BeginCombo("##marker-names", string.Empty, ImGuiComboFlags.NoPreview))
@@ -1724,13 +1710,13 @@ internal sealed partial class Panels
                     import.RenameMarker(index, named);
                 }
 
-                places[$"marker-rename:{named}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+                Placed(places, $"marker-rename:{named}");
             }
 
             ImGui.EndCombo();
         }
 
-        places["marker-names"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(places, "marker-names");
         Tooltips.ForItem("Name it as another of the model's markers");
         ImGui.PopID();
     }
@@ -1747,7 +1733,7 @@ internal sealed partial class Panels
             ImGui.OpenPopup("##curve-fields");
         }
 
-        places["add-curve"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(places, "add-curve");
         Tooltips.ForItem("Put a curve on the clip: a field of a component on the animator, written as the clip plays");
 
         if (!ImGui.BeginPopup("##curve-fields"))
@@ -1771,7 +1757,7 @@ internal sealed partial class Panels
                 import.AddCurve(field);
             }
 
-            places[$"curve-field:{field}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(places, $"curve-field:{field}");
         }
 
         // The blend shapes of the meshes under the animator, each a weight a curve sets.
@@ -1791,7 +1777,7 @@ internal sealed partial class Panels
                     import.AddShapeCurve(shape);
                 }
 
-                places[$"curve-shape:{shape.Path}/{shape.Shape}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+                Placed(places, $"curve-shape:{shape.Path}/{shape.Shape}");
             }
         }
 
@@ -1953,7 +1939,7 @@ internal sealed partial class Panels
         Said(Icons.ChartLine, CurveColor);
         ImGui.SameLine();
         ImGui.TextUnformatted(curve.Field);
-        places["curve-head"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(places, "curve-head");
         SameLineIfFits(ImGui.GetFrameHeight() + ImGui.GetStyle().ItemInnerSpacing.X + ImGui.CalcTextSize("Smooth").X);
         bool smooth = curve.Smooth;
         if (ImGui.Checkbox("Smooth", ref smooth))
@@ -1961,7 +1947,7 @@ internal sealed partial class Panels
             import.SetSmooth(c, smooth);
         }
 
-        places["curve-smooth"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(places, "curve-smooth");
         Tooltips.ForItem("Smooth between its keys, rather than straight");
         SameLineIfFits($"{Icons.Plus} Key");
         if (Buttons.Small($"{Icons.Plus} Key"))
@@ -1969,7 +1955,7 @@ internal sealed partial class Panels
             import.AddKey(c);
         }
 
-        places["curve-add-key"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(places, "curve-add-key");
         Tooltips.ForItem("Put a key at the playhead, at the curve's value there");
         SameLineIfFits(Icons.Trash);
         if (IconButton("curve-remove", Icons.Trash, SmallIcon(Icons.Trash)))
@@ -1979,7 +1965,7 @@ internal sealed partial class Panels
             return;
         }
 
-        places["curve-delete"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(places, "curve-delete");
         Tooltips.ForItem("Take the curve off the clip");
 
         if (timeline.PickedKey is int k && k < curve.Keys.Count)
@@ -1996,7 +1982,7 @@ internal sealed partial class Panels
                 import.MoveKey(c, k, time, value);
             }
 
-            places["key-time"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(places, "key-time");
             Tooltips.ForItem("When, in seconds from the clip's start");
             SameLineIfFits(box);
             ImGui.SetNextItemWidth(box);
@@ -2005,7 +1991,7 @@ internal sealed partial class Panels
                 import.MoveKey(c, k, time, value);
             }
 
-            places["key-value"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(places, "key-value");
             Tooltips.ForItem("The field's value there");
             SameLineIfFits(Icons.Trash);
             if (IconButton("key-remove", Icons.Trash, SmallIcon(Icons.Trash)))
@@ -2013,7 +1999,7 @@ internal sealed partial class Panels
                 import.RemoveKey(c, k);
             }
 
-            places["key-delete"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(places, "key-delete");
             Tooltips.ForItem("Take the key off; the curve's last takes the curve off");
         }
 
@@ -2104,7 +2090,7 @@ internal sealed partial class Panels
         Said(Icons.Lightning, EventColor);
         ImGui.SameLine();
         ImGui.TextUnformatted(picked.Known ? $"{picked.Event.Type} (Script)" : picked.Event.Type);
-        places["event-head"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(places, "event-head");
         ImGui.SameLine();
         Said("at");
         ImGui.SameLine();
@@ -2115,7 +2101,7 @@ internal sealed partial class Panels
             import.MoveEvent(index, time);
         }
 
-        places["event-time"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(places, "event-time");
         Tooltips.ForItem("When it fires, in seconds from the clip's start");
         ImGui.SameLine();
         if (IconButton("event-remove", Icons.Trash, SmallIcon(Icons.Trash)))
@@ -2125,14 +2111,12 @@ internal sealed partial class Panels
             return;
         }
 
-        places["event-delete"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(places, "event-delete");
         Tooltips.ForItem("Take it off the clip");
 
         if (!picked.Known)
         {
-            ImGui.PushTextWrapPos(0f);
-            Said($"No script of the game's declares {picked.Event.Type}: its fields are kept as they were written.");
-            ImGui.PopTextWrapPos();
+            Wrapped($"No script of the game's declares {picked.Event.Type}: its fields are kept as they were written.");
         }
 
         foreach (FieldViewModel field in picked.Fields)
@@ -2146,7 +2130,7 @@ internal sealed partial class Panels
                 DrawField(field);
             }
 
-            places[$"event-field:{field.Name}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(places, $"event-field:{field.Name}");
         }
 
         ImGui.PopID();
@@ -2175,7 +2159,7 @@ internal sealed partial class Panels
             timeline.TogglePlay();
         }
 
-        _inspectorPlaces[place] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_inspectorPlaces, place);
         Tooltips.ForItem(timeline.Playing ? "Stop it where it is" : "Play it, from its start again at its end");
     }
 
@@ -2256,7 +2240,7 @@ internal sealed partial class Panels
         if (animator.Clips.Count == 0)
         {
             Said("Plays nothing.");
-            _inspectorPlaces["animator"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(_inspectorPlaces, "animator");
             return;
         }
 
@@ -2276,7 +2260,7 @@ internal sealed partial class Panels
                 Said(Icons.FilmStrip, ClipColor);
                 ImGui.SameLine();
                 ImGui.TextUnformatted(clip.Name);
-                _inspectorPlaces[$"playing:{clip.Name}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+                Placed(_inspectorPlaces, $"playing:{clip.Name}");
                 Tooltips.ForItem(clip.Path);
 
                 ImGui.TableNextColumn();
@@ -2298,12 +2282,10 @@ internal sealed partial class Panels
         {
             AnimatorClip main = animator.Clips[0];
             string weights = string.Join(" / ", animator.Clips.Select(clip => $"{clip.Name} {clip.State.Weight * 100f:0}%"));
-            ImGui.PushTextWrapPos(0f);
-            Said($"Fading into {main.Name}: {weights}");
-            ImGui.PopTextWrapPos();
+            Wrapped($"Fading into {main.Name}: {weights}");
         }
 
-        _inspectorPlaces["animator"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_inspectorPlaces, "animator");
     }
 
     /// <summary>An index format by the name its list gives it.</summary>
@@ -2355,9 +2337,7 @@ internal sealed partial class Panels
         }
         else if (import.Problem is { } problem)
         {
-            ImGui.PushTextWrapPos();
-            Said($"Could not be imported, so its source is drawn: {problem}", WarningColor);
-            ImGui.PopTextWrapPos();
+            Wrapped($"Could not be imported, so its source is drawn: {problem}", WarningColor);
         }
 
         DrawTextureSettings(import, import);
@@ -2381,9 +2361,7 @@ internal sealed partial class Panels
         ImGui.TextUnformatted($"{several.Count} images");
         ImGui.SameLine();
         Said("texture importers");
-        ImGui.PushTextWrapPos();
-        Said(several.NamesShown());
-        ImGui.PopTextWrapPos();
+        Wrapped(several.NamesShown());
 
         if (several.Importing)
         {
@@ -2415,7 +2393,7 @@ internal sealed partial class Panels
         if (ImGui.CollapsingHeader("Texture", ImGuiTreeNodeFlags.DefaultOpen))
         {
             Choose("Texture Type", ImportViewModel.TypeOptions, import.TextureType, chosen => import.TextureType = chosen, TypeName, import.Differs(TextureSetting.TextureType));
-            _inspectorPlaces["texture-type"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(_inspectorPlaces, "texture-type");
 
             if (import.ShowsSpriteMode)
             {
@@ -2473,12 +2451,12 @@ internal sealed partial class Panels
         if (cube && ImGui.CollapsingHeader("Size", ImGuiTreeNodeFlags.DefaultOpen))
         {
             Choose("Max Face Size", ImportSettings.MaxSizes, import.MaxSize, chosen => import.MaxSize = chosen, mixed: import.Differs(TextureSetting.MaxSize));
-            _inspectorPlaces["max-face-size"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(_inspectorPlaces, "max-face-size");
             if (alone is not null)
             {
                 Named("Layout", "How the six faces lie in the image, read from its shape", text: true);
                 Said(alone.CubemapLayout ?? "not imported yet");
-                _inspectorPlaces["cubemap-layout"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+                Placed(_inspectorPlaces, "cubemap-layout");
                 Named("Format", "What the GPU is given, as it was last imported", text: true);
                 Said(alone.Format);
                 alone.ShownOn = null;
@@ -2491,7 +2469,7 @@ internal sealed partial class Panels
             {
                 Choose("Max Size", ImportSettings.MaxSizes, import.MaxSize, chosen => import.MaxSize = chosen, mixed: import.Differs(TextureSetting.MaxSize));
                 Choose("Compression", ImportViewModel.CompressionOptions, import.Compression, chosen => import.Compression = chosen, CompressionName, import.Differs(TextureSetting.Compression));
-                _inspectorPlaces["compression"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+                Placed(_inspectorPlaces, "compression");
                 if (alone is not null)
                 {
                     Named("Format", "What the GPU is given, as it was last imported", text: true);
@@ -2584,17 +2562,17 @@ internal sealed partial class Panels
             import.SetOverridden(platform, overridden);
         }
 
-        _inspectorPlaces[$"override:{name}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_inspectorPlaces, $"override:{name}");
         ImGui.BeginDisabled(!overridden && !overrideMixed);
         Choose("Max Size", ImportSettings.MaxSizes, import.MaxSizeOn(platform), chosen => import.SetMaxSizeOn(platform, chosen), mixed: import.DiffersOn(platform, TextureSetting.MaxSize));
-        _inspectorPlaces[$"max-size:{name}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_inspectorPlaces, $"max-size:{name}");
         Choose("Compression", ImportViewModel.CompressionOptions, import.CompressionOn(platform), chosen => import.SetCompressionOn(platform, chosen), CompressionName, import.DiffersOn(platform, TextureSetting.Compression));
-        _inspectorPlaces[$"compression:{name}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_inspectorPlaces, $"compression:{name}");
         if (TexturePlatforms.IsPhone(platform))
         {
             ImGui.BeginDisabled(import.CompressionOn(platform) == ImportCompression.Uncompressed);
             Choose("Format", ImportViewModel.FormatOptions, import.FormatOn(platform), chosen => import.SetFormatOn(platform, chosen), FormatName, import.DiffersOn(platform, TextureSetting.Format));
-            _inspectorPlaces[$"format:{name}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(_inspectorPlaces, $"format:{name}");
             ImGui.EndDisabled();
         }
 
@@ -2640,7 +2618,7 @@ internal sealed partial class Panels
                 import.PreviewChannel = channel;
             }
 
-            _inspectorPlaces[$"preview:{name}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(_inspectorPlaces, $"preview:{name}");
 
             if (shown)
             {
@@ -2659,7 +2637,7 @@ internal sealed partial class Panels
                 import.PreviewLevel = (uint)level;
             }
 
-            _inspectorPlaces["preview:mip"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(_inspectorPlaces, "preview:mip");
         }
         else
         {
@@ -2698,12 +2676,10 @@ internal sealed partial class Panels
             float scale = wide / MathF.Max(preview.Width, preview.Height);
             var size = new Vector2(preview.Width * scale, preview.Height * scale);
             ImGui.Image((IntPtr)PreviewTexture, size);
-            _inspectorPlaces["preview"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(_inspectorPlaces, "preview");
         }
 
-        ImGui.PushTextWrapPos();
-        Said(import.PreviewInfo);
-        ImGui.PopTextWrapPos();
+        Wrapped(import.PreviewInfo);
     }
 
     /// <summary>Apply, Revert, and what happened, under an importer's settings.</summary>
@@ -2739,9 +2715,7 @@ internal sealed partial class Panels
         }
         else if (clip.Problem is { } problem)
         {
-            ImGui.PushTextWrapPos();
-            Said($"Could not be imported, so its file is played: {problem}", WarningColor);
-            ImGui.PopTextWrapPos();
+            Wrapped($"Could not be imported, so its file is played: {problem}", WarningColor);
         }
 
         bool mono = clip.ForceToMono;
@@ -2750,14 +2724,14 @@ internal sealed partial class Panels
             clip.ForceToMono = mono;
         }
 
-        _inspectorPlaces["force-to-mono"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_inspectorPlaces, "force-to-mono");
 
         Choose("Load Type", AudioClipViewModel.LoadTypes, clip.LoadType, chosen => clip.LoadType = chosen, AudioClipViewModel.NameOf);
-        _inspectorPlaces["load-type"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_inspectorPlaces, "load-type");
         Tooltips.ForItem("How it is kept once loaded: decoded whole, kept as the file's bytes and decoded as it plays, or read from the file as it plays, for music and what else is long");
 
         Choose("Compression Format", AudioClipViewModel.Compressions, clip.Compression, chosen => clip.Compression = chosen, AudioClipViewModel.NameOf);
-        _inspectorPlaces["compression-format"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_inspectorPlaces, "compression-format");
         Tooltips.ForItem("As Encoded plays and packs its file as it is; Vorbis, ADPCM and PCM encode it into the project's cache as it is imported, which a build packs");
 
         // Vorbis's quality, under it, only for Vorbis.
@@ -2771,12 +2745,12 @@ internal sealed partial class Panels
                 clip.Quality = quality;
             }
 
-            _inspectorPlaces["quality"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(_inspectorPlaces, "quality");
             ImGui.Unindent();
         }
 
         Choose("Sample Rate Setting", AudioClipViewModel.RateSettings, clip.OverridesSampleRate, chosen => clip.OverridesSampleRate = chosen, AudioClipViewModel.NameOfRateSetting);
-        _inspectorPlaces["sample-rate-setting"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_inspectorPlaces, "sample-rate-setting");
         Tooltips.ForItem("Its own sample rate, or a lower one it is resampled to as it is imported");
 
         // The rate it is lowered to, under it, only while it is overridden.
@@ -2784,12 +2758,12 @@ internal sealed partial class Panels
         {
             ImGui.Indent();
             Choose("Sample Rate", AudioClipViewModel.SampleRates, clip.SampleRate, chosen => clip.SampleRate = chosen, AudioClipViewModel.NameOfRate);
-            _inspectorPlaces["sample-rate"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(_inspectorPlaces, "sample-rate");
             ImGui.Unindent();
         }
 
         Said(clip.Sizes);
-        _inspectorPlaces["sizes"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_inspectorPlaces, "sizes");
 
         ImGui.BeginDisabled(!clip.Changed);
         if (Buttons.Text("Apply"))
@@ -2797,7 +2771,7 @@ internal sealed partial class Panels
             clip.Apply.Execute(null);
         }
 
-        _inspectorPlaces["audio:apply"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_inspectorPlaces, "audio:apply");
         ImGui.SameLine();
         if (Buttons.Text("Revert"))
         {
@@ -2844,7 +2818,7 @@ internal sealed partial class Panels
         }
 
         Choose("Import As", TextFileViewModel.Imports, file.ImportAs, chosen => file.ImportAs = chosen, TextFileViewModel.NameOf);
-        _inspectorPlaces["import-as"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_inspectorPlaces, "import-as");
         Tooltips.ForItem("None keeps it as a note a build leaves out; License has every build write its text into the third-party notices beside the game");
 
         if (file.IsLicense)
@@ -2857,7 +2831,7 @@ internal sealed partial class Panels
                 file.Covers = covers;
             }
 
-            _inspectorPlaces["covers"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(_inspectorPlaces, "covers");
 
             string license = file.License;
             ImGui.SetNextItemWidth(Named("License", "The license's name, as the notices list it beside what it covers: an SPDX name such as OFL-1.1, or its own"));
@@ -2866,7 +2840,7 @@ internal sealed partial class Panels
                 file.License = license;
             }
 
-            _inspectorPlaces["license"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(_inspectorPlaces, "license");
 
             string url = file.Url;
             ImGui.SetNextItemWidth(Named("URL", "Where what it covers comes from, listed after the license's name"));
@@ -2875,7 +2849,7 @@ internal sealed partial class Panels
                 file.Url = url;
             }
 
-            _inspectorPlaces["url"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(_inspectorPlaces, "url");
             ImGui.Unindent();
         }
 
@@ -2885,7 +2859,7 @@ internal sealed partial class Panels
             file.Apply.Execute(null);
         }
 
-        _inspectorPlaces["text:apply"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_inspectorPlaces, "text:apply");
         ImGui.SameLine();
         if (Buttons.Text("Revert"))
         {
@@ -2948,7 +2922,7 @@ internal sealed partial class Panels
 
         ImGui.Spacing();
         Said(sound.Info);
-        _inspectorPlaces["sound-info"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_inspectorPlaces, "sound-info");
 
         // The row.
         bool playing = sound.Playing;
@@ -2965,7 +2939,7 @@ internal sealed partial class Panels
             }
         }
 
-        _inspectorPlaces["sound-play"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_inspectorPlaces, "sound-play");
         Tooltips.ForItem(playing ? "Stop" : "Play it from its start");
 
         ImGui.SameLine(0f, ImGui.GetStyle().ItemInnerSpacing.X);
@@ -2977,7 +2951,7 @@ internal sealed partial class Panels
         }
 
         ImGui.PopStyleColor();
-        _inspectorPlaces["sound-loop"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_inspectorPlaces, "sound-loop");
         Tooltips.ForItem(looping ? "Loop: it plays again from its start each time it ends" : "Loop: play it once");
 
         string time = sound.Time;
@@ -2986,7 +2960,7 @@ internal sealed partial class Panels
         ImGui.SetCursorPosX(MathF.Max(ImGui.GetCursorPosX(), right - ImGui.CalcTextSize(time).X));
         ImGui.AlignTextToFramePadding();
         Said(time);
-        _inspectorPlaces["sound-time"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_inspectorPlaces, "sound-time");
 
         // The waveform, a click on it playing from there; no tooltip over a picture.
         Vector2 min = ImGui.GetCursorScreenPos();
@@ -2996,7 +2970,7 @@ internal sealed partial class Panels
             sound.Play(Math.Clamp((ImGui.GetMousePos().X - min.X) / width, 0f, 1f) * sound.Length);
         }
 
-        _inspectorPlaces["sound-wave"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_inspectorPlaces, "sound-wave");
         Vector2 max = min + new Vector2(width, WaveHeight);
         ImDrawListPtr draw = ImGui.GetWindowDrawList();
         draw.AddRectFilled(min, max, ImGui.GetColorU32(WaveGround));
@@ -3060,7 +3034,7 @@ internal sealed partial class Panels
     private void DrawSpriteMode(ITextureImportSettings settings, ImportViewModel? import)
     {
         Choose("Sprite Mode", ImportViewModel.SpriteModeOptions, settings.SpriteMode, chosen => settings.SpriteMode = chosen, mixed: settings.Differs(TextureSetting.SpriteMode));
-        _inspectorPlaces["sprite-mode"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_inspectorPlaces, "sprite-mode");
 
         double perUnit = settings.PixelsPerUnit;
         ImGui.SetNextItemWidth(Named("Pixels Per Unit", "How many of the image's pixels make one world unit: at 100, a 64-pixel sprite is 0.64 units, and a unit is a meter to Physics 2D"));
@@ -3069,7 +3043,7 @@ internal sealed partial class Panels
             settings.PixelsPerUnit = (float)perUnit;
         }
 
-        _inspectorPlaces["pixels-per-unit"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_inspectorPlaces, "pixels-per-unit");
 
         // The Sprite Editor cuts one image: several are cut each alone.
         if (import is null || import.SpriteMode != SpriteMode.Multiple)
@@ -3090,7 +3064,7 @@ internal sealed partial class Panels
             }
         }
 
-        _inspectorPlaces["sprite-editor"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_inspectorPlaces, "sprite-editor");
         ImGui.SameLine();
         Said(import.SliceCount == 1 ? "1 slice" : $"{import.SliceCount} slices");
         DrawApplyFirst();
@@ -3133,12 +3107,12 @@ internal sealed partial class Panels
 
         var button = new Vector2(ImGui.GetFontSize() * 6f, 0f);
         bool yes = Buttons.Text("Apply", button);
-        _inspectorPlaces["apply-first:yes"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_inspectorPlaces, "apply-first:yes");
         yes = yes || ImGui.IsKeyPressed(ImGuiKey.Enter, false) || ImGui.IsKeyPressed(ImGuiKey.KeypadEnter, false);
 
         ImGui.SameLine();
         bool no = Buttons.Text("Cancel", button);
-        _inspectorPlaces["apply-first:no"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_inspectorPlaces, "apply-first:no");
         no = no || ImGui.IsKeyPressed(ImGuiKey.Escape, false) || !open;
 
         if (yes || no)

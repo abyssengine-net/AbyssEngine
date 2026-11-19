@@ -94,11 +94,27 @@ internal sealed partial class Panels
         ImGui.PopStyleColor();
     }
 
+    /// <summary>Text drawn as <see cref="Said"/> draws it, wrapped where the window ends.</summary>
+    internal static void Wrapped(string text, Vector4? color = null)
+    {
+        ImGui.PushTextWrapPos(0f);
+        Said(text, color);
+        ImGui.PopTextWrapPos();
+    }
+
     /// <summary>
     /// Text drawn as it is, wrapped where the window ends unless a wrap is already set, as Dear
     /// ImGui's TextWrapped does: its text's every % doubled, which a format reads as one.
     /// </summary>
     internal static void SaidWrapped(string text) => ImGui.TextWrapped(text.Replace("%", "%%", StringComparison.Ordinal));
+
+    /// <summary>Text drawn as <see cref="SaidWrapped(string)"/> draws it, in <paramref name="color"/>.</summary>
+    internal static void SaidWrapped(string text, Vector4 color)
+    {
+        ImGui.PushStyleColor(ImGuiCol.Text, color);
+        SaidWrapped(text);
+        ImGui.PopStyleColor();
+    }
 
     /// <summary>
     /// A window of its own, centered the first time and wherever it was left after, known by
@@ -261,21 +277,19 @@ internal sealed partial class Panels
                         SetBackups((SceneBackupMode)mode);
                     }
 
-                    _preferencesPlaces[$"backups:{mode}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+                    Placed(_preferencesPlaces, $"backups:{mode}");
                 }
 
                 ImGui.EndCombo();
             }
             else
             {
-                _preferencesPlaces["backups"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+                Placed(_preferencesPlaces, "backups");
             }
 
             if (_preferencesProblem is { } problem)
             {
-                ImGui.PushTextWrapPos(0f);
-                Said(problem, WarningColor);
-                ImGui.PopTextWrapPos();
+                Wrapped(problem, WarningColor);
             }
         }
 
@@ -403,7 +417,7 @@ internal sealed partial class Panels
                         packages.Search = search;
                     }
 
-                    _packagePlaces["package-search"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+                    Placed(_packagePlaces, "package-search");
                 }
 
                 switch (packages.View)
@@ -455,7 +469,7 @@ internal sealed partial class Panels
                 _openNewPackage = true;
             }
 
-            _packagePlaces["new"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(_packagePlaces, "new");
             ImGui.SameLine();
             ImGui.BeginDisabled(Files.Busy);
             if (Buttons.Text("Add from File..."))
@@ -534,7 +548,7 @@ internal sealed partial class Panels
                 }
             }
 
-            _packagePlaces[$"row:{row.Id}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(_packagePlaces, $"row:{row.Id}");
 
             if (row.Changed)
             {
@@ -557,7 +571,7 @@ internal sealed partial class Panels
                 packages.Picked = listed.Id;
             }
 
-            _packagePlaces[$"row:{listed.Id}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(_packagePlaces, $"row:{listed.Id}");
             Tooltips.ForItem($"{PackageList.PathName} lists it, and no registry has the version to put back");
             string version = $"{listed.Version} · missing";
             ImGui.SameLine(MathF.Max(ImGui.GetCursorPosX(), end - ImGui.CalcTextSize(version).X));
@@ -590,13 +604,13 @@ internal sealed partial class Panels
                 }
             }
 
-            _packagePlaces[$"source:{key}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(_packagePlaces, $"source:{key}");
             if (count is { } shown)
             {
                 string number = shown.ToString(System.Globalization.CultureInfo.InvariantCulture);
                 ImGui.SameLine(MathF.Max(ImGui.GetCursorPosX(), end - ImGui.CalcTextSize(number).X));
                 Said(number);
-                _packagePlaces[$"count:{key}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+                Placed(_packagePlaces, $"count:{key}");
             }
 
             if (indent > 0f)
@@ -657,12 +671,10 @@ internal sealed partial class Panels
             store.Search = search;
         }
 
-        _packagePlaces["store-search"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_packagePlaces, "store-search");
         if (store.Problem is { } problem)
         {
-            ImGui.PushTextWrapPos(0f);
-            Said(problem, WarningColor);
-            ImGui.PopTextWrapPos();
+            Wrapped(problem, WarningColor);
             if (Buttons.Text("Try Again"))
             {
                 store.Open();
@@ -686,7 +698,7 @@ internal sealed partial class Panels
                 store.Picked = row.Id;
             }
 
-            _packagePlaces[$"store:{row.Id}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(_packagePlaces, $"store:{row.Id}");
             Tooltips.ForItem($"{row.Id} · {row.Publisher}");
             string right = row.Has is { } has ? $"{has} · in project" : row.Price;
             ImGui.SameLine(MathF.Max(ImGui.GetCursorPosX(), end - ImGui.CalcTextSize(right).X));
@@ -703,7 +715,7 @@ internal sealed partial class Panels
             }
 
             ImGui.EndDisabled();
-            _packagePlaces["store-more"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(_packagePlaces, "store-more");
         }
         else if (store.Loading)
         {
@@ -814,7 +826,7 @@ internal sealed partial class Panels
                 store.Account.SignIn.Execute(null);
             }
 
-            _packagePlaces["store-sign-in"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(_packagePlaces, "store-sign-in");
         }
         else
         {
@@ -825,7 +837,7 @@ internal sealed partial class Panels
             }
 
             ImGui.EndDisabled();
-            _packagePlaces["store-get"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(_packagePlaces, "store-get");
             Tooltips.ForItem(why ?? (store.Action == "Get"
                 ? "Adds it to your My Assets, free, and installs it in the game with what it needs"
                 : "Downloads it into the registry with what it needs, and installs it in the game"));
@@ -837,12 +849,10 @@ internal sealed partial class Panels
             store.Account.OpenPage($"/packages/{Uri.EscapeDataString(item.Id)}");
         }
 
-        _packagePlaces["store-page"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_packagePlaces, "store-page");
         if (why is not null)
         {
-            ImGui.PushTextWrapPos(0f);
-            Said(why);
-            ImGui.PopTextWrapPos();
+            Wrapped(why);
         }
     }
 
@@ -917,16 +927,14 @@ internal sealed partial class Panels
         if (packages.PickedMissing && packages.Missing.FirstOrDefault(listed => listed.Id == packages.Picked) is { } missing)
         {
             ImGui.TextUnformatted($"{Icons.Package} {missing.Id}");
-            ImGui.PushTextWrapPos(0f);
-            Said($"{PackageList.PathName} lists {missing.Id} {missing.Version}, and the game's packages folder has no {missing.Id}: no registry here has that version to put back. Install it again, or take it off the list.", WarningColor);
-            ImGui.PopTextWrapPos();
+            Wrapped($"{PackageList.PathName} lists {missing.Id} {missing.Version}, and the game's packages folder has no {missing.Id}: no registry here has that version to put back. Install it again, or take it off the list.", WarningColor);
             ImGui.Spacing();
             if (Buttons.Text("Take Off the List"))
             {
                 packages.Forget();
             }
 
-            _packagePlaces["forget"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(_packagePlaces, "forget");
             Tooltips.ForItem($"Takes {missing.Id} off {PackageList.PathName}, so builds stop asking for it");
             return;
         }
@@ -1008,7 +1016,7 @@ internal sealed partial class Panels
                 _openExport = true;
             }
 
-            _packagePlaces["export"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(_packagePlaces, "export");
             Tooltips.ForItem("Writes it into the registry as a version of it, for other games to install");
             ImGui.SameLine();
             if (Buttons.Text("Remove..."))
@@ -1017,7 +1025,7 @@ internal sealed partial class Panels
                 _openRemove = true;
             }
 
-            _packagePlaces["remove"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(_packagePlaces, "remove");
             Tooltips.ForItem($"Takes it out of the game, into the {_editor.Project.TrashName}, saying first what uses it");
 
             // Put back as it was installed, where it has changed and the registry has its version.
@@ -1032,7 +1040,7 @@ internal sealed partial class Panels
                 }
 
                 ImGui.EndDisabled();
-                _packagePlaces["revert"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+                Placed(_packagePlaces, "revert");
                 Tooltips.ForItem(problem ?? $"Puts it back as the registry's {manifest.Version}, your versions of what that changes going to the {_editor.Project.TrashName}");
             }
 
@@ -1047,7 +1055,7 @@ internal sealed partial class Panels
 
                 ImGui.SetNextItemWidth(ImGui.GetFontSize() * 9f);
                 bool open = ImGui.BeginCombo("##update-version", Shown(updateVersion));
-                _packagePlaces["update-version"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+                Placed(_packagePlaces, "update-version");
                 if (open)
                 {
                     foreach (string version in offered)
@@ -1058,7 +1066,7 @@ internal sealed partial class Panels
                             updateVersion = version;
                         }
 
-                        _packagePlaces[$"update-version:{version}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+                        Placed(_packagePlaces, $"update-version:{version}");
                     }
 
                     ImGui.EndCombo();
@@ -1090,7 +1098,7 @@ internal sealed partial class Panels
 
                     ImGui.EndDisabled();
 
-                    _packagePlaces["update"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+                    Placed(_packagePlaces, "update");
                     Tooltips.ForItem("Changes it to that version: at once where you changed none of the files it changes; where you did, or it would break another package, it says first what changes, your files left as yours unless you tick them");
                 }
             }
@@ -1124,7 +1132,7 @@ internal sealed partial class Panels
         }
 
         ImGui.EndDisabled();
-        _packagePlaces["install"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_packagePlaces, "install");
         Tooltips.ForItem("Into the game's packages, with each package it needs the game has not");
     }
 
@@ -1296,7 +1304,7 @@ internal sealed partial class Panels
             ImGui.CloseCurrentPopup();
         }
 
-        _packagePlaces["remove:yes"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_packagePlaces, "remove:yes");
         ImGui.SameLine();
         if (Buttons.Text("Cancel"))
         {
@@ -1370,7 +1378,7 @@ internal sealed partial class Panels
         }
 
         ImGui.EndDisabled();
-        _packagePlaces["revert:yes"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_packagePlaces, "revert:yes");
         ImGui.SameLine();
         if (Buttons.Text("Cancel"))
         {
@@ -1447,7 +1455,7 @@ internal sealed partial class Panels
         }
 
         ImGui.EndDisabled();
-        _packagePlaces["update:yes"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_packagePlaces, "update:yes");
         ImGui.SameLine();
         if (Buttons.Text("Cancel"))
         {
@@ -1482,7 +1490,7 @@ internal sealed partial class Panels
             }
 
             ImGui.EndDisabled();
-            _packagePlaces[$"update:folder:{path}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(_packagePlaces, $"update:folder:{path}");
             ImGui.SameLine();
             ImGui.PushStyleColor(ImGuiCol.Text, FolderColor);
             bool open = Buttons.TreeNode($"{Icons.Folder}##{path}", ImGuiTreeNodeFlags.DefaultOpen);
@@ -1506,7 +1514,7 @@ internal sealed partial class Panels
             }
 
             ImGui.EndDisabled();
-            _packagePlaces[$"update:file:{file.Path}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(_packagePlaces, $"update:file:{file.Path}");
             ImGui.SameLine();
             ImGui.TextUnformatted(file.Path[prefix.Length..]);
             if (file.Kind == UpdateKind.Deleted)

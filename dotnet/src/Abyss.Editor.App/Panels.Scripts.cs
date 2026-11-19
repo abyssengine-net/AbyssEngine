@@ -115,7 +115,7 @@ internal sealed partial class Panels
         if (ImGui.CollapsingHeader("Compiled", ImGuiTreeNodeFlags.DefaultOpen))
         {
             Shown("Variants", shader.Counts);
-            _inspectorPlaces["shader-variants"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(_inspectorPlaces, "shader-variants");
 
             if (shader.Sizes.Length > 0)
             {
@@ -134,10 +134,8 @@ internal sealed partial class Panels
 
             if (shader.Problem.Length > 0)
             {
-                ImGui.PushTextWrapPos();
-                Said(shader.Problem, ErrorColor);
-                ImGui.PopTextWrapPos();
-                _inspectorPlaces["shader-problem"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+                Wrapped(shader.Problem, ErrorColor);
+                Placed(_inspectorPlaces, "shader-problem");
             }
 
             if (shader.Shared.Count > 0 && Buttons.TreeNode($"Shared by all · {shader.Shared.Count} switches###shared"))
@@ -192,14 +190,12 @@ internal sealed partial class Panels
                 }
 
                 ImGui.EndTable();
-                _inspectorPlaces["shader-rows"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+                Placed(_inspectorPlaces, "shader-rows");
             }
 
             if (shader.NoVariants.Length > 0)
             {
-                ImGui.PushTextWrapPos();
-                Said(shader.NoVariants);
-                ImGui.PopTextWrapPos();
+                Wrapped(shader.NoVariants);
             }
 
             ImGui.BeginDisabled(!shader.Clear.CanExecute(null));
@@ -209,7 +205,7 @@ internal sealed partial class Panels
             }
 
             ImGui.EndDisabled();
-            _inspectorPlaces["shader-clear"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(_inspectorPlaces, "shader-clear");
             Tooltips.ForItem("Forgets these variants and deletes their SPIR-V; each is collected again as it is drawn");
         }
 

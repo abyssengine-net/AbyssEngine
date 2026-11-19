@@ -24,9 +24,7 @@ internal sealed partial class Panels
 
         if (addOns.Problem is { } problem)
         {
-            ImGui.PushStyleColor(ImGuiCol.Text, WarningColor);
-            SaidWrapped(problem);
-            ImGui.PopStyleColor();
+            SaidWrapped(problem, WarningColor);
         }
 
         ImGui.BeginDisabled(addOns.WhyNot is not null);
@@ -61,9 +59,7 @@ internal sealed partial class Panels
 
         if (addOns.AddressProblem is { } wrong)
         {
-            ImGui.PushStyleColor(ImGuiCol.Text, WarningColor);
-            SaidWrapped($"A built game downloads no add-on: {wrong}.");
-            ImGui.PopStyleColor();
+            SaidWrapped($"A built game downloads no add-on: {wrong}.", WarningColor);
         }
 
         ImGui.AlignTextToFramePadding();

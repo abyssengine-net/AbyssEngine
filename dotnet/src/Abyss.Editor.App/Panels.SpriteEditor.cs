@@ -54,9 +54,7 @@ internal sealed partial class Panels
 
         if (sheet.Path is not { } path || sheet.Picture is not { } picture)
         {
-            ImGui.PushTextWrapPos(0f);
-            Dim("Pick an image whose Texture Type is Sprite, make its Sprite Mode Multiple, and press Sprite Editor in its inspector to cut it into slices.");
-            ImGui.PopTextWrapPos();
+            DimWrapped("Pick an image whose Texture Type is Sprite, make its Sprite Mode Multiple, and press Sprite Editor in its inspector to cut it into slices.");
             ImGui.End();
             return;
         }
@@ -120,13 +118,13 @@ internal sealed partial class Panels
                     _sheetDrag = null;
                 }
 
-                _sheetPlaces[$"mode:{SheetModeName(mode)}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+                Placed(_sheetPlaces, $"mode:{SheetModeName(mode)}");
             }
 
             ImGui.EndCombo();
         }
 
-        _sheetPlaces["mode"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_sheetPlaces, "mode");
         Tooltips.ForItem("What the canvas edits: the slices, or what of its cell a tile of the picked slice fills, as Physics 2D meets it and light casts from it");
         ImGui.SameLine();
 
@@ -137,7 +135,7 @@ internal sealed partial class Panels
         }
 
         ImGui.EndDisabled();
-        _sheetPlaces["slice"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_sheetPlaces, "slice");
 
         // As wide as its rows need, its height its own: a menu sized to what is in it has rows that
         // take what is left of its width, which is nothing.
@@ -162,14 +160,14 @@ internal sealed partial class Panels
             sheet.Revert.Execute(null);
         }
 
-        _sheetPlaces["revert"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_sheetPlaces, "revert");
         ImGui.SameLine();
         if (Buttons.Text("Apply"))
         {
             sheet.Apply.Execute(null);
         }
 
-        _sheetPlaces["apply"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_sheetPlaces, "apply");
         ImGui.EndDisabled();
     }
 
@@ -181,7 +179,7 @@ internal sealed partial class Panels
     private void DrawSliceMenu(SpriteEditorViewModel sheet)
     {
         Choose("Type", SpriteEditorViewModel.Kinds, sheet.Kind, chosen => sheet.Kind = chosen, SliceKindName);
-        _sheetPlaces["slice:type"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_sheetPlaces, "slice:type");
 
         if (sheet.Kind == SliceKind.GridByCellSize)
         {
@@ -210,7 +208,7 @@ internal sealed partial class Panels
             sheet.NewPivot = new Vector2((float)x, (float)y);
         });
 
-        _sheetPlaces["slice:pivot"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_sheetPlaces, "slice:pivot");
         ImGui.Spacing();
         if (Buttons.Text("Slice", new Vector2(ImGui.GetFontSize() * 6f, 0f)))
         {
@@ -218,7 +216,7 @@ internal sealed partial class Panels
             ImGui.CloseCurrentPopup();
         }
 
-        _sheetPlaces["slice:go"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_sheetPlaces, "slice:go");
 
         // Two whole numbers, no fewer than the least, under a name.
         Vector2 Pair(string label, Vector2 now, int least)
@@ -226,7 +224,7 @@ internal sealed partial class Panels
             int[] pair = [(int)now.X, (int)now.Y];
             ImGui.SetNextItemWidth(Named(label, null));
             ImGui.DragInt2($"##{label}", ref pair[0], 0.25f, least, 8192);
-            _sheetPlaces[$"slice:{label}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(_sheetPlaces, $"slice:{label}");
             return new Vector2(Math.Max(least, pair[0]), Math.Max(least, pair[1]));
         }
     }
@@ -653,13 +651,13 @@ internal sealed partial class Panels
                     sheet.SetShape(kind);
                 }
 
-                _sheetPlaces[$"shape:{ShapeName(kind)}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+                Placed(_sheetPlaces, $"shape:{ShapeName(kind)}");
             }
 
             ImGui.EndCombo();
         }
 
-        _sheetPlaces["field:shape"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_sheetPlaces, "field:shape");
         Tooltips.ForItem("What of its cell a tile of it fills, as Physics 2D meets it and light casts from it: all of it, what of its art shows, or shapes drawn on it");
 
         if (slice.Shape.Kind == TileShapeKind.Traced)
@@ -667,7 +665,7 @@ internal sealed partial class Panels
             float smoothing = slice.Shape.Smoothing;
             Field("Smoothing");
             bool changed = ImGui.DragFloat("##smoothing", ref smoothing, 0.05f, 0f, 16f, "%.2f px");
-            _sheetPlaces["field:smoothing"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(_sheetPlaces, "field:smoothing");
             if (ImGui.IsItemActivated())
             {
                 sheet.Hold();
@@ -693,7 +691,7 @@ internal sealed partial class Panels
             sheet.TraceShape();
         }
 
-        _sheetPlaces["shape:trace"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_sheetPlaces, "shape:trace");
         Tooltips.ForItem("Draw the shape round what of its art shows, as Traced would, to move its corners from there");
         ImGui.SameLine();
         if (Buttons.Text("Box", new Vector2(button, 0f)))
@@ -701,7 +699,7 @@ internal sealed partial class Panels
             sheet.BoxShape();
         }
 
-        _sheetPlaces["shape:box"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_sheetPlaces, "shape:box");
         Tooltips.ForItem("Draw the shape as a box round what of its art shows");
 
         // A row's name, and the box after it as wide as is left.
@@ -884,7 +882,7 @@ internal sealed partial class Panels
 
         Field("Name");
         ImGui.InputText("##name", ref _sliceName, 128);
-        _sheetPlaces["field:name"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_sheetPlaces, "field:name");
         if (ImGui.IsItemDeactivatedAfterEdit())
         {
             sheet.Change(slice with { Name = _sliceName });
@@ -919,7 +917,7 @@ internal sealed partial class Panels
             ImGui.EndCombo();
         }
 
-        _sheetPlaces["field:pivot"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_sheetPlaces, "field:pivot");
 
         Vector2 pivot = slice.Pivot;
         Field(string.Empty);
@@ -937,7 +935,7 @@ internal sealed partial class Panels
         // A box dragged or typed: one edit from when it is taken to when it is let go of.
         void Held(bool changed, string key, Action change)
         {
-            _sheetPlaces[$"field:{key}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(_sheetPlaces, $"field:{key}");
             if (ImGui.IsItemActivated())
             {
                 sheet.Hold();

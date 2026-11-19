@@ -121,9 +121,7 @@ internal sealed partial class Panels
 
         if (file.Problem is { } problem)
         {
-            ImGui.PushTextWrapPos(0f);
-            Said(problem);
-            ImGui.PopTextWrapPos();
+            Wrapped(problem);
             ImGui.PopID();
             return;
         }
@@ -138,7 +136,7 @@ internal sealed partial class Panels
         // Bevy's own surface first, then the game's shaders by their paths in its shaders folder.
         ImGui.SetNextItemWidth(Named("Shader", "What the material runs: Bevy's own surface, or one of the game's shaders"));
         bool open = ImGui.BeginCombo("##shader", file.Shader);
-        _inspectorPlaces["shader"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_inspectorPlaces, "shader");
         if (open)
         {
             foreach (string shader in file.Shaders)
@@ -148,7 +146,7 @@ internal sealed partial class Panels
                     file.PickShader(shader);
                 }
 
-                _inspectorPlaces["shader:" + shader] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+                Placed(_inspectorPlaces, "shader:" + shader);
             }
 
             ImGui.EndCombo();
@@ -193,7 +191,7 @@ internal sealed partial class Panels
         }
 
         ImGui.EndDisabled();
-        _inspectorPlaces["extract"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_inspectorPlaces, "extract");
         Tooltips.ForItem($"Writes each of them as a material file in {MaterialExtraction.FolderOf(import.Path)}, the images the model carries beside them, and gives each to its material");
     }
 
@@ -218,7 +216,7 @@ internal sealed partial class Panels
             ImGui.PushID(key);
             ImGui.SetNextItemWidth(-1f);
             ImGui.InputText("##key", ref shownKey, NameLimit, ImGuiInputTextFlags.ReadOnly);
-            _inspectorPlaces[$"material-key:{slot.Name}:{key}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(_inspectorPlaces, $"material-key:{slot.Name}:{key}");
             ImGui.PopID();
         }
     }
@@ -238,10 +236,10 @@ internal sealed partial class Panels
                 shaded.DoubleSided = sides;
             }
 
-            _inspectorPlaces["shader-double-sided"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(_inspectorPlaces, "shader-double-sided");
 
             Choose("Transparency", shaded.TransparencyOptions, shaded.Transparency, chosen => shaded.Transparency = chosen);
-            _inspectorPlaces["shader-transparency"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(_inspectorPlaces, "shader-transparency");
             Tooltips.ForItem("How it is drawn over what is behind it: Mask leaves out what its shader discards, and from its shadow too where the shader answers PREPASS_PIPELINE, as the Lit Shader does");
 
             foreach (FieldViewModel field in shaded.Fields)
@@ -404,7 +402,7 @@ internal sealed partial class Panels
             ImGui.OpenPopup("##choices");
         }
 
-        _inspectorPlaces[id + ":pick"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_inspectorPlaces, id + ":pick");
         Tooltips.ForItem("Pick one from the project");
 
         // A name the slot gives a slice says its image with a caret, where a model's part has a mark.
@@ -580,7 +578,7 @@ internal sealed partial class Panels
             ImGui.OpenPopup("##choices");
         }
 
-        _inspectorPlaces["entity-slot:pick"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_inspectorPlaces, "entity-slot:pick");
         Tooltips.ForItem("Pick one from the scene");
 
         // The scene's entities as the tree has them, each by its id, under its parent.
@@ -618,10 +616,8 @@ internal sealed partial class Panels
     {
         if (file.Problem is { } problem)
         {
-            ImGui.PushStyleColor(ImGuiCol.Text, WarningColor);
-            SaidWrapped(problem);
-            ImGui.PopStyleColor();
-            _inspectorPlaces["data-problem"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            SaidWrapped(problem, WarningColor);
+            Placed(_inspectorPlaces, "data-problem");
         }
 
         if (file.Component is not { } component)
@@ -644,7 +640,7 @@ internal sealed partial class Panels
     {
         ImGui.PushID(list.Name);
         float width = Named($"{(list.Expanded ? Icons.CaretDown : Icons.CaretRight)} {Words.Of(list.Name)}", list.Tooltip, code: list.Name);
-        _inspectorPlaces[$"list:{list.Name}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_inspectorPlaces, $"list:{list.Name}");
         if (ImGui.IsItemClicked())
         {
             list.Expanded = !list.Expanded;
@@ -675,21 +671,21 @@ internal sealed partial class Panels
             _listSizeDraft = null;
         }
 
-        _inspectorPlaces[$"list:{list.Name}:size"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_inspectorPlaces, $"list:{list.Name}:size");
         ImGui.SameLine(0f, spacing);
         if (Buttons.Text("+", new Vector2(button, 0f)))
         {
             list.Add();
         }
 
-        _inspectorPlaces[$"list:{list.Name}:add"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_inspectorPlaces, $"list:{list.Name}:add");
         ImGui.SameLine(0f, spacing);
         if (Buttons.Text("-", new Vector2(button, 0f)) && list.Count is { } count)
         {
             list.Resize(count - 1);
         }
 
-        _inspectorPlaces[$"list:{list.Name}:remove"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_inspectorPlaces, $"list:{list.Name}:remove");
         ImGui.EndDisabled();
 
         if (list.Expanded && list.Count is { } held)
@@ -705,7 +701,7 @@ internal sealed partial class Panels
                     _listSearches[list.Name] = search;
                 }
 
-                _inspectorPlaces[$"list:{list.Name}:search"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+                Placed(_inspectorPlaces, $"list:{list.Name}:search");
             }
 
             for (int index = 0; index < held; index++)
@@ -757,7 +753,7 @@ internal sealed partial class Panels
     {
         string item = FieldHint.ItemOf(list.Name, index);
         bool open = Buttons.TreeNode($"{label}###{item}", ImGuiTreeNodeFlags.SpanAvailWidth | ImGuiTreeNodeFlags.FramePadding);
-        _inspectorPlaces[$"list:{list.Name}:{index}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_inspectorPlaces, $"list:{list.Name}:{index}");
         if (!open)
         {
             return;
@@ -814,7 +810,7 @@ internal sealed partial class Panels
         ImGui.SetNextItemWidth(width);
         if (!ImGui.BeginCombo("##choice", field.ChoiceText ?? Mixed))
         {
-            _inspectorPlaces["choice:" + field.Name] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(_inspectorPlaces, "choice:" + field.Name);
         }
         else
         {
@@ -826,14 +822,14 @@ internal sealed partial class Panels
                     field.UseChoice(0);
                 }
 
-                _inspectorPlaces[$"choice:{field.Name}:Nothing"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+                Placed(_inspectorPlaces, $"choice:{field.Name}:Nothing");
 
                 if (Buttons.Selectable("Everything", held == field.Everything))
                 {
                     field.UseChoice(field.Everything);
                 }
 
-                _inspectorPlaces[$"choice:{field.Name}:Everything"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+                Placed(_inspectorPlaces, $"choice:{field.Name}:Everything");
                 ImGui.Separator();
 
                 // A box each, which keeps the list open, so several are ticked at once.
@@ -845,7 +841,7 @@ internal sealed partial class Panels
                         field.UseChoice(on ? (held ?? 0) | bit.Value : (held ?? 0) & ~bit.Value);
                     }
 
-                    _inspectorPlaces[$"choice:{field.Name}:{bit.Name}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+                    Placed(_inspectorPlaces, $"choice:{field.Name}:{bit.Name}");
                 }
             }
             else
@@ -858,7 +854,7 @@ internal sealed partial class Panels
                         field.UseChoice(choice.Value);
                     }
 
-                    _inspectorPlaces[$"choice:{field.Name}:{choice.Name}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+                    Placed(_inspectorPlaces, $"choice:{field.Name}:{choice.Name}");
                     if (now)
                     {
                         ImGui.SetItemDefaultFocus();
@@ -906,7 +902,7 @@ internal sealed partial class Panels
 
         if (!open)
         {
-            _inspectorPlaces["bus"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(_inspectorPlaces, "bus");
             if (missing)
             {
                 Tooltips.ForItem("The mix has no such bus any more, so it plays on Master");
@@ -922,7 +918,7 @@ internal sealed partial class Panels
                     field.UseBus(bus.Id);
                 }
 
-                _inspectorPlaces["bus:" + bus.Name] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+                Placed(_inspectorPlaces, "bus:" + bus.Name);
 
                 if (now)
                 {
@@ -948,7 +944,7 @@ internal sealed partial class Panels
         ImGui.SetNextItemWidth(width);
         if (!ImGui.BeginCombo("##picked", row.Shown ?? Mixed))
         {
-            _inspectorPlaces["picked"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(_inspectorPlaces, "picked");
         }
         else
         {
@@ -963,7 +959,7 @@ internal sealed partial class Panels
                 }
 
                 ImGui.PopID();
-                _inspectorPlaces[$"picked:{at}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+                Placed(_inspectorPlaces, $"picked:{at}");
                 if (now)
                 {
                     ImGui.SetItemDefaultFocus();
@@ -1011,7 +1007,7 @@ internal sealed partial class Panels
 
         if (!open)
         {
-            _inspectorPlaces["sorting-layer"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(_inspectorPlaces, "sorting-layer");
             if (missing)
             {
                 Tooltips.ForItem("The project has no such sorting layer any more, so it is drawn on Default");
@@ -1027,7 +1023,7 @@ internal sealed partial class Panels
                     field.UseSortingLayer(layer.Id);
                 }
 
-                _inspectorPlaces["sorting-layer:" + layer.Name] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+                Placed(_inspectorPlaces, "sorting-layer:" + layer.Name);
 
                 if (now)
                 {
@@ -1041,7 +1037,7 @@ internal sealed partial class Panels
                 OpenProjectSettings(ProjectSettingsViewModel.LayersCategory);
             }
 
-            _inspectorPlaces["sorting-layer:add"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(_inspectorPlaces, "sorting-layer:add");
             ImGui.EndCombo();
         }
 

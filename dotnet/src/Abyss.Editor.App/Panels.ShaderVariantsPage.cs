@@ -34,9 +34,7 @@ internal sealed partial class Panels
 
         if (page.Problem is { } problem)
         {
-            ImGui.PushStyleColor(ImGuiCol.Text, WarningColor);
-            SaidWrapped(problem);
-            ImGui.PopStyleColor();
+            SaidWrapped(problem, WarningColor);
         }
 
         IReadOnlyList<VariantListSection> sections = page.Sections;
@@ -58,9 +56,7 @@ internal sealed partial class Panels
 
         if (page.AskingClearAll)
         {
-            ImGui.PushStyleColor(ImGuiCol.Text, WarningColor);
-            SaidWrapped(page.ClearAllQuestion);
-            ImGui.PopStyleColor();
+            SaidWrapped(page.ClearAllQuestion, WarningColor);
             if (Buttons.Text("Cancel##variants-keep"))
             {
                 Later(page.KeepAll);
@@ -270,9 +266,7 @@ internal sealed partial class Panels
 
         if (_variantSwitchRefused is { } refused)
         {
-            ImGui.PushStyleColor(ImGuiCol.Text, WarningColor);
-            SaidWrapped(refused);
-            ImGui.PopStyleColor();
+            SaidWrapped(refused, WarningColor);
         }
 
         if (page.WhyNotAdd is { } why)

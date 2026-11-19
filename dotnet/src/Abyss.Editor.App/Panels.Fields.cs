@@ -124,7 +124,7 @@ internal sealed partial class Panels
         }
 
         row.Editing = ImGui.IsItemActive();
-        _inspectorPlaces[$"turn:{row.Code}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_inspectorPlaces, $"turn:{row.Code}");
         Copies(row);
         Tooltips.ForItem("Degrees, clockwise");
 
@@ -373,7 +373,7 @@ internal sealed partial class Panels
     /// </summary>
     private static void ChangedMarked(RowChange changed)
     {
-        s_changedMarks[$"changed:{changed.Component}/{changed.Path}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(s_changedMarks, $"changed:{changed.Component}/{changed.Path}");
         if (ImGui.IsItemHovered())
         {
             ImGui.SetMouseCursor(ImGuiMouseCursor.Hand);
@@ -393,7 +393,7 @@ internal sealed partial class Panels
     private static void RuleMarked(UiRule ruled)
     {
         s_ruledRows.Add(RuleKey(ruled.Component, ruled.Path));
-        s_ruleMarks[$"rule:{ruled.ComponentName}.{ruled.Path}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(s_ruleMarks, $"rule:{ruled.ComponentName}.{ruled.Path}");
         if (ImGui.IsItemHovered())
         {
             ImGui.SetMouseCursor(ImGuiMouseCursor.Hand);
@@ -477,7 +477,7 @@ internal sealed partial class Panels
                 s_applyAsked = (changed, target);
             }
 
-            (place.StartsWith("changed", StringComparison.Ordinal) ? s_applyPlaces : s_copyItems)[$"{place}{target.Name}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(place.StartsWith("changed", StringComparison.Ordinal) ? s_applyPlaces : s_copyItems, $"{place}{target.Name}");
         }
     }
 
@@ -653,7 +653,7 @@ internal sealed partial class Panels
             _choiceTextDraft = (id, typed);
         }
 
-        _inspectorPlaces[$"text:{choice.ComponentName}.{choice.Path}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_inspectorPlaces, $"text:{choice.ComponentName}.{choice.Path}");
         if (ImGui.IsItemDeactivatedAfterEdit() && _choiceTextDraft is { } done && done.Id == id)
         {
             choice.SetText(done.Text);
@@ -757,7 +757,7 @@ internal sealed partial class Panels
         string? chosen = choice.Mixed ? null : choice.Variant;
         ImGui.SetNextItemWidth(width);
         bool open = ImGui.BeginCombo("##variant", chosen is null ? Mixed : raw ? chosen : named(chosen));
-        _inspectorPlaces[$"choice:{choice.Name}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_inspectorPlaces, $"choice:{choice.Name}");
         ChoiceIds[choice.Name] = ImGui.GetItemID();
 
         if (!open)
@@ -876,13 +876,13 @@ internal sealed partial class Panels
             Copies(choice.LengthCopy);
         }
 
-        _inspectorPlaces[$"length:{choice.Name}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_inspectorPlaces, $"length:{choice.Name}");
 
         ImGui.SameLine(0f, spacing);
         ImGui.SetNextItemWidth(unitWidth);
         string? unit = choice.Mixed ? null : choice.Unit?.Label;
         bool open = ImGui.BeginCombo("##unit", unit ?? Mixed);
-        _inspectorPlaces[$"choice:{choice.Name}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_inspectorPlaces, $"choice:{choice.Name}");
         ChoiceIds[choice.Name] = ImGui.GetItemID();
         if (!open)
         {
@@ -899,7 +899,7 @@ internal sealed partial class Panels
                     choice.ChooseUnit(each.Variant);
                 }
 
-                _inspectorPlaces[$"unit:{choice.Name}.{each.Variant}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+                Placed(_inspectorPlaces, $"unit:{choice.Name}.{each.Variant}");
 
                 if (now)
                 {
@@ -951,7 +951,7 @@ internal sealed partial class Panels
             }
 
             ImGui.PopStyleColor();
-            _inspectorPlaces[$"word:{choice.Name}.{variant.Name}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(_inspectorPlaces, $"word:{choice.Name}.{variant.Name}");
             Copies(choice);
         }
 
@@ -1003,7 +1003,7 @@ internal sealed partial class Panels
                 ImGui.OpenPopup("##layers");
             }
 
-            _inspectorPlaces[$"add:{group.Label}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(_inspectorPlaces, $"add:{group.Label}");
             Tooltips.ForItem($"Add to the {group.Label.ToLowerInvariant()}: {string.Join(", ", layers.Select(layer => layer.Label))}");
             if (ImGui.BeginPopup("##layers"))
             {
@@ -1014,7 +1014,7 @@ internal sealed partial class Panels
                         layer.Add();
                     }
 
-                    _inspectorPlaces[$"layer:{group.Label}.{layer.Label}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+                    Placed(_inspectorPlaces, $"layer:{group.Label}.{layer.Label}");
                 }
 
                 ImGui.EndPopup();
@@ -1056,7 +1056,7 @@ internal sealed partial class Panels
             layer.Remove();
         }
 
-        _inspectorPlaces[$"remove:{layer.Code}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_inspectorPlaces, $"remove:{layer.Code}");
         Tooltips.ForItem(layer.Mixed ? $"Take the {layer.Label.ToLowerInvariant()} off those that have it" : $"Take the {layer.Label.ToLowerInvariant()} away");
         ImGui.SetCursorScreenPos(start);
 
@@ -1092,7 +1092,7 @@ internal sealed partial class Panels
         float from = Animated(animated);
 
         bool open = Buttons.TreeNode("##sides", ImGuiTreeNodeFlags.NoTreePushOnOpen);
-        _inspectorPlaces[$"fold:{row.Code}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_inspectorPlaces, $"fold:{row.Code}");
         Tooltips.ForItem(open ? "Close the sides" : "Each side on its own");
         ImGui.SameLine(0f, 0f);
 
@@ -1164,7 +1164,7 @@ internal sealed partial class Panels
 
             ImGui.PopStyleColor();
             ImGui.EndDisabled();
-            _inspectorPlaces[$"word:{choice.Name}.{variant}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(_inspectorPlaces, $"word:{choice.Name}.{variant}");
             Copies(choice);
         }
 
@@ -1286,7 +1286,7 @@ internal sealed partial class Panels
             ImGui.BeginDisabled(field.Computed);
             ImGui.SetNextItemWidth(width);
             Number(string.Empty, box, raw: false);
-            _inspectorPlaces[$"number:{side.Path}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(_inspectorPlaces, $"number:{side.Path}");
             ImGui.EndDisabled();
         }
 
@@ -1299,7 +1299,7 @@ internal sealed partial class Panels
         string? chosen = choice.Mixed ? null : choice.Variant;
         ImGui.SetNextItemWidth(width);
         bool open = ImGui.BeginCombo("##variant", chosen is null ? Mixed : Words.Of(chosen));
-        _inspectorPlaces[$"choice:{choice.Name}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_inspectorPlaces, $"choice:{choice.Name}");
         if (!open)
         {
             Copies(choice);
@@ -1398,7 +1398,7 @@ internal sealed partial class Panels
 
             ImGui.PopStyleColor();
             NodeIcons.DrawMore(draw, ImGui.GetItemRectMin(), ImGui.GetItemRectMax(), ink);
-            _inspectorPlaces[$"more:{choice.Name}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(_inspectorPlaces, $"more:{choice.Name}");
             Tooltips.ForItem(row.RareHeld && held is not null
                 ? $"{Words.Of(held)}, held: one of the values seldom used"
                 : $"The values seldom used: {string.Join(", ", row.Rare.Select(Words.Of))}");
@@ -1420,7 +1420,7 @@ internal sealed partial class Panels
                     row.Choose(variant);
                 }
 
-                _inspectorPlaces[$"rare:{choice.Name}.{variant}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+                Placed(_inspectorPlaces, $"rare:{choice.Name}.{variant}");
             }
 
             ImGui.EndPopup();
@@ -1500,7 +1500,7 @@ internal sealed partial class Panels
                     row.RemoveGradient(index);
                 }
 
-                _inspectorPlaces[$"gradient:{component}.{index}.remove"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+                Placed(_inspectorPlaces, $"gradient:{component}.{index}.remove");
                 Tooltips.ForItem("Take this gradient away");
                 ImGui.SetCursorScreenPos(start);
                 s_rowEnd = size + gap;
@@ -1530,7 +1530,7 @@ internal sealed partial class Panels
                 }
 
                 ImGui.PopStyleColor();
-                _inspectorPlaces[$"gradient:{component}.{index}.kind.{kinds[at]}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+                Placed(_inspectorPlaces, $"gradient:{component}.{index}.kind.{kinds[at]}");
             }
 
             // Its angle, or where it starts round its center.
@@ -1546,7 +1546,7 @@ internal sealed partial class Panels
                 }
 
                 editing |= ImGui.IsItemActive();
-                _inspectorPlaces[$"gradient:{component}.{index}.degrees"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+                Placed(_inspectorPlaces, $"gradient:{component}.{index}.degrees");
             }
 
             // A radial one's shape.
@@ -1627,7 +1627,7 @@ internal sealed partial class Panels
                 }
 
                 ImGui.EndDisabled();
-                _inspectorPlaces[$"gradient:{component}.{index}.stop.remove"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+                Placed(_inspectorPlaces, $"gradient:{component}.{index}.stop.remove");
                 if (ImGui.IsItemHovered(ImGuiHoveredFlags.ForTooltip | ImGuiHoveredFlags.AllowWhenDisabled))
                 {
                     Tooltips.Show(spare ? "Take this stop away (Delete)" : $"A gradient keeps {GradientsRow.FewestStops} stops at least: it is drawn between them");
@@ -1649,7 +1649,7 @@ internal sealed partial class Panels
             row.AddGradient();
         }
 
-        _inspectorPlaces[$"gradient:{component}.another"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_inspectorPlaces, $"gradient:{component}.another");
         row.Editing = editing || _draggedStop is { } dragging && dragging.Component == component;
         Animated(animated, from);
         ImGui.EndDisabled();
@@ -1821,7 +1821,7 @@ internal sealed partial class Panels
         float from = Animated(animated);
 
         bool open = Buttons.TreeNode("##sides", ImGuiTreeNodeFlags.NoTreePushOnOpen);
-        _inspectorPlaces[$"fold:{row.Code}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_inspectorPlaces, $"fold:{row.Code}");
         Tooltips.ForItem(open ? "Close the sides" : "Each side on its own");
         ImGui.SameLine(0f, 0f);
 
@@ -1860,13 +1860,13 @@ internal sealed partial class Panels
             _sidesDraft = null;
         }
 
-        _inspectorPlaces[$"sides:{row.Code}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_inspectorPlaces, $"sides:{row.Code}");
         Copies(row);
 
         ImGui.SameLine(0f, spacing);
         ImGui.SetNextItemWidth(unitWidth);
         bool list = ImGui.BeginCombo("##unit", row.Unit?.Label ?? Mixed);
-        _inspectorPlaces[$"sides-unit:{row.Code}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_inspectorPlaces, $"sides-unit:{row.Code}");
         if (!list)
         {
             Copies(row);
@@ -1881,7 +1881,7 @@ internal sealed partial class Panels
                     row.ChooseUnit(each.Variant);
                 }
 
-                _inspectorPlaces[$"unit:{row.Code}.{each.Variant}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+                Placed(_inspectorPlaces, $"unit:{row.Code}.{each.Variant}");
             }
 
             ImGui.EndCombo();
@@ -1943,7 +1943,7 @@ internal sealed partial class Panels
                 only.Flag = flag;
             }
 
-            _inspectorPlaces[$"tick:{field.Name}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(_inspectorPlaces, $"tick:{field.Name}");
             Tooltips.ForItem(field.Name);
         }
 
@@ -2064,7 +2064,7 @@ internal sealed partial class Panels
             }
 
             held |= ImGui.IsItemActive();
-            _inspectorPlaces[axis == 0 ? "sprite-width" : "sprite-height"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(_inspectorPlaces, axis == 0 ? "sprite-width" : "sprite-height");
 
             if (ImGui.BeginPopupContextItem())
             {
@@ -2073,7 +2073,7 @@ internal sealed partial class Panels
                     row.UseImageSize();
                 }
 
-                _inspectorPlaces["sprite-image-size"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+                Placed(_inspectorPlaces, "sprite-image-size");
                 ImGui.EndPopup();
             }
         }
@@ -2111,7 +2111,7 @@ internal sealed partial class Panels
         float width = Named(row.Label, "Where it turns about and is placed by: its middle, an edge or a corner, or anywhere, half its size to each side", code: "Anchor");
         ImGui.SetNextItemWidth(width);
         bool open = ImGui.BeginCombo("##place", row.Mixed ? Mixed : row.Place);
-        _inspectorPlaces["pivot-place"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_inspectorPlaces, "pivot-place");
 
         if (open)
         {
@@ -2122,7 +2122,7 @@ internal sealed partial class Panels
                     row.Use(name);
                 }
 
-                _inspectorPlaces[$"pivot:{name}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+                Placed(_inspectorPlaces, $"pivot:{name}");
             }
 
             ImGui.EndCombo();

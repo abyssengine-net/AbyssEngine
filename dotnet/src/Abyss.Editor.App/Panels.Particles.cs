@@ -133,7 +133,7 @@ internal sealed partial class Panels
                 preview.PlayOrPause();
             }
 
-            _scenePlaces["particles:play"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(_scenePlaces, "particles:play");
             Tooltips.ForItem(going ? "Pause" : "Play");
             ImGui.SameLine();
             if (Buttons.Icon("##restart", Icons.ArrowCounterClockwise, square))
@@ -141,7 +141,7 @@ internal sealed partial class Panels
                 preview.Restart();
             }
 
-            _scenePlaces["particles:restart"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(_scenePlaces, "particles:restart");
             Tooltips.ForItem("Restart");
             ImGui.SameLine();
             if (Buttons.Icon("##stop", Icons.Stop, square))
@@ -149,7 +149,7 @@ internal sealed partial class Panels
                 preview.Stop();
             }
 
-            _scenePlaces["particles:stop"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(_scenePlaces, "particles:stop");
             Tooltips.ForItem("Stop");
 
             OverlayLine("Playback Time", $"{state.Seconds.ToString("0.00", CultureInfo.InvariantCulture)} s");
@@ -185,7 +185,7 @@ internal sealed partial class Panels
             module.SetOn(box);
         }
 
-        _inspectorPlaces[$"module:{module.Code}.on"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_inspectorPlaces, $"module:{module.Code}.on");
         Tooltips.ForItem(module.Mixed ? $"{module.Label} is on for some of those picked: a click puts it on them all" : on ? $"Take {module.Label} off" : $"Put {module.Label} on");
         ImGui.SameLine(0f, ImGui.GetStyle().ItemInnerSpacing.X);
 
@@ -237,7 +237,7 @@ internal sealed partial class Panels
                     }
 
                     Held(choice);
-                    _inspectorPlaces[$"particle:{row.Code}.constant"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+                    Placed(_inspectorPlaces, $"particle:{row.Code}.constant");
                     break;
                 }
 
@@ -252,7 +252,7 @@ internal sealed partial class Panels
                     }
 
                     Held(choice);
-                    _inspectorPlaces[$"particle:{row.Code}.min"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+                    Placed(_inspectorPlaces, $"particle:{row.Code}.min");
                     Tooltips.ForItem("The least it is");
                     ImGui.SameLine(0f, gap);
                     ImGui.SetNextItemWidth(half);
@@ -262,7 +262,7 @@ internal sealed partial class Panels
                     }
 
                     Held(choice);
-                    _inspectorPlaces[$"particle:{row.Code}.max"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+                    Placed(_inspectorPlaces, $"particle:{row.Code}.max");
                     Tooltips.ForItem("The most it is");
                     break;
                 }
@@ -359,7 +359,7 @@ internal sealed partial class Panels
             row.Add();
         }
 
-        _inspectorPlaces["particle:bursts.add"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_inspectorPlaces, "particle:bursts.add");
         Tooltips.ForItem("Add a burst");
 
         for (int index = 0; index < bursts.Count && !row.Mixed; index++)
@@ -420,7 +420,7 @@ internal sealed partial class Panels
                 row.Remove(index);
             }
 
-            _inspectorPlaces[$"particle:bursts.{index}.remove"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(_inspectorPlaces, $"particle:bursts.{index}.remove");
             Tooltips.ForItem("Take this burst away");
             ImGui.PopID();
         }
@@ -459,7 +459,7 @@ internal sealed partial class Panels
         }
 
         Held(row.Part.Choice);
-        _inspectorPlaces[$"particle:{row.Code}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_inspectorPlaces, $"particle:{row.Code}");
         ImGui.PopID();
     }
 
@@ -529,7 +529,7 @@ internal sealed partial class Panels
         float width = Named(row.Label, "The physics package whose colliders the particles meet: Auto is Physics 2D for an emitter drawn flat and Physics 3D for one that is not", code: row.Code);
         ImGui.SetNextItemWidth(width);
         bool open = ImGui.BeginCombo("##collider", row.Mixed ? "—" : row.Shown(providers));
-        _inspectorPlaces[$"collider:{row.Code}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_inspectorPlaces, $"collider:{row.Code}");
         if (open)
         {
             if (Buttons.Selectable("Auto##auto", row.Id.Length == 0) && row.Id.Length != 0)
@@ -537,7 +537,7 @@ internal sealed partial class Panels
                 row.Set(string.Empty);
             }
 
-            _inspectorPlaces[$"collider:{row.Code}:"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(_inspectorPlaces, $"collider:{row.Code}:");
             foreach (ParticleColliderProvider provider in providers)
             {
                 if (Buttons.Selectable($"{provider.Name}##{provider.Id}", provider.Id == row.Id) && provider.Id != row.Id)
@@ -545,7 +545,7 @@ internal sealed partial class Panels
                     row.Set(provider.Id);
                 }
 
-                _inspectorPlaces[$"collider:{row.Code}:{provider.Id}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+                Placed(_inspectorPlaces, $"collider:{row.Code}:{provider.Id}");
             }
 
             ImGui.EndCombo();
@@ -577,7 +577,7 @@ internal sealed partial class Panels
                 row.Set(at, on);
             }
 
-            _inspectorPlaces[$"tick:{row.Code}:{row.Ticks[at].Label}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(_inspectorPlaces, $"tick:{row.Code}:{row.Ticks[at].Label}");
         }
 
         ImGui.PopID();
@@ -605,7 +605,7 @@ internal sealed partial class Panels
                 _editor.Hierarchy.PickInScene([sub.Entity]);
             }
 
-            _inspectorPlaces[code] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(_inspectorPlaces, code);
         }
 
         if (Buttons.Text("Add Sub Emitter"))
@@ -613,7 +613,7 @@ internal sealed partial class Panels
             ImGui.OpenPopup("add");
         }
 
-        _inspectorPlaces["sub:add"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_inspectorPlaces, "sub:add");
         if (ImGui.BeginPopup("add"))
         {
             foreach (SubEmitterTrigger trigger in Enum.GetValues<SubEmitterTrigger>())
@@ -623,7 +623,7 @@ internal sealed partial class Panels
                     _editor.Hierarchy.Create(NewEntity.SubEmitter(trigger, row.Flat), _editor.Hierarchy.RowOf(row.Emitter));
                 }
 
-                _inspectorPlaces[$"sub:add:{trigger}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+                Placed(_inspectorPlaces, $"sub:add:{trigger}");
             }
 
             ImGui.EndPopup();
@@ -656,7 +656,7 @@ internal sealed partial class Panels
             ImGui.EndCombo();
         }
 
-        _inspectorPlaces[$"particle:{row.Code}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_inspectorPlaces, $"particle:{row.Code}");
         ImGui.PopID();
     }
 
@@ -693,7 +693,7 @@ internal sealed partial class Panels
             ImGui.OpenPopup("##kinds");
         }
 
-        _inspectorPlaces[$"particle:{code}.kind"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_inspectorPlaces, $"particle:{code}.kind");
         Tooltips.ForItem(modes.FirstOrDefault(each => each.Mode == mode).Label);
         if (ImGui.BeginPopup("##kinds"))
         {
@@ -704,7 +704,7 @@ internal sealed partial class Panels
                     choose(each);
                 }
 
-                _inspectorPlaces[$"particle:{code}.kind.{each}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+                Placed(_inspectorPlaces, $"particle:{code}.kind.{each}");
             }
 
             ImGui.EndPopup();
@@ -725,7 +725,7 @@ internal sealed partial class Panels
             _curveRanges[row.Code] = Fitted(curve, most);
         }
 
-        _inspectorPlaces[$"particle:{row.Code}.curve"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_inspectorPlaces, $"particle:{row.Code}.curve");
         Tooltips.ForItem("Edit the curve");
         ImDrawListPtr draw = ImGui.GetWindowDrawList();
         draw.AddRectFilled(min, min + size, ImGui.GetColorU32(ImGui.IsItemHovered() ? ImGuiCol.FrameBgHovered : ImGuiCol.FrameBg), ImGui.GetStyle().FrameRounding);
@@ -790,7 +790,7 @@ internal sealed partial class Panels
             _curveRanges[row.Code] = range;
         }
 
-        _inspectorPlaces[$"particle:{row.Code}.fit"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_inspectorPlaces, $"particle:{row.Code}.fit");
         Tooltips.ForItem("Fit the grid to the curve, which stays as it is");
         if (two)
         {
@@ -816,7 +816,7 @@ internal sealed partial class Panels
                     ImGui.PopStyleColor();
                 }
 
-                _inspectorPlaces[$"particle:{row.Code}.{label.ToLowerInvariant()}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+                Placed(_inspectorPlaces, $"particle:{row.Code}.{label.ToLowerInvariant()}");
                 Tooltips.ForItem(isMost ? "Edit the curve it is at most" : "Edit the curve it is at least");
             }
         }
@@ -1014,7 +1014,7 @@ internal sealed partial class Panels
                 _particleKey = (row.Code, second, editing.Count(each => each.Time < time));
             }
 
-            _inspectorPlaces[$"particle:{row.Code}.grid.Add"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(_inspectorPlaces, $"particle:{row.Code}.grid.Add");
             ImGui.EndPopup();
         }
 
@@ -1050,7 +1050,7 @@ internal sealed partial class Panels
                 _particleKey = (row.Code, second, -1);
             }
 
-            _inspectorPlaces[$"particle:{row.Code}.shape.{shapes[index].Name}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(_inspectorPlaces, $"particle:{row.Code}.shape.{shapes[index].Name}");
             Tooltips.ForItem(shapes[index].Tip);
         }
 
@@ -1074,7 +1074,7 @@ internal sealed partial class Panels
         ImGui.SetNextItemWidth(CurveBoundWidth);
         ImGui.DragFloat(top ? "##top" : "##bottom", ref value, MathF.Max(height * 0.005f, 0.001f), 0f, 0f, $"{(top ? "Top" : "Bottom")} {row.Format}");
         string side = top ? "top" : "bottom";
-        _inspectorPlaces[$"particle:{row.Code}.{side}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_inspectorPlaces, $"particle:{row.Code}.{side}");
         Tooltips.ForItem($"The grid's {side}: the curve keeps its shape on the grid, and its values follow");
         if (ImGui.IsItemActive())
         {
@@ -1124,7 +1124,7 @@ internal sealed partial class Panels
         }
 
         Held(row.Part.Choice);
-        _inspectorPlaces[$"particle:{row.Code}.time"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_inspectorPlaces, $"particle:{row.Code}.time");
         ImGui.SameLine(0f, gap);
 
         float value = picked.Value;
@@ -1136,7 +1136,7 @@ internal sealed partial class Panels
         }
 
         Held(row.Part.Choice);
-        _inspectorPlaces[$"particle:{row.Code}.value"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_inspectorPlaces, $"particle:{row.Code}.value");
         ImGui.SameLine(0f, gap);
 
         ImGui.SetNextItemWidth(each);
@@ -1149,13 +1149,13 @@ internal sealed partial class Panels
                     row.SetCurve([.. editing.Select((key, at) => at == chosen ? made : key)], second);
                 }
 
-                _inspectorPlaces[$"particle:{row.Code}.mode.{label}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+                Placed(_inspectorPlaces, $"particle:{row.Code}.mode.{label}");
             }
 
             ImGui.EndCombo();
         }
 
-        _inspectorPlaces[$"particle:{row.Code}.mode"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_inspectorPlaces, $"particle:{row.Code}.mode");
         Tooltips.ForItem("How the curve leaves and reaches the key");
         ImGui.SameLine(0f, gap);
 
@@ -1167,7 +1167,7 @@ internal sealed partial class Panels
         }
 
         ImGui.EndDisabled();
-        _inspectorPlaces[$"particle:{row.Code}.delete"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_inspectorPlaces, $"particle:{row.Code}.delete");
         Tooltips.ForItem("Delete the key");
         ImGui.EndDisabled();
     }
@@ -1294,7 +1294,7 @@ internal sealed partial class Panels
                 row.SetCurve([.. editing.Select((each, index) => index == at ? made : each)], second);
             }
 
-            _inspectorPlaces[$"particle:{row.Code}.key.{label}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(_inspectorPlaces, $"particle:{row.Code}.key.{label}");
         }
 
         ImGui.Separator();
@@ -1304,7 +1304,7 @@ internal sealed partial class Panels
             _particleKey = (row.Code, second, -1);
         }
 
-        _inspectorPlaces[$"particle:{row.Code}.key.Delete"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_inspectorPlaces, $"particle:{row.Code}.key.Delete");
     }
 
     /// <summary>
@@ -1398,7 +1398,7 @@ internal sealed partial class Panels
             _particleKey = null;
         }
 
-        _inspectorPlaces[$"particle:{row.Code}.gradient"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_inspectorPlaces, $"particle:{row.Code}.gradient");
         Tooltips.ForItem("Edit the gradient");
         ImDrawListPtr draw = ImGui.GetWindowDrawList();
         if (two)
@@ -1571,12 +1571,12 @@ internal sealed partial class Panels
         }
 
         Held(row.Part.Choice);
-        _inspectorPlaces[$"particle:{row.Code}.time"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_inspectorPlaces, $"particle:{row.Code}.time");
         ImGui.SameLine(0f, gap);
         ImGui.BeginDisabled(keys.Count <= 1);
         bool deleting = IconButton("delete", Icons.Trash, new Vector2(frame, frame));
         ImGui.EndDisabled();
-        _inspectorPlaces[$"particle:{row.Code}.delete"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_inspectorPlaces, $"particle:{row.Code}.delete");
         Tooltips.ForItem("Delete the key");
         ImGui.EndDisabled();
 

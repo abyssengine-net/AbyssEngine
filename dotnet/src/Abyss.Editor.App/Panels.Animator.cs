@@ -18,7 +18,7 @@ internal sealed partial class Panels
     internal (Vector2 Min, Vector2 Max)? PlaceOfAnimatorItem(string key) =>
         _animatorPlaces.TryGetValue(key, out (Vector2 Min, Vector2 Max) place) ? place : null;
 
-    private void AnimatorPlace(string key) => _animatorPlaces[key] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+    private void AnimatorPlace(string key) => Placed(_animatorPlaces, key);
 
     /// <summary>The state being dragged within the Animator panel's list, by its place; null while none is.</summary>
     private int? _draggingState;
@@ -69,9 +69,7 @@ internal sealed partial class Panels
 
         if (animator.Path is not { } path)
         {
-            ImGui.PushTextWrapPos(0f);
-            Dim("Pick an entity whose Animator names a controller in the hierarchy, or an animator controller in the Project panel, to edit what it plays.");
-            ImGui.PopTextWrapPos();
+            DimWrapped("Pick an entity whose Animator names a controller in the hierarchy, or an animator controller in the Project panel, to edit what it plays.");
             ImGui.End();
             return;
         }
@@ -184,9 +182,7 @@ internal sealed partial class Panels
             {
                 ImGui.TableNextRow(ImGuiTableRowFlags.None, ImGui.GetFrameHeight());
                 ImGui.TableSetColumnIndex(0);
-                ImGui.PushStyleColor(ImGuiCol.Text, WarningColor);
-                ImGui.TextUnformatted($"{Icons.Play} From code");
-                ImGui.PopStyleColor();
+                Said($"{Icons.Play} From code", WarningColor);
                 AnimatorPlace("action");
                 Tooltips.ForItem("A clip a game's code played over the list, which takes over again once it is done");
                 ImGui.TableSetColumnIndex(1);
@@ -428,7 +424,7 @@ internal sealed partial class Panels
         {
             if (inspector)
             {
-                _inspectorPlaces[key] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+                Placed(_inspectorPlaces, key);
             }
             else
             {
@@ -694,7 +690,7 @@ internal sealed partial class Panels
                 ImGui.PushID(at);
                 Buttons.Selectable($"{suggested}  ##{places}", at == _suggestionLit);
                 _suggestedPlaces.Add((ImGui.GetItemRectMin(), ImGui.GetItemRectMax()));
-                _inspectorPlaces[$"{places}:{at}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+                Placed(_inspectorPlaces, $"{places}:{at}");
                 ImGui.SameLine();
                 Dim(at == _suggestionLit ? $"{says}, Tab" : says);
                 ImGui.PopID();

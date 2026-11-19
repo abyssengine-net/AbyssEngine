@@ -669,6 +669,11 @@ internal sealed partial class Panels
     /// <summary>Where a material's Shader list and asset slots were, and what their buttons list; see <see cref="PlaceOfMaterialItem"/>.</summary>
     private readonly Dictionary<string, (Vector2 Min, Vector2 Max)> _inspectorPlaces = new(StringComparer.Ordinal);
 
+    /// <summary>Keeps where the item just drawn is in <paramref name="places"/>, by <paramref name="key"/>, for the tests to find it.</summary>
+    private static void Placed<TKey>(Dictionary<TKey, (Vector2 Min, Vector2 Max)> places, TKey key)
+        where TKey : notnull =>
+        places[key] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+
     /// <summary>What the question before the Sprite Editor opens on settings not applied is called.</summary>
     private const string ApplyFirstTitle = "Unapplied Import Settings";
 
@@ -2531,7 +2536,7 @@ internal sealed partial class Panels
         // File first and quit at the bottom of it, because that is where somebody will look
         // for both.
         bool filing = Buttons.BeginMenu("File");
-        _menuItems["File"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_menuItems, "File");
 
         if (filing)
         {
@@ -2544,7 +2549,7 @@ internal sealed partial class Panels
                 request = Request.NewScene;
             }
 
-            _menuItems["File/New Scene..."] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(_menuItems, "File/New Scene...");
 
             if (Menus.Item("Open Scene...", Icons.FolderOpen, "Ctrl+O"))
             {
@@ -2587,7 +2592,7 @@ internal sealed partial class Panels
         }
 
         bool editing = Buttons.BeginMenu("Edit");
-        _menuItems["Edit"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_menuItems, "Edit");
 
         if (editing)
         {
@@ -2629,7 +2634,7 @@ internal sealed partial class Panels
                 }
             }
 
-            _menuItems["Edit/Cut"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(_menuItems, "Edit/Cut");
             Tooltips.ForItem(whyNotCut);
 
             string? whyNotCopied = files ? project.WhyNotCopied() : entities ? tree.WhyNotCopied() : null;
@@ -2645,7 +2650,7 @@ internal sealed partial class Panels
                 }
             }
 
-            _menuItems["Edit/Copy"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(_menuItems, "Edit/Copy");
             Tooltips.ForItem(whyNotCopied);
 
             if (tiles)
@@ -2656,9 +2661,9 @@ internal sealed partial class Panels
                     painting.PasteBrush();
                 }
 
-                _menuItems["Edit/Paste"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+                Placed(_menuItems, "Edit/Paste");
                 Buttons.BeginMenu("Paste Special", false);
-                _menuItems["Edit/Paste Special"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+                Placed(_menuItems, "Edit/Paste Special");
                 Tooltips.ForItem("Paste Special pastes an entity under the one picked");
             }
             else if (files)
@@ -2670,10 +2675,10 @@ internal sealed partial class Panels
                     project.Paste();
                 }
 
-                _menuItems["Edit/Paste"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+                Placed(_menuItems, "Edit/Paste");
                 Tooltips.ForItem(project.Held is null ? null : whyNotPasted);
                 Buttons.BeginMenu("Paste Special", false);
-                _menuItems["Edit/Paste Special"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+                Placed(_menuItems, "Edit/Paste Special");
                 Tooltips.ForItem("Paste Special pastes an entity under the one picked");
             }
             else
@@ -2687,7 +2692,7 @@ internal sealed partial class Panels
                 _ = files ? project.BeginRename() : tree.BeginRename();
             }
 
-            _menuItems["Edit/Rename"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(_menuItems, "Edit/Rename");
             Tooltips.ForItem(whyNotRenamed);
 
             string? whyNotDuplicated = files ? project.WhyNotDuplicated() : entities ? tree.WhyNotDuplicated() : null;
@@ -2703,7 +2708,7 @@ internal sealed partial class Panels
                 }
             }
 
-            _menuItems["Edit/Duplicate"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(_menuItems, "Edit/Duplicate");
             Tooltips.ForItem(whyNotDuplicated);
 
             if (Menus.Item("Delete", Icons.Trash, mac ? "Cmd+Backspace" : "Delete", enabled: tiles ? painting.HasSelection : files ? project.Picked is not null : entities && why is null))
@@ -2718,7 +2723,7 @@ internal sealed partial class Panels
                 }
             }
 
-            _menuItems["Edit/Delete"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(_menuItems, "Edit/Delete");
             Tooltips.ForItem(why);
 
             // Every row the hierarchy shows, as its own menu's Select All picks them; everything the
@@ -2741,7 +2746,7 @@ internal sealed partial class Panels
                 }
             }
 
-            _menuItems["Edit/Select All"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(_menuItems, "Edit/Select All");
 
             // Play, Pause and Step, with their chords.
             ImGui.Separator();
@@ -2769,7 +2774,7 @@ internal sealed partial class Panels
                 variants.SetUseCompiled(!variants.UseCompiled);
             }
 
-            _menuItems["Edit/Use Compiled Shaders"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(_menuItems, "Edit/Use Compiled Shaders");
 
             // The game's settings, last, where the Edit menu keeps them, after the editor's own.
             ImGui.Separator();
@@ -2778,20 +2783,20 @@ internal sealed partial class Panels
                 OpenPreferences();
             }
 
-            _menuItems["Edit/Preferences..."] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(_menuItems, "Edit/Preferences...");
             if (Menus.Item("Project Settings...", Icons.GearSix))
             {
                 OpenProjectSettings();
             }
 
-            _menuItems["Edit/Project Settings..."] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(_menuItems, "Edit/Project Settings...");
             ImGui.EndMenu();
         }
 
         // The Entity menu, after Edit: what it makes goes at the top, as the main menu has nothing
         // to put it under, and Create Empty Child under what is picked.
         bool making = Buttons.BeginMenu("Entity");
-        _menuItems["Entity"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_menuItems, "Entity");
         if (making)
         {
             HierarchyViewModel tree = _editor.Hierarchy;
@@ -2818,7 +2823,7 @@ internal sealed partial class Panels
         // Every panel can be closed with the button on its tab, and this is where one comes back
         // from; the arrangement as a whole is reset from here too.
         bool windows = Buttons.BeginMenu("Window");
-        _menuItems["Window"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_menuItems, "Window");
         if (windows)
         {
             foreach ((string title, string icon, string shortcut, _) in WindowMenu)
@@ -2836,13 +2841,13 @@ internal sealed partial class Panels
                 OpenAddressables();
             }
 
-            _menuItems["Window/" + AddressablesTitle] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(_menuItems, "Window/" + AddressablesTitle);
             if (Menus.Item(PackagesTitle, Icons.Package))
             {
                 OpenPackages();
             }
 
-            _menuItems["Window/" + PackagesTitle] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(_menuItems, "Window/" + PackagesTitle);
             PluginWindowItems();
             ImGui.Separator();
 
@@ -2856,7 +2861,7 @@ internal sealed partial class Panels
         }
 
         bool helping = Buttons.BeginMenu("Help");
-        _menuItems["Help"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_menuItems, "Help");
         if (helping)
         {
             // The manual at this editor's version, as F1 opens the page of what the pointer is over.
@@ -2865,20 +2870,20 @@ internal sealed partial class Panels
                 _editor.Manual.OpenManual();
             }
 
-            _menuItems["Help/Manual"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(_menuItems, "Help/Manual");
             if (Menus.Item("Scripting API", Icons.Code))
             {
                 _editor.Manual.OpenScriptingApi();
             }
 
-            _menuItems["Help/Scripting API"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(_menuItems, "Help/Scripting API");
             ImGui.Separator();
             if (Menus.Item("About", Icons.Info))
             {
                 _editor.About.Open();
             }
 
-            _menuItems["Help/About"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(_menuItems, "Help/About");
             ImGui.EndMenu();
         }
 
@@ -2917,7 +2922,7 @@ internal sealed partial class Panels
         {
             _accountOpen = false;
             bool picked = Buttons.MenuItem(label + "##account", enabled: account.State is AccountState.SignedOut);
-            _menuItems["Account"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(_menuItems, "Account");
             if (picked)
             {
                 account.SignIn.Execute(null);
@@ -2932,7 +2937,7 @@ internal sealed partial class Panels
         }
 
         bool open = Buttons.BeginMenu(label + "##account");
-        _menuItems["Account"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_menuItems, "Account");
         if (open && !_accountOpen)
         {
             account.Recheck();
@@ -2975,7 +2980,7 @@ internal sealed partial class Panels
                 account.SignOut.Execute(null);
             }
 
-            _menuItems["Account/Sign Out"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(_menuItems, "Account/Sign Out");
         }
 
         ImGui.EndMenu();
@@ -3299,7 +3304,7 @@ internal sealed partial class Panels
                     _editor.StyleControl(control);
                 }
 
-                _hierarchyItems[control.Name] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+                Placed(_hierarchyItems, control.Name);
             }
 
             return;
@@ -3319,7 +3324,7 @@ internal sealed partial class Panels
     private void MadeItems(string menu, IReadOnlyList<NewEntity> items, Action<NewEntity> make, bool enabled)
     {
         bool open = Buttons.BeginMenu(menu, enabled);
-        _hierarchyItems[menu] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_hierarchyItems, menu);
 
         if (!open)
         {
@@ -3333,7 +3338,7 @@ internal sealed partial class Panels
                 make(item);
             }
 
-            _hierarchyItems[item.Name] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(_hierarchyItems, item.Name);
         }
 
         ImGui.EndMenu();

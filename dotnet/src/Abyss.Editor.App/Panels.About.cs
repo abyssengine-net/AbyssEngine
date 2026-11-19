@@ -106,7 +106,7 @@ internal sealed partial class Panels
                     shown = ImGuiNative.igBeginTabItem(label, null, flags) != 0;
                 }
 
-                _aboutPlaces[$"tab:{tab}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+                Placed(_aboutPlaces, $"tab:{tab}");
                 if (!shown)
                 {
                     continue;
@@ -150,14 +150,14 @@ internal sealed partial class Panels
             _aboutCopied = ImGui.GetTime();
         }
 
-        _aboutPlaces["copy"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_aboutPlaces, "copy");
 
         var close = new Vector2(em * 6f, 0f);
         ImGui.SameLine(ImGui.GetCursorStartPos().X + width - close.X);
         ImGui.PushStyleColor(ImGuiCol.Button, ImGui.GetColorU32(ImGuiCol.ButtonActive));
         bool closing = Buttons.Text("Close", close);
         ImGui.PopStyleColor();
-        _aboutPlaces["close"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_aboutPlaces, "close");
 
         closing |= ImGui.IsKeyPressed(ImGuiKey.Escape, false) || ImGui.IsKeyPressed(ImGuiKey.Enter, false) || ImGui.IsKeyPressed(ImGuiKey.KeypadEnter, false);
         if (closing)
@@ -246,7 +246,7 @@ internal sealed partial class Panels
                 about.Visit(component.Page);
             }
 
-            _aboutPlaces[$"component:{component.Name}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(_aboutPlaces, $"component:{component.Name}");
             if (ImGui.IsItemHovered())
             {
                 ImGui.SetMouseCursor(ImGuiMouseCursor.Hand);
@@ -259,9 +259,7 @@ internal sealed partial class Panels
 
         ImGui.EndTable();
         ImGui.Spacing();
-        ImGui.PushTextWrapPos(0f);
-        Said("And the crates and packages under them, whose notices a built game carries in its THIRD-PARTY-NOTICES.txt.");
-        ImGui.PopTextWrapPos();
+        Wrapped("And the crates and packages under them, whose notices a built game carries in its THIRD-PARTY-NOTICES.txt.");
     }
 
     /// <summary>The License tab: the engine's own, and what it means for a game made with it.</summary>

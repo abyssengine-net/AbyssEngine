@@ -24,9 +24,7 @@ internal sealed partial class Panels
         if (file.Problem is { } problem)
         {
             ImGui.PushTextWrapPos(0f);
-            ImGui.PushStyleColor(ImGuiCol.Text, WarningColor);
-            ImGui.TextUnformatted($"It cannot be read: {problem}");
-            ImGui.PopStyleColor();
+            Said($"It cannot be read: {problem}", WarningColor);
             ImGui.PopTextWrapPos();
             return;
         }
@@ -34,9 +32,7 @@ internal sealed partial class Panels
         // Nothing here changes while the document is open on its own: its saving writes over the file.
         if (file.WhyNotChanged is { } open)
         {
-            ImGui.PushTextWrapPos(0f);
-            Said($"{Icons.AppWindow} {open}", UiDocumentColor);
-            ImGui.PopTextWrapPos();
+            Wrapped($"{Icons.AppWindow} {open}", UiDocumentColor);
             ImGui.Spacing();
         }
 
@@ -52,7 +48,7 @@ internal sealed partial class Panels
             _uiClassDraft = (key, name);
         }
 
-        _inspectorPlaces["ui-class"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_inspectorPlaces, "ui-class");
         if (ImGui.IsItemDeactivatedAfterEdit() && _uiClassDraft is { } typed && typed.Key == key)
         {
             _uiClassRefused = file.Rename(typed.Text) is { } why ? (key, why) : null;
@@ -66,14 +62,12 @@ internal sealed partial class Panels
         ImGui.PushTextWrapPos(0f);
         if (_uiClassRefused is { } refused && refused.Key == key)
         {
-            ImGui.PushStyleColor(ImGuiCol.Text, WarningColor);
-            ImGui.TextUnformatted(refused.Why);
-            ImGui.PopStyleColor();
+            Said(refused.Why, WarningColor);
         }
 
         Named("Elements", "Each named element, as the class names it: Title.Text, Play.Focus()", text: true);
         ImGui.TextUnformatted(file.Members.Count == 0 ? "None named" : string.Join(", ", file.Members));
-        _inspectorPlaces["ui-members"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_inspectorPlaces, "ui-members");
 
         DrawUiDocumentStyles(file);
         DrawUiDocumentNavigation(file);
@@ -95,7 +89,7 @@ internal sealed partial class Panels
         }
 
         ImGui.EndDisabled();
-        _inspectorPlaces["ui-script"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_inspectorPlaces, "ui-script");
         Tooltips.ForItem(file.WhyNoScript);
         Dim(file.Script is { } script
             ? $"Its other half is in {script}. The build writes this half from the document, and the two meet by the class's name."
@@ -369,7 +363,7 @@ internal sealed partial class Panels
             sheet.Adding = adding;
         }
 
-        _stylePlaces[$"add:{sheet.Path}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_stylePlaces, $"add:{sheet.Path}");
         bool typing = ImGui.IsItemActive();
         bool left = ImGui.IsItemDeactivated();
         (Vector2 Min, Vector2 Max) box = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
@@ -687,7 +681,7 @@ internal sealed partial class Panels
         if (ImGui.BeginPopup("##style-row"))
         {
             bool offering = Buttons.BeginMenu("Use Variable", _styleUsable.Count > 0);
-            _stylePlaces["use-variable"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(_stylePlaces, "use-variable");
             if (offering)
             {
                 foreach (StyleVariable each in _styleUsable)
@@ -698,7 +692,7 @@ internal sealed partial class Panels
                         Later(() => rule.UseVariable(css, name));
                     }
 
-                    _stylePlaces[$"use:{name}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+                    Placed(_stylePlaces, $"use:{name}");
                 }
 
                 ImGui.EndMenu();
@@ -711,7 +705,7 @@ internal sealed partial class Panels
                     Later(() => rule.RemoveVariableFrom(css));
                 }
 
-                _stylePlaces["remove-variable"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+                Placed(_stylePlaces, "remove-variable");
                 Tooltips.ForItem("Writes the variable's value in its place, so it looks as it does");
             }
 
@@ -722,7 +716,7 @@ internal sealed partial class Panels
                     Later(() => rule.Unset(css));
                 }
 
-                _stylePlaces["unset"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+                Placed(_stylePlaces, "unset");
             }
 
             ImGui.EndPopup();
@@ -745,7 +739,7 @@ internal sealed partial class Panels
         Vector2 min = ImGui.GetCursorScreenPos();
         float height = ImGui.GetFrameHeight();
         ImGui.InvisibleButton("##variable", new Vector2(MathF.Max(1f, width), height));
-        _stylePlaces[$"variable-used:{row.Property.Css}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_stylePlaces, $"variable-used:{row.Property.Css}");
         ImDrawListPtr draw = ImGui.GetWindowDrawList();
         float x = min.X + ImGui.GetStyle().FramePadding.X;
         float text = min.Y + ((height - ImGui.GetTextLineHeight()) / 2f);
@@ -786,7 +780,7 @@ internal sealed partial class Panels
 
         string header = rule.Variables.Count > 0 ? $"Variables  ({rule.Variables.Count})" : "Variables";
         bool open = ImGui.CollapsingHeader($"{header}###style-variables", ImGuiTreeNodeFlags.DefaultOpen);
-        _stylePlaces["variables"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_stylePlaces, "variables");
         Tooltips.ForItem("What a value can be set to by its name: the rule's own, then those of the :root rules, which every element of a document can use");
         if (!open)
         {
@@ -804,14 +798,14 @@ internal sealed partial class Panels
         float name = MathF.Max(1f, (width - button - (gap * 2f)) * 0.4f);
         ImGui.SetNextItemWidth(name);
         ImGui.InputTextWithHint("##variable-name", "--name", ref _variableName, NameLimit);
-        _stylePlaces["variable-name"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_stylePlaces, "variable-name");
         ImGui.SameLine();
         ImGui.SetNextItemWidth(MathF.Max(1f, width - name - button - (gap * 2f)));
         bool entered = ImGui.InputTextWithHint("##variable-value", "value", ref _variableValue, 1024, ImGuiInputTextFlags.EnterReturnsTrue);
-        _stylePlaces["variable-value"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_stylePlaces, "variable-value");
         ImGui.SameLine();
         bool clicked = Buttons.Text($"{Icons.Plus}##variable-add", new Vector2(button, button));
-        _stylePlaces["variable-add"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_stylePlaces, "variable-add");
         Tooltips.ForItem("Adds a variable of this name and value to the rule");
         if ((entered || clicked) && _variableName.Trim().Length > 0)
         {
@@ -894,7 +888,7 @@ internal sealed partial class Panels
                 Later(() => rule.RemoveVariable(variable));
             }
 
-            _stylePlaces["remove"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(_stylePlaces, "remove");
             ImGui.EndPopup();
         }
 
@@ -1094,7 +1088,7 @@ internal sealed partial class Panels
             }
 
             Tooltips.ForItem("Styled by it no more");
-            _inspectorPlaces[$"ui-sheet:{sheets[at]}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(_inspectorPlaces, $"ui-sheet:{sheets[at]}");
             ImGui.PopID();
         }
 
@@ -1105,7 +1099,7 @@ internal sealed partial class Panels
             Later(() => add(added));
         }
 
-        _inspectorPlaces["ui-add-sheet"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_inspectorPlaces, "ui-add-sheet");
     }
 
     /// <summary>Each element's classes, a box each, indented by how deep it is: a document's own inspector's.</summary>
@@ -1146,7 +1140,7 @@ internal sealed partial class Panels
                 _uiClassesDraft = null;
             }
 
-            _inspectorPlaces[$"ui-classes:{element.Name}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(_inspectorPlaces, $"ui-classes:{element.Name}");
             ImGui.PopID();
         }
     }
@@ -1181,7 +1175,7 @@ internal sealed partial class Panels
             ImGui.PushID(element.Index);
             string shown = element.Name.Length > 0 ? element.Name : "(no name)";
             bool open = Buttons.TreeNode($"{shown}##navigation", ImGuiTreeNodeFlags.SpanAvailWidth);
-            _inspectorPlaces[$"ui-navigation:{element.Name}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(_inspectorPlaces, $"ui-navigation:{element.Name}");
             if (!open)
             {
                 IEnumerable<string> set = Enum.GetValues<UiDirection>()
@@ -1207,13 +1201,13 @@ internal sealed partial class Panels
                 Later(() => file.SetFocusFirst(index, ticked));
             }
 
-            _inspectorPlaces[$"ui-first:{element.Name}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(_inspectorPlaces, $"ui-first:{element.Name}");
             foreach (UiDirection direction in Enum.GetValues<UiDirection>())
             {
                 string goes = element.Toward(direction);
                 ImGui.SetNextItemWidth(Named(direction.ToString(), $"Where {direction} goes from it: another element, by its name, or {Automatic}, the one in that direction where they are drawn"));
                 bool picking = ImGui.BeginCombo($"##{direction}", goes.Length > 0 ? goes : Automatic);
-                _inspectorPlaces[$"ui-{direction}:{element.Name}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+                Placed(_inspectorPlaces, $"ui-{direction}:{element.Name}");
                 if (picking)
                 {
                     int index = element.Index;

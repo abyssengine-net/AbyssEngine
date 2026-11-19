@@ -19,7 +19,7 @@ internal sealed partial class Panels
     private void DrawToolsMenu()
     {
         bool open = Buttons.BeginMenu("Tools");
-        _menuItems["Tools"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_menuItems, "Tools");
         if (!open)
         {
             return;
@@ -29,7 +29,7 @@ internal sealed partial class Panels
         if (groups.Count == 0)
         {
             Buttons.MenuItem("No tools", enabled: false);
-            _menuItems["Tools/No tools"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(_menuItems, "Tools/No tools");
         }
 
         PluginItems(groups, "Tools", item => _editor.RunTool(item), enabled: true);
@@ -89,7 +89,7 @@ internal sealed partial class Panels
             }
 
             bool open = Buttons.BeginMenu(package, enabled);
-            _menuItems[$"{menu}/{package}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(_menuItems, $"{menu}/{package}");
             if (open)
             {
                 FolderItems(items, pathOf, 0, $"{menu}/{package}/", picked, enabled);
@@ -114,7 +114,7 @@ internal sealed partial class Panels
                     picked(item);
                 }
 
-                _menuItems[placed + name] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+                Placed(_menuItems, placed + name);
                 continue;
             }
 
@@ -125,7 +125,7 @@ internal sealed partial class Panels
             }
 
             bool open = Buttons.BeginMenu(folder, enabled);
-            _menuItems[placed + folder] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(_menuItems, placed + folder);
             if (open)
             {
                 FolderItems([.. items.Where(other => MenuFolders(pathOf(other)) is { } parts && parts.Length > depth && parts[depth] == folder)], pathOf, depth + 1, $"{placed}{folder}/", picked, enabled);

@@ -59,7 +59,7 @@ internal sealed partial class Panels
     /// <summary>Whether the Profiler is open: what it records while.</summary>
     internal bool ProfilerShown => IsOpen(ProfilerPanel);
 
-    private void ProfilerPlace(string key) => _profilerPlaces[key] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+    private void ProfilerPlace(string key) => Placed(_profilerPlaces, key);
 
     private void DrawProfiler()
     {

@@ -102,7 +102,7 @@ internal sealed partial class Panels
         ImGui.SetNextItemWidth(inner);
         string search = picker.Search;
         bool entered = ImGui.InputTextWithHint("##search", $"{Icons.MagnifyingGlass} Search", ref search, 256, ImGuiInputTextFlags.EnterReturnsTrue);
-        _inspectorPlaces[$"{id}:search"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_inspectorPlaces, $"{id}:search");
         picker.Search = search;
 
         bool moved = false;
@@ -256,7 +256,7 @@ internal sealed partial class Panels
                                 folded = true;
                             }
 
-                            _inspectorPlaces[$"{id}:fold:{key}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+                            Placed(_inspectorPlaces, $"{id}:fold:{key}");
                             draw.AddText(new Vector2(cursor, middle), faint, row.Open ? Icons.CaretDown : Icons.CaretRight);
                         }
 

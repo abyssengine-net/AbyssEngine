@@ -88,7 +88,7 @@ internal sealed partial class Panels
             }
 
             ImGui.PopStyleColor();
-            _hierarchyItems["back"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(_hierarchyItems, "back");
             Tooltips.ForItem($"Back to {stage.SetAside}, asked first about what changed in {stage.Name}");
             ImGui.SameLine(0f, 4f);
             Said(Icons.CaretRight);
@@ -153,7 +153,7 @@ internal sealed partial class Panels
             _hierarchyLater += tree.FromSearch;
         }
 
-        _hierarchyItems["##search"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_hierarchyItems, "##search");
 
         // Not while typing: the box is where the pointer rests, and a tooltip would cover the rows
         // the typing is changing.
@@ -300,7 +300,7 @@ internal sealed partial class Panels
                 // the top.
                 Vector2 room = ImGui.GetContentRegionAvail();
                 ImGui.InvisibleButton("##below", new Vector2(MathF.Max(room.X, 1f), MathF.Max(room.Y, ImGui.GetTextLineHeight())));
-                _hierarchyItems["below"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+                Placed(_hierarchyItems, "below");
 
                 if (ImGui.BeginDragDropTarget())
                 {
@@ -320,7 +320,7 @@ internal sealed partial class Panels
                 // A slice, let go of under the rows: a sprite drawing it, at the top.
                 Vector2 room = ImGui.GetContentRegionAvail();
                 ImGui.InvisibleButton("##below", new Vector2(MathF.Max(room.X, 1f), MathF.Max(room.Y, ImGui.GetTextLineHeight())));
-                _hierarchyItems["below"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+                Placed(_hierarchyItems, "below");
 
                 if (ImGui.BeginDragDropTarget())
                 {
@@ -341,7 +341,7 @@ internal sealed partial class Panels
                 // the top entity of the prefab open on its own.
                 Vector2 room = ImGui.GetContentRegionAvail();
                 ImGui.InvisibleButton("##below", new Vector2(MathF.Max(room.X, 1f), MathF.Max(room.Y, ImGui.GetTextLineHeight())));
-                _hierarchyItems["below"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+                Placed(_hierarchyItems, "below");
                 PrefabDropTarget(null);
             }
             else if (DraggedUiDocument is not null && _editor.Stage is { IsUi: true })
@@ -350,7 +350,7 @@ internal sealed partial class Panels
                 // under its top element.
                 Vector2 room = ImGui.GetContentRegionAvail();
                 ImGui.InvisibleButton("##below", new Vector2(MathF.Max(room.X, 1f), MathF.Max(room.Y, ImGui.GetTextLineHeight())));
-                _hierarchyItems["below"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+                Placed(_hierarchyItems, "below");
                 TemplateDropTarget(null);
             }
             else if (DraggedFrames is { } frames)
@@ -358,7 +358,7 @@ internal sealed partial class Panels
                 // Images or slices together, let go of under the rows: a sprite playing them, at the top.
                 Vector2 room = ImGui.GetContentRegionAvail();
                 ImGui.InvisibleButton("##below", new Vector2(MathF.Max(room.X, 1f), MathF.Max(room.Y, ImGui.GetTextLineHeight())));
-                _hierarchyItems["below"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+                Placed(_hierarchyItems, "below");
 
                 if (ImGui.BeginDragDropTarget())
                 {
@@ -398,7 +398,7 @@ internal sealed partial class Panels
                     tree.ShowInterface = !tree.ShowInterface;
                 }
 
-                _hierarchyItems["show-interface"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+                Placed(_hierarchyItems, "show-interface");
                 Tooltips.ForItem(_editor.Play.IsPlaying
                     ? "Lists the UI documents the game shows, under a heading of their own: looked at and picked, nothing of them changed for good"
                     : "Lists the UI documents the game shows, while it plays");
@@ -621,7 +621,7 @@ internal sealed partial class Panels
             _headingRequest = Request.SaveScene;
         }
 
-        _hierarchyItems["Save Scene"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_hierarchyItems, "Save Scene");
         Tooltips.ForItem(whyNotSaved);
 
         if (Menus.Item("Save Scene As...", Icons.FloppyDiskBack, "Ctrl+Shift+S", enabled: whyNotSaved is null))
@@ -647,7 +647,7 @@ internal sealed partial class Panels
             }
         }
 
-        _hierarchyItems["Show in Project"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_hierarchyItems, "Show in Project");
         Tooltips.ForItem(whyNotShown);
         ImGui.Separator();
 
@@ -692,7 +692,7 @@ internal sealed partial class Panels
             _frameAsked = true;
         }
 
-        _entityPlaces[row.Id] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_entityPlaces, row.Id);
 
         if (_keepInView == row.Id)
         {
@@ -827,7 +827,7 @@ internal sealed partial class Panels
             _creating = (NewEntity.Empty, under);
         }
 
-        _hierarchyItems["Create Empty"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_hierarchyItems, "Create Empty");
         Tooltips.ForItem(why);
         ImGui.Separator();
         MadeItems(what => _creating = (what, under), why is null);
@@ -842,7 +842,7 @@ internal sealed partial class Panels
     {
         string? why = tree.WhyNotUnpacked();
         bool open = Buttons.BeginMenu("Prefab", why is null);
-        _hierarchyItems["Prefab"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_hierarchyItems, "Prefab");
         Tooltips.ForItem(why);
 
         if (!open)
@@ -856,7 +856,7 @@ internal sealed partial class Panels
             _hierarchyLater += () => _editor.OpenPrefab(row);
         }
 
-        _hierarchyItems["Open Prefab"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_hierarchyItems, "Open Prefab");
         Tooltips.ForItem(closed ?? "Opens the prefab on its own, the scene set aside, as a double-click on its file does");
         ImGui.Separator();
 
@@ -865,7 +865,7 @@ internal sealed partial class Panels
             _hierarchyLater += () => tree.Unpack(completely: false);
         }
 
-        _hierarchyItems["Unpack"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_hierarchyItems, "Unpack");
         Tooltips.ForItem("Makes its entities the scene's own; a prefab it holds stays an instance of its own");
 
         if (Menus.Item("Unpack Completely", Icons.LinkBreak))
@@ -873,7 +873,7 @@ internal sealed partial class Panels
             _hierarchyLater += () => tree.Unpack(completely: true);
         }
 
-        _hierarchyItems["Unpack Completely"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_hierarchyItems, "Unpack Completely");
         Tooltips.ForItem("Makes every entity under it the scene's own, the prefabs it holds too");
         ImGui.EndMenu();
     }
@@ -898,7 +898,7 @@ internal sealed partial class Panels
             _hierarchyLater += () => tree.Cut();
         }
 
-        _hierarchyItems["Cut"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_hierarchyItems, "Cut");
         Tooltips.ForItem(whyNotCut);
 
         string? whyNotCopied = row is null ? null : tree.WhyNotCopied();
@@ -907,7 +907,7 @@ internal sealed partial class Panels
             _hierarchyLater += () => tree.Copy();
         }
 
-        _hierarchyItems["Copy"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_hierarchyItems, "Copy");
         Tooltips.ForItem(whyNotCopied);
 
         PasteItems(tree, "");
@@ -918,7 +918,7 @@ internal sealed partial class Panels
             _hierarchyLater += () => tree.BeginRename(row);
         }
 
-        _hierarchyItems["Rename"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_hierarchyItems, "Rename");
         Tooltips.ForItem(whyNotRenamed);
 
         string? whyNotDuplicated = row is null ? null : tree.WhyNotDuplicated();
@@ -927,7 +927,7 @@ internal sealed partial class Panels
             _hierarchyLater += () => tree.Duplicate();
         }
 
-        _hierarchyItems["Duplicate"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_hierarchyItems, "Duplicate");
         Tooltips.ForItem(whyNotDuplicated);
 
         string? why = row is null ? null : tree.WhyNotDeleted();
@@ -936,7 +936,7 @@ internal sealed partial class Panels
             _hierarchyLater += () => tree.Delete();
         }
 
-        _hierarchyItems["Delete"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_hierarchyItems, "Delete");
         Tooltips.ForItem(why);
 
         ImGui.Separator();
@@ -945,7 +945,7 @@ internal sealed partial class Panels
             _hierarchyLater += tree.PickAll;
         }
 
-        _hierarchyItems["Select All"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_hierarchyItems, "Select All");
     }
 
     /// <summary>
@@ -967,7 +967,7 @@ internal sealed partial class Panels
             run(() => _editor.MoveToView(moving));
         }
 
-        places[prefix + "Move to View"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(places, prefix + "Move to View");
         Tooltips.ForItem(whyNot);
 
         if (Menus.Item("Align with View", Icons.VideoCamera, $"{command}+Shift+F", enabled: whyNot is null) && Overlay is { } aligning)
@@ -975,7 +975,7 @@ internal sealed partial class Panels
             run(() => _editor.AlignWithView(aligning));
         }
 
-        places[prefix + "Align with View"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(places, prefix + "Align with View");
         Tooltips.ForItem(whyNot);
 
         if (Menus.Item("Align View to Selected", Icons.Eye, enabled: whyNotViewed is null) && Overlay is { } viewing)
@@ -983,7 +983,7 @@ internal sealed partial class Panels
             run(() => _editor.AlignViewToSelected(viewing));
         }
 
-        places[prefix + "Align View to Selected"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(places, prefix + "Align View to Selected");
         Tooltips.ForItem(whyNotViewed);
     }
 
@@ -1208,7 +1208,7 @@ internal sealed partial class Panels
         ImGui.PopStyleVar();
 
         tree.RenameText = text;
-        _hierarchyItems["##rename"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_hierarchyItems, "##rename");
 
         if (enter)
         {

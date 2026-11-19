@@ -37,7 +37,7 @@ internal sealed partial class Panels
             row.Add();
         }
 
-        _inspectorPlaces["line:points.add"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_inspectorPlaces, "line:points.add");
         Tooltips.ForItem("Add a point after the last");
 
         for (int index = 0; index < points.Count && !row.Mixed; index++)
@@ -77,7 +77,7 @@ internal sealed partial class Panels
             }
 
             ImGui.EndDisabled();
-            _inspectorPlaces[$"line:points.{index}.remove"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(_inspectorPlaces, $"line:points.{index}.remove");
             Tooltips.ForItem(row.Removable ? "Take this point away" : "A line has two points at least");
             ImGui.PopID();
         }

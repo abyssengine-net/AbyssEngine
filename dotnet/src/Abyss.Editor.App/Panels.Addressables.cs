@@ -115,7 +115,7 @@ internal sealed partial class Panels
             _renamingGroup = (made, made);
         }
 
-        _addressablePlaces["new-group"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_addressablePlaces, "new-group");
         ImGui.SameLine();
 
         // Every pack built again beside the game's executable, which is not: what a group's content
@@ -128,7 +128,7 @@ internal sealed partial class Panels
         }
 
         ImGui.EndDisabled();
-        _addressablePlaces["build-packs"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_addressablePlaces, "build-packs");
         Tooltips.ForItem(whyNot ?? $"Build every pack again into {GameBuilder.PacksFor(_editor.Project.Home)}, beside the game's executable, which is not built again");
         ImGui.SameLine();
         ImGui.SetNextItemWidth(MathF.Max(40f, ImGui.GetContentRegionAvail().X - ImGui.CalcTextSize(count).X - style.ItemSpacing.X));
@@ -138,7 +138,7 @@ internal sealed partial class Panels
             addressables.Search = search;
         }
 
-        _addressablePlaces["search"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_addressablePlaces, "search");
         ImGui.SameLine();
         Dim(count);
 
@@ -161,7 +161,7 @@ internal sealed partial class Panels
         {
             double size = last.Packs.Sum(pack => pack.Written.Stored) / 1048576.0;
             Dim($"Last built: {last.Packs.Count} {(last.Packs.Count == 1 ? "pack" : "packs")}, {size:F1} MB, into {System.IO.Path.GetDirectoryName(last.File)}; Build Settings says what each holds");
-            _addressablePlaces["built"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(_addressablePlaces, "built");
         }
 
         ImGui.PopTextWrapPos();
@@ -236,7 +236,7 @@ internal sealed partial class Panels
 
             bool enter = ImGui.InputText("##rename", ref text, NameLimit, ImGuiInputTextFlags.EnterReturnsTrue | ImGuiInputTextFlags.AutoSelectAll);
             _renamingGroup = (group.Name, text);
-            _addressablePlaces[$"rename:{group.Name}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(_addressablePlaces, $"rename:{group.Name}");
             if (enter || ImGui.IsItemDeactivatedAfterEdit())
             {
                 string name = group.Name;
@@ -259,7 +259,7 @@ internal sealed partial class Panels
             }
         }
 
-        _addressablePlaces[$"group:{group.Name}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_addressablePlaces, $"group:{group.Name}");
         bool hovered = ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenBlockedByActiveItem);
 
         if (ImGui.BeginDragDropTarget())
@@ -309,13 +309,13 @@ internal sealed partial class Panels
                 };
             }
 
-            _addressablePlaces["menu:New Group"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(_addressablePlaces, "menu:New Group");
             if (Menus.Item("Rename", Icons.PencilSimple, enabled: !group.IsDefault))
             {
                 _renamingGroup = (group.Name, group.Name);
             }
 
-            _addressablePlaces["menu:Rename"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(_addressablePlaces, "menu:Rename");
             if (Menus.Item("Add-on", Icons.PuzzlePiece, selected: group.AddOn, enabled: !group.IsDefault))
             {
                 string marked = group.Name;
@@ -323,7 +323,7 @@ internal sealed partial class Panels
                 later = () => addressables.SetAddOn(marked, addOn);
             }
 
-            _addressablePlaces["menu:Add-on"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(_addressablePlaces, "menu:Add-on");
             Tooltips.ForItem(group.IsDefault
                 ? "The default group is the main pack's: what is in it ships with the game's scenes"
                 : $"Built apart from the game, into {System.IO.Path.GetFileName(PackBuilder.AddOnsBeside(GameBuilder.FolderFor(_editor.Project.Home)))} beside it, for the game to attach once it has it: downloaded, put beside it by a store, or given");
@@ -334,7 +334,7 @@ internal sealed partial class Panels
                 later = () => addressables.Delete(gone);
             }
 
-            _addressablePlaces["menu:Delete"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(_addressablePlaces, "menu:Delete");
             if (group.IsDefault)
             {
                 Tooltips.ForItem("The default group is the main pack's: what is in it ships with the game's scenes");

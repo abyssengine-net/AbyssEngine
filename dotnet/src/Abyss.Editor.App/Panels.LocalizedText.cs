@@ -51,7 +51,7 @@ internal sealed partial class Panels
                 ImGui.PopStyleColor();
             }
 
-            _inspectorPlaces["localize"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(_inspectorPlaces, "localize");
             Tooltips.ForItem(key is { } named ? $"Localized as {named.Name}: pick another string, or stop" : "Localize: make it a string of the game's, said in each language");
             if (pressed)
             {
@@ -75,7 +75,7 @@ internal sealed partial class Panels
             ImGui.InputText("##says", ref shown, (uint)Math.Max(shown.Length + 1, 256), ImGuiInputTextFlags.ReadOnly);
             ShownText.EndBox(covered, shown);
             ImGui.PopStyleColor();
-            _inspectorPlaces["text:Text.0"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(_inspectorPlaces, "text:Text.0");
         }
         else
         {
@@ -94,7 +94,7 @@ internal sealed partial class Panels
                 OpenLocalize(row.Key, EntryNameFrom(_editor.Inspector.EntityHeader.Name, row.Text.Text));
             }
 
-            _inspectorPlaces["localized-string"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(_inspectorPlaces, "localized-string");
         }
 
         string own = row.Text.Text ?? string.Empty;
@@ -137,7 +137,7 @@ internal sealed partial class Panels
 
         ImGui.BeginDisabled(field.ReadOnly);
         bool pressed = StringSlot("string-slot", shown, missing, width);
-        _inspectorPlaces[$"string-slot:{field.Name}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_inspectorPlaces, $"string-slot:{field.Name}");
         if (key is { } shownKey && localization.Says(shownKey) is { } says)
         {
             Tooltips.ForItem(says);
@@ -229,7 +229,7 @@ internal sealed partial class Panels
                 _localizeTable = localization.NewTable();
             }
 
-            _inspectorPlaces["localize:new-table"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(_inspectorPlaces, "localize:new-table");
             ImGui.EndPopup();
             return;
         }
@@ -250,13 +250,13 @@ internal sealed partial class Panels
                     _localizeTable = table.Path;
                 }
 
-                _inspectorPlaces[$"localize:table:{table.Name}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+                Placed(_inspectorPlaces, $"localize:table:{table.Name}");
             }
 
             ImGui.EndCombo();
         }
 
-        _inspectorPlaces["localize:table"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_inspectorPlaces, "localize:table");
         if (ImGui.IsWindowAppearing())
         {
             ImGui.SetKeyboardFocusHere();
@@ -264,7 +264,7 @@ internal sealed partial class Panels
 
         ImGui.SetNextItemWidth(width);
         bool entered = ImGui.InputTextWithHint("##localize-name", $"{Icons.MagnifyingGlass}  Entry", ref _localizeName, 128, ImGuiInputTextFlags.EnterReturnsTrue);
-        _inspectorPlaces["localize:name"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_inspectorPlaces, "localize:name");
         string name = _localizeName.Trim();
 
         Language? language = localization.Default;
@@ -327,17 +327,17 @@ internal sealed partial class Panels
                 close = true;
             }
 
-            _inspectorPlaces["localize:stop"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(_inspectorPlaces, "localize:stop");
             ImGui.SameLine();
         }
 
         ImGui.BeginDisabled(!sayable);
         bool confirm = Buttons.Text(found is null ? "Make Entry" : "Use Entry", button) || (entered && sayable);
         ImGui.EndDisabled();
-        _inspectorPlaces["localize:confirm"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_inspectorPlaces, "localize:confirm");
         ImGui.SameLine();
         close |= Buttons.Text("Cancel", button);
-        _inspectorPlaces["localize:cancel"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_inspectorPlaces, "localize:cancel");
 
         if (confirm && sayable)
         {

@@ -66,7 +66,7 @@ internal sealed partial class Panels
             answer = SaveAnswer.Save;
         }
 
-        _savePlaces["save"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_savePlaces, "save");
         ImGui.SameLine();
 
         if (Buttons.Text("Don't Save", button))
@@ -74,7 +74,7 @@ internal sealed partial class Panels
             answer = SaveAnswer.DontSave;
         }
 
-        _savePlaces["dont-save"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_savePlaces, "dont-save");
         ImGui.SameLine();
 
         if (Buttons.Text("Cancel", button))
@@ -82,7 +82,7 @@ internal sealed partial class Panels
             answer = SaveAnswer.Cancel;
         }
 
-        _savePlaces["cancel"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_savePlaces, "cancel");
 
         answer ??= ImGui.IsKeyPressed(ImGuiKey.Enter, false) || ImGui.IsKeyPressed(ImGuiKey.KeypadEnter, false) ? SaveAnswer.Save
             : ImGui.IsKeyPressed(ImGuiKey.N, false) ? SaveAnswer.DontSave
@@ -154,14 +154,14 @@ internal sealed partial class Panels
             use = true;
         }
 
-        _inspectorPlaces["localized:use"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_inspectorPlaces, "localized:use");
         ImGui.SameLine();
         if (Buttons.Text("Only Create It"))
         {
             use = false;
         }
 
-        _inspectorPlaces["localized:only"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_inspectorPlaces, "localized:only");
 
         use ??= ImGui.IsKeyPressed(ImGuiKey.Enter, false) || ImGui.IsKeyPressed(ImGuiKey.KeypadEnter, false) ? true
             : ImGui.IsKeyPressed(ImGuiKey.Escape, false) || !open ? false
@@ -237,7 +237,7 @@ internal sealed partial class Panels
             answer = ApplyAnswer.Apply;
         }
 
-        _applyPlaces["apply"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_applyPlaces, "apply");
         ImGui.SameLine();
 
         if (Buttons.Text("Revert", button))
@@ -245,7 +245,7 @@ internal sealed partial class Panels
             answer = ApplyAnswer.Revert;
         }
 
-        _applyPlaces["revert"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_applyPlaces, "revert");
         ImGui.SameLine();
 
         if (Buttons.Text("Cancel", button))
@@ -253,7 +253,7 @@ internal sealed partial class Panels
             answer = ApplyAnswer.Cancel;
         }
 
-        _applyPlaces["cancel"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_applyPlaces, "cancel");
 
         answer ??= ImGui.IsKeyPressed(ImGuiKey.Enter, false) || ImGui.IsKeyPressed(ImGuiKey.KeypadEnter, false) ? ApplyAnswer.Apply
             : ImGui.IsKeyPressed(ImGuiKey.Escape, false) || !open ? ApplyAnswer.Cancel
@@ -325,7 +325,7 @@ internal sealed partial class Panels
                 create = ImGui.IsMouseDoubleClicked(ImGuiMouseButton.Left);
             }
 
-            _newScenePlaces[$"template:{template.Name}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(_newScenePlaces, $"template:{template.Name}");
             ImGui.SameLine(left + described);
             Said(template.Description);
             ImGui.PopID();
@@ -340,7 +340,7 @@ internal sealed partial class Panels
             create = true;
         }
 
-        _newScenePlaces["create"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_newScenePlaces, "create");
         ImGui.SameLine();
 
         if (Buttons.Text("Cancel", button))
@@ -348,7 +348,7 @@ internal sealed partial class Panels
             cancel = true;
         }
 
-        _newScenePlaces["cancel"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_newScenePlaces, "cancel");
 
         if (ImGui.IsKeyPressed(ImGuiKey.DownArrow))
         {
@@ -581,7 +581,7 @@ internal sealed partial class Panels
             answer = plain.Answer;
         }
 
-        places[plain.Key] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(places, plain.Key);
         ImGui.SameLine();
 
         ImGui.PushStyleColor(ImGuiCol.Button, ImGui.GetColorU32(ImGuiCol.ButtonActive));
@@ -591,7 +591,7 @@ internal sealed partial class Panels
         }
 
         ImGui.PopStyleColor();
-        places[lit.Key] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(places, lit.Key);
 
         answer ??= ImGui.IsKeyPressed(ImGuiKey.Enter, false) || ImGui.IsKeyPressed(ImGuiKey.KeypadEnter, false) ? enter
             : ImGui.IsKeyPressed(ImGuiKey.Escape, false) ? escape
@@ -662,7 +662,7 @@ internal sealed partial class Panels
         }
 
         ImGui.PopStyleColor();
-        _prefabQuestionPlaces["variant"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_prefabQuestionPlaces, "variant");
         ImGui.SameLine();
 
         if (Buttons.Text("Original", button))
@@ -670,7 +670,7 @@ internal sealed partial class Panels
             (kind, answered) = (PrefabKind.Original, true);
         }
 
-        _prefabQuestionPlaces["original"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_prefabQuestionPlaces, "original");
         ImGui.SameLine();
 
         if (Buttons.Text("Cancel", button))
@@ -678,7 +678,7 @@ internal sealed partial class Panels
             answered = true;
         }
 
-        _prefabQuestionPlaces["cancel"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_prefabQuestionPlaces, "cancel");
 
         if (!answered && (ImGui.IsKeyPressed(ImGuiKey.Enter, false) || ImGui.IsKeyPressed(ImGuiKey.KeypadEnter, false)))
         {

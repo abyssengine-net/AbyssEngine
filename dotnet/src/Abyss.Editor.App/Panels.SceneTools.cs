@@ -576,7 +576,7 @@ internal sealed partial class Panels
                 SceneOrientation.Choose(camera, items[i].Name);
             }
 
-            OrientationItems[items[i].Name] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(OrientationItems, items[i].Name);
         }
 
         ImGui.EndPopup();
@@ -1335,7 +1335,7 @@ internal sealed partial class Panels
             ImGui.SameLine(label);
             ImGui.SetNextItemWidth(120f);
             float? given = HeldNumber($"##snap-{name}", "snap", value, speed, least, most, format, ImGuiSliderFlags.AlwaysClamp);
-            ToolButtons[$"Snap{name}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(ToolButtons, $"Snap{name}");
             return given;
         }
 
@@ -1358,9 +1358,7 @@ internal sealed partial class Panels
         if (snapping.Problem is { } problem)
         {
             ImGui.PushTextWrapPos(ImGui.GetCursorPosX() + 280f);
-            ImGui.PushStyleColor(ImGuiCol.Text, WarningColor);
-            ImGui.TextUnformatted(problem);
-            ImGui.PopStyleColor();
+            Said(problem, WarningColor);
             ImGui.PopTextWrapPos();
         }
 
@@ -1444,7 +1442,7 @@ internal sealed partial class Panels
         bool pressed = icon is not null ? IconButton(name, icon, size) : Buttons.Text($"{label}##{name}", size);
         ImGui.PopStyleColor();
 
-        ToolButtons[name] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(ToolButtons, name);
         return pressed;
     }
 

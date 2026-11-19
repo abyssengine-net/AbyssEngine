@@ -59,7 +59,7 @@ internal sealed partial class Panels
     {
         if (ImGui.IsItemVisible())
         {
-            _gitPlaces[key] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(_gitPlaces, key);
         }
     }
 
@@ -198,9 +198,7 @@ internal sealed partial class Panels
 
         if (git.Problem is { } problem)
         {
-            ImGui.PushStyleColor(ImGuiCol.Text, WarningColor);
-            SaidWrapped(problem);
-            ImGui.PopStyleColor();
+            SaidWrapped(problem, WarningColor);
             GitPlaced("git:problem");
         }
 
@@ -812,9 +810,7 @@ internal sealed partial class Panels
 
         if (git.Problem is { } problem)
         {
-            ImGui.PushStyleColor(ImGuiCol.Text, WarningColor);
-            SaidWrapped(problem);
-            ImGui.PopStyleColor();
+            SaidWrapped(problem, WarningColor);
         }
 
         ImGui.BeginDisabled(git.Busy);

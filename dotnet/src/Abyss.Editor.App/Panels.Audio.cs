@@ -61,7 +61,7 @@ internal sealed partial class Panels
 
     /// <summary>Keeps where the last item of the Audio panel was, under <paramref name="key"/>.</summary>
     private void AudioPlace(string key, ulong bus) =>
-        _audioPlaces[string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{key}:{bus}")] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_audioPlaces, string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{key}:{bus}"));
 
     /// <summary>
     /// The Audio panel: the game's mix, a strip for each bus side by side, Master first, and Add Bus
@@ -138,7 +138,7 @@ internal sealed partial class Panels
             mix.Add();
         }
 
-        _audioPlaces["add-bus"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_audioPlaces, "add-bus");
         Tooltips.ForItem(mix.WhyNot ?? "A bus after the others, sending to Master");
         ImGui.EndDisabled();
 
@@ -472,7 +472,7 @@ internal sealed partial class Panels
         {
             if (inspector)
             {
-                _inspectorPlaces[key] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+                Placed(_inspectorPlaces, key);
             }
             else
             {
@@ -536,7 +536,7 @@ internal sealed partial class Panels
             view.SetOn(on);
         }
 
-        _inspectorPlaces["effect-on"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_inspectorPlaces, "effect-on");
         Tooltips.ForItem(on ? "On: tick off to hear the bus without it" : "Off: tick to hear it");
         ImGui.SameLine(end - ImGui.GetFrameHeight());
         if (IconButton("effect-more", Icons.DotsThreeVertical, new Vector2(ImGui.GetFrameHeight())))
@@ -544,7 +544,7 @@ internal sealed partial class Panels
             ImGui.OpenPopup("##effect-more-menu");
         }
 
-        _inspectorPlaces["effect-more"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_inspectorPlaces, "effect-more");
         if (ImGui.BeginPopup("##effect-more-menu"))
         {
             EffectMenu(_editor.Mix, bus, view.Index, inspector: true);
@@ -572,14 +572,14 @@ internal sealed partial class Panels
                             view.Set(field.Value, choice, finished: true);
                         }
 
-                        _inspectorPlaces[$"effect:{field.Key}:{field.ChoiceKeys[choice]}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+                        Placed(_inspectorPlaces, $"effect:{field.Key}:{field.ChoiceKeys[choice]}");
                     }
 
                     ImGui.EndCombo();
                 }
                 else
                 {
-                    _inspectorPlaces[$"effect:{field.Key}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+                    Placed(_inspectorPlaces, $"effect:{field.Key}");
                 }
             }
             else
@@ -598,7 +598,7 @@ internal sealed partial class Panels
                     view.Set(field.Value, view.Effect?.Values[at] ?? value, finished: true);
                 }
 
-                _inspectorPlaces[$"effect:{field.Key}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+                Placed(_inspectorPlaces, $"effect:{field.Key}");
             }
 
             ImGui.PopID();
@@ -606,9 +606,7 @@ internal sealed partial class Panels
 
         if (effect.Kind == BusEffectKind.Delay)
         {
-            ImGui.PushTextWrapPos(0f);
-            Dim("Time is set as the mix's tracks are made: changing it makes them again, stopping what plays.");
-            ImGui.PopTextWrapPos();
+            DimWrapped("Time is set as the mix's tracks are made: changing it makes them again, stopping what plays.");
         }
 
         ImGui.EndDisabled();

@@ -88,7 +88,7 @@ internal sealed partial class Panels
     internal (Vector2 Min, Vector2 Max)? PlaceOfLocalizationItem(string key) =>
         _localizationPlaces.TryGetValue(key, out (Vector2 Min, Vector2 Max) place) ? place : null;
 
-    private void LocalizationPlace(string key) => _localizationPlaces[key] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+    private void LocalizationPlace(string key) => Placed(_localizationPlaces, key);
 
     private void DrawLocalization()
     {
@@ -243,18 +243,14 @@ internal sealed partial class Panels
         LocalizationPlace("add-entry");
         if (_localizationRefused is { } refused)
         {
-            ImGui.PushStyleColor(ImGuiCol.Text, WarningColor);
-            SaidWrapped(refused);
-            ImGui.PopStyleColor();
+            SaidWrapped(refused, WarningColor);
         }
 
         if (_localizationSaid is { } said)
         {
             if (said.Warning)
             {
-                ImGui.PushStyleColor(ImGuiCol.Text, WarningColor);
-                SaidWrapped(said.Text);
-                ImGui.PopStyleColor();
+                SaidWrapped(said.Text, WarningColor);
             }
             else
             {
@@ -570,9 +566,7 @@ internal sealed partial class Panels
         {
             if (warning)
             {
-                ImGui.PushStyleColor(ImGuiCol.Text, WarningColor);
-                SaidWrapped(text);
-                ImGui.PopStyleColor();
+                SaidWrapped(text, WarningColor);
             }
             else
             {

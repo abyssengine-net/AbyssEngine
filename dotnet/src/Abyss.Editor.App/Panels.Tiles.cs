@@ -508,7 +508,7 @@ internal sealed partial class Panels
                 _editor.OpenSpriteEditor(palette.Tileset);
             }
 
-            PalettePlaces["SpriteEditor"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(PalettePlaces, "SpriteEditor");
             ImGui.End();
             return;
         }
@@ -547,7 +547,7 @@ internal sealed partial class Panels
         Dim("Brush");
         ImGui.SameLine();
         ImGui.TextUnformatted(palette.Said);
-        PalettePlaces["Brush"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(PalettePlaces, "Brush");
         DrawTileCollision(palette);
         DrawTileShape(palette);
         ImGui.End();
@@ -573,7 +573,7 @@ internal sealed partial class Panels
             _editor.EditSliceShape(palette.Tileset, slice.Id);
         }
 
-        PalettePlaces["EditShape"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(PalettePlaces, "EditShape");
         Tooltips.ForItem("Edit Shape: drag the corners of the brush's first slice's shape in the Sprite Editor");
         ImGui.SameLine();
         Dim("Shape");
@@ -593,7 +593,7 @@ internal sealed partial class Panels
             ImGui.EndCombo();
         }
 
-        PalettePlaces["Shape"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(PalettePlaces, "Shape");
         Tooltips.ForItem("What of its cell each of the brush's tiles fills, as Physics 2D meets it and light casts from it: all of it, what of its art shows, or shapes drawn on it");
         ImGui.EndDisabled();
     }
@@ -629,7 +629,7 @@ internal sealed partial class Panels
             ImGui.EndCombo();
         }
 
-        PalettePlaces["Collision"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(PalettePlaces, "Collision");
         Tooltips.ForItem("How Physics 2D's Tilemap Collider 2D meets the brush's tiles: from every side, not at all, or from above alone");
         ImGui.EndDisabled();
     }
@@ -665,7 +665,7 @@ internal sealed partial class Panels
             Flip(up: false);
         }
 
-        PalettePlaces["FlipX"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(PalettePlaces, "FlipX");
         Tooltips.ForItem(cells ? "Flip the picked tiles across" : "Flip the brush across");
         ImGui.SameLine();
         if (IconButton("palette-flip-y", Icons.FlipVertical, new Vector2(side)))
@@ -673,7 +673,7 @@ internal sealed partial class Panels
             Flip(up: true);
         }
 
-        PalettePlaces["FlipY"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(PalettePlaces, "FlipY");
         Tooltips.ForItem(cells ? "Flip the picked tiles up" : "Flip the brush up");
         ImGui.EndDisabled();
     }

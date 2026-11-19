@@ -293,7 +293,7 @@ internal sealed partial class Panels
         }
 
         ImGui.PopStyleColor();
-        s_logPlaces[$"line {line.Entry.Sequence}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(s_logPlaces, $"line {line.Entry.Sequence}");
         LogLineMenu(logs, line);
         ImGui.PopID();
 
@@ -340,7 +340,7 @@ internal sealed partial class Panels
             ImGui.SetClipboardText(text);
         }
 
-        s_logPlaces["Copy"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(s_logPlaces, "Copy");
         ImGui.EndPopup();
     }
 
@@ -438,7 +438,7 @@ internal sealed partial class Panels
                 ImGui.SetClipboardText(text);
             }
 
-            s_logPlaces["Copy all"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(s_logPlaces, "Copy all");
             Tooltips.ForItem(OperatingSystem.IsMacOS() ? "Copy all of it (Cmd+C)" : "Copy all of it (Ctrl+C)");
             ImGui.SameLine();
 
@@ -447,7 +447,7 @@ internal sealed partial class Panels
                 logs.Deselect();
             }
 
-            s_logPlaces["Close"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(s_logPlaces, "Close");
 
             ImGui.Separator();
 
@@ -504,5 +504,13 @@ internal sealed partial class Panels
         ImGui.PushStyleColor(ImGuiCol.Text, ImGui.GetColorU32(ImGuiCol.TextDisabled));
         ImGui.TextUnformatted(text);
         ImGui.PopStyleColor();
+    }
+
+    /// <summary>Text drawn as <see cref="Dim"/> draws it, wrapped where the window ends.</summary>
+    private static void DimWrapped(string text)
+    {
+        ImGui.PushTextWrapPos(0f);
+        Dim(text);
+        ImGui.PopTextWrapPos();
     }
 }

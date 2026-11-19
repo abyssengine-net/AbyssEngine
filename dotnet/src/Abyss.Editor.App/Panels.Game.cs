@@ -213,7 +213,7 @@ internal sealed partial class Panels
             before = MathF.Max(min.X + side, record.X - 4f - size.X);
             ImGui.SetCursorScreenPos(new Vector2(before, min.Y + ((ToolbarHeight - size.Y) / 2f)));
             Said(elapsed, RecordColor);
-            ToolButtons["RecordElapsed"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(ToolButtons, "RecordElapsed");
         }
 
         // Before them, Maximize on Play: the Game panel filling the editor while the game plays.
@@ -320,7 +320,7 @@ internal sealed partial class Panels
                 localization.SetPlayIn(null);
             }
 
-            ToolButtons["GameLanguage:Choice"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(ToolButtons, "GameLanguage:Choice");
             ImGui.Separator();
             foreach (Language each in localization.Languages)
             {
@@ -372,7 +372,7 @@ internal sealed partial class Panels
             ImGui.EndCombo();
         }
 
-        ToolButtons["GameLanguage"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(ToolButtons, "GameLanguage");
         Tooltips.ForItem("Language: what the game plays and shows its strings in here; its settings and the player's choice stay as they are");
     }
 
@@ -396,18 +396,18 @@ internal sealed partial class Panels
                 addOns.SetPlayToDownload(false);
             }
 
-            ToolButtons["GameAddOns:Attached"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(ToolButtons, "GameAddOns:Attached");
             if (Buttons.Selectable("To Download##GameAddOns-download", toDownload))
             {
                 addOns.SetPlayToDownload(true);
             }
 
-            ToolButtons["GameAddOns:ToDownload"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(ToolButtons, "GameAddOns:ToDownload");
             ImGui.EndCombo();
         }
 
         ImGui.EndDisabled();
-        ToolButtons["GameAddOns"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(ToolButtons, "GameAddOns");
         Tooltips.ForItem(toDownload
             ? "Add-ons: the game plays as a new player, with none attached until it downloads one, which takes as long as the Test Server's speed says; loading what only an add-on holds finds nothing and names it. Told to the game as Play starts"
             : "Add-ons: the game plays with every add-on attached, as the project has them. Told to the game as Play starts");
@@ -496,7 +496,7 @@ internal sealed partial class Panels
                 Layout.Changed();
             }
 
-            ToolButtons[$"Supersample{times}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(ToolButtons, $"Supersample{times}");
             Tooltips.ForItem(times == 1
                 ? "As the camera draws it"
                 : $"Drawn {times} times as wide and as high, then scaled down: edges and small detail smoother than the camera's own anti-aliasing makes them");
@@ -515,13 +515,13 @@ internal sealed partial class Panels
                     Layout.Changed();
                 }
 
-                ToolButtons[$"ScreenshotSave:{each}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+                Placed(ToolButtons, $"ScreenshotSave:{each}");
             }
 
             ImGui.EndCombo();
         }
 
-        ToolButtons["ScreenshotSave"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(ToolButtons, "ScreenshotSave");
 
         // A PNG, or a smaller JPEG; a file needs none when only copied.
         ImGui.BeginDisabled(shots.Saving == ScreenshotSaving.Clipboard);
@@ -539,7 +539,7 @@ internal sealed partial class Panels
                 Layout.Changed();
             }
 
-            ToolButtons[$"ScreenshotFormat:{each}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(ToolButtons, $"ScreenshotFormat:{each}");
         }
 
         ImGui.EndDisabled();
@@ -553,7 +553,7 @@ internal sealed partial class Panels
             ImGui.CloseCurrentPopup();
         }
 
-        ToolButtons["ScreenshotTake"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(ToolButtons, "ScreenshotTake");
         Tooltips.ForItem("F12, wherever the editor is");
         ImGui.SameLine();
         if (IconButton("screenshot-reveal", Icons.FolderOpen, new Vector2(reveal)))
@@ -561,7 +561,7 @@ internal sealed partial class Panels
             shots.Reveal();
         }
 
-        ToolButtons["ScreenshotReveal"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(ToolButtons, "ScreenshotReveal");
         Tooltips.ForItem($"{RevealLabel}: the last screenshot, in {shots.Folder}");
         ImGui.EndPopup();
     }
@@ -667,7 +667,7 @@ internal sealed partial class Panels
                 Layout.Changed();
             }
 
-            ToolButtons[$"VideoFps{rate}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(ToolButtons, $"VideoFps{rate}");
         }
 
         Label("Quality");
@@ -684,7 +684,7 @@ internal sealed partial class Panels
                 Layout.Changed();
             }
 
-            ToolButtons[$"VideoQuality:{each}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(ToolButtons, $"VideoQuality:{each}");
             Tooltips.ForItem(tip);
         }
 
@@ -697,7 +697,7 @@ internal sealed partial class Panels
             Layout.Changed();
         }
 
-        ToolButtons["VideoTiming:Steady"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(ToolButtons, "VideoTiming:Steady");
         Tooltips.ForItem("Smooth whatever the machine manages: the game's clock moves a picture's time each frame and the game plays no faster than the video, slower where the machine is behind. Its sound is heard a twentieth of a second late, silent for a moment where the machine falls behind");
         ImGui.SameLine();
         if (ImGui.RadioButton("As It Plays##timing", video.Timing == VideoTiming.RealTime) && video.Timing != VideoTiming.RealTime)
@@ -706,7 +706,7 @@ internal sealed partial class Panels
             Layout.Changed();
         }
 
-        ToolButtons["VideoTiming:RealTime"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(ToolButtons, "VideoTiming:RealTime");
         Tooltips.ForItem("The game as you play it, heard as it records: a frame quicker than the video's rate is left out, and a slower one shown again");
 
         Label("Sound");
@@ -717,7 +717,7 @@ internal sealed partial class Panels
             Layout.Changed();
         }
 
-        ToolButtons["VideoSound"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(ToolButtons, "VideoSound");
         ImGui.EndDisabled();
 
         // Record or Stop, and beside it the last video shown in its folder.
@@ -732,7 +732,7 @@ internal sealed partial class Panels
         }
 
         ImGui.EndDisabled();
-        ToolButtons["VideoRecord"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(ToolButtons, "VideoRecord");
         Tooltips.ForItem("Shift+F12, wherever the editor is; the game is played first where it is not playing");
         ImGui.SameLine();
         if (IconButton("video-reveal", Icons.FolderOpen, new Vector2(reveal)))
@@ -740,7 +740,7 @@ internal sealed partial class Panels
             video.Reveal();
         }
 
-        ToolButtons["VideoReveal"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(ToolButtons, "VideoReveal");
         Tooltips.ForItem($"{RevealLabel}: the last video, in {video.Folder}");
         ImGui.EndPopup();
     }
@@ -807,7 +807,7 @@ internal sealed partial class Panels
                 changed = true;
             }
 
-            ToolButtons[$"{key}:Automatic"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(ToolButtons, $"{key}:Automatic");
 
             foreach (ViewSizeGroup group in ViewSizes.Groups)
             {
@@ -834,11 +834,11 @@ internal sealed partial class Panels
                 (_customWidth, _customHeight) = choice.Pixels is { } now ? ((int)now.Width, (int)now.Height) : (1920, 1080);
             }
 
-            ToolButtons[$"{key}:Custom"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(ToolButtons, $"{key}:Custom");
             ImGui.EndCombo();
         }
 
-        ToolButtons[key] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(ToolButtons, key);
 
         // Rotate: the size turned between portrait and landscape. As the buttons along a panel's row
         // are, with no background of its own, and lit while it is turned.
@@ -853,7 +853,7 @@ internal sealed partial class Panels
             changed = true;
         }
 
-        ToolButtons[$"{key}:Rotate"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(ToolButtons, $"{key}:Rotate");
         if (ImGui.IsItemHovered(ImGuiHoveredFlags.ForTooltip | ImGuiHoveredFlags.AllowWhenDisabled))
         {
             Tooltips.Show(choice.Automatic ? "Rotate: pick a size to turn it" : choice.Rotated ? "Rotate: back the way the list has it" : "Rotate: turn it between portrait and landscape");
@@ -872,13 +872,13 @@ internal sealed partial class Panels
         {
             ImGui.SetNextItemWidth(em * 5f);
             ImGui.InputInt($"##{key}-width", ref _customWidth, 0, 0);
-            ToolButtons[$"{key}:Width"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(ToolButtons, $"{key}:Width");
             ImGui.SameLine();
             ImGui.TextUnformatted("×");
             ImGui.SameLine();
             ImGui.SetNextItemWidth(em * 5f);
             ImGui.InputInt($"##{key}-height", ref _customHeight, 0, 0);
-            ToolButtons[$"{key}:Height"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(ToolButtons, $"{key}:Height");
             ImGui.SameLine();
             if (Buttons.Text($"Add##{key}-add"))
             {
@@ -888,7 +888,7 @@ internal sealed partial class Panels
                 ImGui.CloseCurrentPopup();
             }
 
-            ToolButtons[$"{key}:Add"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(ToolButtons, $"{key}:Add");
             ImGui.EndPopup();
         }
 
@@ -935,7 +935,7 @@ internal sealed partial class Panels
                 changed = true;
             }
 
-            ToolButtons[$"{key}:Forget:{SizeText(size.Width, size.Height)}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(ToolButtons, $"{key}:Forget:{SizeText(size.Width, size.Height)}");
             Tooltips.ForItem("Forget this size");
         }
 

@@ -45,9 +45,7 @@ internal sealed partial class Panels
 
         if (localization.Problem is { } problem)
         {
-            ImGui.PushStyleColor(ImGuiCol.Text, WarningColor);
-            SaidWrapped(problem);
-            ImGui.PopStyleColor();
+            SaidWrapped(problem, WarningColor);
         }
 
         ImGui.BeginDisabled(localization.WhyNot is not null);
@@ -79,9 +77,7 @@ internal sealed partial class Panels
         DrawAddLanguage(localization);
         if (_languageRefused is { } refused)
         {
-            ImGui.PushStyleColor(ImGuiCol.Text, WarningColor);
-            SaidWrapped(refused);
-            ImGui.PopStyleColor();
+            SaidWrapped(refused, WarningColor);
         }
 
         ImGui.Spacing();

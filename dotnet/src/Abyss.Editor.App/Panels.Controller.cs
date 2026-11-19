@@ -42,7 +42,7 @@ internal sealed partial class Panels
             ImGui.OpenPopup("##state-more-menu");
         }
 
-        _inspectorPlaces["state-more"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_inspectorPlaces, "state-more");
         if (ImGui.BeginPopup("##state-more-menu"))
         {
             StateMenu(animator, layer, index, inspector: true);
@@ -61,7 +61,7 @@ internal sealed partial class Panels
             _stateNameDraft = (key, name);
         }
 
-        _inspectorPlaces["state-name"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_inspectorPlaces, "state-name");
         if (ImGui.IsItemDeactivatedAfterEdit() && _stateNameDraft is { } typedName && typedName.Key == key)
         {
             _stateNameRefused = animator.WhyNotName(index, typedName.Text) is { } why ? (key, why) : null;
@@ -75,15 +75,13 @@ internal sealed partial class Panels
 
         if (_stateNameRefused is { } refused && refused.Key == key)
         {
-            ImGui.PushStyleColor(ImGuiCol.Text, WarningColor);
-            ImGui.TextUnformatted(refused.Why);
-            ImGui.PopStyleColor();
+            Said(refused.Why, WarningColor);
         }
 
         // When it may play, checked as it is typed.
         width = Named("When", "Plays while this holds and no state above it does: a game's fields compared, as Movement.Speed > 0.1, joined with && and ||, turned round with !. Empty for always.", code: "Component.Field");
         (string? givenWhen, string when, bool typing) = FieldBox(key, "##when", "always", state.When, width);
-        _inspectorPlaces["state-when"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_inspectorPlaces, "state-when");
         if (givenWhen is not null)
         {
             animator.SetWhen(index, givenWhen);
@@ -109,7 +107,7 @@ internal sealed partial class Panels
         }
 
         ImGui.PopTextWrapPos();
-        _inspectorPlaces["state-verdict"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_inspectorPlaces, "state-verdict");
 
         // The fields it could go on with, while it is typed.
         FieldSuggestions(key, typing, when, typing ? animator.Suggestions(when, _typedCaret) : [], "suggestion", _inspectorPlaces["state-when"]);
@@ -128,14 +126,14 @@ internal sealed partial class Panels
                     animator.SetMotion(index, (StateMotion)each);
                 }
 
-                _inspectorPlaces[$"plays:{each}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+                Placed(_inspectorPlaces, $"plays:{each}");
             }
 
             ImGui.EndCombo();
         }
         else
         {
-            _inspectorPlaces["plays"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(_inspectorPlaces, "plays");
         }
 
         if (state.Blend is { } blend)
@@ -168,14 +166,14 @@ internal sealed partial class Panels
                     animator.SetLeaves(index, (Leaving)way, way == (int)Leaving.After ? (state.After > 0f ? state.After : 0.3f) : 0f);
                 }
 
-                _inspectorPlaces[$"leaves:{way}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+                Placed(_inspectorPlaces, $"leaves:{way}");
             }
 
             ImGui.EndCombo();
         }
         else
         {
-            _inspectorPlaces["leaves"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(_inspectorPlaces, "leaves");
         }
 
         if (after)
@@ -183,7 +181,7 @@ internal sealed partial class Panels
             ImGui.SameLine();
             ImGui.SetNextItemWidth(width * 0.4f - ImGui.GetStyle().ItemSpacing.X);
             float? seconds = HeldNumber("##after", key, state.After, 0.01f, 0f, 60f, "%.2f s", ImGuiSliderFlags.AlwaysClamp);
-            _inspectorPlaces["after"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(_inspectorPlaces, "after");
             if (seconds is { } given)
             {
                 animator.SetLeaves(index, Leaving.After, given);
@@ -194,7 +192,7 @@ internal sealed partial class Panels
         width = Named("Speed", "How fast it plays its clip, or its blend space's cycle: 1 as it was made, times the Animator's own Speed");
         ImGui.SetNextItemWidth(width);
         float? speed = HeldNumber("##speed", key, state.Speed, 0.01f, -10f, 10f, "%.2f");
-        _inspectorPlaces["speed"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_inspectorPlaces, "speed");
         if (speed is { } fast)
         {
             animator.SetSpeed(index, fast);
@@ -209,9 +207,7 @@ internal sealed partial class Panels
             fades += ", but " + string.Join(" and ", into.Select(rule => string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{rule.Seconds:0.##} s from {rule.From ?? "any state"}")));
         }
 
-        ImGui.PushTextWrapPos(0f);
-        Dim(fades + ". The layer's fades are in its Inspector.");
-        ImGui.PopTextWrapPos();
+        DimWrapped(fades + ". The layer's fades are in its Inspector.");
         ImGui.EndDisabled();
     }
 
@@ -262,11 +258,11 @@ internal sealed partial class Panels
                 float half = (place - gap) / 2f;
                 ImGui.SetNextItemWidth(half);
                 float? x = HeldNumber("##x", held, each.X, 0.01f, 0f, 0f, "%.2f");
-                _inspectorPlaces[$"point-x:{point}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+                Placed(_inspectorPlaces, $"point-x:{point}");
                 ImGui.SameLine(0f, gap);
                 ImGui.SetNextItemWidth(half);
                 float? y = HeldNumber("##y", held, each.Y, 0.01f, 0f, 0f, "%.2f");
-                _inspectorPlaces[$"point-y:{point}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+                Placed(_inspectorPlaces, $"point-y:{point}");
                 if (x is not null || y is not null)
                 {
                     animator.MovePoint(index, point, x ?? each.X, y ?? each.Y);
@@ -280,7 +276,7 @@ internal sealed partial class Panels
                     animator.MovePoint(index, point, x, 0f);
                 }
 
-                _inspectorPlaces[$"point-x:{point}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+                Placed(_inspectorPlaces, $"point-x:{point}");
             }
 
             ImGui.SameLine(0f, gap);
@@ -289,7 +285,7 @@ internal sealed partial class Panels
                 animator.RemovePoint(index, point);
             }
 
-            _inspectorPlaces[$"point-remove:{point}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(_inspectorPlaces, $"point-remove:{point}");
             Tooltips.ForItem("Take this point away");
             ImGui.PopID();
         }
@@ -300,7 +296,7 @@ internal sealed partial class Panels
             animator.AddPoint(index);
         }
 
-        _inspectorPlaces["add-point"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_inspectorPlaces, "add-point");
         Tooltips.ForItem(blend.OnPlane ? "A point with no clip yet, at the middle or a side where none is" : "A point with no clip yet, one further on than the last");
         ImGui.EndDisabled();
 
@@ -319,7 +315,7 @@ internal sealed partial class Panels
             ? $"The number its points are placed along {(axis == 0 ? "across" : "up")}: a field of one of the game's components, which its code writes"
             : "The number its points are placed along: a field of one of the game's components, which its code writes", code: "Component.Field");
         (string? given, string text, bool typing) = FieldBox(box, $"##along-{axis}", "Component.Field", blend.Along[axis], width);
-        _inspectorPlaces[$"along:{axis}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_inspectorPlaces, $"along:{axis}");
         if (given is not null)
         {
             animator.SetAlong(index, axis, given);
@@ -332,7 +328,7 @@ internal sealed partial class Panels
             ImGui.TextUnformatted(text.Trim().Length == 0 ? why : $"{Icons.Warning} {why}");
             ImGui.PopStyleColor();
             ImGui.PopTextWrapPos();
-            _inspectorPlaces[$"along-why:{axis}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(_inspectorPlaces, $"along-why:{axis}");
         }
 
         // The numbers it could go on with, while it is typed.
@@ -513,7 +509,7 @@ internal sealed partial class Panels
             ImGui.PushStyleColor(ImGuiCol.PlotHistogram, PlayheadColor * new Vector4(0.8f, 0.8f, 0.8f, 1f));
             ImGui.ProgressBar(Math.Clamp(shares[point], 0f, 1f), new Vector2(width, ImGui.GetTextLineHeight()), Percent(shares[point]));
             ImGui.PopStyleColor();
-            _inspectorPlaces[$"share:{point}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(_inspectorPlaces, $"share:{point}");
         }
 
         ImGui.PushTextWrapPos(0f);
@@ -613,7 +609,7 @@ internal sealed partial class Panels
             _layerNameDraft = (key, name);
         }
 
-        _inspectorPlaces["layer-name"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_inspectorPlaces, "layer-name");
         if (ImGui.IsItemDeactivatedAfterEdit() && _layerNameDraft is { } typed && typed.Key == key)
         {
             animator.RenameLayer(typed.Text);
@@ -629,7 +625,7 @@ internal sealed partial class Panels
             width = Named("Weight", "How much of it is laid over the layers under it, from 0 to 1, as it is all there; it fades in and out as its states hold or none does");
             ImGui.SetNextItemWidth(width);
             float? weight = HeldSlider("##layer-weight", key, layer.Weight, 0f, 1f, "%.2f");
-            _inspectorPlaces["layer-weight"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(_inspectorPlaces, "layer-weight");
             if (weight is { } given)
             {
                 animator.SetLayerWeight(given);
@@ -647,14 +643,14 @@ internal sealed partial class Panels
                         animator.SetBlending((LayerBlending)each);
                     }
 
-                    _inspectorPlaces[$"blending:{each}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+                    Placed(_inspectorPlaces, $"blending:{each}");
                 }
 
                 ImGui.EndCombo();
             }
             else
             {
-                _inspectorPlaces["blending"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+                Placed(_inspectorPlaces, "blending");
             }
         }
 
@@ -662,7 +658,7 @@ internal sealed partial class Panels
         width = Named("Fade", "How long a change of its states fades, in seconds, and along what: Linear at one pace, Smooth easing in and out");
         ImGui.SetNextItemWidth(width * 0.5f);
         float? seconds = HeldNumber("##fade", key, layer.Fade, 0.01f, 0f, 60f, "%.2f s", ImGuiSliderFlags.AlwaysClamp);
-        _inspectorPlaces["layer-fade"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_inspectorPlaces, "layer-fade");
         if (seconds is { } fade)
         {
             animator.SetFade(fade, layer.Curve);
@@ -679,14 +675,14 @@ internal sealed partial class Panels
                     animator.SetFade(layer.Fade, (FadeCurve)each);
                 }
 
-                _inspectorPlaces[$"layer-curve:{each}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+                Placed(_inspectorPlaces, $"layer-curve:{each}");
             }
 
             ImGui.EndCombo();
         }
         else
         {
-            _inspectorPlaces["layer-curve"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(_inspectorPlaces, "layer-curve");
         }
 
         // The fades particular changes are given.
@@ -720,7 +716,7 @@ internal sealed partial class Panels
                 ImGui.EndCombo();
             }
 
-            _inspectorPlaces[$"fade-from:{at}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(_inspectorPlaces, $"fade-from:{at}");
             ImGui.SameLine();
             ImGui.TextUnformatted(Icons.ArrowRight);
             ImGui.SameLine();
@@ -738,11 +734,11 @@ internal sealed partial class Panels
                 ImGui.EndCombo();
             }
 
-            _inspectorPlaces[$"fade-to:{at}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(_inspectorPlaces, $"fade-to:{at}");
             ImGui.SameLine();
             ImGui.SetNextItemWidth(box);
             float? ruled = HeldNumber("##seconds", $"{key}:{at}", rule.Seconds, 0.01f, 0f, 60f, "%.2f s", ImGuiSliderFlags.AlwaysClamp);
-            _inspectorPlaces[$"fade-seconds:{at}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(_inspectorPlaces, $"fade-seconds:{at}");
             if (ruled is { } given)
             {
                 animator.SetFadeRule(at, rule.From, rule.To, given, rule.Curve);
@@ -769,7 +765,7 @@ internal sealed partial class Panels
                 animator.RemoveFade(at);
             }
 
-            _inspectorPlaces[$"fade-remove:{at}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(_inspectorPlaces, $"fade-remove:{at}");
             Tooltips.ForItem("Takes this fade away: the change takes the layer's");
             ImGui.PopID();
         }
@@ -780,7 +776,7 @@ internal sealed partial class Panels
             animator.AddFade();
         }
 
-        _inspectorPlaces["add-fade"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_inspectorPlaces, "add-fade");
         Tooltips.ForItem(layer.States.Count == 0 ? "A fade names a state, and the layer has none yet" : "A fade of its own for one change of state");
         ImGui.EndDisabled();
 
@@ -854,7 +850,7 @@ internal sealed partial class Panels
                     animator.ToggleBone(at);
                 }
 
-                _inspectorPlaces[$"bone:{at}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+                Placed(_inspectorPlaces, $"bone:{at}");
                 ImGui.SameLine();
                 if (ticked)
                 {
@@ -874,7 +870,7 @@ internal sealed partial class Panels
         ImGui.PushTextWrapPos(0f);
         Dim($"This layer moves {moved} of {bones.Count} bones; the rest come from the layers under it. Ticking a bone ticks everything under it.");
         ImGui.PopTextWrapPos();
-        _inspectorPlaces["mask-count"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_inspectorPlaces, "mask-count");
     }
 
     /// <summary>An animator controller picked in the Project panel, in the Inspector: what it holds, and the Animator panel it is edited in.</summary>
@@ -883,9 +879,7 @@ internal sealed partial class Panels
         ImGui.PushTextWrapPos(0f);
         if (file.Problem is { } problem)
         {
-            ImGui.PushStyleColor(ImGuiCol.Text, WarningColor);
-            ImGui.TextUnformatted($"It cannot be read: {problem}");
-            ImGui.PopStyleColor();
+            Said($"It cannot be read: {problem}", WarningColor);
         }
         else
         {
@@ -898,7 +892,7 @@ internal sealed partial class Panels
             Show(Animator);
         }
 
-        _inspectorPlaces["open-animator"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_inspectorPlaces, "open-animator");
         Dim("Its states are edited in the Animator panel. Dropped on an Animator's Controller slot, it picks what the Animator plays as the game runs.");
         ImGui.PopTextWrapPos();
     }

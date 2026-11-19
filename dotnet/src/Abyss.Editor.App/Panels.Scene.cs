@@ -221,7 +221,7 @@ internal sealed partial class Panels
             ImGui.EndCombo();
         }
 
-        _canvasPlaces["screen"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_canvasPlaces, "screen");
         Tooltips.ForItem("The screen the document is laid out as, at the scale Project Settings gives it; nothing in the document changes");
 
         if (_canvasScreen == screens.Length - 1)
@@ -740,7 +740,7 @@ internal sealed partial class Panels
         string typed = typing.Typed;
         bool enter = ImGui.InputText("##canvas-text", ref typed, ChoiceTextLimit, ImGuiInputTextFlags.EnterReturnsTrue | ImGuiInputTextFlags.AutoSelectAll);
         typing.Typed = typed;
-        _canvasPlaces["text"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_canvasPlaces, "text");
 
         bool kept = true;
         bool done = enter;

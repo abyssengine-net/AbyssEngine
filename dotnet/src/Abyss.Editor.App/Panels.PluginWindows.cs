@@ -253,6 +253,6 @@ internal sealed partial class Panels
 
         /// <summary>Keeps where the item just drawn is, by the window and its label, for the tests.</summary>
         private void Placed(string label) =>
-            panels._pluginWindowItems[$"{window.Key}/{label}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Panels.Placed(panels._pluginWindowItems, $"{window.Key}/{label}");
     }
 }

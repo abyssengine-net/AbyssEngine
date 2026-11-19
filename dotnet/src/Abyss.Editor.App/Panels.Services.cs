@@ -30,9 +30,7 @@ internal sealed partial class Panels
         services.Look();
         if (services.Problem is { } problem)
         {
-            ImGui.PushStyleColor(ImGuiCol.Text, WarningColor);
-            SaidWrapped(problem);
-            ImGui.PopStyleColor();
+            SaidWrapped(problem, WarningColor);
         }
 
         float column = em * 11f;

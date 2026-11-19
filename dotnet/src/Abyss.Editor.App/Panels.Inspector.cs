@@ -136,9 +136,7 @@ internal sealed partial class Panels
         bool looked = _editor.Stage is { ReadOnly: true };
         if (looked && _editor.WhyNotTransformed is { } lookedAt)
         {
-            ImGui.PushTextWrapPos(0f);
-            Dim($"{lookedAt}: change it in its import settings, or in a prefab made of an instance of it.");
-            ImGui.PopTextWrapPos();
+            DimWrapped($"{lookedAt}: change it in its import settings, or in a prefab made of an instance of it.");
         }
 
         ImGui.BeginDisabled(looked);
@@ -188,9 +186,7 @@ internal sealed partial class Panels
                 ImGui.EndDisabled();
                 if (kept is not null)
                 {
-                    ImGui.PushTextWrapPos(0f);
-                    Dim($"{kept}.");
-                    ImGui.PopTextWrapPos();
+                    DimWrapped($"{kept}.");
                 }
             }
 
@@ -214,18 +210,14 @@ internal sealed partial class Panels
         if (!inspector.Debug && inspector.Unshown.Count > 0)
         {
             ImGui.Spacing();
-            ImGui.PushTextWrapPos(0f);
-            Dim(Unshown([.. inspector.Unshown.Select(inspector.HeaderOf)]));
-            ImGui.PopTextWrapPos();
+            DimWrapped(Unshown([.. inspector.Unshown.Select(inspector.HeaderOf)]));
         }
 
         // What only some of those picked carry is not shown, and is named here instead.
         if (inspector.Partial.Count > 0)
         {
             ImGui.Spacing();
-            ImGui.PushTextWrapPos(0f);
-            Dim(Partial([.. inspector.Partial.Select(inspector.HeaderOf)]));
-            ImGui.PopTextWrapPos();
+            DimWrapped(Partial([.. inspector.Partial.Select(inspector.HeaderOf)]));
         }
 
         if (!inspector.Debug)
@@ -261,7 +253,7 @@ internal sealed partial class Panels
                 s_revertAsked = reverting;
             }
 
-            _inspectorPlaces["changed:revert"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(_inspectorPlaces, "changed:revert");
             ApplyItems(reverting, place: "changed:apply:");
             foreach ((string key, (Vector2 Min, Vector2 Max) place) in s_applyPlaces)
             {
@@ -304,7 +296,7 @@ internal sealed partial class Panels
                 _editor.Revert(over);
             }
 
-            _inspectorPlaces["overridden:revert"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(_inspectorPlaces, "overridden:revert");
             if (Buttons.MenuItem("Go to the Rule"))
             {
                 Later(() => FollowRule(over, ctrl: false));
@@ -380,7 +372,7 @@ internal sealed partial class Panels
 
         ImGui.Spacing();
         bool open = ImGui.CollapsingHeader($"{Icons.FileCss} From Style Sheets##ruled", ImGuiTreeNodeFlags.DefaultOpen);
-        _inspectorPlaces["ruled"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_inspectorPlaces, "ruled");
         Tooltips.ForItem("What the document's stylesheets set on it that it holds no row of its own for: drawn by these, beneath nothing of its own");
         if (!open)
         {
@@ -449,7 +441,7 @@ internal sealed partial class Panels
             return;
         }
 
-        s_copyPlaces[value] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(s_copyPlaces, value);
         if (s_rowChanged is { } changed)
         {
             s_copyChanged[value] = changed;
@@ -525,7 +517,7 @@ internal sealed partial class Panels
                 value.Paste(clip);
             }
 
-            s_copyItems["Paste"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(s_copyItems, "Paste");
             Tooltips.ForItem(why);
 
             // A row an instance changed of its prefab takes the prefab's back.
@@ -537,7 +529,7 @@ internal sealed partial class Panels
                     s_revertAsked = changed;
                 }
 
-                s_copyItems["Revert"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+                Placed(s_copyItems, "Revert");
                 ApplyItems(changed, place: "Apply:");
             }
         }
@@ -552,7 +544,7 @@ internal sealed partial class Panels
             ImGui.SetClipboardText(text);
         }
 
-        s_copyItems[label] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(s_copyItems, label);
         Tooltips.ForItem(text is null ? CopyDiffers : null);
     }
 
@@ -652,7 +644,7 @@ internal sealed partial class Panels
                 }
 
                 ImGui.EndDisabled();
-                _addablePlaces[entry.Component] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+                Placed(_addablePlaces, entry.Component);
 
                 // What the code calls it, where the line reads otherwise, as a section's header says.
                 if (entry.WhyNot is not null)
@@ -766,7 +758,7 @@ internal sealed partial class Panels
         if (header.HiddenAbove is { } hider)
         {
             Dim($"Hidden by {hider} above it.");
-            _inspectorPlaces["hidden-above"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(_inspectorPlaces, "hidden-above");
         }
     }
 
@@ -835,7 +827,7 @@ internal sealed partial class Panels
             ImGui.OpenPopup(OverridesList);
         }
 
-        _inspectorPlaces["overrides"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_inspectorPlaces, "overrides");
         Tooltips.ForItem("What this instance changed and added of its prefab: each taken back, or applied to the prefab, or all of it");
         DrawOverrides(instance);
         ImGui.SameLine();
@@ -847,7 +839,7 @@ internal sealed partial class Panels
             _editor.OpenPrefab(row);
         }
 
-        _inspectorPlaces["open-prefab"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_inspectorPlaces, "open-prefab");
         if (ImGui.IsItemHovered(ImGuiHoveredFlags.ForTooltip | ImGuiHoveredFlags.AllowWhenDisabled))
         {
             Tooltips.Show(why ?? "Opens the prefab on its own, the scene set aside, as a double-click on its file does");
@@ -900,7 +892,7 @@ internal sealed partial class Panels
         }
 
         ImGui.EndDisabled();
-        _inspectorPlaces["added-apply"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_inspectorPlaces, "added-apply");
         if (ImGui.IsItemHovered(ImGuiHoveredFlags.ForTooltip | ImGuiHoveredFlags.AllowWhenDisabled))
         {
             Tooltips.Show(targets is { Count: 0 } ? NoApply : $"Puts {top.Label}, with all under it, into the prefab, so every instance of it has it");
@@ -915,7 +907,7 @@ internal sealed partial class Panels
                     _editor.ApplyOverride(instance, item, target, top.Label);
                 }
 
-                _inspectorPlaces[$"added-apply-to:{target.Name}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+                Placed(_inspectorPlaces, $"added-apply-to:{target.Name}");
             }
 
             ImGui.EndPopup();
@@ -927,7 +919,7 @@ internal sealed partial class Panels
             _editor.RevertOverride(instance, item, top.Label);
         }
 
-        _inspectorPlaces["added-revert"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_inspectorPlaces, "added-revert");
         Tooltips.ForItem($"Takes {top.Label}, with all under it, out of {instance.Label}");
     }
 
@@ -1025,7 +1017,7 @@ internal sealed partial class Panels
                 tree.Click(picked);
             }
 
-            _overridesPlaces[$"line:{key}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(_overridesPlaces, $"line:{key}");
 
             // A teal dot for what it changed, a teal + for what it added, a teal minus for what it took off.
             ImDrawListPtr draw = ImGui.GetWindowDrawList();
@@ -1051,7 +1043,7 @@ internal sealed partial class Panels
                     acted = _editor.RevertOverride(instance, item, title);
                 }
 
-                _overridesPlaces[$"revert:{key}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+                Placed(_overridesPlaces, $"revert:{key}");
                 ImGui.SameLine();
                 ImGui.BeginDisabled(targets.Count == 0);
                 if (Buttons.Text("Apply##line-apply"))
@@ -1060,7 +1052,7 @@ internal sealed partial class Panels
                 }
 
                 ImGui.EndDisabled();
-                _overridesPlaces[$"apply:{key}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+                Placed(_overridesPlaces, $"apply:{key}");
                 if (targets.Count == 0 && ImGui.IsItemHovered(ImGuiHoveredFlags.ForTooltip | ImGuiHoveredFlags.AllowWhenDisabled))
                 {
                     Tooltips.Show(NoApply);
@@ -1082,7 +1074,7 @@ internal sealed partial class Panels
             acted = _editor.RevertOverride(instance, null, $"all of {instance.Label}");
         }
 
-        _overridesPlaces["revert-all"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_overridesPlaces, "revert-all");
         ImGui.SameLine();
         ImGui.BeginDisabled(targets.Count == 0);
         if (Buttons.Text("Apply All"))
@@ -1091,7 +1083,7 @@ internal sealed partial class Panels
         }
 
         ImGui.EndDisabled();
-        _overridesPlaces["apply-all"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_overridesPlaces, "apply-all");
         ImGui.EndDisabled();
 
         // Apply to an instance of a variant: to which prefab.
@@ -1105,7 +1097,7 @@ internal sealed partial class Panels
                     _applying = null;
                 }
 
-                _overridesPlaces[$"apply-to:{target.Name}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+                Placed(_overridesPlaces, $"apply-to:{target.Name}");
             }
 
             ImGui.EndPopup();
@@ -1189,7 +1181,7 @@ internal sealed partial class Panels
                     }
                 }
 
-                _inspectorPlaces[$"entity-layer:{layer}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+                Placed(_inspectorPlaces, $"entity-layer:{layer}");
             }
 
             ImGui.Separator();
@@ -1198,7 +1190,7 @@ internal sealed partial class Panels
                 OpenProjectSettings(ProjectSettingsViewModel.LayersCategory);
             }
 
-            _inspectorPlaces["entity-layer:add"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(_inspectorPlaces, "entity-layer:add");
             ImGui.EndCombo();
         }
 
@@ -1244,7 +1236,7 @@ internal sealed partial class Panels
             ImGui.CloseCurrentPopup();
         }
 
-        _inspectorPlaces["layer-children:yes"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_inspectorPlaces, "layer-children:yes");
         ImGui.SameLine();
         if (Buttons.Text(LayerAnswers[1]))
         {
@@ -1253,7 +1245,7 @@ internal sealed partial class Panels
             ImGui.CloseCurrentPopup();
         }
 
-        _inspectorPlaces["layer-children:no"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_inspectorPlaces, "layer-children:no");
         ImGui.SameLine();
         if (Buttons.Text(LayerAnswers[2]))
         {
@@ -1261,7 +1253,7 @@ internal sealed partial class Panels
             ImGui.CloseCurrentPopup();
         }
 
-        _inspectorPlaces["layer-children:cancel"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_inspectorPlaces, "layer-children:cancel");
         ImGui.EndPopup();
     }
 
@@ -1296,7 +1288,7 @@ internal sealed partial class Panels
             _textDraft = (field, text);
         }
 
-        _inspectorPlaces["text:" + field.Name] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_inspectorPlaces, "text:" + field.Name);
         if (ImGui.IsItemDeactivatedAfterEdit() && _textDraft is { } typed && ReferenceEquals(typed.Field, field))
         {
             field.UseText(typed.Text);
@@ -1365,7 +1357,7 @@ internal sealed partial class Panels
                     field.UseMeet(layer, other, meet);
                 }
 
-                _inspectorPlaces[string.Create(System.Globalization.CultureInfo.InvariantCulture, $"matrix:{field.Name}:{layer}:{other}")] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+                Placed(_inspectorPlaces, string.Create(System.Globalization.CultureInfo.InvariantCulture, $"matrix:{field.Name}:{layer}:{other}"));
                 Tooltips.ForItem(meet ? $"{name} and {named[count - 1 - column].Name} meet" : $"{name} and {named[count - 1 - column].Name} pass through each other");
             }
         }
@@ -1417,7 +1409,7 @@ internal sealed partial class Panels
         };
 
         bool open = ImGui.BeginCombo("##mask", shown);
-        _inspectorPlaces["mask:" + field.Name] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_inspectorPlaces, "mask:" + field.Name);
         if (open)
         {
             if (Buttons.Selectable("Nothing", held == 0u))
@@ -1425,13 +1417,13 @@ internal sealed partial class Panels
                 field.UseLayerMask(0u);
             }
 
-            _inspectorPlaces[$"mask:{field.Name}:Nothing"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(_inspectorPlaces, $"mask:{field.Name}:Nothing");
             if (Buttons.Selectable("Everything", held == uint.MaxValue))
             {
                 field.UseLayerMask(uint.MaxValue);
             }
 
-            _inspectorPlaces[$"mask:{field.Name}:Everything"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(_inspectorPlaces, $"mask:{field.Name}:Everything");
             ImGui.Separator();
 
             // A box each, which keeps the list open, so several are ticked at once.
@@ -1444,7 +1436,7 @@ internal sealed partial class Panels
                     field.UseLayerMask(on ? (held ?? 0u) | bit : (held ?? 0u) & ~bit);
                 }
 
-                _inspectorPlaces[$"mask:{field.Name}:{layer}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+                Placed(_inspectorPlaces, $"mask:{field.Name}:{layer}");
             }
 
             ImGui.EndCombo();
@@ -1477,7 +1469,7 @@ internal sealed partial class Panels
         }
 
         ImGui.PopStyleColor();
-        _inspectorPlaces["eye"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_inspectorPlaces, "eye");
         bool menu = ImGui.IsItemClicked(ImGuiMouseButton.Right);
         Tooltips.ForItem(mixed ? "Drawn differently: click to hide them all"
             : state == EntityVisibility.Hidden ? "Hidden, and what is under it set to Inherited: click to show it again. Its code still runs"
@@ -1493,7 +1485,7 @@ internal sealed partial class Panels
         }
 
         ImGui.PopStyleColor(2);
-        _inspectorPlaces["eye-arrow"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_inspectorPlaces, "eye-arrow");
         Tooltips.ForItem("Inherited, Hidden or Visible");
 
         if (menu)
@@ -1518,7 +1510,7 @@ internal sealed partial class Panels
                 header.Visibility = each;
             }
 
-            _inspectorPlaces[$"eye:{each}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(_inspectorPlaces, $"eye:{each}");
             ImGui.SameLine();
             Said(says);
         }
@@ -1552,7 +1544,7 @@ internal sealed partial class Panels
         Vector2 headed = ImGui.GetCursorScreenPos();
         // Overlapped by its ? at the right, which takes the click there.
         bool open = ImGui.CollapsingHeader($"{room}{section.Header}###{section.Title}", ImGuiTreeNodeFlags.DefaultOpen | ImGuiTreeNodeFlags.AllowOverlap);
-        _sectionPlaces[section.Title] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_sectionPlaces, section.Title);
         if (added)
         {
             // Where the library puts a framed header's name: after its arrow and three paddings.
@@ -1662,7 +1654,7 @@ internal sealed partial class Panels
         if (open && ImGui.GetCursorPosY() == insides)
         {
             Dim(NothingToShow);
-            _inspectorPlaces[$"empty:{section.Title}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(_inspectorPlaces, $"empty:{section.Title}");
         }
 
         HelpedComponent(page, headed, new Vector2(screenEnd, ImGui.GetCursorScreenPos().Y));
@@ -1805,7 +1797,7 @@ internal sealed partial class Panels
                 if (fields.Heading is { } heading)
                 {
                     Dim(heading);
-                    _inspectorPlaces[$"heading:{heading}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+                    Placed(_inspectorPlaces, $"heading:{heading}");
                 }
 
                 DrawFields(fields.Component, fields);
@@ -1822,7 +1814,7 @@ internal sealed partial class Panels
                     marker.Set(on);
                 }
 
-                _inspectorPlaces[$"switch:{marker.Marker}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+                Placed(_inspectorPlaces, $"switch:{marker.Marker}");
                 break;
 
             case LocalizedTextRow localized:
@@ -1871,7 +1863,7 @@ internal sealed partial class Panels
                     axes.SetOn(apart);
                 }
 
-                _inspectorPlaces[$"axes:{axes.Code}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+                Placed(_inspectorPlaces, $"axes:{axes.Code}");
                 break;
 
             case ShownWhileRow shown:
@@ -2072,7 +2064,7 @@ internal sealed partial class Panels
         ImGui.PushStyleColor(ImGuiCol.Text, ImGui.GetColorU32(ImGuiCol.TextDisabled));
         ImGui.CollapsingHeader("###removed");
         ImGui.PopStyleColor();
-        _inspectorPlaces[$"removed:{removed.Header}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        Placed(_inspectorPlaces, $"removed:{removed.Header}");
         Tooltips.ForItem($"Taken off this instance: its prefab, {s_revertTo}, gives it {removed.Header}");
 
         // The minus in the prefab's teal, then the name, dimmed and struck through.
@@ -2099,7 +2091,7 @@ internal sealed partial class Panels
                     _editor.RevertOverride(instance, item, title);
                 }
 
-                _inspectorPlaces["removed:revert"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+                Placed(_inspectorPlaces, "removed:revert");
                 if (s_applyTargets.Count == 0)
                 {
                     Menus.Item($"Apply to {s_revertTo}", Icons.Plus, enabled: false);
@@ -2113,7 +2105,7 @@ internal sealed partial class Panels
                         _editor.ApplyOverride(instance, item, target, title);
                     }
 
-                    _inspectorPlaces[$"removed:apply:{target.Name}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+                    Placed(_inspectorPlaces, $"removed:apply:{target.Name}");
                 }
             }
 
@@ -2165,7 +2157,7 @@ internal sealed partial class Panels
                 _editor.RevertOverride(instance, item, title);
             }
 
-            _inspectorPlaces["section:revert"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            Placed(_inspectorPlaces, "section:revert");
             if (s_applyTargets.Count == 0)
             {
                 Menus.Item($"Apply to {s_revertTo}", Icons.Plus, enabled: false);
@@ -2179,7 +2171,7 @@ internal sealed partial class Panels
                     _editor.ApplyOverride(instance, item, target, title);
                 }
 
-                _inspectorPlaces[$"section:apply:{target.Name}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+                Placed(_inspectorPlaces, $"section:apply:{target.Name}");
             }
         }
 
