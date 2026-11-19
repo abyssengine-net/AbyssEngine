@@ -99,26 +99,9 @@ public sealed partial class World
         return string.Join('\n', said);
     }
 
-    internal void NotesInEditor(ComponentId component, Func<World, ulong, string?> note)
-    {
-        if (!_notesInEditor.TryGetValue(component.Value, out List<Func<World, ulong, string?>>? notes))
-        {
-            notes = [];
-            _notesInEditor[component.Value] = notes;
-        }
+    internal void NotesInEditor(ComponentId component, Func<World, ulong, string?> note) =>
+        _notesInEditor.AddTo(component.Value, note);
 
-        notes.Add(note);
-    }
-
-    internal void ForgetNoteInEditor(ComponentId component, Func<World, ulong, string?> note)
-    {
-        if (_notesInEditor.TryGetValue(component.Value, out List<Func<World, ulong, string?>>? notes))
-        {
-            notes.Remove(note);
-            if (notes.Count == 0)
-            {
-                _notesInEditor.Remove(component.Value);
-            }
-        }
-    }
+    internal void ForgetNoteInEditor(ComponentId component, Func<World, ulong, string?> note) =>
+        _notesInEditor.RemoveFrom(component.Value, note);
 }

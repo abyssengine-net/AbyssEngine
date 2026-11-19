@@ -119,28 +119,11 @@ public sealed partial class World
         return given;
     }
 
-    internal void ChoicesInEditor(ComponentId component, OfferedNames offered)
-    {
-        if (!_choicesInEditor.TryGetValue(component.Value, out List<OfferedNames>? all))
-        {
-            all = [];
-            _choicesInEditor[component.Value] = all;
-        }
+    internal void ChoicesInEditor(ComponentId component, OfferedNames offered) =>
+        _choicesInEditor.AddTo(component.Value, offered);
 
-        all.Add(offered);
-    }
-
-    internal void ForgetChoicesInEditor(ComponentId component, OfferedNames offered)
-    {
-        if (_choicesInEditor.TryGetValue(component.Value, out List<OfferedNames>? all))
-        {
-            all.Remove(offered);
-            if (all.Count == 0)
-            {
-                _choicesInEditor.Remove(component.Value);
-            }
-        }
-    }
+    internal void ForgetChoicesInEditor(ComponentId component, OfferedNames offered) =>
+        _choicesInEditor.RemoveFrom(component.Value, offered);
 
     /// <summary>Names a plugin has the Inspector offer for one field: to pick one of, or to tick as a mask.</summary>
     internal sealed record OfferedNames(string Field, Func<World, IReadOnlyList<string>> Names, bool Mask);

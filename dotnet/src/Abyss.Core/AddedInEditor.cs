@@ -189,49 +189,15 @@ public sealed partial class World
         }
     }
 
-    internal void FollowsSpriteResize(ComponentId component, Action<World, ulong, System.Numerics.Vector2, System.Numerics.Vector2> follow)
-    {
-        if (!_followsSpriteResize.TryGetValue(component.Value, out var follows))
-        {
-            follows = [];
-            _followsSpriteResize[component.Value] = follows;
-        }
+    internal void FollowsSpriteResize(ComponentId component, Action<World, ulong, System.Numerics.Vector2, System.Numerics.Vector2> follow) =>
+        _followsSpriteResize.AddTo(component.Value, follow);
 
-        follows.Add(follow);
-    }
+    internal void ForgetFollowSpriteResize(ComponentId component, Action<World, ulong, System.Numerics.Vector2, System.Numerics.Vector2> follow) =>
+        _followsSpriteResize.RemoveFrom(component.Value, follow);
 
-    internal void ForgetFollowSpriteResize(ComponentId component, Action<World, ulong, System.Numerics.Vector2, System.Numerics.Vector2> follow)
-    {
-        if (_followsSpriteResize.TryGetValue(component.Value, out var follows))
-        {
-            follows.Remove(follow);
-            if (follows.Count == 0)
-            {
-                _followsSpriteResize.Remove(component.Value);
-            }
-        }
-    }
+    internal void FillsWhenAdded(ComponentId component, Action<World, ulong> fill) =>
+        _fillsWhenAdded.AddTo(component.Value, fill);
 
-    internal void FillsWhenAdded(ComponentId component, Action<World, ulong> fill)
-    {
-        if (!_fillsWhenAdded.TryGetValue(component.Value, out List<Action<World, ulong>>? fills))
-        {
-            fills = [];
-            _fillsWhenAdded[component.Value] = fills;
-        }
-
-        fills.Add(fill);
-    }
-
-    internal void ForgetFillWhenAdded(ComponentId component, Action<World, ulong> fill)
-    {
-        if (_fillsWhenAdded.TryGetValue(component.Value, out List<Action<World, ulong>>? fills))
-        {
-            fills.Remove(fill);
-            if (fills.Count == 0)
-            {
-                _fillsWhenAdded.Remove(component.Value);
-            }
-        }
-    }
+    internal void ForgetFillWhenAdded(ComponentId component, Action<World, ulong> fill) =>
+        _fillsWhenAdded.RemoveFrom(component.Value, fill);
 }
