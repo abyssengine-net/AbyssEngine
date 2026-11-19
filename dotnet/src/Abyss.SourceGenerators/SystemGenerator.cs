@@ -283,34 +283,18 @@ public sealed class SystemGenerator : IIncrementalGenerator
         ImmutableArray<Diagnostic>.Builder diagnostics,
         Location location)
     {
-        var nesting = new List<TypeNest>();
-
-        for (INamedTypeSymbol? current = type; current is not null; current = current.ContainingType)
+        if (type is null)
         {
-            // Every enclosing type has to be reopened by the generated file, so every one of them
-            // must be partial — not only the innermost.
-            bool isPartial = current.DeclaringSyntaxReferences
-                .Select(reference => reference.GetSyntax())
-                .OfType<TypeDeclarationSyntax>()
-                .Any(declaration => declaration.Modifiers.Any(m => m.ValueText == "partial"));
-
-            if (!isPartial)
-            {
-                diagnostics.Add(Diagnostic.Create(
-                    Diagnostics.ContainingTypeMustBePartial,
-                    location,
-                    current.Name));
-            }
-
-            string keyword = current.TypeKind == TypeKind.Struct ? "struct" : "class";
-            string name = current.TypeParameters.Length == 0
-                ? current.Name
-                : $"{current.Name}<{string.Join(", ", current.TypeParameters.Select(p => p.Name))}>";
-
-            nesting.Insert(0, new TypeNest(keyword, name));
+            return ImmutableArray<TypeNest>.Empty;
         }
 
-        return nesting.ToImmutableArray();
+        ImmutableArray<TypeNest> nesting = Nesting.Of(type, out ImmutableArray<INamedTypeSymbol> notPartial);
+        foreach (INamedTypeSymbol closed in notPartial)
+        {
+            diagnostics.Add(Diagnostic.Create(Diagnostics.ContainingTypeMustBePartial, location, closed.Name));
+        }
+
+        return nesting;
     }
 
     private static ImmutableArray<SystemParameter> InterpretParameters(

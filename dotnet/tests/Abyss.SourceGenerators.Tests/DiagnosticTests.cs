@@ -157,6 +157,38 @@ public sealed class DiagnosticTests
             """);
     }
 
+    /// <summary>A record the systems are inside is reopened as a record, as C# takes no class declaration of one.</summary>
+    [Fact]
+    public void SystemsInsideARecordAreReopenedAsARecord()
+    {
+        CSharpCompilation compilation = CSharpCompilation.Create(
+            assemblyName: "GeneratorTests",
+            syntaxTrees: [CSharpSyntaxTree.ParseText(
+                """
+                using Abyss.Core;
+
+                public partial record Holder
+                {
+                    public static partial class Systems
+                    {
+                        [AbyssSystem]
+                        private static void Move(ref Position position) { }
+                    }
+                }
+
+                public struct Position { public float X; }
+                """,
+                new CSharpParseOptions(LanguageVersion.Latest))],
+            references: MetadataReferences,
+            options: new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, allowUnsafe: true));
+
+        CSharpGeneratorDriver.Create(new SystemGenerator()).RunGeneratorsAndUpdateCompilation(compilation, out Compilation output, out _);
+
+        // CS0261: the partial declarations of a type are not all of one kind. This harness runs no
+        // component generator, so what the system reads of Position is not there either.
+        Assert.DoesNotContain(output.GetDiagnostics(), diagnostic => diagnostic.Id == "CS0261");
+    }
+
     [Fact]
     public void ADuplicatedComponentIsRejected()
     {

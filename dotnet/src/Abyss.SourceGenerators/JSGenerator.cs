@@ -438,27 +438,8 @@ public sealed class JSGenerator : IIncrementalGenerator
     /// <summary>The type and those it is inside, outermost first; default where one is not partial.</summary>
     private static ImmutableArray<TypeNest> Nesting(INamedTypeSymbol type)
     {
-        var nesting = new List<TypeNest>();
-        for (INamedTypeSymbol? current = type; current is not null; current = current.ContainingType)
-        {
-            bool partial = current.DeclaringSyntaxReferences
-                .Select(reference => reference.GetSyntax())
-                .OfType<TypeDeclarationSyntax>()
-                .Any(declaration => declaration.Modifiers.Any(SyntaxKind.PartialKeyword));
-            if (!partial || current.TypeKind == TypeKind.Interface)
-            {
-                return default;
-            }
-
-            string keyword = current.TypeKind switch
-            {
-                TypeKind.Struct => current.IsRecord ? "record struct" : "struct",
-                _ => current.IsRecord ? "record" : "class",
-            };
-            nesting.Insert(0, new TypeNest(keyword, current.Name));
-        }
-
-        return nesting.ToImmutableArray();
+        ImmutableArray<TypeNest> nesting = Abyss.SourceGenerators.Nesting.Of(type, out ImmutableArray<INamedTypeSymbol> notPartial);
+        return notPartial.IsEmpty && !nesting.Any(nest => nest.Keyword == "interface") ? nesting : default;
     }
 
     private static readonly SymbolDisplayFormat Emitted = SymbolDisplayFormat.FullyQualifiedFormat

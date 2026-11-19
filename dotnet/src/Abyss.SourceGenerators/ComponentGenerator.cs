@@ -809,35 +809,14 @@ public sealed class ComponentGenerator : IIncrementalGenerator
         List<Diagnostic> diagnostics,
         Location location)
     {
-        var nesting = new List<TypeNest>();
-
-        for (INamedTypeSymbol? current = type; current is not null; current = current.ContainingType)
+        ImmutableArray<TypeNest> nesting = Nesting.Of(type, out ImmutableArray<INamedTypeSymbol> notPartial);
+        if (notPartial.Length > 0)
         {
-            bool partial = current.DeclaringSyntaxReferences
-                .Select(reference => reference.GetSyntax())
-                .OfType<TypeDeclarationSyntax>()
-                .Any(declaration => declaration.Modifiers.Any(SyntaxKind.PartialKeyword));
-
-            if (!partial)
-            {
-                diagnostics.Add(Diagnostic.Create(
-                    Diagnostics.ComponentMustBePartial,
-                    location,
-                    current.Name));
-                return default;
-            }
-
-            string keyword = current.TypeKind switch
-            {
-                TypeKind.Struct => current.IsRecord ? "record struct" : "struct",
-                TypeKind.Interface => "interface",
-                _ => current.IsRecord ? "record" : "class",
-            };
-
-            nesting.Insert(0, new TypeNest(keyword, current.Name));
+            diagnostics.Add(Diagnostic.Create(Diagnostics.ComponentMustBePartial, location, notPartial[0].Name));
+            return default;
         }
 
-        return nesting.ToImmutableArray();
+        return nesting;
     }
 
     // -----------------------------------------------------------------------------------------
