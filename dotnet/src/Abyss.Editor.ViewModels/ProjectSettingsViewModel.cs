@@ -435,8 +435,8 @@ public sealed class ProjectSettingsViewModel
     /// <summary>The passwords of the game's Android release key, the build's own; none until the editor gives them.</summary>
     public Func<AndroidSigning>? Signing { get; set; }
 
-    /// <summary>Where Java is, whose keytool opens and makes keystores: Android's tools' unless a test says; null where it is not found.</summary>
-    public Func<string?> FindJava { get; set; } = static () => AndroidBuildSupport.Find(out _)?.JavaHome;
+    // Where Java is, whose keytool opens and makes keystores; null where it is not found.
+    private static string? FindJava() => AndroidBuildSupport.Find(out _)?.JavaHome;
 
     /// <summary>Whether an Android build is signed with the game's release key rather than this computer's debug key.</summary>
     public bool AndroidReleaseKey

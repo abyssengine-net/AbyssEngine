@@ -110,12 +110,11 @@ public sealed class BuildSettingsViewModel
     /// </summary>
     public IReadOnlyList<string> AndroidMissing => Platform == GamePlatform.Android ? _androidMissing ??= AndroidToolsMissing() : [];
 
-    /// <summary>What <see cref="AndroidMissing"/> asks: <see cref="AndroidBuildSupport.Find(out IReadOnlyList{string})"/>'s list unless a test says.</summary>
-    public Func<IReadOnlyList<string>> AndroidToolsMissing { get; set; } = () =>
+    private static IReadOnlyList<string> AndroidToolsMissing()
     {
         AndroidBuildSupport.Find(out IReadOnlyList<string> missing);
         return missing;
-    };
+    }
 
     /// <summary>Whether the platform shown is Android and anything Install Android Build Support installs is not here.</summary>
     public bool NeedsAndroidBuildSupport => Platform == GamePlatform.Android && !AndroidPlan.Nothing;
