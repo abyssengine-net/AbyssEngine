@@ -116,7 +116,9 @@ internal static class GuiStyle
         Color(ImGuiCol.TableBorderStrong, 0.27f, 0.30f, 0.36f, 1.00f);
         Color(ImGuiCol.TableBorderLight, 0.21f, 0.23f, 0.28f, 1.00f);
         Color(ImGuiCol.TableRowBg, 0.00f, 0.00f, 0.00f, 0.00f);
-        Color(ImGuiCol.TableRowBgAlt, 1.00f, 1.00f, 1.00f, 0.03f);
+        // The smallest alpha a vertex holds, as paint.rs blends in linear light: there, 1/255 of
+        // white already lifts the window's background by six levels of 255, and 0.03 lifted it by 33.
+        Color(ImGuiCol.TableRowBgAlt, 1.00f, 1.00f, 1.00f, 1f / 255f);
 
         // Scaled last, because it multiplies every size set above and would otherwise be undone
         // by them.
