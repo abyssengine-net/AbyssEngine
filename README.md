@@ -63,6 +63,8 @@ Versions have three numbers: major.minor.patch. From the first public release on
 | Minor, 1.4 to 1.5 | New features and bug fixes | Additions only. A game that builds on 1.4 builds on any later 1.x. |
 | Major, 1.x to 2.0 | Breaking changes | May break. A migration tool updates your code. |
 
+See the [roadmap](ROADMAP.md) for what's next.
+
 ## How it works
 
 Bevy stores components in tables, one per archetype. For each table a query matches, Abyss gives C# a pointer to each component's column and a row count. A query crosses from Rust to C# once per table, and C# then loops over a `Span<T>` that points into Bevy's memory. Components written in C# are registered with Bevy at runtime by name and memory layout.
