@@ -102,6 +102,18 @@ fn a_skybox_is_offered_and_written_by_its_own_name() {
     assert_eq!(world.component_name(skybox).as_deref(), Some("Skybox"));
 }
 
+/// A Skybox's table leaves nothing out: its cubemap is kept by the world as a choice, as a sprite's
+/// image is, so a scene saving one has nothing to warn of.
+#[test]
+fn a_skyboxs_table_leaves_nothing_out() {
+    let (mut world, _) = project("whole");
+    let skybox = world.component_by_name("Skybox").unwrap();
+    assert_eq!(world.component_traits(skybox).unwrap() & crate::inspect::COMPONENT_IS_PARTIAL, 0);
+    assert!(
+        world.component_choices(skybox).unwrap().iter().any(|choice| choice.path == IMAGE_CHOICE)
+    );
+}
+
 /// A camera's Skybox is drawn by Bevy's only while its cubemap is in hand: none before the file is
 /// imported, Bevy's once the cubemap lands, as bright and as turned as the Skybox says, the cubemap
 /// loaded then and only then; none again once the file is imported flat, and none once the Skybox

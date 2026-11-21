@@ -181,6 +181,19 @@ pub fn choices_of(world: &World, component: ComponentId) -> Arc<[Choice]> {
         })
         .collect();
 
+    choices.extend(kept_choices(type_id));
+
+    let choices: Arc<[Choice]> = choices.into();
+
+    // Two threads describing the same type at once both build it; they are equal, so keeping
+    // whichever arrived first is correct.
+    cache().lock().expect("choice cache").entry(type_id).or_insert(choices).clone()
+}
+
+/// The choices of a type the world keeps itself rather than reflection, each by the path of the
+/// field it stands for; see [`kept_by_the_world`].
+fn kept_choices(type_id: TypeId) -> Vec<Choice> {
+    let mut choices = Vec::new();
     // A sprite's image, and a UI element's, which the engine keeps itself, whole; see
     // `crate::sprite` and `crate::ui::image`.
     if type_id == TypeId::of::<bevy_sprite::Sprite>()
@@ -282,11 +295,7 @@ pub fn choices_of(world: &World, component: ComponentId) -> Arc<[Choice]> {
         });
     }
 
-    let choices: Arc<[Choice]> = choices.into();
-
-    // Two threads describing the same type at once both build it; they are equal, so keeping
-    // whichever arrived first is correct.
-    cache().lock().expect("choice cache").entry(type_id).or_insert(choices).clone()
+    choices
 }
 
 /// The value of every enum an entity's component holds, as `(path, JSON)`, in the order
@@ -923,13 +932,14 @@ pub fn keeps_every_enum(info: &'static TypeInfo, registry: &TypeRegistry) -> boo
     all.iter().all(|(path, found)| represented(info, path) || kept(found, registry))
 }
 
-/// Whether a field of one of Bevy's types is kept another way than as a choice: a sprite's image,
-/// which a scene names as it names the mesh an entity is drawn with, and its texture atlas, which
-/// waits for sprite sheets; and a UI element's material, kept as the file it is. See
-/// `crate::sprite` and `crate::ui::material`.
+/// Whether a field is kept another way than as a choice of its own: one the world keeps itself, by
+/// the path [`kept_choices`] gives it, as a sprite's image and a Skybox's cubemap are; a sprite's
+/// texture atlas, which waits for sprite sheets; and a UI element's material, kept as the file it
+/// is under another path. See `crate::sprite` and `crate::ui::material`.
 fn represented(info: &TypeInfo, path: &str) -> bool {
     let id = info.type_id();
-    (id == TypeId::of::<bevy_sprite::Sprite>() && matches!(path, "image" | "texture_atlas"))
+    kept_choices(id).iter().any(|choice| choice.path == path)
+        || (id == TypeId::of::<bevy_sprite::Sprite>() && path == "texture_atlas")
         || (id
             == TypeId::of::<
                 bevy_ui_render::ui_material::MaterialNode<crate::shading::ShaderMaterial>,
