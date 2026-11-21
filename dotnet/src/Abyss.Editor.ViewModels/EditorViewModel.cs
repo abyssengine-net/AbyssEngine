@@ -514,6 +514,7 @@ public sealed class EditorViewModel : ObservableObject
         VersionControl = new VersionControlViewModel(() => Project.PutInTrash);
         Services = new OnlineProjectViewModel(() => Account);
         LargeFiles = new LargeFilesViewModel(VersionControl, Services);
+        CloudBuilds = new CloudBuildViewModel(() => Account, Services);
 
         // And every asset of the game written into the pack a built game reads, from all three.
         Pack = new PackBuilder(engine, Project, Textures, Models, Variants)
@@ -596,6 +597,7 @@ public sealed class EditorViewModel : ObservableObject
                 Variants.Open(Textures.Cache.Root, Project.Home);
                 VersionControl.Open(Project.Home, look: UsesGit);
                 Services.Open(Project.Home);
+                CloudBuilds.Open(Project.Home);
                 return;
             }
 
@@ -863,6 +865,9 @@ public sealed class EditorViewModel : ObservableObject
 
     /// <summary>Project Settings ▸ Version Control's Large Files: the game's Git LFS; see <see cref="LargeFilesViewModel"/>.</summary>
     public LargeFilesViewModel LargeFiles { get; }
+
+    /// <summary>Build Settings' Cloud Build: the game built on abyssengine.net's machines; see <see cref="CloudBuildViewModel"/>.</summary>
+    public CloudBuildViewModel CloudBuilds { get; }
 
     /// <summary>
     /// Whether the project is looked at with Git as it opens: on in the editor; off in a build from
@@ -1929,6 +1934,7 @@ public sealed class EditorViewModel : ObservableObject
         VersionControl.Pump();
         Services.Pump();
         LargeFiles.Pump();
+        CloudBuilds.Pump();
         Pack.Pump();
         Build.Pump();
         BuildSettings.Pump();

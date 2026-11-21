@@ -22,7 +22,7 @@ internal sealed partial class Panels
     /// The platforms the window lists, each picked to show it: the one the editor runs on and those it
     /// builds for besides, and the others saying where they are built.
     /// </summary>
-    private static readonly (string Icon, string Name, GamePlatform? Platform)[] Platforms =
+    private static readonly (string Icon, string Name, GamePlatform Platform)[] Platforms =
     [
         (Icons.WindowsLogo, "Windows", GamePlatform.Windows),
         (Icons.LinuxLogo, "Linux", GamePlatform.Linux),
@@ -121,29 +121,16 @@ internal sealed partial class Panels
 
         ImGui.BeginChild("##platforms", new Vector2(em * 10f, -footer));
         BuildHeader(null, "Platform", null);
-        foreach ((string icon, string name, GamePlatform? platform) in Platforms)
+        // Every platform reads the same: one this editor cannot build for is still built in the cloud, and its Build
+        // button says why not here.
+        foreach ((string icon, string name, GamePlatform platform) in Platforms)
         {
-            // Another desktop's dimmed, as the editor does not build for it here, but picked to say why.
-            bool elsewhere = platform is { Builds: false };
-            ImGui.BeginDisabled(platform is null);
-            if (elsewhere)
-            {
-                ImGui.PushStyleColor(ImGuiCol.Text, ImGui.GetColorU32(ImGuiCol.TextDisabled));
-            }
-
-            if (Buttons.PaneRow($"{icon}  {name}", platform is not null && platform == build.Platform) && platform is not null)
+            if (Buttons.PaneRow($"{icon}  {name}", platform == build.Platform))
             {
                 build.Platform = platform;
             }
 
-            if (elsewhere)
-            {
-                ImGui.PopStyleColor();
-            }
-
-            ImGui.EndDisabled();
             BuildPlaced($"platform:{name}");
-            Tooltips.ForItem(platform is null ? $"{name} cannot be built yet" : platform.WhyNot);
         }
 
         ImGui.EndChild();
@@ -284,6 +271,7 @@ internal sealed partial class Panels
         ImGui.Spacing();
 
         DrawLastBuild(_editor.Pack.Last);
+        DrawCloudBuilds(_editor.CloudBuilds);
         ImGui.EndChild();
 
         ImGui.Separator();
@@ -582,13 +570,18 @@ internal sealed partial class Panels
         BuildPlaced("player");
         ImGui.SameLine();
 
+        string stopLabel = $"{Icons.Stop} Stop";
+        bool cloudWorking = _editor.CloudBuilds.Working is not null;
+        string cloudLabel = cloudWorking ? $"{stopLabel}##cloud" : $"{Icons.CloudArrowUp} Build in Cloud";
         string buildLabel = $"{Icons.Hammer} Build";
         string runLabel = $"{Icons.Play} Build And Run";
-        string stopLabel = $"{Icons.Stop} Stop";
         bool building = build.Working is not null;
+
+        // Build in Cloud stands apart from Build, so a press meant for one does not land on the other.
+        float apart = em * 1.5f;
         float buttons = building
             ? ImGui.CalcTextSize(stopLabel).X + (style.FramePadding.X * 2f)
-            : ImGui.CalcTextSize(buildLabel).X + ImGui.CalcTextSize(runLabel).X + (style.FramePadding.X * 4f) + style.ItemSpacing.X;
+            : ImGui.CalcTextSize(cloudLabel, true).X + ImGui.CalcTextSize(buildLabel).X + ImGui.CalcTextSize(runLabel).X + (style.FramePadding.X * 6f) + (style.ItemSpacing.X * 2f) + apart;
         float right = end - buttons;
         float room = MathF.Max(1f, right - ImGui.GetCursorPosX() - style.ItemSpacing.X);
 
@@ -601,6 +594,15 @@ internal sealed partial class Panels
             ImGui.SameLine();
             ImGui.SetCursorPosY(style.FramePadding.Y);
             ImGui.TextUnformatted(working);
+        }
+        else if (_editor.CloudBuilds.Working is { } sending)
+        {
+            float fraction = _editor.CloudBuilds.Fraction ?? (float)(-ImGui.GetTime());
+            ImGui.SetCursorPosY((ImGui.GetFrameHeight() - (em * 0.45f)) * 0.5f);
+            ImGui.ProgressBar(fraction, new Vector2(em * 8f, em * 0.45f), string.Empty);
+            ImGui.SameLine();
+            ImGui.SetCursorPosY(style.FramePadding.Y);
+            ImGui.TextUnformatted(sending);
         }
         else if (build.Outcome is { } outcome)
         {
@@ -633,6 +635,21 @@ internal sealed partial class Panels
             : !build.HasGame ? "No game is open: the editor's own scene has nothing to build"
             : build.NeedsWebBuildSupport ? "Building for the web needs Web Build Support: install it first"
             : "A build is under way");
+
+        // What this computer cannot build, the website's machines may: the website says what it does not. While the
+        // game's files are being sent, or a game downloaded, the button stops it.
+        string? notInCloud = cloudWorking ? null : _editor.CloudBuilds.WhyNot(build.Platform);
+        ImGui.BeginDisabled(notInCloud is not null);
+        if (Buttons.Text(cloudLabel))
+        {
+            GamePlatform platform = build.Platform;
+            _buildLater += cloudWorking ? _editor.CloudBuilds.Stop : () => _editor.CloudBuilds.Start(platform);
+        }
+
+        ImGui.EndDisabled();
+        Tooltips.ForItem(notInCloud);
+        BuildPlaced("cloud");
+        ImGui.SameLine(0f, style.ItemSpacing.X + apart);
 
         ImGui.BeginDisabled(why is not null);
         if (Buttons.Text(buildLabel))

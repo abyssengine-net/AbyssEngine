@@ -487,25 +487,46 @@ public sealed class GameBuilder
         _pack.Start(Path.Combine(_folder, Pack.Main), clean: true, Platform.Shaders, textures: Platform.Textures, overrides: Overrides);
     }
 
-    /// <summary>What stops a Mac app's build before it starts: no bundle identifier, or one Apple refuses; null for nothing.</summary>
-    private string? MacRefused()
+    /// <summary>
+    /// What in the game's Player stops a build for <paramref name="platform"/> before it starts, whichever computer builds
+    /// it: a name the platform knows the app by, missing or one it refuses, and for Android a version code it refuses or
+    /// none to be worked out; null for nothing. What a build needs of the computer it runs on is asked apart.
+    /// </summary>
+    public static string? PlayerRefused(GamePlatform platform, PlayerSettings player)
     {
-        PlayerSettings player = PlayerSettings.Read(_project.Home);
-        string? identifier = player.EffectiveMacBundleIdentifier;
-        if (identifier is not { Length: > 0 })
+        ArgumentNullException.ThrowIfNull(platform);
+        ArgumentNullException.ThrowIfNull(player);
+        if (platform.Bundled)
         {
-            return NoBundleIdentifier;
+            string? identifier = player.EffectiveMacBundleIdentifier;
+            if (identifier is not { Length: > 0 })
+            {
+                return NoBundleIdentifier;
+            }
+
+            return PlayerSettings.IsBundleIdentifier(identifier)
+                ? null
+                : $"macOS takes no bundle identifier {identifier}: parts between dots, each of letters, digits and hyphens, as net.example.game. {Typed(player.MacBundleIdentifier is not null, "macOS", "Bundle Identifier")}";
         }
 
-        return PlayerSettings.IsBundleIdentifier(identifier)
-            ? null
-            : $"macOS takes no bundle identifier {identifier}: parts between dots, each of letters, digits and hyphens, as net.example.game. {Typed(player.MacBundleIdentifier is not null, "macOS", "Bundle Identifier")}";
-    }
+        if (platform == GamePlatform.IOS)
+        {
+            string? identifier = player.EffectiveIOSBundleIdentifier;
+            if (identifier is not { Length: > 0 })
+            {
+                return NoIOSBundleIdentifier;
+            }
 
-    /// <summary>What stops an Android build before it starts: no package name, or one Android refuses, or tools not on this computer; null for nothing.</summary>
-    private string? AndroidRefused()
-    {
-        PlayerSettings player = Overrides.Applied(PlayerSettings.Read(_project.Home));
+            return PlayerSettings.IsBundleIdentifier(identifier)
+                ? null
+                : $"iOS takes no bundle identifier {identifier}: parts between dots, each of letters, digits and hyphens, as net.example.game. {Typed(player.IOSBundleIdentifier is not null, "iOS", "Bundle Identifier")}";
+        }
+
+        if (platform != GamePlatform.Android)
+        {
+            return null;
+        }
+
         string? package = player.EffectiveAndroidPackage;
         if (package is not { Length: > 0 })
         {
@@ -522,9 +543,21 @@ public sealed class GameBuilder
             return $"Google Play takes no version code {code}: a whole number from 1 to {PlayerSettings.MaxAndroidVersionCode:N0}. It is Project Settings > Player > Android's Version Code";
         }
 
-        if (player.EffectiveAndroidVersionCode is null)
+        return player.EffectiveAndroidVersionCode is null
+            ? $"no version code can be worked out of the Version {player.Version}, its minor or its patch 100 or more: type one in Project Settings > Player > Android's Version Code"
+            : null;
+    }
+
+    /// <summary>What stops a Mac app's build before it starts: no bundle identifier, or one Apple refuses; null for nothing.</summary>
+    private string? MacRefused() => PlayerRefused(Platform, PlayerSettings.Read(_project.Home));
+
+    /// <summary>What stops an Android build before it starts: no package name, or one Android refuses, or tools not on this computer; null for nothing.</summary>
+    private string? AndroidRefused()
+    {
+        PlayerSettings player = Overrides.Applied(PlayerSettings.Read(_project.Home));
+        if (PlayerRefused(GamePlatform.Android, player) is { } refused)
         {
-            return $"no version code can be worked out of the Version {player.Version}, its minor or its patch 100 or more: type one in Project Settings > Player > Android's Version Code";
+            return refused;
         }
 
         if (FindAndroidTools(out IReadOnlyList<string> missing) is not { } tools)
@@ -561,15 +594,9 @@ public sealed class GameBuilder
     private string? IOSRefused()
     {
         PlayerSettings player = PlayerSettings.Read(_project.Home);
-        string? identifier = player.EffectiveIOSBundleIdentifier;
-        if (identifier is not { Length: > 0 })
+        if (PlayerRefused(GamePlatform.IOS, player) is { } refused)
         {
-            return NoIOSBundleIdentifier;
-        }
-
-        if (!PlayerSettings.IsBundleIdentifier(identifier))
-        {
-            return $"iOS takes no bundle identifier {identifier}: parts between dots, each of letters, digits and hyphens, as net.example.game. {Typed(player.IOSBundleIdentifier is not null, "iOS", "Bundle Identifier")}";
+            return refused;
         }
 
         bool appStore = !ForRunning && IOSAppStoreWanted(_project.Home);

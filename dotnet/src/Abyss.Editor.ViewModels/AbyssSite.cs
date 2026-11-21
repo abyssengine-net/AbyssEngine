@@ -150,7 +150,10 @@ public sealed partial class AbyssSite
             byte[] body = await response.Content.ReadAsByteArrayAsync(cancellationToken).ConfigureAwait(false);
             if (!response.IsSuccessStatusCode)
             {
-                throw new SiteException(DetailOf(body) ?? $"{Address.Host} answered {(int)response.StatusCode} {response.ReasonPhrase}.", response.StatusCode);
+                throw new SiteException(DetailOf(body) ?? $"{Address.Host} answered {(int)response.StatusCode} {response.ReasonPhrase}.", response.StatusCode)
+                {
+                    Code = TextOf(body, "code"),
+                };
             }
 
             try
@@ -172,15 +175,18 @@ public sealed partial class AbyssSite
     };
 
     /// <summary>What a problem the website answered with says (RFC 9457's <c>detail</c>), if it is one.</summary>
-    private static string? DetailOf(byte[] body)
+    private static string? DetailOf(byte[] body) => TextOf(body, "detail");
+
+    /// <summary>A text member of a refusal's problem details, such as its <c>detail</c>; null where it has none.</summary>
+    private static string? TextOf(byte[] body, string member)
     {
         try
         {
             using JsonDocument problem = JsonDocument.Parse(body);
             return problem.RootElement.ValueKind == JsonValueKind.Object
-                && problem.RootElement.TryGetProperty("detail", out JsonElement detail)
-                && detail.ValueKind == JsonValueKind.String
-                    ? detail.GetString()
+                && problem.RootElement.TryGetProperty(member, out JsonElement value)
+                && value.ValueKind == JsonValueKind.String
+                    ? value.GetString()
                     : null;
         }
         catch (JsonException)
@@ -236,4 +242,7 @@ public sealed class SiteException : Exception
 
     /// <summary>What the website answered, where it answered: <c>404</c> for what the account has none of, <c>403</c> for what its token may not do; null where it could not be reached.</summary>
     public HttpStatusCode? Status { get; }
+
+    /// <summary>Which limit of the account's plan refused it, such as <c>minutes-used-up</c>; null for a refusal of another kind.</summary>
+    public string? Code { get; init; }
 }

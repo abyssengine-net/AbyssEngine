@@ -246,6 +246,30 @@ TestFlight shows the build a few minutes later. After each upload, the editor ra
 
 A build server gives the build number with `--ios-build-number` or `ABYSS_IOS_BUILD_NUMBER`, the command line first. Its uploads don't change Player's **Build Number**. Upload from one source at a time, because App Store Connect refuses a number it has seen.
 
+## Build in the cloud
+
+**Build in Cloud** in Build Settings builds your game on abyssengine.net's machines, for platforms your computer can't build, such as Linux from Windows. It's in early testing and open only to the site's staff. It builds for Windows, macOS, Linux, Android and the web.
+
+Your game needs an [online project](../editor/online-projects.md), and you need to be signed in. Everyone on the project sees its builds.
+
+- The editor sends the files a clone has, without `cache`, `builds`, `.git`, `bin`, `obj` or the engine packages that `packages/.gitignore` leaves out. The machine builds it as a [command-line build](#build-from-the-command-line) of a fresh clone does, with your editor's engine version.
+- The editor asks for what the platform needs in Player settings before it sends anything.
+- An Android build is signed with a new debug key each time, so remove the installed copy before you install it. To sign it with your release key, add these secrets to the project on abyssengine.net, under **Account ▸ Projects**: `ABYSS_ANDROID_KEYSTORE` (the keystore file), `ABYSS_ANDROID_KEYSTORE_PASSWORD`, `ABYSS_ANDROID_KEY_ALIAS` and `ABYSS_ANDROID_KEY_PASSWORD`. Leave **Release Key** off in Player settings: the editor doesn't send a game that has it on yet.
+- While files are sent or a build downloads, **Stop** takes the place of **Build in Cloud**.
+- Builds use the build minutes of the project owner's plan. See [Pricing](https://abyssengine.net/pricing). When the plan doesn't allow a build, a dialog offers **See Plans**, or **Buy Minutes** when the month's minutes are used up.
+- Each build runs on its own machine. macOS builds run one at a time, so one may wait for another. A build that takes longer than 90 minutes is stopped.
+
+**Cloud Builds**, under the platform's settings, lists the project's latest builds:
+
+| Button | Description |
+| --- | --- |
+| **Cancel** | Stops a build that's running. |
+| **Download** | Unpacks a finished build into `builds/cloud-<platform>`, replacing what was there. A build you started downloads by itself while the editor is open. |
+| Eye icon | Opens the build's page on abyssengine.net, with its log and downloads. |
+| Trash icon | Removes the build from your list on this computer. It stays on the website. |
+
+Builds are kept for a week.
+
 ## Build from the command line
 
 Start the editor with `--build` to build a game and quit:
