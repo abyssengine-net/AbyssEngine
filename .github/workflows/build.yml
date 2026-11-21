@@ -128,7 +128,9 @@ jobs:
         include:
           - os: windows-latest
             runtime: win-x64
-          - os: ubuntu-latest
+          # Not ubuntu-latest: what is built here runs only where glibc is as new as the runner's, and
+          # 24.04's 2.39 is as old as ImGui's prebuilt cimgui, which needs 2.38, allows.
+          - os: ubuntu-24.04
             runtime: linux-x64
           - os: macos-latest
             runtime: osx-arm64
