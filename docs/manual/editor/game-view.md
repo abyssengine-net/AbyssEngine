@@ -1,27 +1,25 @@
 # The Game view
 
-The Game view shows your game as a player sees it, through the cameras in its scene. This page covers the size it is drawn at, Maximize on Play, Mute Audio, how the game gets the keyboard and mouse, and taking screenshots and videos of it. Open it with **Window ▸ Game** (Ctrl+2).
+The Game view shows your game through the cameras in its scene, even when the game isn't playing. Open it with **Window ▸ Game** (Ctrl+2), or press Play.
 
-The Game view draws the game's cameras whether the game plays or not, so you see the scene as the game will start. Play opens the Game panel if it was closed and brings it to the front.
+## The toolbar
 
-## The row along the top
-
-| Control | What it does |
+| Control | Description |
 | --- | --- |
-| The size, at the left end | **Automatic**, or a screen size to draw the game at; see [The size the game is drawn at](#the-size-the-game-is-drawn-at) |
-| Rotate | Turns a size between portrait and landscape |
-| The language, where the game is localized | The language the game plays in, **Pseudo** to try it before it is translated, or **Pseudo RTL** to try it right to left; see [Strings](../localization/strings.md) and [Numbers, dates and right-to-left](../localization/formats.md) |
-| **Add-ons**, where the game has add-on groups | **Attached**, or **To Download** to play as a new player who has none yet; see [Trying add-ons on your computer](../concepts/assets.md#trying-add-ons-on-your-computer) |
-| **Maximize on Play** | The game fills the editor while it plays |
-| Record, and the arrow beside it | Records a video; the arrow sets how |
-| The camera, and the arrow beside it | Takes a screenshot; the arrow sets how |
-| **Mute Audio**, at the right end | Silences the game's sounds |
+| Size list | **Automatic**, or a screen size. See [The size the game is drawn at](#the-size-the-game-is-drawn-at). |
+| Rotate | Switches the size between portrait and landscape. |
+| Language | The language the game plays in. **Pseudo** tests text before it's translated, and **Pseudo RTL** tests right-to-left text. Shown when the game is localized. See [Strings](../localization/strings.md) and [Numbers, dates and right-to-left](../localization/formats.md). |
+| **Add-ons** | **Attached**, or **To Download** to play as a new player who has none. Shown when the game has add-on groups. See [Trying add-ons on your computer](../concepts/assets.md#trying-add-ons-on-your-computer). |
+| **Maximize on Play** | Fills the editor with the game while it plays. |
+| Record | Records a video. The arrow beside it holds the settings. See [Videos](#videos). |
+| Camera | Takes a screenshot. The arrow beside it holds the settings. See [Screenshots](#screenshots). |
+| **Mute Audio** | Silences the game. |
 
-When no camera of the game draws, the panel says **No cameras rendering**. When some cameras draw but none of them is a 2D camera, so a sprite is not drawn, the row shows **No 2D camera: sprites are not drawn**; add one from the Hierarchy's **Camera ▸ Camera 2D** (see [2D cameras](../2d/cameras-2d.md)).
+If no camera draws, the panel shows **No cameras rendering**. If no camera is a 2D camera, the toolbar shows **No 2D camera: sprites are not drawn**. To add one, choose **Camera ▸ Camera 2D** in the Hierarchy. See [2D cameras](../2d/cameras-2d.md).
 
 ## The size the game is drawn at
 
-**Automatic** draws the game at the panel's own size. Pick a size from the list to draw it at that many pixels, its interface laid out as a window of that size would show it, and the picture fitted into the panel with black bars round it. The list is grouped by the screens players have:
+**Automatic** draws the game at the size of the panel. Choose a size from the list to draw the game at that many pixels, with black bars around it. The game's UI is laid out for that size.
 
 | Group | Sizes |
 | --- | --- |
@@ -29,84 +27,106 @@ When no camera of the game draws, the panel says **No cameras rendering**. When 
 | Tablets | 2064 × 2752 iPad Pro 13″, 1640 × 2360 iPad 10.9″, 1600 × 2560 Galaxy Tab S9 |
 | Mobiles | 1080 × 1920, 1080 × 2400 Pixel 7, 1179 × 2556 iPhone 15, 750 × 1334 iPhone SE |
 
-Each size shows its aspect ratio beside it. The tablets' and phones' sizes are portrait; **Rotate**, beside the list, turns a size to landscape and back.
+Tablet and mobile sizes are portrait. Click **Rotate** for landscape.
 
-**Custom...** takes a size you type, from 16 to 8192 pixels each way, and **Add** keeps it under **Custom** for next time, up to eight of them. The **×** beside one forgets it. The same list, custom sizes included, picks the size of screenshots and videos.
+To add your own size:
 
-The game's mouse is measured in the game's own pixels, wherever its picture sits in the panel. The editor keeps the size you picked when it closes.
+1. Choose **Custom...**.
+2. Type a width and height, from 16 to 8192 pixels.
+3. Click **Add**.
+
+You can keep up to eight custom sizes. Click **×** beside one to remove it. Screenshots and videos use the same list.
+
+Mouse positions are in the game's own pixels, wherever the picture sits in the panel.
 
 ## Maximize on Play
 
-With **Maximize on Play** on, the game fills the editor while it plays: under the menu bar, with Play, Pause and Step still there, and above the status line. Stop puts every panel back as it was, the Game panel's tab in front. Clicked while the game plays, it maximizes or restores at once. The Scene view's camera draws nothing while the game is maximized.
-
-A Game panel torn off into a window of its own stays in that window. The editor keeps the setting when it closes.
+With **Maximize on Play** on, the game fills the editor while it plays, below the menu bar and the Play, Pause and Step buttons. Stop puts every panel back. A Game panel you've torn off into its own window stays there.
 
 ## Mute Audio
 
-**Mute Audio** silences the game's sounds, which go on playing; unmuted, they are heard again where they have got to. It silences the Inspector's preview of a sound clip too. It does not silence a video's sound: a video records all of the game's sound whatever Mute Audio says. The editor keeps the setting when it closes.
+**Mute Audio** silences the game's sounds, which keep playing. It also silences the Inspector's sound preview. Videos still record the game's sound.
 
 ## The keyboard and the mouse
 
-The playing game gets the keyboard and the mouse while the Game panel has the keyboard: click in the game to give it to it, or click another panel to take it back. Play gives it to the Game panel. A gamepad reaches the game whenever it plays.
+The game gets the keyboard and mouse while the Game panel has focus. Click in the game to give it focus, or click another panel to take it back. Play gives focus to the Game panel. Gamepads reach the game whenever it plays.
 
-While the game has the keyboard, the editor leaves the Scene view's tool keys and F1 to it. Ctrl+P, Ctrl+Shift+P and Ctrl+Alt+P still play, pause and step, and F12 and Shift+F12 still take screenshots and videos.
+While the game has focus, it gets the Scene view's tool keys and F1. These editor shortcuts still work:
 
-When your game locks or hides the cursor, as a game turned by the mouse does, the Game panel holds it while it has the keyboard. Escape lets it go, and a click in the game takes it again. See [Devices](../input/devices.md).
+| Shortcut | Action |
+| --- | --- |
+| Ctrl+P | Play |
+| Ctrl+Shift+P | Pause |
+| Ctrl+Alt+P | Step |
+| F12 | Take a screenshot |
+| Shift+F12 | Record a video |
+
+If your game locks or hides the cursor, the Game panel holds it while it has focus. Press Escape to release it, and click in the game to lock it again. See [Devices](../input/devices.md).
 
 ## Screenshots
 
-Press F12, or click the camera, to take a screenshot of the game as the Game view draws it, whether the game plays or not. F12 works wherever the editor's keyboard is, except while you type. On a Mac's keyboard, whose F12 turns the volume up, press fn+F12, unless macOS is set to use the F keys as standard function keys. The game sees F12 too while it has the keyboard.
+Press F12, or click the camera, to take a screenshot of the Game view. It works whether the game plays or not. On a Mac, press fn+F12 unless macOS uses the F keys as standard function keys. The game also sees F12 when it has focus.
 
-The arrow beside the camera sets how:
+The arrow beside the camera holds these settings:
 
-| Setting | What it does |
+| Property | Description |
 | --- | --- |
-| **Resolution** | **Automatic**, the size the Game view draws the game at; or a size from the Game view's list, turned or not, or one of your own |
-| **Supersample** | **1×**, **2×** or **4×**: the game is drawn that many times as wide and as high and scaled down, so edges and small detail come out smoother than the camera's own anti-aliasing makes them |
-| **Save** | **Save to File**, **Save and Copy**, or **Copy Only**, to paste into a chat without a file |
-| **Format** | **PNG**, or **JPEG**, smaller; grayed for Copy Only |
+| **Resolution** | **Automatic** uses the Game view's size. You can also choose a size from the size list, or your own. |
+| **Supersample** | **1×**, **2×** or **4×**. Draws the game larger and scales it down for smoother edges. |
+| **Save** | **Save to File**, **Save and Copy**, or **Copy Only** to paste without a file. |
+| **Format** | **PNG**, or **JPEG** for smaller files. |
 
-Under them, **Take Screenshot** takes one, and the folder button beside it shows the last screenshot in your file manager.
+**Take Screenshot** takes one. The folder button beside it shows the last screenshot in your file manager.
 
-At another size, the game is laid out for that size first, its interface included, as a window of that size would show it, and the panel keeps its last picture for those few frames. The camera's own anti-aliasing is kept.
-
-A screenshot is named after the game and when it was taken, `DressUpMe 2026-11-07 14-32-05.png`, and saved outside the project, so none ends up in its repository:
+Screenshots are named after the game and the time, such as `DressUpMe 2026-11-07 14-32-05.png`, and saved outside the project:
 
 | System | Folder |
 | --- | --- |
 | Windows | `Pictures\AbyssEngine\<game>` |
 | macOS | `~/Pictures/AbyssEngine/<game>` |
-| Linux | Your Pictures folder, then `AbyssEngine/<game>` |
+| Linux | `AbyssEngine/<game>` in your Pictures folder |
 
-To keep them elsewhere, set **Folder** under **Screenshots** in **Edit ▸ Preferences...**; **Use Default** goes back. The status line says where each one went, or why none was taken, such as when no camera draws.
+To change the folder, set **Folder** under **Screenshots** in **Edit ▸ Preferences...**. **Use Default** resets it. The status line shows where each screenshot went.
 
 ## Videos
 
-Press Shift+F12, or click Record, to record a video of the game as it plays. On a Mac's keyboard, press Shift+fn+F12. If the game is not playing, it is played first. Record stays red while the video starts, records and is written, with how long it is so far beside it. Press it again, or Shift+F12, or Stop, to end it.
+Press Shift+F12, or click Record, to record the game. On a Mac, press Shift+fn+F12. If the game isn't playing, it starts. To stop, press Record or Shift+F12 again, or stop the game.
 
-The arrow beside Record sets how:
+The arrow beside Record holds these settings:
 
-| Setting | What it does |
+| Property | Description |
 | --- | --- |
-| **Resolution** | **Automatic**, the size the Game view draws the game at as the video starts; or a size from the Game view's list, turned or not, or one of your own |
-| **Frame Rate** | **24**, **30** or **60** pictures a second; 60 to begin with |
-| **Quality** | **Low**, **Medium** or **High**: Medium is 12 million bits a second at 1920 × 1080 and 60, Low half of that and High twice |
-| **Timing** | **Steady**: the game's clock moves a picture's time each frame, so the video is smooth however long a frame takes, and the game plays no faster than the video, slower where the machine is behind; its sound is heard a twentieth of a second late. **As It Plays**: the game as you play it, a frame quicker than the video's rate left out and a slower one shown again |
-| **The game's sound** | Records all the sound the game makes, none of the editor's own |
+| **Resolution** | **Automatic** uses the Game view's size when recording starts. You can also choose a size from the size list, or your own. |
+| **Frame Rate** | **24**, **30** or **60** frames per second. The default is 60. |
+| **Quality** | **Low**, **Medium** or **High**. Medium is 12 Mbit/s at 1920 × 1080 and 60 fps. Low is half that, and High is double. |
+| **Timing** | **Steady** advances game time one video frame per frame, so the video is smooth but the game may run slower, with sound 1/20 of a second late. **As It Plays** records in real time, dropping or repeating frames. |
+| **The game's sound** | Records the game's sound, without the editor's. |
 
-Under them, **Record** starts or stops a video, and the folder button beside it shows the last video in your file manager.
+**Record** starts or stops a video. The folder button beside it shows the last video in your file manager.
 
-While a video records, the Game view is held at the video's size, fitted into the panel. A paused game is not recorded, nor its sound.
+While recording, the Game view stays at the video's size. A paused game isn't recorded.
 
-A video is an MP4 file, with H.264 pictures and AAC sound, which every player and site takes. It is named after the game and when it started, and saved outside the project:
+Videos are MP4 files with H.264 video and AAC sound, named after the game and the time, and saved outside the project:
 
-| System | Folder | Encoded by |
-| --- | --- | --- |
-| Windows | `Videos\AbyssEngine\<game>` | Media Foundation, on the graphics card where it can |
-| macOS | `~/Movies/AbyssEngine/<game>` | AVFoundation |
+| System | Folder |
+| --- | --- |
+| Windows | `Videos\AbyssEngine\<game>` |
+| macOS | `~/Movies/AbyssEngine/<game>` |
 
-Linux records no video yet: Record plays the game and says so. To keep videos elsewhere, set **Folder** under **Videos** in **Edit ▸ Preferences...**. On an N edition of Windows, which comes without Media Foundation, install the Media Feature Pack to record videos; without it, the editor runs and says why no video is made.
+To change the folder, set **Folder** under **Videos** in **Edit ▸ Preferences...**.
+
+## Notes
+
+- Linux can't record video yet.
+- On an N edition of Windows, install the Media Feature Pack to record video.
+- The editor remembers the size, **Maximize on Play** and **Mute Audio** when you close it.
 
 ## In the Scripting API
 
-- [GameCursor](../../api/abyss.core.gamecursor.md): the cursor locked or hidden by your game, which the Game panel holds.
+- [GameCursor](../../api/abyss.core.gamecursor.md): the cursor your game locks or hides.
+
+## See also
+
+- [The Scene view](scene-view.md)
+- [Devices](../input/devices.md)
+- [Build and run your game](../getting-started/build.md)

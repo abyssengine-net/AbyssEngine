@@ -1,185 +1,164 @@
 # Sprites
 
-A sprite draws an image, or a part of one, flat in the world. This page covers the Sprite component and the images it draws, sprite sheets cut in the Sprite Editor, sprites that play their slices as an animation, the order sprites are drawn in, sprites kept out of the 2D lights, and the 2D camera that draws them all.
+A sprite draws an image, or part of one, flat in the world. Use sprites for the characters, items and level art of a 2D game.
 
 ## Make a sprite
 
-Sprites are Bevy's own: an entity with Bevy's `Sprite` component, drawn by a 2D camera. There are three ways to make one:
+- Choose **Entity ▸ 2D Object ▸ Sprite**, or one of the white shapes for blocking out a level: **Square**, **Circle**, **Capsule**, **Triangle** or **Hexagon**. The same items are in the **Hierarchy** **+** menu.
+- Drag an image, or a slice of a [sprite sheet](#sprite-sheets-and-the-sprite-editor), from the **Project** panel onto the **Scene** panel or the **Hierarchy**.
 
-- **Entity ▸ 2D Object** (also in the Hierarchy's **+** menu) makes a **Sprite** that draws nothing yet, or a sprite of one of the engine's five white shapes: **Square**, **Circle**, **Capsule**, **Triangle** and **Hexagon**. The shapes are there to block out a level before there is art; their **Color** tints them.
-- Drag an image from the Project panel onto the Scene panel or the Hierarchy. You get a sprite drawing it, named after the file.
-- Drag a slice of a sprite sheet the same way (see [Sprite sheets](#sprite-sheets-and-the-sprite-editor)). The sprite draws that slice and is named after it.
-
-Only a 2D camera draws sprites. **File ▸ New Scene...** has a **2D** template whose Main Camera is a 2D camera, and **Entity ▸ Camera ▸ Camera 2D** adds one to any scene (see [The 2D camera](#the-2d-camera)). When a scene's cameras are all 3D, the Game panel says **No 2D camera: sprites are not drawn**.
-
-In the Scene panel, sprites show in the 2D view (press 2) and in the 3D one, drawn over the 3D scene. A click picks a sprite where its image shows, not in its clear corners, and the orange outline follows what shows.
+Only a 2D camera draws sprites. If a scene has none, the **Game** panel shows **No 2D camera: sprites are not drawn**. See [The 2D camera](#the-2d-camera).
 
 ## Images for sprites
 
-Any image in the project can be a sprite's. Pick it in the Project panel and set its import settings in the Inspector:
+Pick an image in the **Project** panel, set these import settings in the **Inspector**, and click **Apply**.
 
-- **Texture Type**: **Sprite (2D and UI)**. A sprite image has no mipmaps and clamps at its edges. See [Textures](../graphics/textures.md) for the other settings.
-- **Sprite Mode**: **Single** draws the whole image. **Multiple** cuts it into slices in the Sprite Editor, and shows the **Sprite Editor** button with how many slices it has.
-- **Pixels Per Unit**: how many of the image's pixels make one world unit, 100 unless you change it. At 100, a 64-pixel sprite is 0.64 units across. A unit is a meter to Physics 2D, so pick the number that makes your characters the right size.
+| Property | Description |
+| --- | --- |
+| **Texture Type** | Set it to **Sprite (2D and UI)**. |
+| **Sprite Mode** | **Single** draws the whole image. **Multiple** cuts it into slices and shows a **Sprite Editor** button. |
+| **Pixels Per Unit** | Image pixels per world unit. The default is 100, so a 64-pixel image is 0.64 units across. |
 
-For pixel art, set **Filter Mode** to **Point** so the pixels stay sharp at any zoom, and give every image the same Pixels Per Unit so their pixels match.
-
-Click **Apply** for the settings to take effect.
+Physics 2D treats a unit as a meter, so pick a Pixels Per Unit that gives your characters a sensible size. For pixel art, set **Filter Mode** to **Point** and use the same Pixels Per Unit for every image. See [Textures](../graphics/textures.md) for the other settings.
 
 ## Sprite
 
-The Inspector's **Sprite** section holds what the sprite draws and where it goes among the others.
-
-| Field | What it does |
+| Property | Description |
 | --- | --- |
-| **Image** | The image it draws. Drop an image or a slice on the slot, or pick one with its button: the list has the engine's shapes under **Built In**, then the project's images, each followed by its slices. **None** draws nothing. A slice reads as `coins ▸ coins_3`. Click the slot to find the file in the Project panel. |
-| **Color** | A tint multiplied over the image. White draws it as it is. |
+| **Image** | The image or slice it draws. The list has the built-in shapes under **Built In**, then your images and their slices. A slice shows as `coins ▸ coins_3`. |
+| **Color** | A tint multiplied over the image. |
 | **Flip** | **X** mirrors it left to right, **Y** top to bottom. |
-| **Draw Mode** | How the image fills the sprite's Size: **Simple**, **Scaled**, **Sliced** or **Tiled**. See [Draw modes](#draw-modes). |
-| **Size** | How big it is drawn, in world units, shown as **W** and **H**. Grayed while it is the image's own size, its pixels over its Pixels Per Unit. Type a number to set it. Right-click either number and choose **Use the Image's Size** to go back. |
-| **Pivot** | The point it turns about and is placed by: one of nine places (**Center**, **Top Left**, **Top**, **Top Right**, **Left**, **Right**, **Bottom Left**, **Bottom**, **Bottom Right**), or numbers, 0 at the middle and 0.5 at an edge, up being positive. A sprite drawing a slice uses the slice's pivot, shown grayed; change it in the Sprite Editor. |
-| **Sorting Layer** | The sorting layer it is drawn on. The list ends with **Add Sorting Layer...**, which opens Project Settings at the layers. A layer that has been removed shows in amber, and the sprite is drawn on Default. See [Draw order](#draw-order). |
-| **Order in Layer** | A whole number. On one layer, a higher order is drawn over a lower one. |
-
-A scene keeps the image by its path and identity, so a moved image still loads, and a slice by its own identity, so the image can be cut again without losing it.
+| **Draw Mode** | How the image fills the **Size**. See [Draw modes](#draw-modes). |
+| **Size** | The drawn size in world units. It's grayed while it matches the image. To reset it, right-click it and choose **Use the Image's Size**. |
+| **Pivot** | The point the sprite turns about and is placed by. Pick one of nine places, or type numbers: 0 is the middle, 0.5 an edge, and up is positive. A slice's pivot is set in the Sprite Editor. |
+| **Sorting Layer** | The layer it's drawn on. **Add Sorting Layer...** opens the layer settings. See [Draw order](#draw-order). |
+| **Order in Layer** | On one layer, a higher number draws over a lower one. |
 
 ### Draw modes
 
-| Draw Mode | What it does |
+| Draw Mode | Description |
 | --- | --- |
-| **Simple** | Stretches the whole image over the Size. |
-| **Scaled** | Fits the image into the Size keeping its proportions, filling or fitting it as the list under it says. |
-| **Sliced** | Nine-slice drawing: the corners keep their size, and the sides and middle stretch or tile. The border, how far in from each side the corners reach in pixels, is set under it, or comes from the slice's **Border** when the sprite draws a slice. Good for panels and platforms that change size. |
+| **Simple** | Stretches the image over the Size. |
+| **Scaled** | Fits the image into the Size and keeps its proportions, filling or fitting. |
+| **Sliced** | Nine-slice drawing for panels and platforms. The corners keep their size, and the sides and middle stretch or tile. The border, in pixels, is set under it or comes from the slice. |
 | **Tiled** | Repeats the image across the Size, along X, Y or both. |
 
 ### Resize a sprite in the Scene view
 
-With the Rect tool (T), dragging a side or corner of a sprite changes its Size, not its scale, so a Sliced or Tiled sprite grows the way it should. Hold Shift to keep its proportions, Alt to resize about the pivot, and Space to scale it instead. With one sprite picked, dragging the Rect tool's pivot circle moves the sprite's Pivot, snapping to the nine places as it passes them. A 2D collider on the sprite follows its new Size. [The Scene view](../editor/scene-view.md) covers the tools.
+With the Rect tool (T), drag a side or corner of a sprite to change its **Size**. Its scale stays the same, so Sliced and Tiled sprites resize correctly. Hold Shift to keep the proportions, Alt to resize about the pivot, or Space to scale instead. With one sprite picked, drag the pivot circle to move the **Pivot**. It snaps to the nine places. A 2D collider on the sprite follows its Size. See [The Scene view](../editor/scene-view.md).
 
 ## Sprite sheets and the Sprite Editor
 
-A sprite sheet is one image cut into slices: the frames of a character, the tiles of a level, the icons of an interface. Each slice is a rectangle of the image with a name, a pivot and a border, and a sprite draws it by the slice's identity. The slices are saved in the image's `.abyss` sidecar, and a build packs them beside the image.
+A sprite sheet is one image cut into slices, such as the frames of a character or the tiles of a level. Each slice has a name, a rectangle, a pivot and a border. The slices are saved in the image's `.abyss` file.
 
 ### Open an image in the Sprite Editor
 
-1. Pick the image in the Project panel and set its **Texture Type** to **Sprite (2D and UI)** and its **Sprite Mode** to **Multiple**. Click **Apply**.
-2. Click **Sprite Editor** under Sprite Mode. If you changed import settings without applying them, the editor asks whether to **Apply** them first.
+1. Pick the image in the **Project** panel.
+2. Set **Texture Type** to **Sprite (2D and UI)** and **Sprite Mode** to **Multiple**, then click **Apply**.
+3. Click **Sprite Editor**.
 
-**Window ▸ Sprite Editor** (Ctrl+7) opens the panel too, and a double-click on a slice in the Project panel opens it on that slice. The panel shows the image on a checkerboard, so clear pixels show as clear, with its slices outlined over it. The wheel zooms about the pointer, the middle or right button pans (or Alt and the left button), and F frames the image again.
+You can also choose **Window ▸ Sprite Editor** (Ctrl+7), or double-click a slice in the Project panel. The wheel zooms, the middle or right button pans (or Alt and the left button), and F frames the image.
 
 ### Cut it by a grid or automatically
 
-The **Slice** button at the top opens a menu of how to cut the image, and its own **Slice** button at the bottom cuts it.
+Click **Slice** at the top, choose the settings, then click **Slice** at the bottom of the menu.
 
-| Setting | What it does |
+| Property | Description |
 | --- | --- |
 | **Type** | **Grid By Cell Size**, **Grid By Cell Count** or **Automatic**. |
-| **Pixel Size** | Grid By Cell Size: how wide and tall a cell is, in pixels. 64 by 64 to begin with. |
-| **Column & Row** | Grid By Cell Count: how many columns and rows. |
-| **Offset** | A grid: how far in from the image's top left corner it starts, in pixels. |
-| **Padding** | A grid: the gap between cells, in pixels. |
-| **Keep Empty Rects** | A grid: makes a slice of a cell with nothing in it too. Off, empty cells are left out. |
-| **Pivot** | The pivot every new slice gets, from the nine places. |
+| **Pixel Size** | The cell size in pixels. The default is 64 by 64. |
+| **Column & Row** | The number of columns and rows. |
+| **Offset** | Where the grid starts, in pixels from the top left. |
+| **Padding** | The gap between cells, in pixels. |
+| **Keep Empty Rects** | Makes slices of empty cells too. |
+| **Pivot** | The pivot each new slice gets. |
 
-**Automatic** draws a rectangle round each island of pixels that are not clear, joining islands whose rectangles overlap and leaving out specks a few pixels across, in rows from the top, each row from the left.
+**Automatic** draws a rectangle around each patch of visible pixels. It joins patches that overlap and skips specks.
 
-Slices are named after the image and their place in the cut, from the top left: `coins_0`, `coins_1` and so on. Cutting the image again replaces the slices, but a new slice that lies over an old one keeps the old one's identity, pivot and border, and its name if you typed one. So the sprites and tiles drawing a slice stay on it when you change the grid.
+Slices are named after the image and numbered from the top left, such as `coins_0` and `coins_1`. When you cut again, a new slice that lies over an old one keeps its identity, pivot, border and name. Sprites and tiles that draw it stay on it.
 
 ### Edit slices by hand
 
-- **Click** a slice to pick it. Its rectangle turns blue, with dots at its corners and sides and a circle at its pivot.
-- **Drag** inside it to move it, a side or a corner to resize it, and its pivot circle to move the pivot, which snaps to the nine places as it passes them.
-- **Drag** where there is no slice to draw a new one, named after the image and a number no other slice has.
-- **Delete** takes the picked slice away. Escape during a drag puts the slice back.
+- Click a slice to pick it. Drag inside it to move it, or drag a side or corner to resize it.
+- Drag the pivot circle to move the pivot. It snaps to the nine places.
+- Drag on an empty area to draw a new slice.
+- Press Delete to remove the picked slice. Press Escape during a drag to cancel it.
 
-The side of the panel shows the picked slice: **Name**, **Position** and **Size** in the image's pixels from its top left corner, **Border** (left, top, right and bottom, in pixels, drawn in green on the canvas; a Sliced sprite's corners reach that far in), and **Pivot** as a list of the nine places and as numbers.
+The side of the panel shows the picked slice's **Name**, **Position**, **Size**, **Border** and **Pivot**, in pixels from the top left. The border is drawn in green.
 
-The list at the top left switches the canvas between **Slices** and **Tile Shape**, which draws what of a tile each slice fills for physics and shadows; see [Tile shapes](tilemaps.md#tile-shapes).
+The list at the top left switches the canvas to **Tile Shape**. See [Tile shapes](tilemaps.md#tile-shapes).
 
 ### Apply and Revert
 
-Nothing is written until you click **Apply** at the top right. Until then, while the Sprite Editor has the keyboard, Ctrl+Z takes back each edit, a drag being one step, Ctrl+Y or Ctrl+Shift+Z does it again, and **Revert** puts back what the sidecar holds. Apply writes the slices into the image's sidecar, and every sprite and Tilemap using them is drawn with them at once.
+Click **Apply** at the top right to save the slices. Sprites and Tilemaps that use them update. Until then, Ctrl+Z undoes, Ctrl+Y or Ctrl+Shift+Z redoes, and **Revert** discards your edits.
 
 ### Draw a slice
 
-An image cut into slices has an arrow on its tile in the Project panel. Click it to show the slices beside the image, each with its picture. Then:
-
-- Drag a slice onto the Scene panel or the Hierarchy to make a sprite drawing it.
-- Drag a slice onto a sprite's **Image** slot to have that sprite draw it.
-
-A sprite drawing a slice is placed by the slice's pivot, and drawn Sliced by the slice's border. If a slice is taken away, its sprites draw the whole image, and the log says so.
+An image with slices has an arrow on its tile in the Project panel. Click it to show the slices. Drag a slice onto the Scene panel or the Hierarchy to make a sprite, or onto a sprite's **Image** slot. The sprite uses the slice's pivot and border.
 
 ## Animated sprites from slices
 
-Pick several images or slices in the Project panel with Ctrl+click, and drag them together onto the Scene panel or the Hierarchy. The editor makes a sprite that plays them:
+Ctrl+click several images or slices in the **Project** panel and drag them onto the **Scene** panel or the **Hierarchy**. The editor makes a sprite with an Animator, an animator controller, and an `.anim` clip of the frames in name order at 12 frames a second, looping.
 
-- an animation clip, an `.anim` file, of all of them in the natural order of their names (`walk_2` before `walk_10`, whatever order you picked them in), twelve frames a second, looping;
-- an animator controller with one state playing that clip;
-- a sprite showing the first frame, with an Animator running the controller.
-
-The clip and the controller go beside the first image and are named after it, a number at the end left off: `walk.anim` and its controller for `walk_0.png` to `walk_7.png`. There is nothing to type. Open the clip in **Window ▸ Animation** (Ctrl+6) to change its timing or add events, and build up the controller in the Animator panel; see [Animation clips](../animation/clips.md) and [The Animator](../animation/animator.md).
+The files go next to the first image. For `walk_0.png` to `walk_7.png`, the clip is `walk.anim`. To change the timing, open the clip in **Window ▸ Animation** (Ctrl+6). See [Animation clips](../animation/clips.md#clips-for-sprites).
 
 ## The 2D camera
 
-A 2D camera is Bevy's `Camera2d`. In the Inspector it is the **Camera** section marked 2D; **Add Component ▸ Camera 2D** adds one, and **Entity ▸ Camera ▸ Camera 2D** makes one.
+**Entity ▸ Camera ▸ Camera 2D** makes a 2D camera, and **Add Component ▸ Camera 2D** adds one. The **2D** template in **File ▸ New Scene...** starts with one.
 
-The editor makes a 2D camera orthographic, showing ten world units from the bottom of the view to the top, an orthographic **Size** of 5, whatever the window's size. A 64-pixel sprite at 100 pixels per unit, 0.64 units tall, is then about a sixteenth of the view's height. Raise the Size to see more of the level.
+A 2D camera is orthographic with a **Size** of 5, so it shows 10 world units from bottom to top at any window size. Raise the Size to see more.
 
-Every camera's settings are described in [Cameras](../graphics/cameras.md). For pixel art drawn at its own size, for a camera that follows the player, and for backgrounds that move slower than the level, see [2D cameras](cameras-2d.md).
+See [Cameras](../graphics/cameras.md) for the settings and [2D cameras](cameras-2d.md) for pixel art, following and parallax.
 
 ## Draw order
 
-Sprites do not hide each other by depth. What is drawn over what is decided, in this order, by:
+Sprites don't hide each other by depth. These decide what draws on top, in order:
 
-1. the **Sorting Layer**: a sprite on a layer further down the list is drawn over every sprite on a layer above it;
-2. the **Order in Layer**: on one layer, a higher order is drawn over a lower one;
-3. the project's **Sort Axis**, between two sprites of one layer and one order.
+1. **Sorting Layer**. A layer further down the list draws over the ones above it.
+2. **Order in Layer**. A higher order draws over a lower one.
+3. **Sort Axis**, for sprites with the same layer and order.
 
-Tilemaps, and particle emitters, trails and lines drawn flat, take part in the same order through their own Sorting Layer and Order in Layer. In the Scene panel, a click picks what is drawn on top first.
+Tilemaps, and particles, trails and lines drawn flat, sort the same way.
 
 ### Sorting layers
 
-The layers are in **Edit ▸ Project Settings ▸ Layers**, under **Sorting Layers**:
+Edit the layers in **Edit ▸ Project Settings ▸ Layers**, under **Sorting Layers**.
 
-- **Default** is always first, drawn under the others, and always called Default. Every sprite starts on it.
-- **+** adds a layer at the end of the list, drawn over the others, called `New Layer` until you type a name over it.
-- Drag a layer by its handle to move it. Default stays first.
-- Pick a layer and click the bin to remove it. Sprites on it are drawn on Default, and the log says so.
+- **Default** is first, and every sprite starts on it.
+- **+** adds a layer at the end, drawn over the others.
+- Drag a layer by its handle to move it.
+- Pick a layer and click the bin to remove it. Its sprites draw on Default.
 
-A sprite keeps its layer by an identity that stays with the layer as you rename and move it, so renaming a layer changes nothing in your scenes. The list is saved in `settings/sorting.json` and packed with the game.
-
-Sorting layers are not the entity layers of **Layers** on the same page, which decide what a camera draws; see [Layers](../scripting/layers.md).
+Renaming or moving a layer doesn't change your scenes. The list is saved in `settings/sorting.json`. Sorting layers are separate from the entity **Layers** that decide what a camera draws (see [Layers](../scripting/layers.md)).
 
 ### Sort Axis
 
-**Sort Axis**, under the sorting layers, decides between two sprites on one layer at one order:
+**Sort Axis** orders sprites with the same layer and order, by their pivots:
 
-- **Z** (the default): the one further along +Z is drawn over the other.
-- **Y**: the one lower in the world is drawn over the other. In a game seen from above, a character standing in front of another, lower on the screen, is drawn in front.
-
-A sprite's place along the axis is where its pivot is, so give characters a pivot at their feet (**Bottom**) for Y sorting.
+- **Z** (the default): the sprite further along +Z draws on top.
+- **Y**: the lower sprite draws on top. Use it for a game seen from above, and give characters a **Bottom** pivot.
 
 ## Sorting Group
 
-A sprite character is often several sprites: a body, a head, a sword. On its own, each sprite sorts against the world separately, so a tree could come between the body and the sword. **Add Component ▸ Sorting Group** on the character's top entity draws the entity and everything under it as one, sorted among the rest by the group's own layer and order, at the group entity's place along the Sort Axis. Inside the group, its sprites sort among themselves as usual.
+Each sprite sorts on its own, so a tree can draw between a character's body and its sword. Choose **Add Component ▸ Sorting Group** on the character's top entity, and the entity and its children sort as one. Inside the group, sprites sort as usual.
 
-| Field | What it does |
+| Property | Description |
 | --- | --- |
-| **Sorting Layer** | The layer the whole group is drawn on. |
+| **Sorting Layer** | The layer the group draws on. |
 | **Order in Layer** | The group's order on that layer. |
-| **Sort At Root** | Leaves out the groups above it, so this group sorts among everything at the top as if it had no parent. |
+| **Sort At Root** | Sorts the group as if it had no parent group. |
 
-Groups nest: a group inside a group is sorted within it. A Sorting Group with a lower order is a handy way to keep a whole background, made of many sprites, behind the level.
+Groups can nest. A Sorting Group with a low order keeps a background of many sprites behind the level.
 
 ## Unlit 2D
 
-When a 2D light is in the scene, a 2D camera draws everything lit by it, so what no light reaches is dark (see [2D lights](lights-2d.md)). **Add Component ▸ Unlit 2D** keeps what its entity draws out of the lighting: it is drawn as it is, as bright as its art, by every camera. Use it for a sky or background far behind the level, a glowing sign, or a character's eyes in the dark.
+When a scene has a 2D light, a 2D camera draws everything lit, and what no light reaches is dark (see [2D lights](lights-2d.md)). **Add Component ▸ Unlit 2D** draws an entity as bright as its art, such as a far background or a glowing sign.
 
-It has no fields, and it works on a sprite, a Tilemap, a 2D mesh and a particle emitter drawn flat. It applies to its own entity only, not to the entities under it, so put it on each one that should stay unlit. An Unlit 2D sprite with a Shadow Caster 2D still casts shadows.
+It has no properties. It works on sprites, Tilemaps, 2D meshes and flat particle emitters, on its own entity only. An Unlit 2D sprite with a Shadow Caster 2D still casts shadows.
 
 ## Sprites from code
 
-A sprite's image can be changed from code that runs between frames, such as a flow (see [C# in a game](../concepts/csharp.md#code-that-is-not-a-system)). `World.SetSpriteImage` takes the image and, for a sprite sheet, the name of the slice the Sprite Editor gave it:
+Change a sprite's image from code that runs between frames, such as a flow (see [C# in a game](../concepts/csharp.md#code-that-is-not-a-system)):
 
 ```csharp
 // coin: the sprite's entity.
@@ -189,9 +168,9 @@ flow.World.SetSpriteImage(coin, coins, "coins_3");   // a slice by its name
 flow.World.SetSpriteImage(coin, coins);              // or the whole image
 ```
 
-`World.SpriteImage(entity)` says which image a sprite draws, and `World.SpriteSize(entity)` the size its image gives it in world units. To play frames, load an `.anim` clip with `context.Assets.LoadClip(Addresses.Sprites.Walk)` once it is addressable, and play it with the sprite's Animator.
+`World.SpriteImage(entity)` returns the image a sprite draws, and `World.SpriteSize(entity)` its size in world units.
 
-A sprite's Sorting Layer and Order in Layer are the engine's `SortingOrder` component, which every sprite carries, as its `layer` and `order` fields. Find a layer's identity by its name with `World.SortingLayerNamed`, and write it as any engine component's field (see [How C# sees a Rust component](../concepts/rust.md#how-c-sees-a-rust-component)):
+The Sorting Layer and Order in Layer are the `layer` and `order` fields of the `SortingOrder` component. `World.SortingLayerNamed` finds a layer by name. Write the fields as for any engine component (see [How C# sees a Rust component](../concepts/rust.md#how-c-sees-a-rust-component)):
 
 ```csharp
 // In a plugin's Build: every entity with a Ghost component is drawn on the Foreground layer.
@@ -214,8 +193,20 @@ schedule.Add("Ghosts in front", [sorting.Write(), ghost.Read()], context =>
 });
 ```
 
+## Notes
+
+- A sprite on a removed sorting layer shows the layer in amber and draws on Default.
+- If you remove a slice, sprites that drew it draw the whole image, and the log says so.
+
 ## In the Scripting API
 
 - [World](../../api/abyss.core.world.md): [SetSpriteImage](../../api/abyss.core.world.md#setspriteimage), [SpriteImage](../../api/abyss.core.world.md#spriteimage), [SpriteSize](../../api/abyss.core.world.md#spritesize) and [SortingLayerNamed](../../api/abyss.core.world.md#sortinglayernamed).
-- [SpriteSheet](../../api/abyss.core.spritesheet.md), [SpriteSlice](../../api/abyss.core.spriteslice.md) and [SpriteMode](../../api/abyss.core.spritemode.md): an image's slices, as its sidecar keeps them.
-- [SortingLayers](../../api/abyss.core.sortinglayers.md), [SortingLayer](../../api/abyss.core.sortinglayer.md) and [SortAxis](../../api/abyss.core.sortaxis.md): the project's sorting layers and the axis between two sprites.
+- [SpriteSheet](../../api/abyss.core.spritesheet.md), [SpriteSlice](../../api/abyss.core.spriteslice.md) and [SpriteMode](../../api/abyss.core.spritemode.md): an image's slices.
+- [SortingLayers](../../api/abyss.core.sortinglayers.md), [SortingLayer](../../api/abyss.core.sortinglayer.md) and [SortAxis](../../api/abyss.core.sortaxis.md): sorting layers and the Sort Axis.
+
+## See also
+
+- [Tilemaps](tilemaps.md)
+- [2D cameras](cameras-2d.md)
+- [2D lights](lights-2d.md)
+- [Animation clips](../animation/clips.md)

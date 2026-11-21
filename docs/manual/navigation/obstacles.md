@@ -1,49 +1,47 @@
 # Obstacles
 
-An obstacle is something agents go around while the game plays: a crate pushed into a doorway, a door that closes, a car that parks. This page covers the Nav Mesh Obstacle 3D and its twin in 2D, the two ways agents go around it, and how an obstacle that moves is followed.
+An obstacle is something agents go around during Play, such as a crate pushed into a doorway or a parked car.
 
 ## Nav Mesh Obstacle 3D
 
-A Nav Mesh Obstacle 3D is a box or an upright cylinder, placed and scaled by its entity. It acts only while the game plays, on every [navmesh](navmeshes.md) it stands on.
+A Nav Mesh Obstacle 3D is a box or an upright cylinder, placed and scaled by its entity. It acts during Play on every [navmesh](navmeshes.md) it stands on.
 
-| Field | What it does |
+| Property | Description |
 | --- | --- |
-| **Shape** | **Box**, turned as its entity is about the up axis, or **Cylinder**, upright. **Box** at first. |
-| **Center** | Its middle, from its entity's, in the entity's units. |
-| **Size** | The box's size each way, in the entity's units. 1 each way at first. |
-| **Radius** | The cylinder's radius, in the entity's units. 0.5 at first. |
-| **Height** | The cylinder's height, in the entity's units. 2 at first. |
-| **Carve** | Whether it is cut out of the navmesh, so paths are planned around it rather than only steered around. Off at first. |
-| **Move Threshold** | How far it moves, in meters, before it counts as moving. 0.1 at first. |
-| **Time To Stationary** | How long it stands still, in seconds, before it is cut out of the navmesh. 0.5 at first. |
-| **Carve Only Stationary** | Whether it is cut out only while it stands still. Off, it is cut out again each time it moves, which costs more. On at first. |
-
-A box turns with its entity about the up axis alone, as the navmesh is cut seen from above.
+| **Shape** | **Box**, which rotates with its entity about the up axis only, or **Cylinder**, which stays upright. Default **Box**. |
+| **Center** | Its center relative to the entity's, in the entity's units. |
+| **Size** | The box's size on each axis. Default 1 × 1 × 1. |
+| **Radius** | The cylinder's radius. Default 0.5. |
+| **Height** | The cylinder's height. Default 2. |
+| **Carve** | Cuts it out of the navmesh, so paths go around it. Off by default. |
+| **Move Threshold** | How far it moves, in meters, before it counts as moving. Default 0.1. |
+| **Time To Stationary** | How long it stands still, in seconds, before it's cut out. Default 0.5. |
+| **Carve Only Stationary** | Cuts it out only while it stands still. On by default. |
 
 ## Nav Mesh Obstacle 2D
 
-A Nav Mesh Obstacle 2D is the same for a [navmesh in 2D](navmeshes.md#nav-mesh-surface-2d): a box or a circle on the XY plane, placed, turned and scaled by its entity. Its **Shape** is **Box**, turned as its entity is about Z, or **Circle**, its **Radius** scaled by the larger of its entity's X and Y. It has no **Height**; its other fields are the 3D one's, and it is steered around and cut out as below.
+A Nav Mesh Obstacle 2D does the same on a [2D navmesh](navmeshes.md#nav-mesh-surface-2d). Its **Shape** is **Box**, which rotates with its entity about Z, or **Circle**, whose **Radius** scales by the larger of its entity's X and Y scale. It has no **Height**. Its other properties are those of the 3D obstacle.
 
 ## Steered around
 
-An obstacle that does not carve is steered around: the [agents](agents.md) near it turn aside as they turn aside for each other, by their **Avoidance**. Their paths still go through it, so an obstacle that fills a doorway sends no agent another way: carve it for that.
+Without **Carve**, [agents](agents.md) steer around the obstacle by their **Avoidance**, as they do around each other. Their paths still go through it, so an obstacle in a doorway doesn't send agents another way. Steering suits things that keep moving, such as a rolling barrel.
 
-Agents steer around an obstacle as a circle, a box as wide as its longer side, so a long thin obstacle is given more room than it takes. Steering suits what moves all the time, such as a rolling barrel or another vehicle.
+Agents steer around an obstacle as a circle, so a long, thin box gets more room than it takes.
 
 ## Carving
 
-With **Carve** on, the obstacle is cut out of the navmesh once it has stood still for **Time To Stationary**. The hole is grown by the agent's radius, as walls are, so agents keep clear of its edges. Paths are planned around it, and a doorway it fills is no longer a way through: an agent sent beyond finds another way, or gets as close as it can.
+With **Carve** on, the obstacle is cut out of the navmesh after it has stood still for **Time To Stationary**. The hole grows by the agent's radius, as walls do. Paths go around it, and a doorway it fills is blocked, so agents find another way or get as close as they can.
 
-Only the [tiles](navmeshes.md#the-navmesh-file) the obstacle covers are built again, so cutting one in costs little even in a large level. A navmesh holds up to 256 obstacles cut in at once.
+Only the [tiles](navmeshes.md#the-navmesh-file) the obstacle covers are rebuilt, so carving is cheap even in a large level. A navmesh holds up to 256 carved obstacles.
 
 ## Obstacles that move
 
-An obstacle is moving once it has gone farther than **Move Threshold** from where it last stood still. Then:
+An obstacle counts as moving once it's farther than **Move Threshold** from where it last stood still.
 
-- With **Carve Only Stationary** on, its cut is taken out, and it is steered around until it has stood still for **Time To Stationary** again, when it is cut out where it is then.
-- With **Carve Only Stationary** off, it is cut out again where it is each time it moves past **Move Threshold**. Paths follow it closely, at the cost of building tiles again as it goes.
+- With **Carve Only Stationary** on, its cut is removed and agents steer around it until it stands still again for **Time To Stationary**.
+- With it off, the obstacle is cut out again each time it moves past **Move Threshold**. Paths follow it closely, but rebuilding tiles costs more.
 
-Move an obstacle by moving its entity. Its fields can change while the game plays too, so a gate, here with a `Gate` component of your own, can carve only while it is shut:
+To move an obstacle, move its entity. You can also change its properties during Play. This gate, with a `Gate` component of your own, carves only while it's shut:
 
 ```csharp
 [AbyssSystem]
@@ -54,14 +52,14 @@ private static void Block(ref NavMeshObstacle3D obstacle, in Gate gate)
 }
 ```
 
-What obstacles cut lasts only while the game plays. When it stops, each navmesh is read again from its file, as it was baked.
+When Play stops, each navmesh reloads from its file without the carving.
 
-## Seen in the Scene view
+## In the Scene view
 
-A picked obstacle is drawn as its shape where its entity puts it, on the XY plane in 2D: orange when **Carve** is on, gray-blue otherwise. The Navigation window's **Show Agents** draws every obstacle, not only those picked.
+A selected obstacle is drawn as its shape, orange when **Carve** is on and gray-blue otherwise. The Navigation window's **Show Agents** draws every obstacle.
 
-## In the Scripting API
+## See also
 
-- [NavMeshObstacle3D](../../api/abyss.navigation.navmeshobstacle3d.md): something agents go around, with [NavMeshObstacleShape3D](../../api/abyss.navigation.navmeshobstacleshape3d.md).
-- [Navigation3D](../../api/abyss.navigation.navigation3d.md): its `Carved` count, how many obstacles are cut out while the game plays.
-- [NavMeshObstacle2D](../../api/abyss.navigation.navmeshobstacle2d.md), with [NavMeshObstacleShape2D](../../api/abyss.navigation.navmeshobstacleshape2d.md), and [Navigation2D](../../api/abyss.navigation.navigation2d.md): the same in 2D.
+- [Navmeshes](navmeshes.md)
+- [Agents](agents.md)
+- Scripting API: [NavMeshObstacle3D](../../api/abyss.navigation.navmeshobstacle3d.md), [NavMeshObstacle2D](../../api/abyss.navigation.navmeshobstacle2d.md), [Navigation3D](../../api/abyss.navigation.navigation3d.md) (its `Carved` count), [Navigation2D](../../api/abyss.navigation.navigation2d.md)

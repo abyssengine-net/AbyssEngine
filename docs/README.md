@@ -25,3 +25,23 @@ These files are the Abyss Manual, published at https://abyssengine.net/docs. The
 - The editor opens pages by their paths: Help's, each panel's page, and each component's page (`ManualViewModel` in the editor's code, and `[AbyssComponent(Page = ...)]` on a package's components). `ManualViewModelTests` and `ManualTests` check every page and heading they name, so a page moved or a heading reworded there is changed in the code too.
 
 `ManualTests` checks the tree against the files, every link and image, the code blocks' languages, and that only the tutorials name other engines.
+
+## Style
+
+People scan the manual to get something done. Keep it short and plain.
+
+- Start with one or two sentences: what this is and when you use it.
+- Use short sentences with one idea each. Write to the reader as "you", in the present tense. Contractions are fine.
+- Write tasks as numbered steps, one action per step. Put UI names in **bold**.
+- Put a component's settings in a table with the columns **Property** and **Description**. A description is one short sentence.
+- Explain only what the reader needs for the task. Put edge cases in a short **Notes** section at the end, or leave them out. Leave out how the engine works inside unless the page is about that.
+- Keep one topic per page. Split a page that grows past about 1,500 words.
+- End with **See also**: links to the pages a reader needs next.
+
+These habits make text harder to read. Rewrite them when you see them:
+
+- Contrasts like "a build error, not a runtime bug". Say what it is.
+- "Never", "always" and "at once" used for emphasis.
+- Lists of three added for rhythm, and sentences that hinge on a colon.
+- Chains of possessives, like "the game's project's settings". Write "your project settings".
+- Selling. Describe what the feature does and leave out praise for it.

@@ -1,32 +1,32 @@
 # A game's start, flows and services
 
-Not all of a game's code is systems. Some of it has to wait, such as a wave of enemies one after another, a download or signing in, and some of it happens once, as the game starts or stops. This page covers the order a game starts and stops in, the hooks a plugin has for each step, flows, async code on the engine thread, and the services a game keeps beside the world. [Code that is not a system](../concepts/csharp.md#code-that-is-not-a-system) introduces them.
+Plugin hooks run code as the game starts or stops, and flows run code that waits across frames, such as a wave of enemies or a download. Services hold objects the game keeps beside the world. [Code that is not a system](../concepts/csharp.md#code-that-is-not-a-system) introduces them.
 
 ## How a game starts and stops
 
 ### A game on its own
 
-1. The engine registers every component the game and its packages declare, opens the window and reads the project's settings.
-2. It builds the plugins: each package's, after the packages it needs, then the game's own. See [The order systems run in](systems.md#the-order-systems-run-in).
-3. It calls each plugin's `BeforeFirstScene`, one after another in the order they were built, waiting for each to finish before the next. The window shows an empty world meanwhile.
-4. It opens the first scene: the first one ticked in **File ▸ Build Settings...**, unless a plugin chose another.
-5. Once that scene is shown, or has failed to load, it calls each plugin's `Started`, then starts the flows, in the order they were added.
-6. Each frame, before the frame's systems run, the code waiting in an `await` whose wait is over goes on.
-7. When the game is asked to end, by `world.Application.Quit()`, the window's close button or Alt+F4, it finishes the frame, calls each plugin's `Stopping` with the world still there, ends its async code, and closes.
+1. The engine registers the game's and packages' components, opens the window and reads the project settings.
+2. It builds the plugins, packages first. See [The order systems run in](systems.md#the-order-systems-run-in).
+3. It calls each plugin's `BeforeFirstScene` in build order, and waits for each before the next. The window shows an empty world meanwhile.
+4. It opens the first scene ticked in **File ▸ Build Settings...**, unless a plugin picks another.
+5. Once that scene is shown, or has failed to load, it calls each plugin's `Started`, then starts the flows in the order they were added.
+6. Each frame, before the systems run, code whose `await` is over continues.
+7. When the game is asked to quit, by `world.Application.Quit()`, the window's close button or Alt+F4, it finishes the frame and calls each plugin's `Stopping` with the world still there. Then it ends its async code and closes.
 
 ### In the editor
 
-**Play** loads the game's C# afresh and does steps 2 to 6 with the scene open in the editor: `BeforeFirstScene` runs, but the scene that plays is the open one, so what it sets as the first scene is passed over. **Stop**, `world.Application.Quit()` from the game's code, or the scripts being built again while it plays, do step 7: `Stopping`, the async code ended, then the services the game added since Play disposed and the world put back as it was at Play.
+**Play** loads the game's C# fresh and runs steps 2 to 6 on the open scene. `BeforeFirstScene` runs, but any first scene it picks is ignored. **Stop**, `world.Application.Quit()`, or a rebuild of the scripts during Play runs step 7. The editor then disposes the services added since Play and puts the world back as it was.
 
-Plugins marked `[ExecuteAlways]` or `[EditorOnly]` run while the game is edited, so they start as the editor opens the game, and again each time it loads the game's scripts, which every Play does; they are stopped before each new load. `GameStart.InEditor` is true for every plugin the editor starts, and `world.GameMode` says whether the game is being edited, playing or paused.
+Plugins marked `[ExecuteAlways]` or `[EditorOnly]` run while you edit. They start when the editor loads the game's scripts, which every Play does, and stop before each new load. `GameStart.InEditor` is true for every plugin the editor starts. `world.GameMode` says whether the game is being edited, playing or paused.
 
 ### In a browser
 
-A game in a browser runs until its page is closed. `world.Application.Quit()` ends nothing a player sees there (`world.Application.CanQuit` is false), and nothing of the game runs as the page closes, so `Stopping` is not called. Save what the player changes when it changes, rather than only as the game stops.
+A browser game runs until its page closes. `world.Application.Quit()` does nothing there (`world.Application.CanQuit` is false), and `Stopping` isn't called when the page closes. Save the player's changes as they happen.
 
 ## A plugin's hooks
 
-`IPlugin` has three hooks besides `Build`. Each is optional: a plugin that does not write one costs nothing for it. Each runs between frames on the engine thread, where the world is the code's own, never in the middle of the systems.
+`IPlugin` has three optional hooks besides `Build`. Each runs between frames on the engine thread, where your code has the world to itself.
 
 ```csharp
 using System.Net.Http;
@@ -60,19 +60,19 @@ public sealed class Online : IPlugin
 }
 ```
 
-| Hook | When it runs | What it is for |
+| Hook | When it runs | Use it for |
 | --- | --- | --- |
-| `Task BeforeFirstScene(GameStart start)` | Before the first scene is read, each plugin's in turn, each awaited before the next. | Reading a save, signing in, fetching what the game is set up with, choosing the first scene. It may await. |
-| `void Started(World world)` | Once the first scene is shown, before the flows start. | What needs the first scene's entities. |
-| `void Stopping(World world)` | As the game stops, before its async code is ended, with the world as the game left it. | Saving, signing out, closing what the game opened. It cannot await. |
+| `Task BeforeFirstScene(GameStart start)` | Before the first scene loads, each plugin's awaited before the next. | Reading a save, signing in, fetching setup data, choosing the first scene. It can await. |
+| `void Started(World world)` | Once the first scene is shown, before the flows start. | Work that needs the first scene's entities. |
+| `void Stopping(World world)` | As the game stops, before its async code ends. | Saving, signing out, closing what the game opened. It can't await. |
 
-`GameStart` gives the hook what a flow has (see [Flows](#flows)): the world, the `Stopping` token, assets, scenes, packs and the waits. Its `FirstScene` is the scene the game opens, by its key: `Addresses.Scenes.Title`, or a key made from an identity kept in a save, `SceneAddress.FromId(id)`. Null opens no scene. A later plugin's choice replaces an earlier one's.
+`GameStart` has what a [flow](#flows) has, such as the world, the `Stopping` token, assets, scenes, packs and the waits. Set its `FirstScene` to a scene's key, such as `Addresses.Scenes.Title`, or to `SceneAddress.FromId(id)` for an id kept in a save. Null opens no scene. A later plugin's choice replaces an earlier one's.
 
-A hook that throws is written to the Logs panel, `Online could not start: ...` or `could not stop`, and the next plugin's hook runs all the same.
+A hook that throws is logged as `Online could not start: ...` or `could not stop`, and the next plugin's hook still runs.
 
 ## Flows
 
-A flow is an async method that goes on over frames, added in `Build`. It starts once the game has started, after every plugin's `Started`, and is ended with the game. A flow added after that, from a hook, starts at once.
+A flow is an async method that runs over many frames. Add it in `Build`. It starts after every plugin's `Started` and ends with the game. A flow added later, from a hook, starts right away.
 
 ```csharp
 schedule.AddFlow("Waves", static async flow =>
@@ -91,36 +91,36 @@ schedule.AddFlow("Waves", static async flow =>
 });
 ```
 
-A flow has `World`, `Stopping`, `Assets`, `Scenes`, `Packs` and its `Name`, and waits with these:
+A flow has `World`, `Stopping`, `Assets`, `Scenes`, `Packs` and `Name`, and these waits:
 
-| Wait | Comes back |
+| Wait | Returns |
 | --- | --- |
 | `NextFrame()` | At the next frame, before its systems run. |
-| `Seconds(seconds)` | After that many seconds of the game's time, which stands still while it is paused and follows the time scale. |
-| `Until(() => ...)` | Once the function says true, asked once a frame. |
-| `Loaded(id)` | Once a prefab, mesh, material, image or sound clip has loaded or failed, saying which (`AssetState`); for a scene, `Active`, `Ready` for one held, or `None` for one that failed (`SceneState`). |
+| `Seconds(seconds)` | After that many seconds of game time, which stops while paused and follows the time scale. |
+| `Until(() => ...)` | Once the function returns true. It's checked once a frame. |
+| `Loaded(id)` | Once a prefab, mesh, material, image or sound clip has loaded or failed, with its `AssetState`. For a scene, its `SceneState`: `Active`, `Ready` for a held scene, or `None` if it failed. |
 | `Unloaded(scene)` | Once the scene is gone. |
-| `AnimationEvent<T>(animator)` | With the next event of type `T` a clip fires on the animator. |
-| `Play(animator, clip)` | Once the clip has played to its end (true), or was stopped, replaced or refused (false). |
-| `Ended(action)` | Once an action that `world.Play` gave has ended. |
-| `Rebind(input, action)` | With what the player pressed for an action, or null where they canceled; see [Rebinding](../input/actions.md#rebinding). |
-| `Prepare(...)` | Once what the game will draw has been drawn once out of sight and is ready, so it holds no frame up later. |
+| `AnimationEvent<T>(animator)` | With the next event of type `T` that a clip fires on the animator. |
+| `Play(animator, clip)` | True once the clip plays to its end, or false if it was stopped, replaced or refused. |
+| `Ended(action)` | Once an action from `world.Play` has ended. |
+| `Rebind(input, action)` | With what the player pressed for an action, or null if they canceled. See [Rebinding](../input/actions.md#rebinding). |
+| `Prepare(...)` | Once what the game will draw has been drawn once out of sight, so it won't hold up a frame later. |
 
-Between waits a flow changes the world directly: `flow.World.Instantiate`, `flow.Scenes.Load`, `flow.World.SetLayer`, or a command buffer of its own from `flow.World.CreateCommandBuffer()`, applied with `flow.World.Apply`. What a flow throws is written to the Logs panel as `the flow Waves failed: ...`; one that ends because the game stopped says nothing.
+Between waits, a flow changes the world directly, such as with `flow.World.Instantiate`, `flow.Scenes.Load` or `flow.World.SetLayer`, or applies its own buffer from `flow.World.CreateCommandBuffer()` with `flow.World.Apply`. An exception in a flow is logged as `the flow Waves failed: ...`. A flow that ends because the game stopped logs nothing.
 
 ## Async code on the engine thread
 
-Whatever a hook or a flow awaits, the code after the `await` runs on the engine thread, once a frame before the systems. The work itself, such as a web request, goes on wherever .NET runs it; only what follows comes back, and it may spawn, load and write as freely as the code before the `await`.
+Whatever a hook or flow awaits, the code after the `await` runs on the engine thread, once a frame before the systems, so it can change the world freely. The awaited work itself, such as a web request, runs wherever .NET runs it.
 
-- `flow.Seconds` waits the game's time. `await Task.Delay(...)` waits real time, and goes on while the game is paused.
+- `flow.Seconds` waits in game time. `await Task.Delay(...)` waits in real time, and keeps going while the game is paused.
 - `await Task.Run(...)` runs work on another thread and comes back with the result.
-- `ConfigureAwait(false)` tells .NET not to come back to the engine thread, so code after it must not touch the world. Leave it out of game code.
-- **It stops with the game.** The `Stopping` token, the same as `start.Stopping`, `flow.Stopping` and `schedule.Stopping`, is canceled as the game stops, and nothing the game's code was waiting for comes back after that: no line of a stopped game runs against a world that has been put back. Pass the token to what takes one, as `HttpClient` does, so the work itself stops too.
-- What an `async void` method throws after an `await` is written to the Logs panel. A `Task` started and never awaited that fails says nothing, so await what you start.
+- `ConfigureAwait(false)` doesn't come back to the engine thread, so code after it must not touch the world. Leave it out of game code.
+- The `Stopping` token, the same as `start.Stopping`, `flow.Stopping` and `schedule.Stopping`, is canceled as the game stops. Nothing the game awaits comes back after that. Pass the token to anything that takes one, such as `HttpClient`, so the work stops too.
+- An exception from an `async void` method after an `await` is logged. A `Task` you don't await fails without a message, so await what you start.
 
 ### A system cannot wait
 
-A system's context exists only while the system runs, so a system cannot start async code. When a system sees something that needs time, it records it in a resource, and a flow waits for that:
+A system's context exists only while it runs, so a system can't start async code. Have the system set a resource, and a flow wait for it:
 
 ```csharp
 ResourceType<Doorbell> bell = world.RegisterResource<Doorbell>();
@@ -149,28 +149,34 @@ schedule.AddFlow("Answer", async flow =>
 });
 ```
 
-Between frames, `world.ResourceValue(resource)` reads and writes a resource in place, and `world.Settings<T>()` a project's settings.
+Between frames, `world.ResourceValue(resource)` reads and writes a resource in place, and `world.Settings<T>()` gives you a project's settings.
 
 ## Services
 
-`world.Services` holds objects a game keeps that are not ECS data, such as an `HttpClient`, a connection or a store's SDK: one of each type, found by the type.
+`world.Services` holds objects a game keeps outside the ECS, such as an `HttpClient` or a store's SDK, one of each type.
 
-| Call | What it does |
+| Call | Description |
 | --- | --- |
-| `Add(service)` | Adds it, found by its type from then on. Throws if there is one of that type already. |
-| `Get<T>()` | The service of type `T`; throws if there is none. |
-| `TryGet<T>(out T? service)` | The same, false where there is none. |
-| `Remove<T>()` | Takes it away; disposing it is up to you. |
+| `Add(service)` | Adds it. Throws if there's already one of that type. |
+| `Get<T>()` | The service of type `T`. Throws if there's none. |
+| `TryGet<T>(out T? service)` | The same, but returns false if there's none. |
+| `Remove<T>()` | Removes it. Disposing it is up to you. |
 
-A plugin adds what it makes in `Build`, and other code finds it: another plugin, a hook through `start.World.Services` or its `world`, a flow through `flow.World.Services`, and a system through `context.Services`. Packages give theirs the same way: Physics 2D is `context.Services.Get<Physics2D>()`. Adding and finding are safe from any thread, and a service used from several threads at once must be safe for that itself, as `HttpClient` is. A parallel system's slices cannot reach services; get what the slices need before the loop.
+A plugin adds its services in `Build`. A hook finds them through `start.World.Services` or its `world`, a flow through `flow.World.Services`, and a system through `context.Services`. Packages add theirs the same way, such as `context.Services.Get<Physics2D>()`. Adding and finding are thread-safe, but a service used from several threads must be thread-safe itself, as `HttpClient` is. A parallel system's slices can't reach services, so get what they need before the loop.
 
-In the editor, Stop takes away what the game added since Play, the last first, disposing each one that is `IDisposable`, so the next Play adds them afresh.
+In the editor, Stop removes the services the game added since Play, last first, and disposes each `IDisposable` one.
 
 ## In the Scripting API
 
 - [IPlugin](../../api/abyss.core.iplugin.md): `Build` and the three hooks.
-- [GameStart](../../api/abyss.core.gamestart.md): what `BeforeFirstScene` is given, and the first scene.
-- [Flow](../../api/abyss.core.flow.md) and [GameCode](../../api/abyss.core.gamecode.md): code that waits across frames, and what it can wait for.
-- [Services](../../api/abyss.core.services.md): the objects a game keeps beside the world.
-- [GameApplication](../../api/abyss.core.gameapplication.md): `Quit`, and whether the game plays in the editor or a browser.
+- [GameStart](../../api/abyss.core.gamestart.md): what `BeforeFirstScene` gets, and the first scene.
+- [Flow](../../api/abyss.core.flow.md) and [GameCode](../../api/abyss.core.gamecode.md): code that waits across frames, and its waits.
+- [Services](../../api/abyss.core.services.md): objects a game keeps beside the world.
+- [GameApplication](../../api/abyss.core.gameapplication.md): `Quit`, and whether the game runs in the editor or a browser.
 - [GameMode](../../api/abyss.core.gamemode.md): whether the game is being edited, playing or paused.
+
+## See also
+
+- [Systems and schedules](systems.md)
+- [C# in a game](../concepts/csharp.md)
+- [Player preferences](preferences.md)

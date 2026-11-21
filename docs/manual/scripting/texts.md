@@ -1,6 +1,6 @@
 # Texts
 
-A `SharedText` field holds a string of any length in a component or a list's item: a sign's caption, a character's line, a quest's description. This page covers declaring one, making and reading texts, how long a text lives, and how the editor and scenes keep them.
+A `SharedText` field holds a string of any length in a component or a list item, such as a sign's caption or a quest's description.
 
 ## Declaring a text field
 
@@ -17,9 +17,9 @@ public partial struct Sign
 }
 ```
 
-A component is plain data, copied as bytes, so it cannot hold a C# `string`. A `SharedText` is eight bytes, a handle to a string the engine keeps. A new component's text is empty. A [list](lists.md)'s item can hold one as a component can.
+A component is plain data, so it can't hold a C# `string`. A `SharedText` is an eight-byte handle to a string the engine keeps. A new component's text is empty. A [list](lists.md) item can hold one too.
 
-For a short text that never runs past a known length, a `FixedText32` up to `FixedText256` field holds its bytes in the component itself, and reading it needs nothing else. Use a `SharedText` for text of any length, or for text many entities share: equal strings share one copy.
+For short text with a known maximum length, a `FixedText32` to `FixedText256` field keeps the bytes in the component itself. Use `SharedText` for text of any length, or text many entities share, since equal strings share one copy.
 
 ## Making and reading a text
 
@@ -37,36 +37,40 @@ public static partial class Labels
 }
 ```
 
-A text never changes. To change what a component says, make another text and put it there. Making a string that is held already gives the same handle, so a hundred signs saying `Exit` hold one copy. A component copied, by a plain assignment in C# or by Duplicate, shares its text with the copy, and both read it.
+Texts are immutable. To change what a component says, make a new text and assign it. Making a string that's already held returns the same handle, so a hundred signs saying `Exit` share one copy. Copying a component, in C# or with Duplicate, shares its text with the copy.
 
-A system with `Parallel = true` cannot make or read a text in its slices: the build refuses `context.Text` and `context.TextOf` there (`ABYSS018`). Make the texts in a system of its own that runs next.
+A system with `Parallel = true` can't make or read texts in its slices. The build reports `context.Text` and `context.TextOf` there (`ABYSS018`). Make the texts in a separate system that runs next.
 
-An empty string is `SharedText.Empty`, which needs no making and reads as empty.
+`SharedText.Empty` is the empty string, and needs no making.
 
 ## How long a text lives
 
-A text lives while a component or a list's item holds it. At a frame's edge, every so often, the engine lets go of the texts nothing holds. A text is never let go of in the frame it was made in, so one made and given to an entity by a command in the same frame is held by then.
+A text lives while a component or a list item holds it. Every so often, between frames, the engine frees the texts nothing holds. A text is kept through the frame it was made in, so one that a command gives to an entity in the same frame is held by then. In the editor, Play's snapshot and the undo history also hold texts.
 
-The editor holds what it keeps too: Play's snapshot holds the texts the scene had, so Stop puts them back, and so does what an undo puts back.
-
-A handle kept anywhere else, in a field of a class, a static or a resource, is not held. Once its text is let go of, `world.TextOf` throws an `AbyssException` saying it is gone, and `world.TryTextOf` returns null. Keep the `string` there, and make the text when it goes into a component. The build refuses a `SharedText` in a resource, an animation event, a project's settings, a data asset or a window's state (`ABYSS041`), none of which holds a text.
+A handle kept anywhere else, such as a class field, a static or a resource, doesn't hold its text. Once the text is freed, `world.TextOf` throws an `AbyssException` saying it's gone, and `world.TryTextOf` returns null. Keep the `string` there instead, and make the text when it goes into a component. The build reports a `SharedText` in a resource, an animation event, project settings, a data asset or a window's state (`ABYSS041`).
 
 ## In the editor and scenes
 
-The Inspector shows a text as a box to type in, as it shows a fixed text, with room for 16,384 bytes. What you type is given when you leave the box, as one change, and Ctrl+Z gives back what it said. With several entities picked, each is given the text.
+The Inspector shows a text as a text box, like a fixed text, with room for 16,384 bytes. What you type applies when you leave the box, as one change that Ctrl+Z undoes. With several entities selected, each gets the text.
 
-A scene's file writes a text as its string, and leaves out an empty one:
+A scene file writes a text as its string, and leaves out an empty one:
 
 ```json
 "Sign": { "Size": 2, "Caption": "Mind the gap" }
 ```
 
-A fixed text is written the same way. A list's item writes its text under the item's place, `"[0].Said": "Hi"`. A plain string in a scene is also how an enum's value is written, `"Hidden"`; a load reads it by the field it is given to, so a text field takes it as its text. A prefab's instance writes a text only where it says something other than the prefab, marked in the Inspector to revert or apply as any field is. A scene's image, in a built game, keeps each string once, and makes the texts as the scene is built.
+A fixed text is written the same way. A list item writes its text under the item's index, such as `"[0].Said": "Hi"`. A prefab instance writes a text only where it differs from the prefab, and you revert or apply it in the Inspector like any field.
 
-When the game's code is built again, a text field keeps its text by its name. A field changed from a `FixedText64` to a `SharedText` keeps what it says, and one changed back keeps as much as fits. A component no code declares any more, its script broken or gone, keeps its texts until the code is back. A text is not a curve an animation clip can key, nor a value a condition reads.
+When you rebuild the game's code, a text field keeps its text by name. Changing a field from `FixedText64` to `SharedText` keeps its text, and changing it back keeps as much as fits. A component whose code is broken or gone keeps its texts until the code is back. Animation clips can't key a text, and conditions can't read one.
 
 ## In the Scripting API
 
 - [SharedText](../../api/abyss.core.sharedtext.md): a text a component holds.
 - [World](../../api/abyss.core.world.md): `Text`, `TextOf` and `TryTextOf`.
 - [SystemContext](../../api/abyss.core.systemcontext.md): `Text` and `TextOf`, for a system.
+
+## See also
+
+- [Lists](lists.md)
+- [C# in a game](../concepts/csharp.md)
+- [The Inspector](../editor/inspector.md)

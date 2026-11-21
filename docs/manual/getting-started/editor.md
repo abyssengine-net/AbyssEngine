@@ -1,89 +1,93 @@
 # The editor's windows
 
-A tour of the editor: where its panels are, what each is for, the shortcuts that open them, how to play your game and move around the Scene view, where the settings windows are, and how to reach this manual from the editor.
+A tour of the editor's panels, menus and shortcuts, and where its settings are.
 
 ## The default layout
 
 | Where | Panels |
 | --- | --- |
 | Left | **Hierarchy** |
-| Middle | **Scene** and **Game**, as tabs, Scene in front |
-| Right, the full height | **Inspector** |
-| Along the bottom, under the Hierarchy and the Scene | **Project**, **Logs**, **Audio** and **Animator**, as tabs, Project in front |
+| Middle | **Scene** and **Game**, as tabs |
+| Right, full height | **Inspector** |
+| Bottom, under the Hierarchy and Scene | **Project**, **Logs**, **Audio** and **Animator**, as tabs |
 
-The other panels start closed, and open from the **Window** menu or as you open what they edit.
+Other panels open from the **Window** menu, or when you open something they edit.
 
-Drag a panel's tab to dock it somewhere else, or out of the editor into a window of its own. The button on a tab closes the panel, and the Window menu brings it back. **Window ▸ Reset Layout** puts the default layout back. The editor opens as you closed it, panels and settings windows included. The line along the bottom says what it is busy with, such as files importing or a build.
+Drag a panel's tab to dock it somewhere else, or out of the editor into its own window. To close a panel, click the button on its tab. The **Window** menu opens it again, and **Window ▸ Reset Layout** restores the default layout. The editor reopens as you left it, with its panels and settings windows.
+
+The status line along the bottom shows what the editor is busy with, such as importing files or building.
 
 ## The menus
 
-| Menu | What is in it |
+| Menu | Contents |
 | --- | --- |
-| **File** | New Scene, Open Scene, Save Scene, Save Scene As, Build Settings, Refresh (builds your scripts again), Quit |
-| **Edit** | Undo and Redo; Cut, Copy, Paste, Rename, Duplicate, Delete and Select All, for whatever is picked; Play, Pause and Step; Preferences; Project Settings |
-| **Entity** | Create Empty, Create Empty Child, and menus of what to make: 3D Object, 2D Object, Light, Audio, Effects, UI and Camera |
-| **Tools** | Commands your game's code and its packages add |
-| **Window** | Every panel, Addressables, Package Manager, windows packages add, and Reset Layout |
-| **Help** | Manual (F1) and Scripting API, which open this manual at the editor's version; About, with the versions the editor runs on |
+| **File** | New Scene, Open Scene, Save Scene, Save Scene As, Build Settings, Refresh (rebuilds your scripts) and Quit |
+| **Edit** | Undo, Redo, Cut, Copy, Paste, Rename, Duplicate, Delete, Select All, Play, Pause, Step, Preferences and Project Settings |
+| **Entity** | Create Empty, Create Empty Child, and the 3D Object, 2D Object, Light, Audio, Effects, UI and Camera menus |
+| **Tools** | Commands added by your code and packages |
+| **Window** | Every panel, Addressables, Package Manager, windows added by packages, and Reset Layout |
+| **Help** | Manual (F1), Scripting API, and About with the editor's versions |
 
-The Play controls are in the middle of the menu bar, and **Sign In** is at its right end (see [Sign in](install.md#sign-in)).
+The Play controls are in the middle of the menu bar. **Sign In** is at its right end. See [Sign in](install.md#sign-in).
 
 ## The manual from the editor
 
-**Help ▸ Manual** and **Help ▸ Scripting API** open this manual at the version of your editor. In the Inspector, the **?** at the right end of a component's header opens the component's page, and F1 opens the page of whatever the pointer is over: a component, a panel or a window. A built-in component without a page of its own yet opens the page on [components](../concepts/ecs.md#components).
+**Help ▸ Manual** and **Help ▸ Scripting API** open this manual at your editor's version.
 
-A component of your own has a **?** once it names a page, either a whole address or a path in this manual (see [Declaring a component](../concepts/csharp.md#declaring-a-component)). A component of an official package without a page of its own opens its page in the Scripting API.
+In the **Inspector**, the **?** at the right of a component's header opens the component's page. F1 opens the page of whatever is under the pointer, such as a component, a panel or a window. A built-in component without its own page opens [Components](../concepts/ecs.md#components).
+
+Your own component shows a **?** once it names a page. See [Declaring a component](../concepts/csharp.md#declaring-a-component). An official package's component without its own page opens its Scripting API page.
 
 ## Play, Pause and Step
 
-| Button | Shortcut | What it does |
+| Button | Shortcut | Description |
 | --- | --- | --- |
-| **Play** | Ctrl+P | Plays the game in the Game panel. Pressed again, stops it and puts the scene back as it was. |
-| **Pause** | Ctrl+Shift+P | Holds the playing game on one frame. |
-| **Step** | Ctrl+Alt+P | Moves a paused game on by one frame. Pressed while editing, starts the game held on its first frame. |
+| **Play** | Ctrl+P | Plays the game in the **Game** panel. Press it again to stop and put the scene back. |
+| **Pause** | Ctrl+Shift+P | Holds the game on one frame. |
+| **Step** | Ctrl+Alt+P | Moves a paused game on by one frame. While editing, it starts the game paused on its first frame. |
 
-While the game plays, the editor is tinted dark orange, as a reminder that changes made then do not last.
+While the game plays, the editor is tinted dark orange. Changes you make during Play are undone when you stop.
 
 ## The panels
 
 ### Scene
 
-Your view of the scene, through the editor's own camera. Click something to pick it, or drag a rectangle to pick everything in it. The row along the top holds the Move, Rotate, Scale and Rect tools, where the handle sits and how it turns, the magnet for snapping, and how the scene is drawn: Sky, Lighting, Grid, Bones, **2D** and the draw modes. The gizmo in the top-right corner shows which way the view faces. See [The Scene view](../editor/scene-view.md).
+Your view of the scene through the editor's camera. Click an entity to select it. The toolbar holds the Move, Rotate, Scale and Rect tools, snapping and the draw options. See [The Scene view](../editor/scene-view.md).
 
 ### Game
 
-The game, through the cameras in its scene. The row along the top picks the size the game is drawn at (**Automatic**, or a screen size), and holds **Maximize on Play**, Record for a video (Shift+F12), a screenshot button (F12) and **Mute Audio**. See [The Game view](../editor/game-view.md).
+The game, seen through its cameras. The toolbar sets the size it's drawn at, and holds **Maximize on Play**, Record (Shift+F12), screenshots (F12) and **Mute Audio**. See [The Game view](../editor/game-view.md).
 
 ### Hierarchy
 
-The entities of each open scene as a tree, under a band with the scene's name. Drag a row onto another to put it under that one. Right-click, or click **+**, for a menu of what to make. F2 renames, Ctrl+D duplicates and Delete deletes. The search box finds entities by name, or by component with `t:`, as in `t:Light`. An instance of a prefab is written in teal. See [The Hierarchy](../editor/hierarchy.md).
+The entities of each open scene, as a tree. Drag a row onto another to make it a child. Right-click, or click **+**, to create an entity. See [The Hierarchy](../editor/hierarchy.md).
 
 ### Inspector
 
-What is picked. For an entity, an active checkbox, a visibility eye and its name, then a section for each component, its **?** opening the component's page, and **Add Component** at the bottom. With several entities picked, an edit changes all of them. For a file picked in the Project panel, the Inspector shows its import settings, with **Apply** and **Revert**. See [The Inspector](../editor/inspector.md).
+The selected entity's components, with **Add Component** at the bottom. For a file selected in the **Project** panel, it shows the file's import settings. See [The Inspector](../editor/inspector.md).
 
 ### Project
 
-Your project's files: a tree of folders on the left, and the open folder's contents on the right, as tiles or a list. Its top folders are `assets`, `shaders` and `scripts`, and `rust` once it holds a file. Drag files in from your file manager to copy them into the open folder. Double-click a scene to open it, or a script to open it in your code editor. Click **+**, or right-click, for what you can make in the folder, such as a folder, a script or a scene. See [The Project panel](../editor/project-panel.md).
+Your project's files, with folders on the left and the open folder's contents on the right. Drag files in from your file manager to copy them into the project. See [The Project panel](../editor/project-panel.md).
 
 ### Logs
 
-Messages from the editor, the engine and your code. **Clear** is on the left, and the **Info**, **Warning** and **Error** filters on the right, each with its count. Click a line to see all of it.
+Messages from the editor, the engine and your code. **Clear** is on the left. The **Info**, **Warning** and **Error** filters on the right each show a count. Click a line to see all of it.
 
 ### Other panels
 
-| Panel | What it is for |
+| Panel | Description |
 | --- | --- |
-| **Audio** | The game's audio buses as a mixer's strips: a fader and meters for each, Solo and Mute, and its effects |
-| **Animator** | The animator controller of the picked entity, its states as rows; while the game plays, it lights the state playing |
-| **Animation** | Animation clips on a timeline of keys, with **Curves** for a graph of them and, for a UI element's clip, **Record** to key what you change; see [Animation clips](../animation/clips.md) |
-| **Sprite Editor** | Cutting an image into sprites, by a grid or automatically; the **Sprite Editor** button in an image's Inspector opens it |
-| **Tile Palette** | The tile set of the picked Tilemap, to pick the brush you paint with |
-| **Style Sheets** | The rules of the style sheets a UI document uses |
-| **Profiler** | Where each frame's time goes, recorded while it is open and its **Record** is on; see [The Profiler](../editor/profiler.md) |
-| **Version Control** | What changed since the last commit, committed with Git, and branches, Fetch, Pull and Push; see [Version Control](../editor/version-control.md) |
+| **Audio** | The game's audio buses as a mixer. See [Buses and effects](../audio/mixer.md). |
+| **Animator** | The selected entity's animator controller. See [The Animator](../animation/animator.md). |
+| **Animation** | Animation clips on a timeline. See [Animation clips](../animation/clips.md). |
+| **Sprite Editor** | Cuts an image into sprites. See [Sprites](../2d/sprites.md). |
+| **Tile Palette** | The tiles of the selected Tilemap, to paint with. See [Tilemaps](../2d/tilemaps.md). |
+| **Style Sheets** | The rules of a UI document's style sheets. See [Style sheets](../ui/style-sheets.md). |
+| **Profiler** | Where each frame's time goes. See [The Profiler](../editor/profiler.md). |
+| **Version Control** | Your changes, commits and branches in Git. See [Version Control](../editor/version-control.md). |
 
-Packages can add windows of their own, in the Window menu under the package's name. The Navigation package adds **Window ▸ Navigation ▸ Navigation**, which lists the navmesh surfaces and bakes them.
+Packages can add windows under their name in the **Window** menu, such as **Window ▸ Navigation ▸ Navigation**.
 
 ## Shortcuts that open panels
 
@@ -100,34 +104,43 @@ Packages can add windows of their own, in the Window menu under the package's na
 | Animator | Ctrl+9 |
 | Logs | Ctrl+Shift+C |
 
-Style Sheets, Tile Palette, Profiler and Version Control have no shortcut; open them from the Window menu.
+Style Sheets, Tile Palette, Profiler and Version Control have no shortcut. Open them from the **Window** menu.
 
 ## Moving around the Scene view
 
-| Do this in the Scene view | To |
+| Input | Action |
 | --- | --- |
-| Hold the right mouse button | Fly: the mouse turns the camera, W, A, S and D move it, E goes up and Q down, Shift goes five times faster, and the wheel changes the speed |
-| Alt and drag with the left button | Orbit round the pivot |
-| Drag with the middle button | Pan |
-| Alt and drag with the right button | Zoom in and out |
-| Turn the wheel | Zoom toward the pivot, or toward the pointer with Alt |
-| Arrow keys | Move the camera, while the Scene panel has the keyboard |
-| F | Frame what is picked |
-| 2 | Switch the 2D view on or off |
-| Keypad 5 | Switch between perspective and orthographic |
+| Hold the right mouse button | Fly. Move the mouse to turn, W, A, S and D to move, E to go up and Q down. Hold Shift to go five times faster, and turn the wheel to change speed. |
+| Alt + drag with the left button | Orbit around the pivot. |
+| Drag with the middle button | Pan. |
+| Alt + drag with the right button | Zoom. |
+| Mouse wheel | Zoom toward the pivot, or toward the pointer with Alt. |
+| Arrow keys | Move the camera while the Scene panel has focus. |
+| F | Frame the selection. |
+| 2 | Turn the 2D view on or off. |
+| Keypad 5 | Switch between perspective and orthographic. |
 
-The tools have keys too: W for Move, E for Rotate, R for Scale and T for Rect. Hold Ctrl while dragging a handle to snap it. See [The Scene view](../editor/scene-view.md#move-around) for the 2D view, the corner gizmo and snapping.
+The tools have keys too: W for Move, E for Rotate, R for Scale and T for Rect. Hold Ctrl while dragging a handle to snap it. See [Move around](../editor/scene-view.md#move-around).
 
 ## Settings windows
 
-| Window | Where | What it holds |
+| Window | Open with | Contents |
 | --- | --- | --- |
-| **Project Settings** | **Edit ▸ Project Settings…** | The game's settings, by page: Player, Input, Layers, Time, UI, Localization, Add-ons, Shader Variants, Version Control, Services (the [online project](../editor/online-projects.md) the game is linked to), and pages your code and packages add. Saved in `settings/`, for everyone on the project; the Add-ons page's Test Server is kept on your computer only. |
-| **Preferences** | **Edit ▸ Preferences…** | Your own settings: where the package registry is, where screenshots and videos go, and when scenes are backed up. See [Backups](../concepts/scenes-and-prefabs.md#backups). |
-| **Build Settings** | **File ▸ Build Settings…** (Ctrl+Shift+B) | The scenes in the build, the platform, and Build. See [Build and run your game](build.md). |
-| **Package Manager** | **Window ▸ Package Manager** | Packages from the Abyss Registry, your My Assets and the Store, to install, update and remove. |
-| **Addressables** | **Window ▸ Addressables** | The assets your code loads by name, their groups, and Build Packs. See [Assets, identities and addresses](../concepts/assets.md). |
+| **Project Settings** | **Edit ▸ Project Settings…** | Your game's settings, saved in `settings/` and shared with everyone on the project. Pages include Player, Input, Layers, Time, UI, Localization, Add-ons, Shader Variants, Version Control and Services (the [online project](../editor/online-projects.md)). Your code and packages can add pages. |
+| **Preferences** | **Edit ▸ Preferences…** | Your own settings, such as the package registry folder, where screenshots and videos go, and scene [backups](../concepts/scenes-and-prefabs.md#backups). |
+| **Build Settings** | **File ▸ Build Settings…** (Ctrl+Shift+B) | The scenes in the build, the platform, and **Build**. See [Build and run your game](build.md). |
+| **Package Manager** | **Window ▸ Package Manager** | Install, update and remove packages. See [Using packages](../packages/using.md). |
+| **Addressables** | **Window ▸ Addressables** | The assets your code loads by name, their groups, and **Build Packs**. See [Assets, identities and addresses](../concepts/assets.md). |
 
 ## On a Mac
 
-The menus are in the macOS menu bar: **Abyss Engine** (About, **Preferences…** with ⌘, and Quit), then File, Edit, Entity, Tools, Window and Help, where macOS adds its search of the menus. From macOS 26 their items have the system's symbols beside them, as the system's own apps' menus do. Cmd takes the place of Ctrl in every shortcut. Redo is ⌘⇧Z, Delete is ⌘⌫, and Enter renames. F1 and F12 are fn+F1 and fn+F12 unless macOS is set to use the F keys as standard function keys.
+The menus are in the macOS menu bar. The **Abyss Engine** menu holds About, **Preferences…** (⌘,) and Quit. File, Edit, Entity, Tools, Window and Help follow it.
+
+Cmd takes the place of Ctrl in every shortcut. Redo is ⌘⇧Z, Delete is ⌘⌫, and Enter renames. F1 and F12 are fn+F1 and fn+F12, unless macOS is set to use the F keys as standard function keys.
+
+## See also
+
+- [Your first project](first-project.md)
+- [The Scene view](../editor/scene-view.md)
+- [The Inspector](../editor/inspector.md)
+- [Build and run your game](build.md)

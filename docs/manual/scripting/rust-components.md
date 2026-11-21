@@ -1,12 +1,6 @@
 # Components from Rust and Bevy
 
-C# can read and write components it did not declare: Bevy's own, a Bevy plugin's, and those of your game's Rust crate. This page covers finding such a component by name, the fields the engine describes and those it leaves out, reading and writing them in systems and between frames, enums, putting one on an entity, and finding out what an entity carries. [How C# sees a Rust component](../concepts/rust.md#how-c-sees-a-rust-component) introduces the idea.
-
-## Why C# does not copy their layout
-
-A component declared in C# is laid out as C# says, so a system reads it as a `Span<T>`. A component with a Rust type is laid out by the Rust compiler, which may put its fields in any order and pad them as it likes. Bevy's `Transform` is the example: its rotation is stored first and its position 16 bytes in, which nothing in its Rust source suggests, and a later Rust or Bevy could move them again.
-
-So the engine reports where each field really is, from what the compiler did, and C# reads it there, straight in Bevy's memory with nothing copied. `Transform` and `GlobalTransform` have C# structs of their own, checked against those reports as the game starts (see [Transforms and parents](transforms.md)). Everything else is reached through its layout.
+C# can read and write components it didn't declare, such as Bevy's own, a Bevy plugin's, or those in your Rust crate. The Rust compiler decides where their fields go, so the engine reports each field's offset in a layout, and C# reads the field there in Bevy's memory. `Transform` and `GlobalTransform` have C# structs of their own (see [Transforms and parents](transforms.md)). [How C# sees a Rust component](../concepts/rust.md#how-c-sees-a-rust-component) introduces the idea.
 
 ## Finding a component by name
 
@@ -17,21 +11,21 @@ ComponentLayout light = world.LayoutOf("PointLight");
 ComponentField range = light["range"];
 ```
 
-The name is looked for among the engine's own components first, then those declared in C#, then every component Bevy's type registry knows, by its short name or, where two types share one, by its full Rust path. A component of a Bevy plugin is found when it derives `Reflect` with `#[reflect(Component)]`, as plugins in Bevy's ecosystem do already; one in your own crate, when it is declared as [Rust in a game](../concepts/rust.md#components-and-resources) shows. A name nothing answers to throws an `AbyssException`; `world.ComponentByName(name)` asks the same and gives null instead.
+The engine looks for the name among its own components, then those declared in C#, then Bevy's type registry. It matches the short name, or the full Rust path when two types share a name. A Bevy plugin's component needs to derive `Reflect` with `#[reflect(Component)]`, as most do. For your own crate's, see [Rust in a game](../concepts/rust.md#components-and-resources). An unknown name throws an `AbyssException`, and `world.ComponentByName(name)` returns null instead.
 
-| `ComponentLayout` member | What it is |
+| `ComponentLayout` member | Description |
 | --- | --- |
 | `Component` | The name it was found by. |
 | `Id` | Its `ComponentId`. |
-| `Size` | How many bytes one value takes, which is also the distance from one row's value to the next. |
+| `Size` | Bytes per value, which is also the distance from one row's value to the next. |
 | `Fields` | The fields the engine describes, each a `ComponentField`. |
-| `this[name]` | A field by its name; throws an `ArgumentException` for one not described. |
+| `this[name]` | A field by name. Throws an `ArgumentException` if it isn't described. |
 | `Has(name)` | Whether a field of that name is described. |
-| `Read()`, `Write()` | Terms for a system's query, as a `ComponentType<T>` gives. |
+| `Read()`, `Write()` | Terms for a system's query, as on a `ComponentType<T>`. |
 
 ## The fields a layout describes
 
-A `ComponentField` has the field's `Name` as Rust spells it, its `Offset` in bytes, its `Kind`, its `Count` of values and its `Size`. A field is described when it is one of these:
+A `ComponentField` has the field's `Name` as Rust spells it, its `Offset` in bytes, its `Kind`, its `Count` of values and its `Size`. The engine describes fields of these kinds:
 
 | `Kind` | Rust | Read in C# as |
 | --- | --- | --- |
@@ -46,17 +40,17 @@ A `ComponentField` has the field's `Name` as Rust spells it, its `Offset` in byt
 | `I64` | `i64` | `long` |
 | `U64` | `u64` | `ulong` |
 | `Bool` | `bool` | `bool` |
-| `Entity` | `Entity` | `ulong`, read and never written |
+| `Entity` | `Entity` | `ulong`, read-only |
 
-A struct inside the component is flattened into its fields under dotted names: Bevy's `Vec3` field `offset` is `offset.x`, `offset.y` and `offset.z`, and a `Transform`'s position is `translation.x`. A fixed-size array, such as `[u32; 2]`, is one field with a `Count` of 2.
+A struct inside the component is flattened into dotted names, so Bevy's `Vec3` field `offset` becomes `offset.x`, `offset.y` and `offset.z`. A fixed-size array such as `[u32; 2]` is one field with a `Count` of 2.
 
-**What is left out.** A field of any other kind, such as an asset `Handle`, a `String`, a `Vec`, or a `u128`, has no offset to read and is not in the layout. Enums are not in it either; they are read and written whole, as [Enums](#enums) shows. A component with nothing describable comes back with no fields, and can still be queried for. `world.TraitsOf(layout.Id)` has `ComponentTraits.Partial` set for a component part of which is left out.
+Fields of other kinds, such as an asset `Handle`, a `String`, a `Vec` or a `u128`, aren't in the layout. Neither are enums, which you read and write whole (see [Enums](#enums)). A component with nothing describable has no fields, and you can still query for it. `world.TraitsOf(layout.Id)` has `ComponentTraits.Partial` set when part of a component is left out.
 
-**Entities.** Bevy's `ChildOf`, an entity's parent, holds an `Entity`. It is read as the number C# knows an entity by, and never written: a parent is changed only through commands, which keep the hierarchy whole, so the layout of a component holding one refuses `Write()`. See [Reading parents](transforms.md#reading-parents).
+An `Entity` field, such as the parent in Bevy's `ChildOf`, reads as the entity's `ulong`. Parents change only through commands, so the layout of a component holding an entity refuses `Write()`. See [Reading parents](transforms.md#reading-parents).
 
 ## Reading and writing fields in a system
 
-Query the component with its layout's terms, and read each field through a `FieldView<T>`, whose `T` must match the field's kind:
+Query the component with its layout's terms, and read each field through a `FieldView<T>`. `T` must match the field's kind:
 
 ```csharp
 ComponentLayout light = world.LayoutOf("PointLight");
@@ -78,17 +72,17 @@ schedule.Add("Pulse lights", [light.Write(), pulse.Write()], context =>
 });
 ```
 
-`view[row]` is a `ref` to the field's value in that row. For an array field, `view[row, element]` reaches one value, and `CopyRowTo(row, span)` and `CopyRowFrom(row, span)` copy a row's values at once. A view of a column declared with `Read()` refuses writes, and `IsWritable` says which it is.
+`view[row]` is a `ref` to the field's value in that row. For an array field, `view[row, element]` reaches one value, and `CopyRowTo(row, span)` and `CopyRowFrom(row, span)` copy a row's values. A view of a `Read()` column refuses writes. `IsWritable` tells you which it is.
 
-A whole row of such a component cannot be written as bytes: `GetSpan` refuses it, because bytes C# chooses may not be a valid value of a type that holds a handle, an enum or a string. Only components declared in C# and the engine's own, such as `Transform`, are plain data that way (`ComponentTraits.PlainData`). `GetReadOnlySpan` reads the bytes of any component.
+`GetSpan` refuses these components, because bytes you write may not be a valid handle, enum or string. Only components declared in C# and the engine's own, such as `Transform`, are plain data (`ComponentTraits.PlainData`). `GetReadOnlySpan` reads the bytes of any component.
 
-**It is slower than a span.** A column holds whole components back to back, so one field's values are `Size` bytes apart, not side by side, and a view walks them one stride at a time. For data you control, a component declared in C# is still the fastest to loop over.
+A field view is slower than a span, because a field's values sit `Size` bytes apart. For data you control, a component declared in C# is faster.
 
-**Bevy sees what C# writes.** A system that writes a component with a Rust type publishes Bevy's change ticks for it, so a Rust system with `Changed<T>` sees the write. See [Reacting to changes](systems.md#reacting-to-changes).
+Writing a component with a Rust type publishes Bevy's change ticks, so a Rust system with `Changed<T>` sees the write. See [Reacting to changes](systems.md#reacting-to-changes).
 
 ## Between frames
 
-Code that runs between frames, such as a flow or a plugin's hook, reads and writes one entity's component through the world:
+Code that runs between frames, such as a flow or a plugin hook, reads and writes one entity's component through the world:
 
 ```csharp
 ComponentLayout light = world.LayoutOf("PointLight");
@@ -101,11 +95,11 @@ world.ReadComponent(lamp, light.Id, held);
 float now = BitConverter.ToSingle(held.AsSpan(range.Offset));
 ```
 
-`ReadComponent` copies the whole value, which is safe for any component. `WriteComponent` is refused unless the bytes land entirely inside one field the engine describes, or the component was declared in C#: not even the padding between two fields may be written. A write is published through Bevy's change detection, as a system's is.
+`ReadComponent` copies the whole value of any component. `WriteComponent` works only when the bytes land inside one described field, or the component was declared in C#, so you can't write the padding between fields. Bevy's change detection sees the write.
 
 ## Enums
 
-An enum is never read at an offset: where a Rust enum keeps which variant it holds, and where each variant's fields are, is the compiler's choice. The engine reads and writes enums whole, through Bevy's reflection, their values written as JSON the way Bevy writes them: `"Hidden"` for a `Visibility`, or `{"Srgba":{"red":1.0,"green":0.5,"blue":0.2,"alpha":1.0}}` for a color.
+The engine reads and writes enums whole, through Bevy's reflection, as JSON in Bevy's format. A `Visibility` reads as `"Hidden"`, and a color as in the sample below.
 
 ```csharp
 ComponentLayout light = world.LayoutOf("PointLight");
@@ -114,34 +108,32 @@ IReadOnlyDictionary<string, string> held = world.ChoicesIn(lamp, light.Id);   //
 world.SetChoice(lamp, light.Id, "color", """{"Srgba":{"red":1.0,"green":0.5,"blue":0.2,"alpha":1.0}}""");
 ```
 
-`world.ChoicesOf(id)` lists the enums a component holds, each a `ComponentChoice` with its `Path`, empty for a component that is an enum itself, and its `Variants`, each with its `Name` and the `Value` choosing it gives. A value given to `SetChoice` may leave fields out: the variant keeps what it held of them, or starts another from its defaults. An enum that can hold an entity is not reachable this way. `SetChoice` marks the component changed, so `Changed<T>` sees it too.
+`world.ChoicesOf(id)` lists a component's enums. Each is a `ComponentChoice` with a `Path`, empty when the component is itself an enum, and `Variants`, each with a `Name` and the `Value` that picks it. A value passed to `SetChoice` can leave fields out. They keep what they held, or take their defaults when the value picks another variant. `SetChoice` marks the component changed, so `Changed<T>` sees it. An enum that can hold an entity can't be reached this way.
 
 ## Putting one on an entity
 
-A command buffer carries values as bytes, so it cannot spawn an entity with, or give it, a component of Bevy's, a plugin's or your crate's: only those declared in C# and the engine's own. Put one on between frames instead:
+A command buffer carries values as bytes, so it can't spawn or add a component from Bevy, a plugin or your crate. Add one between frames instead:
 
 ```csharp
 ComponentId pointLight = world.ComponentByName("PointLight")!.Value;
 world.AddComponent(lamp, pointLight);   // its own default value, with what it requires
 ```
 
-`AddComponent` gives the type's own default, through Bevy's type registry, and whatever the type requires comes with it, as **Add Component** does in the Inspector: a light brings the Transform it cannot be drawn without. It returns false, changing nothing, for an entity that has the component already, and throws for a Rust type without `#[reflect(Component, Default)]`. Write its fields afterward. `world.RemoveComponent(entity, id)` takes it off again, leaving what it required.
+`AddComponent` gives the type's default value, plus whatever the type requires, as **Add Component** does in the Inspector. A light brings the Transform it needs. It returns false and changes nothing if the entity already has the component, and throws for a Rust type without `#[reflect(Component, Default)]`. Write the fields afterward. `world.RemoveComponent(entity, id)` removes it and leaves what it required.
 
-Both change which components the entity carries at once, so chunks resolved before them go stale: call them from a flow or a hook, not inside a system's loop.
+Both calls change the entity's components right away, so call them from a flow or a hook. Inside a system's loop, they'd make its chunks stale.
 
 ## Finding out what an entity carries
 
-The Inspector is built on these same calls, and names no component itself: it asks the entity what it carries, asks the engine what each component is called and where its fields are, and reads each field at its offset. So a component from a Bevy plugin, or one written after the editor was, is shown the way `Transform` is: its described fields as rows, structs flattened, enums as lists, and what cannot be described left out. The **Debug** view shows every component the entity carries, the engine's bookkeeping included.
+The Inspector is built on these calls, so a Bevy plugin's component shows up like `Transform`, with its described fields as rows and its enums as lists. The **Debug** view shows every component, the engine's bookkeeping included. Your code can do the same:
 
-Your code can do the same:
-
-| Call | What it gives |
+| Call | Description |
 | --- | --- |
-| `world.ComponentsOf(entity)` | The ids of the components it carries, in a stable order. |
-| `world.NameOf(id)` | The shortest name that finds the component again: `Transform`, or a full path where two types share a name. |
-| `world.LayoutOf(id)` | Its layout, or null where the engine describes none of it. |
+| `world.ComponentsOf(entity)` | The ids of the entity's components, in a stable order. |
+| `world.NameOf(id)` | The shortest name that finds the component again, such as `Transform`, or a full path when two types share a name. |
+| `world.LayoutOf(id)` | Its layout, or null when the engine describes none of it. |
 | `world.ChoicesOf(id)` | The enums it holds. |
-| `world.TraitsOf(id)` | Whether it has a Rust type (`Rust`), can be made from bytes (`PlainData`), is the engine's own (`Engine`), is worked out by Bevy (`Computed`), can be added (`CanBeAdded`) or is only partly described (`Partial`). |
+| `world.TraitsOf(id)` | Whether it has a Rust type (`Rust`), can be made from bytes (`PlainData`), is the engine's own (`Engine`), is computed by Bevy (`Computed`), can be added (`CanBeAdded`) or is only partly described (`Partial`). |
 | `world.ReadComponent(entity, id, bytes)` | Its value, as bytes. |
 | `world.EntityName(entity)` | The entity's name, or null. |
 
@@ -167,13 +159,19 @@ foreach (ComponentId id in world.ComponentsOf(entity))
 }
 ```
 
-`world.Entities(skip, rows, out int total)` lists the world's entities a page at a time, each an `EntityRow` with its id, its parent, its scene and its components' archetype. It walks and sorts every entity in the world, the engine's own included, so it is for a tool or a debug screen, not for every frame.
+`world.Entities(skip, rows, out int total)` lists the world's entities a page at a time, each an `EntityRow` with its id, parent, scene and archetype. It walks and sorts every entity, so keep it for a tool or a debug screen.
 
 ## In the Scripting API
 
 - [ComponentLayout](../../api/abyss.core.componentlayout.md) and [ComponentField](../../api/abyss.core.componentfield.md): where a component's fields are.
 - [FieldView\<T\>](../../api/abyss.core.fieldview-1.md): one field of every row in a chunk.
 - [FieldKind](../../api/abyss.core.fieldkind.md): the kinds of field a layout describes.
-- [ComponentChoice](../../api/abyss.core.componentchoice.md) and [ChoiceVariant](../../api/abyss.core.choicevariant.md): an enum a component holds, and what it can be.
+- [ComponentChoice](../../api/abyss.core.componentchoice.md) and [ChoiceVariant](../../api/abyss.core.choicevariant.md): an enum and its variants.
 - [ComponentTraits](../../api/abyss.core.componenttraits.md): what kind of component an id names.
 - [World](../../api/abyss.core.world.md): `LayoutOf`, `ComponentByName`, `ReadComponent`, `WriteComponent`, `AddComponent`, `ChoicesIn` and `SetChoice`.
+
+## See also
+
+- [Rust in a game](../concepts/rust.md)
+- [Systems and schedules](systems.md)
+- [Transforms and parents](transforms.md)

@@ -1,12 +1,10 @@
 # Performance
 
-What the engine's own benchmarks measured, and what that means for how you write a game's systems: the cost of a system over many entities, the shape a system is written in, one system on every core, scheduling many systems, entities spread over many archetypes, changing the world, transforms, the development-time borrow checks, and one sharp edge.
+This page lists the engine's benchmark results and what they mean for your systems. To time your own game's systems, use the [Profiler](../editor/profiler.md).
 
 ## How the numbers were measured
 
-Every number on this page comes from the engine's benchmark programs, in the engine's source: `dotnet/bench/Abyss.Bench` for C#, and `rust/crates/abyss-bench` for the native baselines. They were measured on one Windows 10 x64 machine with an Intel Core i7-14700K, 20 cores (8 performance and 12 efficiency) behind 28 hardware threads, from release builds, with .NET's JIT unless a row says otherwise. Each benchmark runs its frames for a while before it starts measuring, so the JIT has compiled them, except where a row says it measured the first frames.
-
-They are measurements of one machine and one version of the engine, not promises. With the engine's source you can run them on your own:
+The C# benchmarks are in `dotnet/bench/Abyss.Bench` in the engine's source, and the native baselines in `rust/crates/abyss-bench`. They ran from release builds on one Windows 10 x64 machine with an Intel Core i7-14700K (20 cores, 8 performance and 12 efficiency, with 28 hardware threads). C# used .NET's JIT unless a row says otherwise. Each benchmark warms up first, except where a row measures the first frames. Your machine and engine version will give other numbers. To run them yourself:
 
 ```shell
 dotnet run -c Release --project dotnet/bench/Abyss.Bench            # every C# benchmark
@@ -14,11 +12,9 @@ dotnet run -c Release --project dotnet/bench/Abyss.Bench -- swarm   # the swarm 
 cargo run --release -p abyss-bench                                  # the native baselines, from rust/
 ```
 
-To see where your own game's frames go, use the [Profiler](../editor/profiler.md), which times each system by its name.
-
 ## A system over half a million entities
 
-500,000 entities, each with a position and a velocity, and one system adding the velocity times the frame's time to the position, over 200 measured frames:
+500,000 entities with a position and a velocity, and one system that adds the velocity times the frame time to the position, over 200 measured frames:
 
 | Implementation | Mean frame | Per entity |
 | --- | ---: | ---: |
@@ -27,11 +23,11 @@ To see where your own game's frames go, use the [Profiler](../editor/profiler.md
 | C#, through the engine's chunks (JIT) | 0.414 ms | 0.83 ns |
 | C#, through the engine's chunks (NativeAOT, as a built game is compiled) | 0.398 ms | 0.80 ns |
 
-The C# loop allocated 0 bytes and caused no garbage collections across the measured frames. A C# system reads Bevy's memory as spans, and crosses into the engine once per frame to find its chunks, not once per entity, so it costs about what the same loop costs in Rust.
+The C# loop allocated nothing and caused no garbage collections. A C# system reads Bevy's memory as spans and calls into the engine only once per frame, so it runs about as fast as Rust.
 
 ### The shape a system is written in
 
-The same work, in each of the ways a C# system can be written (`GeneratedSystemBenchmark`):
+The same work in each form a C# system can take (`GeneratedSystemBenchmark`):
 
 | Form | Mean frame | Against the hand-written |
 | --- | ---: | ---: |
@@ -40,11 +36,11 @@ The same work, in each of the ways a C# system can be written (`GeneratedSystemB
 | `[AbyssSystem]`, per chunk (`Span<T>`) | 0.444 ms | 1.16x |
 | `[AbyssSystem]`, per entity, **without** `[MethodImpl(MethodImplOptions.AggressiveInlining)]` | 1.38 to 1.91 ms | 3.6x to 5.0x |
 
-Without the attribute, the JIT does not inline the per-entity call, and the system runs several times slower with nothing to show why but a profiler. That is why the build warns (`ABYSS010`) when a per-entity system lacks it.
+Without the attribute, the JIT doesn't inline the per-entity call. That's why the build warns (`ABYSS010`) when a per-entity system lacks it.
 
 ### Rust and vectorization
 
-The same arithmetic again, in the same schedule and process (`NativeSystemBenchmark`):
+The same arithmetic in the same schedule and process (`NativeSystemBenchmark`):
 
 | Body | Mean frame | Against native |
 | --- | ---: | ---: |
@@ -53,26 +49,26 @@ The same arithmetic again, in the same schedule and process (`NativeSystemBenchm
 | C#, the columns read as flat runs of `float`, the native body's loop shape | 0.582 ms | 3.02x |
 | C#, the flat runs vectorized by hand with `Vector<T>` | 0.229 ms | 1.19x |
 
-The difference is auto-vectorization, not the language: Rust's compiler turns a simple loop into SIMD instructions on its own, and .NET's does not. A C# loop vectorized by hand comes within a fifth of the native one. [Rust in a game](../concepts/rust.md#when-to-use-rust) says when that is worth a crate of your own.
+Rust's compiler turns a simple loop into SIMD instructions by itself, and .NET's doesn't. Vectorized by hand, C# comes within a fifth of native. [Rust in a game](../concepts/rust.md#when-to-use-rust) says when a crate of your own is worth it.
 
 ## One system on every core
 
-A game's systems run one after another on the engine thread. A system over many entities can cut its own loop into slices that several threads run, with `[AbyssSystem(Parallel = true)]` (see [One system on every core](systems.md#one-system-on-every-core)). The `swarm` benchmark (`SwarmBenchmark`) writes the transforms of 100,000 entities from one C# system:
+`[AbyssSystem(Parallel = true)]` splits a system's loop into slices that several threads run (see [One system on every core](systems.md#one-system-on-every-core)). The `swarm` benchmark (`SwarmBenchmark`) writes the transforms of 100,000 entities from one C# system:
 
 | The system's loop | One thread | In slices |
 | --- | ---: | ---: |
 | Turning each, a quaternion built for each | 1.38 ms | 0.18 ms |
 | Circling each, a sine and a cosine for each | 1.61 ms | 0.19 ms |
 
-Once warm, neither form allocates. Slices pay for a loop over many thousands of entities that does real work on each. Handing out a slice has a cost of its own, which is why a slice is at least 1,024 rows, and a loop over a few hundred entities is better left on one thread.
+Neither form allocates once warm. Slices pay off over many thousands of entities with real work on each. Each slice has a cost, so it's at least 1,024 rows, and a loop over a few hundred entities is better left on one thread.
 
 ## Scheduling many systems
 
-A `Schedule` can also run systems that touch different data at the same time, with `Schedule.RunParallel`; it gives the same result as running them in order, because systems that touch the same data keep the order they were added in. A game's own frame does not use it: the editor and a built game run their schedules one system after another. These numbers measure `RunParallel` on schedules built for the purpose, and say how ECS work behaves on many cores.
+`Schedule.RunParallel` runs systems that touch different data at the same time, with the same result as running them in order. The editor and built games don't use it. These numbers come from schedules built to measure it, and show how ECS work behaves on many cores.
 
 ### What the numbers say
 
-Four systems over 500,000 entities (`ScheduleBenchmark`), where one of them writes the velocity another reads, so those two must run one after the other:
+Four systems over 500,000 entities (`ScheduleBenchmark`). One writes the velocity another reads, so those two must run in order:
 
 | | |
 | --- | ---: |
@@ -82,11 +78,11 @@ Four systems over 500,000 entities (`ScheduleBenchmark`), where one of them writ
 | The two that must run in order, alone | 0.561 ms |
 | What parallel reached of that floor | 81% |
 
-The speedup is bounded by the work, not the cores: no scheduler can finish faster than its longest chain of systems that must run in order, so nothing could beat about 1.93x here. `Schedule.CriticalPathLength` says how long that chain is. And systems of this shape stream memory with little arithmetic for each byte, so they are bound by the memory's bandwidth long before they run out of cores.
+A schedule can't finish faster than its longest chain of systems that must run in order, which `Schedule.CriticalPathLength` reports. Here that caps the speedup at about 1.93x. Systems like these also stream memory with little arithmetic per byte, so memory bandwidth limits them before the core count does.
 
 ### At realistic system counts
 
-128 systems, none touching another's data, so none has to wait for another (`ScheduleScalingBenchmark`):
+128 systems, none touching another's data (`ScheduleScalingBenchmark`):
 
 | Each system's work | One after another | In parallel | Speedup |
 | --- | ---: | ---: | ---: |
@@ -94,13 +90,13 @@ The speedup is bounded by the work, not the cores: no scheduler can finish faste
 | 10,000 entities, 64 operations an element | 45.621 ms | 3.201 ms | 14.25x |
 | 200 entities, 8 operations an element | 0.056 ms | 0.189 ms | **0.30x** |
 
-The first row's limit is memory, not the scheduler: the same schedule reaches 14.25x once each element takes enough arithmetic. On this machine's 8 performance and 12 slower efficiency cores, that is close to what it can deliver. The first row is the realistic shape for ECS work.
+Memory limits the first row, which is the realistic shape for ECS work. With more arithmetic per element, the same schedule reaches 14.25x, close to the limit of this machine's 8 performance and 12 efficiency cores.
 
-The third row is the one to remember. Handing a system to another thread costs about 1.5 µs, so a schedule of many systems that each do almost nothing runs three to five times slower in parallel than in order.
+The third row matters most. Handing a system to another thread costs about 1.5 µs, so many systems that each do almost nothing run three to five times slower in parallel.
 
 ## Many archetypes
 
-Entities with different sets of components are kept in different tables, and a game soon has many: every component added or removed makes a new combination. 500,000 entities spread evenly over more and more archetypes, one query matching all of them (`ArchetypeBenchmark`):
+Each set of components is its own table, and each component you add or remove makes a new set. 500,000 entities spread evenly over more and more archetypes, with one query matching all of them (`ArchetypeBenchmark`):
 
 | Archetypes | Rows in each | Finding the chunks | First frames, per entity | Once warm, per entity |
 | ---: | ---: | ---: | ---: | ---: |
@@ -109,27 +105,29 @@ Entities with different sets of components are kept in different tables, and a g
 | 64 | 7,812 | 0.0002 ms | 1.49 ns | 0.82 ns |
 | 512 | 976 | 0.0018 ms | 4.71 ns | 0.84 ns |
 
-Once warm, spreading entities thin costs nothing per entity, and finding the chunks stays negligible; a query matching one archetype of 512 took 0.0008 ms. The first frames are another matter. A chunk of half a million rows runs long enough for the JIT to swap in optimized code part way through the loop, where a chunk of a thousand never does and waits for its method to be called often enough instead. Same work and same memory, 5.7x apart in a game's first second. A native body over the same spreads stays at 0.38 to 0.40 ns per entity, which shows the cause is compilation, not memory.
+Once warm, spreading entities thin costs nothing per entity, and finding the chunks stays negligible. A query matching one archetype of 512 took 0.0008 ms.
+
+The first frames differ. In a chunk of half a million rows, the JIT swaps in optimized code partway through the loop. A chunk of a thousand rows waits until its method has been called often enough, so the same work runs 5.7x slower in a game's first second. A native body stays at 0.38 to 0.40 ns per entity over the same spreads, which shows the cause is compilation.
 
 ## Changing the world
 
-Creating 10,000 entities of two components each, every frame (`SpawnBenchmark`):
+Spawning 10,000 entities of two components each, every frame (`SpawnBenchmark`):
 
 | | Per frame | Per entity |
 | --- | ---: | ---: |
 | Recording them into a command buffer | 0.013 ms | 1.3 ns |
 | Applying the buffer | 0.761 ms | 76.1 ns |
 
-Recording is writing into memory .NET owns, and the whole buffer crosses into the engine once. The cost is Bevy inserting each entity.
+Recording writes into memory .NET owns, and the whole buffer crosses into the engine once. The cost is Bevy inserting each entity.
 
-Giving 10,000 entities one component, then taking it away, every frame (`RetagBenchmark`):
+Adding one component to 10,000 entities, then removing it, every frame (`RetagBenchmark`):
 
 | | Per frame | Per entity |
 | --- | ---: | ---: |
 | Adding one component | 0.354 ms | 35.4 ns |
 | Removing it again | 0.468 ms | 46.8 ns |
 
-Moving an entity from one table to another is cheaper than spawning one, but its cost grows with what the entity carries, since all of its components are copied into the new table.
+Moving an entity to another table costs less than spawning one, and more the more components it carries, since they're all copied.
 
 ## Transforms
 
@@ -143,11 +141,11 @@ Moving an entity from one table to another is cheaper than spawning one, but its
 | By `ResolveTransforms` in the schedule, nothing moved | 1.87 ms |
 | By `ResolveTransforms` in the schedule, every transform written | 2.00 ms |
 
-Propagation skips what nothing moved, and whole branches of the hierarchy below nothing that moved, so a scene that mostly stands still, as most do, costs almost nothing. `ResolveTransforms`, the way to see world positions part way through a frame (see [The same frame's positions](transforms.md#the-same-frames-positions)), works out every entity from scratch, so it costs the whole hierarchy every time it runs, moved or not. Add it only where a system needs it.
+Propagation skips whatever didn't move, including whole branches, so a mostly still scene costs almost nothing. `ResolveTransforms` updates world positions partway through a frame (see [The same frame's positions](transforms.md#the-same-frames-positions)). It recomputes every entity each time it runs, so add it only where a system needs it.
 
 ## What the borrow checks cost
 
-`world.BorrowChecking` turns on a development-time check that refuses two pieces of code holding overlapping spans over the same column at once. It is off unless your code turns it on. It counts a borrow for each column a query reaches, once a system run, not for each entity. Thirty-two systems with empty bodies over 1,000 entities, so the frame is nearly all the work of running a system, the entities spread over a number of tables (`BorrowCheckBenchmark`):
+`world.BorrowChecking` turns on a development check that refuses overlapping spans over the same column. It's off unless your code turns it on, and counts one borrow per column a query reaches, once per system run. Thirty-two empty systems over 1,000 entities, spread over a number of tables, so the frame is almost all system overhead (`BorrowCheckBenchmark`):
 
 | Tables | Frame, checks off | Frame, checks on | Added to each system run |
 | ---: | ---: | ---: | ---: |
@@ -156,11 +154,11 @@ Propagation skips what nothing moved, and whole branches of the hierarchy below 
 | 64 | 0.0086 ms | 0.0171 ms | 266 ns |
 | 512 | 0.0679 ms | 0.1277 ms | 1,870 ns |
 
-The checks roughly double the cost of finding a system's chunks, which is microseconds. In a frame of real work, four systems over 500,000 entities, the difference was smaller than the frame's own variation from run to run.
+The checks roughly double the cost of finding a system's chunks, which is microseconds. In a frame of real work, four systems over 500,000 entities, the difference was smaller than the frame's own variation between runs.
 
 ## One sharp edge
 
-This is for code that resolves a query itself, outside a schedule, such as a tool or a flow that uses `world.CreateQuery`. Keep the loop over each entity out of the block that holds the borrow:
+In code that resolves a query outside a schedule, such as a tool or a flow that uses `world.CreateQuery`, keep the per-entity loop out of the block that holds the borrow:
 
 ```csharp
 using Query query = world.CreateQuery(position.Write(), velocity.Read());
@@ -186,11 +184,17 @@ static void Integrate(Chunk chunk)
 }
 ```
 
-A `using` becomes a `try`/`finally`, and the JIT optimizes code inside one less aggressively: with the loop written inside the `using` block, the benchmark's integration loop measured about 7% slower. A loop in a method of its own is outside it. A system added to a schedule needs none of this: the schedule holds the borrow around its body and calls the body as a method of its own.
+A `using` becomes a `try`/`finally`, and the JIT optimizes code inside one less. With the loop inside the `using` block, the benchmark measured about 7% slower. Systems in a schedule don't need this, because the schedule calls each body as a method of its own.
 
 ## In the Scripting API
 
 - [Schedule](../../api/abyss.core.schedule.md): `Run`, `RunParallel` and `CriticalPathLength`.
-- [SystemContext](../../api/abyss.core.systemcontext.md): `ForEachChunkParallel`, one system on every core.
+- [SystemContext](../../api/abyss.core.systemcontext.md): `ForEachChunkParallel`.
 - [Query](../../api/abyss.core.query.md) and [ChunkCollection](../../api/abyss.core.chunkcollection.md): a query resolved outside a schedule.
 - [World](../../api/abyss.core.world.md): `BorrowChecking`.
+
+## See also
+
+- [Systems and schedules](systems.md)
+- [The Profiler](../editor/profiler.md)
+- [Rust in a game](../concepts/rust.md)

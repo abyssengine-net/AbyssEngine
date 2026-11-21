@@ -1,107 +1,105 @@
 # Joints
 
-A joint holds two bodies together: a door on its hinge, a drawer on its runners, a wheel on a car, a rope, a spring, a weld. This page covers what every joint shares, each of the six joints, placing their anchors in the Scene view, and joints that break.
+A joint connects two bodies, or one body to a point in the world, such as a door on a hinge or a wheel on a car.
 
-## How a joint holds two bodies
+## What a joint holds
 
-A joint is a component on one of the two bodies. It holds:
+A joint is a component on one of its two bodies:
 
-- **the body it is on**: the nearest Rigidbody 2D at or above its entity. Added in the editor where there is none, the joint brings a Rigidbody 2D to its entity.
-- **its Connected Body**: another entity with a Rigidbody 2D, or one under it, dragged from the Hierarchy into the slot. Left empty, the joint holds its own body to a point in the world.
+- **Its own body** is the nearest Rigidbody 2D at or above its entity. When you add a joint in the editor, it adds a Rigidbody 2D if there's none.
+- **Its Connected Body** is another entity with a Rigidbody 2D, or one under it. Drag it from the Hierarchy into the slot. Leave it empty to hold the body to a point in the world.
 
-Every joint has these fields:
+The joint is created when Play starts, or when you add it during Play. Values it computes then, such as the connected anchor, are written back to its properties.
 
-| Field | What it does |
+## Properties every joint has
+
+| Property | Description |
 | --- | --- |
-| **Connected Body** | The other body it holds; none for a point in the world. |
-| **Enable Collision** | Whether the two bodies still collide with each other. Off to begin with. |
-| **Auto Configure Connected Anchor** | Makes the connected anchor where the anchor is, as the joint is made, and then shows where that was. On to begin with, except on the Distance and Spring joints. |
-| **Anchor** | Where it holds its own body, in its entity's own units. |
-| **Connected Anchor** | Where it holds the other body, in that entity's own units, or in the world's where there is no Connected Body. |
-| **Break Force** | The force it breaks at, in newtons. **Infinity**, never, to begin with. |
-| **Break Torque** | The torque it breaks at, in newton meters. **Infinity** to begin with. |
+| **Connected Body** | The other body. None holds it to a point in the world. |
+| **Enable Collision** | Lets the two bodies collide with each other. Off by default. |
+| **Auto Configure Connected Anchor** | Sets **Connected Anchor** to match **Anchor** when the joint is created. On by default, except on Distance and Spring joints. |
+| **Anchor** | Where it holds its own body, in its entity's units. |
+| **Connected Anchor** | Where it holds the other body, in that entity's units, or in world units with no Connected Body. |
+| **Break Force** | The force that breaks it, in newtons. Default **Infinity**. |
+| **Break Torque** | The torque that breaks it, in newton meters. Default **Infinity**. |
 
-The joint is made as the game starts playing, or as it is added while it plays. Where it works a value out as it is made, such as the connected anchor, it writes the value into its fields, so you can see what it was made with.
+## Fixed Joint 2D
 
-While a joint's entity is picked, the Scene view draws it in light blue: a ring at each anchor, the line between them, and the way a slider or a wheel's suspension moves.
+Welds two bodies together as they were when it was created.
 
-### Hinge Joint 2D
-
-Two bodies turning about one point, as a door on its hinge or a wheel on its axle.
-
-| Field | What it does |
+| Property | Description |
 | --- | --- |
-| **Use Motor** | The motor turns it. |
-| **Motor Speed** | How fast the motor turns this body against the other, in degrees a second, anticlockwise. |
-| **Max Motor Torque** | The most torque the motor turns it with, in newton meters. |
-| **Use Limits** | It stops turning past **Lower Angle** and **Upper Angle**. |
-| **Lower Angle**, **Upper Angle** | The least and the most it turns, in degrees from where it was as it was made, each within 178 either way. They start at 0 and 90. |
+| **Damping Ratio** | How fast any give settles, from 0 (no damping) to 1 (no bounce). |
+| **Frequency** | Stiffness in bounces per second. The default, 0, is fully stiff. Higher values give like a spring. |
 
-### Slider Joint 2D
+## Hinge Joint 2D
 
-Two bodies sliding along a line, as a drawer or a lift, kept at the angle they were at.
+Lets two bodies turn about one point, like a door or a wheel on an axle.
 
-| Field | What it does |
+| Property | Description |
 | --- | --- |
-| **Angle** | Which way it slides, in degrees anticlockwise from the world's X as it is made. The line goes through **Anchor**, and turns with the connected body afterward. |
-| **Use Motor** | The motor drives it along. |
-| **Motor Speed** | How fast the motor drives it, in meters a second. |
-| **Max Motor Force** | The most force the motor drives it with, in newtons. |
-| **Use Limits** | It stops sliding past **Lower Translation** and **Upper Translation**. |
-| **Lower Translation**, **Upper Translation** | The least and the most it slides, in meters from where it was made. They start at 0 and 1. |
+| **Use Motor** | Turns the motor on. |
+| **Motor Speed** | Degrees per second counterclockwise, relative to the other body. |
+| **Max Motor Torque** | The motor's maximum torque, in newton meters. |
+| **Use Limits** | Turns the angle limits on. |
+| **Lower Angle**, **Upper Angle** | The limits, in degrees from the starting angle, within ±178. Default 0 and 90. |
 
-### Wheel Joint 2D
+## Slider Joint 2D
 
-A wheel on a car. The joint goes on the car, and its **Connected Body** is the wheel, which turns freely about its **Connected Anchor** and is held to the car by a suspension, a spring along a line.
+Lets two bodies slide along a line without rotating, like a drawer or a lift.
 
-| Field | What it does |
+| Property | Description |
 | --- | --- |
-| **Suspension Damping Ratio** | How quickly the suspension's bounce dies away: 0 never, 1 at once. 0.7 to begin with. |
-| **Suspension Frequency** | How stiff the suspension is, in bounces a second. 2 to begin with. |
-| **Suspension Angle** | Which way the suspension moves, in degrees from the world's X as it is made: 90, to begin with, is straight up. It turns with the car afterward. |
-| **Use Motor** | The motor turns the wheel. |
-| **Motor Speed** | How fast the motor turns the wheel against the car, in degrees a second, anticlockwise. |
-| **Max Motor Torque** | The most torque the motor turns the wheel with, in newton meters. |
+| **Angle** | The slide direction, in degrees counterclockwise from world X when it's created. The line passes through **Anchor** and rotates with the connected body. |
+| **Use Motor** | Turns the motor on. |
+| **Motor Speed** | Meters per second. |
+| **Max Motor Force** | The motor's maximum force, in newtons. |
+| **Use Limits** | Turns the limits on. |
+| **Lower Translation**, **Upper Translation** | The limits, in meters from the start. Default 0 and 1. |
 
-With no wheel, it holds the car to the world.
+## Wheel Joint 2D
 
-### Distance Joint 2D
+Holds a wheel on a car. Put the joint on the car and set **Connected Body** to the wheel. The wheel spins freely about **Connected Anchor** on a spring suspension. With no wheel, the joint holds the car to the world.
 
-Two bodies kept a distance apart, as by a rod, or no further apart, as by a rope.
-
-| Field | What it does |
+| Property | Description |
 | --- | --- |
-| **Auto Configure Distance** | Makes the distance how far apart the anchors are as the joint is made, and then shows it. On to begin with. |
-| **Distance** | How far apart the anchors are kept, in meters. |
-| **Max Distance Only** | Lets the bodies come nearer, as on a rope, and keeps them no further apart than **Distance**. |
+| **Suspension Damping Ratio** | How fast the suspension settles, from 0 (no damping) to 1 (no bounce). Default 0.7. |
+| **Suspension Frequency** | Suspension stiffness, in bounces per second. Default 2. |
+| **Suspension Angle** | The suspension direction, in degrees from world X when it's created. Default 90, straight up. It rotates with the car. |
+| **Use Motor** | Turns the motor on. |
+| **Motor Speed** | Degrees per second counterclockwise, relative to the car. |
+| **Max Motor Torque** | The motor's maximum torque, in newton meters. |
 
-### Spring Joint 2D
+## Distance Joint 2D
 
-Two bodies pulled toward a distance apart by a spring.
+Keeps two bodies a fixed distance apart like a rod, or at most that far apart like a rope.
 
-| Field | What it does |
+| Property | Description |
 | --- | --- |
-| **Auto Configure Distance** | Makes the distance how far apart the anchors are as the joint is made. On to begin with. |
-| **Distance** | How far apart the spring pulls the anchors, in meters. |
-| **Damping Ratio** | How quickly the spring's bounce dies away: 0 never, 1 at once. |
-| **Frequency** | How stiff the spring is, in bounces a second. 0 is as stiff as a rod. 1 to begin with. |
+| **Auto Configure Distance** | Sets **Distance** from the anchors when the joint is created. On by default. |
+| **Distance** | The distance in meters. |
+| **Max Distance Only** | Lets the bodies come closer, like a rope. |
 
-### Fixed Joint 2D
+## Spring Joint 2D
 
-Two bodies held together as they were as it was made, as if welded.
+Pulls two bodies toward a distance apart with a spring.
 
-| Field | What it does |
+| Property | Description |
 | --- | --- |
-| **Damping Ratio** | How quickly its give dies away: 0 never, 1 at once. |
-| **Frequency** | How stiffly it holds, in bounces a second. 0, to begin with, holds as stiff as there is; more lets it give like a spring. |
+| **Auto Configure Distance** | Sets **Distance** from the anchors when the joint is created. On by default. |
+| **Distance** | The rest distance, in meters. |
+| **Damping Ratio** | How fast the spring settles, from 0 (no damping) to 1 (no bounce). |
+| **Frequency** | Stiffness in bounces per second. 0 is as stiff as a rod. Default 1. |
 
 ## Edit Joint
 
-**Edit Joint**, the button at the top of a joint's section, places its anchors in the Scene view. A dot on **Anchor** moves where the joint holds its own body. A second dot, on **Connected Anchor**, moves where it holds the other, shown only while **Auto Configure Connected Anchor** is off. Each drag is one Ctrl+Z. Escape, the button again, choosing a tool, or picking something else ends editing.
+Click **Edit Joint** at the top of a joint's section, then drag the anchor dots in the Scene view. The **Connected Anchor** dot appears when **Auto Configure Connected Anchor** is off. Press Escape or click the button again to stop. Each drag is one undo step.
+
+The selected entity's joints are drawn in light blue with their anchors, and the direction a slider or suspension moves.
 
 ## When a joint breaks
 
-A joint breaks when it holds with more force than its **Break Force**, or more torque than its **Break Torque**, in a step. It is taken off its entity as the step ends, and reported in `JointsBroken`, which a system reads as it reads what touched (see [Contacts and queries](queries.md)):
+A joint breaks when, in one step, its force exceeds **Break Force** or its torque exceeds **Break Torque**. It's removed at the end of the step and listed in `Physics2D.JointsBroken`:
 
 ```csharp
 Physics2D physics = context.Services.Get<Physics2D>();
@@ -112,8 +110,10 @@ foreach (JointBroken2D broke in physics.JointsBroken)
 }
 ```
 
-## In the Scripting API
+A fixed system sees joints broken in its own step, and a frame system those broken since the last frame (see [Which step a system sees](queries.md#which-step-a-system-sees)).
 
-- [HingeJoint2D](../../api/abyss.physics2d.hingejoint2d.md), [SliderJoint2D](../../api/abyss.physics2d.sliderjoint2d.md), [WheelJoint2D](../../api/abyss.physics2d.wheeljoint2d.md), [DistanceJoint2D](../../api/abyss.physics2d.distancejoint2d.md), [SpringJoint2D](../../api/abyss.physics2d.springjoint2d.md) and [FixedJoint2D](../../api/abyss.physics2d.fixedjoint2d.md): the joints.
-- [JointBroken2D](../../api/abyss.physics2d.jointbroken2d.md) and [Joint2DKind](../../api/abyss.physics2d.joint2dkind.md): a joint that broke, and which kind it was.
-- [EntityRef](../../api/abyss.core.entityref.md): the Connected Body slot.
+## See also
+
+- [Bodies and colliders](bodies.md)
+- [Contacts and queries](queries.md)
+- Scripting API: [FixedJoint2D](../../api/abyss.physics2d.fixedjoint2d.md), [HingeJoint2D](../../api/abyss.physics2d.hingejoint2d.md), [SliderJoint2D](../../api/abyss.physics2d.sliderjoint2d.md), [WheelJoint2D](../../api/abyss.physics2d.wheeljoint2d.md), [DistanceJoint2D](../../api/abyss.physics2d.distancejoint2d.md), [SpringJoint2D](../../api/abyss.physics2d.springjoint2d.md), [JointBroken2D](../../api/abyss.physics2d.jointbroken2d.md)

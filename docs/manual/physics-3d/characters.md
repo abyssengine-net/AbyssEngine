@@ -1,58 +1,50 @@
 # Characters
 
-A character is moved as your code tells it, not pushed about as a body is: it walks up slopes and steps, stays on the ground going down, rides moving platforms and stops at walls. This page covers the Character Controller 3D, how to walk and jump it from code, and what it tells your code after each step.
+A Character Controller 3D moves an entity by the velocity your code sets, sliding along what it meets. It walks up slopes and steps, rides moving platforms and stops at walls.
 
 ## Character Controller 3D
 
-A Character Controller 3D makes its entity a character, built on Jolt's own character. It moves the entity's [Rigidbody 3D](bodies.md#rigidbody-3d) as a Kinematic body, whatever its **Type** says, as the shape of the entity's own collider:
+The controller is built on Jolt's character. It moves the entity's [Rigidbody 3D](bodies.md#rigidbody-3d) as a Kinematic body, whatever its **Type** says, in the shape of a collider on the same entity:
 
-- a [Capsule Collider 3D](bodies.md#capsule-collider-3d), standing up whatever its **Direction** says: the usual shape of a person;
-- or a [Box Collider 3D](bodies.md#box-collider-3d), square to the world and flat underneath. A box stands on an edge as long as any of it is over it and meets a wall flat, where a capsule rolls off an edge and up a low step: what a game of blocks wants.
+- A [Capsule Collider 3D](bodies.md#capsule-collider-3d) stands upright, whatever its **Direction** says. It suits a person.
+- A [Box Collider 3D](bodies.md#box-collider-3d) stays aligned with the world. It stands on an edge while any part of it is over it and meets walls flat, where a capsule rolls off edges and up low steps. It suits a game of blocks.
 
-Added in the editor, a Character Controller 3D brings what it moves with, in the same step of the undo: a Rigidbody 3D set to Kinematic, and a Capsule Collider 3D fitted to what the entity draws, unless the entity has them already. The Inspector says under the controller when its entity has neither a capsule nor a box, and so does not move as a character, and when its capsule lies along X or Z, since it stands up anyway.
+When you add the controller in the editor, it also adds a Kinematic Rigidbody 3D and a fitted Capsule Collider 3D, if they're missing. The Inspector warns you if the entity has no capsule or box, or if its capsule lies along X or Z.
 
-| Field | What it does |
+| Property | Description |
 | --- | --- |
-| **Slope Limit** | The steepest slope it stands on and walks up, in degrees from level, 0 to 90. 45 at first. A steeper slope is a wall: it does not climb it, and slides down it. |
-| **Step Offset** | The highest step it walks up onto, in meters. 0.3 at first. |
-| **Snap To Ground** | How far below it ground is looked for as it walks down a slope or off a step, in meters, so it stays on the ground. 0.3 at first. |
-| **Max Strength** | The most it pushes a dynamic body in its way with, in newtons. 100 at first: a person shoves a crate, not a truck. |
+| **Slope Limit** | The steepest slope it walks up, from 0 to 90 degrees. It slides down steeper slopes. Default 45. |
+| **Step Offset** | The highest step it walks onto, in meters. Default 0.3. |
+| **Snap To Ground** | How far down it looks for ground when walking down slopes and steps, in meters. Default 0.3. |
+| **Max Strength** | The most force it pushes dynamic bodies with, in newtons. Default 100, enough for a crate but not a truck. |
 
-The Rigidbody 3D still matters:
+Its Rigidbody 3D sets the rest. Set **Linear Velocity** to walk and jump. **Gravity Scale** sets how hard it falls, and up is opposite the **Gravity** of the [Physics 3D settings](bodies.md#physics-3d-settings). **Mass** sets how hard it pushes and how much it weighs on what it stands on. **Interpolate** smooths it between steps.
 
-- Its **Linear Velocity** is where the character goes: what your code sets to walk it and to jump.
-- Its **Gravity Scale** is how hard it falls. Up is against the **Gravity** of the [Physics 3D settings](bodies.md#physics-3d-settings).
-- Its **Mass** is how hard it pushes what it walks into, and what it weighs on what it stands on.
-- Its **Interpolate** draws it smoothly between steps, as for any body.
+## How a character moves
 
-## What it does in each step
+Each fixed step, the character moves by its velocity and slides along what it meets. Afterward, its velocity loses what went into walls and ceilings, and its downward speed on the ground.
 
-Each fixed step moves the character along what it meets instead of into it:
-
-- **Slopes**: it walks up one no steeper than **Slope Limit** and stands on it without sliding. One steeper it does not climb, and slides down from.
-- **Steps**: it walks up onto a step no higher than **Step Offset**.
-- **Going down**: walking down a slope or off a step, it keeps to the ground within **Snap To Ground**.
-- **Platforms**: standing on a moving platform or an elevator, it is carried along. Jumping or walking off, it keeps the platform's speed.
-- **Pushing**: a dynamic body in its way is pushed as the character's mass says, by no more than **Max Strength**. What it stands on bears its weight.
-- **Being found**: the rest of the world meets it as a Kinematic body of the same shape. Raycasts and overlaps hit it, triggers find it, what falls on it rests on it, and other characters stop against it.
-
-After the step, its **Linear Velocity** is what your code set, less what went into a wall or a ceiling and, on the ground, its speed downward.
+- It walks up slopes up to **Slope Limit** and steps up to **Step Offset** without sliding.
+- It stays on the ground within **Snap To Ground** when walking down.
+- It rides moving platforms, and keeps their speed when it jumps or walks off.
+- It pushes dynamic bodies by its mass, up to **Max Strength**.
+- The rest of the world treats it as a Kinematic body. Raycasts, overlaps and triggers find it, things rest on it and other characters stop against it.
 
 ## What the last step left
 
-The Character Controller 3D holds what the last step found, for your systems to read. These fields are hidden from the Inspector's normal view; turn on **Debug** to see them.
+After each step, the controller records what the character touches, so a system can decide, for example, whether it can jump. These fields show only in the Inspector's **Debug** view.
 
-| Field | What it holds |
+| Field | Description |
 | --- | --- |
-| `IsGrounded` | Whether it stands on ground: something no steeper than **Slope Limit** under it. |
-| `GroundNormal` | The normal of the ground it stands on, a unit long; zero off the ground. |
-| `Ground` | The body it stands on, the entity with the Rigidbody 3D or the ground's entity; 0 for none. |
-| `OnWall` | Whether something steeper than **Slope Limit** is beside it. |
-| `OnCeiling` | Whether something is over it, facing down as steeply as a wall stands. |
+| `IsGrounded` | It stands on something no steeper than **Slope Limit**. |
+| `Ground` | The body it stands on, or ground. 0 for none. |
+| `GroundNormal` | The unit normal of the ground. Zero off the ground. |
+| `OnWall` | Something steeper than **Slope Limit** is beside it. |
+| `OnCeiling` | Something facing down, as steeply as a wall, is above it. |
 
-## Walk and jump from code
+## Walk and jump
 
-Set the body's velocity in a system that runs at the fixed rate, after the physics step. Keep what the character falls with in Y, and replace X and Z with where the player steers. `Actions.Player.Move` and `Actions.Player.Jump` are input actions every project starts with (see [Input actions](../input/actions.md)):
+Set the body's velocity from a fixed system, which runs after the physics step. Keep the fall speed in Y and set X and Z from the input. `Actions.Player.Move` and `Actions.Player.Jump` are input actions every project starts with (see [Input actions](../input/actions.md)).
 
 ```csharp
 using System.Numerics;
@@ -106,24 +98,25 @@ public sealed class WalkingPlugin : IPlugin
 }
 ```
 
-Jump only from the ground, as this does, by reading `IsGrounded`. `OnWall` and `OnCeiling` are there for a wall jump or to end a jump early.
+Use `OnWall` and `OnCeiling` for a wall jump or to cut a jump short.
 
 ## Forces and moves
 
-What you ask of `Physics3D` acts on a character as its mass says:
+`Physics3D` calls act on a character by its mass:
 
-- `AddImpulse` and `AddForce` change its velocity: an impulse at once, a force over the next step. Torques turn nothing, since a character always stands up.
-- `MovePosition` puts it at a place at once, and so does setting its `Transform` from code.
-- `MoveRotation` turns it, as setting its `Transform`'s rotation does. Its shape stays upright either way.
+- `AddImpulse` and `AddForce` change its velocity. Torques do nothing, since a character stays upright.
+- `MovePosition` puts it in place instantly, as setting its `Transform` does.
+- `MoveRotation` turns it, as setting its `Transform` rotation does. Its shape stays upright.
 
-See [Move a body from code](bodies.md#move-a-body-from-code) for those calls. A [joint](joints.md) never holds a character.
+See [Move a body from code](bodies.md#move-a-body-from-code). A [joint](joints.md) doesn't hold a character.
 
 ## Root motion
 
-A character takes the root motion of an animator on its entity or under it, such as a model's instance placed under the character. With the Animator's **Apply Root Motion** ticked, the animator does not move itself. Each fixed step, the character moves by the clips' travel as its velocity would: along what it meets, so it stops at walls and climbs slopes and steps. It turns about its up axis by the clips' turning. The travel is no speed it keeps: after the step its **Linear Velocity** across the ground is what your code set. See [Root motion](../animation/clips.md#root-motion).
+A character takes the root motion of an animator on its entity or under it, such as a model instance. Tick **Apply Root Motion** on the Animator, and the character moves instead of the animator. Each fixed step, it moves by the clips' travel as if by velocity, so it stops at walls and climbs slopes and steps. It also turns about its up axis by the clips' rotation. After the step, its **Linear Velocity** across the ground is still what your code set. See [Root motion](../animation/clips.md#root-motion).
 
-## In the Scripting API
+## See also
 
-- [CharacterController3D](../../api/abyss.physics3d.charactercontroller3d.md): a character, and what the last step left of it.
-- [Rigidbody3D](../../api/abyss.physics3d.rigidbody3d.md): its velocity, gravity scale and mass.
-- [Physics3D](../../api/abyss.physics3d.physics3d.md): impulses, forces and moves asked of it.
+- [Bodies and colliders](bodies.md)
+- [What touched and what is in the way](queries.md)
+- [Input actions](../input/actions.md)
+- Scripting API: [CharacterController3D](../../api/abyss.physics3d.charactercontroller3d.md), [Rigidbody3D](../../api/abyss.physics3d.rigidbody3d.md), [Physics3D](../../api/abyss.physics3d.physics3d.md)

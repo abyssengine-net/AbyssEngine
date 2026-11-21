@@ -1,18 +1,18 @@
 # Rust in a game
 
-Most games are written entirely in C#, but a game can also have Rust of its own: a crate in its `rust` folder whose plugins are ordinary Bevy plugins, linked into the same library as the engine. This page covers when that is worth it, how the crate is set up and built, how its components and systems fit beside the game's C#, and what it cannot do yet.
+Most games are written all in C#. A game can also have a Rust crate of its own, in its `rust` folder, whose plugins are ordinary Bevy plugins linked into the same library as the engine.
 
 ## When to use Rust
 
-C# systems in Abyss read Bevy's memory directly, with no copying and no garbage: in the engine's benchmark over half a million entities, a C# system runs as fast as the same system written in Rust. Reach for Rust when you need something C# cannot give you:
+C# systems read Bevy's memory directly, and in the engine's benchmark over half a million entities, a C# system runs as fast as the same system in Rust. Use Rust when you need one of these:
 
-- **A crate from Bevy's ecosystem**, such as a plugin someone else wrote.
-- **A component that holds what C# cannot**, such as an asset `Handle`, a `String` or an enum with data.
-- **A hot loop that benefits from auto-vectorization.** Rust's compiler widens simple loops into SIMD instructions on its own, and .NET's does not. That, not the language, is where Rust's speed advantage comes from.
+- A crate from Bevy's ecosystem, such as a plugin someone else wrote.
+- A component that holds what C# can't, such as an asset `Handle`, a `String` or an enum with data.
+- A hot loop that gains from auto-vectorization. Rust's compiler turns simple loops into SIMD instructions on its own, and .NET's doesn't.
 
 ## The rust folder and its crate
 
-A game's Rust is one crate in its `rust` folder. The Project panel hides that folder until it has a file in it. To make the crate, open the Project panel's + menu and pick **Rust Crate**. It writes `rust/Cargo.toml` and `rust/src/lib.rs`, named after the game: a game in `Space.Rocks` gets the crate `space-rocks` and the plugin `SpaceRocksPlugin`.
+To make the crate, open the Project panel's **+** menu and choose **Rust Crate**. It writes `rust/Cargo.toml` and `rust/src/lib.rs`, named after your game. A game in `Space.Rocks` gets the crate `space-rocks` and the plugin `SpaceRocksPlugin`. The Project panel shows the `rust` folder once it has a file in it.
 
 ```toml
 [package]
@@ -27,13 +27,13 @@ bevy_app = { workspace = true }
 bevy_ecs = { workspace = true }
 ```
 
-The crate names the engine and Bevy with `workspace = true`. When the game builds, the build writes a Cargo workspace at the game's root: a `Cargo.toml` that gives every crate the engine's own versions and features, so Bevy is compiled once for the engine and your code together, and a `Cargo.lock` that starts as the engine's. That `Cargo.toml` records where the engine is on your computer, so it belongs to the build and not to your repository; the templates' `.gitignore` leaves both files out. Add other Bevy crates the same way as you need them, for example `bevy_reflect`, `bevy_transform`, `bevy_time` or `bevy_gizmos`.
+The crate names the engine and Bevy with `workspace = true`. Add other Bevy crates the same way, such as `bevy_reflect`, `bevy_transform`, `bevy_time` or `bevy_gizmos`. The build writes the workspace, a `Cargo.toml` and a `Cargo.lock` at the game's root, with the engine's versions. They hold paths on your computer, so the templates' `.gitignore` leaves them out.
 
-The build compiles the engine, your crate and the crates of any packages that have Rust into one native library. The editor and `dotnet run` load that library in place of the engine's own, and a built game links it into its executable.
+The build compiles the engine, your crate and the Rust of any packages into one native library. The editor and `dotnet run` load it, and a built game links it into its executable.
 
-You need Rust installed to build such a game: a build that finds no `cargo` stops before it starts and says where to get Rust. The first build compiles Bevy, which takes a while; later builds compile only what changed.
+You need Rust installed. A build that can't find `cargo` stops and says where to get it. The first build compiles Bevy and takes a while. Later builds compile only what changed.
 
-A package can have Rust too, in `packages/<id>/rust`. A package's crate is shipped as source and compiled on the machine that builds the game, because Rust has no binary format that one build of Bevy can safely load into another. Your crate can depend on a package's crate by its name, with `workspace = true`.
+A package can have Rust too, in `packages/<id>/rust`, compiled on the machine that builds the game. Your crate can depend on a package's crate by its name, with `workspace = true`.
 
 ## Plugins
 
@@ -57,13 +57,15 @@ abyss_ffi::plugin!(SpaceRocksPlugin);
 fn update() {}
 ```
 
-`abyss_ffi::plugin!` names a plugin for the engine to install. There is nothing else to register: linking the crate in is enough. The engine installs your plugins after the window, the assets and the renderer, as a Bevy game adds its plugins after Bevy's defaults, so a plugin that checks whether one of Bevy's plugins is already present finds the engine's. Adding a Bevy plugin the engine has already added is refused, as Bevy refuses any plugin added twice: the log says so, and your plugin's installation stops there. Check first, as crates in Bevy's ecosystem usually do. Plugins named by separate `plugin!` calls are installed in no particular order, so name a tuple, `plugin!((Physics, AfterPhysics))`, when order matters.
+`abyss_ffi::plugin!` names a plugin for the engine to install, and that's all the registering it needs. The engine installs your plugins after its window, assets and renderer. Adding a Bevy plugin that the engine already added is refused, the log says so, and your plugin's installation stops there. Check whether it's there first, as crates in Bevy's ecosystem usually do.
 
-While you edit the game, none of its Rust systems run. Whatever your plugins add to Bevy's schedules runs only while the game plays, and the startup schedules run again at every Play. A plugin named `plugin!(#[execute_always] Placing)` also runs while the game is edited, for things that should follow the Inspector as you type, like an object placed from numbers.
+Plugins from separate `plugin!` calls are installed in no set order. When order matters, name a tuple, such as `plugin!((Physics, AfterPhysics))`.
+
+Your Rust systems run only while the game plays, and the startup schedules run again at every Play. A plugin named `plugin!(#[execute_always] Placing)` also runs while you edit, for things that follow the Inspector as you type.
 
 ## Components and resources
 
-A Rust component is a Bevy component that derives `Reflect`. The engine reads its fields through Bevy's reflection, so the Inspector shows it, scenes save it, and Add Component offers it when it is marked `#[reflect(Component, Default)]`:
+A Rust component is a Bevy component that derives `Reflect`. The Inspector shows it and scenes save it. With `#[reflect(Component, Default)]`, **Add Component** offers it too:
 
 ```rust
 use abyss_ffi::{Range, Tooltip};
@@ -91,19 +93,29 @@ impl Default for Orbit {
 }
 ```
 
-`#[require(Transform)]` is one of Bevy's required components: adding an `Orbit` to an entity without a `Transform` brings one.
+`#[require(Transform)]` is a Bevy required component, so adding an `Orbit` to an entity without a `Transform` brings one.
 
-The field attributes have the same names as the C# attributes and work the same way, written as Bevy's custom reflection attributes: `@Range`, `@Tooltip`, `@HideInInspector` and `@FormerlySerializedAs`. A Rust field can carry only one `@FormerlySerializedAs`, since Bevy keeps one attribute of each kind. A `Color` field takes `@ColorUsage(false, true)` for no alpha and HDR, a `u64` holding an entity's bits takes `@EntitySlot` to be shown as an entity slot, and a number inside an enum variant takes `@VariantDefault(2.5)` for the value it starts at when that variant is picked. `#[reflect(Component, Default, SerializeAllFields)]`, with `abyss_ffi::ReflectSerializeAllFields` in scope, makes scenes write every field, as `[SerializeAllFields]` does in C#.
+Field attributes have the same names as the C# attributes, written as Bevy's custom reflection attributes:
 
-A resource is a Bevy resource that derives `Reflect`, added with `init_resource` or `insert_resource`. When you press Stop in the editor, the resources of types from your game's own crate go back to what they were at Play, as entities do.
+| Attribute | Description |
+| --- | --- |
+| `@Range`, `@Tooltip`, `@HideInInspector` | Work as in C#. |
+| `@FormerlySerializedAs` | Works as in C#. A Rust field can carry only one. |
+| `@ColorUsage(false, true)` | Shows a `Color` field with no alpha and with HDR. |
+| `@EntitySlot` | Shows a `u64` that holds an entity's bits as an entity slot. |
+| `@VariantDefault(2.5)` | Sets the starting value of a number inside an enum variant, for when that variant is picked. |
+
+`#[reflect(Component, Default, SerializeAllFields)]`, with `abyss_ffi::ReflectSerializeAllFields` in scope, makes scenes save every field, as `[SerializeAllFields]` does in C#.
+
+A resource is a Bevy resource that derives `Reflect`, added with `init_resource` or `insert_resource`. When you press Stop in the editor, resources from your game's crate go back to their values at Play.
 
 ## Systems
 
-A Rust system is an ordinary Bevy system, added to Bevy's schedules in your plugin's `build`. It reads Bevy's clock with `Res<Time>`, which starts at zero at Play and stands still while the game is paused.
+A Rust system is an ordinary Bevy system that your plugin adds in `build`. `Res<Time>` starts at zero at Play and stands still while the game is paused.
 
-Bevy runs the game's C# frame systems inside the engine's own `Update`, and your plugin's `Update` systems run straight after the engine's. So a Rust system in `Update` sees what the C# systems wrote that frame, and one in `PostUpdate` sees the world positions Bevy worked out from them. Systems in `FixedUpdate` step on the same fixed clock as the C# systems marked `Fixed`.
+Your `Update` systems run right after the engine's, which include your C# frame systems. So a Rust system in `Update` sees what C# wrote that frame, and one in `PostUpdate` sees the world positions Bevy worked out from it. `FixedUpdate` systems step on the same fixed clock as C# systems marked `Fixed`.
 
-A system can draw for whoever edits the game with Bevy's `Gizmos`, and reads what the editor has selected from the `EditorSelection` resource, which is empty in a built game:
+A system can draw for whoever edits the game with Bevy's `Gizmos`. It reads the editor's selection from the `EditorSelection` resource, which is empty in a built game:
 
 ```rust
 fn draw(mut gizmos: Gizmos, selection: Res<EditorSelection>, orbits: Query<(Entity, &Orbit, &GlobalTransform)>) {
@@ -114,15 +126,15 @@ fn draw(mut gizmos: Gizmos, selection: Res<EditorSelection>, orbits: Query<(Enti
 }
 ```
 
-Lines drawn this way appear in the Scene panel only, never in the Game panel or a built game. From a plugin named `#[execute_always]`, they appear while the game is edited too.
+These lines show in the Scene panel only. From an `#[execute_always]` plugin, they also show while you edit.
 
-A panic in one of your systems is reported in the Logs panel with where it was raised, and the rest of the frame goes on, as it does when a C# system throws.
+A panic in one of your systems is reported in the **Logs** panel with where it happened, and the rest of the frame runs.
 
 ## How C# sees a Rust component
 
-A Rust component needs nothing declared on the C# side. The engine finds it by name, `Orbit`, or by its full Rust type path where two types share a name. The Inspector, the Add Component list and scene files all reach it that way.
+A Rust component needs nothing declared in C#. The Inspector, **Add Component** and scene files find it by its name, `Orbit`, or by its full Rust path where two types share a name.
 
-A C# system reaches it by name too. Because Rust is free to reorder a struct's fields, C# never assumes a layout: it asks the engine where each field is and reads it there.
+A C# system finds it by name too. Rust can reorder a struct's fields, so C# asks the engine where each field is:
 
 ```csharp
 ComponentLayout orbit = schedule.World.LayoutOf("Orbit");
@@ -141,20 +153,24 @@ schedule.Add("Shrink orbits", [orbit.Write()], context =>
 });
 ```
 
-The layout lists the fields that are plain numbers or booleans, with the fields of a nested struct flattened under dotted names, as `translation.x` is for a `Transform`. A field it cannot describe, such as a `Handle`, a `String` or an enum, is left out of the layout. Reading a field this way is a strided walk rather than a contiguous span, so it is slower than reading a component declared in C#. A C# system that writes a Rust component publishes Bevy's change ticks, so a Rust query with `Changed<Orbit>` sees the write.
+The layout lists the fields that are plain numbers or booleans. A nested struct's fields get dotted names, such as `translation.x` in a `Transform`. Fields it can't describe, such as a `Handle`, a `String` or an enum, are left out. Reading a field this way is slower than reading a component declared in C#. A Rust query with `Changed<Orbit>` sees writes from C#.
 
-It does not work the other way round. A component declared in C# has no Rust type, so a Rust system cannot name it in a `Query`. When both languages need the same data, declare it in Rust.
+It doesn't work the other way. A component declared in C# has no Rust type, so a Rust system can't name it in a `Query`. When both languages need the same data, declare it in Rust.
 
 ## Limits
 
-- **Rust loads once per editor session.** The editor process keeps the library it started with. When a build changes the game's Rust, or a package's, the editor asks whether to **Restart**, which asks about unsaved scene changes and reopens the game, or to restart **Later**. Changes to C# need no restart.
-- **Statics keep their values between Plays.** Every Play reloads the game's C#, but not its Rust, so a Rust `static`, a `OnceLock` or a `thread_local!` holds what the last Play left in it. Keep state in resources, which Stop puts back, or reset it in your plugin's `build`.
-- **Ordering against the engine's systems has no effect.** The game's schedules are separate from the engine's, so `.after(TransformSystems::Propagate)` orders your system against nothing. Your `PostUpdate` already runs after all of the engine's.
-- **A schedule your plugin runs itself is not held back.** One you insert into Bevy's main schedule order runs while the game is edited, too.
+- **Rust loads once per editor session.** When a build changes your game's or a package's Rust, the editor asks whether to **Restart** or restart **Later**. Restart asks about unsaved scene changes and reopens the game. C# changes need no restart.
+- **Statics keep their values between Plays.** Every Play reloads your C# but not your Rust, so a `static`, a `OnceLock` or a `thread_local!` keeps what the last Play left in it. Keep state in resources, which Stop puts back, or reset it in your plugin's `build`.
+- **Ordering against the engine's systems has no effect.** Your schedules are separate from the engine's, so `.after(TransformSystems::Propagate)` orders your system against nothing. Your `PostUpdate` already runs after all of the engine's.
+- **Schedules you run yourself also run while you edit.** That includes a schedule your plugin runs itself and one you insert into Bevy's main schedule order.
 - **Some panics still end the game's loop**, such as one in a schedule your plugin runs itself, or in the render world.
-
-For the C# side of a game, see [C# in a game](csharp.md). For how entities, components and systems fit together in both languages, see [Entities, components and systems](ecs.md).
 
 ## In the Scripting API
 
 - [ComponentLayout](../../api/abyss.core.componentlayout.md) and [FieldView\<T\>](../../api/abyss.core.fieldview-1.md): a Rust component read from C#, a field at a time.
+
+## See also
+
+- [C# in a game](csharp.md)
+- [Entities, components and systems](ecs.md)
+- [Components from Rust and Bevy](../scripting/rust-components.md)

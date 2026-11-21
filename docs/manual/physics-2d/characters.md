@@ -1,53 +1,47 @@
 # Characters
 
-A Character Controller 2D makes an entity a character: moved as your code tells it rather than pushed about as a body is, walking up slopes and steps, standing on moving platforms, and pushing crates. This page covers the controller, how it moves, what it reports after each step, and the code that walks and jumps it.
+A Character Controller 2D moves an entity by the velocity your code sets, sliding along what it meets. It walks up slopes and steps, rides moving platforms and pushes crates.
 
 ## Character Controller 2D
 
-A character moves the Rigidbody 2D on its entity, as a Kinematic body whatever its **Type** says, and moves as the shape of the [Capsule Collider 2D](bodies.md#capsule-collider-2d) on its own entity. Added in the editor, the controller brings both where the entity has none: a Rigidbody 2D that is Kinematic with **Freeze Rotation** ticked, and a capsule fitted to what the entity draws, all in one Ctrl+Z. A character with no capsule on its own entity is moved by its velocity through whatever is in its way.
+The controller moves the entity's Rigidbody 2D as a Kinematic body, whatever its **Type** says, in the shape of the [Capsule Collider 2D](bodies.md#capsule-collider-2d) on the same entity. When you add it in the editor, it also adds a Kinematic Rigidbody 2D with **Freeze Rotation** on and a fitted capsule, if they're missing.
 
-| Field | What it does |
+| Property | Description |
 | --- | --- |
-| **Slope Limit** | The steepest slope it stands on and walks up, in degrees from level. A steeper one is a wall it walks into, or slides down from the air. 45 to begin with. |
-| **Step Offset** | The highest ledge it steps up onto as it walks, in meters. 0.2 to begin with. |
-| **Snap To Ground** | How far below it ground is looked for as it walks down a slope or off a step, in meters, so it keeps to the ground rather than leaving it. 0.1 to begin with. |
+| **Slope Limit** | The steepest slope it walks up, in degrees. Steeper slopes act as walls. Default 45. |
+| **Step Offset** | The highest ledge it steps onto, in meters. Default 0.2. |
+| **Snap To Ground** | How far down it looks for ground when walking down slopes and steps, in meters. Default 0.1. |
 
-Its Rigidbody 2D says the rest:
-
-- **Linear Velocity** is where it goes: set its X to walk and its Y to jump.
-- **Gravity Scale** is how hard it falls: 0 for a game seen from above.
-- **Mass** is its weight as it pushes things and stands on them.
-- **Interpolate** draws it smoothly between steps, as for any body.
+Its Rigidbody 2D sets the rest. Set **Linear Velocity** X to walk and Y to jump. **Gravity Scale** sets how hard it falls, 0 for a top-down game. **Mass** sets how hard it pushes and how much it weighs on what it stands on. **Interpolate** smooths it between steps.
 
 ## How a character moves
 
-Each fixed step, the character goes as its velocity says and slides along what it meets instead of going into it. The step leaves its velocity as your code set it, less what went into a wall or a ceiling and, on the ground, its speed down. So walking up a slope or over an edge sends it no higher, and landing on a slope starts no slide.
+Each fixed step, the character moves by its velocity and slides along what it meets. Afterward, its velocity loses what went into walls and ceilings, and its downward speed on the ground. So walking up a slope doesn't launch it, and landing on a slope doesn't start a slide.
 
-- **Slopes**: it walks up a slope no steeper than **Slope Limit** and stands on it without sliding down.
-- **Steps**: it steps up onto a ledge no higher than **Step Offset** as it walks.
-- **Going down**: walking down a slope or off a step, it keeps to the ground within **Snap To Ground**.
-- **Moving ground**: standing on a moving platform or an elevator, it is carried with it. Jumping or walking off, it keeps the platform's speed.
-- **Pushing**: a dynamic body in its way is pushed as the two masses say, so a crate of its own weight slides along and a heavy one barely moves. What it stands on bears its weight.
-- **Being met**: other bodies meet it as a Kinematic body. What falls on it rests on it, and triggers and queries find it.
-- **One-way platforms**: it jumps up through a [Platform Effector 2D](bodies.md#platform-effector-2d) and lands on it, and walks through its side.
+- It walks up slopes up to **Slope Limit** and steps up to **Step Offset** without sliding.
+- It stays on the ground within **Snap To Ground** when walking down.
+- It rides moving platforms, and keeps their speed when it jumps or walks off.
+- It pushes dynamic bodies by mass, so a crate its own weight slides and a heavy one barely moves.
+- Other bodies treat it as Kinematic. Things rest on it, and triggers and queries find it.
+- It jumps up through a [Platform Effector 2D](bodies.md#platform-effector-2d), lands on it and walks through its sides.
 
-Up, for a character, is against the gravity of the Physics 2D settings.
+Up is opposite the **Gravity** of the Physics 2D settings.
 
 ## What the last step left
 
-After each step, the controller says what the character touches. These fields are hidden in the Inspector's normal view and shown in its **Debug** view; a system reads them to decide what the character does next, such as jumping only from the ground.
+After each step, the controller records what the character touches, so a system can decide, for example, whether it can jump. These fields show only in the Inspector's **Debug** view.
 
-| Field | What it says |
+| Field | Description |
 | --- | --- |
-| `IsGrounded` | It stands on ground: something no steeper than **Slope Limit** under it. |
-| `Ground` | The body it stands on, the entity with its Rigidbody 2D, or ground; 0 for none. |
-| `GroundNormal` | The normal of the ground it stands on, a unit long; zero off the ground. |
+| `IsGrounded` | It stands on something no steeper than **Slope Limit**. |
+| `Ground` | The body it stands on, or ground. 0 for none. |
+| `GroundNormal` | The unit normal of the ground. Zero off the ground. |
 | `OnWall` | Something steeper than **Slope Limit** is beside it. |
-| `OnCeiling` | Something is over it, facing down. |
+| `OnCeiling` | Something facing down is above it. |
 
 ## Walk and jump
 
-Move a character from a fixed system, which runs after Physics 2D's step and sees what it left. A button press belongs to a frame, and a frame may have no fixed step, so the press is caught by a frame system and held until a step takes it:
+Move a character from a fixed system, which runs after the physics step. A button press belongs to a frame, and a frame can have no fixed step, so a frame system records the press until a step uses it:
 
 ```csharp
 using System.Numerics;
@@ -99,13 +93,11 @@ public sealed class WalkingPlugin : IPlugin
 }
 ```
 
-`Actions.Player.Move` and `Actions.Player.Jump` are actions of the game's input settings; see [Actions](../input/actions.md).
-
-For a game seen from above, set the Rigidbody 2D's **Gravity Scale** to 0 and set both X and Y of the velocity from the move.
+`Actions.Player.Move` and `Actions.Player.Jump` come from your input settings (see [Input actions](../input/actions.md)). For a top-down game, set **Gravity Scale** to 0 and set both X and Y from the move.
 
 ## Drop through a one-way platform
 
-To let a character drop down through a one-way platform it stands on, keep the two from meeting until it has fallen clear, then let them meet again so it lands on the platform next time. Here a `Drop` action of the game's input settings starts it:
+To drop a character through a one-way platform, stop the two from meeting until it has fallen clear, then let them meet again. Here a `Drop` action starts it:
 
 ```csharp
 // In the plugin's Build, beside the walking systems above.
@@ -147,10 +139,15 @@ schedule.Fixed.Add("Drop through", [character.Read()], context =>
 });
 ```
 
-See [Layers and what collides](bodies.md#layers-and-what-collides) for `IgnoreCollision`.
+See [Pairs that do not meet](queries.md#pairs-that-do-not-meet) for `IgnoreCollision`.
 
-## In the Scripting API
+## Notes
 
-- [CharacterController2D](../../api/abyss.physics2d.charactercontroller2d.md): a character, and what the last step left of it.
-- [Rigidbody2D](../../api/abyss.physics2d.rigidbody2d.md): its velocity, gravity scale and mass.
-- [Physics2D](../../api/abyss.physics2d.physics2d.md): pairs kept from meeting, and what the character touches.
+- A character with no Capsule Collider 2D on its own entity moves straight through whatever is in its way.
+
+## See also
+
+- [Bodies and colliders](bodies.md)
+- [Contacts and queries](queries.md)
+- [Input actions](../input/actions.md)
+- Scripting API: [CharacterController2D](../../api/abyss.physics2d.charactercontroller2d.md), [Rigidbody2D](../../api/abyss.physics2d.rigidbody2d.md), [Physics2D](../../api/abyss.physics2d.physics2d.md)

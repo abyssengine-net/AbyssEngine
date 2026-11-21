@@ -1,66 +1,64 @@
 # Particle Force Field
 
-A Particle Force Field is a shape in the scene that moves the particles inside it: a whirlpool for leaves, a magnet for sparks, wind through a doorway, a vortex round a portal. This page covers the field's shape and forces, the External Forces module that lets an emitter feel fields, and how fields work in 2D.
+A Particle Force Field is a shape that moves the particles inside it, such as wind through a doorway or a whirlpool of leaves.
 
 ## Make a force field
 
-**Entity ▸ Effects ▸ Particle Force Field**, or the same item in the Hierarchy's **+** menu, makes one: a sphere of radius 1 about its entity, doing nothing until you give it a force. **Add Component** puts one on any entity.
+Choose **Entity ▸ Effects ▸ Particle Force Field**, or add the component to any entity with **Add Component**. The new field is a sphere of radius 1 with no force.
 
-A field moves only the particles of emitters that have the **External Forces** module on, and whose **Influenced By** names the field's layer. It moves nothing else.
+A field moves only the particles of emitters that have the **External Forces** module on, with the field's layer in **Influenced By**.
 
-The Scene view marks a field with a hurricane. While it is picked, it draws the outline of its **End Range**, and fainter that of its **Start Range**, in its entity's space and scale.
+The Scene view shows a field as a hurricane icon. A selected field draws the outline of its **End Range**, and a fainter one for its **Start Range**.
 
 ## Particle Force Field
 
-### Its shape
+### Shape
 
-| Field | What it does |
+The shape moves, turns and scales with its entity.
+
+| Property | Description |
 | --- | --- |
-| **Shape** | **Sphere**: a ball about its middle. **Hemisphere**: the upper half of one, above its XZ plane. **Cylinder**: standing along its Y. **Box**: its End Range is its half size along each axis. |
-| **Start Range** | How far from its middle it begins to act. Nothing nearer is moved. |
-| **End Range** | How far from its middle it reaches: a sphere's radius, a cylinder's from its axis, a box's half size. |
-| **Length** | Cylinder: how long it is along its Y. |
+| **Shape** | **Sphere**, **Hemisphere** (above the XZ plane), **Cylinder** (along Y) or **Box**. |
+| **Start Range** | Distance from the center where the field starts to act. |
+| **End Range** | Distance the field reaches: a sphere's radius, a cylinder's distance from its axis, or a box's half size. |
+| **Length** | Cylinder only. Length along Y. |
 
-The shape is in its entity's space: moved, turned and scaled with it.
+### Forces
 
-### What it does
+Each force can be a constant, a curve over the particle's life, or a random value between two. See [Numbers that change: curves and gradients](particle-emitter.md#numbers-that-change-curves-and-gradients).
 
-Each force is a number of any kind (a constant, a curve over each particle's life, or one picked between two), chosen with the **▾** at its row's right as an emitter's are; see [Numbers that change: curves and gradients](particle-emitter.md#numbers-that-change-curves-and-gradients).
-
-| Part | Field | What it does |
+| Group | Property | Description |
 | --- | --- | --- |
-| **Direction** | **X**, **Y**, **Z** | A push along the field's own axes, in units a second each second, turned with it: wind. |
-| **Gravity** | **Strength** | A pull toward its middle, toward its axis in a cylinder, in units a second each second. Negative pushes away. |
-| | **Focus** | Where Gravity pulls toward, from 0, its middle, to 1, the surface its End Range makes, so particles settle on a shell. |
-| **Rotation** | **Speed** | A swirl about the field's Y: how fast particles go round, in units a second. Negative goes the other way. |
-| | **Attraction** | How strongly particles are brought round at that speed: 0 not at all, 1 at once. It starts at 0.5. |
-| | **Randomness** | How far each particle's axis is tilted its own way: 0 none, 1 a quarter turn. |
-| **Drag** | **Strength** | How much of their speed particles lose each second. |
-| | **Multiply by Size** | Slows bigger particles more, by their size. On to begin with. |
-| | **Multiply by Velocity** | Slows faster particles more, by their speed. On to begin with. |
+| **Direction** | **X**, **Y**, **Z** | A push along the field's own axes, in units per second squared, like wind. |
+| **Gravity** | **Strength** | A pull toward the center, or a cylinder's axis, in units per second squared. Negative values push away. |
+| | **Focus** | Where Gravity pulls to, from 0 (the center) to 1 (the **End Range** surface). |
+| **Rotation** | **Speed** | A swirl around the field's Y axis, in units per second. Negative values reverse it. |
+| | **Attraction** | How strongly particles are pulled into the swirl, from 0 to 1. The default is 0.5. |
+| | **Randomness** | Random tilt of each particle's swirl axis, from 0 (none) to 1 (a quarter turn). |
+| **Drag** | **Strength** | Share of speed particles lose each second. |
+| | **Multiply by Size** | Slows bigger particles more. On by default. |
+| | **Multiply by Velocity** | Slows faster particles more. On by default. |
 
-Fields act in the world's space, whatever an emitter's Simulation Space is. Where fields overlap, a particle feels each of them.
+Fields act in world space, whatever the emitter's **Simulation Space** is. A particle inside several fields feels all of them.
 
 ## External Forces
 
-An emitter feels force fields through its **External Forces** module. Tick its heading in the emitter's Inspector to put it on.
+Tick the **External Forces** module in an emitter's Inspector to let fields move its particles.
 
-| Field | What it does |
+| Property | Description |
 | --- | --- |
-| **Multiplier** | What each field's push, pull, swirl and drag are multiplied by. It starts at 1. |
-| **Influenced By** | Which layers' fields move this emitter's particles. Every layer, to begin with. |
+| **Multiplier** | Scales the strength of every field. The default is 1. |
+| **Influenced By** | Layers whose fields act on this emitter. The default is every layer. |
 
-A field is on its entity's layer, set in the Inspector's header; see [Layers](../scripting/layers.md). Putting fields on layers of their own lets one emitter feel the wind while another does not.
-
-An emitter without the module looks for no fields and pays nothing for them. A field costs nothing a frame of its own: each emitter with the module tests its particles against the fields as it moves them.
+A field is on its entity's layer, set in the Inspector header. Put fields on their own layers to make one emitter feel the wind while another doesn't. See [Layers](../scripting/layers.md).
 
 ## In 2D
 
-A flat emitter's particles are moved in their plane. A field acts on them where its shape crosses that plane, its pushes along Z are ignored, and its **Rotation** swirls about Z, the axis a 2D camera looks along.
+A flat emitter's particles move in their plane. A field acts where its shape crosses that plane. Pushes along Z are ignored, and **Rotation** swirls around Z.
 
 ## From code
 
-A Particle Force Field is a component of the engine's, and its settings are fields like any other component's. From C#, its plain number and tick fields, such as `end_range` or `gravity_focus`, are reached through its layout, as any engine component written in Rust is (see [How C# sees a Rust component](../concepts/rust.md#how-c-sees-a-rust-component)):
+A Particle Force Field is an engine component written in Rust. From C#, reach its number and checkbox fields, such as `end_range` or `gravity_focus`, through its layout (see [How C# sees a Rust component](../concepts/rust.md#how-c-sees-a-rust-component)):
 
 ```csharp
 ComponentLayout field = schedule.World.LayoutOf("ParticleForceField");
@@ -81,4 +79,9 @@ schedule.Add("Pulse fields", [field.Write()], context =>
 
 ## In the Scripting API
 
-- [ComponentLayout](../../api/abyss.core.componentlayout.md) and [FieldView\<T\>](../../api/abyss.core.fieldview-1.md): an engine component's fields, read and written from C#.
+- [ComponentLayout](../../api/abyss.core.componentlayout.md) and [FieldView\<T\>](../../api/abyss.core.fieldview-1.md)
+
+## See also
+
+- [Particle Emitter](particle-emitter.md)
+- [Layers](../scripting/layers.md)

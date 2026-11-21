@@ -1,60 +1,58 @@
 # Agents
 
-An agent walks the navmesh to where it is sent: along a path around walls and holes, steering around the other agents, slowing as it arrives. This page covers the Nav Mesh Agent 3D and its twin in 2D, sending agents from code, avoidance, moving an agent's entity yourself, and finding paths on a navmesh from code.
+An agent walks the navmesh to where you send it. It follows a path around walls, steers around other agents and slows as it arrives.
 
 ## Nav Mesh Agent 3D
 
-A Nav Mesh Agent 3D makes its entity walk the navmesh of its agent type while the game plays. Nothing walks while you edit. An agent needs a [baked navmesh](navmeshes.md) under it: it is put on the first navmesh of its type within a couple of meters of where its entity stands.
+A Nav Mesh Agent 3D walks its entity on the navmesh of its agent type during Play. It needs a [baked navmesh](navmeshes.md) of its type within a couple of meters of its entity.
 
-| Field | What it does |
+| Property | Description |
 | --- | --- |
-| **Agent Type** | Which agent type it is, by name: its width and height, and the navmesh it walks. **Humanoid** at first. |
-| **Speed** | How fast it walks, in meters a second. 3.5 at first. |
-| **Angular Speed** | How fast it turns to face where it walks, in degrees a second. 120 at first. |
-| **Acceleration** | How fast it gets up to speed and slows down, in meters a second each second. 8 at first. |
-| **Stopping Distance** | How near where it is sent it stops, in meters. 0 at first. |
-| **Auto Braking** | Whether it slows as it comes to where it is sent, rather than arriving at full speed. On at first. |
-| **Base Offset** | How far above the navmesh its entity is put, in meters: from its feet to the entity's middle. |
-| **Avoidance** | How well it steers around other agents and moving obstacles: **None**, **Low**, **Medium**, **Good** or **High**. **High** at first. |
-| **Priority** | How readily it keeps clear of others, from 0 to 99. 50 at first. |
-| **Update Position** | Whether it moves its entity. Off, it only steers; see [Move the entity yourself](#move-the-entity-yourself). |
-| **Update Rotation** | Whether it turns its entity to face where it walks. |
-| **Destination** | Where it walks to, while **Has Destination** is on and **Target** is none. |
-| **Has Destination** | Whether it walks to **Destination**. |
-| **Target** | An entity it follows wherever that goes. While one is named, **Destination** is not walked to. |
-| **Stopped** | Holds it where it stands, though it is sent somewhere. |
-| **Area Mask** | The [areas](links-and-areas.md#area-masks) its path may cross, ticked by name. **Everything** at first. |
-| **Auto Traverse** | Whether it crosses [links](links-and-areas.md#crossing-a-link) by itself. On at first. |
-
-The agent puts its entity where it walks, **Base Offset** above the navmesh, and turns the entity's +Z, the way an imported model faces, toward the way it walks at **Angular Speed**.
+| **Agent Type** | Its agent type, which sets its size and the navmesh it walks. Default **Humanoid**. |
+| **Speed** | Walking speed, in meters per second. Default 3.5. |
+| **Angular Speed** | Turning speed, in degrees per second. Default 120. |
+| **Acceleration** | How fast it speeds up and slows down, in meters per second squared. Default 8. |
+| **Stopping Distance** | How close to its destination it stops, in meters. Default 0. |
+| **Auto Braking** | Slows it down as it arrives. On by default. |
+| **Base Offset** | The height of the entity's center above the navmesh, in meters. |
+| **Avoidance** | How well it steers around other agents and moving obstacles: **None**, **Low**, **Medium**, **Good** or **High**. Default **High**. |
+| **Priority** | How readily it keeps clear of others, from 0 to 99. Default 50. |
+| **Update Position** | Moves its entity. Off, it only steers (see [Move the entity yourself](#move-the-entity-yourself)). |
+| **Update Rotation** | Turns its entity's +Z, the way an imported model faces, toward where it walks. |
+| **Destination** | Where it walks, while **Has Destination** is on and **Target** is empty. |
+| **Has Destination** | Sends it to **Destination**. |
+| **Target** | An entity it follows. While set, **Destination** is ignored. |
+| **Stopped** | Holds it in place. |
+| **Area Mask** | The [areas](links-and-areas.md#area-masks) its path may cross. Default **Everything**. |
+| **Auto Traverse** | Crosses [links](links-and-areas.md#crossing-a-link) by itself. On by default. |
 
 ### What it writes back
 
-Each frame, the agent writes what it did into its own fields, for any system to read. They are hidden from the Inspector's normal view; turn on **Debug** to see them.
+Each frame, the agent writes these fields for any system to read. They show only in the Inspector's **Debug** view.
 
-| Field | What it holds |
+| Field | Description |
 | --- | --- |
-| `Velocity` | How it moves, in meters a second. |
-| `RemainingDistance` | How far it has left to walk along its path, in meters; 0 with nowhere to go. |
-| `Arrived` | Whether it has come within **Stopping Distance** of where it was sent. |
-| `OnNavMesh` | Whether it stands on a navmesh of its type. False where it was put where none is. |
-| `OnLink` | Whether it is crossing a link. |
-| `LinkProgress` | How far across the link it is, from 0 at its start to 1 at its end. |
-| `LinkStart`, `LinkEnd` | The ends of the link it crosses, in the world. |
+| `Velocity` | Its velocity, in meters per second. |
+| `RemainingDistance` | The distance left along its path, in meters. 0 with nowhere to go. |
+| `Arrived` | Whether it's within **Stopping Distance** of its destination. |
+| `OnNavMesh` | Whether it stands on a navmesh of its type. |
+| `OnLink` | Whether it's crossing a link. |
+| `LinkProgress` | How far across the link it is, from 0 to 1. |
+| `LinkStart`, `LinkEnd` | The ends of the link it's crossing, in world space. |
 
 ## Nav Mesh Agent 2D
 
-A Nav Mesh Agent 2D walks the navmesh of a [Nav Mesh Surface 2D](navmeshes.md#nav-mesh-surface-2d), moving its entity across X and Y and keeping its Z. Its fields are the Nav Mesh Agent 3D's, with these differences:
+A Nav Mesh Agent 2D walks the navmesh of a [Nav Mesh Surface 2D](navmeshes.md#nav-mesh-surface-2d), across X and Y. It has the same properties as the 3D agent, with these differences:
 
-- **Destination** is a point on the XY plane, and what it writes back (`Velocity`, `LinkStart`, `LinkEnd`) is on that plane too.
-- It has no **Base Offset**: its entity is put where it walks.
-- **Update Rotation**, off at first, turns its entity about Z so the entity's up, its +Y, points the way it walks, at **Angular Speed**, 360 degrees a second at first.
+- **Destination**, `Velocity`, `LinkStart` and `LinkEnd` are on the XY plane.
+- It has no **Base Offset**.
+- **Update Rotation** is off by default and turns the entity's +Y toward where it walks. **Angular Speed** defaults to 360.
 
-It is sent as the 3D one is, by its fields: a 2D patrol is the one below with `Vector2` points and `NavMeshAgent2D`.
+For a 2D patrol, use the sample below with `Vector2` points and `NavMeshAgent2D`.
 
 ## Send an agent from code
 
-An agent goes where its fields say, so sending one is setting them in a system. This patrol walks each agent between two points, turning back each time it arrives:
+To send an agent, set its fields from a system. This patrol walks each agent between two points:
 
 ```csharp
 using System.Numerics;
@@ -91,26 +89,26 @@ public static partial class Patrolling
 Patrolling.AddWalk(schedule, world.Component<NavMeshAgent3D>(), world.Component<Patrol>());
 ```
 
-Each way to send an agent:
+| To | Do this |
+| --- | --- |
+| Send it to a point | Set `Destination` and turn on `HasDestination`. |
+| Follow an entity | Set `Target`, such as `agent.Target = new EntityRef(player);`. Set it to `EntityRef.None` to stop. If the target is removed, the agent walks to its `Destination`, if any. |
+| Stop it | Turn off `HasDestination` and clear `Target`. |
+| Hold it | Turn on `Stopped`, and off again to walk on. |
 
-- **To a point**: set `Destination` and turn `HasDestination` on.
-- **After an entity**: set `Target`, as `agent.Target = new EntityRef(player);`. The agent follows it wherever it goes, finding its path again as it moves. Set it back to `EntityRef.None` to stop following. A target that is gone sends the agent to its `Destination` instead, if it has one.
-- **Nowhere**: turn `HasDestination` off with no `Target`, and it stops where it is.
-- **Hold it**: turn `Stopped` on. It stands still until you turn it off, then walks on.
-
-It arrives within `StoppingDistance`. Pushed farther away after that, it walks back.
+If something pushes an agent away after it arrives, it walks back.
 
 ## Avoidance and priority
 
-Agents on the same navmesh steer around each other as they walk, and around [obstacles](obstacles.md) that move. **Avoidance** sets how well: **None** walks through the others, and each step up to **High** steers better and costs more.
+Agents on the same navmesh steer around each other and around moving [obstacles](obstacles.md). **None** walks through other agents, and each **Avoidance** level up to **High** steers better and costs more.
 
-**Priority** says how hard an agent keeps clear of the others: one numbered higher steps aside more for one numbered lower. Two agents meeting head on in a narrow corridor both slow and squeeze past each other; neither waits for the other.
+An agent with a higher **Priority** number steps aside more for one with a lower number. Two agents meeting in a narrow corridor both slow down and squeeze past.
 
-A navmesh holds up to 512 walking agents at once.
+A navmesh holds up to 512 walking agents.
 
 ## Move the entity yourself
 
-With **Update Position** off, the agent only steers. Something else moves the entity, such as your own system or a [Rigidbody 3D](../physics-3d/bodies.md#rigidbody-3d), and the agent follows wherever the entity went. Read its `Velocity` to know which way to go:
+With **Update Position** off, the agent only steers and follows wherever its entity goes. Move the entity yourself, such as with a [Rigidbody 3D](../physics-3d/bodies.md#rigidbody-3d), using the agent's `Velocity`:
 
 ```csharp
 // In a static partial class, added in a plugin's Build with AddSteer, as any system is.
@@ -123,11 +121,11 @@ private static void Steer(ref Rigidbody3D body, in NavMeshAgent3D agent)
 }
 ```
 
-Turn **Update Rotation** off as well to turn the entity yourself, for a character that faces where it aims rather than where it walks.
+To turn the entity yourself, such as for a character that faces where it aims, turn off **Update Rotation** too.
 
 ## Paths from code
 
-The navmeshes are a service of the world, which any system can ask: `context.Services.Get<Navigation3D>()` in a system, or `world.Navigation3D()` elsewhere. It answers while you edit as well as while the game plays, as soon as a surface's navmesh is loaded. Navmeshes in 2D are their own service, `Navigation2D`, which answers the same questions with `Vector2` points: `world.Navigation2D().FindPath(guard, player)` gives a `NavPath2D`.
+The `Navigation3D` service finds paths. Get it with `context.Services.Get<Navigation3D>()` in a system, or `world.Navigation3D()` elsewhere. It works in the editor and during Play, once a navmesh is loaded. For 2D, `Navigation2D` does the same with `Vector2` points, such as `world.Navigation2D().FindPath(guard, player)`, which returns a `NavPath2D`.
 
 ```csharp
 using Abyss.Navigation;
@@ -145,23 +143,22 @@ bool blocked = navigation.Raycast(guard, player, out Vector3 wall);    // a stra
 NavPath3D wide = navigation.FindPath(from, to, agentType: 1);          // on the navmesh of the second agent type
 ```
 
-| Method | What it does |
+| Method | Description |
 | --- | --- |
-| `FindPath(from, to, agentType, areaMask)` | A path's corners from one point to another, crossing only the areas `areaMask` ticks. Where the end cannot be reached, the path ends as close as it gets and `Partial` is true. `NavPath3D.None`, with no corners, where either point is not near a navmesh. |
-| `ClosestPoint(point, out closest, agentType)` | The point of the navmesh closest to `point`, and whether there is one that close. |
-| `Raycast(from, to, out hit, agentType)` | Walks straight from `from` toward `to` on the navmesh, and says whether a wall or the navmesh's edge stops it short, and where. |
-| `PathOf(agent, corners)` | The corners of the path an agent is walking, from where it is, while the game plays. |
+| `FindPath(from, to, agentType, areaMask)` | A path's corners between two points, through the areas in `areaMask`. If the end is out of reach, `Partial` is true. Returns `NavPath3D.None` if either point is far from a navmesh. |
+| `ClosestPoint(point, out closest, agentType)` | The closest point on the navmesh, if one is near. |
+| `Raycast(from, to, out hit, agentType)` | Whether a straight walk is stopped by a wall or the navmesh edge, and where. |
+| `PathOf(agent, corners)` | The corners of an agent's current path, during Play. |
 
-`agentType` is the agent type's place in **Project Settings ▸ Navigation**, 0 for the first, and can be left out. Where several surfaces are baked for one agent type, each question goes to the first whose navmesh the start is on. The service is safe to ask from systems that run in parallel.
+`agentType` is the agent type's position in **Project Settings ▸ Navigation**, 0 for the first. You can leave it out. If several surfaces share an agent type, each call uses the first one the start point is on. You can call the service from parallel systems.
 
-## Seen in the Scene view
+## In the Scene view
 
-A picked agent is drawn as its agent type's size, a cylinder on the floor it stands on, or a circle about it in 2D. While you edit, the path it would take to where it is sent is drawn with it; while the game plays, the path it walks and the corner it heads for. The Navigation window's **Show Agents** draws every agent, not only those picked.
+A selected agent is drawn at its agent type's size, as a cylinder or a circle in 2D, with the path it would take or is taking. The Navigation window's **Show Agents** draws every agent.
 
-## In the Scripting API
+## See also
 
-- [NavMeshAgent3D](../../api/abyss.navigation.navmeshagent3d.md): an agent, what it is sent to and what it did, with [NavMeshAvoidance3D](../../api/abyss.navigation.navmeshavoidance3d.md).
-- [Navigation3D](../../api/abyss.navigation.navigation3d.md): paths, closest points and straight walks on the navmeshes.
-- [NavPath3D](../../api/abyss.navigation.navpath3d.md): a path's corners.
-- [NavMeshAgent2D](../../api/abyss.navigation.navmeshagent2d.md), [NavMeshAvoidance2D](../../api/abyss.navigation.navmeshavoidance2d.md), [Navigation2D](../../api/abyss.navigation.navigation2d.md) and [NavPath2D](../../api/abyss.navigation.navpath2d.md): the same in 2D.
-- [EntityRef](../../api/abyss.core.entityref.md): the entity an agent follows.
+- [Navmeshes](navmeshes.md)
+- [Links and areas](links-and-areas.md)
+- [Obstacles](obstacles.md)
+- Scripting API: [NavMeshAgent3D](../../api/abyss.navigation.navmeshagent3d.md), [Navigation3D](../../api/abyss.navigation.navigation3d.md), [NavPath3D](../../api/abyss.navigation.navpath3d.md), [NavMeshAgent2D](../../api/abyss.navigation.navmeshagent2d.md), [Navigation2D](../../api/abyss.navigation.navigation2d.md), [NavPath2D](../../api/abyss.navigation.navpath2d.md)

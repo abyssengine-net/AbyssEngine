@@ -1,12 +1,10 @@
 # Assets, identities and addresses
 
-Assets are the files your game is made of: models, images, sounds, materials, scenes and prefabs. This page covers how the editor keeps track of each file, imports it into the form the engine uses, and packs it into a build, how your code finds assets by typed keys, and how a component names an asset or another entity.
+Assets are the files your game is made of, such as models, images, sounds, scenes and prefabs. This page covers how the editor tracks and imports them, how your code loads them, and how a build packs them.
 
 ## The assets folder
 
-A project's `assets/` folder holds everything the game ships that is not code. Beside it are `scripts/` for the game's C#, `shaders/`, `settings/` for the project's settings as JSON files, and `packages/` (see [Packages' assets](#packages-assets)). The editor makes `cache/` for what it imports and `builds/` for what it builds.
-
-The Project panel shows `assets/`, with `scripts/` and `shaders/` beside it. What another program changes on disk, such as an image saved from a paint program, shows up there by itself.
+Everything your game ships that isn't code goes in `assets/`. The **Project** panel shows it, with `scripts/` and `shaders/` beside it, and picks up changes other programs make. For the rest of the project folder, see [Your first project](../getting-started/first-project.md#the-project-folder).
 
 | Kind | Files |
 | --- | --- |
@@ -20,7 +18,9 @@ The Project panel shows `assets/`, with `scripts/` and `shaders/` beside it. Wha
 
 ## Sidecars and identities
 
-Next to every file in your assets, the editor writes a **sidecar**: a small JSON file with the same name and `.abyss` added, such as `abyss_logo.png.abyss`. A folder has one only while it is ticked Addressable, such as `enemies.abyss`. The Project panel hides sidecars, but keep them in version control with their files. Each holds the file's identity, `guid`, 32 hex digits made once and never changed; its import settings under `import`, where they differ from the defaults; and its address, labels and group once you make it addressable.
+Next to every file in `assets/`, the editor writes a **sidecar** with `.abyss` added to the name, such as `abyss_logo.png.abyss`. The Project panel hides sidecars. Commit them with their files.
+
+A sidecar is a small JSON file. `guid` is the file's identity, 32 hex digits that never change. `import` holds the import settings that differ from the defaults. Once the file is addressable, the sidecar also holds its address, labels and group. A folder has a sidecar only while it's ticked **Addressable**.
 
 ```json
 {
@@ -36,80 +36,79 @@ Next to every file in your assets, the editor writes a **sidecar**: a small JSON
 }
 ```
 
-A path says where a file is today. An identity says which file it is, wherever it goes. Scenes and prefabs write both for every file they use, a material file names its images and its shader by identity, a `PrefabRef` field holds one, and the keys your code loads by look for the identity first.
+Scenes, prefabs, materials, references and keys find a file by its identity, so they keep working when the file moves.
 
 ### Moving, renaming and copying
 
-Move or rename files in the Project panel, and the sidecar goes with the file, so every scene, prefab, material and key that uses it keeps working. If you move a file with another program, such as your file manager or `git mv`, move its `.abyss` file with it: a file that arrives without a sidecar is a new file to the editor, with a new identity. A file copied with its sidecar by another program shares the original's identity until the editor sees it: the original keeps it, and its address, and the copy is given a new one, which Logs says. The editor tells the original by the path it knew it at, or, when it was closed while you copied, by which of the two was made first. A sidecar another program changes while the editor is open, as a pull or a merge does, is read again: its file has the identity, address and import settings it says now, and is imported again where its import settings changed.
+Move and rename files in the **Project** panel, and their sidecars move with them. If you use another program, such as a file manager or `git mv`, move the `.abyss` file too. A file without a sidecar is a new file to the editor, with a new identity.
 
-A copy, made with Ctrl+D or copy and paste in the Project panel, keeps the original's import settings under an identity of its own.
+A copy gets a new identity and keeps the original's import settings. That's true for Ctrl+D, for copy and paste, and for copies made outside the editor. The original keeps its identity and address.
+
+When a pull or a merge changes a sidecar, the editor reads it again, and imports the file again if its import settings changed.
 
 ## Importing
 
-Source files stay as you made them. The editor imports what the engine uses from them into the project's `cache/` folder: textures with their mipmaps and compression, models' meshes, and sounds re-encoded where you ask for it. The Project panel does not show `cache/`, and a `.gitignore` inside keeps it out of version control. If you delete it, the editor imports everything into it again.
+The editor imports each source file into `cache/` in the form the engine uses, and leaves the source as it is. `cache/` is hidden in the Project panel and left out of version control. If you delete it, the editor imports everything again.
 
-A texture or a model is imported again only when its source file, its settings or the importer's version changes. Imports run in the background: the editor stays usable, the file's tile in the Project panel shows a spinner, the status bar counts what is left, and the scene swaps in the new import as it lands.
+A file is imported again when it or its import settings change, including while the editor was closed. Imports run in the background, with a spinner on the file's tile and a count in the status bar.
 
-A file changed while the editor is open is imported again as it changes, and one changed while the editor was closed is imported again as the project opens: the editor notices that its size or the time it was written differs from its import's, and imports it again where what it holds differs too. **Reimport**, in a file's or a folder's right-click menu in the Project panel, imports the picked models, images and sounds again from their files whatever their imports hold, and everything of those kinds under a picked folder. Use it for a file written over without its size or time changing, as some tools do, or to try again after an import went wrong.
+To import again by hand, right-click files or a folder in the Project panel and choose **Reimport**. Use it when a tool overwrites a file without changing its size or time, or to retry a failed import.
 
-Pick a file in the Project panel and the Inspector shows its import settings, with **Apply** and **Revert** under them. Settings you changed and did not apply are asked about before the Inspector shows something else, and before you quit. Pick several images, or several models, to change their settings together: a dash marks a setting where they differ.
+Pick a file in the Project panel to see its import settings in the **Inspector**. Click **Apply** to import with your changes, or **Revert** to drop them. Pick several images, or several models, to edit them together. A dash marks a setting where they differ.
 
 ### Textures
 
-A texture nobody has configured gets mipmaps, a **Max Size** of 2048, bilinear filtering, repeat wrapping and Normal Quality compression. Its settings are in four sections:
-
-- **Texture**: **Texture Type** (Default, Normal Map, Sprite (2D and UI) or Single Channel) and **sRGB (Color Texture)**. Picking a type sets the settings it starts with; a sprite has no mipmaps and clamps.
-- **Mipmaps**: **Generate Mipmaps** and **Mipmap Filtering** (Box or Kaiser).
-- **Sampling**: **Filter Mode** (Point, Bilinear or Trilinear), **Aniso Level** and **Wrap Mode**.
-- **Size and Compression**: **Max Size** and **Compression** (None, Low Quality, Normal Quality or High Quality).
-
-The preview under the settings shows the import itself, so you see what compression did. A change of filter or aniso level applies without importing again.
+A new texture has mipmaps, a **Max Size** of 2048, bilinear filtering, repeat wrapping and Normal Quality compression. **Texture Type** sets the starting settings for Default, Normal Map, Sprite (2D and UI) or Single Channel. See [Textures](../graphics/textures.md) for every setting.
 
 ### Models
 
-Models are glTF (`.gltf` or `.glb`), FBX or OBJ files. Every model is imported in meters with +Y up: an FBX file authored +Z up in centimeters arrives upright and at its size, and an OBJ file, which says nothing of its units or axes, is read as meters with +Y up. Each model's meshes are imported into one `.abymesh` file in the cache, and the editor makes the model's prefab from its nodes; see [Models are prefabs](scenes-and-prefabs.md#models-are-prefabs).
+Models are glTF (`.gltf` or `.glb`), FBX or OBJ files. They're imported in meters with +Y up, so an FBX file made +Z up in centimeters arrives upright and at its size. An OBJ file is read as meters with +Y up.
 
-- **Scene**: **Scale Factor**, **Bake Axis Conversion** and **Preserve Hierarchy**.
-- **Geometry**: **Index Format**, **Normals** (Import, Calculate or None), **Smoothing Angle** while normals are calculated, and **Tangents**.
-- **Animation**: **Import Animation**, the clips the file holds, **Skeleton**, the model that clips exported on their own are for, and **Root Motion Bone**, with each clip's root motion.
-- **Materials**: a slot for each material the model has. Drop a material file on one to draw the model with it, or click **Extract Materials** to write each as a `.mat` file in a `Materials` folder beside the model and edit them as any material.
+The editor makes a prefab from each model's nodes (see [Models are prefabs](scenes-and-prefabs.md#models-are-prefabs)). In the **Materials** section of the import settings, drop a material file on a slot to draw with it, or click **Extract Materials** to write each material as a `.mat` file you can edit.
 
-A model's tile in the Project panel has an arrow that unfolds its meshes, materials, clips and skeleton beside it. Drag a part onto a slot that takes it, such as a mesh onto a Mesh slot or a clip onto an animator state's Clip slot.
+Click the arrow on a model's tile to show its meshes, materials, clips and skeleton. Drag them onto slots that take them, such as a mesh onto a **Mesh** slot. See [Models](../graphics/models.md) for every setting.
 
 ### Sounds
 
-Sounds are WAV, OGG, MP3 or FLAC files. **Load Type** says how a clip is kept once loaded: **Decompress On Load**, the default, **Compressed In Memory**, or **Streaming** for music and other long clips. **Compression Format** is **As Encoded** by default, which plays and packs the file as it is; **Vorbis** (with a **Quality**), **ADPCM** or **PCM** imports it into the cache in that encoding. **Force To Mono** mixes its channels into one, and **Sample Rate Setting** can resample it to a lower rate as it is imported.
+Sounds are WAV, OGG, MP3 or FLAC files. Their import settings, such as **Load Type** and **Compression Format**, are in [Sounds and audio sources](../audio/sources.md#import-settings).
 
 ## Addresses and labels
 
-Most assets reach a game through its scenes: a build takes the scenes ticked in **File ▸ Build Settings...** and everything they use, and the prefab every `PrefabRef` field names. An asset your code loads by name has to be **Addressable**.
+A build takes the scenes ticked in **File ▸ Build Settings...** and everything they use. An asset your code loads by name has to be **Addressable**.
 
-Tick **Addressable** under the asset's name in the Inspector. Its **address** starts as its path, which you can type over with any name that has no `#` in it, or click **Simplify** to make it the file's name. Under it, give it **Labels**, to load several assets together: **+ Label** lists the project's labels to tick, with a box to type a new one and press Enter, and the cross on a label takes it off. The address and labels are kept in the sidecar as you change them, so they survive moves and renames, and nothing is imported again. If two files have the same address, the first by path keeps it, and the Inspector says so in amber.
+1. Pick the asset in the Project panel.
+2. In the Inspector, tick **Addressable** under its name.
+3. Type an **address**, or click **Simplify** to use the file name. It starts as the path and can't contain `#`.
+4. To load several assets together, click **+ Label** and pick a label or type a new one.
 
-A folder can be ticked too. Every file inside it is then addressable by the folder's address and its path inside, such as `enemies/grunt.prefab`, with the folder's labels and group. The Inspector of a folder lists the files inside it by their addresses. A file inside a ticked folder shows its own **Addressable** row grayed, ticked through the folder: untick the folder, or move the file out of it, to address the file on its own.
+The address and labels are saved in the sidecar, so they survive moves. If two files have the same address, the first by path keeps it, and the Inspector shows it in amber.
+
+Tick a folder to make every file inside it addressable by the folder's address plus its path inside, such as `enemies/grunt.prefab`. The files take the folder's labels and group.
 
 ### Groups
 
-Each group is a pack the build writes. **Default** goes into `game.abypack` with the build's scenes, so it is where whatever must ship with the game goes. Any other group is built into its own pack, named after it in lowercase letters and digits: `Level 2` is `level2.abypack`. Put an asset in a group with the **Group** list in its Inspector, under its labels. The groups are kept in `settings/addressables.json`.
+Each group is a pack. **Default** goes into `game.abypack` with the build's scenes. Each other group gets its own pack, named in lowercase letters and digits, such as `level2.abypack` for `Level 2`. Set an asset's **Group** in its Inspector. Groups are saved in `settings/addressables.json`.
 
-A group can be an **add-on**: a pack that does not ship with the game, which the game attaches once it has it. That covers DLC a store installs, a pack downloaded later, or one a player was given. See [Add-ons](#add-ons).
+Mark a group as an **add-on** to keep its pack out of the game, for DLC and downloads. See [Add-ons](#add-ons).
 
 ### The Addressables window
 
-**Window ▸ Addressables** lists every addressable asset, by group.
+**Window ▸ Addressables** lists addressable assets by group.
 
-- Along the top are **New Group**, **Build Packs**, which writes every pack again without building the executable (see [Packs](#packs)), and a search box that finds assets by address, file, label or group. Beside them, the window counts the groups and the addressable assets.
-- Each group is a band with its name, and its pack on the right: *main pack · game.abypack* for Default, *add-on · level2.abypack* for an add-on. Click a band to fold it away.
-- Each row shows an asset's address, its file and its labels. An address another file has too is amber. A ticked folder's row has its files under it, grayed, as they go where it goes.
-- Click a row to show its file in the Project panel, where its Inspector changes it.
-- Drag a row onto another group's band to move it there, or drag files from the Project panel onto a band, which ticks them **Addressable** in that group.
-- Right-click a band for **New Group**, **Rename**, **Add-on** and **Delete**. **Add-on** ticks the group as an add-on, or ships it with the game again. A deleted group's assets go to Default, which cannot be renamed, deleted or made an add-on.
+- **New Group** adds a group. **Build Packs** writes every pack without building the executable. The search box finds assets by address, file, label or group.
+- Click a group's band to fold it. Right-click it to **Rename** or **Delete** it, or to mark it **Add-on**. A deleted group's assets move to Default, which you can't rename, delete or make an add-on.
+- Click a row to show its file in the Project panel. An amber address is one another file also has.
+- Drag rows onto a group's band to move them. Drag files from the Project panel onto a band to make them addressable in that group.
 
-Under the buttons, a line says how the last pack build went: how many packs, their size and where they went.
+A line under the buttons reports the last pack build.
 
 ## Keys in code
 
-Your code never loads an asset by a string. The build writes a **key** for each addressable asset into your game's code, and the editor updates the keys as you tick, untick or re-address assets. `Addresses` has a nested class for each folder of an address and a key for each file, named without its extension; `Labels` has a key for each label; and `Shaders` a key for every shader in the game's `shaders/` folder, addressable or not.
+The build writes a typed **key** into your code for each addressable asset, and the editor keeps the keys up to date.
+
+- `Addresses` has a class for each folder and a key for each file, named without its extension.
+- `Labels` has a key for each label.
+- `Shaders` has a key for each shader in `shaders/`.
 
 | Address | Key |
 | --- | --- |
@@ -119,13 +118,13 @@ Your code never loads an asset by a string. The build writes a **key** for each 
 | A mesh `Frame` of `models/door.gltf` | `Addresses.Models.Door.Meshes.Frame` |
 | A material `Wood` of `models/door.gltf` | `Addresses.Models.Door.Materials.Wood` |
 
-A key is its address written as a name, each word starting with a capital: `main menu` is `MainMenu`, `frames_angle_0` is `FramesAngle0`, and a name that would start with a digit has an underscore first, `_16`. Where a name is taken, by a folder's class or by a file before it whose name differs only in its extension, the file's kind comes after it: beside the material `coin.mat`, the image `coin.png` is `CoinImage`. A model's meshes are the parts drawn with one material each: a mesh drawn with one is named as the mesh is, `Frame`, and the parts of one drawn with several by the mesh's name and each material's, `BodySkin` and `BodyCloth`.
+Each word of the address is capitalized, so `main menu` becomes `MainMenu` and `frames_angle_0` becomes `FramesAngle0`. A name that would start with a digit gets an underscore, `_16`. If a name is taken by a folder, or by a file that differs only in its extension, the asset kind is added, so `coin.png` beside `coin.mat` is `CoinImage`. A mesh drawn with several materials gets a key for each, such as `BodySkin` and `BodyCloth`.
 
-Each key has the type of its asset, such as `PrefabAddress`, `SceneAddress` or `ClipAddress`, so passing a clip where a prefab goes does not compile. A key finds its file by identity first and then by address, and a key whose asset went away is a build error on the line that uses it. An addressable asset's Inspector shows its key under its Group, ready to copy.
+Keys have types, such as `PrefabAddress`, `SceneAddress` and `ClipAddress`, so passing a clip where a prefab goes doesn't compile. If a key's asset is removed, the code that uses the key stops building. The Inspector shows an addressable asset's key under **Group**, ready to copy.
 
-Loading by a string, anywhere in your game's or a package's code, is the build error `ABYSS026`. Its message names the key you most likely meant, or why there is none: a file not ticked Addressable, a clip its model does not have, or a label nothing carries.
+Loading by a string is build error `ABYSS026`. Its message suggests the key you meant, or says why there's none.
 
-To keep an asset in your game's own data, such as the sword in a save file, keep its key's identity and make a key of it again when you read it back:
+To keep an asset in your own data, such as the sword in a save file, store the key's identity and make a key from it when you read it back:
 
 ```csharp
 AssetGuid kept = Addresses.Swords.Long.Id;                                // written into the save
@@ -134,7 +133,7 @@ PrefabId sword = context.Assets.LoadPrefab(PrefabAddress.FromId(kept));   // rea
 
 ## Load assets from code
 
-Systems load assets through `context.Assets` and scenes through `context.Scenes`; flows use `flow.Assets` and `flow.Scenes`. See [C# in a game](csharp.md) for systems and flows.
+Systems load through `context.Assets` and `context.Scenes`, and flows through `flow.Assets` and `flow.Scenes`. See [C# in a game](csharp.md).
 
 ```csharp
 PrefabId enemy = context.Assets.LoadPrefab(Addresses.Enemy);
@@ -146,27 +145,29 @@ IReadOnlyList<PrefabId> wave = context.Assets.LoadPrefabs(Labels.Wave1);
 SceneId level = context.Scenes.Load(Addresses.Levels.First);
 ```
 
-Each load returns an id at once and the asset arrives in the background. The ids are plain numbers that you can keep in components and resources. `context.Assets.StateOf(id)` says whether it is `Loading`, `Loaded` or `Failed`, and a flow can wait for it:
+A load returns an id right away, and the asset arrives in the background. Ids are plain numbers you can keep in components and resources. `context.Assets.StateOf(id)` returns `Loading`, `Loaded` or `Failed`. A flow can wait for it:
 
 ```csharp
 PrefabId boss = flow.Assets.LoadPrefab(Addresses.Boss);
 if (await flow.Loaded(boss) == AssetState.Loaded) { /* ready to instance */ }
 ```
 
-Loads are counted. Loading an asset that is already loaded gives the same id and holds it once more, `Release` gives one load back, and the asset is unloaded once nothing holds it. A model's material key loads what the model is drawn with: the material file its Materials section gives it, or the model's own. For scenes and prefab instances, see [Scenes and prefabs](scenes-and-prefabs.md).
+Loads are counted. Loading the same asset again returns the same id. `Release` gives one load back, and the asset unloads when none are left.
+
+A model's material key loads the material the model is drawn with, including one you set in its **Materials** section. For scenes and prefab instances, see [Scenes and prefabs](scenes-and-prefabs.md).
 
 ## References in components
 
-A component names an asset or another entity with a reference field, which the Inspector shows as a slot. Drop a file on it from the Project panel, or an entity from the Hierarchy, or click the button beside it to pick one from a list, **None** first. A click on a slot that holds a file shows that file in the Project panel, and a double-click picks it there. With several entities picked, a slot is set on all of them as one change.
+A reference field shows as a slot in the Inspector. Drop a file from the Project panel or an entity from the Hierarchy on it, or click the button beside it to pick from a list. Click a filled slot to find its file in the Project panel, or double-click to select it there.
 
-A reference to a file holds the file's identity, not its path, so moving or renaming the file never breaks it. A reference to an entity is saved by the identity the scene gives that entity, so it names the same one each time the scene loads.
+References hold identities, so moving or renaming a file doesn't break them. An entity reference names the same entity each time the scene loads.
 
 | Field | What it names | What the slot takes |
 | --- | --- | --- |
 | `PrefabRef` | A prefab | A `.prefab` or a model |
 | `EntityRef` | Another entity | An entity of the scene |
 | `AssetRef<T>` | A data asset of the kind `T` | A `.asset` file of that kind |
-| `FileRef` | A file of a kind the engine does not read itself | Files with the extension its `[FileKind]` names |
+| `FileRef` | A file of a kind the engine doesn't read itself | Files with the extension its `[FileKind]` names |
 
 ### PrefabRef
 
@@ -181,7 +182,7 @@ public partial struct Spawner
 PrefabId enemy = context.Assets.LoadPrefab(spawner.Enemy);
 ```
 
-Holding a `PrefabRef` loads nothing: `LoadPrefab` does, as [Instance prefabs from code](scenes-and-prefabs.md#instance-prefabs-from-code) shows. A scene writes the field as the file it names, `"Enemy": { "prefab": "prefabs/enemy.prefab", "guid": "…" }`, and finds the file by that path should its identity be lost. A build packs every prefab a `PrefabRef` names, addressable or not, and a built game finds it through its pack's catalog.
+A `PrefabRef` doesn't load anything. Call `LoadPrefab`, as [Instance prefabs from code](scenes-and-prefabs.md#instance-prefabs-from-code) shows. A build packs every prefab a `PrefabRef` names, addressable or not.
 
 ### EntityRef
 
@@ -199,11 +200,9 @@ if (!follower.Target.IsNone)
 }
 ```
 
-Drag an entity onto the slot from the Hierarchy, or click its button to pick one of the scene's entities, listed as the Hierarchy has them, with a search box. Click the slot to see the entity it names in the Hierarchy.
+Drag an entity onto the slot from the Hierarchy, or click its button to pick from the scene's entities. Click the slot to show its entity in the Hierarchy.
 
-The field holds the entity's number in the world, which only means something while the game runs, so a scene writes the identity the scene gives that entity instead, `"Target": { "entity": 4128 }`, and a load names the same entity whatever its number is then. In a prefab, each instance names its own parts: a wheel joined to its car's body names the body of its own car. A reference from outside an instance to a part inside it is saved where the scene can tell that part apart; where another instance of the same prefab has a part with the same identity, it is saved as naming none, and the log says so.
-
-The field keeps naming the same entity when the editor brings entities back with new numbers: at Stop, when an undo puts back a deleted entity, and when an instance is built again because its prefab changed. Duplicate several entities that name each other, and the copies name each other's copies.
+Inside a prefab, each instance's references name its own parts, so a wheel names the body of its own car. A reference keeps its entity through Stop, undo and prefab changes. Duplicate entities that refer to each other, and the copies refer to each other's copies.
 
 ### AssetRef
 
@@ -219,11 +218,11 @@ public partial struct Wielder
 Weapon weapon = context.Assets.Data(wielder.Held);   // read the first time, then kept
 ```
 
-`Data` returns a copy of the asset's struct, read the first time it is asked for, from the game's pack or from the file. `TryData` returns false where the field names nothing that can be read. A build packs every data asset of the game into the main pack, unless an Addressables group holds it, along with what its own references name.
+`Data` returns a copy of the asset. `TryData` returns false if there's nothing to read. Data assets go into the main pack unless an Addressables group holds them.
 
 ### FileRef
 
-A `FileRef` names a file the engine has no kind of its own for, such as one a package bakes and reads back itself: the Navigation package's navmeshes are `.abynav` files. `[FileKind]` says which files its slot takes:
+A `FileRef` names a file the engine doesn't read itself, such as the Navigation package's `.abynav` navmeshes. `[FileKind]` sets which extension the slot takes:
 
 ```csharp
 [AbyssComponent]
@@ -236,39 +235,36 @@ public partial struct Level
 byte[] bytes = world.ReadFile(level.Layout);
 ```
 
-`world.ReadFile` reads the file as it is, from the pack the game plays from, or from the project's folders while the game is edited or played from them; `TryReadFile` returns false where it names nothing the game has. A built game's pack carries every file a scene's reference reaches. In the editor, an `[EditorOnly]` plugin writes such a file under the assets with `world.SaveAssetFile("levels/first.layout", bytes)`, which returns a `FileRef` to it; the file keeps its identity when it is written again.
+`world.ReadFile` returns the file's bytes, and `TryReadFile` returns false if the game doesn't have the file. A build packs every file a scene's references reach. In the editor, an `[EditorOnly]` plugin can write such a file with `world.SaveAssetFile("levels/first.layout", bytes)`, which returns a `FileRef` to it.
 
 ## Packs
 
-A built game reads its assets from packs, not from folders. **Build** in **File ▸ Build Settings...** writes them beside the executable, and **Build Packs** in **Window ▸ Addressables** writes them again without building the executable. Each asset goes in as the engine keeps it: textures and meshes as imported, materials packed, shaders compiled ahead of time, and scenes and prefabs as binary images.
+A built game reads its assets from packs. **Build** in **File ▸ Build Settings...** writes them beside the executable, and **Build Packs** in **Window ▸ Addressables** writes only the packs.
 
-- `game.abypack` holds the scenes ticked in Build Settings and everything they reach (meshes, materials, images, the prefabs they instance and the prefabs `PrefabRef` fields name), the Default group's addressable assets, and the game's UI documents.
+- `game.abypack` holds the ticked scenes and everything they reach, the Default group, and the game's UI documents.
 - Each other group's pack holds that group's assets and what they reach.
-- A file in no group that two packs need goes into both, and the build says so: give it a group to keep one copy. What nothing reaches and is not addressable is left out, and listed.
-- A scene ticked in Build Settings is always in the main pack, even when another group holds it.
-- An add-on's pack goes into a folder of its own beside the game's, not into it (see [Add-ons](#add-ons)).
-- A pack an earlier build made for a group that is gone is taken away. A pack beside the others that no build made stays, and the build says that a game playing from there mounts it too.
+- A ticked scene goes in the main pack even if it's in another group.
+- A file in no group that two packs need goes into both. Give it a group to keep one copy.
+- Files that nothing reaches and that aren't addressable are left out.
 
-The build also says what a game could not load: an addressable file in no pack, and an address that two files have, with the one a load finds. **Last Build** in Build Settings lists each pack, its size and what it holds.
-
-Each pack keeps a catalog of each asset's path, identity, address and labels, so the same keys find the same assets in a built game, with no folders and no sidecars. See [Build and run your game](../getting-started/build.md).
-
-Every pack beside the executable is mounted as the game starts. Each pack is stamped with your game's identity, which the editor gives a project in `settings/project.json` the first time it opens it. A pack another game's build made is never mounted, and the log says so.
+The build lists these cases, and **Last Build** in Build Settings shows each pack's size and contents. Keys find the same assets in a built game as in the editor. The game mounts every pack beside its executable when it starts, except packs built for another game. See [Build and run your game](../getting-started/build.md).
 
 ### Add-ons
 
-An add-on is a group whose pack does not ship with the game. The build writes it into a folder beside the game's, such as `builds/win64-addons` beside `builds/win64`, so shipping the game's folder never ships it. The same folder gets a list named by the game's Version, such as `catalog_1.23.1.json`, or `catalog.json` (see [Downloading add-ons](#downloading-add-ons)), which lists each add-on with its file, its name on the host, its length, its SHA-256 and the addressable assets it holds, so the game can tell which add-on an address needs before it has it. The main pack keeps the same list, so the game knows its add-ons with no file beside it. Upload the folder as it is to wherever players get add-ons. It holds only the current build's add-ons; the ones you uploaded before stay on the host until you delete them.
+An add-on group's pack doesn't ship with the game. The build writes it into a folder beside the game's, such as `builds/win64-addons` beside `builds/win64`. The folder also gets a list of the add-ons, named by the game's Version, such as `catalog_1.23.1.json`, or `catalog.json` (see [Downloading add-ons](#downloading-add-ons)).
 
-A string table in an add-on group is built into a pack for each language, so a player downloads only their own language's strings: see [Strings players download](../localization/strings.md#strings-players-download).
+Upload that folder as it is to your host. It holds only this build's add-ons. Earlier uploads stay on the host until you delete them.
 
-As a game starts, it attaches each add-on it lists that is already on the computer:
+A string table in an add-on group gets one pack for each language, so players download only their own. See [Strings players download](../localization/strings.md#strings-players-download).
 
-- in an `addons` folder beside its main pack, where a store installs the DLC a player has;
-- in `addons` in the player's own folder, where what the game downloads is kept. This one is looked at first.
+When the game starts, it attaches the listed add-ons it finds in two folders:
 
-An add-on another build of the game made is attached too, and the log says it is another build's. A pack in those folders that the list does not name, such as a player's mod, is not attached: that is your code's to decide.
+- `addons` in the player's folder, where downloads go. The game looks here first.
+- `addons` beside the main pack, where a store installs DLC.
 
-A pack your game gets later is attached from a flow, and can be taken away again; what was loaded from it stays loaded. Check a file against the list before attaching it:
+Packs the list doesn't name, such as mods, aren't attached. Your code decides what to do with them.
+
+To attach a pack later, use a flow, and check the file first:
 
 ```csharp
 AddOn bonus = flow.Packs.AddOns.First(addOn => addOn.Name == "Bonus");
@@ -280,19 +276,23 @@ if (!flow.Packs.IsAttached(bonus) && flow.Packs.Check(bonus, file))   // its len
 }
 ```
 
-`Attach` takes any pack of your game's, listed or not, and refuses another game's with an `InvalidOperationException`. Loading an asset that only an add-on not yet attached holds writes a warning naming the add-on, and `flow.Packs.AddOnOf("gem")` tells your code which add-on an address needs.
-
-The build says when a pack that ships needs an asset an add-on holds: the game finds that asset only once the add-on is attached.
+`Attach` throws `InvalidOperationException` for another game's pack. Assets loaded from a pack stay loaded after `Detach`. `flow.Packs.AddOnOf("gem")` tells you which add-on an address needs. Loading an asset from an add-on that isn't attached logs a warning that names the add-on.
 
 ### Downloading add-ons
 
-**Edit ▸ Project Settings… ▸ Add-ons** sets where a built game downloads its add-ons from, saved in `settings/addons.json`:
+Set where the game downloads add-ons in **Edit ▸ Project Settings… ▸ Add-ons**. The settings are saved in `settings/addons.json`.
 
-- **Content Address**: one address for every platform, such as `https://cdn.example.com/knight/{platform}/`. `{platform}` becomes the name of the platform's build folder (`win64`, `macos`, `linux64` or `web`), so `builds/win64-addons` is uploaded, as it is, to `…/knight/win64/`. `{version}` becomes the game's **Version** from Player settings, for a folder for each version: `…/knight/{platform}/{version}/`. Hovering the box shows the address as your platform reads it. With no address, the game downloads nothing.
-- **File Names**: how add-ons are hosted. **With Hash**, the default, names each build of an add-on by its SHA-256, such as `levels_3f9a1c2bd4e5f607.abypack`, and writes a list for this version of the game, named by its Version, such as `catalog_1.23.1.json`. Every version's lists and add-ons sit in one folder, and an add-on two versions share is kept once: a new add-on, or one that needs a newer game, is listed for the versions that should have it, and an older version keeps reading its own. A host's cache can never give a player an old build for a new one; you upload the add-ons before the list that names them, so players see the old set or the new one, never a mix; and putting an older list back brings its add-ons back, as they are still on the host. **Plain** names them as on the player's computer, `levels.abypack`, in `catalog.json`, which every version reads, for a host where you replace files by hand. On the player's computer an add-on keeps its plain name either way, and an update replaces it.
-- **Check on Start**: the game reads its list at the address in the background as it starts. That list can name an add-on made after the game shipped, or a newer build of one, so new DLC reaches players without a game update. Until it arrives, and offline, the game goes by the list it has: its main pack's, or the newer one it kept from the address last time.
+| Property | Description |
+| --- | --- |
+| **Content Address** | Where the add-ons are hosted, such as `https://cdn.example.com/knight/{platform}/`. With no address, the game downloads nothing. |
+| **File Names** | **With Hash** (the default) names each build of an add-on by its SHA-256 and writes a list for each game version. **Plain** uses names like `levels.abypack` and one `catalog.json`. |
+| **Check on Start** | Reads the host's list in the background as the game starts, so new add-ons reach players without a game update. |
 
-A download goes into `addons` in the player's folder. Its progress can be read every frame, and the download is awaited from a flow:
+`{platform}` becomes the build folder name (`win64`, `macos`, `linux64` or `web`), so you upload `builds/win64-addons` to `…/knight/win64/`. `{version}` becomes the game's **Version** from Player settings. Hover the box to see the address for your platform.
+
+Use **With Hash** unless you replace files on the host by hand. Every version shares one folder and reads its own list, and a host's cache can't serve a stale build. Upload the add-ons before the list. To roll back, put an older list back.
+
+Downloads go into `addons` in the player's folder. Start one from a flow, and show its progress from a system or a binding:
 
 ```csharp
 await flow.Packs.Checked;                                  // the list at the address, or the one the game has
@@ -306,38 +306,46 @@ if (await download == AddOnDownloadState.Attached)
 }
 ```
 
-- A download that stops (the connection lost, `download.Cancel()`, the game closed) keeps what arrived, and the next download of the add-on asks the host for the rest. `Problem` says why one failed.
-- Every download is checked against the list's length and SHA-256 before it is attached. A file that does not match is deleted.
-- `flow.Packs.Updates` lists the add-ons attached as an older build than the list names. Downloading one puts the new build in the old one's place once it is checked, so only one copy is kept. The old build stays attached until then.
-- `flow.Packs.Remove(addOn)` detaches an add-on and deletes what the game downloaded of it. One a store put beside the game is only detached.
-- Once the list at the address has been read, a file the game downloaded that no add-on names any more is deleted. A file the game did not download, such as a store's DLC or a player's own pack, is never touched.
-- `flow.Packs.CheckList()` reads the list again, for a game that looks for new content while it plays.
+- A download that stops, or that you stop with `download.Cancel()`, picks up where it left off next time. `Problem` says why a download failed.
+- Downloads are checked against the list's length and SHA-256. A file that doesn't match is deleted.
+- `flow.Packs.Updates` lists attached add-ons that have a newer build on the host. Downloading one replaces the old build.
+- `flow.Packs.Remove(addOn)` detaches an add-on and deletes its download. A store's DLC is only detached.
+- `flow.Packs.CheckList()` reads the host's list again.
+- After reading the list, the game deletes downloads that no add-on names any more.
 
-A game in a browser downloads through the page, with the same calls. Its add-ons are kept in the browser's storage for the site, where its saves are, so the next visit attaches them without downloading them again; a browser may clear that storage when it runs short of space, and the game then downloads them again. Upload `builds/web-addons` beside the game's page, or, on another address, from a host that allows the page to read it: its answers carry `Access-Control-Allow-Origin` naming the page's site.
+In a browser, add-ons are kept in the site's storage, which the browser may clear when space runs low. Upload `builds/web-addons` beside the game's page. A host on another address has to send `Access-Control-Allow-Origin` naming the page's site.
 
 ### Trying add-ons on your computer
 
-**Play** gives the game your add-on groups as its add-ons. The **Add-ons** list in the Game panel's top row, shown when the game has an add-on group, sets how:
+The **Add-ons** list in the **Game** panel's top row sets how Play treats your add-on groups. It shows when the project has an add-on group. Set it before you press Play.
 
-- **Attached**: every add-on is attached, as the project has them, and a download ends at once.
-- **To Download**: the game plays as a new player who has none of them. They are listed but not attached, so loading something only an add-on holds finds nothing, by its address, its key or its path, and the log names the add-on. `flow.Packs.Checked` is true at once. A download takes as long as the add-on's files would take at the Test Server's **Speed**, then attaches it from the project, so you can try a loading screen by pressing Play. Its size is what a player downloads, as your last build for this computer listed it; before the first build, it is the size of its files and of what their scenes name.
+| Option | Description |
+| --- | --- |
+| **Attached** | Every add-on is attached, and downloads finish right away. |
+| **To Download** | The game plays as a new player with no add-ons. A download takes as long as it would at the Test Server's **Speed**. |
 
-The list is told to the game as Play starts, so it cannot be changed while the game plays.
+Use **To Download** to try a loading screen. Until an add-on is downloaded, loading something only it holds finds nothing, and the log names the add-on.
 
-The **Test Server**, at the foot of the Add-ons page, serves the game's `builds` folder on your computer as a host would, at `http://127.0.0.1:8790/` (or the next free port). A download cut off goes on from where it stopped, a browser keeps each file and asks whether it changed, and a list of add-ons is never kept, so a new one is seen at once. The Logs panel shows each request.
+The **Test Server**, at the bottom of the **Add-ons** settings page, serves your `builds` folder as a host would, at `http://127.0.0.1:8790/` (or the next free port). The **Logs** panel shows each request.
 
-- **Serve Add-ons**: while it is ticked, **Build And Run** starts the game pointed at the server for its add-ons. A desktop game gets `--content http://127.0.0.1:8790/win64-addons/` on its command line, and a web game's page opens with `?content=/web-addons/`. This stands in for the Content Address, and the game reads the list there even with Check on Start off. The build keeps your Content Address, so a game you ship never downloads from your computer.
-- **Speed**: **Unlimited**, 16, 4 or 1 MB/s. This is how fast the server sends an add-on, and how fast Play downloads one at To Download, for watching a download's progress or trying a slow connection. A web build's own files are always sent at full speed.
+| Property | Description |
+| --- | --- |
+| **Serve Add-ons** | **Build And Run** points the game at the Test Server for its add-ons. |
+| **Speed** | **Unlimited**, 16, 4 or 1 MB/s, for the Test Server and for **To Download**. |
 
-Both settings, and the Add-ons list in the Game panel, are kept on your computer, in the project's `cache` folder, not in its settings. **Build And Run** for the web always plays the game from this server, whether Serve Add-ons is ticked or not.
+With **Serve Add-ons**, a desktop game gets `--content http://127.0.0.1:8790/win64-addons/` on its command line, and a web game's page opens with `?content=/web-addons/`. The game reads the list there even with **Check on Start** off. The build keeps your Content Address, so a game you ship doesn't download from your computer. **Build And Run** for the web uses the Test Server whether **Serve Add-ons** is ticked or not.
+
+These settings are saved on your computer, in the project's `cache` folder.
 
 ## Packages' assets
 
-A package is a folder of the game's `packages/` folder named by its id, such as `packages/acme.demo`, with `assets`, `shaders` and `scripts` folders of its own and a `package.json` that says what it is. Its files stay in its folder, and the engine names each after the package's id: `acme.demo://models/rock.glb`.
+A package is a folder in `packages/` named by its id, such as `packages/acme.demo`, with its own `assets`, `shaders` and `scripts` folders and a `package.json`. The engine names its files by the package id, such as `acme.demo://models/rock.glb`. Use the switch at the left of the Project panel's bar to browse a package's files, which work like your own.
 
-When the game has packages, a switch at the left of the Project panel's bar picks the game or a package. A package's files are browsed, imported and edited as the game's are, each with its sidecar in the package's folder, and its models, materials and images go onto entities as the game's do.
+A package's keys are in its namespace, such as `Acme.Demo.Addresses.Materials.Stone` and `Acme.Demo.Shaders.Noise`. A build packs package files with the game's, so a built game doesn't need the package folder.
 
-A package's addressable files and shaders have public keys of their own, in the package's namespace, such as `Acme.Demo.Addresses.Materials.Stone` and `Acme.Demo.Shaders.Noise`. A build packs a package's files with the game's, so a built game needs no package folder beside it. See [Using packages](../packages/using.md) to install packages, and [Making a package](../packages/making.md) to make one.
+## Notes
+
+- A reference from outside a prefab instance to a part inside it is saved as naming nothing when another instance of the same prefab has a part with the same identity. The log says when this happens.
 
 ## In the Scripting API
 
@@ -349,3 +357,11 @@ A package's addressable files and shaders have public keys of their own, in the 
 - [PackAccess](../../api/abyss.core.packaccess.md): add-ons and other packs attached and taken away while the game plays.
 - [AddOn](../../api/abyss.core.addon.md) and [AddOnList](../../api/abyss.core.addonlist.md): an add-on as the build lists it, and the list.
 - [AddOnDownload](../../api/abyss.core.addondownload.md) and [AddOnSettings](../../api/abyss.core.addonsettings.md): a download of an add-on, and where they come from.
+
+## See also
+
+- [Scenes and prefabs](scenes-and-prefabs.md)
+- [C# in a game](csharp.md)
+- [Build and run your game](../getting-started/build.md)
+- [Using packages](../packages/using.md)
+- [Making a package](../packages/making.md)

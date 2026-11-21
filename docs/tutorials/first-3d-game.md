@@ -1,37 +1,36 @@
 # A first 3D game
 
-Make a small 3D game from start to finish: a ball you roll with the keyboard or a gamepad, a camera that follows it, and gems that spin until you roll into them. Along the way you meet the pieces every Abyss game is made of: entities placed in a scene, components that hold their data, systems that move them, prefabs, and the input actions a new game already has.
+In this tutorial you make a small 3D game with a ball you roll, a camera that follows it, and spinning gems to collect. It takes about half an hour.
 
-It takes about half an hour. You need the Hub and an editor installed (see [Install the Hub](../manual/getting-started/install.md)), and a code editor for C#.
+You need the Hub with an editor installed (see [Install the Hub](../manual/getting-started/install.md)), and a code editor for C#.
 
 ## 1. Make the project
 
 1. In the Hub, click **Projects**, then **New Project**.
 2. Pick the **3D Game** template.
-3. Name the project **GemHunt**, and click **Create Project**.
+3. Enter **GemHunt** as the **Project name**.
+4. Click **Create Project**.
 
-The editor opens on the `Main` scene, with a **Main Camera** and a **Directional Light**. The game's C# goes in the namespace `GemHunt`, after the project's name; the code below uses it.
+The editor opens the `Main` scene, which has a **Main Camera** and a **Directional Light**. Your C# goes in the namespace `GemHunt`, after the project name.
 
 ## 2. Build the level
 
-1. Choose **Entity ▸ 3D Object ▸ Plane**. It is ten meters square, made at the origin.
-2. In the **Inspector**, set its **Scale** to 3 on **X** and **Z**, for a floor thirty meters across.
-3. Choose **Entity ▸ 3D Object ▸ Sphere**. In the Hierarchy, press F2 and name it **Player**. Set its **Position Y** to 0.5, so it rests on the floor.
-4. Press Ctrl+S to save the scene.
+1. Choose **Entity ▸ 3D Object ▸ Plane**.
+2. In the **Inspector**, set **Scale** to 3 on **X** and **Z**, for a floor 30 meters across.
+3. Choose **Entity ▸ 3D Object ▸ Sphere**.
+4. Press F2 in the **Hierarchy** and name the sphere **Player**.
+5. Set its **Position Y** to 0.5, so it rests on the floor.
+6. Press Ctrl+S to save the scene.
 
 ## 3. Write the code
 
-The game needs three components, the data its entities carry:
-
-- **Player**, on the ball: how fast it rolls.
-- **Gem**, on each gem: how fast it spins.
-- **Follow Player**, on the camera: where it sits, relative to the ball.
-
-And four systems, which run every frame: one moves the ball from the input, one keeps the camera behind it, one spins the gems, and one collects the gems the ball touches.
+The code adds three components, **Player**, **Gem** and **Follow Player**, and the systems that move them each frame.
 
 1. In the **Project** panel, open the `scripts` folder.
-2. Click **+**, choose **Component Script**, and name it `GemHunt`. The editor makes `scripts/GemHunt.cs`.
-3. Double-click it to open it in your code editor, and replace what it holds with this:
+2. Click **+** and choose **Component Script**.
+3. Name the script `GemHunt`.
+4. Double-click `GemHunt.cs` to open it in your code editor.
+5. Replace its contents with this code:
 
 ```csharp
 using System.Numerics;
@@ -160,49 +159,70 @@ public sealed class GemHuntPlugin : IPlugin
 }
 ```
 
-4. Save the file and switch back to the editor. It builds the scripts on its own; the **Logs** panel shows any error.
+6. Save the file and switch back to the editor.
 
-What the code does:
+The editor builds your scripts. Errors appear in the **Logs** panel.
 
-- `[AbyssComponent]` makes each struct a component: the Inspector shows its fields, and the scene saves them. A field's initializer is the value it starts with.
-- `PlayerSpot` and `Score` are **resources**: the world holds one of each, for systems to share.
-- Each `[AbyssSystem]` method is a system. Its parameters are what it works on: it runs once for every entity that has the components it names, and reads or writes the resources it names. The build writes an `Add` method for each, which the plugin calls.
-- `Actions.Player.Move` is an input action every new game has. It reads W, A, S and D, the arrow keys, and a gamepad's left stick, as a direction. [Input actions](../manual/input/actions.md) shows how to add your own.
-- "Collect gems" is written by hand, since removing an entity needs its id, which the generated systems do not hand out. It despawns through **commands**, which the engine applies once the frame's systems have run.
+### How the code works
 
-[Entities, components and systems](../manual/concepts/ecs.md) explains these ideas, and [C# in a game](../manual/concepts/csharp.md) every way to write them.
+- `[AbyssComponent]` structs are components. The Inspector shows their fields, starting at their initializers.
+- `PlayerSpot` and `Score` are resources, which the world holds once for systems to share.
+- Each `[AbyssSystem]` method runs once a frame for every entity with the components in its parameters.
+- `Actions.Player.Move` is an input action every new project has.
+- "Collect gems" is written by hand because despawning needs the entity's id.
 
-## 4. Put the components on
+See [Entities, components and systems](../manual/concepts/ecs.md) for the ideas behind this.
 
-1. Pick **Player** in the Hierarchy. In the Inspector, click **Add Component**, type `Player`, and pick it.
-2. Pick **Main Camera**. Add **Follow Player**, and set its **Rotation X** to -35, so it looks down at the ball.
-3. Press Ctrl+S.
+## 4. Add the components
 
-## 5. Make a gem, and place many
-
-1. Choose **Entity ▸ 3D Object ▸ Cube**, and name it **Gem**.
-2. Set its **Position** to 3, 0.5, 0 and its **Scale** to 0.4 on all three axes.
-3. Add the **Gem** component.
-4. Drag **Gem** from the Hierarchy into the Project panel's `assets` folder. It becomes a **prefab**, `Gem.prefab`, and the entity in the scene an instance of it, written in teal.
-5. With the gem picked, press Ctrl+D to duplicate it, and press W and drag the arrows in the Scene panel to move the copy. Make a dozen, spread across the floor. You can also drag `Gem.prefab` from the Project panel into the Scene panel for each one.
+1. Select **Player** in the **Hierarchy**.
+2. In the **Inspector**, click **Add Component**, type `Player` and pick it.
+3. Select **Main Camera**.
+4. Add the **Follow Player** component.
+5. Set the camera's **Rotation X** to -35, so it looks down at the ball.
 6. Press Ctrl+S.
 
-Every gem is an instance of the prefab: open `Gem.prefab` with a double-click, change its **Spin**, and every gem follows. [Scenes and prefabs](../manual/concepts/scenes-and-prefabs.md) covers prefabs in full.
+## 5. Make the gems
+
+1. Choose **Entity ▸ 3D Object ▸ Cube**.
+2. Press F2 in the **Hierarchy** and name it **Gem**.
+3. Set its **Position** to 3, 0.5, 0.
+4. Set its **Scale** to 0.4 on all three axes.
+5. Add the **Gem** component.
+6. Drag **Gem** from the **Hierarchy** into the `assets` folder in the **Project** panel.
+
+   The gem becomes a prefab, `Gem.prefab`. The gem in the scene is now an instance of it, shown in teal.
+
+7. Press Ctrl+D to duplicate the gem.
+8. Press W and drag the arrows in the Scene panel to move the copy.
+9. Repeat until about a dozen gems are spread across the floor.
+10. Press Ctrl+S.
+
+To change every gem at once, double-click `Gem.prefab` and edit it.
 
 ## 6. Play
 
-Press Ctrl+P. Roll the ball with W, A, S and D, the arrow keys, or a gamepad's stick. The camera follows, the gems spin, and each one you roll into disappears while **Logs** counts it.
+1. Press Ctrl+P.
+2. Roll the ball with W, A, S and D, the arrow keys or a gamepad's stick.
 
-Press Ctrl+P again to stop. The scene goes back to how it was before you pressed Play, every gem included. While the game plays, try changing the ball's **Speed** in the Inspector: it takes effect at once, and is put back when you stop.
+   The camera follows the ball and the gems spin. Each gem you roll into disappears, and **Logs** counts it.
 
-## 7. Build it
+3. Press Ctrl+P to stop.
 
-Choose **File ▸ Build Settings**. The `Main` scene is already in the build. Click **Build**, and the editor writes a game you can run without the editor under `builds/`. [Build and run your game](../manual/getting-started/build.md) explains the platforms and settings.
+The scene goes back to how it was before Play, gems included.
 
-## Where to go from here
+## 7. Build the game
 
-- Show the score on screen: [UI documents and controls](../manual/ui/documents.md) and [UI from code](../manual/ui/binding.md).
-- Make the ball roll and bounce with physics: [Bodies and colliders](../manual/physics-3d/bodies.md).
-- Give the gems a color: [Meshes and materials](../manual/graphics/meshes-and-materials.md).
-- Add a jump, or your own controls: [Input actions](../manual/input/actions.md).
-- Spawn gems from code as the game plays: [Instance prefabs from code](../manual/concepts/scenes-and-prefabs.md#instance-prefabs-from-code).
+1. Choose **File ▸ Build Settings**. The `Main` scene is already in the build.
+2. Click **Build**.
+
+The editor writes the game to `builds/`.
+
+## See also
+
+- [UI documents and controls](../manual/ui/documents.md) and [UI from code](../manual/ui/binding.md), to show the score.
+- [Bodies and colliders](../manual/physics-3d/bodies.md), to roll the ball with physics.
+- [Meshes and materials](../manual/graphics/meshes-and-materials.md), to color the gems.
+- [Input actions](../manual/input/actions.md), to add a jump.
+- [Instance prefabs from code](../manual/concepts/scenes-and-prefabs.md#instance-prefabs-from-code), to spawn gems during play.
+- [Build and run your game](../manual/getting-started/build.md)

@@ -1,30 +1,27 @@
 # A first 2D game
 
-Make a small 2D game from start to finish: stars fall from the top of the screen, and you catch them with a paddle you move from side to side. Along the way you meet the pieces every Abyss game is made of: sprites placed in a scene, components that hold their data, systems that move them, a prefab the game makes copies of while it plays, and the input actions a new game already has.
+In this tutorial you make a small 2D game where stars fall from the top of the screen and you catch them with a paddle. The game makes the stars from a prefab while it plays. It takes about half an hour.
 
-It takes about half an hour. You need the Hub and an editor installed (see [Install the Hub](../manual/getting-started/install.md)), and a code editor for C#.
+You need the Hub with an editor installed (see [Install the Hub](../manual/getting-started/install.md)), and a code editor for C#.
 
 ## 1. Make the project
 
 1. In the Hub, click **Projects**, then **New Project**.
 2. Pick the **2D Game** template.
-3. Name the project **StarCatcher**, and click **Create Project**.
+3. Enter **StarCatcher** as the **Project name**.
+4. Click **Create Project**.
 
-The editor opens on the `Main` scene, in the Scene panel's 2D view, with a **Main Camera** that is a 2D camera. It shows ten units from the bottom of the screen to the top, from -5 to 5, and as many across as the screen's shape allows. The game's C# goes in the namespace `StarCatcher`, after the project's name; the code below uses it.
+The editor opens the `Main` scene in the 2D view, with a 2D **Main Camera**. The camera shows 10 units from the bottom of the screen to the top, from -5 to 5. Your C# goes in the namespace `StarCatcher`, after the project name.
 
 ## 2. Write the code
 
-The game needs three components, the data its entities carry:
-
-- **Paddle**, on the paddle: how fast it moves.
-- **Star**, on each star: how fast it falls.
-- **Star Spawner**, on an entity of its own: which prefab to make stars from, and how often.
-
-And four systems, which run every frame: one moves the paddle from the input, one makes new stars, one moves every star down, and one catches the stars that reach the paddle and removes those that fall past it.
+The code adds three components, **Paddle**, **Star** and **Star Spawner**, and the systems that move the paddle, spawn and drop the stars, and catch them.
 
 1. In the **Project** panel, open the `scripts` folder.
-2. Click **+**, choose **Component Script**, and name it `StarCatcher`. The editor makes `scripts/StarCatcher.cs`.
-3. Double-click it to open it in your code editor, and replace what it holds with this:
+2. Click **+** and choose **Component Script**.
+3. Name the script `StarCatcher`.
+4. Double-click `StarCatcher.cs` to open it in your code editor.
+5. Replace its contents with this code:
 
 ```csharp
 using System.Numerics;
@@ -192,56 +189,74 @@ public sealed class StarCatcherPlugin : IPlugin
 }
 ```
 
-4. Save the file and switch back to the editor. It builds the scripts on its own; the **Logs** panel shows any error.
+6. Save the file and switch back to the editor.
 
-What the code does:
+The editor builds your scripts. Errors appear in the **Logs** panel.
 
-- `[AbyssComponent]` makes each struct a component: the Inspector shows its fields, and the scene saves them. A field's initializer is the value it starts with, and `[HideInInspector]` keeps a field the code uses out of the Inspector.
-- `PrefabRef` is a slot in the Inspector that takes a prefab. The spawner loads it once and keeps the loaded prefab in a **resource**, `LoadedStar`: the world holds one of each resource, for systems to share.
-- Each `[AbyssSystem]` method is a system. Its parameters are what it works on: it runs once for every entity that has the components it names, and reads or writes the resources it names. The build writes an `Add` method for each, which the plugin calls.
-- `context.Commands.Instantiate` makes a copy of the prefab, and `context.Commands.Despawn` removes an entity. Both are **commands**, which the engine applies once the frame's systems have run, so each system says what it does to the world: `AndInstantiate`, `AndDespawn`.
-- `Actions.Player.Move` is an input action every new game has. It reads W, A, S and D, the arrow keys, and a gamepad's left stick, as a direction; the paddle uses its X.
+### How the code works
 
-[Entities, components and systems](../manual/concepts/ecs.md) explains these ideas, and [C# in a game](../manual/concepts/csharp.md) every way to write them.
+- `[AbyssComponent]` structs are components. The Inspector shows their fields, starting at their initializers. `[HideInInspector]` hides a field.
+- `PrefabRef` is an Inspector slot that takes a prefab. The spawner loads it once and keeps it in the `LoadedStar` resource.
+- Each `[AbyssSystem]` method runs once a frame for every entity with the components in its parameters.
+- `context.Commands.Instantiate` copies a prefab and `context.Commands.Despawn` removes an entity. The engine applies these commands after the frame's systems run, so each system declares them with `AndInstantiate` or `AndDespawn`.
+- `Actions.Player.Move` is an input action every new project has. The paddle uses its X.
+
+See [Entities, components and systems](../manual/concepts/ecs.md) for the ideas behind this.
 
 ## 3. Make the paddle
 
-1. Choose **Entity ▸ 2D Object ▸ Square**. It is one unit across, made at the middle of the screen.
-2. Press F2 in the Hierarchy and name it **Paddle**.
-3. In the **Inspector**, set its **Position Y** to -4 and its **Scale X** to 3 and **Scale Y** to 0.4.
-4. Click **Add Component**, type `Paddle`, and pick it.
+1. Choose **Entity ▸ 2D Object ▸ Square**.
+2. Press F2 in the **Hierarchy** and name it **Paddle**.
+3. In the **Inspector**, set its **Position Y** to -4.
+4. Set its **Scale X** to 3 and **Scale Y** to 0.4.
+5. Click **Add Component**, type `Paddle` and pick it.
 
-## 4. Make the star, as a prefab
+## 4. Make the star prefab
 
-1. Choose **Entity ▸ 2D Object ▸ Circle**, and name it **Star**.
-2. Set its **Scale** to 0.5 on **X** and **Y**, and in its **Sprite** section, set **Color** to a yellow.
-3. Add the **Star** component.
-4. Drag **Star** from the Hierarchy into the Project panel's `assets` folder. It becomes a **prefab**, `Star.prefab`.
-5. Delete the **Star** entity from the scene (Delete): the game makes its own stars from the prefab.
+1. Choose **Entity ▸ 2D Object ▸ Circle**.
+2. Press F2 in the **Hierarchy** and name it **Star**.
+3. Set its **Scale** to 0.5 on **X** and **Y**.
+4. In its **Sprite** section, set **Color** to yellow.
+5. Add the **Star** component.
+6. Drag **Star** from the **Hierarchy** into the `assets` folder in the **Project** panel.
+
+   The star becomes a prefab, `Star.prefab`.
+
+7. Select the **Star** entity in the scene and press Delete. The game makes its own stars from the prefab.
 
 ## 5. Make the spawner
 
-1. Choose **Entity ▸ Create Empty** (Ctrl+Shift+N), and name it **Star Spawner**.
-2. Add the **Star Spawner** component.
-3. Drag `Star.prefab` from the Project panel onto its **Star** slot.
-4. Press Ctrl+S to save the scene.
+1. Choose **Entity ▸ Create Empty** (Ctrl+Shift+N).
+2. Name it **Star Spawner**.
+3. Add the **Star Spawner** component.
+4. Drag `Star.prefab` from the **Project** panel onto its **Star** slot.
+5. Press Ctrl+S to save the scene.
 
 ## 6. Play
 
-Press Ctrl+P. Stars fall from the top. Move the paddle with A and D, the arrow keys, or a gamepad's stick, and catch them. **Logs** keeps the count of stars caught and missed.
+1. Press Ctrl+P.
+2. Move the paddle with A and D, the arrow keys or a gamepad's stick, and catch the falling stars.
 
-Press Ctrl+P again to stop. The scene goes back to how it was before you pressed Play: the stars the game made are gone. While the game plays, try changing the spawner's **Every** or the paddle's **Speed** in the Inspector: it takes effect at once, and is put back when you stop.
+   **Logs** counts the stars you catch and miss.
 
-To change every star at once, double-click `Star.prefab` to open it on its own, and change its **Speed** or **Color**. The stars made after that are made from the prefab as it is.
+3. Press Ctrl+P to stop.
 
-## 7. Build it
+The scene goes back to how it was before Play, and the stars the game made are gone.
 
-Choose **File ▸ Build Settings**. The `Main` scene is already in the build. Click **Build**, and the editor writes a game you can run without the editor under `builds/`. For a game that plays in a browser, pick the web platform there; see [Build and run your game](../manual/getting-started/build.md).
+To change every star at once, double-click `Star.prefab` and edit its **Speed** or **Color**. Stars made after that use the new values.
 
-## Where to go from here
+## 7. Build the game
 
-- Use your own images: [Sprites](../manual/2d/sprites.md).
-- Show the score on screen: [UI documents and controls](../manual/ui/documents.md) and [UI from code](../manual/ui/binding.md).
-- Make a level to run and jump through: [Tilemaps](../manual/2d/tilemaps.md) and [Characters](../manual/physics-2d/characters.md).
-- Light the scene: [2D lights](../manual/2d/lights-2d.md).
-- Load the star by an address instead of a slot: [Assets, identities and addresses](../manual/concepts/assets.md).
+1. Choose **File ▸ Build Settings**. The `Main` scene is already in the build.
+2. Click **Build**.
+
+The editor writes the game to `builds/`. To make a game that plays in a browser, pick the web platform in **Build Settings**.
+
+## See also
+
+- [Sprites](../manual/2d/sprites.md), to use your own images.
+- [UI documents and controls](../manual/ui/documents.md) and [UI from code](../manual/ui/binding.md), to show the score.
+- [Tilemaps](../manual/2d/tilemaps.md) and [Characters](../manual/physics-2d/characters.md), to make a level to run and jump through.
+- [2D lights](../manual/2d/lights-2d.md), to light the scene.
+- [Assets, identities and addresses](../manual/concepts/assets.md), to load the star by an address instead of a slot.
+- [Build and run your game](../manual/getting-started/build.md)

@@ -1,89 +1,78 @@
 # The Inspector
 
-The Inspector shows what is picked and lets you change it: an entity's name, whether it is on and drawn, its layer and its components, or a file's import settings. This page covers the entity's header, the component sections, how each kind of field is edited, editing several entities at once, the clipboard and Add Component. Open it with **Window ▸ Inspector** (Ctrl+3).
+The Inspector shows the selected entity or file and lets you change it. Open it with **Window ▸ Inspector** (Ctrl+3).
 
-On a Mac, Cmd takes the place of Ctrl in every shortcut on this page.
+On a Mac, use Cmd in place of Ctrl for every shortcut on this page.
 
 ## What it shows
 
-| Picked | The Inspector shows |
+| Selection | The Inspector shows |
 | --- | --- |
 | Nothing | **Nothing selected.** |
-| An entity, in the Hierarchy or the Scene view | Its header, a section for each component, the material it is drawn with, and **Add Component** |
-| Several entities | What they share, edited together; see [Several entities at once](#several-entities-at-once) |
-| A file in the Project panel | Its kind, its address, and its import settings or what it holds; see [Import settings](project-panel.md#import-settings) |
-| Several files | One set of import settings for several images or several models, or else a count of them by kind; see [Several files at once](project-panel.md#several-files-at-once) |
-
-Picking an entity lets go of a picked file, and the other way round: the Inspector shows one or the other.
+| An entity | Its header, a section for each component, its material, and **Add Component**. |
+| Several entities | The components they share. See [Several entities at once](#several-entities-at-once). |
+| A file | Its kind, its address, and its import settings or contents. See [Import settings](project-panel.md#import-settings). |
+| Several files | Shared import settings for several images or models, or a count by kind. See [Several files at once](project-panel.md#several-files-at-once). |
 
 ## The entity header
 
-The first line holds, from the left, the active checkbox, the visibility eye, the name and **Debug**. Under it are the **Layer** row and, for an entity in an instance of a prefab, the **Prefab** row.
+The first line holds the active checkbox, the visibility eye, the name box and **Debug**. Under it are the **Layer** row and, for an entity in a prefab instance, the **Prefab** row.
 
-### Active checkbox
+| Control | Description |
+| --- | --- |
+| Active checkbox | Turns the entity and its children on or off. An inactive entity isn't drawn, and systems skip it. |
+| Visibility eye | Shows or hides the entity. Its systems keep running. |
+| Name box | Renames the entity. An entity with no name shows its number, such as `#12`. |
+| **Debug** | Shows the component data as your code sees it. See [The Debug view](#the-debug-view). |
+| **Layer** | Sets the entity's layer. See [Layer](#layer). |
+| **Prefab** | Names the prefab, with **Overrides ▾** and **Open**. See [Overrides](../concepts/scenes-and-prefabs.md#overrides). |
 
-Untick it to switch the entity off, with everything under it. A switched-off entity is not drawn, and no system sees it or updates it. Its row in the Hierarchy is faint. Your code does the same with `world.SetActive`. An entity that is ticked but sits under a switched-off parent says **Switched off by something above it.** under the header.
+When a parent is inactive, the Inspector shows **Switched off by something above it.** under the header.
 
 ### The visibility eye
 
-The eye says whether the entity is drawn, as Bevy's `Visibility` on it says:
+The eye shows the entity's `Visibility`:
 
-| The eye | Visibility | Means |
+| Eye | Visibility | Description |
 | --- | --- | --- |
-| Plain | **Inherited** | Drawn where what is above it is drawn. Every new entity starts here. |
-| Struck through | **Hidden** | Not drawn, nor anything under it that is set to Inherited. |
-| In the accent color | **Visible** | Drawn even under a hidden parent. |
-| Dimmed | Inherited | Hidden by something above it, which a line under the header names: **Hidden by Door above it.** |
+| Plain | **Inherited** | Drawn when its parent is drawn. New entities start here. |
+| Struck through | **Hidden** | Not drawn, and neither are children set to Inherited. |
+| Accent color | **Visible** | Drawn even under a hidden parent. |
+| Dimmed | Inherited | Hidden by a parent, which the header names, such as **Hidden by Door above it.** |
 
-Click the eye to hide the entity, or to show it again as Inherited. The arrow beside it, or a right-click on it, picks one of the three.
+Click the eye to switch between **Hidden** and **Inherited**. To choose any of the three, click the arrow beside it or right-click it.
 
-The checkbox and the eye differ: the checkbox switches the entity off for everything, and the eye only stops it being drawn, while its systems still run. Your code does the same with `world.SetVisibility`, and reads it with `world.VisibilityOf` and `world.HiddenBy`.
-
-### Name
-
-The name box renames the entity. Your change is given when you press Enter or click elsewhere, and is one Ctrl+Z. An entity with no name shows its number in the empty box, such as `#12`. Emptying the box takes the name away.
-
-### Debug
-
-**Debug** switches the Inspector to the names the code uses; see [The Debug view](#the-debug-view).
+In code, use `world.SetActive` and `world.SetVisibility`, and read visibility with `world.VisibilityOf` and `world.HiddenBy`.
 
 ### Layer
 
-**Layer** is the layer the entity is on, one of the project's 32: what a camera's **Culling Mask** draws, and what physics and rays meet. The list shows each layer by its number and name, such as **8: Player**, and **Add Layer...** opens **Project Settings** at **Layers**. When the entity has children, the editor asks whether to put them on the layer too: **Yes, Change Children**, **No, This Entity Only** or **Cancel**. See [Layers](../scripting/layers.md).
+**Layer** sets which of the project's 32 layers the entity is on. A camera's **Culling Mask** uses it, and so do physics and raycasts. The list shows each layer as number and name, such as **8: Player**. **Add Layer...** opens **Project Settings** at **Layers**.
 
-### Prefab
-
-For an entity in an instance of a prefab, the **Prefab** row names the prefab, in teal, with **Overrides ▾** and **Open**. See [Overrides](../concepts/scenes-and-prefabs.md#overrides).
+If the entity has children, the editor asks whether to change them too: **Yes, Change Children**, **No, This Entity Only** or **Cancel**. See [Layers](../scripting/layers.md).
 
 ## Component sections
 
-Each component the entity carries has a section, headed by its name in words. Click a header to fold or unfold the section. The Transform comes first.
+Each component has a section. Click its header to fold or unfold it. The Transform comes first.
 
-- **The header's name.** A component is named in words, as its fields are: `DirectionalLight` is **Directional Light**. A component of your game's is named without its namespace, and the namespace is written at the right of the header. Where the words differ from the code's name, resting the pointer on the header shows the code's name.
-- **The ? button**, at the right end of the header, opens the component's page in this manual or in the Scripting API. A component of yours has one once it names a page (see [Declaring a component](../concepts/csharp.md#declaring-a-component)).
-- **The header's menu.** Right-click a header for **Remove Component**. Where something else on the entity needs the component, the item is grayed and says what depends on it. For a component an instance added to its prefab, the menu also has **Revert** and **Apply**. Items your code adds with `schedule.ComponentMenu` come last, a package's under its name.
+- The header shows the component's name as words, so `DirectionalLight` is **Directional Light**. Your own components show their namespace at the right. Hover over the header to see the name in code.
+- The **?** button opens the component's page in this manual or the Scripting API. Your own components get one when they name a page. See [Declaring a component](../concepts/csharp.md#declaring-a-component).
+- Right-click the header for **Remove Component**. It's grayed out when another component needs this one. For a component an instance added, the menu also has **Revert** and **Apply**. Items added with `schedule.ComponentMenu` come last.
 
-Some sections hold more than one component, such as **Mesh 3D**, which takes on the mesh and how it casts and receives shadows. A component that holds nothing shows an empty section.
+Some sections hold more than one component. **Mesh 3D**, for example, holds the mesh and its shadow settings.
 
-### Lines under a header
+A line with an info icon at the top of a section explains what the component will do, such as a collider on a moving body using its mesh's hull. Editor code adds these lines with `schedule.NoteInEditor`.
 
-A section can start with a line about the component, with an info icon, saying what it will do that its fields alone do not, such as a collider on a moving body using its mesh's hull. These lines come from the game's or a package's editor code (`schedule.NoteInEditor`).
+If you delete or rename the script of a component, its section shows **No code declares Wobble any more.** Its values are kept, grayed out, and come back once code declares the component again.
 
-A component whose code is gone, after you deleted or renamed its script, says **No code declares Wobble any more.** Its values are kept, grayed, and are its again once something declares it.
+Components the Inspector can't show yet are listed at the bottom, such as **2 components are not shown here yet**. The Debug view shows them.
 
-Components the Inspector cannot show are named in a line at the bottom: **2 components are not shown here yet**, followed by their names. The Debug view lists them.
-
-### Edit in the Scene view
-
-Some components have a button at the top of their section, such as **Edit Collider** on a 2D collider. On, it puts dots on the component's shape in the Scene view to drag; see [Edit a component's shape](scene-view.md#edit-a-components-shape).
+Some components have a button at the top of their section, such as **Edit Collider**, for editing their shape in the Scene view. See [Edit a component's shape](scene-view.md#edit-a-components-shape).
 
 ## Fields
 
-### Names as words
+Each row has the field's name on the left and its value on the right. Names are written as words:
 
-A field's name is written as words, whatever the code calls it:
-
-| In the code | In the Inspector |
+| In code | In the Inspector |
 | --- | --- |
 | `shadowDepthBias`, `shadow_depth_bias` | **Shadow Depth Bias** |
 | `m_Speed`, `_speed` | **Speed** |
@@ -92,123 +81,124 @@ A field's name is written as words, whatever the code calls it:
 | `item1` | **Item 1** |
 | `size2D` | **Size 2D** |
 
-Each word starts with a capital, a run of capitals stays one word, and short forms such as FOV, HDR, UI, ID and UV are written in capitals. An enum's values are written as words too: `WindowSize` is **Window Size**. Rest the pointer on a name to see what the code calls it, and the field's `[Tooltip]`, if it has one.
+Enum values are written as words too. Hover over a name to see its name in code and its `[Tooltip]`.
 
-### Two columns
-
-Each row has the field's name on the left and its value on the right. The name column is a little under half the panel's width, so a narrow panel still leaves room for the value. Rest the pointer on a name cut short to see all of it.
-
-### Numbers
-
-Drag a number box left or right to change it, or click it to type a value. A drag moves a decimal number by 0.01 for each pixel, ten times faster with Shift held and a hundred times slower with Alt; a whole number moves by 1, and faster once it is large. What you type is kept as typed. A number is shown to seven significant digits.
-
-A field with `[Range(min, max)]` is a slider with a number box beside it, and stays inside the range whether you drag or type. A whole number slides in whole steps.
-
-### Vectors and rotations
-
-A vector is a box for each axis, each after its letter: **X**, **Y**, **Z** and **W**. The Transform's **Rotation** is three angles in degrees, X, Y and Z, turned in the order Z, X, then Y. A drag turns it by half a degree for each pixel, and an angle you type is kept as you typed it, so 190 stays 190.
-
-### Checkboxes and choices
-
-- A `bool` is a checkbox.
-- An enum is a list of its values' names, saved as the value's number.
-- A `[Flags]` enum is a list of ticks, under **Nothing** and **Everything**; it stays open while you tick.
-- A Rust enum whose variants hold values shows the fields of the variant picked under the list.
-- A `LayerMask` is a list of the project's layers to tick, which reads **Nothing**, **Everything**, a layer's name, or **Mixed...** when several are ticked.
-
-### Text
-
-A `FixedText32` to `FixedText256` field is a text box. What you type is given when you leave the box, as one change, and never runs longer than the field has room for. A [`SharedText`](../scripting/texts.md) field is a text box too, with room for 16,384 bytes. A [`LocalizedString`](../localization/strings.md#strings-in-components) field is a slot naming a string of the game's, `Menu ▸ Play`, picked or made in the popup a click on it opens.
-
-### Lists
-
-A `FixedList8<T>` up to `FixedList128<T>` folds under its name. Open, it shows its size and its items, **Element 0**, **Element 1** and on. **+** adds an item, a copy of the last, and **-** takes the last away; or type a size. A list never holds more than its room. A [list component](../scripting/lists.md) is shown the same way, as **Items**, with no room to run out of.
-
-### Structs
-
-A field that is a struct of your own folds under its name; open, it shows each of its fields on a row. A struct of two to four numbers named as axes, such as `x`, `y` and `z`, `r`, `g`, `b` and `a`, or `min` and `max`, is one row of boxes instead.
+| Field type | Shown as |
+| --- | --- |
+| Number | A box. Drag left or right to change it, or click to type. Hold Shift to drag ten times faster, or Alt for a hundred times slower. |
+| Number with `[Range(min, max)]` | A slider with a number box. |
+| Vector | A box for each of **X**, **Y**, **Z** and **W**. |
+| Rotation | Three angles in degrees, applied in the order Z, X, Y. The angle you type is kept, so 190 stays 190. |
+| `bool` | A checkbox. |
+| Enum | A list of its values. |
+| `[Flags]` enum | A list of checkboxes, with **Nothing** and **Everything**. |
+| Rust enum with values | A list, with the chosen variant's fields under it. |
+| `LayerMask` | A list of layers to tick. |
+| `FixedText32` to `FixedText256` | A text box, limited to the field's size. |
+| [`SharedText`](../scripting/texts.md) | A text box with room for 16,384 bytes. |
+| [`LocalizedString`](../localization/strings.md#strings-in-components) | A slot that names a string, such as `Menu ▸ Play`. Click it to pick or create one. |
+| `FixedList8<T>` to `FixedList128<T>` | A foldout with a size and **Element 0**, **Element 1** and so on. **+** adds a copy of the last item and **-** removes the last. |
+| [List component](../scripting/lists.md) | The same, as **Items**, with no size limit. |
+| Your own struct | A foldout with a row per field. A struct of two to four numbers named like axes, such as `x`, `y`, `z` or `min`, `max`, is one row. |
+| Asset, file or entity | A slot. See [Slots](#slots). |
+| Color | A swatch. See [Colors](#colors). |
 
 ### Slots
 
-A field that names an asset, a file or an entity is a slot: a box with the kind's icon and what it holds, such as **None (Prefab)** when it holds nothing, or **Missing (Prefab)** in the warning color when what it named is gone.
+A slot is a box that names an asset, a file or an entity. An empty slot shows **None**, such as **None (Prefab)**. If what it named is gone, it shows **Missing (Prefab)** in the warning color.
 
-- Drag a file from the Project panel onto it, or an entity from the Hierarchy onto an entity slot. A slot takes only what fits it: a `FileRef` with `[FileKind(".abynav")]` takes only files with that ending.
-- The button at its right end opens a list of what it can hold: the project's files of that kind, the built-in meshes for **Mesh**, a model's bones for **Root Motion Bone**, or the scene's entities for an entity slot. See [The slot's list](#the-slots-list).
-- Click the slot to show its file in the Project panel, marked for a moment without picking it, so the Inspector stays where it is. Double-click it to pick the file. A click on an entity slot shows the entity in the Hierarchy.
+- Drag a file from the Project panel onto the slot, or an entity from the Hierarchy. A slot takes only what fits, so a `FileRef` with `[FileKind(".abynav")]` takes only `.abynav` files.
+- Click the button at the right end to choose from a list, such as the project's files of that kind, the built-in meshes or a model's bones. See [The slot's list](#the-slots-list).
+- Click the slot to highlight its file in the Project panel, or its entity in the Hierarchy. Double-click it to select the file.
 
-A slot changes every entity picked as one change. The slots that name what an entity is drawn as and with, **Mesh** in **Mesh 3D** and **Material** in **Mesh Material 3D**, are covered in [Meshes and materials](../graphics/meshes-and-materials.md). The material's own values are shown at the foot of the Inspector, under its name.
+The **Mesh** and **Material** slots are covered in [Meshes and materials](../graphics/meshes-and-materials.md). The material's values are shown at the bottom of the Inspector.
 
 ### The slot's list
 
-The list opens under the slot, or above it where there is no room below, as wide as the slot but never narrower or wider than a comfortable reading width. **None** comes first, then each choice: an image's picture or the kind's icon in its color, its name, and its folder dimmed at the right end of the row. A model's mesh, material or clip shows its own name, with the model as its folder. What the slot holds has a check mark, and the list opens scrolled to it.
+The list shows **None**, then each choice with its folder. What the slot holds has a check mark.
 
-Type to search at once: every word you type must be in a choice's name or its folder, in any case, as in the Project panel's search, and the letters that match are lit. **Up** and **Down** move, **Page Up** and **Page Down** move a list's height, **Enter** picks, and **Esc** closes the list without picking anything. A click picks too.
+Type to search. A choice matches when its name or folder contains every word you type.
 
-A model's bones, and the scene's entities, are a tree, opened down to what the slot holds. Click a bone's arrow, or press **Right** and **Left**, to open and fold what is under it. A search shows what it finds as one flat list, each with what it is under dimmed beside it. A start of a name that every bone shares, such as `mixamorig:`, is dimmed, so each bone's own name reads first.
+| Key | Action |
+| --- | --- |
+| Up, Down | Move. |
+| Page Up, Page Down | Move a page. |
+| Enter | Choose. |
+| Esc | Close without choosing. |
+| Right, Left | Open or fold a bone or entity in a tree. |
+
+A model's bones and the scene's entities show as a tree. A prefix every bone shares, such as `mixamorig:`, is dimmed.
 
 ### Colors
 
-A color is a swatch, its alpha a bar along its bottom. An HDR color, one that can be brighter than white, has **HDR** written on it. Click the swatch to open the picker under it:
+A color shows as a swatch, with its alpha as a bar along the bottom. An HDR color, which can be brighter than white, shows **HDR**. Click the swatch to open the picker:
 
-- the color it opened with beside the color now; click the first to put it back;
-- a square and a hue bar;
-- sliders and number boxes for **RGB 0-255**, **RGB 0-1.0** or **HSV**, picked from a list;
-- **Hexadecimal**, six digits, or eight with alpha;
-- for an HDR color, **Intensity**: each step of the slider gives twice the light of the step before, with five swatches under it from two stops darker to two stops brighter.
+- The original color sits beside the new one. Click it to go back.
+- Set the color with the square and hue bar, or with sliders for **RGB 0-255**, **RGB 0-1.0** or **HSV**.
+- Type a **Hexadecimal** value, with six digits or eight with alpha.
+- For an HDR color, **Intensity** doubles the light with each step.
 
-The color changes as you pick it. Enter, or a click outside the picker, keeps it, and the whole pick is one Ctrl+Z. Escape puts back the color it opened with. A `Vector3` or `Vector4` field with `[ColorUsage]` is shown as a color (see [Declaring a component](../concepts/csharp.md#declaring-a-component)).
+Press Enter or click outside the picker to keep the color. Press Escape to go back to the original. A `Vector3` or `Vector4` field with `[ColorUsage]` shows as a color.
 
 ## Several entities at once
 
-Pick several entities and the Inspector edits them together. It shows the entity picked last, with only the sections all of them have.
+When you select several entities, the Inspector shows the sections they all have and edits them together.
 
-- A value they differ in shows a dash: a number box, one angle of a rotation, a list of choices, a slot, the layer, a color as a gray swatch, the name as an empty box, a checkbox as a bar.
-- An edit is made to each of them, by its own values. An angle you type turns each about that axis and keeps its own other two angles; a camera made orthographic keeps its own clipping planes.
-- **Add Component** lists what not all of them carry, and adds it to each one that lacks it. **Remove Component** takes it off all of them, or off none while something on one of them depends on it.
-- A component only some of them carry is named at the bottom: **Light is on only some of them, so it is not shown.**
-
-However many entities it reaches, each change is one Ctrl+Z.
+- A value that differs shows a dash.
+- An edit applies to each entity. Typing one angle of a rotation changes only that angle on each.
+- **Add Component** lists the components not all of them have, and adds to those that lack it. **Remove Component** removes it from all of them.
+- A component only some of them have is named at the bottom, such as **Light is on only some of them, so it is not shown.**
 
 ## The clipboard
 
-What the Inspector copies goes on your computer's clipboard, so you can paste it into any program, and paste values copied elsewhere. Right-click a row's name for **Copy** and **Paste** of the row's value, or right-click a number box for its number alone. A rotation has **Copy Euler Angles** and **Copy Quaternion**.
+The Inspector uses your system clipboard, so you can paste values into other programs and back.
 
-Click a row's name, and Ctrl+C and Ctrl+V copy and paste its value. While you type in a box, they copy and paste its text.
-
-Values are copied as text:
+- Right-click a row's name for **Copy** and **Paste**. Right-click a number box to copy just that number.
+- A rotation also has **Copy Euler Angles** and **Copy Quaternion**.
+- Click a row's name, then use Ctrl+C and Ctrl+V.
 
 | Value | Copied as |
 | --- | --- |
-| A number | `0.1`, `-3` |
-| A checkbox | `True`, `False` |
-| A vector | `Vector3(1,2.5,-3)` |
-| A rotation | `Quaternion(x,y,z,w)`, or its angles as a `Vector3` |
-| A color | `#80FFFF`, with two more digits for an alpha below 1; an HDR color as `Color(r,g,b,a)` |
-| A Rust enum's variant | `Enum:Hidden` |
+| Number | `0.1`, `-3` |
+| Checkbox | `True`, `False` |
+| Vector | `Vector3(1,2.5,-3)` |
+| Rotation | `Quaternion(x,y,z,w)`, or its angles as a `Vector3` |
+| Color | `#80FFFF`, with two more digits for alpha below 1. An HDR color copies as `Color(r,g,b,a)`. |
+| Rust enum variant | `Enum:Hidden` |
 
-**Paste** sets the value on every entity picked, as one Ctrl+Z. It is grayed when the clipboard holds nothing that fits, and resting on it says why, such as **The clipboard holds no Vector3: it takes one as Vector3(x,y,z).** A color pastes from `#RGB`, `#RRGGBB`, `#RRGGBBAA` or `Color(r,g,b,a)`.
+**Paste** sets the value on every selected entity. It's grayed out when the clipboard holds nothing that fits. Hover over it to see why. A color pastes from `#RGB`, `#RRGGBB`, `#RRGGBBAA` or `Color(r,g,b,a)`.
 
-Your game's code reads and writes the same clipboard with `SystemClipboard.Text`.
+Your code can use the same clipboard with `SystemClipboard.Text`.
 
 ## Add Component
 
-**Add Component**, at the bottom of the Inspector, opens a list of every component that can be added, with a search box. Type part of a component's name in words or as the code writes it; every word must match. Enter adds the first line, and a click adds any line. Each line shows its namespace, or where it comes from, on its right.
+Click **Add Component** at the bottom of the Inspector and type part of a component's name. Press Enter to add the first match, or click any match. Components the entity already has aren't listed.
 
-The list leaves out what the entity carries already. A component that needs others brings them with it, and one Ctrl+Z takes away all that the add put on. A field given a value where it is declared starts at that value.
+A component that needs others adds them too, and Ctrl+Z removes them all. Fields start at the values your code declares them with.
 
 ## Undo
 
-Every change in the Inspector is one step of the undo: a drag from press to release, a value typed, a color picked, a component added or removed. Ctrl+Z takes it back, and Ctrl+Y or Ctrl+Shift+Z puts it back. The Edit menu names the step, such as **Undo Transform.translation.x**.
+Each change is one undo step, from a whole drag to an added component. Ctrl+Z undoes it, and Ctrl+Y or Ctrl+Shift+Z redoes it. The **Edit** menu names the step, such as **Undo Transform.translation.x**.
 
 ## The Debug view
 
-**Debug** shows the entity as the code sees it: every component it carries, under the name the code gives it, and every field as plain numbers and names, fields marked `[HideInInspector]` included. The values Bevy works out for itself, such as a camera's matrices or a `GlobalTransform`, are there too, grayed, since they are not set by hand. Debug stays on until you switch it off, and is kept when the editor closes.
+**Debug** shows every component under its name in code, and every field as plain values, including fields marked `[HideInInspector]`. Values that Bevy computes, such as `GlobalTransform`, are grayed out. Debug stays on until you turn it off, even after you restart the editor.
+
+## Notes
+
+- An enum field is saved as its value's number.
 
 ## In the Scripting API
 
 - [AbyssComponentAttribute](../../api/abyss.core.abysscomponentattribute.md): a component, and the page its **?** opens.
-- [RangeAttribute](../../api/abyss.core.rangeattribute.md), [TooltipAttribute](../../api/abyss.core.tooltipattribute.md), [HideInInspectorAttribute](../../api/abyss.core.hideininspectorattribute.md) and [ColorUsageAttribute](../../api/abyss.core.colorusageattribute.md): how a field is shown.
-- [FixedList8&lt;T&gt;](../../api/abyss.core.fixedlist8-1.md), [EntityRef](../../api/abyss.core.entityref.md), [PrefabRef](../../api/abyss.core.prefabref.md), [FileRef](../../api/abyss.core.fileref.md), [FileKindAttribute](../../api/abyss.core.filekindattribute.md) and [LayerMask](../../api/abyss.core.layermask.md): fields shown as lists, slots and layers.
-- [World.SetActive](../../api/abyss.core.world.md#setactive), [World.SetVisibility](../../api/abyss.core.world.md#setvisibility) and [EntityVisibility](../../api/abyss.core.entityvisibility.md): the active checkbox and the eye, from code.
-- [Schedule.NoteInEditor](../../api/abyss.core.schedule.md#noteineditort) and [Schedule.ComponentMenu](../../api/abyss.core.schedule.md#componentmenut): a line under a component, and an item in its header's menu.
-- [SystemClipboard](../../api/abyss.core.systemclipboard.md): the clipboard, from code.
+- [RangeAttribute](../../api/abyss.core.rangeattribute.md), [TooltipAttribute](../../api/abyss.core.tooltipattribute.md), [HideInInspectorAttribute](../../api/abyss.core.hideininspectorattribute.md) and [ColorUsageAttribute](../../api/abyss.core.colorusageattribute.md): how a field shows.
+- [FixedList8&lt;T&gt;](../../api/abyss.core.fixedlist8-1.md), [EntityRef](../../api/abyss.core.entityref.md), [PrefabRef](../../api/abyss.core.prefabref.md), [FileRef](../../api/abyss.core.fileref.md), [FileKindAttribute](../../api/abyss.core.filekindattribute.md) and [LayerMask](../../api/abyss.core.layermask.md): lists, slots and layers.
+- [World.SetActive](../../api/abyss.core.world.md#setactive), [World.SetVisibility](../../api/abyss.core.world.md#setvisibility) and [EntityVisibility](../../api/abyss.core.entityvisibility.md): the active checkbox and the eye.
+- [Schedule.NoteInEditor](../../api/abyss.core.schedule.md#noteineditort) and [Schedule.ComponentMenu](../../api/abyss.core.schedule.md#componentmenut): a line under a component, and an item in its header menu.
+- [SystemClipboard](../../api/abyss.core.systemclipboard.md): the clipboard.
+
+## See also
+
+- [The Hierarchy](hierarchy.md)
+- [Declaring a component](../concepts/csharp.md#declaring-a-component)
+- [Scenes and prefabs](../concepts/scenes-and-prefabs.md)

@@ -1,299 +1,284 @@
 # Particle Emitter
 
-A Particle Emitter sends out particles: fire, smoke, sparks, dust, debris. Each particle lives a while, moves, and is drawn as a small picture facing the camera, as a ribbon, or as a mesh. This page covers making an emitter, every section and module of its Inspector, the curves and gradients its numbers can follow, collisions, sub-emitters, trails of particles, the preview in the Scene view, and playing emitters from code.
+A Particle Emitter sends out particles for effects such as fire, smoke, sparks and debris. Each particle lives for a while, moves, and is drawn as a camera-facing picture, a ribbon or a mesh.
 
 ## Make an emitter
 
-- **Entity ▸ Effects ▸ Particle Emitter**, or the same item in the Hierarchy's **+** menu, makes an emitter sending white particles up out of a cone, in 3D.
-- **Entity ▸ Effects ▸ Particle Emitter 2D** makes one drawn flat among sprites, sized for a 2D camera: smaller particles, slower and shorter-lived, from a smaller cone.
-- **Add Component** puts one on any entity.
+- **Entity ▸ Effects ▸ Particle Emitter** makes a 3D emitter that sends white particles up out of a cone. The Hierarchy's **+** menu has the same item.
+- **Entity ▸ Effects ▸ Particle Emitter 2D** makes one that draws among sprites, sized for a 2D camera.
+- **Add Component** adds one to any entity.
 
-A new emitter plays five-second cycles, looping. It sends out ten particles a second at five units a second, each a unit across, living five seconds, a thousand at most.
+A new emitter loops five-second cycles. It emits 10 particles a second at 5 units a second, each 1 unit across and living 5 seconds, with at most 1,000 alive.
 
-The Scene view marks an emitter with a sparkle, and a click on it picks the entity. While it is picked, its shape is drawn in its entity's space and scale, and its dots drag the shape's size: a cone's radius and angle, a sphere's radius, a box's sides, a circle's arc, an edge's ends. Each drag is one Ctrl+Z. A picked emitter also plays in the Scene view while you edit; see [Preview in the Scene view](#preview-in-the-scene-view).
-
-Particles are moved by the engine on the CPU, which suits effects of up to tens of thousands of particles.
+The Scene view shows an emitter as a sparkle icon. When it's selected, it draws its shape. Drag the shape's dots to resize it. A selected emitter also plays in the Scene view (see [Preview in the Scene view](#preview-in-the-scene-view)).
 
 ## Particle Emitter
 
-The emitter's section in the Inspector is in parts, each a heading that folds: **Main**, **Emission** and **Shape**; a module for each thing that changes over a particle's life; **Sub Emitters**; and **Renderer**. A module's heading has a box: ticking it puts the module on the emitter, starting as such a module usually starts, and clearing it takes the module off. An emitter pays nothing for a module that is off.
+The Inspector splits the emitter into sections that fold: **Main**, **Emission**, **Shape**, the modules, **Sub Emitters** and **Renderer**. Tick the box on a module's heading to turn it on. A module that's off costs nothing.
 
-Many of the emitter's numbers have a **▾** at the right end of their row, which chooses what kind of number they are: one value, one picked between two, or a curve. See [Numbers that change: curves and gradients](#numbers-that-change-curves-and-gradients).
-
-The Collision, External Forces, Sub Emitter and Trails modules have sections of their own further down: [Collisions](#collisions), [Moved by force fields](#moved-by-force-fields), [Sub-emitters](#sub-emitters) and [Trails of particles](#trails-of-particles).
+A number with **▾** at the right of its row can be a constant, a random value between two, or a curve. See [Numbers that change: curves and gradients](#numbers-that-change-curves-and-gradients).
 
 ### Main
 
-| Field | What it does |
+| Property | Description |
 | --- | --- |
-| **Duration** | How long one cycle is, in seconds. |
-| **Looping** | Starts another cycle as one ends, until the emitter is stopped. |
-| **Prewarm** | Starts as if a whole cycle had gone by already, so a looping fire is burning from its first frame. Looping emitters only. |
-| **Start Delay** | How long it waits before sending anything out, in seconds. |
-| **Start Lifetime** | How long a particle lives, in seconds. |
-| **Start Speed** | How fast a particle goes out, in units a second. |
-| **Start Size** | How big a particle is across, in units. |
-| **3D Start Size** | Gives the size along X, Y and Z apart, as **Start Size X**, **Y** and **Z**: a square X wide and Y tall, so a texture that is not square is not squashed. Only a mesh has a depth along Z. |
-| **Start Rotation** | How far a particle is turned on its face, in degrees. |
-| **3D Start Rotation** | Shown while particles are drawn as a mesh: turns it about X and Y as well as Z. |
-| **Start Color** | The color a particle starts with, and how opaque. |
-| **Gravity Modifier** | How much gravity pulls particles down: 1 is 9.81 units a second every second, along the world's −Y. |
-| **Simulation Space** | **Local**: particles go where the emitter goes, as the flame of a carried torch. **World**: they stay where they came out, as the smoke behind a car. |
-| **Simulation Speed** | How fast the emitter's time runs: 1 as the game's does. |
-| **Max Particles** | The most it has out at once. Past it, none is sent out until one goes. |
-| **Play On Awake** | Plays as play starts, or as the emitter is spawned while the game plays. |
+| **Duration** | Length of one cycle, in seconds. |
+| **Looping** | Repeats the cycle until the emitter stops. |
+| **Prewarm** | Looping only. Starts as if a full cycle has run, so a fire burns from the first frame. |
+| **Start Delay** | Seconds before the first particle. |
+| **Start Lifetime** | Seconds a particle lives. |
+| **Start Speed** | Starting speed, in units per second. |
+| **Start Size** | Size, in units. |
+| **3D Start Size** | Sets the size per axis as **Start Size X**, **Y** and **Z**, for a texture that isn't square. Only meshes use Z. |
+| **Start Rotation** | Rotation on the particle's face, in degrees. |
+| **3D Start Rotation** | Mesh particles only. Adds rotation about X and Y. |
+| **Start Color** | Starting color and opacity. |
+| **Gravity Modifier** | Gravity scale. 1 is 9.81 units per second squared, along world −Y. |
+| **Simulation Space** | **Local** moves particles with the emitter, like a torch flame. **World** leaves them where they were emitted, like smoke behind a car. |
+| **Simulation Speed** | Time scale. 1 is game speed. |
+| **Max Particles** | Most particles alive at once. At the limit, new particles wait until one dies. |
+| **Play On Awake** | Plays when the game starts or when the emitter spawns. |
 
-The numbers a particle starts with (its lifetime, speed, size, rotation, color and gravity) are read along the emitter's cycle as each particle is sent out, so a curve over them changes what later particles start as.
-
-Ticking a 3D box changes nothing at first: a size's axes start as the size is, and a turn's axes start unturned.
+Start values are read along the emitter's cycle as each particle is emitted, so a curve on them changes what later particles start with.
 
 ### Emission
 
-| Field | What it does |
+| Property | Description |
 | --- | --- |
-| **Rate over Time** | How many particles it sends out a second. |
-| **Rate over Distance** | How many it sends out for every unit the emitter moves: a trail behind something moving. |
-| **Bursts** | Particles sent out at once, at times through each cycle. |
+| **Rate over Time** | Particles per second. |
+| **Rate over Distance** | Particles per unit the emitter moves, for a trail behind a moving object. |
+| **Bursts** | Particles emitted at once, at set times in each cycle. |
 
-**Bursts** is a list, a line for each burst: its **Time** from the cycle's start in seconds, its **Count**, how many **Cycles** it repeats (1 once, 0 for as long as the cycle goes on, shown as ∞), and the **Interval** between repeats. The **+** at the right of the row adds a burst of 30 at the cycle's start, and the **×** on a line takes it away.
+Each burst has a **Time** (seconds into the cycle), a **Count**, a number of **Cycles** and an **Interval** between repeats. Set **Cycles** to 0, shown as ∞, to repeat for the whole cycle. Click **+** to add a burst of 30 at the start, and **×** to remove one.
 
 ### Shape
 
-**Shape** is where particles come from and which way they go, in the emitter's own space. Up is the entity's +Y. Pick a shape from the list, and its fields show under it:
+**Shape** sets where particles start and which way they go, in the emitter's local space. Up is the entity's +Y.
 
-| Shape | Its fields | Sends particles |
+| Shape | Defaults | Emits |
 | --- | --- | --- |
-| **Cone** | **Angle** 25, **Radius** 1, **Thickness** 1 | From a disc, outward and up, as from a nozzle. **Angle** is how far from straight up it opens at its rim, in degrees. |
+| **Cone** | **Angle** 25, **Radius** 1, **Thickness** 1 | Outward and up from a disc. **Angle** is how far it opens from straight up, in degrees. |
 | **Sphere** | **Radius** 1, **Thickness** 1 | Outward from a ball. |
-| **Hemisphere** | **Radius** 1, **Thickness** 1 | Outward from a ball's upper half. |
+| **Hemisphere** | **Radius** 1, **Thickness** 1 | Outward from the top half of a ball. |
 | **Box** | **Width** 1, **Height** 1, **Depth** 1 | Up, from inside a box. |
-| **Circle** | **Radius** 1, **Thickness** 1, **Arc** 360 | Outward from the middle of a disc in the XY plane. **Arc** is how much of the way round, in degrees from +X toward +Y. |
+| **Circle** | **Radius** 1, **Thickness** 1, **Arc** 360 | Outward from the center of a disc in the XY plane. **Arc** is in degrees from +X toward +Y. |
 | **Edge** | **Length** 2 | Up, from a line along X. |
 
-**Thickness** is how much of the shape sends particles, in from its surface or rim: 1 all of it, 0 its surface alone. **Randomize Direction** turns each particle's way out toward a random one: 0 not at all, 1 all the way.
+**Thickness** is how much of the shape emits, from 1 (all of it) to 0 (only its surface). **Randomize Direction** turns particles toward random directions, from 0 (none) to 1 (fully random).
 
-An emitter drawn flat has every shape in its XY plane, where a 2D game is: a cone is a fan, a sphere a circle, a hemisphere its upper half, and a box a rectangle.
+On a flat emitter (**Flat** in **Renderer**), shapes lie in the XY plane. A cone becomes a fan, a sphere a circle and a box a rectangle.
 
-### Velocity over Lifetime and Force over Lifetime
+### Lifetime modules
 
-**Velocity over Lifetime** adds a speed to each particle along **X**, **Y** and **Z**, in units a second. **Force over Lifetime** speeds each particle up along them, in units a second every second. Each axis is a number of any kind, read along the particle's life. **Space** says whose axes they are: the emitter's (**Local**) or the world's (**World**).
-
-### Color over Lifetime
-
-**Color** is the particle's color over its life, multiplying its **Start Color**. It starts as a gradient from white to clear, so particles fade out.
-
-### Size over Lifetime
-
-**Size** multiplies the particle's start size over its life. It starts as a curve from 1 down to 0, so particles shrink away. **Separate Axes** gives **X**, **Y** and **Z** apart.
-
-### Rotation over Lifetime
-
-**Angular Velocity** is how fast a particle turns on its face, in degrees a second. It starts at 45. **Separate Axes**, shown while particles are drawn as a mesh, gives the turn about **X**, **Y** and **Z** apart.
+| Module | Description |
+| --- | --- |
+| **Velocity over Lifetime** | Adds speed along **X**, **Y** and **Z**, in units per second. **Space** picks the emitter's axes (**Local**) or the world's (**World**). |
+| **Force over Lifetime** | Accelerates along **X**, **Y** and **Z**, in units per second squared. Also has **Space**. |
+| **Color over Lifetime** | **Color** multiplies **Start Color**. The default fades from white to transparent. |
+| **Size over Lifetime** | **Size** multiplies the start size. The default shrinks from 1 to 0. **Separate Axes** sets X, Y and Z separately. |
+| **Rotation over Lifetime** | **Angular Velocity** spins particles, in degrees per second. The default is 45. For mesh particles, **Separate Axes** sets X, Y and Z separately. |
 
 ### Noise
 
-Noise moves particles about along a smooth field that drifts, as smoke and fire are moved. Particles near each other move alike.
+Noise moves particles along a smooth, drifting field, like smoke or fire. Particles close together move alike.
 
-| Field | What it does |
+| Property | Description |
 | --- | --- |
-| **Strength** | The most it moves a particle each second, in units. |
-| **Frequency** | How fine it is: how many times it changes way across a unit. |
+| **Strength** | Most it moves a particle per second, in units. |
+| **Frequency** | How many times the field changes direction per unit. |
 | **Scroll Speed** | How fast the field drifts. |
 
 ### Texture Sheet Animation
 
-The emitter's texture cut into a grid of tiles, each particle showing one tile at a time: flames, smoke and explosions drawn frame by frame, or a different picture for each particle.
+Cuts the texture into a grid of tiles, and shows one tile at a time on each particle. Use it for animated flames, smoke and explosions, or for different pictures per particle.
 
-| Field | What it does |
+| Property | Description |
 | --- | --- |
-| **Tiles X**, **Tiles Y** | How many tiles across and down. It starts at two by two. |
-| **Animation** | **Whole Sheet**: every tile, a row at a time from the top left. **Single Row**: the tiles of the row named by **Row**, 0 the top one. **Random Row**: the tiles of one row, picked for each particle. |
-| **Time Mode** | **Lifetime**: through the tiles over each particle's life. **FPS**: at so many frames a second from its birth, round and round, however long it lives. |
-| **Frame over Time** | Lifetime: how far through its tiles a particle is over its life, 0 at the first, 1 at the end of the last. It starts as a straight rise. |
-| **Frames per Second** | FPS: how many tiles a second. |
-| **Start Frame** | The tile a particle starts on, counted from the first. |
-| **Cycles** | Lifetime: how many times a particle goes through its tiles over its life. |
+| **Tiles X**, **Tiles Y** | Tiles across and down. The default is 2 by 2. |
+| **Animation** | **Whole Sheet** plays every tile, row by row from the top left. **Single Row** plays the row set in **Row** (0 is the top). **Random Row** plays a random row per particle. |
+| **Time Mode** | **Lifetime** plays the tiles over the particle's life. **FPS** loops them at a frame rate. |
+| **Frame over Time** | Lifetime mode. Progress through the tiles, from 0 (first tile) to 1 (end of the last). |
+| **Frames per Second** | FPS mode. Tiles per second. |
+| **Start Frame** | Tile a particle starts on. |
+| **Cycles** | Lifetime mode. Times a particle plays through the tiles. |
 
 ### Renderer
 
-How particles are drawn.
-
-| Field | What it does |
+| Property | Description |
 | --- | --- |
-| **Render Mode** | **Billboard**: a square facing the camera. **Stretched**: drawn out along the way it goes, for sparks, rain and streaks. **Horizontal Billboard**: lying flat, facing up, for ripples and scorch marks. **Vertical Billboard**: upright, turned toward the camera about the up axis only. **Mesh**: each particle a copy of a mesh. |
-| **Mesh** | Mesh mode: the mesh each particle is. Drop a model on the slot for its first mesh, or pick one of the engine's built-in meshes or a model's with the button. **None** draws nothing. |
-| **Speed Scale**, **Length Scale** | Stretched: a particle is drawn as long as its height times **Length Scale**, plus its speed times **Speed Scale**. |
-| **Material** | In 3D, a material file the particles are drawn with in place of their texture and blending. |
-| **Texture** | The picture each particle is drawn with: a soft white dot (**Soft Dot**) until you give it one. Drop an image on the slot, or pick one of the engine's shapes or the project's images with its button. |
-| **Blending** | **Alpha**: over what is behind, as far as each is opaque (smoke, dust). **Additive**: added to what is behind, so particles glow where they overlap (fire, sparks, magic). **Opaque**: solid, the nearest drawn wherever particles cross, cut away where the texture is less than half opaque (debris, leaves). |
-| **Trail Texture**, **Trail Material** | With the Trails module on, what trails are drawn with; see [Trails of particles](#trails-of-particles). |
-| **Flat** | Drawn among sprites by a 2D camera, rather than in 3D facing the camera. |
-| **Sorting Layer**, **Order in Layer** | Flat: where the particles are drawn among sprites, as a sprite's are (see [Sprites](../2d/sprites.md)). A higher order is drawn over a lower one. |
+| **Render Mode** | **Billboard** faces the camera. **Stretched** stretches along the direction of travel, for sparks and rain. **Horizontal Billboard** lies flat facing up, for ripples. **Vertical Billboard** stays upright and turns toward the camera. **Mesh** draws a mesh. |
+| **Mesh** | Mesh mode. Drop a model on the slot to use its first mesh, or use the button to pick a built-in mesh or one from a model. |
+| **Speed Scale**, **Length Scale** | Stretched mode. Length is height times **Length Scale**, plus speed times **Speed Scale**. |
+| **Material** | 3D only. A `.mat` file to draw with, in place of **Texture** and **Blending**. |
+| **Texture** | The particle image. The default is **Soft Dot**. Drop an image on the slot, or pick a built-in shape or project image with the button. |
+| **Blending** | **Alpha** blends by opacity (smoke, dust). **Additive** adds light, so overlaps glow (fire, sparks). **Opaque** draws solid, cut out where the texture is under half opaque (debris, leaves). |
+| **Trail Texture**, **Trail Material** | What trails draw with. See [Trails of particles](#trails-of-particles). |
+| **Flat** | Draws among sprites for a 2D camera. |
+| **Sorting Layer**, **Order in Layer** | Flat only. Draw order among sprites (see [Sprites](../2d/sprites.md)). Higher orders draw on top. |
 
-A **Material** is a `.mat` file. A material of the standard surface draws particles lit or unlit, textured and blended as its alpha mode says, as it draws a mesh. A material running your game's own shader is handed what a mesh's fragment shader is handed, and its output is blended premultiplied: it says how opaque each pixel is, and adds light where it gives no opacity, unless its **Transparency** says otherwise. With a material, **Texture** and **Blending** are hidden. A flat emitter has no **Material**, since a 2D camera draws none. See [Meshes and materials](../graphics/meshes-and-materials.md) and [Shaders](../graphics/shaders.md).
+A standard-surface material draws particles as it draws a mesh. A material with your own shader gets the same inputs as a mesh's fragment shader, and its output blends as premultiplied alpha unless its **Transparency** says otherwise. Flat emitters have no **Material**. See [Meshes and materials](../graphics/meshes-and-materials.md) and [Shaders](../graphics/shaders.md).
 
-A **Mesh** particle is sized along all three axes and turned about all three, lit by its mesh's own normals, and shows its texture, or its tile of a sheet, by the mesh's UVs: debris, shards, leaves, coins.
+Mesh particles use all three axes for size and rotation, the mesh's normals for lighting, and its UVs for the texture or sheet tile.
 
 ## Numbers that change: curves and gradients
 
-A number with a **▾** at its right is one of four kinds, picked from that menu:
+Click **▾** at the right of a number's row to pick its kind:
 
-| Kind | What it is |
+| Kind | Description |
 | --- | --- |
-| **Constant** | The same for every particle. |
-| **Random Between Two Constants** | Picked for each particle, evenly, between the two values its row shows. |
+| **Constant** | The same value for every particle. |
+| **Random Between Two Constants** | A random value per particle between the two values. |
 | **Curve** | A value along a curve. |
-| **Random Between Two Curves** | Picked for each particle between two curves, where it stays as it follows them. |
+| **Random Between Two Curves** | A random place between two curves per particle, kept as the particle follows them. |
 
-A color with a **▾** is the same four kinds, with colors and gradients: **Color**, **Random Between Two Colors**, **Gradient** and **Random Between Two Gradients**. Two colors and two gradients are mixed in linear light.
+Colors have the matching kinds **Color**, **Random Between Two Colors**, **Gradient** and **Random Between Two Gradients**. They mix in linear color space.
 
-A curve or a gradient goes along a particle's life for a value that changes over its life, and along the emitter's cycle for a value a particle starts with. Changing the kind keeps what it can: a constant becomes a flat curve, two values a curve rising from the least to the most, a curve its starting value.
+A curve runs over the particle's life for a lifetime module, and over the emitter's cycle for a start value. Changing the kind keeps the value where it can.
 
 ### The curve editor
 
-The row shows the curve small. Click it to open the curve editor under the row, or above it where the screen ends.
+Click the small curve in the row to open the editor.
 
-- **The grid** goes across the particle's life, or the cycle, and up from its **Bottom** to its **Top**, both typed or dragged. Changing them changes the curve's values and keeps its shape: a curve from 0 to 1 given a bottom of 4.2 and a top of 10.2 goes from 4.2 to 10.2. **Fit** puts the grid round the curve as it is. The grid's lines are labeled with their values.
-- **A key** is picked by pressing it. Dragged a few pixels, it moves with the pointer, kept between the keys on either side and inside the grid, and Ctrl keeps it to the grid's lines. A picked key shows its handles: drag one to tilt the curve as it leaves or reaches the key, and to set how far the curve keeps to that tilt.
-- **The key's line**, under the grid, types its time and value, picks how its handles are worked out, and deletes it. **Auto** is smooth and never overshoots the keys either side; **Free Smooth**, **Flat** and **Broken** (its two handles apart) follow the handles; **Linear** goes straight to the next key; **Constant** holds its value until the next key.
-- Double-click the grid to add a key. Right-click a key for its modes and **Delete Key**, or anywhere else for **Add Key**. Delete deletes the picked key.
-- **Flat**, **Rise**, **Fall**, **Ease** and **Hump** replace the curve with that shape between the grid's bottom and top.
+- Set the grid's **Bottom** and **Top** to rescale the curve. A 0-to-1 curve with **Bottom** 4.2 and **Top** 10.2 runs from 4.2 to 10.2. **Fit** fits the grid to the curve.
+- Double-click the grid to add a key. Drag a key to move it, and hold Ctrl to snap it to the grid. Drag a selected key's handles to shape the curve.
+- The line under the grid sets the selected key's time, value and tangent mode. **Auto** is smooth without overshooting. **Free Smooth**, **Flat** and **Broken** follow the handles, and **Broken** splits them. **Linear** goes straight to the next key. **Constant** holds until the next key.
+- Right-click a key for its modes and **Delete Key**, or elsewhere for **Add Key**. Delete removes the selected key.
+- **Flat**, **Rise**, **Fall**, **Ease** and **Hump** replace the curve with that shape.
 
-For **Random Between Two Curves**, **Least** and **Most** choose which of the two you edit, and the area between them is shaded.
+For **Random Between Two Curves**, click **Least** or **Most** to pick which curve you edit.
 
 ### The gradient editor
 
-A gradient opens the same way. A mark under each key shows its color. Click a mark to open its color in the Inspector's color picker, or drag it to move the key. Click the gradient itself to add a key of the color there, and right-click a mark to remove it. The line under the gradient holds the picked key's color, its time and a delete button, and Delete deletes it too.
+A gradient opens the same way, with a mark under each key.
+
+- Click a mark to edit its color. Drag it to move the key.
+- Click the gradient to add a key.
+- Right-click a mark, or press Delete, to remove a key.
+- The line under the gradient sets the selected key's color and time.
 
 ## Collisions
 
-With the **Collision** module on, particles meet surfaces and bounce off them. Its **Mode** says what they meet:
+Turn on the **Collision** module to make particles bounce off surfaces. **Mode** sets what they hit:
 
-- **Planes**: every [Particle Plane](#particle-plane) in the scene.
-- **World**: the scene's colliders, through a physics package.
+- **Planes** hits every [Particle Plane](#particle-plane) in the scene.
+- **World** hits the scene's colliders, through a physics package.
 
-In either mode, each frame a particle's move is followed from where it was to where it went, as a ball as wide as the particle times **Radius Scale**, and the first surface it reaches is where it stops:
+A particle stops at the first surface it reaches on its path each frame.
 
-| Field | What it does |
+| Property | Description |
 | --- | --- |
-| **Dampen** | How much of all its speed it loses as it meets a surface: 0 none, 1 all. |
-| **Bounce** | How much of what it was moving into the surface it is sent back with: 0 stops it, 1 sends it back as fast as it came. It starts at 1. |
-| **Lifetime Loss** | How much of its life it loses as it meets a surface: 0 none, 1 all. |
-| **Min Kill Speed** | A particle left slower than this, in units a second, goes at once. |
-| **Max Kill Speed** | A particle left faster than this goes at once. |
-| **Radius Scale** | How wide a particle is as it meets a surface, times its size: 1 is half its size each way. |
-
-**Dampen**, **Bounce** and **Lifetime Loss** are numbers of any kind, read along each particle's life.
+| **Dampen** | Share of speed lost on a hit, from 0 to 1. |
+| **Bounce** | Share of speed into the surface that bounces back. 0 stops the particle. The default is 1. |
+| **Lifetime Loss** | Share of lifetime lost on a hit, from 0 to 1. |
+| **Min Kill Speed** | A particle slower than this after a hit dies, in units per second. |
+| **Max Kill Speed** | A particle faster than this after a hit dies. |
+| **Radius Scale** | Collision radius as a share of particle size. 1 is half its size. |
 
 ### Meeting the world's colliders
 
-In **World** mode, two more rows appear. **Collides With** names the layers whose colliders particles meet. **Collide With** names the physics package: **Auto**, followed by the package it finds, meets Physics 2D's colliders for an emitter drawn flat and Physics 3D's for one that is not. You can also name a package, and one named but not installed is shown as such and met by nothing.
+**World** mode adds two properties.
 
-The physics packages keep worlds of their own in step with the scene while you edit it, never stepped, so particles meet the scene's colliders in the Scene view as they will while the game plays. See [Bodies and colliders](../physics-2d/bodies.md) and [Physics 3D bodies](../physics-3d/bodies.md).
+| Property | Description |
+| --- | --- |
+| **Collides With** | Layers whose colliders particles hit. |
+| **Collide With** | The physics package. **Auto** uses Physics 2D for a flat emitter and Physics 3D otherwise. A package that isn't installed is marked as missing. |
+
+Particles hit colliders in the Scene view while you edit, too. See [Bodies and colliders](../physics-2d/bodies.md) and [Physics 3D bodies](../physics-3d/bodies.md).
 
 ## Particle Plane
 
-A Particle Plane is a surface particles meet in **Planes** mode, without any physics package. **Entity ▸ Effects ▸ Particle Plane** makes one.
+A Particle Plane is a surface for **Planes** mode that needs no physics package. Choose **Entity ▸ Effects ▸ Particle Plane** to make one.
 
-| Field | What it does |
+| Property | Description |
 | --- | --- |
-| **Size** | How big it is along its entity's X and Z, in units, times its entity's scale. It starts at 10 by 10. |
-| **Infinite** | Goes on for ever, whatever its size. |
+| **Size** | Size along the entity's X and Z, in units, times its scale. The default is 10 by 10. |
+| **Infinite** | Makes the plane endless. |
 
-The plane is its entity's XZ plane, facing its +Y. It is met from either side. Every emitter whose Collision module is in Planes mode meets every plane in the scene, and an entity switched off is met by none. Turned on its edge in the XY plane, a plane is a line that flat particles meet.
-
-The Scene view marks a plane with a rectangle icon, and draws it and the way it faces while it is picked.
+The plane is the entity's XZ plane, facing +Y, and particles hit it from either side. Every emitter in Planes mode hits every enabled plane. For flat particles, rotate the plane into the XY plane so it acts as a line.
 
 ## Moved by force fields
 
-With the **External Forces** module on, the [Particle Force Fields](force-field.md) a particle passes through push, pull, swirl and slow it. **Multiplier** is how strongly they act, and **Influenced By** names the layers whose fields act on this emitter. An emitter without the module is moved by no field.
+Turn on the **External Forces** module to let [Particle Force Fields](force-field.md) move the particles. **Multiplier** scales the fields' strength. **Influenced By** sets which layers' fields act on the emitter.
 
 ## Sub-emitters
 
-A sub-emitter is an emitter that plays at what another emitter's particles do: a firework's trail, a splash where rain lands, sparks where a shot dies. It is an ordinary Particle Emitter on an entity under the other, with the **Sub Emitter** module on. It belongs to the nearest emitter above it, and never plays of its own accord: not as play starts, nor when your code plays it.
+A sub-emitter plays when another emitter's particles are born, hit something or die, for effects like a firework's trail or a splash where rain lands. It's a Particle Emitter on a child entity with the **Sub Emitter** module on. It belongs to the nearest emitter above it and plays only when that emitter triggers it.
 
 ### The Sub Emitter module
 
-| Field | What it does |
+| Property | Description |
 | --- | --- |
-| **Trigger** | What the parent's particles do to fire it. **Birth**: as each is sent out, a cycle that follows the particle for as long as it lives, sending out by its rate over time and over distance. **Collision**: as one meets something, one cycle where it met it. **Death**: as one's life ends, one cycle where it ended. |
-| **Emit Probability** | How often a trigger fires it: 1 every time, 0.5 half the time. |
-| **Inherit** | Ticks for **Color**, **Size**, **Rotation** and **Lifetime**: its particles start with the particle's color and size multiplying theirs, its turn added to theirs, and its lifetime multiplying theirs. |
-| **Inherit Velocity** | How much of the particle's velocity its particles start with, added to their own. |
+| **Trigger** | **Birth** runs a cycle that follows each new particle. **Collision** plays one cycle where a particle hits. **Death** plays one cycle where a particle dies. |
+| **Emit Probability** | Chance a trigger fires. 1 is every time. |
+| **Inherit** | Takes **Color**, **Size**, **Rotation** and **Lifetime** from the parent particle. Rotation adds to the sub-emitter's own, and the others multiply it. |
+| **Inherit Velocity** | Share of the parent particle's velocity added to new particles. |
 
-Each firing plays a cycle of the sub-emitter from its start, its shape where the particle is, turned and sized as its own entity is. A Collision or Death cycle plays once whatever **Looping** says, so most such sub-emitters are a burst at their start. While the module is on, **Play On Awake** and **Prewarm** are hidden.
+Collision and Death cycles play once whatever **Looping** says, so give these sub-emitters a burst at the start. While the module is on, **Play On Awake** and **Prewarm** are hidden.
 
 ### The Sub Emitters list
 
-Every emitter has a **Sub Emitters** part listing its sub-emitters, each by its trigger and its name; a click picks it. **Add Sub Emitter** makes one under the emitter for the trigger you pick, starting as such a one usually does: a trail along the particle's way for **Birth**, a splash up off what it met for **Collision**, and a burst every way for **Death**. Its particles are in the world, and it is flat and smaller under a flat emitter.
+The **Sub Emitters** section lists an emitter's sub-emitters. Click one to select it. Click **Add Sub Emitter** and pick a trigger to make one under the emitter. It starts as a trail for **Birth**, a splash for **Collision** and a burst for **Death**.
 
-Picked in the Scene view, a sub-emitter plays its whole effect, from the emitter at its top. Your code finds an emitter's sub-emitters with `world.Particles.SubEmitters(entity)`.
+Selecting a sub-emitter plays the whole effect in the Scene view. In code, `world.Particles.SubEmitters(entity)` returns an emitter's sub-emitters.
 
 ## Trails of particles
 
-With the **Trails** module on, ribbons are drawn with the particles. Its **Mode** says how:
+Turn on the **Trails** module to draw ribbons with the particles. In **Particle** mode each particle leaves a trail. In **Ribbon** mode one ribbon runs through the particles, from newest to oldest.
 
-- **Particle**: each particle leaves a trail of where it has been.
-- **Ribbon**: one ribbon goes through the particles, from the newest to the oldest.
-
-| Field | What it does |
+| Property | Description |
 | --- | --- |
-| **Ratio** | Particle: the share of particles that leave a trail, from 0 to 1. |
-| **Lifetime** | Particle: how long each point of a trail lasts, as a share of its particle's lifetime. It starts at 0.25. |
-| **Minimum Vertex Distance** | Particle: how far a particle goes before its trail gets another point, in units. Less is smoother and costs more. |
-| **Die with Particles** | Particle: a trail goes as its particle dies. Off, it fades out after it as its points do. |
-| **Ribbon Count** | Ribbon: how many ribbons there are, each particle on one of them in turn. |
-| **Texture Mode** | **Stretch**: the texture once from head to tail. **Tile**: again and again, once every **Tile Length** units. |
-| **Size Affects** | **Width**: a trail is as wide as its particle, times **Width over Trail**. **Lifetime**: a trail's points last longer on a bigger particle. |
-| **Inherit Particle Color** | A trail is its particle's color, times its own. |
-| **Color over Lifetime** | The trail's color over its particle's life. |
-| **Width over Trail** | How wide it is from its head to its tail. It starts narrowing from 1 to 0. |
-| **Color over Trail** | Its color from its head to its tail. It starts fading from white to clear. |
+| **Ratio** | Particle mode. Share of particles with a trail, from 0 to 1. |
+| **Lifetime** | Particle mode. How long a trail point lasts, as a share of the particle's lifetime. The default is 0.25. |
+| **Minimum Vertex Distance** | Particle mode. Distance between trail points, in units. Smaller is smoother and costs more. |
+| **Die with Particles** | Particle mode. Removes the trail when its particle dies. Off, the trail fades out. |
+| **Ribbon Count** | Ribbon mode. Number of ribbons. |
+| **Texture Mode** | **Stretch** spans the texture once. **Tile** repeats it every **Tile Length** units. |
+| **Size Affects** | **Width** scales trail width by particle size. **Lifetime** makes points last longer on bigger particles. |
+| **Inherit Particle Color** | Multiplies the trail color by the particle color. |
+| **Color over Lifetime** | Trail color over the particle's life. |
+| **Width over Trail** | Width from head to tail. The default narrows from 1 to 0. |
+| **Color over Trail** | Color from head to tail. The default fades from white to transparent. |
 
-Trails have a texture of their own, **Trail Texture** in the Renderer part: a soft streak (**Soft Streak**) until you give it one. In 3D they can have a **Trail Material** too. Either can be **Same as Particles**, the emitter's own. In 3D a trail turns to face the camera about the way it goes. Flat, it lies among sprites at its emitter's sorting layer and order, just under its own particles.
-
-The ribbons are drawn the same way as a [Trail](trail.md) component's, which leaves one ribbon behind a moving entity.
+Trails draw with **Trail Texture** in **Renderer**, **Soft Streak** by default, and in 3D with an optional **Trail Material**. **Same as Particles** uses the emitter's own. A flat emitter's trails draw just under its particles.
 
 ## Preview in the Scene view
 
-While you edit the game, the emitters on the picked entities, and on every entity under them, play in the Scene view. Each plays from its start whatever **Play On Awake** says, so an effect made of several emitters is seen together as you build it, and changes as you change its Inspector.
+While you edit, the selected emitters and their children play in the Scene view, whatever **Play On Awake** says. The overlay in the bottom-right corner controls them.
 
-An overlay in the Scene view's bottom right corner controls the preview:
-
-| Control | What it does |
+| Control | Description |
 | --- | --- |
-| **Play** / **Pause** | Holds the particles where they are, or lets them play on. An effect that has played out plays again from its start. |
-| **Restart** | Starts them again from nothing, playing. |
-| **Stop** | Takes every particle away and holds them at their start, for **Play** to play them from. |
-| **Playback Time** | How long they have played, held while paused. |
-| **Particles** | How many are out. |
+| **Play** / **Pause** | Pauses or resumes. A finished effect plays again. |
+| **Restart** | Clears the particles and plays from the start. |
+| **Stop** | Clears the particles and waits for **Play**. |
+| **Playback Time** | Time played so far. |
+| **Particles** | Particles alive. |
 
-Nothing of the preview is saved. As play starts, the game's own particles begin afresh, as its emitters say.
+The preview isn't saved.
 
 ## Emitters from code
 
-While the game plays, an emitter plays on its own if **Play On Awake** is ticked, and every particle goes as play stops. A game's C# plays, stops and emits through `world.Particles`:
+Your C# plays, stops and emits through `world.Particles`:
 
 ```csharp
 // fire is an entity with a Particle Emitter.
 static void Drive(World world, ulong fire)
 {
-    world.Particles.Play(fire);                // starts a cycle, unless one is going on
-    world.Particles.Stop(fire);                // sends no more out; those out live out their lives
-    world.Particles.Stop(fire, clear: true);   // and takes them all away at once
-    world.Particles.Emit(fire, 20);            // twenty at once, playing or not, as far as Max Particles allows
+    world.Particles.Play(fire);                // starts a cycle, unless one is running
+    world.Particles.Stop(fire);                // stops emitting; live particles finish
+    world.Particles.Stop(fire, clear: true);   // also removes them
+    world.Particles.Emit(fire, 20);            // 20 now, up to Max Particles
 
     ParticleState state = world.Particles.StateOf(fire);   // as of the last frame
     if (!state.Playing && state.Count == 0)
     {
-        // it has played out
+        // it has finished
     }
 }
 ```
 
-What you ask is done on the next frame the game plays, in the order you asked. The calls are safe from any system.
+Calls take effect on the next frame, in order, and are safe from any system.
 
-This plugin bursts sparks from every entity with a `Sparks` component when the player presses Jump, an action of the game's input settings (see [Actions](../input/actions.md)):
+This plugin emits sparks from every entity with a `Sparks` component when the player presses Jump (see [Actions](../input/actions.md)):
 
 ```csharp
 using Abyss.Core;
@@ -339,11 +324,11 @@ public sealed class SparksPlugin : IPlugin
 
 ### Read the particles
 
-`world.Particles.Read(entity)` returns the emitter's particles as of the last frame, each a `Particle` in the world's space: its `Position`, its `Velocity` in units a second, its `Age` and `Lifetime` in seconds, its `Size` along X, Y and Z, and its `Color`, linear, with alpha. To read without allocating, pass a span: `Read(entity, span)` fills it and returns how many particles there are, which may be more than it holds.
+`world.Particles.Read(entity)` returns the particles as of the last frame, in world space. Each `Particle` has `Position`, `Velocity` (units per second), `Age` and `Lifetime` (seconds), `Size` (X, Y and Z) and `Color` (linear). `Read(entity, span)` fills a span without allocating. It returns the particle count, which can be more than the span holds.
 
 ### From Rust
 
-A game's Rust systems take `GameParticles` from `abyss_ffi`, which does the same through `play`, `stop`, `emit` and `state`:
+Rust systems use `GameParticles` from `abyss_ffi`, with `play`, `stop`, `emit` and `state`:
 
 ```rust
 use abyss_ffi::GameParticles;
@@ -359,15 +344,24 @@ fn ignite(particles: GameParticles, lit: Query<Entity, Added<Lit>>) {
 }
 ```
 
-See [Rust in a game](../concepts/rust.md) for adding Rust systems.
-
 ### Colliders from another physics package
 
-Particles meet a physics package's colliders through a registration any package can make, as Physics 2D and Physics 3D do. `world.Particles.RegisterColliders(id, name, flat, cast, context)` registers a native function the engine calls once a frame for each emitter in World mode, with every particle's move, its radius and the layers asked about, to write what each met first. The contract has its own version, `WorldParticles.CollidersVersion`, apart from the engine's. `world.Particles.Colliders` lists the packages registered. See [WorldParticles](../../api/abyss.core.worldparticles.md#registercolliders) for the function's signature.
+A package can let particles hit its colliders with `world.Particles.RegisterColliders(id, name, flat, cast, context)`. The engine calls the registered native function once a frame for each emitter in World mode, and it writes what each particle hit. `WorldParticles.CollidersVersion` is the version of this contract, and `world.Particles.Colliders` lists the registered packages. See [WorldParticles](../../api/abyss.core.worldparticles.md#registercolliders) for the signature.
+
+## Notes
+
+- Emitters run on the CPU, which suits effects of up to tens of thousands of particles.
+- All particles are removed when play stops.
 
 ## In the Scripting API
 
-- [WorldParticles](../../api/abyss.core.worldparticles.md): emitters played, stopped, emitted from and read.
-- [Particle](../../api/abyss.core.particle.md) and [ParticleState](../../api/abyss.core.particlestate.md): one particle, and how an emitter was as of the last frame.
-- [ParticleSubEmitter](../../api/abyss.core.particlesubemitter.md) and [SubEmitterTrigger](../../api/abyss.core.subemittertrigger.md): an emitter's sub-emitters and what fires them.
-- [ParticleColliderProvider](../../api/abyss.core.particlecolliderprovider.md), [ParticleCast](../../api/abyss.core.particlecast.md) and [ParticleHit](../../api/abyss.core.particlehit.md): a physics package's colliders, as particles meet them.
+- [WorldParticles](../../api/abyss.core.worldparticles.md)
+- [Particle](../../api/abyss.core.particle.md) and [ParticleState](../../api/abyss.core.particlestate.md)
+- [ParticleSubEmitter](../../api/abyss.core.particlesubemitter.md) and [SubEmitterTrigger](../../api/abyss.core.subemittertrigger.md)
+- [ParticleColliderProvider](../../api/abyss.core.particlecolliderprovider.md), [ParticleCast](../../api/abyss.core.particlecast.md) and [ParticleHit](../../api/abyss.core.particlehit.md)
+
+## See also
+
+- [Particle Force Field](force-field.md)
+- [Trail](trail.md)
+- [Rust in a game](../concepts/rust.md)
