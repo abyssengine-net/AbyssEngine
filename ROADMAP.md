@@ -16,7 +16,6 @@ New packages, installed from the Package Manager like Physics 2D, Physics 3D and
 
 - **Analytics**
 - **In-app purchases**, one API across platforms
-- **Mobile ads**
 - **Modding**: basic support for games that load mods their players make
 - **Steamworks**: the Steam API
 
