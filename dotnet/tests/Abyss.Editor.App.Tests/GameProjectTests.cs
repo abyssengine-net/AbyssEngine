@@ -114,6 +114,24 @@ public sealed class GameProjectTests
     }
 
     /// <summary>
+    /// <c>--ios-upload</c> has an iOS build made for App Store Connect and sent there, kept as the environment's
+    /// overrides are put under it, and said in the build's log; it takes nothing after it.
+    /// </summary>
+    [Fact]
+    public void TheCommandLineSendsAnIOSBuildToAppStoreConnect()
+    {
+        Launch upload = Launch.Read(["--build", "--platform", "ios", "--ios-upload", "--ios-build-number", "57"]);
+        Assert.Empty(upload.Problems);
+        Assert.Equal((true, 57, false), (upload.Overrides.IOSUpload, upload.Overrides.IOSBuildNumber, upload.Overrides.SaysNothing));
+        Assert.True(upload.Overrides.Over(BuildOverrides.None).IOSUpload);
+        Assert.True(BuildOverrides.None.Over(upload.Overrides).IOSUpload);
+        Assert.EndsWith(", an iOS app sent to App Store Connect from --ios-upload", upload.Overrides.Said(), StringComparison.Ordinal);
+
+        Assert.False(Launch.Read(["--build", "--platform", "ios"]).Overrides.IOSUpload);
+        Assert.Equal("--ios-upload takes nothing after it.", Assert.Single(Launch.Read(["--build", "--ios-upload", "yes"]).Problems));
+    }
+
+    /// <summary>
     /// A build asked for on a command line the editor did not wholly understand — a version that is not
     /// one, a code Google Play does not take, a switch it does not know — builds nothing and fails, saying
     /// why, before it looks for the game: a build machine would otherwise get the build Player says, and

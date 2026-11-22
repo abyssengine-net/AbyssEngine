@@ -126,9 +126,13 @@ public sealed class ProjectSettingsViewModel
             "Package Name", "Version Code", "Orientation", "Hide System Bars", "Anti-Aliasing", "MSAA", "Target Architectures",
             "ARM64", "x86-64", "Icon", "Background",
             "Background Color", "Foreground", "Monochrome", "Publishing", "Release Key", "Keystore", "Keystore Password",
-            "Key Alias", "Key Password",
+            "Key Alias", "Key Password", "Cloud Key",
         ],
-        [GamePlatform.IOS] = ["Bundle Identifier", "Orientation", "Hide Status Bar", "Team ID", "Build Number", "Icon", "Background", "Background Color", "Foreground"],
+        [GamePlatform.IOS] =
+        [
+            "Bundle Identifier", "Orientation", "Hide Status Bar", "Team ID", "Build Number", "Icon", "Background", "Background Color", "Foreground",
+            "Publishing", "API Key", "Key ID", "Issuer ID", "Cloud Key",
+        ],
     };
 
     /// <summary>What Player's fields are called, which the search finds it by: those every platform shares, then each tab's and its name.</summary>
@@ -356,6 +360,40 @@ public sealed class ProjectSettingsViewModel
 
     /// <summary>Types the Apple Developer team's Team ID, its letters in capitals; empty for none.</summary>
     public void SetIOSTeam(string text) => _player.IOSTeam = string.IsNullOrWhiteSpace(text) ? null : text.Trim().ToUpperInvariant();
+
+    /// <summary>The App Store Connect API key's <c>.p8</c> file as Player names it; empty for none.</summary>
+    public string IOSApiKey => _player.IOSApiKey ?? string.Empty;
+
+    /// <summary>What is wrong with the API key's file, for the field to say; null where it is there, or none is chosen.</summary>
+    public string? IOSApiKeyProblem =>
+        _player.IOSApiKey is { Length: > 0 } named && HasGame && !File.Exists(Path.GetFullPath(Path.Combine(_project.Home, named)))
+            ? "The file is not there"
+            : null;
+
+    /// <summary>Chooses the API key's <c>.p8</c> file: a path, under the game's folder written by its path there; empty for none.</summary>
+    public void SetIOSApiKey(string text) => _player.IOSApiKey = string.IsNullOrWhiteSpace(text) ? null
+        : Path.IsPathRooted(text) && HasGame ? AndroidSigning.NameFor(_project.Home, text) : text;
+
+    /// <summary>The API key's Key ID; empty for none.</summary>
+    public string IOSApiKeyId => _player.IOSApiKeyId ?? string.Empty;
+
+    /// <summary>What is wrong with the Key ID typed; null where it is one App Store Connect gives, or none is typed.</summary>
+    public string? IOSApiKeyIdProblem => _player.IOSApiKeyId is { } id && !AppStoreConnectKey.IsKeyId(id) ? "A Key ID is ten capital letters and digits" : null;
+
+    /// <summary>Types the API key's Key ID, its letters in capitals; empty for none.</summary>
+    public void SetIOSApiKeyId(string text) => _player.IOSApiKeyId = string.IsNullOrWhiteSpace(text) ? null : text.Trim().ToUpperInvariant();
+
+    /// <summary>The API key's Issuer ID; empty for none.</summary>
+    public string IOSApiIssuer => _player.IOSApiIssuer ?? string.Empty;
+
+    /// <summary>What is wrong with the Issuer ID typed; null where it is a UUID, or none is typed.</summary>
+    public string? IOSApiIssuerProblem => _player.IOSApiIssuer is { } issuer && !AppStoreConnectKey.IsIssuerId(issuer) ? "An Issuer ID is a UUID, as App Store Connect shows it" : null;
+
+    /// <summary>Types the API key's Issuer ID, in small letters as App Store Connect shows it; empty for none.</summary>
+    public void SetIOSApiIssuer(string text) => _player.IOSApiIssuer = string.IsNullOrWhiteSpace(text) ? null : text.Trim().ToLowerInvariant();
+
+    /// <summary>Player as it is edited here, saved or not, for what reads it as it is typed.</summary>
+    internal PlayerSettings Player => _player;
 
     /// <summary>The Android app's package name as it will be built: the one typed, or the Identifier; empty for neither, which an Android build asks for.</summary>
     public string AndroidPackage => _player.EffectiveAndroidPackage ?? string.Empty;

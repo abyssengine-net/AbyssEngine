@@ -557,8 +557,8 @@ internal sealed class GameProject : IPlayerPublisher
     /// <summary>
     /// Has Xcode export an archive for App Store Connect — <c>xcodebuild -exportArchive</c>, allowed
     /// to ask Apple for what signing needs, so the team's App Store profile is made where there is
-    /// none, with the Apple Account signed in to Xcode — writing the <c>.ipa</c>, or sending it, as
-    /// the options say.
+    /// none, with the app's App Store Connect API key, or the Apple Account signed in to Xcode where
+    /// it has none — writing the <c>.ipa</c>, or sending it, as the options say.
     /// </summary>
     public IReadOnlyList<string> ExportIOS(string archive, string options, string exported, IOSChoice ios, CancellationToken stop)
     {
@@ -575,7 +575,7 @@ internal sealed class GameProject : IPlayerPublisher
             RedirectStandardError = true,
         };
 
-        foreach (string argument in (string[])["xcodebuild", "-exportArchive", "-archivePath", archive, "-exportPath", exported, "-exportOptionsPlist", options, "-allowProvisioningUpdates"])
+        foreach (string argument in (string[])["xcodebuild", "-exportArchive", "-archivePath", archive, "-exportPath", exported, "-exportOptionsPlist", options, "-allowProvisioningUpdates", .. ios.ApiKey?.Arguments ?? []])
         {
             start.ArgumentList.Add(argument);
         }

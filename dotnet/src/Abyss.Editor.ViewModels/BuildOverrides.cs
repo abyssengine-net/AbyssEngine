@@ -9,7 +9,8 @@ namespace Abyss.Editor.ViewModels;
 /// line — <c>--version 1.4.0</c>, <c>--android-version-code 57</c>, <c>--ios-build-number 57</c> — or
 /// in the environment, <see cref="VersionVariable"/>, <see cref="AndroidVersionCodeVariable"/> and
 /// <see cref="IOSBuildNumberVariable"/>; the command line first, then the environment, then Player.
-/// Each says where it came from, for the build's log.
+/// Each says where it came from, for the build's log. A build server has an iOS build made for App
+/// Store Connect and sent there with <c>--ios-upload</c>, whatever Build Settings say.
 /// </summary>
 /// <param name="Version">The Version the build is made with; null for Player's.</param>
 /// <param name="VersionFrom">Where it was given: <c>--version</c>, or <see cref="VersionVariable"/>.</param>
@@ -24,6 +25,9 @@ public sealed record BuildOverrides(string? Version, string? VersionFrom, int? A
 
     /// <summary>The command line's switch an iOS build's build number is given with.</summary>
     public const string IOSBuildNumberSwitch = "--ios-build-number";
+
+    /// <summary>The command line's switch that has an iOS build made for App Store Connect and sent there.</summary>
+    public const string IOSUploadSwitch = "--ios-upload";
 
     /// <summary>The environment variable a build's Version is given in.</summary>
     public const string VersionVariable = "ABYSS_VERSION";
@@ -40,8 +44,11 @@ public sealed record BuildOverrides(string? Version, string? VersionFrom, int? A
     /// <summary>Nothing told: the build is made as Player says.</summary>
     public static BuildOverrides None { get; } = new(null, null, null, null);
 
+    /// <summary>Whether an iOS build is made for App Store Connect and sent there, whatever Build Settings say: <see cref="IOSUploadSwitch"/>.</summary>
+    public bool IOSUpload { get; init; }
+
     /// <summary>Whether it tells a build nothing.</summary>
-    public bool SaysNothing => Version is null && AndroidVersionCode is null && IOSBuildNumber is null;
+    public bool SaysNothing => Version is null && AndroidVersionCode is null && IOSBuildNumber is null && !IOSUpload;
 
     /// <summary>
     /// What a Version and a version code given as text say, each from the switch or the variable
@@ -123,7 +130,10 @@ public sealed record BuildOverrides(string? Version, string? VersionFrom, int? A
             AndroidVersionCode ?? under.AndroidVersionCode,
             AndroidVersionCode is null ? under.AndroidVersionCodeFrom : AndroidVersionCodeFrom,
             IOSBuildNumber ?? under.IOSBuildNumber,
-            IOSBuildNumber is null ? under.IOSBuildNumberFrom : IOSBuildNumberFrom);
+            IOSBuildNumber is null ? under.IOSBuildNumberFrom : IOSBuildNumberFrom)
+        {
+            IOSUpload = IOSUpload || under.IOSUpload,
+        };
     }
 
     /// <summary>A game's Player as this build is made with: its Version, its Android version code and its iOS build number as these say, where they say them.</summary>
@@ -157,6 +167,7 @@ public sealed record BuildOverrides(string? Version, string? VersionFrom, int? A
             Version is null ? null : $"version {Version} from {VersionFrom}",
             AndroidVersionCode is null ? null : $"Android version code {AndroidVersionCode.Value.ToString(CultureInfo.InvariantCulture)} from {AndroidVersionCodeFrom}",
             IOSBuildNumber is null ? null : $"iOS build number {IOSBuildNumber.Value.ToString(CultureInfo.InvariantCulture)} from {IOSBuildNumberFrom}",
+            IOSUpload ? $"an iOS app sent to App Store Connect from {IOSUploadSwitch}" : null,
         }.OfType<string>());
 
     /// <summary>Whether a version is whole numbers between dots, one to four of them.</summary>

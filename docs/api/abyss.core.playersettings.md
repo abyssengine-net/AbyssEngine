@@ -200,6 +200,30 @@ public int? IOSBuildNumber { get; set; }
 
 The iOS app's build number, `CFBundleVersion`, which App Store Connect tells one upload of a [`PlayerSettings.Version`](abyss.core.playersettings.md#version) from another by and takes once only; players see the Version. The editor raises it by one after each upload. Null for 1.
 
+### IOSApiKey
+
+```csharp
+public string? IOSApiKey { get; set; }
+```
+
+The App Store Connect API key an iOS app is signed and sent to App Store Connect with, in place of an Apple Account signed in to Xcode: its private key's `.p8` file, a path of the game's folder or a whole one; null for none. Cloud builds have it from the online project's secrets.
+
+### IOSApiKeyId
+
+```csharp
+public string? IOSApiKeyId { get; set; }
+```
+
+The API key's Key ID, ten letters and digits, as App Store Connect shows it beside the key; null for none.
+
+### IOSApiIssuer
+
+```csharp
+public string? IOSApiIssuer { get; set; }
+```
+
+The API key's Issuer ID, a UUID, as App Store Connect shows it over its keys; null for none.
+
 ### EffectiveIOSBuildNumber
 
 ```csharp

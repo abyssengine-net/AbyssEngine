@@ -341,6 +341,16 @@ public sealed class PlayerSettingsTests : IDisposable
         Assert.Equal(12, numbered.Copy().IOSBuildNumber);
         Assert.Null(PlayerSettings.Parse("""{ "abyssPlayer": 1, "ios": { "buildNumber": 0 } }""").IOSBuildNumber);
         Assert.False(PlayerSettings.IsIOSBuildNumber(0));
+
+        // No App Store Connect API key until one is chosen; one written alone, read back and copied.
+        Assert.Equal((null, null, null), (new PlayerSettings().IOSApiKey, new PlayerSettings().IOSApiKeyId, new PlayerSettings().IOSApiIssuer));
+        var keyed = new PlayerSettings { IOSApiKey = "keys/AuthKey_2X9R4HXF34.p8", IOSApiKeyId = "2X9R4HXF34", IOSApiIssuer = "57246542-96fe-1a63-e053-0824d011072a" };
+        Assert.Contains("\"apiKey\": \"keys/AuthKey_2X9R4HXF34.p8\"", keyed.ToJson(), StringComparison.Ordinal);
+        PlayerSettings keyRead = PlayerSettings.Parse(keyed.ToJson());
+        Assert.Equal(("keys/AuthKey_2X9R4HXF34.p8", "2X9R4HXF34", "57246542-96fe-1a63-e053-0824d011072a"), (keyRead.IOSApiKey, keyRead.IOSApiKeyId, keyRead.IOSApiIssuer));
+        PlayerSettings keyCopy = keyed.Copy();
+        Assert.Equal(("keys/AuthKey_2X9R4HXF34.p8", "2X9R4HXF34", "57246542-96fe-1a63-e053-0824d011072a"), (keyCopy.IOSApiKey, keyCopy.IOSApiKeyId, keyCopy.IOSApiIssuer));
+        Assert.Contains("\"apiIssuer\"", new PlayerSettings { IOSApiIssuer = "57246542-96fe-1a63-e053-0824d011072a" }.ToJson(), StringComparison.Ordinal);
     }
 
     /// <summary>A Team ID is ten capital letters and digits, as Apple gives one.</summary>

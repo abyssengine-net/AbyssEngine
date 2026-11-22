@@ -613,6 +613,72 @@ internal sealed partial class Panels
             $"The number App Store Connect tells one upload of a Version from another by, and takes once only; players see the Version. A build server gives its own with {BuildOverrides.IOSBuildNumberSwitch} or {BuildOverrides.IOSBuildNumberVariable}.");
         Warned(settings.IOSBuildNumberProblem);
         DrawLayeredIcon(settings, column, LayeredPlatform.IOS);
+        DrawIOSPublishing(settings, column);
+    }
+
+    // The .p8 file the picker chose, taken in as iOS's Publishing is drawn next.
+    private string? _chosenApiKey;
+
+    /// <summary>
+    /// iOS's Publishing: the App Store Connect API key Xcode signs and uploads the app with, its file chosen and its IDs
+    /// typed; and Cloud Key, which sends it to the online project's secrets.
+    /// </summary>
+    private void DrawIOSPublishing(ProjectSettingsViewModel settings, float column)
+    {
+        if (Interlocked.Exchange(ref _chosenApiKey, null) is { } chosen)
+        {
+            settings.SetIOSApiKey(chosen);
+            _settingsLater += settings.Save;
+        }
+
+        ImGui.Spacing();
+        ImGui.SeparatorText("Publishing");
+
+        float em = ImGui.GetFontSize();
+        SettingsLabel(settings, "API Key", column);
+        string file = settings.IOSApiKey;
+        ImGui.SetNextItemWidth(Math.Max(em * 6f, ImGui.GetContentRegionAvail().X - (em * 2.2f) - ImGui.GetStyle().ItemSpacing.X));
+        if (ImGui.InputText("##ios-api-key", ref file, 1024))
+        {
+            settings.SetIOSApiKey(file);
+        }
+
+        SettingsFinished("ios-api-key");
+        Tooltips.ForItem("The App Store Connect API key's .p8 file, from Users and Access > Integrations: Xcode signs the app and uploads it to TestFlight with it. Keep it out of version control");
+        ImGui.SameLine();
+        if (Buttons.Text("…##ios-api-key-pick", new Vector2(em * 2.2f, 0f)))
+        {
+            Files.AskForApiKey(_editor.Project.Home, picked => Volatile.Write(ref _chosenApiKey, picked));
+        }
+
+        SettingsPlaced("ios-api-key-pick");
+        Tooltips.ForItem("Choose the .p8 file");
+        Warned(settings.IOSApiKeyProblem);
+
+        SettingsLabel(settings, "Key ID", column);
+        string id = settings.IOSApiKeyId;
+        if (ImGui.InputText("##ios-api-key-id", ref id, 16))
+        {
+            settings.SetIOSApiKeyId(id);
+        }
+
+        SettingsFinished("ios-api-key-id");
+        Tooltips.ForItem("The key's Key ID, shown beside it in App Store Connect");
+        Warned(settings.IOSApiKeyIdProblem);
+
+        SettingsLabel(settings, "Issuer ID", column);
+        string issuer = settings.IOSApiIssuer;
+        ImGui.SetNextItemWidth(-1f);
+        if (ImGui.InputText("##ios-api-issuer", ref issuer, 64))
+        {
+            settings.SetIOSApiIssuer(issuer);
+        }
+
+        SettingsFinished("ios-api-issuer");
+        Tooltips.ForItem("The Issuer ID, shown over the keys in App Store Connect");
+        Warned(settings.IOSApiIssuerProblem);
+
+        DrawCloudKey(settings, column, GamePlatform.IOS, watched: true);
     }
 
     /// <summary>Player's Web tab: the page the game plays on.</summary>
@@ -2164,6 +2230,7 @@ internal sealed partial class Panels
             settings.RememberKeyPassword,
             "The key's own password, where it has one; empty, the key is opened with the keystore's, as a keystore New… makes is");
 
+        DrawCloudKey(settings, column, GamePlatform.Android, watched: settings.AndroidReleaseKey);
         if (settings.KeytoolBusy)
         {
             Said("Opening the keystore…");

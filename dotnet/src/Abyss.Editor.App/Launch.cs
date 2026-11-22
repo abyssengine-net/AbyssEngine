@@ -59,12 +59,13 @@ internal sealed record Launch(string? Project, string? Scene, IReadOnlyList<stri
         var versionCode = Switch(BuildOverrides.AndroidVersionCodeSwitch, "a version code");
         var buildNumber = Switch(BuildOverrides.IOSBuildNumberSwitch, "a build number");
         var build = Switch("--build", "a folder");
+        var upload = Switch(BuildOverrides.IOSUploadSwitch, "nothing");
 
         // What is not one of these is kept, not refused, to be said as the editor says it.
         var root = new RootCommand { TreatUnmatchedTokensAsErrors = false };
         root.Options.Clear();
         root.Directives.Clear();
-        foreach (Option option in (Option[])[project, scene, document, build, platform, version, versionCode, buildNumber])
+        foreach (Option option in (Option[])[project, scene, document, build, platform, version, versionCode, buildNumber, upload])
         {
             root.Options.Add(option);
         }
@@ -80,6 +81,11 @@ internal sealed record Launch(string? Project, string? Scene, IReadOnlyList<stri
             }
         }
 
+        if (read.GetResult(upload) is { Tokens.Count: > 0 })
+        {
+            problems.Add($"{upload.Name} takes nothing after it.");
+        }
+
         problems.AddRange(read.Errors.Select(error => error.Message));
 
         foreach (string unknown in read.UnmatchedTokens)
@@ -87,7 +93,7 @@ internal sealed record Launch(string? Project, string? Scene, IReadOnlyList<stri
             problems.Add(
                 $"'{unknown}' is not an argument the editor knows; " +
                 "it takes --project <a game's folder>, --scene <a scene in it>, --document <a UI document in it>, --build [a folder to build it into], --platform <what to build it for>, " +
-                "--version <the build's version>, --android-version-code <the build's version code> and --ios-build-number <the build's build number>.");
+                "--version <the build's version>, --android-version-code <the build's version code>, --ios-build-number <the build's build number> and --ios-upload.");
         }
 
         BuildOverrides overrides = BuildOverrides.Of(read.GetValue(version), read.GetValue(versionCode), BuildOverrides.VersionSwitch, BuildOverrides.AndroidVersionCodeSwitch, out string? refused, read.GetValue(buildNumber));
@@ -97,7 +103,10 @@ internal sealed record Launch(string? Project, string? Scene, IReadOnlyList<stri
         }
 
         string? folder = read.GetResult(build) is { } asked ? asked.Tokens is [{ } given] ? given.Value : string.Empty : null;
-        return new Launch(read.GetValue(project), read.GetValue(scene), problems, folder, read.GetValue(document), read.GetValue(platform)) { Overrides = overrides };
+        return new Launch(read.GetValue(project), read.GetValue(scene), problems, folder, read.GetValue(document), read.GetValue(platform))
+        {
+            Overrides = overrides with { IOSUpload = read.GetResult(upload) is not null },
+        };
 
         static Option<string> Switch(string name, string takes) => new(name) { Arity = ArgumentArity.ZeroOrOne, Description = takes };
     }

@@ -182,7 +182,7 @@ Tick **Remember** to store the passwords in your system's password store. The pr
 
 Keep the keystore out of version control and back it up. If you lose the key, you can't update the app unless Play App Signing holds it.
 
-### On a build server
+### Android on a build server
 
 A build server builds from the command line (see [Build from the command line](#build-from-the-command-line)). These environment variables replace Player settings for one build, and aren't saved in the project:
 
@@ -230,6 +230,7 @@ On iOS, the game fills the whole screen, including under the notch. Keep its UI 
 | **Team ID** | Your Apple Developer team. The Simulator needs none. |
 | **Build Number** | Tells uploads of one Version apart. See [Publish on the App Store](#publish-on-the-app-store). |
 | **Icon** | See [Icons on macOS, Android and iOS](#icons-on-macos-android-and-ios). |
+| **Publishing** | The App Store Connect API key. See [Publish on the App Store](#publish-on-the-app-store). |
 
 Textures use ASTC on iOS, set in each texture's **iOS** tab. See [Settings for each platform](../graphics/textures.md#settings-for-each-platform). A package with native libraries needs them built for iOS, or the build stops and names it. See [Native libraries](../packages/making.md#native-libraries). Gamepads aren't read on iOS.
 
@@ -244,17 +245,34 @@ App Store Connect takes an `.ipa` signed with your Apple Distribution certificat
 
 TestFlight shows the build a few minutes later. After each upload, the editor raises the **Build Number** by one. Xcode makes the distribution certificate and profile if your team doesn't have them.
 
+Xcode can sign and upload with an App Store Connect API key instead of an Apple Account. Cloud builds need one.
+
+1. In App Store Connect, under **Users and Access ▸ Integrations ▸ App Store Connect API**, make a team key with the **Admin** role. Xcode then signs with Apple's cloud-managed certificate, so no computer needs your distribution certificate.
+2. Download its `.p8` file. App Store Connect lets you download it only once. Keep it out of version control.
+3. Under **Player ▸ iOS ▸ Publishing**, choose the file as **API Key**, and type its **Key ID** and the **Issuer ID**.
+
+### iOS on a build server
+
 A build server gives the build number with `--ios-build-number` or `ABYSS_IOS_BUILD_NUMBER`, the command line first. Its uploads don't change Player's **Build Number**. Upload from one source at a time, because App Store Connect refuses a number it has seen.
+
+`--ios-upload` builds for App Store Connect and uploads, whatever Build Settings say. These environment variables give the API key, all three or none. They come before Player settings:
+
+| Variable | Description |
+| --- | --- |
+| `ABYSS_IOS_API_KEY` | The `.p8` file. |
+| `ABYSS_IOS_API_KEY_ID` | The Key ID. |
+| `ABYSS_IOS_API_ISSUER_ID` | The Issuer ID. |
 
 ## Build in the cloud
 
-**Build in Cloud** in Build Settings builds your game on abyssengine.net's machines, for platforms your computer can't build, such as Linux from Windows. It's in early testing and open only to the site's staff. It builds for Windows, macOS, Linux, Android and the web.
+**Build in Cloud** in Build Settings builds your game on abyssengine.net's machines, for platforms your computer can't build, such as Linux from Windows. It's in early testing and open only to the site's staff. It builds for Windows, macOS, Linux, Android, iOS and the web.
 
 Your game needs an [online project](../editor/online-projects.md), and you need to be signed in. Everyone on the project sees its builds.
 
 - The editor sends the files a clone has, without `cache`, `builds`, `.git`, `bin`, `obj` or the engine packages that `packages/.gitignore` leaves out. The machine builds it as a [command-line build](#build-from-the-command-line) of a fresh clone does, with your editor's engine version.
 - The editor asks for what the platform needs in Player settings before it sends anything.
-- An Android build is signed with a new debug key each time, so remove the installed copy before you install it. To sign it with your release key, add these secrets to the project on abyssengine.net, under **Account ▸ Projects**: `ABYSS_ANDROID_KEYSTORE` (the keystore file), `ABYSS_ANDROID_KEYSTORE_PASSWORD`, `ABYSS_ANDROID_KEY_ALIAS` and `ABYSS_ANDROID_KEY_PASSWORD`. Leave **Release Key** off in Player settings: the editor doesn't send a game that has it on yet.
+- With **Release Key** off, an Android build is signed with a new debug key each time, so remove the installed copy before you install it. With it on, the build signs with your release key once it's on abyssengine.net. See [Signing keys](#signing-keys).
+- An iOS build is signed for the App Store and uploaded to TestFlight with your App Store Connect API key. Each one takes Player's **Build Number** and raises it by one.
 - While files are sent or a build downloads, **Stop** takes the place of **Build in Cloud**.
 - Builds use the build minutes of the project owner's plan. See [Pricing](https://abyssengine.net/pricing). When the plan doesn't allow a build, a dialog offers **See Plans**, or **Buy Minutes** when the month's minutes are used up.
 - Each build runs on its own machine. macOS builds run one at a time, so one may wait for another. A build that takes longer than 90 minutes is stopped.
@@ -269,6 +287,21 @@ Your game needs an [online project](../editor/online-projects.md), and you need 
 | Trash icon | Removes the build from your list on this computer. It stays on the website. |
 
 Builds are kept for a week.
+
+### Signing keys
+
+The project's secrets on abyssengine.net hold the keys cloud builds sign with. **Cloud Key**, under **Player ▸ Android ▸ Publishing** and **Player ▸ iOS ▸ Publishing**, shows whether the website has the key you set there:
+
+| State | Description |
+| --- | --- |
+| **Up to date** | The website has the same key. |
+| **Not the key on this computer** | The website has another key, or part of one. |
+| **Not on abyssengine.net** | The website has none. |
+| **On abyssengine.net** | The website has a key, but you can't compare it: only the project's owners and admins see its fingerprints. |
+
+**Sync** sends the key: the keystore, its alias and both passwords for Android, or the `.p8` file and its two IDs for iOS. Nobody can read them back, not even you. Only the project's owners and admins can send keys, and the project's plan must be Pro.
+
+You can also set the secrets yourself under **Account ▸ Projects** on the website. Their names are in [Android on a build server](#android-on-a-build-server) and [iOS on a build server](#ios-on-a-build-server).
 
 ## Build from the command line
 
@@ -288,6 +321,7 @@ AbyssEditor --project path/to/SpaceRace --build --platform web
 | `--version` | The build's Version. |
 | `--android-version-code` | The Android version code. |
 | `--ios-build-number` | The iOS build number. |
+| `--ios-upload` | Builds iOS for App Store Connect and uploads it. |
 
 The exit code says whether the game built. A command line the editor doesn't understand builds nothing and exits with 1.
 

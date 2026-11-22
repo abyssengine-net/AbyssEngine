@@ -211,7 +211,8 @@ public sealed class CloudBuildViewModelTests : IDisposable
 
     /// <summary>
     /// What the game's Player lacks for the platform is said before anything is packed or sent: an Android app's package
-    /// name, and a release key whose passwords stay on this computer. Linux asks for neither.
+    /// name; and a release key not on the website, which offers Player in place of a line of text, and is built with once
+    /// it is there. Linux asks for neither.
     /// </summary>
     [Fact]
     public void WhatThePlayerLacksIsSaidBeforeAnythingIsSent()
@@ -224,13 +225,53 @@ public sealed class CloudBuildViewModelTests : IDisposable
 
         File.WriteAllText(Path.Combine(_game, "settings", "player.json"), """{ "abyssPlayer": 1, "identifier": "net.example.spacerace", "android": { "releaseKey": true } }""");
         cloud.Start(GamePlatform.Android);
-        Assert.Equal(CloudBuildViewModel.NoCloudReleaseKey, cloud.Problem);
+        Until(cloud, () => cloud.Working is null && cloud.KeyNeeded is not null);
+        Assert.Equal(CloudBuildViewModel.KeyNeededFor(GamePlatform.Android), cloud.KeyNeeded);
+        Assert.Equal(GamePlatform.Android, cloud.KeyNeeded!.Platform);
+        Assert.Null(cloud.Problem);
         Assert.Empty(_website.Steps);
+        cloud.DismissKeyNeeded();
+        Assert.Null(cloud.KeyNeeded);
 
         cloud.Start(GamePlatform.Linux);
         Until(cloud, () => cloud.Working is null && cloud.Builds.Count == 1);
         Assert.Null(cloud.Problem);
         Assert.Equal(["POST create", "PUT upload", "POST queue"], _website.Steps);
+
+        // A part missing is no key; the whole of it is built with.
+        _website.Secrets = [AndroidSigning.KeystoreVariable, AndroidSigning.KeystorePasswordVariable, AndroidSigning.KeyAliasVariable];
+        cloud.Start(GamePlatform.Android);
+        Until(cloud, () => cloud.Working is null && cloud.KeyNeeded is not null);
+        cloud.DismissKeyNeeded();
+        _website.Secrets = CloudKey.NamesOf(GamePlatform.Android);
+        cloud.Start(GamePlatform.Android);
+        Until(cloud, () => cloud.Working is null && _website.Steps.Count == 6);
+        Assert.Null(cloud.KeyNeeded);
+        Assert.Equal("Android", _website.AskedPlatform);
+    }
+
+    /// <summary>
+    /// An iOS build is sent to TestFlight by the API key on the website, and asks for it first; sent, it takes Player's
+    /// build number, which is raised past at once for the next build to take another.
+    /// </summary>
+    [Fact]
+    public void AnIOSBuildNeedsTheApiKey_AndTakesPlayersBuildNumber()
+    {
+        File.WriteAllText(Path.Combine(_game, "settings", "player.json"), """{ "abyssPlayer": 1, "identifier": "net.example.spacerace", "ios": { "buildNumber": 7 } }""");
+        CloudBuildViewModel cloud = Cloud();
+        var sent = new List<int>();
+        cloud.IOSBuildNumberSent += sent.Add;
+        cloud.Start(GamePlatform.IOS);
+        Until(cloud, () => cloud.Working is null && cloud.KeyNeeded is not null);
+        Assert.Equal(GamePlatform.IOS, cloud.KeyNeeded!.Platform);
+        Assert.Empty(_website.Steps);
+        Assert.Empty(sent);
+
+        _website.Secrets = CloudKey.NamesOf(GamePlatform.IOS);
+        cloud.Start(GamePlatform.IOS);
+        Until(cloud, () => cloud.Working is null && cloud.Builds.Count == 1);
+        Assert.Equal(["POST create", "PUT upload", "POST queue"], _website.Steps);
+        Assert.Equal([7], sent);
     }
 
     /// <summary>What the website refuses is said, and nothing is left half done.</summary>
@@ -238,6 +279,7 @@ public sealed class CloudBuildViewModelTests : IDisposable
     public void AWebsiteRefusalIsSaid()
     {
         _website.Refused = true;
+        _website.Secrets = CloudKey.NamesOf(GamePlatform.IOS);
         File.WriteAllText(Path.Combine(_game, "settings", "player.json"), """{ "abyssPlayer": 1, "identifier": "net.example.spacerace" }""");
         CloudBuildViewModel cloud = Cloud();
         cloud.Start(GamePlatform.IOS);
@@ -365,6 +407,9 @@ public sealed class CloudBuildViewModelTests : IDisposable
 
         public bool Refused { get; set; }
 
+        /// <summary>The names of the project's secrets.</summary>
+        public IReadOnlyList<string> Secrets { get; set; } = [];
+
         /// <summary>The limit of the account's plan the website refuses a build by, as its code; null for none.</summary>
         public string? PlanRefusal { get; set; }
 
@@ -401,6 +446,11 @@ public sealed class CloudBuildViewModelTests : IDisposable
             if (path == "/api/v1/account/tokens/current")
             {
                 return Json("""{"id":"7b2d0c3e-0000-0000-0000-000000000001","name":"Abyss Engine on ADA-PC","userName":"ada","scopes":["Read","Acquire","Projects"],"expiresAt":"2027-10-24T00:00:00+00:00"}""");
+            }
+
+            if (request.Method == HttpMethod.Get && path == $"/api/v1/projects/{Rocket:D}/secrets")
+            {
+                return Json($"[{string.Join(",", Secrets.Select(name => $$"""{"name":"{{name}}","kind":"Text","size":1,"setBy":"ada","setAt":"2026-11-22T00:00:00+00:00","fingerprint":null}"""))}]");
             }
 
             if (request.Method == HttpMethod.Post && path == builds)

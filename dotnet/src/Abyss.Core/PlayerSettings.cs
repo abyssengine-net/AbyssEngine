@@ -189,6 +189,19 @@ public sealed class PlayerSettings
     /// </summary>
     public int? IOSBuildNumber { get; set; }
 
+    /// <summary>
+    /// The App Store Connect API key an iOS app is signed and sent to App Store Connect with, in place of an Apple Account
+    /// signed in to Xcode: its private key's <c>.p8</c> file, a path of the game's folder or a whole one; null for none.
+    /// Cloud builds have it from the online project's secrets.
+    /// </summary>
+    public string? IOSApiKey { get; set; }
+
+    /// <summary>The API key's Key ID, ten letters and digits, as App Store Connect shows it beside the key; null for none.</summary>
+    public string? IOSApiKeyId { get; set; }
+
+    /// <summary>The API key's Issuer ID, a UUID, as App Store Connect shows it over its keys; null for none.</summary>
+    public string? IOSApiIssuer { get; set; }
+
     /// <summary>The build number an iOS app is built with: <see cref="IOSBuildNumber"/>, or 1.</summary>
     public int EffectiveIOSBuildNumber => IOSBuildNumber ?? 1;
 
@@ -477,6 +490,9 @@ public sealed class PlayerSettings
                 settings.IOSStatusBarHidden = !ios.TryGetProperty("statusBarHidden", out JsonElement hidden) || hidden.GetBoolean();
                 settings.IOSTeam = JsonFiles.StringOrNull(ios, "team");
                 settings.IOSBuildNumber = ios.TryGetProperty("buildNumber", out JsonElement build) && build.TryGetInt32(out int built) && IsIOSBuildNumber(built) ? built : null;
+                settings.IOSApiKey = JsonFiles.StringOrNull(ios, "apiKey");
+                settings.IOSApiKeyId = JsonFiles.StringOrNull(ios, "apiKeyId");
+                settings.IOSApiIssuer = JsonFiles.StringOrNull(ios, "apiIssuer");
                 settings.IOSIcon = Layers(ios);
             }
 
@@ -634,7 +650,8 @@ public sealed class PlayerSettings
                 writer.WriteEndObject();
             }
 
-            if (IOSBundleIdentifier is not null || IOSOrientation != ScreenOrientation.Landscape || !IOSStatusBarHidden || IOSTeam is not null || IOSBuildNumber is not null || !IOSIcon.SaysNothing)
+            if (IOSBundleIdentifier is not null || IOSOrientation != ScreenOrientation.Landscape || !IOSStatusBarHidden || IOSTeam is not null || IOSBuildNumber is not null
+                || IOSApiKey is not null || IOSApiKeyId is not null || IOSApiIssuer is not null || !IOSIcon.SaysNothing)
             {
                 writer.WriteStartObject("ios");
                 if (IOSBundleIdentifier is not null)
@@ -652,6 +669,21 @@ public sealed class PlayerSettings
                 if (IOSBuildNumber is { } number)
                 {
                     writer.WriteNumber("buildNumber", number);
+                }
+
+                if (IOSApiKey is not null)
+                {
+                    writer.WriteString("apiKey", IOSApiKey);
+                }
+
+                if (IOSApiKeyId is not null)
+                {
+                    writer.WriteString("apiKeyId", IOSApiKeyId);
+                }
+
+                if (IOSApiIssuer is not null)
+                {
+                    writer.WriteString("apiIssuer", IOSApiIssuer);
                 }
 
                 WriteLayers(writer, IOSIcon);
@@ -754,6 +786,9 @@ public sealed class PlayerSettings
             IOSTeam = IOSTeam,
             IOSIcon = IOSIcon,
             IOSBuildNumber = IOSBuildNumber,
+            IOSApiKey = IOSApiKey,
+            IOSApiKeyId = IOSApiKeyId,
+            IOSApiIssuer = IOSApiIssuer,
             ThirdPartyNotices = ThirdPartyNotices,
             Optimize = Optimize,
             CultureData = CultureData,

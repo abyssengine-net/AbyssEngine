@@ -599,7 +599,7 @@ public sealed class GameBuilder
             return refused;
         }
 
-        bool appStore = !ForRunning && IOSAppStoreWanted(_project.Home);
+        bool appStore = !ForRunning && (CommandLine.IOSUpload || IOSAppStoreWanted(_project.Home));
         if ((IOSDeviceWanted(_project.Home) || appStore) && !PlayerSettings.IsAppleTeam(player.IOSTeam))
         {
             return NoIOSTeam;
@@ -740,7 +740,7 @@ public sealed class GameBuilder
             : Platform == GamePlatform.Android
                 ? $"building {_name} for Android into {_folder}: compiling the game ahead of time for Android, linking it with the engine, and making the app"
                 : Platform == GamePlatform.IOS
-                ? $"building {_name} for {(!ForRunning && IOSAppStoreWanted(_project.Home) ? "App Store Connect" : IOSDeviceWanted(_project.Home) ? "an iPhone or an iPad" : "the iOS Simulator")} into {_folder}: compiling the game ahead of time for iOS, linking it with the engine, and making the app"
+                ? $"building {_name} for {(!ForRunning && (CommandLine.IOSUpload || IOSAppStoreWanted(_project.Home)) ? "App Store Connect" : IOSDeviceWanted(_project.Home) ? "an iPhone or an iPad" : "the iOS Simulator")} into {_folder}: compiling the game ahead of time for iOS, linking it with the engine, and making the app"
                 : $"building {_name}'s player into {_folder}: compiling the game ahead of time and linking it with the engine");
         IPlayerPublisher publisher = Publisher!;
         string folder = _folder;
@@ -752,8 +752,8 @@ public sealed class GameBuilder
         IOSToolsFinder findIOS = FindIOSTools;
         Func<IOSTools, string, string, string, CancellationToken, IOSSigned> signForIOS = SignForIOS;
         Func<IOSTools, bool, XcodeToolchain?> toolchainOf = ToolchainOf;
-        bool iosAppStore = platform == GamePlatform.IOS && !ForRunning && IOSAppStoreWanted(home);
-        bool iosUpload = iosAppStore && IOSUploadWanted(home);
+        bool iosAppStore = platform == GamePlatform.IOS && !ForRunning && (CommandLine.IOSUpload || IOSAppStoreWanted(home));
+        bool iosUpload = iosAppStore && (CommandLine.IOSUpload || IOSUploadWanted(home));
         bool iosDevice = platform == GamePlatform.IOS && (iosAppStore || IOSDeviceWanted(home));
         BuildOverrides overrides = Overrides;
         AndroidKey? signedWith = _key;
@@ -1058,9 +1058,21 @@ public sealed class GameBuilder
         string identifier = player.EffectiveIOSBundleIdentifier is { Length: > 0 } named ? named : throw new IOException(NoIOSBundleIdentifier);
         string? team = device ? (PlayerSettings.IsAppleTeam(player.IOSTeam) ? player.IOSTeam : throw new IOException(NoIOSTeam)) : null;
         string build = player.EffectiveIOSBuildNumber.ToString(System.Globalization.CultureInfo.InvariantCulture);
-        string what = appStore ? $"App Store Connect, build {build}, signed for the App Store by the team {team}," : device ? $"an iPhone or an iPad, signed for the team {team}," : "the Simulator";
+
+        // Xcode signs and sends with the API key where one is given, and with the Apple Account signed in to it where none is.
+        AppStoreConnectKey? key = null;
+        if (appStore)
+        {
+            key = AppStoreConnectKey.For(game, player, out string? unkeyed);
+            if (unkeyed is not null)
+            {
+                throw new IOException(unkeyed);
+            }
+        }
+
+        string what = appStore ? $"App Store Connect, build {build}, signed for the App Store by the team {team}{(key is null ? string.Empty : $" with the API key {key.KeyId}")}," : device ? $"an iPhone or an iPad, signed for the team {team}," : "the Simulator";
         Log.Write(LogSeverity.Info, Source, $"the app is {identifier}, version {player.Version}, for {what} with Xcode's iOS {tools.Sdk} SDK in {tools.Developer}");
-        return new IOSChoice(tools, Simulator: !device, identifier, player.IOSOrientation, player.IOSStatusBarHidden, team) { AppStore = appStore, BuildNumber = player.EffectiveIOSBuildNumber };
+        return new IOSChoice(tools, Simulator: !device, identifier, player.IOSOrientation, player.IOSStatusBarHidden, team) { AppStore = appStore, BuildNumber = player.EffectiveIOSBuildNumber, ApiKey = key };
     }
 
     /// <summary>
@@ -1519,6 +1531,9 @@ public sealed record IOSChoice(IOSTools Tools, bool Simulator, string BundleIden
 
     /// <summary>Its build number, <c>CFBundleVersion</c>, as Player says: 1 unless it says another.</summary>
     public int BuildNumber { get; init; } = 1;
+
+    /// <summary>The App Store Connect API key Xcode signs it for the App Store and sends it with; null for the Apple Account signed in to Xcode.</summary>
+    public AppStoreConnectKey? ApiKey { get; init; }
 
     /// <summary>What its <c>Info.plist</c> says of the Xcode and the Mac that built it; null where they could not be read, which a build for App Store Connect is refused for.</summary>
     public XcodeToolchain? Toolchain { get; init; }

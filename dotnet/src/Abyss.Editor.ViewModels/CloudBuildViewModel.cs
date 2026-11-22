@@ -50,6 +50,7 @@ public sealed class CloudBuildViewModel : ObservableObject
     private float? _fraction;
     private string? _problem;
     private CloudPlanLimit? _limit;
+    private CloudKeyNeeded? _keyNeeded;
     private string? _note;
     private bool _asking;
     private Guid? _lookedFor;
@@ -64,10 +65,6 @@ public sealed class CloudBuildViewModel : ObservableObject
         _account = account;
         _online = online;
     }
-
-    /// <summary>What Build in Cloud says of an Android game signed with its own release key, whose passwords stay on this computer.</summary>
-    public const string NoCloudReleaseKey =
-        "Cloud builds sign Android apps with a debug key for now, which a phone installs and Google Play refuses, as a release key's passwords stay on this computer. Untick Release Key in Project Settings > Player > Android to build in the cloud.";
 
     /// <summary>How often the website is asked again while a build has not ended.</summary>
     public TimeSpan AskEvery { get; init; } = TimeSpan.FromSeconds(5);
@@ -110,6 +107,13 @@ public sealed class CloudBuildViewModel : ObservableObject
         private set => Set(ref _limit, value);
     }
 
+    /// <summary>The key the last build needs on the website and was not there, for the panel to offer Player; null where none.</summary>
+    public CloudKeyNeeded? KeyNeeded
+    {
+        get => _keyNeeded;
+        private set => Set(ref _keyNeeded, value);
+    }
+
     /// <summary>What the last download did: where the game is.</summary>
     public string? Note
     {
@@ -119,6 +123,12 @@ public sealed class CloudBuildViewModel : ObservableObject
 
     /// <summary>The folder the last download was unpacked into; null before one.</summary>
     public string? Downloaded { get; private set; }
+
+    /// <summary>
+    /// An iOS build was sent with Player's build number, which App Store Connect takes once only: raised past it at once,
+    /// so the next build, here or in the cloud, takes another, a number left unused where this one fails.
+    /// </summary>
+    public event Action<int>? IOSBuildNumberSent;
 
     /// <summary>The online project the builds are of; null where the game is linked to none.</summary>
     public Guid? Project => _online.Linked;
@@ -151,8 +161,31 @@ public sealed class CloudBuildViewModel : ObservableObject
             return char.ToUpperInvariant(refused[0]) + refused[1..] + (refused.EndsWith('.') ? string.Empty : ".");
         }
 
-        return platform == GamePlatform.Android && player.AndroidReleaseKey ? NoCloudReleaseKey : null;
+        return null;
     }
+
+    /// <summary>
+    /// The secrets a build for <paramref name="platform"/> needs on the website: Android's release key where Player signs
+    /// with it, and iOS's App Store Connect API key, as every iOS cloud build is sent to TestFlight; none for others.
+    /// </summary>
+    public static IReadOnlyList<string> KeyFor(GamePlatform platform, PlayerSettings player)
+    {
+        ArgumentNullException.ThrowIfNull(platform);
+        ArgumentNullException.ThrowIfNull(player);
+        return platform == GamePlatform.IOS || (platform == GamePlatform.Android && player.AndroidReleaseKey) ? CloudKey.NamesOf(platform) : [];
+    }
+
+    /// <summary>What Build in Cloud says of a key <see cref="KeyFor"/> needs that is not on the website.</summary>
+    public static CloudKeyNeeded KeyNeededFor(GamePlatform platform)
+    {
+        ArgumentNullException.ThrowIfNull(platform);
+        return platform == GamePlatform.IOS
+            ? new CloudKeyNeeded(platform, "API key needed", "Cloud builds send iOS apps to TestFlight with an App Store Connect API key. Add one in Player > iOS, then press Sync beside Cloud Key.")
+            : new CloudKeyNeeded(platform, "Release key needed", "Cloud builds sign with the release key once it is on abyssengine.net. Press Sync beside Cloud Key in Player > Android, or untick Release Key to sign with a debug key.");
+    }
+
+    /// <summary>Puts <see cref="KeyNeeded"/> away.</summary>
+    public void DismissKeyNeeded() => KeyNeeded = null;
 
     /// <summary>Opens the game in <paramref name="home"/>; its project's builds are asked for at the next <see cref="Pump"/>.</summary>
     public void Open(string home)
@@ -313,8 +346,12 @@ public sealed class CloudBuildViewModel : ObservableObject
         string home = Home;
         string version = EngineVersion.Current;
         string name = AbyssSite.CloudPlatformOf(platform);
+        PlayerSettings player = PlayerSettings.Read(home);
+        IReadOnlyList<string> key = KeyFor(platform, player);
+        int buildNumber = player.EffectiveIOSBuildNumber;
         Problem = null;
         Limit = null;
+        KeyNeeded = null;
         Note = null;
         Working = "Packing the game's files";
         Fraction = null;
@@ -325,6 +362,22 @@ public sealed class CloudBuildViewModel : ObservableObject
             CloudBuild? made = null;
             try
             {
+                // Asked before the build is made, as a machine would sign with no key, or send nothing to TestFlight.
+                if (key.Count > 0)
+                {
+                    IReadOnlyList<SiteSecret> secrets = await site.SecretsAsync(project, token, stop).ConfigureAwait(false);
+                    if (key.Any(part => secrets.All(secret => secret.Name != part)))
+                    {
+                        _landed.Enqueue(() =>
+                        {
+                            Working = null;
+                            Fraction = null;
+                            KeyNeeded = KeyNeededFor(platform);
+                        });
+                        return;
+                    }
+                }
+
                 (CloudBuild created, Uri upload) = await site.CreateCloudBuildAsync(project, name, version, token, stop).ConfigureAwait(false);
                 made = created;
                 long size = Pack(home, zip, stop);
@@ -343,6 +396,11 @@ public sealed class CloudBuildViewModel : ObservableObject
                 {
                     Working = null;
                     Fraction = null;
+                    if (platform == GamePlatform.IOS && opened == Interlocked.Read(ref _opened))
+                    {
+                        IOSBuildNumberSent?.Invoke(buildNumber);
+                    }
+
                     Look();
                 });
             }
@@ -683,3 +741,9 @@ public sealed class CloudBuildViewModel : ObservableObject
 /// <param name="Message">Why, as the website said it.</param>
 /// <param name="Minutes">Whether buying minutes gets past it, rather than Pro alone.</param>
 public sealed record CloudPlanLimit(string Title, string Message, bool Minutes);
+
+/// <summary>A cloud build refused for a key not on the website, as the editor offers Player to send it from.</summary>
+/// <param name="Platform">The platform whose key it is, whose Player tab is opened.</param>
+/// <param name="Title">The dialog's title.</param>
+/// <param name="Message">What is needed.</param>
+public sealed record CloudKeyNeeded(GamePlatform Platform, string Title, string Message);

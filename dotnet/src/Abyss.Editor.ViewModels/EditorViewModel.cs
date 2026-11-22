@@ -541,6 +541,12 @@ public sealed class EditorViewModel : ObservableObject
             BuildPlatform = () => BuildSettings.Platform,
         };
 
+        // And the signing keys sent to the online project's secrets, for its cloud builds.
+        CloudKeys = new CloudKeysViewModel(() => Account, Services, () => Build.Signing, () => ProjectSettings.Player);
+
+        // An iOS build sent to the cloud took Player's build number, which App Store Connect takes once only.
+        CloudBuilds.IOSBuildNumberSent += ProjectSettings.RaiseIOSBuildNumber;
+
         // A build App Store Connect took with Player's build number, which it takes once only.
         Build.Built += built =>
         {
@@ -598,6 +604,7 @@ public sealed class EditorViewModel : ObservableObject
                 VersionControl.Open(Project.Home, look: UsesGit);
                 Services.Open(Project.Home);
                 CloudBuilds.Open(Project.Home);
+                CloudKeys.Open(Project.Home);
                 return;
             }
 
@@ -868,6 +875,9 @@ public sealed class EditorViewModel : ObservableObject
 
     /// <summary>Build Settings' Cloud Build: the game built on abyssengine.net's machines; see <see cref="CloudBuildViewModel"/>.</summary>
     public CloudBuildViewModel CloudBuilds { get; }
+
+    /// <summary>Player's Cloud Key: the signing keys sent to the online project's secrets; see <see cref="CloudKeysViewModel"/>.</summary>
+    public CloudKeysViewModel CloudKeys { get; }
 
     /// <summary>
     /// Whether the project is looked at with Git as it opens: on in the editor; off in a build from
@@ -1935,6 +1945,7 @@ public sealed class EditorViewModel : ObservableObject
         Services.Pump();
         LargeFiles.Pump();
         CloudBuilds.Pump();
+        CloudKeys.Pump();
         Pack.Pump();
         Build.Pump();
         BuildSettings.Pump();

@@ -957,6 +957,58 @@ public sealed class GameBuilderTests : IDisposable
         Assert.Equal(8, PlayerSettings.Read(_game).IOSBuildNumber);
     }
 
+    /// <summary>
+    /// A build server's <c>--ios-upload</c> makes an iOS build for App Store Connect and sends it there whatever Build
+    /// Settings say, Xcode signing in with Player's App Store Connect API key; a key missing a part stops the build,
+    /// saying so.
+    /// </summary>
+    [Fact]
+    public void IOSUploadSendsTheAppWithTheApiKey()
+    {
+        string p8 = Path.Combine(_game, "AuthKey_2X9R4HXF34.p8");
+        File.WriteAllText(p8, "-----BEGIN PRIVATE KEY-----");
+        PlayerSettings Player(string? id) => new()
+        {
+            Product = "Orbit",
+            Version = "2.0.1",
+            IOSBundleIdentifier = "net.abyssengine.orbit",
+            IOSBuildNumber = 7,
+            IOSTeam = "5KP73JJQPH",
+            IOSIcon = new IconLayers(null, "#1d2a44", null),
+            IOSApiKey = "AuthKey_2X9R4HXF34.p8",
+            IOSApiKeyId = id,
+            IOSApiIssuer = "57246542-96fe-1a63-e053-0824d011072a",
+        };
+        Player("2X9R4HXF34").Write(_game);
+        EditorViewModel editor = Editor();
+        editor.Build.Platform = GamePlatform.IOS;
+        editor.Build.FindIOSTools = (out IReadOnlyList<string> missing) =>
+        {
+            missing = [];
+            return new IOSTools("/Applications/Xcode.app/Contents/Developer", "26.1");
+        };
+        editor.Build.ToolchainOf = (_, _) => new XcodeToolchain("2611", "17B100", "23B77", "25F84");
+        var publisher = new Publisher();
+        editor.Build.Publisher = publisher;
+        editor.Build.CommandLine = BuildOverrides.None with { IOSUpload = true };
+        GameBuilt Build()
+        {
+            editor.Build.StartDefault();
+            return Built(editor);
+        }
+
+        GameBuilt sent = Build();
+
+        Assert.True(sent.Succeeded, string.Join("; ", sent.Errors));
+        Assert.Equal(7, sent.Uploaded);
+        Assert.Equal(["icon", "signed", "exported", "exported"], publisher.Steps);
+        Assert.Contains("<key>destination</key>\n\t<string>upload</string>", publisher.Exported[1].Options, StringComparison.Ordinal);
+        Assert.Equal(new AppStoreConnectKey(p8, "2X9R4HXF34", "57246542-96fe-1a63-e053-0824d011072a"), publisher.IOS!.ApiKey);
+
+        Player(null).Write(_game);
+        Assert.Equal(["the app could not be built: the App Store Connect API key needs its .p8 file, its Key ID and its Issuer ID"], Build().Errors);
+    }
+
     /// <summary>For iOS, the game's Identifier is its bundle identifier where iOS is given none of its own.</summary>
     [Fact]
     public void ForIOSTheIdentifierIsTheBundleIdentifier()

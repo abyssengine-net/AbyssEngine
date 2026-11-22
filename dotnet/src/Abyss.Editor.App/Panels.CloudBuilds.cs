@@ -9,19 +9,22 @@ namespace Abyss.Editor.App;
 /// <remarks>Build Settings' Cloud Builds: the online project's latest builds on abyssengine.net, each downloaded, stopped, or opened on the website.</remarks>
 internal sealed partial class Panels
 {
-    /// <summary>A build the account's plan refused: why, with Buy Minutes where minutes get past it, See Plans, and Close.</summary>
-    private void DrawCloudPlanLimit(CloudBuildViewModel cloud)
+    /// <summary>
+    /// What the account's plan refused: why, with Buy Minutes where minutes get past it, See Plans, and Close, each done
+    /// through <paramref name="later"/> after the window is drawn.
+    /// </summary>
+    private static void DrawPlanLimit(CloudPlanLimit? refused, string id, Action<bool> seePlans, Action dismiss, ref Action? later, Action<string> placed)
     {
-        if (cloud.Limit is not { } limit)
+        if (refused is not { } limit)
         {
             return;
         }
 
-        if (!BeginGitDialog($"{limit.Title}##cloud-plan-limit", out bool closed))
+        if (!BeginGitDialog($"{limit.Title}##{id}", out bool closed))
         {
             if (closed)
             {
-                _buildLater += cloud.DismissLimit;
+                later += dismiss;
             }
 
             return;
@@ -37,20 +40,20 @@ internal sealed partial class Panels
         if (limit.Minutes)
         {
             buy = Buttons.Text("Buy Minutes", button);
-            BuildPlaced("cloud-limit-buy");
+            placed($"{id}-buy");
             ImGui.SameLine();
         }
 
         bool plans = Buttons.Text("See Plans", button);
-        BuildPlaced("cloud-limit-plans");
+        placed($"{id}-plans");
         ImGui.SameLine();
         bool close = Buttons.Text("Close", button) || ImGui.IsKeyPressed(ImGuiKey.Escape, false) || closed;
-        BuildPlaced("cloud-limit-close");
+        placed($"{id}-close");
 
         if (buy || plans || close)
         {
             ImGui.CloseCurrentPopup();
-            _buildLater += buy ? () => cloud.SeePlans(minutes: true) : plans ? () => cloud.SeePlans() : cloud.DismissLimit;
+            later += buy ? () => seePlans(true) : plans ? () => seePlans(false) : dismiss;
         }
 
         ImGui.EndPopup();
@@ -64,7 +67,8 @@ internal sealed partial class Panels
     /// </summary>
     private void DrawCloudBuilds(CloudBuildViewModel cloud)
     {
-        DrawCloudPlanLimit(cloud);
+        DrawPlanLimit(cloud.Limit, "cloud-plan-limit", minutes => cloud.SeePlans(minutes), cloud.DismissLimit, ref _buildLater, BuildPlaced);
+        DrawCloudKeyNeeded(cloud);
         if (cloud.Project is null || (cloud.Builds.Count == 0 && cloud.Problem is null && cloud.Note is null))
         {
             return;
