@@ -354,16 +354,21 @@ fn filter() -> EnvFilter {
         .unwrap_or(defaults)
 }
 
-/// `bevy_winit`'s event handler from errors up, and not its warnings.
+/// `bevy_winit`'s event handler from errors up, and not its warnings; and its window systems from
+/// warnings up, and not their notes.
 ///
-/// It warns about an event for a window it no longer knows (bevy_winit 0.19.1,
-/// `src/state.rs:221-230`), and the platform sends one — `Destroyed` — for every window the engine
-/// closes, after Bevy has let go of it. The editor opens and closes windows as a matter of course,
-/// a panel torn off and docked back or a menu hanging past the edge, so the Logs panel filled with
-/// a warning about nothing each time. Those two are the only warnings the module has; its errors
-/// still come through, and `RUST_LOG=bevy_winit::state=warn` brings the warnings back. Bevy's own
+/// - **The event handler** warns about an event for a window it no longer knows (bevy_winit 0.19.1,
+///   `src/state.rs:221-230`), and the platform sends one — `Destroyed` — for every window the
+///   engine closes, after Bevy has let go of it. Those two are the only warnings the module has.
+/// - **The window systems** note each window they make and close and each screen taken away
+///   (bevy_winit 0.20.1, `src/system.rs:67`, `:239`, `:270`), `Creating new window (675v0)`.
+///
+/// The editor opens and closes windows as a matter of course, a panel torn off and docked back or
+/// a popup or menu hanging past the edge, so the Logs panel filled with a line about nothing each
+/// time. Their errors, and the systems' warnings, still come through;
+/// `RUST_LOG=bevy_winit::state=warn,bevy_winit::system=info` brings the rest back. Bevy's own
 /// filter keeps wgpu out of the way the same way.
-const QUIET_WINDOWS: &str = "bevy_winit::state=error";
+const QUIET_WINDOWS: &str = "bevy_winit::state=error,bevy_winit::system=warn";
 
 /// On Android, winit's Android events from errors up, and not its warnings.
 ///
@@ -602,7 +607,8 @@ mod tests {
         });
     }
 
-    /// `bevy_winit`'s warning about a window already closed is left out, and its errors are not.
+    /// `bevy_winit`'s warning about a window already closed is left out, and its errors are not;
+    /// its note of a window made or closed is left out, and its window systems' warnings are not.
     #[test]
     fn a_warning_about_a_closed_window_is_not_kept() {
         install();
@@ -610,10 +616,16 @@ mod tests {
 
         bevy_log::warn!(target: "bevy_winit::state", "Skipped event Destroyed for unknown winit Window Id");
         bevy_log::error!(target: "bevy_winit::state", "an error from the event loop");
+        bevy_log::info!(target: "bevy_winit::system", "Creating new window  (675v0)");
+        bevy_log::info!(target: "bevy_winit::system", "Closing window 675v0");
+        bevy_log::warn!(target: "bevy_winit::system", "a window could not be dragged");
 
         let said = said_since(from);
         assert!(said.iter().any(|(_, _, message)| message == "an error from the event loop"));
         assert!(!said.iter().any(|(_, _, message)| message.starts_with("Skipped event Destroyed")));
+        assert!(!said.iter().any(|(_, _, message)| message.starts_with("Creating new window")));
+        assert!(!said.iter().any(|(_, _, message)| message.starts_with("Closing window")));
+        assert!(said.iter().any(|(_, _, message)| message == "a window could not be dragged"));
     }
 
     #[test]
