@@ -107,7 +107,8 @@ public sealed class CloudKeysViewModel : ObservableObject
             return CloudKeyState.Checking;
         }
 
-        IReadOnlyList<string> names = CloudKey.NamesOf(platform);
+        // The parts this computer has, Google Play's key among them where Player names one; the platform's own where it lacks one.
+        IReadOnlyList<string> names = shown.Local is { } parts ? [.. parts.Select(part => part.Name)] : CloudKey.NamesOf(platform);
         List<SiteSecret> there = [.. names.Select(name => site.FirstOrDefault(secret => secret.Name == name)).OfType<SiteSecret>()];
         if (there.Count == 0)
         {

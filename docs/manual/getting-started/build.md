@@ -163,7 +163,7 @@ HTTPS and .NET's cryptography work as on a desktop. Every game has the **INTERNE
 | **Anti-Aliasing** | The MSAA cameras use on Android: **Off** (the default), 2x, 4x or 8x. A camera whose own **MSAA** isn't 4x uses its own. |
 | **Target Architectures** | Every build includes **ARM64**. Tick **x86-64** for Chromebooks and the emulator. The game is then compiled twice, and the APK is about twice the size. |
 | **Icon** | See [Icons on macOS, Android and iOS](#icons-on-macos-android-and-ios). |
-| **Publishing** | The release key. See [Publish on Google Play](#publish-on-google-play). |
+| **Publishing** | The release key and the Google Play key. See [Publish on Google Play](#publish-on-google-play) and [Upload to Google Play](#upload-to-google-play). |
 
 MSAA is expensive on phones, so Android cameras draw without it by default. UI and sprites have smooth edges without it.
 
@@ -182,6 +182,18 @@ Tick **Remember** to store the passwords in your system's password store. The pr
 
 Keep the keystore out of version control and back it up. If you lose the key, you can't update the app unless Play App Signing holds it.
 
+### Upload to Google Play
+
+The editor can upload each App Bundle to a Google Play track itself, with the key of a Google Play service account.
+
+1. In Google Cloud's console, turn on the **Google Play Android Developer API**, make a service account, and download a JSON key for it.
+2. In Play Console, under **Users and permissions**, invite the service account's email and let it release apps.
+3. Upload your app's first App Bundle in Play Console yourself. Google Play takes no upload through its API before that.
+4. Under **Player ▸ Android ▸ Publishing**, choose the JSON file as **Google Play Key**. Keep it out of version control.
+5. In the Android pane of Build Settings, tick **Upload to Google Play** under **App Bundle**, and pick the track: **Internal testing** (the default), **Closed testing**, **Open testing** or **Production**.
+
+**Build** then uploads the App Bundle and gives the track a release of it. After each upload, the editor raises the **Version Code** by one. While the app is still a draft in Play Console, the release is a draft too.
+
 ### Android on a build server
 
 A build server builds from the command line (see [Build from the command line](#build-from-the-command-line)). These environment variables replace Player settings for one build, and aren't saved in the project:
@@ -192,10 +204,13 @@ A build server builds from the command line (see [Build from the command line](#
 | `ABYSS_ANDROID_KEYSTORE_PASSWORD` | The keystore password. |
 | `ABYSS_ANDROID_KEY_ALIAS` | The key alias. |
 | `ABYSS_ANDROID_KEY_PASSWORD` | The key password, if the key has one. |
+| `ABYSS_GOOGLE_PLAY_KEY` | The Google Play service account's JSON key. |
 | `ABYSS_ANDROID_VERSION_CODE` | The version code. |
 | `ABYSS_VERSION` | The Version, for every platform. |
 
 `--android-version-code` and `--version` on the command line come before these. A build server's run number makes a good version code. Upload from one source only, because Google Play refuses a version code that isn't larger than the last one.
+
+`--google-play-upload` makes an App Bundle and uploads it to internal testing, whatever Build Settings say. Name another track after it: `alpha` (closed testing), `beta` (open testing) or `production`. A build server's version code isn't raised in Player.
 
 ## Build for iOS
 
@@ -272,6 +287,7 @@ Your game needs an [online project](../editor/online-projects.md), and you need 
 - The editor sends the files a clone has, without `cache`, `builds`, `.git`, `bin`, `obj` or the engine packages that `packages/.gitignore` leaves out. The machine builds it as a [command-line build](#build-from-the-command-line) of a fresh clone does, with your editor's engine version.
 - The editor asks for what the platform needs in Player settings before it sends anything.
 - With **Release Key** off, an Android build is signed with a new debug key each time, so remove the installed copy before you install it. With it on, the build signs with your release key once it's on abyssengine.net. See [Signing keys](#signing-keys).
+- With **Upload to Google Play** ticked, an Android build uploads to Google Play once your Google Play key is on abyssengine.net too. It takes Player's **Version Code** and raises it by one.
 - An iOS build is signed for the App Store and uploaded to TestFlight with your App Store Connect API key. Each one takes Player's **Build Number** and raises it by one.
 - While files are sent or a build downloads, **Stop** takes the place of **Build in Cloud**.
 - Builds use the build minutes of the project owner's plan. See [Pricing](https://abyssengine.net/pricing). When the plan doesn't allow a build, a dialog offers **See Plans**, or **Buy Minutes** when the month's minutes are used up.
@@ -299,7 +315,7 @@ The project's secrets on abyssengine.net hold the keys cloud builds sign with. *
 | **Not on abyssengine.net** | The website has none. |
 | **On abyssengine.net** | The website has a key, but you can't compare it: only the project's owners and admins see its fingerprints. |
 
-**Sync** sends the key: the keystore, its alias and both passwords for Android, or the `.p8` file and its two IDs for iOS. Nobody can read them back, not even you. Only the project's owners and admins can send keys, and the project's plan must be Pro.
+**Sync** sends the key: the keystore, its alias and both passwords for Android, with the **Google Play Key** if you chose one, or the `.p8` file and its two IDs for iOS. Nobody can read them back, not even you. Only the project's owners and admins can send keys, and the project's plan must be Pro.
 
 You can also set the secrets yourself under **Account ▸ Projects** on the website. Their names are in [Android on a build server](#android-on-a-build-server) and [iOS on a build server](#ios-on-a-build-server).
 
@@ -322,6 +338,7 @@ AbyssEditor --project path/to/SpaceRace --build --platform web
 | `--android-version-code` | The Android version code. |
 | `--ios-build-number` | The iOS build number. |
 | `--ios-upload` | Builds iOS for App Store Connect and uploads it. |
+| `--google-play-upload` | Builds Android as an App Bundle and uploads it to a Google Play track: internal testing, or the one named after it. |
 
 The exit code says whether the game built. A command line the editor doesn't understand builds nothing and exits with 1.
 

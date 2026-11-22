@@ -351,6 +351,13 @@ public sealed class PlayerSettingsTests : IDisposable
         PlayerSettings keyCopy = keyed.Copy();
         Assert.Equal(("keys/AuthKey_2X9R4HXF34.p8", "2X9R4HXF34", "57246542-96fe-1a63-e053-0824d011072a"), (keyCopy.IOSApiKey, keyCopy.IOSApiKeyId, keyCopy.IOSApiIssuer));
         Assert.Contains("\"apiIssuer\"", new PlayerSettings { IOSApiIssuer = "57246542-96fe-1a63-e053-0824d011072a" }.ToJson(), StringComparison.Ordinal);
+
+        // No Google Play key until one is chosen; one written alone, read back and copied.
+        Assert.Null(new PlayerSettings().AndroidGooglePlayKey);
+        var played = new PlayerSettings { AndroidGooglePlayKey = "keys/play.json" };
+        Assert.Contains("\"googlePlayKey\": \"keys/play.json\"", played.ToJson(), StringComparison.Ordinal);
+        Assert.Equal("keys/play.json", PlayerSettings.Parse(played.ToJson()).AndroidGooglePlayKey);
+        Assert.Equal("keys/play.json", played.Copy().AndroidGooglePlayKey);
     }
 
     /// <summary>A Team ID is ten capital letters and digits, as Apple gives one.</summary>

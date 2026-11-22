@@ -65,6 +65,24 @@ public sealed class BuildSettings
     /// </summary>
     public bool AndroidAppBundle { get; set; }
 
+    /// <summary>The Google Play track an upload goes to unless a game says: internal testing.</summary>
+    public const string DefaultAndroidTrack = "internal";
+
+    /// <summary>
+    /// The Google Play tracks an upload may go to, as Google Play's API names them: <c>internal</c> (internal
+    /// testing), <c>alpha</c> (closed testing), <c>beta</c> (open testing) and <c>production</c>.
+    /// </summary>
+    public static IReadOnlyList<string> AndroidTracks { get; } = [DefaultAndroidTrack, "alpha", "beta", "production"];
+
+    /// <summary>
+    /// Whether an App Bundle is uploaded to Google Play once it is made, to <see cref="AndroidTrack"/>, with Player's
+    /// Google Play key; only with <see cref="AndroidAppBundle"/>.
+    /// </summary>
+    public bool AndroidUpload { get; set; }
+
+    /// <summary>The Google Play track an upload goes to, one of <see cref="AndroidTracks"/>.</summary>
+    public string AndroidTrack { get; set; } = DefaultAndroidTrack;
+
     /// <summary>
     /// Whether a build for iOS is for an iPhone or an iPad, signed for the developer's team, rather
     /// than for the Simulator on this Mac, which needs no team; the Simulator unless a game says.
@@ -143,6 +161,11 @@ public sealed class BuildSettings
             if (root.TryGetProperty("android", out JsonElement android))
             {
                 settings.AndroidAppBundle = android.TryGetProperty("appBundle", out JsonElement bundle) && bundle.ValueKind == JsonValueKind.True;
+                settings.AndroidUpload = android.TryGetProperty("upload", out JsonElement upload) && upload.ValueKind == JsonValueKind.True;
+
+                // A track Google Play does not name is internal testing, the one no player sees.
+                string? track = JsonFiles.StringOrNull(android, "track");
+                settings.AndroidTrack = track is not null && AndroidTracks.Contains(track) ? track : DefaultAndroidTrack;
             }
 
             if (root.TryGetProperty("ios", out JsonElement ios))
@@ -196,10 +219,24 @@ public sealed class BuildSettings
                 writer.WriteEndObject();
             }
 
-            if (AndroidAppBundle)
+            if (AndroidAppBundle || AndroidUpload || AndroidTrack != DefaultAndroidTrack)
             {
                 writer.WriteStartObject("android");
-                writer.WriteBoolean("appBundle", true);
+                if (AndroidAppBundle)
+                {
+                    writer.WriteBoolean("appBundle", true);
+                }
+
+                if (AndroidUpload)
+                {
+                    writer.WriteBoolean("upload", true);
+                }
+
+                if (AndroidTrack != DefaultAndroidTrack)
+                {
+                    writer.WriteString("track", AndroidTrack);
+                }
+
                 writer.WriteEndObject();
             }
 
@@ -267,7 +304,7 @@ public sealed class BuildSettings
     {
         ArgumentNullException.ThrowIfNull(database);
 
-        var resolved = new BuildSettings { Product = Product, Width = Width, Height = Height, AndroidAppBundle = AndroidAppBundle, IOSDevice = IOSDevice, IOSAppStore = IOSAppStore, IOSUpload = IOSUpload };
+        var resolved = new BuildSettings { Product = Product, Width = Width, Height = Height, AndroidAppBundle = AndroidAppBundle, AndroidUpload = AndroidUpload, AndroidTrack = AndroidTrack, IOSDevice = IOSDevice, IOSAppStore = IOSAppStore, IOSUpload = IOSUpload };
         foreach (BuildScene scene in Scenes)
         {
             string path = database.Resolve(scene.Guid, scene.Path) ?? scene.Path;

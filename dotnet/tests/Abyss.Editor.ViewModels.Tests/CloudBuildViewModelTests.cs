@@ -259,8 +259,8 @@ public sealed class CloudBuildViewModelTests : IDisposable
     {
         File.WriteAllText(Path.Combine(_game, "settings", "player.json"), """{ "abyssPlayer": 1, "identifier": "net.example.spacerace", "ios": { "buildNumber": 7 } }""");
         CloudBuildViewModel cloud = Cloud();
-        var sent = new List<int>();
-        cloud.IOSBuildNumberSent += sent.Add;
+        var sent = new List<(GamePlatform, int)>();
+        cloud.StoreNumberSent += (platform, number) => sent.Add((platform, number));
         cloud.Start(GamePlatform.IOS);
         Until(cloud, () => cloud.Working is null && cloud.KeyNeeded is not null);
         Assert.Equal(GamePlatform.IOS, cloud.KeyNeeded!.Platform);
@@ -271,7 +271,43 @@ public sealed class CloudBuildViewModelTests : IDisposable
         cloud.Start(GamePlatform.IOS);
         Until(cloud, () => cloud.Working is null && cloud.Builds.Count == 1);
         Assert.Equal(["POST create", "PUT upload", "POST queue"], _website.Steps);
-        Assert.Equal([7], sent);
+        Assert.Equal([(GamePlatform.IOS, 7)], sent);
+    }
+
+    /// <summary>
+    /// An Android build Build Settings upload to Google Play needs the Google Play key on the website beside the release
+    /// key, and asks for both first; sent, it takes Player's version code, raised past at once. One they do not upload
+    /// takes nothing.
+    /// </summary>
+    [Fact]
+    public void AnAndroidBuildUploadedToGooglePlayNeedsItsKey_AndTakesPlayersVersionCode()
+    {
+        File.WriteAllText(Path.Combine(_game, "settings", "player.json"), """{ "abyssPlayer": 1, "identifier": "net.example.spacerace", "version": "1.2.3" }""");
+        new BuildSettings { AndroidAppBundle = true, AndroidUpload = true }.Write(_game);
+        CloudBuildViewModel cloud = Cloud();
+        var sent = new List<(GamePlatform, int)>();
+        cloud.StoreNumberSent += (platform, number) => sent.Add((platform, number));
+
+        _website.Secrets = CloudKey.NamesOf(GamePlatform.Android);
+        cloud.Start(GamePlatform.Android);
+        Until(cloud, () => cloud.Working is null && cloud.KeyNeeded is not null);
+        Assert.Equal(CloudBuildViewModel.KeyNeededFor(GamePlatform.Android, googlePlay: true), cloud.KeyNeeded);
+        Assert.Empty(_website.Steps);
+        cloud.DismissKeyNeeded();
+
+        _website.Secrets = [.. CloudKey.NamesOf(GamePlatform.Android), GooglePlayKey.Variable];
+        cloud.Start(GamePlatform.Android);
+        Until(cloud, () => cloud.Working is null && cloud.Builds.Count == 1);
+        Assert.Equal(["POST create", "PUT upload", "POST queue"], _website.Steps);
+        Assert.Equal([(GamePlatform.Android, 10203)], sent);
+
+        // Not uploaded: no key asked for, and no number taken.
+        new BuildSettings { AndroidAppBundle = true }.Write(_game);
+        _website.Secrets = [];
+        cloud.Start(GamePlatform.Android);
+        Until(cloud, () => cloud.Working is null && _website.Steps.Count == 6);
+        Assert.Null(cloud.KeyNeeded);
+        Assert.Single(sent);
     }
 
     /// <summary>What the website refuses is said, and nothing is left half done.</summary>

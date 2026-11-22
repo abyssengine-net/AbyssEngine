@@ -1184,6 +1184,90 @@ public sealed class GameBuilderTests : IDisposable
     }
 
     /// <summary>
+    /// Where Build Settings ask for it, an App Bundle is uploaded to their Google Play track with Player's Google Play key
+    /// once it is made, and Player's version code raised past the one Google Play took. A build server's track over
+    /// theirs, its own version code sent and nothing raised. No key, or the debug key, stops the build before the pack;
+    /// Google Play's refusal stops it after, saying so; Build And Run uploads nothing.
+    /// </summary>
+    [Fact]
+    public void AnAppBundleIsUploadedToGooglePlayAndTheVersionCodeRaised()
+    {
+        File.WriteAllText(Path.Combine(_game, "orbit.keystore"), "a keystore");
+        File.WriteAllText(Path.Combine(_game, "play.json"), """{ "type": "service_account", "client_email": "uploader@orbit.iam.gserviceaccount.com", "private_key": "a key" }""");
+        void Player(bool release, string? play) => new PlayerSettings
+        {
+            Product = "Orbit",
+            Version = "1.2.3",
+            AndroidPackage = "net.abyssengine.orbit",
+            AndroidReleaseKey = release,
+            AndroidKeystore = "orbit.keystore",
+            AndroidKeyAlias = "orbit",
+            AndroidGooglePlayKey = play,
+        }.Write(_game);
+        Player(release: true, play: null);
+        new BuildSettings { AndroidAppBundle = true, AndroidUpload = true, AndroidTrack = "beta" }.Write(_game);
+        EditorViewModel editor = Editor();
+        editor.Build.Platform = GamePlatform.Android;
+        editor.Build.FindAndroidTools = (out IReadOnlyList<string> missing) =>
+        {
+            missing = [];
+            return new AndroidTools("sdk", "ndk", "java", "gradle");
+        };
+        Dictionary<string, string> environment = new() { [AndroidSigning.KeystorePasswordVariable] = "hunter22" };
+        editor.Build.Signing = new AndroidSigning(() => null, name => environment.GetValueOrDefault(name));
+        editor.Build.ListKeys = (java, path, password) => (["orbit"], null);
+        var publisher = new Publisher { Platform = GamePlatform.Android };
+        editor.Build.Publisher = publisher;
+        List<(GooglePlayKey Key, string Package, string Bundle, string Track)> uploads = [];
+        string? refusal = null;
+        editor.Build.UploadToGooglePlay = (key, package, bundle, track, stop) =>
+        {
+            uploads.Add((key, package, bundle, track));
+            return refusal is null ? Task.FromResult(10203) : Task.FromException<int>(new GooglePlayException(refusal));
+        };
+        GameBuilt Build(bool run = false)
+        {
+            editor.Build.ForRunning = run;
+            editor.Build.StartDefault();
+            return Built(editor);
+        }
+
+        Assert.Equal([GameBuilder.NoGooglePlayKey], Build().Errors);
+        Assert.Empty(uploads);
+
+        Player(release: true, play: "play.json");
+        GameBuilt sent = Build();
+        Assert.True(sent.Succeeded, string.Join("; ", sent.Errors));
+        (GooglePlayKey key, string package, string bundle, string track) = Assert.Single(uploads);
+        Assert.Equal(("uploader@orbit.iam.gserviceaccount.com", "net.abyssengine.orbit", sent.Executable, "beta"), (key.ClientEmail, package, bundle, track));
+        Assert.True(publisher.Android?.AppBundle);
+        Assert.Equal((10203, GamePlatform.Android), (sent.Uploaded, sent.Platform));
+        Assert.Equal(10204, PlayerSettings.Read(_game).AndroidVersionCode);
+
+        // A build server's track and version code: its code sent, Player's left as it is.
+        editor.Build.CommandLine = new BuildOverrides(null, null, 20000, BuildOverrides.AndroidVersionCodeSwitch) { GooglePlayTrack = "internal" };
+        GameBuilt served = Build();
+        Assert.True(served.Succeeded, string.Join("; ", served.Errors));
+        Assert.Equal(("internal", 20000), (uploads[^1].Track, publisher.Android?.VersionCode));
+        Assert.Null(served.Uploaded);
+        Assert.Equal(10204, PlayerSettings.Read(_game).AndroidVersionCode);
+        editor.Build.CommandLine = BuildOverrides.None;
+
+        refusal = "APK specifies a version code that has already been used";
+        Assert.Equal([$"{Path.GetFileName(sent.Executable)} was made but Google Play did not take it: APK specifies a version code that has already been used"], Build().Errors);
+        Assert.Equal(10204, PlayerSettings.Read(_game).AndroidVersionCode);
+        refusal = null;
+
+        uploads.Clear();
+        Assert.True(Build(run: true).Succeeded);
+        Assert.Empty(uploads);
+
+        Player(release: false, play: "play.json");
+        Assert.Equal([GameBuilder.GooglePlayNeedsReleaseKey], Build().Errors);
+        Assert.Empty(uploads);
+    }
+
+    /// <summary>
     /// An Android app's adaptive icon is written as its project's resources: each layer at every
     /// density, a color's own resource, the monochrome layer where there is one, and the icon naming
     /// them; the Default Icon as the background, inset to what a launcher shows, until any layer is

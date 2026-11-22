@@ -91,6 +91,28 @@ public sealed class CloudKeysViewModelTests : IDisposable
     }
 
     /// <summary>
+    /// Player's Google Play key goes with the release key: sent as a file, and part of what the website must have the
+    /// same; one that is not a service account's key cannot be sent, and says so.
+    /// </summary>
+    [Fact]
+    public void TheGooglePlayKeyGoesWithTheReleaseKey()
+    {
+        string play = """{ "type": "service_account", "client_email": "uploader@space-race.iam.gserviceaccount.com", "private_key": "a key" }""";
+        File.WriteAllText(Path.Combine(_game, "keys", "play.json"), play);
+        _player.AndroidGooglePlayKey = "keys/play.json";
+        CloudKeysViewModel keys = Keys(askEvery: TimeSpan.FromHours(1));
+        Until(keys, GamePlatform.Android, () => keys.StateOf(GamePlatform.Android) == CloudKeyState.Missing);
+        keys.Sync(GamePlatform.Android);
+        Until(keys, GamePlatform.Android, () => keys.StateOf(GamePlatform.Android) == CloudKeyState.Same);
+        Assert.Equal((GooglePlayKey.Variable, "File", Base64(play)), _website.Sent.Last());
+        Assert.Equal(5, _website.Sent.Count);
+
+        File.WriteAllText(Path.Combine(_game, "keys", "play.json"), """{ "type": "authorized_user" }""");
+        Until(keys, GamePlatform.Android, () => keys.WhyNotSync(GamePlatform.Android) is not null);
+        Assert.Equal($"The Google Play key {Path.Combine(_game, "keys", "play.json")} is not a service account's JSON key", keys.WhyNotSync(GamePlatform.Android));
+    }
+
+    /// <summary>
     /// A key on the website that is another, or only a part of one, is Different; one whose fingerprints the account
     /// may not see is Online, and only the project's owners and admins may send one.
     /// </summary>

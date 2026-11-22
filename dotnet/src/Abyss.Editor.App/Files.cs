@@ -82,6 +82,10 @@ internal static class Files
     public static void AskForKeystore(string? startIn, Action<string?> chosen) =>
         Ask(chosen, () => new NativeFileDialog().SelectFile().AddFilter("Keystore", Keystores), startIn is not null && Directory.Exists(startIn) ? startIn : null, string.Empty);
 
+    /// <summary>Asks for a Google Play service account's JSON key, and calls back with the path or with null.</summary>
+    public static void AskForGooglePlayKey(string? startIn, Action<string?> chosen) =>
+        Ask(chosen, () => new NativeFileDialog().SelectFile().AddFilter("Google Play key", "json"), startIn is not null && Directory.Exists(startIn) ? startIn : null, string.Empty);
+
     /// <summary>Asks for an App Store Connect API key, its <c>.p8</c> file, and calls back with the path or with null.</summary>
     public static void AskForApiKey(string? startIn, Action<string?> chosen) =>
         Ask(chosen, () => new NativeFileDialog().SelectFile().AddFilter("App Store Connect API key", "p8"), startIn is not null && Directory.Exists(startIn) ? startIn : null, string.Empty);

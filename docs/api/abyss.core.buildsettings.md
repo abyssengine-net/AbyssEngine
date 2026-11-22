@@ -50,6 +50,30 @@ public bool AndroidAppBundle { get; set; }
 
 Whether a build for Android makes an App Bundle, `.aab`, the file Google Play takes and makes each phone's app from, rather than an APK a phone installs. Build And Run always makes an APK, to install.
 
+### AndroidTracks
+
+```csharp
+public static IReadOnlyList<string> AndroidTracks { get; }
+```
+
+The Google Play tracks an upload may go to, as Google Play's API names them: `internal` (internal testing), `alpha` (closed testing), `beta` (open testing) and `production`.
+
+### AndroidUpload
+
+```csharp
+public bool AndroidUpload { get; set; }
+```
+
+Whether an App Bundle is uploaded to Google Play once it is made, to [`BuildSettings.AndroidTrack`](abyss.core.buildsettings.md#androidtrack), with Player's Google Play key; only with [`BuildSettings.AndroidAppBundle`](abyss.core.buildsettings.md#androidappbundle).
+
+### AndroidTrack
+
+```csharp
+public string AndroidTrack { get; set; }
+```
+
+The Google Play track an upload goes to, one of [`BuildSettings.AndroidTracks`](abyss.core.buildsettings.md#androidtracks).
+
 ### IOSDevice
 
 ```csharp
@@ -218,3 +242,11 @@ public const int DefaultHeight = 720
 ```
 
 The height a window opens at when nothing says otherwise.
+
+### DefaultAndroidTrack
+
+```csharp
+public const string DefaultAndroidTrack = "internal"
+```
+
+The Google Play track an upload goes to unless a game says: internal testing.

@@ -296,6 +296,14 @@ public string? AndroidKeyAlias { get; set; }
 
 The release key's alias in the keystore; null for none chosen.
 
+### AndroidGooglePlayKey
+
+```csharp
+public string? AndroidGooglePlayKey { get; set; }
+```
+
+The key of the Google Play service account an App Bundle is uploaded with: its JSON file, a path of the game's folder or a whole one; null for none. Cloud builds have it from the online project's secrets.
+
 ### AndroidOrientation
 
 ```csharp

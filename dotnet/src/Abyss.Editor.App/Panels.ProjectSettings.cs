@@ -619,6 +619,40 @@ internal sealed partial class Panels
     // The .p8 file the picker chose, taken in as iOS's Publishing is drawn next.
     private string? _chosenApiKey;
 
+    // The Google Play key the picker chose, taken in as Android's Publishing is drawn next.
+    private string? _chosenPlayKey;
+
+    /// <summary>Android's Google Play Key: the service account's JSON file an App Bundle is uploaded with, typed or chosen.</summary>
+    private void DrawGooglePlayKey(ProjectSettingsViewModel settings, float column)
+    {
+        if (Interlocked.Exchange(ref _chosenPlayKey, null) is { } chosen)
+        {
+            settings.SetAndroidGooglePlayKey(chosen);
+            _settingsLater += settings.Save;
+        }
+
+        float em = ImGui.GetFontSize();
+        SettingsLabel(settings, "Google Play Key", column);
+        string file = settings.AndroidGooglePlayKey;
+        ImGui.SetNextItemWidth(Math.Max(em * 6f, ImGui.GetContentRegionAvail().X - (em * 2.2f) - ImGui.GetStyle().ItemSpacing.X));
+        if (ImGui.InputText("##android-play-key", ref file, 1024))
+        {
+            settings.SetAndroidGooglePlayKey(file);
+        }
+
+        SettingsFinished("android-play-key");
+        Tooltips.ForItem("The JSON key of a Google Play service account with access to the app in Play Console: an App Bundle is uploaded to Google Play with it. Keep it out of version control");
+        ImGui.SameLine();
+        if (Buttons.Text("…##android-play-key-pick", new Vector2(em * 2.2f, 0f)))
+        {
+            Files.AskForGooglePlayKey(_editor.Project.Home, picked => Volatile.Write(ref _chosenPlayKey, picked));
+        }
+
+        SettingsPlaced("android-play-key-pick");
+        Tooltips.ForItem("Choose the JSON key");
+        Warned(settings.AndroidGooglePlayKeyProblem);
+    }
+
     /// <summary>
     /// iOS's Publishing: the App Store Connect API key Xcode signs and uploads the app with, its file chosen and its IDs
     /// typed; and Cloud Key, which sends it to the online project's secrets.
@@ -2230,6 +2264,7 @@ internal sealed partial class Panels
             settings.RememberKeyPassword,
             "The key's own password, where it has one; empty, the key is opened with the keystore's, as a keystore New… makes is");
 
+        DrawGooglePlayKey(settings, column);
         DrawCloudKey(settings, column, GamePlatform.Android, watched: settings.AndroidReleaseKey);
         if (settings.KeytoolBusy)
         {

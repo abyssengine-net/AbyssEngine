@@ -544,17 +544,30 @@ public sealed class EditorViewModel : ObservableObject
         // And the signing keys sent to the online project's secrets, for its cloud builds.
         CloudKeys = new CloudKeysViewModel(() => Account, Services, () => Build.Signing, () => ProjectSettings.Player);
 
-        // An iOS build sent to the cloud took Player's build number, which App Store Connect takes once only.
-        CloudBuilds.IOSBuildNumberSent += ProjectSettings.RaiseIOSBuildNumber;
+        // A build sent to the cloud for a store took Player's number, which the store takes once only.
+        CloudBuilds.StoreNumberSent += Raise;
 
         // A build App Store Connect took with Player's build number, which it takes once only.
         Build.Built += built =>
         {
-            if (built.Uploaded is { } number)
+            if (built.Uploaded is { } number && built.Platform is { } platform)
+            {
+                Raise(platform, number);
+            }
+        };
+
+        void Raise(GamePlatform platform, int number)
+        {
+            if (platform == GamePlatform.Android)
+            {
+                ProjectSettings.RaiseAndroidVersionCode(number);
+            }
+            else
             {
                 ProjectSettings.RaiseIOSBuildNumber(number);
             }
-        };
+        }
+
         Project.AudioApplied = (path, settings) => _engine.Post(world => world.UseAudioSettings(path, settings));
         // What the entity the Inspector shows changed of its prefab, read with each capture.
         _inspector.Differences = (world, entity) =>

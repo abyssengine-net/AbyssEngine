@@ -170,11 +170,15 @@ public sealed record GameBuilt(string Folder, string? Executable, PackBuilt? Pac
     public IReadOnlyList<string> Notes { get; init; } = [];
 
     /// <summary>
-    /// The build number App Store Connect took, where the build sent it there with the one Player
-    /// keeps, which is raised past it (<see cref="ProjectSettingsViewModel.RaiseIOSBuildNumber"/>);
+    /// The number the store took, where the build sent it there with the one Player keeps, which is raised past it:
+    /// App Store Connect's build number (<see cref="ProjectSettingsViewModel.RaiseIOSBuildNumber"/>) or Google Play's
+    /// version code (<see cref="ProjectSettingsViewModel.RaiseAndroidVersionCode"/>), as <see cref="Platform"/> says;
     /// null for a build that sent nothing, or sent a number a build server gave.
     /// </summary>
     public int? Uploaded { get; init; }
+
+    /// <summary>The platform it was built for; null for a build that never started.</summary>
+    public GamePlatform? Platform { get; init; }
 
     /// <summary>Whether the game was built: its pack and its executable both made.</summary>
     public bool Succeeded => Errors.Count == 0 && Executable is not null && Pack?.Written is not null;
@@ -281,6 +285,7 @@ public sealed class GameBuilder
     };
 
     private AndroidKey? _key;
+    private GooglePlayKey? _playKey;
 
     /// <summary>What the build under way is told past what Player says.</summary>
     public BuildOverrides Overrides { get; private set; } = BuildOverrides.None;
@@ -303,6 +308,14 @@ public sealed class GameBuilder
     /// Simulator or not: <see cref="IOSBuildSupport.Toolchain(IOSTools, bool)"/> unless a test says.
     /// </summary>
     public Func<IOSTools, bool, XcodeToolchain?> ToolchainOf { get; set; } = IOSBuildSupport.Toolchain;
+
+    /// <summary>
+    /// What uploads an App Bundle to Google Play — its key, the app's package name, the bundle, the track — and says
+    /// the version code Google Play took: <see cref="GooglePlayUpload.UploadAsync"/> unless a test says. Throws
+    /// <see cref="GooglePlayException"/> saying why not.
+    /// </summary>
+    public Func<GooglePlayKey, string, string, string, CancellationToken, Task<int>> UploadToGooglePlay { get; set; } =
+        (key, package, bundle, track, stop) => new GooglePlayUpload().UploadAsync(key, package, bundle, track, stop);
 
     /// <summary>What the last build made, once it has landed; null before.</summary>
     public GameBuilt? Last { get; private set; }
@@ -587,7 +600,52 @@ public sealed class GameBuilder
             }
         }
 
-        return null;
+        _playKey = null;
+        if (GooglePlayTrackWanted(_project.Home) is null)
+        {
+            return null;
+        }
+
+        _playKey = GooglePlayKey.For(_project.Home, player, out string? unkeyed);
+        return unkeyed is not null ? $"the App Bundle cannot be uploaded to Google Play: {unkeyed}"
+            : _playKey is null ? NoGooglePlayKey
+            : _key is null ? GooglePlayNeedsReleaseKey
+            : null;
+    }
+
+    /// <summary>What a build that uploads to Google Play says where no Google Play key is chosen.</summary>
+    public const string NoGooglePlayKey =
+        $"uploading to Google Play needs the key of a Google Play service account: choose its JSON file in Project Settings > Player > Android's Publishing, or give it in {GooglePlayKey.Variable}";
+
+    /// <summary>What a build that uploads to Google Play says where the app would be signed with the debug key.</summary>
+    public const string GooglePlayNeedsReleaseKey =
+        "Google Play takes an App Bundle signed with the release key alone: turn on Release Key in Project Settings > Player > Android's Publishing";
+
+    /// <summary>
+    /// The Google Play track a build for Android uploads to: the command line's, else Build Settings' where they ask
+    /// for an App Bundle uploaded; null for none, and for Build And Run, which makes an APK to install.
+    /// </summary>
+    private string? GooglePlayTrackWanted(string home)
+    {
+        if (ForRunning)
+        {
+            return null;
+        }
+
+        if (CommandLine.GooglePlayTrack is { } track)
+        {
+            return track;
+        }
+
+        try
+        {
+            BuildSettings settings = home.Length > 0 && File.Exists(BuildSettings.FileIn(home)) ? BuildSettings.Read(home) : new BuildSettings();
+            return settings.AndroidAppBundle && settings.AndroidUpload ? settings.AndroidTrack : null;
+        }
+        catch (Exception unread) when (unread is FormatException or IOException)
+        {
+            return null;
+        }
     }
 
     /// <summary>What stops an iOS build before it starts: no bundle identifier, or one Apple refuses, or no Xcode that builds for iOS; null for nothing.</summary>
@@ -636,7 +694,7 @@ public sealed class GameBuilder
                 ? publishing.Result
                 : new PlayerPublished(null, [publishing.Exception?.InnerException?.Message ?? Stopped], TimeSpan.Zero);
 
-        Land(new GameBuilt(_folder!, published.Executable, _packed, published.Errors) { Notes = published.Notes, Uploaded = published.Uploaded });
+        Land(new GameBuilt(_folder!, published.Executable, _packed, published.Errors) { Notes = published.Notes, Uploaded = published.Uploaded, Platform = Platform });
     }
 
     /// <summary>
@@ -757,7 +815,10 @@ public sealed class GameBuilder
         bool iosDevice = platform == GamePlatform.IOS && (iosAppStore || IOSDeviceWanted(home));
         BuildOverrides overrides = Overrides;
         AndroidKey? signedWith = _key;
-        bool appBundle = !ForRunning && AppBundleWanted(home);
+        string? playTrack = platform == GamePlatform.Android ? GooglePlayTrackWanted(home) : null;
+        GooglePlayKey? playKey = _playKey;
+        Func<GooglePlayKey, string, string, string, CancellationToken, Task<int>> uploadToPlay = UploadToGooglePlay;
+        bool appBundle = !ForRunning && (AppBundleWanted(home) || playTrack is not null);
         _stopping = new CancellationTokenSource();
         CancellationToken stop = _stopping.Token;
         _publishing = Task.Run(() =>
@@ -896,7 +957,10 @@ public sealed class GameBuilder
                 }
 
                 PlayerPublished made = publisher.PublishForAndroid(folder, name, android, Notices, stop);
-                return made with { Notes = [.. made.Notes, .. missed] };
+                made = made with { Notes = [.. made.Notes, .. missed] };
+                return playTrack is not null && playKey is not null && made.Executable is { } bundle
+                    ? UploadToPlay(uploadToPlay, made, bundle, playKey, android.Package, playTrack, overrides.AndroidVersionCode is null, stop)
+                    : made;
             }
 
             // What the executable carries, linked into it: its details and icon on Windows, its icon on
@@ -1220,6 +1284,25 @@ public sealed class GameBuilder
     }
 
     private static readonly IFormatProvider CultureInfoInvariant = System.Globalization.CultureInfo.InvariantCulture;
+
+    /// <summary>
+    /// Uploads an App Bundle made to a track of Google Play, and says the version code it took where it was Player's
+    /// own, which <paramref name="players"/> says, to be raised past.
+    /// </summary>
+    private static PlayerPublished UploadToPlay(Func<GooglePlayKey, string, string, string, CancellationToken, Task<int>> upload, PlayerPublished made, string bundle, GooglePlayKey key, string package, string track, bool players, CancellationToken stop)
+    {
+        Log.Write(LogSeverity.Info, Source, $"uploading {Path.GetFileName(bundle)} to Google Play's {track} track as {key.ClientEmail}");
+        try
+        {
+            int code = upload(key, package, bundle, track, stop).GetAwaiter().GetResult();
+            Log.Write(LogSeverity.Info, Source, $"Google Play took {package}, version code {code.ToString(CultureInfoInvariant)}, into its {track} track{(players ? ", and Player's Version Code is raised past it" : string.Empty)}");
+            return made with { Uploaded = players ? code : null };
+        }
+        catch (GooglePlayException refused)
+        {
+            return new PlayerPublished(null, [$"{Path.GetFileName(bundle)} was made but Google Play did not take it: {refused.Message}"], made.Took) { Notes = made.Notes };
+        }
+    }
 
     /// <summary>Whether a game's Build Settings ask for a build for App Store Connect to be sent there; not where they cannot be read.</summary>
     private static bool IOSUploadWanted(string home)

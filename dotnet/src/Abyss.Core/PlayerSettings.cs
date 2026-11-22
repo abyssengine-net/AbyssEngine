@@ -266,6 +266,12 @@ public sealed class PlayerSettings
     /// <summary>The release key's alias in the keystore; null for none chosen.</summary>
     public string? AndroidKeyAlias { get; set; }
 
+    /// <summary>
+    /// The key of the Google Play service account an App Bundle is uploaded with: its JSON file, a path of the game's
+    /// folder or a whole one; null for none. Cloud builds have it from the online project's secrets.
+    /// </summary>
+    public string? AndroidGooglePlayKey { get; set; }
+
     /// <summary>Which way the game is held on an Android phone or tablet; on its side unless a game says otherwise.</summary>
     public ScreenOrientation AndroidOrientation { get; set; } = ScreenOrientation.Landscape;
 
@@ -474,6 +480,7 @@ public sealed class PlayerSettings
                 settings.AndroidReleaseKey = android.TryGetProperty("releaseKey", out JsonElement release) && release.ValueKind == JsonValueKind.True;
                 settings.AndroidKeystore = JsonFiles.StringOrNull(android, "keystore");
                 settings.AndroidKeyAlias = JsonFiles.StringOrNull(android, "keyAlias");
+                settings.AndroidGooglePlayKey = JsonFiles.StringOrNull(android, "googlePlayKey");
                 settings.AndroidIcon = Layers(android);
                 string? orientation = JsonFiles.StringOrNull(android, "orientation");
                 settings.AndroidOrientation = Enum.GetValues<ScreenOrientation>().FirstOrDefault(each => NameOf(each) == orientation, ScreenOrientation.Landscape);
@@ -605,7 +612,7 @@ public sealed class PlayerSettings
             }
 
             if (AndroidPackage is not null || AndroidVersionCode is not null || AndroidOrientation != ScreenOrientation.Landscape || !AndroidFullscreen || AndroidMsaa != 1
-                || AndroidX64 || AndroidReleaseKey || AndroidKeystore is not null || AndroidKeyAlias is not null || !AndroidIcon.SaysNothing)
+                || AndroidX64 || AndroidReleaseKey || AndroidKeystore is not null || AndroidKeyAlias is not null || AndroidGooglePlayKey is not null || !AndroidIcon.SaysNothing)
             {
                 writer.WriteStartObject("android");
                 if (AndroidPackage is not null)
@@ -631,6 +638,11 @@ public sealed class PlayerSettings
                 if (AndroidKeyAlias is not null)
                 {
                     writer.WriteString("keyAlias", AndroidKeyAlias);
+                }
+
+                if (AndroidGooglePlayKey is not null)
+                {
+                    writer.WriteString("googlePlayKey", AndroidGooglePlayKey);
                 }
 
                 WriteLayers(writer, AndroidIcon);
@@ -776,6 +788,7 @@ public sealed class PlayerSettings
             AndroidReleaseKey = AndroidReleaseKey,
             AndroidKeystore = AndroidKeystore,
             AndroidKeyAlias = AndroidKeyAlias,
+            AndroidGooglePlayKey = AndroidGooglePlayKey,
             AndroidOrientation = AndroidOrientation,
             AndroidFullscreen = AndroidFullscreen,
             AndroidMsaa = AndroidMsaa,

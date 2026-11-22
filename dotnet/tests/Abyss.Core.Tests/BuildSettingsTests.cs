@@ -113,6 +113,17 @@ public sealed class BuildSettingsTests : IDisposable
         Assert.True(BuildSettings.Parse(sent.ToJson()).IOSUpload);
         Assert.False(BuildSettings.Parse(store.ToJson()).IOSUpload);
         Assert.True(sent.Resolved(AssetDatabase.Open(assets)).IOSUpload);
+
+        // Google Play: no upload and internal testing until a game says; a track Google Play does not name is internal.
+        Assert.Equal((false, "internal"), (new BuildSettings().AndroidUpload, new BuildSettings().AndroidTrack));
+        Assert.DoesNotContain("\"android\"", new BuildSettings().ToJson(), StringComparison.Ordinal);
+        var played = new BuildSettings { AndroidAppBundle = true, AndroidUpload = true, AndroidTrack = "beta" };
+        BuildSettings read = BuildSettings.Parse(played.ToJson());
+        Assert.Equal((true, true, "beta"), (read.AndroidAppBundle, read.AndroidUpload, read.AndroidTrack));
+        BuildSettings resolved = played.Resolved(AssetDatabase.Open(assets));
+        Assert.Equal((true, "beta"), (resolved.AndroidUpload, resolved.AndroidTrack));
+        Assert.Equal("internal", BuildSettings.Parse("""{ "abyssBuild": 1, "android": { "upload": true, "track": "nightly" } }""").AndroidTrack);
+        Assert.Equal(["internal", "alpha", "beta", "production"], BuildSettings.AndroidTracks);
     }
 
     /// <summary>A game with no settings builds nothing in particular: no scene, the window a build assumes, no name.</summary>

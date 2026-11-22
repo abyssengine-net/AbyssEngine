@@ -125,10 +125,11 @@ public sealed class CloudBuildViewModel : ObservableObject
     public string? Downloaded { get; private set; }
 
     /// <summary>
-    /// An iOS build was sent with Player's build number, which App Store Connect takes once only: raised past it at once,
-    /// so the next build, here or in the cloud, takes another, a number left unused where this one fails.
+    /// A build was sent to be uploaded to its store with Player's number, which the store takes once only: iOS's build
+    /// number, or Android's version code. Raised past it at once, so the next build, here or in the cloud, takes
+    /// another; a number is left unused where this one fails.
     /// </summary>
-    public event Action<int>? IOSBuildNumberSent;
+    public event Action<GamePlatform, int>? StoreNumberSent;
 
     /// <summary>The online project the builds are of; null where the game is linked to none.</summary>
     public Guid? Project => _online.Linked;
@@ -166,21 +167,32 @@ public sealed class CloudBuildViewModel : ObservableObject
 
     /// <summary>
     /// The secrets a build for <paramref name="platform"/> needs on the website: Android's release key where Player signs
-    /// with it, and iOS's App Store Connect API key, as every iOS cloud build is sent to TestFlight; none for others.
+    /// with it, and with it the Google Play key where Build Settings upload the App Bundle; and iOS's App Store Connect
+    /// API key, as every iOS cloud build is sent to TestFlight. None for others.
     /// </summary>
-    public static IReadOnlyList<string> KeyFor(GamePlatform platform, PlayerSettings player)
+    public static IReadOnlyList<string> KeyFor(GamePlatform platform, PlayerSettings player, BuildSettings? builds = null)
     {
         ArgumentNullException.ThrowIfNull(platform);
         ArgumentNullException.ThrowIfNull(player);
-        return platform == GamePlatform.IOS || (platform == GamePlatform.Android && player.AndroidReleaseKey) ? CloudKey.NamesOf(platform) : [];
+        if (platform == GamePlatform.IOS)
+        {
+            return CloudKey.NamesOf(platform);
+        }
+
+        bool play = platform == GamePlatform.Android && builds is { AndroidAppBundle: true, AndroidUpload: true };
+        return platform == GamePlatform.Android && (player.AndroidReleaseKey || play)
+            ? [.. CloudKey.NamesOf(platform), .. play ? (string[])[GooglePlayKey.Variable] : []]
+            : [];
     }
 
-    /// <summary>What Build in Cloud says of a key <see cref="KeyFor"/> needs that is not on the website.</summary>
-    public static CloudKeyNeeded KeyNeededFor(GamePlatform platform)
+    /// <summary>What Build in Cloud says of a key <see cref="KeyFor"/> needs that is not on the website: the Google Play key among them where <paramref name="googlePlay"/>.</summary>
+    public static CloudKeyNeeded KeyNeededFor(GamePlatform platform, bool googlePlay = false)
     {
         ArgumentNullException.ThrowIfNull(platform);
         return platform == GamePlatform.IOS
             ? new CloudKeyNeeded(platform, "API key needed", "Cloud builds send iOS apps to TestFlight with an App Store Connect API key. Add one in Player > iOS, then press Sync beside Cloud Key.")
+            : googlePlay
+            ? new CloudKeyNeeded(platform, "Google Play key needed", "Cloud builds upload to Google Play with the release key and a Google Play key once both are on abyssengine.net. Choose the Google Play key in Player > Android, then press Sync beside Cloud Key.")
             : new CloudKeyNeeded(platform, "Release key needed", "Cloud builds sign with the release key once it is on abyssengine.net. Press Sync beside Cloud Key in Player > Android, or untick Release Key to sign with a debug key.");
     }
 
@@ -347,8 +359,12 @@ public sealed class CloudBuildViewModel : ObservableObject
         string version = EngineVersion.Current;
         string name = AbyssSite.CloudPlatformOf(platform);
         PlayerSettings player = PlayerSettings.Read(home);
-        IReadOnlyList<string> key = KeyFor(platform, player);
-        int buildNumber = player.EffectiveIOSBuildNumber;
+        BuildSettings builds = File.Exists(BuildSettings.FileIn(home)) ? BuildSettings.Read(home) : new BuildSettings();
+        IReadOnlyList<string> key = KeyFor(platform, player, builds);
+        bool googlePlay = key.Contains(GooglePlayKey.Variable);
+
+        // The number the store takes once only: every iOS cloud build is uploaded, and an Android one where it says so.
+        int? storeNumber = platform == GamePlatform.IOS ? player.EffectiveIOSBuildNumber : googlePlay ? player.EffectiveAndroidVersionCode : null;
         Problem = null;
         Limit = null;
         KeyNeeded = null;
@@ -372,7 +388,7 @@ public sealed class CloudBuildViewModel : ObservableObject
                         {
                             Working = null;
                             Fraction = null;
-                            KeyNeeded = KeyNeededFor(platform);
+                            KeyNeeded = KeyNeededFor(platform, googlePlay);
                         });
                         return;
                     }
@@ -396,9 +412,9 @@ public sealed class CloudBuildViewModel : ObservableObject
                 {
                     Working = null;
                     Fraction = null;
-                    if (platform == GamePlatform.IOS && opened == Interlocked.Read(ref _opened))
+                    if (storeNumber is { } number && opened == Interlocked.Read(ref _opened))
                     {
-                        IOSBuildNumberSent?.Invoke(buildNumber);
+                        StoreNumberSent?.Invoke(platform, number);
                     }
 
                     Look();

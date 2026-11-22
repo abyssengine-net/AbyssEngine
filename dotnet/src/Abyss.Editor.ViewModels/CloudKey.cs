@@ -14,7 +14,10 @@ public static class CloudKey
     /// <summary>How many times the website's fingerprint hashes a value.</summary>
     public const int FingerprintIterations = 210_000;
 
-    /// <summary>The secrets a platform's key is sent as, by name; none for a platform no key of the game's signs.</summary>
+    /// <summary>
+    /// The secrets a platform's key is sent as, by name; none for a platform no key of the game's signs. Android's Google
+    /// Play key, <see cref="GooglePlayKey.Variable"/>, goes with them where Player names one.
+    /// </summary>
     public static IReadOnlyList<string> NamesOf(GamePlatform platform)
     {
         ArgumentNullException.ThrowIfNull(platform);
@@ -91,6 +94,14 @@ public static class CloudKey
             return null;
         }
 
+        // Google Play's key goes with the release key where Player names one, for a cloud build to upload with.
+        GooglePlayKey? play = GooglePlayKey.For(game, player, out string? unplayable, static _ => null);
+        if (unplayable is not null)
+        {
+            lacking = char.ToUpperInvariant(unplayable[0]) + unplayable[1..] + ".";
+            return null;
+        }
+
         lacking = null;
         return
         [
@@ -100,6 +111,7 @@ public static class CloudKey
 
             // A key with no password of its own is opened with the keystore's, as a build here opens it.
             new CloudSecret(AndroidSigning.KeyPasswordVariable, Encoding.UTF8.GetBytes(signing.KeyPassword(keystore, alias) ?? password), File: false),
+            .. play is null ? (CloudSecret[])[] : [new CloudSecret(GooglePlayKey.Variable, File.ReadAllBytes(play.KeyFile), File: true)],
         ];
     }
 

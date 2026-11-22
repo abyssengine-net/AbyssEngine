@@ -132,6 +132,26 @@ public sealed class GameProjectTests
     }
 
     /// <summary>
+    /// <c>--google-play-upload</c> has an Android build made an App Bundle and uploaded to Google Play's internal testing,
+    /// or the track named after it; a track Google Play does not have is a problem.
+    /// </summary>
+    [Fact]
+    public void TheCommandLineUploadsAnAndroidBuildToGooglePlay()
+    {
+        Launch internalTesting = Launch.Read(["--build", "--platform", "android", "--google-play-upload"]);
+        Assert.Empty(internalTesting.Problems);
+        Assert.Equal(("internal", false), (internalTesting.Overrides.GooglePlayTrack, internalTesting.Overrides.SaysNothing));
+        Assert.Equal("beta", Launch.Read(["--build", "--google-play-upload", "beta"]).Overrides.GooglePlayTrack);
+        Assert.Equal("production", BuildOverrides.None.Over(Launch.Read(["--build", "--google-play-upload", "production"]).Overrides).GooglePlayTrack);
+        Assert.EndsWith("an App Bundle uploaded to Google Play's beta track from --google-play-upload", Launch.Read(["--build", "--google-play-upload", "beta"]).Overrides.Said(), StringComparison.Ordinal);
+        Assert.Null(Launch.Read(["--build", "--platform", "android"]).Overrides.GooglePlayTrack);
+
+        Launch nightly = Launch.Read(["--build", "--google-play-upload", "nightly"]);
+        Assert.Equal("--google-play-upload takes a track of internal, alpha, beta, production, not 'nightly'.", Assert.Single(nightly.Problems));
+        Assert.Null(nightly.Overrides.GooglePlayTrack);
+    }
+
+    /// <summary>
     /// A build asked for on a command line the editor did not wholly understand — a version that is not
     /// one, a code Google Play does not take, a switch it does not know — builds nothing and fails, saying
     /// why, before it looks for the game: a build machine would otherwise get the build Player says, and

@@ -265,6 +265,40 @@ internal sealed partial class Panels
 
                 BuildPlaced("app-bundle");
                 Tooltips.ForItem("Build makes the .aab Google Play takes and makes each phone's app from, rather than an APK; Build And Run always makes an APK, to install");
+                if (build.AndroidAppBundle)
+                {
+                    ImGui.Indent();
+                    bool upload = build.AndroidUpload;
+                    if (ImGui.Checkbox("Upload to Google Play", ref upload))
+                    {
+                        _buildLater += () => build.AndroidUpload = upload;
+                    }
+
+                    BuildPlaced("android-upload");
+                    Tooltips.ForItem("Uploads the .aab to Google Play with Player › Android's Google Play key, then raises Player › Android's Version Code by one");
+                    if (build.AndroidUpload)
+                    {
+                        ImGui.SameLine();
+                        ImGui.SetNextItemWidth(ImGui.GetFontSize() * 9f);
+                        if (ImGui.BeginCombo("##android-track", BuildSettingsViewModel.TrackName(build.AndroidTrack)))
+                        {
+                            foreach (string track in BuildSettings.AndroidTracks)
+                            {
+                                if (Buttons.Selectable(BuildSettingsViewModel.TrackName(track), track == build.AndroidTrack))
+                                {
+                                    _buildLater += () => build.AndroidTrack = track;
+                                }
+                            }
+
+                            ImGui.EndCombo();
+                        }
+
+                        BuildPlaced("android-track");
+                        Tooltips.ForItem("The Google Play track the upload goes to");
+                    }
+
+                    ImGui.Unindent();
+                }
             }
         }
 

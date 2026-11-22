@@ -289,6 +289,46 @@ public sealed class BuildSettingsViewModel
     }
 
     /// <summary>
+    /// Whether an App Bundle is uploaded to Google Play once it is made, with Player's Google Play key, and Player's
+    /// version code raised after; only with <see cref="AndroidAppBundle"/>. Written at once.
+    /// </summary>
+    public bool AndroidUpload
+    {
+        get => _settings.AndroidUpload;
+        set
+        {
+            if (_settings.AndroidUpload != value)
+            {
+                _settings.AndroidUpload = value;
+                Save();
+            }
+        }
+    }
+
+    /// <summary>What Google Play Console calls a track: <c>alpha</c> is Closed testing, <c>beta</c> Open testing.</summary>
+    public static string TrackName(string track) => track switch
+    {
+        "alpha" => "Closed testing",
+        "beta" => "Open testing",
+        "production" => "Production",
+        _ => "Internal testing",
+    };
+
+    /// <summary>The Google Play track an upload goes to, one of <see cref="BuildSettings.AndroidTracks"/>. Written at once.</summary>
+    public string AndroidTrack
+    {
+        get => _settings.AndroidTrack;
+        set
+        {
+            if (_settings.AndroidTrack != value && BuildSettings.AndroidTracks.Contains(value))
+            {
+                _settings.AndroidTrack = value;
+                Save();
+            }
+        }
+    }
+
+    /// <summary>
     /// Whether a build for iOS is for an iPhone or an iPad, signed for Player's team, rather than for
     /// the Simulator; Build And Run installs it on the one plugged in. Written at once.
     /// </summary>

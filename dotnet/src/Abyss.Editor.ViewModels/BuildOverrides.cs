@@ -10,7 +10,8 @@ namespace Abyss.Editor.ViewModels;
 /// in the environment, <see cref="VersionVariable"/>, <see cref="AndroidVersionCodeVariable"/> and
 /// <see cref="IOSBuildNumberVariable"/>; the command line first, then the environment, then Player.
 /// Each says where it came from, for the build's log. A build server has an iOS build made for App
-/// Store Connect and sent there with <c>--ios-upload</c>, whatever Build Settings say.
+/// Store Connect and sent there with <c>--ios-upload</c>, and an Android App Bundle uploaded to Google Play with
+/// <c>--google-play-upload [track]</c>, whatever Build Settings say.
 /// </summary>
 /// <param name="Version">The Version the build is made with; null for Player's.</param>
 /// <param name="VersionFrom">Where it was given: <c>--version</c>, or <see cref="VersionVariable"/>.</param>
@@ -28,6 +29,9 @@ public sealed record BuildOverrides(string? Version, string? VersionFrom, int? A
 
     /// <summary>The command line's switch that has an iOS build made for App Store Connect and sent there.</summary>
     public const string IOSUploadSwitch = "--ios-upload";
+
+    /// <summary>The command line's switch that has an Android build made an App Bundle and uploaded to a Google Play track.</summary>
+    public const string GooglePlayUploadSwitch = "--google-play-upload";
 
     /// <summary>The environment variable a build's Version is given in.</summary>
     public const string VersionVariable = "ABYSS_VERSION";
@@ -47,8 +51,14 @@ public sealed record BuildOverrides(string? Version, string? VersionFrom, int? A
     /// <summary>Whether an iOS build is made for App Store Connect and sent there, whatever Build Settings say: <see cref="IOSUploadSwitch"/>.</summary>
     public bool IOSUpload { get; init; }
 
+    /// <summary>
+    /// The Google Play track an Android build is uploaded to as an App Bundle, whatever Build Settings say:
+    /// <see cref="GooglePlayUploadSwitch"/>; null where it is not asked for.
+    /// </summary>
+    public string? GooglePlayTrack { get; init; }
+
     /// <summary>Whether it tells a build nothing.</summary>
-    public bool SaysNothing => Version is null && AndroidVersionCode is null && IOSBuildNumber is null && !IOSUpload;
+    public bool SaysNothing => Version is null && AndroidVersionCode is null && IOSBuildNumber is null && !IOSUpload && GooglePlayTrack is null;
 
     /// <summary>
     /// What a Version and a version code given as text say, each from the switch or the variable
@@ -133,6 +143,7 @@ public sealed record BuildOverrides(string? Version, string? VersionFrom, int? A
             IOSBuildNumber is null ? under.IOSBuildNumberFrom : IOSBuildNumberFrom)
         {
             IOSUpload = IOSUpload || under.IOSUpload,
+            GooglePlayTrack = GooglePlayTrack ?? under.GooglePlayTrack,
         };
     }
 
@@ -168,6 +179,7 @@ public sealed record BuildOverrides(string? Version, string? VersionFrom, int? A
             AndroidVersionCode is null ? null : $"Android version code {AndroidVersionCode.Value.ToString(CultureInfo.InvariantCulture)} from {AndroidVersionCodeFrom}",
             IOSBuildNumber is null ? null : $"iOS build number {IOSBuildNumber.Value.ToString(CultureInfo.InvariantCulture)} from {IOSBuildNumberFrom}",
             IOSUpload ? $"an iOS app sent to App Store Connect from {IOSUploadSwitch}" : null,
+            GooglePlayTrack is null ? null : $"an App Bundle uploaded to Google Play's {GooglePlayTrack} track from {GooglePlayUploadSwitch}",
         }.OfType<string>());
 
     /// <summary>Whether a version is whole numbers between dots, one to four of them.</summary>

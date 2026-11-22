@@ -126,7 +126,7 @@ public sealed class ProjectSettingsViewModel
             "Package Name", "Version Code", "Orientation", "Hide System Bars", "Anti-Aliasing", "MSAA", "Target Architectures",
             "ARM64", "x86-64", "Icon", "Background",
             "Background Color", "Foreground", "Monochrome", "Publishing", "Release Key", "Keystore", "Keystore Password",
-            "Key Alias", "Key Password", "Cloud Key",
+            "Key Alias", "Key Password", "Google Play Key", "Cloud Key",
         ],
         [GamePlatform.IOS] =
         [
@@ -443,6 +443,21 @@ public sealed class ProjectSettingsViewModel
         : null;
 
     /// <summary>
+    /// Raises the Android version code past <paramref name="uploaded"/>, the one Google Play has just taken, which it
+    /// takes once only, and saves; Player read again first, as the build read it from its file, and nothing done where
+    /// the code is past it already. The code is typed from then on, no longer worked out of the Version.
+    /// </summary>
+    public void RaiseAndroidVersionCode(int uploaded)
+    {
+        Reload();
+        if (Problem is null && (_player.EffectiveAndroidVersionCode ?? 0) <= uploaded && uploaded < PlayerSettings.MaxAndroidVersionCode)
+        {
+            _player.AndroidVersionCode = uploaded + 1;
+            Save();
+        }
+    }
+
+    /// <summary>
     /// Raises the iOS build number past <paramref name="uploaded"/>, the one App Store Connect has
     /// just taken, which it takes once only, and saves; Player read again first, as the build read it
     /// from its file, and nothing done where the number is past it already.
@@ -533,6 +548,28 @@ public sealed class ProjectSettingsViewModel
 
     /// <summary>Chooses the key by its alias; empty for none.</summary>
     public void SetAndroidKeyAlias(string alias) => _player.AndroidKeyAlias = string.IsNullOrWhiteSpace(alias) ? null : alias.Trim();
+
+    /// <summary>The Google Play service account's JSON key as Player names it; empty for none.</summary>
+    public string AndroidGooglePlayKey => _player.AndroidGooglePlayKey ?? string.Empty;
+
+    /// <summary>What is wrong with the Google Play key, for the field to say; null where it is one, or none is chosen.</summary>
+    public string? AndroidGooglePlayKeyProblem
+    {
+        get
+        {
+            if (_player.AndroidGooglePlayKey is not { Length: > 0 } || !HasGame)
+            {
+                return null;
+            }
+
+            GooglePlayKey.For(_project.Home, _player, out string? problem, static _ => null);
+            return problem is null ? null : char.ToUpperInvariant(problem[0]) + problem[1..];
+        }
+    }
+
+    /// <summary>Chooses the Google Play key's JSON file: a path, under the game's folder written by its path there; empty for none.</summary>
+    public void SetAndroidGooglePlayKey(string text) => _player.AndroidGooglePlayKey = string.IsNullOrWhiteSpace(text) ? null
+        : Path.IsPathRooted(text) && HasGame ? AndroidSigning.NameFor(_project.Home, text) : text;
 
     /// <summary>
     /// Holds the keystore's password while the editor runs, remembered on this computer or not, and

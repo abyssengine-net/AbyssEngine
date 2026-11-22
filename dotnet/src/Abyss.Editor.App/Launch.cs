@@ -1,5 +1,6 @@
 using System.CommandLine;
 using System.CommandLine.Parsing;
+using Abyss.Core;
 using Abyss.Editor.ViewModels;
 
 namespace Abyss.Editor.App;
@@ -60,12 +61,13 @@ internal sealed record Launch(string? Project, string? Scene, IReadOnlyList<stri
         var buildNumber = Switch(BuildOverrides.IOSBuildNumberSwitch, "a build number");
         var build = Switch("--build", "a folder");
         var upload = Switch(BuildOverrides.IOSUploadSwitch, "nothing");
+        var play = Switch(BuildOverrides.GooglePlayUploadSwitch, "a track");
 
         // What is not one of these is kept, not refused, to be said as the editor says it.
         var root = new RootCommand { TreatUnmatchedTokensAsErrors = false };
         root.Options.Clear();
         root.Directives.Clear();
-        foreach (Option option in (Option[])[project, scene, document, build, platform, version, versionCode, buildNumber, upload])
+        foreach (Option option in (Option[])[project, scene, document, build, platform, version, versionCode, buildNumber, upload, play])
         {
             root.Options.Add(option);
         }
@@ -86,6 +88,14 @@ internal sealed record Launch(string? Project, string? Scene, IReadOnlyList<stri
             problems.Add($"{upload.Name} takes nothing after it.");
         }
 
+        // A track named, or internal testing where none is.
+        string? track = read.GetResult(play) is null ? null : read.GetValue(play) is { Length: > 0 } named ? named : BuildSettings.DefaultAndroidTrack;
+        if (track is not null && !BuildSettings.AndroidTracks.Contains(track))
+        {
+            problems.Add($"{play.Name} takes a track of {string.Join(", ", BuildSettings.AndroidTracks)}, not '{track}'.");
+            track = null;
+        }
+
         problems.AddRange(read.Errors.Select(error => error.Message));
 
         foreach (string unknown in read.UnmatchedTokens)
@@ -93,7 +103,7 @@ internal sealed record Launch(string? Project, string? Scene, IReadOnlyList<stri
             problems.Add(
                 $"'{unknown}' is not an argument the editor knows; " +
                 "it takes --project <a game's folder>, --scene <a scene in it>, --document <a UI document in it>, --build [a folder to build it into], --platform <what to build it for>, " +
-                "--version <the build's version>, --android-version-code <the build's version code>, --ios-build-number <the build's build number> and --ios-upload.");
+                "--version <the build's version>, --android-version-code <the build's version code>, --ios-build-number <the build's build number>, --ios-upload and --google-play-upload [a track].");
         }
 
         BuildOverrides overrides = BuildOverrides.Of(read.GetValue(version), read.GetValue(versionCode), BuildOverrides.VersionSwitch, BuildOverrides.AndroidVersionCodeSwitch, out string? refused, read.GetValue(buildNumber));
@@ -105,7 +115,7 @@ internal sealed record Launch(string? Project, string? Scene, IReadOnlyList<stri
         string? folder = read.GetResult(build) is { } asked ? asked.Tokens is [{ } given] ? given.Value : string.Empty : null;
         return new Launch(read.GetValue(project), read.GetValue(scene), problems, folder, read.GetValue(document), read.GetValue(platform))
         {
-            Overrides = overrides with { IOSUpload = read.GetResult(upload) is not null },
+            Overrides = overrides with { IOSUpload = read.GetResult(upload) is not null, GooglePlayTrack = track },
         };
 
         static Option<string> Switch(string name, string takes) => new(name) { Arity = ArgumentArity.ZeroOrOne, Description = takes };
