@@ -87,6 +87,9 @@ public static class Player
 {
     private const string Source = "player";
 
+    /// <summary>The folder in the player's data folder that a built game's log files go in, one per run; see <see cref="SessionLog"/>.</summary>
+    public const string LogsFolder = "logs";
+
     /// <summary>What a game's build calls the folder of its project, which a game played from its folders plays from, and finds its cache by.</summary>
     public const string ProjectKey = "AbyssProject";
 
@@ -266,6 +269,22 @@ public static class Player
         world.Application.Start(player, title, inEditor: false);
         world.Display.Start(window.Fullscreen, window.VSync, applies: true);
         world.HoldWindowClose(true);
+
+        // Its log on disk as well, in the player's data folder, and an exception nothing caught written there before
+        // .NET ends the process: what a player sends the game's maker when it crashed. Not on a page, which has no
+        // files to keep it in.
+        if (!OperatingSystem.IsBrowser() && world.Preferences.Folder is { } data)
+        {
+            SessionLog.CatchUnhandled("game");
+            try
+            {
+                SessionLog.Begin(Path.Combine(data, LogsFolder), "player", $"{title} {player.Version}, AbyssEngine {EngineVersion.Current}");
+            }
+            catch (Abyss.Native.AbyssException refused)
+            {
+                Log.Write(LogSeverity.Warning, Source, $"the game's log is not kept on disk: {refused.Message}");
+            }
+        }
 
         // Its packages, each a folder of its packages folder: a path in one is read from there.
         IReadOnlyList<InstalledPackage> packages = GamePackages.PutInto(world, start.Home, problem => Log.Write(LogSeverity.Warning, Source, problem));
@@ -477,6 +496,8 @@ public static class Player
             schedule.Stop();
         }
 
+        // Ended well, so the next start finds no session gone without ending.
+        SessionLog.End();
         return exit;
     }
 

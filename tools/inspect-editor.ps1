@@ -1042,6 +1042,19 @@ function Start-Editor([string]$Tag, [string[]]$Arguments = @(), [string]$Title =
     $errors = Join-Path (Split-Path -Parent $Shot) "stderr-$Tag.txt"
     $output = Join-Path (Split-Path -Parent $Shot) "stdout-$Tag.txt"
 
+    # The markers of editors this killed, which would open the next with the crash report over
+    # everything. One an editor still running holds open cannot be opened alone, and is left.
+    $logs = Join-Path $env:LOCALAPPDATA 'AbyssEngine\Logs'
+    if (Test-Path $logs) {
+        foreach ($marker in Get-ChildItem $logs -Filter 'editor-*.session') {
+            try {
+                [System.IO.File]::Open($marker.FullName, 'Open', 'ReadWrite', 'None').Dispose()
+                Remove-Item $marker.FullName -ErrorAction SilentlyContinue
+            }
+            catch [System.IO.IOException] { }
+        }
+    }
+
     Write-Host "running $exe ($Tag) $($Arguments -join ' ')"
     if ($Arguments.Count -gt 0) {
         $process = Start-Process $exe -ArgumentList $Arguments -PassThru -RedirectStandardError $errors -RedirectStandardOutput $output

@@ -2229,6 +2229,7 @@ internal sealed partial class Panels
         SceneChangedShown = false;
         PrefabQuestionShown = false;
         AboutShown = false;
+        CrashReportShown = false;
         _pickerDrawn = false;
         PickerDrawn = null;
         _viewDrawn = false;
@@ -2366,6 +2367,7 @@ internal sealed partial class Panels
         Guarded("Prefab question", DrawPrefabQuestion);
         Guarded("Localized question", DrawLocalizedQuestion);
         Guarded("About", DrawAbout);
+        Guarded("Crash report", DrawCrashReport);
 
         // A picker whose color was not drawn — the section folded, another entity picked — closes,
         // keeping what was picked.
@@ -2869,6 +2871,19 @@ internal sealed partial class Panels
             }
 
             Placed(_menuItems, "Help/Scripting API");
+            ImGui.Separator();
+            if (Menus.Item("Report a Bug", Icons.Bug))
+            {
+                _editor.CrashReport.ReportBug();
+            }
+
+            Placed(_menuItems, "Help/Report a Bug");
+            if (Menus.Item("Show Log Folder", Icons.FolderOpen))
+            {
+                _editor.CrashReport.ShowLogFolder();
+            }
+
+            Placed(_menuItems, "Help/Show Log Folder");
             ImGui.Separator();
             if (Menus.Item("About", Icons.Info))
             {

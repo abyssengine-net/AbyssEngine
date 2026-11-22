@@ -98,6 +98,11 @@ pub fn install() {
                     message: said.map(str::to_owned),
                     location: location.to_string(),
                 });
+                drop(raised);
+
+                // Written to the session's log and flushed, with its stack, where one is begun:
+                // what is said of it after may never be, where it ends the process.
+                crate::session::panicked(said, &location.to_string());
             }
 
             previous(info);

@@ -144,6 +144,20 @@ internal static partial class Program
             return 0;
         }
 
+        // What the editor says written to a file too from here on, so a crash leaves what led to it behind,
+        // and the last session that never ended offered as a report once the editor is open. Not sooner:
+        // which native library the engine is, the editor's or the game's, is decided by the game's build.
+        SessionLog.CatchUnhandled(LogSource);
+        IReadOnlyList<EndedSession> ended = [];
+        try
+        {
+            ended = SessionLog.Begin(CrashReportViewModel.LogFolder, CrashReportViewModel.LogName, Title);
+        }
+        catch (AbyssException refused)
+        {
+            said.Add((LogSeverity.Warning, $"the editor's log is not written to a file: {refused.Message}"));
+        }
+
         // The game's assets and scripts, even when it did not build: its scenes and its files are
         // still there, and a scene naming a component that did not build says so when it is opened.
         Host.OpenGame(game);
@@ -172,6 +186,7 @@ internal static partial class Program
 
         if (stopping.IsCancellationRequested)
         {
+            SessionLog.End();
             return 0;
         }
 
@@ -858,6 +873,16 @@ internal static partial class Program
         // Help ▸ About: what the engine says of itself, and its links in the browser.
         editor.About.AskEngine = world.About;
         editor.About.Browse += address => OpenInBrowser(notice, address);
+
+        // The last session that never ended, offered as a report; and Help ▸ Report a Bug and Show Log Folder.
+        editor.CrashReport.AskEngine = world.About;
+        editor.CrashReport.Browse += address => OpenInBrowser(notice, address);
+        editor.CrashReport.RevealRequested += path => Reveal(notice, path);
+        editor.CrashReport.OpenFolderRequested += folder => OpenFolder(notice, folder);
+        if (ended.Count > 0)
+        {
+            editor.CrashReport.Offer(ended[^1]);
+        }
 
         // Help ▸ Manual, a component's ? and F1: the manual's pages in the browser, a C# component's as it names one.
         editor.Manual.Browse += address => OpenInBrowser(notice, address);
@@ -1770,9 +1795,11 @@ internal static partial class Program
 
         // Quit, the open scene's changes were asked about, so its backup goes; stopped by a panic, the
         // backup being written is finished, to be restored as the scene opens again.
+        // And its session ended well, so the next is not told it crashed; stopped by a panic, it is.
         if (quitting)
         {
             backups?.Forget();
+            SessionLog.End();
         }
         else
         {

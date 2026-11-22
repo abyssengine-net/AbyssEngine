@@ -251,7 +251,7 @@ schedule.AddFlow("Moons", static async flow =>
 });
 ```
 
-A flow waits with `NextFrame`, `Seconds`, `Until`, `Loaded` and `Unloaded`. Code after an `await` runs on the engine thread, even when what it awaited, such as a web request, ran elsewhere.
+A flow waits with `NextFrame`, `Seconds`, `Until`, `Loaded` and `Unloaded`. Code after an `await` runs on the engine thread, even when what it awaited, such as a web request, ran elsewhere. Waiting for a task with `.Result` or `.Wait()` freezes the game, so it's build error `ABYSS044`. See [A frozen frame](../editor/logs-and-crash-reports.md#a-frozen-frame).
 
 A plugin can also implement these hooks:
 

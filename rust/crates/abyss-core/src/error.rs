@@ -302,6 +302,9 @@ pub enum AbyssError {
     /// not among the languages, a language the game does not have, or strings not in the form they
     /// are read in; see `crate::localization`.
     InvalidStrings(String),
+    /// A session that could not be begun on disk: its folder, its log or its marker could not be
+    /// made; the message says which and why. See `crate::session`.
+    InvalidSession(String),
     /// An entry point only the editor calls, called in a game's executable, which is built without
     /// what it does; see `abyss-macros`. Names the entry point.
     NotInBuiltGame(&'static str),
@@ -441,6 +444,7 @@ impl AbyssError {
             Self::InvalidScreenshot(_) => -94,
             Self::InvalidRecording(_) => -95,
             Self::InvalidStrings(_) => -100,
+            Self::InvalidSession(_) => -101,
             Self::AppIsDriving => -28,
             Self::AppExited => -29,
             Self::Panic => -99,
@@ -705,6 +709,7 @@ impl fmt::Display for AbyssError {
             Self::InvalidScreenshot(why) => write!(f, "{why}"),
             Self::InvalidRecording(why) => write!(f, "{why}"),
             Self::InvalidStrings(why) => write!(f, "{why}"),
+            Self::InvalidSession(why) => write!(f, "{why}"),
             Self::InvalidAudio(why) => write!(f, "{why}"),
             Self::InvalidSortingLayers(why) => write!(f, "{why}"),
             Self::InvalidInputActions(why) => write!(f, "{why}"),

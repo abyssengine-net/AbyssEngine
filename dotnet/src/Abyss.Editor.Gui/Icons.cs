@@ -85,6 +85,9 @@ public static class Icons
     /// <summary>Phosphor's <c>box-arrow-up</c>, a box with an arrow coming out of it, for unpacking an instance of a prefab.</summary>
     public const string BoxArrowUp = "\uEE54";
 
+    /// <summary>Phosphor's <c>bug</c>, for Help \u25B8 Report a Bug.</summary>
+    public const string Bug = "\uE5F4";
+
     /// <summary>Phosphor's <c>camera</c>, for the Game panel's screenshot.</summary>
     public const string Camera = "\uE10E";
 

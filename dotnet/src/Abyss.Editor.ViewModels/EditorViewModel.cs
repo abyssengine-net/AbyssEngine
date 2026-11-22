@@ -515,6 +515,7 @@ public sealed class EditorViewModel : ObservableObject
         Services = new OnlineProjectViewModel(() => Account);
         LargeFiles = new LargeFilesViewModel(VersionControl, Services);
         CloudBuilds = new CloudBuildViewModel(() => Account, Services);
+        CrashReport = new CrashReportViewModel(() => Account);
 
         // And every asset of the game written into the pack a built game reads, from all three.
         Pack = new PackBuilder(engine, Project, Textures, Models, Variants)
@@ -961,6 +962,9 @@ public sealed class EditorViewModel : ObservableObject
 
     /// <summary>The manual at this editor's version: Help ▸ Manual and Scripting API, a component's <b>?</b>, and F1.</summary>
     public ManualViewModel Manual { get; } = new();
+
+    /// <summary>The report offered as the editor opens after a session that never ended, and Help ▸ Report a Bug and Show Log Folder.</summary>
+    public CrashReportViewModel CrashReport { get; }
 
     /// <summary>
     /// What a person sets of the editor itself, Edit ▸ Preferences: where the package registry is.
@@ -1963,6 +1967,7 @@ public sealed class EditorViewModel : ObservableObject
         Build.Pump();
         BuildSettings.Pump();
         Account.Pump();
+        CrashReport.Pump();
         Packages.Store.Pump();
         Particles.Pump(Hierarchy.PickedIds, Play.IsPlaying);
 

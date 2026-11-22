@@ -274,6 +274,9 @@ internal sealed partial class Panels
             [
                 new() { Title = "Manual", Symbol = "book", Shortcut = "F1", Answered = true, Act = _editor.Manual.OpenManual },
                 new() { Title = "Scripting API", Symbol = "chevron.left.forwardslash.chevron.right", Act = _editor.Manual.OpenScriptingApi },
+                NativeItem.Separator,
+                new() { Title = "Report a Bug", Symbol = "ladybug", Act = _editor.CrashReport.ReportBug },
+                new() { Title = "Show Log Folder", Symbol = "doc.text.magnifyingglass", Act = _editor.CrashReport.ShowLogFolder },
             ],
         };
 

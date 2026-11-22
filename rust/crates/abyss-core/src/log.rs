@@ -423,7 +423,9 @@ pub fn write(severity: Severity, target: &str, message: &str) {
                 .build(),
         ),
         Capture::Elsewhere => {
-            ring().push(severity, target, message.to_owned(), now());
+            let unix_ms = now();
+            ring().push(severity, target, message.to_owned(), unix_ms);
+            crate::session::append(severity, target, message, unix_ms);
         }
     }
 }
@@ -455,7 +457,11 @@ impl<S: Subscriber> Layer<S> for Keep {
         let mut text = Text::default();
         event.record(&mut text);
 
-        ring().push(Severity::of(metadata.level()), metadata.target(), text.finish(), now());
+        // And to the session's file, where one is begun (`crate::session`); not while the ring is
+        // held, so the two locks are never held together.
+        let (severity, unix_ms, message) = (Severity::of(metadata.level()), now(), text.finish());
+        crate::session::append(severity, metadata.target(), &message, unix_ms);
+        ring().push(severity, metadata.target(), message, unix_ms);
     }
 }
 

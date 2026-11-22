@@ -7,7 +7,7 @@ namespace Abyss.Editor.App.Tests;
 
 /// <summary>
 /// The windows of their own and the questions: Build Settings, Project Settings, the version and
-/// restart questions, and Help ▸ About.
+/// restart questions, Help ▸ About, and the report of a session that never ended.
 /// </summary>
 public sealed partial class PanelsTests
 {
@@ -286,6 +286,57 @@ public sealed partial class PanelsTests
         Settle(gui, panels);
         Assert.False(editor.About.IsOpen);
         Assert.False(panels.AboutShown);
+    }
+
+    /// <summary>
+    /// A session that never ended is offered over the editor, what is sent shown with it: Show Log File shows its log,
+    /// Escape is Don't Send, and offered again, Don't Send closes it too.
+    /// </summary>
+    [Fact]
+    public void ASessionThatNeverEndedIsOfferedAsAReport()
+    {
+        using World world = Painting();
+        using GuiRuntime gui = Start(world);
+        var editor = new EditorViewModel(new Nowhere());
+        var panels = new Panels(editor);
+        string folder = Directory.CreateTempSubdirectory("abyss-crash-report-").FullName;
+        try
+        {
+            string log = Path.Combine(folder, "editor-2026-11-22-09-12-55.log");
+            File.WriteAllText(log, "AbyssEngine 0.6.1 on windows x86_64\nthe last line before it closed\n");
+            var ended = new EndedSession(log, "AbyssEngine 0.6.1", DateTimeOffset.UtcNow, Froze: false);
+            List<string> revealed = [];
+            editor.CrashReport.RevealRequested += revealed.Add;
+            Settle(gui, panels);
+
+            editor.CrashReport.Offer(ended);
+            Settle(gui, panels);
+            Assert.True(panels.CrashReportShown);
+            Assert.NotNull(panels.PlaceOfCrashReport("note"));
+            Assert.NotNull(panels.PlaceOfCrashReport("log"));
+            Assert.NotNull(panels.PlaceOfCrashReport("send"));
+
+            Click(gui, panels, Middle(panels.PlaceOfCrashReport("show-log")));
+            Assert.Equal([log], revealed);
+
+            Press(gui, panels, Key.Escape);
+            Settle(gui, panels);
+            Assert.False(editor.CrashReport.IsOpen);
+            Assert.False(panels.CrashReportShown);
+
+            editor.CrashReport.Offer(ended);
+            Settle(gui, panels);
+            Assert.True(panels.CrashReportShown);
+            Click(gui, panels, Middle(panels.PlaceOfCrashReport("dont-send")));
+            Settle(gui, panels);
+            Assert.False(editor.CrashReport.IsOpen);
+            Assert.False(panels.CrashReportShown);
+            Assert.Equal(CrashReportState.Asking, editor.CrashReport.State);
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
+        }
     }
 
     /// <summary>

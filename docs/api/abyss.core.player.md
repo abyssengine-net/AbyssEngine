@@ -184,6 +184,14 @@ The layers of the game at `home`: its `settings/layers.json`, Default alone wher
 
 ## Constants
 
+### LogsFolder
+
+```csharp
+public const string LogsFolder = "logs"
+```
+
+The folder in the player's data folder that a built game's log files go in, one per run; see [`SessionLog`](abyss.core.sessionlog.md).
+
 ### ProjectKey
 
 ```csharp

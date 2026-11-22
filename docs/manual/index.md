@@ -19,7 +19,7 @@ Abyss is a game engine built on Bevy. You write your game in C#, add Rust where 
 
 ## The editor
 
-[Hierarchy](editor/hierarchy.md), [Inspector](editor/inspector.md), [Scene view](editor/scene-view.md), [Project panel](editor/project-panel.md), [Game view](editor/game-view.md), [Profiler](editor/profiler.md), [Version Control](editor/version-control.md), [Online projects](editor/online-projects.md).
+[Hierarchy](editor/hierarchy.md), [Inspector](editor/inspector.md), [Scene view](editor/scene-view.md), [Project panel](editor/project-panel.md), [Game view](editor/game-view.md), [Profiler](editor/profiler.md), [Logs and crash reports](editor/logs-and-crash-reports.md), [Version Control](editor/version-control.md), [Online projects](editor/online-projects.md).
 
 ## Making a game
 

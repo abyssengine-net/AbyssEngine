@@ -429,6 +429,8 @@ impl AbyssWorld {
         crate::input::actions::install(&mut app);
         // Where a player's own data is kept, none until a game or an editor says.
         crate::preferences::install(&mut app);
+        // When each frame begins and ends, which the session's watchdog reads; see `crate::session`.
+        crate::session::install(&mut app);
         // How many frames a second are drawn, and no more than a game caps them at.
         crate::display::install(&mut app);
         // The project's layers, and every camera's mask of them: before a camera is made, as a

@@ -982,6 +982,8 @@ mod input;
 pub use input::*;
 mod preferences;
 pub use preferences::*;
+mod session;
+pub use session::*;
 mod ui;
 pub use ui::*;
 mod capture;

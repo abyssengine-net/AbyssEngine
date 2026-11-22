@@ -130,6 +130,7 @@ pub mod scene_lighting;
 pub mod scene_sky;
 #[cfg(feature = "editor")]
 pub mod seen;
+pub mod session;
 pub mod shading;
 pub mod shapes;
 pub mod sky;

@@ -856,6 +856,12 @@
           "summary": "A window a plugin gave the editor: in the Window menu at its path — under the plugin's package's name, the game's own first — opened in a window of its own and drawn as it says; see Schedule.EditorWindow."
         },
         {
+          "page": "abyss.core.endedsession",
+          "title": "EndedSession",
+          "kind": "Record",
+          "summary": "An earlier run that didn't end normally: its process crashed, froze, or was ended from outside."
+        },
+        {
           "page": "abyss.core.engineabout",
           "title": "EngineAbout",
           "kind": "Record",
@@ -2588,6 +2594,12 @@
           "title": "Services",
           "kind": "Class",
           "summary": "The objects a game keeps that are no data of the ECS's — a web client, a save system, a store's SDK — one of each type, found by the type: World.Services."
+        },
+        {
+          "page": "abyss.core.sessionlog",
+          "title": "SessionLog",
+          "kind": "Class",
+          "summary": "Writes the log to a file for this run, and finds the earlier runs that didn't end normally."
         },
         {
           "page": "abyss.core.settingsimage",

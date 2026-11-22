@@ -316,6 +316,15 @@ internal static class Diagnostics
         defaultSeverity: DiagnosticSeverity.Error,
         isEnabledByDefault: true);
 
+    /// <summary>A game's or a package's code blocking on a task on the engine thread, which a task resuming there never lets finish.</summary>
+    internal static readonly DiagnosticDescriptor TaskBlockedOn = new(
+        id: "ABYSS044",
+        title: "A task is blocked on rather than awaited",
+        messageFormat: "{0} blocks the engine thread until the task finishes, and a task that resumes on the engine thread then never does: the game freezes; await the task instead, which costs nothing once it has finished",
+        category: Category,
+        defaultSeverity: DiagnosticSeverity.Error,
+        isEnabledByDefault: true);
+
     /// <summary>A game's or a package's code loading an asset by a string, or making a key of one, where it loads by the key the build writes.</summary>
     internal static readonly DiagnosticDescriptor LoadedByAString = new(
         id: "ABYSS026",

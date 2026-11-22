@@ -225,6 +225,9 @@ public static class AbyssStatus
     /// <summary>A game's languages or strings that cannot be used: a code that is no language's, a default not among the languages, a language the game does not have, or strings not in the form they are read in; the message says which.</summary>
     public const int InvalidStrings = -100;
 
+    /// <summary>A session that could not be begun on disk: its folder, its log or its marker could not be made; the message says which and why.</summary>
+    public const int InvalidSession = -101;
+
     /// <summary>Vertex data could not describe a mesh; the message says how.</summary>
     public const int InvalidMesh = -34;
 
@@ -1563,6 +1566,31 @@ public static unsafe partial class AbyssFfi
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial int abyss_preferences_folder(nint world, byte* outText, uint capacity, uint* outWritten, uint* outHas);
+
+    /// <summary>Begins the process's session on disk in a folder: its log file, named by <paramref name="name"/>, and its marker.</summary>
+    [LibraryImport(Library, StringMarshalling = StringMarshalling.Utf8)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int abyss_session_begin(string folder, string name, string version, uint keep);
+
+    /// <summary>The sessions the begun one found had never ended, a line each, as UTF-8, copied where <paramref name="capacity"/> holds them; their length.</summary>
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int abyss_session_ended(byte* outText, uint capacity, uint* outWritten);
+
+    /// <summary>The session's log file as UTF-8, copied where <paramref name="capacity"/> holds it; its length, none while no session is begun.</summary>
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int abyss_session_log(byte* outText, uint capacity, uint* outWritten);
+
+    /// <summary>Writes what the session's log holds unwritten to its file now.</summary>
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int abyss_session_flush();
+
+    /// <summary>Ends the process's session well: its marker deleted.</summary>
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int abyss_session_end();
 
     /// <summary>Writes bytes as a player's file, whole or not at all.</summary>
     [LibraryImport(Library, StringMarshalling = StringMarshalling.Utf8)]

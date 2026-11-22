@@ -79,6 +79,17 @@ public sealed partial class PanelsTests
         Assert.Equal(
             [new Uri($"https://abyssengine.net/docs/{EngineVersion.Current}/manual"), new Uri($"https://abyssengine.net/docs/{EngineVersion.Current}/api")],
             browsed);
+
+        // And Report a Bug's form, and the editor's log folder.
+        List<string> opened = [];
+        editor.CrashReport.Browse += browsed.Add;
+        editor.CrashReport.OpenFolderRequested += opened.Add;
+        Click(gui, panels, Center(Assert.NotNull(panels.PlaceOfMenuItem("Help"))));
+        Click(gui, panels, Center(Assert.NotNull(panels.PlaceOfMenuItem("Help/Report a Bug"))));
+        Click(gui, panels, Center(Assert.NotNull(panels.PlaceOfMenuItem("Help"))));
+        Click(gui, panels, Center(Assert.NotNull(panels.PlaceOfMenuItem("Help/Show Log Folder"))));
+        Assert.Equal(CrashReportViewModel.BugPage(EngineVersion.Current), browsed[^1]);
+        Assert.Equal([CrashReportViewModel.LogFolder], opened);
     }
 
     /// <summary>
@@ -173,12 +184,18 @@ public sealed partial class PanelsTests
         IReadOnlyList<NativeItem> bar = panels.NativeMenuBar();
         NativeItem help = bar[^1];
         Assert.Equal(("Help", true), (help.Title, help.IsHelp));
-        Assert.Equal(["Manual", "Scripting API"], help.Items!.Select(item => item.Title));
+        Assert.Equal(["Manual", "Scripting API", string.Empty, "Report a Bug", "Show Log Folder"], help.Items!.Select(item => item.Title));
 
+        List<string> opened = [];
+        editor.CrashReport.Browse += browsed.Add;
+        editor.CrashReport.OpenFolderRequested += opened.Add;
         panels.Choose(Native(bar, "Help", "Manual").Act!);
         panels.Choose(Native(bar, "Help", "Scripting API").Act!);
+        panels.Choose(Native(bar, "Help", "Report a Bug").Act!);
+        panels.Choose(Native(bar, "Help", "Show Log Folder").Act!);
         Settle(gui, panels);
-        Assert.Equal([ManualViewModel.AddressOf(ManualViewModel.Home), ManualViewModel.AddressOf(ManualViewModel.ScriptingApi)], browsed);
+        Assert.Equal([ManualViewModel.AddressOf(ManualViewModel.Home), ManualViewModel.AddressOf(ManualViewModel.ScriptingApi), CrashReportViewModel.BugPage(EngineVersion.Current)], browsed);
+        Assert.Equal([CrashReportViewModel.LogFolder], opened);
 
         Assert.Equal(new NativeShortcut(((char)0xF704).ToString(), NativeKeys.None), NativeShortcut.Parse("F1"));
         Assert.Equal(new NativeShortcut(((char)0xF70F).ToString(), NativeKeys.Shift), NativeShortcut.Parse("Shift+F12"));
