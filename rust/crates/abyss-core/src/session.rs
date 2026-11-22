@@ -43,7 +43,15 @@ use std::io::{self, BufWriter, Read, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicI64, Ordering};
 use std::sync::{Mutex, MutexGuard, PoisonError, TryLockError};
-use std::time::{Duration, Instant};
+use std::time::Duration;
+#[cfg(not(target_arch = "wasm32"))]
+use std::time::{SystemTime, UNIX_EPOCH};
+
+use bevy_platform::time::Instant;
+// The page's clock in a browser, where the standard library's panics: "time not implemented on
+// this platform".
+#[cfg(target_arch = "wasm32")]
+use web_time::{SystemTime, UNIX_EPOCH};
 
 use bevy_app::{App, First, Last};
 use bevy_ecs::schedule::IntoScheduleConfigs;
@@ -284,12 +292,17 @@ fn write_line(
     }
 }
 
-/// The frame marks the watchdog reads, in every world: cheap enough not to be a choice. Each
-/// touches an atomic and no data of the world's, so goes in any order with any other system, an
-/// exclusive one's included.
+/// The frame marks the watchdog reads, in every world but a page's, which has no watchdog: cheap
+/// enough not to be a choice. Each touches an atomic and no data of the world's, so goes in any
+/// order with any other system, an exclusive one's included.
 pub(crate) fn install(app: &mut App) {
-    app.add_systems(First, frame_began.ambiguous_with_all());
-    app.add_systems(Last, frame_ended.ambiguous_with_all());
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        app.add_systems(First, frame_began.ambiguous_with_all());
+        app.add_systems(Last, frame_ended.ambiguous_with_all());
+    }
+    #[cfg(target_arch = "wasm32")]
+    let _ = app;
 }
 
 fn frame_began() {
@@ -473,8 +486,8 @@ fn is_session_file(path: &Path, name: &str, extension: &str) -> bool {
 }
 
 fn now_ms() -> i64 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
         .map_or(0, |since| i64::try_from(since.as_millis()).unwrap_or(i64::MAX))
 }
 
