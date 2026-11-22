@@ -222,7 +222,7 @@ public abstract partial class GameCode
 
 public sealed unsafe partial class World
 {
-    /// <summary>The version of the players' bindings file this build writes, and the newest it reads.</summary>
+    /// <summary>The version of the players' bindings file this build writes and reads.</summary>
     private const int BindingsVersion = 1;
 
     private const string BindingsFile = Preferences.InputBindingsName + ".json";

@@ -93,7 +93,7 @@ public sealed class SceneImageTests : IDisposable
     /// </summary>
     private const string Pyramids = """
         {
-          "abyssScene": 9,
+          "abyssScene": 14,
           "assets": [
             { "name": "Cube", "kind": "mesh" },
             { "name": "red", "kind": "material", "color": [1, 0, 0, 1], "roughness": 0.25 }
@@ -208,7 +208,7 @@ public sealed class SceneImageTests : IDisposable
     {
         SceneDocument document = SceneJson.Parse("""
             {
-              "abyssScene": 9,
+              "abyssScene": 14,
               "entities": [
                 { "id": 1, "name": "Panel", "components": { "Node": { "aspect_ratio": 1.5, "width": { "Px": 10.0 } } } }
               ]
@@ -240,7 +240,7 @@ public sealed class SceneImageTests : IDisposable
     {
         SceneDocument document = SceneJson.Parse("""
             {
-              "abyssScene": 9,
+              "abyssScene": 14,
               "entities": [
                 { "id": 1, "name": "Panel", "components": { "Node": { "width": 320.0 } } }
               ]
@@ -365,8 +365,8 @@ public sealed class SceneImageTests : IDisposable
     }
 
     /// <summary>
-    /// What is not an image this build reads is refused, saying why: another file, a later version,
-    /// one cut short, and one naming a parent it does not hold.
+    /// What is not an image this build reads is refused, saying why: another file, a later version or
+    /// an earlier one, one cut short, and one naming a parent it does not hold.
     /// </summary>
     [Fact]
     public void WhatIsNotAnImageIsRefused()
@@ -380,6 +380,9 @@ public sealed class SceneImageTests : IDisposable
         byte[] later = [.. bytes];
         BinaryPrimitives.WriteInt32LittleEndian(later.AsSpan(8), SceneImage.CurrentVersion + 1);
         Assert.Contains($"version {SceneImage.CurrentVersion + 1}", Refused(later), StringComparison.Ordinal);
+        byte[] earlier = [.. bytes];
+        BinaryPrimitives.WriteInt32LittleEndian(earlier.AsSpan(8), SceneImage.CurrentVersion - 1);
+        Assert.Contains($"version {SceneImage.CurrentVersion - 1} and this build reads version {SceneImage.CurrentVersion} alone", Refused(earlier), StringComparison.Ordinal);
 
         Assert.Contains("cut short", Refused(bytes[..^1]), StringComparison.Ordinal);
 

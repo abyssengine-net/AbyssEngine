@@ -174,7 +174,7 @@ public sealed class StringTable
     /// <summary>A string table's file extension.</summary>
     public const string Extension = ".strings";
 
-    /// <summary>The version of the file this build writes, and the newest it reads.</summary>
+    /// <summary>The version of the file this build writes and reads.</summary>
     public const int CurrentVersion = 1;
 
     /// <summary>The argument an entry's plural forms are picked by where it names none.</summary>

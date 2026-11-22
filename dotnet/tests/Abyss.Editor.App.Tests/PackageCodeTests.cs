@@ -156,12 +156,10 @@ public sealed class PackageCodeTests : IDisposable
     [Fact]
     public void APackagesCodeIsAnAssemblyOfItsOwnRegisteredBeforeTheGames()
     {
-        // Projects an older build wrote: into the game's obj, and into the package's folder named
-        // by the id and by a namespace since changed; and one a person wrote, which is theirs.
+        // Projects written into the package's folder named by the id and by a namespace since
+        // changed; and one a person wrote, which is theirs.
         string demos = Path.Combine(_game, "packages", "acme.demo");
         string leftBy = Path.Combine(_game, "obj", "packages", "acme.demo");
-        Directory.CreateDirectory(leftBy);
-        File.WriteAllText(Path.Combine(leftBy, "Acme.Demo.csproj"), "<Project />");
         File.WriteAllText(Path.Combine(demos, "acme.demo.csproj"), "<!-- The C# of the package acme.demo, as a project of its own: written by the engine from the -->");
         File.WriteAllText(Path.Combine(demos, "Acme.Older.csproj"), "<!-- The C# of the package acme.demo, as a project of its own: written by the engine from the -->");
         File.WriteAllText(Path.Combine(demos, "Mine.csproj"), "<Project />");
@@ -172,7 +170,6 @@ public sealed class PackageCodeTests : IDisposable
         // Each in its package's folder named as its namespace is, beside nothing of its build.
         Assert.Equal(["Acme.Demo.csproj", "Mine.csproj"], Directory.GetFiles(demos, "*.csproj").Select(Path.GetFileName).Order(StringComparer.Ordinal));
         File.Delete(Path.Combine(demos, "Mine.csproj"));
-        Assert.Empty(Directory.GetFiles(leftBy, "*.csproj"));
         Assert.False(Directory.Exists(Path.Combine(demos, "obj")) || Directory.Exists(Path.Combine(demos, "bin")), "what building it leaves is in the game's obj");
         Assert.True(File.Exists(Path.Combine(leftBy, "obj", "project.assets.json")));
         string demo = File.ReadAllText(Path.Combine(demos, "Acme.Demo.csproj"));

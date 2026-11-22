@@ -1727,16 +1727,8 @@ public sealed unsafe partial class World : IDisposable
 
         foreach ((Type type, uint id) in _registered.OrderBy(pair => pair.Value))
         {
-            // Its struct's own name too, where it is named in full, Abyss.Orbit.Wobble, as a game's
-            // component is: what it was called before, which a scene written then finds it by
-            // where no other has that name.
-            IEnumerable<string> former = System.Reflection.CustomAttributeExtensions.GetCustomAttributes<FormerlySerializedAsAttribute>(type, inherit: false)
-                .Select(said => said.OldName);
-            if (NameOf(new ComponentId(id)) is { } named && named.EndsWith("." + type.Name, StringComparison.Ordinal))
-            {
-                former = former.Append(type.Name);
-            }
-            foreach (string? old in former)
+            foreach (string? old in System.Reflection.CustomAttributeExtensions.GetCustomAttributes<FormerlySerializedAsAttribute>(type, inherit: false)
+                .Select(said => said.OldName))
             {
                 if (string.IsNullOrEmpty(old))
                 {

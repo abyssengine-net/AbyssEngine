@@ -100,7 +100,7 @@ fn a_file_names_what_it_names_by_identity_as_well() {
     let mut file = MaterialFile::parse(
         "glow.mat",
         &json!({
-            "abyssMaterial": 1,
+            "abyssMaterial": 2,
             "shader": "shaders/glow.wgsl",
             "textures": { "base_texture": "textures/stone.png", "detail": "textures/lost.png" },
             "ids": { "gone": STONE, "detail": unknown },
@@ -175,11 +175,11 @@ fn an_identity_the_index_knows_wins_over_the_path() {
     assert!(text.contains("\"shader\": \"shaders/glow.wgsl\""), "{text}");
     assert!(text.contains(&format!("\"shader\": \"{GLOW_ID}\"")), "{text}");
 
-    // And a file written before identities is given them as it is written again.
+    // And a file naming its images by path alone is given their identities as it is written again.
     write(
         &root,
         "plain.mat",
-        json!({ "abyssMaterial": 1, "textures": { "base_color": "textures/stone.png" } }),
+        json!({ "abyssMaterial": 2, "textures": { "base_color": "textures/stone.png" } }),
     );
     let plain = world.load_material("materials/plain.mat").unwrap();
     let text = world.material_file_text(plain).unwrap();

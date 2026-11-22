@@ -455,18 +455,17 @@ public sealed class ImportSettingsTests : IDisposable
         Assert.True(database.SettingsOf("textures/checker.png").SaysNothing);
     }
 
-    /// <summary>A version 1 sidecar keeps its identity and reports that nothing was said.</summary>
+    /// <summary>A sidecar that says only an identity keeps it and reports that nothing was said.</summary>
     /// <remarks>
     /// <b>And is not rewritten on the way past.</b> A scan that edits every file it looks at is a
     /// scan nobody can run against a project they do not own.
     /// </remarks>
     [Fact]
-    public void AnOlderSidecarStillWorksAndIsLeftAlone()
+    public void ASidecarOfAnIdentityAloneSaysNothingAndIsLeftAlone()
     {
         Write("models/pyramid.gltf");
-        Write(
-            "models/pyramid.gltf.abyss",
-            """{ "version": 1, "guid": "0123456789abcdef0123456789abcdef" }""");
+        const string said = """{ "version": 3, "guid": "0123456789abcdef0123456789abcdef" }""";
+        Write("models/pyramid.gltf.abyss", said);
 
         AssetDatabase database = AssetDatabase.Open(_root);
 
@@ -475,11 +474,7 @@ public sealed class ImportSettingsTests : IDisposable
             AssetGuid.Parse("0123456789abcdef0123456789abcdef"),
             database.IdOf("models/pyramid.gltf"));
         Assert.True(database.SettingsOf("models/pyramid.gltf").SaysNothing);
-
-        Assert.Contains(
-            "\"version\": 1",
-            Sidecar("models/pyramid.gltf"),
-            StringComparison.Ordinal);
+        Assert.Equal(said, Sidecar("models/pyramid.gltf"));
     }
 
     /// <summary>
@@ -497,7 +492,7 @@ public sealed class ImportSettingsTests : IDisposable
             "textures/checker.png.abyss",
             """
             {
-              "version": 2,
+              "version": 3,
               "guid": "0123456789abcdef0123456789abcdef",
               "import": { "filter": "anisotropic", "color": "linear" }
             }
@@ -683,23 +678,23 @@ public sealed class ImportSettingsTests : IDisposable
     }
 
     /// <summary>
-    /// A version 2 sidecar's filters, named before version 3 named them anew, are read as the two
-    /// they were: nearest as Point and linear as Bilinear; a size or a count out of its range is
-    /// nothing said, and said in the notes.
+    /// A filter is read by its name, and one this build does not name — <c>linear</c> — is the default, and said; a
+    /// size or a count out of its range is nothing said, and said in the notes.
     /// </summary>
     [Fact]
-    public void AnOlderSidecarIsReadByWhatItsWordsMeant()
+    public void ASidecarIsReadByWhatItsWordsMean()
     {
         Write("textures/a.png");
-        Write("textures/a.png.abyss", """{ "version": 2, "guid": "0123456789abcdef0123456789abcdef", "import": { "filter": "nearest" } }""");
+        Write("textures/a.png.abyss", """{ "version": 3, "guid": "0123456789abcdef0123456789abcdef", "import": { "filter": "point" } }""");
         Write("textures/b.png");
-        Write("textures/b.png.abyss", """{ "version": 2, "guid": "1123456789abcdef0123456789abcdef", "import": { "filter": "linear", "maxSize": 1000, "aniso": 40 } }""");
+        Write("textures/b.png.abyss", """{ "version": 3, "guid": "1123456789abcdef0123456789abcdef", "import": { "filter": "linear", "maxSize": 1000, "aniso": 40 } }""");
 
         AssetDatabase database = AssetDatabase.Open(_root);
 
         Assert.Equal(ImportFilter.Point, database.SettingsOf("textures/a.png").Filter);
         ImportSettings b = database.SettingsOf("textures/b.png");
-        Assert.Equal(ImportFilter.Bilinear, b.Filter);
+        Assert.Equal(ImportFilter.Default, b.Filter);
+        Assert.Contains(database.Notes, note => note.Contains("filter of 'linear'", StringComparison.Ordinal));
         Assert.Equal(0u, b.MaxSize);
         Assert.Equal(0u, b.Aniso);
         Assert.Contains(database.Notes, note => note.Contains("maxSize of 1000", StringComparison.Ordinal));

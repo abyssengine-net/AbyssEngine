@@ -1,5 +1,5 @@
 {
-  "abyssScene": 9,
+  "abyssScene": 14,
   "assets": [
     {
       "name": "Plane",
@@ -78,7 +78,7 @@
             "guid": "96aa87004ac946b18fa901e36cfe5fcb"
           }
         },
-        "Fox": {
+        "Abyss.Orbit.Fox": {
           "Every": 4
         }
       }
@@ -93,7 +93,7 @@
         "rotation.w": 0.98481
       },
       "components": {
-        "Swing": {
+        "Abyss.Orbit.Swing": {
           "Every": 2.5
         }
       }

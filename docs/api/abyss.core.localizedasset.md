@@ -209,4 +209,4 @@ A localized asset's extension.
 public const int CurrentVersion = 1
 ```
 
-The version of the file this build writes and reads up to.
+The version of the file this build writes and reads.

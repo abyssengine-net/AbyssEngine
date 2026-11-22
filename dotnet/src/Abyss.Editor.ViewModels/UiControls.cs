@@ -45,7 +45,7 @@ public static class UiControls
     /// </summary>
     public static NewEntity ImageOf(string name, string image) => NewEntity.Ui(name, "image", called => Document($$"""
         { "entities": [
-          { "name": {{Json(called)}}, "components": { "ImageNode": { "image": {{image}} }, "UiClasses": { "0": "image" } } }
+          { "name": {{Json(called)}}, "components": { "ImageNode": { "image": {{image}} }, "UiClasses": "image" } }
         ] }
         """), dropped: true);
 
@@ -67,63 +67,63 @@ public static class UiControls
     /// <summary>A panel: what holds other elements, in a column.</summary>
     public static NewEntity Panel { get; } = NewEntity.Ui("Panel", "panel", called => Document($$"""
         { "entities": [
-          { "name": {{Json(called)}}, "components": { "Node": { "flex_direction": "Column", "row_gap": { "Px": 12.0 }, "padding.left": { "Px": 24.0 }, "padding.right": { "Px": 24.0 }, "padding.top": { "Px": 24.0 }, "padding.bottom": { "Px": 24.0 } }, "UiClasses": { "0": "panel" } } }
+          { "name": {{Json(called)}}, "components": { "Node": { "flex_direction": "Column", "row_gap": { "Px": 12.0 }, "padding.left": { "Px": 24.0 }, "padding.right": { "Px": 24.0 }, "padding.top": { "Px": 24.0 }, "padding.bottom": { "Px": 24.0 } }, "UiClasses": "panel" } }
         ] }
         """));
 
     /// <summary>A line of text.</summary>
     public static NewEntity Text { get; } = NewEntity.Ui("Text", "text", called => Document($$"""
         { "entities": [
-          { "name": {{Json(called)}}, "components": { "Text": { "0": "Text" }, "UiClasses": { "0": "text" } } }
+          { "name": {{Json(called)}}, "components": { "Text": "Text", "UiClasses": "text" } }
         ] }
         """));
 
     /// <summary>An image, drawing none until one is given it.</summary>
     public static NewEntity Image { get; } = NewEntity.Ui("Image", "image", called => Document($$"""
         { "entities": [
-          { "name": {{Json(called)}}, "components": { "Node": { "width": { "Px": 128.0 }, "height": { "Px": 128.0 } }, "ImageNode": {}, "UiClasses": { "0": "image" } } }
+          { "name": {{Json(called)}}, "components": { "Node": { "width": { "Px": 128.0 }, "height": { "Px": 128.0 } }, "ImageNode": {}, "UiClasses": "image" } }
         ] }
         """));
 
     /// <summary>A button and its label.</summary>
     public static NewEntity Button { get; } = NewEntity.Ui("Button", "button", called => Document($$"""
         { "entities": [
-          { "name": {{Json(called)}}, "components": { "Node": { "justify_content": "Center", "align_items": "Center", "padding.left": { "Px": 28.0 }, "padding.right": { "Px": 28.0 }, "padding.top": { "Px": 10.0 }, "padding.bottom": { "Px": 10.0 } }, "Button": {}, "UiClasses": { "0": "button" } } },
-          { "name": "Label", "parent": 0, "components": { "Text": { "0": "Button" }, "UiClasses": { "0": "button-label" } } }
+          { "name": {{Json(called)}}, "components": { "Node": { "justify_content": "Center", "align_items": "Center", "padding.left": { "Px": 28.0 }, "padding.right": { "Px": 28.0 }, "padding.top": { "Px": 10.0 }, "padding.bottom": { "Px": 10.0 } }, "Button": {}, "UiClasses": "button" } },
+          { "name": "Label", "parent": 0, "components": { "Text": "Button", "UiClasses": "button-label" } }
         ] }
         """));
 
     /// <summary>A toggle: the row it is, its box and its label, so a click on the label turns it too.</summary>
     public static NewEntity Toggle { get; } = NewEntity.Ui("Toggle", "toggle", called => Document($$"""
         { "entities": [
-          { "name": {{Json(called)}}, "components": { "Node": { "align_items": "Center", "column_gap": { "Px": 14.0 } }, "Checkbox": {}, "UiClasses": { "0": "toggle" } } },
-          { "name": "Box", "parent": 0, "components": { "Node": { "width": { "Px": 28.0 }, "height": { "Px": 28.0 } }, "UiClasses": { "0": "toggle-box" } } },
-          { "name": "Label", "parent": 0, "components": { "Text": { "0": "Toggle" }, "UiClasses": { "0": "toggle-label" } } }
+          { "name": {{Json(called)}}, "components": { "Node": { "align_items": "Center", "column_gap": { "Px": 14.0 } }, "Checkbox": {}, "UiClasses": "toggle" } },
+          { "name": "Box", "parent": 0, "components": { "Node": { "width": { "Px": 28.0 }, "height": { "Px": 28.0 } }, "UiClasses": "toggle-box" } },
+          { "name": "Label", "parent": 0, "components": { "Text": "Toggle", "UiClasses": "toggle-label" } }
         ] }
         """));
 
     /// <summary>A slider: its rail, and its handle in a track as wide as the slider less the handle.</summary>
     public static NewEntity Slider { get; } = NewEntity.Ui("Slider", "slider", called => Document($$"""
         { "entities": [
-          { "name": {{Json(called)}}, "components": { "Node": { "width": { "Px": 240.0 }, "height": { "Px": 24.0 } }, "Slider": {}, "SliderValue": { "0": 0.5 }, "UiClasses": { "0": "slider" } } },
-          { "name": "Rail", "parent": 0, "components": { "Node": { "position_type": "Absolute", "left": { "Px": 0.0 }, "right": { "Px": 0.0 }, "top": { "Px": 9.0 }, "height": { "Px": 6.0 } }, "UiClasses": { "0": "slider-rail" } } },
+          { "name": {{Json(called)}}, "components": { "Node": { "width": { "Px": 240.0 }, "height": { "Px": 24.0 } }, "Slider": {}, "SliderValue": 0.5, "UiClasses": "slider" } },
+          { "name": "Rail", "parent": 0, "components": { "Node": { "position_type": "Absolute", "left": { "Px": 0.0 }, "right": { "Px": 0.0 }, "top": { "Px": 9.0 }, "height": { "Px": 6.0 } }, "UiClasses": "slider-rail" } },
           { "name": "Track", "parent": 0, "components": { "Node": { "position_type": "Absolute", "left": { "Px": 0.0 }, "right": { "Px": 24.0 }, "top": { "Px": 0.0 }, "bottom": { "Px": 0.0 } } } },
-          { "name": "Handle", "parent": 2, "components": { "Node": { "position_type": "Absolute", "width": { "Px": 24.0 }, "height": { "Px": 24.0 } }, "SliderThumb": {}, "UiClasses": { "0": "slider-handle" } } }
+          { "name": "Handle", "parent": 2, "components": { "Node": { "position_type": "Absolute", "width": { "Px": 24.0 }, "height": { "Px": 24.0 } }, "SliderThumb": {}, "UiClasses": "slider-handle" } }
         ] }
         """));
 
     /// <summary>A scroll view, scrolled up and down, with an item in it.</summary>
     public static NewEntity ScrollView { get; } = NewEntity.Ui("Scroll View", "scroll-view", called => Document($$"""
         { "entities": [
-          { "name": {{Json(called)}}, "components": { "Node": { "width": { "Px": 320.0 }, "height": { "Px": 200.0 }, "flex_direction": "Column", "row_gap": { "Px": 6.0 }, "overflow.y": "Scroll" }, "ScrollArea": {}, "UiClasses": { "0": "scroll-view" } } },
-          { "name": "Item", "parent": 0, "components": { "Node": { "flex_shrink": 0.0 }, "Text": { "0": "Item" }, "UiClasses": { "0": "scroll-item" } } }
+          { "name": {{Json(called)}}, "components": { "Node": { "width": { "Px": 320.0 }, "height": { "Px": 200.0 }, "flex_direction": "Column", "row_gap": { "Px": 6.0 }, "overflow.y": "Scroll" }, "ScrollArea": {}, "UiClasses": "scroll-view" } },
+          { "name": "Item", "parent": 0, "components": { "Node": { "flex_shrink": 0.0 }, "Text": "Item", "UiClasses": "scroll-item" } }
         ] }
         """));
 
     /// <summary>A text field, empty.</summary>
     public static NewEntity TextField { get; } = NewEntity.Ui("Text Field", "text-field", called => Document($$"""
         { "entities": [
-          { "name": {{Json(called)}}, "components": { "Node": { "width": { "Px": 320.0 }, "height": { "Px": 40.0 }, "padding.left": { "Px": 10.0 }, "padding.right": { "Px": 10.0 }, "padding.top": { "Px": 6.0 }, "padding.bottom": { "Px": 6.0 } }, "UiTextField": {}, "UiClasses": { "0": "text-field" } } }
+          { "name": {{Json(called)}}, "components": { "Node": { "width": { "Px": 320.0 }, "height": { "Px": 40.0 }, "padding.left": { "Px": 10.0 }, "padding.right": { "Px": 10.0 }, "padding.top": { "Px": 6.0 }, "padding.bottom": { "Px": 6.0 } }, "UiTextField": {}, "UiClasses": "text-field" } }
         ] }
         """));
 
@@ -134,13 +134,13 @@ public static class UiControls
     /// </summary>
     public static NewEntity Dropdown { get; } = NewEntity.Ui("Dropdown", "dropdown", called => Document($$"""
         { "entities": [
-          { "name": {{Json(called)}}, "components": { "Node": { "width": { "Px": 240.0 }, "height": { "Px": 44.0 }, "align_items": "Center", "justify_content": "SpaceBetween", "padding.left": { "Px": 14.0 }, "padding.right": { "Px": 16.0 } }, "UiDropdown": {}, "UiClasses": { "0": "dropdown" } } },
-          { "name": "Label", "parent": 0, "components": { "Text": { "0": "Option A" }, "UiDropdownLabel": {}, "UiClasses": { "0": "dropdown-label" } } },
-          { "name": "Arrow", "parent": 0, "components": { "Node": { "width": { "Px": 9.0 }, "height": { "Px": 9.0 }, "border.right": { "Px": 3.0 }, "border.bottom": { "Px": 3.0 } }, "UiClasses": { "0": "dropdown-arrow" } } },
-          { "name": "List", "parent": 0, "components": { "Node": { "position_type": "Absolute", "flex_direction": "Column", "row_gap": { "Px": 2.0 }, "overflow.y": "Scroll" }, "ScrollArea": {}, "UiDropdownList": {}, "UiClasses": { "0": "dropdown-list" } } },
-          { "name": "Option A", "parent": 3, "components": { "Node": { "flex_shrink": 0.0 }, "Text": { "0": "Option A" }, "UiDropdownOption": {}, "UiClasses": { "0": "dropdown-option" } } },
-          { "name": "Option B", "parent": 3, "components": { "Node": { "flex_shrink": 0.0 }, "Text": { "0": "Option B" }, "UiDropdownOption": {}, "UiClasses": { "0": "dropdown-option" } } },
-          { "name": "Option C", "parent": 3, "components": { "Node": { "flex_shrink": 0.0 }, "Text": { "0": "Option C" }, "UiDropdownOption": {}, "UiClasses": { "0": "dropdown-option" } } }
+          { "name": {{Json(called)}}, "components": { "Node": { "width": { "Px": 240.0 }, "height": { "Px": 44.0 }, "align_items": "Center", "justify_content": "SpaceBetween", "padding.left": { "Px": 14.0 }, "padding.right": { "Px": 16.0 } }, "UiDropdown": {}, "UiClasses": "dropdown" } },
+          { "name": "Label", "parent": 0, "components": { "Text": "Option A", "UiDropdownLabel": {}, "UiClasses": "dropdown-label" } },
+          { "name": "Arrow", "parent": 0, "components": { "Node": { "width": { "Px": 9.0 }, "height": { "Px": 9.0 }, "border.right": { "Px": 3.0 }, "border.bottom": { "Px": 3.0 } }, "UiClasses": "dropdown-arrow" } },
+          { "name": "List", "parent": 0, "components": { "Node": { "position_type": "Absolute", "flex_direction": "Column", "row_gap": { "Px": 2.0 }, "overflow.y": "Scroll" }, "ScrollArea": {}, "UiDropdownList": {}, "UiClasses": "dropdown-list" } },
+          { "name": "Option A", "parent": 3, "components": { "Node": { "flex_shrink": 0.0 }, "Text": "Option A", "UiDropdownOption": {}, "UiClasses": "dropdown-option" } },
+          { "name": "Option B", "parent": 3, "components": { "Node": { "flex_shrink": 0.0 }, "Text": "Option B", "UiDropdownOption": {}, "UiClasses": "dropdown-option" } },
+          { "name": "Option C", "parent": 3, "components": { "Node": { "flex_shrink": 0.0 }, "Text": "Option C", "UiDropdownOption": {}, "UiClasses": "dropdown-option" } }
         ] }
         """));
 

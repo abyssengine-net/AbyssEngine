@@ -64,7 +64,7 @@ public sealed class TilemapsTests : IDisposable
     [Fact]
     public void CodeSetsATilemapsTilesAndReadsThem()
     {
-        (World world, ulong map, ulong rock) = Made($$"""{ "Transform": { "translation.x": 10.0 }, "Tilemap": { "tile_size.x": 0.5, "tile_size.y": 0.5, "tileset": { "image": "{{Tiles}}" } } }""");
+        (World world, ulong map, ulong rock) = Made($$"""{ "Tilemap": { "tile_size.x": 0.5, "tile_size.y": 0.5, "tileset": { "image": "{{Tiles}}" } } }""", """{ "translation.x": 10.0 }""");
         Tile grass = world.Tilemaps.TileNamed(map, "grass");
         Tile dirt = world.Tilemaps.TileNamed(map, "dirt");
         Assert.Equal((Grass.Id, Dirt.Id), (grass.Slice, dirt.Slice));
@@ -115,7 +115,7 @@ public sealed class TilemapsTests : IDisposable
     [Fact]
     public void WhatCannotBeFoundIsSaid()
     {
-        (World world, ulong map, _) = Made($$"""{ "Transform": {}, "Tilemap": { "tile_size.y": 0.5, "tileset": { "image": "{{Tiles}}" } } }""");
+        (World world, ulong map, _) = Made($$"""{ "Tilemap": { "tile_size.y": 0.5, "tileset": { "image": "{{Tiles}}" } } }""");
         AbyssException lava = Assert.Throws<AbyssException>(() => world.Tilemaps.TileNamed(map, "lava"));
         Assert.Equal(AbyssStatus.InvalidSpriteSheet, lava.Status);
         Assert.Contains("grass, dirt", lava.Message, StringComparison.Ordinal);
@@ -130,7 +130,7 @@ public sealed class TilemapsTests : IDisposable
     [Fact]
     public void ATilemapsTilesAndTileSetAreKeptInItsScene()
     {
-        (World world, ulong map, _) = Made($$"""{ "Transform": {}, "Tilemap": { "tileset": { "image": "{{Tiles}}" } } }""");
+        (World world, ulong map, _) = Made($$"""{ "Tilemap": { "tileset": { "image": "{{Tiles}}" } } }""");
         Tile grass = world.Tilemaps.TileNamed(map, "grass");
         world.Tilemaps.SetTiles(map, [new PlacedTile(3, 4, grass), new PlacedTile(-1, -1, grass.Flipped(true, true))]);
 
@@ -165,7 +165,7 @@ public sealed class TilemapsTests : IDisposable
         Assert.Contains("\"collision\":\"oneWay\"", json, StringComparison.Ordinal);
         Assert.Equal(2, json.Split("\"collision\"").Length);
 
-        (World world, ulong map, ulong rock) = Made($$"""{ "Transform": {}, "Tilemap": { "tileset": { "image": "{{Tiles}}" } } }""");
+        (World world, ulong map, ulong rock) = Made($$"""{ "Tilemap": { "tileset": { "image": "{{Tiles}}" } } }""");
         world.Tilemaps.SetTiles(map, [new PlacedTile(0, 0, new Tile(Grass.Id)), new PlacedTile(1, 0, new Tile(Grass.Id)), new PlacedTile(3, 0, new Tile(Dirt.Id))]);
         IReadOnlyList<TileOutline> outlines = world.Tilemaps.Outlines(map, out ulong version);
         TileOutline loop = Assert.Single(outlines, outline => outline.Closed);
@@ -209,7 +209,7 @@ public sealed class TilemapsTests : IDisposable
         Assert.Equal(TileShape.Full, (Grass with { Shape = TileShape.Full }).Shape);
         Assert.Equal(Grass, Grass with { Shape = TileShape.Full });
 
-        (World world, ulong map, _) = Made($$"""{ "Transform": {}, "Tilemap": { "tileset": { "image": "{{Tiles}}" } } }""");
+        (World world, ulong map, _) = Made($$"""{ "Tilemap": { "tileset": { "image": "{{Tiles}}" } } }""");
         world.Tilemaps.SetTiles(map, [new PlacedTile(0, 0, new Tile(Grass.Id)), new PlacedTile(2, 0, new Tile(Dirt.Id))]);
         IReadOnlyList<TileOutline> outlines = world.Tilemaps.Outlines(map, out _);
         for (int frame = 0; frame < 300 && !outlines.Any(outline => outline.Points.Contains(new Vector2(2.75f, 0f))); frame++)
@@ -242,7 +242,7 @@ public sealed class TilemapsTests : IDisposable
     }
 
     /// <summary>A world given the project's slices, with the Tilemap <paramref name="components"/> says and a rock beside it.</summary>
-    private (World World, ulong Map, ulong Rock) Made(string components)
+    private (World World, ulong Map, ulong Rock) Made(string components, string transform = "{}")
     {
         World world = World.Create(new WorldSetup { Assets = new AssetSetup(_root) });
         _worlds.Add(world);
@@ -250,11 +250,11 @@ public sealed class TilemapsTests : IDisposable
         Assert.Empty(SpriteSheet.UseAll(world, database));
         SceneLoad loaded = SceneFile.Apply(world, SceneJson.Parse($$"""
             {
-              "abyssScene": 9,
+              "abyssScene": 14,
               "assets": [],
               "entities": [
-                { "name": "Ground", "components": {{components}} },
-                { "name": "Rock", "components": { "Transform": {} } }
+                { "name": "Ground", "transform": {{transform}}, "components": {{components}} },
+                { "name": "Rock", "transform": {} }
               ]
             }
             """), world.CreateScene(), database, PrefabSource.None);

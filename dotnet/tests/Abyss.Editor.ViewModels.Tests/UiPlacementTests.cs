@@ -19,7 +19,7 @@ public sealed class UiPlacementTests : IDisposable
         Directory.CreateDirectory(Path.Combine(_root, "scripts"));
         Write("menu.ui", "11111111111111111111111111111111", """
             {
-              "abyssScene": 9,
+              "abyssScene": 14,
               "assets": [],
               "entities": [
                 { "id": 1, "name": "Screen", "components": { "Node": {} } },
@@ -29,7 +29,7 @@ public sealed class UiPlacementTests : IDisposable
             """);
         Write("card.ui", "22222222222222222222222222222222", """
             {
-              "abyssScene": 9,
+              "abyssScene": 14,
               "assets": [],
               "entities": [
                 { "id": 21, "name": "Card", "components": { "Node": {}, "Button": {} } },
@@ -39,7 +39,7 @@ public sealed class UiPlacementTests : IDisposable
             """);
         Write("frame.ui", "33333333333333333333333333333333", """
             {
-              "abyssScene": 9,
+              "abyssScene": 14,
               "assets": [ { "name": "menu", "kind": "prefab", "path": "ui/menu.ui", "guid": "11111111111111111111111111111111" } ],
               "entities": [
                 { "id": 31, "name": "Frame", "components": { "Node": {} } },
@@ -49,7 +49,7 @@ public sealed class UiPlacementTests : IDisposable
             """);
         Write("outer.ui", "44444444444444444444444444444444", """
             {
-              "abyssScene": 9,
+              "abyssScene": 14,
               "assets": [ { "name": "frame", "kind": "prefab", "path": "ui/frame.ui", "guid": "33333333333333333333333333333333" } ],
               "entities": [
                 { "id": 41, "name": "Outer", "components": { "Node": {} } },

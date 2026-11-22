@@ -32,7 +32,7 @@ public sealed class UiSettings
     /// <summary>What it is called in a game's folder and in its pack: <c>settings/ui.json</c>.</summary>
     public const string PathName = BuildSettings.FolderName + "/" + FileName;
 
-    /// <summary>The version of the file this build writes, and the newest it reads.</summary>
+    /// <summary>The version of the file this build writes and reads.</summary>
     public const int CurrentVersion = 1;
 
     /// <summary>The theme's path under the asset root; null for none.</summary>

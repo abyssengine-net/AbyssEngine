@@ -792,6 +792,6 @@ The extension of the file that holds a source's identity: not `.meta`, which Bev
 public const int SidecarVersion = 3
 ```
 
-The version of the sidecar format, so a later one is refused rather than misread.
+The version of the sidecar format this build writes and reads.
 
-1: an identity. 2: how the file is read. 3: an image's type, mipmaps and their filter, Max Size, aniso level and compression, its filters named point, bilinear and trilinear (2's `nearest` and `linear` read as the first two). An older sidecar is read as it is and not rewritten by a scan; a later one is refused, so no two files are handed one identity. An address and labels need no new number: a build before them reads past them.
+A sidecar of any other is refused rather than misread, and left as it is, so no two files are handed one identity.

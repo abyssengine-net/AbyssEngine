@@ -407,7 +407,7 @@ fn hinged(name: &str) -> (AbyssWorld, Door, u32) {
 }
 
 /// The door of [`hinged`], its component registered as `registered` and its curves naming it as
-/// `named`: a game's in full, or by its last word, as a clip written before names were full does.
+/// `named`.
 fn hinged_as(name: &str, registered: &str, named: &str) -> (AbyssWorld, Door, u32) {
     let mut clips = AnimationImport { looped: vec!["Open".into()], ..AnimationImport::default() };
     let curve = |field: &str, keys: &[(f32, f32)]| crate::model::animation::ClipCurve {
@@ -594,25 +594,27 @@ fn a_clip_s_curves_write_the_animator_s_fields() {
     assert_eq!(read_hinged(&world, &door, hinged).1, 4, "{states:?}");
 }
 
-/// A game's component is named in full, and a clip's curves write its fields by its full name, and
-/// by its last word, as a clip written before names were full names it.
+/// A game's component is named in full, and a clip's curves write its fields by its full name; by
+/// its last word alone they write nothing.
 #[test]
-fn a_clip_s_curves_name_a_game_s_component_in_full_or_by_its_last_word() {
-    for (name, named) in [("curves-full", "Acme.Game.Hinged"), ("curves-short", "Hinged")] {
+fn a_clip_s_curves_name_a_game_s_component_in_full() {
+    for (name, named, written) in
+        [("curves-full", "Acme.Game.Hinged", (1.0, 4)), ("curves-short", "Hinged", (0.0, 0))]
+    {
         let (mut world, door, hinged) = hinged_as(name, "Acme.Game.Hinged", named);
         let open = clip(&mut world, "models/door.gltf#Open");
         frame(&mut world);
         world.pose_clip(door.root.to_bits(), open, 0.8).unwrap();
         frame(&mut world);
         frame(&mut world);
-        assert_eq!(read_hinged(&world, &door, hinged), (1.0, 4), "{named}");
+        assert_eq!(read_hinged(&world, &door, hinged), written, "{named}");
     }
 }
 
-/// What a curve names a component by: its name; the last word of its full name while no other full
-/// name ends in it; and in a path to a field, the longest name before a dot that names one.
+/// What a curve names a component by: its name, and in a path to a field, the longest name before
+/// a dot that names one; never the last word of a full name.
 #[test]
-fn a_curve_names_a_component_by_its_name_or_its_full_name_s_last_word() {
+fn a_curve_names_a_component_by_its_name() {
     let target = |id: usize| -> super::CurveTarget {
         (bevy_ecs::component::ComponentId::new(id), Vec::new().into())
     };
@@ -625,31 +627,25 @@ fn a_curve_names_a_component_by_its_name_or_its_full_name_s_last_word() {
 
     assert_eq!(id(&targets, "Gate"), Some(1));
     assert_eq!(id(&targets, "Acme.Game.Hinged"), Some(3));
-    assert_eq!(id(&targets, "Hinged"), Some(3), "the last word of the only full name in it");
-    assert_eq!(id(&targets, "Game"), Some(2));
-    assert_eq!(id(&targets, "Acme"), None, "only the last word");
+    assert_eq!(id(&targets, "Hinged"), None, "not the last word of a full name");
+    assert_eq!(id(&targets, "Acme.Game"), Some(2));
+    assert_eq!(id(&targets, "Game"), None);
     assert_eq!(targets.split("Gate.Want"), Some(("Gate", "Want")));
     assert_eq!(targets.split("Acme.Game.Hinged.Offset.X"), Some(("Acme.Game.Hinged", "Offset.X")));
     assert_eq!(targets.split("Acme.Game.Open"), Some(("Acme.Game", "Open")));
-    assert_eq!(targets.split("Hinged.Open"), Some(("Hinged", "Open")));
-    assert_eq!(targets.split("Transform.translation.y"), None);
-    assert_eq!(targets.split("Hinged"), None, "a component, not a field");
-
-    // Its own name said again keeps its last word for it; another full name ending in it takes
-    // the last word from both.
-    targets.insert("Acme.Game.Hinged".into(), target(4));
-    assert_eq!(id(&targets, "Hinged"), Some(4));
-    targets.insert("Acme.Props.Hinged".into(), target(5));
-    assert_eq!(id(&targets, "Hinged"), None);
     assert_eq!(targets.split("Hinged.Open"), None);
-    assert_eq!(id(&targets, "Acme.Props.Hinged"), Some(5));
+    assert_eq!(targets.split("Transform.translation.y"), None);
+    assert_eq!(
+        targets.split("Acme.Game.Hinged"),
+        Some(("Acme.Game", "Hinged")),
+        "a field of Acme.Game"
+    );
 
-    // A component let go takes its last word with it, so another full name ending in it gets it.
-    targets.insert("Acme.Game.Door".into(), target(6));
-    targets.retain(|name, _| name != "Acme.Game.Door");
-    assert_eq!(id(&targets, "Door"), None);
-    targets.insert("Acme.Props.Door".into(), target(7));
-    assert_eq!(id(&targets, "Door"), Some(7));
+    // Said again, a name names the newest; one let go names nothing.
+    targets.insert("Acme.Game.Hinged".into(), target(4));
+    assert_eq!(id(&targets, "Acme.Game.Hinged"), Some(4));
+    targets.retain(|name, _| name != "Acme.Game.Hinged");
+    assert_eq!(id(&targets, "Acme.Game.Hinged"), None);
     assert_eq!(id(&targets, "Gate"), Some(1), "kept");
 }
 

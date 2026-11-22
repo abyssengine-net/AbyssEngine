@@ -22,7 +22,7 @@ public sealed class BuildSettingsViewModelTests : IDisposable
         Directory.CreateDirectory(Path.Combine(_game, "scripts"));
         Scene("scenes/orbit.scene");
         Scene("levels/moons.scene");
-        File.WriteAllText(Path.Combine(Assets, "levels", "moons.scene" + AssetDatabase.Sidecar), $$"""{ "version": 2, "guid": "{{Moons}}" }""");
+        File.WriteAllText(Path.Combine(Assets, "levels", "moons.scene" + AssetDatabase.Sidecar), $$"""{ "version": 3, "guid": "{{Moons}}" }""");
         Scene("scenes/swarm.scene");
         Scene("scenes/extra.scene");
         File.WriteAllText(Path.Combine(Assets, "notes.txt"), "not a scene");
@@ -30,9 +30,7 @@ public sealed class BuildSettingsViewModelTests : IDisposable
         // The moons were put in the build before they were moved into levels; the gone one is nowhere.
         new BuildSettings
         {
-            Product = "Orbit",
-            Width = 1920,
-            Height = 1080,
+            AndroidTrack = "beta",
             Scenes =
             {
                 new BuildScene("scenes/orbit.scene", AssetGuid.None),
@@ -40,6 +38,7 @@ public sealed class BuildSettingsViewModelTests : IDisposable
                 new BuildScene("scenes/gone.scene", AssetGuid.None, Enabled: false),
             },
         }.Write(_game);
+        new PlayerSettings { Product = "Orbit" }.Write(_game);
     }
 
     private string Assets => Path.Combine(_game, "assets");
@@ -62,7 +61,7 @@ public sealed class BuildSettingsViewModelTests : IDisposable
     }
 
     private void Scene(string path) =>
-        File.WriteAllText(Path.Combine(Assets, path), """{ "abyssScene": 9, "entities": [ { "id": 1, "name": "Lone", "transform": {} } ] }""");
+        File.WriteAllText(Path.Combine(Assets, path), """{ "abyssScene": 14, "entities": [ { "id": 1, "name": "Lone", "transform": {} } ] }""");
 
     private EditorViewModel Editor(bool game = true)
     {
@@ -128,7 +127,7 @@ public sealed class BuildSettingsViewModelTests : IDisposable
         build.Remove(1);
         BuildSettings written = Written;
         Assert.Equal(["scenes/orbit.scene", "levels/moons.scene"], written.Scenes.Select(scene => scene.Path));
-        Assert.Equal(("Orbit", 1920, 1080), (written.Product, written.Width, written.Height));
+        Assert.Equal("beta", written.AndroidTrack);
         Assert.True(written.Scenes.TrueForAll(scene => scene.Guid.Known));
 
         // What names nothing in the list does nothing.

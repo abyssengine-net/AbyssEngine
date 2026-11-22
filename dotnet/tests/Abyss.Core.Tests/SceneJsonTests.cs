@@ -98,7 +98,7 @@ public sealed class SceneJsonTests
 
     private static void AssertSame(SceneDocument expected, SceneDocument actual)
     {
-        Assert.Equal(SceneDocument.WrittenAt(expected), actual.Version);
+        Assert.Equal(SceneDocument.CurrentVersion, actual.Version);
         Assert.Equal(expected.Assets.Count, actual.Assets.Count);
 
         for (int i = 0; i < expected.Assets.Count; i++)
@@ -185,6 +185,57 @@ public sealed class SceneJsonTests
         SceneComponent read = SceneJson.Parse(json).Entities[0].Components[0];
         Assert.Equal(0.85f, (float)read.Fields[0].Values[0]);
         Assert.Equal(0.1d, read.Fields[1].Values[0]);
+    }
+
+    /// <summary>
+    /// A component of one field with no name, as Bevy's Text and the engine's UiClasses are, is written as that
+    /// field's value — <c>"Text": "Play"</c> — and read back as the field, as is an instance's override of one. A value
+    /// written as an object, a color or an entity, keeps its field, as a reader tells a component's fields from its value
+    /// by whether it is an object; a named field is written as before.
+    /// </summary>
+    [Fact]
+    public void AComponentOfOneUnnamedFieldIsWrittenAsItsValue()
+    {
+        var document = new SceneDocument();
+        document.Entities.Add(new SceneEntity
+        {
+            Components =
+            [
+                new SceneComponent { Name = "Text", Fields = [new SceneField("0", [], "\"Play\"")] },
+                new SceneComponent { Name = "UiClasses", Fields = [new SceneField("0", [], "\"button primary\"")] },
+                new SceneComponent { Name = "SliderValue", Fields = [new SceneField("0", [0.5])] },
+                new SceneComponent { Name = "BackgroundColor", Fields = [new SceneField("0", [], """{"Srgba":{"red":1.0,"green":0.5,"blue":0.0,"alpha":1.0}}""")] },
+                new SceneComponent { Name = "Owner", Fields = [SceneField.Naming("0", 0)] },
+                new SceneComponent { Name = "Spin", Fields = [new SceneField("Speed", [2])] },
+            ],
+        });
+
+        string json = SceneJson.ToJson(document);
+        using (var written = System.Text.Json.JsonDocument.Parse(json))
+        {
+            System.Text.Json.JsonElement components = written.RootElement.GetProperty("entities")[0].GetProperty("components");
+            Assert.Equal(
+                ("Play", "button primary", 0.5),
+                (components.GetProperty("Text").GetString(), components.GetProperty("UiClasses").GetString(), components.GetProperty("SliderValue").GetDouble()));
+            Assert.True(components.GetProperty("BackgroundColor").TryGetProperty("0", out _));
+            Assert.True(components.GetProperty("Owner").TryGetProperty("0", out _));
+            Assert.Equal(2, components.GetProperty("Spin").GetProperty("Speed").GetInt32());
+            Assert.Equal(14, written.RootElement.GetProperty("abyssScene").GetInt32());
+        }
+
+        SceneDocument read = SceneJson.Parse(json);
+        Assert.Equal(json, SceneJson.ToJson(read));
+        SceneField text = read.Entities[0].Components.Single(component => component.Name == "Text").Fields.Single();
+        Assert.Equal(("0", "\"Play\""), (text.Name, text.Choice));
+        Assert.Equal(0.5, (double)read.Entities[0].Components.Single(component => component.Name == "SliderValue").Fields.Single().Values[0]);
+
+        document.Entities.Add(new SceneEntity
+        {
+            Id = 9,
+            Prefab = "card",
+            Overrides = [new SceneOverride { Id = 22, Components = [new SceneComponent { Name = "Text", Fields = [new SceneField("0", [], "\"Shield\"")] }] }],
+        });
+        Assert.Contains("\"Text\": \"Shield\"", SceneJson.ToJson(document), StringComparison.Ordinal);
     }
 
     /// <summary>JSON has no NaN, and a float field can hold one.</summary>
@@ -344,7 +395,7 @@ public sealed class SceneJsonTests
     {
         SceneFormatException refused = Assert.Throws<SceneFormatException>(() => SceneJson.Parse(
             """
-            { "abyssScene": 6, "assets": [ { "name": "lamp", "kind": "prefab", "path": "p" } ],
+            { "abyssScene": 14, "assets": [ { "name": "lamp", "kind": "prefab", "path": "p" } ],
               "entities": [ { "prefab": "lamp", "overrides": [ { "name": "Tassel" } ] } ] }
             """));
 
@@ -353,11 +404,10 @@ public sealed class SceneJsonTests
 
     /// <summary>
     /// An instance added inside another is written with what it is an instance of and what it
-    /// changed inside, at version 10, and read back as it was; a file with only an entity added
-    /// inside is still written at 9.
+    /// changed inside, and read back as it was.
     /// </summary>
     [Fact]
-    public void AnInstanceAddedInsideAnotherIsWrittenAtVersionTenAndReadBack()
+    public void AnInstanceAddedInsideAnotherIsWrittenAndReadBack()
     {
         var document = new SceneDocument();
         document.Assets.Add(new SceneAsset { Name = "lamp", Kind = SceneAssetKind.Prefab, Path = "prefabs/lamp.prefab" });
@@ -381,42 +431,18 @@ public sealed class SceneJsonTests
         string json = SceneJson.ToJson(document);
         SceneOverride added = Assert.Single(SceneJson.Parse(json).Entities[0].Overrides);
 
-        Assert.Contains("\"abyssScene\": 10", json, StringComparison.Ordinal);
         Assert.Equal((8UL, (ulong?)1003UL, "Spare", "lamp"), (added.Id, added.Parent, added.Name, added.Prefab));
         SceneOverride inside = Assert.Single(added.Overrides);
         Assert.Equal((1002UL, (ulong?)null, "Spare bulb"), (inside.Id, inside.Parent, inside.Name));
         Assert.Equal(json, SceneJson.ToJson(SceneJson.Parse(json)));
-
-        document.Entities[0].Overrides[0] = new SceneOverride { Id = 8, Parent = 1003, Name = "Tassel" };
-        Assert.Contains("\"abyssScene\": 9", SceneJson.ToJson(document), StringComparison.Ordinal);
-    }
-
-    /// <summary>
-    /// A file naming a part through the instance holding it is written at 11, and so again once read;
-    /// one that does not, at what it holds otherwise.
-    /// </summary>
-    [Fact]
-    public void AFileNamingAPartThroughItsInstanceIsWrittenAtVersionElevenAndReadBack()
-    {
-        var document = new SceneDocument { NamesThrough = true };
-        document.Assets.Add(new SceneAsset { Name = "street", Kind = SceneAssetKind.Prefab, Path = "prefabs/street.prefab" });
-        document.Entities.Add(new SceneEntity { Id = 7, Prefab = "street", Overrides = [new SceneOverride { Id = PrefabExpansion.Through(63, 42) }] });
-
-        string json = SceneJson.ToJson(document);
-        Assert.Contains("\"abyssScene\": 11", json, StringComparison.Ordinal);
-        Assert.Equal(json, SceneJson.ToJson(SceneJson.Parse(json)));
-        Assert.True(SceneJson.Parse(json).NamesThrough);
-
-        document.NamesThrough = false;
-        Assert.Contains("\"abyssScene\": 9", SceneJson.ToJson(document), StringComparison.Ordinal);
     }
 
     /// <summary>
     /// What an instance took off of its prefab's top, and a part of one of an instance it added, is
-    /// written at 12 and read back; with nothing taken off, at what the file holds otherwise.
+    /// written and read back; with nothing taken off, nothing is said of it.
     /// </summary>
     [Fact]
-    public void WhatWasTakenOffIsWrittenAtVersionTwelveAndReadBack()
+    public void WhatWasTakenOffIsWrittenAndReadBack()
     {
         var document = new SceneDocument();
         document.Assets.Add(new SceneAsset { Name = "lamp", Kind = SceneAssetKind.Prefab, Path = "prefabs/lamp.prefab" });
@@ -433,28 +459,25 @@ public sealed class SceneJsonTests
         });
 
         string json = SceneJson.ToJson(document);
-        Assert.Contains("\"abyssScene\": 12", json, StringComparison.Ordinal);
         SceneEntity read = Assert.Single(SceneJson.Parse(json).Entities);
         Assert.Equal(["Follower"], read.Removed);
         Assert.Equal(["Mesh3d"], read.Overrides[0].Removed);
         Assert.Equal(["MeshMaterial3d"], read.Overrides[1].Removed);
         Assert.Equal(json, SceneJson.ToJson(SceneJson.Parse(json)));
 
-        // Said only inside an instance added inside another: 12 still.
+        // Inside an instance added inside another.
         document.Entities[0] = new SceneEntity
         {
             Id = 7,
             Prefab = "lamp",
             Overrides = [new SceneOverride { Id = 8, Parent = 1, Prefab = "lamp", Overrides = [new SceneOverride { Id = 2, Removed = ["Mesh3d"] }] }],
         };
-        Assert.Contains("\"abyssScene\": 12", SceneJson.ToJson(document), StringComparison.Ordinal);
+        Assert.Equal(["Mesh3d"], SceneJson.Parse(SceneJson.ToJson(document)).Entities[0].Overrides[0].Overrides[0].Removed);
 
         document.Entities[0] = new SceneEntity { Id = 7, Prefab = "lamp", Overrides = [new SceneOverride { Id = 2 }] };
-        Assert.Contains("\"abyssScene\": 9", SceneJson.ToJson(document), StringComparison.Ordinal);
         Assert.DoesNotContain("removed", SceneJson.ToJson(document), StringComparison.Ordinal);
 
-        // On an entity that is no instance, neither what it took off nor overrides are written, so
-        // they ask for no version: the file is the 9 it holds.
+        // On an entity that is no instance, neither what it took off nor overrides are written.
         document.Entities[0] = new SceneEntity
         {
             Id = 7,
@@ -462,59 +485,8 @@ public sealed class SceneJsonTests
             Overrides = [new SceneOverride { Id = 8, Parent = 1, Prefab = "lamp", Removed = ["Mesh3d"] }],
         };
         string plain = SceneJson.ToJson(document);
-        Assert.Contains("\"abyssScene\": 9", plain, StringComparison.Ordinal);
         Assert.DoesNotContain("removed", plain, StringComparison.Ordinal);
-        Assert.Equal(9, SceneDocument.WrittenAt(document));
-    }
-
-    /// <summary>
-    /// A file from before version 13, holding a UI element's corner and a text's generic font family
-    /// as Bevy 0.19 held them, is read as Bevy 0.20 holds them — a corner's one length as its radius
-    /// across and Auto down, round as it was, and the family as its font's Generic — in an entity's
-    /// components and an instance's overrides alike, and is written at 13; what holds neither is
-    /// written at what it held before, and what is no corner or no family is read as it is.
-    /// </summary>
-    [Fact]
-    public void ACornerAndAFontFamilyOfBevyNineteenAreReadAsBevyTwentyHoldsThem()
-    {
-        SceneDocument read = SceneJson.Parse("""
-            {
-              "abyssScene": 9,
-              "assets": [ { "name": "card", "kind": "prefab", "path": "ui/card.ui" } ],
-              "entities": [
-                { "id": 1, "name": "Panel", "components": {
-                  "Node": { "width": { "Px": 40.0 }, "border_radius.top_left": { "Px": 10.0 }, "border_radius.bottom_right": { "Percent": 50.0 } },
-                  "TextFont": { "font": "SansSerif" },
-                  "Marker": { "border_radius.top_left": { "Px": 3.0 } } } },
-                { "id": 2, "name": "Card", "prefab": "card", "overrides": [
-                  { "id": 3, "components": { "Node": { "border_radius.top_right": "Auto" }, "TextFont": { "font": "Monospace" } } },
-                  { "id": 4, "components": { "TextFont": { "font": "Fancy" } } } ] }
-              ]
-            }
-            """);
-
-        SceneComponent node = read.Entities[0].Components.Single(component => component.Name == "Node");
-        Assert.Equal(
-            [("width", "{ \"Px\": 40.0 }"), ("border_radius.top_left.x", "{ \"Px\": 10.0 }"), ("border_radius.top_left.y", "\"Auto\""), ("border_radius.bottom_right.x", "{ \"Percent\": 50.0 }"), ("border_radius.bottom_right.y", "\"Auto\"")],
-            node.Fields.Select(field => (field.Name, field.Choice)));
-        Assert.Equal("{\"Generic\":\"SansSerif\"}", read.Entities[0].Components.Single(component => component.Name == "TextFont").Fields.Single().Choice);
-        Assert.Equal("border_radius.top_left", read.Entities[0].Components.Single(component => component.Name == "Marker").Fields.Single().Name);
-        SceneOverride over = read.Entities[1].Overrides[0];
-        Assert.Equal(
-            [("border_radius.top_right.x", "\"Auto\""), ("border_radius.top_right.y", "\"Auto\"")],
-            over.Components.Single(component => component.Name == "Node").Fields.Select(field => (field.Name, field.Choice)));
-        Assert.Equal("{\"Generic\":\"Monospace\"}", over.Components.Single(component => component.Name == "TextFont").Fields.Single().Choice);
-        Assert.Equal("\"Fancy\"", read.Entities[1].Overrides[1].Components.Single().Fields.Single().Choice);
-
-        string json = SceneJson.ToJson(read);
-        Assert.Contains("\"abyssScene\": 13", json, StringComparison.Ordinal);
-        Assert.Equal(json, SceneJson.ToJson(SceneJson.Parse(json)));
-
-        // An override's alone says 13, and a document holding neither is written as before.
-        read.Entities.RemoveAt(0);
-        Assert.Contains("\"abyssScene\": 13", SceneJson.ToJson(read), StringComparison.Ordinal);
-        read.Entities[0].Overrides.RemoveAt(0);
-        Assert.Contains("\"abyssScene\": 9", SceneJson.ToJson(read), StringComparison.Ordinal);
+        Assert.DoesNotContain("overrides", plain, StringComparison.Ordinal);
     }
 
     /// <summary>A part named through an instance is forty-eight bits and not zero, and is what files written so far say it is.</summary>
@@ -537,7 +509,7 @@ public sealed class SceneJsonTests
     {
         SceneFormatException refused = Assert.Throws<SceneFormatException>(() => SceneJson.Parse(
             """
-            { "abyssScene": 10, "assets": [ { "name": "lamp", "kind": "prefab", "path": "p" } ],
+            { "abyssScene": 14, "assets": [ { "name": "lamp", "kind": "prefab", "path": "p" } ],
               "entities": [ { "prefab": "lamp", "overrides": [ { "id": 5, "prefab": "lamp" } ] } ] }
             """));
 
@@ -555,7 +527,7 @@ public sealed class SceneJsonTests
     public void ANameThatIsNotWholeIsRefused()
     {
         SceneFormatException refused = Assert.Throws<SceneFormatException>(() => SceneJson.Parse(
-            """{ "abyssScene": 6, "entities": [ { "id": 1.5, "components": {} } ] }"""));
+            """{ "abyssScene": 14, "entities": [ { "id": 1.5, "components": {} } ] }"""));
 
         Assert.Contains("whole number", refused.Message, StringComparison.Ordinal);
     }
@@ -570,7 +542,7 @@ public sealed class SceneJsonTests
     public void AnEntityWithNoNameIsReadWithNone()
     {
         SceneDocument read = SceneJson.Parse(
-            """{ "abyssScene": 6, "entities": [ { "name": "Cube", "components": {} } ] }""");
+            """{ "abyssScene": 14, "entities": [ { "name": "Cube", "components": {} } ] }""");
 
         Assert.Null(Assert.Single(read.Entities).Id);
     }
@@ -580,7 +552,7 @@ public sealed class SceneJsonTests
     public void AParentPastTheEndIsRefused()
     {
         Assert.Throws<SceneFormatException>(() => SceneJson.Parse(
-            """{ "abyssScene": 6, "entities": [ { "parent": 7, "components": {} } ] }"""));
+            """{ "abyssScene": 14, "entities": [ { "parent": 7, "components": {} } ] }"""));
     }
 
     /// <summary>
@@ -595,7 +567,7 @@ public sealed class SceneJsonTests
     {
         SceneFormatException refused = Assert.Throws<SceneFormatException>(() => SceneJson.Parse(
             """
-            { "abyssScene": 6, "entities": [
+            { "abyssScene": 14, "entities": [
                 { "parent": 1, "components": {} },
                 { "parent": 2, "components": {} },
                 { "parent": 0, "components": {} } ] }
@@ -604,14 +576,14 @@ public sealed class SceneJsonTests
         Assert.Contains("ancestor", refused.Message, StringComparison.Ordinal);
 
         Assert.Throws<SceneFormatException>(() => SceneJson.Parse(
-            """{ "abyssScene": 6, "entities": [ { "parent": 0, "components": {} } ] }"""));
+            """{ "abyssScene": 14, "entities": [ { "parent": 0, "components": {} } ] }"""));
     }
 
     /// <summary>A deep chain that does not loop is fine, however long.</summary>
     [Fact]
     public void ADeepChainIsAccepted()
     {
-        var text = new System.Text.StringBuilder("""{ "abyssScene": 6, "entities": [""");
+        var text = new System.Text.StringBuilder("""{ "abyssScene": 14, "entities": [""");
         for (int i = 0; i < 2000; i++)
         {
             text.Append(i == 0 ? "{ \"components\": {} }" : $", {{ \"parent\": {i - 1}, \"components\": {{}} }}");
@@ -632,14 +604,14 @@ public sealed class SceneJsonTests
         Assert.Contains("99", refused.Message, StringComparison.Ordinal);
     }
 
-    /// <summary>And one from before the oldest this build reads is refused too.</summary>
+    /// <summary>And one from an earlier version is refused too: this build reads its own alone.</summary>
     [Fact]
-    public void AFileFromBeforeTheOldestReadableIsRefused()
+    public void AFileFromAnEarlierVersionIsRefused()
     {
         SceneFormatException refused = Assert.Throws<SceneFormatException>(
-            () => SceneJson.Parse("""{ "abyssScene": 5, "entities": [] }"""));
+            () => SceneJson.Parse("""{ "abyssScene": 13, "entities": [] }"""));
 
-        Assert.Contains("versions 6 to 13", refused.Message, StringComparison.Ordinal);
+        Assert.Contains("reads version 14 alone", refused.Message, StringComparison.Ordinal);
     }
 
     private static SceneComponent Moved(double x) =>
@@ -677,7 +649,7 @@ public sealed class SceneJsonTests
         Assert.Equal(
             """
             {
-              "abyssScene": 9,
+              "abyssScene": 14,
               "assets": [],
               "entities": [
                 {
@@ -737,53 +709,13 @@ public sealed class SceneJsonTests
         Assert.Equal(["Transform", "Visibility"], over.Components.Select(component => component.Name));
     }
 
-    /// <summary>
-    /// A version 6 file, with its transform, its visibility and a <c>GlobalTransform</c> among the
-    /// components, reads as it always did, and is written again at the version this build writes.
-    /// </summary>
-    [Fact]
-    public void AVersionSixFileIsReadAndWrittenAsTheCurrentVersion()
-    {
-        const string six = """
-            {
-              "abyssScene": 6,
-              "entities": [
-                {
-                  "name": "Middle",
-                  "components": {
-                    "GlobalTransform": {},
-                    "Transform": { "translation.x": 1 },
-                    "Visibility": { "": "Inherited" }
-                  }
-                }
-              ]
-            }
-            """;
-
-        SceneDocument read = SceneJson.Parse(six);
-        string again = SceneJson.ToJson(read);
-
-        Assert.Equal(6, read.Version);
-        Assert.Equal(
-            ["GlobalTransform", "Transform", "Visibility"],
-            read.Entities[0].Components.Select(component => component.Name));
-        Assert.Contains("\"abyssScene\": 9", again, StringComparison.Ordinal);
-        Assert.Contains("\"transform\": {", again, StringComparison.Ordinal);
-        Assert.Contains("\"visibility\": \"Inherited\"", again, StringComparison.Ordinal);
-        Assert.Contains("\"GlobalTransform\": {}", again, StringComparison.Ordinal);
-    }
-
     private static string Repository([System.Runtime.CompilerServices.CallerFilePath] string here = "") =>
         Path.GetFullPath(Path.Combine(Path.GetDirectoryName(here)!, "..", "..", ".."));
 
     /// <summary>
-    /// The scenes this repository ships are written at the version this build writes them at, and
-    /// read.
+    /// The scenes this repository ships are written at the version this build reads, and read as the
+    /// editor would write them: a file nothing opens is still one a format change must reach.
     /// </summary>
-    /// <remarks>
-    /// The editor's pylon prefab was left at version 5 when the format went to 6, and nothing opened
-    /// it after that; this is what would have said so.
-    /// </remarks>
     [Theory]
     [InlineData("assets/prefabs/pylon.prefab", 3)]
     [InlineData("dotnet/samples/Abyss.Orbit/assets/scenes/orbit.scene", 13)]
@@ -796,30 +728,29 @@ public sealed class SceneJsonTests
         string json = File.ReadAllText(Path.Combine(Repository(), path));
         SceneDocument document = SceneJson.Parse(json);
 
-        Assert.Equal(SceneDocument.WrittenAt(document), document.Version);
+        Assert.Equal(SceneDocument.CurrentVersion, document.Version);
         Assert.Equal(entities, document.Entities.Count);
         Assert.All(document.Entities, entity => Assert.Contains(entity.Components, component => component.Name == "Transform"));
         // As the editor would write them, but for the newline a file ends with, which it does not.
         Assert.Equal(json.ReplaceLineEndings("\n").TrimEnd('\n'), SceneJson.ToJson(document));
     }
 
-    /// <summary>A file that says a transform twice is refused, since there is no telling which it means.</summary>
-    [Fact]
-    public void ATransformSaidTwiceIsRefused()
+    /// <summary>
+    /// A transform or a visibility listed among an entity's or an override's components is refused, said or not as its
+    /// own beside them: each is written as its own alone.
+    /// </summary>
+    [Theory]
+    [InlineData("""{ "transform": { "translation.x": 1 }, "components": { "Transform": { "translation.x": 2 } } }""", "Transform", "'transform'")]
+    [InlineData("""{ "components": { "Transform": { "translation.x": 2 } } }""", "Transform", "'transform'")]
+    [InlineData("""{ "components": { "Visibility": "Hidden" } }""", "Visibility", "'visibility'")]
+    [InlineData("""{ "prefab": "lamp", "overrides": [ { "id": 2, "components": { "Visibility": "Hidden" } } ] }""", "Visibility", "'visibility'")]
+    public void ATransformOrVisibilityAmongTheComponentsIsRefused(string entity, string component, string own)
     {
-        SceneFormatException refused = Assert.Throws<SceneFormatException>(() => SceneJson.Parse("""
-            {
-              "abyssScene": 8,
-              "entities": [
-                {
-                  "transform": { "translation.x": 1 },
-                  "components": { "Transform": { "translation.x": 2 } }
-                }
-              ]
-            }
-            """));
+        SceneFormatException refused = Assert.Throws<SceneFormatException>(() => SceneJson.Parse(
+            $$"""{ "abyssScene": 14, "assets": [ { "name": "lamp", "kind": "prefab", "path": "p" } ], "entities": [ {{entity}} ] }"""));
 
-        Assert.Contains("Transform twice", refused.Message, StringComparison.Ordinal);
+        Assert.Contains($"lists {component} among its components", refused.Message, StringComparison.Ordinal);
+        Assert.Contains(own, refused.Message, StringComparison.Ordinal);
     }
 
     /// <summary>Something that is not a scene at all says so.</summary>
@@ -836,7 +767,7 @@ public sealed class SceneJsonTests
     public void AnImageWithNoPathIsRefused()
     {
         Assert.Throws<SceneFormatException>(() => SceneJson.Parse(
-            """{ "abyssScene": 6, "assets": [ { "name": "a", "kind": "image" } ] }"""));
+            """{ "abyssScene": 14, "assets": [ { "name": "a", "kind": "image" } ] }"""));
     }
 
     /// <summary>An asset of a kind this build does not know is refused by name.</summary>
@@ -844,7 +775,7 @@ public sealed class SceneJsonTests
     public void AnUnknownAssetKindIsRefused()
     {
         SceneFormatException refused = Assert.Throws<SceneFormatException>(() => SceneJson.Parse(
-            """{ "abyssScene": 6, "assets": [ { "name": "a", "kind": "sound" } ] }"""));
+            """{ "abyssScene": 14, "assets": [ { "name": "a", "kind": "sound" } ] }"""));
 
         Assert.Contains("sound", refused.Message, StringComparison.Ordinal);
     }
@@ -858,7 +789,7 @@ public sealed class SceneJsonTests
     public void AMaterialWithNothingSaidAboutItIsWhiteRatherThanBlack()
     {
         SceneDocument document = SceneJson.Parse(
-            """{ "abyssScene": 6, "assets": [ { "name": "plain", "kind": "material" } ] }""");
+            """{ "abyssScene": 14, "assets": [ { "name": "plain", "kind": "material" } ] }""");
 
         SceneMaterial material = document.Assets[0].Material!;
 
@@ -900,7 +831,7 @@ public sealed class SceneJsonTests
     {
         SceneFormatException refused = Assert.Throws<SceneFormatException>(() => SceneJson.Parse(
             """
-            { "abyssScene": 6, "assets": [
+            { "abyssScene": 14, "assets": [
                 { "name": "odd", "kind": "material", "alphaMode": "dither" } ] }
             """));
 
@@ -943,7 +874,7 @@ public sealed class SceneJsonTests
     {
         SceneAsset read = SceneJson.Parse(
             """
-            { "abyssScene": 6, "assets": [
+            { "abyssScene": 14, "assets": [
                 { "name": "stone", "kind": "material", "path": "models/x.gltf#Material0" } ] }
             """).Assets[0];
 

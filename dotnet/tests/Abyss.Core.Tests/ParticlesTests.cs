@@ -46,10 +46,10 @@ public sealed class ParticlesTests : IDisposable
         _worlds.Add(world);
         SceneLoad loaded = SceneFile.Apply(world, SceneJson.Parse("""
             {
-              "abyssScene": 9,
+              "abyssScene": 14,
               "assets": [],
               "entities": [
-                { "name": "Fountain", "components": { "Transform": {}, "ParticleEmitter": { "play_on_awake": false, "rate_over_time": { "Constant": 200.0 } } } }
+                { "name": "Fountain", "transform": {}, "components": { "ParticleEmitter": { "play_on_awake": false, "rate_over_time": { "Constant": 200.0 } } } }
               ]
             }
             """), world.CreateScene(), AssetDatabase.Empty, PrefabSource.None);
@@ -85,11 +85,11 @@ public sealed class ParticlesTests : IDisposable
         world.GameMode = GameMode.Editing;
         SceneLoad loaded = SceneFile.Apply(world, SceneJson.Parse("""
             {
-              "abyssScene": 9,
+              "abyssScene": 14,
               "assets": [],
               "entities": [
-                { "name": "Effect", "components": { "Transform": {} } },
-                { "name": "Fountain", "parent": 0, "components": { "Transform": {}, "ParticleEmitter": { "play_on_awake": false, "rate_over_time": { "Constant": 200.0 } } } }
+                { "name": "Effect", "transform": {} },
+                { "name": "Fountain", "parent": 0, "transform": {}, "components": { "ParticleEmitter": { "play_on_awake": false, "rate_over_time": { "Constant": 200.0 } } } }
               ]
             }
             """), world.CreateScene(), AssetDatabase.Empty, PrefabSource.None);
@@ -190,7 +190,7 @@ public sealed class ParticlesTests : IDisposable
                   "lifetime_loss": { "Constant": 1.0 }, "min_kill_speed": 0.0, "max_kill_speed": 10000.0, "radius_scale": 1.0 } } } }
             """;
         SceneLoad loaded = SceneFile.Apply(world, SceneJson.Parse(
-            $$"""{ "abyssScene": 9, "assets": [], "entities": [ {{Emitter("Met", "tests.floor", 0f)}}, {{Emitter("Missing", "acme.physics", 3f)}} ] }"""),
+            $$"""{ "abyssScene": 14, "assets": [], "entities": [ {{Emitter("Met", "tests.floor", 0f)}}, {{Emitter("Missing", "acme.physics", 3f)}} ] }"""),
             world.CreateScene(), AssetDatabase.Empty, PrefabSource.None);
         Frames(world, 60);
 
@@ -248,7 +248,7 @@ public sealed class ParticlesTests : IDisposable
         _worlds.Add(world);
         SceneLoad loaded = SceneFile.Apply(world, SceneJson.Parse("""
             {
-              "abyssScene": 9,
+              "abyssScene": 14,
               "assets": [],
               "entities": [
                 { "name": "Fountain", "transform": { "translation.y": 2.0 }, "components": { "ParticleEmitter": {
@@ -290,15 +290,15 @@ public sealed class ParticlesTests : IDisposable
             $$"""{ "trigger": "{{trigger}}", "probability": 1.0, "inherit_color": false, "inherit_size": false, "inherit_rotation": false, "inherit_lifetime": false, "inherit_velocity": 0.0 }""";
         SceneLoad loaded = SceneFile.Apply(world, SceneJson.Parse($$"""
             {
-              "abyssScene": 9,
+              "abyssScene": 14,
               "assets": [],
               "entities": [
-                { "name": "Rocket", "components": { "Transform": {}, "ParticleEmitter": {} } },
-                { "name": "Sparks", "parent": 0, "components": { "Transform": {}, "ParticleEmitter": { "sub_emitter": {{Fired("Death")}} } } },
-                { "name": "Group", "parent": 0, "components": { "Transform": {} } },
-                { "name": "Trail", "parent": 2, "components": { "Transform": {}, "ParticleEmitter": { "sub_emitter": {{Fired("Birth")}} } } },
-                { "name": "Smoke", "parent": 0, "components": { "Transform": {}, "ParticleEmitter": {} } },
-                { "name": "Ash", "parent": 4, "components": { "Transform": {}, "ParticleEmitter": { "sub_emitter": {{Fired("Collision")}} } } }
+                { "name": "Rocket", "transform": {}, "components": { "ParticleEmitter": {} } },
+                { "name": "Sparks", "parent": 0, "transform": {}, "components": { "ParticleEmitter": { "sub_emitter": {{Fired("Death")}} } } },
+                { "name": "Group", "parent": 0, "transform": {} },
+                { "name": "Trail", "parent": 2, "transform": {}, "components": { "ParticleEmitter": { "sub_emitter": {{Fired("Birth")}} } } },
+                { "name": "Smoke", "parent": 0, "transform": {}, "components": { "ParticleEmitter": {} } },
+                { "name": "Ash", "parent": 4, "transform": {}, "components": { "ParticleEmitter": { "sub_emitter": {{Fired("Collision")}} } } }
               ]
             }
             """), world.CreateScene(), AssetDatabase.Empty, PrefabSource.None);

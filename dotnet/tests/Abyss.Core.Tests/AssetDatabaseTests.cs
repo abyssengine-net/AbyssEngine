@@ -290,20 +290,23 @@ public sealed class AssetDatabaseTests : IDisposable
         Assert.Equal("a.gltf", database.Resolve(AssetGuid.None, "a.gltf"));
     }
 
-    /// <summary>A sidecar from a later build is left alone rather than misread.</summary>
-    [Fact]
-    public void ASidecarFromALaterBuildIsLeftAlone()
+    /// <summary>A sidecar of another version, later or earlier, is left alone rather than misread.</summary>
+    [Theory]
+    [InlineData(99)]
+    [InlineData(2)]
+    public void ASidecarOfAnotherVersionIsLeftAlone(int version)
     {
         Write("a.gltf");
-        Write("a.gltf.abyss", """{ "version": 99, "guid": "0123456789abcdef0123456789abcdef" }""");
+        string said = $$"""{ "version": {{version}}, "guid": "0123456789abcdef0123456789abcdef" }""";
+        Write("a.gltf.abyss", said);
 
-        AssetDatabase database = AssetDatabase.Open(_root, mint: false);
+        AssetDatabase database = AssetDatabase.Open(_root);
 
         Assert.Equal(AssetGuid.None, database.IdOf("a.gltf"));
-        Assert.Contains(database.Notes, note => note.Contains("later build", StringComparison.Ordinal));
+        Assert.Contains(database.Notes, note => note.Contains($"version {version}, and this build reads version 3 alone", StringComparison.Ordinal));
 
-        // The file is untouched, so an older build cannot destroy a newer build's sidecar.
-        Assert.Contains("99", File.ReadAllText(Path.Combine(_root, "a.gltf.abyss")));
+        // The file is untouched, so no build destroys a sidecar it does not read.
+        Assert.Equal(said, File.ReadAllText(Path.Combine(_root, "a.gltf.abyss")));
     }
 
     /// <summary>A read-only scan writes nothing, which is what a shipped project wants.</summary>
@@ -355,7 +358,7 @@ public sealed class AssetDatabaseTests : IDisposable
         string later = Write("later.png");
         File.WriteAllText(later + AssetDatabase.Sidecar, "{ \"version\": 99, \"guid\": \"0123456789abcdef0123456789abcdef\" }");
         Assert.Equal(
-            "later.png's sidecar is from a later build (version 99), so its copy was not given what it says",
+            "later.png's sidecar is of version 99, and this build reads version 3 alone, so its copy was not given what it says",
             AssetDatabase.CopySidecar(later, Write("later 1.png")));
         Assert.False(File.Exists(Path.Combine(_root, "later 1.png.abyss")));
 

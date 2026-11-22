@@ -31,7 +31,7 @@ public sealed class BuildSettingsTests : IDisposable
 
     private static BuildSettings Orbit()
     {
-        var settings = new BuildSettings { Product = "Orbit", Width = 1920, Height = 1080 };
+        var settings = new BuildSettings();
         settings.Scenes.Add(new BuildScene("scenes/menu.scene", AssetGuid.None, Enabled: false));
         settings.Scenes.Add(new BuildScene("scenes/level.scene", Level));
         return settings;
@@ -39,7 +39,7 @@ public sealed class BuildSettingsTests : IDisposable
 
     /// <summary>
     /// Written and read back the same, and written as a person would: what a build assumes left out
-    /// — a window of the default size, a scene ticked — and every scene in its order.
+    /// — a scene ticked — and every scene in its order.
     /// </summary>
     [Fact]
     public void WhatIsWrittenIsReadBackAndOnlyWhatDiffers()
@@ -48,7 +48,6 @@ public sealed class BuildSettingsTests : IDisposable
         settings.Write(_root);
 
         BuildSettings read = BuildSettings.Read(_root);
-        Assert.Equal(("Orbit", 1920, 1080), (read.Product, read.Width, read.Height));
         Assert.Equal(settings.Scenes, read.Scenes);
         Assert.Equal(new BuildScene("scenes/level.scene", Level), read.FirstScene);
 
@@ -65,22 +64,6 @@ public sealed class BuildSettingsTests : IDisposable
 
             """.Replace("\r\n", "\n", StringComparison.Ordinal),
             new BuildSettings { Scenes = { new BuildScene("scenes/level.scene", AssetGuid.None) } }.ToJson());
-    }
-
-    /// <summary>
-    /// A window is written whole once either side differs from what a build assumes, and a side that
-    /// is no size — nothing, or less — is read as what a build assumes.
-    /// </summary>
-    [Fact]
-    public void AWindowIsWrittenWholeAndASizeOfNothingIsTheDefault()
-    {
-        string taller = new BuildSettings { Height = 900 }.ToJson();
-        Assert.Contains("\"width\": 1280", taller, StringComparison.Ordinal);
-        BuildSettings read = BuildSettings.Parse(taller);
-        Assert.Equal((BuildSettings.DefaultWidth, 900), (read.Width, read.Height));
-
-        BuildSettings odd = BuildSettings.Parse("""{ "abyssBuild": 1, "window": { "width": 0, "height": -5 } }""");
-        Assert.Equal((BuildSettings.DefaultWidth, BuildSettings.DefaultHeight), (odd.Width, odd.Height));
     }
 
     /// <summary>
@@ -126,13 +109,12 @@ public sealed class BuildSettingsTests : IDisposable
         Assert.Equal(["internal", "alpha", "beta", "production"], BuildSettings.AndroidTracks);
     }
 
-    /// <summary>A game with no settings builds nothing in particular: no scene, the window a build assumes, no name.</summary>
+    /// <summary>A game with no settings builds nothing in particular: no scene.</summary>
     [Fact]
     public void AGameWithNoSettingsHasABuildOfNothing()
     {
         BuildSettings read = BuildSettings.Read(_root);
 
-        Assert.Equal((string.Empty, BuildSettings.DefaultWidth, BuildSettings.DefaultHeight), (read.Product, read.Width, read.Height));
         Assert.Empty(read.Scenes);
         Assert.Null(read.FirstScene);
     }
@@ -160,7 +142,7 @@ public sealed class BuildSettingsTests : IDisposable
         string assets = Path.Combine(_root, "assets");
         Directory.CreateDirectory(Path.Combine(assets, "levels"));
         File.WriteAllText(Path.Combine(assets, "levels", "first.scene"), "{}");
-        File.WriteAllText(Path.Combine(assets, "levels", "first.scene" + AssetDatabase.Sidecar), $$"""{ "version": 2, "guid": "{{Level}}" }""");
+        File.WriteAllText(Path.Combine(assets, "levels", "first.scene" + AssetDatabase.Sidecar), $$"""{ "version": 3, "guid": "{{Level}}" }""");
         File.WriteAllText(Path.Combine(assets, "levels", "second.scene"), "{}");
         AssetDatabase database = AssetDatabase.Open(assets);
 
@@ -186,17 +168,17 @@ public sealed class BuildSettingsTests : IDisposable
     {
         string home = Path.Combine(_root, "game");
         Directory.CreateDirectory(home);
-        new BuildSettings { Product = "From folders", Scenes = { new BuildScene("scenes/folder.scene", AssetGuid.None) } }.Write(home);
+        new BuildSettings { Scenes = { new BuildScene("scenes/folder.scene", AssetGuid.None) } }.Write(home);
 
         PlayerStart folders = Player.Plan(home, []);
         Assert.Null(folders.Pack);
-        Assert.Equal(("From folders", "scenes/folder.scene"), (folders.Settings.Product, folders.Settings.FirstScene?.Path));
+        Assert.Equal("scenes/folder.scene", folders.Settings.FirstScene?.Path);
 
         string beside = Path.Combine(home, Pack.Main);
         Packed(beside, Orbit());
         PlayerStart packed = Player.Plan(home, []);
         Assert.Equal(beside, packed.Pack);
-        Assert.Equal(("Orbit", 1920, "scenes/level.scene"), (packed.Settings.Product, packed.Settings.Width, packed.Settings.FirstScene?.Path));
+        Assert.Equal("scenes/level.scene", packed.Settings.FirstScene?.Path);
 
         string other = Path.Combine(_root, "other.abypack");
         Packed(other, null);
@@ -204,7 +186,6 @@ public sealed class BuildSettingsTests : IDisposable
         Assert.Equal(other, named.Pack);
         Assert.Equal(other, Player.Plan(home, ["--no-vsync", "--pack", Path.Combine("..", "other.abypack")]).Pack);
         Assert.Null(named.Settings.FirstScene);
-        Assert.Equal(string.Empty, named.Settings.Product);
     }
 
     /// <summary>
@@ -226,9 +207,9 @@ public sealed class BuildSettingsTests : IDisposable
         Assert.Equal(beside, Player.HomeOf(game, beside, []));
 
         Directory.CreateDirectory(project);
-        new BuildSettings { Product = "From the project" }.Write(project);
+        new BuildSettings { Scenes = { new BuildScene("scenes/project.scene", AssetGuid.None) } }.Write(project);
         Assert.Equal(project, Player.HomeOf(game, beside, []));
-        Assert.Equal("From the project", Player.Plan(Player.HomeOf(game, beside, []), []).Settings.Product);
+        Assert.Equal("scenes/project.scene", Player.Plan(Player.HomeOf(game, beside, []), []).Settings.FirstScene?.Path);
         Assert.Equal(beside, Player.HomeOf(game, beside, ["--pack", "other.abypack"]));
         Assert.Equal(beside, Player.HomeOf(game, beside, ["--no-vsync", "--pack", "other.abypack"]));
         Assert.Equal(project, Player.HomeOf(game, beside, ["--pack"]));

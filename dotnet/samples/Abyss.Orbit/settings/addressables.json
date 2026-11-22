@@ -1,6 +1,8 @@
 {
-  "abyssAddressables": 1,
+  "abyssAddressables": 2,
   "groups": [
-    "Dlc"
+    {
+      "name": "Dlc"
+    }
   ]
 }

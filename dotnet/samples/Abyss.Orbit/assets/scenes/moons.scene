@@ -1,5 +1,5 @@
 {
-  "abyssScene": 9,
+  "abyssScene": 14,
   "assets": [
     {
       "name": "models/pyramid.gltf#Mesh0/Primitive0",
@@ -40,7 +40,7 @@
           "speed": 0.8,
           "angle": 0
         },
-        "Wobble": {
+        "Abyss.Orbit.Wobble": {
           "Height": 0.15,
           "Speed": 2,
           "Phase": 0
@@ -65,7 +65,7 @@
           "speed": 0.9,
           "angle": 0.1745
         },
-        "Wobble": {
+        "Abyss.Orbit.Wobble": {
           "Height": 0.15,
           "Speed": 2,
           "Phase": 0.1745
@@ -90,7 +90,7 @@
           "speed": 1,
           "angle": 0.3491
         },
-        "Wobble": {
+        "Abyss.Orbit.Wobble": {
           "Height": 0.15,
           "Speed": 2,
           "Phase": 0.3491
@@ -115,7 +115,7 @@
           "speed": 0.8,
           "angle": 0.5236
         },
-        "Wobble": {
+        "Abyss.Orbit.Wobble": {
           "Height": 0.15,
           "Speed": 2,
           "Phase": 0.5236
@@ -140,7 +140,7 @@
           "speed": 0.9,
           "angle": 0.6981
         },
-        "Wobble": {
+        "Abyss.Orbit.Wobble": {
           "Height": 0.15,
           "Speed": 2,
           "Phase": 0.6981
@@ -165,7 +165,7 @@
           "speed": 1,
           "angle": 0.8727
         },
-        "Wobble": {
+        "Abyss.Orbit.Wobble": {
           "Height": 0.15,
           "Speed": 2,
           "Phase": 0.8727
@@ -190,7 +190,7 @@
           "speed": 0.8,
           "angle": 1.0472
         },
-        "Wobble": {
+        "Abyss.Orbit.Wobble": {
           "Height": 0.15,
           "Speed": 2,
           "Phase": 1.0472
@@ -215,7 +215,7 @@
           "speed": 0.9,
           "angle": 1.2217
         },
-        "Wobble": {
+        "Abyss.Orbit.Wobble": {
           "Height": 0.15,
           "Speed": 2,
           "Phase": 1.2217
@@ -240,7 +240,7 @@
           "speed": 1,
           "angle": 1.3963
         },
-        "Wobble": {
+        "Abyss.Orbit.Wobble": {
           "Height": 0.15,
           "Speed": 2,
           "Phase": 1.3963
@@ -265,7 +265,7 @@
           "speed": 0.8,
           "angle": 1.5708
         },
-        "Wobble": {
+        "Abyss.Orbit.Wobble": {
           "Height": 0.15,
           "Speed": 2,
           "Phase": 1.5708
@@ -290,7 +290,7 @@
           "speed": 0.9,
           "angle": 1.7453
         },
-        "Wobble": {
+        "Abyss.Orbit.Wobble": {
           "Height": 0.15,
           "Speed": 2,
           "Phase": 1.7453
@@ -315,7 +315,7 @@
           "speed": 1,
           "angle": 1.9199
         },
-        "Wobble": {
+        "Abyss.Orbit.Wobble": {
           "Height": 0.15,
           "Speed": 2,
           "Phase": 1.9199
@@ -340,7 +340,7 @@
           "speed": 0.8,
           "angle": 2.0944
         },
-        "Wobble": {
+        "Abyss.Orbit.Wobble": {
           "Height": 0.15,
           "Speed": 2,
           "Phase": 2.0944
@@ -365,7 +365,7 @@
           "speed": 0.9,
           "angle": 2.2689
         },
-        "Wobble": {
+        "Abyss.Orbit.Wobble": {
           "Height": 0.15,
           "Speed": 2,
           "Phase": 2.2689
@@ -390,7 +390,7 @@
           "speed": 1,
           "angle": 2.4435
         },
-        "Wobble": {
+        "Abyss.Orbit.Wobble": {
           "Height": 0.15,
           "Speed": 2,
           "Phase": 2.4435
@@ -415,7 +415,7 @@
           "speed": 0.8,
           "angle": 2.618
         },
-        "Wobble": {
+        "Abyss.Orbit.Wobble": {
           "Height": 0.15,
           "Speed": 2,
           "Phase": 2.618
@@ -440,7 +440,7 @@
           "speed": 0.9,
           "angle": 2.7925
         },
-        "Wobble": {
+        "Abyss.Orbit.Wobble": {
           "Height": 0.15,
           "Speed": 2,
           "Phase": 2.7925
@@ -465,7 +465,7 @@
           "speed": 1,
           "angle": 2.9671
         },
-        "Wobble": {
+        "Abyss.Orbit.Wobble": {
           "Height": 0.15,
           "Speed": 2,
           "Phase": 2.9671
@@ -490,7 +490,7 @@
           "speed": 0.8,
           "angle": 3.1416
         },
-        "Wobble": {
+        "Abyss.Orbit.Wobble": {
           "Height": 0.15,
           "Speed": 2,
           "Phase": 3.1416
@@ -515,7 +515,7 @@
           "speed": 0.9,
           "angle": 3.3161
         },
-        "Wobble": {
+        "Abyss.Orbit.Wobble": {
           "Height": 0.15,
           "Speed": 2,
           "Phase": 3.3161
@@ -540,7 +540,7 @@
           "speed": 1,
           "angle": 3.4907
         },
-        "Wobble": {
+        "Abyss.Orbit.Wobble": {
           "Height": 0.15,
           "Speed": 2,
           "Phase": 3.4907
@@ -565,7 +565,7 @@
           "speed": 0.8,
           "angle": 3.6652
         },
-        "Wobble": {
+        "Abyss.Orbit.Wobble": {
           "Height": 0.15,
           "Speed": 2,
           "Phase": 3.6652
@@ -590,7 +590,7 @@
           "speed": 0.9,
           "angle": 3.8397
         },
-        "Wobble": {
+        "Abyss.Orbit.Wobble": {
           "Height": 0.15,
           "Speed": 2,
           "Phase": 3.8397
@@ -615,7 +615,7 @@
           "speed": 1,
           "angle": 4.0143
         },
-        "Wobble": {
+        "Abyss.Orbit.Wobble": {
           "Height": 0.15,
           "Speed": 2,
           "Phase": 4.0143
@@ -640,7 +640,7 @@
           "speed": 0.8,
           "angle": 4.1888
         },
-        "Wobble": {
+        "Abyss.Orbit.Wobble": {
           "Height": 0.15,
           "Speed": 2,
           "Phase": 4.1888
@@ -665,7 +665,7 @@
           "speed": 0.9,
           "angle": 4.3633
         },
-        "Wobble": {
+        "Abyss.Orbit.Wobble": {
           "Height": 0.15,
           "Speed": 2,
           "Phase": 4.3633
@@ -690,7 +690,7 @@
           "speed": 1,
           "angle": 4.5379
         },
-        "Wobble": {
+        "Abyss.Orbit.Wobble": {
           "Height": 0.15,
           "Speed": 2,
           "Phase": 4.5379
@@ -715,7 +715,7 @@
           "speed": 0.8,
           "angle": 4.7124
         },
-        "Wobble": {
+        "Abyss.Orbit.Wobble": {
           "Height": 0.15,
           "Speed": 2,
           "Phase": 4.7124
@@ -740,7 +740,7 @@
           "speed": 0.9,
           "angle": 4.8869
         },
-        "Wobble": {
+        "Abyss.Orbit.Wobble": {
           "Height": 0.15,
           "Speed": 2,
           "Phase": 4.8869
@@ -765,7 +765,7 @@
           "speed": 1,
           "angle": 5.0615
         },
-        "Wobble": {
+        "Abyss.Orbit.Wobble": {
           "Height": 0.15,
           "Speed": 2,
           "Phase": 5.0615
@@ -790,7 +790,7 @@
           "speed": 0.8,
           "angle": 5.236
         },
-        "Wobble": {
+        "Abyss.Orbit.Wobble": {
           "Height": 0.15,
           "Speed": 2,
           "Phase": 5.236
@@ -815,7 +815,7 @@
           "speed": 0.9,
           "angle": 5.4105
         },
-        "Wobble": {
+        "Abyss.Orbit.Wobble": {
           "Height": 0.15,
           "Speed": 2,
           "Phase": 5.4105
@@ -840,7 +840,7 @@
           "speed": 1,
           "angle": 5.5851
         },
-        "Wobble": {
+        "Abyss.Orbit.Wobble": {
           "Height": 0.15,
           "Speed": 2,
           "Phase": 5.5851
@@ -865,7 +865,7 @@
           "speed": 0.8,
           "angle": 5.7596
         },
-        "Wobble": {
+        "Abyss.Orbit.Wobble": {
           "Height": 0.15,
           "Speed": 2,
           "Phase": 5.7596
@@ -890,7 +890,7 @@
           "speed": 0.9,
           "angle": 5.9341
         },
-        "Wobble": {
+        "Abyss.Orbit.Wobble": {
           "Height": 0.15,
           "Speed": 2,
           "Phase": 5.9341
@@ -915,7 +915,7 @@
           "speed": 1,
           "angle": 6.1087
         },
-        "Wobble": {
+        "Abyss.Orbit.Wobble": {
           "Height": 0.15,
           "Speed": 2,
           "Phase": 6.1087

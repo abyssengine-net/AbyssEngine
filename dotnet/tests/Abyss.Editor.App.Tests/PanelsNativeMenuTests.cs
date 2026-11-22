@@ -146,7 +146,7 @@ public sealed partial class PanelsTests
             new string?[] { "square.and.arrow.down", "arrow.uturn.backward", "document.on.document", "trash", "info.circle" },
             new[] { Native(bar, "File", "Save Scene"), Native(bar, "Edit", "Undo"), Native(bar, "Edit", "Copy"), Native(bar, "Edit", "Delete"), Native(bar, "Abyss Engine", "About Abyss Engine") }
                 .Select(item => item.Symbol));
-        Assert.All(Panels.RenamedWindows.Keys, panel => Assert.NotNull(Native(bar, "Window", panel).Symbol));
+        Assert.All(Panels.PanelTitles, panel => Assert.NotNull(Native(bar, "Window", panel).Symbol));
         Assert.Null(Native(bar, "Window", "Minimize").Symbol);
 
         string[] symbols = [.. Everything(bar).Select(item => item.Symbol).OfType<string>()];

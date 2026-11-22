@@ -73,7 +73,7 @@ public sealed record SettingsType(string Title, string File, string Name, IReadO
 /// </summary>
 public static class ProjectSettingsFile
 {
-    /// <summary>The version of the file this build writes, and the newest it reads.</summary>
+    /// <summary>The version of the file this build writes and reads.</summary>
     public const int CurrentVersion = 1;
 
     /// <summary>
@@ -105,9 +105,9 @@ public static class ProjectSettingsFile
                 return (bytes, [$"{type.PathName} does not say which version of settings it is (\"abyssSettings\"), so {type.Title} are what they start as"]);
             }
 
-            if (number < 1 || number > CurrentVersion)
+            if (number != CurrentVersion)
             {
-                return (bytes, [$"{type.PathName} is version {number}, and this build reads up to {CurrentVersion}, so {type.Title} are what they start as"]);
+                return (bytes, [$"{type.PathName} is version {number}, and this build reads version {CurrentVersion} alone, so {type.Title} are what they start as"]);
             }
 
             if (!root.TryGetProperty("fields", out JsonElement fields) || fields.ValueKind != JsonValueKind.Object)

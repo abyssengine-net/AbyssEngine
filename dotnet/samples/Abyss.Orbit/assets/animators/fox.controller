@@ -13,7 +13,7 @@
       "states": [
         {
           "name": "Move",
-          "when": "Fox.Pace > 0.1",
+          "when": "Abyss.Orbit.Fox.Pace > 0.1",
           "blend": {
             "along": "Abyss.Orbit.Fox.Pace",
             "points": [
@@ -51,7 +51,7 @@
       "states": [
         {
           "name": "Survey",
-          "when": "Fox.Looks",
+          "when": "Abyss.Orbit.Fox.Looks",
           "clip": "models/fox/fox.glb#Survey",
           "model": "fba788ef5f244de79da49a4380a06761"
         }

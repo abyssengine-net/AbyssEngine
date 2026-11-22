@@ -61,4 +61,4 @@ The ending of a navmesh's file.
 public const int CurrentVersion = 2
 ```
 
-The version of the file this build writes, and the newest it reads.
+The version of the file this build writes and reads.

@@ -61,7 +61,7 @@ public static class PackageList
     /// <summary>What the ids of the engine's own packages start with, and no other's may.</summary>
     public const string EnginePrefix = "abyss.";
 
-    /// <summary>The version of the list's file this build writes, and the newest it reads.</summary>
+    /// <summary>The version of the list's file this build writes and reads.</summary>
     public const int CurrentVersion = 1;
 
     /// <summary>The list's file in the game <paramref name="game"/>.</summary>

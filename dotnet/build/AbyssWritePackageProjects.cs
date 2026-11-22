@@ -73,7 +73,7 @@ public sealed class AbyssWritePackageProjects : Task
         // Each in the package's folder, as the game's is in the game's, so a code editor shows its
         // folders as they are and makes a file where it is asked to; named as its namespace and
         // assembly are, Acme.Demo. One this wrote under another name — by the id, or a namespace
-        // since changed — is gone, and so is one an older build wrote into the game's obj.
+        // since changed — is gone.
         var namespaces = packages.ToDictionary(package => package.Id, package => package.Namespace, StringComparer.Ordinal);
         foreach (PackageCode package in packages)
         {
@@ -84,12 +84,6 @@ public sealed class AbyssWritePackageProjects : Task
                 {
                     File.Delete(other);
                 }
-            }
-
-            string built = Path.Combine(Into, package.Id);
-            foreach (string old in Directory.Exists(built) ? Directory.GetFiles(built, "*.csproj") : Array.Empty<string>())
-            {
-                File.Delete(old);
             }
 
             WriteIfChanged(project, ProjectOf(package, namespaces));

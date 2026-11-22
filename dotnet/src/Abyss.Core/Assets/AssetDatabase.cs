@@ -118,13 +118,10 @@ public sealed class AssetDatabase
     /// <summary>The extension of the file that holds a source's identity: not <c>.meta</c>, which Bevy reads as its own.</summary>
     public const string Sidecar = ".abyss";
 
-    /// <summary>The version of the sidecar format, so a later one is refused rather than misread.</summary>
+    /// <summary>The version of the sidecar format this build writes and reads.</summary>
     /// <remarks>
-    /// 1: an identity. 2: how the file is read. 3: an image's type, mipmaps and their filter, Max Size,
-    /// aniso level and compression, its filters named point, bilinear and trilinear (2's <c>nearest</c> and
-    /// <c>linear</c> read as the first two). An older sidecar is read as it is and not rewritten by a scan; a
-    /// later one is refused, so no two files are handed one identity. An address and labels need no new
-    /// number: a build before them reads past them.
+    /// A sidecar of any other is refused rather than misread, and left as it is, so no two files are handed one
+    /// identity.
     /// </remarks>
     public const int SidecarVersion = 3;
 
@@ -1441,9 +1438,9 @@ public sealed class AssetDatabase
         {
             using JsonDocument read = JsonDocument.Parse(File.ReadAllBytes(sidecar));
             JsonElement root = read.RootElement;
-            if (VersionOf(root) > SidecarVersion)
+            if (VersionOf(root) != SidecarVersion)
             {
-                notes.Add($"'{relative}' has a sidecar from a later build (version {VersionOf(root)}), so it is not addressable here");
+                notes.Add($"'{relative}' has a sidecar of version {VersionOf(root)}, and this build reads version {SidecarVersion} alone, so it is not addressable here");
                 return;
             }
 
@@ -1589,9 +1586,9 @@ public sealed class AssetDatabase
             using JsonDocument read = JsonDocument.Parse(File.ReadAllBytes(sidecar));
             JsonElement root = read.RootElement;
 
-            if (VersionOf(root) is var version && version > SidecarVersion)
+            if (VersionOf(root) is var version && version != SidecarVersion)
             {
-                return $"{name}'s sidecar is from a later build (version {version}), so its copy was not given what it says";
+                return $"{name}'s sidecar is of version {version}, and this build reads version {SidecarVersion} alone, so its copy was not given what it says";
             }
 
             settings = ReadSettings(root, name, []);
@@ -1698,10 +1695,10 @@ public sealed class AssetDatabase
                 JsonElement root = read.RootElement;
                 int version = VersionOf(root);
 
-                if (version > SidecarVersion)
+                if (version != SidecarVersion)
                 {
                     notes.Add(
-                        $"'{relative}' has a sidecar from a later build (version {version}), " +
+                        $"'{relative}' has a sidecar of version {version}, and this build reads version {SidecarVersion} alone, " +
                         "so its identity was left alone and not used");
                     return (AssetGuid.None, ImportSettings.NothingSaid, null, ClipSettings.Default, MaterialRemap.None, AudioImport.Default, SpriteSheet.None, ModelNames.None, TextImport.Default, TexturePlatforms.None);
                 }
@@ -1710,8 +1707,6 @@ public sealed class AssetDatabase
                     ? AssetGuid.Parse(guid.GetString())
                     : AssetGuid.None;
 
-                // A version 1 sidecar has no import block, which is exactly what "nothing said"
-                // reads as — so an older project needs no migration and gets no rewrite.
                 ImportSettings settings = ReadSettings(root, relative, notes);
                 AssetAddress? address = ReadAddress(root, relative, notes);
                 ClipSettings clips = ReadClips(root, relative, notes);
@@ -1884,7 +1879,7 @@ public sealed class AssetDatabase
         return new ImportSettings(
             Word(import, "axes", ImportAxes.AsFile, relative, notes),
             Word(import, "color", ImportColor.AsFormat, relative, notes),
-            Word(import, "filter", ImportFilter.Default, relative, notes, FilterNames),
+            Word(import, "filter", ImportFilter.Default, relative, notes),
             Word(import, "wrap", ImportWrap.Default, relative, notes),
             Word(import, "mipmaps", ImportMipmaps.Default, relative, notes),
             Word(import, "mipFilter", ImportMipFilter.Default, relative, notes),
@@ -1977,8 +1972,7 @@ public sealed class AssetDatabase
         string name,
         T fallback,
         string relative,
-        List<string> notes,
-        IReadOnlyDictionary<string, T>? formerly = null)
+        List<string> notes)
         where T : struct, Enum
     {
         if (!import.TryGetProperty(name, out JsonElement value)
@@ -1989,11 +1983,6 @@ public sealed class AssetDatabase
 
         string? said = value.GetString();
 
-        if (said is not null && formerly is not null && formerly.TryGetValue(said, out T renamed))
-        {
-            return renamed;
-        }
-
         if (Enum.TryParse(said, ignoreCase: true, out T parsed) && Enum.IsDefined(parsed))
         {
             return parsed;
@@ -2002,14 +1991,6 @@ public sealed class AssetDatabase
         notes.Add($"'{relative}' asks for a {name} of '{said}', which this build does not know");
         return fallback;
     }
-
-    /// <summary>What version 2 called a filter, before version 3 named them anew.</summary>
-    private static readonly Dictionary<string, ImportFilter> FilterNames =
-        new(StringComparer.OrdinalIgnoreCase)
-        {
-            ["nearest"] = ImportFilter.Point,
-            ["linear"] = ImportFilter.Bilinear,
-        };
 
     /// <summary>A count a sidecar gives, or zero — nothing said — for none, or for one out of its range, said in the notes.</summary>
     private static uint Number(

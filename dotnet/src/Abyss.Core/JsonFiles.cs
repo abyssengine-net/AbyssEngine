@@ -18,10 +18,10 @@ internal static class JsonFiles
     internal static readonly JsonWriterOptions Escaped = new() { Indented = true, NewLine = "\n" };
 
     /// <summary>
-    /// The version a file of <paramref name="what"/> says it is by <paramref name="marker"/>, one this build reads: from 1
-    /// to <paramref name="current"/>.
+    /// The version a file of <paramref name="what"/> says it is by <paramref name="marker"/>, which must be the one this
+    /// build reads, <paramref name="current"/>.
     /// </summary>
-    /// <exception cref="FormatException">It says no version, or one this build does not read.</exception>
+    /// <exception cref="FormatException">It says no version, or another.</exception>
     internal static int VersionOf(JsonElement root, string marker, string what, int current)
     {
         if (root.ValueKind != JsonValueKind.Object
@@ -31,9 +31,9 @@ internal static class JsonFiles
             throw new FormatException($"it does not say which version of {what} it is (\"{marker}\")");
         }
 
-        if (number < 1 || number > current)
+        if (number != current)
         {
-            throw new FormatException($"it is version {number}, and this build reads up to {current}");
+            throw new FormatException($"it is version {number}, and this build reads version {current} alone");
         }
 
         return number;

@@ -528,12 +528,9 @@ impl Description {
                             Some([at(0)?, at(1)?, at(2)?])
                         })
                         .zip(clip["rootTurn"].as_f64().map(|turn| turn as f32)),
-                    take: clip["take"]
-                        .as_str()
-                        .map_or_else(|| text(&clip["name"]).unwrap_or_default(), ToOwned::to_owned),
-                    from: clip["from"].as_f64().unwrap_or(0.0) as f32,
-                    to: clip["to"].as_f64().or_else(|| clip["duration"].as_f64()).unwrap_or(0.0)
-                        as f32,
+                    take: text(&clip["take"])?,
+                    from: clip["from"].as_f64()? as f32,
+                    to: clip["to"].as_f64()? as f32,
                 })
             })
             .collect::<Option<Vec<_>>>()?;

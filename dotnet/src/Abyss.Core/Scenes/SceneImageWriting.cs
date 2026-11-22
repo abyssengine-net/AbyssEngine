@@ -23,8 +23,7 @@ public static partial class SceneFile
         if (!SceneDocument.Reads(document.Version))
         {
             throw new SceneFormatException(
-                $"This scene is version {document.Version} and this build applies versions " +
-                $"{SceneDocument.OldestReadable} to {SceneDocument.CurrentVersion}.");
+                $"This scene is version {document.Version} and this build applies version {SceneDocument.CurrentVersion} alone.");
         }
 
         // Planned and grouped as a load plans and groups it, so the image builds the world the file

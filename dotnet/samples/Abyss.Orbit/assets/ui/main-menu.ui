@@ -1,5 +1,5 @@
 {
-  "abyssScene": 9,
+  "abyssScene": 14,
   "ui": {
     "class": "MainMenu"
   },
@@ -30,9 +30,7 @@
       "name": "Title",
       "parent": 0,
       "components": {
-        "Text": {
-          "0": "My Game"
-        },
+        "Text": "My Game",
         "TextFont": {
           "font_size": {
             "Px": 64.0
@@ -58,18 +56,22 @@
           "padding.bottom": {
             "Px": 14.0
           },
-          "border_radius.top_left": {
+          "border_radius.top_left.x": {
             "Px": 10.0
           },
-          "border_radius.top_right": {
+          "border_radius.top_left.y": "Auto",
+          "border_radius.top_right.x": {
             "Px": 10.0
           },
-          "border_radius.bottom_left": {
+          "border_radius.top_right.y": "Auto",
+          "border_radius.bottom_left.x": {
             "Px": 10.0
           },
-          "border_radius.bottom_right": {
+          "border_radius.bottom_left.y": "Auto",
+          "border_radius.bottom_right.x": {
             "Px": 10.0
-          }
+          },
+          "border_radius.bottom_right.y": "Auto"
         },
         "Button": {},
         "BackgroundColor": {
@@ -89,9 +91,7 @@
       "name": "Label",
       "parent": 2,
       "components": {
-        "Text": {
-          "0": "Play"
-        },
+        "Text": "Play",
         "TextFont": {
           "font_size": {
             "Px": 32.0

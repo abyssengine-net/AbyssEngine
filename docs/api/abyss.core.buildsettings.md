@@ -2,7 +2,7 @@
 
 Class in `Abyss.Core`, from `Abyss.Core`.
 
-What a build makes of a game: what it is called, the window it opens, and the scenes in it, the first of which it opens — `settings/build.json` in the game's folder, beside its assets.
+What a build makes of a game: the scenes in it, the first of which it opens, and how each platform packages it — `settings/build.json` in the game's folder, beside its assets. What the game is called and the window it opens are Player's ([`PlayerSettings`](abyss.core.playersettings.md)).
 
 ```csharp
 public sealed class BuildSettings
@@ -17,30 +17,6 @@ public sealed class BuildSettings
 Written and read by hand, as a scene file is: reflection does not survive ahead-of-time compilation, and the format outlives the class.
 
 ## Properties
-
-### Product
-
-```csharp
-public string Product { get; set; }
-```
-
-What the game is called: its window's title; empty for its assembly's name.
-
-### Width
-
-```csharp
-public int Width { get; set; }
-```
-
-How wide its window opens, in logical pixels.
-
-### Height
-
-```csharp
-public int Height { get; set; }
-```
-
-How tall its window opens, in logical pixels.
 
 ### AndroidAppBundle
 
@@ -225,23 +201,7 @@ What it is called in a game's folder and in its pack: `settings/build.json`.
 public const int CurrentVersion = 1
 ```
 
-The version this build writes, and the newest it reads.
-
-### DefaultWidth
-
-```csharp
-public const int DefaultWidth = 1280
-```
-
-The width a window opens at when nothing says otherwise.
-
-### DefaultHeight
-
-```csharp
-public const int DefaultHeight = 720
-```
-
-The height a window opens at when nothing says otherwise.
+The version this build writes and reads.
 
 ### DefaultAndroidTrack
 

@@ -21,8 +21,9 @@ public sealed class GameBuilderTests : IDisposable
     {
         Directory.CreateDirectory(Path.Combine(_game, "assets", "scenes"));
         Directory.CreateDirectory(Path.Combine(_game, "scripts"));
-        File.WriteAllText(Path.Combine(Assets, "scenes", "level.scene"), """{ "abyssScene": 9, "entities": [ { "id": 1, "name": "Lone", "transform": {} } ] }""");
-        new BuildSettings { Product = "Orbit: the game", Scenes = { new BuildScene("scenes/level.scene", AssetGuid.None) } }.Write(_game);
+        File.WriteAllText(Path.Combine(Assets, "scenes", "level.scene"), """{ "abyssScene": 14, "entities": [ { "id": 1, "name": "Lone", "transform": {} } ] }""");
+        new BuildSettings { Scenes = { new BuildScene("scenes/level.scene", AssetGuid.None) } }.Write(_game);
+        new PlayerSettings { Product = "Orbit: the game" }.Write(_game);
     }
 
     private string Assets => Path.Combine(_game, "assets");
@@ -1381,7 +1382,7 @@ public sealed class GameBuilderTests : IDisposable
     [Fact]
     public void AnUnreadableSceneStopsTheBuild()
     {
-        File.WriteAllText(Path.Combine(Assets, "scenes", "level.scene"), """{ "abyssScene": 9, "entities": [ """);
+        File.WriteAllText(Path.Combine(Assets, "scenes", "level.scene"), """{ "abyssScene": 14, "entities": [ """);
 
         EditorViewModel editor = Editor();
         var publisher = new Publisher();

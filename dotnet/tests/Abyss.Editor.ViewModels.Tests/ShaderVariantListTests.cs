@@ -78,7 +78,7 @@ public sealed class ShaderVariantListTests
     /// </summary>
     [Theory]
     [InlineData("""{ "shaders": {} }""", "does not say which version")]
-    [InlineData("""{ "abyssShaderVariants": 2, "shaders": {} }""", "it is version 2, and this build reads up to 1")]
+    [InlineData("""{ "abyssShaderVariants": 2, "shaders": {} }""", "it is version 2, and this build reads version 1 alone")]
     [InlineData("""{ "abyssShaderVariants": 1, "shaders": { "glow.wgsl": [["WARM"]] } }""", "it names glow.wgsl, and a game's shader is in its shaders/ folder")]
     [InlineData("""{ "abyssShaderVariants": 1, "shaders": { "shaders/glow.wgsl": [["WARM COLD"]] } }""", "shaders/glow.wgsl has a switch \"WARM COLD\", and a switch is one word")]
     [InlineData("""{ "abyssShaderVariants": 1, "shaders": { "shaders/glow.wgsl": [ """, "it is not shader variants")]

@@ -117,7 +117,7 @@ public static class DataAssetFile
     /// <summary>What a data asset's file is called: <c>.asset</c>.</summary>
     public const string Extension = ".asset";
 
-    /// <summary>The version of the file this build writes, and the newest it reads.</summary>
+    /// <summary>The version of the file this build writes and reads.</summary>
     public const int CurrentVersion = 1;
 
     /// <summary>Whether <paramref name="path"/> is a data asset's file.</summary>
@@ -167,9 +167,9 @@ public static class DataAssetFile
                 return (bytes, [$"{where} does not say which version of data asset it is (\"abyssAsset\"), so it is what a {type.Title} starts as"]);
             }
 
-            if (number < 1 || number > CurrentVersion)
+            if (number != CurrentVersion)
             {
-                return (bytes, [$"{where} is version {number}, and this build reads up to {CurrentVersion}, so it is what a {type.Title} starts as"]);
+                return (bytes, [$"{where} is version {number}, and this build reads version {CurrentVersion} alone, so it is what a {type.Title} starts as"]);
             }
 
             if (TypeOf(json) is not { } named || named != type.Name)

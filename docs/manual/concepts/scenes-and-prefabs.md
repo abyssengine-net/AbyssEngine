@@ -29,6 +29,8 @@ The file is JSON, so you can diff and merge it in version control. Files the sce
 
 `parent` is the parent's position in the list. `id` is the entity's identity in the scene, and stays the same each time you save.
 
+A component with one unnamed field, such as `Text` or `UiClasses`, is written as its value: `"Text": "Play"`. If that value is an object, such as a color, it keeps the field's name, `"0"`.
+
 ### What a scene saves, and what it leaves out
 
 A scene leaves out what a load brings back by itself, such as fields at their default value and values the engine calculates, like a camera's aspect ratio. So a field that was left out follows its default. If you change a field's starting value in code, every scene that left it out changes too.

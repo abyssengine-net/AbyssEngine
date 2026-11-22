@@ -1,5 +1,5 @@
 {
-  "abyssScene": 9,
+  "abyssScene": 14,
   "ui": {
     "class": "Settings"
   },
@@ -30,9 +30,7 @@
             "Px": 18.0
           }
         },
-        "UiClasses": {
-          "0": "screen"
-        },
+        "UiClasses": "screen",
         "UiStyleSheets": {
           "sheets": [
             {
@@ -48,12 +46,8 @@
       "name": "Title",
       "parent": 0,
       "components": {
-        "Text": {
-          "0": "Settings"
-        },
-        "UiClasses": {
-          "0": "title"
-        }
+        "Text": "Settings",
+        "UiClasses": "title"
       }
     },
     {
@@ -71,9 +65,7 @@
             "Px": 14.0
           }
         },
-        "UiClasses": {
-          "0": "toggle"
-        }
+        "UiClasses": "toggle"
       }
     },
     {
@@ -89,9 +81,7 @@
             "Px": 28.0
           }
         },
-        "UiClasses": {
-          "0": "box"
-        }
+        "UiClasses": "box"
       }
     },
     {
@@ -99,12 +89,8 @@
       "name": "Music Label",
       "parent": 2,
       "components": {
-        "Text": {
-          "0": "Music"
-        },
-        "UiClasses": {
-          "0": "label"
-        }
+        "Text": "Music",
+        "UiClasses": "label"
       }
     },
     {
@@ -137,15 +123,9 @@
           }
         },
         "Slider": {},
-        "SliderStep": {
-          "0": 0.1
-        },
-        "SliderValue": {
-          "0": 0.5
-        },
-        "UiClasses": {
-          "0": "slider"
-        }
+        "SliderStep": 0.1,
+        "SliderValue": 0.5,
+        "UiClasses": "slider"
       }
     },
     {
@@ -168,9 +148,7 @@
             "Px": 6.0
           }
         },
-        "UiClasses": {
-          "0": "rail"
-        }
+        "UiClasses": "rail"
       }
     },
     {
@@ -210,9 +188,7 @@
           }
         },
         "SliderThumb": {},
-        "UiClasses": {
-          "0": "thumb"
-        }
+        "UiClasses": "thumb"
       }
     },
     {
@@ -220,12 +196,8 @@
       "name": "Volume Label",
       "parent": 5,
       "components": {
-        "Text": {
-          "0": "Volume"
-        },
-        "UiClasses": {
-          "0": "label"
-        }
+        "Text": "Volume",
+        "UiClasses": "label"
       }
     },
     {
@@ -253,9 +225,7 @@
             "Px": 6.0
           }
         },
-        "UiClasses": {
-          "0": "field"
-        },
+        "UiClasses": "field",
         "UiTextField": {
           "max_characters": 16,
           "value": "Wanderer"
@@ -281,9 +251,7 @@
           }
         },
         "ScrollArea": {},
-        "UiClasses": {
-          "0": "list"
-        }
+        "UiClasses": "list"
       }
     },
     {
@@ -295,17 +263,13 @@
         {
           "id": 52102100000002,
           "components": {
-            "Text": {
-              "0": "Level 1"
-            }
+            "Text": "Level 1"
           }
         },
         {
           "id": 52102100000003,
           "components": {
-            "Text": {
-              "0": "best 1:24"
-            }
+            "Text": "best 1:24"
           }
         }
       ]
@@ -319,17 +283,13 @@
         {
           "id": 52102100000002,
           "components": {
-            "Text": {
-              "0": "Level 2"
-            }
+            "Text": "Level 2"
           }
         },
         {
           "id": 52102100000003,
           "components": {
-            "Text": {
-              "0": "best 3:41"
-            }
+            "Text": "best 3:41"
           }
         }
       ]
@@ -343,9 +303,7 @@
         {
           "id": 52102100000002,
           "components": {
-            "Text": {
-              "0": "Level 3"
-            }
+            "Text": "Level 3"
           }
         }
       ]
@@ -359,9 +317,7 @@
         {
           "id": 52102100000002,
           "components": {
-            "Text": {
-              "0": "Level 4"
-            }
+            "Text": "Level 4"
           }
         }
       ]
@@ -375,9 +331,7 @@
         {
           "id": 52102100000002,
           "components": {
-            "Text": {
-              "0": "Level 5"
-            }
+            "Text": "Level 5"
           }
         }
       ]
@@ -388,17 +342,13 @@
       "parent": 12,
       "prefab": "level-button",
       "components": {
-        "UiClasses": {
-          "0": "item locked"
-        }
+        "UiClasses": "item locked"
       },
       "overrides": [
         {
           "id": 52102100000002,
           "components": {
-            "Text": {
-              "0": "Level 6"
-            }
+            "Text": "Level 6"
           }
         }
       ]
@@ -448,9 +398,7 @@
             "Px": 10.0
           }
         },
-        "UiClasses": {
-          "0": "button"
-        },
+        "UiClasses": "button",
         "UiFocusFirst": {},
         "UiNavigation": {
           "up": "Player Name",
@@ -463,12 +411,8 @@
       "name": "Resume Label",
       "parent": 20,
       "components": {
-        "Text": {
-          "0": "Resume"
-        },
-        "UiClasses": {
-          "0": "button-label"
-        }
+        "Text": "Resume",
+        "UiClasses": "button-label"
       }
     },
     {
@@ -512,9 +456,7 @@
             "Px": 10.0
           }
         },
-        "UiClasses": {
-          "0": "button"
-        },
+        "UiClasses": "button",
         "UiInline": {},
         "UiNavigation": {
           "up": "Player Name",
@@ -527,12 +469,8 @@
       "name": "Quit Label",
       "parent": 22,
       "components": {
-        "Text": {
-          "0": "Quit"
-        },
-        "UiClasses": {
-          "0": "button-label"
-        }
+        "Text": "Quit",
+        "UiClasses": "button-label"
       }
     }
   ]

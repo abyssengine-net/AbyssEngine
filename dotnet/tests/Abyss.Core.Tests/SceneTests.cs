@@ -197,7 +197,7 @@ public sealed class SceneTests
         try
         {
             string path = Path.Combine(folder, "orbit.scene");
-            File.WriteAllText(path, """{ "abyssScene": 9, "entities": [ { "name": "Main Camera", "transform": {} } ] }""");
+            File.WriteAllText(path, """{ "abyssScene": 14, "entities": [ { "name": "Main Camera", "transform": {} } ] }""");
             string future = Path.Combine(folder, "future.scene");
             File.WriteAllText(future, """{ "abyssScene": 999, "entities": [] }""");
 

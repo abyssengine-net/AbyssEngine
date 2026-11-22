@@ -393,8 +393,6 @@ public sealed unsafe class NavMesh3D : IDisposable
             }
         }
 
-        // A bake from before areas has every floor Recast's own walkable area, which is Walkable.
-        byArea[63] = byArea[RecastArea(NavigationSettings.Walkable)];
         fixed (float* given = byArea)
         {
             Recast.Costs(_handle, given, MaxAreas);
@@ -417,11 +415,11 @@ public sealed unsafe class NavMesh3D : IDisposable
         _ => (byte)Math.Clamp(place, 2, MaxAreas - 2),
     };
 
-    /// <summary>The place of a floor Recast numbered <paramref name="area"/>; Recast's own walkable area, a bake's from before areas, is Walkable.</summary>
+    /// <summary>The place of a floor Recast numbered <paramref name="area"/>.</summary>
     internal static byte PlaceOf(byte area) => area switch
     {
         0 => NavigationSettings.NotWalkable,
-        1 or 63 => NavigationSettings.Walkable,
+        1 => NavigationSettings.Walkable,
         _ => area,
     };
 

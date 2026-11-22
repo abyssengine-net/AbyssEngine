@@ -170,4 +170,4 @@ What it is called in a game's folder: `settings/addressables.json`.
 public const int CurrentVersion = 2
 ```
 
-The version this build writes, and the newest it reads: 2 writes each group as an object, which says whether it is an add-on; 1 wrote names.
+The version this build writes and reads; a file of any other is refused.

@@ -7,7 +7,7 @@ namespace Abyss.Navigation.Tests;
 /// Areas and links on a navmesh: a floor that costs more gone around and one of an area a mask leaves
 /// out not walked; a box of Not Walkable cut out of the floor; a triangle's floor of its area, and one
 /// Not Walkable a wall; a gap a path crosses by a link both ways, or one way, and not without it; an
-/// agent the crowd starts across the link told so, with its ends; and a bake from before links read.
+/// agent the crowd starts across the link told so, with its ends; and a bake with no links' count refused.
 /// </summary>
 public sealed partial class NavMesh3DTests
 {
@@ -163,13 +163,14 @@ public sealed partial class NavMesh3DTests
     private static float Length(NavPath3D path) =>
         path.Corners.Zip(path.Corners.Skip(1), Vector3.Distance).Sum();
 
-    /// <summary>A bake made before links, its data ending after its layers, loads and is walked as it was.</summary>
+    /// <summary>A bake whose data ends after its layers, with no links' count, is refused as cut short; with it, it loads.</summary>
     [Fact]
-    public void ABakeFromBeforeLinksLoads()
+    public void ABakeWithNoLinksCountIsRefused()
     {
         byte[] baked = new Scene().Floor(20f).Box(new(-2f, 0f, -2f), new(2f, 1.6f, 2f)).Bake();
         Assert.Equal(0, BitConverter.ToInt32(baked, baked.Length - 4));
-        using NavMesh3D navmesh = NavMesh3D.Load(baked.AsSpan(0, baked.Length - 4));
+        Assert.Contains("links are cut short", Assert.ThrowsAny<Exception>(() => NavMesh3D.Load(baked.AsSpan(0, baked.Length - 4)).Dispose()).Message, StringComparison.Ordinal);
+        using NavMesh3D navmesh = NavMesh3D.Load(baked);
         Assert.True(navmesh.FindPath(new(-8f, 0f, 0.5f), new(8f, 0f, 0.5f)) is { Found: true, Partial: false });
     }
 }

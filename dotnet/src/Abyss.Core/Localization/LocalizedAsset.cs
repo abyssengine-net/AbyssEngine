@@ -48,7 +48,7 @@ public sealed class LocalizedAsset
     /// <summary>A localized asset's extension.</summary>
     public const string Extension = ".localized";
 
-    /// <summary>The version of the file this build writes and reads up to.</summary>
+    /// <summary>The version of the file this build writes and reads.</summary>
     public const int CurrentVersion = 1;
 
     /// <summary>A localized asset with <paramref name="default"/> as its default and no language's file.</summary>
@@ -210,9 +210,9 @@ public sealed class LocalizedAsset
                 throw new FormatException("it is not an object");
             }
 
-            if (root.TryGetProperty("abyssLocalized", out JsonElement version) && (!version.TryGetInt32(out int number) || number < 1 || number > CurrentVersion))
+            if (root.TryGetProperty("abyssLocalized", out JsonElement version) && (!version.TryGetInt32(out int number) || number != CurrentVersion))
             {
-                throw new FormatException($"it is version {version}, and this build reads up to {CurrentVersion}");
+                throw new FormatException($"it is version {version}, and this build reads version {CurrentVersion} alone");
             }
 
             JsonElement ids = root.TryGetProperty("ids", out JsonElement found) && found.ValueKind == JsonValueKind.Object ? found : default;

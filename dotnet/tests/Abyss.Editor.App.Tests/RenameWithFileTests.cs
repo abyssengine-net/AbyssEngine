@@ -490,8 +490,6 @@ public sealed class RenameWithFileTests : IDisposable
         File.WriteAllBytes(Path.Combine(scripts, "Program.cs"), program);
         File.WriteAllBytes(Path.Combine(scenes, "orbit.scene"), scene);
 
-        // As the editor renames it in the scenes: by its name, and by its struct's alone in a scene
-        // saved before names were full.
         ComponentRenamed there = await Rename("Wobble.cs", Path.Combine(scripts, "Hovering.cs"));
         Assert.Null(there.Why);
         Assert.Equal(["scenes/orbit.scene"], ComponentRenames.RenameInScenes(Path.Combine(_game, "assets"), there.Plan.Was, there.Plan.Now).Rewritten);
@@ -503,9 +501,8 @@ public sealed class RenameWithFileTests : IDisposable
         Assert.Equal(Meant(program), File.ReadAllText(Path.Combine(scripts, "Program.cs")));
         Assert.Contains("schedule.Add(\"Wobble\"", File.ReadAllText(Path.Combine(scripts, "Hovering.cs")), StringComparison.Ordinal);
 
-        bool Wobbles(SceneComponent component) => component.Name == there.Plan.Was.Name || component.Name == there.Plan.Was.Type;
+        bool Wobbles(SceneComponent component) => component.Name == there.Plan.Was.Name;
         int wobbling = SceneJson.Parse(Encoding.UTF8.GetString(scene)).Entities.Count(entity => entity.Components.Exists(Wobbles));
-        bool full = SceneJson.Parse(Encoding.UTF8.GetString(scene)).Entities.All(entity => entity.Components.TrueForAll(component => component.Name != there.Plan.Was.Type));
         SceneDocument renamed = SceneJson.Parse(File.ReadAllText(Path.Combine(scenes, "orbit.scene")));
         Assert.True(wobbling > 0);
         Assert.Equal(wobbling, renamed.Entities.Count(entity => entity.Components.Exists(component => component.Name == there.Plan.Now.Name)));
@@ -516,22 +513,17 @@ public sealed class RenameWithFileTests : IDisposable
         Assert.Null(back.Why);
         ComponentRenames.RenameInScenes(Path.Combine(_game, "assets"), back.Plan.Was, back.Plan.Now);
 
-        // Byte for byte, where the sample's scene names it in full, as a scene saved since names were does.
         Assert.Equal(wobble, File.ReadAllBytes(Path.Combine(scripts, "Wobble.cs")));
         Assert.Equal(program, File.ReadAllBytes(Path.Combine(scripts, "Program.cs")));
-        if (full)
-        {
-            Assert.Equal(scene, File.ReadAllBytes(Path.Combine(scenes, "orbit.scene")));
-        }
+        Assert.Equal(scene, File.ReadAllBytes(Path.Combine(scenes, "orbit.scene")));
     }
 
     /// <summary>
-    /// A component named in full is renamed where a scene names it in full, and where one not saved
-    /// since components were named in full calls it by its struct's name alone; one its attribute
-    /// names otherwise only where a scene calls it by that name.
+    /// A component named in full is renamed where a scene names it in full, and not where one names
+    /// its struct alone, which is no name of it; a scene that cannot be read is said of and left.
     /// </summary>
     [Fact]
-    public void AComponentNamedInFullIsRenamedWhereAnOlderSceneCallsItByItsStructsName()
+    public void AComponentNamedInFullIsRenamedWhereASceneNamesItInFull()
     {
         string assets = Path.Combine(_game, "assets");
         static SceneDocument Naming(string component)
@@ -542,25 +534,20 @@ public sealed class RenameWithFileTests : IDisposable
         }
 
         string full = Save(assets, "full.scene", Naming("Game.Wobble"));
-        string older = Save(assets, "older.scene", Naming("Wobble"));
+        string bare = Save(assets, "bare.scene", Naming("Wobble"));
         Save(assets, "other.scene", Naming("Game.Other"));
         string Named(string path) => Assert.Single(Assert.Single(SceneJson.Parse(File.ReadAllText(path)).Entities).Components).Name;
 
         ScenesRenamed renamed = ComponentRenames.RenameInScenes(assets, new DeclaredComponent("Wobble", "Game.Wobble"), new DeclaredComponent("Bobbing", "Game.Bobbing"));
 
-        Assert.Equal(["full.scene", "older.scene"], renamed.Rewritten);
+        Assert.Equal(["full.scene"], renamed.Rewritten);
         Assert.Empty(renamed.Notes);
-        Assert.Equal(("Game.Bobbing", "Game.Bobbing"), (Named(full), Named(older)));
+        Assert.Equal(("Game.Bobbing", "Wobble"), (Named(full), Named(bare)));
 
-        Save(assets, "older.scene", Naming("Wobble"));
-        renamed = ComponentRenames.RenameInScenes(assets, new DeclaredComponent("Wobble", "Lift"), new DeclaredComponent("Bobbing", "Hoist"));
-        Assert.Empty(renamed.Rewritten);
-        Assert.Equal("Wobble", Named(older));
-
-        File.WriteAllText(Path.Combine(assets, "broken.scene"), "{ \"Wobble\": ");
-        renamed = ComponentRenames.RenameInScenes(assets, new DeclaredComponent("Wobble", "Game.Wobble"), new DeclaredComponent("Bobbing", "Game.Bobbing"));
-        Assert.Equal(["older.scene"], renamed.Rewritten);
-        Assert.StartsWith("broken.scene still names Wobble", Assert.Single(renamed.Notes), StringComparison.Ordinal);
+        File.WriteAllText(Path.Combine(assets, "broken.scene"), "{ \"Game.Bobbing\": ");
+        renamed = ComponentRenames.RenameInScenes(assets, new DeclaredComponent("Bobbing", "Game.Bobbing"), new DeclaredComponent("Wobble", "Game.Wobble"));
+        Assert.Equal(["full.scene"], renamed.Rewritten);
+        Assert.StartsWith("broken.scene still names Game.Bobbing", Assert.Single(renamed.Notes), StringComparison.Ordinal);
     }
 
     /// <summary>No assets, no scenes: nothing rewritten and nothing said.</summary>

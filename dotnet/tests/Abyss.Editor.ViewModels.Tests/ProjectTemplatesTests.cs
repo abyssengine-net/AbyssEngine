@@ -156,7 +156,7 @@ public sealed class StartSceneTests : IDisposable
     {
         string file = Path.Combine(Assets, path);
         string entities = string.Join(",", cameras.Select(camera => $$"""{ "name": "{{camera}}", "transform": {}, "components": { "{{camera}}": {} } }"""));
-        File.WriteAllText(file, $$"""{ "abyssScene": 9, "assets": [], "entities": [{{entities}}] }""");
+        File.WriteAllText(file, $$"""{ "abyssScene": 14, "assets": [], "entities": [{{entities}}] }""");
         File.WriteAllText(file + AssetDatabase.Sidecar, $$"""{ "version": 3, "guid": "{{guid}}" }""");
         return file;
     }

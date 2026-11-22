@@ -51,7 +51,7 @@ public sealed class MaterialFileEditingTests : IDisposable
     public MaterialFileEditingTests()
     {
         Make("Game.csproj", "<Project />");
-        Make("assets/materials/Red.mat", """{ "abyssMaterial": 1, "values": { "base_color": [1, 0, 0, 1], "metallic": 0.25, "steps": -2 } }""");
+        Make("assets/materials/Red.mat", """{ "abyssMaterial": 2, "values": { "base_color": [1, 0, 0, 1], "metallic": 0.25, "steps": -2 } }""");
         Make("assets/textures/stone.png", "not really");
         Make("scripts/Wobble.cs", "struct Wobble { }");
         Make("shaders/glow.wgsl", Glow);
@@ -739,7 +739,7 @@ public sealed class MaterialFileEditingTests : IDisposable
         EditorViewModel editor = Editor(world);
         MaterialId red = world.LoadMaterial("materials/Red.mat");
 
-        File.WriteAllText(In("assets/materials/Red.mat"), """{ "abyssMaterial": 1, "values": { "metallic": 1 } }""");
+        File.WriteAllText(In("assets/materials/Red.mat"), """{ "abyssMaterial": 2, "values": { "metallic": 1 } }""");
         editor.MaterialSaved("materials/Red.mat");
 
         Assert.Equal(1f, world.SpecOf(red).Metallic);

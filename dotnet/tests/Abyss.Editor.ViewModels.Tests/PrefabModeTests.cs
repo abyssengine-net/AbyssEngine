@@ -22,29 +22,29 @@ public sealed class PrefabModeTests : IDisposable
         Directory.CreateDirectory(Path.Combine(_root, "scripts"));
         Write("lamp.prefab", "11111111111111111111111111111111", """
             {
-              "abyssScene": 9,
+              "abyssScene": 14,
               "assets": [],
               "entities": [
-                { "id": 1, "name": "Lamp", "components": { "Transform": {} } },
-                { "id": 2, "name": "Bulb", "parent": 0, "components": { "Transform": { "translation.y": 1 } } }
+                { "id": 1, "name": "Lamp", "transform": {} },
+                { "id": 2, "name": "Bulb", "parent": 0, "transform": { "translation.y": 1 } }
               ]
             }
             """);
         Write("post.prefab", "22222222222222222222222222222222", """
             {
-              "abyssScene": 9,
+              "abyssScene": 14,
               "assets": [ { "name": "lamp", "kind": "prefab", "path": "prefabs/lamp.prefab", "guid": "11111111111111111111111111111111" } ],
               "entities": [
-                { "id": 11, "name": "Post", "components": { "Transform": {} } },
+                { "id": 11, "name": "Post", "transform": {} },
                 { "id": 12, "name": "Lamp", "parent": 0, "prefab": "lamp" }
               ]
             }
             """);
         Write("crate.prefab", "33333333333333333333333333333333", """
             {
-              "abyssScene": 9,
+              "abyssScene": 14,
               "assets": [],
-              "entities": [ { "id": 21, "name": "Crate", "components": { "Transform": {} } } ]
+              "entities": [ { "id": 21, "name": "Crate", "transform": {} } ]
             }
             """);
     }
@@ -193,15 +193,15 @@ public sealed class PrefabModeTests : IDisposable
         Quaternion turned = Quaternion.CreateFromAxisAngle(Vector3.UnitY, 0.5f);
         SceneFile.Apply(world, SceneJson.Parse($$"""
             {
-              "abyssScene": 9,
+              "abyssScene": 14,
               "assets": [],
               "entities": [
-                { "id": 5, "name": "Chest", "components": { "Transform": {
+                { "id": 5, "name": "Chest", "transform": {
                   "translation.x": 3, "translation.z": -2,
                   "rotation.y": {{turned.Y}}, "rotation.w": {{turned.W}},
-                  "scale.x": 2, "scale.y": 2, "scale.z": 2 } } },
-                { "id": 6, "name": "Lid", "parent": 0, "components": { "Transform": { "translation.y": 0.5 } } },
-                { "id": 7, "name": "Barrel", "components": { "Transform": {} } }
+                  "scale.x": 2, "scale.y": 2, "scale.z": 2 } },
+                { "id": 6, "name": "Lid", "parent": 0, "transform": { "translation.y": 0.5 } },
+                { "id": 7, "name": "Barrel", "transform": {} }
               ]
             }
             """), scene, database, PrefabSource.None);
@@ -270,13 +270,13 @@ public sealed class PrefabModeTests : IDisposable
         SceneId scene = world.CreateScene();
         SceneFile.Apply(world, SceneJson.Parse("""
             {
-              "abyssScene": 9,
+              "abyssScene": 14,
               "assets": [],
               "entities": [
-                { "id": 5, "name": "Chest", "components": { "Transform": { "translation.x": 1 } } },
-                { "id": 6, "name": "Lid", "parent": 0, "components": { "Transform": {} } },
-                { "id": 7, "name": "Barrel", "components": { "Transform": { "translation.x": 2 } } },
-                { "id": 8, "name": "Chest", "components": { "Transform": { "translation.x": 3 } } }
+                { "id": 5, "name": "Chest", "transform": { "translation.x": 1 } },
+                { "id": 6, "name": "Lid", "parent": 0, "transform": {} },
+                { "id": 7, "name": "Barrel", "transform": { "translation.x": 2 } },
+                { "id": 8, "name": "Chest", "transform": { "translation.x": 3 } }
               ]
             }
             """), scene, database, PrefabSource.None);
@@ -333,12 +333,12 @@ public sealed class PrefabModeTests : IDisposable
         SceneId scene = world.CreateScene();
         SceneFile.Apply(world, SceneJson.Parse("""
             {
-              "abyssScene": 9,
+              "abyssScene": 14,
               "assets": [],
               "entities": [
-                { "id": 4, "name": "Gone", "components": { "Transform": {} } },
-                { "id": 5, "name": "Chest", "components": { "Transform": {} } },
-                { "id": 7, "name": "Barrel", "components": { "Transform": {} } }
+                { "id": 4, "name": "Gone", "transform": {} },
+                { "id": 5, "name": "Chest", "transform": {} },
+                { "id": 7, "name": "Barrel", "transform": {} }
               ]
             }
             """), scene, database, PrefabSource.None);
@@ -382,11 +382,11 @@ public sealed class PrefabModeTests : IDisposable
         SceneId scene = world.CreateScene();
         SceneFile.Apply(world, SceneJson.Parse("""
             {
-              "abyssScene": 9,
+              "abyssScene": 14,
               "assets": [ { "name": "post", "kind": "prefab", "path": "prefabs/post.prefab", "guid": "22222222222222222222222222222222" } ],
               "entities": [
                 { "id": 1, "name": "Post", "prefab": "post" },
-                { "id": 2, "name": "Rock", "components": { "Transform": {} } }
+                { "id": 2, "name": "Rock", "transform": {} }
               ]
             }
             """), scene, database, new PrefabFolder(database));
@@ -421,12 +421,12 @@ public sealed class PrefabModeTests : IDisposable
         SceneId scene = world.CreateScene();
         SceneFile.Apply(world, SceneJson.Parse("""
             {
-              "abyssScene": 9,
+              "abyssScene": 14,
               "assets": [ { "name": "post", "kind": "prefab", "path": "prefabs/post.prefab", "guid": "22222222222222222222222222222222" } ],
               "entities": [
                 { "id": 1, "name": "Post", "prefab": "post" },
-                { "id": 2, "name": "Rock", "components": { "Transform": {} } },
-                { "id": 3, "name": "Pebble", "components": { "Transform": {} } }
+                { "id": 2, "name": "Rock", "transform": {} },
+                { "id": 3, "name": "Pebble", "transform": {} }
               ]
             }
             """), scene, database, new PrefabFolder(database));
@@ -532,7 +532,7 @@ public sealed class PrefabModeTests : IDisposable
         AssetDatabase database = AssetDatabase.Open(_root);
         SceneFile.Apply(world, SceneJson.Parse("""
             {
-              "abyssScene": 9,
+              "abyssScene": 14,
               "assets": [ { "name": "post", "kind": "prefab", "path": "prefabs/post.prefab", "guid": "22222222222222222222222222222222" } ],
               "entities": [ { "id": 1, "name": "Post", "prefab": "post", "components": { "Glow": { "Strength": 2 } } } ]
             }
@@ -576,11 +576,11 @@ public sealed class PrefabModeTests : IDisposable
     {
         Write("beacon.prefab", "44444444444444444444444444444444", """
             {
-              "abyssScene": 9,
+              "abyssScene": 14,
               "assets": [],
               "entities": [
-                { "id": 31, "name": "Beacon", "components": { "Transform": {}, "Glow": { "Strength": 3 } } },
-                { "id": 32, "name": "Bulb", "parent": 0, "components": { "Transform": {} } }
+                { "id": 31, "name": "Beacon", "transform": {}, "components": { "Glow": { "Strength": 3 } } },
+                { "id": 32, "name": "Bulb", "parent": 0, "transform": {} }
               ]
             }
             """);
@@ -590,7 +590,7 @@ public sealed class PrefabModeTests : IDisposable
         AssetDatabase database = AssetDatabase.Open(_root);
         SceneFile.Apply(world, SceneJson.Parse("""
             {
-              "abyssScene": 9,
+              "abyssScene": 14,
               "assets": [ { "name": "beacon", "kind": "prefab", "path": "prefabs/beacon.prefab", "guid": "44444444444444444444444444444444" } ],
               "entities": [ { "id": 1, "name": "Beacon", "prefab": "beacon" } ]
             }
@@ -650,9 +650,9 @@ public sealed class PrefabModeTests : IDisposable
         SceneId scene = world.CreateScene();
         SceneFile.Apply(world, SceneJson.Parse("""
             {
-              "abyssScene": 9,
+              "abyssScene": 14,
               "assets": [ { "name": "post", "kind": "prefab", "path": "prefabs/post.prefab", "guid": "22222222222222222222222222222222" } ],
-              "entities": [ { "id": 1, "name": "Post", "prefab": "post", "components": { "Transform": { "translation.x": 3 } } } ]
+              "entities": [ { "id": 1, "name": "Post", "prefab": "post", "transform": { "translation.x": 3 } } ]
             }
             """), scene, database, new PrefabFolder(database));
         var editor = new EditorViewModel(new Immediately(world));
@@ -744,7 +744,7 @@ public sealed class PrefabModeTests : IDisposable
         SceneId scene = world.CreateScene();
         SceneFile.Apply(world, SceneJson.Parse("""
             {
-              "abyssScene": 9,
+              "abyssScene": 14,
               "assets": [ { "name": "post", "kind": "prefab", "path": "prefabs/post.prefab", "guid": "22222222222222222222222222222222" } ],
               "entities": [ { "id": 1, "name": "Post", "prefab": "post" } ]
             }
@@ -869,11 +869,11 @@ public sealed class PrefabModeTests : IDisposable
         SceneId scene = world.CreateScene();
         SceneFile.Apply(world, SceneJson.Parse("""
             {
-              "abyssScene": 9,
+              "abyssScene": 14,
               "assets": [ { "name": "post", "kind": "prefab", "path": "prefabs/post.prefab", "guid": "22222222222222222222222222222222" } ],
               "entities": [
                 { "id": 1, "name": "Post", "prefab": "post" },
-                { "id": 2, "name": "Rock", "components": { "Transform": {} } }
+                { "id": 2, "name": "Rock", "transform": {} }
               ]
             }
             """), scene, database, new PrefabFolder(database));

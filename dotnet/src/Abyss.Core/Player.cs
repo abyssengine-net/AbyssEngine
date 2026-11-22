@@ -875,10 +875,7 @@ public static class Player
 
         BuildSettings build = Kept(BuildSettings.PathName) is { } scenes ? BuildSettings.Parse(scenes) : new BuildSettings();
 
-        // A pack made before Player said the game's name and its window in the build's settings.
-        PlayerSettings player = Kept(PlayerSettings.PathName) is { } said
-            ? PlayerSettings.Parse(said)
-            : new PlayerSettings { Product = build.Product, Width = build.Width, Height = build.Height };
+        PlayerSettings player = Kept(PlayerSettings.PathName) is { } said ? PlayerSettings.Parse(said) : new PlayerSettings();
 
         List<string> more = PacksBeside(pack);
 

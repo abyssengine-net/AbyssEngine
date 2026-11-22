@@ -100,7 +100,7 @@ public sealed unsafe class Preferences
     /// <summary>The engine's own file of each player's rebound keys; no class of a game's may be called it.</summary>
     public const string InputBindingsName = "input-bindings";
 
-    /// <summary>The version of a typed file this build writes, and the newest it reads.</summary>
+    /// <summary>The version of a typed file this build writes and reads.</summary>
     public const int CurrentVersion = 1;
 
     /// <summary>The folder of a project's cache the editor keeps a game's player's data in, apart from the built game's.</summary>

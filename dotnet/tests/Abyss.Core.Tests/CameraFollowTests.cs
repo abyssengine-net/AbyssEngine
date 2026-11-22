@@ -131,8 +131,8 @@ public sealed class CameraFollowTests : IDisposable
           "abyssScene": {{SceneDocument.CurrentVersion}},
           "assets": [],
           "entities": [
-            { "id": 21, "name": "Knight", "components": { "Transform": { "translation.x": 3.0 } } },
-            { "id": 22, "name": "Main Camera", "components": { "Transform": {}, "Camera2d": {}, "CameraFollow2D": { "target": { "entity": 21 }, "smoothing": 0.5, "vertical": "Follow" } } }
+            { "id": 21, "name": "Knight", "transform": { "translation.x": 3.0 } },
+            { "id": 22, "name": "Main Camera", "transform": {}, "components": { "Camera2d": {}, "CameraFollow2D": { "target": { "entity": 21 }, "smoothing": 0.5, "vertical": "Follow" } } }
           ]
         }
         """);

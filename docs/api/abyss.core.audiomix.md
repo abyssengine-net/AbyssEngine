@@ -396,7 +396,7 @@ What it is called in a game's folder and in its pack: `settings/audio.json`.
 public const int CurrentVersion = 2
 ```
 
-The version of the file this build writes, and the newest it reads: 2 since a bus has effects.
+The version of the file this build writes and reads.
 
 ### Master
 

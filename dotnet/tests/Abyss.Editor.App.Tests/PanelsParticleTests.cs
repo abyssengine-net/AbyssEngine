@@ -24,9 +24,9 @@ public sealed partial class PanelsTests
         SceneId scene = world.CreateScene();
         ulong emitter = Assert.Single(SceneFile.Apply(world, SceneJson.Parse("""
             {
-              "abyssScene": 9,
+              "abyssScene": 14,
               "assets": [],
-              "entities": [ { "name": "Sparks", "components": { "Transform": {}, "ParticleEmitter": {} } } ]
+              "entities": [ { "name": "Sparks", "transform": {}, "components": { "ParticleEmitter": {} } } ]
             }
             """), scene, AssetDatabase.Empty, PrefabSource.None).Entities);
         var editor = new EditorViewModel(new Immediately(world));
@@ -130,9 +130,9 @@ public sealed partial class PanelsTests
         SceneId scene = world.CreateScene();
         ulong emitter = Assert.Single(SceneFile.Apply(world, SceneJson.Parse("""
             {
-              "abyssScene": 9,
+              "abyssScene": 14,
               "assets": [],
-              "entities": [ { "name": "Sparks", "components": { "Transform": {}, "ParticleEmitter": {
+              "entities": [ { "name": "Sparks", "transform": {}, "components": { "ParticleEmitter": {
                 "start_size": { "Curve": { "keys": [ { "time": 0.0, "value": 0.0 }, { "time": 1.0, "value": 1.0 } ] } },
                 "start_color": { "Gradient": { "keys": [
                   { "time": 0.0, "color": { "Srgba": { "red": 1.0, "green": 1.0, "blue": 1.0, "alpha": 1.0 } } },
@@ -348,9 +348,9 @@ public sealed partial class PanelsTests
         using GuiRuntime gui = Start(world);
         SceneId scene = world.CreateScene();
         ulong[] made = [.. SceneFile.Apply(world, SceneJson.Parse(
-            "{ \"abyssScene\": 9, \"assets\": [], \"entities\": ["
-            + "{ \"name\": \"Rocket\", \"components\": { \"Transform\": {}, \"ParticleEmitter\": {} } },"
-            + "{ \"name\": \"Sparks\", \"parent\": 0, \"components\": { \"Transform\": {}, \"ParticleEmitter\": { \"sub_emitter\": " + ParticleModuleRow.StartingSubEmitter + " } } } ] }"),
+            "{ \"abyssScene\": 14, \"assets\": [], \"entities\": ["
+            + "{ \"name\": \"Rocket\", \"transform\": {}, \"components\": { \"ParticleEmitter\": {} } },"
+            + "{ \"name\": \"Sparks\", \"parent\": 0, \"transform\": {}, \"components\": { \"ParticleEmitter\": { \"sub_emitter\": " + ParticleModuleRow.StartingSubEmitter + " } } } ] }"),
             scene, AssetDatabase.Empty, PrefabSource.None).Entities];
         var editor = new EditorViewModel(new Immediately(world));
         var panels = new Panels(editor) { Overlay = new WorldOverlay(world) };
@@ -394,8 +394,8 @@ public sealed partial class PanelsTests
         using GuiRuntime gui = Start(world);
         SceneId scene = world.CreateScene();
         ulong[] made = [.. SceneFile.Apply(world, SceneJson.Parse(
-            "{ \"abyssScene\": 9, \"assets\": [], \"entities\": ["
-            + "{ \"name\": \"Comet\", \"components\": { \"Transform\": {}, \"ParticleEmitter\": { \"trails\": " + ParticleModuleRow.StartingTrails + " } } } ] }"),
+            "{ \"abyssScene\": 14, \"assets\": [], \"entities\": ["
+            + "{ \"name\": \"Comet\", \"transform\": {}, \"components\": { \"ParticleEmitter\": { \"trails\": " + ParticleModuleRow.StartingTrails + " } } } ] }"),
             scene, AssetDatabase.Empty, PrefabSource.None).Entities];
         var editor = new EditorViewModel(new Immediately(world));
         var panels = new Panels(editor) { Overlay = new WorldOverlay(world) };
@@ -440,9 +440,9 @@ public sealed partial class PanelsTests
         SceneId scene = world.CreateScene();
         string sheet = ParticleModuleRow.StartingSheet.Replace("WholeSheet", "SingleRow", StringComparison.Ordinal);
         ulong[] made = [.. SceneFile.Apply(world, SceneJson.Parse(
-            "{ \"abyssScene\": 9, \"assets\": [], \"entities\": ["
-            + "{ \"name\": \"Plain\", \"components\": { \"Transform\": {}, \"ParticleEmitter\": {} } },"
-            + "{ \"name\": \"Streaks\", \"components\": { \"Transform\": {}, \"ParticleEmitter\": { \"render_mode\": \"Stretched\", \"flat\": 1, \"texture_sheet\": " + sheet + " } } } ] }"),
+            "{ \"abyssScene\": 14, \"assets\": [], \"entities\": ["
+            + "{ \"name\": \"Plain\", \"transform\": {}, \"components\": { \"ParticleEmitter\": {} } },"
+            + "{ \"name\": \"Streaks\", \"transform\": {}, \"components\": { \"ParticleEmitter\": { \"render_mode\": \"Stretched\", \"flat\": 1, \"texture_sheet\": " + sheet + " } } } ] }"),
             scene, AssetDatabase.Empty, PrefabSource.None).Entities];
         var editor = new EditorViewModel(new Immediately(world));
         var panels = new Panels(editor) { Overlay = new WorldOverlay(world) };
@@ -499,8 +499,8 @@ public sealed partial class PanelsTests
         using GuiRuntime gui = Start(world);
         SceneId scene = world.CreateScene();
         ulong sparks = Assert.Single(SceneFile.Apply(world, SceneJson.Parse(
-            "{ \"abyssScene\": 9, \"assets\": [], \"entities\": ["
-            + "{ \"name\": \"Sparks\", \"components\": { \"Transform\": {}, \"ParticleEmitter\": { \"rate_over_time\": { \"Constant\": 100.0 } } } } ] }"),
+            "{ \"abyssScene\": 14, \"assets\": [], \"entities\": ["
+            + "{ \"name\": \"Sparks\", \"transform\": {}, \"components\": { \"ParticleEmitter\": { \"rate_over_time\": { \"Constant\": 100.0 } } } } ] }"),
             scene, AssetDatabase.Empty, PrefabSource.None).Entities);
         var editor = new EditorViewModel(new Immediately(world));
         var panels = new Panels(editor) { Overlay = new WorldOverlay(world) };
@@ -544,8 +544,8 @@ public sealed partial class PanelsTests
         using GuiRuntime gui = Start(world);
         SceneId scene = world.CreateScene();
         ulong emitter = Assert.Single(SceneFile.Apply(world, SceneJson.Parse(
-            "{ \"abyssScene\": 9, \"assets\": [], \"entities\": ["
-            + "{ \"name\": \"Debris\", \"components\": { \"Transform\": {}, \"ParticleEmitter\": { \"render_mode\": \"Mesh\" } } } ] }"),
+            "{ \"abyssScene\": 14, \"assets\": [], \"entities\": ["
+            + "{ \"name\": \"Debris\", \"transform\": {}, \"components\": { \"ParticleEmitter\": { \"render_mode\": \"Mesh\" } } } ] }"),
             scene, AssetDatabase.Empty, PrefabSource.None).Entities);
         var editor = new EditorViewModel(new Immediately(world));
         var panels = new Panels(editor) { Overlay = new WorldOverlay(world) };
@@ -593,7 +593,7 @@ public sealed partial class PanelsTests
             SceneId scene = World.CreateScene();
             string colored = color is null ? string.Empty : ", \"start_color\": " + color;
             Emitter = Assert.Single(SceneFile.Apply(World, SceneJson.Parse(
-                "{ \"abyssScene\": 9, \"assets\": [], \"entities\": [ { \"name\": \"Sparks\", \"components\": { \"Transform\": {}, \"ParticleEmitter\": { \"start_size\": "
+                "{ \"abyssScene\": 14, \"assets\": [], \"entities\": [ { \"name\": \"Sparks\", \"transform\": {}, \"components\": { \"ParticleEmitter\": { \"start_size\": "
                 + size + colored + " } } } ] }"), scene, AssetDatabase.Empty, PrefabSource.None).Entities);
             Editor = new EditorViewModel(new Immediately(World));
             Panels = new Panels(Editor) { Overlay = new WorldOverlay(World) };

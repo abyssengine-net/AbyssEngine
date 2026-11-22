@@ -451,32 +451,19 @@ pub struct ClipCurves(
 ///
 /// **A game's component is named in full**, `Abyss.Orbit.Wobble`, so a path to its field has dots in
 /// its component's name as well as after it: a path is read as the longest name before a dot that
-/// names a component ([`split`](Self::split)). The last word, `Wobble`, names it too while no other
-/// full name ends in it, for older clips and controllers.
+/// names a component ([`split`](Self::split)).
 #[derive(Resource, Debug, Default)]
-pub struct CurveTargets(pub(crate) HashMap<String, CurveTarget>, HashMap<String, Option<String>>);
+pub struct CurveTargets(pub(crate) HashMap<String, CurveTarget>);
 
 impl CurveTargets {
-    /// Says `name` is the component `target` is, and its last word, where it has more than one, a
-    /// name for it while no other full name ends in that word.
+    /// Says `name` is the component `target` is.
     pub(crate) fn insert(&mut self, name: String, target: CurveTarget) {
-        if let Some((_, last)) = name.rsplit_once('.') {
-            match self.1.get(last) {
-                None => {
-                    self.1.insert(last.to_owned(), Some(name.clone()));
-                }
-                Some(Some(full)) if *full != name => {
-                    self.1.insert(last.to_owned(), None);
-                }
-                Some(_) => {}
-            }
-        }
         self.0.insert(name, target);
     }
 
-    /// The component `name` names: by its name, or the last word of its full name.
+    /// The component `name` names.
     pub(crate) fn get(&self, name: &str) -> Option<&CurveTarget> {
-        self.0.get(name).or_else(|| self.1.get(name)?.as_ref().and_then(|full| self.0.get(full)))
+        self.0.get(name)
     }
 
     /// The component a path to a field names and the field's path in it — for
@@ -493,11 +480,9 @@ impl CurveTargets {
         None
     }
 
-    /// Keeps the components `keep` says, and the names for them that are left.
+    /// Keeps the components `keep` says.
     pub(crate) fn retain(&mut self, keep: impl FnMut(&String, &mut CurveTarget) -> bool) {
         self.0.retain(keep);
-        let names = &self.0;
-        self.1.retain(|_, full| full.as_ref().is_none_or(|full| names.contains_key(full)));
     }
 }
 

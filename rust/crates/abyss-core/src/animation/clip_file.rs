@@ -53,8 +53,7 @@ pub const EXTENSION: &str = "anim";
 /// The key that says a file is a clip file, and which version.
 pub const KEY: &str = "abyssClip";
 
-/// The version of a clip file this build reads, and every one before it: 2 lets a curve's key say
-/// how the curve goes on from it, `[0.5, 1, "constant"]`.
+/// The version of a clip file this build writes and reads; a file of any other is refused.
 pub const VERSION: u64 = 2;
 
 /// How many samples a second a clip has where its file says none: twelve, as slices dragged
@@ -148,10 +147,10 @@ impl ClipFile {
             None => {
                 return Err(invalid(path, format!("does not say \"{KEY}\", so it is not a clip")));
             }
-            Some(version) if version == 0 || version > VERSION => {
+            Some(version) if version != VERSION => {
                 return Err(invalid(
                     path,
-                    format!("is version {version}, and this build reads 1 to {VERSION}"),
+                    format!("is version {version}, and this build reads version {VERSION} alone"),
                 ));
             }
             Some(_) => {}

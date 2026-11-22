@@ -32,7 +32,7 @@ public sealed class ShaderVariantList
     /// <summary>What it is called in a game's folder: <c>settings/shader-variants.json</c>.</summary>
     public const string PathName = BuildSettings.FolderName + "/" + FileName;
 
-    /// <summary>The version of the file this build writes, and the newest it reads.</summary>
+    /// <summary>The version of the file this build writes and reads.</summary>
     public const int CurrentVersion = 1;
 
     /// <summary>The game's own shaders folder, which a shader of the game's is named after in the file.</summary>
@@ -138,9 +138,9 @@ public sealed class ShaderVariantList
                 throw new FormatException("it does not say which version of shader variants it is (\"abyssShaderVariants\")");
             }
 
-            if (number < 1 || number > CurrentVersion)
+            if (number != CurrentVersion)
             {
-                throw new FormatException($"it is version {number}, and this build reads up to {CurrentVersion}");
+                throw new FormatException($"it is version {number}, and this build reads version {CurrentVersion} alone");
             }
 
             var list = new ShaderVariantList();

@@ -142,26 +142,6 @@ public sealed record GuiOptions
     public string? LayoutPath { get; init; }
 
     /// <summary>
-    /// Windows whose names have changed since a layout was saved: the name then, and the name now.
-    /// </summary>
-    /// <remarks>
-    /// <para>
-    /// Dear ImGui keeps a window's place under its name, and the tab in front of a dock under an
-    /// identity worked out from that name, so a window renamed without this would come back
-    /// floating, wherever the library puts a window it has never seen. With it, a file saved
-    /// before the change is read as if it had been saved after: each window keeps its dock, its
-    /// place in the dock's tabs, and whether it was the one in front. See
-    /// <see cref="Layout.Renamed"/>.
-    /// </para>
-    /// <para>
-    /// Only the window. Whatever else the library kept inside it, such as the widths of a table's
-    /// columns, was kept under identities worked out from the window's and the library's own
-    /// names for what is inside, and starts again as it would for a new window.
-    /// </para>
-    /// </remarks>
-    public IReadOnlyDictionary<string, string>? RenamedWindows { get; init; }
-
-    /// <summary>
     /// The arrangement to start from when <see cref="LayoutPath"/> names nothing yet.
     /// </summary>
     /// <remarks>

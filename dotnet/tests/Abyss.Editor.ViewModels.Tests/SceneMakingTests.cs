@@ -89,7 +89,7 @@ public sealed class SceneMakingTests : IDisposable
         Assert.Equal(5, light.Components[0].Fields.Count);
 
         string text = SceneJson.ToJson(scene);
-        Assert.Contains("\"abyssScene\": 9", text, StringComparison.Ordinal);
+        Assert.Contains("\"abyssScene\": 14", text, StringComparison.Ordinal);
         Assert.Equal(text, SceneJson.ToJson(SceneJson.Parse(text)));
     }
 

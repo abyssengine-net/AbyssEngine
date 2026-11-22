@@ -180,4 +180,4 @@ What the ids of the engine's own packages start with, and no other's may.
 public const int CurrentVersion = 1
 ```
 
-The version of the list's file this build writes, and the newest it reads.
+The version of the list's file this build writes and reads.

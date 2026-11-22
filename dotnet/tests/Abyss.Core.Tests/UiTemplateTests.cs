@@ -14,7 +14,7 @@ public sealed class UiTemplateTests : IDisposable
 
     private const string LayoutText = """
         {
-          "abyssScene": 9,
+          "abyssScene": 14,
           "ui": { "class": "Inventory" },
           "assets": [],
           "entities": [
@@ -27,7 +27,7 @@ public sealed class UiTemplateTests : IDisposable
 
     private const string TemplateText = """
         {
-          "abyssScene": 9,
+          "abyssScene": 14,
           "ui": { "class": "Card" },
           "assets": [],
           "entities": [
@@ -46,7 +46,7 @@ public sealed class UiTemplateTests : IDisposable
     /// <summary>A shelf placing two cards, each named otherwise, and a tag whose document has no class, as the editor writes them.</summary>
     private const string ShelfText = $$"""
         {
-          "abyssScene": 9,
+          "abyssScene": 14,
           "ui": { "class": "Shelf" },
           "assets": [
             { "name": "card", "kind": "prefab", "path": "ui/card.ui", "guid": "{{CardGuid}}" },
@@ -63,7 +63,7 @@ public sealed class UiTemplateTests : IDisposable
 
     private const string TagText = """
         {
-          "abyssScene": 9,
+          "abyssScene": 14,
           "assets": [],
           "entities": [
             { "id": 41, "name": "Tag", "components": { "Node": {}, "Button": {} } },
@@ -138,7 +138,7 @@ public sealed class UiTemplateTests : IDisposable
         AssetGuid id = world.SceneLoader.Database!.IdOf(document);
         SceneDocument scene = SceneJson.Parse($$"""
             {
-              "abyssScene": 9,
+              "abyssScene": 14,
               "entities": [
                 { "id": 1, "name": "Main Camera", "components": { "UiDocument": { "document": { "ui": "{{document}}", "guid": "{{id}}" } } } }
               ]
@@ -337,7 +337,7 @@ public sealed class UiTemplateTests : IDisposable
         world.Ui.Register<Card>(templateId, static () => new Card());
         SceneFile.Apply(world, SceneJson.Parse($$"""
             {
-              "abyssScene": 9,
+              "abyssScene": 14,
               "entities": [
                 { "id": 1, "name": "Main Camera", "components": { "UiDocument": { "document": { "ui": "{{Layout}}", "guid": "{{layoutId}}" } } } }
               ]

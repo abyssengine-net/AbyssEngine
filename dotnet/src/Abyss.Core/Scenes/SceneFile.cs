@@ -757,7 +757,6 @@ public static partial class SceneFile
                 List<string> removed = Removals(world, child, theirs, flat.Document, around.Database);
                 if (differ.Count > 0 || ours is not null || surface is not null || name is not null || removed.Count > 0)
                 {
-                    around.Document.NamesThrough |= called != id;
                     overrides.Add(new SceneOverride
                     {
                         Id = called,
@@ -780,7 +779,6 @@ public static partial class SceneFile
                 (string reference, List<SceneComponent> components, string? own, string? itsMaterial, List<SceneOverride> inside, List<string> taken) =
                     AsInstance(world, child, came, described, mesh, material, around, notes);
 
-                around.Document.NamesThrough |= Through(matched, flat, entity, mine);
                 overrides.Add(new SceneOverride
                 {
                     Id = id,
@@ -799,7 +797,6 @@ public static partial class SceneFile
             {
                 // Not the prefab's, so the scene put it here and the scene has to say all of it —
                 // all that a load would not give back, as for an entity of its own.
-                around.Document.NamesThrough |= Through(matched, flat, entity, mine);
                 overrides.Add(new SceneOverride
                 {
                     Id = id,
@@ -814,10 +811,6 @@ public static partial class SceneFile
             Walk(world, child, id, matched, flat, around, overrides, notes);
         }
     }
-
-    /// <summary>Whether <paramref name="mine"/>, what an entity is hung from, is a part named through an instance that holds it.</summary>
-    private static bool Through(Dictionary<ulong, int> matched, SceneExpansion flat, ulong entity, ulong mine) =>
-        matched.TryGetValue(entity, out int at) && flat.Document.Entities[at].Id != mine;
 
     /// <summary>
     /// A prefab with its own instances already built, or null with a note; each part given what the prefab
@@ -1156,7 +1149,7 @@ public static partial class SceneFile
             ComponentLayout? layout = known is ComponentId id ? world.LayoutOf(id)?.WithoutEntities() : null;
 
             // What Bevy works out inside an enum — a camera's aspect ratio — is neither's to differ
-            // in, as a scene never writes it; a prefab written before that held it anyway.
+            // in, as a scene never writes it.
             IReadOnlyList<string> computed = known is ComponentId worked ? world.ComputedFieldsOf(worked) : [];
             ListLayout? items = known is ComponentId listed ? world.ListLayoutOf(listed) : null;
 

@@ -8,58 +8,12 @@ namespace Abyss.Core.Scenes;
 /// </remarks>
 public sealed class SceneDocument
 {
-    /// <summary>The newest format version this build writes, and reads; a later file is refused, not half read.</summary>
-    /// <remarks>
-    /// 7: an entity's transform and visibility as fields of its own, no <c>GlobalTransform</c>, and no
-    /// component another brings back as it is. 8: no field holding what a load starts it as. 9: an enum
-    /// written as what differs of it. 10: an instance added inside another (<see cref="SceneOverride.Prefab"/>).
-    /// 11: a part named through the instance holding it (<see cref="NamesThrough"/>). 12: components an
-    /// instance took off (<see cref="SceneEntity.Removed"/>). 13: a UI corner's two radii and a generic font
-    /// family as Bevy 0.20 holds them (<see cref="SceneJson"/>). A file is written at the oldest that holds
-    /// it (<see cref="WrittenAt"/>).
-    /// </remarks>
-    public const int CurrentVersion = 13;
+    /// <summary>The format version this build writes and reads; a file of any other is refused, not half read.</summary>
+    public const int CurrentVersion = 14;
 
-    /// <summary>
-    /// The oldest format version this build still reads: 6 and 7 hold nothing 8 cannot, and 8's enums,
-    /// written whole, read as 9's naming all of their variant's fields.
-    /// </summary>
-    public const int OldestReadable = 6;
-
-    /// <summary>Whether this build reads a file written at <paramref name="version"/>.</summary>
+    /// <summary>Whether this build reads a file written at <paramref name="version"/>: the current one alone.</summary>
     /// <param name="version">The version the file says it was written at.</param>
-    public static bool Reads(int version) => version is >= OldestReadable and <= CurrentVersion;
-
-    /// <summary>
-    /// The version <paramref name="document"/> is written at: the oldest that holds all it says, 9 at least,
-    /// so a file opens in an older build where it can and a project's files are not rewritten for a change
-    /// none of them uses. See <see cref="CurrentVersion"/>.
-    /// </summary>
-    /// <param name="document">The document about to be written.</param>
-    public static int WrittenAt(SceneDocument document)
-    {
-        ArgumentNullException.ThrowIfNull(document);
-
-        // What an entity that is no instance says it took off, and its overrides, are not written
-        // (SceneJson.WriteEntity), so they ask for no version.
-        List<SceneEntity> instances = document.Entities.FindAll(entity => entity.Prefab is not null);
-        return document.Entities.Exists(entity => BevyTwenty(entity.Components)) || instances.Exists(entity => HoldsBevyTwenty(entity.Overrides)) ? CurrentVersion
-            : instances.Exists(entity => entity.Removed.Count > 0 || Removes(entity.Overrides)) ? 12
-            : document.NamesThrough ? 11
-            : instances.Exists(entity => entity.Overrides.Exists(over => over.Prefab is not null)) ? 10
-            : 9;
-
-        static bool Removes(List<SceneOverride> overrides) =>
-            overrides.Exists(over => over.Removed.Count > 0 || Removes(over.Overrides));
-
-        static bool HoldsBevyTwenty(List<SceneOverride> overrides) =>
-            overrides.Exists(over => BevyTwenty(over.Components) || HoldsBevyTwenty(over.Overrides));
-
-        static bool BevyTwenty(List<SceneComponent> components) =>
-            components.Exists(component =>
-                (component.Name == "Node" && component.Fields.Exists(field => field.Name.StartsWith("border_radius.", StringComparison.Ordinal) && field.Name.Count(dot => dot == '.') == 2))
-                || (component.Name == "TextFont" && component.Fields.Exists(field => field.Name == "font" && field.Choice?.Contains("\"Generic\"", StringComparison.Ordinal) == true)));
-    }
+    public static bool Reads(int version) => version == CurrentVersion;
 
     /// <summary>
     /// The components a scene leaves for the engine to recompute: <c>GlobalTransform</c>, derived every frame
@@ -87,13 +41,6 @@ public sealed class SceneDocument
 
     /// <summary>The format version this document was written at.</summary>
     public int Version { get; init; } = CurrentVersion;
-
-    /// <summary>
-    /// Whether an instance's overrides in it name a part through an instance that holds it, which
-    /// a build before version 11 would find nothing of: set by a capture that names one so, and by
-    /// reading a file of version 11; see <see cref="WrittenAt"/>.
-    /// </summary>
-    public bool NamesThrough { get; set; }
 
     /// <summary>
     /// For a UI document, the name of the class the build makes of it — <c>MainMenu</c> — kept in the

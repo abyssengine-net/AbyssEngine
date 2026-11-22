@@ -1485,9 +1485,9 @@ public sealed class EditorViewModel : ObservableObject
     /// </summary>
     /// <remarks>
     /// <para>
-    /// <b>A project never stamped is stamped</b> without a question: one from before there were
-    /// stamps, or a new one. A stamp that cannot be read is said in the log and written again. A game
-    /// with no identity is given one (<see cref="ProjectStamp.Game"/>), which it keeps.
+    /// <b>A project never stamped is stamped</b> without a question, as a new one is. A stamp that
+    /// cannot be read is said in the log and written again. A game with no identity is given one
+    /// (<see cref="ProjectStamp.Game"/>), which it keeps.
     /// </para>
     /// <para>
     /// <b>Not asked</b> where nobody is there to answer — a build run from a script — and said in the

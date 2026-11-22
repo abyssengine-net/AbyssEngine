@@ -20,19 +20,13 @@ public sealed class ProjectSettingsViewModelTests : IDisposable
         Directory.CreateDirectory(Path.Combine(Assets, "art"));
         Directory.CreateDirectory(Path.Combine(_game, "scripts"));
         File.Copy(Logo(256), Path.Combine(Assets, "art", "logo.png"));
-        File.WriteAllText(Path.Combine(Assets, "art", "logo.png" + AssetDatabase.Sidecar), $$"""{ "version": 2, "guid": "{{LogoId}}" }""");
+        File.WriteAllText(Path.Combine(Assets, "art", "logo.png" + AssetDatabase.Sidecar), $$"""{ "version": 3, "guid": "{{LogoId}}" }""");
         File.Copy(Logo(16), Path.Combine(Assets, "art", "small.png"));
         File.WriteAllText(Path.Combine(Assets, "art", "notes.txt"), "not an image");
         File.WriteAllBytes(Path.Combine(Assets, "art", "flat.bmp"), Bmp(24));
 
-        // Before Player, the build's settings said the game's name and its window.
-        new BuildSettings
-        {
-            Product = "Orbit",
-            Width = 1920,
-            Height = 1080,
-            Scenes = { new BuildScene("scenes/orbit.scene", AssetGuid.None) },
-        }.Write(_game);
+        new BuildSettings { Scenes = { new BuildScene("scenes/orbit.scene", AssetGuid.None) } }.Write(_game);
+        new PlayerSettings { Product = "Orbit", Width = 1920, Height = 1080 }.Write(_game);
     }
 
     private string Assets => Path.Combine(_game, "assets");
@@ -96,27 +90,28 @@ public sealed class ProjectSettingsViewModelTests : IDisposable
     private PlayerSettings Written => PlayerSettings.Parse(File.ReadAllText(PlayerSettings.FileIn(_game)));
 
     /// <summary>
-    /// Opened before Player has a file, it shows what the build's settings said; a change saved
-    /// writes <c>player.json</c> and takes the name and the window out of <c>build.json</c>, its
-    /// scenes kept.
+    /// Opened, it shows what <c>player.json</c> says; a change is written once saved, and
+    /// <c>build.json</c> is left as it was. A game with no <c>player.json</c> starts as every game does.
     /// </summary>
     [Fact]
-    public void PlayerStartsFromTheBuildAndMovesItOut()
+    public void PlayerShowsItsFileAndWritesItOnSave()
     {
+        string build = File.ReadAllText(BuildSettings.FileIn(_game));
         ProjectSettingsViewModel settings = Editor().ProjectSettings;
         Assert.True(settings.HasGame);
         Assert.Null(settings.Problem);
         Assert.Equal(("Orbit", 1920, 1080), (settings.Product, settings.Width, settings.Height));
-        Assert.False(File.Exists(PlayerSettings.FileIn(_game)));
 
         settings.Company = "Abyss Samples";
-        Assert.False(File.Exists(PlayerSettings.FileIn(_game)));
+        Assert.Equal(string.Empty, Written.Company);
         settings.Save();
 
         Assert.Equal(("Abyss Samples", "Orbit", 1920), (Written.Company, Written.Product, Written.Width));
-        BuildSettings build = BuildSettings.Read(_game);
-        Assert.Equal((string.Empty, BuildSettings.DefaultWidth), (build.Product, build.Width));
-        Assert.Equal("scenes/orbit.scene", Assert.Single(build.Scenes).Path);
+        Assert.Equal(build, File.ReadAllText(BuildSettings.FileIn(_game)));
+
+        File.Delete(PlayerSettings.FileIn(_game));
+        ProjectSettingsViewModel fresh = Editor().ProjectSettings;
+        Assert.Equal((string.Empty, PlayerSettings.DefaultWidth, PlayerSettings.DefaultHeight), (fresh.Product, fresh.Width, fresh.Height));
     }
 
     /// <summary>
@@ -578,11 +573,12 @@ public sealed class ProjectSettingsViewModelTests : IDisposable
         ProjectSettingsViewModel settings = editor.ProjectSettings;
         settings.Reload();
 
+        string before = File.ReadAllText(PlayerSettings.FileIn(_game));
         Assert.False(settings.HasGame);
         settings.Company = "Nobody";
         settings.Save();
         Assert.False(settings.SetIcon(Path.Combine(Assets, "art", "logo.png")));
-        Assert.False(File.Exists(PlayerSettings.FileIn(_game)));
+        Assert.Equal(before, File.ReadAllText(PlayerSettings.FileIn(_game)));
     }
 
     /// <summary>
@@ -623,23 +619,20 @@ public sealed class ProjectSettingsViewModelTests : IDisposable
         Assert.Equal(search.Trim().Length > 0 && "Copyright".Contains(search.Trim(), StringComparison.OrdinalIgnoreCase), settings.Found("Copyright"));
     }
 
-    /// <summary>
-    /// The Build Settings window, saving its scenes once Player has a file, leaves the name and the
-    /// window out of the build's settings, where it read them before.
-    /// </summary>
+    /// <summary>The Build Settings window, saving its scenes, leaves Player's file as it is.</summary>
     [Fact]
-    public void BuildSettingsLeavesTheNameToPlayer()
+    public void BuildSettingsLeavesPlayersFileAsItIs()
     {
         EditorViewModel editor = Editor();
         editor.BuildSettings.Reload();
         editor.ProjectSettings.Product = "Orbit 2";
         editor.ProjectSettings.Save();
+        string player = File.ReadAllText(PlayerSettings.FileIn(_game));
 
         editor.BuildSettings.Toggle(0);
 
-        BuildSettings build = BuildSettings.Read(_game);
-        Assert.Equal((string.Empty, BuildSettings.DefaultWidth), (build.Product, build.Width));
-        Assert.False(Assert.Single(build.Scenes).Enabled);
+        Assert.False(Assert.Single(BuildSettings.Read(_game).Scenes).Enabled);
+        Assert.Equal(player, File.ReadAllText(PlayerSettings.FileIn(_game)));
         Assert.Equal(("Orbit 2", 1920), (Written.Product, Written.Width));
     }
 

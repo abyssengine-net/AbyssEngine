@@ -262,7 +262,7 @@ The engine's own file of each player's rebound keys; no class of a game's may be
 public const int CurrentVersion = 1
 ```
 
-The version of a typed file this build writes, and the newest it reads.
+The version of a typed file this build writes and reads.
 
 ### CacheFolder
 

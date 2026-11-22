@@ -193,7 +193,8 @@ public sealed class ModelPrefabTests
                            "metallicRoughnessTexture":null,"normalTexture":1,"occlusionTexture":null,"emissive":[4,2,0],"emissiveTexture":null,
                            "alpha":"mask","alphaCutoff":0.25,"doubleSided":true,"unlit":false}],
              "textures":[{"label":"Texture0","file":null,"color":0,"filter":1,"wrap":1,"textureType":0,"problem":null},
-                         {"label":"Texture1","file":"bump.png","color":2,"filter":3,"wrap":3,"textureType":1,"problem":"no"}]}
+                         {"label":"Texture1","file":"bump.png","color":2,"filter":3,"wrap":3,"textureType":1,"problem":"no"}],
+             "clips":[],"takes":[],"skins":[],"morphChannels":0,"paths":[],"rootBone":null}
             """;
 
         ModelDescription read = ModelDescription.Parse(written);

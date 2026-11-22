@@ -415,7 +415,7 @@
           "page": "abyss.core.buildsettings",
           "title": "BuildSettings",
           "kind": "Class",
-          "summary": "What a build makes of a game: what it is called, the window it opens, and the scenes in it, the first of which it opens — settings/build.json in the game's folder, beside its assets."
+          "summary": "What a build makes of a game: the scenes in it, the first of which it opens, and how each platform packages it — settings/build.json in the game's folder, beside its assets."
         },
         {
           "page": "abyss.core.buseffect",

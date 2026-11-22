@@ -185,7 +185,7 @@ public sealed class PlayerSettingsTests : IDisposable
 
         PlayerSettings read = PlayerSettings.Parse(json);
         Assert.Equal((string.Empty, string.Empty, PlayerSettings.DefaultVersion), (read.Company, read.Product, read.Version));
-        Assert.Equal((FullscreenMode.Windowed, BuildSettings.DefaultWidth, BuildSettings.DefaultHeight, true), (read.Fullscreen, read.Width, read.Height, read.Resizable));
+        Assert.Equal((FullscreenMode.Windowed, PlayerSettings.DefaultWidth, PlayerSettings.DefaultHeight, true), (read.Fullscreen, read.Width, read.Height, read.Resizable));
         Assert.Null(read.Icon);
         Assert.Null(read.Description);
         Assert.Null(read.Copyright);
@@ -464,7 +464,7 @@ public sealed class PlayerSettingsTests : IDisposable
     {
         PlayerSettings read = PlayerSettings.Parse("""{ "abyssPlayer": 1, "window": { "fullscreen": "borderless", "width": 800 } }""");
 
-        Assert.Equal((FullscreenMode.Borderless, 800, BuildSettings.DefaultHeight, true), (read.Fullscreen, read.Width, read.Height, read.Resizable));
+        Assert.Equal((FullscreenMode.Borderless, 800, PlayerSettings.DefaultHeight, true), (read.Fullscreen, read.Width, read.Height, read.Resizable));
         Assert.Equal(FullscreenMode.Windowed, PlayerSettings.Parse("""{ "abyssPlayer": 1, "window": { "fullscreen": "exclusive" } }""").Fullscreen);
     }
 
@@ -496,29 +496,26 @@ public sealed class PlayerSettingsTests : IDisposable
     }
 
     /// <summary>
-    /// A game with no <c>player.json</c> takes its name and its window from its <c>build.json</c>, as
-    /// it said them before there was a Player; and writing Player takes them out of it, keeping its scenes.
+    /// A game with no <c>player.json</c> starts as every game does, whatever its <c>build.json</c> holds; and
+    /// writing Player leaves <c>build.json</c> as it was.
     /// </summary>
     [Fact]
-    public void PlayerTakesTheNameAndTheWindowFromTheBuildBeforeItHasAFile()
+    public void AGameWithNoPlayerFileStartsAsEveryGameDoes()
     {
-        var build = new BuildSettings { Product = "Orbit", Width = 1920, Height = 1080 };
+        var build = new BuildSettings();
         build.Scenes.Add(new BuildScene("scenes/level.scene", Logo));
         build.Write(_root);
+        string written = File.ReadAllText(BuildSettings.FileIn(_root));
 
         PlayerSettings player = PlayerSettings.Read(_root);
-        Assert.Equal(("Orbit", 1920, 1080), (player.Product, player.Width, player.Height));
+        Assert.Equal(new PlayerSettings().ToJson(), player.ToJson());
         Assert.False(File.Exists(PlayerSettings.FileIn(_root)));
 
         player.Company = "Abyss Samples";
         player.Write(_root);
+        Assert.Equal(written, File.ReadAllText(BuildSettings.FileIn(_root)));
+        Assert.Equal("Abyss Samples", PlayerSettings.Read(_root).Company);
 
-        BuildSettings after = BuildSettings.Read(_root);
-        Assert.Equal((string.Empty, BuildSettings.DefaultWidth, BuildSettings.DefaultHeight), (after.Product, after.Width, after.Height));
-        Assert.Equal("scenes/level.scene", Assert.Single(after.Scenes).Path);
-        Assert.Equal(("Orbit", 1920, "Abyss Samples"), (PlayerSettings.Read(_root).Product, PlayerSettings.Read(_root).Width, PlayerSettings.Read(_root).Company));
-
-        // And a game with neither starts as every game does.
         string empty = Path.Combine(_root, "empty");
         Directory.CreateDirectory(empty);
         Assert.Equal(new PlayerSettings().ToJson(), PlayerSettings.Read(empty).ToJson());
@@ -535,7 +532,7 @@ public sealed class PlayerSettingsTests : IDisposable
         string assets = Path.Combine(_root, "assets");
         Directory.CreateDirectory(Path.Combine(assets, "art"));
         File.WriteAllText(Path.Combine(assets, "art", "logo.png"), "png");
-        File.WriteAllText(Path.Combine(assets, "art", "logo.png" + AssetDatabase.Sidecar), $$"""{ "version": 2, "guid": "{{Logo}}" }""");
+        File.WriteAllText(Path.Combine(assets, "art", "logo.png" + AssetDatabase.Sidecar), $$"""{ "version": 3, "guid": "{{Logo}}" }""");
         File.WriteAllText(Path.Combine(assets, "art", "small.png"), "png");
         AssetDatabase database = AssetDatabase.Open(assets);
 
@@ -555,8 +552,8 @@ public sealed class PlayerSettingsTests : IDisposable
     }
 
     /// <summary>
-    /// A game plays with the Player its pack holds; a pack made before Player has the name and the
-    /// window its build's settings said; from its folders, the <c>player.json</c> there.
+    /// A game plays with the Player its pack holds, or what every game starts as from a pack with none;
+    /// from its folders, the <c>player.json</c> there.
     /// </summary>
     [Fact]
     public void AGamePlaysWithThePlayerItsPackOrItsFoldersHold()
@@ -569,14 +566,13 @@ public sealed class PlayerSettingsTests : IDisposable
         Assert.Equal(("From folders", FullscreenMode.Borderless), (folders.Player.Product, folders.Player.Fullscreen));
 
         string beside = Path.Combine(home, Pack.Main);
-        Packed(beside, new BuildSettings { Product = "Old", Width = 800 }, Orbit());
+        Packed(beside, new BuildSettings(), Orbit());
         PlayerStart packed = Player.Plan(home, []);
         Assert.Equal(("Orbit", 1920, "Abyss Samples"), (packed.Player.Product, packed.Player.Width, packed.Player.Company));
 
-        string old = Path.Combine(_root, "old.abypack");
-        Packed(old, new BuildSettings { Product = "Old", Width = 800, Height = 600 }, null);
-        PlayerStart before = Player.Plan(home, ["--pack", old]);
-        Assert.Equal(("Old", 800, 600), (before.Player.Product, before.Player.Width, before.Player.Height));
+        string none = Path.Combine(_root, "none.abypack");
+        Packed(none, new BuildSettings(), null);
+        Assert.Equal(new PlayerSettings().ToJson(), Player.Plan(home, ["--pack", none]).Player.ToJson());
     }
 
     /// <summary>A pack holding a scene, the build's settings and, unless there is none, Player.</summary>

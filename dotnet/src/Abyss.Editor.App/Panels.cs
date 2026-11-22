@@ -521,8 +521,7 @@ internal sealed partial class Panels
     /// </summary>
     /// <remarks>
     /// The library draws a window's name up to <c>###</c> and knows the window by what follows,
-    /// so the icon is only drawn. The layout file keeps the window under <c>###</c> and its title,
-    /// as <see cref="RenamedWindows"/> says to read a file saved before the icons.
+    /// so the icon is only drawn. The layout file keeps the window under <c>###</c> and its title.
     /// </remarks>
     /// <param name="title">One of the titles above.</param>
     internal static string Label(string title) => $"{IconOf(title)} {title}###{title}";
@@ -531,16 +530,8 @@ internal sealed partial class Panels
     /// <param name="title">One of the titles above.</param>
     internal static string IconOf(string title) => WindowMenu.First(panel => panel.Title == title).Icon;
 
-    /// <summary>
-    /// Each panel's name to Dear ImGui before its tab had an icon, and its name now; see
-    /// <see cref="GuiOptions.RenamedWindows"/>.
-    /// </summary>
-    /// <remarks>
-    /// Every layout file anybody has was saved under the titles alone, and without this each
-    /// panel would open floating in a window of its own the first time this version starts.
-    /// </remarks>
-    internal static IReadOnlyDictionary<string, string> RenamedWindows { get; } =
-        WindowMenu.ToDictionary(panel => panel.Title, panel => Label(panel.Title), StringComparer.Ordinal);
+    /// <summary>Every panel's title, in the Window menu's order.</summary>
+    internal static IReadOnlyList<string> PanelTitles { get; } = [.. WindowMenu.Select(panel => panel.Title)];
 
     /// <summary>How long a search may be. Longer than any entity name worth typing.</summary>
     private const uint SearchLimit = 128;

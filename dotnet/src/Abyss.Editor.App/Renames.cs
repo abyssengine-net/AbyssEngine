@@ -516,16 +516,18 @@ internal static class ComponentRenames
 
     /// <summary>
     /// Rewrites every scene and prefab under <paramref name="assets"/> that names the component
-    /// <paramref name="was"/> to name it as <paramref name="now"/> is named: by its name, and where
-    /// its name is its struct's full name, by its struct's name alone, as a scene not saved since a
-    /// game's components were named in full calls it. See
+    /// <paramref name="was"/> to name it as <paramref name="now"/> is named; see
     /// <see cref="RenameInScenes(string, string, string)"/>.
     /// </summary>
     /// <param name="assets">The game's assets.</param>
     /// <param name="was">The component as it was.</param>
     /// <param name="now">The component as it is now.</param>
-    public static ScenesRenamed RenameInScenes(string assets, DeclaredComponent was, DeclaredComponent now) =>
-        RenameInScenesOf(assets, was, now);
+    public static ScenesRenamed RenameInScenes(string assets, DeclaredComponent was, DeclaredComponent now)
+    {
+        ArgumentNullException.ThrowIfNull(was);
+        ArgumentNullException.ThrowIfNull(now);
+        return RenameInScenes(assets, was.Name, now.Name);
+    }
 
     /// <summary>
     /// Rewrites the scenes and prefabs of a game and of every package it has to name a renamed
@@ -538,7 +540,7 @@ internal static class ComponentRenames
     /// <param name="was">The component as it was.</param>
     /// <param name="now">The component as it is now.</param>
     public static ScenesRenamed RenameInScenes(string home, string assets, DeclaredComponent was, DeclaredComponent now) =>
-        Together(home, assets, folder => RenameInScenesOf(folder, was, now));
+        Together(home, assets, folder => RenameInScenes(folder, was, now));
 
     /// <summary>
     /// Rewrites the scenes and prefabs of a game and of every package it has that name a component
@@ -569,24 +571,6 @@ internal static class ComponentRenames
         return new ScenesRenamed(rewritten, notes);
     }
 
-    /// <summary>One asset folder's scenes rewritten; see <see cref="RenameInScenes(string, DeclaredComponent, DeclaredComponent)"/>.</summary>
-    private static ScenesRenamed RenameInScenesOf(string assets, DeclaredComponent was, DeclaredComponent now)
-    {
-        ArgumentNullException.ThrowIfNull(was);
-        ArgumentNullException.ThrowIfNull(now);
-
-        ScenesRenamed named = RenameInScenes(assets, was.Name, now.Name);
-        if (!was.Name.EndsWith("." + was.Type, StringComparison.Ordinal))
-        {
-            return named;
-        }
-
-        ScenesRenamed older = RenameInScenes(assets, was.Type, now.Name);
-        return new ScenesRenamed(
-            [.. named.Rewritten.Union(older.Rewritten, StringComparer.OrdinalIgnoreCase).Order(StringComparer.OrdinalIgnoreCase)],
-            [.. named.Notes, .. older.Notes]);
-    }
-
     /// <summary>
     /// Rewrites every scene and prefab under <paramref name="assets"/> that names the component
     /// <paramref name="was"/> to name it <paramref name="now"/>, on every entity and in every
@@ -596,8 +580,7 @@ internal static class ComponentRenames
     /// <para>
     /// Read and written as a scene is saved (<see cref="SceneJson"/>), so a file the editor wrote
     /// changes in the component's name and nothing else, its line ends, last line end and byte
-    /// order mark kept as they were. One written at an older version is written at this one, as
-    /// saving it would.
+    /// order mark kept as they were.
     /// </para>
     /// <para>
     /// <b>Where both names are on one entity</b>, they are one component, as a load reads them: what

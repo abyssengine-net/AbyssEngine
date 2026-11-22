@@ -11,7 +11,7 @@ namespace Abyss.Editor.App.Tests;
 /// </summary>
 public sealed class SceneOpeningTests : IDisposable
 {
-    private const string Kept = """{ "abyssScene": 9, "assets": [], "entities": [ { "name": "Kept", "transform": {} } ] }""";
+    private const string Kept = """{ "abyssScene": 14, "assets": [], "entities": [ { "name": "Kept", "transform": {} } ] }""";
 
     private readonly string _folder = Directory.CreateTempSubdirectory("abyss-scene-opening-").FullName;
 

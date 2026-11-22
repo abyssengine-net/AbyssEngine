@@ -14,7 +14,7 @@ public static class AnimationClipFiles
 
 ```csharp
 {
-  "abyssClip": 1,
+  "abyssClip": 2,
   "samples": 12,
   "loop": true,
   "frames": [

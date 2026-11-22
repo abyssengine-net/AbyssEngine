@@ -1,5 +1,5 @@
 {
-  "abyssScene": 9,
+  "abyssScene": 14,
   "assets": [
     {
       "name": "Cube",
@@ -92,10 +92,8 @@
     },
     {
       "name": "Cube Grid",
-      "transform": {},
-      "components": {
-        "Visibility": {}
-      }
+      "visibility": "Inherited",
+      "transform": {}
     },
     {
       "parent": 2,

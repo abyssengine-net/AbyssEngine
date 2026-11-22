@@ -13,8 +13,8 @@ namespace Abyss.Editor.App.Tests;
 /// </summary>
 public sealed class SceneBackupTests : IDisposable
 {
-    private const string Kept = """{ "abyssScene": 9, "assets": [], "entities": [ { "name": "Kept", "transform": {} } ] }""";
-    private const string Added = """{ "abyssScene": 9, "assets": [], "entities": [ { "name": "Added", "transform": {} } ] }""";
+    private const string Kept = """{ "abyssScene": 14, "assets": [], "entities": [ { "name": "Kept", "transform": {} } ] }""";
+    private const string Added = """{ "abyssScene": 14, "assets": [], "entities": [ { "name": "Added", "transform": {} } ] }""";
 
     private readonly string _folder = Directory.CreateTempSubdirectory("abyss-scene-backup-").FullName;
 

@@ -197,7 +197,7 @@ impl Gated {
 
 fn controller(fade: &str, states: &str) -> String {
     format!(
-        r#"{{ "abyssController": 2, "layers": [ {{ "name": "Base", {fade} "states": [ {states} ] }} ] }}"#
+        r#"{{ "abyssController": 3, "layers": [ {{ "name": "Base", {fade} "states": [ {states} ] }} ] }}"#
     )
 }
 
@@ -614,17 +614,17 @@ fn a_condition_reads_no_entity() {
     assert!(!fields.iter().any(|(name, _)| name.starts_with("ChildOf.")), "{fields:?}");
 }
 
-/// A game's component is named in full, and a condition reads its fields by its full name, or by
-/// its last word while no other full name ends in it; the world says which part of a field's path
-/// names its component.
+/// A game's component is named in full, and a condition reads its fields by its full name and not
+/// by its last word; the world says which part of a field's path names its component.
 #[test]
-fn a_condition_names_a_game_s_component_in_full_or_by_its_last_word() {
+fn a_condition_names_a_game_s_component_in_full() {
     let mut door = gated("check-full", &controller("", OPEN_CLOSE), true);
     let fields = [DeclaredField { name: "Lift".into(), offset: 0, kind: FieldKind::F32, count: 1 }];
     let hatch = ComponentSpec::new("Acme.Game.Hatch", 4, 4);
     door.world.register_component_described(&hatch, &fields).unwrap();
     assert_eq!(door.world.check_condition("Acme.Game.Hatch.Lift > 0.5").unwrap(), Ok(()));
-    assert_eq!(door.world.check_condition("Hatch.Lift > 0.5").unwrap(), Ok(()));
+    let mistake = door.world.check_condition("Hatch.Lift > 0.5").unwrap().unwrap_err();
+    assert!(mistake.message.starts_with("No component is called Hatch"), "{}", mistake.message);
     let mistake = door.world.check_condition("Acme.Game.Hatch.Lft > 0").unwrap().unwrap_err();
     assert_eq!(mistake.message, "Acme.Game.Hatch has no field called Lft. It has Lift");
     assert!(
@@ -641,13 +641,6 @@ fn a_condition_names_a_game_s_component_in_full_or_by_its_last_word() {
     assert_eq!(door.world.field_component("Gate.Want").unwrap(), "Gate");
     assert_eq!(door.world.field_component("Transform.translation.y").unwrap(), "Transform");
     assert_eq!(door.world.field_component("Nothing").unwrap(), "Nothing");
-
-    // Another full name ending in Hatch: the last word names neither.
-    let other = ComponentSpec::new("Acme.Props.Hatch", 4, 4);
-    door.world.register_component_described(&other, &fields).unwrap();
-    let mistake = door.world.check_condition("Hatch.Lift > 0.5").unwrap().unwrap_err();
-    assert!(mistake.message.starts_with("No component is called Hatch"), "{}", mistake.message);
-    assert_eq!(door.world.check_condition("Acme.Props.Hatch.Lift > 0.5").unwrap(), Ok(()));
 }
 
 /// A controller packed names each clip where its model is now, by its identity.

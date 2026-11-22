@@ -886,7 +886,7 @@ public sealed partial class PanelsTests
     /// <summary>A material file in the assets, Bevy's own surface, in a browser that has shaders too.</summary>
     private static (EditorViewModel Editor, Panels Panels) MaterialProject(GuiRuntime gui, Folders folder)
     {
-        File.WriteAllText(Path.Combine(folder.Root, "Red.mat"), """{ "abyssMaterial": 1, "values": { "metallic": 0.25 } }""");
+        File.WriteAllText(Path.Combine(folder.Root, "Red.mat"), """{ "abyssMaterial": 2, "values": { "metallic": 0.25 } }""");
         File.WriteAllText(Path.Combine(Directory.CreateDirectory(Path.Combine(folder.Home, "shaders")).FullName, "glow.wgsl"), "// glow");
 
         (EditorViewModel editor, Panels panels) = Browsing(gui, folder, []);

@@ -28,7 +28,7 @@ public sealed class AnimatorViewModelTests : IDisposable
     private const string Path = "animators/hero.controller";
 
     private const string Hero = """
-        { "abyssController": 1, "layers": [ { "name": "Base", "fade": 0.25, "fades": [ { "from": "Jump", "to": "Fall", "seconds": 0.1 }, { "to": "Jump", "seconds": 0.05 } ],
+        { "abyssController": 3, "layers": [ { "name": "Base", "fade": 0.25, "fades": [ { "from": "Jump", "to": "Fall", "seconds": 0.1 }, { "to": "Jump", "seconds": 0.05 } ],
           "states": [
             { "name": "Fall", "when": "!Stride.Grounded && Stride.Speed < -2", "clip": "models/hero.glb#Fall" },
             { "name": "Jump", "when": "!Stride.Grounded", "clip": "models/hero.glb#Jump" },
@@ -290,7 +290,7 @@ public sealed class AnimatorViewModelTests : IDisposable
         Commit();
         Assert.False(animator.Saved(Path), "the editor's own write");
 
-        File.WriteAllText(System.IO.Path.Combine(_assets, Path), """{ "abyssController": 1, "layers": [ { "name": "Base", "states": [ { "name": "Only" } ] } ] }""");
+        File.WriteAllText(System.IO.Path.Combine(_assets, Path), """{ "abyssController": 3, "layers": [ { "name": "Base", "states": [ { "name": "Only" } ] } ] }""");
         Assert.True(animator.Saved(Path));
         Assert.Equal(["Only"], animator.Shown!.States.Select(state => state.Name));
     }
@@ -363,8 +363,8 @@ public sealed class AnimatorViewModelTests : IDisposable
     }
 
     /// <summary>
-    /// A game's component is named in full: it is suggested by its full name, found by its name's
-    /// last word or its start, and its fields by either name.
+    /// A game's component is named in full: it is suggested by its full name, found as it is typed by its
+    /// name's last word or its start, and its fields by either; a condition holds the full name alone.
     /// </summary>
     [Fact]
     public void AComponentNamedInFullIsSuggestedInFull()
@@ -375,8 +375,9 @@ public sealed class AnimatorViewModelTests : IDisposable
         AnimatorViewModel animator = Animator(new Counting(world));
         animator.FollowFile(Path);
 
-        Assert.Null(animator.MistakeOf("Acme.Game.Stride.Speed > 1 && Stride.Grounded", out bool known));
+        Assert.Null(animator.MistakeOf("Acme.Game.Stride.Speed > 1 && Acme.Game.Stride.Grounded", out bool known));
         Assert.True(known);
+        Assert.NotNull(animator.MistakeOf("Stride.Grounded", out _));
         Assert.Equal([("Acme.Game.Stride.", "component")], animator.Suggestions("Str", 3));
         Assert.Equal([("Acme.Game.Stride.", "component")], animator.Suggestions("acme.G", 6));
         Assert.Equal([("Acme.Game.Stride.Speed", "number")], animator.Suggestions("Stride.Sp", 9));

@@ -194,7 +194,7 @@ public sealed class LocalizedStringTests : IDisposable
     public void AStringWithNoTableOrEntryIsRefused()
     {
         string Scene(string caption) => $$"""
-            { "abyssScene": 9, "entities": [ { "id": 1, "components": { "TestPlaque": { "Caption": {{caption}} } } } ] }
+            { "abyssScene": 14, "entities": [ { "id": 1, "components": { "TestPlaque": { "Caption": {{caption}} } } } ] }
             """;
         Assert.Contains("Caption", Assert.Throws<SceneFormatException>(() => SceneJson.Parse(Scene("""{ "string": "Menu.Play" }"""))).Message, StringComparison.Ordinal);
         Assert.Contains("Caption", Assert.Throws<SceneFormatException>(() => SceneJson.Parse(Scene("""{ "string": "Menu.Play", "table": "nonsense", "entry": 1 }"""))).Message, StringComparison.Ordinal);

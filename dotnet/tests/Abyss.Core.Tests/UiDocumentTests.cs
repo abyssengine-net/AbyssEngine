@@ -78,7 +78,7 @@ public sealed class UiDocumentTests : IDisposable
         AssetGuid id = world.SceneLoader.Database!.IdOf(document);
         SceneDocument scene = SceneJson.Parse($$"""
             {
-              "abyssScene": 9,
+              "abyssScene": 14,
               "entities": [
                 { "id": 1, "name": "Main Camera", "components": { "UiDocument": { "document": { "ui": "{{document}}", "guid": "{{id}}" }, "sort_order": 2 } } }
               ]
@@ -160,9 +160,9 @@ public sealed class UiDocumentTests : IDisposable
     {
         AssetGuid table = new(Guid.Parse("0f8a3c2e7b1d4e5f9a6b8c7d6e5f4a3b"));
         string menu = UiDocumentFiles.New(MenuPath).Replace(
-            "\"Text\": { \"0\": \"My Game\" },",
+            "\"Text\": \"My Game\",",
             $$"""
-            "Text": { "0": "My Game" }, "LocalizedText": { "table": "{{table}}", "entry": 1, "name": "Menu.Play" },
+            "Text": "My Game", "LocalizedText": { "table": "{{table}}", "entry": 1, "name": "Menu.Play" },
             """,
             StringComparison.Ordinal);
         File.WriteAllText(Path.Combine(_root, "ui", "main menu.ui"), menu);
@@ -237,7 +237,7 @@ public sealed class UiDocumentTests : IDisposable
         built.Ui.Register(menuId, () => shown = new Menu(Id("Screen")));
         SceneFile.Apply(built, SceneJson.Parse($$"""
             {
-              "abyssScene": 9,
+              "abyssScene": 14,
               "entities": [
                 { "id": 1, "name": "Main Camera", "components": { "UiDocument": { "document": { "ui": "{{MenuPath}}", "guid": "{{menuId}}" } } } }
               ]

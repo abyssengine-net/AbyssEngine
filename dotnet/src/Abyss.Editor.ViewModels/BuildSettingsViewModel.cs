@@ -662,15 +662,7 @@ public sealed class BuildSettingsViewModel
             return;
         }
 
-        // The name and the window are Player's once it has a file, and are not written back here
-        // from what was read before it had.
         _settings = _settings.Resolved(_project.Database);
-        if (File.Exists(PlayerSettings.FileIn(_project.Home)))
-        {
-            _settings.Product = string.Empty;
-            _settings.Width = BuildSettings.DefaultWidth;
-            _settings.Height = BuildSettings.DefaultHeight;
-        }
 
         try
         {

@@ -15,7 +15,7 @@ public sealed partial class PanelsTests
 {
     private const string StyledDocument = """
         {
-          "abyssScene": 9,
+          "abyssScene": 14,
           "ui": { "class": "Menu" },
           "assets": [],
           "entities": [

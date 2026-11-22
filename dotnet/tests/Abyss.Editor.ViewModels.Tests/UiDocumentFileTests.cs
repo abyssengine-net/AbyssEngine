@@ -119,7 +119,7 @@ public sealed class UiDocumentFileTests : IDisposable
     {
         File.WriteAllText(In("assets/ui/settings.ui"), """
             {
-              "abyssScene": 9,
+              "abyssScene": 14,
               "ui": { "class": "Settings" },
               "entities": [
                 { "id": 1, "name": "Screen", "components": { "Node": {} } },
@@ -154,7 +154,7 @@ public sealed class UiDocumentFileTests : IDisposable
     {
         File.WriteAllText(In("assets/ui/settings.ui"), """
             {
-              "abyssScene": 9,
+              "abyssScene": 14,
               "ui": { "class": "Settings" },
               "entities": [
                 { "id": 1, "name": "Screen", "components": { "Node": {} } },
@@ -392,7 +392,7 @@ public sealed class UiDocumentFileTests : IDisposable
             Abyss.Core.Scenes.SceneJson.Parse(made).Entities.Select(entity => entity.Id),
             Abyss.Core.Scenes.SceneJson.Parse(renamed).Entities.Select(entity => entity.Id));
 
-        string unnamed = """{ "abyssScene": 9, "entities": [] }""";
+        string unnamed = """{ "abyssScene": 14, "entities": [] }""";
         Assert.Null(UiDocumentFiles.ClassIn(unnamed));
         Assert.Equal("Hud", UiDocumentFiles.ClassIn(UiDocumentFiles.WithClass(unnamed, "Hud")!));
         Assert.Null(UiDocumentFiles.ClassIn("{ not json"));

@@ -11,21 +11,21 @@ public sealed class PrefabStageTests : IDisposable
 {
     private const string Lamp = """
         {
-          "abyssScene": 9,
+          "abyssScene": 14,
           "assets": [],
           "entities": [
-            { "id": 1, "name": "Lamp", "components": { "Transform": {} } },
-            { "id": 2, "name": "Bulb", "parent": 0, "components": { "Transform": { "translation.y": 1 } } }
+            { "id": 1, "name": "Lamp", "transform": {} },
+            { "id": 2, "name": "Bulb", "parent": 0, "transform": { "translation.y": 1 } }
           ]
         }
         """;
 
     private const string Post = """
         {
-          "abyssScene": 9,
+          "abyssScene": 14,
           "assets": [ { "name": "lamp", "kind": "prefab", "path": "prefabs/lamp.prefab", "guid": "11111111111111111111111111111111" } ],
           "entities": [
-            { "id": 11, "name": "Post", "components": { "Transform": {} } },
+            { "id": 11, "name": "Post", "transform": {} },
             { "id": 12, "name": "Lamp", "parent": 0, "prefab": "lamp" }
           ]
         }
@@ -71,7 +71,7 @@ public sealed class PrefabStageTests : IDisposable
         World world = Ready();
         AssetDatabase database = AssetDatabase.Open(_root);
         SceneId main = world.CreateScene();
-        SceneFile.Apply(world, SceneJson.Parse("""{ "abyssScene": 9, "assets": [], "entities": [ { "name": "Cube", "components": { "Transform": {} } } ] }"""), main, database, PrefabSource.None);
+        SceneFile.Apply(world, SceneJson.Parse("""{ "abyssScene": 14, "assets": [], "entities": [ { "name": "Cube", "transform": {} } ] }"""), main, database, PrefabSource.None);
 
         SceneId stage = PrefabStage.Open(world, "prefabs/post.prefab", database, new PrefabFolder(database), main);
 
@@ -108,7 +108,7 @@ public sealed class PrefabStageTests : IDisposable
         World world = Ready();
         AssetDatabase database = AssetDatabase.Open(_root);
         SceneId main = world.CreateScene();
-        SceneFile.Apply(world, SceneJson.Parse("""{ "abyssScene": 9, "assets": [], "entities": [ { "name": "Cube", "components": { "Transform": {} } } ] }"""), main, database, PrefabSource.None);
+        SceneFile.Apply(world, SceneJson.Parse("""{ "abyssScene": 14, "assets": [], "entities": [ { "name": "Cube", "transform": {} } ] }"""), main, database, PrefabSource.None);
 
         var refused = Assert.Throws<InvalidOperationException>(() => PrefabStage.Open(world, "models/rock.glb", database, new PrefabFolder(database), main));
 

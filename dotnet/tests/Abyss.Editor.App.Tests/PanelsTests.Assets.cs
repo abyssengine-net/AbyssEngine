@@ -806,7 +806,7 @@ public sealed partial class PanelsTests
         using var folder = new Folders("rock.png");
         File.WriteAllText(
             Path.Combine(folder.Root, "Red.mat"),
-            """{ "abyssMaterial": 1, "textures": { "base_color": "rock.png" } }""");
+            """{ "abyssMaterial": 2, "textures": { "base_color": "rock.png" } }""");
         using World world = World.Create(new WorldSetup { Assets = new AssetSetup(folder.Root) });
         world.EnablePainting();
         using GuiRuntime gui = Start(world);

@@ -23,12 +23,12 @@ public sealed class ParticlePreviewTests : IDisposable
         _world.GameMode = GameMode.Editing;
         SceneLoad loaded = SceneFile.Apply(_world, SceneJson.Parse("""
             {
-              "abyssScene": 9,
+              "abyssScene": 14,
               "assets": [],
               "entities": [
-                { "name": "Effect", "components": { "Transform": {} } },
-                { "name": "Sparks", "parent": 0, "components": { "Transform": {}, "ParticleEmitter": { "duration": 0.3, "looping": false, "start_lifetime": { "Constant": 0.2 }, "rate_over_time": { "Constant": 100.0 } } } },
-                { "name": "Lamp", "components": { "Transform": {} } }
+                { "name": "Effect", "transform": {} },
+                { "name": "Sparks", "parent": 0, "transform": {}, "components": { "ParticleEmitter": { "duration": 0.3, "looping": false, "start_lifetime": { "Constant": 0.2 }, "rate_over_time": { "Constant": 100.0 } } } },
+                { "name": "Lamp", "transform": {} }
               ]
             }
             """), _world.CreateScene(), AssetDatabase.Empty, PrefabSource.None);

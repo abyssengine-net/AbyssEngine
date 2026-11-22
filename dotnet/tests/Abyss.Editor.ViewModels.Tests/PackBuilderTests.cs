@@ -41,7 +41,7 @@ public sealed class PackBuilderTests : IDisposable
     /// </summary>
     private const string LevelText = """
         {
-          "abyssScene": 9,
+          "abyssScene": 14,
           "assets": [
             { "name": "shape", "kind": "mesh", "path": "models/pyramid.gltf#Mesh0/Primitive0" },
             { "name": "stone", "kind": "material", "path": "models/pyramid.gltf#Material0" },
@@ -71,11 +71,13 @@ public sealed class PackBuilderTests : IDisposable
         File.WriteAllText(Path.Combine(_game, "shaders", Plain), PlainText);
         File.WriteAllText(
             Path.Combine(Assets, "materials", "rock.mat"),
-            """{ "abyssMaterial": 1, "shader": "shaders/plain.wgsl", "values": { "color": [0, 1, 0, 1] } }""");
+            """{ "abyssMaterial": 2, "shader": "shaders/plain.wgsl", "values": { "color": [0, 1, 0, 1] } }""");
         File.WriteAllText(Path.Combine(Assets, "scenes", "level.scene"), LevelText);
-        File.WriteAllText(Path.Combine(Assets, "scenes", "broken.scene"), "{ \"abyssScene\": 9, \"entities\": [ ");
+        File.WriteAllText(Path.Combine(Assets, "scenes", "broken.scene"), "{ \"abyssScene\": 14, \"entities\": [ ");
         File.WriteAllText(Path.Combine(Assets, "notes.txt"), "what the game is about");
-        new BuildSettings { Product = "Level", Scenes = { new BuildScene("scenes/level.scene", AssetGuid.None) } }.Write(_game);
+        new BuildSettings { Scenes = { new BuildScene("scenes/level.scene", AssetGuid.None) } }.Write(_game);
+
+        new PlayerSettings { Product = "Level" }.Write(_game);
     }
 
     private string Assets => Path.Combine(_game, "assets");
@@ -304,10 +306,9 @@ public sealed class PackBuilderTests : IDisposable
             // The build's settings, each scene with the identity of the file it is.
             Assert.Equal(PackEntryKind.Settings, pack.Find(BuildSettings.PathName).Kind);
             BuildSettings settings = BuildSettings.Parse(System.Text.Encoding.UTF8.GetString(pack.Read(BuildSettings.PathName)!));
-            Assert.Equal("Level", settings.Product);
             Assert.Equal(new BuildScene("scenes/level.scene", editor.Project.Database.IdOf("scenes/level.scene")), settings.FirstScene);
 
-            // And Player, which a game opens its window with: what the build's settings said, before there was one.
+            // And Player, which a game opens its window with.
             Assert.Equal(PackEntryKind.Settings, pack.Find(PlayerSettings.PathName).Kind);
             Assert.Equal("Level", PlayerSettings.Parse(System.Text.Encoding.UTF8.GetString(pack.Read(PlayerSettings.PathName)!)).Product);
 
@@ -439,7 +440,7 @@ public sealed class PackBuilderTests : IDisposable
             Path.Combine(Assets, "scenes", "level.scene"),
             $$"""
             {
-              "abyssScene": 9,
+              "abyssScene": 14,
               "assets": [],
               "entities": [
                 { "name": "Ball", "transform": {}, "components": { "Sprite": { "image": { "shape": "Circle" } } } },
@@ -506,7 +507,7 @@ public sealed class PackBuilderTests : IDisposable
             Path.Combine(Assets, "scenes", "level.scene"),
             $$"""
             {
-              "abyssScene": 9,
+              "abyssScene": 14,
               "assets": [],
               "entities": [
                 { "name": "Sparks", "transform": {}, "components": { "ParticleEmitter": { "texture": { "image": "textures/old.png", "guid": "{{stone}}" } } } },
@@ -667,7 +668,7 @@ public sealed class PackBuilderTests : IDisposable
             Path.Combine(Assets, "scenes", "level.scene"),
             $$"""
             {
-              "abyssScene": 9,
+              "abyssScene": 14,
               "assets": [],
               "entities": [
                 { "name": "Main Camera", "transform": {}, "components": { "UiDocument": { "document": { "ui": "ui/main menu.ui", "guid": "{{document}}" } } } }
@@ -719,7 +720,7 @@ public sealed class PackBuilderTests : IDisposable
             Path.Combine(Assets, "scenes", "level.scene"),
             $$"""
             {
-              "abyssScene": 9,
+              "abyssScene": 14,
               "assets": [],
               "entities": [
                 { "name": "Ground", "transform": {}, "components": { "Surface": { "Baked": { "file": "nav/ground.baked", "guid": "{{ground}}" } } } }
@@ -771,7 +772,7 @@ public sealed class PackBuilderTests : IDisposable
             Path.Combine(Assets, "scenes", "level.scene"),
             $$"""
             {
-              "abyssScene": 9,
+              "abyssScene": 14,
               "assets": [],
               "entities": [
                 { "name": "Chip", "transform": {}, "components": { "Sprite": { "image": { "image": "textures/stone.png", "guid": "{{stone}}", "slice": "{{chip.IdText}}" } } } }
@@ -847,7 +848,7 @@ public sealed class PackBuilderTests : IDisposable
             Path.Combine(Assets, "scenes", "level.scene"),
             $$"""
             {
-              "abyssScene": 9,
+              "abyssScene": 14,
               "assets": [],
               "entities": [
                 { "name": "Blinker", "transform": {}, "components": { "Animator": { "controller": { "controller": "sprites/blink.controller", "guid": "{{database.IdOf("sprites/blink.controller")}}" } } } }
@@ -911,14 +912,16 @@ public sealed class PackBuilderTests : IDisposable
             Path.Combine(Assets, "scenes", "menu.scene"),
             $$"""
             {
-              "abyssScene": 9,
+              "abyssScene": 14,
               "assets": [],
               "entities": [
                 { "id": 1, "name": "Menu", "transform": {}, "components": { "UiDocument": { "document": { "ui": "ui/menu.ui", "guid": "{{database.IdOf("ui/menu.ui")}}" }, "sort_order": 0 } } }
               ]
             }
             """);
-        new BuildSettings { Product = "Level", Scenes = { new BuildScene("scenes/menu.scene", AssetGuid.None) } }.Write(_game);
+        new BuildSettings { Scenes = { new BuildScene("scenes/menu.scene", AssetGuid.None) } }.Write(_game);
+
+        new PlayerSettings { Product = "Level" }.Write(_game);
         editor.Project.Rescan();
 
         editor.Show();
@@ -970,12 +973,14 @@ public sealed class PackBuilderTests : IDisposable
         File.WriteAllText(Path.Combine(Assets, "ui", "inventory.ui"), inventory.ToJsonString());
         File.WriteAllText(
             Path.Combine(Assets, "scenes", "empty.scene"),
-            """{ "abyssScene": 9, "assets": [], "entities": [ { "id": 1, "name": "Nothing", "transform": {} } ] }""");
+            """{ "abyssScene": 14, "assets": [], "entities": [ { "id": 1, "name": "Nothing", "transform": {} } ] }""");
         Directory.CreateDirectory(Path.Combine(Assets, "prefabs"));
         File.WriteAllText(
             Path.Combine(Assets, "prefabs", "crate.prefab"),
-            """{ "abyssScene": 9, "assets": [], "entities": [ { "id": 1, "name": "Crate", "transform": {} } ] }""");
-        new BuildSettings { Product = "Shop", Scenes = { new BuildScene("scenes/empty.scene", AssetGuid.None) } }.Write(_game);
+            """{ "abyssScene": 14, "assets": [], "entities": [ { "id": 1, "name": "Crate", "transform": {} } ] }""");
+        new BuildSettings { Scenes = { new BuildScene("scenes/empty.scene", AssetGuid.None) } }.Write(_game);
+
+        new PlayerSettings { Product = "Shop" }.Write(_game);
         var groups = new AddressableSettings();
         groups.Add("Later");
         groups.Write(_game);
@@ -1048,14 +1053,16 @@ public sealed class PackBuilderTests : IDisposable
             Path.Combine(Assets, "scenes", "menu.scene"),
             $$"""
             {
-              "abyssScene": 9,
+              "abyssScene": 14,
               "assets": [],
               "entities": [
                 { "id": 1, "name": "Menu", "transform": {}, "components": { "UiDocument": { "document": { "ui": "ui/menu.ui", "guid": "{{database.IdOf("ui/menu.ui")}}" }, "sort_order": 0 } } }
               ]
             }
             """);
-        new BuildSettings { Product = "Level", Scenes = { new BuildScene("scenes/menu.scene", AssetGuid.None) } }.Write(_game);
+        new BuildSettings { Scenes = { new BuildScene("scenes/menu.scene", AssetGuid.None) } }.Write(_game);
+
+        new PlayerSettings { Product = "Level" }.Write(_game);
         editor.Project.Rescan();
 
         editor.Show();
@@ -1223,7 +1230,7 @@ public sealed class PackBuilderTests : IDisposable
         string plays = blended ? $"\"blend\": {{ \"along\": \"Spin.Pace\", \"points\": [ {{ {clip}, \"at\": 1 }} ] }}" : clip;
         File.WriteAllText(
             Path.Combine(Assets, "animators", "hero.controller"),
-            $$"""{ "abyssController": 2, "layers": [ { "name": "Base", "states": [ { "name": "Spin", {{plays}} } ] } ] }""");
+            $$"""{ "abyssController": 3, "layers": [ { "name": "Base", "states": [ { "name": "Spin", {{plays}} } ] } ] }""");
         editor.Project.Rescan();
         Assert.Equal(["animators/hero.controller"], editor.Project.Controllers);
         Assert.True(database.SetAddress("animators/hero.controller", new AssetAddress("hero", null, "Animation")));
@@ -1356,7 +1363,7 @@ public sealed class PackBuilderTests : IDisposable
         Assert.Contains("scenes/gone.scene is in the build but not in the pack, so a game playing from it cannot open it", editor.Pack.Last!.Notes);
 
         // With no settings every scene is packed, so the broken one is mended first.
-        File.WriteAllText(Path.Combine(Assets, "scenes", "broken.scene"), """{ "abyssScene": 9, "entities": [] }""");
+        File.WriteAllText(Path.Combine(Assets, "scenes", "broken.scene"), """{ "abyssScene": 14, "entities": [] }""");
         File.Delete(BuildSettings.FileIn(_game));
         editor.Pack.Start(Packed);
         Built(editor);
@@ -1447,7 +1454,7 @@ public sealed class PackBuilderTests : IDisposable
     {
         File.WriteAllText(Path.Combine(Assets, "prefabs", "boulder.prefab"), """
             {
-              "abyssScene": 9,
+              "abyssScene": 14,
               "assets": [ { "name": "shape", "kind": "mesh", "path": "models/pyramid.gltf#Mesh0/Primitive0" } ],
               "entities": [ { "id": 1, "name": "Boulder", "mesh": "shape", "transform": {} } ]
             }
@@ -1672,7 +1679,7 @@ public sealed class PackBuilderTests : IDisposable
             Path.Combine(Assets, "scenes", "level.scene"),
             """
             {
-              "abyssScene": 9,
+              "abyssScene": 14,
               "assets": [
                 { "name": "shape", "kind": "mesh", "path": "acme.demo://models/rock.gltf#Mesh0/Primitive0" },
                 { "name": "stripes", "kind": "material", "path": "acme.demo://materials/stripes.mat" },

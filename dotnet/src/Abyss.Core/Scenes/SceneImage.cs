@@ -44,12 +44,7 @@ namespace Abyss.Core.Scenes;
 /// </remarks>
 public sealed class SceneImage
 {
-    /// <summary>The image version this build writes, and the newest it reads.</summary>
-    /// <remarks>
-    /// 2: a value record's field naming an entity holds the entity's place among the image's and one
-    /// more, as a column's does. Version 1 held the id the scene's file gave it, which named nothing
-    /// in a built game: a Camera Follow 2D followed no target.
-    /// </remarks>
+    /// <summary>The image version this build writes and reads; an image of any other is refused.</summary>
     public const int CurrentVersion = 2;
 
     /// <summary>What says nothing in a reference to a string, an entity or an asset.</summary>
@@ -214,10 +209,10 @@ public sealed class SceneImage
             }
 
             int version = Int(8);
-            if (version is < 1 or > CurrentVersion)
+            if (version != CurrentVersion)
             {
                 throw new SceneFormatException(
-                    $"This scene image is version {version} and this build reads versions 1 to {CurrentVersion}.");
+                    $"This scene image is version {version} and this build reads version {CurrentVersion} alone.");
             }
 
             int entities = Count(12, "entities");

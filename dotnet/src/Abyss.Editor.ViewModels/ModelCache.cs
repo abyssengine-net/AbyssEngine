@@ -363,15 +363,11 @@ public sealed class ModelCache
     private static CachedModel? Entry(JsonElement held)
     {
         JsonElement made = held.GetProperty("made");
-        // Six numbers, and since blend shapes and cameras were imported three more, read as nothing
-        // said where a record written before has none.
         uint[] meshes = [.. held.GetProperty("meshes").EnumerateArray().Select(number => number.GetUInt32())];
-        if (meshes.Length is < 6 or > 9)
+        if (meshes.Length != 9)
         {
             return null;
         }
-
-        uint Later(int at) => at < meshes.Length ? meshes[at] : 0;
 
         return new CachedModel(
             held.GetProperty("source").GetString() ?? string.Empty,
@@ -392,9 +388,9 @@ public sealed class ModelCache
                 Normals: (ImportNormals)meshes[3],
                 SmoothingAngle: meshes[4],
                 Tangents: (ImportTangents)meshes[5],
-                BlendShapes: Later(6),
-                BlendShapeNormals: (ImportShapeNormals)Later(7),
-                ImportCameras: Later(8)),
+                BlendShapes: meshes[6],
+                BlendShapeNormals: (ImportShapeNormals)meshes[7],
+                ImportCameras: meshes[8]),
             held.GetProperty("importer").GetUInt32(),
             new ImportedModel(
                 made.GetProperty("meshes").GetUInt32(),
@@ -404,7 +400,7 @@ public sealed class ModelCache
                 made.GetProperty("bytes").GetUInt64(),
                 made.GetProperty("textures").GetUInt32(),
                 made.GetProperty("texturesRefused").GetUInt32(),
-                made.TryGetProperty("shapes", out JsonElement shapes) ? shapes.GetUInt32() : 0),
+                made.GetProperty("shapes").GetUInt32()),
             held.GetProperty("keepsHierarchy").GetBoolean(),
             held.GetProperty("prefab").GetUInt32(),
             held.TryGetProperty("clips", out JsonElement clips) ? clips.GetString() ?? string.Empty : string.Empty,

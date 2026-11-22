@@ -78,7 +78,7 @@ public static class UiDocumentFiles
         string Json(string value) => "\"" + System.Text.Json.JsonEncodedText.Encode(value, System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping) + "\"";
         string text = $$"""
             {
-              "abyssScene": 13,
+              "abyssScene": 14,
               "ui": { "class": {{Json(ClassFor(path))}} },
               "assets": [],
               "entities": [
@@ -101,7 +101,7 @@ public static class UiDocumentFiles
                   "name": "Title",
                   "parent": 0,
                   "components": {
-                    "Text": { "0": "My Game" },
+                    "Text": "My Game",
                     "TextFont": { "font_size": { "Px": 64.0 } }
                   }
                 },
@@ -133,7 +133,7 @@ public static class UiDocumentFiles
                   "name": "Label",
                   "parent": 2,
                   "components": {
-                    "Text": { "0": "Play" },
+                    "Text": "Play",
                     "TextFont": { "font_size": { "Px": 32.0 } },
                     "TextColor": { "0": { "Srgba": { "red": 0.106, "green": 0.122, "blue": 0.169, "alpha": 1.0 } } }
                   }
@@ -156,7 +156,7 @@ public static class UiDocumentFiles
         string Json(string value) => "\"" + System.Text.Json.JsonEncodedText.Encode(value, System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping) + "\"";
         string text = $$"""
             {
-              "abyssScene": 9,
+              "abyssScene": 14,
               "ui": { "class": {{Json(ClassFor(path))}} },
               "assets": [],
               "entities": [
@@ -172,7 +172,7 @@ public static class UiDocumentFiles
                       "align_items": "Center",
                       "row_gap": { "Px": 24.0 }
                     },
-                    "UiClasses": { "0": "screen" },
+                    "UiClasses": "screen",
                     "UiStyleSheets": { "sheets": [ { "css": {{Json(sheet)}} } ] }
                   }
                 },
@@ -181,8 +181,8 @@ public static class UiDocumentFiles
                   "name": "Title",
                   "parent": 0,
                   "components": {
-                    "Text": { "0": "My Game" },
-                    "UiClasses": { "0": "title" }
+                    "Text": "My Game",
+                    "UiClasses": "title"
                   }
                 },
                 {
@@ -197,7 +197,7 @@ public static class UiDocumentFiles
                       "padding.bottom": { "Px": 14.0 }
                     },
                     "Button": {},
-                    "UiClasses": { "0": "button" }
+                    "UiClasses": "button"
                   }
                 },
                 {
@@ -205,8 +205,8 @@ public static class UiDocumentFiles
                   "name": "Label",
                   "parent": 2,
                   "components": {
-                    "Text": { "0": "Play" },
-                    "UiClasses": { "0": "button-label" }
+                    "Text": "Play",
+                    "UiClasses": "button-label"
                   }
                 }
               ]
@@ -363,7 +363,7 @@ public static class UiDocumentFiles
                 : 0;
             depths.Add(depth);
             string name = entity?["name"] is JsonValue named && named.TryGetValue(out string? written) ? written : string.Empty;
-            string classes = entity?["components"]?["UiClasses"]?["0"] is JsonValue held && held.TryGetValue(out string? said) ? said : string.Empty;
+            string classes = entity?["components"]?["UiClasses"] is JsonValue held && held.TryGetValue(out string? said) ? said : string.Empty;
             elements.Add(new UiElementClasses(name, depth, classes));
         }
 
@@ -386,7 +386,7 @@ public static class UiDocumentFiles
             return null;
         }
 
-        string held = entity["components"]?["UiClasses"]?["0"] is JsonValue value && value.TryGetValue(out string? said) ? said : string.Empty;
+        string held = entity["components"]?["UiClasses"] is JsonValue value && value.TryGetValue(out string? said) ? said : string.Empty;
         if (held == tidy)
         {
             return null;
@@ -404,7 +404,12 @@ public static class UiDocumentFiles
         }
         else
         {
-            components["UiClasses"] = new JsonObject { ["0"] = tidy };
+            // Its one field written as its value, so the document is at the version that writes it so.
+            components["UiClasses"] = tidy;
+            if (document["abyssScene"] is JsonValue version && version.TryGetValue(out int at) && at < SceneDocument.CurrentVersion)
+            {
+                document["abyssScene"] = SceneDocument.CurrentVersion;
+            }
         }
 
         return document.ToJsonString(Written) + "\n";

@@ -392,9 +392,9 @@ public sealed class ControllerDocument
                 throw new FormatException($"It does not say \"{ControllerFiles.Key}\": {ControllerFiles.Version}, so it is not a controller file.");
             }
 
-            if (!version.TryGetInt32(out int number) || number < 1 || number > ControllerFiles.Version)
+            if (!version.TryGetInt32(out int number) || number != ControllerFiles.Version)
             {
-                throw new FormatException($"It is version {version.GetRawText()}, and this build reads 1 to {ControllerFiles.Version}.");
+                throw new FormatException($"It is version {version.GetRawText()}, and this build reads version {ControllerFiles.Version} alone.");
             }
 
             var document = new ControllerDocument();

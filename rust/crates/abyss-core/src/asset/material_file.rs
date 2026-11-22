@@ -51,7 +51,7 @@ pub const EXTENSION: &str = "mat";
 /// What `"shader"` says for Bevy's own surface.
 pub const STANDARD: &str = "standard";
 
-/// The version of the file this build writes; it reads this and every one before it.
+/// The version of the file this build writes and reads; a file of any other is refused.
 pub const VERSION: u64 = 2;
 
 /// The key under `ids` the shader's identity is kept by.
@@ -112,10 +112,10 @@ impl MaterialFile {
         };
 
         match doc.get(MARKER).and_then(Value::as_u64) {
-            Some(1..=VERSION) => {}
+            Some(VERSION) => {}
             Some(other) => {
                 return Err(refused(format!(
-                    "is a material file of version {other}, and this build reads versions 1 to {VERSION}"
+                    "is a material file of version {other}, and this build reads version {VERSION} alone"
                 )));
             }
             None => {

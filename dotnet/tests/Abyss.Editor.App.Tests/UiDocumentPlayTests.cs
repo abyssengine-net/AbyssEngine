@@ -59,7 +59,7 @@ public sealed class UiDocumentPlayTests : IDisposable
         AssetGuid id = world.SceneLoader.Database.IdOf(MenuPath);
         SceneFile.Apply(world, SceneJson.Parse($$"""
             {
-              "abyssScene": 9,
+              "abyssScene": 14,
               "entities": [
                 { "id": 1, "name": "Main Camera", "components": { "UiDocument": { "document": { "ui": "{{MenuPath}}", "guid": "{{id}}" } } } }
               ]

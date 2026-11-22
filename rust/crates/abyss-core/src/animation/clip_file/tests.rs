@@ -15,7 +15,7 @@ fn coin() -> FileId {
 fn spin() -> String {
     format!(
         r#"{{
-  "abyssClip": 1,
+  "abyssClip": 2,
   "samples": 12,
   "loop": true,
   "frames": [
@@ -73,7 +73,7 @@ fn a_clip_file_is_read_as_it_says() {
 
 #[test]
 fn what_a_clip_file_leaves_out_starts_as_a_clip_that_plays_once_at_twelve() {
-    let file = ClipFile::parse("empty.anim", r#"{ "abyssClip": 1, "frames": null }"#).unwrap();
+    let file = ClipFile::parse("empty.anim", r#"{ "abyssClip": 2, "frames": null }"#).unwrap();
     assert_eq!(file, ClipFile::default());
     assert_eq!(file.samples, SAMPLES);
     assert!(!file.looped);
@@ -132,40 +132,40 @@ fn what_is_not_a_clip_file_is_refused_saying_why() {
     let cases: &[(&str, &str)] = &[
         ("not json", "is not JSON"),
         ("[]", "is not a JSON object"),
-        (r#"{ "abyssController": 1 }"#, "does not say \"abyssClip\""),
-        (r#"{ "abyssClip": 3 }"#, "is version 3, and this build reads 1 to 2"),
+        (r#"{ "abyssController": 3 }"#, "does not say \"abyssClip\""),
+        (r#"{ "abyssClip": 3 }"#, "is version 3, and this build reads version 2 alone"),
         (r#"{ "abyssClip": 0 }"#, "is version 0"),
-        (r#"{ "abyssClip": 1, "samples": 0 }"#, "samples, 0, that are not 0 to 1000"),
-        (r#"{ "abyssClip": 1, "samples": 1001 }"#, "samples, 1001,"),
-        (r#"{ "abyssClip": 1, "samples": "fast" }"#, "samples, \"fast\","),
-        (r#"{ "abyssClip": 1, "loop": "yes" }"#, "neither true nor false"),
-        (r#"{ "abyssClip": 1, "frames": {} }"#, "has frames that are not a list"),
-        (r#"{ "abyssClip": 1, "frames": [ { "time": 0 } ] }"#, "is not a time and an image"),
+        (r#"{ "abyssClip": 2, "samples": 0 }"#, "samples, 0, that are not 0 to 1000"),
+        (r#"{ "abyssClip": 2, "samples": 1001 }"#, "samples, 1001,"),
+        (r#"{ "abyssClip": 2, "samples": "fast" }"#, "samples, \"fast\","),
+        (r#"{ "abyssClip": 2, "loop": "yes" }"#, "neither true nor false"),
+        (r#"{ "abyssClip": 2, "frames": {} }"#, "has frames that are not a list"),
+        (r#"{ "abyssClip": 2, "frames": [ { "time": 0 } ] }"#, "is not a time and an image"),
         (
-            r#"{ "abyssClip": 1, "frames": [ { "time": -1, "image": "a.png" } ] }"#,
+            r#"{ "abyssClip": 2, "frames": [ { "time": -1, "image": "a.png" } ] }"#,
             "is not a time and an image",
         ),
         (
-            r#"{ "abyssClip": 1, "frames": [ { "time": 0, "image": " " } ] }"#,
+            r#"{ "abyssClip": 2, "frames": [ { "time": 0, "image": " " } ] }"#,
             "is not a time and an image",
         ),
-        (r#"{ "abyssClip": 1, "frames": [ 7 ] }"#, "is not a time and an image"),
+        (r#"{ "abyssClip": 2, "frames": [ 7 ] }"#, "is not a time and an image"),
         (
-            r#"{ "abyssClip": 1, "frames": [ { "time": 0, "image": "a.png", "guid": "abc" } ] }"#,
+            r#"{ "abyssClip": 2, "frames": [ { "time": 0, "image": "a.png", "guid": "abc" } ] }"#,
             "image's identity, \"abc\", is not one",
         ),
         (
-            r#"{ "abyssClip": 1, "frames": [ { "time": 0, "image": "a.png", "slice": "7" } ] }"#,
+            r#"{ "abyssClip": 2, "frames": [ { "time": 0, "image": "a.png", "slice": "7" } ] }"#,
             "slice, \"7\", is not sixteen hex digits",
         ),
         (
-            r#"{ "abyssClip": 1, "frames": [ { "time": 0, "image": "a.png", "slice": 7 } ] }"#,
+            r#"{ "abyssClip": 2, "frames": [ { "time": 0, "image": "a.png", "slice": 7 } ] }"#,
             "slice, 7, is not sixteen hex digits",
         ),
-        (r#"{ "abyssClip": 1, "events": [ { "time": 0 } ] }"#, "an event that is not"),
-        (r#"{ "abyssClip": 1, "events": 3 }"#, "has events that are not a list"),
-        (r#"{ "abyssClip": 1, "curves": [ { "field": "Speed" } ] }"#, "a curve that is not"),
-        (r#"{ "abyssClip": 1, "markers": [ { "time": 0, "name": "" } ] }"#, "a sync marker"),
+        (r#"{ "abyssClip": 2, "events": [ { "time": 0 } ] }"#, "an event that is not"),
+        (r#"{ "abyssClip": 2, "events": 3 }"#, "has events that are not a list"),
+        (r#"{ "abyssClip": 2, "curves": [ { "field": "Speed" } ] }"#, "a curve that is not"),
+        (r#"{ "abyssClip": 2, "markers": [ { "time": 0, "name": "" } ] }"#, "a sync marker"),
     ];
     for &(text, says) in cases {
         let error = ClipFile::parse("sprites/spin.anim", text).expect_err(text).to_string();
@@ -217,7 +217,7 @@ fn a_packed_clip_reads_back_as_it_was_with_each_image_where_it_is_now() {
 /// a name missing, or a unit CSS has no name for, is refused.
 #[test]
 fn a_curve_says_what_it_writes_on_and_the_unit_of_a_length() {
-    let menu = r#"{ "abyssClip": 1, "curves": [
+    let menu = r#"{ "abyssClip": 2, "curves": [
         { "path": "Panel/Title", "field": "Node.left", "unit": "%", "keys": [[0, -20], [0.25, 0]] },
         { "path": "", "field": "BackgroundColor.a", "unit": "vmax", "keys": [[0, 0]] },
         { "field": "UiTransform.rotation", "keys": [[0, 0]] }
@@ -250,7 +250,7 @@ fn a_curve_says_what_it_writes_on_and_the_unit_of_a_length() {
         r#""unit": 1,"#,
     ] {
         let text = format!(
-            r#"{{ "abyssClip": 1, "curves": [ {{ {refused} "field": "Node.left", "keys": [[0, 0]] }} ] }}"#
+            r#"{{ "abyssClip": 2, "curves": [ {{ {refused} "field": "Node.left", "keys": [[0, 0]] }} ] }}"#
         );
         let said = ClipFile::parse("ui/menu.anim", &text).expect_err(refused).to_string();
         assert!(said.contains("a path and a unit"), "{said}");

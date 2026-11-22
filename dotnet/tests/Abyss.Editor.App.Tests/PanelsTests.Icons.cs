@@ -9,7 +9,7 @@ namespace Abyss.Editor.App.Tests;
 
 /// <summary>
 /// Icons: the play controls', each panel's tab's, the Window menu's, a log line's and a component's
-/// no code declares, and a layout from before the icons.
+/// no code declares.
 /// </summary>
 public sealed partial class PanelsTests
 {
@@ -84,139 +84,6 @@ public sealed partial class PanelsTests
     /// <summary>Where the last frame drew an icon, a top-left and a bottom-right corner for each time.</summary>
     private static List<(Vector2 TopLeft, Vector2 BottomRight)> Places(string icon) =>
         AtlasGlyph.Of(ImGui.GetIO().Fonts.Fonts[0], icon[0])!.Value.Places();
-
-    /// <summary>
-    /// A layout saved before the tabs had icons opens as it was left: every panel in its dock, at
-    /// its size, and the tab that was in front still in front.
-    /// </summary>
-    /// <remarks>
-    /// <para>
-    /// The file is one the editor wrote the commit before, with the Logs and Game panels brought
-    /// forward, which is not how the editor starts; a dock that forgot which tab was in front
-    /// would show Project and Scene. Dear ImGui knows a panel by its name, the icon changed every
-    /// name, and the tab in front is kept by an identity worked out from the name; see
-    /// <see cref="Panels.RenamedWindows"/>. Without the renames every panel would float in a
-    /// window of its own.
-    /// </para>
-    /// <para>
-    /// Restored rather than arranged, as the editor draws when it has a file to restore. The file
-    /// was written at the 1280 by 720 these tests draw at, so the sizes in it are the sizes.
-    /// </para>
-    /// </remarks>
-    [Fact]
-    public void ALayoutFromBeforeTheIconsOpensAsItWasLeft()
-    {
-        string folder = Path.Combine(Path.GetTempPath(), "abyss-panels-" + Guid.NewGuid().ToString("N"));
-        string file = Path.Combine(folder, "layout.ini");
-
-        try
-        {
-            Directory.CreateDirectory(folder);
-            File.WriteAllText(file, LayoutBeforeIcons);
-
-            var panels = new Panels(Editor());
-
-            using (World world = Painting())
-            using (GuiRuntime gui = Remembering(world, file, panels))
-            {
-                Settle(gui, panels, restored: true);
-
-                foreach ((string title, _, _) in Tabs)
-                {
-                    Assert.True(panels.DockOf(title) != 0, $"{title} floats");
-                }
-
-                Assert.Equal(panels.DockOf(Panels.Project), panels.DockOf(Panels.Logs));
-                Assert.Equal(panels.DockOf(Panels.Viewport), panels.DockOf(Panels.Game));
-                Assert.True(panels.IsShowing(Panels.Logs) && !panels.IsShowing(Panels.Project), "the Logs panel was left in front of the Project panel");
-                Assert.True(panels.IsShowing(Panels.Game) && !panels.IsShowing(Panels.Viewport), "the Game panel was left in front of the Scene panel");
-                Assert.True(panels.IsShowing(Panels.Hierarchy) && panels.IsShowing(Panels.Inspector));
-
-                Assert.Equal((new Vector2(0f, 23f), new Vector2(254f, 475f)), panels.PlaceOf(Panels.Hierarchy));
-                Assert.Equal((new Vector2(992f, 23f), new Vector2(288f, 671f)), panels.PlaceOf(Panels.Inspector));
-            }
-
-            string saved = File.ReadAllText(file);
-
-            foreach ((string title, _, _) in Tabs)
-            {
-                Assert.Contains($"[Window][###{title}]", saved, StringComparison.Ordinal);
-                Assert.DoesNotContain($"[Window][{title}]", saved, StringComparison.Ordinal);
-            }
-        }
-        finally
-        {
-            if (Directory.Exists(folder))
-            {
-                Directory.Delete(folder, recursive: true);
-            }
-        }
-    }
-
-    /// <summary>
-    /// A layout file as the editor wrote it the commit before the tabs had icons: the default
-    /// arrangement at 1280 by 720, with the Logs and Game panels brought forward.
-    /// </summary>
-    private const string LayoutBeforeIcons =
-        """
-        [Window][Hierarchy]
-        Pos=0,23
-        Size=254,475
-        Collapsed=0
-        DockId=0x00000005,0
-
-        [Window][Inspector]
-        Pos=992,23
-        Size=288,671
-        Collapsed=0
-        DockId=0x00000002,0
-
-        [Window][Project]
-        Pos=0,500
-        Size=990,194
-        Collapsed=0
-        DockId=0x00000004,0
-
-        [Window][Logs]
-        Pos=0,500
-        Size=990,194
-        Collapsed=0
-        DockId=0x00000004,1
-
-        [Window][Scene]
-        Pos=256,23
-        Size=734,475
-        Collapsed=0
-        DockId=0x00000006,0
-
-        [Window][Game]
-        Pos=256,23
-        Size=734,475
-        Collapsed=0
-        DockId=0x00000006,1
-
-        [Window][##dockhost]
-        Pos=0,23
-        Size=1280,671
-        Collapsed=0
-
-        [Window][Debug##Default]
-        Pos=60,60
-        Size=400,400
-        Collapsed=0
-
-        [Docking][Data]
-        DockSpace       ID=0xD52A9BC3 Window=0xB7D74A37 Pos=0,23 Size=1280,671 Split=X
-          DockNode      ID=0x00000001 Parent=0xD52A9BC3 SizeRef=990,694 Split=Y
-            DockNode    ID=0x00000003 Parent=0x00000001 SizeRef=990,498 Split=X
-              DockNode  ID=0x00000005 Parent=0x00000003 SizeRef=254,498 Selected=0xBABDAE5E
-              DockNode  ID=0x00000006 Parent=0x00000003 SizeRef=734,498 CentralNode=1 Selected=0xD1EB2482
-            DockNode    ID=0x00000004 Parent=0x00000001 SizeRef=990,194 Selected=0xD7907EC4
-          DockNode      ID=0x00000002 Parent=0xD52A9BC3 SizeRef=288,694 Selected=0x36DC96AB
-
-        [Abyss][Panels]
-
-        """;
 
     /// <summary>
     /// The Window menu shows each panel's icon in a column before the names, and Reset Layout,

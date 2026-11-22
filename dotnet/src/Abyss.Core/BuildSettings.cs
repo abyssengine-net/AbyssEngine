@@ -13,8 +13,9 @@ public sealed record BuildScene(string Path, AssetGuid Guid, bool Enabled = true
 }
 
 /// <summary>
-/// What a build makes of a game: what it is called, the window it opens, and the scenes in it, the
-/// first of which it opens — <c>settings/build.json</c> in the game's folder, beside its assets.
+/// What a build makes of a game: the scenes in it, the first of which it opens, and how each platform
+/// packages it — <c>settings/build.json</c> in the game's folder, beside its assets. What the game is
+/// called and the window it opens are Player's (<see cref="PlayerSettings"/>).
 /// </summary>
 /// <remarks>
 /// <para>
@@ -40,23 +41,8 @@ public sealed class BuildSettings
     /// <summary>What it is called in a game's folder and in its pack: <c>settings/build.json</c>.</summary>
     public const string PathName = FolderName + "/" + FileName;
 
-    /// <summary>The version this build writes, and the newest it reads.</summary>
+    /// <summary>The version this build writes and reads.</summary>
     public const int CurrentVersion = 1;
-
-    /// <summary>The width a window opens at when nothing says otherwise.</summary>
-    public const int DefaultWidth = 1280;
-
-    /// <summary>The height a window opens at when nothing says otherwise.</summary>
-    public const int DefaultHeight = 720;
-
-    /// <summary>What the game is called: its window's title; empty for its assembly's name.</summary>
-    public string Product { get; set; } = string.Empty;
-
-    /// <summary>How wide its window opens, in logical pixels.</summary>
-    public int Width { get; set; } = DefaultWidth;
-
-    /// <summary>How tall its window opens, in logical pixels.</summary>
-    public int Height { get; set; } = DefaultHeight;
 
     /// <summary>
     /// Whether a build for Android makes an App Bundle, <c>.aab</c>, the file Google Play takes and
@@ -141,23 +127,12 @@ public sealed class BuildSettings
                 throw new FormatException("it does not say which version of a build's settings it is (\"abyssBuild\")");
             }
 
-            if (!version.TryGetInt32(out int number) || number < 1 || number > CurrentVersion)
+            if (!version.TryGetInt32(out int number) || number != CurrentVersion)
             {
-                throw new FormatException($"it is version {version.GetRawText()}, and this build reads up to {CurrentVersion}");
+                throw new FormatException($"it is version {version.GetRawText()}, and this build reads version {CurrentVersion} alone");
             }
 
             var settings = new BuildSettings();
-            if (root.TryGetProperty("product", out JsonElement product))
-            {
-                settings.Product = product.GetString() ?? string.Empty;
-            }
-
-            if (root.TryGetProperty("window", out JsonElement window))
-            {
-                settings.Width = Size(window, "width", DefaultWidth);
-                settings.Height = Size(window, "height", DefaultHeight);
-            }
-
             if (root.TryGetProperty("android", out JsonElement android))
             {
                 settings.AndroidAppBundle = android.TryGetProperty("appBundle", out JsonElement bundle) && bundle.ValueKind == JsonValueKind.True;
@@ -206,19 +181,6 @@ public sealed class BuildSettings
         {
             writer.WriteStartObject();
             writer.WriteNumber("abyssBuild", CurrentVersion);
-            if (Product.Length > 0)
-            {
-                writer.WriteString("product", Product);
-            }
-
-            if (Width != DefaultWidth || Height != DefaultHeight)
-            {
-                writer.WriteStartObject("window");
-                writer.WriteNumber("width", Width);
-                writer.WriteNumber("height", Height);
-                writer.WriteEndObject();
-            }
-
             if (AndroidAppBundle || AndroidUpload || AndroidTrack != DefaultAndroidTrack)
             {
                 writer.WriteStartObject("android");
@@ -304,7 +266,7 @@ public sealed class BuildSettings
     {
         ArgumentNullException.ThrowIfNull(database);
 
-        var resolved = new BuildSettings { Product = Product, Width = Width, Height = Height, AndroidAppBundle = AndroidAppBundle, AndroidUpload = AndroidUpload, AndroidTrack = AndroidTrack, IOSDevice = IOSDevice, IOSAppStore = IOSAppStore, IOSUpload = IOSUpload };
+        var resolved = new BuildSettings { AndroidAppBundle = AndroidAppBundle, AndroidUpload = AndroidUpload, AndroidTrack = AndroidTrack, IOSDevice = IOSDevice, IOSAppStore = IOSAppStore, IOSUpload = IOSUpload };
         foreach (BuildScene scene in Scenes)
         {
             string path = database.Resolve(scene.Guid, scene.Path) ?? scene.Path;
@@ -313,7 +275,4 @@ public sealed class BuildSettings
 
         return resolved;
     }
-
-    private static int Size(JsonElement window, string name, int fallback) =>
-        window.TryGetProperty(name, out JsonElement value) && value.TryGetInt32(out int size) && size > 0 ? size : fallback;
 }

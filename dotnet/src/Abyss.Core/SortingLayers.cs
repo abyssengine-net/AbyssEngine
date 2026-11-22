@@ -48,7 +48,7 @@ public sealed class SortingLayers
     /// <summary>What it is called in a game's folder and in its pack: <c>settings/sorting.json</c>.</summary>
     public const string PathName = BuildSettings.FolderName + "/" + FileName;
 
-    /// <summary>The version of the file this build writes, and the newest it reads.</summary>
+    /// <summary>The version of the file this build writes and reads.</summary>
     public const int CurrentVersion = 1;
 
     /// <summary>Default's identity.</summary>

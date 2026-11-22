@@ -74,10 +74,7 @@ public static class SceneJson
     private static void Write(SceneDocument document, Utf8JsonWriter writer)
     {
         writer.WriteStartObject();
-        // The version this writes, whatever the document was read at: a version 6 document written
-        // again is laid out as version 7, and a file saying 6 with a version 7 layout would be read
-        // by an older build as a scene with no transforms.
-        writer.WriteNumber(VersionProperty, SceneDocument.WrittenAt(document));
+        writer.WriteNumber(VersionProperty, SceneDocument.CurrentVersion);
         if (document.UiClass is { } named)
         {
             writer.WriteStartObject("ui");
@@ -388,6 +385,13 @@ public static class SceneJson
                 continue;
             }
 
+            if (AsValue(component) is { } only)
+            {
+                writer.WritePropertyName(component.Name);
+                WriteValue(writer, only);
+                continue;
+            }
+
             writer.WriteStartObject(component.Name);
             WriteFields(writer, component);
             writer.WriteEndObject();
@@ -396,105 +400,126 @@ public static class SceneJson
         writer.WriteEndObject();
     }
 
+    /// <summary>What a field with no name is called: the first of a tuple struct's, as Bevy's reflection names it.</summary>
+    internal const string Unnamed = "0";
+
+    /// <summary>
+    /// The one field a component is written as, <c>"Text": "Play"</c> in place of <c>"Text": {"0": "Play"}</c>: a
+    /// component of a single field with no name, as Bevy's <c>Text(String)</c> and the engine's <c>UiClasses(String)</c>
+    /// are; null for any other. One whose value is written as an object keeps its field — <c>"BackgroundColor": {"0":
+    /// {"Srgba": …}}</c> — as a reader tells a component's fields from its value by whether it is an object.
+    /// </summary>
+    internal static SceneField? AsValue(SceneComponent component) =>
+        component.Fields is [{ Name: Unnamed } only]
+        && only.Reference is null && only.Localized is null && !only.Entity
+        && only.Choice?.TrimStart().StartsWith('{') != true
+            ? only
+            : null;
+
     /// <summary>Writes a component's fields into the object already started for it.</summary>
     private static void WriteFields(Utf8JsonWriter writer, SceneComponent component)
     {
         foreach (SceneField field in component.Fields)
         {
             writer.WritePropertyName(field.Name);
-
-            if (field.Reference is { } reference)
-            {
-                // The file it names, as a person reads it and as a load finds it, rather than the two
-                // halves of its identity the field holds: its path first, then who it is.
-                writer.WriteStartObject();
-                writer.WritePropertyName(Name(reference.Kind));
-                if (reference.Path is { } path)
-                {
-                    writer.WriteStringValue(path);
-                }
-                else
-                {
-                    writer.WriteNullValue();
-                }
-
-                if (reference.Guid.Known)
-                {
-                    writer.WriteString("guid", reference.Guid.ToString());
-                }
-
-                writer.WriteEndObject();
-                continue;
-            }
-
-            // A string of the game's as its name, for whoever reads the file, then its table and its
-            // entry, which a load goes by; none as a name of null.
-            if (field.Localized is { } localized)
-            {
-                writer.WriteStartObject();
-                if (!localized.Table.Known)
-                {
-                    writer.WriteNull("string");
-                }
-                else
-                {
-                    writer.WriteString("string", localized.Name ?? string.Empty);
-                    writer.WriteString("table", localized.Table.ToString());
-                    writer.WriteNumber("entry", localized.Entry);
-                }
-
-                writer.WriteEndObject();
-                continue;
-            }
-
-            // An entity as the id the document gives it, marked as one, so a load looks it up.
-            if (field.Entity)
-            {
-                writer.WriteStartObject();
-                if (field.Values is [var id] && id.ToUInt64() != 0)
-                {
-                    writer.WriteNumber("entity", id.ToUInt64());
-                }
-                else
-                {
-                    writer.WriteNull("entity");
-                }
-
-                writer.WriteEndObject();
-                continue;
-            }
-
-            // A text as the string it holds, not as its bytes or its handle: "Caption": "Exit".
-            if (field.Text is { } text)
-            {
-                writer.WriteStringValue(text);
-                continue;
-            }
-
-            if (field.Choice is string chosen)
-            {
-                // Written out through the reader rather than as raw text, so a color's value is
-                // laid out like the rest of the file, and text that is not JSON is refused here
-                // rather than written into a file nothing will open.
-                using JsonDocument value = JsonDocument.Parse(chosen);
-                value.RootElement.WriteTo(writer);
-                continue;
-            }
-
-            if (field.Values.Length == 1)
-            {
-                WriteNumber(writer, field.Values[0]);
-                continue;
-            }
-
-            writer.WriteStartArray();
-            foreach (FieldValue value in field.Values)
-            {
-                WriteNumber(writer, value);
-            }
-
-            writer.WriteEndArray();
+            WriteValue(writer, field);
         }
+    }
+
+    /// <summary>Writes one field's value, its name written already.</summary>
+    private static void WriteValue(Utf8JsonWriter writer, SceneField field)
+    {
+        if (field.Reference is { } reference)
+        {
+            // The file it names, as a person reads it and as a load finds it, rather than the two
+            // halves of its identity the field holds: its path first, then who it is.
+            writer.WriteStartObject();
+            writer.WritePropertyName(Name(reference.Kind));
+            if (reference.Path is { } path)
+            {
+                writer.WriteStringValue(path);
+            }
+            else
+            {
+                writer.WriteNullValue();
+            }
+
+            if (reference.Guid.Known)
+            {
+                writer.WriteString("guid", reference.Guid.ToString());
+            }
+
+            writer.WriteEndObject();
+            return;
+        }
+
+        // A string of the game's as its name, for whoever reads the file, then its table and its
+        // entry, which a load goes by; none as a name of null.
+        if (field.Localized is { } localized)
+        {
+            writer.WriteStartObject();
+            if (!localized.Table.Known)
+            {
+                writer.WriteNull("string");
+            }
+            else
+            {
+                writer.WriteString("string", localized.Name ?? string.Empty);
+                writer.WriteString("table", localized.Table.ToString());
+                writer.WriteNumber("entry", localized.Entry);
+            }
+
+            writer.WriteEndObject();
+            return;
+        }
+
+        // An entity as the id the document gives it, marked as one, so a load looks it up.
+        if (field.Entity)
+        {
+            writer.WriteStartObject();
+            if (field.Values is [var id] && id.ToUInt64() != 0)
+            {
+                writer.WriteNumber("entity", id.ToUInt64());
+            }
+            else
+            {
+                writer.WriteNull("entity");
+            }
+
+            writer.WriteEndObject();
+            return;
+        }
+
+        // A text as the string it holds, not as its bytes or its handle: "Caption": "Exit".
+        if (field.Text is { } text)
+        {
+            writer.WriteStringValue(text);
+            return;
+        }
+
+        if (field.Choice is string chosen)
+        {
+            // Written out through the reader rather than as raw text, so a color's value is
+            // laid out like the rest of the file, and text that is not JSON is refused here
+            // rather than written into a file nothing will open.
+            using JsonDocument value = JsonDocument.Parse(chosen);
+            value.RootElement.WriteTo(writer);
+            return;
+        }
+
+        if (field.Values.Length == 1)
+        {
+            WriteNumber(writer, field.Values[0]);
+            return;
+        }
+
+        writer.WriteStartArray();
+        foreach (FieldValue value in field.Values)
+        {
+            WriteNumber(writer, value);
+        }
+
+        writer.WriteEndArray();
     }
 
     /// <summary>Writes one number, as short as it can be without changing it.</summary>
@@ -556,13 +581,12 @@ public static class SceneJson
         if (!SceneDocument.Reads(number))
         {
             throw new SceneFormatException(
-                $"This scene is version {number} and this build reads versions " +
-                $"{SceneDocument.OldestReadable} to {SceneDocument.CurrentVersion}. Opening it " +
-                "anyway would mean guessing at what changed, and a scene quietly missing entities " +
-                "is worse than one that will not open.");
+                $"This scene is version {number} and this build reads version {SceneDocument.CurrentVersion} " +
+                "alone. Opening it anyway would mean guessing at what changed, and a scene quietly missing " +
+                "entities is worse than one that will not open.");
         }
 
-        var document = new SceneDocument { Version = number, NamesThrough = number >= 11 };
+        var document = new SceneDocument { Version = number };
 
         if (root.TryGetProperty("ui", out JsonElement ui))
         {
@@ -682,8 +706,8 @@ public static class SceneJson
         }
 
         // A prefab needs one of the two and not both. An identity alone is what a reference looks
-        // like once somebody has moved the file and resaved the scene; a path alone is what every
-        // scene written before identities existed looks like. Neither is a reference to nothing.
+        // like once somebody has moved the file and resaved the scene; a path alone is what a scene
+        // written by hand may say. Neither is a reference to nothing.
         if (parsed == SceneAssetKind.Prefab && path is null && !guid.Known)
         {
             throw new SceneFormatException(
@@ -696,9 +720,8 @@ public static class SceneJson
             Kind = parsed,
             Path = path,
 
-            // Absent in every scene written before identities existed, and unreadable text is the
-            // same as absent: a reference with no identity falls back to its path, which is
-            // exactly what those scenes always did.
+            // Unreadable text is the same as absent: a reference with no identity falls back to
+            // its path.
             Guid = guid,
 
             // A material with a path was read out of a model, so the file it names is the
@@ -903,10 +926,7 @@ public static class SceneJson
     }
 
     /// <summary>Reads a component list, which an entity and an override write identically.</summary>
-    /// <remarks>
-    /// The transform and visibility come back as components whether written as the entity's own
-    /// (version 7 on) or among the rest (version 6). See <see cref="WriteComponents"/>.
-    /// </remarks>
+    /// <remarks>The transform and visibility, written as the entity's own, come back among the rest; see <see cref="WriteComponents"/>.</remarks>
     private static List<SceneComponent> ReadComponents(JsonElement element, string what)
     {
         var components = new List<SceneComponent>();
@@ -917,12 +937,24 @@ public static class SceneJson
 
             foreach (JsonProperty component in listed.EnumerateObject())
             {
-                Expect(component.Value, JsonValueKind.Object, $"the component '{component.Name}'");
+                if (component.Name is Lifted.Transform or Lifted.Visibility)
+                {
+                    throw new SceneFormatException(
+                        $"{what} lists {component.Name} among its components, where it is written as its own " +
+                        $"'{(component.Name == Lifted.Transform ? Lifted.TransformProperty : Lifted.VisibilityProperty)}'.");
+                }
+
+                // Anything but an object is the value of the component's one field with no name; see AsValue.
+                if (component.Value.ValueKind != JsonValueKind.Object)
+                {
+                    components.Add(new SceneComponent { Name = component.Name, Fields = [ReadField(Unnamed, component.Value)] });
+                    continue;
+                }
 
                 var fields = new List<SceneField>();
                 foreach (JsonProperty field in component.Value.EnumerateObject())
                 {
-                    fields.AddRange(AsBevyHoldsIt(component.Name, ReadField(field)));
+                    fields.Add(ReadField(field.Name, field.Value));
                 }
 
                 components.Add(new SceneComponent { Name = component.Name, Fields = fields });
@@ -932,69 +964,21 @@ public static class SceneJson
         if (element.TryGetProperty(Lifted.TransformProperty, out JsonElement transform))
         {
             Expect(transform, JsonValueKind.Object, $"the transform of {what}");
-            Place(
-                components,
-                new SceneComponent { Name = Lifted.Transform, Fields = [.. transform.EnumerateObject().Select(ReadField)] },
-                what);
+            Place(components, new SceneComponent { Name = Lifted.Transform, Fields = [.. transform.EnumerateObject().Select(field => ReadField(field.Name, field.Value))] });
         }
 
         if (element.TryGetProperty(Lifted.VisibilityProperty, out JsonElement visibility))
         {
             Expect(visibility, JsonValueKind.String, $"the visibility of {what}");
-            Place(
-                components,
-                new SceneComponent { Name = Lifted.Visibility, Fields = [new SceneField("", [], visibility.GetRawText())] },
-                what);
+            Place(components, new SceneComponent { Name = Lifted.Visibility, Fields = [new SceneField("", [], visibility.GetRawText())] });
         }
 
         return components;
     }
 
-    /// <summary>The corners of a UI element, as Bevy names them.</summary>
-    private static readonly string[] Corners = ["top_left", "top_right", "bottom_right", "bottom_left"];
-
-    /// <summary>The generic font families, as Bevy names them (bevy_text 0.20.1, <c>src/text.rs:597-645</c>).</summary>
-    private static readonly HashSet<string> GenericFamilies = new(StringComparer.Ordinal)
-    {
-        "Serif", "SansSerif", "Cursive", "Fantasy", "Monospace", "SystemUi", "UiSerif", "UiSansSerif",
-        "UiMonospace", "UiRounded", "Emoji", "Math", "FangSong",
-    };
-
-    /// <summary>
-    /// A field as Bevy 0.20 holds what a file before version 13 wrote as Bevy 0.19 held it: a UI
-    /// element's corner, <c>border_radius.top_left</c>, one length, as its two radii — the length
-    /// across and <c>Auto</c> down, round as the corner was (bevy_ui 0.20.1,
-    /// <c>src/geometry.rs:1339-1344</c>), where both left out would start at zero and draw it square
-    /// (<c>src/ui_node.rs:2979-2985</c>) — and a text's generic font family, <c>"SansSerif"</c>, as
-    /// the variant of its font that holds one now, <c>{"Generic": "SansSerif"}</c>
-    /// (bevy_text 0.20.1, <c>src/text.rs:597</c>). Anything else as it is.
-    /// </summary>
-    private static IEnumerable<SceneField> AsBevyHoldsIt(string component, SceneField field)
-    {
-        if (component == "Node" && field.Choice is { } length && Array.Exists(Corners, corner => field.Name == $"border_radius.{corner}"))
-        {
-            return [new SceneField($"{field.Name}.x", [], length), new SceneField($"{field.Name}.y", [], "\"Auto\"")];
-        }
-
-        if (component == "TextFont" && field.Name == "font" && field.Choice is ['"', .. var named, '"'] && GenericFamilies.Contains(named))
-        {
-            return [field with { Choice = $"{{\"Generic\":\"{named}\"}}" }];
-        }
-
-        return [field];
-    }
-
     /// <summary>Puts a component written as the entity's own among the rest, in name order.</summary>
-    /// <exception cref="SceneFormatException">The entity says it among its components as well.</exception>
-    private static void Place(List<SceneComponent> components, SceneComponent lifted, string what)
+    private static void Place(List<SceneComponent> components, SceneComponent lifted)
     {
-        if (components.Exists(component => string.Equals(component.Name, lifted.Name, StringComparison.Ordinal)))
-        {
-            throw new SceneFormatException(
-                $"{what} says its {lifted.Name} twice, as its own and among its components, and " +
-                "there is no telling which one it means.");
-        }
-
         int at = components.FindIndex(component => string.CompareOrdinal(component.Name, lifted.Name) > 0);
         components.Insert(at < 0 ? components.Count : at, lifted);
     }
@@ -1011,9 +995,6 @@ public static class SceneJson
             string.Equals(component.Name, Transform, StringComparison.Ordinal);
 
         /// <summary>A visibility that is its value and nothing else, as the engine writes one.</summary>
-        /// <remarks>
-        /// One written by name alone, as older files have it, stays among the components as read.
-        /// </remarks>
         public static bool IsVisibility(SceneComponent component) =>
             string.Equals(component.Name, Visibility, StringComparison.Ordinal)
             && component.Fields is [{ Name: "", Choice: not null }];
@@ -1068,7 +1049,12 @@ public static class SceneJson
     /// <c>sub_camera_view</c>. A number is never written as one.
     /// </para>
     /// </remarks>
-    private static SceneField ReadField(JsonProperty field) => field.Value.ValueKind switch
+    private static SceneField ReadField(string name, JsonElement value) => ReadField(new Named(name, value));
+
+    /// <summary>A field read by its name and value, whether written among a component's fields or as the component.</summary>
+    private readonly record struct Named(string Name, JsonElement Value);
+
+    private static SceneField ReadField(Named field) => field.Value.ValueKind switch
     {
         JsonValueKind.Object when field.Value.TryGetProperty("prefab", out JsonElement path) =>
             ReadReference(field.Name, FieldAsset.Prefab, field.Value, path),

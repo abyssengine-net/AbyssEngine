@@ -1245,9 +1245,6 @@ internal static partial class Program
             FloatingPanelsAreWindows = true,
             LayoutPath = layout,
 
-            // Every layout saved before the tabs had icons names the panels by their titles alone.
-            RenamedWindows = Panels.RenamedWindows,
-
             // Which panels are closed is part of the arrangement, and the library does not keep it.
             LayoutSections = [panels.Layout],
 

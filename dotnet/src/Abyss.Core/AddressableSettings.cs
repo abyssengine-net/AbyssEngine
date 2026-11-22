@@ -29,7 +29,7 @@ public sealed class AddressableSettings
     /// <summary>What it is called in a game's folder: <c>settings/addressables.json</c>.</summary>
     public const string PathName = BuildSettings.FolderName + "/" + FileName;
 
-    /// <summary>The version this build writes, and the newest it reads: 2 writes each group as an object, which says whether it is an add-on; 1 wrote names.</summary>
+    /// <summary>The version this build writes and reads; a file of any other is refused.</summary>
     public const int CurrentVersion = 2;
 
     /// <summary>The groups besides <see cref="AssetAddress.DefaultGroup"/>, in their order, each once.</summary>
@@ -73,9 +73,9 @@ public sealed class AddressableSettings
                 throw new FormatException("it does not say which version of a game's groups it is (\"abyssAddressables\")");
             }
 
-            if (!version.TryGetInt32(out int number) || number < 1 || number > CurrentVersion)
+            if (!version.TryGetInt32(out int number) || number != CurrentVersion)
             {
-                throw new FormatException($"it is version {version.GetRawText()}, and this build reads up to {CurrentVersion}");
+                throw new FormatException($"it is version {version.GetRawText()}, and this build reads version {CurrentVersion} alone");
             }
 
             var settings = new AddressableSettings();
@@ -83,11 +83,7 @@ public sealed class AddressableSettings
             {
                 foreach (JsonElement group in groups.EnumerateArray())
                 {
-                    if (group.ValueKind == JsonValueKind.String && group.GetString() is { } named)
-                    {
-                        settings.Add(named);
-                    }
-                    else if (group.ValueKind == JsonValueKind.Object
+                    if (group.ValueKind == JsonValueKind.Object
                         && group.TryGetProperty("name", out JsonElement name)
                         && name.ValueKind == JsonValueKind.String
                         && name.GetString() is { } called

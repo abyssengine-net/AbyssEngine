@@ -299,7 +299,6 @@ public sealed partial class PanelsTests
             FontPath = FontPath,
             FontSize = 15f,
             LayoutPath = file,
-            RenamedWindows = Panels.RenamedWindows,
             LayoutSections = [panels.Layout],
         });
 

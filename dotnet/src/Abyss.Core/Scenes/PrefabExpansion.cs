@@ -275,8 +275,8 @@ public static class PrefabExpansion
 
         /// <summary>
         /// Beside each of <see cref="_addressable"/>, the ids two of its entities have: one prefab
-        /// placed twice inside another names its parts alike in each. Said only as a change names one,
-        /// since a document placing a card twice is no mistake, and nothing changing either is none.
+        /// placed twice inside another names its parts alike in each. Said only as a field names one
+        /// (<see cref="SceneScopes.Find"/>), since a document placing a card twice is no mistake.
         /// </summary>
         private readonly List<HashSet<ulong>> _twice = [];
 
@@ -285,8 +285,7 @@ public static class PrefabExpansion
 
         /// <summary>
         /// Beside each of <see cref="_addressable"/>, the same entities by what that instance's prefab calls each, parts
-        /// of instances it holds through their instance (<see cref="PrefabExpansion.Through"/>): looked in first, the
-        /// other after, for a file from before parts were named so.
+        /// of instances it holds through their instance (<see cref="PrefabExpansion.Through"/>): what an override names.
         /// </summary>
         private readonly List<Dictionary<ulong, int>> _addressed = [];
 
@@ -486,9 +485,8 @@ public static class PrefabExpansion
             if (!SceneDocument.Reads(prefab.Version))
             {
                 Notes.Add(
-                    $"'{where}' is version {prefab.Version} and this build reads versions " +
-                    $"{SceneDocument.OldestReadable} to {SceneDocument.CurrentVersion}, so " +
-                    "nothing was built for it");
+                    $"'{where}' is version {prefab.Version} and this build reads version " +
+                    $"{SceneDocument.CurrentVersion} alone, so nothing was built for it");
                 return StandIn(document, entity, keys, of, asset);
             }
 
@@ -840,7 +838,7 @@ public static class PrefabExpansion
                     continue;
                 }
 
-                if (Named(parent, out _) is int under)
+                if (own.TryGetValue(parent, out int under))
                 {
                     Reparent(at, under);
                     continue;
@@ -909,20 +907,12 @@ public static class PrefabExpansion
         /// <summary>Applies one change to an entity the prefab supplied.</summary>
         private void Change(SceneOverride over, Dictionary<string, string> keys)
         {
-            if (Named(over.Id, out bool twice) is not int at)
+            if (!_addressed[^1].TryGetValue(over.Id, out int at))
             {
                 Notes.Add(
                     $"this scene changed entity {over.Id} of an instance and the prefab no longer " +
                     "has it, so the change was dropped");
                 return;
-            }
-
-            if (twice)
-            {
-                Notes.Add(
-                    $"this scene changed entity {over.Id} of an instance, which holds two entities " +
-                    "called that — one prefab instanced twice inside another does this — so the " +
-                    "first was changed");
             }
 
             SceneEntity current = _result.Entities[at];
@@ -948,23 +938,6 @@ public static class PrefabExpansion
         /// <summary>The components with those <paramref name="removed"/> names taken off.</summary>
         private static List<SceneComponent> Taken(List<SceneComponent> components, List<string> removed) =>
             removed.Count == 0 ? components : [.. components.Where(component => !removed.Contains(component.Name, StringComparer.Ordinal))];
-
-        /// <summary>
-        /// The entity of the instance being expanded an override names: by what its prefab calls it,
-        /// or, for a file written before a part was named through the instance holding it, by the part's
-        /// own id, the first of two that have it, which <paramref name="twice"/> says.
-        /// </summary>
-        private int? Named(ulong id, out bool twice)
-        {
-            twice = false;
-            if (_addressed[^1].TryGetValue(id, out int at))
-            {
-                return at;
-            }
-
-            twice = _twice[^1].Contains(id);
-            return _addressable[^1].TryGetValue(id, out at) ? at : null;
-        }
 
         /// <summary>The prefab without its root, with every parent index moved down past it.</summary>
         private static SceneDocument Without(SceneDocument prefab, int root)

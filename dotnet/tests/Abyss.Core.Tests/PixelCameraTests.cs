@@ -42,7 +42,7 @@ public sealed class PixelCameraTests : IDisposable
     public void ASceneKeepsWhatItSaysAndNotItsScale()
     {
         (World world, ulong camera) = Made(
-            """{ "name": "Main Camera", "components": { "Transform": {}, "Camera2d": {}, "PixelPerfectCamera": { "pixels_per_unit": 32.0, "reference_resolution.x": 480, "reference_resolution.y": 270, "fit": "MoreOfTheLevel", "glide": false, "scale": 7.0 } } }""");
+            """{ "name": "Main Camera", "transform": {}, "components": { "Camera2d": {}, "PixelPerfectCamera": { "pixels_per_unit": 32.0, "reference_resolution.x": 480, "reference_resolution.y": 270, "fit": "MoreOfTheLevel", "glide": false, "scale": 7.0 } } }""");
         string path = Path.Combine(_root, "pixel.scene");
         SceneFile.Save(world, [camera], path);
         string written = File.ReadAllText(path);
@@ -60,7 +60,7 @@ public sealed class PixelCameraTests : IDisposable
     [Fact]
     public void ACamerasScreenIsAskedOfTheWorld()
     {
-        (World world, ulong camera) = Made("""{ "name": "Main Camera", "components": { "Transform": {}, "Camera2d": {} } }""");
+        (World world, ulong camera) = Made("""{ "name": "Main Camera", "transform": {}, "components": { "Camera2d": {} } }""");
         Assert.Null(world.ScreenToWorld(camera, new Vector2(10f, 10f)));
         Assert.Null(world.WorldToScreen(camera, Vector3.Zero));
         Assert.Null(world.ScreenRay(camera, new Vector2(10f, 10f)));
@@ -76,7 +76,7 @@ public sealed class PixelCameraTests : IDisposable
         _worlds.Add(world);
         SceneLoad loaded = SceneFile.Apply(world, SceneJson.Parse($$"""
             {
-              "abyssScene": 9,
+              "abyssScene": 14,
               "assets": [],
               "entities": [{{entity}}]
             }

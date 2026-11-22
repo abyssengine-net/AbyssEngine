@@ -25,7 +25,7 @@ public sealed class UiBindingTests : IDisposable
 
     private const string LayoutText = """
         {
-          "abyssScene": 9,
+          "abyssScene": 14,
           "ui": { "class": "Panel" },
           "assets": [],
           "entities": [
@@ -41,7 +41,7 @@ public sealed class UiBindingTests : IDisposable
 
     private const string TemplateText = """
         {
-          "abyssScene": 9,
+          "abyssScene": 14,
           "ui": { "class": "Card" },
           "assets": [],
           "entities": [
@@ -56,7 +56,7 @@ public sealed class UiBindingTests : IDisposable
     /// <summary>A card styled by a sheet of its own, its icon a circle as its file has it.</summary>
     private const string IconTemplateText = """
         {
-          "abyssScene": 9,
+          "abyssScene": 14,
           "ui": { "class": "IconCard" },
           "assets": [],
           "entities": [
@@ -149,7 +149,7 @@ public sealed class UiBindingTests : IDisposable
         AssetGuid id = world.SceneLoader.Database.IdOf(Layout);
         SceneFile.Apply(world, SceneJson.Parse($$"""
             {
-              "abyssScene": 9,
+              "abyssScene": 14,
               "entities": [
                 { "id": 1, "name": "Main Camera", "components": { "UiDocument": { "document": { "ui": "{{Layout}}", "guid": "{{id}}" } } } }
               ]

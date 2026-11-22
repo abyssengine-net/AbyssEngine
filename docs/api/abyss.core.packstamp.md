@@ -58,7 +58,7 @@ The Addressables group it was built of: [`AssetAddress.DefaultGroup`](abyss.core
 public static PackStamp? Of(Pack pack)
 ```
 
-A pack's stamp; null for one no build stamped — written by hand, or by an engine from before stamps.
+A pack's stamp; null for one no build stamped, such as one written by hand.
 
 **Parameters**
 
@@ -88,4 +88,4 @@ What it is called in a pack.
 public const int CurrentVersion = 1
 ```
 
-The version this build writes, and the newest it reads.
+The version this build writes and reads.

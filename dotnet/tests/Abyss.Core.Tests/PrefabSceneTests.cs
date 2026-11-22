@@ -1410,7 +1410,7 @@ public sealed class PrefabSceneTests : IDisposable
 
     /// <summary>
     /// A lamp put inside another lamp's shade is written as an instance the scene added there, with
-    /// what was changed inside it, at version 10 — and comes back an instance of the lamp where it
+    /// what was changed inside it — and comes back an instance of the lamp where it
     /// was put, changed as it was, its parts the lamp's; and is written again the same.
     /// </summary>
     [Fact]
@@ -1439,7 +1439,7 @@ public sealed class PrefabSceneTests : IDisposable
         Assert.Equal((8UL, (ulong?)Shade, written.Entities[0].Prefab, "Spare"), (added.Id, added.Parent, added.Prefab, added.Name));
         SceneOverride moved = Assert.Single(added.Overrides);
         Assert.Equal((Bulb, (ulong?)null), (moved.Id, moved.Parent));
-        Assert.Contains("\"abyssScene\": 10", json, StringComparison.Ordinal);
+        Assert.Contains("\"abyssScene\": 14", json, StringComparison.Ordinal);
 
         World second = Ready();
         SceneLoad again = SceneFile.Apply(second, SceneJson.Parse(json), second.CreateScene(), AssetDatabase.Empty, _shelf);

@@ -718,7 +718,7 @@ public sealed class PrefabExpansionTests
 
     /// <summary>
     /// A scene reaches into an instance inside a prefab: its root by the id the prefab gave the
-    /// instance, its parts by their own, over what the prefab said.
+    /// instance, its parts through it (<see cref="PrefabExpansion.Through"/>), over what the prefab said.
     /// </summary>
     [Fact]
     public void ASceneReachesIntoAnInstanceInsideAPrefab()
@@ -732,7 +732,7 @@ public sealed class PrefabExpansionTests
             Rooms(
                 room,
                 new SceneOverride { Id = RoomLamp, Components = [Transform(5, 0, 0)] },
-                new SceneOverride { Id = Shade, Components = [Transform(1, 1, 1)] }),
+                new SceneOverride { Id = PrefabExpansion.Through(RoomLamp, Shade), Components = [Transform(1, 1, 1)] }),
             shelf);
 
         Assert.Empty(expanded.Notes);
@@ -744,11 +744,12 @@ public sealed class PrefabExpansionTests
     }
 
     /// <summary>
-    /// One prefab placed twice inside another names its parts alike in each: nothing is said of it
-    /// until a change names one of them, which is made to the first, and noted.
+    /// One prefab placed twice inside another names its parts alike in each, and nothing is said of
+    /// it: a change names a part through the instance holding it, and is made to that one alone; one
+    /// naming the part by its own id names neither, and is dropped and noted.
     /// </summary>
     [Fact]
-    public void AChangeNamingAPartTwoInstancesHaveIsMadeToTheFirstAndNoted()
+    public void AChangeNamesAPartOfOneOfTwoInstancesThroughIt()
     {
         var shelf = new Shelf();
         AssetGuid lamp = shelf.Add(Lamp());
@@ -762,13 +763,18 @@ public sealed class PrefabExpansionTests
         Assert.Empty(PrefabExpansion.Expand(Rooms(room), shelf).Notes);
 
         SceneExpansion changed = PrefabExpansion.Expand(
+            Rooms(room, new SceneOverride { Id = PrefabExpansion.Through(RoomLamp + 1, Shade), Components = [Transform(9, 9, 9)] }),
+            shelf);
+        Assert.Empty(changed.Notes);
+        double[] Shades(SceneExpansion expansion) =>
+            [.. expansion.Document.Entities.Where(entity => entity.Name == "Shade").Select(shade => Value(shade, "Transform", "translation.x"))];
+        Assert.Equal([0d, 9d], Shades(changed));
+
+        SceneExpansion bare = PrefabExpansion.Expand(
             Rooms(room, new SceneOverride { Id = Shade, Components = [Transform(9, 9, 9)] }),
             shelf);
-        string note = Assert.Single(changed.Notes);
-        Assert.Contains($"{Shade}", note, StringComparison.Ordinal);
-        Assert.Contains("two entities", note, StringComparison.Ordinal);
-        SceneEntity[] shades = [.. changed.Document.Entities.Where(entity => entity.Name == "Shade")];
-        Assert.Equal([9d, 0d], shades.Select(shade => Value(shade, "Transform", "translation.x")));
+        Assert.Contains($"changed entity {Shade} of an instance and the prefab no longer has it", Assert.Single(bare.Notes), StringComparison.Ordinal);
+        Assert.Equal([0d, 0d], Shades(bare));
     }
 
     /// <summary>

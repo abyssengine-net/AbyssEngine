@@ -43,8 +43,8 @@ public sealed class Lights2DTests : IDisposable
     {
         (World world, List<ulong> entities) = Made(
             """{ "name": "Global Light 2D", "components": { "GlobalLight2D": { "intensity": 0.25 } } }""",
-            """{ "name": "Torch", "components": { "Transform": {}, "PointLight2D": {} } }""",
-            """{ "name": "Wall", "components": { "Transform": { "translation.x": 1.0 }, "Tilemap": {}, "ShadowCaster2D": {} } }""");
+            """{ "name": "Torch", "transform": {}, "components": { "PointLight2D": {} } }""",
+            """{ "name": "Wall", "transform": { "translation.x": 1.0 }, "components": { "Tilemap": {}, "ShadowCaster2D": {} } }""");
         ulong wall = entities[2];
         world.Tilemaps.SetTiles(wall, [new PlacedTile(0, -1, new Tile(1)), new PlacedTile(0, 0, new Tile(1))]);
         world.RunBevyFrame();
@@ -60,7 +60,7 @@ public sealed class Lights2DTests : IDisposable
     [Fact]
     public void AHiddenLightLightsNothing()
     {
-        (World world, _) = Made("""{ "name": "Torch", "components": { "Transform": {}, "Visibility": { "": "Hidden" }, "PointLight2D": {} } }""");
+        (World world, _) = Made("""{ "name": "Torch", "transform": {}, "visibility": "Hidden", "components": { "PointLight2D": {} } }""");
         AssertLit(0f, world.Lights2D.LightAt(Vector2.Zero));
     }
 
@@ -68,7 +68,7 @@ public sealed class Lights2DTests : IDisposable
     [Fact]
     public void APointThatIsNotOneIsRefused()
     {
-        (World world, _) = Made("""{ "name": "Torch", "components": { "Transform": {}, "PointLight2D": {} } }""");
+        (World world, _) = Made("""{ "name": "Torch", "transform": {}, "components": { "PointLight2D": {} } }""");
         AbyssException refused = Assert.Throws<AbyssException>(() => world.Lights2D.LightAt(new Vector2(float.NaN, 0f)));
         Assert.Equal(AbyssStatus.InvalidLight, refused.Status);
     }
@@ -86,7 +86,7 @@ public sealed class Lights2DTests : IDisposable
         _worlds.Add(world);
         SceneLoad loaded = SceneFile.Apply(world, SceneJson.Parse($$"""
             {
-              "abyssScene": 9,
+              "abyssScene": 14,
               "assets": [],
               "entities": [{{string.Join(",", entities)}}]
             }

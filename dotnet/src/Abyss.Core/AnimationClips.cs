@@ -18,7 +18,7 @@ namespace Abyss.Core;
 /// </para>
 /// <code>
 /// {
-///   "abyssClip": 1,
+///   "abyssClip": 2,
 ///   "samples": 12,
 ///   "loop": true,
 ///   "frames": [
@@ -168,9 +168,9 @@ public sealed class AnimationClipDocument
                 throw new FormatException($"It does not say \"{AnimationClipFiles.Key}\": {AnimationClipFiles.Version}, so it is not a clip file.");
             }
 
-            if (!version.TryGetInt32(out int number) || number < 1 || number > AnimationClipFiles.Version)
+            if (!version.TryGetInt32(out int number) || number != AnimationClipFiles.Version)
             {
-                throw new FormatException($"It is version {version.GetRawText()}, and this build reads 1 to {AnimationClipFiles.Version}.");
+                throw new FormatException($"It is version {version.GetRawText()}, and this build reads version {AnimationClipFiles.Version} alone.");
             }
 
             var document = new AnimationClipDocument();

@@ -86,7 +86,7 @@ public sealed class PlayerSettings
     /// <summary>What it is called in a game's folder and in its pack: <c>settings/player.json</c>.</summary>
     public const string PathName = BuildSettings.FolderName + "/" + FileName;
 
-    /// <summary>The version of the file this build writes, and the newest it reads.</summary>
+    /// <summary>The version of the file this build writes and reads.</summary>
     public const int CurrentVersion = 1;
 
     /// <summary>The version a game starts at.</summary>
@@ -110,11 +110,17 @@ public sealed class PlayerSettings
     /// <summary>How its window fills the screen.</summary>
     public FullscreenMode Fullscreen { get; set; } = FullscreenMode.Windowed;
 
+    /// <summary>The width a window opens at when nothing says otherwise.</summary>
+    public const int DefaultWidth = 1280;
+
+    /// <summary>The height a window opens at when nothing says otherwise.</summary>
+    public const int DefaultHeight = 720;
+
     /// <summary>How wide its window opens, in logical pixels.</summary>
-    public int Width { get; set; } = BuildSettings.DefaultWidth;
+    public int Width { get; set; } = DefaultWidth;
 
     /// <summary>How tall its window opens, in logical pixels.</summary>
-    public int Height { get; set; } = BuildSettings.DefaultHeight;
+    public int Height { get; set; } = DefaultHeight;
 
     /// <summary>Whether a player can resize its window.</summary>
     public bool Resizable { get; set; } = true;
@@ -397,9 +403,7 @@ public sealed class PlayerSettings
     /// <summary>Where a game keeps it: <c>settings/player.json</c> in its folder.</summary>
     public static string FileIn(string game) => Path.Combine(game, BuildSettings.FolderName, FileName);
 
-    /// <summary>
-    /// A game's Player; for one with no <c>player.json</c>, the name and window its <c>build.json</c> says.
-    /// </summary>
+    /// <summary>A game's Player; for one with no <c>player.json</c>, what a build assumes.</summary>
     /// <exception cref="FormatException">A file is not settings this build reads.</exception>
     /// <exception cref="IOException">A file is there and cannot be read.</exception>
     public static PlayerSettings Read(string game)
@@ -412,8 +416,7 @@ public sealed class PlayerSettings
             return Parse(File.ReadAllText(file));
         }
 
-        BuildSettings build = BuildSettings.Read(game);
-        return new PlayerSettings { Product = build.Product, Width = build.Width, Height = build.Height };
+        return new PlayerSettings();
     }
 
     /// <summary>Settings from their text.</summary>
@@ -445,8 +448,8 @@ public sealed class PlayerSettings
             if (root.TryGetProperty("window", out JsonElement window))
             {
                 settings.Fullscreen = JsonFiles.StringOrNull(window, "fullscreen") == "borderless" ? FullscreenMode.Borderless : FullscreenMode.Windowed;
-                settings.Width = Size(window, "width", BuildSettings.DefaultWidth);
-                settings.Height = Size(window, "height", BuildSettings.DefaultHeight);
+                settings.Width = Size(window, "width", DefaultWidth);
+                settings.Height = Size(window, "height", DefaultHeight);
                 settings.Resizable = !window.TryGetProperty("resizable", out JsonElement resizable) || resizable.GetBoolean();
             }
 
@@ -706,9 +709,7 @@ public sealed class PlayerSettings
         }, JsonFiles.Options);
     }
 
-    /// <summary>
-    /// Writes Player into a game's folder, and takes the name and the window out of its <c>build.json</c>.
-    /// </summary>
+    /// <summary>Writes Player into a game's folder, making its settings folder if it has none.</summary>
     public void Write(string game)
     {
         ArgumentException.ThrowIfNullOrEmpty(game);
@@ -716,18 +717,6 @@ public sealed class PlayerSettings
         string file = FileIn(game);
         Directory.CreateDirectory(Path.GetDirectoryName(file)!);
         File.WriteAllText(file, ToJson());
-
-        if (File.Exists(BuildSettings.FileIn(game)))
-        {
-            BuildSettings build = BuildSettings.Read(game);
-            if (build.Product.Length > 0 || build.Width != BuildSettings.DefaultWidth || build.Height != BuildSettings.DefaultHeight)
-            {
-                build.Product = string.Empty;
-                build.Width = BuildSettings.DefaultWidth;
-                build.Height = BuildSettings.DefaultHeight;
-                build.Write(game);
-            }
-        }
     }
 
     /// <summary>

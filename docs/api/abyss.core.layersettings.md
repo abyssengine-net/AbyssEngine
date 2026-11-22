@@ -227,7 +227,7 @@ What it is called in a game's folder and in its pack: `settings/layers.json`.
 public const int CurrentVersion = 1
 ```
 
-The version of the file this build writes, and the newest it reads.
+The version of the file this build writes and reads.
 
 ### LongestName
 

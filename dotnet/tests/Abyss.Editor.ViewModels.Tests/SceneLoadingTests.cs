@@ -34,7 +34,7 @@ public sealed class SceneLoadingTests : IDisposable
     [Fact]
     public void WhatALoadingSceneHasBuiltIsListedOnlyOnceItIsShown()
     {
-        var text = new System.Text.StringBuilder("{ \"abyssScene\": 9, \"entities\": [");
+        var text = new System.Text.StringBuilder("{ \"abyssScene\": 14, \"entities\": [");
         for (int i = 0; i < 100; i++)
         {
             text.Append(i == 0 ? string.Empty : ",").Append($"{{ \"name\": \"Moon {i}\", \"transform\": {{}} }}");

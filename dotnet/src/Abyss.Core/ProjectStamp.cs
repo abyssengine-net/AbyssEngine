@@ -62,7 +62,7 @@ public enum ProjectAge
     /// <summary>Made with this engine.</summary>
     Same,
 
-    /// <summary>Never stamped: a project from before stamps, or a new one.</summary>
+    /// <summary>Never stamped: a new project.</summary>
     Unstamped,
 
     /// <summary>Made with an older engine, whose files this one reads and writes in its own form as they are saved.</summary>
@@ -116,7 +116,7 @@ public sealed record ProjectStamp(string Engine)
     /// <summary>What it is called in a game's folder: <c>settings/project.json</c>.</summary>
     public const string PathName = BuildSettings.FolderName + "/" + FileName;
 
-    /// <summary>The version of the file this build writes, and the newest it reads.</summary>
+    /// <summary>The version of the file this build writes and reads.</summary>
     public const int CurrentVersion = 1;
 
     /// <summary>The stamp of the engine running now, with no game's identity.</summary>

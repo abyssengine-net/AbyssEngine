@@ -596,7 +596,7 @@ Where a game keeps it: `settings/player.json` in its folder.
 public static PlayerSettings Read(string game)
 ```
 
-A game's Player; for one with no `player.json`, the name and window its `build.json` says.
+A game's Player; for one with no `player.json`, what a build assumes.
 
 **Parameters**
 
@@ -637,7 +637,7 @@ The settings as their file holds them: only what differs from what a game starts
 public void Write(string game)
 ```
 
-Writes Player into a game's folder, and takes the name and the window out of its `build.json`.
+Writes Player into a game's folder, making its settings folder if it has none.
 
 **Parameters**
 
@@ -687,7 +687,7 @@ What it is called in a game's folder and in its pack: `settings/player.json`.
 public const int CurrentVersion = 1
 ```
 
-The version of the file this build writes, and the newest it reads.
+The version of the file this build writes and reads.
 
 ### DefaultVersion
 
@@ -696,6 +696,22 @@ public const string DefaultVersion = "0.1.0"
 ```
 
 The version a game starts at.
+
+### DefaultWidth
+
+```csharp
+public const int DefaultWidth = 1280
+```
+
+The width a window opens at when nothing says otherwise.
+
+### DefaultHeight
+
+```csharp
+public const int DefaultHeight = 720
+```
+
+The height a window opens at when nothing says otherwise.
 
 ### MaxAndroidVersionCode
 

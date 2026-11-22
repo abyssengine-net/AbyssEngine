@@ -106,6 +106,4 @@ Reads an image from its bytes, which it keeps.
 public const int CurrentVersion = 2
 ```
 
-The image version this build writes, and the newest it reads.
-
-2: a value record's field naming an entity holds the entity's place among the image's and one more, as a column's does. Version 1 held the id the scene's file gave it, which named nothing in a built game: a Camera Follow 2D followed no target.
+The image version this build writes and reads; an image of any other is refused.

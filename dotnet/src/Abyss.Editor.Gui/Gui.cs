@@ -166,7 +166,7 @@ public sealed unsafe partial class GuiRuntime : IDisposable
         io.NativePtr->IniFilename = null;
         if (options.LayoutPath is { Length: > 0 } path)
         {
-            Layout.Attach(io, path, options.DefaultLayout, options.RenamedWindows);
+            Layout.Attach(io, path, options.DefaultLayout);
         }
         else if (options.DefaultLayout is { Length: > 0 } ini)
         {

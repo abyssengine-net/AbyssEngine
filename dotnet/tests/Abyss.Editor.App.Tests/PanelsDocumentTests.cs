@@ -19,7 +19,7 @@ public sealed partial class PanelsTests
 {
     private const string MenuDocument = """
         {
-          "abyssScene": 9,
+          "abyssScene": 14,
           "ui": { "class": "Menu" },
           "assets": [],
           "entities": [
@@ -249,7 +249,7 @@ public sealed partial class PanelsTests
     {
         const string styled = """
             {
-              "abyssScene": 9,
+              "abyssScene": 14,
               "ui": { "class": "Menu" },
               "assets": [],
               "entities": [
@@ -301,7 +301,7 @@ public sealed partial class PanelsTests
     {
         const string turned = """
             {
-              "abyssScene": 9,
+              "abyssScene": 14,
               "ui": { "class": "Menu" },
               "assets": [],
               "entities": [
@@ -352,7 +352,7 @@ public sealed partial class PanelsTests
     {
         const string sized = """
             {
-              "abyssScene": 9,
+              "abyssScene": 14,
               "ui": { "class": "Menu" },
               "assets": [],
               "entities": [
@@ -440,7 +440,7 @@ public sealed partial class PanelsTests
     {
         const string sized = """
             {
-              "abyssScene": 9,
+              "abyssScene": 14,
               "ui": { "class": "Menu" },
               "assets": [],
               "entities": [
@@ -611,7 +611,7 @@ public sealed partial class PanelsTests
     {
         const string plain = """
             {
-              "abyssScene": 9,
+              "abyssScene": 14,
               "ui": { "class": "Menu" },
               "assets": [],
               "entities": [
@@ -705,7 +705,7 @@ public sealed partial class PanelsTests
     {
         const string plain = """
             {
-              "abyssScene": 9,
+              "abyssScene": 14,
               "ui": { "class": "Menu" },
               "assets": [],
               "entities": [
@@ -1028,7 +1028,7 @@ public sealed partial class PanelsTests
 
     private const string PlacedDocument = """
         {
-          "abyssScene": 9,
+          "abyssScene": 14,
           "ui": { "class": "Placed" },
           "assets": [],
           "entities": [
@@ -1576,7 +1576,7 @@ public sealed partial class PanelsTests
     {
         const string document = """
             {
-              "abyssScene": 9,
+              "abyssScene": 14,
               "ui": { "class": "Menu" },
               "assets": [],
               "entities": [

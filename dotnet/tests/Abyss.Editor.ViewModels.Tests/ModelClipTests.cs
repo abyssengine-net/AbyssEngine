@@ -260,7 +260,7 @@ public sealed class ModelClipTests : IDisposable
         File.Copy(Path.Combine(AppContext.BaseDirectory, "assets", "models", "pyramid.gltf"), Path.Combine(Assets, "models", "pyramid.gltf"));
         File.WriteAllText(Path.Combine(Assets, "scenes", "yard.scene"), """
             {
-              "abyssScene": 9,
+              "abyssScene": 14,
               "assets": [
                 { "name": "door", "kind": "prefab", "path": "models/door.gltf" },
                 { "name": "pyramid", "kind": "prefab", "path": "models/pyramid.gltf" }
@@ -268,7 +268,8 @@ public sealed class ModelClipTests : IDisposable
               "entities": [ { "id": 1, "prefab": "door" }, { "id": 2, "prefab": "pyramid" } ]
             }
             """);
-        new BuildSettings { Product = "Yard", Scenes = { new BuildScene("scenes/yard.scene", AssetGuid.None) } }.Write(_game);
+        new BuildSettings { Scenes = { new BuildScene("scenes/yard.scene", AssetGuid.None) } }.Write(_game);
+        new PlayerSettings { Product = "Yard" }.Write(_game);
 
         EditorViewModel editor = Editor(Project(), Assets);
         Landed(editor);

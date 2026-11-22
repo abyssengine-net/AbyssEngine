@@ -118,7 +118,7 @@ public sealed class AnimatorControllerTests : IDisposable
     [Fact]
     public void WhatAFileLeavesOutStartsAsTheEngineStartsIt()
     {
-        ControllerDocument read = ControllerDocument.Parse("""{ "abyssController": 1, "layers": [ { "states": [ { "name": "Idle" } ] } ] }""");
+        ControllerDocument read = ControllerDocument.Parse("""{ "abyssController": 3, "layers": [ { "states": [ { "name": "Idle" } ] } ] }""");
         ControllerLayer layer = read.Layers[0];
         Assert.Equal((string.Empty, ControllerLayer.DefaultFade, FadeCurve.Linear), (layer.Name, layer.Fade, layer.Curve));
         ControllerState idle = layer.States[0];
@@ -138,9 +138,9 @@ public sealed class AnimatorControllerTests : IDisposable
     [Theory]
     [InlineData("not json", "is not JSON")]
     [InlineData("""{ "abyssMaterial": 2 }""", "so it is not a controller file")]
-    [InlineData("""{ "abyssController": 4 }""", "version 4, and this build reads 1 to 3")]
-    [InlineData("""{ "abyssController": 1, "layers": 3 }""", "\"layers\" are not a list")]
-    [InlineData("""{ "abyssController": 1, "layers": [ { "states": [ 1 ] } ] }""", "a state that is not a JSON object")]
+    [InlineData("""{ "abyssController": 4 }""", "version 4, and this build reads version 3 alone")]
+    [InlineData("""{ "abyssController": 3, "layers": 3 }""", "\"layers\" are not a list")]
+    [InlineData("""{ "abyssController": 3, "layers": [ { "states": [ 1 ] } ] }""", "a state that is not a JSON object")]
     public void TextThatIsNotAControllerFileIsRefused(string text, string says)
     {
         FormatException refused = Assert.Throws<FormatException>(() => ControllerDocument.Parse(text));
@@ -356,7 +356,7 @@ public sealed class AnimatorControllerTests : IDisposable
     public void AnAnimatorsBlendSpaceIsReportedWithItsShares()
     {
         (World world, ulong door, ComponentType<Gate> gate, _) = Door(
-            """{ "abyssController": 2, "layers": [ { "name": "Base", "fade": 0, "states": [ { "name": "Swing", "blend": { "along": "Gate.Want", "points": [ { "clip": "models/door.gltf#Open", "at": 0 }, { "clip": "models/door.gltf#Close", "at": 1 } ] } }, { "name": "Close", "clip": "models/door.gltf#Close" }, { "name": "Back", "blend": { "along": "Gate.Want", "points": [ { "clip": "models/door.gltf#Close", "at": 0 }, { "clip": "models/door.gltf#Open", "at": 2 }, { "clip": "models/door.gltf#Close", "at": 4 } ] } } ] } ] }""");
+            """{ "abyssController": 3, "layers": [ { "name": "Base", "fade": 0, "states": [ { "name": "Swing", "blend": { "along": "Gate.Want", "points": [ { "clip": "models/door.gltf#Open", "at": 0 }, { "clip": "models/door.gltf#Close", "at": 1 } ] } }, { "name": "Close", "clip": "models/door.gltf#Close" }, { "name": "Back", "blend": { "along": "Gate.Want", "points": [ { "clip": "models/door.gltf#Close", "at": 0 }, { "clip": "models/door.gltf#Open", "at": 2 }, { "clip": "models/door.gltf#Close", "at": 4 } ] } } ] } ] }""");
 
         LayerRun layer = Until(world, door, run => run.Current == 0 && run.States[0].Weight > 0.99f);
         Assert.Equal([1f, 0f], layer.States[0].Shares);
@@ -372,7 +372,7 @@ public sealed class AnimatorControllerTests : IDisposable
         // Placed along a flag, it cannot be, and never plays.
         File.WriteAllText(
             Path.Combine(_root, "assets", "animators", "door.controller"),
-            """{ "abyssController": 2, "layers": [ { "name": "Base", "fade": 0, "states": [ { "name": "Swing", "blend": { "along": "Gate.Shut", "points": [ { "clip": "models/door.gltf#Open" } ] } }, { "name": "Close", "clip": "models/door.gltf#Close" } ] } ] }""");
+            """{ "abyssController": 3, "layers": [ { "name": "Base", "fade": 0, "states": [ { "name": "Swing", "blend": { "along": "Gate.Shut", "points": [ { "clip": "models/door.gltf#Open" } ] } }, { "name": "Close", "clip": "models/door.gltf#Close" } ] } ] }""");
         world.ReloadController("animators/door.controller");
         layer = Until(world, door, run => run.Current == 1);
         Assert.True(layer.States[0].Broken);
@@ -386,7 +386,7 @@ public sealed class AnimatorControllerTests : IDisposable
     public void AnAnimatorsControllerPicksItsStateByAGamesFields()
     {
         (World world, ulong door, ComponentType<Gate> gate, AssetDatabase database) = Door(
-            """{ "abyssController": 1, "layers": [ { "name": "Base", "fade": 0, "states": [ { "name": "Open", "when": "Gate.Want > 0.5 && !Gate.Shut", "clip": "models/door.gltf#Open" }, { "name": "Close", "clip": "models/door.gltf#Close" } ] } ] }""");
+            """{ "abyssController": 3, "layers": [ { "name": "Base", "fade": 0, "states": [ { "name": "Open", "when": "Gate.Want > 0.5 && !Gate.Shut", "clip": "models/door.gltf#Open" }, { "name": "Close", "clip": "models/door.gltf#Close" } ] } ] }""");
 
         LayerRun layer = Until(world, door, run => run.Current == 1 && run.States[1].Weight > 0.99f);
         Assert.Equal(new StateRun(1f, true, true, false, false), layer.States[1]);
@@ -402,7 +402,7 @@ public sealed class AnimatorControllerTests : IDisposable
         // The file changed, the controller read again.
         File.WriteAllText(
             Path.Combine(_root, "assets", "animators", "door.controller"),
-            """{ "abyssController": 1, "layers": [ { "name": "Base", "states": [ { "name": "Close", "when": "Gate.Shut", "clip": "models/door.gltf#Close" }, { "name": "Broken", "when": "Gate.Want >", "clip": "models/door.gltf#Open" } ] } ] }""");
+            """{ "abyssController": 3, "layers": [ { "name": "Base", "states": [ { "name": "Close", "when": "Gate.Shut", "clip": "models/door.gltf#Close" }, { "name": "Broken", "when": "Gate.Want >", "clip": "models/door.gltf#Open" } ] } ] }""");
         world.ReloadController("animators/door.controller");
         layer = Until(world, door, run => run.Current == 0);
         Assert.True(layer.States[1].Broken);
@@ -420,7 +420,7 @@ public sealed class AnimatorControllerTests : IDisposable
     [Fact]
     public void AnAnimatorsControllerIsWrittenAsTheFile()
     {
-        (World world, ulong door, _, AssetDatabase database) = Door("""{ "abyssController": 1 }""");
+        (World world, ulong door, _, AssetDatabase database) = Door("""{ "abyssController": 3 }""");
         ComponentId animator = world.ComponentByName("Animator")!.Value;
         FieldHint slot = Assert.Single(world.HintsOf(animator), hint => hint.Asset != FieldAsset.None);
         Assert.Equal(("controller", FieldAsset.Controller), (slot.Field, slot.Asset));
@@ -441,7 +441,7 @@ public sealed class AnimatorControllerTests : IDisposable
     [Fact]
     public void TheWorldChecksAConditionAndListsWhatOneCanRead()
     {
-        (World world, _, _, _) = Door("""{ "abyssController": 1 }""");
+        (World world, _, _, _) = Door("""{ "abyssController": 3 }""");
 
         Assert.Null(world.CheckCondition("Gate.Want > 0.5 && !Gate.Shut"));
         Assert.Null(world.CheckCondition(string.Empty));
@@ -458,16 +458,16 @@ public sealed class AnimatorControllerTests : IDisposable
 
     /// <summary>
     /// A game's component is named in full, dots and all: a condition reads its fields by its full
-    /// name or its struct's, and each field listed says which part of its name is its component's.
+    /// name and not its struct's, and each field listed says which part of its name is its component's.
     /// </summary>
     [Fact]
     public void AFieldListedSaysItsComponentNamedInFull()
     {
-        (World world, _, _, _) = Door("""{ "abyssController": 1 }""");
+        (World world, _, _, _) = Door("""{ "abyssController": 3 }""");
         Hover.Register(world);
 
         Assert.Null(world.CheckCondition("Acme.Game.Hover.Height > 0.5"));
-        Assert.Null(world.CheckCondition("Hover.Height > 0.5"));
+        Assert.StartsWith("No component is called Hover", world.CheckCondition("Hover.Height > 0.5")?.Message, StringComparison.Ordinal);
 
         IReadOnlyList<ConditionField> fields = world.ConditionFields();
         ConditionField hover = Assert.Single(fields, field => field.Name == "Acme.Game.Hover.Height");

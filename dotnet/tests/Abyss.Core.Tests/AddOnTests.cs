@@ -58,9 +58,7 @@ public sealed class AddOnTests : IDisposable
         Assert.Equal(["Level 2", "Level 3"], read.Groups);
         Assert.Equal(["Level 2"], read.AddOns);
 
-        AddressableSettings names = AddressableSettings.Parse("""{ "abyssAddressables": 1, "groups": [ "Level 2", "Level 3" ] }""");
-        Assert.Equal(["Level 2", "Level 3"], names.Groups);
-        Assert.Empty(names.AddOns);
+        Assert.Contains("reads version 2 alone", Assert.Throws<FormatException>(() => AddressableSettings.Parse("""{ "abyssAddressables": 1, "groups": [] }""")).Message, StringComparison.Ordinal);
 
         Assert.Empty(AddressableSettings.Parse("""{ "abyssAddressables": 2, "groups": [ { "name": "Default", "addOn": true } ] }""").AddOns);
         Assert.Throws<FormatException>(() => AddressableSettings.Parse("""{ "abyssAddressables": 3, "groups": [] }"""));
@@ -106,7 +104,7 @@ public sealed class AddOnTests : IDisposable
         Assert.False(AddOnList.Matches(listed with { Size = listed.Size + 1 }, bonus));
 
         Assert.Contains("\"abyssContent\"", Assert.Throws<FormatException>(() => AddOnList.Parse("{}")).Message, StringComparison.Ordinal);
-        Assert.Contains("reads up to 1", Assert.Throws<FormatException>(() => AddOnList.Parse("""{ "abyssContent": 2 }""")).Message, StringComparison.Ordinal);
+        Assert.Contains("reads version 1 alone", Assert.Throws<FormatException>(() => AddOnList.Parse("""{ "abyssContent": 2 }""")).Message, StringComparison.Ordinal);
         Assert.Contains("SHA-256", Assert.Throws<FormatException>(() => AddOnList.Parse("""{ "abyssContent": 1, "addOns": [ { "name": "Bonus", "file": "bonus.abypack", "size": 4 } ] }""")).Message, StringComparison.Ordinal);
 
         using Pack bare = Pack.Open(Write(Path.Combine(Built, "bare.abypack"), null));

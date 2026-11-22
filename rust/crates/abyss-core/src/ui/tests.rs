@@ -3440,7 +3440,7 @@ mod canvas {
         use bevy_ecs::name::Name;
         use bevy_ui::BackgroundColor;
 
-        let fade = r#"{"abyssClip": 1, "curves": [
+        let fade = r#"{"abyssClip": 2, "curves": [
             {"path": "Block", "field": "BackgroundColor.a", "keys": [[0, 0], [1, 1]]}
         ]}"#;
         let (mut world, folder) = project("pose", &[("ui/fade.anim", fade)]);

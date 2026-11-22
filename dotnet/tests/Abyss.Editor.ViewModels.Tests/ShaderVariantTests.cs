@@ -380,11 +380,11 @@ public sealed class ShaderVariantTests : IDisposable
     }
 
     /// <summary>
-    /// A game whose cache collected variants before there was a list is given its list from them,
-    /// once: a list deleted after is not brought back.
+    /// A cache record of another version is another build's: what it says was compiled is not taken,
+    /// and no list is made from it.
     /// </summary>
     [Fact]
-    public void AGameWithNoListIsGivenOneFromItsCacheOnce()
+    public void ARecordOfAnotherVersionIsAnotherBuilds()
     {
         Directory.CreateDirectory(Cache);
         File.WriteAllText(Path.Combine(Cache, VariantCache.ManifestName), $$"""
@@ -400,14 +400,9 @@ public sealed class ShaderVariantTests : IDisposable
 
         var cache = new VariantCache();
         cache.Open(Cache, _game);
-        Assert.True(File.Exists(List));
-        Assert.Equal([Warm], ShaderVariantList.Read(_game).Of(Plain));
-        Assert.Equal(new CachedVariant(Warm, "abc", new CompiledShader(4096, 1024, 2.5f)), Assert.Single(cache.Of(Plain)));
-
-        File.Delete(List);
-        cache.Open(Cache, _game);
         Assert.False(File.Exists(List));
         Assert.Empty(cache.Of(Plain));
+        Assert.Null(cache.Problem);
     }
 
     /// <summary>

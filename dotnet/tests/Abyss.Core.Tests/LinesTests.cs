@@ -42,7 +42,7 @@ public sealed class LinesTests : IDisposable
     [Fact]
     public void CodeSetsALinesPointsAndReadsThem()
     {
-        (World world, ulong line, ulong rock) = Made("""{ "Transform": {}, "Line": {} }""");
+        (World world, ulong line, ulong rock) = Made("""{ "Line": {} }""");
         Assert.Equal([Vector3.Zero, Vector3.UnitX], world.Lines.Points(line));
 
         world.Lines.SetPoints(line, [new Vector3(1f, 2f, 3f), new Vector3(4f, 5f, 6f), new Vector3(7f, 8f, 9f)]);
@@ -68,7 +68,7 @@ public sealed class LinesTests : IDisposable
     [Fact]
     public void TheEngineSaysALinesHandles()
     {
-        (World world, ulong line, _) = Made("""{ "Transform": {}, "Line": { "flat": true, "points": [[0.0,0.0,0.5],[1.0,0.0,0.5],[1.0,1.0,0.5]] } }""");
+        (World world, ulong line, _) = Made("""{ "Line": { "flat": true, "points": [[0.0,0.0,0.5],[1.0,0.0,0.5],[1.0,1.0,0.5]] } }""");
         SceneEditable editable = Assert.Single(world.EditableInScene, each => each.Button == "Edit Points");
         Assert.Equal(World.LinePoints, editable.Choice);
         byte[] bytes = world.SceneEditBytes(line, editable.Component)!;
@@ -80,12 +80,12 @@ public sealed class LinesTests : IDisposable
         Assert.Equal(2, handles.Lines.Count);
         Assert.True(handles.Deletable && !handles.PickOne && !handles.InWorld);
 
-        (World round, ulong ring, _) = Made("""{ "Transform": {}, "Line": { "flat": true, "looping": true, "world_space": true, "points": [[0.0,0.0,0.0],[1.0,0.0,0.0],[1.0,1.0,0.0]] } }""");
+        (World round, ulong ring, _) = Made("""{ "Line": { "flat": true, "looping": true, "world_space": true, "points": [[0.0,0.0,0.0],[1.0,0.0,0.0],[1.0,1.0,0.0]] } }""");
         Assert.True(round.SceneHandles(ring, editable.Component, round.SceneEditBytes(ring, editable.Component)!, handles));
         Assert.Equal(3, handles.Lines.Count);
         Assert.True(handles.InWorld);
 
-        (World deep, ulong rope, _) = Made("""{ "Transform": {}, "Line": { "world_space": true } }""");
+        (World deep, ulong rope, _) = Made("""{ "Line": { "world_space": true } }""");
         Assert.True(deep.SceneHandles(rope, editable.Component, deep.SceneEditBytes(rope, editable.Component)!, handles));
         Assert.True(handles.PickOne && !handles.Deletable && handles.InWorld);
         Assert.Equal([Vector3.Zero, Vector3.UnitX], handles.Points);
@@ -101,7 +101,7 @@ public sealed class LinesTests : IDisposable
     [Fact]
     public void TheEngineSaysWhatAnEditMakesOfALinesPoints()
     {
-        (World world, ulong line, _) = Made("""{ "Transform": {}, "Line": { "points": [[0.0,0.0,0.0],[2.0,0.0,2.0],[2.0,2.0,4.0]] } }""");
+        (World world, ulong line, _) = Made("""{ "Line": { "points": [[0.0,0.0,0.0],[2.0,0.0,2.0],[2.0,2.0,4.0]] } }""");
         ComponentId component = Assert.Single(world.EditableInScene, each => each.Button == "Edit Points").Component;
         byte[] from = world.SceneEditBytes(line, component)!;
         List<Vector3>? Edited(SceneEdit edit) => world.SceneEdited(line, component, from, edit) is { } after ? World.LinePointsOf(after) : null;
@@ -125,11 +125,11 @@ public sealed class LinesTests : IDisposable
         _worlds.Add(world);
         SceneLoad loaded = SceneFile.Apply(world, SceneJson.Parse($$"""
             {
-              "abyssScene": 9,
+              "abyssScene": 14,
               "assets": [],
               "entities": [
-                { "name": "Line", "components": {{components}} },
-                { "name": "Rock", "components": { "Transform": {} } }
+                { "name": "Line", "transform": {}, "components": {{components}} },
+                { "name": "Rock", "transform": {} }
               ]
             }
             """), world.CreateScene(), AssetDatabase.Empty, PrefabSource.None);

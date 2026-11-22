@@ -96,8 +96,7 @@ protected:
 // Areas. A bake gives each floor an area, a number from 0 to 63 that its polygons keep: 0 is none, no
 // floor, 1 Walkable, and 2 on the project's own, each with its cost a meter. A polygon's flag is its
 // area's bit, which an agent's mask passes or not: Walkable the lowest, the project's own each its own
-// up to area 16, and any past them Walkable's, as Detour flags a polygon in 16 bits. A bake from before
-// areas had every floor area 63, Recast's own walkable one, which is Walkable's too.
+// up to area 16, and any past them Walkable's, as Detour flags a polygon in 16 bits.
 constexpr unsigned char WalkableArea = 1;
 constexpr int MaxAreas = 64;
 constexpr unsigned short EveryArea = 0xffff;
@@ -136,7 +135,7 @@ constexpr int MaxLinks = 4096;
 
 // A bake's data: this, then each layer of each tile as a length (32 bits) and Detour's tile cache
 // layer, as dtBuildTileCacheLayer made it, then its links' count (32 bits) and each link, as
-// AbyssRecastLink lays one out; a bake from before links ends after its layers.
+// AbyssRecastLink lays one out.
 struct SetHeader
 {
     uint32_t Magic;
@@ -549,15 +548,18 @@ NavMesh* Load(const unsigned char* data, size_t size)
     }
 
     int32_t link_count = 0;
-    if (at + sizeof(link_count) <= size)
+    if (at + sizeof(link_count) > size)
     {
-        std::memcpy(&link_count, data + at, sizeof(link_count));
-        at += sizeof(link_count);
-        if (link_count < 0 || link_count > MaxLinks || at + sizeof(AbyssRecastLink) * static_cast<size_t>(link_count) > size)
-        {
-            Fail("the navmesh's links are cut short");
-            return nullptr;
-        }
+        Fail("the navmesh's links are cut short");
+        return nullptr;
+    }
+
+    std::memcpy(&link_count, data + at, sizeof(link_count));
+    at += sizeof(link_count);
+    if (link_count < 0 || link_count > MaxLinks || at + sizeof(AbyssRecastLink) * static_cast<size_t>(link_count) > size)
+    {
+        Fail("the navmesh's links are cut short");
+        return nullptr;
     }
 
     auto* navmesh = new NavMesh();

@@ -96,7 +96,7 @@ public sealed class AnimationClipTests : IDisposable
         AnimationClipDocument made = AnimationClipDocument.Parse(AnimationClipFiles.New);
         Assert.Equal((12f, true, 0), (made.Samples, made.Loop, made.Frames.Count));
         Assert.Equal(1f / 12f, made.Length, 6);
-        AnimationClipDocument bare = AnimationClipDocument.Parse("""{ "abyssClip": 1, "frames": null }""");
+        AnimationClipDocument bare = AnimationClipDocument.Parse("""{ "abyssClip": 2, "frames": null }""");
         Assert.Equal((12f, false), (bare.Samples, bare.Loop));
 
         Assert.True(AnimationClipFiles.Is("sprites/coin.anim"));
@@ -114,19 +114,19 @@ public sealed class AnimationClipTests : IDisposable
     /// <summary>What is not a clip file is refused, saying why.</summary>
     [Theory]
     [InlineData("not json", "It is not JSON")]
-    [InlineData("""{ "abyssController": 1 }""", "does not say \"abyssClip\"")]
-    [InlineData("""{ "abyssClip": 3 }""", "It is version 3, and this build reads 1 to 2")]
-    [InlineData("""{ "abyssClip": 1, "samples": 0 }""", "Its samples, 0, are not above 0")]
-    [InlineData("""{ "abyssClip": 1, "samples": 1001 }""", "Its samples, 1001,")]
-    [InlineData("""{ "abyssClip": 1, "loop": "yes" }""", "neither true nor false")]
-    [InlineData("""{ "abyssClip": 1, "frames": {} }""", "Its \"frames\" are not a list")]
-    [InlineData("""{ "abyssClip": 1, "frames": [ { "time": 0 } ] }""", "a frame that is not a time and an image")]
-    [InlineData("""{ "abyssClip": 1, "frames": [ { "time": -1, "image": "a.png" } ] }""", "a frame that is not a time and an image")]
-    [InlineData("""{ "abyssClip": 1, "frames": [ { "time": 0, "image": "a.png", "guid": "abc" } ] }""", "image's identity, \"abc\", is not one")]
-    [InlineData("""{ "abyssClip": 1, "frames": [ { "time": 0, "image": "a.png", "slice": 7 } ] }""", "slice, 7, is not sixteen")]
-    [InlineData("""{ "abyssClip": 1, "events": [ { "time": 0 } ] }""", "an event that is not a time, a type and fields")]
-    [InlineData("""{ "abyssClip": 1, "curves": [ { "field": "Speed" } ] }""", "a curve that is not a field")]
-    [InlineData("""{ "abyssClip": 1, "markers": [ { "time": 0, "name": " " } ] }""", "a sync marker that is not a time and a name")]
+    [InlineData("""{ "abyssController": 3 }""", "does not say \"abyssClip\"")]
+    [InlineData("""{ "abyssClip": 3 }""", "It is version 3, and this build reads version 2 alone")]
+    [InlineData("""{ "abyssClip": 2, "samples": 0 }""", "Its samples, 0, are not above 0")]
+    [InlineData("""{ "abyssClip": 2, "samples": 1001 }""", "Its samples, 1001,")]
+    [InlineData("""{ "abyssClip": 2, "loop": "yes" }""", "neither true nor false")]
+    [InlineData("""{ "abyssClip": 2, "frames": {} }""", "Its \"frames\" are not a list")]
+    [InlineData("""{ "abyssClip": 2, "frames": [ { "time": 0 } ] }""", "a frame that is not a time and an image")]
+    [InlineData("""{ "abyssClip": 2, "frames": [ { "time": -1, "image": "a.png" } ] }""", "a frame that is not a time and an image")]
+    [InlineData("""{ "abyssClip": 2, "frames": [ { "time": 0, "image": "a.png", "guid": "abc" } ] }""", "image's identity, \"abc\", is not one")]
+    [InlineData("""{ "abyssClip": 2, "frames": [ { "time": 0, "image": "a.png", "slice": 7 } ] }""", "slice, 7, is not sixteen")]
+    [InlineData("""{ "abyssClip": 2, "events": [ { "time": 0 } ] }""", "an event that is not a time, a type and fields")]
+    [InlineData("""{ "abyssClip": 2, "curves": [ { "field": "Speed" } ] }""", "a curve that is not a field")]
+    [InlineData("""{ "abyssClip": 2, "markers": [ { "time": 0, "name": " " } ] }""", "a sync marker that is not a time and a name")]
     public void WhatIsNotAClipFileIsRefusedSayingWhy(string text, string says)
     {
         FormatException refused = Assert.Throws<FormatException>(() => AnimationClipDocument.Parse(text));

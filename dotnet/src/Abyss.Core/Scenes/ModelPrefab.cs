@@ -188,34 +188,28 @@ public sealed record ModelDescription(
                 [.. root.GetProperty("materials").EnumerateArray().Select(Material)],
                 [.. root.GetProperty("textures").EnumerateArray().Select(Texture)])
             {
-                Clips = root.TryGetProperty("clips", out JsonElement clips)
-                    ? [.. clips.EnumerateArray().Select(clip => new ModelClip(
+                Clips = [.. root.GetProperty("clips").EnumerateArray().Select(clip => new ModelClip(
                         clip.GetProperty("name").GetString() ?? string.Empty,
                         clip.GetProperty("duration").GetSingle(),
                         clip.GetProperty("loop").GetBoolean(),
                         clip.GetProperty("channels").GetInt32(),
                         clip.GetProperty("keys").GetInt32())
                     {
-                        Targets = clip.TryGetProperty("targets", out JsonElement targets) ? PathsOf(targets) : [],
+                        Targets = PathsOf(clip.GetProperty("targets")),
                         Root = clip.TryGetProperty("rootTravel", out JsonElement travel) && travel.ValueKind == JsonValueKind.Array
                             && clip.TryGetProperty("rootTurn", out JsonElement turn) && turn.ValueKind == JsonValueKind.Number
                             ? (new System.Numerics.Vector3(travel[0].GetSingle(), travel[1].GetSingle(), travel[2].GetSingle()), turn.GetSingle())
                             : null,
-                        Take = clip.TryGetProperty("take", out JsonElement take) && take.GetString() is { Length: > 0 } taken ? taken : clip.GetProperty("name").GetString() ?? string.Empty,
-                        From = clip.TryGetProperty("from", out JsonElement from) && from.ValueKind == JsonValueKind.Number ? from.GetSingle() : 0f,
-                        To = clip.TryGetProperty("to", out JsonElement to) && to.ValueKind == JsonValueKind.Number ? to.GetSingle() : clip.GetProperty("duration").GetSingle(),
-                    })]
-                    : [],
-                Skins = root.TryGetProperty("skins", out JsonElement skins)
-                    ? [.. skins.EnumerateArray().Select(skin => new ModelSkin(
-                        skin.GetProperty("joints").GetInt32(),
-                        [.. skin.GetProperty("meshes").EnumerateArray().Select(mesh => mesh.GetString() ?? string.Empty)]))]
-                    : [],
-                MorphChannels = root.TryGetProperty("morphChannels", out JsonElement morph) ? morph.GetInt32() : 0,
-                Paths = root.TryGetProperty("paths", out JsonElement paths) ? PathsOf(paths) : [],
-                Takes = root.TryGetProperty("takes", out JsonElement takes) && takes.ValueKind == JsonValueKind.Array
-                    ? [.. takes.EnumerateArray().Select(take => new ModelTake(take.GetProperty("name").GetString() ?? string.Empty, take.GetProperty("duration").GetSingle(), take.GetProperty("rate").GetSingle()))]
-                    : [],
+                        Take = clip.GetProperty("take").GetString() is { Length: > 0 } taken ? taken : clip.GetProperty("name").GetString() ?? string.Empty,
+                        From = clip.GetProperty("from").GetSingle(),
+                        To = clip.GetProperty("to").GetSingle(),
+                    })],
+                Skins = [.. root.GetProperty("skins").EnumerateArray().Select(skin => new ModelSkin(
+                    skin.GetProperty("joints").GetInt32(),
+                    [.. skin.GetProperty("meshes").EnumerateArray().Select(mesh => mesh.GetString() ?? string.Empty)]))],
+                MorphChannels = root.GetProperty("morphChannels").GetInt32(),
+                Paths = PathsOf(root.GetProperty("paths")),
+                Takes = [.. root.GetProperty("takes").EnumerateArray().Select(take => new ModelTake(take.GetProperty("name").GetString() ?? string.Empty, take.GetProperty("duration").GetSingle(), take.GetProperty("rate").GetSingle()))],
                 RootBone = root.TryGetProperty("rootBone", out JsonElement bone) && bone.ValueKind == JsonValueKind.Array
                     ? [.. bone.EnumerateArray().Select(name => name.GetString() ?? string.Empty)]
                     : null,

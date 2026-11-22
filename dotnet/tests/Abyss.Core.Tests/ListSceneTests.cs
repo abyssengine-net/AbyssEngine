@@ -221,7 +221,7 @@ public sealed class ListSceneTests : IDisposable
         world.RegisterList<Renamed>([new("Pause", 0, FieldKind.F32, 1)], [new FieldHint("Pause") { FormerNames = ["Wait"] }], "Path", new Renamed { Pause = 0f });
 
         SceneDocument document = SceneJson.Parse("""
-            { "abyssScene": 12, "entities": [ { "id": 1, "name": "Walker", "components": { "Path": { "Count": 2, "[1].Wait": 1.5 } } } ] }
+            { "abyssScene": 14, "entities": [ { "id": 1, "name": "Walker", "components": { "Path": { "Count": 2, "[1].Wait": 1.5 } } } ] }
             """);
         SceneLoad load = SceneFile.Apply(world, document);
         Assert.Empty(load.Notes);
@@ -243,7 +243,7 @@ public sealed class ListSceneTests : IDisposable
         World world = World.Create();
         _worlds.Add(world);
         const string Scene = """
-            { "abyssScene": 12, "entities": [ { "id": 1, "name": "Walker", "components": { "TestWaypoint": { "Count": 2, "[0].Wait": 1.5, "[1].Position.X": 4 } } } ] }
+            { "abyssScene": 14, "entities": [ { "id": 1, "name": "Walker", "components": { "TestWaypoint": { "Count": 2, "[0].Wait": 1.5, "[1].Position.X": 4 } } } ] }
             """;
 
         SceneLoad load = SceneFile.Apply(world, SceneJson.Parse(Scene), world.CreateScene(), AssetDatabase.Empty, _shelf);
@@ -314,7 +314,7 @@ public sealed class ListSceneTests : IDisposable
     {
         SceneDocument prefab = SceneJson.Parse("""
             {
-              "abyssScene": 9,
+              "abyssScene": 14,
               "entities": [
                 { "id": 1, "name": "Walker", "components": { "TestWaypoint": { "Count": 2, "[0].Position.X": 0.3, "[1].Wait": 0.1 } } }
               ]

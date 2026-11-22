@@ -13,7 +13,7 @@ public sealed class UiDropdownTests : IDisposable
 
     private const string Settings = """
         {
-          "abyssScene": 9,
+          "abyssScene": 14,
           "ui": { "class": "Settings" },
           "assets": [],
           "entities": [
@@ -113,7 +113,7 @@ public sealed class UiDropdownTests : IDisposable
         world.Ui.Register(id, () => made = new View());
         SceneDocument scene = SceneJson.Parse($$"""
             {
-              "abyssScene": 9,
+              "abyssScene": 14,
               "entities": [
                 { "id": 1, "name": "Menu", "components": { "UiDocument": { "document": { "ui": "{{SettingsPath}}", "guid": "{{id}}" }, "sort_order": 0, "modal": false } } }
               ]

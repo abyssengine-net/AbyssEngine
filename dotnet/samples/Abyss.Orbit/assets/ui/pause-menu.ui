@@ -1,5 +1,5 @@
 {
-  "abyssScene": 9,
+  "abyssScene": 14,
   "ui": {
     "class": "PauseMenu"
   },
@@ -23,9 +23,7 @@
             "Px": 24.0
           }
         },
-        "UiClasses": {
-          "0": "screen"
-        },
+        "UiClasses": "screen",
         "UiStyleSheets": {
           "sheets": [
             {
@@ -40,12 +38,8 @@
       "name": "Title",
       "parent": 0,
       "components": {
-        "Text": {
-          "0": "My Game"
-        },
-        "UiClasses": {
-          "0": "title"
-        }
+        "Text": "My Game",
+        "UiClasses": "title"
       }
     },
     {
@@ -68,9 +62,7 @@
           }
         },
         "Button": {},
-        "UiClasses": {
-          "0": "button"
-        }
+        "UiClasses": "button"
       }
     },
     {
@@ -78,12 +70,8 @@
       "name": "Label",
       "parent": 2,
       "components": {
-        "Text": {
-          "0": "Play"
-        },
-        "UiClasses": {
-          "0": "button-label"
-        }
+        "Text": "Play",
+        "UiClasses": "button-label"
       }
     }
   ]

@@ -82,7 +82,6 @@
 //!
 //! What the file does not give starts as here: a fade of a quarter of a second, linear, a speed of
 //! 1, leaving as the condition stops holding, and a layer of weight 1 overriding every bone.
-//! Version 1 had no blend spaces, and version 2 no layer's weight, blending or mask.
 //!
 //! # In a pack
 //!
@@ -97,7 +96,7 @@ use crate::error::{AbyssError, AbyssResult};
 /// The extension a controller file has.
 pub const EXTENSION: &str = "controller";
 
-/// The version of the file this build writes; it reads this and every one before it.
+/// The version of the file this build writes and reads; a file of any other is refused.
 pub const VERSION: u64 = 3;
 
 /// The key that says a file is a controller file, and which version.
@@ -351,10 +350,10 @@ impl ControllerFile {
                 format!("does not say `\"{KEY}\": {VERSION}`, so it is not a controller file"),
             )
         })?;
-        if version == 0 || version > VERSION {
+        if version != VERSION {
             return Err(invalid(
                 path,
-                format!("is version {version}, and this build reads 1 to {VERSION}"),
+                format!("is version {version}, and this build reads version {VERSION} alone"),
             ));
         }
 

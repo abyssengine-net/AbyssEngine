@@ -160,4 +160,4 @@ The folder a game looks for add-ons in as it starts: `addons` beside its main pa
 public const int CurrentVersion = 1
 ```
 
-The version this build writes, and the newest it reads.
+The version this build writes and reads.

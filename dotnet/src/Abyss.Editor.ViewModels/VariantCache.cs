@@ -47,10 +47,7 @@ public sealed class VariantCache
     /// <summary>The record of what each shader's variants were compiled from, in the cache folder.</summary>
     public const string ManifestName = "shaders.json";
 
-    /// <summary>
-    /// The record this build writes: what was compiled, the variants themselves the game's list's.
-    /// Version 1 was the only list there was, so a game with no list yet is given one from it.
-    /// </summary>
+    /// <summary>The record this build writes and reads: what was compiled, the variants themselves the game's list's.</summary>
     private const int ManifestVersion = 2;
 
     private readonly SortedDictionary<string, List<CachedVariant>> _shaders = new(StringComparer.Ordinal);
@@ -264,13 +261,10 @@ public sealed class VariantCache
 
     private string Manifest => Path.Combine(Root, ManifestName);
 
-    /// <summary>
-    /// The game's list, and what the cache says of each variant in it; with no list yet, the
-    /// variants the cache collected before there was one, written into a list.
-    /// </summary>
+    /// <summary>The game's list, and what the cache says of each variant in it.</summary>
     private void Read()
     {
-        Dictionary<string, List<CachedVariant>> recorded = ReadManifest(out bool listing);
+        Dictionary<string, List<CachedVariant>> recorded = ReadManifest();
 
         if (Game.Length == 0)
         {
@@ -282,7 +276,6 @@ public sealed class VariantCache
             return;
         }
 
-        bool listed = File.Exists(ShaderVariantList.FileIn(Game));
         try
         {
             _listed = ShaderVariantList.Read(Game);
@@ -294,22 +287,6 @@ public sealed class VariantCache
             return;
         }
 
-        if (!listed && listing)
-        {
-            foreach ((string shader, List<CachedVariant> variants) in recorded)
-            {
-                foreach (CachedVariant variant in variants)
-                {
-                    _listed.Add(shader, variant.Switches);
-                }
-            }
-
-            if (!_listed.IsEmpty)
-            {
-                WriteList();
-            }
-        }
-
         foreach (string shader in _listed.Shaders)
         {
             Dictionary<string, CachedVariant> made = recorded.TryGetValue(shader, out List<CachedVariant>? known)
@@ -317,23 +294,12 @@ public sealed class VariantCache
                 : [];
             _shaders[shader] = [.. _listed.Of(shader).Select(switches => made.GetValueOrDefault(switches) ?? new CachedVariant(switches, string.Empty, default))];
         }
-
-        // The record of the version that was the only list, written again as this build's, so a
-        // list deleted from now on is not given back from it.
-        if (listing)
-        {
-            Write();
-        }
     }
 
-    /// <summary>
-    /// What the cache's record says was compiled, by shader; nothing for a record of another build's
-    /// or none. <paramref name="listing"/> says it is of the version that was the variants' only list.
-    /// </summary>
-    private Dictionary<string, List<CachedVariant>> ReadManifest(out bool listing)
+    /// <summary>What the cache's record says was compiled, by shader; nothing for a record of another build's or none.</summary>
+    private Dictionary<string, List<CachedVariant>> ReadManifest()
     {
         var recorded = new Dictionary<string, List<CachedVariant>>(StringComparer.Ordinal);
-        listing = false;
         if (!File.Exists(Manifest))
         {
             return recorded;
@@ -344,14 +310,12 @@ public sealed class VariantCache
             using JsonDocument read = JsonDocument.Parse(File.ReadAllBytes(Manifest));
             JsonElement root = read.RootElement;
 
-            if (!root.TryGetProperty("version", out JsonElement version) || version.GetInt32() is not (1 or ManifestVersion)
+            if (!root.TryGetProperty("version", out JsonElement version) || version.GetInt32() != ManifestVersion
                 || !root.TryGetProperty("shaders", out JsonElement shaders))
             {
                 // Another build's record: the variants are compiled again, which is what a cache is for.
                 return recorded;
             }
-
-            listing = version.GetInt32() == 1;
 
             foreach (JsonProperty shader in shaders.EnumerateObject())
             {

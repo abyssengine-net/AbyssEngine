@@ -46,4 +46,4 @@ The file of settings whose bytes are `bytes`: every field, in the order the stru
 public const int CurrentVersion = 1
 ```
 
-The version of the file this build writes, and the newest it reads.
+The version of the file this build writes and reads.

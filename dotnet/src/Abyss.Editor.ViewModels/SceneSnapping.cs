@@ -83,7 +83,7 @@ public sealed class SceneSnapping
     /// <summary>What it is called in a game's folder: <c>settings/snapping.json</c>.</summary>
     public const string PathName = BuildSettings.FolderName + "/" + FileName;
 
-    /// <summary>The version of the file this build writes, and the newest it reads.</summary>
+    /// <summary>The version of the file this build writes and reads.</summary>
     public const int CurrentVersion = 1;
 
     private static readonly JsonWriterOptions Options = new() { Indented = true, NewLine = "\n" };

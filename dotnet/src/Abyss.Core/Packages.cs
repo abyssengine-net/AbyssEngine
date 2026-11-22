@@ -94,7 +94,7 @@ public sealed record PackageAuthor(string Name, string? Url = null, string? Emai
 /// </remarks>
 public sealed class PackageManifest
 {
-    /// <summary>The version of the file this build writes, and the newest it reads.</summary>
+    /// <summary>The version of the file this build writes and reads.</summary>
     public const int CurrentVersion = 1;
 
     /// <summary>The file's name, at the top of a package's folder.</summary>
@@ -195,9 +195,9 @@ public sealed class PackageManifest
                 throw new FormatException("it does not say it is a package's (\"abyssPackage\")");
             }
 
-            if (!marker.TryGetInt32(out int number) || number < 1 || number > CurrentVersion)
+            if (!marker.TryGetInt32(out int number) || number != CurrentVersion)
             {
-                throw new FormatException($"it is version {marker.GetRawText()}, and this build reads up to {CurrentVersion}");
+                throw new FormatException($"it is version {marker.GetRawText()}, and this build reads version {CurrentVersion} alone");
             }
 
             string id = JsonFiles.StringOrNull(root, "id") ?? throw new FormatException("it gives no \"id\"");

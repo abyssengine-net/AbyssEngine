@@ -15,10 +15,10 @@ public readonly record struct PackStamp(AssetGuid Game, AssetGuid Pack, string G
     /// <summary>What it is called in a pack.</summary>
     public const string Name = "#stamp";
 
-    /// <summary>The version this build writes, and the newest it reads.</summary>
+    /// <summary>The version this build writes and reads.</summary>
     public const int CurrentVersion = 1;
 
-    /// <summary>A pack's stamp; null for one no build stamped — written by hand, or by an engine from before stamps.</summary>
+    /// <summary>A pack's stamp; null for one no build stamped, such as one written by hand.</summary>
     public static PackStamp? Of(Pack pack)
     {
         ArgumentNullException.ThrowIfNull(pack);
@@ -138,7 +138,7 @@ public sealed class AddOnList
     /// </summary>
     public const string FolderName = "addons";
 
-    /// <summary>The version this build writes, and the newest it reads.</summary>
+    /// <summary>The version this build writes and reads.</summary>
     public const int CurrentVersion = 1;
 
     /// <summary>The add-ons of a game, in the order its groups are listed.</summary>

@@ -115,7 +115,7 @@ public sealed class MaterialFileTests : IDisposable
     public void AMaterialFileIsLoadedByItsPath()
     {
         using World world = Project();
-        Write("red.mat", """{ "abyssMaterial": 1, "values": { "base_color": [1, 0, 0, 1], "metallic": 0.5 } }""");
+        Write("red.mat", """{ "abyssMaterial": 2, "values": { "base_color": [1, 0, 0, 1], "metallic": 0.5 } }""");
 
         MaterialId red = world.LoadMaterial("materials/red.mat");
         MaterialSpec spec = world.SpecOf(red);
@@ -126,7 +126,7 @@ public sealed class MaterialFileTests : IDisposable
         Assert.Equal(AssetState.Loaded, world.StateOf(red));
         Assert.Equal(red, world.LoadMaterial("materials/red.mat"));
 
-        Write("bad.mat", """{ "abyssMaterial": 1, "values": { "metallic": "shiny" } }""");
+        Write("bad.mat", """{ "abyssMaterial": 2, "values": { "metallic": "shiny" } }""");
         AbyssException refused = Assert.Throws<AbyssException>(() => world.LoadMaterial("materials/bad.mat"));
         Assert.Contains("`materials/bad.mat` gives `metallic`", refused.Message, StringComparison.Ordinal);
     }
@@ -139,7 +139,7 @@ public sealed class MaterialFileTests : IDisposable
     public void AMaterialFileRunsTheShaderItNames()
     {
         using World world = Project();
-        Write("hot.mat", """{ "abyssMaterial": 1, "shader": "shaders/glow.wgsl", "values": { "tint": [1, 0.5, 0, 1] } }""");
+        Write("hot.mat", """{ "abyssMaterial": 2, "shader": "shaders/glow.wgsl", "values": { "tint": [1, 0.5, 0, 1] } }""");
 
         MaterialId hot = world.LoadMaterial("materials/hot.mat");
 
@@ -162,16 +162,16 @@ public sealed class MaterialFileTests : IDisposable
     public void AMaterialFileReadAgainChangesInPlace()
     {
         using World world = Project();
-        Write("red.mat", """{ "abyssMaterial": 1, "values": { "metallic": 0.25 } }""");
+        Write("red.mat", """{ "abyssMaterial": 2, "values": { "metallic": 0.25 } }""");
         MaterialId red = world.LoadMaterial("materials/red.mat");
 
-        Write("red.mat", """{ "abyssMaterial": 1, "values": { "metallic": 1 } }""");
+        Write("red.mat", """{ "abyssMaterial": 2, "values": { "metallic": 1 } }""");
         Assert.Equal(red, world.ReloadMaterial("materials/red.mat"));
         Assert.Equal(1f, world.SpecOf(red).Metallic);
 
         Assert.Null(world.ReloadMaterial("materials/blue.mat"));
 
-        Write("red.mat", "{ \"abyssMaterial\": 1, \"val");
+        Write("red.mat", "{ \"abyssMaterial\": 2, \"val");
         Assert.Throws<AbyssException>(() => world.ReloadMaterial("materials/red.mat"));
         Assert.Equal(1f, world.SpecOf(red).Metallic);
     }
@@ -188,7 +188,7 @@ public sealed class MaterialFileTests : IDisposable
         MaterialId red = world.LoadMaterial("materials/red.mat");
         ulong entity = DrawnWith(world, red);
 
-        Write("red.mat", """{ "abyssMaterial": 1, "shader": "shaders/glow.wgsl" }""");
+        Write("red.mat", """{ "abyssMaterial": 2, "shader": "shaders/glow.wgsl" }""");
         MaterialId shaded = Assert.NotNull(world.ReloadMaterial("materials/red.mat"));
 
         Assert.NotEqual(red, shaded);
@@ -205,7 +205,7 @@ public sealed class MaterialFileTests : IDisposable
     [Fact]
     public void ASceneNamesAMaterialFileByItsPath()
     {
-        Write("hot.mat", """{ "abyssMaterial": 1, "shader": "shaders/glow.wgsl", "values": { "speed": 4 } }""");
+        Write("hot.mat", """{ "abyssMaterial": 2, "shader": "shaders/glow.wgsl", "values": { "speed": 4 } }""");
         Write("red.mat", MaterialFiles.New);
         string json;
 
@@ -242,7 +242,7 @@ public sealed class MaterialFileTests : IDisposable
     [Fact]
     public void AMaterialFileRenamedIsKnownByItsNewName()
     {
-        Write("red.mat", """{ "abyssMaterial": 1, "values": { "base_color": [1, 0, 0, 1] } }""");
+        Write("red.mat", """{ "abyssMaterial": 2, "values": { "base_color": [1, 0, 0, 1] } }""");
         using World world = Project();
         MaterialId red = world.LoadMaterial("materials/red.mat");
         ulong drawn = DrawnWith(world, red);

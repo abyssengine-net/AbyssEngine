@@ -42,7 +42,7 @@ public sealed class LocalizationSettings
     /// <summary>What it is called in a game's folder and in its pack: <c>settings/localization.json</c>.</summary>
     public const string PathName = BuildSettings.FolderName + "/" + FileName;
 
-    /// <summary>The version of the file this build writes, and the newest it reads.</summary>
+    /// <summary>The version of the file this build writes and reads.</summary>
     public const int CurrentVersion = 1;
 
     /// <summary>Whether the game is localized; false keeps the languages, unused.</summary>

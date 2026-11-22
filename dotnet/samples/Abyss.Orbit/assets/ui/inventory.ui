@@ -1,5 +1,5 @@
 {
-  "abyssScene": 9,
+  "abyssScene": 14,
   "ui": {
     "class": "Inventory"
   },
@@ -23,9 +23,7 @@
             "Px": 24.0
           }
         },
-        "UiClasses": {
-          "0": "screen"
-        },
+        "UiClasses": "screen",
         "UiStyleSheets": {
           "sheets": [
             {
@@ -41,12 +39,8 @@
       "name": "Title",
       "parent": 0,
       "components": {
-        "Text": {
-          "0": "Inventory"
-        },
-        "UiClasses": {
-          "0": "title"
-        }
+        "Text": "Inventory",
+        "UiClasses": "title"
       }
     },
     {
@@ -55,9 +49,7 @@
       "parent": 0,
       "components": {
         "Node": {},
-        "UiClasses": {
-          "0": "cards"
-        }
+        "UiClasses": "cards"
       }
     },
     {
@@ -66,9 +58,7 @@
       "parent": 0,
       "components": {
         "Node": {},
-        "UiClasses": {
-          "0": "buttons"
-        }
+        "UiClasses": "buttons"
       }
     },
     {
@@ -78,9 +68,7 @@
       "components": {
         "Node": {},
         "Button": {},
-        "UiClasses": {
-          "0": "button"
-        }
+        "UiClasses": "button"
       }
     },
     {
@@ -88,12 +76,8 @@
       "name": "Add Label",
       "parent": 4,
       "components": {
-        "Text": {
-          "0": "Add"
-        },
-        "UiClasses": {
-          "0": "button-label"
-        }
+        "Text": "Add",
+        "UiClasses": "button-label"
       }
     },
     {
@@ -103,9 +87,7 @@
       "components": {
         "Node": {},
         "Button": {},
-        "UiClasses": {
-          "0": "button"
-        }
+        "UiClasses": "button"
       }
     },
     {
@@ -113,12 +95,8 @@
       "name": "Clear Label",
       "parent": 6,
       "components": {
-        "Text": {
-          "0": "Clear"
-        },
-        "UiClasses": {
-          "0": "button-label"
-        }
+        "Text": "Clear",
+        "UiClasses": "button-label"
       }
     },
     {
@@ -126,12 +104,8 @@
       "name": "Hint",
       "parent": 0,
       "components": {
-        "Text": {
-          "0": "Click a card to pick it; its × takes it away."
-        },
-        "UiClasses": {
-          "0": "hint"
-        }
+        "Text": "Click a card to pick it; its × takes it away.",
+        "UiClasses": "hint"
       }
     }
   ]

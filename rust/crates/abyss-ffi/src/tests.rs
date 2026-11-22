@@ -3829,7 +3829,7 @@ fn a_material_file_crosses_the_abi() {
     let _ = std::fs::remove_dir_all(&root);
     std::fs::create_dir_all(root.join("assets")).expect("a temp directory");
     let red = root.join("assets").join("red.mat");
-    std::fs::write(&red, r#"{ "abyssMaterial": 1, "values": { "metallic": 0.25 } }"#)
+    std::fs::write(&red, r#"{ "abyssMaterial": 2, "values": { "metallic": 0.25 } }"#)
         .expect("the fixture");
     let assets = std::ffi::CString::new(root.join("assets").to_str().unwrap()).unwrap();
 
@@ -3853,7 +3853,7 @@ fn a_material_file_crosses_the_abi() {
         let text = CStr::from_bytes_with_nul(&text).unwrap().to_str().unwrap();
         assert!(text.contains("\"metallic\": 0.25"), "{text}");
 
-        std::fs::write(&red, r#"{ "abyssMaterial": 1, "values": { "metallic": 1 } }"#)
+        std::fs::write(&red, r#"{ "abyssMaterial": 2, "values": { "metallic": 1 } }"#)
             .expect("the fixture");
         let mut now = 0;
         assert_eq!(abyss_material_reload(world, c"red.mat".as_ptr(), &mut now), ABYSS_OK);
@@ -4132,7 +4132,7 @@ fn a_sprite_sheet_crosses_the_abi() {
         // A clip file showing it, read again and packed.
         std::fs::write(
                 root.join("assets/sprites/spin.anim"),
-                r#"{ "abyssClip": 1, "frames": [ { "time": 0, "image": "sprites/two.png", "slice": "0000000000000001" } ] }"#,
+                r#"{ "abyssClip": 2, "frames": [ { "time": 0, "image": "sprites/two.png", "slice": "0000000000000001" } ] }"#,
             )
             .expect("the clip");
         let mut clip = 0;

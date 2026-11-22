@@ -33,10 +33,7 @@ public partial struct Bouncing
     public float Height;
 }
 
-/// <summary>
-/// A game's component, named in full as a game's is: a scene written while it was named by its
-/// struct's name alone names it <c>Hover</c>.
-/// </summary>
+/// <summary>A game's component, named in full as a game's is.</summary>
 [AbyssComponent(Name = "Acme.Game.Hover")]
 [StructLayout(LayoutKind.Sequential)]
 public partial struct Hover
@@ -102,34 +99,35 @@ public sealed class ComponentRenameTests
     }
 
     /// <summary>
-    /// A component named in full was named by its struct's name before, and a scene written then
-    /// is read into it and saved names it in full; a component named its struct's name was called
-    /// nothing else.
+    /// A component named in full is found by that name and by no part of it: a scene naming it by
+    /// its struct's name alone names nothing this world has, and is told so.
     /// </summary>
     [Fact]
-    public void AComponentNamedInFullIsFoundByItsStructsName()
+    public void AComponentNamedInFullIsNotFoundByItsStructsName()
     {
         using World world = World.Create();
         ComponentType<Hover> hover = Hover.Register(world);
-        Bobbing.Register(world);
 
-        Assert.Equal([hover.Id], world.ComponentsFormerlyNamed("Hover"));
-        Assert.Empty(world.ComponentsFormerlyNamed("Acme.Game.Hover"));
+        Assert.Empty(world.ComponentsFormerlyNamed("Hover"));
         Assert.Empty(world.ComponentsFormerlyNamed("Game.Hover"));
 
-        var document = new SceneDocument();
-        document.Entities.Add(new SceneEntity
+        static SceneDocument Naming(string component)
         {
-            Components = [new SceneComponent { Name = "Hover", Fields = [new SceneField("Height", [0.5])] }],
-        });
-        SceneLoad load = SceneFile.Apply(world, document);
-        ulong entity = Assert.Single(load.Entities);
+            var document = new SceneDocument();
+            document.Entities.Add(new SceneEntity
+            {
+                Components = [new SceneComponent { Name = component, Fields = [new SceneField("Height", [0.5])] }],
+            });
+            return document;
+        }
 
-        Assert.Empty(load.Notes);
-        Assert.Equal(0.5f, Read(world, hover, entity).Height);
-        SceneEntity written = Assert.Single(SceneFile.Capture(world, [entity]).Document.Entities);
-        Assert.Contains(written.Components, component => component.Name == "Acme.Game.Hover");
-        Assert.DoesNotContain(written.Components, component => component.Name == "Hover");
+        SceneLoad full = SceneFile.Apply(world, Naming("Acme.Game.Hover"));
+        Assert.Empty(full.Notes);
+        Assert.Equal(0.5f, Read(world, hover, Assert.Single(full.Entities)).Height);
+
+        SceneLoad bare = SceneFile.Apply(world, Naming("Hover"));
+        Assert.DoesNotContain(hover.Id, world.ComponentsOf(Assert.Single(bare.Entities)));
+        Assert.Contains(bare.Notes, note => note.Contains("Hover", StringComparison.Ordinal));
     }
 
     /// <summary>

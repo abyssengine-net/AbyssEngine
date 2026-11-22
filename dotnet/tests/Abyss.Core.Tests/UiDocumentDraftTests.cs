@@ -12,16 +12,16 @@ public sealed class UiDocumentDraftTests : IDisposable
 {
     private const string Menu = """
         {
-          "abyssScene": 9,
+          "abyssScene": 14,
           "ui": { "class": "Settings" },
           "assets": [],
           "entities": [
             { "id": 1, "name": "Screen", "components": { "Node": { "width": { "Percent": 100.0 }, "height": { "Percent": 100.0 }, "flex_direction": "Column" }, "UiStyleSheets": { "sheets": [ { "css": "ui/menu.css" } ] } } },
-            { "id": 2, "name": "Title", "parent": 0, "components": { "Text": { "0": "Settings" }, "TextFont": { "font_size": { "Px": 48.0 } } } },
-            { "id": 3, "name": "Resume", "parent": 0, "components": { "Node": { "width": { "Px": 120.0 }, "height": { "Px": 30.0 } }, "Button": {}, "UiClasses": { "0": "button" }, "UiFocusFirst": {}, "UiNavigation": { "down": "Music" } } },
-            { "id": 4, "name": "Label", "parent": 2, "components": { "Text": { "0": "Resume" } } },
+            { "id": 2, "name": "Title", "parent": 0, "components": { "Text": "Settings", "TextFont": { "font_size": { "Px": 48.0 } } } },
+            { "id": 3, "name": "Resume", "parent": 0, "components": { "Node": { "width": { "Px": 120.0 }, "height": { "Px": 30.0 } }, "Button": {}, "UiClasses": "button", "UiFocusFirst": {}, "UiNavigation": { "down": "Music" } } },
+            { "id": 4, "name": "Label", "parent": 2, "components": { "Text": "Resume" } },
             { "id": 5, "name": "Music", "parent": 0, "components": { "Node": { "width": { "Px": 40.0 }, "height": { "Px": 20.0 } }, "Checkbox": {} } },
-            { "id": 6, "name": "Volume", "parent": 0, "components": { "Node": { "width": { "Px": 200.0 }, "height": { "Px": 20.0 } }, "Slider": {}, "SliderValue": { "0": 0.5 }, "SliderStep": { "0": 0.1 } } },
+            { "id": 6, "name": "Volume", "parent": 0, "components": { "Node": { "width": { "Px": 200.0 }, "height": { "Px": 20.0 } }, "Slider": {}, "SliderValue": 0.5, "SliderStep": 0.1 } },
             { "id": 7, "name": "Name", "parent": 0, "components": { "Node": { "width": { "Px": 200.0 }, "height": { "Px": 30.0 } }, "UiTextField": { "value": "Wanderer", "max_characters": 16 } } }
           ]
         }
@@ -109,7 +109,7 @@ public sealed class UiDocumentDraftTests : IDisposable
         Assert.All(kinds, kind => Assert.True(kind.HasFlag(EntityKind.Draft)));
 
         SceneDocument more = SceneJson.Parse("""
-            { "abyssScene": 9, "assets": [], "entities": [ { "id": 9, "name": "More", "components": { "Node": {} } } ] }
+            { "abyssScene": 14, "assets": [], "entities": [ { "id": 9, "name": "More", "components": { "Node": {} } } ] }
             """);
         SceneFile.Apply(world, more, scene, AssetDatabase.Empty, PrefabSource.None);
         Assert.Equal(8, KindsIn(world, scene).Count(kind => kind.HasFlag(EntityKind.Draft)));
@@ -149,17 +149,17 @@ public sealed class UiDocumentDraftTests : IDisposable
         using World world = Editor();
         const string cardGuid = "0a1b2c3d4e5f40718293a4b5c6d7e8f9";
         const string badgeGuid = "f9e8d7c6b5a440393827160504030201";
-        Written("badge.ui", """{ "abyssScene": 9, "entities": [ { "id": 31, "name": "Badge", "components": { "Text": { "0": "New" } } } ] }""");
+        Written("badge.ui", """{ "abyssScene": 14, "entities": [ { "id": 31, "name": "Badge", "components": { "Text": "New" } } ] }""");
         Written("badge.ui.abyss", $$"""{ "version": 3, "guid": "{{badgeGuid}}" }""");
         string card = Written("card.ui", Card("card"));
         Written("card.ui.abyss", $$"""{ "version": 3, "guid": "{{cardGuid}}" }""");
         string path = Written("shelf.ui", $$"""
             {
-              "abyssScene": 9,
+              "abyssScene": 14,
               "assets": [ { "name": "card", "kind": "prefab", "path": "ui/card.ui", "guid": "{{cardGuid}}" } ],
               "entities": [
                 { "id": 1, "name": "Shelf", "components": { "Node": {} } },
-                { "id": 2, "name": "Left", "parent": 0, "prefab": "card", "overrides": [ { "id": 22, "components": { "Text": { "0": "Sword" } } } ] }
+                { "id": 2, "name": "Left", "parent": 0, "prefab": "card", "overrides": [ { "id": 22, "components": { "Text": "Sword" } } ] }
               ]
             }
             """);
@@ -183,7 +183,7 @@ public sealed class UiDocumentDraftTests : IDisposable
         string written = Saved(built, scene);
         Assert.Equal(
             """{components:{Node:{}},id:1,name:"Shelf"}""" + "\n" +
-            """{id:2,name:"Left",overrides:[{components:{Text:{0:"Shield"}},id:22}],parent:0,prefab:"card"}""",
+            """{id:2,name:"Left",overrides:[{components:{Text:"Shield"},id:22}],parent:0,prefab:"card"}""",
             written);
 
         // The template's file written: opened again, the instance is what it says now, and what the
@@ -198,12 +198,12 @@ public sealed class UiDocumentDraftTests : IDisposable
 
         static string Card(string classes) => $$"""
             {
-              "abyssScene": 9,
+              "abyssScene": 14,
               "ui": { "class": "Card" },
               "assets": [ { "name": "badge", "kind": "prefab", "path": "ui/badge.ui", "guid": "{{badgeGuid}}" } ],
               "entities": [
-                { "id": 21, "name": "Card", "components": { "Node": {}, "UiClasses": { "0": "{{classes}}" } } },
-                { "id": 22, "name": "Name", "parent": 0, "components": { "Text": { "0": "Card" } } },
+                { "id": 21, "name": "Card", "components": { "Node": {}, "UiClasses": "{{classes}}" } },
+                { "id": 22, "name": "Name", "parent": 0, "components": { "Text": "Card" } },
                 { "id": 23, "name": "Badge", "parent": 0, "prefab": "badge" }
               ]
             }

@@ -24,7 +24,7 @@ public static class NavMeshFile
     /// <summary>The ending of a navmesh's file.</summary>
     public const string Extension = ".abynav";
 
-    /// <summary>The version of the file this build writes, and the newest it reads.</summary>
+    /// <summary>The version of the file this build writes and reads.</summary>
     public const int CurrentVersion = 2;
 
     private static ReadOnlySpan<byte> Magic => "ABYNAV"u8;
@@ -59,14 +59,9 @@ public static class NavMeshFile
         }
 
         int version = BinaryPrimitives.ReadUInt16LittleEndian(file[Magic.Length..]);
-        if (version == 1)
+        if (version != CurrentVersion)
         {
-            throw new InvalidDataException("It is a navmesh's file of version 1, from before navmeshes were cut into tiles: bake it again.");
-        }
-
-        if (version < 1 || version > CurrentVersion)
-        {
-            throw new InvalidDataException($"It is a navmesh's file of version {version}, and this build reads up to {CurrentVersion}: bake it again.");
+            throw new InvalidDataException($"It is a navmesh's file of version {version}, and this build reads version {CurrentVersion} alone: bake it again.");
         }
 
         int recast = BinaryPrimitives.ReadUInt16LittleEndian(file[(Magic.Length + 2)..]);

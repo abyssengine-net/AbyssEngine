@@ -73,7 +73,7 @@ public sealed class LocalizedAssetTests : IDisposable
     [InlineData("not json", "not a localized asset")]
     [InlineData("""{ "languages": {} }""", "names no default")]
     [InlineData("""{ "default": "" }""", "names no default")]
-    [InlineData("""{ "abyssLocalized": 2, "default": "a.png" }""", "this build reads up to 1")]
+    [InlineData("""{ "abyssLocalized": 2, "default": "a.png" }""", "this build reads version 1 alone")]
     [InlineData("""{ "default": "a.png", "languages": { "ru": "" } }""", "\"ru\" names no file")]
     [InlineData("""[ 1 ]""", "not an object")]
     public void WhatIsNotALocalizedAssetIsRefused(string text, string said)
