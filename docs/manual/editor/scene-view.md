@@ -66,7 +66,7 @@ In the 2D view, these commands keep depth and rotation.
 | Click empty space | Clears the selection. |
 | Drag from empty space | Selects everything visible in the rectangle. Hold Shift to add or Ctrl to remove. Escape cancels. |
 
-You can select only what's drawn. Hidden entities and the back of a one-sided surface can't be selected, and a sprite counts only where its image shows.
+You can select only what's drawn. Hidden entities and the back of a one-sided surface can't be selected, a sprite counts only where its image shows, and a tilemap only where it has a tile.
 
 While the Scene view has focus, these keys act on the selection as they do in the Hierarchy:
 

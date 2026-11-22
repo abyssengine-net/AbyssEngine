@@ -283,10 +283,15 @@ impl DrawKey {
     }
 }
 
-/// The key `entity`'s sprite is drawn by, by the world's list of layers — Default alone where it
-/// has none — or `None` for an entity with no sprite or no world transform.
+/// The key `entity` is drawn by among sprites — a sprite, or a square of a Tilemap's tiles, which
+/// carries its Tilemap's layer and order — by the world's list of layers, Default alone where it has
+/// none; or `None` for an entity that is neither, or has no world transform.
 pub fn draw_key(world: &World, entity: Entity) -> Option<DrawKey> {
-    world.get::<Sprite>(entity)?;
+    if world.get::<Sprite>(entity).is_none()
+        && world.get::<crate::tilemap::TileChunk>(entity).is_none()
+    {
+        return None;
+    }
     let transform = world.get::<GlobalTransform>(entity)?;
     let order = world.get::<SortingOrder>(entity).copied().unwrap_or_default();
     Some(match world.get_resource::<SortingLayers>() {

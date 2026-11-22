@@ -35,6 +35,11 @@
 //! [`crate::sprite::draw_order`]) — and the nearer of two drawn in one place. Meshes come nearest
 //! first.
 //!
+//! **A Tilemap is hit where it has a tile** (`crate::tilemap`): each square of its tiles is a mesh on
+//! an entity of the engine's, which the hierarchy leaves out, and a ray meeting one is reported as
+//! the Tilemap, once, wherever it meets it. It comes among the sprites by the Tilemap's sorting
+//! layer and order, as it is drawn; shown or not as the Tilemap is.
+//!
 //! **A panel in the world is hit as itself** (`crate::ui::panel`): the engine's surface showing its
 //! picture, which the hierarchy leaves out, is reported as the panel it shows — a quad from the front
 //! alone, which is all it draws, and a flat one, drawn among the sprites through a 2D camera, where
@@ -160,6 +165,15 @@ pub fn cast_ray(world: &mut World, origin: Vec3, direction: Vec3) -> Vec<RayHit>
             With<crate::parallax::ParallaxCopy>,
         )>,
     )>();
+    // A Tilemap's squares of tiles, drawn among the sprites.
+    let mut tiles = world.query::<(
+        Entity,
+        &crate::tilemap::TileChunk,
+        &bevy_mesh::Mesh2d,
+        &GlobalTransform,
+        Option<&RenderLayers>,
+        Option<&Aabb>,
+    )>();
     // A flat panel's surface, drawn among the sprites through a 2D camera.
     let mut flats = world.query_filtered::<(
         Entity,
@@ -216,6 +230,31 @@ pub fn cast_ray(world: &mut World, origin: Vec3, direction: Vec3) -> Vec<RayHit>
         {
             let picked = copy.map_or(entity, |copy| copy.of);
             let hit = RayHit { entity: picked.to_bits(), distance, point: point.to_array() };
+            let key = crate::sprite::draw_order(world, entity)
+                .unwrap_or_else(|| crate::sprite::DrawOrder::plain(transform.translation().z));
+            over.push((key, hit));
+        }
+    }
+
+    for (entity, chunk, mesh, transform, layers, bounds) in tiles.iter(world) {
+        let tilemap = chunk.tilemap.to_bits();
+        if !layers.unwrap_or(&unlayered).intersects(&seen)
+            || !shown(world, chunk.tilemap)
+            || over.iter().any(|(_, hit)| hit.entity == tilemap)
+        {
+            continue;
+        }
+
+        let Some(mesh) = meshes.and_then(|meshes| meshes.get(&mesh.0)) else {
+            continue;
+        };
+
+        // Both sides: Bevy's 2D mesh pipeline culls none (bevy_sprite_render 0.20.1,
+        // `src/mesh2d/mesh.rs:876`), and the tile material keeps it.
+        if let Some((distance, point)) =
+            hit_mesh(mesh, transform, bounds, origin, direction, Sides::Both)
+        {
+            let hit = RayHit { entity: tilemap, distance, point: point.to_array() };
             let key = crate::sprite::draw_order(world, entity)
                 .unwrap_or_else(|| crate::sprite::DrawOrder::plain(transform.translation().z));
             over.push((key, hit));
@@ -893,6 +932,65 @@ mod tests {
         ));
 
         assert_eq!(hit(&mut world, Vec3::new(200.0, 0.0, 0.0), FORWARD), [circle]);
+    }
+
+    /// A square of a Tilemap's tiles where `transform` puts the Tilemap: an entity of the engine's
+    /// carrying a 2D mesh of two tiles side by side, from (0, 0) to (2, 1), as `crate::tilemap`
+    /// makes one.
+    fn tiles(world: &mut World, tilemap: Entity, transform: Transform) -> Entity {
+        let mut mesh =
+            Mesh::new(PrimitiveTopology::TriangleList, bevy_asset::RenderAssetUsages::default());
+        mesh.insert_attribute(
+            Mesh::ATTRIBUTE_POSITION,
+            vec![[0.0f32, 0.0, 0.0], [2.0, 0.0, 0.0], [2.0, 1.0, 0.0], [0.0, 1.0, 0.0]],
+        );
+        mesh.insert_indices(bevy_mesh::Indices::U32(vec![0, 1, 2, 0, 2, 3]));
+        let handle = world.resource_mut::<Assets<Mesh>>().add(mesh);
+        world
+            .spawn((
+                crate::tilemap::TileChunk { tilemap, place: bevy_math::IVec2::ZERO },
+                bevy_mesh::Mesh2d(handle),
+                GlobalTransform::from(transform),
+                crate::engine::EngineOwned,
+            ))
+            .id()
+    }
+
+    /// A Tilemap is hit where it has a tile, as itself rather than its square's entity, once
+    /// however many of its squares a ray meets, and among the sprites by its sorting layer and order:
+    /// over a sprite of a lower order and under one of a higher; passed through where it has no tile,
+    /// and while it is hidden.
+    #[test]
+    fn a_tilemap_is_hit_where_it_has_a_tile_among_the_sprites() {
+        use crate::sprite::SortingOrder;
+
+        let mut world = world();
+        let tilemap = world.spawn(GlobalTransform::from(at(0.0, 0.0, -10.0))).id();
+        let square = tiles(&mut world, tilemap, at(0.0, 0.0, -10.0));
+        let circle = sprite(&mut world, at(0.0, 0.0, -10.0));
+        world.entity_mut(square).insert(SortingOrder { layer: 0, order: 1 });
+
+        let on_a_tile = Vec3::new(0.5, 0.5, 0.0);
+        let hits = cast_ray(&mut world, on_a_tile, FORWARD);
+        assert_eq!(
+            hits.iter().map(|hit| Entity::from_bits(hit.entity)).collect::<Vec<_>>(),
+            [tilemap, circle],
+            "a higher order over"
+        );
+        assert!(near(hits[0].distance, 10.0, 1e-4), "{hits:?}");
+        assert_eq!(hits[0].point, [0.5, 0.5, -10.0]);
+
+        world.entity_mut(circle).insert(SortingOrder { layer: 0, order: 2 });
+        assert_eq!(hit(&mut world, on_a_tile, FORWARD), [circle, tilemap], "a lower order under");
+
+        let again = tiles(&mut world, tilemap, at(0.0, 0.0, -10.0));
+        world.entity_mut(again).insert(SortingOrder { layer: 0, order: 1 });
+        assert_eq!(hit(&mut world, on_a_tile, FORWARD), [circle, tilemap], "once");
+
+        assert_eq!(hit(&mut world, Vec3::new(3.5, 0.5, 0.0), FORWARD), [circle], "no tile there");
+
+        world.entity_mut(tilemap).insert(Visibility::Hidden);
+        assert_eq!(hit(&mut world, on_a_tile, FORWARD), [circle], "hidden");
     }
 
     /// A sprite on a later sorting layer is drawn over one on an earlier, and comes first however

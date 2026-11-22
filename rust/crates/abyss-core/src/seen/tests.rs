@@ -451,3 +451,33 @@ fn a_sprite_is_seen_over_what_it_is_drawn_over() {
     world.entity_mut(front).insert(Visibility::Hidden);
     assert_eq!(seen(&mut world, (95.0, 95.0), (105.0, 105.0)), [back], "hidden, it hides nothing");
 }
+
+/// A Tilemap is seen where its tiles are, as the Tilemap rather than its squares' entities, once
+/// however many of its squares a rectangle sees; not by a rectangle beside its tiles, nor while it
+/// is hidden.
+#[test]
+fn a_tilemap_is_seen_where_its_tiles_are() {
+    let mut world = world();
+    let tilemap = world.spawn(GlobalTransform::from(at(0.0, 0.0, -10.0))).id();
+    for _ in 0..2 {
+        let mut tiles = Mesh::new(PrimitiveTopology::TriangleList, RenderAssetUsages::default());
+        tiles.insert_attribute(
+            Mesh::ATTRIBUTE_POSITION,
+            vec![[0.0f32, 0.0, 0.0], [2.0, 0.0, 0.0], [2.0, 1.0, 0.0], [0.0, 1.0, 0.0]],
+        );
+        tiles.insert_indices(Indices::U32(vec![0, 1, 2, 0, 2, 3]));
+        let handle = mesh(&mut world, tiles);
+        world.spawn((
+            crate::tilemap::TileChunk { tilemap, place: bevy_math::IVec2::ZERO },
+            bevy_mesh::Mesh2d(handle),
+            GlobalTransform::from(at(0.0, 0.0, -10.0)),
+            crate::engine::EngineOwned,
+        ));
+    }
+
+    assert_eq!(seen(&mut world, (0.0, 0.0), (200.0, 200.0)), [tilemap], "once, as the Tilemap");
+    assert!(seen(&mut world, (10.0, 10.0), (40.0, 40.0)).is_empty(), "beside its tiles");
+
+    world.entity_mut(tilemap).insert(Visibility::Hidden);
+    assert!(seen(&mut world, (0.0, 0.0), (200.0, 200.0)).is_empty(), "hidden");
+}
