@@ -457,11 +457,12 @@ impl<S: Subscriber> Layer<S> for Keep {
         let mut text = Text::default();
         event.record(&mut text);
 
-        // And to the session's file, where one is begun (`crate::session`); not while the ring is
-        // held, so the two locks are never held together.
+        // And to the session's file, where one is begun (`crate::session`): after the ring, which a
+        // session beginning reads what was said before it from, and not while the ring is held, so
+        // the two locks are never held together.
         let (severity, unix_ms, message) = (Severity::of(metadata.level()), now(), text.finish());
+        ring().push(severity, metadata.target(), message.clone(), unix_ms);
         crate::session::append(severity, metadata.target(), &message, unix_ms);
-        ring().push(severity, metadata.target(), message, unix_ms);
     }
 }
 

@@ -212,6 +212,28 @@ fn a_panic_waits_for_a_line_another_thread_writes() {
     let _ = fs::remove_dir_all(&folder);
 }
 
+/// A session begun after the process has said things writes them first, as far as the log's ring
+/// holds them, so a game that begins it once it knows its player's folder has its whole run.
+#[test]
+fn a_session_begun_late_writes_what_was_said_before_it() {
+    let _turn = turn();
+    let folder = folder("late");
+    crate::log::write(Severity::Info, "player", "the window opened before the session");
+
+    begin(&folder, "player", "0.7.0", KEEP).unwrap();
+    let log = log_path().unwrap();
+    crate::log::write(Severity::Info, "player", "the scene opened after it");
+    flush();
+    let text = read(&log);
+    end();
+
+    let before = text.find(" INFO  player: the window opened before the session\n");
+    let after = text.find(" INFO  player: the scene opened after it\n");
+    assert!(text.starts_with("0.7.0 on "), "{text}");
+    assert!(before.is_some() && after.is_some() && before < after, "{text}");
+    let _ = fs::remove_dir_all(&folder);
+}
+
 /// A log stops at its limit, saying so, and writes nothing after.
 #[test]
 fn a_log_stops_at_its_limit() {

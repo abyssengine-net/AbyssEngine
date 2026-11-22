@@ -153,7 +153,8 @@ pub fn begin(folder: &Path, name: &str, version: &str, keep: usize) -> io::Resul
 
     prune(folder, name, keep.max(1), &gone, &path);
 
-    *open() = Some(Open {
+    let mut held = open();
+    *held = Some(Open {
         log,
         path,
         written: header.len() as u64,
@@ -166,6 +167,26 @@ pub fn begin(folder: &Path, name: &str, version: &str, keep: usize) -> io::Resul
     });
     FROZE_SINCE.store(0, Ordering::Relaxed);
     ACTIVE.store(true, Ordering::Release);
+
+    // What the process said before, as far as the log's ring still holds it: a game begins its
+    // session only once it knows its player's folder, after its window and renderer said what they
+    // are. Read after the session is on, and every entry goes to the ring before the session, so a
+    // line said meanwhile is written twice at worst, never not at all; one written meanwhile waits
+    // for these, held here.
+    let mut after = 0;
+    let mut earlier = Vec::new();
+    while let Some(entry) = crate::log::read_after(after, |entry, _| entry.clone()) {
+        after = entry.sequence;
+        earlier.push(entry);
+    }
+    for entry in earlier {
+        write_line(&mut held, entry.severity, &entry.target, &entry.message, entry.unix_ms);
+    }
+    if let Some(open) = held.as_mut() {
+        let _ = open.log.flush();
+        open.flushed = Instant::now();
+    }
+    drop(held);
     watch();
 
     ENDED.lock().unwrap_or_else(PoisonError::into_inner).clone_from(&gone);

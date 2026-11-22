@@ -270,21 +270,9 @@ public static class Player
         world.Display.Start(window.Fullscreen, window.VSync, applies: true);
         world.HoldWindowClose(true);
 
-        // Its log on disk as well, in the player's data folder, and an exception nothing caught written there before
-        // .NET ends the process: what a player sends the game's maker when it crashed. Not on a page, which has no
-        // files to keep it in.
-        if (!OperatingSystem.IsBrowser() && world.Preferences.Folder is { } data)
-        {
-            SessionLog.CatchUnhandled("game");
-            try
-            {
-                SessionLog.Begin(Path.Combine(data, LogsFolder), "player", $"{title} {player.Version}, AbyssEngine {EngineVersion.Current}");
-            }
-            catch (Abyss.Native.AbyssException refused)
-            {
-                Log.Write(LogSeverity.Warning, Source, $"the game's log is not kept on disk: {refused.Message}");
-            }
-        }
+        // An exception nothing caught written to the log before .NET ends the process, and to its file once the
+        // session below is begun.
+        SessionLog.CatchUnhandled("game");
 
         // Its packages, each a folder of its packages folder: a path in one is read from there.
         IReadOnlyList<InstalledPackage> packages = GamePackages.PutInto(world, start.Home, problem => Log.Write(LogSeverity.Warning, Source, problem));
@@ -412,6 +400,10 @@ public static class Player
         UseLayers(world, start);
         UseProjectSettings(world, start);
         UsePreferences(world, start, game, player.Company, title);
+
+        // Its log on disk as well, in the player's data folder, now that there is one, from the process's first line:
+        // what a player sends the game's maker when it crashed. Not on a page, which has no files to keep it in.
+        BeginSession(world, title, player.Version);
 
         // Its add-ons on the computer, once the player's folder is known, which those it downloaded
         // are kept in, as the list it has names them: the one it kept from its content address where
@@ -768,6 +760,27 @@ public static class Player
         catch (Abyss.Native.AbyssException nowhere)
         {
             Log.Write(LogSeverity.Warning, Source, $"the player's data has nowhere to be kept, so nothing of it is: {nowhere.Detail}");
+        }
+    }
+
+    /// <summary>
+    /// Begins the game's session in <c>logs</c> of the player's data folder (see <see cref="SessionLog"/>); nothing on a
+    /// page, or where the player's data has no folder, and a warning where the session cannot be begun.
+    /// </summary>
+    internal static void BeginSession(World world, string title, string version)
+    {
+        if (OperatingSystem.IsBrowser() || world.Preferences.Folder is not { } data)
+        {
+            return;
+        }
+
+        try
+        {
+            SessionLog.Begin(Path.Combine(data, LogsFolder), "player", $"{title} {version}, AbyssEngine {EngineVersion.Current}");
+        }
+        catch (Abyss.Native.AbyssException refused)
+        {
+            Log.Write(LogSeverity.Warning, Source, $"the game's log is not kept on disk: {refused.Message}");
         }
     }
 

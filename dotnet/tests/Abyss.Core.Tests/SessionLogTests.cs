@@ -69,6 +69,29 @@ public sealed class SessionLogTests : IDisposable
         Assert.Empty(SessionLog.Begin(_folder, "player", "Space Race 1.3, AbyssEngine 0.6.2"));
     }
 
+    /// <summary>
+    /// A built game's session is begun in <c>logs</c> of the player's data folder once there is one, its first line
+    /// the game's name and version, with what was said before it; with no folder yet, none is.
+    /// </summary>
+    [Fact]
+    public void AGamesSessionIsInThePlayersDataOnceThereIsSome()
+    {
+        using World world = World.Create();
+        Player.BeginSession(world, "Space Race", "1.3");
+        Assert.Null(SessionLog.Path);
+
+        string said = $"the window opened {Guid.NewGuid():N}";
+        Log.Write(LogSeverity.Info, "player", said);
+        world.Preferences.UseFolder(_folder);
+        Player.BeginSession(world, "Space Race", "1.3");
+
+        string path = Assert.IsType<string>(SessionLog.Path);
+        Assert.Equal(System.IO.Path.Combine(_folder, Player.LogsFolder), System.IO.Path.GetDirectoryName(path));
+        string written = Read(path);
+        Assert.StartsWith($"Space Race 1.3, AbyssEngine {EngineVersion.Current} on ", written, StringComparison.Ordinal);
+        Assert.Contains($"INFO  player: {said}", written, StringComparison.Ordinal);
+    }
+
     private static string Read(string path)
     {
         using var read = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
