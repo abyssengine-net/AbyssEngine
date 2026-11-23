@@ -9,7 +9,7 @@ The Hub's sidebar has two pages:
 - **Projects** lists your games, most recently opened first, with the engine version of each. **Open** starts that version's editor. **New Project** creates a game from a template. See [Your first project](first-project.md).
 - **Installs** lists the editors on your computer and the versions you can download. Each engine version is a separate editor, so you can keep several side by side.
 
-The Hub opens each project in the editor version its C# project file names, such as `<Project Sdk="AbyssEngine.Sdk/0.6.0" />`.
+The Hub opens each project in the editor version its C# project file names, such as `<Project Sdk="AbyssEngine.Sdk/0.7.0" />`.
 
 ## Download and install the Hub
 
@@ -47,7 +47,7 @@ The editor compiles your game, so your computer needs some developer tools. The 
 | Xcode Command Line Tools | Linking the executable | macOS |
 | `pkg-config`, `clang`, and the ALSA, udev, X11, xkbcommon and zlib development packages | Building for Linux | Linux |
 
-If a tool is missing or too old, the Hub shows a sheet such as **Abyss Engine 0.6.0 needs**, with the tools you have ticked:
+If a tool is missing or too old, the Hub shows a sheet such as **Abyss Engine 0.7.0 needs**, with the tools you have ticked:
 
 | Button | Description |
 | --- | --- |

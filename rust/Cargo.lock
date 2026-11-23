@@ -4,14 +4,14 @@ version = 4
 
 [[package]]
 name = "abyss-astcenc"
-version = "0.6.0"
+version = "0.7.0"
 dependencies = [
  "cc",
 ]
 
 [[package]]
 name = "abyss-bench"
-version = "0.6.0"
+version = "0.7.0"
 dependencies = [
  "abyss-core",
  "bevy_ecs",
@@ -20,14 +20,14 @@ dependencies = [
 
 [[package]]
 name = "abyss-box2d"
-version = "0.6.0"
+version = "0.7.0"
 dependencies = [
  "cc",
 ]
 
 [[package]]
 name = "abyss-core"
-version = "0.6.0"
+version = "0.7.0"
 dependencies = [
  "abyss-astcenc",
  "astc-decode",
@@ -127,7 +127,7 @@ dependencies = [
 
 [[package]]
 name = "abyss-ffi"
-version = "0.6.0"
+version = "0.7.0"
 dependencies = [
  "abyss-core",
  "abyss-macros",
@@ -148,14 +148,14 @@ dependencies = [
 
 [[package]]
 name = "abyss-jolt"
-version = "0.6.0"
+version = "0.7.0"
 dependencies = [
  "cc",
 ]
 
 [[package]]
 name = "abyss-macros"
-version = "0.6.0"
+version = "0.7.0"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -164,7 +164,7 @@ dependencies = [
 
 [[package]]
 name = "abyss-player"
-version = "0.6.0"
+version = "0.7.0"
 dependencies = [
  "abyss-core",
  "abyss-ffi",
@@ -174,7 +174,7 @@ dependencies = [
 
 [[package]]
 name = "abyss-recast"
-version = "0.6.0"
+version = "0.7.0"
 dependencies = [
  "cc",
 ]

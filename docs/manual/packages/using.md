@@ -90,7 +90,7 @@ Your game lists its packages in `settings/packages.json`. Keep it in version con
 {
   "abyssPackages": 1,
   "packages": {
-    "abyss.physics3d": { "version": "0.17.0", "from": "abyss" },
+    "abyss.physics3d": { "version": "0.18.0", "from": "abyss" },
     "acme.demo": { "version": "0.1.0", "from": "project" }
   }
 }

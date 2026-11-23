@@ -45,7 +45,7 @@ Your game names a package's files by its id. `acme.demo://models/rock.glb` is `p
   "engine": "^0.1",
   "category": "Art",
   "keywords": ["rocks", "noise"],
-  "dependencies": { "abyss.physics3d": "^0.16.0" },
+  "dependencies": { "abyss.physics3d": "^0.18.0" },
   "nuget": { "CommunityToolkit.HighPerformance": "8.4.0" }
 }
 ```

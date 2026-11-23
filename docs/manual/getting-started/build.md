@@ -371,7 +371,7 @@ dotnet publish SpaceRace.csproj -c Release -p:AbyssPlayer=true -p:AbyssPlayerOut
 Your project names the engine as an MSBuild SDK, with a version:
 
 ```xml
-<Project Sdk="AbyssEngine.Sdk/0.6.0" />
+<Project Sdk="AbyssEngine.Sdk/0.7.0" />
 ```
 
 Each editor carries its SDK version in its `sdk` folder. When the editor starts, it copies the SDK into `%LOCALAPPDATA%\AbyssEngine\Sdk` on Windows or `~/.local/share/AbyssEngine/Sdk` on Linux, and adds that folder to your NuGet sources as `AbyssEngine`. Then `dotnet build` and your code editor find it offline. A game builds with the version its project names, once that editor has run on the computer.
