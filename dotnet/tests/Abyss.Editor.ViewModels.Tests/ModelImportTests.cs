@@ -720,9 +720,9 @@ public sealed class ModelImportTests : IDisposable
         var built = new BuiltPrefabs();
         SceneLoad load = SceneFile.Apply(world, Instanced(database), world.CreateScene(), database, built.Reading(new PrefabFolder(database)));
         ulong placed = Assert.Single(load.Entities);
-        Assert.Equal("models/Materials/Stone.mat", world.PathOf(world.MeshOf(placed)!.Value.Material));
+        Assert.Equal("models/materials/Stone.mat", world.PathOf(world.MeshOf(placed)!.Value.Material));
 
-        Directory.Delete(Path.Combine(Assets, "models", "Materials"), recursive: true);
+        Directory.Delete(Path.Combine(Assets, "models", "materials"), recursive: true);
         foreach (string sidecar in Directory.GetFiles(Path.Combine(Assets, "models"), "Materials*" + AssetDatabase.Sidecar))
         {
             File.Delete(sidecar);
@@ -888,30 +888,30 @@ public sealed class ModelImportTests : IDisposable
 
         Assert.True(import.ExtractMaterials());
         AssetDatabase database = editor.Project.Database;
-        Assert.Equal(new RemappedMaterial(database.IdOf("models/Materials/Stone.mat"), "models/Materials/Stone.mat"), database.MaterialsOf(Pyramid).Of("Stone"));
+        Assert.Equal(new RemappedMaterial(database.IdOf("models/materials/Stone.mat"), "models/materials/Stone.mat"), database.MaterialsOf(Pyramid).Of("Stone"));
         Assert.False(import.Changed, "written at once");
 
-        using (JsonDocument stone = JsonDocument.Parse(File.ReadAllText(Path.Combine(Assets, "models", "Materials", "Stone.mat"))))
+        using (JsonDocument stone = JsonDocument.Parse(File.ReadAllText(Path.Combine(Assets, "models", "materials", "Stone.mat"))))
         {
             JsonElement root = stone.RootElement;
             Assert.Equal(("standard", 2), (root.GetProperty("shader").GetString(), root.GetProperty("abyssMaterial").GetInt32()));
             float[] color = [.. root.GetProperty("values").GetProperty("base_color").EnumerateArray().Select(value => value.GetSingle())];
             Assert.Equal([0.82f, 0.8f, 0.76f, 1f], color);
             Assert.Equal(0.75f, root.GetProperty("values").GetProperty("perceptual_roughness").GetSingle(), 5);
-            Assert.Equal("models/Materials/pyramid_Texture0.png", root.GetProperty("textures").GetProperty("base_color").GetString());
-            Assert.Equal(database.IdOf("models/Materials/pyramid_Texture0.png").ToString(), root.GetProperty("ids").GetProperty("base_color").GetString());
+            Assert.Equal("models/materials/pyramid_Texture0.png", root.GetProperty("textures").GetProperty("base_color").GetString());
+            Assert.Equal(database.IdOf("models/materials/pyramid_Texture0.png").ToString(), root.GetProperty("ids").GetProperty("base_color").GetString());
         }
 
-        Assert.True(File.Exists(Path.Combine(Assets, "models", "Materials", "pyramid_Texture0.png")));
-        Assert.True(database.IdOf("models/Materials/Stone.mat").Known);
+        Assert.True(File.Exists(Path.Combine(Assets, "models", "materials", "pyramid_Texture0.png")));
+        Assert.True(database.IdOf("models/materials/Stone.mat").Known);
 
         Landed(editor);
-        Assert.Equal("models/Materials/Stone.mat", PrefabOf(editor, Pyramid).Assets.Single(asset => asset.Kind == SceneAssetKind.Material).Path);
+        Assert.Equal("models/materials/Stone.mat", PrefabOf(editor, Pyramid).Assets.Single(asset => asset.Kind == SceneAssetKind.Material).Path);
 
         Assert.True(import.ExtractMaterials());
-        Assert.True(File.Exists(Path.Combine(Assets, "models", "Materials", "Stone 2.mat")));
-        Assert.True(File.Exists(Path.Combine(Assets, "models", "Materials", "pyramid_Texture0 2.png")));
-        Assert.Equal("models/Materials/Stone 2.mat", database.MaterialsOf(Pyramid).Of("Stone")?.Path);
+        Assert.True(File.Exists(Path.Combine(Assets, "models", "materials", "Stone 2.mat")));
+        Assert.True(File.Exists(Path.Combine(Assets, "models", "materials", "pyramid_Texture0 2.png")));
+        Assert.Equal("models/materials/Stone 2.mat", database.MaterialsOf(Pyramid).Of("Stone")?.Path);
     }
 
     /// <summary>An OBJ of a crate's side, half of it Wood and half Metal, and the <c>.mtl</c> it names.</summary>
@@ -1017,7 +1017,7 @@ public sealed class ModelImportTests : IDisposable
         ImportViewModel import = Inspector(editor, "models/crate.obj");
         import.Poll();
         Assert.True(import.ExtractMaterials());
-        using JsonDocument wood = JsonDocument.Parse(File.ReadAllText(Path.Combine(Assets, "models", "Materials", "Wood.mat")));
+        using JsonDocument wood = JsonDocument.Parse(File.ReadAllText(Path.Combine(Assets, "models", "materials", "Wood.mat")));
         Assert.Equal("textures/wood.png", wood.RootElement.GetProperty("textures").GetProperty("base_color").GetString());
         Assert.Equal(database.IdOf("textures/wood.png").ToString(), wood.RootElement.GetProperty("ids").GetProperty("base_color").GetString());
     }

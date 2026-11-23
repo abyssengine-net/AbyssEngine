@@ -79,7 +79,7 @@ Below them is a row for each clip with its **Length** and a **Loop** tick, which
 
 The tab has a slot for each of the model's materials, by its name in the file, or a label such as `Material0`. A slot starts as **The model's own**. To replace one, drop a material file on the slot, or pick one with its button, then click **Apply**. Every instance updates without importing the meshes again.
 
-**Extract Materials** saves each material as a `.mat` file in a `Materials` folder beside the model, with each embedded image beside them, such as `crate_Texture0.png`. Each slot then uses its file, so you edit them like any material (see [Meshes and materials](meshes-and-materials.md)). Existing files aren't overwritten. A taken name gets a number.
+**Extract Materials** saves each material as a `.mat` file in a `materials` folder beside the model, with each embedded image beside them, such as `crate_Texture0.png`. Each slot then uses its file, so you edit them like any material (see [Meshes and materials](meshes-and-materials.md)). Existing files aren't overwritten. A taken name gets a number.
 
 If a model names an image path your project doesn't have, such as `..\Textures\skin.png`, the editor uses the nearest image of that name. It looks in parent folders first, then subfolders. A missing image is named in the log, and the model draws without it until you add it.
 

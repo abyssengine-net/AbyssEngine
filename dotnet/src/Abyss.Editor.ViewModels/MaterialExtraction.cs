@@ -28,7 +28,7 @@ public sealed record ModelMaterialSlot(string Name, string? File);
 public static class MaterialExtraction
 {
     /// <summary>The folder beside a model its materials are written into.</summary>
-    public const string Folder = "Materials";
+    public const string Folder = "materials";
 
     /// <summary>The folder a model's materials are written into, by its path under the asset root.</summary>
     /// <param name="model">The model, by its path under the asset root.</param>
