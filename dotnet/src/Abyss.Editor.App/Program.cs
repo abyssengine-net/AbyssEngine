@@ -882,10 +882,9 @@ internal static partial class Program
 
         // Edit ▸ Player Data ▸ Show Folder: the player's data the game keeps as it plays here.
         editor.PlayerDataFolderRequested += folder => OpenFolder(notice, folder);
-        if (ended.Count > 0)
-        {
-            editor.CrashReport.Offer(ended[^1]);
-        }
+        // Remembered until it is answered, so one the editor closed over, crashed over or hid is offered again.
+        editor.CrashReport.UnansweredFile = Path.Combine(CrashReportViewModel.LogFolder, CrashReportViewModel.UnansweredName);
+        editor.CrashReport.OfferNewest(ended);
 
         // Help ▸ Manual, a component's ? and F1: the manual's pages in the browser, a C# component's as it names one.
         editor.Manual.Browse += address => OpenInBrowser(notice, address);

@@ -49,6 +49,8 @@ When the editor's last run crashed, froze, or was ended from outside, the editor
 
 **Send Report** sends it to abyssengine.net. **Don't Send** sends nothing. **Show Log File** shows the log in its folder.
 
+If the editor closes before you answer, it opens the report again the next time it starts. When more than one run ended badly, only the latest is reported.
+
 Reports are deleted after 90 days.
 
 ## Reporting a bug

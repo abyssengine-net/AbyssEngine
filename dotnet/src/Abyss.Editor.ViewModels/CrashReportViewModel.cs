@@ -52,6 +52,9 @@ public sealed class CrashReportViewModel : ObservableObject
     /// <summary>How many characters a note may have, as the website takes them.</summary>
     public const int NoteLimit = 2000;
 
+    /// <summary>What the file remembering a report not yet answered is called in <see cref="LogFolder"/>.</summary>
+    public const string UnansweredName = "unanswered-report";
+
     /// <summary>Where the editor's issues are filed: Help ▸ Report a Bug.</summary>
     public static readonly Uri Issues = new("https://github.com/abyssengine-net/AbyssEngine/issues/new");
 
@@ -86,6 +89,16 @@ public sealed class CrashReportViewModel : ObservableObject
 
     /// <summary>Asks the engine what it says of itself as a report is offered: the graphics adapter and API it reports.</summary>
     public Func<EngineAbout>? AskEngine { get; set; }
+
+    /// <summary>
+    /// Where a report offered and not yet answered is remembered, to be offered again as the editor next opens; null,
+    /// as until the editor names <see cref="UnansweredName"/> in <see cref="LogFolder"/>, for nowhere.
+    /// </summary>
+    /// <remarks>
+    /// A session's marker is gone once the next session begins, so a report the editor closed over, crashed over or
+    /// hid behind another question would never be offered again without this.
+    /// </remarks>
+    public string? UnansweredFile { get; set; }
 
     /// <summary>Raised with a page to open in the browser: Report a Bug's.</summary>
     public event Action<Uri>? Browse;
@@ -158,8 +171,30 @@ public sealed class CrashReportViewModel : ObservableObject
     }
 
     /// <summary>
-    /// Opens the dialog on <paramref name="session"/>, its log read and made ready to send; said in the log instead
-    /// where it cannot be read.
+    /// Offers the newest of <paramref name="ended"/>, the sessions that never ended, and the report left unanswered as
+    /// the editor last closed; nothing where there is neither. An older one goes unasked, as it always has.
+    /// </summary>
+    public void OfferNewest(IReadOnlyList<EndedSession> ended)
+    {
+        ArgumentNullException.ThrowIfNull(ended);
+        EndedSession? newest = Unanswered();
+        foreach (EndedSession session in ended)
+        {
+            if (newest is null || session.Started >= newest.Started)
+            {
+                newest = session;
+            }
+        }
+
+        if (newest is not null)
+        {
+            Offer(newest);
+        }
+    }
+
+    /// <summary>
+    /// Opens the dialog on <paramref name="session"/>, its log read and made ready to send, and remembers it until it
+    /// is answered; said in the log instead where it cannot be read.
     /// </summary>
     public void Offer(EndedSession session)
     {
@@ -175,9 +210,11 @@ public sealed class CrashReportViewModel : ObservableObject
         catch (Exception unread) when (unread is IOException or UnauthorizedAccessException)
         {
             Abyss.Core.Log.Write(LogSeverity.Warning, Source, $"the log of the session that never ended could not be read: {unread.Message}");
+            Forget();
             return;
         }
 
+        Remember(session);
         _session = session;
         _log = Shortened(Scrubbed(text, Environment.GetFolderPath(Environment.SpecialFolder.UserProfile)), LogLimit, HeadLimit);
         _lines = _log.TrimEnd('\n').Split('\n');
@@ -222,6 +259,7 @@ public sealed class CrashReportViewModel : ObservableObject
                 {
                     Abyss.Core.Log.Write(LogSeverity.Info, Source, $"sent the report of the session that never ended, as {id:D}");
                     State = CrashReportState.Sent;
+                    Forget();
                 });
             }
             catch (SiteException refused)
@@ -235,8 +273,75 @@ public sealed class CrashReportViewModel : ObservableObject
         });
     }
 
-    /// <summary>Closes the dialog, sending nothing more: Don't Send, or Close once sent.</summary>
-    public void Close() => IsOpen = false;
+    /// <summary>Closes the dialog, sending nothing more: Don't Send, or Close once sent. Either answers it.</summary>
+    public void Close()
+    {
+        IsOpen = false;
+        Forget();
+    }
+
+    /// <summary>The report offered and left unanswered as the editor last closed, while its log is still there.</summary>
+    private EndedSession? Unanswered()
+    {
+        if (UnansweredFile is not { } file || !File.Exists(file))
+        {
+            return null;
+        }
+
+        try
+        {
+            // As SessionLog.Ended writes a session: whether it froze, when it began, its version, its log.
+            if (File.ReadAllText(file).TrimEnd('\n').Split('\t', 4) is [string froze, string started, string version, string log]
+                && long.TryParse(started, NumberStyles.Integer, CultureInfo.InvariantCulture, out long ms)
+                && File.Exists(log))
+            {
+                return new EndedSession(log, version, DateTimeOffset.FromUnixTimeMilliseconds(ms), froze == "1");
+            }
+        }
+        catch (Exception unread) when (unread is IOException or UnauthorizedAccessException)
+        {
+            Abyss.Core.Log.Write(LogSeverity.Warning, Source, $"the report left unanswered could not be read: {unread.Message}");
+            return null;
+        }
+
+        // Its log gone with the old logs, or the file not one this wrote: nothing left to offer.
+        Forget();
+        return null;
+    }
+
+    private void Remember(EndedSession session)
+    {
+        if (UnansweredFile is not { } file)
+        {
+            return;
+        }
+
+        try
+        {
+            File.WriteAllText(file, string.Create(CultureInfo.InvariantCulture, $"{(session.Froze ? 1 : 0)}\t{session.Started.ToUnixTimeMilliseconds()}\t{session.Version}\t{session.Log}\n"));
+        }
+        catch (Exception unwritten) when (unwritten is IOException or UnauthorizedAccessException)
+        {
+            Abyss.Core.Log.Write(LogSeverity.Warning, Source, $"the report could not be remembered until it is answered: {unwritten.Message}");
+        }
+    }
+
+    private void Forget()
+    {
+        if (UnansweredFile is not { } file)
+        {
+            return;
+        }
+
+        try
+        {
+            File.Delete(file);
+        }
+        catch (Exception kept) when (kept is IOException or UnauthorizedAccessException)
+        {
+            Abyss.Core.Log.Write(LogSeverity.Warning, Source, $"the answered report could not be forgotten, so it is offered again: {kept.Message}");
+        }
+    }
 
     /// <summary>Shows the ended session's log in its folder.</summary>
     public void ShowLog()

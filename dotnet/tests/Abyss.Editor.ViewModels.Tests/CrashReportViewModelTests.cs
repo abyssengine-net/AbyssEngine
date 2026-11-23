@@ -249,6 +249,49 @@ public sealed class CrashReportViewModelTests : IDisposable
         Assert.Single(_website.Sent);
     }
 
+    /// <summary>
+    /// A report the editor closed over is offered again as it next opens, until Don't Send or Send answers it; the
+    /// newest of it and the sessions that never ended since is the one offered, and remembered in its place; one whose
+    /// log went with the old logs is not offered.
+    /// </summary>
+    [Fact]
+    public void AReportNotAnsweredIsOfferedAgain()
+    {
+        string unanswered = Path.Combine(_folder, CrashReportViewModel.UnansweredName);
+        EndedSession froze = Ended("the engine thread has not finished a frame for 10 s\n", froze: true);
+        CrashReportViewModel Opening(params EndedSession[] ended)
+        {
+            CrashReportViewModel report = Report(signedIn: false);
+            report.UnansweredFile = unanswered;
+            report.OfferNewest(ended);
+            return report;
+        }
+
+        Assert.True(Opening(froze).IsOpen);
+        CrashReportViewModel again = Opening();
+        Assert.True(again.IsOpen);
+        Assert.Equal(froze, again.Session);
+        again.Close();
+        Assert.False(Opening().IsOpen);
+        Assert.False(File.Exists(unanswered));
+
+        Opening(froze);
+        string later = Path.Combine(_folder, "editor-later.log");
+        File.WriteAllText(later, "a crash\n");
+        var crashed = new EndedSession(later, "AbyssEngine 0.7.0", Began.AddHours(1), Froze: false);
+        CrashReportViewModel newer = Opening(crashed);
+        Assert.Equal(crashed, newer.Session);
+        Assert.Equal(crashed, Opening().Session);
+        newer.Send();
+        Until(newer, () => newer.State == CrashReportState.Sent);
+        Assert.False(File.Exists(unanswered));
+
+        Opening(froze);
+        File.Delete(froze.Log);
+        Assert.False(Opening().IsOpen);
+        Assert.False(File.Exists(unanswered));
+    }
+
     /// <summary>A session whose log cannot be read is not offered.</summary>
     [Fact]
     public void ALogThatCannotBeReadIsNotOffered()
