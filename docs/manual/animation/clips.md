@@ -220,7 +220,7 @@ Ctrl+click several images or slices in the **Project** panel and drag them onto 
 
 To animate a UI document's elements, put an Animator on an element and use clip files. With an element picked, the Animation window works on the elements under its Animator:
 
-- **Add Property** lists what a clip can animate: **Position**, **Scale**, **Rotation**, **Opacity** (with a [UI Opacity](../ui/documents.md#ui-opacity)), **Background Color**, **Border Color**, **Text Color**, **Image Color**, **Left**, **Top**, **Width** and **Height**.
+- **Add Property** lists what a clip can animate: **Position**, **Scale**, **Rotation**, **Opacity** (with a [UI Opacity](../ui/documents.md#transform-and-opacity)), **Background Color**, **Border Color**, **Text Color**, **Image Color**, **Left**, **Top**, **Width** and **Height**.
 - **Record** keys what you change in the Inspector or on the canvas. It turns the button and ruler red.
 - The canvas shows the clip at the playhead without changing the document.
 

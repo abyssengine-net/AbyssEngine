@@ -27,9 +27,9 @@ partial class MainMenu
 
 | Element | Handler | Called when |
 | --- | --- | --- |
-| [Button](documents.md#button) | `OnPlayClicked()` | It's clicked, or pressed with a key or gamepad |
+| [Button](documents.md#control-components) | `OnPlayClicked()` | It's clicked, or pressed with a key or gamepad |
 | | `OnPlayPressed()` | The left mouse button goes down on it |
-| Toggle ([Checkbox](documents.md#checkbox)) | `OnMusicToggled(bool on)` | It's turned on or off |
+| Toggle ([Checkbox](documents.md#control-components)) | `OnMusicToggled(bool on)` | It's turned on or off |
 | [Slider](documents.md#slider) | `OnVolumeChanged(float value)` | It moves, at every step of a drag |
 | | `OnVolumeChangeEnded(float value)` | It's released, or stepped by a key |
 | [Text field](documents.md#ui-text-field) | `OnNameChanged()` | Its `Text` changes |
@@ -159,7 +159,7 @@ ulong inventory = world.Ui.Open<InventoryScreen>(modal: true);   // the game's m
 world.Ui.Close(inventory);
 ```
 
-`Open<T>` shows the document on a new entity and returns the entity. It shows from the next frame, and calls `OnShown()`. `modal: true` makes it a [modal document](documents.md#modal-documents), and `sortOrder:` draws it above lower orders. `Open(id)` opens a document by its file's ID.
+`Open<T>` shows the document on a new entity and returns the entity. It shows from the next frame, and calls `OnShown()`. `modal: true` makes it a [modal document](documents.md#ui-document), and `sortOrder:` draws it above lower orders. `Open(id)` opens a document by its file's ID.
 
 `Close` calls `OnHidden()`. Closing a closed document does nothing. All documents close when the game stops.
 
@@ -205,7 +205,7 @@ Each instance hears its own buttons. It's part of the outer document for focus a
 
 `Cards.Items` lists the instances in order. `card.Remove()` removes one and calls its `OnHidden()`. `Cards.Clear()` removes them all.
 
-A template placed in the editor (see [Templates: a document inside a document](documents.md#templates-a-document-inside-a-document)) is a member of the outer class, typed as its template's class:
+A template placed in the editor (see [Controls](documents.md#controls)) is a member of the outer class, typed as its template's class:
 
 ```csharp
 partial void OnShown()

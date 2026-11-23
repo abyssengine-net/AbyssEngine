@@ -220,7 +220,7 @@ Right-click a row for **Unset**, which removes the property, **Use Variable**, o
 
 With a document open, a violet dot in an element's Inspector marks each value a sheet sets. Hover the name to see which rule sets it. Click the dot to select the rule in the Style Sheets panel, or Ctrl+click it to open the rule in your code editor.
 
-**From Style Sheets**, at the end, lists what the sheets set that has no row of its own. To see the rules for a state, use the state buttons and **Phone** on the canvas row (see [The canvas](documents.md#the-canvas)).
+**From Style Sheets**, at the end, lists what the sheets set that has no row of its own. To see the rules for a state, use the state buttons and **Phone** on the canvas row (see [Edit a document](documents.md#edit-a-document)).
 
 ## A value set over a rule
 
