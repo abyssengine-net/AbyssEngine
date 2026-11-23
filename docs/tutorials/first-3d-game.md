@@ -1,6 +1,6 @@
 # A first 3D game
 
-In this tutorial you make a small 3D game with a ball you roll, a camera that follows it, and spinning gems to collect. It takes about half an hour.
+In this tutorial you roll a ball to collect spinning gems, with a camera that follows the ball. It takes about half an hour.
 
 You need the Hub with an editor installed (see [Install the Hub](../manual/getting-started/install.md)), and a code editor for C#.
 
@@ -11,7 +11,7 @@ You need the Hub with an editor installed (see [Install the Hub](../manual/getti
 3. Enter **GemHunt** as the **Project name**.
 4. Click **Create Project**.
 
-The editor opens the `Main` scene, which has a **Main Camera** and a **Directional Light**. Your C# goes in the namespace `GemHunt`, after the project name.
+The editor opens the `Main` scene. Your C# goes in the namespace `GemHunt`.
 
 ## 2. Build the level
 
@@ -24,7 +24,7 @@ The editor opens the `Main` scene, which has a **Main Camera** and a **Direction
 
 ## 3. Write the code
 
-The code adds three components, **Player**, **Gem** and **Follow Player**, and the systems that move them each frame.
+The code adds the components **Player**, **Gem** and **Follow Player**, and the systems that move them.
 
 1. In the **Project** panel, open the `scripts` folder.
 2. Click **+** and choose **Component Script**.
@@ -161,15 +161,14 @@ public sealed class GemHuntPlugin : IPlugin
 
 6. Save the file and switch back to the editor.
 
-The editor builds your scripts. Errors appear in the **Logs** panel.
+The editor builds your scripts and shows any errors in the **Logs** panel.
 
 ### How the code works
 
-- `[AbyssComponent]` structs are components. The Inspector shows their fields, starting at their initializers.
-- `PlayerSpot` and `Score` are resources, which the world holds once for systems to share.
+- `[AbyssComponent]` structs are components. The Inspector shows their fields.
+- `PlayerSpot` and `Score` are resources, held once by the world for systems to share.
 - Each `[AbyssSystem]` method runs once a frame for every entity with the components in its parameters.
 - `Actions.Player.Move` is an input action every new project has.
-- "Collect gems" is written by hand because despawning needs the entity's id.
 
 See [Entities, components and systems](../manual/concepts/ecs.md) for the ideas behind this.
 
@@ -191,25 +190,25 @@ See [Entities, components and systems](../manual/concepts/ecs.md) for the ideas 
 5. Add the **Gem** component.
 6. Drag **Gem** from the **Hierarchy** into the `assets` folder in the **Project** panel.
 
-   The gem becomes a prefab, `Gem.prefab`. The gem in the scene is now an instance of it, shown in teal.
+   The gem becomes a prefab, `Gem.prefab`, and the one in the scene an instance of it, shown in teal.
 
 7. Press Ctrl+D to duplicate the gem.
 8. Press W and drag the arrows in the Scene panel to move the copy.
 9. Repeat until about a dozen gems are spread across the floor.
 10. Press Ctrl+S.
 
-To change every gem at once, double-click `Gem.prefab` and edit it.
+To change every gem, double-click `Gem.prefab` and edit it.
 
 ## 6. Play
 
 1. Press Ctrl+P.
 2. Roll the ball with W, A, S and D, the arrow keys or a gamepad's stick.
 
-   The camera follows the ball and the gems spin. Each gem you roll into disappears, and **Logs** counts it.
+   Each gem you roll into disappears, and **Logs** counts it.
 
 3. Press Ctrl+P to stop.
 
-The scene goes back to how it was before Play, gems included.
+Stopping puts the scene back as it was, gems included.
 
 ## 7. Build the game
 
@@ -223,6 +222,5 @@ The editor writes the game to `builds/`.
 - [UI documents and controls](../manual/ui/documents.md) and [UI from code](../manual/ui/binding.md), to show the score.
 - [Bodies and colliders](../manual/physics-3d/bodies.md), to roll the ball with physics.
 - [Meshes and materials](../manual/graphics/meshes-and-materials.md), to color the gems.
-- [Input actions](../manual/input/actions.md), to add a jump.
 - [Instance prefabs from code](../manual/concepts/scenes-and-prefabs.md#instance-prefabs-from-code), to spawn gems during play.
 - [Build and run your game](../manual/getting-started/build.md)

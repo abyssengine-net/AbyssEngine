@@ -1,6 +1,6 @@
 # Tutorials
 
-Two guides map what you know from another engine to Abyss. Two more build a small game step by step, starting from a Hub template. Each game takes about half an hour.
+Two guides map what you know from another engine to Abyss. Two more build a small game step by step from a Hub template, in about half an hour each.
 
 ## Coming from another engine
 

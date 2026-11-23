@@ -1,6 +1,6 @@
 # The Abyss Manual
 
-Abyss is a game engine built on Bevy. You write your game in C#, add Rust where you need it, and build scenes in the editor.
+Abyss is a game engine built on Bevy. You write your game in C#, with Rust where you need it, and build scenes in the editor.
 
 ## Start here
 
@@ -40,4 +40,4 @@ Abyss is a game engine built on Bevy. You write your game in C#, add Rust where 
 
 ## Code examples
 
-The C# examples leave out the `namespace` line and most `using` lines. Put the code you copy in your game's namespace. Code outside it doesn't build (see [C# in a game](concepts/csharp.md)).
+The C# examples leave out the `namespace` line and most `using` lines. Put the code you copy in your game's namespace, or it doesn't build (see [C# in a game](concepts/csharp.md)).

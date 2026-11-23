@@ -1,27 +1,15 @@
 # Contacts and queries
 
-The `Physics2D` service tells your code what touched in each step and what entered triggers. You also ask it what a ray or a shape finds.
-
-```csharp
-Physics2D physics = context.Services.Get<Physics2D>();   // in a system
-Physics2D same = world.Services.Get<Physics2D>();         // anywhere else
-```
-
-It reports the world as the last fixed step left it. You can call it from any system, including systems that run in parallel.
+The `Physics2D` service tells your code what touched in each step and what entered triggers. You also ask it what a ray or a shape finds. Get it with `context.Services.Get<Physics2D>()` in a system, or `world.Services.Get<Physics2D>()` anywhere else. You can call it from systems that run in parallel.
 
 ## What touched
 
-Results name a body by the entity with its Rigidbody 2D, or by the ground entity, and a collider by its own entity (see [Bodies and colliders](bodies.md)). A hit on a cart's wheel names the cart as the body and the wheel as the collider.
+Results name a body by the entity with its Rigidbody 2D, or by the ground entity, and a collider by its own entity (see [Bodies and colliders](bodies.md)).
 
-| Property | Description |
-| --- | --- |
-| `CollisionsEntered` | Pairs of bodies that began touching, each pair once. |
-| `CollisionsExited` | Pairs that stopped touching because they moved apart, one was removed, or their layers no longer collide. |
-| `CollisionsStaying` | Every pair touching now. |
-
-Triggers aren't listed here, and ground doesn't touch ground.
+`CollisionsEntered`, `CollisionsExited` and `CollisionsStaying` list the pairs of bodies that began touching, stopped touching and touch now, each pair once. Triggers aren't listed here.
 
 ```csharp
+Physics2D physics = context.Services.Get<Physics2D>();
 foreach (Collision2D hit in physics.CollisionsEntered)
 {
     if (hit.Involves(player) && hit.NormalToward(player).Y > 0.7f)   // landed on something
@@ -32,62 +20,23 @@ foreach (Collision2D hit in physics.CollisionsEntered)
 }
 ```
 
-Each is a `Collision2D`:
-
-| Member | Description |
-| --- | --- |
-| `A`, `B` | The two bodies, in no particular order. |
-| `ColliderA`, `ColliderB` | The collider of each that touched first, or parted last. |
-| `Point` | Where they met, in world space. Zero when they parted. |
-| `Normal` | The unit direction from A into B. Zero when they parted. |
-| `RelativeVelocity` | B's velocity relative to A where they met, in meters per second. Its length is how hard they hit. |
-| `Involves(entity)` | Whether the entity is either body or collider. |
-| `Other(entity)`, `OtherCollider(entity)` | The other body, or its collider. |
-| `NormalToward(entity)` | The surface normal pointing into the entity, such as up for a landing. |
+Each is a `Collision2D` with the two bodies `A` and `B`, in no particular order, and their `ColliderA` and `ColliderB`. `Point` is where they met, `Normal` the unit direction from A into B, and `RelativeVelocity` B's velocity relative to A where they met, in meters per second. `Involves`, `Other`, `OtherCollider` and `NormalToward` answer from one entity's side.
 
 ## Triggers
 
-A collider with **Is Trigger** checked doesn't collide, and bodies pass through it.
+A collider with **Is Trigger** checked doesn't collide, and bodies pass through it. `TriggersEntered`, `TriggersExited` and `TriggersStaying` list the bodies that went in, came out and are inside now. Each is a `Trigger2D`, with the `Trigger` entity, and the `Other` body and its `OtherCollider`.
 
-| Property | Description |
-| --- | --- |
-| `TriggersEntered` | Bodies that went into a trigger, each once. |
-| `TriggersExited` | Bodies that came out of a trigger, or were removed. |
-| `TriggersStaying` | Every body inside a trigger now. |
-
-Each is a `Trigger2D`:
-
-| Member | Description |
-| --- | --- |
-| `Trigger` | The trigger's entity. |
-| `Other`, `OtherCollider` | The body that went in or out, and its collider. |
-| `Involves(entity)` | Whether the entity is any of those. |
-
-A trigger finds moving and still bodies, but not its own body. A trigger on ground doesn't find other ground.
-
-This system counts coins. It despawns each `Coin` entity with a trigger collider when something enters it.
+This fixed system despawns each `Coin` entity with a trigger collider when something enters it:
 
 ```csharp
-public struct Score
-{
-    public int Coins;
-}
-
 // In a plugin's Build:
-World world = schedule.World;
 ComponentId coin = world.Component<Coin>().Id;
-ResourceType<Score> score = world.RegisterResource<Score>();
-world.InsertResource(score);
-
-schedule.Fixed.Add("Pick up coins", [], default, [score.Write()], context =>
+schedule.Fixed.Add("Pick up coins", [], context =>
 {
-    Physics2D physics = context.Services.Get<Physics2D>();
-    ref Score total = ref context.ResourceMut<Score>(0).Value;
-    foreach (Trigger2D entered in physics.TriggersEntered)
+    foreach (Trigger2D entered in context.Services.Get<Physics2D>().TriggersEntered)
     {
-        if (world.ComponentsOf(entered.Trigger).Contains(coin))   // check entered.Other to count only the player's
+        if (world.ComponentsOf(entered.Trigger).Contains(coin))   // check entered.Other to let only the player take it
         {
-            total.Coins++;
             context.Commands.Despawn(entered.Trigger);
         }
     }
@@ -96,38 +45,22 @@ schedule.Fixed.Add("Pick up coins", [], default, [score.Write()], context =>
 
 ## Which step a system sees
 
-Physics 2D steps at the fixed rate, before your fixed systems, so a frame can hold no step, one or several.
-
-- **A fixed system** (`schedule.Fixed`) sees what happened in the step just taken.
-- **A frame system** sees what happened in every step since the last frame.
-
-Either way, each event is seen once. See [Systems at a fixed rate](../concepts/ecs.md#systems-at-a-fixed-rate).
+Physics 2D steps at the fixed rate, before your fixed systems. A fixed system (`schedule.Fixed`) sees what happened in the step just taken. A frame system sees what happened in every step since the last frame. Either way, each event is seen once (see [Systems at a fixed rate](../concepts/ecs.md#systems-at-a-fixed-rate)).
 
 ## What touches now
 
-| Method | Description |
-| --- | --- |
-| `IsTouching(a, b)` | Whether two bodies touch, or one is inside the other's trigger, named by the trigger's entity. |
-| `TouchingOf(entity)` | The bodies touching a body or ground, plus the triggers it's inside. For a trigger, the bodies inside it. |
-
-```csharp
-if (physics.IsTouching(player, lava))
-{
-    // still standing in it
-}
-```
+`IsTouching(a, b)` returns whether two bodies touch, or one is inside the other's trigger. `TouchingOf(entity)` returns the bodies touching a body, plus the triggers it's inside, or for a trigger the bodies inside it.
 
 ## Pairs that do not meet
 
-`IgnoreCollision` stops two entities from meeting, from the next step on. Each can be a body or one of its colliders. They don't touch, push or trigger each other, and a character moves through.
+`IgnoreCollision` stops two entities from meeting, from the next step on, until you pass `false`. Each can be a body or one of its colliders. Queries still find both.
 
 ```csharp
 physics.IgnoreCollision(sword, thrower);           // a thrown sword misses its thrower
 physics.IgnoreCollision(sword, thrower, false);    // and meets it again
-bool apart = physics.GetIgnoreCollision(sword, thrower);
 ```
 
-The pair stays ignored until you pass `false` or the game stops. Queries still find both. To keep whole layers apart, use the **Collisions** grid in the [Physics 2D settings](bodies.md#physics-2d-settings).
+To keep whole layers apart, use the **Collisions** grid in the [Physics 2D settings](bodies.md#physics-2d-settings).
 
 ## Raycasts
 
@@ -138,29 +71,19 @@ if (physics.Raycast(feet, -Vector2.UnitY, 0.1f, LayerMask.Of(Layers.Ground)) is 
 {
     // ground.Entity, ground.Collider, ground.Point, ground.Normal, ground.Distance
 }
-
-RaycastHit2D[] pierced = physics.RaycastAll(muzzle, aim, 30f);   // every body it hits, the nearest first
 ```
 
-The direction can be any length, but a zero direction hits nothing. Leave out the distance for no limit, and the layers for every layer. `Layers.Ground` is a constant the build writes for each layer in **Project Settings ▸ Layers** (see [Layers](../scripting/layers.md)).
-
-A hit has the body's `Entity`, its `Collider`, the `Point`, the unit `Normal` pointing back toward the ray's start, and the `Distance` in meters.
+Leave out the distance for no limit, and the layers for every layer. `Layers.Ground` is a constant the build writes for each layer in **Project Settings ▸ Layers** (see [Layers](../scripting/layers.md)).
 
 ## Shape casts
 
-A shape cast sweeps a shape along a direction and returns the first hit, like a raycast. The shape stops `Distance` along, touching what it hit, to within half a centimeter.
-
-```csharp
-RaycastHit2D? landing = physics.CircleCast(center, 0.3f, velocity, 2f);
-RaycastHit2D? slide = physics.BoxCast(center, new Vector2(1f, 0.5f), 0f, Vector2.UnitX, 3f);
-RaycastHit2D? squeeze = physics.CapsuleCast(center, new Vector2(0.5f, 1f), CapsuleDirection2D.Vertical, 0f, Vector2.UnitX, 3f);
-```
+A shape cast sweeps a shape along a direction and returns the first hit, like a raycast.
 
 | Method | Description |
 | --- | --- |
 | `CircleCast(origin, radius, direction, distance, layers)` | A circle. |
 | `BoxCast(origin, size, angle, direction, distance, layers)` | A box, rotated `angle` degrees counterclockwise. |
-| `CapsuleCast(origin, size, capsuleDirection, angle, direction, distance, layers)` | A capsule sized like a Capsule Collider 2D, and rotated. |
+| `CapsuleCast(origin, size, capsuleDirection, angle, direction, distance, layers)` | A capsule sized like a Capsule Collider 2D. |
 
 ## Overlaps
 
@@ -168,18 +91,18 @@ An overlap returns the bodies whose colliders are at a point, or inside or touch
 
 ```csharp
 ulong[] near = physics.OverlapCircle(center, 3f);
-ulong[] under = physics.OverlapPoint(cursor);
 ulong[] hit = physics.OverlapBox(swordTip, new Vector2(0.6f, 0.3f), facing, LayerMask.Of(Layers.Enemies));
-ulong[] crowd = physics.OverlapCapsule(center, new Vector2(1f, 2f), CapsuleDirection2D.Vertical);
 ```
+
+`OverlapPoint` and `OverlapCapsule` work the same way.
 
 ## What queries find
 
-Queries see the world as the last step left it. An entity created or moved since then is found where the next step puts it.
+Queries see the world as the last step left it.
 
-- **Layers**: a query finds colliders on the layers in its mask, or on every layer. The **Collisions** grid and `IgnoreCollision` don't apply.
-- **Triggers**: queries find triggers unless **Queries Hit Triggers** is off in the [Physics 2D settings](bodies.md#physics-2d-settings).
-- **Starting inside**: a cast that starts inside a collider hits it at distance 0, with its normal pointing back along the cast. With **Queries Start In Colliders** off, it skips that collider, so a ray down from a body's center finds what's under the body.
+- A query finds colliders on the layers in its mask. The **Collisions** grid and `IgnoreCollision` don't apply.
+- Queries find triggers unless **Queries Hit Triggers** is off in the [Physics 2D settings](bodies.md#physics-2d-settings).
+- A cast that starts inside a collider hits it at distance 0. With **Queries Start In Colliders** off, it skips that collider, so a ray down from a body's center finds what's under the body.
 
 ## See also
 

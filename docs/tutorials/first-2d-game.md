@@ -1,6 +1,6 @@
 # A first 2D game
 
-In this tutorial you make a small 2D game where stars fall from the top of the screen and you catch them with a paddle. The game makes the stars from a prefab while it plays. It takes about half an hour.
+In this tutorial you catch falling stars with a paddle. The game makes the stars from a prefab while it plays. It takes about half an hour.
 
 You need the Hub with an editor installed (see [Install the Hub](../manual/getting-started/install.md)), and a code editor for C#.
 
@@ -11,11 +11,11 @@ You need the Hub with an editor installed (see [Install the Hub](../manual/getti
 3. Enter **StarCatcher** as the **Project name**.
 4. Click **Create Project**.
 
-The editor opens the `Main` scene in the 2D view, with a 2D **Main Camera**. The camera shows 10 units from the bottom of the screen to the top, from -5 to 5. Your C# goes in the namespace `StarCatcher`, after the project name.
+The editor opens the `Main` scene in the 2D view. The camera shows 10 units from the bottom of the screen to the top, from -5 to 5. Your C# goes in the namespace `StarCatcher`.
 
 ## 2. Write the code
 
-The code adds three components, **Paddle**, **Star** and **Star Spawner**, and the systems that move the paddle, spawn and drop the stars, and catch them.
+The code adds the components **Paddle**, **Star** and **Star Spawner**, and their systems.
 
 1. In the **Project** panel, open the `scripts` folder.
 2. Click **+** and choose **Component Script**.
@@ -191,15 +191,15 @@ public sealed class StarCatcherPlugin : IPlugin
 
 6. Save the file and switch back to the editor.
 
-The editor builds your scripts. Errors appear in the **Logs** panel.
+The editor builds your scripts and shows any errors in the **Logs** panel.
 
 ### How the code works
 
-- `[AbyssComponent]` structs are components. The Inspector shows their fields, starting at their initializers. `[HideInInspector]` hides a field.
-- `PrefabRef` is an Inspector slot that takes a prefab. The spawner loads it once and keeps it in the `LoadedStar` resource.
+- `[AbyssComponent]` structs are components. The Inspector shows their fields, except those marked `[HideInInspector]`.
+- `PrefabRef` is an Inspector slot for a prefab. The spawner loads it once into the `LoadedStar` resource.
 - Each `[AbyssSystem]` method runs once a frame for every entity with the components in its parameters.
-- `context.Commands.Instantiate` copies a prefab and `context.Commands.Despawn` removes an entity. The engine applies these commands after the frame's systems run, so each system declares them with `AndInstantiate` or `AndDespawn`.
-- `Actions.Player.Move` is an input action every new project has. The paddle uses its X.
+- `context.Commands.Instantiate` copies a prefab and `context.Commands.Despawn` removes an entity. These commands apply after the frame's systems run, and each system declares them with `AndInstantiate` or `AndDespawn`.
+- `Actions.Player.Move` is an input action every new project has.
 
 See [Entities, components and systems](../manual/concepts/ecs.md) for the ideas behind this.
 
@@ -222,7 +222,7 @@ See [Entities, components and systems](../manual/concepts/ecs.md) for the ideas 
 
    The star becomes a prefab, `Star.prefab`.
 
-7. Select the **Star** entity in the scene and press Delete. The game makes its own stars from the prefab.
+7. Select the **Star** entity in the scene and press Delete.
 
 ## 5. Make the spawner
 
@@ -241,22 +241,19 @@ See [Entities, components and systems](../manual/concepts/ecs.md) for the ideas 
 
 3. Press Ctrl+P to stop.
 
-The scene goes back to how it was before Play, and the stars the game made are gone.
-
-To change every star at once, double-click `Star.prefab` and edit its **Speed** or **Color**. Stars made after that use the new values.
+Stopping removes the stars the game made. To change every star, double-click `Star.prefab` and edit its **Speed** or **Color**.
 
 ## 7. Build the game
 
 1. Choose **File ▸ Build Settings**. The `Main` scene is already in the build.
 2. Click **Build**.
 
-The editor writes the game to `builds/`. To make a game that plays in a browser, pick the web platform in **Build Settings**.
+The editor writes the game to `builds/`. For a game that plays in a browser, pick the web platform in **Build Settings**.
 
 ## See also
 
 - [Sprites](../manual/2d/sprites.md), to use your own images.
 - [UI documents and controls](../manual/ui/documents.md) and [UI from code](../manual/ui/binding.md), to show the score.
 - [Tilemaps](../manual/2d/tilemaps.md) and [Characters](../manual/physics-2d/characters.md), to make a level to run and jump through.
-- [2D lights](../manual/2d/lights-2d.md), to light the scene.
-- [Assets, identities and addresses](../manual/concepts/assets.md), to load the star by an address instead of a slot.
+- [Assets, identities and addresses](../manual/concepts/assets.md), to load the star by an address.
 - [Build and run your game](../manual/getting-started/build.md)

@@ -4,7 +4,7 @@ The editor and your built game write everything the log says to a file. When the
 
 ## Log files
 
-Each run writes a new log file. The five newest are kept.
+Each run writes a new log file, named after the time it began, in UTC. The five newest are kept.
 
 | Program | Folder |
 | --- | --- |
@@ -13,25 +13,17 @@ Each run writes a new log file. The five newest are kept.
 | The editor on Linux | `~/.local/share/AbyssEngine/Logs`, or `$XDG_DATA_HOME/AbyssEngine/Logs` if it's set |
 | A built game | `logs` in the [player's data folder](../scripting/preferences.md#where-a-players-data-is-kept) |
 
-**Help ▸ Show Log Folder** opens the editor's folder.
-
-A file is named after the time its run began, in UTC, such as `editor-2026-11-22-09-12-55.log`. Each line has its time in UTC, its severity, its source and its message. Warnings and errors are written right away, so a crash doesn't lose them. A log stops at 10 MB.
-
-A panic in the engine is written with its stack. So is a C# exception that nothing catches.
-
-A browser build writes no log file.
+**Help ▸ Show Log Folder** opens the editor's folder. Warnings and errors are written right away, so a crash doesn't lose them. A panic in the engine and a C# exception that nothing catches are written with their stack. A browser build writes no log file.
 
 ## A frozen frame
 
 When a frame runs for 10 seconds, the log says the engine thread hasn't finished a frame. If the frame ends later, the log says how long it took.
 
-The usual causes are an endless loop in a system, and blocking on a task. Code after an `await` runs on the engine thread. A task that awaits anything can't finish while the engine thread waits for it with `.Result`, `.Wait()` or `GetAwaiter().GetResult()`, so the game freezes. Blocking on a task is build error `ABYSS044`. Await the task instead:
+The usual causes are an endless loop in a system, and blocking on a task. Code after an `await` runs on the engine thread, so a task can't finish while the engine thread waits for it with `.Result`, `.Wait()` or `GetAwaiter().GetResult()`. Blocking on a task is build error `ABYSS044`. Await the task instead:
 
 ```csharp
 string text = await http.GetStringAsync(address);   // .Result here would freeze the game
 ```
-
-A lambda you pass to `Task.Run` runs on another thread, and can block.
 
 ## Crash reports
 
@@ -47,11 +39,7 @@ When the editor's last run crashed, froze, or was ended from outside, the editor
 | **What you were doing** | A note you can type. |
 | **Log** | That run's log, with your home folder written as `~`. |
 
-**Send Report** sends it to abyssengine.net. **Don't Send** sends nothing. **Show Log File** shows the log in its folder.
-
-If the editor closes before you answer, it opens the report again the next time it starts. When more than one run ended badly, only the latest is reported.
-
-Reports are deleted after 90 days.
+**Send Report** sends it to abyssengine.net. **Don't Send** sends nothing. If the editor closes before you answer, it opens the report again the next time it starts. Reports are deleted after 90 days.
 
 ## Reporting a bug
 
