@@ -95,10 +95,18 @@
   <Target Name="AbyssBuildGameNative" BeforeTargets="AssignTargetPaths" DependsOnTargets="AbyssRustWorkspace" Condition="'$(AbyssGameRustFolder)' != '' AND '$(AbyssPlayer)' != 'true'">
     <Message Condition="'$(AbyssGameRust)' == 'true'" Importance="high" Text="abyss: cargo build --manifest-path $(AbyssGameCrate)Cargo.toml $(AbyssGameCargoFeatures) $(AbyssCargoFlags)" />
 
+    <!--
+      While Cargo runs, obj/abyss-rust-building says so: the editor reads the build's properties, not its
+      output, and tells a game whose Rust compiles for minutes from one whose C# takes seconds by it.
+    -->
+    <WriteLinesToFile Condition="'$(AbyssGameRust)' == 'true'" File="$(MSBuildProjectDirectory)\obj\abyss-rust-building" Lines="cargo" Overwrite="true" />
+
     <!-- From the game's folder, so a .cargo/config.toml the game keeps there applies. -->
     <Exec Condition="'$(AbyssGameRust)' == 'true'"
           Command="&quot;$(AbyssCargo)&quot; build --manifest-path &quot;$(AbyssGameCrate)Cargo.toml&quot; --target-dir &quot;$(AbyssGameTargetDir)&quot; $(AbyssGameCargoFeatures) $(AbyssCargoFlags)"
           WorkingDirectory="$(AbyssGameRustFolder)" />
+
+    <Delete Condition="'$(AbyssGameRust)' == 'true'" Files="$(MSBuildProjectDirectory)\obj\abyss-rust-building" />
 
     <Error Condition="'$(AbyssGameRust)' == 'true' AND !Exists('$(AbyssGamePath)')"
            Text="cargo reported success but the game's library, '$(AbyssGamePath)', is missing." />

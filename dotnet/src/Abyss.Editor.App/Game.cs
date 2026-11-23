@@ -140,9 +140,73 @@ internal sealed class GameProject : IPlayerPublisher
     /// <summary>
     /// Builds the game as <see cref="Build()"/> does, unless <paramref name="stop"/> is said first,
     /// which ends the build and everything it started: what the splash's close button does as the
-    /// editor opens. A build stopped says it failed.
+    /// editor opens. A build stopped says it failed. <paramref name="rust"/> is called, once and on
+    /// another thread, when Cargo has been building the game's Rust for <see cref="RustSaidAfter"/>.
     /// </summary>
-    public GameBuild Build(CancellationToken stop)
+    public GameBuild Build(CancellationToken stop, Action? rust = null)
+    {
+        DeleteRustBuilding();
+        using var watching = new CancellationTokenSource();
+        Task watched = rust is null ? Task.CompletedTask : Task.Run(() => WatchRust(RustBuilding, rust, watching.Token), CancellationToken.None);
+        try
+        {
+            return BuildNow(stop);
+        }
+        finally
+        {
+            watching.Cancel();
+            watched.Wait(CancellationToken.None);
+            DeleteRustBuilding();
+        }
+    }
+
+    /// <summary>The file the build keeps while Cargo builds the game's Rust (see <c>dotnet/build/Abyss.Native.targets</c>).</summary>
+    public string RustBuilding => Path.Combine(Folder, "obj", "abyss-rust-building");
+
+    /// <summary>How long Cargo runs before the build is said to be building the game's Rust: one with nothing to compile ends well within it.</summary>
+    internal static readonly TimeSpan RustSaidAfter = TimeSpan.FromSeconds(1.5);
+
+    /// <summary>Calls <paramref name="building"/> once <paramref name="marker"/> has been there for <see cref="RustSaidAfter"/>, unless <paramref name="stop"/> comes first.</summary>
+    internal static async Task WatchRust(string marker, Action building, CancellationToken stop)
+    {
+        Stopwatch? since = null;
+        while (!stop.IsCancellationRequested)
+        {
+            if (!File.Exists(marker))
+            {
+                since = null;
+            }
+            else if ((since ??= Stopwatch.StartNew()).Elapsed >= RustSaidAfter)
+            {
+                building();
+                return;
+            }
+
+            try
+            {
+                await Task.Delay(TimeSpan.FromMilliseconds(200), stop).ConfigureAwait(false);
+            }
+            catch (TaskCanceledException)
+            {
+                return;
+            }
+        }
+    }
+
+    // A build that failed or was stopped while Cargo ran leaves the file behind.
+    private void DeleteRustBuilding()
+    {
+        try
+        {
+            File.Delete(RustBuilding);
+        }
+        catch (Exception kept) when (kept is IOException or UnauthorizedAccessException)
+        {
+            // Said only by the splash, which this run's build says again.
+        }
+    }
+
+    private GameBuild BuildNow(CancellationToken stop)
     {
         var start = new ProcessStartInfo(DotNet())
         {

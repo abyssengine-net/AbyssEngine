@@ -2590,7 +2590,7 @@ internal static partial class Program
         splash?.Say($"Building {game.Name}'s scripts…", game.Name);
         try
         {
-            built = game.Build(stop);
+            built = game.Build(stop, () => splash?.Say($"Rebuilding {game.Name}'s Rust…", game.Name));
         }
         catch (Exception error) when (error is GameProjectException or System.ComponentModel.Win32Exception or IOException)
         {

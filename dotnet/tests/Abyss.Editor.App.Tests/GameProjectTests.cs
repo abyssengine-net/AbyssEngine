@@ -488,6 +488,44 @@ public sealed class GameProjectTests
     }
 
     /// <summary>
+    /// The game's Rust is said to be building once Cargo has run for a while, once: the build's marker there that long
+    /// says it, one gone sooner, as Cargo with nothing to compile is, does not, and a watch stopped says nothing.
+    /// </summary>
+    [Fact]
+    public async Task RustBuildingIsSaidOnceCargoHasRunAWhile()
+    {
+        string folder = Directory.CreateTempSubdirectory("abyss-rust-building-").FullName;
+        try
+        {
+            string marker = Path.Combine(folder, "abyss-rust-building");
+            int said = 0;
+            using var stop = new CancellationTokenSource();
+            Task watching = GameProject.WatchRust(marker, () => Interlocked.Increment(ref said), stop.Token);
+
+            await File.WriteAllTextAsync(marker, "cargo");
+            await Task.Delay(TimeSpan.FromMilliseconds(400));
+            File.Delete(marker);
+            await Task.Delay(GameProject.RustSaidAfter + TimeSpan.FromMilliseconds(400));
+            Assert.Equal(0, said);
+
+            await File.WriteAllTextAsync(marker, "cargo");
+            await Task.Delay(GameProject.RustSaidAfter + TimeSpan.FromMilliseconds(800));
+            Assert.Equal(1, said);
+            await watching.WaitAsync(TimeSpan.FromSeconds(5));
+
+            using var stopped = new CancellationTokenSource();
+            Task quiet = GameProject.WatchRust(marker, () => Interlocked.Increment(ref said), stopped.Token);
+            await stopped.CancelAsync();
+            await quiet.WaitAsync(TimeSpan.FromSeconds(5));
+            Assert.Equal(1, said);
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
+        }
+    }
+
+    /// <summary>
     /// The sample game builds, its assembly loads without holding its file, and its components are
     /// registered with everything their attributes say.
     /// </summary>
