@@ -345,6 +345,7 @@ public sealed class ProjectViewModel : ObservableObject
     private FolderViewModel _tree = new(string.Empty, string.Empty, null);
     private FolderViewModel _open;
     private string _search = string.Empty;
+    private bool _locked;
     private EntityQuery _query = EntityQuery.None;
     private ProjectItemViewModel[] _contents = [];
     private int _iconSize = DefaultIconSize;
@@ -1147,20 +1148,13 @@ public sealed class ProjectViewModel : ObservableObject
     /// </summary>
     /// <param name="path">Where the file is under the asset root; a part of a model, after a <c>#</c>, shows the model.</param>
     /// <param name="slice">The slice of the image to show, or null for the file.</param>
-    /// <returns>Whether the file is one this panel lists; nothing changes when it is not.</returns>
+    /// <returns>
+    /// Whether the file is shown: false for one this panel does not list, and, while it is locked, for one in another
+    /// folder than the one it shows; nothing changes then.
+    /// </returns>
     public bool Ping(string path, ulong? slice = null)
     {
-        ArgumentNullException.ThrowIfNull(path);
-        int part = path.IndexOf('#', StringComparison.Ordinal);
-        string named = part < 0 ? path : path[..part];
-        if (_home.Length == 0 || named.Length == 0 || Path.IsPathRooted(named))
-        {
-            return false;
-        }
-
-        string relative = Path.GetRelativePath(_home, Path.GetFullPath(Path.Combine(_root, named))).Replace(Path.DirectorySeparatorChar, '/');
-        int slash = relative.LastIndexOf('/');
-        if (slash < 0 || !_byPath.TryGetValue(relative, out AssetEntryViewModel? file) || ShownFolderOf(relative[..slash]) is not { } folder)
+        if (Listed(path) is not ({ } file, { } folder) || (IsLocked && !ReferenceEquals(folder, _open)))
         {
             return false;
         }
@@ -1186,18 +1180,56 @@ public sealed class ProjectViewModel : ObservableObject
 
     /// <summary>
     /// Shows a file, or a slice of an image, as <see cref="Ping"/> does, and picks it, so the inspector
-    /// shows it: what a double-click on a slot naming it asks.
+    /// shows it: what a double-click on a slot naming it asks. Locked, a file in another folder is picked
+    /// where it is, the panel staying in the folder it shows.
     /// </summary>
     /// <returns>Whether the file is one this panel lists; nothing changes when it is not.</returns>
     public bool Locate(string path, ulong? slice = null)
     {
-        if (!Ping(path, slice) || Pinged is not { } found)
+        if (Ping(path, slice) && Pinged is { } found)
         {
-            return false;
+            Pick([found], found.Path);
+            return true;
         }
 
-        Pick([found], found.Path);
-        return true;
+        if (IsLocked && Listed(path) is ({ } file, _))
+        {
+            Pick([file], file.Path);
+            return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// Whether the panel stays in the folder it shows while a file elsewhere is shown, the padlock at its top right: a
+    /// click on a slot naming a file in another folder, and a file made from elsewhere, leave it where it is.
+    /// </summary>
+    public bool IsLocked
+    {
+        get => _locked;
+        set => Set(ref _locked, value);
+    }
+
+    /// <summary>
+    /// A file this panel lists, by its path under the asset root — a part of a model, after a <c>#</c>, the model —
+    /// and the folder it is in; null for one it does not.
+    /// </summary>
+    private (AssetEntryViewModel File, FolderViewModel Folder)? Listed(string path)
+    {
+        ArgumentNullException.ThrowIfNull(path);
+        int part = path.IndexOf('#', StringComparison.Ordinal);
+        string named = part < 0 ? path : path[..part];
+        if (_home.Length == 0 || named.Length == 0 || Path.IsPathRooted(named))
+        {
+            return null;
+        }
+
+        string relative = Path.GetRelativePath(_home, Path.GetFullPath(Path.Combine(_root, named))).Replace(Path.DirectorySeparatorChar, '/');
+        int slash = relative.LastIndexOf('/');
+        return slash >= 0 && _byPath.TryGetValue(relative, out AssetEntryViewModel? file) && ShownFolderOf(relative[..slash]) is { } folder
+            ? (file, folder)
+            : null;
     }
 
     /// <summary>
@@ -1798,7 +1830,7 @@ public sealed class ProjectViewModel : ObservableObject
         FileChange change = Finish(new FileChange(FileChangeKind.Made, folder, made, said, why is null), null);
         if (change.Done)
         {
-            if (FolderWithPath(_tree, folder) is { } shown && !ReferenceEquals(shown, _open))
+            if (!IsLocked && FolderWithPath(_tree, folder) is { } shown && !ReferenceEquals(shown, _open))
             {
                 Browse(shown);
             }

@@ -56,6 +56,11 @@ internal sealed partial class Panels
             return;
         }
 
+        if (Padlock(Project, _editor.Project.IsLocked))
+        {
+            _editor.Project.IsLocked = !_editor.Project.IsLocked;
+        }
+
         if (ImGui.IsWindowFocused(ImGuiFocusedFlags.RootAndChildWindows))
         {
             _filesLast = true;

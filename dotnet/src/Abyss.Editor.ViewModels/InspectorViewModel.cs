@@ -39,6 +39,7 @@ public sealed class InspectorViewModel : ObservableObject, IComponentHost
     private ulong _entity;
     private MaterialViewModel? _material;
     private InspectedFileViewModel? _file;
+    private bool _locked;
     private bool _debug;
 
     /// <summary>The last number removed components were kept under; see <see cref="RemoveComponentChange.Token"/>.</summary>
@@ -386,6 +387,17 @@ public sealed class InspectorViewModel : ObservableObject, IComponentHost
 
     /// <summary>Whether anything is selected.</summary>
     public bool HasSelection => _entity != 0 || _file is not null;
+
+    /// <summary>
+    /// Whether the panel goes on showing what it shows while other things are picked, the padlock at the top right of
+    /// the panel: so a field can take what is dragged from elsewhere. What is picked meanwhile is shown as it comes off;
+    /// see <see cref="EditorViewModel"/>, which holds the picks back.
+    /// </summary>
+    public bool IsLocked
+    {
+        get => _locked;
+        set => Set(ref _locked, value);
+    }
 
     /// <summary>What the panel's header reads.</summary>
     public string Header => (_entity, _file, _peers.Count) switch

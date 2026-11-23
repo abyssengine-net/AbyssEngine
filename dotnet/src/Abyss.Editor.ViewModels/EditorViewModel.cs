@@ -144,6 +144,9 @@ public sealed class EditorViewModel : ObservableObject
 
     /// <summary>Whether the prefab or the model just opened on its own is to be picked and framed once its top entity is listed.</summary>
     private bool _framing;
+
+    /// <summary>What the last pick asked the inspector to show; see <see cref="ToInspect"/>.</summary>
+    private Action? _toInspect;
     private VersionQuestion? _versionQuestion;
     private RestartQuestion? _restartQuestion;
     private BackupQuestion? _backupQuestion;
@@ -166,13 +169,20 @@ public sealed class EditorViewModel : ObservableObject
         // Neither of these can loop: the clearing call is a no-op when the other list has nothing
         // selected, and when it does have something its event carries the empty value, which
         // takes the branch that clears nothing.
+        // A locked inspector goes on showing what it showed; unlocked, it shows what was picked meanwhile.
+        Inspector.PropertyChanged += (_, changed) =>
+        {
+            if (changed.PropertyName == nameof(InspectorViewModel.IsLocked) && !Inspector.IsLocked)
+            {
+                _toInspect?.Invoke();
+            }
+        };
+
         Hierarchy.SelectionChanged += entity =>
         {
             // Several picked are each captured, and the inspector edits what they all carry: the one
             // picked last is the one it draws.
             ulong[] others = entity == 0 ? [] : [.. Hierarchy.PickedIds.Where(id => id != entity)];
-            _inspector.Selected = entity;
-            _inspector.Also = others;
 
             // Something else picked before what was made arrived: that is what is wanted now. Not a
             // pick let go of, which is what an undo that took the picked entity away looks like.
@@ -192,11 +202,16 @@ public sealed class EditorViewModel : ObservableObject
             // next lands -- see InspectorViewModel.Inspect(ulong) for why that is the right way
             // round -- and, when that left it with something to fill in, a capture is asked for
             // straight away so it arrives on the next frame rather than at the next tick of the
-            // refresh.
-            if (Inspector.Inspect(entity, others))
+            // refresh. Held back while the inspector is locked, the capture with it.
+            ToInspect(() =>
             {
-                RequestCapture();
-            }
+                _inspector.Selected = entity;
+                _inspector.Also = others;
+                if (Inspector.Inspect(entity, others))
+                {
+                    RequestCapture();
+                }
+            });
         };
 
         Project.Inspecting += file =>
@@ -214,15 +229,17 @@ public sealed class EditorViewModel : ObservableObject
                 Animator?.FollowFile(controller.Path);
             }
 
-            Inspector.Inspect(file);
-
             // A material file's material is read by every capture while it is picked, and one is
             // asked for at once, so its rows come the frame after the click.
-            _inspector.MaterialFile = (file as MaterialFileViewModel)?.AssetPath;
-            if (file is MaterialFileViewModel)
+            ToInspect(() =>
             {
-                RequestCapture();
-            }
+                Inspector.Inspect(file);
+                _inspector.MaterialFile = (file as MaterialFileViewModel)?.AssetPath;
+                if (file is MaterialFileViewModel)
+                {
+                    RequestCapture();
+                }
+            });
         };
 
         // A file left with its import settings not applied is asked about, whatever was picked instead.
@@ -362,17 +379,19 @@ public sealed class EditorViewModel : ObservableObject
         {
             if (picked is null)
             {
-                if (Inspector.File is BusEffectViewModel)
+                ToInspect(() =>
                 {
-                    Inspector.Inspect((InspectedFileViewModel?)null);
-                }
-
+                    if (Inspector.File is BusEffectViewModel)
+                    {
+                        Inspector.Inspect((InspectedFileViewModel?)null);
+                    }
+                });
                 return;
             }
 
             Hierarchy.Deselect();
             Project.Deselect();
-            Inspector.Inspect(Mix.Inspection);
+            ToInspect(() => Inspector.Inspect(Mix.Inspection));
         };
 
         // Its models' meshes into the same cache, the same way.
@@ -426,18 +445,20 @@ public sealed class EditorViewModel : ObservableObject
         {
             if (picked is null)
             {
-                if (Inspector.File is ControllerStateViewModel or ControllerLayerViewModel)
+                ToInspect(() =>
                 {
-                    Inspector.Inspect((InspectedFileViewModel?)null);
-                }
-
+                    if (Inspector.File is ControllerStateViewModel or ControllerLayerViewModel)
+                    {
+                        Inspector.Inspect((InspectedFileViewModel?)null);
+                    }
+                });
                 return;
             }
 
             Hierarchy.Deselect();
             Project.Deselect();
             Mix.Unpick();
-            Inspector.Inspect(picked);
+            ToInspect(() => Inspector.Inspect(picked));
         };
         // A stylesheet's rule picked in the Style Sheets panel, shown in the Inspector; each change
         // to a sheet one step of Ctrl+Z. The Project panel keeps the sheet it picked, which is what
@@ -465,17 +486,19 @@ public sealed class EditorViewModel : ObservableObject
         {
             if (picked is null)
             {
-                if (Inspector.File is StyleRuleViewModel)
+                ToInspect(() =>
                 {
-                    Inspector.Inspect((InspectedFileViewModel?)null);
-                }
-
+                    if (Inspector.File is StyleRuleViewModel)
+                    {
+                        Inspector.Inspect((InspectedFileViewModel?)null);
+                    }
+                });
                 return;
             }
 
             Hierarchy.Deselect();
             Mix.Unpick();
-            Inspector.Inspect(picked);
+            ToInspect(() => Inspector.Inspect(picked));
         };
         Project.ControllerOpened += path =>
         {
@@ -3704,6 +3727,14 @@ public sealed class EditorViewModel : ObservableObject
         }
 
         Hierarchy.Apply(snapshot);
+
+        // The entity a locked inspector is held on gone, despawned or undone: the capture found none to read. The lock
+        // comes off, and the panel shows what is picked.
+        if (Inspector is { IsLocked: true, Entity: not 0 } && snapshot.Selected == 0 && _inspector.Selected == 0)
+        {
+            Inspector.IsLocked = false;
+        }
+
         Inspector.Apply(ClipShown(snapshot));
 
         // The picked entity's Animator naming a controller: what the Animator panel follows.
@@ -3797,13 +3828,28 @@ public sealed class EditorViewModel : ObservableObject
     {
         if (!Hierarchy.Reveal(entity))
         {
-            _inspector.Selected = entity;
-            _inspector.Also = [];
-
-            if (Inspector.Inspect(entity))
+            ToInspect(() =>
             {
-                RequestCapture();
-            }
+                _inspector.Selected = entity;
+                _inspector.Also = [];
+                if (Inspector.Inspect(entity))
+                {
+                    RequestCapture();
+                }
+            });
+        }
+    }
+
+    /// <summary>
+    /// Shows what a pick asks the inspector to, at once unless it is locked; locked, the last such is kept, and shown as
+    /// the lock comes off, so the panel then shows what is picked.
+    /// </summary>
+    private void ToInspect(Action show)
+    {
+        _toInspect = show;
+        if (!Inspector.IsLocked)
+        {
+            show();
         }
     }
 

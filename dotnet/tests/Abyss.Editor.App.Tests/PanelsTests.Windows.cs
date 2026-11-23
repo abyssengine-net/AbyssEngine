@@ -289,6 +289,36 @@ public sealed partial class PanelsTests
     }
 
     /// <summary>
+    /// The Inspector's and the Project panel's padlocks, at the right end of each one's tab strip above its content,
+    /// lock each and unlock it, the panel staying where it is docked.
+    /// </summary>
+    [Fact]
+    public void ThePadlocksLockAndUnlockTheInspectorAndTheProjectPanel()
+    {
+        using World world = Painting();
+        using GuiRuntime gui = Start(world);
+        var editor = new EditorViewModel(new Nowhere());
+        var panels = new Panels(editor);
+        Settle(gui, panels);
+
+        foreach (string panel in (ReadOnlySpan<string>)[Panels.Inspector, Panels.Project])
+        {
+            (System.Numerics.Vector2 Min, System.Numerics.Vector2 Max) padlock = Assert.NotNull(panels.PlaceOfPadlock(panel));
+            Func<bool> locked = panel == Panels.Inspector ? () => editor.Inspector.IsLocked : () => editor.Project.IsLocked;
+
+            Click(gui, panels, Middle(padlock));
+            Settle(gui, panels);
+            Assert.True(locked(), panel);
+            Assert.Equal(padlock, panels.PlaceOfPadlock(panel));
+
+            Click(gui, panels, Middle(padlock));
+            Settle(gui, panels);
+            Assert.False(locked(), panel);
+            Assert.Equal(padlock, panels.PlaceOfPadlock(panel));
+        }
+    }
+
+    /// <summary>
     /// A session that never ended is offered over the editor, what is sent shown with it: Show Log File shows its log,
     /// Escape is Don't Send, and offered again, Don't Send closes it too.
     /// </summary>

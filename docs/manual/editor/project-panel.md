@@ -47,6 +47,16 @@ Click a file or folder to select it and show it in the Inspector.
 
 Drag, duplicate, copy, cut, paste and delete act on the whole selection. Rename works on one file at a time.
 
+## Lock the panel
+
+Click the padlock at the right end of the panel's tab to lock it. While it's locked, the panel stays in the folder it shows:
+
+- Clicking a slot in the Inspector highlights the file only if it's in that folder.
+- Double-clicking a slot selects the file without opening its folder.
+- A script you make from another panel doesn't open its folder.
+
+Click the padlock again to unlock the panel. **Show in Project** opens the file's folder whether the panel is locked or not.
+
 ## Open files
 
 Double-click a file, or select it and click **Open**.

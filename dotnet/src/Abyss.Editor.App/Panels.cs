@@ -2230,6 +2230,7 @@ internal sealed partial class Panels
         PrefabQuestionShown = false;
         AboutShown = false;
         CrashReportShown = false;
+        _padlocks.Clear();
         _pickerDrawn = false;
         PickerDrawn = null;
         _viewDrawn = false;

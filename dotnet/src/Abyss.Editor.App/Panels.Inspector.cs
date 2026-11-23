@@ -29,6 +29,11 @@ internal sealed partial class Panels
             return;
         }
 
+        if (Padlock(Inspector, inspector.IsLocked))
+        {
+            inspector.IsLocked = !inspector.IsLocked;
+        }
+
         if (!inspector.HasSelection)
         {
             Said("Nothing selected.");

@@ -14,6 +14,12 @@ On a Mac, use Cmd in place of Ctrl for every shortcut on this page.
 | A file | Its kind, its address, and its import settings or contents. See [Import settings](project-panel.md#import-settings). |
 | Several files | Shared import settings for several images or models, or a count by kind. See [Several files at once](project-panel.md#several-files-at-once). |
 
+## Lock the Inspector
+
+Click the padlock at the right end of the Inspector's tab to lock it. While it's locked, the Inspector keeps showing what it shows, and you can select other things. Use it to drag a file from the Project panel, or an entity from the Hierarchy, into a slot of what the Inspector shows.
+
+Click the padlock again to unlock it. The Inspector then shows what you selected last. If the entity it shows is deleted, it unlocks.
+
 ## The entity header
 
 The first line holds the active checkbox, the visibility eye, the name box and **Debug**. Under it are the **Layer** row and, for an entity in a prefab instance, the **Prefab** row.
