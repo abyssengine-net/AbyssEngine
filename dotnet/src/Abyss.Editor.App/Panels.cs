@@ -2142,6 +2142,25 @@ internal sealed partial class Panels
     /// <summary>Whether the last frame asked about a scene's backup; see <see cref="DrawBackupQuestion"/>.</summary>
     internal bool BackupShown { get; private set; }
 
+    // Whether a question in the main window has been drawn this frame, or is about to be; see Waits.
+    private bool _asked;
+
+    /// <summary>
+    /// Whether a question waits for one asked before it this frame: two modal popups opened at the same level close
+    /// each other every frame, so neither is ever seen while together they keep every click from the editor. The
+    /// first asked in the order they are drawn is shown; the rest wait, unopened, until it is answered.
+    /// </summary>
+    private bool Waits()
+    {
+        if (_asked)
+        {
+            return true;
+        }
+
+        _asked = true;
+        return false;
+    }
+
     /// <summary>Whether the last frame asked about the open scene's file written by something else; see <see cref="DrawSceneChangedQuestion"/>.</summary>
     internal bool SceneChangedShown { get; private set; }
 
@@ -2360,6 +2379,7 @@ internal sealed partial class Panels
         // Over everything, in the main window, as the question it is: nothing else is clicked until
         // it is answered. The New Scene window first, as its Create asks about the open scene's changes.
         Guarded("New Scene", DrawNewScene);
+        _asked = false;
         Guarded("Apply question", DrawApplyQuestion);
         Guarded("Save question", DrawSaveQuestion);
         Guarded("Version question", DrawVersionQuestion);

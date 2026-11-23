@@ -371,6 +371,49 @@ public sealed partial class PanelsTests
     }
 
     /// <summary>
+    /// The editor opened after a game hung it, its scene backed up at Play: the crash report and the backup's question
+    /// are asked one at a time, the backup's first, each shown and clicked, rather than two modal popups closing each
+    /// other every frame, neither seen, while together they keep every click from the editor.
+    /// </summary>
+    [Fact]
+    public void TheQuestionsAfterAHangAreAskedOneAtATime()
+    {
+        using World world = Painting();
+        using GuiRuntime gui = Start(world);
+        var editor = new EditorViewModel(new Nowhere());
+        var panels = new Panels(editor);
+        string folder = Directory.CreateTempSubdirectory("abyss-crash-report-").FullName;
+        try
+        {
+            string log = Path.Combine(folder, "editor-2026-11-23-07-10-40.log");
+            File.WriteAllText(log, "AbyssEngine 0.7.0 on windows x86_64\nthe engine thread has not finished a frame for 10 s\n");
+            int restored = 0;
+            Settle(gui, panels);
+
+            editor.CrashReport.Offer(new EndedSession(log, "AbyssEngine 0.7.0", DateTimeOffset.UtcNow, Froze: true));
+            Assert.True(editor.AskBackup("ThiefHall", DateTime.UtcNow, () => restored++, () => { }));
+            Settle(gui, panels);
+            Assert.True(panels.BackupShown);
+            Assert.False(panels.CrashReportShown);
+
+            Click(gui, panels, Middle(panels.PlaceOfBackupButton("restore")));
+            Assert.Equal(1, restored);
+            Settle(gui, panels);
+            Assert.False(panels.BackupShown);
+            Assert.True(panels.CrashReportShown);
+
+            Click(gui, panels, Middle(panels.PlaceOfCrashReport("dont-send")));
+            Settle(gui, panels);
+            Assert.False(editor.CrashReport.IsOpen);
+            Assert.False(panels.CrashReportShown);
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
+        }
+    }
+
+    /// <summary>
     /// A session that never ended is offered over the editor, what is sent shown with it: Show Log File shows its log,
     /// Escape is Don't Send, and offered again, Don't Send closes it too.
     /// </summary>

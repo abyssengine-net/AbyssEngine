@@ -60,6 +60,11 @@ internal sealed partial class Panels
             return;
         }
 
+        if (Waits())
+        {
+            return;
+        }
+
         bool opening = !_aboutWasOpen;
         _aboutWasOpen = true;
         if (!ImGui.IsPopupOpen(AboutTitle))

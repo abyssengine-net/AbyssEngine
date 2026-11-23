@@ -45,6 +45,11 @@ internal sealed partial class Panels
             return;
         }
 
+        if (Waits())
+        {
+            return;
+        }
+
         if (!ImGui.IsPopupOpen(CrashReportTitle))
         {
             ImGui.OpenPopup(CrashReportTitle);

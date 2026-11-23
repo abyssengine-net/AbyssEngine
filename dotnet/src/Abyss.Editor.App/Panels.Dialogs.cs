@@ -28,6 +28,11 @@ internal sealed partial class Panels
             return;
         }
 
+        if (Waits())
+        {
+            return;
+        }
+
         if (!ImGui.IsPopupOpen(SaveTitle))
         {
             ImGui.OpenPopup(SaveTitle);
@@ -120,6 +125,11 @@ internal sealed partial class Panels
             return;
         }
 
+        if (Waits())
+        {
+            return;
+        }
+
         if (!ImGui.IsPopupOpen(LocalizedTitle))
         {
             ImGui.OpenPopup(LocalizedTitle);
@@ -195,6 +205,11 @@ internal sealed partial class Panels
     private void DrawApplyQuestion()
     {
         if (_editor.ApplyQuestion is not { } question)
+        {
+            return;
+        }
+
+        if (Waits())
         {
             return;
         }
@@ -396,6 +411,11 @@ internal sealed partial class Panels
             return;
         }
 
+        if (Waits())
+        {
+            return;
+        }
+
         (bool drawn, bool? answer) = TwoAnswerQuestion(
             VersionTitle,
             $"{(question.Age == ProjectAge.Newer ? Icons.Warning : Icons.Info)} {question.Title}",
@@ -425,6 +445,11 @@ internal sealed partial class Panels
     private void DrawRestartQuestion()
     {
         if (_editor.RestartQuestion is not { } question)
+        {
+            return;
+        }
+
+        if (Waits())
         {
             return;
         }
@@ -463,6 +488,11 @@ internal sealed partial class Panels
             return;
         }
 
+        if (Waits())
+        {
+            return;
+        }
+
         (bool drawn, bool? answer) = TwoAnswerQuestion(
             BackupTitle,
             $"{Icons.ArrowCounterClockwise} {question.Title}",
@@ -492,6 +522,11 @@ internal sealed partial class Panels
     private void DrawSceneChangedQuestion()
     {
         if (_editor.SceneChangedQuestion is not { } question)
+        {
+            return;
+        }
+
+        if (Waits())
         {
             return;
         }
@@ -615,6 +650,11 @@ internal sealed partial class Panels
     private void DrawPrefabQuestion()
     {
         if (_editor.PrefabQuestion is not { } question)
+        {
+            return;
+        }
+
+        if (Waits())
         {
             return;
         }

@@ -30,6 +30,11 @@ internal sealed partial class Panels
             return;
         }
 
+        if (Waits())
+        {
+            return;
+        }
+
         string icon = question.What == PlayerDataClear.Preferences ? Icons.Eraser : Icons.Trash;
         (bool drawn, bool? answer) = TwoAnswerQuestion(
             PlayerDataTitle,
