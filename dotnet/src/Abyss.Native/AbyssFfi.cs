@@ -946,7 +946,7 @@ public static unsafe partial class AbyssFfi
     /// ABI version this binding was written against. Checked once at world creation so that a
     /// mismatched native library is a clear startup error rather than memory corruption.
     /// </summary>
-    public const uint ExpectedAbiVersion = 196;
+    public const uint ExpectedAbiVersion = 197;
 
     /// <summary>Returns the native library's ABI version.</summary>
     [LibraryImport(Library)]
@@ -1591,6 +1591,11 @@ public static unsafe partial class AbyssFfi
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial int abyss_session_end();
+
+    /// <summary>When a file was made, in nanoseconds since the Unix epoch, as its file system keeps it; found zero where it keeps none.</summary>
+    [LibraryImport(Library, StringMarshalling = StringMarshalling.Utf8)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int abyss_file_made(string path, out long unixNanoseconds, out byte found);
 
     /// <summary>Writes bytes as a player's file, whole or not at all.</summary>
     [LibraryImport(Library, StringMarshalling = StringMarshalling.Utf8)]

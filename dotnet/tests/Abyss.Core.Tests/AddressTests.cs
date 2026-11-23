@@ -328,6 +328,31 @@ public sealed class AddressTests : IDisposable
         Assert.Equal("enemy.prefab", again.Addressed("enemy"));
     }
 
+    /// <summary>
+    /// When a file was made is its file system's, read through the engine, which reads a Linux file's birth time .NET
+    /// does not; a copy is made later than its original, though it keeps the original's last write. A file that is not
+    /// there was made never.
+    /// </summary>
+    [Fact]
+    public void WhenAFileWasMadeIsItsFileSystems()
+    {
+        string file = Write("enemy.prefab");
+        File.SetLastWriteTimeUtc(file, DateTime.UtcNow.AddHours(-1));
+        Thread.Sleep(20);
+        string copy = Path.Combine(_root, "a copy of enemy.prefab");
+        File.Copy(file, copy);
+        File.SetLastWriteTimeUtc(copy, File.GetLastWriteTimeUtc(file));
+
+        Assert.Equal(Abyss.Native.AbyssStatus.Ok, Abyss.Native.AbyssFfi.abyss_file_made(file, out long original, out byte found));
+        Assert.Equal(1, found);
+        Assert.InRange(DateTime.UnixEpoch.AddTicks(original / 100), DateTime.UtcNow.AddMinutes(-5), DateTime.UtcNow.AddMinutes(1));
+        Assert.Equal(Abyss.Native.AbyssStatus.Ok, Abyss.Native.AbyssFfi.abyss_file_made(copy, out long copied, out _));
+        Assert.True(copied > original, $"the copy was made at {copied}, its original at {original}");
+
+        Assert.Equal(Abyss.Native.AbyssStatus.Ok, Abyss.Native.AbyssFfi.abyss_file_made(Path.Combine(_root, "nothing here"), out _, out byte none));
+        Assert.Equal(0, none);
+    }
+
     /// <summary>Copies a file and its sidecar beside it, as a file manager does, and says where the copy is.</summary>
     private string Copy(string file, string name)
     {

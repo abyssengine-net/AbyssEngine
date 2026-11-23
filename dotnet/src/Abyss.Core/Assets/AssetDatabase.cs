@@ -408,7 +408,7 @@ public sealed class AssetDatabase
         {
             try
             {
-                if (File.Exists(path) && File.GetCreationTimeUtc(path) is var created && created < made)
+                if (File.Exists(path) && CreatedAt(path) is var created && created < made)
                 {
                     made = created;
                 }
@@ -420,6 +420,23 @@ public sealed class AssetDatabase
         }
 
         return made;
+    }
+
+    /// <summary>
+    /// When a file was made. .NET on Linux reads no birth time: it gives the older of the last write and the last
+    /// change, and a copy that keeps its original's last write, as <c>cp -p</c> and file managers make one, then has
+    /// its original's time. So there the file system's own is read through the engine, where it keeps one.
+    /// </summary>
+    private static DateTime CreatedAt(string path)
+    {
+        if (OperatingSystem.IsLinux()
+            && Abyss.Native.AbyssFfi.abyss_file_made(path, out long nanoseconds, out byte found) == Abyss.Native.AbyssStatus.Ok
+            && found != 0)
+        {
+            return DateTime.UnixEpoch.AddTicks(nanoseconds / 100);
+        }
+
+        return File.GetCreationTimeUtc(path);
     }
 
     /// <summary>

@@ -1191,3 +1191,35 @@ pub unsafe extern "C" fn abyss_sprite_sorting_layer_named(
         unsafe { write_out(out_found, u8::from(found.is_some()), "out_found") }
     })
 }
+
+/// When the file at `path` was made, in nanoseconds since the Unix epoch, as its file system keeps
+/// it, to `out_unix_ns`, and `1` to `out_found`; `0` there where it keeps no such time, or there is
+/// no file. The standard library reads a Linux file's birth time with `statx`, which .NET does not:
+/// it gives the older of the last write and the last change, a time a copy keeping its original's
+/// last write shares with it.
+///
+/// # Safety
+///
+/// `path` must be a null-terminated UTF-8 string, and `out_unix_ns` and `out_found` valid for
+/// writing an `i64` and a byte.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn abyss_file_made(
+    path: *const c_char,
+    out_unix_ns: *mut i64,
+    out_found: *mut u8,
+) -> i32 {
+    guard(|| {
+        // SAFETY: forwarded to the caller's obligations.
+        let path = unsafe { text_arg(path, "path") }?;
+        let made = std::fs::metadata(path)
+            .and_then(|metadata| metadata.created())
+            .ok()
+            .and_then(|made| made.duration_since(std::time::UNIX_EPOCH).ok())
+            .and_then(|since| i64::try_from(since.as_nanos()).ok());
+
+        // SAFETY: forwarded to the caller's obligations on the out pointers.
+        unsafe { write_out(out_unix_ns, made.unwrap_or_default(), "out_unix_ns") }?;
+        // SAFETY: as above.
+        unsafe { write_out(out_found, u8::from(made.is_some()), "out_found") }
+    })
+}
