@@ -230,6 +230,18 @@ internal sealed partial class Panels
                 new() { Title = "Pause", Symbol = "pause", Shortcut = "Ctrl+Shift+P", Answered = true, Ticked = () => play.IsPaused, Enabled = () => play.IsPlaying, Act = () => play.Pause.Execute(null) },
                 new() { Title = "Step", Symbol = "forward.frame", Shortcut = "Ctrl+Alt+P", Answered = true, Act = () => play.Step.Execute(null) },
                 new() { Title = "Use Compiled Shaders", Ticked = () => variants.UseCompiled, Act = () => variants.SetUseCompiled(!variants.UseCompiled) },
+                new()
+                {
+                    Title = "Player Data",
+                    Enabled = () => _editor.PlayerDataFolder is not null,
+                    Items =
+                    [
+                        new() { Title = "Clear Preferences", Symbol = "eraser", Enabled = () => _editor.CanClearPlayerData, Act = () => _editor.AskClearPlayerData(PlayerDataClear.Preferences) },
+                        new() { Title = "Clear All", Symbol = "xmark.bin", Enabled = () => _editor.CanClearPlayerData, Act = () => _editor.AskClearPlayerData(PlayerDataClear.All) },
+                        NativeItem.Separator,
+                        new() { Title = "Show Folder", Symbol = "folder.badge.person.crop", Act = _editor.ShowPlayerData },
+                    ],
+                },
                 NativeItem.Separator,
                 new() { Title = "Project Settings…", Symbol = "gearshape", Act = () => OpenProjectSettings() },
             ],

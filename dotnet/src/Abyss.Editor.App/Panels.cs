@@ -2225,6 +2225,7 @@ internal sealed partial class Panels
         ApplyShown = false;
         VersionShown = false;
         RestartShown = false;
+        PlayerDataShown = false;
         BackupShown = false;
         SceneChangedShown = false;
         PrefabQuestionShown = false;
@@ -2363,6 +2364,7 @@ internal sealed partial class Panels
         Guarded("Save question", DrawSaveQuestion);
         Guarded("Version question", DrawVersionQuestion);
         Guarded("Restart question", DrawRestartQuestion);
+        Guarded("Player data question", DrawPlayerDataQuestion);
         Guarded("Backup question", DrawBackupQuestion);
         Guarded("Scene changed question", DrawSceneChangedQuestion);
         Guarded("Prefab question", DrawPrefabQuestion);
@@ -2770,6 +2772,35 @@ internal sealed partial class Panels
             }
 
             Placed(_menuItems, "Edit/Use Compiled Shaders");
+
+            // What the game keeps of the player's as it plays here, cleared as a fresh install has none, and shown; not
+            // cleared while it plays, which would write what it holds back as it stops.
+            bool playerData = Buttons.BeginMenu("Player Data", _editor.PlayerDataFolder is not null);
+            Placed(_menuItems, "Edit/Player Data");
+            if (playerData)
+            {
+                bool clearable = _editor.CanClearPlayerData;
+                if (Menus.Item("Clear Preferences", Icons.Eraser, enabled: clearable))
+                {
+                    _editor.AskClearPlayerData(PlayerDataClear.Preferences);
+                }
+
+                Placed(_menuItems, "Edit/Player Data/Clear Preferences");
+                if (Menus.Item("Clear All", Icons.Trash, enabled: clearable))
+                {
+                    _editor.AskClearPlayerData(PlayerDataClear.All);
+                }
+
+                Placed(_menuItems, "Edit/Player Data/Clear All");
+                ImGui.Separator();
+                if (Menus.Item("Show Folder", Icons.FolderOpen))
+                {
+                    _editor.ShowPlayerData();
+                }
+
+                Placed(_menuItems, "Edit/Player Data/Show Folder");
+                ImGui.EndMenu();
+            }
 
             // The game's settings, last, where the Edit menu keeps them, after the editor's own.
             ImGui.Separator();

@@ -150,6 +150,18 @@ Folders in the name are created as needed. Names follow the same rules as a clas
 
 The engine keeps the player's rebound input actions as `input-bindings.json` in the same folder, and reads them back when the game starts. **Forget Players' Bindings**, at the top of **Edit ▸ Project Settings ▸ Input**, deletes what you rebound while testing in the editor. See [Rebinding](../input/actions.md#rebinding).
 
+## Clear the player's data while you test
+
+**Edit ▸ Player Data** clears what the game saved while you played it in the editor, so the next Play starts like a fresh install. Both clear commands ask first, and are grayed out while the game plays.
+
+| Command | Description |
+| --- | --- |
+| **Clear Preferences** | Deletes the settings classes' files, the rebound keys and the language the player picked. Files of your own, such as saves, stay. |
+| **Clear All** | Deletes everything in the folder, saves and downloaded add-ons included. |
+| **Show Folder** | Opens the folder in your file manager. |
+
+The built game's data on your computer is in another folder, so these commands don't touch it.
+
 ## Notes
 
 - The editor keeps player data in the project's cache, so trying a Controls screen in the editor doesn't change what the built game has saved, yours included.

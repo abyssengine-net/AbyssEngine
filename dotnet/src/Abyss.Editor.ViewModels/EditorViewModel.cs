@@ -149,6 +149,7 @@ public sealed class EditorViewModel : ObservableObject
     private Action? _toInspect;
     private VersionQuestion? _versionQuestion;
     private RestartQuestion? _restartQuestion;
+    private PlayerDataQuestion? _playerDataQuestion;
     private BackupQuestion? _backupQuestion;
     private SceneChangedQuestion? _sceneChangedQuestion;
     private long _shown;
@@ -1630,6 +1631,81 @@ public sealed class EditorViewModel : ObservableObject
             {
                 later();
             }
+        });
+        return true;
+    }
+
+    /// <summary>The question asked before Edit ▸ Player Data clears, or null when none is; see <see cref="AskClearPlayerData"/>.</summary>
+    public PlayerDataQuestion? PlayerDataQuestion
+    {
+        get => _playerDataQuestion;
+        private set => Set(ref _playerDataQuestion, value);
+    }
+
+    /// <summary>The folder the editor keeps the player's data of the game it plays in, or null with no project open; see <see cref="PlayerData"/>.</summary>
+    public string? PlayerDataFolder => Project.Home.Length > 0 ? Abyss.Core.Preferences.InProject(Project.Home) : null;
+
+    /// <summary>
+    /// Whether Edit ▸ Player Data can clear now: a project open, and its game not playing, which would write what it
+    /// holds back as it stops.
+    /// </summary>
+    public bool CanClearPlayerData => PlayerDataFolder is not null && !Play.IsPlaying;
+
+    /// <summary>Raised with the folder of the player's data to open in the file manager: Edit ▸ Player Data ▸ Show Folder.</summary>
+    public event Action<string>? PlayerDataFolderRequested;
+
+    /// <summary>Edit ▸ Player Data ▸ Show Folder: the folder in the file manager, made where it is not there.</summary>
+    public void ShowPlayerData()
+    {
+        if (PlayerDataFolder is not { } folder)
+        {
+            return;
+        }
+
+        try
+        {
+            Directory.CreateDirectory(folder);
+        }
+        catch (Exception refused) when (refused is IOException or UnauthorizedAccessException)
+        {
+            Say($"the player data folder could not be made: {refused.Message}");
+            return;
+        }
+
+        PlayerDataFolderRequested?.Invoke(folder);
+    }
+
+    /// <summary>
+    /// Asks before clearing <paramref name="what"/> of the player's data, Edit ▸ Player Data ▸ Clear Preferences or
+    /// Clear All, and on Clear clears it, saying how much went; not asked while it cannot be (see
+    /// <see cref="CanClearPlayerData"/>), nor while it is up.
+    /// </summary>
+    /// <returns>Whether this asked it.</returns>
+    public bool AskClearPlayerData(PlayerDataClear what)
+    {
+        if (!CanClearPlayerData || PlayerDataQuestion is not null)
+        {
+            return false;
+        }
+
+        string folder = PlayerDataFolder!;
+        string game = Path.GetFileName(Path.TrimEndingDirectorySeparator(Project.Home));
+        PlayerDataQuestion = new PlayerDataQuestion(what, game, clear =>
+        {
+            PlayerDataQuestion = null;
+            if (!clear || Play.IsPlaying)
+            {
+                return;
+            }
+
+            (int deleted, IReadOnlyList<string> problems) = PlayerData.Clear(folder, what);
+            string cleared = $"{game}'s {(what == PlayerDataClear.Preferences ? "preferences" : "player data")}";
+            string files = deleted == 1 ? "1 file" : $"{deleted} files";
+            string said = problems.Count == 0
+                ? $"cleared {cleared}: {files}"
+                : $"cleared {cleared} but for {problems.Count} of its files: {problems[0]}";
+            Log.Write(problems.Count == 0 ? LogSeverity.Info : LogSeverity.Warning, "editor", said);
+            Say(said);
         });
         return true;
     }

@@ -289,6 +289,58 @@ public sealed partial class PanelsTests
     }
 
     /// <summary>
+    /// Edit ▸ Player Data ▸ Clear Preferences asks over the editor: Escape clears nothing, and Clear deletes the game's
+    /// preferences, its save left; Show Folder asks for the folder.
+    /// </summary>
+    [Fact]
+    public void PlayerDataIsClearedFromTheEditMenuAfterAQuestion()
+    {
+        using var folder = new Folders();
+        using World world = Painting();
+        using GuiRuntime gui = Start(world);
+        var editor = new EditorViewModel(new Nowhere());
+        editor.Project.Scan(folder.Root);
+        string data = Preferences.InProject(editor.Project.Home);
+        Directory.CreateDirectory(data);
+        File.WriteAllText(Path.Combine(data, "graphics.json"), """{ "abyssPreferences": 1, "Brightness": 1.2 }""");
+        File.WriteAllBytes(Path.Combine(data, "save1.dat"), [1, 2, 3]);
+        List<string> opened = [];
+        editor.PlayerDataFolderRequested += opened.Add;
+        var panels = new Panels(editor);
+        Settle(gui, panels);
+
+        void Choose(string item)
+        {
+            Click(gui, panels, Center(Assert.NotNull(panels.PlaceOfMenuItem("Edit"))));
+            System.Numerics.Vector2 at = Center(Assert.NotNull(panels.PlaceOfMenuItem("Edit/Player Data")));
+            for (int frame = 0; frame < 20; frame++)
+            {
+                Frame(gui, panels, GuiInputProbe.At(at.X, at.Y));
+            }
+
+            Click(gui, panels, Center(Assert.NotNull(panels.PlaceOfMenuItem($"Edit/Player Data/{item}"))));
+            Settle(gui, panels);
+        }
+
+        Choose("Clear Preferences");
+        Assert.True(panels.PlayerDataShown);
+        Press(gui, panels, Key.Escape);
+        Settle(gui, panels);
+        Assert.False(panels.PlayerDataShown);
+        Assert.True(File.Exists(Path.Combine(data, "graphics.json")));
+
+        Choose("Clear Preferences");
+        Click(gui, panels, Middle(panels.PlaceOfPlayerDataButton("clear")));
+        Settle(gui, panels);
+        Assert.False(panels.PlayerDataShown);
+        Assert.False(File.Exists(Path.Combine(data, "graphics.json")));
+        Assert.True(File.Exists(Path.Combine(data, "save1.dat")));
+
+        Choose("Show Folder");
+        Assert.Equal([data], opened);
+    }
+
+    /// <summary>
     /// The Inspector's and the Project panel's padlocks, at the right end of each one's tab strip above its content,
     /// lock each and unlock it, the panel staying where it is docked.
     /// </summary>

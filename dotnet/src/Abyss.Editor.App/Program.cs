@@ -879,6 +879,9 @@ internal static partial class Program
         editor.CrashReport.Browse += address => OpenInBrowser(notice, address);
         editor.CrashReport.RevealRequested += path => Reveal(notice, path);
         editor.CrashReport.OpenFolderRequested += folder => OpenFolder(notice, folder);
+
+        // Edit ▸ Player Data ▸ Show Folder: the player's data the game keeps as it plays here.
+        editor.PlayerDataFolderRequested += folder => OpenFolder(notice, folder);
         if (ended.Count > 0)
         {
             editor.CrashReport.Offer(ended[^1]);
