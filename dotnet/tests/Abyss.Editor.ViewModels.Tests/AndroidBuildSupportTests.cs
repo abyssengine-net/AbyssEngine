@@ -269,7 +269,7 @@ public sealed class AndroidBuildSupportTests : IDisposable
                 echo License {license}:
                 echo ---------------------------------------
                 echo The terms.
-                set /p answer=Accept? (y/N):
+                set /p answer=Accept? (y/N):{" "}
                 if /i not "%answer%"=="y" exit /b 1
                 echo https://dl.google.com/android/repository/platform-tools_r37.0.1-win.zip...
                 echo Unzipping platform-tools......

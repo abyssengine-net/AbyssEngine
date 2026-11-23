@@ -380,9 +380,11 @@ public static partial class AndroidBuildSupport
             }
         }
 
-        // A package's download begun, or its unzipping: each package a share of the way.
-        void Step(string text)
+        // A package's download begun, or its unzipping: each package a share of the way. The first after the license
+        // begins with the space the question "Accept? (y/N): " ends with, answered as its colon came.
+        void Step(string said)
         {
+            string text = said.TrimStart();
             if (text.StartsWith("https://", StringComparison.Ordinal))
             {
                 started++;
