@@ -280,7 +280,7 @@ A build server gives the build number with `--ios-build-number` or `ABYSS_IOS_BU
 
 ## Build in the cloud
 
-**Build in Cloud** in Build Settings builds your game on abyssengine.net's machines, for platforms your computer can't build, such as Linux from Windows. It's in early testing and open only to the site's staff. It builds for Windows, macOS, Linux, Android, iOS and the web.
+**Build in Cloud** in Build Settings builds your game on abyssengine.net's machines, for platforms your computer can't build, such as Linux from Windows. It builds for Windows, macOS, Linux, Android, iOS and the web; macOS and iOS builds need the Pro plan.
 
 Your game needs an [online project](../editor/online-projects.md), and you need to be signed in. Everyone on the project sees its builds.
 
@@ -371,7 +371,7 @@ dotnet publish SpaceRace.csproj -c Release -p:AbyssPlayer=true -p:AbyssPlayerOut
 Your project names the engine as an MSBuild SDK, with a version:
 
 ```xml
-<Project Sdk="AbyssEngine.Sdk/0.7.0" />
+<Project Sdk="AbyssEngine.Sdk/0.7.1" />
 ```
 
 Each editor carries its SDK version in its `sdk` folder. When the editor starts, it copies the SDK into `%LOCALAPPDATA%\AbyssEngine\Sdk` on Windows or `~/.local/share/AbyssEngine/Sdk` on Linux, and adds that folder to your NuGet sources as `AbyssEngine`. Then `dotnet build` and your code editor find it offline. A game builds with the version its project names, once that editor has run on the computer.

@@ -69,7 +69,7 @@ Git keeps every version of every file, so textures, models and sounds make each 
 
 | Storage | Description |
 | --- | --- |
-| **Abyss Engine** | Storage for your [online project](online-projects.md) on abyssengine.net, when the project is linked to one and storage is open to you. While in testing, it's open to the site's staff only, with up to 5 GB per file and 10 GB per project. **Kept** shows how much the project uses. |
+| **Abyss Engine** | Storage for your [online project](online-projects.md) on abyssengine.net, when the project is linked to one. Each file can be up to 5 GB. The projects your plan pays for keep 5 GB together on Free and 100 GB on Pro; see [Pricing](https://abyssengine.net/pricing). **Kept** shows how much the project uses. |
 | **Git host's own** | The Git LFS of your remote's host, such as GitHub or GitLab. |
 | **Custom URL** | Your own Git LFS server. Type its address in **Server**. |
 | **Off** | Git keeps every file itself. |

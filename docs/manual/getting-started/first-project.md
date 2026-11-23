@@ -29,7 +29,7 @@ For a game called SpaceRace:
 
 | Path | Contents |
 | --- | --- |
-| `SpaceRace.csproj` | The C# project. It sets the engine version: `<Project Sdk="AbyssEngine.Sdk/0.7.0" />`. |
+| `SpaceRace.csproj` | The C# project. It sets the engine version: `<Project Sdk="AbyssEngine.Sdk/0.7.1" />`. |
 | `SpaceRace.slnx` | A solution for your code editor. Each build writes it again. |
 | `assets/` | Scenes, prefabs, models, images, sounds and materials. Each file has a `.abyss` file beside it with its ID and import settings. |
 | `scripts/` | Your C# code. |
