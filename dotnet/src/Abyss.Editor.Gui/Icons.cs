@@ -403,6 +403,9 @@ public static class Icons
     /// <summary>Phosphor's <c>selection-all</c>, for Select All.</summary>
     public const string SelectionAll = "\uE746";
 
+    /// <summary>Phosphor's <c>shapes</c>, a circle, a triangle and a square, for the Scene panel's gizmos.</summary>
+    public const string Shapes = "\uEC5E";
+
     /// <summary>Phosphor's <c>sign-in</c>, an arrow entering a door, for signing the editor in to the website.</summary>
     public const string SignIn = "\uE428";
 

@@ -363,7 +363,7 @@ public sealed partial class PanelsTests
     }
 
     /// <summary>
-    /// The Grid button, in the row before the bones, has the world draw its grid while it is on,
+    /// The Grid button, after the magnet's arrow at the left of the row, has the world draw its grid while it is on,
     /// which it is to begin with, and none once it is switched off; kept with the layout while it is
     /// off.
     /// </summary>
@@ -384,7 +384,7 @@ public sealed partial class PanelsTests
             {
                 Settle(gui, panels);
                 Assert.Equal((true, false), overlay.Gridded);
-                Assert.True(panels.ToolButtons["Grid"].Max.X <= panels.ToolButtons["Bones"].Min.X, "before the bones");
+                Assert.True(panels.ToolButtons["Grid"].Min.X > panels.ToolButtons["SnapSteps"].Max.X && panels.ToolButtons["Grid"].Max.X < panels.ToolButtons["Sky"].Min.X, "after the magnet's arrow, at the left");
 
                 Click(gui, panels, Center(panels.ToolButtons["Grid"]));
                 Settle(gui, panels);
@@ -432,7 +432,7 @@ public sealed partial class PanelsTests
             {
                 Settle(gui, panels);
                 Assert.True(overlay.Lit);
-                Assert.True(panels.ToolButtons["Lighting"].Max.X <= panels.ToolButtons["Grid"].Min.X, "before the grid");
+                Assert.True(panels.ToolButtons["Lighting"].Max.X <= panels.ToolButtons["Gizmos"].Min.X, "before the gizmos");
                 Assert.Equal(Icons.Lightbulb, panels.IconButtons["Lighting"].Icon);
 
                 Click(gui, panels, Center(panels.ToolButtons["Lighting"]));
@@ -448,6 +448,47 @@ public sealed partial class PanelsTests
             using (GuiRuntime gui = Remembering(world, file, new Panels(after)))
             {
                 Assert.False(after.Scene.Lighting);
+            }
+        }
+        finally
+        {
+            if (Directory.Exists(folder))
+            {
+                Directory.Delete(folder, recursive: true);
+            }
+        }
+    }
+
+    /// <summary>The Gizmos button's off is kept with the layout, a switch of its own.</summary>
+    [Fact]
+    public void TheGizmosSwitchIsKeptWithTheLayout()
+    {
+        string folder = Path.Combine(Path.GetTempPath(), "abyss-panels-" + Guid.NewGuid().ToString("N"));
+        string file = Path.Combine(folder, "layout.ini");
+
+        try
+        {
+            EditorViewModel editor = Editor();
+            var panels = new Panels(editor) { Overlay = new Boned([]) };
+
+            using (World world = Painting())
+            using (GuiRuntime gui = Remembering(world, file, panels))
+            {
+                Settle(gui, panels);
+                Assert.True(editor.Scene.Gizmos);
+                Click(gui, panels, Center(panels.ToolButtons["Gizmos"]));
+                Settle(gui, panels);
+                Assert.False(editor.Scene.Gizmos);
+            }
+
+            Assert.Contains("SceneNoGizmos", File.ReadAllLines(file));
+
+            EditorViewModel after = Editor();
+            using (World world = Painting())
+            using (GuiRuntime gui = Remembering(world, file, new Panels(after)))
+            {
+                Assert.False(after.Scene.Gizmos);
+                Assert.True(after.Scene.Grid, "the grid's switch is its own");
             }
         }
         finally

@@ -288,6 +288,66 @@ public sealed partial class PanelsTests
     }
 
     /// <summary>
+    /// The Gizmos button, the shapes between the lighting and the bones, takes the icons and the shapes of what is
+    /// picked out of the Scene panel while it is off, and a click where an icon was no longer picks what it marks;
+    /// what is picked stays picked. Switched on again, the icons are back.
+    /// </summary>
+    [Fact]
+    public void TheGizmosButtonHidesTheIconsAndTheShapes()
+    {
+        using World world = Painting();
+        using GuiRuntime gui = Start(world);
+        SceneId scene = world.CreateScene();
+        var editor = new EditorViewModel(new Immediately(world))
+        {
+            Maker = (into, document) => SceneFile.Apply(into, document, scene).Entities[0],
+        };
+
+        ulong light = Made(editor, NewEntity.PointLight);
+        world.WriteTransform(light, Transform.Identity with { TranslationX = 3f, TranslationZ = -5f });
+        world.RunBevyFrame();
+        editor.Refresh();
+        editor.Show();
+        editor.Hierarchy.Deselect();
+        editor.Scene.Camera.Place(new Vector3(0f, 0f, 5f), Quaternion.Identity);
+
+        var panels = new Panels(editor) { Overlay = new WorldOverlay(world) };
+        Settle(gui, panels);
+        (_, Vector2 corner, _) = View(panels);
+        Assert.True(panels.ToolButtons["Lighting"].Max.X <= panels.ToolButtons["Gizmos"].Min.X, "after the lighting");
+        Assert.True(panels.ToolButtons["Gizmos"].Max.X <= panels.ToolButtons["Bones"].Min.X, "before the bones");
+        Assert.Equal(Icons.Shapes, panels.IconButtons["Gizmos"].Icon);
+
+        (_, Vector2 at, _) = Assert.Single(Assert.IsType<(int, int, int, IReadOnlyList<(ulong, Vector2, Vector4)>)>(panels.Overlaid).Item4);
+        Click(gui, panels, corner.X + at.X, corner.Y + at.Y);
+        Settle(gui, panels);
+        editor.Show();
+        Settle(gui, panels);
+        Assert.Equal([light], editor.Hierarchy.PickedIds);
+        Assert.True(Assert.IsType<(int, int, int, IReadOnlyList<(ulong, Vector2, Vector4)>)>(panels.Overlaid).Item3 > 0, "the light's reach is drawn");
+
+        Click(gui, panels, Center(panels.ToolButtons["Gizmos"]));
+        Settle(gui, panels);
+        Assert.False(editor.Scene.Gizmos);
+        var hidden = Assert.IsType<(int, int, int, IReadOnlyList<(ulong, Vector2, Vector4)>)>(panels.Overlaid);
+        Assert.Equal((0, 0), (hidden.Item3, hidden.Item4.Count));
+        Assert.Equal([light], editor.Hierarchy.PickedIds);
+
+        editor.Hierarchy.Deselect();
+        Settle(gui, panels);
+        Click(gui, panels, corner.X + at.X, corner.Y + at.Y);
+        Settle(gui, panels);
+        editor.Show();
+        Settle(gui, panels);
+        Assert.Empty(editor.Hierarchy.PickedIds);
+
+        Click(gui, panels, Center(panels.ToolButtons["Gizmos"]));
+        Settle(gui, panels);
+        Assert.True(editor.Scene.Gizmos);
+        Assert.Single(Assert.IsType<(int, int, int, IReadOnlyList<(ulong, Vector2, Vector4)>)>(panels.Overlaid).Item4);
+    }
+
+    /// <summary>
     /// The Scene panel draws an icon where each light is, white for Bevy's white light, and nothing
     /// for the engine's own camera and light; outlines a cube picked, and draws no shape for it; and
     /// a click on the light's icon picks the light, whose reach is then drawn and which has no outline.
@@ -381,7 +441,7 @@ public sealed partial class PanelsTests
         Assert.Equal(SceneTool.Move, drawn.Item2);
         Assert.Equal(new Vector3(0f, 0f, -5f), drawn.Item1.Position);
         Assert.NotEmpty(drawn.Item3);
-        Assert.Equal(["2D", "Bones", "Grid", "Lighting", "Move", "Pivot", "Rect", "Rotate", "Scale", "Shaded", "ShadedWireframe", "Sky", "Snap", "SnapSteps", "Space", "Wireframe"], panels.ToolButtons.Keys.Order());
+        Assert.Equal(["2D", "Bones", "Gizmos", "Grid", "Lighting", "Move", "Pivot", "Rect", "Rotate", "Scale", "Shaded", "ShadedWireframe", "Sky", "Snap", "SnapSteps", "Space", "Wireframe"], panels.ToolButtons.Keys.Order());
 
         // The tool in use is lit, and no other.
         uint lit = ImGui.GetColorU32(ImGuiCol.ButtonActive);

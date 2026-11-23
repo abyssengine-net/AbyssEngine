@@ -13,6 +13,28 @@ namespace Abyss.Editor.App.Tests;
 /// </summary>
 public sealed partial class PanelsTests
 {
+    /// <summary>With the Scene panel's gizmos switched off, no line a game's gizmos drew is drawn, and switched on, it is.</summary>
+    [Fact]
+    public void AGamesGizmosAreNotDrawnWithTheGizmosOff()
+    {
+        using World world = Painting();
+        using GuiRuntime gui = Start(world);
+        (EditorViewModel editor, _) = PickedCube(world);
+        Vector4 red = new(1f, 0f, 0f, 1f);
+        var sketch = new Sketched([new GizmoSegment { From = new Vector3(-2f, -1f, -5f), To = new Vector3(2f, -1f, -5f), FromColor = red, ToColor = red, Width = 6f }]);
+
+        editor.Scene.Gizmos = false;
+        var panels = new Panels(editor) { Overlay = sketch };
+        Settle(gui, panels);
+        Assert.Equal(0, panels.GameGizmosDrawn);
+        Assert.Equal(0, Painted(ImGui.ColorConvertFloat4ToU32(red)));
+
+        editor.Scene.Gizmos = true;
+        Settle(gui, panels);
+        Assert.Equal(1, panels.GameGizmosDrawn);
+        Assert.True(Painted(ImGui.ColorConvertFloat4ToU32(red)) > 0, "the line is not drawn");
+    }
+
     /// <summary>
     /// What Bevy's gizmos draw is drawn in the Scene view: Bevy's own box round the cube, asked for
     /// with its <c>ShowAabbGizmo</c>, twelve lines in the box's color, with the cube's outline

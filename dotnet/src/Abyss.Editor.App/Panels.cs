@@ -148,6 +148,9 @@ internal sealed partial class Panels
     /// <summary>The line the layout file has while the Scene panel's grid is switched off.</summary>
     private const string SceneNoGridKey = "SceneNoGrid";
 
+    /// <summary>The line the layout file has while the Scene panel's gizmos are switched off.</summary>
+    private const string SceneNoGizmosKey = "SceneNoGizmos";
+
     /// <summary>The line the layout file has while the Scene panel is lit by the editor's lights, not the scene's.</summary>
     private const string SceneNoLightingKey = "SceneNoLighting";
 
@@ -1565,6 +1568,12 @@ internal sealed partial class Panels
             yield return SceneNoGridKey;
         }
 
+        // And whether it draws gizmos, the same.
+        if (!_editor.Scene.Gizmos)
+        {
+            yield return SceneNoGizmosKey;
+        }
+
         // And whether it is lit by the scene's own lights, the same.
         if (!_editor.Scene.Lighting)
         {
@@ -1742,6 +1751,7 @@ internal sealed partial class Panels
         _editor.Scene.Draw = SceneDraw.Shaded;
         _editor.Scene.Bones = lines.Contains(SceneBonesKey);
         _editor.Scene.Grid = !lines.Contains(SceneNoGridKey);
+        _editor.Scene.Gizmos = !lines.Contains(SceneNoGizmosKey);
         _editor.Scene.Lighting = !lines.Contains(SceneNoLightingKey);
         _editor.Scene.Sky = !lines.Contains(SceneNoSkyKey);
         _editor.Scene.Snap = lines.Contains(SceneSnapKey);

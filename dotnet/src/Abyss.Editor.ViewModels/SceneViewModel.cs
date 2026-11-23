@@ -59,6 +59,14 @@ public sealed class SceneViewModel : ObservableObject
     public bool Grid { get; set; } = true;
 
     /// <summary>
+    /// Whether the Scene panel draws gizmos: the icons of lights, cameras and other components, the
+    /// shapes of what is picked, and the lines the game draws with its gizmos. The outline of what is
+    /// picked and its handles stay, so it can still be moved. On until it is switched off; kept with
+    /// the layout.
+    /// </summary>
+    public bool Gizmos { get; set; } = true;
+
+    /// <summary>
     /// Whether the Scene panel is lit by the scene's own lights, 2D lights included, as the game is,
     /// rather than by the editor's own, its 2D art drawn as it is: on until it is switched off; kept
     /// with the layout.

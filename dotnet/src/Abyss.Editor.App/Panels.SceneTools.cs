@@ -1246,14 +1246,26 @@ internal sealed partial class Panels
         }
 
         SnapStepsMenu();
-        float snapEnd = at.X + ToolButton + caret;
 
-        // At the row's other end, the sky, the lighting, the grid, the bones, 2D, a line, then how
-        // the scene is drawn; never over the magnet, however narrow the panel.
+        // Then the grid, beside the snapping that lands on its steps.
+        float gridAt = at.X + ToolButton + caret + apart;
+        string gridTip = _editor.Scene.Grid
+            ? "Grid: hide the world's grid"
+            : "Grid: draw the world's grid, on the ground, or on the XY plane in 2D";
+        if (ToolButtonAt(at with { X = gridAt }, Icons.GridFour, null, new Vector2(ToolButton), _editor.Scene.Grid, gridTip, "Grid"))
+        {
+            _editor.Scene.Grid = !_editor.Scene.Grid;
+            Layout.Changed();
+        }
+
+        float leftEnd = gridAt + ToolButton;
+
+        // At the row's other end, the sky, the lighting, the gizmos, the bones, 2D, a line, then how
+        // the scene is drawn; never over the grid, however narrow the panel.
         FlyCamera camera = _editor.Scene.Camera;
         float ways = (DrawWays.Length * ToolButton) + ((DrawWays.Length - 1) * gap);
         var twoDSize = new Vector2(ImGui.CalcTextSize("2D").X + 18f, ToolButton);
-        float drawFrom = MathF.Max(snapEnd + apart + ((ToolButton + gap) * 4f) + twoDSize.X + apart + 1f + apart, min.X + width - side - ways);
+        float drawFrom = MathF.Max(leftEnd + apart + ((ToolButton + gap) * 4f) + twoDSize.X + apart + 1f + apart, min.X + width - side - ways);
         float twoDFrom = drawFrom - apart - 1f - apart - twoDSize.X;
         string bonesTip = _editor.Scene.Bones
             ? "Bones: hide the skins' bones"
@@ -1264,12 +1276,12 @@ internal sealed partial class Panels
             Layout.Changed();
         }
 
-        string gridTip = _editor.Scene.Grid
-            ? "Grid: hide the world's grid"
-            : "Grid: draw the world's grid, on the ground, or on the XY plane in 2D";
-        if (ToolButtonAt(at with { X = twoDFrom - ((gap + ToolButton) * 2f) }, Icons.GridFour, null, new Vector2(ToolButton), _editor.Scene.Grid, gridTip, "Grid"))
+        string gizmosTip = _editor.Scene.Gizmos
+            ? "Gizmos: hide the icons, the shapes and the game's gizmo lines"
+            : "Gizmos: draw the icons of lights and cameras, the shapes of what is picked, and the game's gizmo lines";
+        if (ToolButtonAt(at with { X = twoDFrom - ((gap + ToolButton) * 2f) }, Icons.Shapes, null, new Vector2(ToolButton), _editor.Scene.Gizmos, gizmosTip, "Gizmos"))
         {
-            _editor.Scene.Grid = !_editor.Scene.Grid;
+            _editor.Scene.Gizmos = !_editor.Scene.Gizmos;
             Layout.Changed();
         }
 
@@ -1515,8 +1527,9 @@ internal sealed partial class Panels
         FlyCamera camera = _editor.Scene.Camera;
         ImDrawListPtr draw = ImGui.GetWindowDrawList();
         IReadOnlyList<ulong> picked = _editor.Hierarchy.PickedIds;
+        bool gizmos = _editor.Scene.Gizmos;
 
-        GameGizmosDrawn = DrawGameGizmos(overlay.GameGizmos(picked), draw, min, size);
+        GameGizmosDrawn = gizmos ? DrawGameGizmos(overlay.GameGizmos(picked), draw, min, size) : 0;
 
         int outlined = 0;
         int under = 0;
@@ -1557,7 +1570,9 @@ internal sealed partial class Panels
         _bones = _editor.Scene.Bones ? overlay.Bones() : [];
         BonesDrawn = DrawBones(draw, min, size, picked);
 
-        _markers = overlay.Markers();
+        // With the gizmos switched off, no icon or shape is drawn, nor found under the pointer, so a click
+        // there picks what the scene draws.
+        _markers = gizmos ? overlay.Markers() : [];
 
         int shapes = 0;
         var shaped = picked.ToHashSet();

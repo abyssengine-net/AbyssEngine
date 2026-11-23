@@ -11,9 +11,10 @@ The Scene view shows your scene through the editor's own camera. You use it to s
 | **Center** / **Pivot** | Z | Puts the handle at the center of the selection, or on the entity you selected last. |
 | **Local** / **Global** | X | Aligns the handle with the entity you selected last, or with the world. |
 | Magnet | | Snaps without holding Ctrl. See [Snapping](#snapping). |
+| **Grid** | | Shows a grid one unit apart. |
 | **Sky** | | Shows the game camera's sky. See [The sky](#the-sky). |
 | **Lighting** | | Uses the scene's lights or the editor's. See [Lighting](#lighting). |
-| **Grid** | | Shows a grid one unit apart. |
+| **Gizmos** | | Shows the icons of lights and cameras, the shapes of what you selected, and the lines your game draws. Turn it off to see the scene as the game shows it. The selection's handles stay. |
 | **Bones** | | Draws the bones of every skinned mesh. Click a bone to select its joint. |
 | **2D** | 2 | Looks at the XY plane from the front, with +Y up. In this view, right-drag pans. |
 | **Wireframe**, **Shaded Wireframe**, **Shaded** | | Draws triangle edges, faint edges over the shading, or the scene as the game does. |
@@ -113,7 +114,7 @@ Drag a file from the Project panel into the Scene view.
 
 ## Draw from your code
 
-Your game can draw lines that appear only in the Scene view. In C#, a system in an `[EditorOnly]` plugin draws with `context.Gizmos`. In Rust, use Bevy's `Gizmos`. See [Plugins](../concepts/csharp.md#plugins) and [Rust in a game](../concepts/rust.md).
+Your game can draw lines that appear only in the Scene view, while **Gizmos** is on. In C#, a system in an `[EditorOnly]` plugin draws with `context.Gizmos`. In Rust, use Bevy's `Gizmos`. See [Plugins](../concepts/csharp.md#plugins) and [Rust in a game](../concepts/rust.md).
 
 ## In the Scripting API
 
