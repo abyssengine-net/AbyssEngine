@@ -1,7 +1,7 @@
 // Releases the editor to the website as an engine version, for the Hub to install, from what the Build workflow
 // left: its editor-win-x64 folder and its editor-linux-x64.tar.gz and editor-osx-arm64.tar.gz, in one folder:
 //
-//     dotnet run tools/release-editor.cs -- <version, 0.1.0> <folder> [--notes notes.md] [--channel Stable] [--rust 1.98.1] [--draft]
+//     dotnet run tools/release-editor.cs -- <version, 0.1.0> <folder> [--notes notes.md] [--channel Alpha] [--rust 1.98.1] [--draft]
 //
 // ABYSS_RELEASES_TOKEN is an access token with the Releases scope, which only a platform admin makes, on the
 // website's Access tokens page; where it is unset, the first line of ~/.abyss/releases-token. ABYSS_SITE is the
@@ -35,12 +35,13 @@ string? Option(string name)
 }
 
 string? notesFile = Option("--notes");
-string channel = Option("--channel") ?? "Stable";
+// Alpha until 1.0: a version before it does not promise what Stable says.
+string channel = Option("--channel") ?? "Alpha";
 string? rust = Option("--rust");
 bool draft = rest.Remove("--draft");
 if (rest is not [string version, string from] || !Regex.IsMatch(version, @"^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$"))
 {
-    Console.Error.WriteLine("Usage: dotnet run tools/release-editor.cs -- <version, 0.1.0> <folder> [--notes notes.md] [--channel Stable] [--rust 1.98.1] [--draft]");
+    Console.Error.WriteLine("Usage: dotnet run tools/release-editor.cs -- <version, 0.1.0> <folder> [--notes notes.md] [--channel Alpha] [--rust 1.98.1] [--draft]");
     return 2;
 }
 
