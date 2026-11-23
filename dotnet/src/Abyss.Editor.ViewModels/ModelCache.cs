@@ -31,6 +31,11 @@ public sealed record CachedBeside(string Path, long Length, DateTime Written);
 /// <param name="Unfound">The images its prefab was made without, as the model names them, a line each, which are made again into it as one is put in the project; empty for none.</param>
 /// <param name="CastsShadows">Whether its prefab's meshes cast shadows; see <see cref="ImportSettings.CastsShadows"/>.</param>
 /// <param name="ReceivesShadows">Whether shadows fall on its prefab's meshes; see <see cref="ImportSettings.ReceivesShadows"/>.</param>
+/// <param name="Scene">
+/// The scene format its prefab is written in, <see cref="Abyss.Core.Scenes.SceneDocument.CurrentVersion"/> as it was made; zero
+/// where none was made, or the record is older than the field. A prefab in another is made again: the reader takes its
+/// own format alone.
+/// </param>
 public sealed record CachedModel(
     string Source,
     long Length,
@@ -47,7 +52,8 @@ public sealed record CachedModel(
     string Baked = "",
     string Unfound = "",
     bool CastsShadows = true,
-    bool ReceivesShadows = true)
+    bool ReceivesShadows = true,
+    int Scene = 0)
 {
     /// <summary>
     /// Whether its import is what <paramref name="settings"/> and <paramref name="clips"/> would make:
@@ -152,7 +158,8 @@ public sealed class ModelCache
             return null;
         }
 
-        if (held.Prefab != Abyss.Core.Scenes.ModelPrefab.Version || held.KeepsHierarchy != settings.KeepsHierarchy
+        if (held.Prefab != Abyss.Core.Scenes.ModelPrefab.Version || held.Scene != Abyss.Core.Scenes.SceneDocument.CurrentVersion
+            || held.KeepsHierarchy != settings.KeepsHierarchy
             || held.CastsShadows != settings.CastsShadows || held.ReceivesShadows != settings.ReceivesShadows
             || held.Materials != (materials ?? MaterialRemap.None).ToJson()
             || !File.Exists(ModelImporter.PrefabOf(ArtifactOf(id))))
@@ -408,7 +415,8 @@ public sealed class ModelCache
             held.TryGetProperty("baked", out JsonElement baked) ? baked.GetString() ?? string.Empty : string.Empty,
             held.TryGetProperty("unfound", out JsonElement unfound) ? unfound.GetString() ?? string.Empty : string.Empty,
             !held.TryGetProperty("castsShadows", out JsonElement casts) || casts.ValueKind != JsonValueKind.False,
-            !held.TryGetProperty("receivesShadows", out JsonElement receives) || receives.ValueKind != JsonValueKind.False);
+            !held.TryGetProperty("receivesShadows", out JsonElement receives) || receives.ValueKind != JsonValueKind.False,
+            held.TryGetProperty("scene", out JsonElement scene) && scene.TryGetInt32(out int format) ? format : 0);
     }
 
     private void Write()
@@ -472,6 +480,7 @@ public sealed class ModelCache
                     }
 
                     writer.WriteNumber("prefab", entry.Prefab);
+                    writer.WriteNumber("scene", entry.Scene);
                     if (entry.Clips.Length > 0)
                     {
                         writer.WriteString("clips", entry.Clips);

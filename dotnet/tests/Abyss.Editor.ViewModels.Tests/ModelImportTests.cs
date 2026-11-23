@@ -430,7 +430,8 @@ public sealed class ModelImportTests : IDisposable
             new ImportedModel(2, 1, 40, 20, 4096, 3, 1),
             KeepsHierarchy: true,
             Prefab: ModelPrefab.Version,
-            CastsShadows: false);
+            CastsShadows: false,
+            Scene: SceneDocument.CurrentVersion);
         cache.Record(id, entry);
 
         var again = new ModelCache();
@@ -447,6 +448,35 @@ public sealed class ModelImportTests : IDisposable
         Assert.Contains("could not be read", broken.Problem, StringComparison.Ordinal);
 
         Assert.False(new ModelCache().Open(string.Empty), "no project, no cache");
+    }
+
+    /// <summary>
+    /// A model's prefab is current only in the scene format this build writes: one an older build wrote, which the
+    /// reader refuses, is made again as the project is looked at, not kept as current and left out of a build.
+    /// </summary>
+    [Fact]
+    public void APrefabAnOlderBuildWroteIsMadeAgain()
+    {
+        using World world = Project();
+        EditorViewModel editor = Editor(world, Assets);
+        AssetDatabase database = editor.Project.Database;
+        Landed(editor);
+        AssetGuid id = database.IdOf(Pyramid);
+        CachedModel held = Assert.IsType<CachedModel>(editor.Models.Imported(Pyramid));
+        Assert.Equal(SceneDocument.CurrentVersion, held.Scene);
+
+        // As an older build left it: its prefab in the format that build wrote, and its record of the prefab's maker
+        // the same, as the scene format changed and the prefab's maker did not.
+        string prefab = ModelImporter.PrefabOf(editor.Models.ArtifactOf(Pyramid)!);
+        File.WriteAllText(prefab, System.Text.RegularExpressions.Regex.Replace(File.ReadAllText(prefab), "\"abyssScene\":\\s*\\d+", "\"abyssScene\": 9"));
+        editor.Models.Cache.Record(id, held with { Scene = 0 });
+        Assert.Null(new PrefabFolder(database).Open(id, Pyramid, out string refused));
+        Assert.Contains("version 9", refused, StringComparison.Ordinal);
+
+        editor.Models.Sync();
+        Landed(editor);
+        Assert.Equal(SceneDocument.CurrentVersion, Assert.IsType<CachedModel>(editor.Models.Imported(Pyramid)).Scene);
+        Assert.NotNull(new PrefabFolder(database).Open(id, Pyramid, out _));
     }
 
     /// <summary>

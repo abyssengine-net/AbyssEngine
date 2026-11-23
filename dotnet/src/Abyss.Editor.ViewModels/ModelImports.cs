@@ -358,6 +358,7 @@ public sealed class ModelImports
             Cache.Record(job.Id, landed.Entry! with
             {
                 Prefab = prefab ? ModelPrefab.Version : 0,
+                Scene = prefab ? SceneDocument.CurrentVersion : 0,
                 Materials = materials.ToJson(),
                 Baked = landed.Imported ? string.Empty : job.Held?.Baked ?? string.Empty,
                 Unfound = prefab ? UnfoundOf(described!) : string.Empty,
