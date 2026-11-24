@@ -519,6 +519,49 @@ fn a_dropdown_hears_its_own_keys_with_the_ui_map_off() {
     assert_eq!(focus(&world), Some(shown.dropdown));
 }
 
+/// With the UI map off, an arrow held on a dropdown goes on stepping its pick, and one held in its
+/// open list goes on moving: once as it is pressed, again after a moment, as a key held does.
+#[test]
+fn an_arrow_held_goes_on_with_the_ui_map_off() {
+    let (mut world, shown) =
+        shown_as(None, Vec2::new(100.0, 100.0), UiDropdownOpens::UnderTheField, &[], false);
+    // Each frame a twentieth of a second, so a test counts frames, not a busy machine's time.
+    world.bevy_world_mut().insert_resource(bevy_time::TimeUpdateStrategy::ManualDuration(
+        std::time::Duration::from_millis(50),
+    ));
+    world
+        .bevy_world_mut()
+        .resource_mut::<InputFocus>()
+        .set(shown.dropdown, bevy_input_focus::FocusCause::Navigated);
+    let picked =
+        |world: &AbyssWorld| world.bevy_world().get::<UiDropdown>(shown.dropdown).unwrap().picked;
+    tap(&mut world, Key::ArrowLeft);
+    assert_eq!(picked(&world), 0);
+
+    inject_key(world.bevy_world_mut(), Key::ArrowRight, true);
+    frames(&mut world, 1);
+    assert_eq!(picked(&world), 1, "at once");
+    frames(&mut world, 6);
+    assert_eq!(picked(&world), 1, "not again within 0.4 seconds");
+    frames(&mut world, 3);
+    assert_eq!(picked(&world), 2, "again, as it is held");
+    inject_key(world.bevy_world_mut(), Key::ArrowRight, false);
+    frames(&mut world, 1);
+
+    tap(&mut world, Key::Enter);
+    assert_eq!(focus(&world), Some(shown.options[2]), "open on its pick");
+    inject_key(world.bevy_world_mut(), Key::ArrowUp, true);
+    frames(&mut world, 1);
+    assert_eq!(focus(&world), Some(shown.options[1]), "at once");
+    frames(&mut world, 6);
+    assert_eq!(focus(&world), Some(shown.options[1]), "not again within 0.4 seconds");
+    frames(&mut world, 3);
+    assert_eq!(focus(&world), Some(shown.options[0]), "again, as it is held");
+    inject_key(world.bevy_world_mut(), Key::ArrowUp, false);
+    frames(&mut world, 1);
+    assert!(is_open(world.bevy_world(), shown.dropdown).unwrap(), "still open");
+}
+
 /// The pointer: a click on the field opens the dropdown, one on an option picks it, heard, and closes
 /// it; a click on the field closes an open one; a press anywhere else closes it.
 #[test]

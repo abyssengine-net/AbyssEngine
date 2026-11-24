@@ -156,7 +156,7 @@ The **UI** input map lets players use a document with keys or a gamepad. Turn it
 | **Submit** | Enter, South | Presses the focused element |
 | **Cancel** | Escape, East | Calls `OnCancel()` in a modal document |
 
-With the map off, Tab still moves focus, and a focused control hears its own keys: Enter or Space presses a button, turns a toggle or opens a dropdown, and the arrows move a slider and change a dropdown's pick. In an open list, the arrows move, Enter picks and Escape closes it.
+With the map off, Tab still moves focus, and a focused control hears its own keys: Enter or Space presses a button, turns a toggle or opens a dropdown, and the arrows move a slider and change a dropdown's pick. In an open list, the arrows move, Enter picks and Escape closes it. A held arrow keeps going.
 
 Focus moves in the direction pressed. To set the directions yourself:
 

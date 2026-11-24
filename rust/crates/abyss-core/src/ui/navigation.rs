@@ -170,6 +170,24 @@ pub(crate) struct Repeat {
     next: f64,
 }
 
+/// Whether `toward` moves this frame, `now` seconds in: as it is first pushed, or turned to another
+/// direction, then again after [`REPEAT_AFTER`] and every [`REPEAT_EVERY`] while it is held.
+fn repeats(repeat: &mut Repeat, toward: Option<CompassOctant>, now: f64) -> bool {
+    let fire = match toward {
+        Some(direction) if repeat.toward != Some(direction) => {
+            repeat.next = now + REPEAT_AFTER;
+            true
+        }
+        Some(_) if now >= repeat.next => {
+            repeat.next = now + REPEAT_EVERY;
+            true
+        }
+        _ => false,
+    };
+    repeat.toward = toward;
+    fire
+}
+
 /// Readies a document shown under `root` for focus: a Tab group of its own, modal where its UI
 /// Document is ticked so; directions to each of its elements that can have focus, and between those
 /// its elements name; and focus on its first element, where it takes it.
@@ -463,7 +481,7 @@ pub(crate) fn drive(
     parents: Query<&'static ChildOf>,
     clippers: Query<&'static bevy_ui::Node>,
     mut events: ResMut<UiEvents>,
-    mut repeat: Local<Repeat>,
+    (mut repeat, mut arrows_held): (Local<Repeat>, Local<Repeat>),
 ) {
     let Some(mut actions) = actions else {
         return;
@@ -523,18 +541,26 @@ pub(crate) fn drive(
         }
     });
     let now = time.elapsed_secs_f64();
-    let fire = match toward {
-        Some(direction) if repeat.toward != Some(direction) => {
-            repeat.next = now + REPEAT_AFTER;
-            true
-        }
-        Some(_) if now >= repeat.next => {
-            repeat.next = now + REPEAT_EVERY;
-            true
-        }
-        _ => false,
-    };
-    repeat.toward = toward;
+    let fire = repeats(&mut repeat, toward, now);
+
+    // The arrow keys alone, held as a direction is: the one just pressed, else the one held on.
+    let arrows = [
+        (KeyCode::ArrowUp, CompassOctant::North),
+        (KeyCode::ArrowDown, CompassOctant::South),
+        (KeyCode::ArrowLeft, CompassOctant::West),
+        (KeyCode::ArrowRight, CompassOctant::East),
+    ];
+    let arrow = arrows
+        .iter()
+        .find(|&&(key, _)| pressed(key))
+        .or_else(|| {
+            arrows
+                .iter()
+                .find(|&&(key, direction)| held(key) && arrows_held.toward == Some(direction))
+        })
+        .or_else(|| arrows.iter().find(|&&(key, _)| held(key)))
+        .map(|&(_, direction)| direction);
+    let arrow = repeats(&mut arrows_held, arrow, now).then_some(arrow).flatten();
 
     if fire && let Some(direction) = toward {
         let across = matches!(direction, CompassOctant::East | CompassOctant::West);
@@ -667,22 +693,23 @@ pub(crate) fn drive(
     // Navigate, Submit and Cancel are never heard, but Tab still gives a dropdown focus, which would
     // then hear nothing. So it hears its own keys, as a list on a web page does: the arrows step its
     // pick, Enter or Space opens it, and in its list Up and Down move, Enter or Space picks and
-    // Escape closes it as it was. With the map on its keys are the map's, above.
+    // Escape closes it as it was; an arrow held goes on, as the map's directions do. With the map on
+    // its keys are the map's, above.
     if !map_on && let Some((element, kind)) = focused {
         let confirmed =
             pressed(KeyCode::Enter) || pressed(KeyCode::NumpadEnter) || pressed(KeyCode::Space);
-        let key = match kind {
-            Kind::Dropdown if pressed(KeyCode::ArrowLeft) || pressed(KeyCode::ArrowUp) => {
+        let key = match (kind, arrow) {
+            (Kind::Dropdown, Some(CompassOctant::West | CompassOctant::North)) => {
                 Some(DropdownKeys::Step(-1))
             }
-            Kind::Dropdown if pressed(KeyCode::ArrowRight) || pressed(KeyCode::ArrowDown) => {
+            (Kind::Dropdown, Some(CompassOctant::East | CompassOctant::South)) => {
                 Some(DropdownKeys::Step(1))
             }
-            Kind::Dropdown if confirmed => Some(DropdownKeys::Open),
-            Kind::Option if pressed(KeyCode::ArrowUp) => Some(DropdownKeys::Move(-1)),
-            Kind::Option if pressed(KeyCode::ArrowDown) => Some(DropdownKeys::Move(1)),
-            Kind::Option if confirmed => Some(DropdownKeys::Pick),
-            Kind::Option if pressed(KeyCode::Escape) => Some(DropdownKeys::Cancel),
+            (Kind::Dropdown, _) if confirmed => Some(DropdownKeys::Open),
+            (Kind::Option, Some(CompassOctant::North)) => Some(DropdownKeys::Move(-1)),
+            (Kind::Option, Some(CompassOctant::South)) => Some(DropdownKeys::Move(1)),
+            (Kind::Option, _) if confirmed => Some(DropdownKeys::Pick),
+            (Kind::Option, _) if pressed(KeyCode::Escape) => Some(DropdownKeys::Cancel),
             _ => None,
         };
         if let Some(key) = key {
