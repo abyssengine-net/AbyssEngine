@@ -123,6 +123,8 @@ A Fog Volume is a box of fog. Its size is its scale, so a scale of 10 makes a bo
 | --- | --- |
 | **Fog Color** | The fog's color. It shows only where light falls on the fog. |
 | **Density Factor** | How thick the fog is. |
+| **Density Texture** | A [3D texture](textures.md#3d-textures), stretched across the box. The fog is thicker where its red is brighter. |
+| **Density Texture Offset** | Moves the texture through the box, in the box's own units. Change it every frame to make the fog drift. |
 | **Absorption** | How much light the fog absorbs, from 0 to 1. Higher is darker. |
 | **Scattering** | How much light the fog scatters, from 0 to 1. |
 | **Scattering Asymmetry** | From -1 to 1. Higher makes shafts brighter when you look toward the light. |
@@ -133,11 +135,12 @@ A Fog Volume is a box of fog. Its size is its scale, so a scale of 10 makes a bo
 
 **Volumetric** on a Directional, Point or Spot Light makes it light the fog. With **Shadow Maps Enabled**, its light falls in shafts where its shadows fall. The fog shows only while at least one light is volumetric. From code, add Bevy's `VolumetricLight` component to the light.
 
-From code, use `World.SetVolumetricFog` and `VolumetricFogOf` for a camera, and `World.SetFogVolume` and `FogVolumeOf` for a box of fog. Null takes it off. Colors are sRGB.
+From code, use `World.SetVolumetricFog` and `VolumetricFogOf` for a camera, and `World.SetFogVolume` and `FogVolumeOf` for a box of fog. Null takes it off. Colors are sRGB. `World.LoadVolume` loads a 3D texture for **Density Texture**.
 
 ```csharp
 world.SetVolumetricFog(camera, CameraVolumetricFog.Default with { StepCount = 96 });
-world.SetFogVolume(mist, FogVolume.Default with { Density = 0.4f });
+ImageId smoke = world.LoadVolume("volumes/smoke.png");
+world.SetFogVolume(mist, FogVolume.Default with { Density = 0.4f, DensityTexture = smoke });
 ```
 
 ## Effects after the scene

@@ -110,21 +110,43 @@ Imports `source` as `settings` say, for the GPUs `target` names, into `artifact`
 ### Preview
 
 ```csharp
-public static TexturePreview Preview(string artifact, uint level, PreviewChannel channel, uint largest)
+public static TexturePreview Preview(string artifact, uint level, uint slice, PreviewChannel channel, uint largest)
 ```
 
-Mipmap `level` of an imported texture, as `channel`, no wider or taller than `largest`.
+Mipmap `level` of an imported texture, as `channel`, no wider or taller than `largest`: of a 3D texture, its slice `slice`; of any other, slice 0 alone.
 
 **Parameters**
 
 - `artifact`
 - `level`
+- `slice`
 - `channel`
 - `largest`
 
 **Exceptions**
 
-- `AbyssException`: The file cannot be read or has no such level.
+- `AbyssException`: The file cannot be read or has no such level or slice.
+- `AbyssException`: In a game's executable, which is built without what only the editor does (`AbyssStatus.NotInBuiltGame`).
+
+### PreviewVolume
+
+```csharp
+public static TexturePreview PreviewVolume(string artifact, PreviewChannel channel, float yaw, float pitch, uint largest)
+```
+
+An imported 3D texture seen as a cube of smoke, `largest` pixels square: from `yaw` degrees round its up axis and `pitch` degrees above it, its `channel` how thick it is at each point, with the cube's edges.
+
+**Parameters**
+
+- `artifact`
+- `channel`
+- `yaw`
+- `pitch`
+- `largest`
+
+**Exceptions**
+
+- `AbyssException`: The file cannot be read or is no 3D texture.
 - `AbyssException`: In a game's executable, which is built without what only the editor does (`AbyssStatus.NotInBuiltGame`).
 
 ### Source

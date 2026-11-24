@@ -918,6 +918,12 @@ pub fn image_of<'a>(name: &str, bytes: &'a [u8]) -> AbyssResult<(ImportSettings,
         cast_shadows: 0,
         receive_shadows: 0,
         import_cameras: 0,
+        // A 3D texture is known by its KTX2, which is more than a slice deep (see
+        // `texture::is_volume`): its grid was the import's, and its texels are read as a flat
+        // texture's are.
+        shape: 0,
+        columns: 0,
+        rows: 0,
     };
 
     Ok((settings, &bytes[IMAGE_SETTINGS..]))

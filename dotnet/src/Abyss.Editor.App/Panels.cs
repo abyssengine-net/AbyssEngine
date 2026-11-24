@@ -3791,10 +3791,15 @@ internal sealed partial class Panels
 
     /// <summary>
     /// The one image being dragged from the Project panel, by its path under the asset root; null for
-    /// anything else, and for an image imported as a Cubemap, which nothing but a sky draws.
+    /// anything else, and for an image imported as a Cubemap or a 3D texture, which nothing but a sky
+    /// or a fog volume draws.
     /// </summary>
     private string? DraggedImage =>
-        _dragging is [AssetEntryViewModel { Flavor: AssetFlavor.Image, AssetPath: { } path }] && !_editor.Project.IsCubemap(path) ? path : null;
+        _dragging is [AssetEntryViewModel { Flavor: AssetFlavor.Image, AssetPath: { } path }] && !_editor.Project.IsCubemap(path) && !_editor.Project.IsVolume(path) ? path : null;
+
+    /// <summary>The one image imported as a 3D texture being dragged from the Project panel, by its path under the asset root: what a fog volume takes; null for anything else.</summary>
+    private string? DraggedVolume =>
+        _dragging is [AssetEntryViewModel { Flavor: AssetFlavor.Image, AssetPath: { } path }] && _editor.Project.IsVolume(path) ? path : null;
 
     /// <summary>The one image imported as a Cubemap being dragged from the Project panel, by its path under the asset root: what a skybox takes; null for anything else.</summary>
     private string? DraggedCubemap =>

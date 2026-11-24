@@ -146,6 +146,9 @@ fn an_image_keeps_its_settings_and_a_variant_its_switches() {
         cast_shadows: 0,
         receive_shadows: 0,
         import_cameras: 0,
+        shape: 0,
+        columns: 0,
+        rows: 0,
     };
     let image = image_entry(settings, &[0xAB, 0xCD]);
     assert_eq!(image.len(), IMAGE_SETTINGS + 2);

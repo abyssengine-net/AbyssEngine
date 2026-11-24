@@ -237,15 +237,15 @@ fn a_single_channel_is_its_red_a_byte_a_texel() {
     assert_eq!(image.texture_descriptor.mip_level_count, 4);
 
     assert_eq!(
-        &preview(&artifact, 0, PreviewChannel::Rgb, 8).unwrap().pixels[..4],
+        &preview(&artifact, 0, 0, PreviewChannel::Rgb, 8).unwrap().pixels[..4],
         &[200, 200, 200, 255]
     );
     assert_eq!(
-        &preview(&artifact, 0, PreviewChannel::Green, 8).unwrap().pixels[..4],
+        &preview(&artifact, 0, 0, PreviewChannel::Green, 8).unwrap().pixels[..4],
         &[0, 0, 0, 255]
     );
     assert_eq!(
-        &preview(&artifact, 0, PreviewChannel::Alpha, 8).unwrap().pixels[..4],
+        &preview(&artifact, 0, 0, PreviewChannel::Alpha, 8).unwrap().pixels[..4],
         &[255, 255, 255, 255]
     );
 }
@@ -515,28 +515,29 @@ fn a_preview_shows_one_level_and_one_channel() {
     import(&source, &ImportSettings { color: ImportColor::Linear as u32, ..settings() }, &artifact)
         .unwrap();
 
-    let fitted = preview(&artifact, 0, PreviewChannel::Rgb, 16).unwrap();
+    let fitted = preview(&artifact, 0, 0, PreviewChannel::Rgb, 16).unwrap();
     assert_eq!((fitted.width, fitted.height), (16, 8));
     assert_eq!(&fitted.pixels[..4], &[200, 100, 0, 255], "opaque");
     assert_eq!(&fitted.pixels[15 * 4..16 * 4], &[200, 100, 250, 255]);
 
     // A level smaller than the preview is drawn texel by texel, each a square of pixels.
-    let small = preview(&artifact, 3, PreviewChannel::Red, 256).unwrap();
+    let small = preview(&artifact, 3, 0, PreviewChannel::Red, 256).unwrap();
     assert_eq!((small.width, small.height), (256, 128), "8 by 4, each texel 32 pixels square");
     assert_eq!(&small.pixels[..4], &[200, 200, 200, 255]);
     let texel = |x: usize, y: usize| &small.pixels[(y * 256 + x) * 4..(y * 256 + x) * 4 + 4];
     assert_eq!(texel(31, 31), texel(0, 0), "one texel");
-    let tiny = preview(&artifact, 6, PreviewChannel::Rgb, 256).unwrap();
+    let tiny = preview(&artifact, 6, 0, PreviewChannel::Rgb, 256).unwrap();
     assert_eq!((tiny.width, tiny.height), (256, 256), "the one texel left, the whole preview");
 
-    let alpha = preview(&artifact, 0, PreviewChannel::Alpha, 64).unwrap();
+    let alpha = preview(&artifact, 0, 0, PreviewChannel::Alpha, 64).unwrap();
     assert_eq!(&alpha.pixels[..4], &[50, 50, 50, 255]);
 
-    let Err(AbyssError::InvalidImage(why)) = preview(&artifact, 7, PreviewChannel::Rgb, 64) else {
+    let Err(AbyssError::InvalidImage(why)) = preview(&artifact, 7, 0, PreviewChannel::Rgb, 64)
+    else {
         panic!("a level it does not have is refused");
     };
     assert!(why.contains("no mipmap 7"), "{why}");
-    assert!(preview(&artifact, 0, PreviewChannel::Rgb, 0).is_err());
+    assert!(preview(&artifact, 0, 0, PreviewChannel::Rgb, 0).is_err());
     assert!(PreviewChannel::from_u32(5).is_err());
     assert_eq!(PreviewChannel::from_u32(4).unwrap(), PreviewChannel::Alpha);
 }
@@ -768,7 +769,7 @@ fn a_phone_s_import_is_read_back_as_it_draws() {
             assert_eq!(alpha[at], texel[3]);
         }
 
-        let shown = preview(&artifact, 0, PreviewChannel::Rgb, width.max(height)).unwrap();
+        let shown = preview(&artifact, 0, 0, PreviewChannel::Rgb, width.max(height)).unwrap();
         assert_eq!((shown.width, shown.height), (width, height), "{format:?}");
         assert!(
             near(&shown.pixels[..4], painted(0, 0), 12),
@@ -786,7 +787,7 @@ fn a_phone_s_import_is_read_back_as_it_draws() {
     };
     let artifact = root.join("single.ktx2");
     import_for(&single, &gray, &phone(ImportFormat::Automatic), &artifact).unwrap();
-    let shown = preview(&artifact, 0, PreviewChannel::Rgb, 12).unwrap();
+    let shown = preview(&artifact, 0, 0, PreviewChannel::Rgb, 12).unwrap();
     for texel in shown.pixels.as_chunks::<4>().0 {
         assert!(texel[0].abs_diff(texel[1]) <= 2 && texel[0].abs_diff(texel[2]) <= 2, "{texel:?}");
     }
@@ -932,7 +933,7 @@ fn a_compressed_preview_shows_what_the_gpu_draws() {
     let compressed = |name: &str, wanted: ImportSettings| {
         let artifact = root.join(name);
         import(&source, &wanted, &artifact).unwrap();
-        preview(&artifact, 0, PreviewChannel::Rgb, 16).unwrap().pixels
+        preview(&artifact, 0, 0, PreviewChannel::Rgb, 16).unwrap().pixels
     };
 
     near(&compressed("bc1.ktx2", ImportSettings::default())[..4], [200, 100, 50, 255], 4);
@@ -947,18 +948,18 @@ fn a_compressed_preview_shows_what_the_gpu_draws() {
     png(&seen_through, 16, 16, |_, _| [200, 100, 50, 128]);
     import(&seen_through, &high, &root.join("glass.ktx2")).unwrap();
     near(
-        &preview(&root.join("glass.ktx2"), 0, PreviewChannel::Alpha, 16).unwrap().pixels[..4],
+        &preview(&root.join("glass.ktx2"), 0, 0, PreviewChannel::Alpha, 16).unwrap().pixels[..4],
         [128, 128, 128, 255],
         2,
     );
     import(&seen_through, &ImportSettings::default(), &root.join("bc3.ktx2")).unwrap();
     near(
-        &preview(&root.join("bc3.ktx2"), 0, PreviewChannel::Alpha, 16).unwrap().pixels[..4],
+        &preview(&root.join("bc3.ktx2"), 0, 0, PreviewChannel::Alpha, 16).unwrap().pixels[..4],
         [128, 128, 128, 255],
         1,
     );
     near(
-        &preview(&root.join("bc3.ktx2"), 0, PreviewChannel::Rgb, 16).unwrap().pixels[..4],
+        &preview(&root.join("bc3.ktx2"), 0, 0, PreviewChannel::Rgb, 16).unwrap().pixels[..4],
         [200, 100, 50, 255],
         4,
     );
@@ -979,18 +980,18 @@ fn a_compressed_preview_shows_what_the_gpu_draws() {
     };
     import(&leaning, &normal, &artifact).unwrap();
     near(
-        &preview(&artifact, 0, PreviewChannel::Rgb, 16).unwrap().pixels[..4],
+        &preview(&artifact, 0, 0, PreviewChannel::Rgb, 16).unwrap().pixels[..4],
         [200, 60, 208, 255],
         1,
     );
     near(
-        &preview(&artifact, 0, PreviewChannel::Blue, 16).unwrap().pixels[..4],
+        &preview(&artifact, 0, 0, PreviewChannel::Blue, 16).unwrap().pixels[..4],
         [208, 208, 208, 255],
         1,
     );
 
     // A mipmap smaller than a block is decoded from the one block it is.
-    let one = preview(&root.join("bc1.ktx2"), 4, PreviewChannel::Rgb, 4).unwrap();
+    let one = preview(&root.join("bc1.ktx2"), 4, 0, PreviewChannel::Rgb, 4).unwrap();
     assert_eq!((one.width, one.height), (4, 4));
     near(&one.pixels[..4], [200, 100, 50, 255], 4);
 }
@@ -1014,7 +1015,7 @@ fn high_quality_keeps_more_of_the_picture() {
             ..ImportSettings::default()
         };
         import(&source, &wanted, &artifact).unwrap();
-        let shown = preview(&artifact, 0, PreviewChannel::Rgb, 32).unwrap().pixels;
+        let shown = preview(&artifact, 0, 0, PreviewChannel::Rgb, 32).unwrap().pixels;
         (0..32u32)
             .flat_map(|y| (0..32u32).map(move |x| (x, y)))
             .zip(shown.as_chunks::<4>().0)
@@ -1049,7 +1050,7 @@ fn a_level_short_of_whole_blocks_is_grown_from_its_own_edges() {
     import(&source, &ImportSettings::default(), &artifact).unwrap();
 
     // Mipmap 2 is 6 by 6, half red and half blue, in blocks of 8 by 8.
-    let shown = preview(&artifact, 2, PreviewChannel::Rgb, 6).unwrap();
+    let shown = preview(&artifact, 2, 0, PreviewChannel::Rgb, 6).unwrap();
     assert_eq!((shown.width, shown.height), (6, 6));
     for (at, pixel) in shown.pixels.as_chunks::<4>().0.iter().enumerate() {
         let want = if at % 6 < 3 { [255, 0, 0, 255] } else { [0, 0, 255, 255] };

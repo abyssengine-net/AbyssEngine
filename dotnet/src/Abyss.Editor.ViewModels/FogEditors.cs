@@ -25,14 +25,17 @@ public sealed class VolumetricFogEditor : ComponentEditor
 
 /// <summary>
 /// Bevy's <c>FogVolume</c>, a box of fog a unit across sized by its entity's scale: its color, how
-/// thick it is, how it absorbs and scatters light, and how the light is tinted. Its density texture
-/// and that texture's offset are left out, as they take a 3D image, which the editor imports none of;
-/// a game's Rust gives them.
+/// thick it is and where, from a 3D texture's red, how it absorbs and scatters light, and how the light
+/// is tinted. Its density texture is kept by its file, as a sprite keeps its image, and only an image
+/// imported as a 3D texture is offered or taken.
 /// </summary>
 public sealed class FogVolumeEditor : ComponentEditor
 {
     /// <summary>Bevy's name for the component.</summary>
     public const string Component = "FogVolume";
+
+    /// <summary>Where a Fog Volume keeps its density texture among its choices: the field Bevy names it by.</summary>
+    public const string DensityTexture = "density_texture";
 
     /// <inheritdoc/>
     public override string Title => "Fog Volume";
@@ -42,7 +45,9 @@ public sealed class FogVolumeEditor : ComponentEditor
 
     /// <inheritdoc/>
     protected internal override IReadOnlyList<InspectorRow>? Build(InspectorRows rows) =>
-        rows.Part(Component, "fog_color", "density_factor", "absorption", "scattering", "scattering_asymmetry", "light_tint", "light_intensity") is { } fields
-            ? [fields]
+        rows.Part(Component, "fog_color", "density_factor") is { } thick
+        && rows.ChoiceOf(Component, DensityTexture) is { } texture
+        && rows.Part(Component, "density_texture_offset", "absorption", "scattering", "scattering_asymmetry", "light_tint", "light_intensity") is { } light
+            ? [thick, new SpriteImageRow(texture, "Density Texture", "None", "Thicker where its red is brighter, stretched across the box: drop an image imported as a 3D texture here, or pick one of the project's with the button", offersShapes: false, volumes: true), light]
             : null;
 }

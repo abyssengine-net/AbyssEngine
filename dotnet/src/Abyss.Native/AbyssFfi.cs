@@ -946,7 +946,7 @@ public static unsafe partial class AbyssFfi
     /// ABI version this binding was written against. Checked once at world creation so that a
     /// mismatched native library is a clear startup error rather than memory corruption.
     /// </summary>
-    public const uint ExpectedAbiVersion = 200;
+    public const uint ExpectedAbiVersion = 201;
 
     /// <summary>Returns the native library's ABI version.</summary>
     [LibraryImport(Library)]
@@ -1923,6 +1923,11 @@ public static unsafe partial class AbyssFfi
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial int abyss_asset_load_cubemap(nint world, string path, ulong* outImage);
 
+    /// <summary>Starts loading the 3D texture an image is imported as, a fog volume's density, and returns the id it will be known by; see <c>abyss_core::asset::AssetRegistry::load_volume</c>.</summary>
+    [LibraryImport(Library, StringMarshalling = StringMarshalling.Utf8)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int abyss_asset_load_volume(nint world, string path, ulong* outImage);
+
     /// <summary>Starts loading a mesh from a file and returns the id it will be known by.</summary>
     /// <remarks><c>settings</c> may be null, meaning the file said nothing.</remarks>
     [LibraryImport(Library, StringMarshalling = StringMarshalling.Utf8)]
@@ -2751,15 +2756,33 @@ public static unsafe partial class AbyssFfi
         uint* outSourceHeight);
 
     /// <summary>
-    /// Writes one mipmap of an imported texture, one channel or its color, as four bytes a pixel
-    /// no wider or taller than <c>largest</c>. Takes no world.
+    /// Writes one mipmap of an imported texture, one slice of a 3D texture's, one channel or its
+    /// color, as four bytes a pixel no wider or taller than <c>largest</c>. Takes no world.
     /// </summary>
     [LibraryImport(Library, StringMarshalling = StringMarshalling.Utf8)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial int abyss_texture_preview(
         string artifact,
         uint level,
+        uint slice,
         uint channel,
+        uint largest,
+        byte* pixels,
+        uint capacity,
+        uint* outWidth,
+        uint* outHeight);
+
+    /// <summary>
+    /// Writes an imported 3D texture seen as a cube of smoke from <c>yaw</c> and <c>pitch</c>
+    /// degrees, as four bytes a pixel, <c>largest</c> pixels square. Takes no world.
+    /// </summary>
+    [LibraryImport(Library, StringMarshalling = StringMarshalling.Utf8)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int abyss_texture_preview_volume(
+        string artifact,
+        uint channel,
+        float yaw,
+        float pitch,
         uint largest,
         byte* pixels,
         uint capacity,

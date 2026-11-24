@@ -138,7 +138,7 @@ public sealed class SpriteImageRow : InspectorRow
     /// A slot of the same kind for another image a component keeps among its choices: a particle
     /// emitter's Texture, which takes an image file or one of the engine's shapes, and no slice.
     /// </summary>
-    internal SpriteImageRow(ChoiceViewModel choice, string label, string empty, string tip, bool offersSame = false, bool offersShapes = true, bool cubemaps = false)
+    internal SpriteImageRow(ChoiceViewModel choice, string label, string empty, string tip, bool offersSame = false, bool offersShapes = true, bool cubemaps = false, bool volumes = false)
         : base(label, choice.Path)
     {
         _choice = choice;
@@ -146,8 +146,9 @@ public sealed class SpriteImageRow : InspectorRow
         Tip = tip;
         Slices = false;
         OffersSame = offersSame;
-        OffersShapes = offersShapes && !cubemaps;
+        OffersShapes = offersShapes && !cubemaps && !volumes;
         Cubemaps = cubemaps;
+        Volumes = volumes;
     }
 
     /// <summary>
@@ -155,6 +156,12 @@ public sealed class SpriteImageRow : InspectorRow
     /// takes any image but those.
     /// </summary>
     public bool Cubemaps { get; }
+
+    /// <summary>
+    /// Whether it takes only an image imported as a 3D texture, as a fog volume's density does, where
+    /// every other slot takes any image but those.
+    /// </summary>
+    public bool Volumes { get; }
 
     /// <summary>Whether Same as Particles is offered, as an emitter's Trail Texture offers its own texture.</summary>
     public bool OffersSame { get; }

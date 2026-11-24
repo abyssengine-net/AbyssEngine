@@ -30,6 +30,8 @@ The editor imports the image into the `cache/` folder and leaves your file as it
 | **Single Channel** | A mask, height map or roughness map. Only the red channel is kept. |
 | **Cubemap** | A sky. See [Cubemaps](#cubemaps). |
 
+**Texture Shape** is **2D** or **3D** for a Default or Single Channel texture. See [3D textures](#3d-textures).
+
 Turn **sRGB (Color Texture)** off for an image that holds data, such as a metallic-roughness map or a mask.
 
 ### Mipmaps
@@ -94,6 +96,18 @@ A cubemap is a sky made of six square faces. Set an image's **Texture Type** to 
 | Six faces in a row or column | A strip: +X, −X, +Y, −Y, +Z and −Z. |
 
 Each face is a power of two, no larger than **Max Face Size**. A cubemap keeps light brighter than white from an HDR file. Only a camera's [Skybox](cameras.md#skybox) draws a cubemap.
+
+## 3D textures
+
+A 3D texture is a stack of slices, such as the density of a [Fog Volume](cameras.md#fog-volume). Lay the slices out in one image as a grid, left to right and then top to bottom, the first slice at the top left. Every slice is the same size.
+
+Set **Texture Shape** to **3D**, then set **Columns** and **Rows** to the grid. If the image holds a cube of square slices, the grid is filled in for you: a 2048 × 1024 image is read as 16 by 8 slices of 128 pixels.
+
+A 3D texture is imported as it is, with no mipmaps, Max Size or compression. Use **Single Channel** for a density: one byte a texel, so 128 × 128 × 128 takes 2 MB. A 3D texture is at most 2048 texels on each side.
+
+The preview shows a 3D texture as a cube of smoke, thicker where the channel shown is brighter. Drag across it to turn the cube. **Slice** shows one slice at a time.
+
+Only a Fog Volume's **Density Texture** takes a 3D texture. From code, `World.LoadVolume` loads one.
 
 ## Several images at once
 

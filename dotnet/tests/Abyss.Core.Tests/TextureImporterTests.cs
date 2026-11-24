@@ -35,11 +35,11 @@ public sealed class TextureImporterTests : IDisposable
         }
     }
 
-    /// <summary>What an import made is the thirty-two bytes the engine writes.</summary>
+    /// <summary>What an import made is the forty bytes the engine writes.</summary>
     [Fact]
     public void AnImportedTextureIsTheSizeTheAbiNames()
     {
-        Assert.Equal(32, Marshal.SizeOf<ImportedTexture>());
+        Assert.Equal(40, Marshal.SizeOf<ImportedTexture>());
         Assert.True(TextureImporter.Version >= 1);
     }
 
@@ -55,7 +55,7 @@ public sealed class TextureImporterTests : IDisposable
         Assert.Equal(new ImportedTexture(32, 32, 6, ImportedFormat.Bc1Srgb, 696, 64, 64), made);
         Assert.Equal("BC1 sRGB", made.FormatName);
 
-        TexturePreview preview = TextureImporter.Preview(Artifact, 1, PreviewChannel.Red, 8);
+        TexturePreview preview = TextureImporter.Preview(Artifact, 1, 0, PreviewChannel.Red, 8);
         Assert.Equal((8u, 8u, 8 * 8 * 4), (preview.Width, preview.Height, preview.Pixels.Length));
         Assert.All(preview.Pixels.Chunk(4), pixel => Assert.Equal(pixel[0], pixel[1]));
 
@@ -63,6 +63,27 @@ public sealed class TextureImporterTests : IDisposable
         world.UseImported("textures/checker.png", Artifact, ImportSettings.NothingSaid);
         ImageId image = world.LoadImage("textures/checker.png");
         Assert.Equal(AssetState.Loaded, world.StateOf(image));
+    }
+
+    /// <summary>
+    /// An image imported as a 3D texture is cut into the slices its grid holds, stacked as deep as they
+    /// are many, one level, as the image holds them; previewed a slice at a time, and refused a slice
+    /// past its depth; and seen whole as a cube, which a flat import has none of.
+    /// </summary>
+    [Fact]
+    public void AGridIsImportedAsA3DTexture()
+    {
+        var volume = new ImportSettings(default, default, default, default, Shape: ImportShape.Volume, Columns: 4, Rows: 2);
+        ImportedTexture made = TextureImporter.Import(Source, volume, Artifact);
+
+        Assert.Equal(new ImportedTexture(16, 32, 1, ImportedFormat.Rgba8Srgb, 16 * 32 * 8 * 4, 64, 64, 8), made);
+        Assert.Equal((16u, 32u), (TextureImporter.Preview(Artifact, 0, 7, PreviewChannel.Rgb, 32).Width, TextureImporter.Preview(Artifact, 0, 7, PreviewChannel.Rgb, 32).Height));
+        Assert.Equal(AbyssStatus.InvalidImage, Assert.Throws<AbyssException>(() => TextureImporter.Preview(Artifact, 0, 8, PreviewChannel.Rgb, 64)).Status);
+
+        TexturePreview cube = TextureImporter.PreviewVolume(Artifact, PreviewChannel.Rgb, 35f, 25f, 48);
+        Assert.Equal((48u, 48u, 48 * 48 * 4), (cube.Width, cube.Height, cube.Pixels.Length));
+        TextureImporter.Import(Source, ImportSettings.NothingSaid, Artifact);
+        Assert.Equal(AbyssStatus.InvalidImage, Assert.Throws<AbyssException>(() => TextureImporter.PreviewVolume(Artifact, PreviewChannel.Rgb, 0f, 0f, 48)).Status);
     }
 
     /// <summary>A single channel is imported as its red alone, a byte a texel, and named so.</summary>
@@ -75,7 +96,7 @@ public sealed class TextureImporterTests : IDisposable
         Assert.Equal(ImportedFormat.R8, made.Format);
         Assert.Equal("R8 linear", made.FormatName);
         Assert.Equal(5461ul, made.Bytes);
-        Assert.Equal((64u, 64u), (TextureImporter.Preview(Artifact, 0, PreviewChannel.Rgb, 64).Width, TextureImporter.Preview(Artifact, 6, PreviewChannel.Rgb, 64).Width));
+        Assert.Equal((64u, 64u), (TextureImporter.Preview(Artifact, 0, 0, PreviewChannel.Rgb, 64).Width, TextureImporter.Preview(Artifact, 6, 0, PreviewChannel.Rgb, 64).Width));
     }
 
     /// <summary>
@@ -110,10 +131,10 @@ public sealed class TextureImporterTests : IDisposable
         AbyssException missing = Assert.Throws<AbyssException>(() => TextureImporter.Import(Path.Combine(_root, "none.png"), ImportSettings.NothingSaid, Artifact));
         Assert.Contains("none.png", missing.Message, StringComparison.Ordinal);
         Assert.Throws<AbyssException>(() => TextureImporter.Import(Source, new ImportSettings(default, default, default, default, MaxSize: 100), Artifact));
-        Assert.Throws<AbyssException>(() => TextureImporter.Preview(Artifact, 0, PreviewChannel.Rgb, 16));
+        Assert.Throws<AbyssException>(() => TextureImporter.Preview(Artifact, 0, 0, PreviewChannel.Rgb, 16));
 
         TextureImporter.Import(Source, ImportSettings.NothingSaid, Artifact);
-        Assert.Throws<AbyssException>(() => TextureImporter.Preview(Artifact, 9, PreviewChannel.Rgb, 16));
+        Assert.Throws<AbyssException>(() => TextureImporter.Preview(Artifact, 9, 0, PreviewChannel.Rgb, 16));
 
         using World world = World.Create(new WorldSetup { Assets = new AssetSetup(Path.Combine(_root, "assets")) });
         world.LoadImage("textures/checker.png");
@@ -137,7 +158,7 @@ public sealed class TextureImporterTests : IDisposable
         Assert.Equal(new ImportedTexture(16, 16, 5, ImportedFormat.Rgb9e5, 6 * 4 * (256 + 64 + 16 + 4 + 1), 64, 32), made);
         Assert.Equal("RGB9E5 HDR", made.FormatName);
 
-        TexturePreview preview = TextureImporter.Preview(artifact, 0, PreviewChannel.Rgb, 64);
+        TexturePreview preview = TextureImporter.Preview(artifact, 0, 0, PreviewChannel.Rgb, 64);
         Assert.Equal((64u, 48u), (preview.Width, preview.Height));
 
         AbyssException refused = Assert.Throws<AbyssException>(() => TextureImporter.Import(Source, cube, Artifact));
@@ -218,7 +239,7 @@ public sealed class TextureImporterTests : IDisposable
         ImportedTexture made = TextureImporter.Import(source, uncompressed, artifact);
         Assert.Equal((16u, 8u), (made.Width, made.Height));
 
-        byte[] texel = TextureImporter.Preview(artifact, 0, PreviewChannel.Rgb, 16).Pixels[..4];
+        byte[] texel = TextureImporter.Preview(artifact, 0, 0, PreviewChannel.Rgb, 16).Pixels[..4];
         Assert.InRange(texel[0], 30 - within, 30 + within);
         Assert.InRange(texel[1], 160 - within, 160 + within);
         Assert.InRange(texel[2], 90 - within, 90 + within);

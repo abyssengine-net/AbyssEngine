@@ -72,6 +72,34 @@ pub unsafe extern "C" fn abyss_asset_load_cubemap(
     })
 }
 
+/// Starts loading the 3D texture the image at `path` is imported as, a fog volume's density, and
+/// writes the id it will be known by to `out_image`: its own, apart from the flat image the same path
+/// is. Read only from an import; until one is in hand, or where the file is imported flat, nothing
+/// is in it. See `abyss_core::asset::AssetRegistry::load_volume`.
+///
+/// # Safety
+///
+/// `path` must be a null-terminated UTF-8 string and `out_image` valid for writing a `u64`. See also
+/// [`abyss_world_create`].
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn abyss_asset_load_volume(
+    world: *mut AbyssWorldHandle,
+    path: *const c_char,
+    out_image: *mut u64,
+) -> i32 {
+    guard(|| {
+        // SAFETY: forwarded to the caller's obligations.
+        let handle = unsafe { world_mut(world) }?;
+
+        // SAFETY: forwarded to the caller's obligation on `path`.
+        let path = unsafe { text_arg(path, "path") }?;
+
+        let id = handle.world.load_volume(path)?;
+        // SAFETY: forwarded to the caller's obligation on `out_image`.
+        unsafe { write_out(out_image, id, "out_image") }
+    })
+}
+
 /// Starts loading a mesh from a file and writes the id it will be known by to `out_mesh`.
 ///
 /// The path names a primitive inside a container, `models/pyramid.gltf#Mesh0/Primitive0`, as a glTF

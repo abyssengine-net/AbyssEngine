@@ -10,14 +10,14 @@ public readonly record struct ImportedTexture
 
 ## Remarks
 
-Laid out to match the engine's own `ImportedTexture`, thirty-two bytes.
+Laid out to match the engine's own `ImportedTexture`, forty bytes.
 
 ## Constructors
 
 ### ImportedTexture
 
 ```csharp
-public ImportedTexture(uint Width, uint Height, uint Levels, ImportedFormat Format, ulong Bytes, uint SourceWidth, uint SourceHeight)
+public ImportedTexture(uint Width, uint Height, uint Levels, ImportedFormat Format, ulong Bytes, uint SourceWidth, uint SourceHeight, uint Depth = 1)
 ```
 
 What an import made: its size, its mipmaps, its format and what it takes on the GPU.
@@ -31,8 +31,9 @@ What an import made: its size, its mipmaps, its format and what it takes on the 
 - `Bytes`: How many bytes all its mipmaps take on the GPU.
 - `SourceWidth`: Its source's width.
 - `SourceHeight`: Its source's height.
+- `Depth`: How many slices deep it is: one for a flat texture or a cubemap.
 
-Laid out to match the engine's own `ImportedTexture`, thirty-two bytes.
+Laid out to match the engine's own `ImportedTexture`, forty bytes.
 
 ## Properties
 
@@ -91,6 +92,14 @@ public uint SourceHeight { get; init; }
 ```
 
 Its source's height.
+
+### Depth
+
+```csharp
+public uint Depth { get; init; }
+```
+
+How many slices deep it is: one for a flat texture or a cubemap.
 
 ### FormatName
 

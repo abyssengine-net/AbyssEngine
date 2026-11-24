@@ -42,6 +42,9 @@ public sealed class TextureImports
     private readonly Dictionary<string, string?> _sheets = new(StringComparer.OrdinalIgnoreCase);
     private readonly List<Task> _running = [];
 
+    /// <summary>Each texture's latest import, which the next of it waits for; held under the lock on <see cref="_running"/>.</summary>
+    private readonly Dictionary<string, Task> _last = new(StringComparer.OrdinalIgnoreCase);
+
     /// <summary>Each platform's imports, one cache each, which a build for it and the inspector share; see <see cref="For"/>.</summary>
     private readonly Dictionary<TexturePlatform, PlatformTextures> _platforms = [];
     private readonly HashSet<(string Path, TexturePlatform Platform)> _platformWanted = [];
@@ -231,7 +234,14 @@ public sealed class TextureImports
         lock (_running)
         {
             _running.RemoveAll(task => task.IsCompleted);
-            _running.Add(Task.Run(() => Run(job)));
+
+            // Each import of a texture writes the same file: one started beside another may finish
+            // first and be written over by the one before it, which the cache would then say is the
+            // later one.
+            Task before = _last.GetValueOrDefault(path) ?? Task.CompletedTask;
+            Task task = before.ContinueWith(_ => Run(job), CancellationToken.None, TaskContinuationOptions.None, TaskScheduler.Default).Unwrap();
+            _last[path] = task;
+            _running.Add(task);
         }
     }
 

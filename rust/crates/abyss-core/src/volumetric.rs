@@ -34,12 +34,20 @@
 //! [`set_fog_volume`], which take numbers that cross to C#. A fog volume's density texture, a 3D
 //! image, is left as it is: the editor imports no 3D image yet, so only a game's Rust gives one.
 
+use bevy_asset::Handle;
 use bevy_color::{Color, ColorToComponents};
+use bevy_ecs::component::ComponentId;
 use bevy_ecs::entity::Entity;
 use bevy_ecs::world::World;
 use bevy_light::{FogVolume, VolumetricFog};
 
+use crate::asset::{AssetRegistry, NO_ASSET};
 use crate::error::{AbyssError, AbyssResult};
+
+/// Where a scene keeps a Fog Volume's density texture among its component's choices: the field
+/// Bevy names it by, which reflection does not write, a handle being no number (see
+/// `crate::choice`).
+pub const DENSITY_CHOICE: &str = "density_texture";
 
 /// The most steps a camera's volumetric fog may march each ray in: Bevy's 64 sixteen times over,
 /// past which a frame is spent on fog alone.
@@ -84,8 +92,8 @@ pub struct CameraVolumetricFog {
     pub step_count: u32,
 }
 
-/// A box of fog as a game gives it: Bevy's `FogVolume` but for its density texture.
-/// `#[repr(C)]`, 52 bytes, mirrored in C#.
+/// A box of fog as a game gives it: Bevy's `FogVolume`, its density texture by the id
+/// [`AssetRegistry::load_volume`] gives. `#[repr(C)]`, 72 bytes, mirrored in C#.
 #[repr(C)]
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
 pub struct FogVolumeSettings {
@@ -104,6 +112,13 @@ pub struct FogVolumeSettings {
     pub light_tint: [f32; 4],
     /// How much brighter or darker the light is made, from 0; 1 as it is.
     pub light_intensity: f32,
+    /// How far the density texture is moved through the box, in the box's own units, a side one
+    /// across: what a game changes each frame for fog drifting on the wind.
+    pub density_texture_offset: [f32; 3],
+    /// The 3D texture whose red scales the density at each point of the box, stretched across it,
+    /// by the id [`AssetRegistry::load_volume`] gives; [`NO_ASSET`] for none, the fog as thick
+    /// everywhere.
+    pub density_texture: u64,
 }
 
 /// Gives a 3D camera volumetric fog as `fog` says, or takes it off for none; nothing is written where
@@ -185,17 +200,20 @@ pub fn volumetric_fog_of(
     Ok(entity.get::<VolumetricFog>().map(volumetric_fog_as))
 }
 
-/// Makes an entity a box of fog as `volume` says, or takes its fog away for none. Its density
-/// texture, where it has one, stays; nothing is written where it is that fog already, so a game may
-/// ask every frame.
+/// Makes an entity a box of fog as `volume` says, or takes its fog away for none; nothing is
+/// written where it is that fog already, so a game may ask every frame. A density texture that
+/// `registry` did not load, one a game's Rust gave, reads as none, and is taken off by one that
+/// says none.
 ///
 /// # Errors
 ///
 /// [`AbyssError::EntityNotFound`] for an entity that is not there, and [`AbyssError::InvalidFog`]
 /// for a fog out of its ranges: a density, light intensity, absorption or scattering below 0, an
-/// absorption or scattering past 1, an asymmetry not between -1 and 1, or a number that is not one.
+/// absorption or scattering past 1, an asymmetry not between -1 and 1, or a number that is not one;
+/// or a density texture that is no 3D texture [`AssetRegistry::load_volume`] gave.
 pub fn set_fog_volume(
     world: &mut World,
+    registry: &AssetRegistry,
     entity: Entity,
     volume: Option<&FogVolumeSettings>,
 ) -> AbyssResult<()> {
@@ -219,6 +237,7 @@ pub fn set_fog_volume(
             volume.asymmetry,
             volume.light_intensity,
         ])
+        .chain(&volume.density_texture_offset)
         .all(|n| n.is_finite());
     let why = if !numbers {
         Some("a number that is not one".to_string())
@@ -236,14 +255,26 @@ pub fn set_fog_volume(
         return Err(AbyssError::InvalidFog(why));
     }
 
+    // A flat texture bound where Bevy's fog samples a 3D one stops the renderer
+    // (bevy_pbr 0.20.1, `src/volumetric_fog/render.rs:221`).
+    let texture = if volume.density_texture == NO_ASSET {
+        None
+    } else if registry.is_volume(volume.density_texture) {
+        Some(registry.image(volume.density_texture)?)
+    } else {
+        return Err(AbyssError::InvalidFog(format!(
+            "image {} is no 3D texture: a fog volume's density is the one loading a 3D texture gives",
+            volume.density_texture
+        )));
+    };
+
     let [r, g, b, a] = volume.color;
     let [tr, tg, tb, ta] = volume.light_tint;
-    let made = |kept: Option<&FogVolume>| FogVolume {
+    let wanted = FogVolume {
         fog_color: Color::srgba(r, g, b, a),
         density_factor: volume.density,
-        density_texture: kept.and_then(|kept| kept.density_texture.clone()),
-        density_texture_offset: kept
-            .map_or_else(Default::default, |kept| kept.density_texture_offset),
+        density_texture: texture,
+        density_texture_offset: volume.density_texture_offset.into(),
         absorption: volume.absorption,
         scattering: volume.scattering,
         scattering_asymmetry: volume.asymmetry,
@@ -251,13 +282,10 @@ pub fn set_fog_volume(
         light_intensity: volume.light_intensity,
     };
     match held.get_mut::<FogVolume>() {
-        Some(now) if fog_volume_as(&now) == *volume => {}
-        Some(mut now) => {
-            let wanted = made(Some(&now));
-            *now = wanted;
-        }
+        Some(now) if fog_volume_as(registry, &now) == *volume => {}
+        Some(mut now) => *now = wanted,
         None => {
-            held.insert(made(None));
+            held.insert(wanted);
         }
     }
 
@@ -269,12 +297,88 @@ pub fn set_fog_volume(
 /// # Errors
 ///
 /// [`AbyssError::EntityNotFound`] for an entity that is not there.
-pub fn fog_volume_of(world: &World, entity: Entity) -> AbyssResult<Option<FogVolumeSettings>> {
+pub fn fog_volume_of(
+    world: &World,
+    registry: &AssetRegistry,
+    entity: Entity,
+) -> AbyssResult<Option<FogVolumeSettings>> {
     let Ok(held) = world.get_entity(entity) else {
         return Err(AbyssError::EntityNotFound(entity.to_bits()));
     };
 
-    Ok(held.get::<FogVolume>().map(fog_volume_as))
+    Ok(held.get::<FogVolume>().map(|volume| fog_volume_as(registry, volume)))
+}
+
+/// Whether `component` is Bevy's `FogVolume`.
+pub(crate) fn is_fog_volume(world: &World, component: ComponentId) -> bool {
+    world.components().get_info(component).and_then(|info| info.type_id())
+        == Some(core::any::TypeId::of::<FogVolume>())
+}
+
+/// Whether two entities' Fog Volumes take their density from the same texture, or neither has a
+/// Fog Volume (`crate::implied`).
+pub(crate) fn same_density(world: &World, entity: Entity, other: Entity) -> bool {
+    let drawn = |entity| world.get::<FogVolume>(entity).map(|fog| &fog.density_texture);
+    drawn(entity) == drawn(other)
+}
+
+/// The texture a Fog Volume takes its density from, as a scene keeps it: `null` for none, and a
+/// file as a sprite's image is written, by its path and its identity. `None` for an entity with no
+/// Fog Volume, and for a texture the engine did not read from a file.
+pub(crate) fn density_choice(
+    world: &World,
+    registry: &AssetRegistry,
+    entity: Entity,
+) -> Option<String> {
+    let fog = world.get_entity(entity).ok()?.get::<FogVolume>()?;
+    let texture = fog.density_texture.clone().unwrap_or_default();
+    crate::sprite::image_written(registry, &texture, &Handle::default())
+        .map(|written| written.to_string())
+}
+
+/// Gives a Fog Volume the density texture `json` names, as [`density_choice`] writes one, read as
+/// the 3D texture it is imported as.
+///
+/// # Errors
+///
+/// [`AbyssError::InvalidChoice`] for JSON naming no file that way, or one of the engine's shapes,
+/// which are flat; and what loading the file refuses.
+pub(crate) fn choose_density(
+    world: &mut World,
+    registry: &mut AssetRegistry,
+    entity: Entity,
+    json: &str,
+) -> AbyssResult<()> {
+    let invalid = |why: &str| {
+        AbyssError::InvalidChoice(format!("a Fog Volume's density texture {why}: {json}"))
+    };
+    let value: serde_json::Value =
+        serde_json::from_str(json).map_err(|_| invalid("is not JSON"))?;
+    let texture = match &value {
+        serde_json::Value::Null => None,
+        serde_json::Value::Object(named) if !named.contains_key("shape") => {
+            let known = named
+                .get("guid")
+                .and_then(serde_json::Value::as_str)
+                .and_then(crate::asset::index::FileId::parse)
+                .and_then(|id| registry.asset_index().path_of(id).map(str::to_owned));
+            let path = known
+                .or_else(|| {
+                    named.get("image").and_then(serde_json::Value::as_str).map(str::to_owned)
+                })
+                .ok_or_else(|| invalid("names no file"))?;
+            let id = registry.load_volume(world, &path)?;
+            Some(registry.image(id)?)
+        }
+        _ => return Err(invalid("is neither none nor a file: it is a 3D texture's")),
+    };
+
+    let mut entity = world.get_entity_mut(entity).map_err(|_| invalid("is on no entity"))?;
+    let mut fog = entity.get_mut::<FogVolume>().ok_or_else(|| invalid("is on no Fog Volume"))?;
+    if fog.density_texture != texture {
+        fog.density_texture = texture;
+    }
+    Ok(())
 }
 
 /// Takes volumetric fog off a camera as it is put on, in a game built for WebGL2, which Bevy draws
@@ -306,7 +410,7 @@ fn volumetric_fog_as(fog: &VolumetricFog) -> CameraVolumetricFog {
     }
 }
 
-fn fog_volume_as(volume: &FogVolume) -> FogVolumeSettings {
+fn fog_volume_as(registry: &AssetRegistry, volume: &FogVolume) -> FogVolumeSettings {
     FogVolumeSettings {
         color: volume.fog_color.to_srgba().to_f32_array(),
         density: volume.density_factor,
@@ -315,6 +419,12 @@ fn fog_volume_as(volume: &FogVolume) -> FogVolumeSettings {
         asymmetry: volume.scattering_asymmetry,
         light_tint: volume.light_tint.to_srgba().to_f32_array(),
         light_intensity: volume.light_intensity,
+        density_texture_offset: volume.density_texture_offset.to_array(),
+        density_texture: volume
+            .density_texture
+            .as_ref()
+            .and_then(|texture| registry.image_id(texture))
+            .unwrap_or(NO_ASSET),
     }
 }
 

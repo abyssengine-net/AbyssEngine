@@ -112,6 +112,21 @@ public enum ImportTextureType : uint
     Cubemap = 4,
 }
 
+/// <summary>Whether a texture is flat or a volume.</summary>
+public enum ImportShape : uint
+{
+    /// <summary>A 2D texture.</summary>
+    Flat = 0,
+
+    /// <summary>
+    /// A 3D texture: its slices laid out in its image in a grid of <see cref="ImportSettings.Columns"/> by
+    /// <see cref="ImportSettings.Rows"/>, left to right and then top to bottom, the first at the top left.
+    /// Imported as it is, neither scaled, compressed nor given mipmaps; its Texture Type Default or Single
+    /// Channel.
+    /// </summary>
+    Volume = 1,
+}
+
 /// <summary>Whether an imported texture is block-compressed, and how well.</summary>
 /// <remarks>
 /// Kept on the GPU in 4×4 texel blocks of fixed size, decoded as sampled: a quarter or an eighth of the
@@ -197,7 +212,7 @@ public enum ImportTangents : uint
 }
 
 /// <summary>
-/// How one file should be read, as twenty-one numbers.
+/// How one file should be read, as twenty-four numbers.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -213,7 +228,7 @@ public enum ImportTangents : uint
 /// engine fills these in, so a sidecar holds only what was chosen.
 /// </para>
 /// <para>
-/// Laid out as the engine's <c>ImportSettings</c>: twenty-one <c>uint</c>s in this order, eighty-four
+/// Laid out as the engine's <c>ImportSettings</c>: twenty-four <c>uint</c>s in this order, ninety-six
 /// bytes, crossing by value as a <see cref="MaterialSpec"/> does, as Bevy's loader settings are Rust
 /// types of options and strings C# cannot write.
 /// </para>
@@ -239,6 +254,9 @@ public enum ImportTangents : uint
 /// <param name="CastShadows">Whether a model's meshes cast shadows (zero or one) or not (<see cref="Off"/>); see <see cref="CastsShadows"/>. Models only, read by the prefab, not the mesh import.</param>
 /// <param name="ReceiveShadows">Whether shadows fall on a model's meshes (zero or one) or not (<see cref="Off"/>); see <see cref="ReceivesShadows"/>. Models only, read by the prefab, not the mesh import.</param>
 /// <param name="ImportCameras">Whether a model's cameras are imported (zero or one) or left out (<see cref="Off"/>); see <see cref="ImportsCameras"/>. Models only.</param>
+/// <param name="Shape">Whether an image is imported flat or as a 3D texture. Images only.</param>
+/// <param name="Columns">How many slices across a 3D texture's image holds, 1 to <see cref="MostSlicesAcross"/>, or zero for one. Images only.</param>
+/// <param name="Rows">How many rows of slices a 3D texture's image holds, 1 to <see cref="MostSlicesAcross"/>, or zero for one. Images only.</param>
 [StructLayout(LayoutKind.Sequential)]
 public readonly record struct ImportSettings(
     ImportAxes Axes,
@@ -261,7 +279,10 @@ public readonly record struct ImportSettings(
     ImportShapeNormals BlendShapeNormals = ImportShapeNormals.Default,
     uint CastShadows = 0,
     uint ReceiveShadows = 0,
-    uint ImportCameras = 0)
+    uint ImportCameras = 0,
+    ImportShape Shape = ImportShape.Flat,
+    uint Columns = 0,
+    uint Rows = 0)
 {
     /// <summary>What <see cref="CastShadows"/>, <see cref="ReceiveShadows"/> and <see cref="ImportCameras"/> hold when they are off.</summary>
     public const uint Off = 2;
@@ -271,6 +292,9 @@ public readonly record struct ImportSettings(
 
     /// <summary>The longest side an image is imported at when nothing was said.</summary>
     public const uint DefaultMaxSize = 2048;
+
+    /// <summary>The most columns, or rows, of slices a 3D texture's image may hold.</summary>
+    public const uint MostSlicesAcross = 256;
 
     /// <summary>The angle normals are smoothed up to when nothing was said.</summary>
     public const uint DefaultSmoothingDegrees = 60;
@@ -365,6 +389,15 @@ public readonly record struct ImportSettings(
     /// <summary>Whether an imported image is block-compressed.</summary>
     public bool IsCompressed => Compression != ImportCompression.Uncompressed;
 
+    /// <summary>Whether an image is imported as a 3D texture.</summary>
+    public bool IsVolume => Shape == ImportShape.Volume;
+
+    /// <summary>How many slices across a 3D texture's image holds, what was not said filled in.</summary>
+    public uint SlicesAcross => Math.Max(Columns, 1);
+
+    /// <summary>How many rows of slices a 3D texture's image holds, what was not said filled in.</summary>
+    public uint SliceRows => Math.Max(Rows, 1);
+
     /// <summary>
     /// The settings that change an imported image's pixels, so two that differ only in how it is
     /// filtered are one import, drawn two ways.
@@ -383,9 +416,26 @@ public readonly record struct ImportSettings(
     /// A cubemap's are its own: it is always RGB9E5, whatever its compression, and sampled across its
     /// faces' edges, whatever its wrap.
     /// </para>
+    /// <para>
+    /// A 3D texture's are its grid, its type and whether it is sRGB: it is never scaled, compressed or
+    /// given mipmaps.
+    /// </para>
     /// </remarks>
     public ImportSettings PixelSettings()
     {
+        if (IsVolume)
+        {
+            return new(
+                ImportAxes.AsFile,
+                Srgb ? ImportColor.AsFormat : ImportColor.Linear,
+                ImportFilter.Default,
+                ImportWrap.Default,
+                TextureType: TextureType == ImportTextureType.SingleChannel ? ImportTextureType.SingleChannel : ImportTextureType.Default,
+                Shape: ImportShape.Volume,
+                Columns: SlicesAcross,
+                Rows: SliceRows);
+        }
+
         bool cube = TextureType == ImportTextureType.Cubemap;
         ImportTextureType type = TextureType switch
         {
@@ -425,9 +475,10 @@ public readonly record struct ImportSettings(
     public ImportSettings PixelSettings(ImportTarget target)
     {
         ImportSettings pixels = PixelSettings();
-        if (target.Gpu == ImportGpu.Desktop || TextureType == ImportTextureType.Cubemap)
+        if (target.Gpu == ImportGpu.Desktop || TextureType == ImportTextureType.Cubemap || IsVolume)
         {
-            // A cubemap is the same RGB9E5 on a phone's GPU: ASTC's block never picks it.
+            // A cubemap is the same RGB9E5 on a phone's GPU, and a 3D texture as uncompressed: ASTC's
+            // block never picks either.
             return pixels;
         }
 

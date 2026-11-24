@@ -32,6 +32,12 @@ public sealed class ImportViewModel : InspectedFileViewModel, ITextureImportSett
     /// <summary>How many pixels across, at most, a preview is.</summary>
     public const uint PreviewSize = 256;
 
+    /// <summary>How far round its up axis a 3D texture's cube is first seen from, in degrees.</summary>
+    public const float DefaultYaw = 35f;
+
+    /// <summary>How far above a 3D texture's cube it is first seen from, in degrees.</summary>
+    public const float DefaultPitch = 25f;
+
     private readonly AssetDatabase _database;
     private readonly TextureImports? _textures;
     private ImportSettings _saved;
@@ -56,6 +62,9 @@ public sealed class ImportViewModel : InspectedFileViewModel, ITextureImportSett
     private uint _castShadows;
     private uint _receiveShadows;
     private uint _importCameras;
+    private ImportShape _shape;
+    private uint _columns;
+    private uint _rows;
     private readonly ModelImports? _models;
     private IReadOnlyList<ImportedMesh> _meshes = [];
     private ClipSettings _savedClips;
@@ -84,6 +93,10 @@ public sealed class ImportViewModel : InspectedFileViewModel, ITextureImportSett
     private string _note = string.Empty;
     private int _seen = -1;
     private uint _level;
+    private uint _slice;
+    private bool _sliced;
+    private float _yaw = DefaultYaw;
+    private float _pitch = DefaultPitch;
     private PreviewChannel _channel;
     private TexturePreview? _preview;
     private int _previewVersion;
@@ -143,6 +156,9 @@ public sealed class ImportViewModel : InspectedFileViewModel, ITextureImportSett
 
     /// <summary>Every texture type a list offers.</summary>
     public static IReadOnlyList<ImportTextureType> TypeOptions { get; } = Enum.GetValues<ImportTextureType>();
+
+    /// <summary>Every texture shape a list offers: 2D, 3D.</summary>
+    public static IReadOnlyList<ImportShape> ShapeOptions { get; } = Enum.GetValues<ImportShape>();
 
     /// <summary>Every compression a list offers, from none up: what nothing said is, Normal Quality, is among them.</summary>
     public static IReadOnlyList<ImportCompression> CompressionOptions { get; } =
@@ -223,7 +239,7 @@ public sealed class ImportViewModel : InspectedFileViewModel, ITextureImportSett
     public bool Importable => IsModel || IsImage;
 
     /// <summary>What the controls currently say, whether or not it has been written down.</summary>
-    public ImportSettings Wanted => new(_axes, _color, _filter, _wrap, _mipmaps, _mipFilter, _maxSize, _aniso, _type, _compression, _scale, _indexFormat, _normals, _smoothing, _tangents, _hierarchy, _blendShapes, _blendShapeNormals, _castShadows, _receiveShadows, _importCameras);
+    public ImportSettings Wanted => new(_axes, _color, _filter, _wrap, _mipmaps, _mipFilter, _maxSize, _aniso, _type, _compression, _scale, _indexFormat, _normals, _smoothing, _tangents, _hierarchy, _blendShapes, _blendShapeNormals, _castShadows, _receiveShadows, _importCameras, _shape, _columns, _rows);
 
     /// <inheritdoc/>
     public bool Present => _database.Located(Path) is (var root, var inside) && File.Exists(System.IO.Path.Combine(root, inside));
@@ -1349,8 +1365,83 @@ public sealed class ImportViewModel : InspectedFileViewModel, ITextureImportSett
             bool sprite = value == ImportTextureType.Sprite;
             _mipmaps = sprite ? ImportMipmaps.Off : ImportMipmaps.Default;
             _wrap = sprite ? ImportWrap.Clamp : ImportWrap.Default;
+
+            // A 3D texture's texels are its color or its one channel as the image holds them: any
+            // other type's are made from them, which only a flat texture is.
+            if (value is not (ImportTextureType.Default or ImportTextureType.SingleChannel))
+            {
+                (_shape, _columns, _rows) = (ImportShape.Flat, 0, 0);
+            }
+
             Edit(ref _type, value);
         }
+    }
+
+    /// <inheritdoc/>
+    public bool ShowsShape => _type is ImportTextureType.Default or ImportTextureType.SingleChannel;
+
+    /// <summary>Whether this image is imported as a 3D texture, whose mipmaps, Max Size and compression are never used.</summary>
+    public bool IsVolume => _shape == ImportShape.Volume;
+
+    /// <summary>
+    /// Whether this image is a flat texture or a 3D texture. Changed to 3D with no grid said, its grid is read from
+    /// the image's size where one makes a cube of square slices — 2048 × 1024 is 16 by 8 slices of 128, 128 deep —
+    /// as most volumes are laid out.
+    /// </summary>
+    public ImportShape Shape
+    {
+        get => _shape;
+        set
+        {
+            if (value == _shape)
+            {
+                return;
+            }
+
+            if (value == ImportShape.Volume && _columns == 0 && _rows == 0
+                && Imported is { Made: var made } && CubeGrid(made.SourceWidth, made.SourceHeight) is var (columns, rows))
+            {
+                (_columns, _rows) = (columns, rows);
+            }
+
+            Edit(ref _shape, value);
+        }
+    }
+
+    /// <inheritdoc/>
+    public uint Columns
+    {
+        get => Math.Max(_columns, 1);
+        set => Edit(ref _columns, Slices(value));
+    }
+
+    /// <inheritdoc/>
+    public uint Rows
+    {
+        get => Math.Max(_rows, 1);
+        set => Edit(ref _rows, Slices(value));
+    }
+
+    /// <summary>A number of columns or rows as the settings hold it: within its range, and one as nothing said.</summary>
+    private static uint Slices(uint count) => Math.Clamp(count, 1, ImportSettings.MostSlicesAcross) is var held && held == 1 ? 0 : held;
+
+    /// <summary>
+    /// The grid an image <paramref name="width"/> by <paramref name="height"/> holds as a cube's slices: square slices,
+    /// as many as each is wide, the largest such; null where its size makes no cube.
+    /// </summary>
+    internal static (uint Columns, uint Rows)? CubeGrid(uint width, uint height)
+    {
+        for (uint side = Math.Min(width, height); side >= 2; side--)
+        {
+            if (width % side == 0 && height % side == 0
+                && (ulong)(width / side) * (height / side) == side
+                && width / side <= ImportSettings.MostSlicesAcross && height / side <= ImportSettings.MostSlicesAcross)
+            {
+                return (width / side, height / side);
+            }
+        }
+
+        return null;
     }
 
     /// <summary>How this image is sampled.</summary>
@@ -1436,7 +1527,9 @@ public sealed class ImportViewModel : InspectedFileViewModel, ITextureImportSett
     public string Format => Imported is { Made: var made }
         ? made.Format == ImportedFormat.Rgb9e5
             ? $"{made.FormatName} · six faces of {made.Width} × {made.Height} · {Bytes(made.Bytes)}"
-            : $"{made.FormatName} · {made.Width} × {made.Height} · {Bytes(made.Bytes)}"
+            : made.Depth > 1
+                ? $"{made.FormatName} · {made.Width} × {made.Height} × {made.Depth} · {Bytes(made.Bytes)}"
+                : $"{made.FormatName} · {made.Width} × {made.Height} · {Bytes(made.Bytes)}"
         : Importing ? "importing" : "not imported yet";
 
     /// <summary>The preview's mipmap, from zero, the texture's own size.</summary>
@@ -1451,6 +1544,57 @@ public sealed class ImportViewModel : InspectedFileViewModel, ITextureImportSett
                 ShowPreview();
             }
         }
+    }
+
+    /// <summary>The preview's slice of a 3D texture, from zero, the nearest.</summary>
+    public uint PreviewSlice
+    {
+        get => _slice;
+        set
+        {
+            if (Set(ref _slice, Math.Min(value, PreviewDepth - 1)))
+            {
+                ShowPreview();
+            }
+        }
+    }
+
+    /// <summary>How many slices deep what the preview shows is: one for a flat texture or none yet.</summary>
+    public uint PreviewDepth => Shown is { Made.Depth: > 1 and var depth } ? depth : 1;
+
+    /// <summary>Whether a 3D texture's preview shows one slice of it rather than the whole of it, a cube of smoke.</summary>
+    public bool PreviewsSlices
+    {
+        get => _sliced;
+        set
+        {
+            if (Set(ref _sliced, value))
+            {
+                ShowPreview();
+            }
+        }
+    }
+
+    /// <summary>How far round its up axis a 3D texture's cube is seen from, in degrees, from 0 to 360.</summary>
+    public float PreviewYaw => _yaw;
+
+    /// <summary>How far above a 3D texture's cube it is seen from, in degrees, from -89 to 89.</summary>
+    public float PreviewPitch => _pitch;
+
+    /// <summary>Turns a 3D texture's cube <paramref name="yaw"/> degrees further round and <paramref name="pitch"/> further over, as a drag across its preview does.</summary>
+    public void TurnPreview(float yaw, float pitch)
+    {
+        float round = ((_yaw + yaw) % 360f + 360f) % 360f;
+        float over = Math.Clamp(_pitch + pitch, -89f, 89f);
+        if (round == _yaw && over == _pitch)
+        {
+            return;
+        }
+
+        (_yaw, _pitch) = (round, over);
+        Notify(nameof(PreviewYaw));
+        Notify(nameof(PreviewPitch));
+        ShowPreview();
     }
 
     /// <summary>Which of its channels the preview shows.</summary>
@@ -1483,6 +1627,12 @@ public sealed class ImportViewModel : InspectedFileViewModel, ITextureImportSett
             if (Shown is not { Made: var made })
             {
                 return string.Empty;
+            }
+
+            if (made.Depth > 1)
+            {
+                string view = _sliced ? $"showing slice {_slice}" : "showing all of it";
+                return $"{made.Width} × {made.Height} × {made.Depth} from {made.SourceWidth} × {made.SourceHeight} · {made.FormatName} · {Bytes(made.Bytes)} · {view}";
             }
 
             string mips = made.Levels == 1 ? "no mipmaps" : $"{made.Levels} mipmaps";
@@ -1520,12 +1670,15 @@ public sealed class ImportViewModel : InspectedFileViewModel, ITextureImportSett
             _level = levels - 1;
         }
 
+        _slice = Math.Min(_slice, PreviewDepth - 1);
         ShowPreview();
         Notify(nameof(Importing));
         Notify(nameof(Imported));
         Notify(nameof(Format));
         Notify(nameof(Problem));
         Notify(nameof(PreviewLevel));
+        Notify(nameof(PreviewSlice));
+        Notify(nameof(PreviewDepth));
     }
 
     /// <summary>A model's import, as it is now: its meshes read from its tables when it has changed.</summary>
@@ -1674,7 +1827,7 @@ public sealed class ImportViewModel : InspectedFileViewModel, ITextureImportSett
     };
 
     private void Take(ImportSettings settings) =>
-        (_axes, _color, _filter, _wrap, _mipmaps, _mipFilter, _maxSize, _aniso, _type, _compression, _scale, _indexFormat, _normals, _smoothing, _tangents, _hierarchy, _blendShapes, _blendShapeNormals, _castShadows, _receiveShadows, _importCameras) = settings;
+        (_axes, _color, _filter, _wrap, _mipmaps, _mipFilter, _maxSize, _aniso, _type, _compression, _scale, _indexFormat, _normals, _smoothing, _tangents, _hierarchy, _blendShapes, _blendShapeNormals, _castShadows, _receiveShadows, _importCameras, _shape, _columns, _rows) = settings;
 
     private void ShowPreview()
     {
@@ -1684,7 +1837,9 @@ public sealed class ImportViewModel : InspectedFileViewModel, ITextureImportSett
         {
             try
             {
-                preview = TextureImporter.Preview(artifact, _level, _channel, PreviewSize);
+                preview = PreviewDepth > 1 && !_sliced
+                    ? TextureImporter.PreviewVolume(artifact, _channel, _yaw, _pitch, PreviewSize)
+                    : TextureImporter.Preview(artifact, _level, _slice, _channel, PreviewSize);
             }
             catch (AbyssException)
             {
@@ -1707,6 +1862,11 @@ public sealed class ImportViewModel : InspectedFileViewModel, ITextureImportSett
             Notify(nameof(Srgb));
             Notify(nameof(ShowsSrgb));
             Notify(nameof(TextureType));
+            Notify(nameof(ShowsShape));
+            Notify(nameof(Shape));
+            Notify(nameof(IsVolume));
+            Notify(nameof(Columns));
+            Notify(nameof(Rows));
             Notify(nameof(ConvertAxes));
             Notify(nameof(FilterShown));
             Notify(nameof(WrapShown));

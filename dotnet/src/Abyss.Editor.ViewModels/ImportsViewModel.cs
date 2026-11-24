@@ -39,6 +39,30 @@ public sealed class ImportsViewModel : SeveralImports, ITextureImportSettings
     }
 
     /// <inheritdoc/>
+    public bool ShowsShape => Files.All(file => file.ShowsShape);
+
+    /// <inheritdoc/>
+    public ImportShape Shape
+    {
+        get => Files[0].Shape;
+        set => Each(file => file.Shape = value);
+    }
+
+    /// <inheritdoc/>
+    public uint Columns
+    {
+        get => Files[0].Columns;
+        set => Each(file => file.Columns = value);
+    }
+
+    /// <inheritdoc/>
+    public uint Rows
+    {
+        get => Files[0].Rows;
+        set => Each(file => file.Rows = value);
+    }
+
+    /// <inheritdoc/>
     /// <remarks>Every one of them a sprite, of one Texture Type.</remarks>
     public bool ShowsSpriteMode => Files.All(file => file.ShowsSpriteMode);
 
@@ -160,6 +184,9 @@ public sealed class ImportsViewModel : SeveralImports, ITextureImportSettings
     public bool Differs(TextureSetting setting) => setting switch
     {
         TextureSetting.TextureType => Differ(file => file.TextureType),
+        TextureSetting.Shape => Differ(file => file.Shape),
+        TextureSetting.Columns => Differ(file => file.Columns),
+        TextureSetting.Rows => Differ(file => file.Rows),
         TextureSetting.SpriteMode => Differ(file => file.SpriteMode),
         TextureSetting.PixelsPerUnit => Differ(file => file.PixelsPerUnit),
         TextureSetting.Srgb => Differ(file => file.Srgb),

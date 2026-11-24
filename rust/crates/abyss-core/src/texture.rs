@@ -19,7 +19,9 @@
 //! - [`read`]: an imported file back as an image, for the registry to draw with; see
 //!   `AssetRegistry::use_imported`.
 //! - [`preview`]: one mipmap of an imported file, one channel or all three, small enough for the
-//!   inspector to show.
+//!   inspector to show; one slice of a 3D texture's, or [`preview_volume`], the whole of one seen as a
+//!   cube of smoke.
+//! - `volume`: a 3D texture's import, its slices cut from a grid in its image.
 //!
 //! # KTX2
 //!
@@ -53,6 +55,11 @@ pub(crate) mod container;
 pub(crate) mod cube;
 #[cfg(feature = "editor")]
 mod resample;
+#[cfg(feature = "editor")]
+pub(crate) mod volume;
+
+#[cfg(feature = "editor")]
+pub use volume::preview as preview_volume;
 
 #[cfg(test)]
 mod tests;
@@ -650,6 +657,8 @@ pub struct ImportedTexture {
     pub source_width: u32,
     /// The source's height.
     pub source_height: u32,
+    /// How many slices deep it is: one for a flat texture or a cube.
+    pub depth: u32,
 }
 
 /// Imports `source` as `settings` say, into `artifact`.
@@ -762,6 +771,9 @@ fn made(
     target: TextureTarget,
     artifact: &Path,
 ) -> AbyssResult<ImportedTexture> {
+    if wanted.shape == crate::import::ImportShape::Volume {
+        return volume::made(decoded, wanted, artifact);
+    }
     if wanted.texture_type == ImportTextureType::Cubemap {
         return made_cube(decoded, wanted, artifact);
     }
@@ -824,7 +836,7 @@ fn made(
         .collect::<Result<_, String>>()
         .map_err(|why| refused(artifact, &why))?;
     let bytes = levels.iter().map(|level| level.len() as u64).sum();
-    let file = container::write(width, height, 1, format.ktx2(), &levels)?;
+    let file = container::write(width, height, 1, 1, format.ktx2(), &levels)?;
     write_whole(artifact, &file).map_err(|error| refused(artifact, &error.to_string()))?;
 
     Ok(ImportedTexture {
@@ -835,6 +847,7 @@ fn made(
         bytes,
         source_width,
         source_height,
+        depth: 1,
     })
 }
 
@@ -882,6 +895,7 @@ fn made_cube(
         let file = container::write(
             levels[0].size,
             levels[0].size,
+            1,
             6,
             ImportedFormat::Rgb9e5.ktx2(),
             &encoded,
@@ -899,7 +913,7 @@ fn made_cube(
     }
 
     let bytes = levels.iter().map(|level| level.len() as u64).sum();
-    let file = container::write(size, size, 6, ImportedFormat::Rgb9e5.ktx2(), &levels)?;
+    let file = container::write(size, size, 1, 6, ImportedFormat::Rgb9e5.ktx2(), &levels)?;
     write_whole(artifact, &file).map_err(|error| refused(artifact, &error.to_string()))?;
 
     Ok(ImportedTexture {
@@ -910,6 +924,7 @@ fn made_cube(
         bytes,
         source_width,
         source_height,
+        depth: 1,
     })
 }
 
@@ -1022,7 +1037,7 @@ fn first_level(image: &Image) -> Option<(ImportedFormat, u32, u32, &[u8])> {
 /// # Errors
 ///
 /// [`AbyssError::InvalidImage`] for bytes that are not an import this build wrote, are in a format
-/// `formats` does not hold, or are a cubemap's.
+/// `formats` does not hold, or are a cubemap's or a 3D texture's.
 pub fn read_bytes(
     artifact: &Path,
     bytes: &[u8],
@@ -1039,6 +1054,15 @@ pub fn read_bytes(
             artifact,
             "it is imported as a Cubemap, which a sky draws; a material, a sprite or an interface \
              draws an image of another Texture Type",
+        ));
+    }
+
+    // A 3D texture bound where a 2D one is asked for stops the renderer as a cube does.
+    if is_volume(&image) {
+        return Err(unreadable(
+            artifact,
+            "it is imported as a 3D texture, which a Fog Volume draws; a material, a sprite or an \
+             interface draws a 2D one",
         ));
     }
     Ok(image)
@@ -1079,6 +1103,51 @@ pub fn read_cube_bytes(
         ));
     }
     Ok(image)
+}
+
+/// A 3D texture's import as an image: its slices, which a Fog Volume draws.
+///
+/// # Errors
+///
+/// As [`read`], and [`AbyssError::InvalidImage`] for an import that is no 3D texture's.
+pub fn read_volume(
+    artifact: &Path,
+    srgb: bool,
+    sampler: ImageSamplerDescriptor,
+    formats: CompressedImageFormats,
+) -> AbyssResult<Image> {
+    let bytes =
+        std::fs::read(artifact).map_err(|error| unreadable(artifact, &error.to_string()))?;
+    read_volume_bytes(artifact, &bytes, srgb, sampler, formats)
+}
+
+/// [`read_volume`], of an import's bytes already in hand: a pack's.
+///
+/// # Errors
+///
+/// As [`read_volume`].
+pub fn read_volume_bytes(
+    artifact: &Path,
+    bytes: &[u8],
+    srgb: bool,
+    sampler: ImageSamplerDescriptor,
+    formats: CompressedImageFormats,
+) -> AbyssResult<Image> {
+    let image = read_any(artifact, bytes, srgb, sampler, formats)?;
+    if !is_volume(&image) {
+        return Err(unreadable(
+            artifact,
+            "it is not imported as a 3D texture, which a Fog Volume is drawn from: set its Texture \
+             Shape to 3D",
+        ));
+    }
+    Ok(image)
+}
+
+/// Whether an image is a 3D texture's slices, as the KTX2 file of a 3D texture is read: one more
+/// than a slice deep (bevy_image 0.20.1, `src/ktx2.rs:279-280`).
+pub fn is_volume(image: &Image) -> bool {
+    image.texture_descriptor.dimension == TextureDimension::D3
 }
 
 /// Whether an image is a cube texture's six faces, as the KTX2 file of a cubemap is read
@@ -1174,16 +1243,17 @@ pub struct Preview {
 
 /// Mipmap `level` of an imported file, shown as `channel`, no wider or taller than `largest`:
 /// a larger level is averaged down to fit, a smaller one is left at its size for the panel to
-/// draw its texels large.
+/// draw its texels large. Of a 3D texture, its slice `slice`; of any other, slice 0 alone.
 ///
 /// # Errors
 ///
 /// [`AbyssError::InvalidImage`] for a file that cannot be read, is not one this build wrote, or
-/// has no such level, and for a `largest` of zero.
+/// has no such level or slice, and for a `largest` of zero.
 #[cfg(feature = "editor")]
 pub fn preview(
     artifact: &Path,
     level: u32,
+    slice: u32,
     channel: PreviewChannel,
     largest: u32,
 ) -> AbyssResult<Preview> {
@@ -1211,9 +1281,15 @@ pub fn preview(
     let (width, height) =
         ((header.pixel_width >> level).max(1), (header.pixel_height.max(1) >> level).max(1));
     let faces = header.face_count.max(1) as usize;
-    if data.len() < format.level_bytes(width, height) * faces {
+    let depth = (header.pixel_depth.max(1) >> level).max(1);
+    if slice >= depth {
+        return Err(unreadable(artifact, &format!("there is no slice {slice}: it has {depth}")));
+    }
+    let size = format.level_bytes(width, height);
+    if data.len() < size * faces * depth as usize {
         return Err(unreadable(artifact, &format!("mipmap {level} is shorter than its size says")));
     }
+    let data = &data[slice as usize * size..];
 
     if faces == 6 {
         return Ok(cube_preview(data, format, width, channel, largest));

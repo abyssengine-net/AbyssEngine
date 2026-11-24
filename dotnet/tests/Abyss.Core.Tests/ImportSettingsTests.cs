@@ -52,7 +52,7 @@ public sealed class ImportSettingsTests : IDisposable
     [Fact]
     public void ImportSettingsAreTheSizeTheAbiNames()
     {
-        Assert.Equal(84, Marshal.SizeOf<ImportSettings>());
+        Assert.Equal(96, Marshal.SizeOf<ImportSettings>());
 
         ImportSettings settings = new(
             ImportAxes.Convert,
@@ -75,12 +75,15 @@ public sealed class ImportSettingsTests : IDisposable
             BlendShapeNormals: ImportShapeNormals.Calculate,
             CastShadows: ImportSettings.Off,
             ReceiveShadows: 1,
-            ImportCameras: ImportSettings.Off);
+            ImportCameras: ImportSettings.Off,
+            Shape: ImportShape.Volume,
+            Columns: 16,
+            Rows: 8);
 
         ReadOnlySpan<uint> words = MemoryMarshal.Cast<ImportSettings, uint>(
             MemoryMarshal.CreateReadOnlySpan(ref settings, 1));
 
-        Assert.Equal<uint[]>([1, 2, 1, 3, 2, 2, 512, 8, 3, 4, BitConverter.SingleToUInt32Bits(0.5f), 2, 2, 31, 3, 1, 2, 2, 2, 1, 2], words.ToArray());
+        Assert.Equal<uint[]>([1, 2, 1, 3, 2, 2, 512, 8, 3, 4, BitConverter.SingleToUInt32Bits(0.5f), 2, 2, 31, 3, 1, 2, 2, 2, 1, 2, 1, 16, 8], words.ToArray());
     }
 
     /// <summary>
@@ -675,6 +678,37 @@ public sealed class ImportSettingsTests : IDisposable
         using JsonDocument read = JsonDocument.Parse(Sidecar("textures/sky.png"));
         Assert.Equal("cubemap", read.RootElement.GetProperty("import").GetProperty("type").GetString());
         Assert.Equal(cube, AssetDatabase.Open(_root).SettingsOf("textures/sky.png"));
+    }
+
+    /// <summary>
+    /// A 3D texture's pixels are its grid, its type and its color alone: it is never scaled, compressed or given
+    /// mipmaps, and a phone's GPU is given the same. Its sidecar names its shape in a word and its grid in numbers,
+    /// and reads them back.
+    /// </summary>
+    [Fact]
+    public void A3DTexturesPixelsAreItsGrid()
+    {
+        ImportSettings volume = ImportSettings.NothingSaid with { Shape = ImportShape.Volume, Columns = 16, Rows = 8 };
+        Assert.True(volume.IsVolume);
+        Assert.Equal((16u, 8u), (volume.SlicesAcross, volume.SliceRows));
+        Assert.NotEqual(ImportSettings.NothingSaid.PixelSettings(), volume.PixelSettings());
+
+        Assert.Equal(volume.PixelSettings(), (volume with { MaxSize = 256 }).PixelSettings());
+        Assert.Equal(volume.PixelSettings(), (volume with { Compression = ImportCompression.HighQuality }).PixelSettings());
+        Assert.Equal(volume.PixelSettings(), (volume with { Mipmaps = ImportMipmaps.Off, Wrap = ImportWrap.Clamp }).PixelSettings());
+        Assert.Equal(volume.PixelSettings(), volume.PixelSettings(new ImportTarget(ImportGpu.Mobile, ImportFormat.Astc8x8)));
+
+        Assert.NotEqual(volume.PixelSettings(), (volume with { Columns = 8 }).PixelSettings());
+        Assert.NotEqual(volume.PixelSettings(), (volume with { Rows = 16 }).PixelSettings());
+        Assert.NotEqual(volume.PixelSettings(), (volume with { TextureType = ImportTextureType.SingleChannel }).PixelSettings());
+        Assert.NotEqual(volume.PixelSettings(), (volume with { Color = ImportColor.Linear }).PixelSettings());
+
+        Write("textures/smoke.png");
+        AssetDatabase.Open(_root).Set("textures/smoke.png", volume);
+        using JsonDocument read = JsonDocument.Parse(Sidecar("textures/smoke.png"));
+        JsonElement import = read.RootElement.GetProperty("import");
+        Assert.Equal(("volume", 16, 8), (import.GetProperty("shape").GetString(), import.GetProperty("columns").GetInt32(), import.GetProperty("rows").GetInt32()));
+        Assert.Equal(volume, AssetDatabase.Open(_root).SettingsOf("textures/smoke.png"));
     }
 
     /// <summary>

@@ -2119,10 +2119,21 @@ public sealed class ProjectViewModel : ObservableObject
         [.. _entries.Where(entry => entry.Flavor == AssetFlavor.Image && entry.AssetPath is not null).Select(entry => entry.AssetPath!).Order(GameFirst)];
 
     /// <summary>
-    /// Every image under the assets but those imported as a Cubemap, in order: what a sprite's, a
-    /// material's or a tile set's slot offers, since nothing but a sky draws a cubemap.
+    /// Every image under the assets but those imported as a Cubemap or as a 3D texture, in order: what a
+    /// sprite's, a material's or a tile set's slot offers, since nothing but a sky draws a cubemap and
+    /// nothing but a fog volume a 3D texture.
     /// </summary>
-    public IReadOnlyList<string> FlatImages => [.. Images.Where(image => !IsCubemap(image))];
+    public IReadOnlyList<string> FlatImages => [.. Images.Where(image => !IsCubemap(image) && !IsVolume(image))];
+
+    /// <summary>Every image under the assets imported as a 3D texture, in order: what a fog volume's slot offers.</summary>
+    public IReadOnlyList<string> Volumes => [.. Images.Where(IsVolume)];
+
+    /// <summary>Whether the image at <paramref name="path"/> under the assets is imported as a 3D texture.</summary>
+    public bool IsVolume(string path)
+    {
+        ArgumentNullException.ThrowIfNull(path);
+        return Database.SettingsOf(path).IsVolume;
+    }
 
     /// <summary>Every image under the assets imported as a Cubemap, in order: what a skybox's slot offers.</summary>
     public IReadOnlyList<string> Cubemaps => [.. Images.Where(IsCubemap)];

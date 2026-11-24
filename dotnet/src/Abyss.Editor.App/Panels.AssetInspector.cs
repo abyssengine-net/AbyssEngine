@@ -2390,10 +2390,25 @@ internal sealed partial class Panels
         // no compression, wrap or mip filter to choose.
         bool cube = import.TextureType == ImportTextureType.Cubemap && !import.Differs(TextureSetting.TextureType);
 
+        // A 3D texture is imported as its image holds it: no mipmaps, Max Size or compression.
+        bool volume = import.ShowsShape && import.Shape == ImportShape.Volume && !import.Differs(TextureSetting.Shape);
+
         if (ImGui.CollapsingHeader("Texture", ImGuiTreeNodeFlags.DefaultOpen))
         {
             Choose("Texture Type", ImportViewModel.TypeOptions, import.TextureType, chosen => import.TextureType = chosen, TypeName, import.Differs(TextureSetting.TextureType));
             Placed(_inspectorPlaces, "texture-type");
+
+            if (import.ShowsShape)
+            {
+                Choose("Texture Shape", ImportViewModel.ShapeOptions, import.Shape, chosen => import.Shape = chosen, ShapeName, import.Differs(TextureSetting.Shape));
+                Placed(_inspectorPlaces, "texture-shape");
+            }
+
+            if (volume)
+            {
+                SliceCount("Columns", "How many slices across the image holds, read left to right and then top to bottom", import.Columns, count => import.Columns = count, import.Differs(TextureSetting.Columns));
+                SliceCount("Rows", "How many rows of slices the image holds", import.Rows, count => import.Rows = count, import.Differs(TextureSetting.Rows));
+            }
 
             if (import.ShowsSpriteMode)
             {
@@ -2411,7 +2426,7 @@ internal sealed partial class Panels
             ImGui.EndDisabled();
         }
 
-        if (ImGui.CollapsingHeader("Mipmaps", ImGuiTreeNodeFlags.DefaultOpen))
+        if (!volume && ImGui.CollapsingHeader("Mipmaps", ImGuiTreeNodeFlags.DefaultOpen))
         {
             bool mipmapsMixed = import.Differs(TextureSetting.GenerateMipmaps);
             bool mipmaps = import.GenerateMipmaps;
@@ -2433,15 +2448,20 @@ internal sealed partial class Panels
             bool filterMixed = import.Differs(TextureSetting.Filter);
             Choose("Filter Mode", ImportViewModel.FilterOptions, import.FilterShown, chosen => import.Filter = chosen, FilterName, filterMixed);
 
-            ImGui.BeginDisabled(import.FilterShown == ImportFilter.Point && !filterMixed);
-            int aniso = import.Aniso;
-            ImGui.SetNextItemWidth(Named("Aniso Level", "How many samples a surface seen at a slant takes of it, 1 to 16"));
-            if (ImGui.SliderInt("##aniso", ref aniso, 1, 16, import.Differs(TextureSetting.Aniso) ? Mixed : "%d"))
+            // Samples at a slant are taken across mipmaps, which a 3D texture has none of.
+            if (!volume)
             {
-                import.Aniso = aniso;
+                ImGui.BeginDisabled(import.FilterShown == ImportFilter.Point && !filterMixed);
+                int aniso = import.Aniso;
+                ImGui.SetNextItemWidth(Named("Aniso Level", "How many samples a surface seen at a slant takes of it, 1 to 16"));
+                if (ImGui.SliderInt("##aniso", ref aniso, 1, 16, import.Differs(TextureSetting.Aniso) ? Mixed : "%d"))
+                {
+                    import.Aniso = aniso;
+                }
+
+                ImGui.EndDisabled();
             }
 
-            ImGui.EndDisabled();
             if (!cube)
             {
                 Choose("Wrap Mode", ImportViewModel.WrapOptions, import.WrapShown, chosen => import.Wrap = chosen, mixed: import.Differs(TextureSetting.Wrap));
@@ -2459,6 +2479,20 @@ internal sealed partial class Panels
                 Placed(_inspectorPlaces, "cubemap-layout");
                 Named("Format", "What the GPU is given, as it was last imported", text: true);
                 Said(alone.Format);
+                alone.ShownOn = null;
+            }
+        }
+        else if (volume)
+        {
+            if (alone is not null && ImGui.CollapsingHeader("Size", ImGuiTreeNodeFlags.DefaultOpen))
+            {
+                Named("Format", "What the GPU is given, as it was last imported", text: true);
+                Said(alone.Format);
+                Placed(_inspectorPlaces, "volume-format");
+            }
+
+            if (alone is not null)
+            {
                 alone.ShownOn = null;
             }
         }
@@ -2486,6 +2520,22 @@ internal sealed partial class Panels
                 alone.ShownOn = _textureTab;
             }
         }
+    }
+
+    /// <summary>How many degrees a 3D texture's cube turns for each pixel the pointer drags across its preview.</summary>
+    private const float TurnPerPixel = 0.5f;
+
+    /// <summary>A 3D texture's columns or rows of slices, a whole number from 1 to <see cref="ImportSettings.MostSlicesAcross"/>, typed or dragged.</summary>
+    private void SliceCount(string label, string tip, uint now, Action<uint> set, bool mixed)
+    {
+        int count = (int)now;
+        ImGui.SetNextItemWidth(Named(label, tip));
+        if (ImGui.DragInt($"##{label}", ref count, 0.1f, 1, (int)ImportSettings.MostSlicesAcross, mixed ? Mixed : "%d", ImGuiSliderFlags.AlwaysClamp))
+        {
+            set((uint)count);
+        }
+
+        Placed(_inspectorPlaces, $"slices:{label}");
     }
 
     /// <summary>The platforms a texture's Size and Compression may be overridden for, each a tab beside its Default, with the icon Build Settings shows it by.</summary>
@@ -2604,6 +2654,35 @@ internal sealed partial class Panels
 
         ImGui.Separator();
 
+        // A 3D texture is seen whole, a cube of smoke, or a slice at a time: a row of its own, as the
+        // channels' row is as wide as a narrow inspector.
+        if (import.PreviewDepth > 1)
+        {
+            foreach ((bool sliced, string name) in (ReadOnlySpan<(bool, string)>)[(false, "Volume"), (true, "Slice")])
+            {
+                bool shown = import.PreviewsSlices == sliced;
+                if (shown)
+                {
+                    ImGui.PushStyleColor(ImGuiCol.Button, ImGui.GetColorU32(ImGuiCol.ButtonActive));
+                }
+
+                if (Buttons.Small(name))
+                {
+                    import.PreviewsSlices = sliced;
+                }
+
+                Placed(_inspectorPlaces, $"preview:{name}");
+                if (shown)
+                {
+                    ImGui.PopStyleColor();
+                }
+
+                ImGui.SameLine();
+            }
+
+            ImGui.NewLine();
+        }
+
         foreach (PreviewChannel channel in ImportViewModel.ChannelOptions)
         {
             bool shown = import.PreviewChannel == channel;
@@ -2638,6 +2717,17 @@ internal sealed partial class Panels
             }
 
             Placed(_inspectorPlaces, "preview:mip");
+        }
+        else if (import.PreviewDepth > 1 && import.PreviewsSlices)
+        {
+            int slice = (int)import.PreviewSlice;
+            ImGui.SetNextItemWidth(MathF.Max(60f, ImGui.GetContentRegionAvail().X));
+            if (ImGui.SliderInt("##slice", ref slice, 0, (int)import.PreviewDepth - 1, "slice %d"))
+            {
+                import.PreviewSlice = (uint)slice;
+            }
+
+            Placed(_inspectorPlaces, "preview:slice");
         }
         else
         {
@@ -2675,8 +2765,21 @@ internal sealed partial class Panels
             float wide = MathF.Min(ImGui.GetContentRegionAvail().X, ImportViewModel.PreviewSize);
             float scale = wide / MathF.Max(preview.Width, preview.Height);
             var size = new Vector2(preview.Width * scale, preview.Height * scale);
+            Vector2 corner = ImGui.GetCursorScreenPos();
             ImGui.Image((IntPtr)PreviewTexture, size);
             Placed(_inspectorPlaces, "preview");
+
+            // A 3D texture's cube turns with the pointer dragging across it: its yaw is where it is seen
+            // from, which goes round the other way.
+            if (import.PreviewDepth > 1 && !import.PreviewsSlices)
+            {
+                ImGui.SetCursorScreenPos(corner);
+                ImGui.InvisibleButton("##turn-volume", size);
+                if (ImGui.IsItemActive() && ImGui.GetIO().MouseDelta is { } moved && moved != Vector2.Zero)
+                {
+                    import.TurnPreview(-moved.X * TurnPerPixel, moved.Y * TurnPerPixel);
+                }
+            }
         }
 
         Wrapped(import.PreviewInfo);

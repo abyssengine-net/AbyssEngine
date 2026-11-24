@@ -1963,11 +1963,12 @@ internal sealed partial class Panels
             : row.Key == ParticleEmitterEditor.SameAsParticles ? SameAsParticles
             : SpriteKeyName(row.Key);
 
-        if (row.Cubemaps)
+        if (row.Cubemaps || row.Volumes)
         {
-            if (AssetSlot($"{row.Code}-slot", width, Icons.Image, null, shown, DraggedCubemap, _editor.Project.Cubemaps, empty: row.Empty, held: row.Mixed ? null : row.Key) is { } cube)
+            (string? dropped, IReadOnlyList<string> offered) = row.Cubemaps ? (DraggedCubemap, _editor.Project.Cubemaps) : (DraggedVolume, _editor.Project.Volumes);
+            if (AssetSlot($"{row.Code}-slot", width, Icons.Image, null, shown, dropped, offered, empty: row.Empty, held: row.Mixed ? null : row.Key) is { } taken)
             {
-                row.Set(cube);
+                row.Set(taken);
             }
 
             return;

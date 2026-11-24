@@ -22,7 +22,7 @@
 //!
 //! What this module is, then, is **a name for each setting that survives the crossing**. Bevy's
 //! settings types are `#[repr(Rust)]`, hold `Option`s and strings, and are built to be serialized
-//! by serde; none of that can be a struct C# writes. [`ImportSettings`] is twenty-one numbers with
+//! by serde; none of that can be a struct C# writes. [`ImportSettings`] is twenty-four numbers with
 //! explicit discriminants or plain counts, in the same shape and for the same reason as
 //! [`MaterialSpec`](crate::asset::MaterialSpec).
 //!
@@ -158,6 +158,19 @@ pub enum ImportTextureType {
     /// A sky: six faces of a cube texture, made from a panorama, a cross or a strip of faces and
     /// kept as light; see `crate::texture::cube`.
     Cubemap = 4,
+}
+
+/// Whether a texture is flat or a volume.
+#[repr(u32)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum ImportShape {
+    /// A 2D texture.
+    #[default]
+    Flat = 0,
+    /// A 3D texture, its slices laid out in its image in a grid of [`ImportSettings::columns`]
+    /// by [`ImportSettings::rows`], left to right and then top to bottom, the first slice at the
+    /// top left: a fog volume's density, a cloud's shape. See `crate::texture::volume`.
+    Volume = 1,
 }
 
 /// Whether an imported texture is block-compressed, and how well.
@@ -329,7 +342,7 @@ pub enum ImportTangents {
     None = 3,
 }
 
-/// How one file should be read, as twenty-one numbers.
+/// How one file should be read, as twenty-four numbers.
 ///
 /// # Why numbers rather than a settings type
 ///
@@ -400,6 +413,14 @@ pub struct ImportSettings {
     pub receive_shadows: u32,
     /// Whether a model's cameras are imported — 0 or 1 — or left out — 2; models only.
     pub import_cameras: u32,
+    /// An [`ImportShape`]; images only.
+    pub shape: u32,
+    /// How many slices across a 3D texture's image holds, from 1 to
+    /// [`MOST_SLICES_ACROSS`](Self::MOST_SLICES_ACROSS), or zero for 1; images only.
+    pub columns: u32,
+    /// How many rows of slices a 3D texture's image holds, from 1 to
+    /// [`MOST_SLICES_ACROSS`](Self::MOST_SLICES_ACROSS), or zero for 1; images only.
+    pub rows: u32,
 }
 
 /// What a model's settings say, with what was not said filled in: how its meshes are imported.
@@ -455,6 +476,12 @@ pub struct ImageImport {
     /// [`ImportCompression::Uncompressed`], [`ImportCompression::LowQuality`],
     /// [`ImportCompression::NormalQuality`] or [`ImportCompression::HighQuality`].
     pub compression: ImportCompression,
+    /// Whether it is flat or a volume.
+    pub shape: ImportShape,
+    /// How many slices across its image holds: one for a flat texture.
+    pub columns: u32,
+    /// How many rows of slices its image holds: one for a flat texture.
+    pub rows: u32,
 }
 
 impl ImageImport {
@@ -537,10 +564,16 @@ impl ImportSettings {
         cast_shadows: 0,
         receive_shadows: 0,
         import_cameras: 0,
+        shape: 0,
+        columns: 0,
+        rows: 0,
     };
 
     /// The longest side an image is imported at when nothing was said.
     pub const DEFAULT_MAX_SIZE: u32 = 2048;
+
+    /// The most columns, or rows, of slices a 3D texture's image may hold.
+    pub const MOST_SLICES_ACROSS: u32 = 256;
 
     /// The angle normals are smoothed up to when nothing was said.
     pub const DEFAULT_SMOOTHING_ANGLE: u32 = 60;
@@ -574,9 +607,19 @@ impl ImportSettings {
     /// # Errors
     ///
     /// [`AbyssError::InvalidImportSettings`] naming the first field holding a number this build
-    /// does not name, or a size or a count out of its range.
+    /// does not name, or a size or a count out of its range; and for a 3D texture of a type other
+    /// than Default or Single Channel, or of one slice.
     pub fn image(&self) -> AbyssResult<ImageImport> {
-        Ok(ImageImport {
+        let across = |field: &str, count: u32| match count {
+            0 => Ok(1),
+            count @ 1..=Self::MOST_SLICES_ACROSS => Ok(count),
+            other => Err(AbyssError::InvalidImportSettings(format!(
+                "{other} is not a number of {field}: it is from 1 to {}",
+                Self::MOST_SLICES_ACROSS
+            ))),
+        };
+
+        let image = ImageImport {
             color: match self.color {
                 0 => ImportColor::AsFormat,
                 1 => ImportColor::Srgb,
@@ -638,7 +681,36 @@ impl ImportSettings {
                 4 => ImportCompression::HighQuality,
                 other => return Err(unknown("compression", other)),
             },
-        })
+            shape: match self.shape {
+                0 => ImportShape::Flat,
+                1 => ImportShape::Volume,
+                other => return Err(unknown("shape", other)),
+            },
+            columns: across("columns", self.columns)?,
+            rows: across("rows", self.rows)?,
+        };
+
+        // A volume's texels are its color or its one channel as they are: a normal map's Z made
+        // from X and Y, a sprite's shape, a sky's faces are all a flat texture's.
+        if image.shape == ImportShape::Volume {
+            if !matches!(
+                image.texture_type,
+                ImportTextureType::Default | ImportTextureType::SingleChannel
+            ) {
+                return Err(AbyssError::InvalidImportSettings(
+                    "a 3D texture's Texture Type is Default or Single Channel".into(),
+                ));
+            }
+            if image.columns * image.rows < 2 {
+                return Err(AbyssError::InvalidImportSettings(
+                    "a 3D texture has two slices or more: its image holds more than one column or \
+                     row of them"
+                        .into(),
+                ));
+            }
+        }
+
+        Ok(image)
     }
 
     /// What a model's settings say, with what was not said filled in.
@@ -831,7 +903,7 @@ mod tests {
     /// The struct the ABI names is the struct this crate has.
     #[test]
     fn import_settings_are_the_size_the_abi_names() {
-        assert_eq!(core::mem::size_of::<ImportSettings>(), 84);
+        assert_eq!(core::mem::size_of::<ImportSettings>(), 96);
         assert_eq!(core::mem::align_of::<ImportSettings>(), 4);
     }
 

@@ -569,6 +569,63 @@ public sealed class PackBuilderTests : IDisposable
     }
 
     /// <summary>
+    /// The project tells an image imported as a 3D texture from the rest, which a sprite or a material
+    /// is given; the one a scene's Fog Volume takes its density from goes into the pack; and a world
+    /// with nothing but the pack has it in hand for the scene's box of fog.
+    /// </summary>
+    [Fact]
+    public void AFogVolumesTextureGoesIntoThePackAndAGameHasIt()
+    {
+        Directory.CreateDirectory(Path.Combine(Assets, "volumes"));
+        File.Copy(Path.Combine(AppContext.BaseDirectory, "assets", "textures", "checker.png"), Path.Combine(Assets, "volumes", "smoke.png"));
+        World made = Ready(Assets);
+        EditorViewModel editor = Editor(made, Assets);
+        AssetDatabase database = editor.Project.Database;
+        database.Set("volumes/smoke.png", database.SettingsOf("volumes/smoke.png") with { Shape = ImportShape.Volume, Columns = 4, Rows = 4 });
+        editor.Textures.Applied("volumes/smoke.png", database.SettingsFor("volumes/smoke.png", TexturePlatform.Desktop));
+        Assert.Equal(["volumes/smoke.png"], editor.Project.Volumes);
+        Assert.Equal(["textures/stone.png"], editor.Project.FlatImages);
+
+        CommandBuffer commands = made.CreateCommandBuffer();
+        SpawnBatch batch = commands.Spawn(made.CreateArchetype(made.Transform().Id), 1);
+        batch.GetSpan<Transform>(0)[0] = Transform.Identity;
+        ulong mist = batch.Entities[0];
+        made.Apply(commands);
+        made.SetFogVolume(mist, FogVolume.Default with { DensityTexture = made.LoadVolume("volumes/smoke.png") });
+        using (FileStream level = File.Create(Path.Combine(Assets, "scenes", "level.scene")))
+        {
+            SceneJson.Write(SceneFile.Capture(made, [mist]).Document, level);
+        }
+
+        editor.Show();
+        editor.Pack.Start(Packed);
+        Built(editor);
+        Assert.NotNull(editor.Pack.Last?.Written);
+        using (Pack pack = Pack.Open(Packed))
+        {
+            Assert.Equal(PackEntryKind.Image, pack.Find("volumes/smoke.png").Kind);
+        }
+
+        World world = Ready(Path.Combine(_game, "player", "assets"));
+        world.MountPack(Packed);
+        SceneId scene = world.SceneLoader.Load("scenes/level.scene", SceneMode.Additive);
+
+        // The scene's file is read on another thread, which a busy machine runs late: waited for by the clock.
+        var waited = System.Diagnostics.Stopwatch.StartNew();
+        while (waited.Elapsed < TimeSpan.FromSeconds(30) && world.SceneLoader.StateOf(scene) != SceneState.Active)
+        {
+            world.SceneLoader.Step();
+            world.Tick();
+            Thread.Sleep(1);
+        }
+
+        Assert.Equal(SceneState.Active, world.SceneLoader.StateOf(scene));
+        FogVolume fog = world.FogVolumeOf(Assert.Single(world.EntitiesIn(scene)))!.Value;
+        Assert.Equal(world.LoadVolume("volumes/smoke.png"), fog.DensityTexture);
+        Assert.Equal(AssetState.Loaded, world.StateOf(fog.DensityTexture));
+    }
+
+    /// <summary>
     /// The project tells an image imported as a Cubemap from the rest, which a sprite or a material
     /// is given; the one a scene's Skybox draws goes into the pack as that cubemap, the light its sky
     /// gives beside it; and a world with nothing but the pack has it in hand for the scene's camera,

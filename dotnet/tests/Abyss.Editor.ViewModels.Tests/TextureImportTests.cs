@@ -310,6 +310,81 @@ public sealed class TextureImportTests : IDisposable
     }
 
     /// <summary>
+    /// Texture Shape is a Default or a Single Channel texture's. Set to 3D, an image whose size holds a
+    /// cube of square slices takes that grid, the checker's four by four slices of 16; it imports sixteen
+    /// slices deep, which the preview shows whole, a cube turned as asked, or a slice at a time; the
+    /// project offers it where a 3D texture is taken and nowhere a flat image is; and another Texture
+    /// Type puts it back to 2D.
+    /// </summary>
+    [Fact]
+    public void AnImageIsImportedAsA3DTexture()
+    {
+        Assert.Equal((16u, 8u), ImportViewModel.CubeGrid(2048, 1024));
+        Assert.Equal((4u, 4u), ImportViewModel.CubeGrid(64, 64));
+        Assert.Null(ImportViewModel.CubeGrid(1024, 1024));
+
+        using World world = Project();
+        EditorViewModel editor = Editor(world, Assets);
+        Landed(editor);
+        ImportViewModel import = Inspector(editor);
+
+        Assert.True(import.ShowsShape);
+        import.Shape = ImportShape.Volume;
+        Assert.True(import.IsVolume);
+        Assert.Equal((4u, 4u), (import.Columns, import.Rows));
+        Assert.True(import.Save());
+        Landed(editor);
+        import.Poll();
+
+        Assert.Equal(ImportShape.Volume, editor.Project.Database.SettingsOf(Checker).Shape);
+        Assert.Null(import.Problem);
+        Assert.Equal("RGBA8 sRGB · 16 × 16 × 16 · 16 KB", import.Format);
+        Assert.Equal(16u, import.PreviewDepth);
+        Assert.False(import.PreviewsSlices);
+        Assert.Contains("showing all of it", import.PreviewInfo, StringComparison.Ordinal);
+        Assert.Equal((ImportViewModel.PreviewSize, ImportViewModel.PreviewSize), (import.Preview?.Width, import.Preview?.Height));
+        int version = import.PreviewVersion;
+        import.TurnPreview(400f, 200f);
+        Assert.Equal((ImportViewModel.DefaultYaw + 40f, 89f), (import.PreviewYaw, import.PreviewPitch));
+        Assert.NotEqual(version, import.PreviewVersion);
+
+        import.PreviewsSlices = true;
+        import.PreviewSlice = 40;
+        Assert.Equal(15u, import.PreviewSlice);
+        Assert.Contains("showing slice 15", import.PreviewInfo, StringComparison.Ordinal);
+        Assert.Equal([Checker], editor.Project.Volumes);
+        Assert.DoesNotContain(Checker, editor.Project.FlatImages);
+
+        import.TextureType = ImportTextureType.NormalMap;
+        Assert.False(import.ShowsShape);
+        Assert.Equal(ImportShape.Flat, import.Shape);
+    }
+
+    /// <summary>
+    /// Settings applied while the texture's import is still under way are imported after it, never beside it, so
+    /// the import left in the cache is the one they say: here a 3D texture's, neither compressed nor given mipmaps,
+    /// after a picture's, both, which takes far longer.
+    /// </summary>
+    [Fact]
+    public void SettingsAppliedDuringAnImportAreImportedAfterIt()
+    {
+        const string smoke = "textures/smoke.hdr";
+        File.WriteAllBytes(Path.Combine(Assets, smoke), PackBuilderTests.Hdr(1024, 512));
+        using World world = Project();
+        EditorViewModel editor = Editor(world, Assets);
+        Assert.True(editor.Textures.IsImporting(smoke), "as a picture, as the project opens");
+
+        AssetDatabase database = editor.Project.Database;
+        Assert.True(database.Set(smoke, database.SettingsOf(smoke) with { Shape = ImportShape.Volume, Columns = 16, Rows = 8 }));
+        editor.Textures.Applied(smoke, database.SettingsFor(smoke, TexturePlatform.Desktop));
+        Landed(editor);
+
+        string artifact = Assert.IsType<string>(editor.Textures.ArtifactOf(smoke));
+        Assert.Equal(128u, editor.Textures.Imported(smoke)?.Made.Depth);
+        Assert.Equal(64u, TextureImporter.Preview(artifact, 0, 127, PreviewChannel.Rgb, 64).Width);
+    }
+
+    /// <summary>
     /// A cubemap keeps its mipmaps and its sRGB, which an 8-bit sky's color needs, and names the
     /// layout its shape is read as; a square image is no cubemap's shape, and its inspector says so.
     /// </summary>

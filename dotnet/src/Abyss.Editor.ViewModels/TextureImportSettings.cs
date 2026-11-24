@@ -8,6 +8,15 @@ public enum TextureSetting
     /// <summary>Texture Type.</summary>
     TextureType,
 
+    /// <summary>Texture Shape.</summary>
+    Shape,
+
+    /// <summary>A 3D texture's Columns.</summary>
+    Columns,
+
+    /// <summary>A 3D texture's Rows.</summary>
+    Rows,
+
     /// <summary>Sprite Mode.</summary>
     SpriteMode,
 
@@ -57,6 +66,18 @@ public interface ITextureImportSettings : IImportSettings
 {
     /// <summary>What the texture is for; changed, it takes the settings that type starts with.</summary>
     ImportTextureType TextureType { get; set; }
+
+    /// <summary>Whether Texture Shape means anything: an image of the Default or Single Channel type, every one of them.</summary>
+    bool ShowsShape { get; }
+
+    /// <summary>Whether the image is a flat texture or a 3D texture; changed to 3D, its grid is read from the image where it can be.</summary>
+    ImportShape Shape { get; set; }
+
+    /// <summary>How many slices across a 3D texture's image holds, 1 to <see cref="ImportSettings.MostSlicesAcross"/>.</summary>
+    uint Columns { get; set; }
+
+    /// <summary>How many rows of slices a 3D texture's image holds, 1 to <see cref="ImportSettings.MostSlicesAcross"/>.</summary>
+    uint Rows { get; set; }
 
     /// <summary>Whether Sprite Mode means anything: an image of the Sprite type, every one of them.</summary>
     bool ShowsSpriteMode { get; }

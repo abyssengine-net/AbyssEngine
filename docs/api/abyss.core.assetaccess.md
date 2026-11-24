@@ -40,6 +40,18 @@ Starts loading the cubemap an image is imported as, by its key — `Addresses.Sk
 
 - `image`: The key the build wrote for an addressable image.
 
+### LoadVolume
+
+```csharp
+public ImageId LoadVolume(ImageAddress image)
+```
+
+Starts loading the 3D texture an image is imported as, by its key — `Addresses.Volumes.Smoke` — and returns the id it will be known by, for a [`FogVolume`](abyss.core.fogvolume.md)'s density: its own, apart from the flat image the same file is.
+
+**Parameters**
+
+- `image`: The key the build wrote for an addressable image.
+
 ### LoadMesh
 
 ```csharp

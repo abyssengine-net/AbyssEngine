@@ -644,10 +644,10 @@ pub unsafe extern "C" fn abyss_texture_import(
     })
 }
 
-/// Writes mipmap `level` of the imported texture `artifact`, as `channel` — 0 for its color, 1
-/// to 4 for red, green, blue and alpha as gray — and no wider or taller than `largest`, to
-/// `pixels` as four bytes a pixel, its size to `out_width` and `out_height`. Takes no world. See
-/// `abyss_core::texture::preview`.
+/// Writes mipmap `level` of the imported texture `artifact` — slice `slice` of a 3D texture's, 0
+/// of any other — as `channel`, 0 for its color, 1 to 4 for red, green, blue and alpha as gray,
+/// and no wider or taller than `largest`, to `pixels` as four bytes a pixel, its size to
+/// `out_width` and `out_height`. Takes no world. See `abyss_core::texture::preview`.
 ///
 /// `capacity` bytes are what `pixels` holds; `largest` squared, four times over, always suffices.
 ///
@@ -664,6 +664,7 @@ pub unsafe extern "C" fn abyss_texture_import(
 pub unsafe extern "C" fn abyss_texture_preview(
     artifact: *const c_char,
     level: u32,
+    slice: u32,
     channel: u32,
     largest: u32,
     pixels: *mut u8,
@@ -675,8 +676,69 @@ pub unsafe extern "C" fn abyss_texture_preview(
         // SAFETY: forwarded to the caller's obligations.
         let artifact = unsafe { text_arg(artifact, "artifact") }?;
         let channel = abyss_core::texture::PreviewChannel::from_u32(channel)?;
-        let shown =
-            abyss_core::texture::preview(std::path::Path::new(artifact), level, channel, largest)?;
+        let shown = abyss_core::texture::preview(
+            std::path::Path::new(artifact),
+            level,
+            slice,
+            channel,
+            largest,
+        )?;
+
+        if pixels.is_null() || (capacity as usize) < shown.pixels.len() {
+            return Err(AbyssError::InvalidImage(format!(
+                "a preview {} by {} is {} bytes, and the buffer holds {capacity}",
+                shown.width,
+                shown.height,
+                shown.pixels.len()
+            )));
+        }
+
+        // SAFETY: checked against `capacity` immediately above, and the caller guarantees the
+        // buffer is valid for that many bytes.
+        unsafe {
+            core::ptr::copy_nonoverlapping(shown.pixels.as_ptr(), pixels, shown.pixels.len());
+            write_out(out_width, shown.width, "out_width")?;
+            write_out(out_height, shown.height, "out_height")
+        }
+    })
+}
+
+/// Writes the imported 3D texture `artifact` seen as a cube of smoke, from `yaw` degrees round its
+/// up axis and `pitch` degrees above it, its `channel` how thick it is as for
+/// [`abyss_texture_preview`], `largest` pixels square, to `pixels` as four bytes a pixel, its
+/// size to `out_width` and `out_height`. Takes no world. See `abyss_core::texture::preview_volume`.
+///
+/// # Safety
+///
+/// As [`abyss_texture_preview`].
+#[allow(
+    clippy::too_many_arguments,
+    reason = "a file, how it is seen, how large, and where the pixels go"
+)]
+#[editor_only]
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn abyss_texture_preview_volume(
+    artifact: *const c_char,
+    channel: u32,
+    yaw: f32,
+    pitch: f32,
+    largest: u32,
+    pixels: *mut u8,
+    capacity: u32,
+    out_width: *mut u32,
+    out_height: *mut u32,
+) -> i32 {
+    guard(|| {
+        // SAFETY: forwarded to the caller's obligations.
+        let artifact = unsafe { text_arg(artifact, "artifact") }?;
+        let channel = abyss_core::texture::PreviewChannel::from_u32(channel)?;
+        let shown = abyss_core::texture::preview_volume(
+            std::path::Path::new(artifact),
+            channel,
+            yaw,
+            pitch,
+            largest,
+        )?;
 
         if pixels.is_null() || (capacity as usize) < shown.pixels.len() {
             return Err(AbyssError::InvalidImage(format!(

@@ -318,6 +318,7 @@ fn the_textures_a_model_carries_are_imported_beside_its_meshes() {
         let preview = crate::texture::preview(
             &texture_of(&artifact, label),
             0,
+            0,
             crate::texture::PreviewChannel::Rgb,
             4,
         )
@@ -402,6 +403,7 @@ fn a_jpeg_a_model_carries_is_imported_beside_its_meshes() {
 
     let preview = crate::texture::preview(
         &texture_of(&artifact, "Texture0"),
+        0,
         0,
         crate::texture::PreviewChannel::Rgb,
         8,

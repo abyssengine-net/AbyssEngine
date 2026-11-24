@@ -6,8 +6,8 @@ namespace Abyss.Editor.ViewModels.Tests;
 
 /// <summary>
 /// Volumetric fog in the editor: Volumetric Fog offered to a 3D camera alone, grayed elsewhere with
-/// why; a light's Volumetric switch in its section; and a Fog Volume's section, its fields but its
-/// density texture, which takes a 3D image the editor imports none of.
+/// why; a light's Volumetric switch in its section; and a Fog Volume's section, its density texture
+/// a slot that takes a 3D texture alone.
 /// </summary>
 public sealed class FogEditingTests
 {
@@ -77,11 +77,12 @@ public sealed class FogEditingTests
     }
 
     /// <summary>
-    /// A Fog Volume captured as the editor captures it is one section of its color, density,
-    /// absorption, scattering and light, without its density texture or that texture's offset.
+    /// A Fog Volume captured as the editor captures it is one section: its color and density, then its
+    /// Density Texture, a slot that offers and takes an image imported as a 3D texture alone and none of
+    /// the engine's shapes, then the texture's offset, its absorption, scattering and light.
     /// </summary>
     [Fact]
-    public void AFogVolumesSectionLeavesItsTextureOut()
+    public void AFogVolumesSectionTakesA3DTexture()
     {
         using World world = World.Create(new WorldSetup { Assets = new AssetSetup() });
         SceneLoad loaded = SceneFile.Apply(world, SceneJson.Parse("""
@@ -96,14 +97,23 @@ public sealed class FogEditingTests
         var capture = new WorldInspector { Selected = loaded.Entities[0] };
         var inspector = new InspectorViewModel();
         inspector.Apply(capture.Capture(world));
-        FieldsRow fields = Assert.IsType<FieldsRow>(Assert.Single(inspector.Sections.Single(section => section.Title == "Fog Volume").Rows!));
-        foreach (string shown in new[] { "fog_color", "density_factor", "absorption", "scattering", "scattering_asymmetry", "light_tint", "light_intensity" })
+        IReadOnlyList<InspectorRow> rows = inspector.Sections.Single(section => section.Title == "Fog Volume").Rows!;
+        Assert.Equal(3, rows.Count);
+
+        FieldsRow thick = Assert.IsType<FieldsRow>(rows[0]);
+        Assert.True(thick.Shows("fog_color") && thick.Shows("density_factor"));
+        SpriteImageRow texture = Assert.IsType<SpriteImageRow>(rows[1]);
+        Assert.Equal(("Density Texture", FogVolumeEditor.DensityTexture, "None"), (texture.Label, texture.Code, texture.Empty));
+        Assert.True(texture.Volumes);
+        Assert.False(texture.Cubemaps || texture.OffersShapes || texture.Slices);
+
+        FieldsRow light = Assert.IsType<FieldsRow>(rows[2]);
+        foreach (string shown in new[] { "density_texture_offset", "absorption", "scattering", "scattering_asymmetry", "light_tint", "light_intensity" })
         {
-            Assert.True(fields.Shows(shown), shown);
+            Assert.True(light.Shows(shown), shown);
         }
 
-        Assert.False(fields.Shows("density_texture"));
-        Assert.False(fields.Shows("density_texture_offset"));
+        Assert.False(thick.Shows("density_texture") || light.Shows("density_texture"));
     }
 
     private static InspectorViewModel Carrying(params string[] components)

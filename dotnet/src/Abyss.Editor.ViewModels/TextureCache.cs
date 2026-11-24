@@ -57,7 +57,7 @@ public sealed class TextureCache
     /// <summary>The record of what each texture was made from, in the cache folder.</summary>
     public const string ManifestName = "imports.json";
 
-    private const int ManifestVersion = 3;
+    private const int ManifestVersion = 4;
 
     private readonly Dictionary<AssetGuid, CachedTexture> _entries = [];
 
@@ -273,7 +273,7 @@ public sealed class TextureCache
     {
         JsonElement made = held.GetProperty("made");
         uint[] pixels = [.. held.GetProperty("pixels").EnumerateArray().Select(number => number.GetUInt32())];
-        if (pixels.Length != 10)
+        if (pixels.Length != 13)
         {
             return null;
         }
@@ -293,7 +293,10 @@ public sealed class TextureCache
                 pixels[6],
                 pixels[7],
                 (ImportTextureType)pixels[8],
-                (ImportCompression)pixels[9]),
+                (ImportCompression)pixels[9],
+                Shape: (ImportShape)pixels[10],
+                Columns: pixels[11],
+                Rows: pixels[12]),
             held.GetProperty("importer").GetUInt32(),
             new ImportedTexture(
                 made.GetProperty("width").GetUInt32(),
@@ -302,7 +305,8 @@ public sealed class TextureCache
                 (ImportedFormat)made.GetProperty("format").GetUInt32(),
                 made.GetProperty("bytes").GetUInt64(),
                 made.GetProperty("sourceWidth").GetUInt32(),
-                made.GetProperty("sourceHeight").GetUInt32()),
+                made.GetProperty("sourceHeight").GetUInt32(),
+                made.GetProperty("depth").GetUInt32()),
             held.TryGetProperty("target", out JsonElement target)
                 ? new ImportTarget((ImportGpu)target.GetProperty("gpu").GetUInt32(), (ImportFormat)target.GetProperty("format").GetUInt32())
                 : ImportTarget.Desktop);
@@ -329,7 +333,7 @@ public sealed class TextureCache
                     writer.WriteString("hash", entry.Hash);
                     writer.WriteStartArray("pixels");
                     ImportSettings pixels = entry.Pixels;
-                    foreach (uint number in (ReadOnlySpan<uint>)[(uint)pixels.Axes, (uint)pixels.Color, (uint)pixels.Filter, (uint)pixels.Wrap, (uint)pixels.Mipmaps, (uint)pixels.MipFilter, pixels.MaxSize, pixels.Aniso, (uint)pixels.TextureType, (uint)pixels.Compression])
+                    foreach (uint number in (ReadOnlySpan<uint>)[(uint)pixels.Axes, (uint)pixels.Color, (uint)pixels.Filter, (uint)pixels.Wrap, (uint)pixels.Mipmaps, (uint)pixels.MipFilter, pixels.MaxSize, pixels.Aniso, (uint)pixels.TextureType, (uint)pixels.Compression, (uint)pixels.Shape, pixels.Columns, pixels.Rows])
                     {
                         writer.WriteNumberValue(number);
                     }
@@ -344,6 +348,7 @@ public sealed class TextureCache
                     writer.WriteNumber("bytes", entry.Made.Bytes);
                     writer.WriteNumber("sourceWidth", entry.Made.SourceWidth);
                     writer.WriteNumber("sourceHeight", entry.Made.SourceHeight);
+                    writer.WriteNumber("depth", entry.Made.Depth);
                     writer.WriteEndObject();
 
                     // A desktop's, as every one the editor imports is, says none.

@@ -994,6 +994,9 @@ internal sealed partial class Panels
         _ => "Default",
     };
 
+    /// <summary>A texture shape by the name its list gives it.</summary>
+    private static string ShapeName(ImportShape shape) => shape == ImportShape.Volume ? "3D" : "2D";
+
     /// <summary>A compression by the name its list gives it.</summary>
     private static string CompressionName(ImportCompression compression) => compression switch
     {

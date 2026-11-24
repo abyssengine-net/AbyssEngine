@@ -1575,8 +1575,9 @@ public sealed partial class PackBuilder
 
     /// <summary>
     /// The image file a sprite or a UI element's <c>ImageNode</c> draws, or a particle emitter's
-    /// texture or its trails', a Trail's or a Line's, or a Tilemap's tile set, as the engine keeps it
-    /// among their choices — <c>{"image":"sprites/hero.png","guid":"…"}</c> — or null for any other
+    /// texture or its trails', a Trail's or a Line's, a Tilemap's tile set, a Skybox's cubemap or a Fog
+    /// Volume's density texture, as the engine keeps it among their choices —
+    /// <c>{"image":"sprites/hero.png","guid":"…"}</c> — or null for any other
     /// field, and for one drawing one of the engine's shapes, which every game has.
     /// </summary>
     private static SceneReference? DrawnImage(SceneComponent component, SceneField field)
@@ -1586,6 +1587,7 @@ public sealed partial class PackBuilder
             : component.Name == ParticleEmitterEditor.Component ? field.Name is ParticleEmitterEditor.Texture or ParticleEmitterEditor.TrailTexture
             : component.Name == TilemapComponent ? field.Name == TilemapTileset
             : component.Name == SkyboxEditor.Component ? field.Name == SkyboxEditor.Image
+            : component.Name == FogVolumeEditor.Component ? field.Name == FogVolumeEditor.DensityTexture
             : component.Name is TrailEditor.Component or LineEditor.Component && field.Name == TrailEditor.Texture;
         if (!drawn || field.Choice is not string value)
         {

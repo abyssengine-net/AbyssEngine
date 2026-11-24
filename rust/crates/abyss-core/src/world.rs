@@ -4978,7 +4978,9 @@ impl AbyssWorld {
         volume: Option<&crate::volumetric::FogVolumeSettings>,
     ) -> AbyssResult<()> {
         let entity = entity_of(entity)?;
-        crate::volumetric::set_fog_volume(self.try_bevy_world_mut()?, entity, volume)
+        self.with_registry(|world, registry| {
+            crate::volumetric::set_fog_volume(world, registry, entity, volume)
+        })
     }
 
     /// An entity's box of fog; see [`crate::volumetric::fog_volume_of`].
@@ -4992,7 +4994,17 @@ impl AbyssWorld {
         entity: u64,
     ) -> AbyssResult<Option<crate::volumetric::FogVolumeSettings>> {
         let entity = entity_of(entity)?;
-        crate::volumetric::fog_volume_of(self.try_bevy_world()?, entity)
+        crate::volumetric::fog_volume_of(self.try_bevy_world()?, &self.asset_registry, entity)
+    }
+
+    /// Starts loading the 3D texture the image at `path` is imported as, a fog volume's density,
+    /// and returns its id; see [`crate::asset::AssetRegistry::load_volume`].
+    ///
+    /// # Errors
+    ///
+    /// As [`crate::asset::AssetRegistry::load_volume`] says.
+    pub fn load_volume(&mut self, path: &str) -> AbyssResult<u64> {
+        self.with_registry(|world, registry| registry.load_volume(world, path))
     }
 
     /// Gives a camera of the game's the sky `sky` says, or takes its sky away; see
@@ -5882,6 +5894,14 @@ impl AbyssWorld {
             values.push((crate::skybox::IMAGE_CHOICE.to_owned(), json));
         }
 
+        // And a Fog Volume's density texture; see `crate::volumetric`.
+        if crate::volumetric::is_fog_volume(world, id)
+            && let Some(json) =
+                crate::volumetric::density_choice(world, &self.asset_registry, entity)
+        {
+            values.push((crate::volumetric::DENSITY_CHOICE.to_owned(), json));
+        }
+
         // And a UI element's, which it keeps as it keeps a sprite's; see `crate::ui::image`.
         if crate::ui::image::is_image_node(world, id)
             && let Some(json) = crate::ui::image::image_choice(world, &self.asset_registry, entity)
@@ -6034,6 +6054,15 @@ impl AbyssWorld {
         if path == crate::skybox::IMAGE_CHOICE && crate::skybox::is_skybox(world, id) {
             let chosen = self.with_registry(|world, registry| {
                 crate::skybox::choose_image(world, registry, entity, json)
+            });
+            return chosen;
+        }
+
+        // And a Fog Volume's density texture.
+        if path == crate::volumetric::DENSITY_CHOICE && crate::volumetric::is_fog_volume(world, id)
+        {
+            let chosen = self.with_registry(|world, registry| {
+                crate::volumetric::choose_density(world, registry, entity, json)
             });
             return chosen;
         }

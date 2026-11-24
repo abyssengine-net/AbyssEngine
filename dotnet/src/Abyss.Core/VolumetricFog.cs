@@ -26,9 +26,10 @@ public readonly record struct CameraVolumetricFog(Vector4 AmbientColor, float Am
 
 /// <summary>
 /// A box of fog a unit across, placed, turned and sized by its entity's transform, which a camera with
-/// <see cref="CameraVolumetricFog"/> draws. Colors are sRGB with alpha.
+/// <see cref="CameraVolumetricFog"/> draws: as thick everywhere, or thicker where a 3D texture's red is
+/// brighter. Colors are sRGB with alpha.
 /// </summary>
-/// <remarks>Laid out as <c>abyss_core::volumetric::FogVolumeSettings</c> is, 52 bytes.</remarks>
+/// <remarks>Laid out as <c>abyss_core::volumetric::FogVolumeSettings</c> is, 72 bytes.</remarks>
 /// <param name="Color">The fog's color, which it shows only where light falls on it.</param>
 /// <param name="Density">How thick it is, from 0.</param>
 /// <param name="Absorption">How much of the light it absorbs, from 0 to 1: more is darker.</param>
@@ -36,8 +37,19 @@ public readonly record struct CameraVolumetricFog(Vector4 AmbientColor, float Am
 /// <param name="ScatteringAsymmetry">How much of what it scatters goes on toward the camera, between -1 and 1: more makes shafts brighter looking toward the light.</param>
 /// <param name="LightTint">A color the light is tinted.</param>
 /// <param name="LightIntensity">How much brighter the light is made, from 0; 1 leaves it as it is.</param>
+/// <param name="DensityTextureOffset">How far <paramref name="DensityTexture"/> is moved through the box, in the box's own units, a side one across: change it each frame for fog drifting on the wind.</param>
+/// <param name="DensityTexture">The 3D texture whose red scales <paramref name="Density"/> at each point of the box, stretched across it, as <see cref="World.LoadVolume(ImageAddress)"/> gives it; none for fog as thick everywhere.</param>
 [StructLayout(LayoutKind.Sequential)]
-public readonly record struct FogVolume(Vector4 Color, float Density, float Absorption, float Scattering, float ScatteringAsymmetry, Vector4 LightTint, float LightIntensity)
+public readonly record struct FogVolume(
+    Vector4 Color,
+    float Density,
+    float Absorption,
+    float Scattering,
+    float ScatteringAsymmetry,
+    Vector4 LightTint,
+    float LightIntensity,
+    Vector3 DensityTextureOffset = default,
+    ImageId DensityTexture = default)
 {
     /// <summary>Bevy's own: white, a density of 0.1, absorption and scattering 0.3, asymmetry 0.5, the light untinted.</summary>
     public static FogVolume Default { get; } = new(Vector4.One, 0.1f, 0.3f, 0.3f, 0.5f, Vector4.One, 1f);
@@ -83,13 +95,14 @@ public sealed unsafe partial class World
 
     /// <summary>
     /// Makes an entity a box of fog as <paramref name="volume"/> says, or takes its fog away for null.
-    /// A density texture its Rust gave it stays. Writes nothing where it is that fog already, so it may
-    /// be asked every frame: fog thickening as a storm comes, say.
+    /// Writes nothing where it is that fog already, so it may be asked every frame: fog thickening as a
+    /// storm comes, or drifting as its texture's offset moves.
     /// </summary>
     /// <exception cref="AbyssException">
     /// <see cref="AbyssStatus.EntityNotFound"/> for an entity that is not there, and
     /// <see cref="AbyssStatus.InvalidFog"/> for a density or light intensity below 0, an absorption or
-    /// scattering outside 0 to 1, an asymmetry not between -1 and 1, or a number that is not one.
+    /// scattering outside 0 to 1, an asymmetry not between -1 and 1, a number that is not one, or a density
+    /// texture that is no 3D texture <see cref="LoadVolume(ImageAddress)"/> gave.
     /// </exception>
     public void SetFogVolume(ulong entity, FogVolume? volume)
     {
@@ -103,6 +116,36 @@ public sealed unsafe partial class World
         {
             AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_fog_volume_set(_handle, entity, null), nameof(AbyssFfi.abyss_fog_volume_set));
         }
+    }
+
+    /// <summary>
+    /// Starts loading the 3D texture an image is imported as, by its key — <c>Addresses.Volumes.Smoke</c> —
+    /// and returns the id it will be known by, for a <see cref="FogVolume"/>'s density: its own, apart from
+    /// the flat image the same file is.
+    /// </summary>
+    /// <param name="image">The key the build wrote for an addressable image.</param>
+    public ImageId LoadVolume(ImageAddress image) => LoadVolume(PathOf(image));
+
+    /// <summary>
+    /// Starts loading the 3D texture the image at <paramref name="path"/> is imported as and returns the id
+    /// it will be known by. Only its import is read, the editor's or a pack's, and nothing is in it until one
+    /// is in hand, or where the image is imported flat.
+    /// </summary>
+    /// <param name="path">Relative to the asset root.</param>
+    /// <exception cref="AbyssException">Assets are not enabled, or the path would escape the asset root.</exception>
+    public ImageId LoadVolume(string path)
+    {
+        ThrowIfDisposed();
+        ArgumentException.ThrowIfNullOrEmpty(path);
+        path = Reachable(path);
+
+        ulong id;
+        lock (_assets)
+        {
+            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_asset_load_volume(_handle, path, &id), nameof(AbyssFfi.abyss_asset_load_volume));
+        }
+
+        return new ImageId(id);
     }
 
     /// <summary>An entity's box of fog; null where it is none.</summary>

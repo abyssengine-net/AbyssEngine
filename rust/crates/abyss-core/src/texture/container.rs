@@ -15,10 +15,11 @@ use crate::error::{AbyssError, AbyssResult};
 /// What wrote the file, which the specification asks a writer to say.
 const WRITER: &str = "Abyss Engine";
 
-/// A KTX2 file holding a 2D texture `width` by `height` in `format`, or a cube texture of six
-/// faces that size where `faces` is six, its mipmaps `levels` from its own size down, each as many
-/// bytes as that level of that format takes for every face: a cube's faces one after another in a
-/// level, +X, −X, +Y, −Y, +Z, −Z, as the specification lays them out.
+/// A KTX2 file holding a 2D texture `width` by `height` in `format`, a 3D texture of `depth`
+/// slices that size where `depth` is more than one, or a cube texture of six faces that size where
+/// `faces` is six, its mipmaps `levels` from its own size down, each as many bytes as that level
+/// of that format takes for every slice or face: one after another in a level, a cube's +X, −X,
+/// +Y, −Y, +Z, −Z, as the specification lays them out.
 ///
 /// # Errors
 ///
@@ -26,6 +27,7 @@ const WRITER: &str = "Abyss Engine";
 pub(crate) fn write(
     width: u32,
     height: u32,
+    depth: u32,
     faces: u32,
     format: Format,
     levels: &[Vec<u8>],
@@ -62,7 +64,8 @@ pub(crate) fn write(
         type_size,
         pixel_width: width,
         pixel_height: height,
-        pixel_depth: 0,
+        // Zero for a flat texture, as the specification asks, which Bevy's loader reads as one.
+        pixel_depth: if depth > 1 { depth } else { 0 },
         layer_count: 0,
         face_count: faces,
         level_count: levels.len() as u32,

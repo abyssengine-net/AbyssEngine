@@ -1,4 +1,5 @@
 using System.Numerics;
+using System.Runtime.InteropServices;
 using Abyss.Native;
 
 namespace Abyss.Core.Tests;
@@ -56,6 +57,64 @@ public sealed class VolumetricFogTests
         Assert.Equal(AbyssStatus.InvalidFog, Assert.Throws<AbyssException>(() => world.SetVolumetricFog(flat, thick)).Status);
         ulong plain = Spawned(world);
         Assert.Equal(AbyssStatus.InvalidFog, Assert.Throws<AbyssException>(() => world.VolumetricFogOf(plain)).Status);
+    }
+
+    /// <summary>A box of fog is the seventy-two bytes the engine reads, its texture's offset and its texture last.</summary>
+    [Fact]
+    public void ABoxOfFogIsTheSizeTheAbiNames()
+    {
+        Assert.Equal(72, Marshal.SizeOf<FogVolume>());
+
+        FogVolume volume = default(FogVolume) with { DensityTextureOffset = new Vector3(1f, 2f, 3f), DensityTexture = new ImageId(0x0102030405060708) };
+        ReadOnlySpan<byte> bytes = MemoryMarshal.AsBytes(MemoryMarshal.CreateReadOnlySpan(ref volume, 1));
+        Assert.Equal((1f, 2f, 3f), (BitConverter.ToSingle(bytes[52..]), BitConverter.ToSingle(bytes[56..]), BitConverter.ToSingle(bytes[60..])));
+        Assert.Equal(0x0102030405060708ul, BitConverter.ToUInt64(bytes[64..]));
+    }
+
+    /// <summary>
+    /// A box of fog takes its density from a 3D texture by the id loading one gives, and reads it back with its
+    /// offset; a flat image's id is refused, and none takes it away. A 3D texture is never loaded as a flat image.
+    /// </summary>
+    [Fact]
+    public void ABoxOfFogTakesItsDensityFromA3DTexture()
+    {
+        string root = Path.Combine(Path.GetTempPath(), $"abyss-fog-texture-{Guid.NewGuid():N}");
+        try
+        {
+            Directory.CreateDirectory(Path.Combine(root, "assets", "volumes"));
+            File.Copy(Path.Combine(AppContext.BaseDirectory, "assets", "textures", "checker.png"), Path.Combine(root, "assets", "volumes", "smoke.png"));
+            var volume = new ImportSettings(default, default, default, default, TextureType: ImportTextureType.SingleChannel, Shape: ImportShape.Volume, Columns: 4, Rows: 4);
+            string artifact = Path.Combine(root, "smoke.ktx2");
+            TextureImporter.Import(Path.Combine(root, "assets", "volumes", "smoke.png"), volume, artifact);
+
+            using World world = World.Create(new WorldSetup { Assets = new AssetSetup(Path.Combine(root, "assets")) });
+            ImageId flat = world.LoadImage("volumes/smoke.png");
+            world.UseImported("volumes/smoke.png", artifact, volume);
+            ImageId smoke = world.LoadVolume("volumes/smoke.png");
+            Assert.Equal(AssetState.Loaded, world.StateOf(smoke));
+            Assert.NotEqual(smoke, flat);
+            Assert.Equal(AbyssStatus.InvalidImage, Assert.Throws<AbyssException>(() => world.LoadImage("volumes/smoke.png")).Status);
+
+            ulong entity = Spawned(world);
+            FogVolume drifting = FogVolume.Default with { DensityTexture = smoke, DensityTextureOffset = new Vector3(0.25f, 0f, 0.5f) };
+            world.SetFogVolume(entity, drifting);
+            Assert.Equal((smoke, new Vector3(0.25f, 0f, 0.5f)), (world.FogVolumeOf(entity)!.Value.DensityTexture, world.FogVolumeOf(entity)!.Value.DensityTextureOffset));
+
+            Assert.Equal(AbyssStatus.InvalidFog, Assert.Throws<AbyssException>(() => world.SetFogVolume(entity, drifting with { DensityTexture = flat })).Status);
+            world.SetFogVolume(entity, FogVolume.Default);
+            Assert.Equal(default, world.FogVolumeOf(entity)!.Value.DensityTexture);
+        }
+        finally
+        {
+            try
+            {
+                Directory.Delete(root, recursive: true);
+            }
+            catch (IOException)
+            {
+                // A test that cannot tidy up is not a test that failed.
+            }
+        }
     }
 
     /// <summary>

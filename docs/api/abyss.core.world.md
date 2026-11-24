@@ -4387,7 +4387,7 @@ A 3D camera's volumetric fog; null where it has none.
 public void SetFogVolume(ulong entity, FogVolume? volume)
 ```
 
-Makes an entity a box of fog as `volume` says, or takes its fog away for null. A density texture its Rust gave it stays. Writes nothing where it is that fog already, so it may be asked every frame: fog thickening as a storm comes, say.
+Makes an entity a box of fog as `volume` says, or takes its fog away for null. Writes nothing where it is that fog already, so it may be asked every frame: fog thickening as a storm comes, or drifting as its texture's offset moves.
 
 **Parameters**
 
@@ -4396,7 +4396,35 @@ Makes an entity a box of fog as `volume` says, or takes its fog away for null. A
 
 **Exceptions**
 
-- `AbyssException`: `AbyssStatus.EntityNotFound` for an entity that is not there, and `AbyssStatus.InvalidFog` for a density or light intensity below 0, an absorption or scattering outside 0 to 1, an asymmetry not between -1 and 1, or a number that is not one.
+- `AbyssException`: `AbyssStatus.EntityNotFound` for an entity that is not there, and `AbyssStatus.InvalidFog` for a density or light intensity below 0, an absorption or scattering outside 0 to 1, an asymmetry not between -1 and 1, a number that is not one, or a density texture that is no 3D texture [`World.LoadVolume`](abyss.core.world.md#loadvolume) gave.
+
+### LoadVolume
+
+```csharp
+public ImageId LoadVolume(ImageAddress image)
+```
+
+Starts loading the 3D texture an image is imported as, by its key — `Addresses.Volumes.Smoke` — and returns the id it will be known by, for a [`FogVolume`](abyss.core.fogvolume.md)'s density: its own, apart from the flat image the same file is.
+
+**Parameters**
+
+- `image`: The key the build wrote for an addressable image.
+
+### LoadVolume
+
+```csharp
+public ImageId LoadVolume(string path)
+```
+
+Starts loading the 3D texture the image at `path` is imported as and returns the id it will be known by. Only its import is read, the editor's or a pack's, and nothing is in it until one is in hand, or where the image is imported flat.
+
+**Parameters**
+
+- `path`: Relative to the asset root.
+
+**Exceptions**
+
+- `AbyssException`: Assets are not enabled, or the path would escape the asset root.
 
 ### FogVolumeOf
 

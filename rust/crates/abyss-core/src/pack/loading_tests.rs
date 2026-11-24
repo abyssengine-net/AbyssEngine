@@ -430,3 +430,50 @@ fn a_world_reads_a_packages_files_from_its_pack() {
     assert_eq!(names, ["color", "speed"]);
     assert_eq!(world.assets().compiled_variants("acme.demo://glow.wgsl").unwrap().len(), 1);
 }
+
+/// A 3D texture a pack holds is read as one, at once, by what draws a volume, under an id of its own;
+/// what draws a flat image is refused it, saying what it is, so a material set to the same file
+/// never binds a volume.
+#[test]
+fn a_volume_is_read_from_its_pack() {
+    use crate::import::{ImportShape, ImportTextureType};
+
+    let root = folder("volume");
+    let source = root.join("smoke.png");
+    image::GrayImage::from_fn(16, 16, |x, y| image::Luma([((x / 4 + y / 4 * 4) * 16) as u8]))
+        .save(&source)
+        .unwrap();
+    let volume = ImportSettings {
+        shape: ImportShape::Volume as u32,
+        columns: 4,
+        rows: 4,
+        texture_type: ImportTextureType::SingleChannel as u32,
+        ..Default::default()
+    };
+    let artifact = root.join("smoke.ktx2");
+    crate::texture::import(&source, &volume, &artifact).unwrap();
+    let path = root.join(MAIN);
+    let mut writer = PackWriter::create(&path, [6; 16]).unwrap();
+    let ktx2 = std::fs::read(&artifact).unwrap();
+    writer
+        .add(id(STONE), 0, EntryKind::Image, "volumes/smoke.png", &image_entry(volume, &ktx2), &[])
+        .unwrap();
+    writer.finish().unwrap();
+
+    let empty = root.join("game/assets");
+    std::fs::create_dir_all(&empty).unwrap();
+    let mut world = AbyssWorld::with(&WorldSetup::assets(Some(empty.to_str().unwrap()))).unwrap();
+    world.mount_pack(&path).unwrap();
+
+    let smoke = world.load_volume("volumes/smoke.png").unwrap();
+    assert_eq!(world.asset_state(smoke).unwrap(), AssetState::Loaded, "at once");
+    let handle = world.assets().image(smoke).unwrap();
+    let read = world.bevy_world().resource::<Assets<bevy_image::Image>>().get(&handle).unwrap();
+    assert!(crate::texture::is_volume(read));
+    assert_eq!(read.texture_descriptor.size.depth_or_array_layers, 16);
+
+    match world.load_image("volumes/smoke.png") {
+        Err(crate::error::AbyssError::InvalidImage(why)) => assert!(why.contains("3D"), "{why}"),
+        other => panic!("refused, not {other:?}"),
+    }
+}

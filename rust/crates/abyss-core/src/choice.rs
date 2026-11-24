@@ -274,6 +274,15 @@ fn kept_choices(type_id: TypeId) -> Vec<Choice> {
         });
     }
 
+    // A Fog Volume's density texture, kept as a sprite's image is; see `crate::volumetric`.
+    if type_id == TypeId::of::<bevy_light::FogVolume>() {
+        choices.push(Choice {
+            path: crate::volumetric::DENSITY_CHOICE.to_owned(),
+            type_id: TypeId::of::<bevy_asset::Handle<bevy_image::Image>>(),
+            variants: Vec::new(),
+        });
+    }
+
     // A UI element's material, which the engine keeps as it keeps an image; see
     // `crate::ui::material`.
     if type_id

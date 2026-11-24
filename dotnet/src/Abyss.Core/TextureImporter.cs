@@ -69,7 +69,7 @@ public enum ImportedFormat : uint
 }
 
 /// <summary>What an import made: its size, its mipmaps, its format and what it takes on the GPU.</summary>
-/// <remarks>Laid out to match the engine's own <c>ImportedTexture</c>, thirty-two bytes.</remarks>
+/// <remarks>Laid out to match the engine's own <c>ImportedTexture</c>, forty bytes.</remarks>
 /// <param name="Width">Its width, after its Max Size.</param>
 /// <param name="Height">Its height, after its Max Size.</param>
 /// <param name="Levels">How many mipmaps it has, its own size counted: one with none.</param>
@@ -77,6 +77,7 @@ public enum ImportedFormat : uint
 /// <param name="Bytes">How many bytes all its mipmaps take on the GPU.</param>
 /// <param name="SourceWidth">Its source's width.</param>
 /// <param name="SourceHeight">Its source's height.</param>
+/// <param name="Depth">How many slices deep it is: one for a flat texture or a cubemap.</param>
 [StructLayout(LayoutKind.Sequential)]
 public readonly record struct ImportedTexture(
     uint Width,
@@ -85,7 +86,8 @@ public readonly record struct ImportedTexture(
     ImportedFormat Format,
     ulong Bytes,
     uint SourceWidth,
-    uint SourceHeight)
+    uint SourceHeight,
+    uint Depth = 1)
 {
     /// <summary>The format as the inspector names it: <c>RGBA8 sRGB</c>, <c>BC1 sRGB</c>, <c>BC5 linear</c>, <c>ASTC 6x6 sRGB</c>.</summary>
     public string FormatName => Format switch
@@ -235,10 +237,13 @@ public static unsafe class TextureImporter
         return made;
     }
 
-    /// <summary>Mipmap <paramref name="level"/> of an imported texture, as <paramref name="channel"/>, no wider or taller than <paramref name="largest"/>.</summary>
-    /// <exception cref="AbyssException">The file cannot be read or has no such level.</exception>
+    /// <summary>
+    /// Mipmap <paramref name="level"/> of an imported texture, as <paramref name="channel"/>, no wider or taller than
+    /// <paramref name="largest"/>: of a 3D texture, its slice <paramref name="slice"/>; of any other, slice 0 alone.
+    /// </summary>
+    /// <exception cref="AbyssException">The file cannot be read or has no such level or slice.</exception>
     /// <exception cref="AbyssException">In a game's executable, which is built without what only the editor does (<see cref="AbyssStatus.NotInBuiltGame"/>).</exception>
-    public static TexturePreview Preview(string artifact, uint level, PreviewChannel channel, uint largest)
+    public static TexturePreview Preview(string artifact, uint level, uint slice, PreviewChannel channel, uint largest)
     {
         ArgumentException.ThrowIfNullOrEmpty(artifact);
         ArgumentOutOfRangeException.ThrowIfZero(largest);
@@ -249,8 +254,33 @@ public static unsafe class TextureImporter
         fixed (byte* buffer = pixels)
         {
             AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_texture_preview(artifact, level, (uint)channel, largest, buffer, (uint)pixels.Length, &width, &height),
+                AbyssFfi.abyss_texture_preview(artifact, level, slice, (uint)channel, largest, buffer, (uint)pixels.Length, &width, &height),
                 nameof(AbyssFfi.abyss_texture_preview));
+        }
+
+        return new TexturePreview(width, height, pixels[..(int)(width * height * 4)]);
+    }
+
+    /// <summary>
+    /// An imported 3D texture seen as a cube of smoke, <paramref name="largest"/> pixels square: from <paramref name="yaw"/>
+    /// degrees round its up axis and <paramref name="pitch"/> degrees above it, its <paramref name="channel"/> how thick it
+    /// is at each point, with the cube's edges.
+    /// </summary>
+    /// <exception cref="AbyssException">The file cannot be read or is no 3D texture.</exception>
+    /// <exception cref="AbyssException">In a game's executable, which is built without what only the editor does (<see cref="AbyssStatus.NotInBuiltGame"/>).</exception>
+    public static TexturePreview PreviewVolume(string artifact, PreviewChannel channel, float yaw, float pitch, uint largest)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(artifact);
+        ArgumentOutOfRangeException.ThrowIfZero(largest);
+
+        var pixels = new byte[largest * largest * 4];
+        uint width;
+        uint height;
+        fixed (byte* buffer = pixels)
+        {
+            AbyssFfi.ThrowIfFailed(
+                AbyssFfi.abyss_texture_preview_volume(artifact, (uint)channel, yaw, pitch, largest, buffer, (uint)pixels.Length, &width, &height),
+                nameof(AbyssFfi.abyss_texture_preview_volume));
         }
 
         return new TexturePreview(width, height, pixels[..(int)(width * height * 4)]);

@@ -351,6 +351,8 @@ fn compare(
                                 crate::tilemap::same_tileset(world, entity, probe)
                             } else if crate::skybox::is_skybox(world, component) {
                                 crate::skybox::same_image(world, entity, probe)
+                            } else if crate::volumetric::is_fog_volume(world, component) {
+                                crate::volumetric::same_density(world, entity, probe)
                             } else {
                                 crate::sprite::same_image(world, entity, probe)
                             };

@@ -4192,7 +4192,7 @@ fn a_sprite_sheet_crosses_the_abi() {
 /// place of its source by a world told of it; what it made is the struct the ABI names.
 #[test]
 fn a_texture_import_crosses_the_abi() {
-    assert_eq!(core::mem::size_of::<abyss_core::texture::ImportedTexture>(), 32);
+    assert_eq!(core::mem::size_of::<abyss_core::texture::ImportedTexture>(), 40);
 
     let root = std::env::temp_dir().join("abyss-ffi-texture-import");
     let _ = std::fs::remove_dir_all(&root);
@@ -4259,6 +4259,7 @@ fn a_texture_import_crosses_the_abi() {
             abyss_texture_preview(
                 artifact.as_ptr(),
                 1,
+                0,
                 1,
                 8,
                 pixels.as_mut_ptr(),
@@ -4275,6 +4276,7 @@ fn a_texture_import_crosses_the_abi() {
         assert_eq!(
             abyss_texture_preview(
                 artifact.as_ptr(),
+                0,
                 0,
                 0,
                 16,

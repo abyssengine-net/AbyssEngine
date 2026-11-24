@@ -518,6 +518,64 @@ public sealed partial class PanelsTests
         Assert.StartsWith("RGB9E5 HDR · six faces of 32 × 32", import.Format, StringComparison.Ordinal);
     }
 
+    /// <summary>
+    /// A texture set to 3D shows what a 3D texture has: its Columns and Rows, its format three sizes
+    /// deep, and a preview of all of it, a cube a drag across turns, or of a slice of it; and none of
+    /// the mipmaps, Max Size, compression or platform tabs it never uses.
+    /// </summary>
+    [Fact]
+    public void A3DTexturesImportSettingsAreItsOwn()
+    {
+        using var folder = new Folders("textures/");
+        File.WriteAllBytes(Path.Combine(folder.Root, "textures", "smoke.tga"), Tga(64, 32));
+        using World world = World.Create(new WorldSetup { Assets = new AssetSetup(folder.Root) });
+        world.EnablePainting();
+        using GuiRuntime gui = Start(world);
+
+        var editor = new EditorViewModel(new Immediately(world));
+        editor.Project.Scan(folder.Root, AssetDatabase.Open(folder.Root), ["scripts"]);
+        var panels = new Panels(editor) { UploadTexture = (texture, width, height, pixels) => world.SetPaintTexture(texture, width, height, pixels) };
+        editor.Project.OpenFolder(editor.Project.FolderAt("assets/textures")!);
+        editor.Textures.Finish();
+        editor.Show();
+        Settle(gui, panels);
+
+        ClickOn(gui, panels, "assets/textures/smoke.tga");
+        ImportViewModel import = Assert.IsType<ImportViewModel>(editor.Inspector.File);
+        Assert.NotNull(panels.PlaceOfMaterialItem("texture-shape"));
+        Assert.NotNull(panels.PlaceOfMaterialItem("compression"));
+        Assert.Null(panels.PlaceOfMaterialItem("slices:Columns"));
+
+        import.Shape = ImportShape.Volume;
+        (import.Columns, import.Rows) = (4, 2);
+        Assert.True(import.Save());
+        editor.Textures.Finish();
+        editor.Show();
+        Settle(gui, panels);
+
+        Assert.NotNull(panels.PlaceOfMaterialItem("slices:Columns"));
+        Assert.NotNull(panels.PlaceOfMaterialItem("slices:Rows"));
+        Assert.NotNull(panels.PlaceOfMaterialItem("volume-format"));
+        Assert.NotNull(panels.PlaceOfMaterialItem("preview:Volume"));
+        Assert.Null(panels.PlaceOfMaterialItem("preview:slice"));
+        Click(gui, panels, Center(Assert.NotNull(panels.PlaceOfMaterialItem("preview:Slice"))));
+        Settle(gui, panels);
+        Assert.True(import.PreviewsSlices);
+        Assert.NotNull(panels.PlaceOfMaterialItem("preview:slice"));
+
+        Click(gui, panels, Center(Assert.NotNull(panels.PlaceOfMaterialItem("preview:Volume"))));
+        Settle(gui, panels);
+        Assert.False(import.PreviewsSlices);
+        float yaw = import.PreviewYaw;
+        Vector2 middle = Center(Assert.NotNull(panels.PlaceOfMaterialItem("preview")));
+        DragTo(gui, panels, middle, middle + new Vector2(40f, 0f));
+        Assert.True(import.PreviewYaw < yaw, $"turned with the pointer, to the right: {yaw} to {import.PreviewYaw}");
+        Assert.Null(panels.PlaceOfMaterialItem("compression"));
+        Assert.Null(panels.PlaceOfMaterialItem("preview:mip"));
+        Assert.Null(panels.PlaceOfMaterialItem("texture-tab:Android"));
+        Assert.StartsWith("RGBA8 sRGB · 16 × 16 × 8", import.Format, StringComparison.Ordinal);
+    }
+
     /// <summary>An uncompressed TGA <paramref name="width"/> by <paramref name="height"/>, sky blue, its first row at the top.</summary>
     private static byte[] Tga(int width, int height)
     {

@@ -722,6 +722,9 @@ pub struct AssetRegistry {
     /// The cubemaps a path was imported as, each an image of its own beside the flat image the same
     /// path is; see [`load_cubemap`](Self::load_cubemap).
     loaded_cubemaps: HashMap<String, u64>,
+    /// The 3D textures a path was imported as, each an image of its own beside the flat image the
+    /// same path is; see [`load_volume`](Self::load_volume).
+    loaded_volumes: HashMap<String, u64>,
     /// The light each cubemap's sky gives, by the cubemap's id: its diffuse cube and its specular
     /// one, filled with it; see [`crate::skybox::SkyLights`].
     sky_lights: HashMap<u64, [Handle<Image>; 2]>,
@@ -908,6 +911,7 @@ impl Default for AssetRegistry {
             loaded_materials: HashMap::default(),
             loaded_images: HashMap::default(),
             loaded_cubemaps: HashMap::default(),
+            loaded_volumes: HashMap::default(),
             sky_lights: HashMap::default(),
             replaced_materials: Vec::new(),
             missing_materials: std::collections::HashSet::default(),
@@ -2770,6 +2774,15 @@ impl AssetRegistry {
     ) -> AbyssResult<u64> {
         validate_path(path)?;
 
+        // A 3D texture is never a flat image, here as in a built game, whose pack refuses it (see
+        // `texture::read_bytes`): its source, a grid of slices, would be drawn as one picture.
+        if self.imports.get(path).is_some_and(|imported| is_volume(&imported.settings)) {
+            return Err(AbyssError::InvalidImage(format!(
+                "{path} is imported as a 3D texture, which a Fog Volume draws; a material, a sprite \
+                 or an interface draws a 2D one"
+            )));
+        }
+
         if let Some(&found) = self.loaded_images.get(path) {
             self.images.hold(found);
             return Ok(found);
@@ -2938,17 +2951,36 @@ impl AssetRegistry {
         let imported = Imported { artifact: artifact.to_owned(), settings };
         self.imports.insert(path.to_owned(), imported);
 
-        // Its sky, first: a cubemap's import is never a flat image's (see `flat_import`), and one of
-        // another type takes the sky drawn from the path away.
+        // Its sky and its volume, first: neither import is ever a flat image's (see
+        // `flat_import`), and one of another kind takes the sky or the volume drawn from the path
+        // away.
         if let Some(&id) = self.loaded_cubemaps.get(path) {
             self.fill_cubemap(world, path, id);
         }
+        if let Some(&id) = self.loaded_volumes.get(path) {
+            self.fill_volume(world, path, id);
+        }
         if self.flat_import(path).is_none() {
-            if self.loaded_images.contains_key(path) {
+            if let Some(&id) = self.loaded_images.get(path) {
+                let volume = is_volume(&settings);
+                let kind = if volume {
+                    "a 3D texture, which only a Fog Volume draws"
+                } else {
+                    "a Cubemap, which only a sky draws"
+                };
                 bevy_log::warn!(
-                    "{path} is imported as a Cubemap, which only a sky draws: a material, a sprite \
-                     or an interface drawing it is never given the cubemap"
+                    "{path} is imported as {kind}: a material, a sprite or an interface drawing it \
+                     is never given it"
                 );
+
+                // Its flat image emptied, as a built game never has one: its source, a grid of
+                // slices, is no picture. Imported flat again, it is the import once more.
+                if volume
+                    && let Ok(handle) = self.image(id)
+                    && let Some(mut images) = world.get_resource_mut::<Assets<Image>>()
+                {
+                    images.remove(handle.id());
+                }
             }
             return Ok(());
         }
@@ -3208,14 +3240,16 @@ impl AssetRegistry {
     }
 
     /// What `path` is imported as in the project's cache, for what draws it as a flat image: none
-    /// for a cubemap's import, which is a sky's six faces. It stays in [`imports`](Self) for the
-    /// sky; a flat image's load of the path reads its source instead.
+    /// for a cubemap's import, which is a sky's six faces, or a 3D texture's. It stays in
+    /// [`imports`](Self) for the sky or the volume; a flat image's load of the path reads its
+    /// source instead.
     fn flat_import(&self, path: &str) -> Option<Imported> {
         self.imports
             .get(path)
             .filter(|imported| {
                 imported.settings.image().map(|wanted| wanted.texture_type)
                     != Ok(crate::import::ImportTextureType::Cubemap)
+                    && !is_volume(&imported.settings)
             })
             .cloned()
     }
@@ -3257,6 +3291,85 @@ impl AssetRegistry {
     /// Whether image `id` is a cubemap [`load_cubemap`](Self::load_cubemap) gave.
     pub fn is_cubemap(&self, id: u64) -> bool {
         self.loaded_cubemaps.values().any(|&found| found == id)
+    }
+
+    /// Starts loading the 3D texture the image at `path` is imported as, and returns the id it is
+    /// known by: its own, apart from the flat image the same path is, as a cubemap's is
+    /// ([`load_cubemap`](Self::load_cubemap)), so a material drawing the file and a fog volume
+    /// drawing its slices never take each other's texture.
+    ///
+    /// **Only an import is read**, the project cache's or a pack's, as for a cubemap: a source is a
+    /// flat picture of a grid of slices, never read for it, so until a 3D texture is in hand, or
+    /// where the import is a flat one, the id names nothing in the world and nothing is drawn with
+    /// it.
+    ///
+    /// # Errors
+    ///
+    /// [`AbyssError::AssetsNotEnabled`] with no asset collections in the world, and
+    /// [`AbyssError::InvalidAssetPath`] for a path that tries to leave the asset root.
+    pub fn load_volume(&mut self, world: &mut World, path: &str) -> AbyssResult<u64> {
+        validate_path(path)?;
+        if let Some(&found) = self.loaded_volumes.get(path) {
+            self.images.hold(found);
+            return Ok(found);
+        }
+
+        let images = world.get_resource::<Assets<Image>>().ok_or(AbyssError::AssetsNotEnabled)?;
+        let handle = images.reserve_handle();
+        let id = self.images.insert(handle);
+        self.loaded_volumes.insert(path.to_owned(), id);
+        self.paths.insert(id, path.to_owned());
+        self.fill_volume(world, path, id);
+        Ok(id)
+    }
+
+    /// Whether image `id` is a 3D texture [`load_volume`](Self::load_volume) gave.
+    pub fn is_volume(&self, id: u64) -> bool {
+        self.loaded_volumes.values().any(|&found| found == id)
+    }
+
+    /// Puts what `path` is imported as into 3D texture `id` where it is one, and empties it where
+    /// there is no import or the import is flat, which the log says.
+    fn fill_volume(&mut self, world: &mut World, path: &str, id: u64) {
+        let Ok(handle) = self.image(id) else {
+            return;
+        };
+        let read = match self.imports.get(path) {
+            Some(imported) => Self::import_reading(world, imported.settings, ImportColor::AsFormat)
+                .and_then(|(srgb, sampler, formats)| {
+                    crate::texture::read_volume(&imported.artifact, srgb, sampler, formats)
+                })
+                .map(Some),
+            None => self.packed_volume(world, path),
+        };
+
+        let Some(mut images) = world.get_resource_mut::<Assets<Image>>() else {
+            return;
+        };
+        match read {
+            Ok(Some(image)) => {
+                let _ = images.insert(handle.id(), image);
+            }
+            Ok(None) => {
+                images.remove(handle.id());
+            }
+            Err(why) => {
+                images.remove(handle.id());
+                bevy_log::warn!("{path} fills no volume: {why}");
+            }
+        }
+    }
+
+    /// The 3D texture a pack mounted holds at `path`; `None` where no pack holds the path.
+    fn packed_volume(&self, world: &World, path: &str) -> AbyssResult<Option<Image>> {
+        let Some(bytes) = self.packs.read(path, EntryKind::Image)? else {
+            return Ok(None);
+        };
+        let (imported, ktx2) = crate::pack::image_of(path, &bytes)?;
+        let (srgb, sampler, formats) =
+            Self::import_reading(world, imported, ImportColor::AsFormat)?;
+        crate::texture::read_volume_bytes(std::path::Path::new(path), ktx2, srgb, sampler, formats)
+            .map(Some)
     }
 
     /// Puts what `path` is imported as into cubemap `id` where it is a cube, and the light its sky
@@ -4362,9 +4475,10 @@ impl AssetRegistry {
                 self.image(id)?;
                 Some(LoadState::Loading)
             }
-            // A cubemap is put in its handle from its import or a pack once either is in hand, and
-            // never asked of the server, which has not heard of the handle (see `load_cubemap`).
-            Some(AssetKind::Image) if self.loaded_cubemaps.values().any(|&cube| cube == id) => {
+            // A cubemap or a 3D texture is put in its handle from its import or a pack once either
+            // is in hand, and never asked of the server, which has not heard of the handle (see
+            // `load_cubemap` and `load_volume`).
+            Some(AssetKind::Image) if self.is_cubemap(id) || self.is_volume(id) => {
                 let handle = self.image(id)?;
                 world
                     .get_resource::<Assets<Image>>()
@@ -4466,6 +4580,11 @@ pub fn folder(asset_root: Option<&str>) -> PathBuf {
         #[cfg(target_arch = "wasm32")]
         None => PathBuf::from("/assets"),
     }
+}
+
+/// Whether `settings` import a 3D texture, which only [`AssetRegistry::load_volume`] reads.
+fn is_volume(settings: &ImportSettings) -> bool {
+    settings.image().map(|wanted| wanted.shape) == Ok(crate::import::ImportShape::Volume)
 }
 
 /// Refuses a path that would resolve outside the asset root.

@@ -1117,7 +1117,7 @@
           "page": "abyss.core.fogvolume",
           "title": "FogVolume",
           "kind": "Record struct",
-          "summary": "A box of fog a unit across, placed, turned and sized by its entity's transform, which a camera with CameraVolumetricFog draws."
+          "summary": "A box of fog a unit across, placed, turned and sized by its entity's transform, which a camera with CameraVolumetricFog draws: as thick everywhere, or thicker where a 3D texture's red is brighter."
         },
         {
           "page": "abyss.core.fontfiles",
@@ -1417,7 +1417,13 @@
           "page": "abyss.core.importsettings",
           "title": "ImportSettings",
           "kind": "Record struct",
-          "summary": "How one file should be read, as twenty-one numbers."
+          "summary": "How one file should be read, as twenty-four numbers."
+        },
+        {
+          "page": "abyss.core.importshape",
+          "title": "ImportShape",
+          "kind": "Enum",
+          "summary": "Whether a texture is flat or a volume."
         },
         {
           "page": "abyss.core.importshapenormals",

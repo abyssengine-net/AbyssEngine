@@ -399,7 +399,7 @@ fn a_cubemaps_preview_is_a_cross_of_its_faces() {
     let artifact = root.join("cross.ktx2");
     import(&source, &cubemap(0), &artifact).unwrap();
 
-    let shown = preview(&artifact, 0, PreviewChannel::Rgb, 256).unwrap();
+    let shown = preview(&artifact, 0, 0, PreviewChannel::Rgb, 256).unwrap();
     assert_eq!(shown.width * 3, shown.height * 4, "four faces wide, three tall");
     let cell = shown.width / 4;
     let at = |column: u32, row: u32| {
