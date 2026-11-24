@@ -16,6 +16,8 @@ The Hub runs on 64-bit Windows 10 and later, on Macs with Apple silicon, and on 
 2. Under **FROM ABYSSENGINE.NET**, pick a channel, such as **Stable**, or **All** for every version.
 3. Click **Install** beside the version you want.
 
+Several versions can download at once, and **Cancel** stops one. While any downloads, **Projects** shows a **Downloads** button beside **Add**, with each download's progress and a button to cancel it.
+
 If a project needs a version you don't have, its row shows **Install and Open**. To add an editor you built or unpacked yourself, click **Locate…** and choose its executable.
 
 ## The tools games are built with
