@@ -52,6 +52,45 @@ public sealed class AudioClipTests : IDisposable
         return stream.ToArray();
     }
 
+    /// <summary>A WAV of <paramref name="seconds"/> of noise, two channels of 16 bits at 48,000 a second: slow to encode well.</summary>
+    private static byte[] LongWav(float seconds)
+    {
+        const int Rate = 48_000;
+        int frames = (int)(seconds * Rate);
+        var random = new Random(7);
+        using var stream = new MemoryStream();
+        using var writer = new BinaryWriter(stream);
+        writer.Write("RIFF"u8);
+        writer.Write(36 + (frames * 4));
+        writer.Write("WAVEfmt "u8);
+        writer.Write(16);
+        writer.Write((short)1);
+        writer.Write((short)2);
+        writer.Write(Rate);
+        writer.Write(Rate * 4);
+        writer.Write((short)4);
+        writer.Write((short)16);
+        writer.Write("data"u8);
+        writer.Write(frames * 4);
+        for (int at = 0; at < frames * 2; at++)
+        {
+            writer.Write((short)random.Next(-8_000, 8_000));
+        }
+
+        writer.Flush();
+        return stream.ToArray();
+    }
+
+    /// <summary>The channels and the sample rate an Ogg Vorbis file says it holds, in its first header.</summary>
+    private static (int Channels, int SampleRate) VorbisOf(string ogg)
+    {
+        byte[] bytes = File.ReadAllBytes(ogg);
+        byte[] header = [1, .. "vorbis"u8];
+        int at = bytes.AsSpan().IndexOf(header);
+        Assert.True(at >= 0, "an Ogg Vorbis file");
+        return (bytes[at + 11], BitConverter.ToInt32(bytes, at + 12));
+    }
+
     public void Dispose()
     {
         foreach (World world in _worlds)
@@ -224,6 +263,30 @@ public sealed class AudioClipTests : IDisposable
         World player = Project(empty);
         player.MountPack(packed);
         Assert.Equal(AudioLoadType.Streaming, Kept(player, "audio/theme.wav"));
+    }
+
+    /// <summary>
+    /// Settings applied while the clip's import is still under way are imported after it, never beside
+    /// it, so the import left in the cache is the one they say: here one in stereo at the clip's own
+    /// rate, after one mixed to mono and resampled to 8,000 a second, which takes far longer.
+    /// </summary>
+    [Fact]
+    public void SettingsAppliedDuringAnImportAreImportedAfterIt()
+    {
+        const string song = "audio/song.wav";
+        File.WriteAllBytes(Path.Combine(Assets, "audio", "song.wav"), LongWav(20f));
+        World world = Project();
+        EditorViewModel editor = Editor(world);
+        AssetDatabase database = editor.Project.Database;
+
+        editor.Clips.Applied(song, new AudioEncoding(AudioCompression.Vorbis, AudioEncoding.MostQuality, 8_000, true));
+        Assert.True(editor.Clips.IsImporting(song));
+        var quick = new AudioEncoding(AudioCompression.Vorbis, 10, 0, false);
+        Assert.True(database.SetAudio(song, database.AudioOf(song) with { Encoding = quick }));
+        editor.Clips.Applied(song, quick);
+        Landed(editor);
+
+        Assert.Equal((2, 48_000), VorbisOf(Assert.IsType<string>(editor.Clips.ArtifactOf(song))));
     }
 
     /// <summary>

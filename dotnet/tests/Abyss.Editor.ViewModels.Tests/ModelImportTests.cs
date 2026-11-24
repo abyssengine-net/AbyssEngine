@@ -105,6 +105,88 @@ public sealed class ModelImportTests : IDisposable
     }
 
     /// <summary>
+    /// Writes a glTF of a flat grid <paramref name="side"/> corners square, a side long, with texture
+    /// coordinates, its buffer in a <c>.bin</c> file beside it: enough triangles that calculating its
+    /// normals and tangents takes a while.
+    /// </summary>
+    private void Grid(string name, int side)
+    {
+        var positions = new List<float>();
+        var uvs = new List<float>();
+        for (int z = 0; z < side; z++)
+        {
+            for (int x = 0; x < side; x++)
+            {
+                positions.AddRange([x / (side - 1f), 0f, z / (side - 1f)]);
+                uvs.AddRange([x / (side - 1f), z / (side - 1f)]);
+            }
+        }
+
+        var indices = new List<uint>();
+        for (int z = 0; z < side - 1; z++)
+        {
+            for (int x = 0; x < side - 1; x++)
+            {
+                uint corner = (uint)((z * side) + x);
+                indices.AddRange([corner, corner + (uint)side, corner + 1, corner + 1, corner + (uint)side, corner + (uint)side + 1]);
+            }
+        }
+
+        byte[] buffer = [.. positions.SelectMany(BitConverter.GetBytes), .. uvs.SelectMany(BitConverter.GetBytes), .. indices.SelectMany(BitConverter.GetBytes)];
+        File.WriteAllBytes(Path.Combine(Assets, "models", name + ".bin"), buffer);
+        (int positionBytes, int uvBytes) = (positions.Count * 4, uvs.Count * 4);
+
+        string gltf = JsonSerializer.Serialize(new Dictionary<string, object>
+        {
+            ["asset"] = new { version = "2.0" },
+            ["meshes"] = new[] { new { name = "Grid", primitives = new[] { new { attributes = new { POSITION = 0, TEXCOORD_0 = 1 }, indices = 2 } } } },
+            ["accessors"] = new object[]
+            {
+                new { bufferView = 0, componentType = 5126, count = side * side, type = "VEC3", min = new[] { 0, 0, 0 }, max = new[] { 1, 0, 1 } },
+                new { bufferView = 1, componentType = 5126, count = side * side, type = "VEC2" },
+                new { bufferView = 2, componentType = 5125, count = indices.Count, type = "SCALAR" },
+            },
+            ["bufferViews"] = new[]
+            {
+                new { buffer = 0, byteOffset = 0, byteLength = positionBytes },
+                new { buffer = 0, byteOffset = positionBytes, byteLength = uvBytes },
+                new { buffer = 0, byteOffset = positionBytes + uvBytes, byteLength = indices.Count * 4 },
+            },
+            ["buffers"] = new[] { new { byteLength = buffer.Length, uri = name + ".bin" } },
+        });
+        File.WriteAllText(Path.Combine(Assets, "models", name + ".gltf"), gltf);
+    }
+
+    /// <summary>
+    /// Settings applied while the model's import is still under way are imported after it, never beside
+    /// it, so the import left in the cache is the one they say: here one at twice the scale with no
+    /// normals or tangents, after one that calculates both for a large grid, which takes far longer.
+    /// </summary>
+    [Fact]
+    public void SettingsAppliedDuringAnImportAreImportedAfterIt()
+    {
+        const string grid = "models/grid.gltf";
+        Grid("grid", 200);
+        AssetDatabase opened = AssetDatabase.Open(Assets);
+        Assert.True(opened.Set(grid, opened.SettingsOf(grid) with { Normals = ImportNormals.Calculate, Tangents = ImportTangents.Calculate }));
+
+        using World world = Project();
+        EditorViewModel editor = Editor(world, Assets);
+        Assert.True(editor.Models.IsImporting(grid), "calculating, as the project opens");
+
+        AssetDatabase database = editor.Project.Database;
+        ImportSettings quick = database.SettingsOf(grid) with { Normals = ImportNormals.None, Tangents = ImportTangents.None, Scale = ImportSettings.ScaleOf(2f) };
+        Assert.True(database.Set(grid, quick));
+        editor.Models.Applied(grid, quick);
+        Landed(editor);
+
+        MeshId mesh = world.LoadMesh(grid + "#Mesh0/Primitive0");
+        Assert.Equal(AssetState.Loaded, Settle(world, () => world.StateOf(mesh)));
+        MeshGeometry shape = Assert.IsType<MeshGeometry>(world.MeshGeometry(mesh));
+        Assert.Equal(2f, shape.Positions.Max(position => position.X), 3);
+    }
+
+    /// <summary>
     /// A project opened imports its models into the cache beside its folders, saying so in the
     /// status bar while it does; once one lands, the world reads its meshes out of the import.
     /// </summary>

@@ -42,6 +42,9 @@ public sealed class AudioImports
     private readonly Dictionary<string, int> _versions = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, string> _problems = new(StringComparer.OrdinalIgnoreCase);
     private readonly List<Task> _running = [];
+
+    /// <summary>Each clip's latest import, which the next of it waits for; held under the lock on <see cref="_running"/>.</summary>
+    private readonly Dictionary<string, Task> _last = new(StringComparer.OrdinalIgnoreCase);
     private AssetDatabase _database = AssetDatabase.Empty;
     private Func<IReadOnlyList<string>> _clips = () => [];
     private long _generation;
@@ -281,7 +284,14 @@ public sealed class AudioImports
         lock (_running)
         {
             _running.RemoveAll(task => task.IsCompleted);
-            _running.Add(Task.Run(() => Run(job)));
+
+            // Each import of a clip in one format writes the same file: one started beside another may
+            // finish first and be written over by the one before it, which the cache would then say is
+            // the later one.
+            Task before = _last.GetValueOrDefault(path) ?? Task.CompletedTask;
+            Task task = before.ContinueWith(_ => Run(job), CancellationToken.None, TaskContinuationOptions.None, TaskScheduler.Default).Unwrap();
+            _last[path] = task;
+            _running.Add(task);
         }
     }
 
