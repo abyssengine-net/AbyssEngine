@@ -336,11 +336,17 @@ public sealed partial class VersionControlViewModel : ObservableObject
             return false;
         }
 
-        List<string> paths = [.. Rows.Where(row => row.Ticked).SelectMany(row => row.Paths)];
+        List<VersionControlRow> ticked = [.. Rows.Where(row => row.Ticked)];
+        List<string> paths = [.. ticked.SelectMany(row => row.Paths)];
+
+        // Each file where it is now: a rename Git already holds has its old path in neither the folder
+        // nor the index, and `git add` refuses a path it finds nowhere. The commit is given the old path
+        // too, which records the rename.
+        List<string> adding = [.. ticked.SelectMany(row => row.With.Prepend(row.Change)).Select(change => change.Path)];
         string message = Description.Trim().Length > 0 ? $"{Message.Trim()}\n\n{Description.Trim()}\n" : Message.Trim() + "\n";
         Queue("Committing…", async () =>
         {
-            GitRun added = await git.RunWithPathsAsync(["add", "--all"], paths).ConfigureAwait(false);
+            GitRun added = await git.RunWithPathsAsync(["add", "--all"], adding).ConfigureAwait(false);
             GitRun committed = added.Succeeded
                 ? await git.RunWithPathsAsync(["commit", "--file=-", "--only"], paths, message).ConfigureAwait(false)
                 : added;

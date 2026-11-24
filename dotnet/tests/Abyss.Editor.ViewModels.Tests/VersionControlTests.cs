@@ -257,6 +257,28 @@ public sealed class VersionControlTests : IDisposable
     }
 
     /// <summary>
+    /// A file renamed by <c>git mv</c>, the rename already in Git's index, is one row and is committed
+    /// as a rename: its old path is in neither the folder nor the index, which <c>git add</c> refuses,
+    /// so the commit alone is given it.
+    /// </summary>
+    [Fact]
+    public void ARenameGitAlreadyHoldsIsCommitted()
+    {
+        string game = Game();
+        Git(game, "mv", "assets/rock.mat", "assets/stone.mat");
+
+        VersionControlViewModel control = Opened(game);
+        Assert.Equal([("assets/stone.mat", GitState.Renamed, "assets/rock.mat")], control.Rows.Select(row => (row.Change.Path, row.Change.State, row.Change.Was)));
+        control.Message = "The rock is stone";
+        Assert.True(control.Commit());
+        Landed(control);
+
+        Assert.Null(control.Problem);
+        Assert.Empty(control.Rows);
+        Assert.Equal("R100\tassets/rock.mat\tassets/stone.mat\n", Git(game, "show", "--name-status", "--format=", "-M", "HEAD").Replace("\r\n", "\n", StringComparison.Ordinal));
+    }
+
+    /// <summary>
     /// A game inside a larger repository lists its own files alone, by their paths from its folder;
     /// and each file's state is there for the Project panel, a file whose sidecar alone changed as
     /// changed, and a folder with a change under it said so.
