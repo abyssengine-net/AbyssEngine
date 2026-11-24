@@ -228,7 +228,10 @@ public sealed class TextureCache
     /// <summary>The SHA-256 of a file, in hexadecimal. Any thread.</summary>
     public static string HashOf(string file)
     {
-        using FileStream stream = File.OpenRead(file);
+        // Shared with whatever writes it meanwhile — a noise texture's settings saved as they are
+        // changed, a picture saved from a paint program — which a hash read alone would refuse: the
+        // file written is imported again, and this import's result is let go of.
+        using var stream = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
         return Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(stream));
     }
 

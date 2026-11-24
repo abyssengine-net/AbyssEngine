@@ -104,7 +104,7 @@ fn a_single_channel_volume_keeps_its_red() {
 }
 
 /// An image the grid does not divide into whole slices the same size is refused, saying its size
-/// and the grid.
+/// and the grid, as is a grid of one slice.
 #[test]
 fn a_grid_that_does_not_divide_the_image_is_refused() {
     let root = folder("uneven");
@@ -118,6 +118,14 @@ fn a_grid_that_does_not_divide_the_image_is_refused() {
         other => panic!("refused, not {other:?}"),
     }
     assert!(!artifact.exists(), "nothing is written");
+
+    // A grid of one slice, said or not, is no 3D texture.
+    for (columns, rows) in [(1, 1), (0, 0)] {
+        match import(&source, &volume(columns, rows, ImportTextureType::Default), &artifact) {
+            Err(AbyssError::InvalidImage(why)) => assert!(why.contains("two slices"), "{why}"),
+            other => panic!("refused, not {other:?}"),
+        }
+    }
 }
 
 /// Read back, a volume is a 3D texture as deep as its slices; what reads a flat image refuses it,
@@ -186,17 +194,14 @@ fn a_volumes_preview_is_one_slice() {
     assert!(preview(&flat, 0, 1, PreviewChannel::Rgb, 8).is_err());
 }
 
-/// What makes no 3D texture is refused by the settings themselves: one slice, a type whose texels
-/// are not as the image holds them, a grid past the most slices across, a shape this build does
-/// not name.
+/// What makes no 3D texture is refused by the settings themselves: a type whose texels are not as
+/// the image holds them, a grid past the most slices across, a shape this build does not name.
 #[test]
 fn settings_that_make_no_volume_are_refused() {
     let refused = |settings: ImportSettings, said: &str| match settings.image() {
         Err(AbyssError::InvalidImportSettings(why)) => assert!(why.contains(said), "{why}"),
         other => panic!("refused, not {other:?}"),
     };
-    refused(volume(1, 1, ImportTextureType::Default), "two slices");
-    refused(volume(0, 0, ImportTextureType::Default), "two slices");
     for texture_type in
         [ImportTextureType::NormalMap, ImportTextureType::Sprite, ImportTextureType::Cubemap]
     {
@@ -278,4 +283,3 @@ fn a_flat_textures_cube_is_refused() {
     import(&source, &volume(4, 4, ImportTextureType::SingleChannel), &volume_at).unwrap();
     assert!(preview_volume(&volume_at, PreviewChannel::Rgb, 0.0, 0.0, 0).is_err());
 }
-

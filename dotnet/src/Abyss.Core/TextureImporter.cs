@@ -165,9 +165,10 @@ public static unsafe class TextureImporter
     /// <summary>
     /// The extensions of an image the engine imports as a texture, as its texture importer decodes them:
     /// PNG, JPEG, BMP, TGA and WebP, which Bevy's own loader reads too, and a sky's HDR files, Radiance's
-    /// <c>.hdr</c> and OpenEXR's <c>.exr</c>, which only an import reads.
+    /// <c>.hdr</c> and OpenEXR's <c>.exr</c>, which only an import reads; and a noise texture's settings,
+    /// <c>.noise</c>, which only an import makes texels of.
     /// </summary>
-    public static IReadOnlyList<string> Extensions { get; } = [".png", ".jpg", ".jpeg", ".bmp", ".tga", ".webp", ".hdr", ".exr"];
+    public static IReadOnlyList<string> Extensions { get; } = [".png", ".jpg", ".jpeg", ".bmp", ".tga", ".webp", ".hdr", ".exr", ".noise"];
 
     /// <summary>Whether <paramref name="path"/> names an image the engine imports as a texture; see <see cref="Extensions"/>.</summary>
     public static bool IsImage(string path) =>

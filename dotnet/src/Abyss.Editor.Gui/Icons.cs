@@ -121,6 +121,9 @@ public static class Icons
     /// <summary>Phosphor's <c>clipboard</c>, for pasting.</summary>
     public const string Clipboard = "\uE196";
 
+    /// <summary>Phosphor's <c>cloud</c>: a noise texture, in the Create menu.</summary>
+    public const string Cloud = "\uE1AA";
+
     /// <summary>Phosphor's <c>cloud-arrow-down</c>: Pull, in the Version Control panel.</summary>
     public const string CloudArrowDown = "\uE1AC";
 

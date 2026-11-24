@@ -118,6 +118,9 @@ public static class AssetFiles
     /// <summary>What a material is called when it is made, until somebody names it.</summary>
     public const string NewMaterialName = "NewMaterial";
 
+    /// <summary>What a new noise texture is called before it is renamed, numbered where one is already.</summary>
+    public const string NewNoiseName = "NewNoise";
+
     /// <summary>What a new animator controller is called before it is renamed, numbered where one is already.</summary>
     public const string NewControllerName = "NewController";
 

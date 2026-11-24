@@ -20,7 +20,7 @@ public static class TextureImporter
 public static IReadOnlyList<string> Extensions { get; }
 ```
 
-The extensions of an image the engine imports as a texture, as its texture importer decodes them: PNG, JPEG, BMP, TGA and WebP, which Bevy's own loader reads too, and a sky's HDR files, Radiance's `.hdr` and OpenEXR's `.exr`, which only an import reads.
+The extensions of an image the engine imports as a texture, as its texture importer decodes them: PNG, JPEG, BMP, TGA and WebP, which Bevy's own loader reads too, and a sky's HDR files, Radiance's `.hdr` and OpenEXR's `.exr`, which only an import reads; and a noise texture's settings, `.noise`, which only an import makes texels of.
 
 ### LightSuffixes
 

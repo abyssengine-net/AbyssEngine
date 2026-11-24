@@ -2850,8 +2850,9 @@ impl AssetRegistry {
 
         // An image inside a model — its `#Texture0` — is its model's import's, which nothing has
         // landed yet: a handle to fill in as it lands, and nothing drawn until then. A model is
-        // never read from its source, so Bevy's glTF loader is not asked.
-        if path.contains('#') {
+        // never read from its source, so Bevy's glTF loader is not asked; nor is a noise texture,
+        // whose file is settings no loader reads.
+        if path.contains('#') || crate::texture::is_noise(path) {
             let handle = world
                 .get_resource::<Assets<Image>>()
                 .ok_or(AbyssError::AssetsNotEnabled)?

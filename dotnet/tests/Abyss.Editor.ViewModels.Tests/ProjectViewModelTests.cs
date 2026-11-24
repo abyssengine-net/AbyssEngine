@@ -244,8 +244,8 @@ public sealed class ProjectViewModelTests : IDisposable
 
         Assert.Equal(AssetFlavor.Model, AssetShelf.FlavorOf("a/b.GLB"));
         Assert.Equal(AssetFlavor.Image, AssetShelf.FlavorOf("a/b.PNG"));
-        Assert.All(["a/b.jpg", "a/b.JPEG", "a/b.bmp", "a/b.Tga", "a/b.WebP", "a/b.hdr", "a/b.EXR"], image => Assert.Equal(AssetFlavor.Image, AssetShelf.FlavorOf(image)));
-        Assert.Equal([".png", ".jpg", ".jpeg", ".bmp", ".tga", ".webp", ".hdr", ".exr"], AssetShelf.ImageExtensions);
+        Assert.All(["a/b.jpg", "a/b.JPEG", "a/b.bmp", "a/b.Tga", "a/b.WebP", "a/b.hdr", "a/b.EXR", "a/b.Noise"], image => Assert.Equal(AssetFlavor.Image, AssetShelf.FlavorOf(image)));
+        Assert.Equal([".png", ".jpg", ".jpeg", ".bmp", ".tga", ".webp", ".hdr", ".exr", ".noise"], AssetShelf.ImageExtensions);
         Assert.Equal(AssetFlavor.Unknown, AssetShelf.FlavorOf("a/b.tiff"));
         Assert.All(["a/b.wav", "a/b.OGG", "a/b.mp3", "a/b.flac"], sound => Assert.Equal(AssetFlavor.Audio, AssetShelf.FlavorOf(sound)));
         Assert.Equal(AssetFlavor.Unknown, AssetShelf.FlavorOf("a/b.aiff"));

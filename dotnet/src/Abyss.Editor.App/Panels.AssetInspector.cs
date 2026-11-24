@@ -2340,10 +2340,88 @@ internal sealed partial class Panels
             Wrapped($"Could not be imported, so its source is drawn: {problem}", WarningColor);
         }
 
+        if (import.Noise is { } noise)
+        {
+            DrawNoise(noise, import.IsVolume);
+        }
+
         DrawTextureSettings(import, import);
         DrawApply(import);
         DrawPreview(import);
         ImGui.PopID();
+    }
+
+    /// <summary>
+    /// A noise texture's own settings, above its import settings: what it is made of, its size — deep
+    /// as well where it is a 3D texture — and how it is shaped, held until Apply as the import settings
+    /// below them are.
+    /// </summary>
+    private void DrawNoise(NoiseViewModel noise, bool deep)
+    {
+        if (!ImGui.CollapsingHeader("Noise", ImGuiTreeNodeFlags.DefaultOpen))
+        {
+            return;
+        }
+
+        if (noise.Problem is { } problem)
+        {
+            Wrapped(problem, WarningColor);
+        }
+
+        Choose("Kind", NoiseViewModel.KindOptions, noise.Kind, chosen => noise.Kind = chosen, NoiseKindName);
+        Placed(_inspectorPlaces, "noise:Kind");
+        uint largest = deep ? NoiseFile.MostVolumeSide : NoiseFile.MostFlatSide;
+        NoiseNumber("Width", "How wide it is, in texels", noise.Width, 1, largest, value => noise.Width = (uint)value);
+        NoiseNumber("Height", "How tall it is, in texels", noise.Height, 1, largest, value => noise.Height = (uint)value);
+        if (deep)
+        {
+            NoiseNumber("Depth", "How deep it is, in texels", noise.Depth, 2, NoiseFile.MostVolumeSide, value => noise.Depth = (uint)value);
+        }
+
+        NoiseNumber("Seed", "Which noise of its kind it is", noise.Seed, 0, int.MaxValue, value => noise.Seed = (uint)value);
+        NoiseNumber("Frequency", "How many of its cells fit across its longest side", noise.Frequency, 1, NoiseFile.MostFrequency, value => noise.Frequency = (uint)value);
+        Choose("Fractal", NoiseViewModel.FractalOptions, noise.Fractal, chosen => noise.Fractal = chosen, NoiseFractalName);
+        Placed(_inspectorPlaces, "noise:Fractal");
+
+        ImGui.BeginDisabled(!noise.HasOctaves);
+        NoiseNumber("Octaves", "How many layers of it add up, each finer and fainter than the last", noise.Octaves, 1, NoiseFile.MostOctaves, value => noise.Octaves = (uint)value);
+        NoiseNumber("Lacunarity", "How many times finer each octave is than the last", noise.Lacunarity, 2, 4, value => noise.Lacunarity = (uint)value);
+        NoiseNumber("Gain", "How much fainter each octave is than the last, from 0 to 1", noise.Gain, 0, 1, value => noise.Gain = (float)value, fraction: true);
+        ImGui.EndDisabled();
+
+        NoiseNumber("Black Point", "The value at and below which it is black, from 0 to 1", noise.BlackPoint, 0, 1, value => noise.BlackPoint = (float)value, fraction: true);
+        NoiseNumber("White Point", "The value at and above which it is white, from 0 to 1", noise.WhitePoint, 0, 1, value => noise.WhitePoint = (float)value, fraction: true);
+        bool invert = noise.Invert;
+        if (Switch("Invert", ref invert, "Black for white"))
+        {
+            noise.Invert = invert;
+        }
+
+        Placed(_inspectorPlaces, "noise:Invert");
+    }
+
+    /// <summary>One of a noise texture's numbers, typed or dragged, from <paramref name="least"/> to <paramref name="most"/>.</summary>
+    private void NoiseNumber(string label, string tip, double now, double least, double most, Action<double> set, bool fraction = false)
+    {
+        ImGui.SetNextItemWidth(Named(label, tip));
+        if (fraction)
+        {
+            float value = (float)now;
+            if (ImGui.DragFloat($"##noise-{label}", ref value, 0.005f, (float)least, (float)most, "%.3f", ImGuiSliderFlags.AlwaysClamp))
+            {
+                set(value);
+            }
+        }
+        else
+        {
+            int value = (int)Math.Min(now, int.MaxValue);
+            if (ImGui.DragInt($"##noise-{label}", ref value, 0.2f, (int)least, (int)Math.Min(most, int.MaxValue), "%d", ImGuiSliderFlags.AlwaysClamp))
+            {
+                set(value);
+            }
+        }
+
+        Placed(_inspectorPlaces, $"noise:{label}");
     }
 
     /// <summary>
@@ -2404,7 +2482,7 @@ internal sealed partial class Panels
                 Placed(_inspectorPlaces, "texture-shape");
             }
 
-            if (volume)
+            if (volume && alone?.Noise is null)
             {
                 SliceCount("Columns", "How many slices across the image holds, read left to right and then top to bottom", import.Columns, count => import.Columns = count, import.Differs(TextureSetting.Columns));
                 SliceCount("Rows", "How many rows of slices the image holds", import.Rows, count => import.Rows = count, import.Differs(TextureSetting.Rows));

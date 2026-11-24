@@ -933,6 +933,15 @@ internal sealed partial class Panels
         Tooltips.ForItem(noMaterial);
         Placed("menu:material");
 
+        string? noNoise = project.WhyNoNoise;
+        if (Menus.Item(prefix + "Noise Texture", Icons.Cloud, enabled: noNoise is null))
+        {
+            Later(() => project.NewNoise());
+        }
+
+        Tooltips.ForItem(noNoise);
+        Placed("menu:noise");
+
         string? noController = project.WhyNoController;
         if (Menus.Item(prefix + "Animator Controller", Icons.PersonSimpleRun, enabled: noController is null))
         {

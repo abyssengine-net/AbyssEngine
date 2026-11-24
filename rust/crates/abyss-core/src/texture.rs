@@ -22,6 +22,7 @@
 //!   inspector to show; one slice of a 3D texture's, or [`preview_volume`], the whole of one seen as a
 //!   cube of smoke.
 //! - `volume`: a 3D texture's import, its slices cut from a grid in its image.
+//! - `noise`: a noise texture's import, its texels made from the settings in its `.noise` file.
 //!
 //! # KTX2
 //!
@@ -54,12 +55,26 @@ pub(crate) mod container;
 #[cfg(feature = "editor")]
 pub(crate) mod cube;
 #[cfg(feature = "editor")]
+pub(crate) mod noise;
+#[cfg(feature = "editor")]
 mod resample;
 #[cfg(feature = "editor")]
 pub(crate) mod volume;
 
 #[cfg(feature = "editor")]
 pub use volume::preview as preview_volume;
+
+/// The extension of a noise texture's file: settings the editor's import makes the texels of, which
+/// nothing reads as an image.
+pub const NOISE_EXTENSION: &str = "noise";
+
+/// Whether the file at `path` is a noise texture's, which only an import makes a texture of.
+pub fn is_noise(path: &str) -> bool {
+    Path::new(path)
+        .extension()
+        .and_then(|extension| extension.to_str())
+        .is_some_and(|extension| extension.eq_ignore_ascii_case(NOISE_EXTENSION))
+}
 
 #[cfg(test)]
 mod tests;
@@ -710,6 +725,10 @@ pub fn import_for(
 ) -> AbyssResult<ImportedTexture> {
     let wanted = settings.image()?;
     let target = target.target()?;
+
+    if source.to_str().is_some_and(is_noise) {
+        return noise::made(source, &wanted, target, artifact);
+    }
 
     let decoded = image::ImageReader::open(source)
         .and_then(|reader| reader.with_guessed_format())
@@ -1444,6 +1463,21 @@ pub struct Source {
 pub fn source(source: &Path, largest: u32) -> AbyssResult<Source> {
     if largest == 0 {
         return Err(AbyssError::InvalidImage("a picture has to be at least one pixel".into()));
+    }
+
+    // A noise texture's picture is its noise, flat, made at the size shown: a lattice is as many
+    // cells across at any size.
+    if source.to_str().is_some_and(is_noise) {
+        let made = noise::Noise::read(source)?;
+        let (width, height) = fit(made.width, made.height, largest);
+        let gray = made.texels(width, height, 1);
+        return Ok(Source {
+            width,
+            height,
+            source_width: made.width,
+            source_height: made.height,
+            pixels: gray.iter().flat_map(|&value| [value, value, value, u8::MAX]).collect(),
+        });
     }
 
     let decoded = image::ImageReader::open(source)

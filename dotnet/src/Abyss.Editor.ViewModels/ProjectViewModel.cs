@@ -1909,6 +1909,13 @@ public sealed class ProjectViewModel : ObservableObject
             ? $"A material is made in the {_assets} folder"
             : null;
 
+    /// <summary>Why no noise texture can be made in the open folder, or null where one can: as for a material, in the assets.</summary>
+    public string? WhyNoNoise => _home.Length == 0
+        ? "No project is open, and a noise texture is made in its assets"
+        : !TakesMaterials(_open)
+            ? $"A noise texture is made in the {_assets} folder"
+            : null;
+
     /// <summary>Why no animator controller can be made in the open folder, or null where one can.</summary>
     /// <remarks>Only under the assets, which is where an Animator's controller is read from.</remarks>
     public string? WhyNoController => _home.Length == 0
@@ -2827,6 +2834,48 @@ public sealed class ProjectViewModel : ObservableObject
         string said = why is null
             ? $"made the material {Where(made)}"
             : $"no material was made in {Where(_open.Path)}: {why}";
+
+        FileChange change = Finish(new FileChange(FileChangeKind.Made, _open.Path, made, said, why is null), made);
+        if (change.Done)
+        {
+            BeginRename(Picked);
+        }
+
+        return change;
+    }
+
+    /// <summary>
+    /// Makes a noise texture in the open folder, picks it, and starts typing its name, as the Create
+    /// menu's Noise Texture does: Perlin fBm, 256 texels square, imported as one channel, which its
+    /// texels are; its Texture Shape makes it 3D.
+    /// </summary>
+    /// <returns>What happened, or null where none can be made; see <see cref="WhyNoNoise"/>.</returns>
+    public FileChange? NewNoise()
+    {
+        if (WhyNoNoise is not null)
+        {
+            return null;
+        }
+
+        Search = string.Empty;
+
+        string? why = AssetFiles.MakeFile(
+            _home,
+            _open.Path,
+            AssetFiles.NewNoiseName,
+            NoiseFile.Extension,
+            NoiseFile.New,
+            out string made);
+        string said = why is null
+            ? $"made the noise texture {Where(made)}"
+            : $"no noise texture was made in {Where(_open.Path)}: {why}";
+
+        // One channel before the project reads it again, which imports it.
+        if (why is null && AssetPathOf(made) is { } asset)
+        {
+            _database.Refresh();
+            _database.Set(asset, _database.SettingsOf(asset) with { TextureType = ImportTextureType.SingleChannel });
+        }
 
         FileChange change = Finish(new FileChange(FileChangeKind.Made, _open.Path, made, said, why is null), made);
         if (change.Done)

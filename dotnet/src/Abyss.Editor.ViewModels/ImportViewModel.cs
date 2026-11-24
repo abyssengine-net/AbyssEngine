@@ -132,6 +132,11 @@ public sealed class ImportViewModel : InspectedFileViewModel, ITextureImportSett
         _pixelsPerUnit = _savedPixelsPerUnit;
         _savedPlatforms = database.PlatformsOf(path);
         _platforms = _savedPlatforms;
+        if (path.EndsWith(NoiseFile.Extension, StringComparison.OrdinalIgnoreCase) && database.Located(path) is (var root, var inside))
+        {
+            Noise = new NoiseViewModel(System.IO.Path.Combine(root, inside));
+        }
+
         Lanes = new ClipLanes(Timeline, () => _clips, EditClips, () => EventTypes(), () => CurveFields(), () => ShapesOf(_described)) { SettingsName = SettingsName };
 
         Apply = new RelayCommand(() => Save(), () => Changed);
@@ -245,7 +250,7 @@ public sealed class ImportViewModel : InspectedFileViewModel, ITextureImportSett
     public bool Present => _database.Located(Path) is (var root, var inside) && File.Exists(System.IO.Path.Combine(root, inside));
 
     /// <summary>Whether the controls differ from what the file says.</summary>
-    public bool Changed => Wanted != _saved || !_clips.Equals(_savedClips) || !_materials.Equals(_savedMaterials) || _spriteMode != _savedSpriteMode || _pixelsPerUnit != _savedPixelsPerUnit
+    public bool Changed => Wanted != _saved || Noise?.Changed == true || !_clips.Equals(_savedClips) || !_materials.Equals(_savedMaterials) || _spriteMode != _savedSpriteMode || _pixelsPerUnit != _savedPixelsPerUnit
         || !_bakes.SequenceEqual(_savedBakes, StringComparer.Ordinal) || _platforms != _savedPlatforms;
 
     /// <summary>What its platforms' tabs say, whether or not it has been written down.</summary>
@@ -1380,6 +1385,9 @@ public sealed class ImportViewModel : InspectedFileViewModel, ITextureImportSett
     /// <inheritdoc/>
     public bool ShowsShape => _type is ImportTextureType.Default or ImportTextureType.SingleChannel;
 
+    /// <summary>A noise texture's own settings, which its file holds; null for any other image.</summary>
+    public NoiseViewModel? Noise { get; }
+
     /// <summary>Whether this image is imported as a 3D texture, whose mipmaps, Max Size and compression are never used.</summary>
     public bool IsVolume => _shape == ImportShape.Volume;
 
@@ -1398,7 +1406,16 @@ public sealed class ImportViewModel : InspectedFileViewModel, ITextureImportSett
                 return;
             }
 
-            if (value == ImportShape.Volume && _columns == 0 && _rows == 0
+            // A noise texture is made as deep as it says rather than cut from a grid, no larger
+            // than a 3D texture of it may be.
+            if (Noise is not null)
+            {
+                if (value == ImportShape.Volume)
+                {
+                    Noise.FitVolume();
+                }
+            }
+            else if (value == ImportShape.Volume && _columns == 0 && _rows == 0
                 && Imported is { Made: var made } && CubeGrid(made.SourceWidth, made.SourceHeight) is var (columns, rows))
             {
                 (_columns, _rows) = (columns, rows);
@@ -1733,6 +1750,13 @@ public sealed class ImportViewModel : InspectedFileViewModel, ITextureImportSett
             return false;
         }
 
+        // A noise texture's own settings first, which its import is made from.
+        if (Noise is { Changed: true } && !Noise.Save())
+        {
+            Note = Noise.Problem ?? $"{Path} could not be written";
+            return false;
+        }
+
         ImportSettings wanted = Wanted;
         bool baked = !_bakes.SequenceEqual(_savedBakes, StringComparer.Ordinal);
 
@@ -1814,6 +1838,7 @@ public sealed class ImportViewModel : InspectedFileViewModel, ITextureImportSett
         _spriteMode = _savedSpriteMode;
         _pixelsPerUnit = _savedPixelsPerUnit;
         _platforms = _savedPlatforms;
+        Noise?.Restore();
         Note = string.Empty;
         Revalidate();
         Notify(string.Empty);

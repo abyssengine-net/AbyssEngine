@@ -61,6 +61,13 @@ pub(super) fn made(
         )));
     }
 
+    if columns * rows < 2 {
+        return Err(AbyssError::InvalidImage(
+            "a 3D texture's image holds two slices or more: more than one column or row of them."
+                .into(),
+        ));
+    }
+
     let (width, height, depth) = (source_width / columns, source_height / rows, columns * rows);
     if width.max(height).max(depth) > MOST_SIDE {
         return Err(AbyssError::InvalidImage(format!(
@@ -69,13 +76,7 @@ pub(super) fn made(
         )));
     }
 
-    let single = wanted.texture_type == ImportTextureType::SingleChannel;
-    let format = match (single, wanted.srgb()) {
-        (true, _) => ImportedFormat::R8,
-        (false, true) => ImportedFormat::Rgba8Srgb,
-        (false, false) => ImportedFormat::Rgba8,
-    };
-
+    let (single, format) = format_of(wanted);
     let image = decoded.into_rgba8();
     let texels = image.as_raw();
     let texel = if single { 1 } else { 4 };
@@ -93,6 +94,52 @@ pub(super) fn made(
         }
     }
 
+    written([width, height, depth], data, format, (source_width, source_height), artifact)
+}
+
+/// [`made`] for texels made rather than cut from an image, a byte of gray each, `size` texels wide,
+/// tall and deep: a noise texture's.
+///
+/// # Errors
+///
+/// As [`made`].
+pub(super) fn made_of_gray(
+    gray: Vec<u8>,
+    size: [u32; 3],
+    wanted: &ImageImport,
+    artifact: &Path,
+) -> AbyssResult<ImportedTexture> {
+    let (single, format) = format_of(wanted);
+    let data = if single {
+        gray
+    } else {
+        gray.iter().flat_map(|&value| [value, value, value, u8::MAX]).collect()
+    };
+    written(size, data, format, (size[0], size[1]), artifact)
+}
+
+/// Whether a 3D texture imported as `wanted` says keeps one channel, and the format it is in: R8,
+/// or four bytes of color, sRGB or not as its settings say.
+fn format_of(wanted: &ImageImport) -> (bool, ImportedFormat) {
+    let single = wanted.texture_type == ImportTextureType::SingleChannel;
+    let format = match (single, wanted.srgb()) {
+        (true, _) => ImportedFormat::R8,
+        (false, true) => ImportedFormat::Rgba8Srgb,
+        (false, false) => ImportedFormat::Rgba8,
+    };
+    (single, format)
+}
+
+/// A 3D texture `size` texels wide, tall and deep, its texels `data` in `format`, written to
+/// `artifact` as one level of a KTX2 file; what it made, from a source `source` texels across.
+fn written(
+    size: [u32; 3],
+    data: Vec<u8>,
+    format: ImportedFormat,
+    source: (u32, u32),
+    artifact: &Path,
+) -> AbyssResult<ImportedTexture> {
+    let [width, height, depth] = size;
     let bytes = data.len() as u64;
     let file = container::write(width, height, depth, 1, format.ktx2(), &[data])?;
     write_whole(artifact, &file).map_err(|error| refused(artifact, &error.to_string()))?;
@@ -103,8 +150,8 @@ pub(super) fn made(
         levels: 1,
         format: format as u32,
         bytes,
-        source_width,
-        source_height,
+        source_width: source.0,
+        source_height: source.1,
         depth,
     })
 }

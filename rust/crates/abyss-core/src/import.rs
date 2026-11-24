@@ -608,7 +608,7 @@ impl ImportSettings {
     ///
     /// [`AbyssError::InvalidImportSettings`] naming the first field holding a number this build
     /// does not name, or a size or a count out of its range; and for a 3D texture of a type other
-    /// than Default or Single Channel, or of one slice.
+    /// than Default or Single Channel.
     pub fn image(&self) -> AbyssResult<ImageImport> {
         let across = |field: &str, count: u32| match count {
             0 => Ok(1),
@@ -691,23 +691,17 @@ impl ImportSettings {
         };
 
         // A volume's texels are its color or its one channel as they are: a normal map's Z made
-        // from X and Y, a sprite's shape, a sky's faces are all a flat texture's.
-        if image.shape == ImportShape::Volume {
-            if !matches!(
+        // from X and Y, a sprite's shape, a sky's faces are all a flat texture's. How many slices
+        // its grid holds is its image's to say, a noise texture's being made as deep as it says.
+        if image.shape == ImportShape::Volume
+            && !matches!(
                 image.texture_type,
                 ImportTextureType::Default | ImportTextureType::SingleChannel
-            ) {
-                return Err(AbyssError::InvalidImportSettings(
-                    "a 3D texture's Texture Type is Default or Single Channel".into(),
-                ));
-            }
-            if image.columns * image.rows < 2 {
-                return Err(AbyssError::InvalidImportSettings(
-                    "a 3D texture has two slices or more: its image holds more than one column or \
-                     row of them"
-                        .into(),
-                ));
-            }
+            )
+        {
+            return Err(AbyssError::InvalidImportSettings(
+                "a 3D texture's Texture Type is Default or Single Channel".into(),
+            ));
         }
 
         Ok(image)

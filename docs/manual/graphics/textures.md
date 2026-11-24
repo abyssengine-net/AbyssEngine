@@ -109,13 +109,35 @@ The preview shows a 3D texture as a cube of smoke, thicker where the channel sho
 
 Only a Fog Volume's **Density Texture** takes a 3D texture. From code, `World.LoadVolume` loads one.
 
+## Noise textures
+
+The editor can make noise textures itself, so you don't need an outside tool. In the Project panel, choose **Create ▸ Noise Texture**. A noise texture is imported like any image: as **Single Channel** to start, and as a [3D texture](#3d-textures) when you set **Texture Shape** to **3D**.
+
+Every noise texture tiles. Its edges meet with no seam, and so does a 3D one's depth, so you can repeat it or move it through a Fog Volume.
+
+| Setting | Description |
+| --- | --- |
+| **Kind** | **Perlin** for smooth hills, **Value** for softer blobs, **Cellular** for round cells, and **Perlin-Cellular** for billowing clouds. |
+| **Width** and **Height** | The size in texels. A 3D noise texture is at most 256 on each side. |
+| **Depth** | How deep a 3D noise texture is. |
+| **Seed** | Which pattern of its kind. Change it to get another. |
+| **Frequency** | How many cells fit across the longest side. Higher is finer. |
+| **Fractal** | How layers of noise add up: **None**, **fBm**, **Ridged** or **Billow**. |
+| **Octaves** | How many layers add up, each finer than the last. |
+| **Lacunarity** | How many times finer each layer is: 2, 3 or 4. |
+| **Gain** | How much fainter each layer is, from 0 to 1. |
+| **Black Point** and **White Point** | Values below **Black Point** are black, and values above **White Point** are white. Raise **Black Point** for clear gaps between patches of fog. |
+| **Invert** | Swaps black and white. |
+
+Click **Apply** to save the changes to the file and import the texture again, or **Revert** to drop them. A built game contains only the imported texture.
+
 ## Several images at once
 
 Select several images in the Project panel to edit their settings together.
 
 ## Textures in a built game
 
-A built game uses each texture as imported for its platform. A game run with `dotnet run` reads the source images instead, without compression or Max Size.
+A built game uses each texture as imported for its platform. A game run with `dotnet run` reads the source images instead, without compression or Max Size, and draws no noise textures.
 
 To load an image by name from code, make it addressable (see [Addresses and labels](../concepts/assets.md#addresses-and-labels)):
 
