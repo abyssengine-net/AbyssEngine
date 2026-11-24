@@ -102,6 +102,7 @@ public sealed class ManualViewModel
         ["SliderStep"] = "manual/ui/documents#slider",
         ["SliderThumb"] = "manual/ui/documents#slider",
         ["ScrollArea"] = "manual/ui/documents#control-components",
+        ["UiScrollbar"] = "manual/ui/documents#control-components",
         ["UiTextField"] = "manual/ui/documents#ui-text-field",
         ["UiDropdown"] = "manual/ui/documents#ui-dropdown",
         ["UiDropdownList"] = "manual/ui/documents#ui-dropdown",

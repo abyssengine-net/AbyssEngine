@@ -374,6 +374,19 @@ pub(crate) fn written_reflect(value: &dyn PartialReflect) -> String {
     if let Some(color) = value.try_downcast_ref::<Color>() {
         return Srgba::from(*color).to_hex().to_lowercase();
     }
+    // A scrollbar's thumb's color, then its track's, one not drawn as CSS says it
+    // (`super::scrollbar`).
+    if let Some(colors) = value.try_downcast_ref::<super::scrollbar::ScrollbarColor>() {
+        let written = |color: Color| {
+            let srgba = Srgba::from(color);
+            if srgba.alpha <= 0.0 {
+                "transparent".to_owned()
+            } else {
+                srgba.to_hex().to_lowercase()
+            }
+        };
+        return format!("{} {}", written(colors.thumb), written(colors.track));
+    }
     // A corner's radius across, and down where it is another: `6px`, `6px 4px` (bevy_ui 0.20.1,
     // `src/geometry.rs:1282-1287`, its `y` `Auto` where it is `x`).
     if let Some(corner) = value.try_downcast_ref::<bevy_ui::CornerRadius>() {

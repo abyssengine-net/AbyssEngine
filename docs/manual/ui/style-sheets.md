@@ -50,6 +50,16 @@ Rules use CSS property names. Lengths are in `px`, `%`, `vw`, `vh`, `vmin`, `vma
 | Transform | `translate`, `scale`, `rotate`, `transform-origin` |
 | Visibility | `opacity`, `visibility` |
 | Motion | `transition`, `animation` with `@keyframes` |
+| Scrollbar | `scrollbar-color`, `scrollbar-width` |
+
+A scrollbar's color is its thumb's, then its track's. Its width is `auto` (6 pixels), `thin` (4), `none`, or a length:
+
+```css
+.dropdown-list {
+    scrollbar-color: #1b1f2b66 transparent;
+    scrollbar-width: thin;
+}
+```
 
 `left` and `right` don't swap for right-to-left languages. Use logical properties such as `margin-inline-start` (see [Right-to-left languages](../localization/formats.md#right-to-left-languages)).
 

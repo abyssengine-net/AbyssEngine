@@ -51,6 +51,7 @@ pub mod origin;
 pub mod panel;
 pub mod pointer;
 pub mod rules;
+pub mod scrollbar;
 mod settled_text;
 mod shaders;
 pub(crate) mod shadow;
@@ -72,6 +73,7 @@ pub use mirror::UiMirror;
 pub use opacity::UiOpacity;
 pub use origin::UiTransformOrigin;
 pub use pointer::{POINTER, UiReference};
+pub use scrollbar::UiScrollbar;
 pub use style::{UiClasses, UiInline, UiStyleSheets, UiTheme, UiTouch};
 pub use template::TemplateRoot;
 
@@ -174,6 +176,8 @@ pub(crate) fn install(app: &mut App) {
     visibility::install(app);
     interpolate::install(app);
     origin::install(app);
+    // A bar on each element whose content scrolls, drawn over it and dragged; see [`scrollbar`].
+    scrollbar::install(app);
     canvas::install(app);
     app.register_type::<UiClasses>();
     app.register_type::<UiInline>();
@@ -380,6 +384,7 @@ pub(crate) fn install_rendering(app: &mut App) {
     // [`shadow`].
     opacity::install_rendering(app);
     shadow::install_rendering(app);
+    scrollbar::install_rendering(app);
     // The interface's boxes and shadows drawn by shaders of the engine's; see [`shaders`].
     shaders::install_rendering(app);
     // A document shown in the world, on a panel; see [`panel`].
