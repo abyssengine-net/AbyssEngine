@@ -3,13 +3,13 @@
   "company": "AbyssEngine",
   "product": "Orbit",
   "version": "0.1.0",
-  "identifier": "net.abyssengine.orbit",
   "icon": {
     "path": "textures/abyss_logo.png",
     "guid": "6d33cf113bfc4cd183855291b38be3c0"
   },
   "description": "Orbit",
   "copyright": "© 2026 AbyssEngine",
+  "identifier": "net.abyssengine.orbit",
   "window": {
     "fullscreen": "windowed",
     "width": 1280,

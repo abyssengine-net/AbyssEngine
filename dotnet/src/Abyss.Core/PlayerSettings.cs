@@ -11,6 +11,12 @@ public enum FullscreenMode
 
     /// <summary>A window without a border the size of the screen it is on, the desktop's resolution kept.</summary>
     Borderless,
+
+    /// <summary>
+    /// The screen the game's own, at the resolution <see cref="GameDisplay.Resolution"/> says, or the desktop's.
+    /// On a phone and in a browser, as <see cref="Borderless"/>.
+    /// </summary>
+    Exclusive,
 }
 
 /// <summary>Which way a game on a phone or a tablet is held.</summary>
@@ -447,7 +453,12 @@ public sealed class PlayerSettings
 
             if (root.TryGetProperty("window", out JsonElement window))
             {
-                settings.Fullscreen = JsonFiles.StringOrNull(window, "fullscreen") == "borderless" ? FullscreenMode.Borderless : FullscreenMode.Windowed;
+                settings.Fullscreen = JsonFiles.StringOrNull(window, "fullscreen") switch
+                {
+                    "borderless" => FullscreenMode.Borderless,
+                    "exclusive" => FullscreenMode.Exclusive,
+                    _ => FullscreenMode.Windowed,
+                };
                 settings.Width = Size(window, "width", DefaultWidth);
                 settings.Height = Size(window, "height", DefaultHeight);
                 settings.Resizable = !window.TryGetProperty("resizable", out JsonElement resizable) || resizable.GetBoolean();
@@ -582,7 +593,12 @@ public sealed class PlayerSettings
             }
 
             writer.WriteStartObject("window");
-            writer.WriteString("fullscreen", Fullscreen == FullscreenMode.Borderless ? "borderless" : "windowed");
+            writer.WriteString("fullscreen", Fullscreen switch
+            {
+                FullscreenMode.Borderless => "borderless",
+                FullscreenMode.Exclusive => "exclusive",
+                _ => "windowed",
+            });
             writer.WriteNumber("width", Width);
             writer.WriteNumber("height", Height);
             writer.WriteBoolean("resizable", Resizable);

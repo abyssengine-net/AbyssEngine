@@ -2166,6 +2166,25 @@ impl AbyssWorld {
         Ok(crate::display::refresh_rates(self.try_bevy_world_mut()?))
     }
 
+    /// The ways the game's screen can be shown; see [`crate::display::screen_modes`].
+    ///
+    /// # Errors
+    ///
+    /// [`AbyssError::AppExited`] once the app has exited.
+    pub fn screen_modes(&mut self) -> AbyssResult<Vec<crate::display::ScreenMode>> {
+        Ok(crate::display::screen_modes(self.try_bevy_world_mut()?))
+    }
+
+    /// The screens the game can be shown on, and the place among them of the one it is on now; see
+    /// [`crate::display::screens`].
+    ///
+    /// # Errors
+    ///
+    /// [`AbyssError::AppExited`] once the app has exited.
+    pub fn screens(&mut self) -> AbyssResult<(Vec<crate::display::Screen>, Option<usize>)> {
+        Ok(crate::display::screens(self.try_bevy_world_mut()?))
+    }
+
     /// Where the pointer is over the game's picture, in its documents' units; see
     /// [`crate::ui::pointer::position`].
     ///

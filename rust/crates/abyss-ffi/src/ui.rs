@@ -960,6 +960,81 @@ pub unsafe extern "C" fn abyss_display_refresh_rates(
     })
 }
 
+/// The ways the game's screen can be shown, up to `capacity` of them to `out_modes`, and how many
+/// there are to `out_count`; see `abyss_core::display::screen_modes`.
+///
+/// # Safety
+///
+/// See [`abyss_world_create`]; `out_modes` must be null or valid for writing `capacity`
+/// `abyss_core::display::ScreenMode`s, and `out_count` valid for writing a `u32`.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn abyss_display_screen_modes(
+    world: *mut AbyssWorldHandle,
+    out_modes: *mut abyss_core::display::ScreenMode,
+    capacity: u32,
+    out_count: *mut u32,
+) -> i32 {
+    guard(|| {
+        // SAFETY: forwarded to the caller's obligations.
+        let handle = unsafe { world_mut(world) }?;
+        let modes = handle.world.screen_modes()?;
+        if !out_modes.is_null() {
+            for (at, mode) in modes.iter().take(capacity as usize).enumerate() {
+                // SAFETY: the caller guarantees `out_modes` is valid for `capacity` writes, and
+                // `at` is below it.
+                unsafe { out_modes.add(at).write(*mode) };
+            }
+        }
+        // SAFETY: the caller guarantees `out_count` is valid for a write.
+        unsafe { write_out(out_count, modes.len() as u32, "out_count") }
+    })
+}
+
+/// Writes the screens the game can be shown on to `out_screens`, as many as fit in `capacity`, and
+/// how many there are to `out_count`; their names one after another to `out_names`, where all fit
+/// in `names_capacity` bytes, and how many bytes they are to `out_names_length`; and the place of
+/// the one the game is on now to `out_now`, -1 for none. Two calls: one with null buffers for the
+/// counts, one with buffers. See `abyss_core::display::screens`.
+///
+/// # Safety
+///
+/// See [`abyss_world_create`]; `out_screens` must be null or valid for writing `capacity`
+/// `abyss_core::display::ScreenRow`s, `out_names` null or valid for writing `names_capacity`
+/// bytes, and the other three valid for a write each.
+#[unsafe(no_mangle)]
+#[allow(clippy::too_many_arguments)]
+pub unsafe extern "C" fn abyss_display_screens(
+    world: *mut AbyssWorldHandle,
+    out_screens: *mut abyss_core::display::ScreenRow,
+    capacity: u32,
+    out_count: *mut u32,
+    out_names: *mut u8,
+    names_capacity: u32,
+    out_names_length: *mut u32,
+    out_now: *mut i32,
+) -> i32 {
+    guard(|| {
+        // SAFETY: forwarded to the caller's obligations.
+        let handle = unsafe { world_mut(world) }?;
+        let (screens, now) = handle.world.screens()?;
+        if !out_screens.is_null() {
+            for (at, screen) in screens.iter().take(capacity as usize).enumerate() {
+                // SAFETY: the caller guarantees `out_screens` is valid for `capacity` writes, and
+                // `at` is below it.
+                unsafe { out_screens.add(at).write(screen.row) };
+            }
+        }
+        let names: Vec<u8> = screens.iter().flat_map(|screen| screen.name.bytes()).collect();
+        // SAFETY: forwarded to the caller's obligations on the out pointers.
+        unsafe { write_bytes(&names, out_names, names_capacity, out_names_length) }?;
+        let now = now.map_or(-1, |at| at as i32);
+        // SAFETY: the caller guarantees `out_now` is valid for a write.
+        unsafe { write_out(out_now, now, "out_now") }?;
+        // SAFETY: the caller guarantees `out_count` is valid for a write.
+        unsafe { write_out(out_count, screens.len() as u32, "out_count") }
+    })
+}
+
 /// Adds (`change` 1), takes away (2) or toggles (3) the class of the `length` bytes of UTF-8 at
 /// `name` on an element, or asks after it (0), and writes to `out_has` whether the element has it
 /// after: bytes and a length, so a caller keeps a class's name as bytes and makes no string to say

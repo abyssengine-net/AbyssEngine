@@ -946,7 +946,7 @@ public static unsafe partial class AbyssFfi
     /// ABI version this binding was written against. Checked once at world creation so that a
     /// mismatched native library is a clear startup error rather than memory corruption.
     /// </summary>
-    public const uint ExpectedAbiVersion = 197;
+    public const uint ExpectedAbiVersion = 199;
 
     /// <summary>Returns the native library's ABI version.</summary>
     [LibraryImport(Library)]
@@ -1496,6 +1496,16 @@ public static unsafe partial class AbyssFfi
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial int abyss_display_refresh_rates(nint world, float* outRates, uint capacity, uint* outCount, float* outNow);
+
+    /// <summary>The ways the game's screen can be shown, largest first: as many as <paramref name="capacity"/> to <paramref name="outModes"/>, a <c>ScreenModeRecord</c> each, and how many there are, which may be more.</summary>
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int abyss_display_screen_modes(nint world, void* outModes, uint capacity, uint* outCount);
+
+    /// <summary>The screens the game can be shown on, the primary first: as many as <paramref name="capacity"/> to <paramref name="outScreens"/>, a <c>ScreenRecord</c> each, and how many there are; their names one after another to <paramref name="outNames"/> where all fit; and the place of the one it is on now, -1 for none.</summary>
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int abyss_display_screens(nint world, void* outScreens, uint capacity, uint* outCount, byte* outNames, uint namesCapacity, uint* outNamesLength, int* outNow);
 
     /// <summary>Adds (1), takes away (2) or toggles (3) one of an element's classes, its name the <paramref name="length"/> bytes of UTF-8 at <paramref name="name"/>, or asks after it (0); whether it has it after.</summary>
     [LibraryImport(Library)]

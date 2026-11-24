@@ -4,12 +4,32 @@
 //!
 //! # The main window, changed as Bevy changes one
 //!
-//! Its mode and its present mode are fields of the primary [`Window`], which Bevy's winit side
-//! applies whenever they change (bevy_winit 0.19.1, `src/system.rs`, `changed_windows`): borderless
-//! across the screen it is on, as a Player's Borderless Fullscreen opens it, or framed; and
+//! Its mode, its size and its present mode are fields of the primary [`Window`], which Bevy's winit
+//! side applies whenever they change (bevy_winit 0.20.1, `src/system.rs`, `changed_windows`):
+//! borderless across the screen it is on, as a Player's Borderless Fullscreen opens it, the screen
+//! its own at one of the screen's video modes ([`screen_modes`]), or framed at a size; and
 //! presented as the display refreshes, or as soon as a frame is ready. While Windows sizes a window
 //! it waits for nothing ([`crate::window`]'s `moving`), and a present mode asked for meanwhile is
 //! what it is given back after.
+//!
+//! # Screens
+//!
+//! The screens are Bevy's monitors, the primary first, then the rest from left to right
+//! ([`screens`]): a game names one by its place there, and is shown across it, or its window moved
+//! to its middle. Two moves take winit two steps, the second told a frame after the first, once
+//! `Last` has passed and bevy_winit has told winit the first (`move_on`):
+//!
+//! - Exclusive on one screen to exclusive on another: winit puts a screen's resolution back only as
+//!   a window leaves exclusive fullscreen, and to exclusive on another screen it changes that
+//!   screen's alone (winit 0.30.13, `src/platform_impl/windows/window.rs:723-760`), which would
+//!   leave the first at the resolution the game had it at. So the window goes borderless across the
+//!   new screen first, which puts every screen back.
+//! - Across a screen to framed on it: winit gives the window back the place it had before, which
+//!   may be on another screen, and the size it had, which Bevy hears of only after. So it is
+//!   centered the frame after, at that size.
+//!
+//! Until the first step has reached winit, a second call is told from the mode before it, so a
+//! settings screen that sets the screen, the resolution and the mode in one frame moves once.
 //!
 //! # A cap on the frames
 //!
@@ -59,9 +79,10 @@ use bevy_platform::time::Instant;
 
 use bevy_app::App;
 use bevy_ecs::prelude::*;
+use bevy_math::UVec2;
 use bevy_window::{
-    Monitor, MonitorSelection, OnMonitor, PresentMode, PrimaryMonitor, PrimaryWindow, Window,
-    WindowMode,
+    Monitor, MonitorSelection, OnMonitor, PresentMode, PrimaryMonitor, PrimaryWindow, VideoMode,
+    VideoModeSelection, Window, WindowMode, WindowPosition,
 };
 
 use crate::{AbyssError, AbyssResult};
@@ -79,6 +100,60 @@ pub struct DisplaySettings {
     pub vsync: u32,
     /// The most frames a second it draws; 0 for as many as it can.
     pub frame_cap: u32,
+    /// The window's width while it is framed, in logical pixels; 0 with `window_height` for the
+    /// size it has.
+    pub window_width: u32,
+    /// The window's height while it is framed, in logical pixels.
+    pub window_height: u32,
+    /// The screen's width while it is the game's own, in physical pixels: one of its
+    /// [`screen_modes`]; 0 with `screen_height` for the resolution it shows.
+    pub screen_width: u32,
+    /// The screen's height while it is the game's own, in physical pixels.
+    pub screen_height: u32,
+    /// The screen's refresh rate while it is the game's own, in millihertz; 0 for the fastest it
+    /// shows at that resolution.
+    pub screen_refresh_millihertz: u32,
+    /// The screen it is shown on: 1 for the first of [`screens`], 0 for the one its window is on.
+    pub on_screen: u32,
+}
+
+/// One way the screen the game is on can be shown, as a settings screen offers it: laid out as
+/// C#'s `ScreenModeRecord` is.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
+pub struct ScreenMode {
+    /// In physical pixels.
+    pub width: u32,
+    /// In physical pixels.
+    pub height: u32,
+    /// In millihertz.
+    pub refresh_millihertz: u32,
+}
+
+/// One screen the game can be shown on, as a settings screen offers it: laid out as C#'s
+/// `ScreenRecord` is, its name apart ([`Screen`]).
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
+pub struct ScreenRow {
+    /// In physical pixels, at the resolution it shows now.
+    pub width: u32,
+    /// In physical pixels.
+    pub height: u32,
+    /// In millihertz; 0 where it is not known.
+    pub refresh_millihertz: u32,
+    /// Whether it is the primary screen: 1, or 0.
+    pub primary: u32,
+    /// How many bytes of UTF-8 its name is.
+    pub name_length: u32,
+}
+
+/// One screen the game can be shown on, and what the platform calls it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Screen {
+    /// Its size, refresh rate and whether it is the primary.
+    pub row: ScreenRow,
+    /// What the platform calls it: `\\.\DISPLAY1` on Windows; empty where it says nothing.
+    pub name: String,
 }
 
 /// What [`DisplaySettings::mode`] says.
@@ -88,10 +163,18 @@ pub mod display_mode {
     /// Borderless across the screen it is on, the desktop's resolution kept: a Player's Borderless
     /// Fullscreen.
     pub const BORDERLESS: u32 = 1;
+    /// The screen the game's own, at the resolution and refresh rate asked for: a Player's
+    /// Exclusive Fullscreen.
+    pub const EXCLUSIVE: u32 = 2;
 }
 
 /// The most frames a second a cap asks for: a thousandth of a second a frame.
 pub const MOST_FRAMES: u32 = 1000;
+
+/// Whether the game always has the whole screen, with no video modes to choose among: on a phone,
+/// and in a browser.
+const WHOLE_SCREEN_ALWAYS: bool =
+    cfg!(any(target_os = "android", target_os = "ios", target_arch = "wasm32"));
 
 /// How long of a wait for a frame is spun rather than slept, as a sleep wakes late.
 const SPUN: Duration = Duration::from_micros(1500);
@@ -119,6 +202,31 @@ pub(crate) struct FrameCap {
     every: Option<Duration>,
     due: Option<Instant>,
     displayed: bool,
+}
+
+/// The screen the game was last told to be shown on, and what the main window is told a frame
+/// later, once winit has done what it was told this one; see the module's "Screens".
+#[derive(Resource, Default)]
+pub(crate) struct ScreenMove {
+    chosen: Option<Entity>,
+    then: Option<Pending>,
+}
+
+/// What the main window is told once a frame has passed, and what it was before the step to it.
+struct Pending {
+    step: Then,
+    /// Its mode before the step to `step`, which winit has until a frame has passed.
+    before: WindowMode,
+    /// How many more runs of `move_on` pass before `step` is told: one, so a `Last` has passed
+    /// between the step to it and it, wherever in a frame the step was told.
+    waits: u8,
+}
+
+enum Then {
+    /// Exclusive fullscreen on another screen than the one it was on, from borderless there.
+    Mode(WindowMode),
+    /// Centered on the screen once it is framed again and has its size back.
+    Center(Entity),
 }
 
 /// The refresh rates a display shows, and the one it shows now; see [`refresh_rates`].
@@ -198,8 +306,13 @@ pub(crate) fn install(app: &mut App) {
     app.init_resource::<FrameRate>();
     app.init_resource::<FrameCap>();
     app.init_resource::<SafeArea>();
+    app.init_resource::<ScreenMove>();
     // After Bevy moves its clock on, and so after a paused game's step is started.
     app.add_systems(bevy_app::First, count_frames.after(bevy_time::TimeSystems));
+    // Once a frame: between two of its runs a `Last` passes, where bevy_winit tells winit what a
+    // window was told (bevy_winit 0.20.1, `src/lib.rs`, `changed_windows`). After the clock, as a
+    // paused game's step is started before it (`crate::game`'s `stepping`).
+    app.add_systems(bevy_app::First, move_on.after(bevy_time::TimeSystems));
     app.add_systems(bevy_app::Last, pace);
     #[cfg(target_os = "ios")]
     app.add_systems(bevy_app::First, measure_safe_area);
@@ -298,16 +411,18 @@ pub fn frame_rate(world: &World) -> f32 {
     })
 }
 
-/// Shows the game as `settings` say from the next frame: the main window's mode and present mode,
-/// where there is one, and the cap on the frames, in any world. What is so already is no change.
+/// Shows the game as `settings` say from the next frame: the main window's mode, screen, size and
+/// present mode, where there is one, and the cap on the frames, in any world. What is so already is
+/// no change; a move between screens that winit makes in two steps takes a frame more.
 ///
 /// # Errors
 ///
-/// [`AbyssError::InvalidDisplay`] for a mode there is none of, or a cap above [`MOST_FRAMES`].
+/// [`AbyssError::InvalidDisplay`] for a mode there is none of, a cap above [`MOST_FRAMES`], a
+/// screen there is none of, or a resolution the screen does not show.
 pub fn apply(world: &mut World, settings: &DisplaySettings) -> AbyssResult<()> {
-    if settings.mode > display_mode::BORDERLESS {
+    if settings.mode > display_mode::EXCLUSIVE {
         return Err(AbyssError::InvalidDisplay(format!(
-            "a window is shown windowed (0) or borderless (1), not {}",
+            "a window is shown windowed (0), borderless (1) or exclusive (2), not {}",
             settings.mode
         )));
     }
@@ -318,6 +433,26 @@ pub fn apply(world: &mut World, settings: &DisplaySettings) -> AbyssResult<()> {
         )));
     }
 
+    // The screen and its mode are found first: a screen there is none of, or a resolution it does
+    // not show, is refused with nothing changed, the cap included.
+    let chosen = chosen_screen(world, settings.on_screen)?;
+    let target = match chosen {
+        Some(screen) => world.get::<Monitor>(screen).cloned(),
+        None => monitor_of(world),
+    };
+    let on = chosen.map_or(MonitorSelection::Current, MonitorSelection::Entity);
+    let mode = match settings.mode {
+        display_mode::BORDERLESS => WindowMode::BorderlessFullscreen(on),
+        // A phone's screen and a browser's page have no video modes to choose among: the screen is
+        // the game's as borderless makes it.
+        display_mode::EXCLUSIVE if WHOLE_SCREEN_ALWAYS => {
+            WindowMode::BorderlessFullscreen(MonitorSelection::Current)
+        }
+        display_mode::EXCLUSIVE => {
+            WindowMode::Fullscreen(on, video_mode_for(target.as_ref(), settings)?)
+        }
+        _ => WindowMode::Windowed,
+    };
     let every = (settings.frame_cap > 0)
         .then(|| Duration::from_secs_f64(1.0 / f64::from(settings.frame_cap)));
     let shown_at = display_for(world, settings.frame_cap);
@@ -332,22 +467,174 @@ pub fn apply(world: &mut World, settings: &DisplaySettings) -> AbyssResult<()> {
 
     let mut primary = world.query_filtered::<Entity, With<PrimaryWindow>>();
     let Some(window) = primary.iter(world).next() else {
+        world.get_resource_or_init::<ScreenMove>().chosen = chosen;
         return Ok(());
     };
-    let mode = if settings.mode == display_mode::BORDERLESS {
-        WindowMode::BorderlessFullscreen(MonitorSelection::Current)
-    } else {
-        WindowMode::Windowed
-    };
-    if let Some(mut shown) = world.get_mut::<Window>(window)
-        && shown.mode != mode
-    {
-        shown.mode = mode;
+    let shown_on = world.get::<OnMonitor>(window).map(|on| on.0);
+    let current = world.get::<Window>(window).map_or(WindowMode::Windowed, |shown| shown.mode);
+    let moving = world.get_resource_or_init::<ScreenMove>();
+    let chosen_before = moving.chosen;
+    // Until a frame has passed, winit has the mode from before a step, not the step's.
+    let was = moving
+        .then
+        .as_ref()
+        .filter(|pending| pending.waits > 0)
+        .map_or(current, |pending| pending.before);
+    let (now, position, then) = steps(was, shown_on, mode, chosen, chosen_before);
+    let mut moving = world.resource_mut::<ScreenMove>();
+    moving.chosen = chosen;
+    moving.then = then.map(|step| Pending { step, before: was, waits: 1 });
+
+    let sized = (settings.mode == display_mode::WINDOWED
+        && settings.window_width > 0
+        && settings.window_height > 0)
+        .then_some((settings.window_width as f32, settings.window_height as f32));
+    if let Some(mut shown) = world.get_mut::<Window>(window) {
+        if shown.mode != now {
+            shown.mode = now;
+        }
+        if let Some(position) = position {
+            shown.position = position;
+        }
+        if let Some((width, height)) = sized
+            && (shown.resolution.width(), shown.resolution.height()) != (width, height)
+        {
+            shown.resolution.set(width, height);
+        }
     }
     let present =
         if settings.vsync != 0 { PresentMode::AutoVsync } else { PresentMode::AutoNoVsync };
     present_as(world, window, present);
     Ok(())
+}
+
+/// What the main window is told for `mode` on the screen `chosen`, from `was` on `shown_on`: the
+/// mode now, where it is moved to now, and what it is told a frame later. See the module's
+/// "Screens".
+fn steps(
+    was: WindowMode,
+    shown_on: Option<Entity>,
+    mode: WindowMode,
+    chosen: Option<Entity>,
+    chosen_before: Option<Entity>,
+) -> (WindowMode, Option<WindowPosition>, Option<Then>) {
+    let Some(screen) = chosen else {
+        return (mode, None, None);
+    };
+    match (was, mode) {
+        (WindowMode::Fullscreen(from, _), WindowMode::Fullscreen(..))
+            if exclusive_on(from, shown_on) != Some(screen) =>
+        {
+            let borderless = WindowMode::BorderlessFullscreen(MonitorSelection::Entity(screen));
+            (borderless, None, Some(Then::Mode(mode)))
+        }
+        (
+            WindowMode::BorderlessFullscreen(_) | WindowMode::Fullscreen(..),
+            WindowMode::Windowed,
+        ) => (mode, None, Some(Then::Center(screen))),
+        (WindowMode::Windowed, WindowMode::Windowed)
+            if chosen_before != Some(screen) && shown_on != Some(screen) =>
+        {
+            let centered = WindowPosition::Centered(MonitorSelection::Entity(screen));
+            (mode, Some(centered), None)
+        }
+        _ => (mode, None, None),
+    }
+}
+
+/// The screen a window exclusive across `from` is on: the one it names, or the one it is on.
+fn exclusive_on(from: MonitorSelection, shown_on: Option<Entity>) -> Option<Entity> {
+    match from {
+        MonitorSelection::Entity(screen) => Some(screen),
+        _ => shown_on,
+    }
+}
+
+/// Tells the main window what a move between screens tells it a frame later, once that frame has
+/// passed.
+fn move_on(mut moving: ResMut<ScreenMove>, mut windows: Query<&mut Window, With<PrimaryWindow>>) {
+    let Some(pending) = moving.then.as_mut() else {
+        return;
+    };
+    if pending.waits > 0 {
+        pending.waits -= 1;
+        return;
+    }
+    let Some(pending) = moving.then.take() else {
+        return;
+    };
+    let Ok(mut shown) = windows.single_mut() else {
+        return;
+    };
+    match pending.step {
+        Then::Mode(mode) => shown.mode = mode,
+        Then::Center(screen) => {
+            shown.position = WindowPosition::Centered(MonitorSelection::Entity(screen));
+        }
+    }
+}
+
+/// The monitor `on_screen` names: none for 0, and always none on a phone and in a browser, whose
+/// one screen is the game's.
+fn chosen_screen(world: &mut World, on_screen: u32) -> AbyssResult<Option<Entity>> {
+    if on_screen == 0 || WHOLE_SCREEN_ALWAYS {
+        return Ok(None);
+    }
+    let sorted = sorted_monitors(world);
+    sorted.get(on_screen as usize - 1).map(|(screen, ..)| Some(*screen)).ok_or_else(|| {
+        AbyssError::InvalidDisplay(format!(
+            "there is no screen {}: there are {}",
+            on_screen - 1,
+            sorted.len()
+        ))
+    })
+}
+
+/// Every monitor, the primary first, then the rest from left to right and top to bottom: the
+/// order of [`screens`], which a screen's number is a place in.
+fn sorted_monitors(world: &mut World) -> Vec<(Entity, Monitor, bool)> {
+    let mut monitors = world.query::<(Entity, &Monitor, Has<PrimaryMonitor>)>();
+    let mut sorted: Vec<(Entity, Monitor, bool)> = monitors
+        .iter(world)
+        .map(|(screen, monitor, primary)| (screen, monitor.clone(), primary))
+        .collect();
+    sorted.sort_by_key(|(_, monitor, primary)| {
+        (!primary, monitor.physical_position.x, monitor.physical_position.y)
+    });
+    sorted
+}
+
+/// The screens the game can be shown on, the primary first, then the rest from left to right and
+/// top to bottom, and the place among them of the one the main window is on now, or of the primary
+/// where it is on none yet. None on a phone and in a browser, whose one screen is the game's, and
+/// in a world with no monitor.
+pub fn screens(world: &mut World) -> (Vec<Screen>, Option<usize>) {
+    if WHOLE_SCREEN_ALWAYS {
+        return (Vec::new(), None);
+    }
+    let sorted = sorted_monitors(world);
+    let mut windows = world.query_filtered::<&OnMonitor, With<PrimaryWindow>>();
+    let on = windows.iter(world).next().map(|on| on.0);
+    let now = on
+        .and_then(|on| sorted.iter().position(|(screen, ..)| *screen == on))
+        .or_else(|| sorted.iter().position(|(.., primary)| *primary));
+    let screens = sorted
+        .into_iter()
+        .map(|(_, monitor, primary)| {
+            let name = monitor.name.unwrap_or_default();
+            Screen {
+                row: ScreenRow {
+                    width: monitor.physical_width,
+                    height: monitor.physical_height,
+                    refresh_millihertz: monitor.refresh_rate_millihertz.unwrap_or(0),
+                    primary: u32::from(primary),
+                    name_length: name.len() as u32,
+                },
+                name,
+            }
+        })
+        .collect();
+    (screens, now)
 }
 
 /// How the game is shown now: the main window's mode and present mode, as asked of it where it is
@@ -357,23 +644,147 @@ pub fn settings_of(world: &mut World) -> DisplaySettings {
         .get_resource::<FrameCap>()
         .and_then(|cap| cap.every)
         .map_or(0, |every| (1.0 / every.as_secs_f64()).round() as u32);
+    let on_screen = screen_number(world);
     let mut primary = world.query_filtered::<Entity, With<PrimaryWindow>>();
     let Some(window) = primary.iter(world).next() else {
-        return DisplaySettings { mode: display_mode::WINDOWED, vsync: 1, frame_cap };
+        return DisplaySettings {
+            mode: display_mode::WINDOWED,
+            vsync: 1,
+            frame_cap,
+            on_screen,
+            ..DisplaySettings::default()
+        };
     };
     let Some(shown) = world.get::<Window>(window) else {
-        return DisplaySettings { mode: display_mode::WINDOWED, vsync: 1, frame_cap };
+        return DisplaySettings {
+            mode: display_mode::WINDOWED,
+            vsync: 1,
+            frame_cap,
+            on_screen,
+            ..DisplaySettings::default()
+        };
     };
-    let mode = match shown.mode {
-        WindowMode::Windowed => display_mode::WINDOWED,
-        _ => display_mode::BORDERLESS,
+    let (mode, screen) = match shown.mode {
+        WindowMode::Windowed => (display_mode::WINDOWED, ScreenMode::default()),
+        WindowMode::BorderlessFullscreen(_) => (display_mode::BORDERLESS, ScreenMode::default()),
+        WindowMode::Fullscreen(_, VideoModeSelection::Current) => {
+            (display_mode::EXCLUSIVE, ScreenMode::default())
+        }
+        WindowMode::Fullscreen(_, VideoModeSelection::Specific(video)) => {
+            (display_mode::EXCLUSIVE, screen_mode_of(&video))
+        }
     };
+    let window_width = shown.resolution.width().round() as u32;
+    let window_height = shown.resolution.height().round() as u32;
     let present = presented(world, window).unwrap_or(shown.present_mode);
     let vsync = u32::from(matches!(
         present,
         PresentMode::AutoVsync | PresentMode::Fifo | PresentMode::FifoRelaxed
     ));
-    DisplaySettings { mode, vsync, frame_cap }
+    DisplaySettings {
+        mode,
+        vsync,
+        frame_cap,
+        window_width,
+        window_height,
+        screen_width: screen.width,
+        screen_height: screen.height,
+        screen_refresh_millihertz: screen.refresh_millihertz,
+        on_screen,
+    }
+}
+
+/// The number [`DisplaySettings::on_screen`] says of the screen the game was last told to be shown
+/// on: 1 for the first of [`screens`], 0 for none.
+fn screen_number(world: &mut World) -> u32 {
+    let Some(chosen) = world.get_resource::<ScreenMove>().and_then(|moving| moving.chosen) else {
+        return 0;
+    };
+    sorted_monitors(world)
+        .iter()
+        .position(|(screen, ..)| *screen == chosen)
+        .map_or(0, |at| at as u32 + 1)
+}
+
+/// The ways the screen the game is on can be shown, as winit reads its video modes: largest first,
+/// the fastest refresh first at each size, each once. None where there is no screen to read: in a
+/// world with no monitor, in a browser, and on a phone.
+pub fn screen_modes(world: &mut World) -> Vec<ScreenMode> {
+    if WHOLE_SCREEN_ALWAYS {
+        return Vec::new();
+    }
+    let Some(monitor) = monitor_of(world) else {
+        return Vec::new();
+    };
+    let mut modes: Vec<ScreenMode> = monitor.video_modes.iter().map(screen_mode_of).collect();
+    modes.sort_by(|a, b| {
+        (b.width, b.height, b.refresh_millihertz).cmp(&(a.width, a.height, a.refresh_millihertz))
+    });
+    modes.dedup();
+    modes
+}
+
+fn screen_mode_of(video: &VideoMode) -> ScreenMode {
+    ScreenMode {
+        width: video.physical_size.x,
+        height: video.physical_size.y,
+        refresh_millihertz: video.refresh_rate_millihertz,
+    }
+}
+
+/// The video mode exclusive fullscreen asks for: the one the screen shows where none is asked for;
+/// otherwise the screen's mode at the size asked for, at the rate asked for or its fastest there.
+/// Where no screen is known yet, the size and rate as asked.
+fn video_mode_for(
+    monitor: Option<&Monitor>,
+    settings: &DisplaySettings,
+) -> AbyssResult<VideoModeSelection> {
+    if settings.screen_width == 0 || settings.screen_height == 0 {
+        return Ok(VideoModeSelection::Current);
+    }
+    let size = UVec2::new(settings.screen_width, settings.screen_height);
+    let wanted = settings.screen_refresh_millihertz;
+    let Some(monitor) = monitor else {
+        return Ok(VideoModeSelection::Specific(VideoMode {
+            physical_size: size,
+            bit_depth: 32,
+            refresh_rate_millihertz: wanted,
+        }));
+    };
+    monitor
+        .video_modes
+        .iter()
+        .filter(|video| video.physical_size == size)
+        .filter(|video| {
+            wanted == 0
+                || (video.refresh_rate_millihertz as f32 - wanted as f32).abs() < SAME_RATE * 1000.0
+        })
+        .max_by_key(|video| (video.refresh_rate_millihertz, video.bit_depth))
+        .map(|video| VideoModeSelection::Specific(*video))
+        .ok_or_else(|| {
+            let at = if wanted == 0 {
+                String::new()
+            } else {
+                format!(" at {} Hz", wanted as f32 / 1000.0)
+            };
+            AbyssError::InvalidDisplay(format!("the screen shows no {}x{}{at}", size.x, size.y))
+        })
+}
+
+/// The monitor the game was told to be shown on, else the one the main window is on, or the
+/// primary monitor where it is on none yet: so what is read of a screen just chosen is of it,
+/// before the window has moved there.
+fn monitor_of(world: &mut World) -> Option<Monitor> {
+    let chosen = world.get_resource::<ScreenMove>().and_then(|moving| moving.chosen);
+    let mut windows = world.query_filtered::<&OnMonitor, With<PrimaryWindow>>();
+    let on = windows.iter(world).next().map(|on| on.0);
+    let mut primary = world.query_filtered::<Entity, (With<Monitor>, With<PrimaryMonitor>)>();
+    let primary = primary.iter(world).next();
+    [chosen, on, primary]
+        .into_iter()
+        .flatten()
+        .find_map(|monitor| world.get::<Monitor>(monitor))
+        .cloned()
 }
 
 /// The refresh rates the display the game is shown on can show at the resolution it shows, highest
@@ -401,11 +812,7 @@ pub fn refresh_rates(world: &mut World) -> RefreshRates {
 /// none is at it, and the one it shows now among them.
 #[cfg_attr(target_os = "android", allow(dead_code))]
 fn monitor_rates(world: &mut World) -> RefreshRates {
-    let mut windows = world.query_filtered::<&OnMonitor, With<PrimaryWindow>>();
-    let on = windows.iter(world).next().map(|on| on.0);
-    let mut primary = world.query_filtered::<Entity, (With<Monitor>, With<PrimaryMonitor>)>();
-    let primary = primary.iter(world).next();
-    let Some(monitor) = on.or(primary).and_then(|monitor| world.get::<Monitor>(monitor)) else {
+    let Some(monitor) = monitor_of(world) else {
         return RefreshRates::default();
     };
     let size = monitor.physical_size();
@@ -503,6 +910,7 @@ fn presented(world: &World, window: Entity) -> Option<PresentMode> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use bevy_ecs::system::RunSystemOnce;
 
     fn world_with_a_window() -> (World, Entity) {
         let mut world = World::new();
@@ -541,22 +949,141 @@ mod tests {
     #[test]
     fn the_main_window_is_shown_as_it_is_told() {
         let (mut world, window) = world_with_a_window();
-        let told = DisplaySettings { mode: display_mode::BORDERLESS, vsync: 0, frame_cap: 60 };
+        let told = told(display_mode::BORDERLESS, 0, 60);
         apply(&mut world, &told).unwrap();
 
         let shown = world.get::<Window>(window).unwrap();
         assert_eq!(shown.mode, WindowMode::BorderlessFullscreen(MonitorSelection::Current));
         assert_eq!(shown.present_mode, PresentMode::AutoNoVsync);
-        assert_eq!(settings_of(&mut world), told);
+        assert_eq!(first_three(settings_of(&mut world)), first_three(told));
 
-        let back = DisplaySettings { mode: display_mode::WINDOWED, vsync: 1, frame_cap: 0 };
+        let back = told_windowed();
         apply(&mut world, &back).unwrap();
         let shown = world.get::<Window>(window).unwrap();
         assert_eq!(
             (shown.mode, shown.present_mode),
             (WindowMode::Windowed, PresentMode::AutoVsync)
         );
-        assert_eq!(settings_of(&mut world), back);
+        assert_eq!(first_three(settings_of(&mut world)), first_three(back));
+    }
+
+    /// Settings of `mode`, `vsync` and `frame_cap`, no size asked for.
+    fn told(mode: u32, vsync: u32, frame_cap: u32) -> DisplaySettings {
+        DisplaySettings { mode, vsync, frame_cap, ..DisplaySettings::default() }
+    }
+
+    /// Framed and waiting for the display, with no cap.
+    fn told_windowed() -> DisplaySettings {
+        told(display_mode::WINDOWED, 1, 0)
+    }
+
+    fn first_three(settings: DisplaySettings) -> (u32, u32, u32) {
+        (settings.mode, settings.vsync, settings.frame_cap)
+    }
+
+    /// Exclusive, the screen is the game's at the mode asked for: at a resolution, its fastest
+    /// rate there, or the rate asked for, 59.94 being 60; at the resolution it shows where none is
+    /// asked for; read back as shown. A resolution or a rate the screen does not show is refused,
+    /// the window and the cap left as they were.
+    #[test]
+    fn exclusive_takes_the_screen_at_one_of_its_modes() {
+        let (mut world, window) = world_with_a_window();
+        world.spawn((monitor(60_000), PrimaryMonitor));
+        let exclusive = |width, height, rate| DisplaySettings {
+            screen_width: width,
+            screen_height: height,
+            screen_refresh_millihertz: rate,
+            ..told(display_mode::EXCLUSIVE, 1, 0)
+        };
+        let mode_of = |world: &World| world.get::<Window>(window).unwrap().mode;
+        let video = |width, height, refresh_rate_millihertz| {
+            WindowMode::Fullscreen(
+                MonitorSelection::Current,
+                VideoModeSelection::Specific(VideoMode {
+                    physical_size: UVec2::new(width, height),
+                    bit_depth: 32,
+                    refresh_rate_millihertz,
+                }),
+            )
+        };
+
+        apply(&mut world, &exclusive(1920, 1080, 0)).unwrap();
+        assert_eq!(mode_of(&world), video(1920, 1080, 144_000), "its fastest there");
+        let shown = settings_of(&mut world);
+        assert_eq!(
+            (shown.mode, shown.screen_width, shown.screen_height, shown.screen_refresh_millihertz),
+            (display_mode::EXCLUSIVE, 1920, 1080, 144_000)
+        );
+
+        apply(&mut world, &exclusive(1920, 1080, 60_000)).unwrap();
+        assert_eq!(mode_of(&world), video(1920, 1080, 60_000));
+        apply(&mut world, &exclusive(1280, 720, 0)).unwrap();
+        assert_eq!(mode_of(&world), video(1280, 720, 75_000));
+        apply(&mut world, &exclusive(0, 0, 0)).unwrap();
+        assert_eq!(
+            mode_of(&world),
+            WindowMode::Fullscreen(MonitorSelection::Current, VideoModeSelection::Current)
+        );
+
+        for refused in [exclusive(800, 600, 0), exclusive(1280, 720, 60_000)] {
+            let capped = DisplaySettings { frame_cap: 30, ..refused };
+            assert!(matches!(apply(&mut world, &capped), Err(AbyssError::InvalidDisplay(_))));
+        }
+        assert_eq!(
+            mode_of(&world),
+            WindowMode::Fullscreen(MonitorSelection::Current, VideoModeSelection::Current)
+        );
+        assert_eq!(settings_of(&mut world).frame_cap, 0);
+    }
+
+    /// Framed, the window takes the size asked for, read back as it is; none asked for leaves it as
+    /// it is, and a size asked for while it is not framed is not applied.
+    #[test]
+    fn framed_the_window_takes_the_size_asked_for() {
+        let (mut world, window) = world_with_a_window();
+        let sized = |width, height, mode| DisplaySettings {
+            window_width: width,
+            window_height: height,
+            ..told(mode, 1, 0)
+        };
+        let size_of = |world: &World| {
+            let shown = &world.get::<Window>(window).unwrap().resolution;
+            (shown.width(), shown.height())
+        };
+
+        apply(&mut world, &sized(1024, 768, display_mode::WINDOWED)).unwrap();
+        assert_eq!(size_of(&world), (1024.0, 768.0));
+        let shown = settings_of(&mut world);
+        assert_eq!((shown.window_width, shown.window_height), (1024, 768));
+
+        apply(&mut world, &sized(0, 0, display_mode::WINDOWED)).unwrap();
+        assert_eq!(size_of(&world), (1024.0, 768.0), "none asked for");
+        apply(&mut world, &sized(640, 480, display_mode::BORDERLESS)).unwrap();
+        assert_eq!(size_of(&world), (1024.0, 768.0), "not framed");
+    }
+
+    /// The screen's modes are those of the monitor the window is on, largest first, the fastest
+    /// first at each size, each once; none with no monitor.
+    #[test]
+    fn the_screens_modes_are_largest_and_fastest_first() {
+        let (mut world, _) = world_with_a_window();
+        assert!(screen_modes(&mut world).is_empty(), "no monitor");
+
+        let mut shown = monitor(60_000);
+        shown.video_modes.push(shown.video_modes[0]);
+        world.spawn((shown, PrimaryMonitor));
+        let mode =
+            |width, height, refresh_millihertz| ScreenMode { width, height, refresh_millihertz };
+        assert_eq!(
+            screen_modes(&mut world),
+            vec![
+                mode(1920, 1080, 144_000),
+                mode(1920, 1080, 120_000),
+                mode(1920, 1080, 60_000),
+                mode(1920, 1080, 59_940),
+                mode(1280, 720, 75_000),
+            ]
+        );
     }
 
     /// What is so already is no change: a window told what it is is not marked changed, which would
@@ -564,7 +1091,7 @@ mod tests {
     #[test]
     fn what_is_so_already_is_no_change() {
         let (mut world, window) = world_with_a_window();
-        let same = DisplaySettings { mode: display_mode::WINDOWED, vsync: 1, frame_cap: 0 };
+        let same = told_windowed();
         world.clear_trackers();
         let tick = world.change_tick();
         apply(&mut world, &same).unwrap();
@@ -577,10 +1104,7 @@ mod tests {
     #[test]
     fn what_cannot_be_shown_is_refused() {
         let (mut world, window) = world_with_a_window();
-        for refused in [
-            DisplaySettings { mode: 2, vsync: 1, frame_cap: 0 },
-            DisplaySettings { mode: 0, vsync: 1, frame_cap: MOST_FRAMES + 1 },
-        ] {
+        for refused in [told(3, 1, 0), told(display_mode::WINDOWED, 1, MOST_FRAMES + 1)] {
             assert!(matches!(apply(&mut world, &refused), Err(AbyssError::InvalidDisplay(_))));
         }
         assert_eq!(world.get::<Window>(window).unwrap().mode, WindowMode::Windowed);
@@ -591,12 +1115,188 @@ mod tests {
     #[test]
     fn a_world_with_no_window_keeps_its_cap() {
         let mut world = World::new();
-        let told = DisplaySettings { mode: display_mode::BORDERLESS, vsync: 0, frame_cap: 144 };
-        apply(&mut world, &told).unwrap();
+        apply(&mut world, &told(display_mode::BORDERLESS, 0, 144)).unwrap();
+        assert_eq!(settings_of(&mut world), told(display_mode::WINDOWED, 1, 144));
+    }
+
+    /// The records C# reads and writes are the size its own are (`DisplayTests` in Abyss.Core.Tests).
+    #[test]
+    fn the_records_are_the_size_c_sharp_reads() {
         assert_eq!(
-            settings_of(&mut world),
-            DisplaySettings { mode: display_mode::WINDOWED, vsync: 1, frame_cap: 144 }
+            (size_of::<DisplaySettings>(), size_of::<ScreenMode>(), size_of::<ScreenRow>()),
+            (36, 12, 20)
         );
+    }
+
+    fn video_mode(width: u32, height: u32, refresh_rate_millihertz: u32) -> VideoMode {
+        VideoMode {
+            physical_size: UVec2::new(width, height),
+            bit_depth: 32,
+            refresh_rate_millihertz,
+        }
+    }
+
+    /// Three screens: the primary at the desktop's origin as [`monitor`] is, one of 2560 by 1440 to
+    /// its left, its one mode of 1920 by 1080 at 60, and one as the primary is to its right; spawned
+    /// right, primary, left, so their order is the sort's. As `[primary, left, right]`.
+    fn three_screens(world: &mut World) -> [Entity; 3] {
+        let named = |name: &str, x: i32, monitor: Monitor| Monitor {
+            name: Some(name.to_string()),
+            physical_position: bevy_math::IVec2::new(x, 0),
+            ..monitor
+        };
+        let wide = Monitor {
+            physical_width: 2560,
+            physical_height: 1440,
+            video_modes: vec![video_mode(2560, 1440, 144_000), video_mode(1920, 1080, 60_000)],
+            ..monitor(144_000)
+        };
+        let right = world.spawn(named("\\\\.\\DISPLAY3", 1920, monitor(60_000))).id();
+        let primary =
+            world.spawn((named("\\\\.\\DISPLAY1", 0, monitor(60_000)), PrimaryMonitor)).id();
+        let left = world.spawn(named("\\\\.\\DISPLAY2", -2560, wide)).id();
+        [primary, left, right]
+    }
+
+    /// The screens are the primary first, then the rest from left to right, each with its name, its
+    /// size and its rate now; and the one the window is on among them, or the primary before it is
+    /// on one. None with no monitor.
+    #[test]
+    fn the_screens_are_the_primary_first_then_left_to_right() {
+        let (mut world, window) = world_with_a_window();
+        assert_eq!(screens(&mut world), (Vec::new(), None));
+
+        let [_, left, _] = three_screens(&mut world);
+        let (found, now) = screens(&mut world);
+        let names: Vec<&str> = found.iter().map(|screen| screen.name.as_str()).collect();
+        assert_eq!(names, ["\\\\.\\DISPLAY1", "\\\\.\\DISPLAY2", "\\\\.\\DISPLAY3"]);
+        let wide = ScreenRow {
+            width: 2560,
+            height: 1440,
+            refresh_millihertz: 144_000,
+            primary: 0,
+            name_length: 12,
+        };
+        assert_eq!(found[1].row, wide);
+        assert_eq!((found[0].row.primary, now), (1, Some(0)), "the primary, the window on none");
+
+        world.entity_mut(window).insert(OnMonitor(left));
+        assert_eq!(screens(&mut world).1, Some(1));
+    }
+
+    /// A screen chosen takes the game: framed, the window moved to its middle, once, so the player
+    /// may drag it elsewhere after, and not where it is on that screen already; borderless across
+    /// it; exclusive at one of its own modes, which its resolutions are as soon as it is chosen; and
+    /// read back by its number. A screen there is none of is refused, nothing changed.
+    #[test]
+    fn a_screen_chosen_takes_the_game() {
+        let (mut world, window) = world_with_a_window();
+        let [primary, left, _] = three_screens(&mut world);
+        world.entity_mut(window).insert(OnMonitor(primary));
+        let on = |screen, settings| DisplaySettings { on_screen: screen, ..settings };
+        let shown = |world: &World| {
+            let shown = world.get::<Window>(window).unwrap();
+            (shown.mode, shown.position)
+        };
+
+        apply(&mut world, &on(1, told_windowed())).unwrap();
+        assert_eq!(shown(&world).1, WindowPosition::Automatic, "on it already");
+        apply(&mut world, &on(2, told_windowed())).unwrap();
+        let centered = WindowPosition::Centered(MonitorSelection::Entity(left));
+        assert_eq!(shown(&world), (WindowMode::Windowed, centered));
+        let dragged = WindowPosition::At(bevy_math::IVec2::new(100, 100));
+        world.get_mut::<Window>(window).unwrap().position = dragged;
+        apply(&mut world, &on(2, told(display_mode::WINDOWED, 0, 0))).unwrap();
+        assert_eq!(shown(&world).1, dragged, "moved once");
+
+        apply(&mut world, &on(2, told(display_mode::BORDERLESS, 1, 0))).unwrap();
+        let across = WindowMode::BorderlessFullscreen(MonitorSelection::Entity(left));
+        assert_eq!(shown(&world).0, across);
+        assert_eq!(settings_of(&mut world).on_screen, 2);
+        let largest = ScreenMode { width: 2560, height: 1440, refresh_millihertz: 144_000 };
+        assert_eq!(
+            screen_modes(&mut world)[0],
+            largest,
+            "the chosen screen's, the window not there"
+        );
+
+        let exclusive = DisplaySettings {
+            screen_width: 1920,
+            screen_height: 1080,
+            ..on(2, told(display_mode::EXCLUSIVE, 1, 0))
+        };
+        apply(&mut world, &exclusive).unwrap();
+        let at_its_60 = WindowMode::Fullscreen(
+            MonitorSelection::Entity(left),
+            VideoModeSelection::Specific(video_mode(1920, 1080, 60_000)),
+        );
+        assert_eq!(shown(&world).0, at_its_60, "its own fastest, not the primary's 144");
+
+        let refused = on(4, told(display_mode::BORDERLESS, 1, 30));
+        assert!(matches!(apply(&mut world, &refused), Err(AbyssError::InvalidDisplay(_))));
+        assert_eq!(shown(&world).0, at_its_60);
+        assert_eq!((settings_of(&mut world).on_screen, settings_of(&mut world).frame_cap), (2, 0));
+    }
+
+    /// Exclusive on one screen to exclusive on another goes borderless across the other first, as
+    /// winit puts every screen's resolution back for that, and exclusive there once a frame has
+    /// passed; a call in that frame is told from the mode before, so a settings screen that sets the
+    /// screen and then the resolution moves once. On the screen it is on, exclusive is at once.
+    #[test]
+    fn exclusive_moves_to_another_screen_from_borderless_there() {
+        let (mut world, window) = world_with_a_window();
+        let [primary, left, _] = three_screens(&mut world);
+        world.entity_mut(window).insert(OnMonitor(primary));
+        let mode_of = |world: &World| world.get::<Window>(window).unwrap().mode;
+        let exclusive = |screen, width, height| DisplaySettings {
+            on_screen: screen,
+            screen_width: width,
+            screen_height: height,
+            ..told(display_mode::EXCLUSIVE, 1, 0)
+        };
+
+        apply(&mut world, &exclusive(1, 1280, 720)).unwrap();
+        let at_720 = WindowMode::Fullscreen(
+            MonitorSelection::Entity(primary),
+            VideoModeSelection::Specific(video_mode(1280, 720, 75_000)),
+        );
+        assert_eq!(mode_of(&world), at_720);
+        world.run_system_once(move_on).unwrap();
+        assert_eq!(mode_of(&world), at_720, "nothing to move on to");
+
+        apply(&mut world, &exclusive(2, 0, 0)).unwrap();
+        apply(&mut world, &exclusive(2, 2560, 1440)).unwrap();
+        let across = WindowMode::BorderlessFullscreen(MonitorSelection::Entity(left));
+        assert_eq!(mode_of(&world), across);
+        world.run_system_once(move_on).unwrap();
+        assert_eq!(mode_of(&world), across, "until a frame has passed");
+        world.run_system_once(move_on).unwrap();
+        let at_1440 = WindowMode::Fullscreen(
+            MonitorSelection::Entity(left),
+            VideoModeSelection::Specific(video_mode(2560, 1440, 144_000)),
+        );
+        assert_eq!(mode_of(&world), at_1440);
+    }
+
+    /// Across a screen to framed on it, winit gives the window back its place and its size, and it
+    /// is centered on the screen once a frame has passed, at that size.
+    #[test]
+    fn a_window_framed_again_is_centered_the_frame_after() {
+        let (mut world, window) = world_with_a_window();
+        let [primary, left, _] = three_screens(&mut world);
+        world.entity_mut(window).insert(OnMonitor(primary));
+        let position_of = |world: &World| world.get::<Window>(window).unwrap().position;
+        let on_left = |settings| DisplaySettings { on_screen: 2, ..settings };
+
+        apply(&mut world, &on_left(told(display_mode::BORDERLESS, 1, 0))).unwrap();
+        world.entity_mut(window).insert(OnMonitor(left));
+        apply(&mut world, &on_left(told_windowed())).unwrap();
+        assert_eq!(world.get::<Window>(window).unwrap().mode, WindowMode::Windowed);
+        assert_eq!(position_of(&world), WindowPosition::Automatic);
+        world.run_system_once(move_on).unwrap();
+        assert_eq!(position_of(&world), WindowPosition::Automatic, "until a frame has passed");
+        world.run_system_once(move_on).unwrap();
+        assert_eq!(position_of(&world), WindowPosition::Centered(MonitorSelection::Entity(left)));
     }
 
     /// A monitor of 1920 by 1080 showing `now`, with modes at 60 (and 59.94), 144 and 120 at its
@@ -655,8 +1355,7 @@ mod tests {
         let (mut world, _) = world_with_a_window();
         world.spawn((monitor(60_000), PrimaryMonitor));
         let displayed = |world: &mut World, vsync, frame_cap| {
-            apply(world, &DisplaySettings { mode: display_mode::WINDOWED, vsync, frame_cap })
-                .unwrap();
+            apply(world, &told(display_mode::WINDOWED, vsync, frame_cap)).unwrap();
             world.resource::<FrameCap>().displayed
         };
         assert!(displayed(&mut world, 1, 60));
@@ -690,7 +1389,7 @@ mod tests {
             .insert(crate::window::moving::WaitedForTheDisplay(PresentMode::AutoVsync));
         world.get_mut::<Window>(window).unwrap().present_mode = PresentMode::AutoNoVsync;
 
-        let told = DisplaySettings { mode: display_mode::WINDOWED, vsync: 0, frame_cap: 0 };
+        let told = told(display_mode::WINDOWED, 0, 0);
         apply(&mut world, &told).unwrap();
         assert_eq!(world.get::<Window>(window).unwrap().present_mode, PresentMode::AutoNoVsync);
         assert_eq!(

@@ -147,12 +147,72 @@ public sealed class DisplayTests
         Assert.Equal(new SafeArea(0f, 0f, 0f, 0f), world.Display.SafeArea);
     }
 
-    /// <summary>A display that cannot be shown is refused by the engine too, with InvalidDisplay.</summary>
+    /// <summary>
+    /// A display that cannot be shown is refused by the engine too, with InvalidDisplay; and the records C# and the
+    /// engine exchange are the size the engine's are (<c>abyss_core::display</c>, a test of its own there).
+    /// </summary>
     [Fact]
     public void TheEngineRefusesADisplayItCannotShow()
     {
         using World world = World.Create();
-        var refused = new DisplayRecord { Mode = 2, VSync = 1, FrameCap = 0 };
+        var refused = new DisplayRecord { Mode = 3, VSync = 1, FrameCap = 0 };
         Assert.Equal(AbyssStatus.InvalidDisplay, Assert.Throws<AbyssException>(() => world.ApplyDisplay(refused)).Status);
+        Assert.Equal((36, 12, 20), (System.Runtime.InteropServices.Marshal.SizeOf<DisplayRecord>(), System.Runtime.InteropServices.Marshal.SizeOf<ScreenModeRecord>(), System.Runtime.InteropServices.Marshal.SizeOf<ScreenRecord>()));
+    }
+
+    /// <summary>
+    /// The window's size and the screen's resolution are kept and read back in the editor, not applied, with exclusive
+    /// fullscreen; a side of none or less and a refresh rate below none are refused, what was set left as it was; and
+    /// none of either is the size the window has and the resolution the desktop shows.
+    /// </summary>
+    [Fact]
+    public void TheWindowsSizeAndTheScreensResolutionAreKept()
+    {
+        using World world = World.Create();
+        world.Display.Start(FullscreenMode.Windowed, vsync: true, applies: false);
+        world.Display.WindowSize = new WindowSize(1024, 768);
+        world.Display.Resolution = new Resolution(1920, 1080, 144f);
+        world.Display.Screen = 2;
+        world.Display.Mode = FullscreenMode.Exclusive;
+
+        Assert.Equal((new WindowSize(1024, 768), new Resolution(1920, 1080, 144f), 2, FullscreenMode.Exclusive), (world.Display.WindowSize, world.Display.Resolution, world.Display.Screen, world.Display.Mode));
+        DisplayRecord shown = world.Display.ShownRecord();
+        Assert.Equal((0u, 0u, 0u, 0u), (shown.Mode, shown.ScreenWidth, shown.WindowWidth, shown.OnScreen));
+
+        Assert.Throws<ArgumentOutOfRangeException>(() => world.Display.WindowSize = new WindowSize(0, 768));
+        Assert.Throws<ArgumentOutOfRangeException>(() => world.Display.Resolution = new Resolution(1920, -1, 60f));
+        Assert.Throws<ArgumentOutOfRangeException>(() => world.Display.Resolution = new Resolution(1920, 1080, -60f));
+        Assert.Throws<ArgumentOutOfRangeException>(() => world.Display.Screen = -1);
+        Assert.Equal((new Resolution(1920, 1080, 144f), 2), (world.Display.Resolution, world.Display.Screen));
+
+        world.Display.WindowSize = null;
+        world.Display.Resolution = null;
+        world.Display.Screen = null;
+        Assert.Equal((null, null, null), (world.Display.WindowSize, world.Display.Resolution, world.Display.Screen));
+    }
+
+    /// <summary>
+    /// Applied in a world with no window, exclusive fullscreen at a resolution is kept and nothing is refused, as there
+    /// is no screen to ask; and the screen's resolutions are none. There are no screens, it is shown on none, and one
+    /// asked for is refused by the engine, the screen left as it was. A screen's own modes and the screens' order are
+    /// the engine's own tests' (<c>abyss_core::display</c>).
+    /// </summary>
+    [Fact]
+    public void AWorldWithNoWindowHasNoResolutionsAndNoScreens()
+    {
+        using World world = World.Create();
+        world.Display.Start(FullscreenMode.Windowed, vsync: true, applies: true);
+        world.Display.Resolution = new Resolution(1920, 1080, 0f);
+        world.Display.Mode = FullscreenMode.Exclusive;
+
+        Assert.Empty(world.Display.Resolutions);
+        Assert.Equal(FullscreenMode.Exclusive, world.Display.Mode);
+
+        Assert.Empty(world.Display.Screens);
+        Assert.Null(world.Display.Screen);
+        AbyssException refused = Assert.Throws<AbyssException>(() => world.Display.Screen = 0);
+        Assert.Equal(AbyssStatus.InvalidDisplay, refused.Status);
+        Assert.Contains("there is no screen 0", refused.Message, StringComparison.Ordinal);
+        Assert.Null(world.Display.Screen);
     }
 }

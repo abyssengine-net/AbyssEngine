@@ -183,7 +183,8 @@ public sealed unsafe partial class World : IDisposable
             native.Parts |= NativeWorldSetup.Window;
             native.Parts |= window.VSync ? NativeWorldSetup.VSync : 0;
             native.Parts |= window.Embedded ? NativeWorldSetup.Embedded : 0;
-            native.Parts |= window.Fullscreen == FullscreenMode.Borderless ? NativeWorldSetup.Borderless : 0;
+            // Exclusive opens borderless across the screen, and takes the screen as the display starts (GameDisplay.Start).
+            native.Parts |= window.Fullscreen != FullscreenMode.Windowed ? NativeWorldSetup.Borderless : 0;
             native.Parts |= window.Resizable ? 0 : NativeWorldSetup.FixedSize;
             native.Width = (uint)window.Width;
             native.Height = (uint)window.Height;

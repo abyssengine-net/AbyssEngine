@@ -1147,7 +1147,7 @@
           "page": "abyss.core.gamedisplay",
           "title": "GameDisplay",
           "kind": "Class",
-          "summary": "How the game is shown as it plays, as a settings screen offers it: its window framed or across the screen (GameDisplay.Mode), waiting for the display to refresh before it shows a frame (GameDisplay.VSync), and no more frames a second than GameDisplay.FrameRateCap, among the rates the display refreshes at (GameDisplay.RefreshRates); and how many it is drawing (GameDisplay.FrameRate), as a debug screen shows."
+          "summary": "How the game is shown as it plays, as a settings screen offers it: its window framed or across the screen (GameDisplay.Mode) on one of the screens (GameDisplay.Screen), waiting for the display to refresh before it shows a frame (GameDisplay.VSync), and no more frames a second than GameDisplay.FrameRateCap, among the rates the display refreshes at (GameDisplay.RefreshRates); and how many it is drawing (GameDisplay.FrameRate), as a debug screen shows."
         },
         {
           "page": "abyss.core.gameinput",
@@ -2410,6 +2410,12 @@
           "summary": "Read/write access to a resource's value, pointing at the native storage."
         },
         {
+          "page": "abyss.core.resolution",
+          "title": "Resolution",
+          "kind": "Record struct",
+          "summary": "One way the screen can be shown, as a settings screen offers it: GameDisplay.Resolutions."
+        },
+        {
           "page": "abyss.core.resourceborrow-1",
           "title": "ResourceBorrow<T>",
           "kind": "Struct",
@@ -2570,6 +2576,12 @@
           "title": "Schedule",
           "kind": "Class",
           "summary": "An ordered set of systems that the engine can run, sequentially or in parallel."
+        },
+        {
+          "page": "abyss.core.screen",
+          "title": "Screen",
+          "kind": "Record struct",
+          "summary": "One screen the game can be shown on, as a settings screen offers it: GameDisplay.Screens."
         },
         {
           "page": "abyss.core.screenorientation",
@@ -3146,6 +3158,12 @@
           "title": "WindowSetup",
           "kind": "Record",
           "summary": "The engine's window."
+        },
+        {
+          "page": "abyss.core.windowsize",
+          "title": "WindowSize",
+          "kind": "Record struct",
+          "summary": "A window's size, in logical pixels: GameDisplay.WindowSize."
         },
         {
           "page": "abyss.core.windowstate",

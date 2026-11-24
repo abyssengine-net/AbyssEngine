@@ -456,7 +456,7 @@ internal sealed partial class Panels
         {
             SettingsLabel(settings, "Fullscreen Mode", column);
             int mode = (int)settings.Fullscreen;
-            if (ImGui.Combo("##fullscreen", ref mode, "Windowed\0Borderless Fullscreen\0"))
+            if (ImGui.Combo("##fullscreen", ref mode, "Windowed\0Borderless Fullscreen\0Exclusive Fullscreen\0"))
             {
                 settings.Fullscreen = (FullscreenMode)mode;
                 _settingsLater += settings.Save;
@@ -464,9 +464,9 @@ internal sealed partial class Panels
 
             SettingsPlaced("fullscreen");
 
-            // A borderless window is the screen it is on, and is neither sized nor resized.
+            // Fullscreen is the screen it is on, and is neither sized nor resized.
             bool windowed = settings.Fullscreen == FullscreenMode.Windowed;
-            string? why = windowed ? null : "A borderless window is the size of the screen it is on";
+            string? why = windowed ? null : "Fullscreen is the size of the screen it is on";
             ImGui.BeginDisabled(!windowed);
             SettingsLabel(settings, "Default Window Size", column);
             ImGui.SetNextItemWidth(em * 5f);

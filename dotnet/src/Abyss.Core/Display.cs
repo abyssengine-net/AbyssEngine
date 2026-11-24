@@ -10,7 +10,52 @@ internal struct DisplayRecord
     public uint Mode;
     public uint VSync;
     public uint FrameCap;
+    public uint WindowWidth;
+    public uint WindowHeight;
+    public uint ScreenWidth;
+    public uint ScreenHeight;
+    public uint ScreenRefreshMillihertz;
+    public uint OnScreen;
 }
+
+/// <summary>Laid out as <c>abyss_core::display::ScreenMode</c> is.</summary>
+[StructLayout(LayoutKind.Sequential)]
+internal struct ScreenModeRecord
+{
+    public uint Width;
+    public uint Height;
+    public uint RefreshMillihertz;
+}
+
+/// <summary>Laid out as <c>abyss_core::display::ScreenRow</c> is.</summary>
+[StructLayout(LayoutKind.Sequential)]
+internal struct ScreenRecord
+{
+    public uint Width;
+    public uint Height;
+    public uint RefreshMillihertz;
+    public uint Primary;
+    public uint NameLength;
+}
+
+/// <summary>One screen the game can be shown on, as a settings screen offers it: <see cref="GameDisplay.Screens"/>.</summary>
+/// <param name="Name">What the platform calls it: <c>\\.\DISPLAY1</c> on Windows, the monitor's model on macOS, its output on Linux; empty where it says nothing.</param>
+/// <param name="Width">How wide, in its own pixels, at the resolution it shows now.</param>
+/// <param name="Height">How high, in its own pixels.</param>
+/// <param name="RefreshRate">How many times a second it refreshes now, in hertz; 0 where it is not known.</param>
+/// <param name="IsPrimary">Whether it is the primary screen, the desktop's main one.</param>
+public readonly record struct Screen(string Name, int Width, int Height, float RefreshRate, bool IsPrimary);
+
+/// <summary>A window's size, in logical pixels: <see cref="GameDisplay.WindowSize"/>.</summary>
+/// <param name="Width">How wide.</param>
+/// <param name="Height">How high.</param>
+public readonly record struct WindowSize(int Width, int Height);
+
+/// <summary>One way the screen can be shown, as a settings screen offers it: <see cref="GameDisplay.Resolutions"/>.</summary>
+/// <param name="Width">How wide, in the screen's own pixels.</param>
+/// <param name="Height">How high, in the screen's own pixels.</param>
+/// <param name="RefreshRate">How many times a second it refreshes, in hertz; 0 for the fastest it shows at that size.</param>
+public readonly record struct Resolution(int Width, int Height, float RefreshRate);
 
 /// <summary>Laid out as <c>abyss_core::display::SafeArea</c> is.</summary>
 [StructLayout(LayoutKind.Sequential)]
@@ -38,7 +83,7 @@ public readonly record struct SafeArea(float Top, float Right, float Bottom, flo
 
 /// <summary>
 /// How the game is shown as it plays, as a settings screen offers it: its window framed or across
-/// the screen (<see cref="Mode"/>), waiting for the display to refresh before it shows a frame
+/// the screen (<see cref="Mode"/>) on one of the screens (<see cref="Screen"/>), waiting for the display to refresh before it shows a frame
 /// (<see cref="VSync"/>), and no more frames a second than <see cref="FrameRateCap"/>, among the
 /// rates the display refreshes at (<see cref="RefreshRates"/>); and how many it is drawing
 /// (<see cref="FrameRate"/>), as a debug screen shows. <see cref="World.Display"/>.
@@ -73,14 +118,18 @@ public sealed unsafe class GameDisplay
     private FullscreenMode _mode;
     private bool _vsync = true;
     private int _cap;
+    private WindowSize? _windowSize;
+    private Resolution? _resolution;
+    private int? _screen;
 
     internal GameDisplay(World world) => _world = world;
 
     /// <summary>Whether what is set is applied: in a game on its own, and not in the editor, whose window the game's is not.</summary>
     public bool Applies { get; private set; }
 
-    /// <summary>Its window framed, or borderless across the screen it is on, the desktop's resolution kept.</summary>
+    /// <summary>Its window framed, borderless across the screen it is on at the desktop's resolution, or the screen's alone at <see cref="Resolution"/>.</summary>
     /// <exception cref="ArgumentOutOfRangeException">A mode there is none of.</exception>
+    /// <exception cref="AbyssException">In a game on its own, exclusive at a <see cref="Resolution"/> the screen does not show; the mode left as it was.</exception>
     public FullscreenMode Mode
     {
         get => _mode;
@@ -88,11 +137,94 @@ public sealed unsafe class GameDisplay
         {
             if (!Enum.IsDefined(value))
             {
-                throw new ArgumentOutOfRangeException(nameof(value), value, "a window is shown Windowed or Borderless");
+                throw new ArgumentOutOfRangeException(nameof(value), value, "a window is shown Windowed, Borderless or Exclusive");
             }
 
+            FullscreenMode was = _mode;
             _mode = value;
+            ApplyOr(() => _mode = was);
+        }
+    }
+
+    /// <summary>
+    /// The window's size while <see cref="Mode"/> is <see cref="FullscreenMode.Windowed"/>, in logical pixels; null for
+    /// the size it has, as Player opened it or the player dragged it to.
+    /// </summary>
+    /// <exception cref="ArgumentOutOfRangeException">A side of 0 or less.</exception>
+    public WindowSize? WindowSize
+    {
+        get => _windowSize;
+        set
+        {
+            if (value is { } size)
+            {
+                ArgumentOutOfRangeException.ThrowIfNegativeOrZero(size.Width, nameof(value));
+                ArgumentOutOfRangeException.ThrowIfNegativeOrZero(size.Height, nameof(value));
+            }
+
+            _windowSize = value;
             Apply();
+        }
+    }
+
+    /// <summary>
+    /// The screen's resolution while <see cref="Mode"/> is <see cref="FullscreenMode.Exclusive"/>: one of
+    /// <see cref="Resolutions"/>; null for the one the desktop shows.
+    /// </summary>
+    /// <exception cref="ArgumentOutOfRangeException">A side of 0 or less, or a refresh rate below 0.</exception>
+    /// <exception cref="AbyssException">In a game on its own, set while exclusive, a resolution the screen does not show; the resolution left as it was.</exception>
+    public Resolution? Resolution
+    {
+        get => _resolution;
+        set
+        {
+            if (value is { } shown)
+            {
+                ArgumentOutOfRangeException.ThrowIfNegativeOrZero(shown.Width, nameof(value));
+                ArgumentOutOfRangeException.ThrowIfNegativeOrZero(shown.Height, nameof(value));
+                ArgumentOutOfRangeException.ThrowIfNegative(shown.RefreshRate, nameof(value));
+            }
+
+            Resolution? was = _resolution;
+            _resolution = value;
+            ApplyOr(() => _resolution = was);
+        }
+    }
+
+    /// <summary>
+    /// The resolutions the screen the game is on can be shown at, largest first, the fastest refresh first at each size,
+    /// for a settings screen to offer as <see cref="Resolution"/>. Read as it is asked for, as the window may have moved
+    /// to another monitor; empty where there is no screen to read, and on a phone and in a browser.
+    /// </summary>
+    public IReadOnlyList<Resolution> Resolutions => _world.ScreenModesNow();
+
+    /// <summary>
+    /// The screens the game can be shown on, the primary first, then the rest from left to right, for a settings screen to
+    /// offer as <see cref="Screen"/>. Read as it is asked for, as a monitor may be plugged in or out; empty where there is
+    /// no screen to read, and on a phone and in a browser.
+    /// </summary>
+    public IReadOnlyList<Screen> Screens => _world.ScreensNow().Screens;
+
+    /// <summary>
+    /// The screen the game is shown on, as its place in <see cref="Screens"/>: the one set, or else the one its window is on
+    /// now; null where there is none to read. Set, the game moves there — fullscreen across it, or its window to its middle —
+    /// and <see cref="Resolutions"/> and <see cref="RefreshRates"/> are of it; null leaves the game where it is.
+    /// </summary>
+    /// <exception cref="ArgumentOutOfRangeException">Below 0.</exception>
+    /// <exception cref="AbyssException">In a game on its own, a screen there is none of; the screen left as it was.</exception>
+    public int? Screen
+    {
+        get => _screen ?? _world.ScreensNow().Now;
+        set
+        {
+            if (value is { } screen)
+            {
+                ArgumentOutOfRangeException.ThrowIfNegative(screen, nameof(value));
+            }
+
+            int? was = _screen;
+            _screen = value;
+            ApplyOr(() => _screen = was);
         }
     }
 
@@ -154,6 +286,9 @@ public sealed unsafe class GameDisplay
         return ((FullscreenMode)shown.Mode, shown.VSync != 0, (int)shown.FrameCap);
     }
 
+    /// <summary>The engine's whole record of how the game is shown, the sizes with it: what a test reads back.</summary>
+    internal DisplayRecord ShownRecord() => _world.DisplayNow();
+
     /// <summary>
     /// Starts as the window opened — <paramref name="mode"/>, <paramref name="vsync"/>, and on a phone
     /// <see cref="PhoneFrameRateCap"/>, elsewhere no cap — applied from now on where
@@ -162,12 +297,16 @@ public sealed unsafe class GameDisplay
     public void Start(FullscreenMode mode, bool vsync, bool applies) =>
         Start(mode, vsync, applies, Android.IsHost ? PhoneFrameRateCap : 0);
 
-    /// <summary>Starts as <see cref="Start(FullscreenMode, bool, bool)"/> does, capped at <paramref name="cap"/>: the cap applied at once where it is one.</summary>
+    /// <summary>
+    /// Starts as <see cref="Start(FullscreenMode, bool, bool)"/> does, capped at <paramref name="cap"/>: the cap applied
+    /// at once where it is one, and exclusive fullscreen too, which the window opened borderless for.
+    /// </summary>
     internal void Start(FullscreenMode mode, bool vsync, bool applies, int cap)
     {
         (_mode, _vsync, _cap) = (mode, vsync, cap);
+        (_windowSize, _resolution, _screen) = (null, null, null);
         Applies = applies;
-        if (cap > 0)
+        if (cap > 0 || mode == FullscreenMode.Exclusive)
         {
             Apply();
         }
@@ -177,7 +316,32 @@ public sealed unsafe class GameDisplay
     {
         if (Applies)
         {
-            _world.ApplyDisplay(new DisplayRecord { Mode = (uint)_mode, VSync = _vsync ? 1u : 0u, FrameCap = (uint)_cap });
+            _world.ApplyDisplay(new DisplayRecord
+            {
+                Mode = (uint)_mode,
+                VSync = _vsync ? 1u : 0u,
+                FrameCap = (uint)_cap,
+                WindowWidth = (uint)(_windowSize?.Width ?? 0),
+                WindowHeight = (uint)(_windowSize?.Height ?? 0),
+                ScreenWidth = (uint)(_resolution?.Width ?? 0),
+                ScreenHeight = (uint)(_resolution?.Height ?? 0),
+                ScreenRefreshMillihertz = (uint)MathF.Round((_resolution?.RefreshRate ?? 0f) * 1000f),
+                OnScreen = _screen is { } screen ? (uint)screen + 1 : 0,
+            });
+        }
+    }
+
+    /// <summary>Applies, or where the engine refuses, puts back what was set (<paramref name="undo"/>) before the refusal is thrown.</summary>
+    private void ApplyOr(Action undo)
+    {
+        try
+        {
+            Apply();
+        }
+        catch (AbyssException)
+        {
+            undo();
+            throw;
         }
     }
 }
@@ -217,6 +381,66 @@ public sealed unsafe partial class World
         float rate;
         AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_display_frame_rate(_handle, &rate), nameof(AbyssFfi.abyss_display_frame_rate));
         return rate;
+    }
+
+    internal Resolution[] ScreenModesNow()
+    {
+        ThrowIfDisposed();
+        uint count;
+        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_display_screen_modes(_handle, null, 0, &count), nameof(AbyssFfi.abyss_display_screen_modes));
+        if (count == 0)
+        {
+            return [];
+        }
+
+        var modes = new ScreenModeRecord[count];
+        fixed (ScreenModeRecord* every = modes)
+        {
+            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_display_screen_modes(_handle, every, (uint)modes.Length, &count), nameof(AbyssFfi.abyss_display_screen_modes));
+        }
+
+        var resolutions = new Resolution[Math.Min(count, (uint)modes.Length)];
+        for (int at = 0; at < resolutions.Length; at++)
+        {
+            resolutions[at] = new Resolution((int)modes[at].Width, (int)modes[at].Height, modes[at].RefreshMillihertz / 1000f);
+        }
+
+        return resolutions;
+    }
+
+    internal (Screen[] Screens, int? Now) ScreensNow()
+    {
+        ThrowIfDisposed();
+        uint count;
+        uint namesLength;
+        int now;
+        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_display_screens(_handle, null, 0, &count, null, 0, &namesLength, &now), nameof(AbyssFfi.abyss_display_screens));
+        if (count == 0)
+        {
+            return ([], null);
+        }
+
+        var rows = new ScreenRecord[count];
+        byte[] names = new byte[namesLength];
+        fixed (ScreenRecord* every = rows)
+        fixed (byte* text = names)
+        {
+            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_display_screens(_handle, every, (uint)rows.Length, &count, text, (uint)names.Length, &namesLength, &now), nameof(AbyssFfi.abyss_display_screens));
+        }
+
+        // A monitor plugged in between the two reads leaves names longer than the bytes given, none of them written.
+        bool named = namesLength <= names.Length;
+        var screens = new Screen[Math.Min(count, (uint)rows.Length)];
+        int from = 0;
+        for (int at = 0; at < screens.Length; at++)
+        {
+            int length = (int)rows[at].NameLength;
+            string name = named && from + length <= names.Length ? System.Text.Encoding.UTF8.GetString(names, from, length) : "";
+            from += length;
+            screens[at] = new Screen(name, (int)rows[at].Width, (int)rows[at].Height, rows[at].RefreshMillihertz / 1000f, rows[at].Primary != 0);
+        }
+
+        return (screens, now >= 0 && now < screens.Length ? now : null);
     }
 
     internal (float[] Rates, float Now) RefreshRatesNow()

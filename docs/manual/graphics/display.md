@@ -8,7 +8,7 @@ Set up the window in **Edit ▸ Project Settings… ▸ Player**, under **Resolu
 
 | Property | Description |
 | --- | --- |
-| **Fullscreen Mode** | **Windowed**, or **Borderless Fullscreen**, a borderless window the size of the screen. |
+| **Fullscreen Mode** | **Windowed**; **Borderless Fullscreen**, a borderless window the size of the screen; or **Exclusive Fullscreen**, the screen alone at its resolution. |
 | **Default Window Size** | Width and height in pixels. |
 | **Resizable Window** | Whether the player can resize the window. |
 
@@ -53,7 +53,12 @@ After `Quit()` or the close button, each plugin's `Stopping` runs while the worl
 
 | Member | Description |
 | --- | --- |
-| `Mode` | `FullscreenMode.Windowed` or `FullscreenMode.Borderless`. |
+| `Mode` | `FullscreenMode.Windowed`, `Borderless` or `Exclusive`. On a phone and in a browser, `Exclusive` is the same as `Borderless`. |
+| `WindowSize` | The window's size while `Windowed`, in logical pixels. `null` keeps the size it has. |
+| `Resolution` | The screen's resolution and refresh rate while `Exclusive`, one of `Resolutions`. `null` for the desktop's. A refresh rate of 0 takes the fastest at that size. |
+| `Resolutions` | The resolutions the screen can show, largest first, the fastest refresh first at each size. Empty on a phone and in a browser. |
+| `Screens` | The screens the game can be shown on, the primary first, then left to right. Each has a `Name`, `Width`, `Height`, `RefreshRate` and `IsPrimary`. Empty on a phone and in a browser. |
+| `Screen` | The screen the game is on, as an index into `Screens`. Setting it moves the game there: fullscreen across that screen, or the window to its middle. `Resolutions` and `RefreshRates` then list that screen's. |
 | `VSync` | Whether each frame waits for the display to refresh. |
 | `FrameRateCap` | The most frames a second, up to 1,000. 0 for no cap. Starts at 0 on a desktop and 60 on a phone. |
 | `FrameRate` | Frames a second over the last half second, for a debug screen. |
@@ -63,8 +68,25 @@ After `Quit()` or the close button, each plugin's `Stopping` runs while the worl
 
 ```csharp
 world.Display.Mode = fullscreen ? FullscreenMode.Borderless : FullscreenMode.Windowed;
+world.Display.WindowSize = new WindowSize(1280, 720);
 world.Display.FrameRateCap = 144;
 ```
+
+A settings screen offers `Screens`, and `Resolutions` for exclusive fullscreen:
+
+```csharp
+int screens = world.Display.Screens.Count;
+string[] displays = Enumerable.Range(1, screens).Select(n => $"Display {n}").ToArray();
+IReadOnlyList<Resolution> resolutions = world.Display.Resolutions;
+string[] names = resolutions.Select(r => $"{r.Width} × {r.Height} at {r.RefreshRate:0.##} Hz").ToArray();
+
+// When the player picks:
+world.Display.Screen = pickedDisplay;
+world.Display.Resolution = world.Display.Resolutions[pickedResolution];
+world.Display.Mode = FullscreenMode.Exclusive;
+```
+
+A screen's `Name` is the platform's: on Windows it's `\\.\DISPLAY1`, so menus usually number the screens instead. A screen or resolution that isn't there throws `AbyssException`, and the display stays as it was. Check a saved screen against `Screens.Count` before you set it, as a monitor may have been unplugged.
 
 With VSync on, a cap above the display's rate has no effect. On a phone, a cap at one of its `RefreshRates` asks the display to refresh at that rate.
 
@@ -93,4 +115,4 @@ When the player changes a setting, set it on `world.Display` and call `world.Pre
 - [Build and run your game](../getting-started/build.md)
 - [Player preferences](../scripting/preferences.md)
 - [The Game view](../editor/game-view.md)
-- Scripting API: [GameApplication](../../api/abyss.core.gameapplication.md), [GameDisplay](../../api/abyss.core.gamedisplay.md), [FullscreenMode](../../api/abyss.core.fullscreenmode.md), [PlayerSettings](../../api/abyss.core.playersettings.md), [Preferences](../../api/abyss.core.preferences.md)
+- Scripting API: [GameApplication](../../api/abyss.core.gameapplication.md), [GameDisplay](../../api/abyss.core.gamedisplay.md), [FullscreenMode](../../api/abyss.core.fullscreenmode.md), [WindowSize](../../api/abyss.core.windowsize.md), [Resolution](../../api/abyss.core.resolution.md), [Screen](../../api/abyss.core.screen.md), [PlayerSettings](../../api/abyss.core.playersettings.md), [Preferences](../../api/abyss.core.preferences.md)

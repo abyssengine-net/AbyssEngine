@@ -457,7 +457,8 @@ public sealed class PlayerSettingsTests : IDisposable
 
     /// <summary>
     /// A window that says only some of itself is what a game starts with in the rest: one that says
-    /// nothing of being resized can be, and one that says nothing of its height is the default's.
+    /// nothing of being resized can be, one that says nothing of its height is the default's, and a
+    /// mode there is none of is windowed. Exclusive is read and written as itself.
     /// </summary>
     [Fact]
     public void AWindowThatSaysLittleIsTheDefaultInTheRest()
@@ -465,7 +466,11 @@ public sealed class PlayerSettingsTests : IDisposable
         PlayerSettings read = PlayerSettings.Parse("""{ "abyssPlayer": 1, "window": { "fullscreen": "borderless", "width": 800 } }""");
 
         Assert.Equal((FullscreenMode.Borderless, 800, PlayerSettings.DefaultHeight, true), (read.Fullscreen, read.Width, read.Height, read.Resizable));
-        Assert.Equal(FullscreenMode.Windowed, PlayerSettings.Parse("""{ "abyssPlayer": 1, "window": { "fullscreen": "exclusive" } }""").Fullscreen);
+        Assert.Equal(FullscreenMode.Windowed, PlayerSettings.Parse("""{ "abyssPlayer": 1, "window": { "fullscreen": "theater" } }""").Fullscreen);
+
+        PlayerSettings exclusive = PlayerSettings.Parse("""{ "abyssPlayer": 1, "window": { "fullscreen": "exclusive" } }""");
+        Assert.Equal(FullscreenMode.Exclusive, exclusive.Fullscreen);
+        Assert.Contains("\"fullscreen\": \"exclusive\"", exclusive.ToJson(), StringComparison.Ordinal);
     }
 
     /// <summary>A size the executable does not carry is not read as one.</summary>

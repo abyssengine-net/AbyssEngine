@@ -2,7 +2,7 @@
 
 Class in `Abyss.Core`, from `Abyss.Core`.
 
-How the game is shown as it plays, as a settings screen offers it: its window framed or across the screen ([`GameDisplay.Mode`](abyss.core.gamedisplay.md#mode)), waiting for the display to refresh before it shows a frame ([`GameDisplay.VSync`](abyss.core.gamedisplay.md#vsync)), and no more frames a second than [`GameDisplay.FrameRateCap`](abyss.core.gamedisplay.md#frameratecap), among the rates the display refreshes at ([`GameDisplay.RefreshRates`](abyss.core.gamedisplay.md#refreshrates)); and how many it is drawing ([`GameDisplay.FrameRate`](abyss.core.gamedisplay.md#framerate)), as a debug screen shows. [`World.Display`](abyss.core.world.md#display).
+How the game is shown as it plays, as a settings screen offers it: its window framed or across the screen ([`GameDisplay.Mode`](abyss.core.gamedisplay.md#mode)) on one of the screens ([`GameDisplay.Screen`](abyss.core.gamedisplay.md#screen)), waiting for the display to refresh before it shows a frame ([`GameDisplay.VSync`](abyss.core.gamedisplay.md#vsync)), and no more frames a second than [`GameDisplay.FrameRateCap`](abyss.core.gamedisplay.md#frameratecap), among the rates the display refreshes at ([`GameDisplay.RefreshRates`](abyss.core.gamedisplay.md#refreshrates)); and how many it is drawing ([`GameDisplay.FrameRate`](abyss.core.gamedisplay.md#framerate)), as a debug screen shows. [`World.Display`](abyss.core.world.md#display).
 
 ```csharp
 public sealed class GameDisplay
@@ -32,11 +32,66 @@ Whether what is set is applied: in a game on its own, and not in the editor, who
 public FullscreenMode Mode { get; set; }
 ```
 
-Its window framed, or borderless across the screen it is on, the desktop's resolution kept.
+Its window framed, borderless across the screen it is on at the desktop's resolution, or the screen's alone at [`GameDisplay.Resolution`](abyss.core.gamedisplay.md#resolution).
 
 **Exceptions**
 
 - `ArgumentOutOfRangeException`: A mode there is none of.
+- `AbyssException`: In a game on its own, exclusive at a [`GameDisplay.Resolution`](abyss.core.gamedisplay.md#resolution) the screen does not show; the mode left as it was.
+
+### WindowSize
+
+```csharp
+public WindowSize? WindowSize { get; set; }
+```
+
+The window's size while [`GameDisplay.Mode`](abyss.core.gamedisplay.md#mode) is [`FullscreenMode.Windowed`](abyss.core.fullscreenmode.md), in logical pixels; null for the size it has, as Player opened it or the player dragged it to.
+
+**Exceptions**
+
+- `ArgumentOutOfRangeException`: A side of 0 or less.
+
+### Resolution
+
+```csharp
+public Resolution? Resolution { get; set; }
+```
+
+The screen's resolution while [`GameDisplay.Mode`](abyss.core.gamedisplay.md#mode) is [`FullscreenMode.Exclusive`](abyss.core.fullscreenmode.md): one of [`GameDisplay.Resolutions`](abyss.core.gamedisplay.md#resolutions); null for the one the desktop shows.
+
+**Exceptions**
+
+- `ArgumentOutOfRangeException`: A side of 0 or less, or a refresh rate below 0.
+- `AbyssException`: In a game on its own, set while exclusive, a resolution the screen does not show; the resolution left as it was.
+
+### Resolutions
+
+```csharp
+public IReadOnlyList<Resolution> Resolutions { get; }
+```
+
+The resolutions the screen the game is on can be shown at, largest first, the fastest refresh first at each size, for a settings screen to offer as [`GameDisplay.Resolution`](abyss.core.gamedisplay.md#resolution). Read as it is asked for, as the window may have moved to another monitor; empty where there is no screen to read, and on a phone and in a browser.
+
+### Screens
+
+```csharp
+public IReadOnlyList<Screen> Screens { get; }
+```
+
+The screens the game can be shown on, the primary first, then the rest from left to right, for a settings screen to offer as [`GameDisplay.Screen`](abyss.core.gamedisplay.md#screen). Read as it is asked for, as a monitor may be plugged in or out; empty where there is no screen to read, and on a phone and in a browser.
+
+### Screen
+
+```csharp
+public int? Screen { get; set; }
+```
+
+The screen the game is shown on, as its place in [`GameDisplay.Screens`](abyss.core.gamedisplay.md#screens): the one set, or else the one its window is on now; null where there is none to read. Set, the game moves there — fullscreen across it, or its window to its middle — and [`GameDisplay.Resolutions`](abyss.core.gamedisplay.md#resolutions) and [`GameDisplay.RefreshRates`](abyss.core.gamedisplay.md#refreshrates) are of it; null leaves the game where it is.
+
+**Exceptions**
+
+- `ArgumentOutOfRangeException`: Below 0.
+- `AbyssException`: In a game on its own, a screen there is none of; the screen left as it was.
 
 ### VSync
 
