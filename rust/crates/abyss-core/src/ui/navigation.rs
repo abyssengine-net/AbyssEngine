@@ -468,14 +468,16 @@ pub(crate) fn drive(
     let Some(mut actions) = actions else {
         return;
     };
-    let (navigate, submit, cancel) = {
+    let (navigate, submit, cancel, ui_map) = {
         let set = actions.set();
-        let Some(map) = set.maps().iter().find(|map| map.name == UI_MAP) else {
+        let Some(ui_map) = set.maps().iter().position(|map| map.name == UI_MAP) else {
             return;
         };
+        let map = &set.maps()[ui_map];
         let at = |name: &str| map.actions.clone().find(|&at| set.actions()[at].name == name);
-        (at("Navigate"), at("Submit"), at("Cancel"))
+        (at("Navigate"), at("Submit"), at("Cancel"), ui_map)
     };
+    let map_on = actions.map_enabled(0, ui_map as u32).unwrap_or(false);
     let pad = actions.device(0).kind == device_kind::GAMEPAD;
     let Ok(states) = actions.states(0) else {
         return;
@@ -659,6 +661,34 @@ pub(crate) fn drive(
         && let Some(root) = hold.root
     {
         events.push(UiEvent { entity: root.to_bits(), kind: ui_event_kind::CANCELED, value: 0.0 });
+    }
+
+    // With the UI map off — a document that is not modal, in a game that does not turn the map on —
+    // Navigate, Submit and Cancel are never heard, but Tab still gives a dropdown focus, which would
+    // then hear nothing. So it hears its own keys, as a list on a web page does: the arrows step its
+    // pick, Enter or Space opens it, and in its list Up and Down move, Enter or Space picks and
+    // Escape closes it as it was. With the map on its keys are the map's, above.
+    if !map_on && let Some((element, kind)) = focused {
+        let confirmed =
+            pressed(KeyCode::Enter) || pressed(KeyCode::NumpadEnter) || pressed(KeyCode::Space);
+        let key = match kind {
+            Kind::Dropdown if pressed(KeyCode::ArrowLeft) || pressed(KeyCode::ArrowUp) => {
+                Some(DropdownKeys::Step(-1))
+            }
+            Kind::Dropdown if pressed(KeyCode::ArrowRight) || pressed(KeyCode::ArrowDown) => {
+                Some(DropdownKeys::Step(1))
+            }
+            Kind::Dropdown if confirmed => Some(DropdownKeys::Open),
+            Kind::Option if pressed(KeyCode::ArrowUp) => Some(DropdownKeys::Move(-1)),
+            Kind::Option if pressed(KeyCode::ArrowDown) => Some(DropdownKeys::Move(1)),
+            Kind::Option if confirmed => Some(DropdownKeys::Pick),
+            Kind::Option if pressed(KeyCode::Escape) => Some(DropdownKeys::Cancel),
+            _ => None,
+        };
+        if let Some(key) = key {
+            commands.trigger(DropdownKey { entity: element, key });
+            visible.0 = true;
+        }
     }
 }
 

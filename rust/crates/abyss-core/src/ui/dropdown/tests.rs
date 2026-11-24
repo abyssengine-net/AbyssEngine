@@ -47,12 +47,24 @@ struct Shown {
 
 /// A world with a 1280 by 720 window and a camera drawing it, reading files from `folder` where it is
 /// given, and a document shown: a dropdown 200 by 40 at `at` — options A, B and C, B picked, opening
-/// as `opens` says — and a button beside it.
+/// as `opens` says — and a button beside it. Modal, so the UI map is on and the keys move focus in it.
 fn shown(
     folder: Option<&std::path::Path>,
     at: Vec2,
     opens: UiDropdownOpens,
     sheets: &[&str],
+) -> (AbyssWorld, Shown) {
+    shown_as(folder, at, opens, sheets, true)
+}
+
+/// As [`shown`], the document modal or not: not, and the UI map stays off, as a game that never
+/// turns it on has it.
+fn shown_as(
+    folder: Option<&std::path::Path>,
+    at: Vec2,
+    opens: UiDropdownOpens,
+    sheets: &[&str],
+    modal: bool,
 ) -> (AbyssWorld, Shown) {
     let mut abyss =
         AbyssWorld::with(&WorldSetup::assets(folder.map(|folder| folder.to_str().unwrap())))
@@ -128,9 +140,7 @@ fn shown(
             ChildOf(root),
         ))
         .id();
-    // Modal, so the UI map is on and the keys move focus in it.
-    let owner =
-        bevy.spawn(UiDocument { document: [1, 1], modal: true, ..UiDocument::default() }).id();
+    let owner = bevy.spawn(UiDocument { document: [1, 1], modal, ..UiDocument::default() }).id();
     show(bevy, root, owner).unwrap();
     frames(&mut abyss, 3);
     (abyss, Shown { root, other, dropdown, label, list, options })
@@ -454,6 +464,58 @@ fn a_dropdown_closes_as_focus_leaves_it() {
         .resource_mut::<InputFocus>()
         .set(shown.options[0], bevy_input_focus::FocusCause::Navigated);
     frames(&mut world, 1);
+    assert_eq!(focus(&world), Some(shown.dropdown));
+}
+
+/// With the UI map off, as in a document that is not modal in a game that never turns the map on, a
+/// dropdown that has focus hears its own keys, as a list on a web page does: the arrows step its pick,
+/// Enter opens it, Up and Down move along its list, Enter picks, and Escape closes it as it was.
+#[test]
+fn a_dropdown_hears_its_own_keys_with_the_ui_map_off() {
+    let (mut world, shown) =
+        shown_as(None, Vec2::new(100.0, 100.0), UiDropdownOpens::UnderTheField, &[], false);
+    {
+        let mut actions = world.bevy_world_mut().resource_mut::<InputActions>();
+        let ui = actions.set().maps().iter().position(|map| map.name == "UI").unwrap() as u32;
+        assert!(!actions.map_enabled(0, ui).unwrap(), "off");
+    }
+    world
+        .bevy_world_mut()
+        .resource_mut::<InputFocus>()
+        .set(shown.dropdown, bevy_input_focus::FocusCause::Navigated);
+    tap(&mut world, Key::ArrowDown);
+    assert_eq!(events(&mut world), [(shown.dropdown, ui_event_kind::CHANGED, 2.0)]);
+    tap(&mut world, Key::ArrowUp);
+    tap(&mut world, Key::ArrowLeft);
+    assert_eq!(world.bevy_world().get::<UiDropdown>(shown.dropdown).unwrap().picked, 0);
+    tap(&mut world, Key::ArrowRight);
+    assert_eq!(world.bevy_world().get::<UiDropdown>(shown.dropdown).unwrap().picked, 1);
+    events(&mut world);
+
+    tap(&mut world, Key::Enter);
+    assert!(is_open(world.bevy_world(), shown.dropdown).unwrap(), "opened");
+    assert_eq!(focus(&world), Some(shown.options[1]), "on its pick");
+    tap(&mut world, Key::ArrowDown);
+    assert_eq!(focus(&world), Some(shown.options[2]));
+    tap(&mut world, Key::ArrowUp);
+    tap(&mut world, Key::ArrowUp);
+    assert_eq!(focus(&world), Some(shown.options[0]));
+    tap(&mut world, Key::Enter);
+    assert!(!is_open(world.bevy_world(), shown.dropdown).unwrap());
+    assert_eq!(events(&mut world), [(shown.dropdown, ui_event_kind::CHANGED, 0.0)]);
+    assert_eq!(focus(&world), Some(shown.dropdown));
+
+    tap(&mut world, Key::Space);
+    assert!(is_open(world.bevy_world(), shown.dropdown).unwrap(), "Space opens it too");
+    tap(&mut world, Key::ArrowDown);
+    tap(&mut world, Key::Escape);
+    assert!(!is_open(world.bevy_world(), shown.dropdown).unwrap());
+    assert_eq!(
+        world.bevy_world().get::<UiDropdown>(shown.dropdown).unwrap().picked,
+        0,
+        "as it was"
+    );
+    assert!(events(&mut world).is_empty());
     assert_eq!(focus(&world), Some(shown.dropdown));
 }
 
