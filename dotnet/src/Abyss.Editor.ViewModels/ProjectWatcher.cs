@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using Abyss.Core;
 
 namespace Abyss.Editor.ViewModels;
@@ -42,23 +41,35 @@ public sealed class ProjectWatcher : IDisposable
     /// <summary>Each folder not on the disk, by its whole path, waited for in the folder it would be in.</summary>
     private readonly Dictionary<string, FileSystemWatcher> _awaited = new(StringComparer.OrdinalIgnoreCase);
 
-    /// <summary>When the last change was heard, as a <see cref="Stopwatch"/> timestamp; zero for none since the last read.</summary>
+    /// <summary>The clock <see cref="Quiet"/> is measured by.</summary>
+    private readonly TimeProvider _clock;
+
+    /// <summary>When the last change was heard, as a timestamp of <see cref="_clock"/>; zero for none since the last read.</summary>
     private long _heard;
+
+    /// <summary>How many changes have been heard, sidecars left out; read by tests, which wait for a burst to have arrived.</summary>
+    private int _changes;
 
     /// <summary>Starts watching a folder and everything in it.</summary>
     /// <param name="root">The asset root. One that cannot be watched — missing, say — is watched by nothing.</param>
-    public ProjectWatcher(string root)
-        : this([root])
+    /// <param name="clock">The clock <see cref="Quiet"/> is measured by; the system's for none.</param>
+    public ProjectWatcher(string root, TimeProvider? clock = null)
+        : this([root], clock)
     {
     }
 
     /// <summary>Starts watching folders and everything in them: the project's top-level folders.</summary>
     /// <param name="folders">Whole paths. One that cannot be watched — missing, say — is watched by nothing, and waited for; see <see cref="Follow"/>.</param>
-    public ProjectWatcher(IEnumerable<string> folders)
+    /// <param name="clock">The clock <see cref="Quiet"/> is measured by; the system's for none.</param>
+    public ProjectWatcher(IEnumerable<string> folders, TimeProvider? clock = null)
     {
         ArgumentNullException.ThrowIfNull(folders);
+        _clock = clock ?? TimeProvider.System;
         Follow(folders);
     }
+
+    /// <summary>How many changes have been heard since it started, sidecars left out.</summary>
+    internal int Changes => Volatile.Read(ref _changes);
 
     /// <summary>Whether anything is being watched: false when no folder could be.</summary>
     public bool Watching => _watchers.Count > 0;
@@ -162,7 +173,7 @@ public sealed class ProjectWatcher : IDisposable
     {
         long heard = Interlocked.Read(ref _heard);
 
-        if (heard == 0 || Stopwatch.GetElapsedTime(heard) < Quiet)
+        if (heard == 0 || _clock.GetElapsedTime(heard) < Quiet)
         {
             return false;
         }
@@ -196,7 +207,11 @@ public sealed class ProjectWatcher : IDisposable
         }
     }
 
-    private void Mark() => Interlocked.Exchange(ref _heard, Math.Max(1, Stopwatch.GetTimestamp()));
+    private void Mark()
+    {
+        Interlocked.Exchange(ref _heard, Math.Max(1, _clock.GetTimestamp()));
+        Interlocked.Increment(ref _changes);
+    }
 
     private static bool IsSidecar(string path) =>
         Path.GetExtension(path).Equals(AssetDatabase.Sidecar, StringComparison.OrdinalIgnoreCase);

@@ -33,7 +33,10 @@ public sealed class DisplayTests
         }
 
         Assert.True(watch.Elapsed >= TimeSpan.FromMilliseconds(170), $"ten frames took {watch.Elapsed.TotalMilliseconds:F0} ms");
-        Assert.InRange(world.Display.FrameRate, 30f, 70f);
+
+        // Counted as the clock saw them: a cap keeps frames from coming faster, and a busy machine may draw them slower.
+        double seen = 10 / watch.Elapsed.TotalSeconds;
+        Assert.InRange(world.Display.FrameRate, (float)(seen * 0.6), 70f);
 
         Assert.Throws<ArgumentOutOfRangeException>(() => world.Display.FrameRateCap = -1);
         Assert.Throws<ArgumentOutOfRangeException>(() => world.Display.FrameRateCap = GameDisplay.MostFrames + 1);

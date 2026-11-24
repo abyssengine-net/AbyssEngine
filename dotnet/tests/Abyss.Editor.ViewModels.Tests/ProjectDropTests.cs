@@ -316,21 +316,18 @@ public sealed class ProjectDropTests : IDisposable
 
     // ---- The watcher ----
 
-    /// <summary>Waits for the watcher to say the project changed, for up to five seconds.</summary>
-    private static bool Heard(ProjectWatcher watcher)
+    /// <summary>
+    /// Waits, for up to twenty seconds, until the watcher has heard <paramref name="count"/> changes in all: the
+    /// platform reports them on a thread of its own, later the busier the machine is.
+    /// </summary>
+    private static void HeardAll(ProjectWatcher watcher, int count)
     {
         var waited = System.Diagnostics.Stopwatch.StartNew();
-        while (waited.Elapsed < TimeSpan.FromSeconds(5))
+        while (watcher.Changes < count)
         {
-            if (watcher.Due())
-            {
-                return true;
-            }
-
-            Thread.Sleep(20);
+            Assert.True(waited.Elapsed < TimeSpan.FromSeconds(20), $"{watcher.Changes} of {count} changes heard");
+            Thread.Sleep(10);
         }
-
-        return false;
     }
 
     /// <summary>
@@ -340,7 +337,8 @@ public sealed class ProjectDropTests : IDisposable
     [Fact]
     public void FilesArrivingAreHeardOnceForTheBurst()
     {
-        using var watcher = new ProjectWatcher(Root);
+        var clock = new ManualClock();
+        using var watcher = new ProjectWatcher(Root, clock);
         Assert.True(watcher.Watching);
 
         for (int file = 0; file < 20; file++)
@@ -348,12 +346,17 @@ public sealed class ProjectDropTests : IDisposable
             Make(Root, $"textures/tile {file}.png", "tile");
         }
 
-        Assert.True(Heard(watcher));
-        Thread.Sleep(ProjectWatcher.Quiet * 2);
+        HeardAll(watcher, 20);
+        Assert.False(watcher.Due(), "read before it was quiet");
+        clock.Advance(ProjectWatcher.Quiet);
+        Assert.True(watcher.Due());
+        clock.Advance(ProjectWatcher.Quiet * 2);
         Assert.False(watcher.Due());
 
         Directory.Delete(In("sounds"));
-        Assert.True(Heard(watcher));
+        HeardAll(watcher, 21);
+        clock.Advance(ProjectWatcher.Quiet);
+        Assert.True(watcher.Due());
     }
 
     /// <summary>
@@ -363,19 +366,21 @@ public sealed class ProjectDropTests : IDisposable
     [Fact]
     public void ABurstIsReadOnlyOnceItIsQuiet()
     {
-        using var watcher = new ProjectWatcher(Root);
-        bool early = false;
+        var clock = new ManualClock();
+        using var watcher = new ProjectWatcher(Root, clock);
 
-        // Six hundred milliseconds of files, never more than fifty apart.
+        // Six hundred milliseconds of files, never more than fifty apart: more than Quiet in all, so the wait
+        // starts again with each.
         for (int file = 0; file < 12; file++)
         {
             Make(Root, $"textures/burst {file}.png", "tile");
-            Thread.Sleep(50);
-            early |= watcher.Due();
+            HeardAll(watcher, file + 1);
+            clock.Advance(TimeSpan.FromMilliseconds(50));
+            Assert.False(watcher.Due(), $"the project was to be read while files were still arriving, after file {file}");
         }
 
-        Assert.False(early, "the project was to be read while files were still arriving");
-        Assert.True(Heard(watcher));
+        clock.Advance(ProjectWatcher.Quiet);
+        Assert.True(watcher.Due());
     }
 
     /// <summary>A sidecar coming is not a change: the editor writes one for every file it is given.</summary>

@@ -20,6 +20,10 @@ public sealed class ParticlePreviewTests : IDisposable
     {
         Directory.CreateDirectory(_root);
         _world = World.Create(new WorldSetup { Assets = new AssetSetup(_root) });
+
+        // A frame moves the effect on by the time it took, but by no more than this: so the frames a test counts are
+        // as long on a busy machine as on a quiet one, and its third of a second lasts as many of them.
+        _world.UseTimeSettings(new TimeSettings { FixedTimestep = 0.01, MaximumAllowedTimestep = 0.02 });
         _world.GameMode = GameMode.Editing;
         SceneLoad loaded = SceneFile.Apply(_world, SceneJson.Parse("""
             {

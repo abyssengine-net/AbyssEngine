@@ -584,6 +584,10 @@ public sealed class PackBuilderTests : IDisposable
         AssetDatabase database = editor.Project.Database;
         Assert.Contains("skies/day.hdr", editor.Project.FlatImages);
         database.Set("skies/day.hdr", database.SettingsOf("skies/day.hdr") with { TextureType = ImportTextureType.Cubemap });
+
+        // As the Inspector applies a change: the import of the flat image still under way, on a busy machine, is not
+        // the one that lands.
+        editor.Textures.Applied("skies/day.hdr", database.SettingsFor("skies/day.hdr", TexturePlatform.Desktop));
         Assert.Equal(["skies/day.hdr"], editor.Project.Cubemaps);
         Assert.Equal(["textures/stone.png"], editor.Project.FlatImages);
         Assert.True(editor.Project.IsCubemap("skies/day.hdr"));
@@ -614,17 +618,27 @@ public sealed class PackBuilderTests : IDisposable
         World world = Ready(Path.Combine(_game, "player", "assets"));
         world.MountPack(Packed);
         SceneId scene = world.SceneLoader.Load("scenes/level.scene", SceneMode.Additive);
-        for (int step = 0; step < 2_000 && world.SceneLoader.StateOf(scene) != SceneState.Active; step++)
+
+        // The scene's file and its sky are read on other threads, which a busy machine runs late: waited for by the
+        // clock, not by a count of frames.
+        var waited = System.Diagnostics.Stopwatch.StartNew();
+        while (waited.Elapsed < TimeSpan.FromSeconds(30) && world.SceneLoader.StateOf(scene) != SceneState.Active)
         {
             world.SceneLoader.Step();
             world.Tick();
-            Thread.Sleep(0);
+            Thread.Sleep(1);
         }
 
         Assert.Equal(SceneState.Active, world.SceneLoader.StateOf(scene));
         CameraSkybox sky = world.SkyboxOf(Assert.Single(world.EntitiesIn(scene)))!.Value;
         Assert.Equal((800f, 0f), (sky.Brightness, sky.Turn));
         Assert.Equal(world.LoadCubemap("skies/day.hdr"), sky.Image);
+        while (waited.Elapsed < TimeSpan.FromSeconds(30) && world.StateOf(sky.Image) == AssetState.Loading)
+        {
+            world.Tick();
+            Thread.Sleep(1);
+        }
+
         Assert.Equal(AssetState.Loaded, world.StateOf(sky.Image));
     }
 
