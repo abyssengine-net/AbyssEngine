@@ -50,6 +50,14 @@ public abstract class ComponentEditor
     protected internal virtual IReadOnlyList<InspectorRow>? Build(InspectorRows rows) => null;
 
     /// <summary>
+    /// What a section of it is headed, for an entity carrying <paramref name="component"/>, the first
+    /// it takes on of what the entity carries: <see cref="Title"/>, or for an editor of several kinds
+    /// of thing, that kind's.
+    /// </summary>
+    /// <param name="component">The component, by the engine's name.</param>
+    protected internal virtual string TitleOf(string component) => Title;
+
+    /// <summary>
     /// Whether a component it takes on is one of its rows stands for being there or not — a marker a
     /// switch puts on and takes off — so that entities picked together share its section whether
     /// they carry it or not, the switch saying where they differ.

@@ -11,11 +11,11 @@ public sealed class AddRemoveComponentTests
 {
     private const ulong Entity = 1;
 
-    private sealed class LightEditor : ComponentEditor
+    private sealed class LanternEditor : ComponentEditor
     {
-        public override string Title => "Light";
+        public override string Title => "Lantern Light";
 
-        public override IReadOnlyList<string> Components { get; } = ["PointLight"];
+        public override IReadOnlyList<string> Components { get; } = ["Lantern"];
     }
 
     private static readonly AddableComponent[] Catalog =
@@ -96,7 +96,7 @@ public sealed class AddRemoveComponentTests
         inspector.Apply(Carrying(2, null, Transform(), config));
         inspector.Apply(Carrying(3, null, Transform(), light, config));
 
-        Assert.Equal(["Transform", "DirectionalLight", "CascadeShadowConfig"], inspector.Sections.Select(section => section.Title));
+        Assert.Equal(["Transform", "Directional Light", "CascadeShadowConfig"], inspector.Sections.Select(section => section.Title));
         Assert.Equal(["Transform", "DirectionalLight", "CascadeShadowConfig"], inspector.Components.Select(component => component.Name));
     }
 
@@ -148,12 +148,12 @@ public sealed class AddRemoveComponentTests
     public void AnEditorsComponentIsListedUnderItsTitle()
     {
         var inspector = new InspectorViewModel();
-        inspector.Editors.Register(new LightEditor());
-        inspector.Apply(Carrying(1, Catalog, Transform()));
+        inspector.Editors.Register(new LanternEditor());
+        inspector.Apply(Carrying(1, [.. Catalog, new("Lantern", "game")], Transform()));
 
-        AddableEntry light = Assert.Single(inspector.AddComponent.Results, entry => entry.Component == "PointLight");
-        Assert.Equal("Light", light.Title);
-        Assert.IsType<LightEditor>(light.Editor);
+        AddableEntry light = Assert.Single(inspector.AddComponent.Results, entry => entry.Component == "Lantern");
+        Assert.Equal("Lantern Light", light.Title);
+        Assert.IsType<LanternEditor>(light.Editor);
     }
 
     /// <summary>Opening the list asks for it; picking a line asks for that component to be added.</summary>
@@ -221,7 +221,7 @@ public sealed class AddRemoveComponentTests
             Snapshots.Described(5, "CascadeShadowConfig", 12, Snapshots.Field("overlap_proportion", 0, 0.2)) with { Required = true, RequiredBy = ["DirectionalLight"] },
             Snapshots.Undescribed(6, "Mesh3d", 24)));
 
-        InspectorSection light = inspector.Sections.Single(section => section.Title == "DirectionalLight");
+        InspectorSection light = inspector.Sections.Single(section => section.Title == "Directional Light");
         Removal removal = inspector.RemovalOf(light);
 
         Assert.True(removal.Allowed);
@@ -232,7 +232,7 @@ public sealed class AddRemoveComponentTests
         RemoveComponentChange removed = Assert.IsType<RemoveComponentChange>(Assert.Single(changes));
         Assert.Equal([2u], removed.Components.Select(component => component.Value));
         Assert.Equal([3u], removed.Along.Select(component => component.Value));
-        Assert.Equal("remove DirectionalLight", removed.Name);
+        Assert.Equal("remove Directional Light", removed.Name);
         Assert.NotEqual(0ul, removed.Token);
     }
 }

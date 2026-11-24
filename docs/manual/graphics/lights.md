@@ -18,6 +18,7 @@ Light strength uses physical units. As a guide, 2,000 lux is a bright day and 10
 | **Contact Shadows Enabled** | Whether it casts [contact shadows](#contact-shadows). |
 | **Affects Lightmapped Mesh Diffuse** | Whether it lights meshes with a baked Bevy lightmap. |
 | **Shadow Depth Bias** and **Shadow Normal Bias** | How far shadows are pushed off the surfaces that cast them. See [Shadows](#shadows). |
+| **Volumetric** | Whether it lights [volumetric fog](cameras.md#volumetric-fog). |
 
 ### Cascade Shadow Config
 

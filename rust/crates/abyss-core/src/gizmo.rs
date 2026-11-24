@@ -13,6 +13,9 @@
 //! shape its particles come from, which the editor draws in the emitter's own space, its XY plane
 //! for one drawn flat, as the particles are placed in it (see [`crate::particles`]).
 //!
+//! A Fog Volume is marked too: its fog shows only through a camera with volumetric fog (see
+//! [`crate::volumetric`]), so its box, a unit across sized by its scale, is how it is found and placed.
+//!
 //! What is listed is what the Scene panel shows: not the engine's own camera and light, which the
 //! hierarchy does not list either, nor anything hidden or switched off, by the rules a click in the
 //! panel follows (see [`crate::pick`]).
@@ -107,6 +110,9 @@ pub const MARKER_GLOBAL_LIGHT_2D: u32 = 12;
 /// left, bottom, right, top, in world units, its entity's scale with it — and turned nowhere, as a
 /// following camera keeps to it.
 pub const MARKER_CAMERA_BOUNDS_2D: u32 = 13;
+/// [`SceneMarker::kind`]: a Fog Volume, Bevy's box of fog a unit across about where it is, turned as
+/// its entity is and sized by its scale in the world, [`SceneMarker::scale`].
+pub const MARKER_FOG_VOLUME: u32 = 14;
 
 /// [`SceneMarker::shape`] of a cone, [`SceneMarker::area`] its angle, radius and thickness.
 pub const SHAPE_CONE: u32 = 0;
@@ -184,7 +190,7 @@ pub struct SceneMarker {
 }
 
 /// Every light, camera, source of sound, UI panel, Particle Plane, Particle Emitter, Trail, Line,
-/// Particle Force Field, 2D light and Camera Bounds 2D the Scene panel marks, by entity, and on one entity in that
+/// Particle Force Field, 2D light, Camera Bounds 2D and Fog Volume the Scene panel marks, by entity, and on one entity in that
 /// order; see the module's notes.
 pub fn scene_markers(world: &mut World) -> Vec<SceneMarker> {
     let mut query = world.query_filtered::<(
@@ -206,6 +212,7 @@ pub fn scene_markers(world: &mut World) -> Vec<SceneMarker> {
             Option<&crate::light2d::PointLight2D>,
             Has<crate::light2d::GlobalLight2D>,
             Option<&crate::camera_follow::CameraBounds2D>,
+            Has<bevy_light::FogVolume>,
         ),
     ), (
         Or<(
@@ -223,6 +230,7 @@ pub fn scene_markers(world: &mut World) -> Vec<SceneMarker> {
             With<crate::light2d::PointLight2D>,
             With<crate::light2d::GlobalLight2D>,
             With<crate::camera_follow::CameraBounds2D>,
+            With<bevy_light::FogVolume>,
         )>,
         Without<EngineOwned>,
     )>();
@@ -245,7 +253,7 @@ pub fn scene_markers(world: &mut World) -> Vec<SceneMarker> {
         trail,
         line,
         field,
-        (light_2d, global_2d, bounds),
+        (light_2d, global_2d, bounds, fog),
     ) in query.iter(world)
     {
         if !crate::pick::shown(world, entity) {
@@ -384,6 +392,10 @@ pub fn scene_markers(world: &mut World) -> Vec<SceneMarker> {
                 area: [-half.x, -half.y, half.x, half.y],
                 ..at
             });
+        }
+
+        if fog {
+            markers.push(SceneMarker { kind: MARKER_FOG_VOLUME, ..at });
         }
     }
 

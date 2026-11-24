@@ -11,12 +11,12 @@ public sealed class InspectorNormalViewTests
 {
     private const ulong Entity = 1;
 
-    /// <summary>An editor that takes on a light and a second component that goes with it.</summary>
-    private sealed class LightEditor : ComponentEditor
+    /// <summary>An editor that takes on a lantern and a second component that goes with it.</summary>
+    private sealed class LanternEditor : ComponentEditor
     {
-        public override string Title => "Light";
+        public override string Title => "Lantern Light";
 
-        public override IReadOnlyList<string> Components { get; } = ["PointLight", "LightExtras"];
+        public override IReadOnlyList<string> Components { get; } = ["Lantern", "LanternExtras"];
     }
 
     /// <summary>An editor whose title is not how the words would write it.</summary>
@@ -197,18 +197,18 @@ public sealed class InspectorNormalViewTests
     public void ASectionIsHeadedInWords()
     {
         // An editor's title is its own, even where the game declares the name.
-        var inspector = new InspectorViewModel { Declared = name => name is "Spin" or "Light" };
-        inspector.Editors.Register(new LightEditor());
+        var inspector = new InspectorViewModel { Declared = name => name is "Spin" or "Lantern Light" };
+        inspector.Editors.Register(new LanternEditor());
         inspector.Editors.Register(new WindEditor());
         inspector.Apply(Cube(
             null,
-            Snapshots.Described(11, "PointLight", 8, Snapshots.Field("intensity", 0, 800)),
+            Snapshots.Described(11, "Lantern", 8, Snapshots.Field("intensity", 0, 800)),
             Snapshots.Described(12, "SpotLight3d", 4, Snapshots.Field("range", 0, 5)),
             Snapshots.Described(13, "WindZone", 4, Snapshots.Field("strength", 0, 1))));
 
-        Assert.Equal(["Transform", "Mesh 3D", "TransmittedShadowReceiver", "Spin", "Light", "SpotLight3d", "Wind zone"], Titles(inspector));
+        Assert.Equal(["Transform", "Mesh 3D", "TransmittedShadowReceiver", "Spin", "Lantern Light", "SpotLight3d", "Wind zone"], Titles(inspector));
         Assert.Equal(
-            ["Transform", "Mesh 3D", "Transmitted Shadow Receiver", "Spin", "Light", "Spot Light 3D", "Wind zone"],
+            ["Transform", "Mesh 3D", "Transmitted Shadow Receiver", "Spin", "Lantern Light", "Spot Light 3D", "Wind zone"],
             inspector.Sections.Select(section => section.Header));
 
         Assert.Equal("Mesh 3D", inspector.HeaderOf("Mesh3d"));
@@ -252,18 +252,18 @@ public sealed class InspectorNormalViewTests
         var inspector = new InspectorViewModel();
         inspector.Apply(Cube(
             null,
-            Snapshots.Described(11, "LightExtras", 4, Snapshots.Field("range", 0, 5)),
-            Snapshots.Described(12, "PointLight", 8, Snapshots.Field("intensity", 0, 800))));
+            Snapshots.Described(11, "LanternExtras", 4, Snapshots.Field("range", 0, 5)),
+            Snapshots.Described(12, "Lantern", 8, Snapshots.Field("intensity", 0, 800))));
 
-        Assert.Contains("PointLight", Titles(inspector));
+        Assert.Contains("Lantern", Titles(inspector));
 
-        inspector.Editors.Register(new LightEditor());
+        inspector.Editors.Register(new LanternEditor());
 
-        InspectorSection light = Assert.Single(inspector.Sections, section => section.Title == "Light");
-        Assert.IsType<LightEditor>(light.Editor);
-        Assert.Equal(["PointLight", "LightExtras"], light.Components.Select(component => component.Name));
-        Assert.DoesNotContain("PointLight", Titles(inspector));
-        Assert.DoesNotContain("LightExtras", Titles(inspector));
+        InspectorSection light = Assert.Single(inspector.Sections, section => section.Title == "Lantern Light");
+        Assert.IsType<LanternEditor>(light.Editor);
+        Assert.Equal(["Lantern", "LanternExtras"], light.Components.Select(component => component.Name));
+        Assert.DoesNotContain("Lantern", Titles(inspector));
+        Assert.DoesNotContain("LanternExtras", Titles(inspector));
     }
 
     /// <summary>
@@ -274,9 +274,9 @@ public sealed class InspectorNormalViewTests
     public void ASecondEditorForTheSameComponentIsRefused()
     {
         var editors = new ComponentEditors();
-        editors.Register(new LightEditor());
+        editors.Register(new LanternEditor());
 
-        Assert.Throws<InvalidOperationException>(() => editors.Register(new LightEditor()));
+        Assert.Throws<InvalidOperationException>(() => editors.Register(new LanternEditor()));
         Assert.Single(editors.All);
     }
 

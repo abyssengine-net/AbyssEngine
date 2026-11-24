@@ -382,6 +382,9 @@ pub fn enable_rendering(app: &mut App, spec: &RenderSpec) -> RenderEntities {
     // What a camera draws after its scene, Bevy's bloom, depth of field and the rest; see
     // `crate::post`.
     crate::post::install_rendering(app);
+    // Volumetric fog drawn with the engine's shader, and taken off in a build for WebGL2, which Bevy
+    // draws none in; see `crate::volumetric`.
+    crate::volumetric::install_rendering(app);
     // A camera's sky, behind everything it sees; see `crate::sky`.
     crate::sky::install_rendering(app);
     // A sky's light in place of the world's flat ambient light; see `crate::skybox`.

@@ -65,6 +65,12 @@ public enum MarkerKind : uint
     /// right, top, in world units, its entity's scale with it, turned nowhere.
     /// </summary>
     CameraBounds2D = 13,
+
+    /// <summary>
+    /// A Fog Volume: a box a unit across about where it is, turned as its entity is, its size its
+    /// entity's scale in the world, <see cref="SceneMarker.Scale"/>.
+    /// </summary>
+    FogVolume = 14,
 }
 
 /// <summary>

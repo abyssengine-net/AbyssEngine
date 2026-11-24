@@ -177,25 +177,33 @@ public sealed class AssetSlotRow : InspectorRow
 /// </remarks>
 public sealed class MarkerSwitchRow : InspectorRow
 {
-    internal MarkerSwitchRow(string label, string marker)
-        : base(label, marker) => Marker = marker;
+    internal MarkerSwitchRow(string label, string marker, bool onWhileCarried = false)
+        : base(label, marker)
+    {
+        Marker = marker;
+        OnWhileCarried = onWhileCarried;
+        On = !onWhileCarried;
+    }
 
     /// <summary>The marker, by the engine's name.</summary>
     public string Marker { get; }
 
-    /// <summary>Whether it is on: the entity does not carry the marker.</summary>
-    public bool On { get; private set; } = true;
+    /// <summary>Whether it is on while the entity carries the marker, rather than while it does not.</summary>
+    public bool OnWhileCarried { get; }
+
+    /// <summary>Whether it is on: the entity does not carry the marker, or carries it where <see cref="OnWhileCarried"/>.</summary>
+    public bool On { get; private set; }
 
     /// <summary>Whether the others picked are switched otherwise.</summary>
     public bool Mixed { get; private set; }
 
-    /// <summary>Switches it, on every entity picked: the marker taken off for on, put on for off.</summary>
-    public void Set(bool on) => Inspector?.Mark(Marker, carry: !on);
+    /// <summary>Switches it, on every entity picked: the marker taken off for on, put on for off, or the other way where <see cref="OnWhileCarried"/>.</summary>
+    public void Set(bool on) => Inspector?.Mark(Marker, carry: on == OnWhileCarried);
 
     /// <inheritdoc/>
     internal override void Refresh()
     {
-        bool on = Inspector?.Holds(Marker) != true;
+        bool on = (Inspector?.Holds(Marker) == true) == OnWhileCarried;
         if (on != On)
         {
             On = on;

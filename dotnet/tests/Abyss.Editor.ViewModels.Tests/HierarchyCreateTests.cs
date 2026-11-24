@@ -156,8 +156,18 @@ public sealed class HierarchyCreateTests
 
         // A Particle Emitter as the engine starts one, and one drawn flat, sized for a 2D camera; a
         // Particle Plane and a Particle Force Field as the engine starts them; a Trail, and one drawn
-        // flat, narrower and shorter; and a Line, and one drawn flat, narrower.
-        Assert.Equal([NewEntity.ParticleEmitter, NewEntity.ParticleEmitter2D, NewEntity.ParticlePlane, NewEntity.ParticleForceField, NewEntity.Trail, NewEntity.Trail2D, NewEntity.Line, NewEntity.Line2D], NewEntity.Effects);
+        // flat, narrower and shorter; a Line, and one drawn flat, narrower; and a Fog Volume ten units
+        // across, made at the top or under a parent.
+        Assert.Equal([NewEntity.ParticleEmitter, NewEntity.ParticleEmitter2D, NewEntity.ParticlePlane, NewEntity.ParticleForceField, NewEntity.Trail, NewEntity.Trail2D, NewEntity.Line, NewEntity.Line2D, NewEntity.FogVolume], NewEntity.Effects);
+        foreach (bool atTop in new[] { true, false })
+        {
+            SceneEntity mist = NewEntity.FogVolume.Written("Fog Volume", atTop);
+            Assert.Equal(["Transform", "FogVolume"], mist.Components.Select(component => component.Name));
+            Assert.Equal(["scale.x", "scale.y", "scale.z"], mist.Components[0].Fields.Select(field => field.Name));
+            Assert.All(mist.Components[0].Fields, field => Assert.Equal(10d, field.Values[0].Number));
+            Assert.Empty(mist.Components[1].Fields);
+        }
+
         SceneEntity field = NewEntity.ParticleForceField.Written("Particle Force Field", atTop: true);
         Assert.Equal(["Transform", "ParticleForceField"], field.Components.Select(component => component.Name));
         Assert.All(field.Components, component => Assert.Empty(component.Fields));

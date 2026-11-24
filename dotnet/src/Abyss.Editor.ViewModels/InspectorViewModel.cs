@@ -139,6 +139,9 @@ public sealed class InspectorViewModel : ObservableObject, IComponentHost
         Editors.Register(new CameraEditor());
         Editors.Register(new SkyEditor());
         Editors.Register(new SkyboxEditor());
+        Editors.Register(new VolumetricFogEditor());
+        Editors.Register(new FogVolumeEditor());
+        Editors.Register(new LightEditor());
         Editors.Register(new MeshEditor());
         Editors.Register(new SpriteEditor());
         Editors.Register(new UiStyleSheetsEditor());
@@ -766,7 +769,7 @@ public sealed class InspectorViewModel : ObservableObject, IComponentHost
     public string HeaderOfRemoved(string component)
     {
         ArgumentNullException.ThrowIfNull(component);
-        return Editors.For(component)?.Title ?? HeaderOf(component);
+        return Editors.For(component)?.TitleOf(component) ?? HeaderOf(component);
     }
 
     /// <summary>What was taken off, a section to each heading, those of one editor's together, in the order of their headings.</summary>
@@ -1644,10 +1647,19 @@ public sealed class InspectorViewModel : ObservableObject, IComponentHost
             sections.Add((component.Name, [component], null));
         }
 
-        // Within an editor's section, what it is for first and the rest in the order it names them.
+        // Within an editor's section, what it is for first and the rest in the order it names them;
+        // headed by the first, for an editor of several kinds of thing.
         foreach ((ComponentEditor editor, List<ComponentViewModel> members) in claimed)
         {
             members.Sort((a, b) => IndexIn(editor, a.Name).CompareTo(IndexIn(editor, b.Name)));
+        }
+
+        for (int at = 0; at < sections.Count; at++)
+        {
+            if (sections[at] is (_, List<ComponentViewModel> members, ComponentEditor editor))
+            {
+                sections[at] = (editor.TitleOf(members[0].Name), members, editor);
+            }
         }
 
         int placed = 0;

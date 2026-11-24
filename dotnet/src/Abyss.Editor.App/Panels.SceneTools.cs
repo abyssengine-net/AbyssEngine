@@ -1636,6 +1636,7 @@ internal sealed partial class Panels
         MarkerKind.Line => Icons.LineSegments,
         MarkerKind.ParticleForceField => Icons.Hurricane,
         MarkerKind.CameraBounds2D => Icons.BoundingBox,
+        MarkerKind.FogVolume => Icons.CloudFog,
         _ => Icons.VideoCamera,
     };
 

@@ -946,7 +946,7 @@ public static unsafe partial class AbyssFfi
     /// ABI version this binding was written against. Checked once at world creation so that a
     /// mismatched native library is a clear startup error rather than memory corruption.
     /// </summary>
-    public const uint ExpectedAbiVersion = 199;
+    public const uint ExpectedAbiVersion = 200;
 
     /// <summary>Returns the native library's ABI version.</summary>
     [LibraryImport(Library)]
@@ -3443,6 +3443,26 @@ public static unsafe partial class AbyssFfi
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial int abyss_camera_fog(nint world, ulong camera, void* outFog, uint* outFogged);
+
+    /// <summary>Gives a 3D camera of the game's volumetric fog, or takes it off for a null fog; see <c>abyss_core::volumetric::set_volumetric_fog</c>.</summary>
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int abyss_camera_set_volumetric_fog(nint world, ulong camera, void* fog);
+
+    /// <summary>A 3D camera's volumetric fog, and whether it has one.</summary>
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int abyss_camera_volumetric_fog(nint world, ulong camera, void* outFog, uint* outFogged);
+
+    /// <summary>Makes an entity of the game's a box of fog, or takes its fog away for a null one; see <c>abyss_core::volumetric::set_fog_volume</c>.</summary>
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int abyss_fog_volume_set(nint world, ulong entity, void* volume);
+
+    /// <summary>An entity's box of fog, and whether it is one.</summary>
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int abyss_fog_volume(nint world, ulong entity, void* outVolume, uint* outIs);
 
     /// <summary>Gives a camera of the game's a sky, or takes it away for a null sky; see <c>abyss_core::sky::set_sky</c>.</summary>
     [LibraryImport(Library)]

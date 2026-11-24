@@ -505,6 +505,34 @@ public sealed class SceneGizmoTests
         Assert.True(SceneGizmos.HasIcon(MarkerKind.CameraBounds2D));
     }
 
+    /// <summary>
+    /// A Fog Volume picked is the twelve edges of its box, a unit across sized by its scale and turned
+    /// as it is, in a pale blue-gray; its icon in the same.
+    /// </summary>
+    [Fact]
+    public void APickedFogVolumeIsItsBox()
+    {
+        Quaternion turn = Quaternion.CreateFromAxisAngle(Vector3.UnitY, MathF.PI / 2f);
+        var mist = new SceneMarker
+        {
+            Kind = MarkerKind.FogVolume,
+            Position = new Vector3(0f, 1f, -8f),
+            Rotation = turn,
+            Scale = new Vector3(10f, 4f, 6f),
+        };
+        IReadOnlyList<GizmoLine> lines = SceneGizmos.Shape(mist, AtOrigin(), Size);
+        Assert.Equal(12, lines.Count);
+        Assert.All(lines, line => Assert.Equal(SceneGizmos.FogColor, line.Color));
+
+        // Turned a quarter about Y, its 10 along X lies along Z, and its 6 along Z along X.
+        Vector3[] ends = Ends(lines);
+        Assert.Contains(ends, end => Vector3.Distance(end, new Vector3(3f, 3f, -13f)) < 1e-4f);
+        Assert.Contains(ends, end => Vector3.Distance(end, new Vector3(-3f, -1f, -3f)) < 1e-4f);
+        Assert.All(ends, end => Assert.True(MathF.Abs(end.X) <= 3.0001f && MathF.Abs(end.Z + 8f) <= 5.0001f, $"{end}"));
+        Assert.Equal(SceneGizmos.FogColor with { W = 1f }, SceneGizmos.IconColor(mist));
+        Assert.True(SceneGizmos.HasIcon(MarkerKind.FogVolume));
+    }
+
     private static SceneMarker Emitter(MarkerShape shape, Vector4 area, bool flat = false) => new()
     {
         Entity = 11,

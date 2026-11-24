@@ -1080,3 +1080,29 @@ fn a_camera_bounds_is_marked_by_its_box() {
     let area = Vec4::from_array(marked.area);
     assert!((area - Vec4::new(-20.0, -6.0, 20.0, 6.0)).length() < 1e-4, "{area}");
 }
+
+/// A Fog Volume is marked where it is, turned as it is, its box sized by its scale in the world; one
+/// switched off is not.
+#[test]
+fn a_fog_volume_is_marked_by_its_box() {
+    let mut world = world();
+    let turn = Quat::from_rotation_y(0.4);
+    let place = Transform::from_xyz(3.0, 2.0, -4.0)
+        .with_scale(Vec3::new(10.0, 4.0, 6.0))
+        .with_rotation(turn);
+    let mist =
+        world.spawn((bevy_light::FogVolume::default(), place, GlobalTransform::from(place))).id();
+
+    let markers = scene_markers(&mut world);
+    let marked = markers.iter().find(|marker| marker.entity == mist.to_bits()).unwrap();
+    assert_eq!(marked.kind, MARKER_FOG_VOLUME);
+    assert!((Vec3::from_array(marked.position) - Vec3::new(3.0, 2.0, -4.0)).length() < 1e-5);
+    assert!((Vec3::from_array(marked.scale) - Vec3::new(10.0, 4.0, 6.0)).length() < 1e-4);
+    assert!(Quat::from_array(marked.rotation).abs_diff_eq(turn, 1e-5), "{:?}", marked.rotation);
+
+    world.entity_mut(mist).insert(bevy_camera::visibility::Visibility::Hidden);
+    assert!(
+        scene_markers(&mut world).iter().all(|marker| marker.entity != mist.to_bits()),
+        "hidden, not marked"
+    );
+}

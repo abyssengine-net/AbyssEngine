@@ -4935,6 +4935,66 @@ impl AbyssWorld {
         crate::render::fog_of(self.try_bevy_world()?, entity)
     }
 
+    /// Gives a 3D camera of the game's volumetric fog as `fog` says, or takes it off; see
+    /// [`crate::volumetric::set_volumetric_fog`].
+    ///
+    /// # Errors
+    ///
+    /// [`AbyssError::MalformedEntityId`] for bits that name no entity, and as
+    /// [`crate::volumetric::set_volumetric_fog`] says.
+    pub fn set_volumetric_fog_of(
+        &mut self,
+        camera: u64,
+        fog: Option<&crate::volumetric::CameraVolumetricFog>,
+    ) -> AbyssResult<()> {
+        let entity = entity_of(camera)?;
+        crate::volumetric::set_volumetric_fog(self.try_bevy_world_mut()?, entity, fog)
+    }
+
+    /// A 3D camera's volumetric fog; see [`crate::volumetric::volumetric_fog_of`].
+    ///
+    /// # Errors
+    ///
+    /// [`AbyssError::MalformedEntityId`] for bits that name no entity, and
+    /// [`AbyssError::InvalidFog`] for an entity that is no 3D camera.
+    pub fn volumetric_fog_of(
+        &mut self,
+        camera: u64,
+    ) -> AbyssResult<Option<crate::volumetric::CameraVolumetricFog>> {
+        let entity = entity_of(camera)?;
+        crate::volumetric::volumetric_fog_of(self.try_bevy_world()?, entity)
+    }
+
+    /// Makes an entity of the game's a box of fog as `volume` says, or takes its fog away; see
+    /// [`crate::volumetric::set_fog_volume`].
+    ///
+    /// # Errors
+    ///
+    /// [`AbyssError::MalformedEntityId`] for bits that name no entity, and as
+    /// [`crate::volumetric::set_fog_volume`] says.
+    pub fn set_fog_volume_of(
+        &mut self,
+        entity: u64,
+        volume: Option<&crate::volumetric::FogVolumeSettings>,
+    ) -> AbyssResult<()> {
+        let entity = entity_of(entity)?;
+        crate::volumetric::set_fog_volume(self.try_bevy_world_mut()?, entity, volume)
+    }
+
+    /// An entity's box of fog; see [`crate::volumetric::fog_volume_of`].
+    ///
+    /// # Errors
+    ///
+    /// [`AbyssError::MalformedEntityId`] for bits that name no entity, and
+    /// [`AbyssError::EntityNotFound`] for one that is not there.
+    pub fn fog_volume_of(
+        &mut self,
+        entity: u64,
+    ) -> AbyssResult<Option<crate::volumetric::FogVolumeSettings>> {
+        let entity = entity_of(entity)?;
+        crate::volumetric::fog_volume_of(self.try_bevy_world()?, entity)
+    }
+
     /// Gives a camera of the game's the sky `sky` says, or takes its sky away; see
     /// [`crate::sky::set_sky`].
     ///

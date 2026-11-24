@@ -98,6 +98,48 @@ From code, use `World.SetFog` and `FogOf`. Null clears the fog. Colors are sRGB.
 world.SetFog(camera, CameraFog.Linear(new Vector4(0.68f, 0.81f, 0.95f, 1f), start: 75f, end: 124f));
 ```
 
+## Volumetric Fog
+
+**Add Component ▸ Volumetric Fog** makes a 3D camera draw fog that has depth: thick inside [fog volumes](#fog-volume), and lit in shafts by the lights you choose. It costs more than Distance Fog.
+
+1. Add **Volumetric Fog** to the camera.
+2. Choose **Entity ▸ Effects ▸ Fog Volume**, and scale the box to the area the fog fills.
+3. Turn on **Volumetric** on the Directional Light. A light made from the menu already has **Shadow Maps Enabled**.
+
+| Property | Description |
+| --- | --- |
+| **Ambient Color** | The color of the light that lights the fog from all around. |
+| **Ambient Intensity** | How bright that light is. Raise it for fog that shows in the shade. |
+| **Jitter** | How far each ray starts off at random, in meters. With temporal antialiasing, it smooths banding. |
+| **Step Count** | How many steps each ray takes through the fog, 64 to start. More is smoother and slower. |
+
+A web build draws volumetric fog only with WebGPU. A WebGL2 build draws none.
+
+### Fog Volume
+
+A Fog Volume is a box of fog. Its size is its scale, so a scale of 10 makes a box 10 meters across. The Scene view draws its edges when you select it.
+
+| Property | Description |
+| --- | --- |
+| **Fog Color** | The fog's color. It shows only where light falls on the fog. |
+| **Density Factor** | How thick the fog is. |
+| **Absorption** | How much light the fog absorbs, from 0 to 1. Higher is darker. |
+| **Scattering** | How much light the fog scatters, from 0 to 1. |
+| **Scattering Asymmetry** | From -1 to 1. Higher makes shafts brighter when you look toward the light. |
+| **Light Tint** | A color for the light in the fog. |
+| **Light Intensity** | Makes the light in the fog brighter or darker. 1 leaves it as it is. |
+
+### Volumetric lights
+
+**Volumetric** on a Directional, Point or Spot Light makes it light the fog. With **Shadow Maps Enabled**, its light falls in shafts where its shadows fall. The fog shows only while at least one light is volumetric. From code, add Bevy's `VolumetricLight` component to the light.
+
+From code, use `World.SetVolumetricFog` and `VolumetricFogOf` for a camera, and `World.SetFogVolume` and `FogVolumeOf` for a box of fog. Null takes it off. Colors are sRGB.
+
+```csharp
+world.SetVolumetricFog(camera, CameraVolumetricFog.Default with { StepCount = 96 });
+world.SetFogVolume(mist, FogVolume.Default with { Density = 0.4f });
+```
+
 ## Effects after the scene
 
 Add each post-processing effect to the camera with **Add Component**.
@@ -214,4 +256,4 @@ if (context.Input.Pointer is Vector2 pointer
 - [Lights](lights.md)
 - [Textures](textures.md)
 - [2D cameras](../2d/cameras-2d.md)
-- Scripting API: [World](../../api/abyss.core.world.md), [SceneProjection](../../api/abyss.core.sceneprojection.md), [CameraSky](../../api/abyss.core.camerasky.md), [CameraSkybox](../../api/abyss.core.cameraskybox.md), [CameraFog](../../api/abyss.core.camerafog.md), [CameraBloom](../../api/abyss.core.camerabloom.md), [CameraDepthOfField](../../api/abyss.core.cameradepthoffield.md), [DepthOfFieldMode](../../api/abyss.core.depthoffieldmode.md), [WorldCameras](../../api/abyss.core.worldcameras.md), [Ray3D](../../api/abyss.core.ray3d.md)
+- Scripting API: [World](../../api/abyss.core.world.md), [SceneProjection](../../api/abyss.core.sceneprojection.md), [CameraSky](../../api/abyss.core.camerasky.md), [CameraSkybox](../../api/abyss.core.cameraskybox.md), [CameraFog](../../api/abyss.core.camerafog.md), [CameraVolumetricFog](../../api/abyss.core.cameravolumetricfog.md), [FogVolume](../../api/abyss.core.fogvolume.md), [CameraBloom](../../api/abyss.core.camerabloom.md), [CameraDepthOfField](../../api/abyss.core.cameradepthoffield.md), [DepthOfFieldMode](../../api/abyss.core.depthoffieldmode.md), [WorldCameras](../../api/abyss.core.worldcameras.md), [Ray3D](../../api/abyss.core.ray3d.md)

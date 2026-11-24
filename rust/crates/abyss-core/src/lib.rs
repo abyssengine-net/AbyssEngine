@@ -144,6 +144,7 @@ pub mod tilemap;
 pub mod time;
 pub mod trail;
 pub mod ui;
+pub mod volumetric;
 #[cfg(target_arch = "wasm32")]
 pub mod web;
 

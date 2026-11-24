@@ -127,6 +127,9 @@ public static class Icons
     /// <summary>Phosphor's <c>cloud-arrow-up</c>: Push, in the Version Control panel.</summary>
     public const string CloudArrowUp = "\uE1AE";
 
+    /// <summary>Phosphor's <c>cloud-fog</c>: a Fog Volume, in the Scene panel and in the Effects menu.</summary>
+    public const string CloudFog = "\uE53C";
+
     /// <summary>Phosphor's <c>cloud-sun</c>: the Scene panel's Sky switch.</summary>
     public const string CloudSun = "\uE540";
 
@@ -525,10 +528,10 @@ public static class Icons
     public static IReadOnlyList<string> Large { get; } = [AppWindow, Blueprint, Bone, Cpu, Cube, CubeFocus, FileAudio, FileCode, FileCSharp, FileCss, FileDashed, FileJs, FileMd, FileRs, FileTxt, FilmSlate, FilmStrip, Folder, Globe, Image, PersonSimpleRun, Sphere, TextAa, Translate];
 
     /// <summary>
-    /// The icons the Scene panel marks its lights, 2D lights among them, cameras, camera bounds, sources of sound, particle planes and emitters, trails and lines with,
+    /// The icons the Scene panel marks its lights, 2D lights among them, cameras, camera bounds, sources of sound, particle planes and emitters, trails, lines and fog volumes with,
     /// drawn bigger than the text at one size; see <see cref="GuiRuntime.MarkIconSize"/>.
     /// </summary>
-    public static IReadOnlyList<string> Marks { get; } = [BoundingBox, Flashlight, Globe, Hurricane, LineSegments, Lightbulb, Rectangle, ShootingStar, Sparkle, SpeakerHigh, Sun, VideoCamera];
+    public static IReadOnlyList<string> Marks { get; } = [BoundingBox, CloudFog, Flashlight, Globe, Hurricane, LineSegments, Lightbulb, Rectangle, ShootingStar, Sparkle, SpeakerHigh, Sun, VideoCamera];
 
     /// <summary>Every icon this class declares, in the order of their characters.</summary>
     /// <remarks>

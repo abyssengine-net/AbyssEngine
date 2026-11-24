@@ -55,6 +55,9 @@ public static class SceneGizmos
     /// <summary>The color of a Particle Emitter's shape: a light aqua.</summary>
     public static readonly Vector4 EmitterColor = new(0.55f, 0.95f, 0.9f, 0.6f);
 
+    /// <summary>The color of a Fog Volume's box: a pale blue-gray.</summary>
+    public static readonly Vector4 FogColor = new(0.78f, 0.84f, 0.95f, 0.6f);
+
     /// <summary>How far up, in its own units, a Particle Emitter's cone is drawn to.</summary>
     public const float ConeLength = 1f;
 
@@ -85,8 +88,9 @@ public static class SceneGizmos
     /// <summary>
     /// The color <paramref name="marker"/>'s icon is drawn in: a light's own, made as bright as it
     /// can be without changing what color it is, and white for one that is black; a camera's,
-    /// the light gray of its shape, an Audio Source's the light blue of its, and a Particle Emitter's, a
-    /// Trail's, a Line's and a Particle Force Field's the aqua of an emitter's shape.
+    /// the light gray of its shape, an Audio Source's the light blue of its, a Fog Volume's the
+    /// blue-gray of its box, and a Particle Emitter's, a Trail's, a Line's and a Particle Force
+    /// Field's the aqua of an emitter's shape.
     /// </summary>
     public static Vector4 IconColor(SceneMarker marker)
     {
@@ -108,6 +112,11 @@ public static class SceneGizmos
         if (marker.Kind is MarkerKind.ParticleEmitter or MarkerKind.Trail or MarkerKind.Line or MarkerKind.ParticleForceField)
         {
             return EmitterColor with { W = 1f };
+        }
+
+        if (marker.Kind == MarkerKind.FogVolume)
+        {
+            return FogColor with { W = 1f };
         }
 
         var color = new Vector3(marker.Color.X, marker.Color.Y, marker.Color.Z);
@@ -163,6 +172,9 @@ public static class SceneGizmos
                 break;
             case MarkerKind.CameraBounds2D:
                 Bounds(marker, lines);
+                break;
+            case MarkerKind.FogVolume:
+                FogBox(marker, lines);
                 break;
         }
 
@@ -658,6 +670,27 @@ public static class SceneGizmos
 
         float reach = MathF.Min(area.Z - area.X, area.W - area.Y) / 4f;
         lines.Add(new GizmoLine(marker.Position, marker.Position - (forward * reach), PanelColor));
+    }
+
+    /// <summary>
+    /// A Fog Volume: the twelve edges of its box, a unit across in its own space, so as big as its
+    /// scale, turned as it is.
+    /// </summary>
+    private static void FogBox(SceneMarker marker, List<GizmoLine> lines)
+    {
+        static Vector3 Corner(int corner) => new Vector3((corner & 1) == 0 ? -0.5f : 0.5f, (corner & 2) == 0 ? -0.5f : 0.5f, (corner & 4) == 0 ? -0.5f : 0.5f);
+
+        // Each edge once: from each corner to the one across each axis from it, where that one is further along it.
+        for (int corner = 0; corner < 8; corner++)
+        {
+            foreach (int axis in new[] { 1, 2, 4 })
+            {
+                if ((corner & axis) == 0)
+                {
+                    lines.Add(new GizmoLine(FromEmitter(marker, Corner(corner)), FromEmitter(marker, Corner(corner | axis)), FogColor));
+                }
+            }
+        }
     }
 
     /// <summary>A Camera Bounds 2D: its box about where it is, in the world's XY plane, in a camera's gray.</summary>

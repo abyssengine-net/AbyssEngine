@@ -593,7 +593,7 @@ public sealed class WorldInspectorTests
             editor.Select(entity);
             editor.Show();
 
-            InspectorSection section = editor.Inspector.Sections.Single(found => found.Title == "DirectionalLight");
+            InspectorSection section = editor.Inspector.Sections.Single(found => found.Title == "Directional Light");
             Assert.True(editor.Inspector.Remove(section));
 
             Assert.DoesNotContain(light.Id, world.ComponentsOf(entity));

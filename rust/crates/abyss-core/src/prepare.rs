@@ -270,6 +270,7 @@ fn copy_camera(world: &mut World, source: Entity, order: isize, picture: &Handle
             .allow::<(Camera, bevy_camera::Camera3d, bevy_camera::Camera2d, bevy_camera::Projection)>()
             .allow::<(bevy_render::view::Msaa, bevy_camera::Hdr, Tonemapping, DebandDither)>()
             .allow::<(bevy_render::view::ColorGrading, bevy_pbr::DistanceFog, crate::sky::Sky)>()
+            .allow::<bevy_light::VolumetricFog>()
             .allow::<(post::bloom::Bloom, post::dof::DepthOfField, post::motion_blur::MotionBlur)>()
             .allow::<(post::effect_stack::ChromaticAberration, post::effect_stack::Vignette)>()
             .allow::<(post::effect_stack::LensDistortion, post::auto_exposure::AutoExposure)>()

@@ -229,20 +229,20 @@ public sealed partial class PanelsTests
         Assert.True(asked, "nothing up the middle of the inspector opened the list");
 
         // What the engine would answer with, on the capture after.
-        editor.Apply(Inspection(3, [new("DirectionalLight", "bevy_light"), new("PointLight", "bevy_light"), new("Transform", "bevy_transform")]));
+        editor.Apply(Inspection(3, [new("DirectionalLight", "bevy_light"), new("StreetLamp", "game"), new("Transform", "bevy_transform")]));
 
         // The search box takes the keyboard the frame after the list opens, as the library resolves a
         // focus request on the frame after it is made; a person is never quicker than that.
         Frame(gui, panels, GuiInputProbe.At(across, 0f));
         Frame(gui, panels, GuiInputProbe.At(across, 0f));
 
-        uint[] typed = [.. "Point".Select(letter => (uint)letter)];
+        uint[] typed = [.. "Street".Select(letter => (uint)letter)];
         gui.BeginFrame(1f / 60f, Width, Height, GuiInputProbe.At(across, 0f), typed);
         panels.Draw(false);
         gui.EndFrame();
-        Assert.Equal(["PointLight"], editor.Inspector.AddComponent.Results.Select(entry => entry.Component));
+        Assert.Equal(["StreetLamp"], editor.Inspector.AddComponent.Results.Select(entry => entry.Component));
 
-        // The line reads Point Light, and the pointer resting on it says PointLight: its t and its L
+        // The line reads Street Lamp, and the pointer resting on it says StreetLamp: its t and its L
         // closer together than the line's, which have a space between them. Counted once what was
         // typed is drawn in its box.
         Frame(gui, panels, GuiInputProbe.At(across, 0f));
@@ -252,7 +252,7 @@ public sealed partial class PanelsTests
         float Gap(Vector2 l, IEnumerable<Vector2> ts) => l.X - ts.Where(t => MathF.Abs(t.Y - l.Y) < 8f && t.X < l.X).Max(t => t.X);
 
         (List<Vector2> ts, List<Vector2> ls) = (Places('t'), Places('L'));
-        (Vector2 min, Vector2 max) = Assert.NotNull(panels.PlaceOfAddable("PointLight"));
+        (Vector2 min, Vector2 max) = Assert.NotNull(panels.PlaceOfAddable("StreetLamp"));
         Vector2 line = Assert.Single(ls, l => l.Y >= min.Y - 4f && l.Y < max.Y);
         Idle(gui, panels, (min.X + max.X) / 2f, (min.Y + max.Y) / 2f);
 
@@ -262,7 +262,7 @@ public sealed partial class PanelsTests
         Press(gui, panels, Key.Enter);
 
         AddComponentChange added = Assert.IsType<AddComponentChange>(Assert.Single(changes));
-        Assert.Equal((2ul, "PointLight"), (added.Entity, added.Component));
+        Assert.Equal((2ul, "StreetLamp"), (added.Entity, added.Component));
     }
 
     /// <summary>

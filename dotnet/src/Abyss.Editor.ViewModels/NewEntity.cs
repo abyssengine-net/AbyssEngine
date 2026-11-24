@@ -248,8 +248,14 @@ public sealed class NewEntity
         ],
     };
 
+    /// <summary>
+    /// Bevy's <c>FogVolume</c>: a box of fog ten units across, its size its scale, as Bevy's box is a
+    /// unit across. Only a camera with Volumetric Fog draws it.
+    /// </summary>
+    public static NewEntity FogVolume { get; } = new("Fog Volume", Quaternion.Identity, "FogVolume", false) { _scale = new Vector3(10f) };
+
     /// <summary>What the Effects menu lists.</summary>
-    public static IReadOnlyList<NewEntity> Effects { get; } = [ParticleEmitter, ParticleEmitter2D, ParticlePlane, ParticleForceField, Trail, Trail2D, Line, Line2D];
+    public static IReadOnlyList<NewEntity> Effects { get; } = [ParticleEmitter, ParticleEmitter2D, ParticlePlane, ParticleForceField, Trail, Trail2D, Line, Line2D, FogVolume];
 
     /// <summary>What its component is written with, where it is not what the engine starts it as; none for most.</summary>
     private IReadOnlyList<SceneField>? _fields;
@@ -317,7 +323,7 @@ public sealed class NewEntity
         };
     }
 
-    /// <summary>How an instance is sized, where it is put in place of the entity a prefab was made of; one for anything else.</summary>
+    /// <summary>How it is sized: an instance as the entity a prefab was made of was, a Fog Volume by the box it fills; one for anything else.</summary>
     private Vector3 _scale = Vector3.One;
 
     /// <summary>The prefab an instance is of, by its path under the asset root and its identity; null for anything else.</summary>
@@ -435,7 +441,7 @@ public sealed class NewEntity
     {
         ArgumentException.ThrowIfNullOrEmpty(called);
 
-        List<SceneComponent> components = [new() { Name = "Transform", Fields = atTop ? Turned() : [] }];
+        List<SceneComponent> components = [new() { Name = "Transform", Fields = atTop ? [.. Turned(), .. Sized()] : Sized() }];
 
         if (Component is string component)
         {
@@ -615,6 +621,10 @@ public sealed class NewEntity
 
         return fields;
     }
+
+    /// <summary>How it is sized, where it is not as a load starts it: kept under a parent, as it is what it is made as.</summary>
+    private List<SceneField> Sized() =>
+        _scale == Vector3.One ? [] : [new SceneField("scale.x", [_scale.X]), new SceneField("scale.y", [_scale.Y]), new SceneField("scale.z", [_scale.Z])];
 
     private static float Degrees(float degrees) => degrees * MathF.PI / 180f;
 }

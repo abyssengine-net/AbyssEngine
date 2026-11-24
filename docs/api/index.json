@@ -490,6 +490,12 @@
           "summary": "A sky drawn from a cubemap behind everything a camera sees, where its clear color would show, and lighting what the camera sees: an image imported as a Cubemap, which World.LoadCubemap gives."
         },
         {
+          "page": "abyss.core.cameravolumetricfog",
+          "title": "CameraVolumetricFog",
+          "kind": "Record struct",
+          "summary": "Fog a 3D camera draws by marching rays through the air: it shows inside each FogVolume it sees, lit by the light all round and by each volumetric light, in shafts where it casts shadows."
+        },
+        {
           "page": "abyss.core.catalogentry",
           "title": "CatalogEntry",
           "kind": "Record",
@@ -1106,6 +1112,12 @@
           "title": "FogFalloff",
           "kind": "Enum",
           "summary": "How a camera's fog thickens with distance."
+        },
+        {
+          "page": "abyss.core.fogvolume",
+          "title": "FogVolume",
+          "kind": "Record struct",
+          "summary": "A box of fog a unit across, placed, turned and sized by its entity's transform, which a camera with CameraVolumetricFog draws."
         },
         {
           "page": "abyss.core.fontfiles",

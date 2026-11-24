@@ -136,6 +136,42 @@ fn the_scene_panel_is_lit_by_the_game_s_sky() {
     assert_eq!(lit(&mut world), None);
 }
 
+/// The fog of the game's camera drawn first, distance and volumetric, is drawn in the Scene panel
+/// while the switch is on, from a camera that draws fog and no sky too; followed as it changes; not
+/// in an orthographic view; and gone with the switch.
+#[test]
+fn the_scene_panel_draws_the_game_s_fog() {
+    let mut world = World::new();
+    let engine = engine(&mut world);
+    let game = camera(&mut world, 0);
+    let haze = bevy_pbr::DistanceFog { color: Color::srgb(0.6, 0.7, 0.8), ..Default::default() };
+    let thick = bevy_light::VolumetricFog { step_count: 32, ..Default::default() };
+    world.entity_mut(game).insert((haze.clone(), thick));
+    let fogged = |world: &mut World| {
+        world.run_system_once(follow).expect("it runs");
+        (
+            world.get::<bevy_pbr::DistanceFog>(engine).map(|fog| fog.color),
+            world.get::<bevy_light::VolumetricFog>(engine).map(|fog| fog.step_count),
+        )
+    };
+
+    assert_eq!(fogged(&mut world), (None, None), "not until the switch is on");
+    set_scene_sky(&mut world, true);
+    assert_eq!(fogged(&mut world), (Some(haze.color), Some(32)), "a camera with fog and no sky");
+
+    world.get_mut::<bevy_light::VolumetricFog>(game).unwrap().step_count = 96;
+    world.entity_mut(game).remove::<bevy_pbr::DistanceFog>();
+    assert_eq!(fogged(&mut world), (None, Some(96)), "followed as it changes");
+
+    world.entity_mut(engine).insert(Projection::Orthographic(OrthographicProjection::default_3d()));
+    assert_eq!(fogged(&mut world), (None, None), "not in an orthographic view");
+    world.entity_mut(engine).insert(Projection::Perspective(PerspectiveProjection::default()));
+    assert_eq!(fogged(&mut world), (None, Some(96)));
+
+    set_scene_sky(&mut world, false);
+    assert_eq!(fogged(&mut world), (None, None), "gone with the switch");
+}
+
 /// While the Scene panel's own lighting is off, the sky's light is left out of it, the sky still
 /// drawn; switched on again, the sky lights it again.
 #[test]

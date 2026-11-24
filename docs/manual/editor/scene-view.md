@@ -12,7 +12,7 @@ The Scene view shows your scene through the editor's own camera. You use it to s
 | **Local** / **Global** | X | Aligns the handle with the entity you selected last, or with the world. |
 | Magnet | | Snaps without holding Ctrl. See [Snapping](#snapping). |
 | **Grid** | | Shows a grid one unit apart. |
-| **Sky** | | Shows the game camera's sky. See [The sky](#the-sky). |
+| **Sky** | | Shows the game camera's sky and fog. See [The sky](#the-sky). |
 | **Lighting** | | Uses the scene's lights or the editor's. See [Lighting](#lighting). |
 | **Gizmos** | | Shows the icons of lights and cameras, the shapes of what you selected, and the lines your game draws. Turn it off to see the scene as the game shows it. The selection's handles stay. |
 | **Bones** | | Draws the bones of every skinned mesh. Click a bone to select its joint. |
@@ -95,7 +95,7 @@ Some selected components draw their shape with dots you can drag, such as a ligh
 
 ## The sky
 
-**Sky** is on by default. It draws the game camera's [Sky](../graphics/cameras.md#sky) or [Skybox](../graphics/cameras.md#skybox) behind the scene, and lights the scene with the Skybox as the game does.
+**Sky** is on by default. It draws the game camera's [Sky](../graphics/cameras.md#sky) or [Skybox](../graphics/cameras.md#skybox) behind the scene, and lights the scene with the Skybox as the game does. It also draws the camera's [Distance Fog](../graphics/cameras.md#distance-fog) and [Volumetric Fog](../graphics/cameras.md#volumetric-fog), in the perspective view only.
 
 ## Lighting
 

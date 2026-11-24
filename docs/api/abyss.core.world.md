@@ -4348,6 +4348,72 @@ Styles every document by the game's theme and lays them out for its reference re
 
 - `AbyssException`: The engine cannot read the theme's name, saying why; it keeps the one it had.
 
+### SetVolumetricFog
+
+```csharp
+public void SetVolumetricFog(ulong camera, CameraVolumetricFog? fog)
+```
+
+Gives a 3D camera of the game's volumetric fog as `fog` says, or takes it off for null. Writes nothing where it has that fog already, so it may be asked every frame. A game built for WebGL2 draws none.
+
+**Parameters**
+
+- `camera`
+- `fog`
+
+**Exceptions**
+
+- `AbyssException`: `AbyssStatus.InvalidFog` for an entity that is no 3D camera, or a fog with a step count of 0 or past [`CameraVolumetricFog.MostSteps`](abyss.core.cameravolumetricfog.md#moststeps), an ambient intensity or jitter below 0, or a number that is not one.
+
+### VolumetricFogOf
+
+```csharp
+public CameraVolumetricFog? VolumetricFogOf(ulong camera)
+```
+
+A 3D camera's volumetric fog; null where it has none.
+
+**Parameters**
+
+- `camera`
+
+**Exceptions**
+
+- `AbyssException`: `AbyssStatus.InvalidFog` for an entity that is no 3D camera.
+
+### SetFogVolume
+
+```csharp
+public void SetFogVolume(ulong entity, FogVolume? volume)
+```
+
+Makes an entity a box of fog as `volume` says, or takes its fog away for null. A density texture its Rust gave it stays. Writes nothing where it is that fog already, so it may be asked every frame: fog thickening as a storm comes, say.
+
+**Parameters**
+
+- `entity`
+- `volume`
+
+**Exceptions**
+
+- `AbyssException`: `AbyssStatus.EntityNotFound` for an entity that is not there, and `AbyssStatus.InvalidFog` for a density or light intensity below 0, an absorption or scattering outside 0 to 1, an asymmetry not between -1 and 1, or a number that is not one.
+
+### FogVolumeOf
+
+```csharp
+public FogVolume? FogVolumeOf(ulong entity)
+```
+
+An entity's box of fog; null where it is none.
+
+**Parameters**
+
+- `entity`
+
+**Exceptions**
+
+- `AbyssException`: `AbyssStatus.EntityNotFound` for an entity that is not there.
+
 ### SpawnWindow
 
 ```csharp

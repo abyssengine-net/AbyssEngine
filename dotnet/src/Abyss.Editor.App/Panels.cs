@@ -3453,6 +3453,7 @@ internal sealed partial class Panels
         : what == NewEntity.Line || what == NewEntity.Line2D ? Icons.LineSegments
         : what == NewEntity.Tilemap ? Icons.GridNine
         : what == NewEntity.ParticleForceField ? Icons.Hurricane
+        : what == NewEntity.FogVolume ? Icons.CloudFog
         : what == NewEntity.UiDocument ? Icons.AppWindow
         : what == NewEntity.UiPanel ? Icons.Monitor
         : what == NewEntity.DirectionalLight ? Icons.Sun

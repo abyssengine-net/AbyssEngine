@@ -189,6 +189,25 @@ fn the_2d_camera_is_spawned_as_the_3d_ones_twin() {
     ));
 }
 
+/// The twin copies the 3D camera's picture into its samples only while the 3D camera draws
+/// volumetric fog, which Bevy draws after the samples are resolved; without fog it copies nothing.
+#[test]
+fn the_2d_camera_keeps_the_3d_ones_fog() {
+    let (mut world, camera, flat) = world_with_twins(Vec3::ZERO);
+    let mut frame = Schedule::default();
+    frame.add_systems(follow);
+    let writeback = |world: &World| world.get::<Camera>(flat).unwrap().msaa_writeback;
+
+    frame.run(&mut world);
+    assert_eq!(writeback(&world), bevy_camera::MsaaWriteback::Off);
+    world.entity_mut(camera).insert(bevy_light::VolumetricFog::default());
+    frame.run(&mut world);
+    assert_eq!(writeback(&world), bevy_camera::MsaaWriteback::Auto);
+    world.entity_mut(camera).remove::<bevy_light::VolumetricFog>();
+    frame.run(&mut world);
+    assert_eq!(writeback(&world), bevy_camera::MsaaWriteback::Off);
+}
+
 /// Moved, projected, confined, aimed, switched off and seeing other layers, the 3D camera's twin is
 /// all of those at the next frame; and asked again with nothing changed, it is written nothing.
 #[test]

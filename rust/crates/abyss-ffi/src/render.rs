@@ -351,6 +351,106 @@ pub unsafe extern "C" fn abyss_camera_fog(
     })
 }
 
+/// Gives a 3D camera of the game's volumetric fog as `fog` says, or takes it off where `fog` is
+/// null; see `abyss_core::volumetric::set_volumetric_fog`.
+///
+/// # Safety
+///
+/// See [`abyss_world_create`]; `fog` must be null or valid for reading an
+/// `abyss_core::volumetric::CameraVolumetricFog`.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn abyss_camera_set_volumetric_fog(
+    world: *mut AbyssWorldHandle,
+    camera: u64,
+    fog: *const abyss_core::volumetric::CameraVolumetricFog,
+) -> i32 {
+    guard(|| {
+        // SAFETY: forwarded to the caller's obligations.
+        let handle = unsafe { world_mut(world) }?;
+        // SAFETY: the caller guarantees `fog` is null or valid for a read.
+        let fog = unsafe { fog.as_ref() };
+
+        handle.world.set_volumetric_fog_of(camera, fog)
+    })
+}
+
+/// A 3D camera's volumetric fog: its fog to `out_fog` and 1 to `out_fogged` where it has one, 0
+/// where it has none; see `abyss_core::volumetric::volumetric_fog_of`.
+///
+/// # Safety
+///
+/// See [`abyss_world_create`]; `out_fog` must be valid for writing an
+/// `abyss_core::volumetric::CameraVolumetricFog`, and `out_fogged` a `u32`.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn abyss_camera_volumetric_fog(
+    world: *mut AbyssWorldHandle,
+    camera: u64,
+    out_fog: *mut abyss_core::volumetric::CameraVolumetricFog,
+    out_fogged: *mut u32,
+) -> i32 {
+    guard(|| {
+        // SAFETY: forwarded to the caller's obligations.
+        let handle = unsafe { world_mut(world) }?;
+        let fog = handle.world.volumetric_fog_of(camera)?;
+
+        // SAFETY: forwarded to the caller's obligations on the out pointers.
+        unsafe {
+            write_out(out_fog, fog.unwrap_or_default(), "out_fog")?;
+            write_out(out_fogged, u32::from(fog.is_some()), "out_fogged")
+        }
+    })
+}
+
+/// Makes an entity of the game's a box of fog as `volume` says, or takes its fog away where
+/// `volume` is null; see `abyss_core::volumetric::set_fog_volume`.
+///
+/// # Safety
+///
+/// See [`abyss_world_create`]; `volume` must be null or valid for reading an
+/// `abyss_core::volumetric::FogVolumeSettings`.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn abyss_fog_volume_set(
+    world: *mut AbyssWorldHandle,
+    entity: u64,
+    volume: *const abyss_core::volumetric::FogVolumeSettings,
+) -> i32 {
+    guard(|| {
+        // SAFETY: forwarded to the caller's obligations.
+        let handle = unsafe { world_mut(world) }?;
+        // SAFETY: the caller guarantees `volume` is null or valid for a read.
+        let volume = unsafe { volume.as_ref() };
+
+        handle.world.set_fog_volume_of(entity, volume)
+    })
+}
+
+/// An entity's box of fog: its fog to `out_volume` and 1 to `out_is` where it is one, 0 where it is
+/// not; see `abyss_core::volumetric::fog_volume_of`.
+///
+/// # Safety
+///
+/// See [`abyss_world_create`]; `out_volume` must be valid for writing an
+/// `abyss_core::volumetric::FogVolumeSettings`, and `out_is` a `u32`.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn abyss_fog_volume(
+    world: *mut AbyssWorldHandle,
+    entity: u64,
+    out_volume: *mut abyss_core::volumetric::FogVolumeSettings,
+    out_is: *mut u32,
+) -> i32 {
+    guard(|| {
+        // SAFETY: forwarded to the caller's obligations.
+        let handle = unsafe { world_mut(world) }?;
+        let volume = handle.world.fog_volume_of(entity)?;
+
+        // SAFETY: forwarded to the caller's obligations on the out pointers.
+        unsafe {
+            write_out(out_volume, volume.unwrap_or_default(), "out_volume")?;
+            write_out(out_is, u32::from(volume.is_some()), "out_is")
+        }
+    })
+}
+
 /// Gives a camera of the game's the sky `sky` says — `camera` an entity with a projection — or
 /// takes its sky away where `sky` is null; see `abyss_core::sky::set_sky`.
 ///
