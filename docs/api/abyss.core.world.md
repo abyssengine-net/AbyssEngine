@@ -5115,7 +5115,7 @@ Says what a new value of a component declared from C\# starts as: `start`, from 
 public IReadOnlyList<string> CurveFields()
 ```
 
-The fields a clip's curve can write, each `Component.Field`: every number and flag of a component declared from C\# with a field table — the newest registration of each name, an animation event's struct and a project's settings left out — in the order of their names.
+The fields a clip's curve can write, each `Component.Field`: every number and flag of a component declared from C\# with a field table — the newest registration of each name, an animation event's struct and a project's settings left out — in the order of their names. A turn's four numbers are not among them ([`FieldHint.Turn`](abyss.core.fieldhint.md#turn)): a number of a quaternion keyed alone is no turn.
 
 ### HintsOf
 

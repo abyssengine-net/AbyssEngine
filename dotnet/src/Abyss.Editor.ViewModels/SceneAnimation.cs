@@ -60,6 +60,57 @@ public static class SceneAnimation
     internal static IReadOnlyList<UiProperty> Grouped { get; } = [.. UiAnimation.All, .. All];
 
     /// <summary>
+    /// Fields grouped as Add Property and the dopesheet show a game's own: a vector's axes — a run of
+    /// <c>.X</c>, <c>.Y</c>, and on to <c>.W</c>, after one name, <c>Acme.Game.Stride.Velocity</c> —
+    /// as one, by that name; any other field alone, by its own. In the order the fields come.
+    /// </summary>
+    internal static IReadOnlyList<(string Name, IReadOnlyList<string> Fields)> Vectors(IReadOnlyList<string> fields)
+    {
+        ArgumentNullException.ThrowIfNull(fields);
+        string[] axes = ["X", "Y", "Z", "W"];
+        List<(string, IReadOnlyList<string>)> grouped = [];
+        HashSet<string> taken = new(StringComparer.Ordinal);
+        foreach (string field in fields)
+        {
+            if (taken.Contains(field))
+            {
+                continue;
+            }
+
+            int dot = field.LastIndexOf('.');
+            string last = dot > 0 ? field[(dot + 1)..] : string.Empty;
+            if (last is "X" or "x")
+            {
+                string stem = field[..dot];
+                bool upper = last == "X";
+                List<string> run = [field];
+                for (int axis = 1; axis < axes.Length; axis++)
+                {
+                    string next = $"{stem}.{(upper ? axes[axis] : axes[axis].ToLowerInvariant())}";
+                    if (!fields.Contains(next, StringComparer.Ordinal) || taken.Contains(next))
+                    {
+                        break;
+                    }
+
+                    run.Add(next);
+                }
+
+                if (run.Count >= 2)
+                {
+                    grouped.Add((stem, run));
+                    taken.UnionWith(run);
+                    continue;
+                }
+            }
+
+            grouped.Add((field, [field]));
+            taken.Add(field);
+        }
+
+        return grouped;
+    }
+
+    /// <summary>
     /// The curves that write the color an enum of a scene object's component holds, a channel each —
     /// a sprite's four, a light's three — or null for an enum that is no color a clip animates.
     /// </summary>
@@ -91,8 +142,9 @@ public static class SceneAnimation
     /// A scene object's component as a clip shows it at a time: each number a curve of
     /// <paramref name="values"/> writes — <c>PointLight.intensity</c>, a game's <c>Footing.Plant</c> —
     /// given the curve's value, a flag on from 0.5 and a whole number rounded as the engine writes
-    /// them, and a color the channels its curves write, in sRGB; each so given named,
-    /// <c>PointLight/intensity</c>, for the Inspector to tint. A transform is shown by its pose.
+    /// them, and a color the channels its curves write, in sRGB; each so given named by the row it is
+    /// shown on, <c>PointLight/intensity</c>, a vector's axis by its vector's, <c>Footing/Drift</c>,
+    /// for the Inspector to tint. A transform is shown by its pose.
     /// </summary>
     /// <param name="component">The component as the capture read it.</param>
     /// <param name="values">Each curve's value at the time, by the field it writes.</param>
@@ -140,7 +192,14 @@ public static class SceneAnimation
                 _ => FieldValue.Whole((long)Math.Round(written)),
             };
             numbers[at] = field with { Values = [shown] };
-            animated.Add($"{name}/{field.Name}");
+
+            // Marked by the row it is shown on: a vector's axis, Drift.X, by its vector's, Drift.
+            int dot = field.Name.LastIndexOf('.');
+            string row = $"{name}/{(dot > 0 ? field.Name[..dot] : field.Name)}";
+            if (!animated.Contains(row))
+            {
+                animated.Add(row);
+            }
         }
 
         return animated.Count == 0 ? (component, animated) : (component with { Choices = choices, Fields = numbers }, animated);

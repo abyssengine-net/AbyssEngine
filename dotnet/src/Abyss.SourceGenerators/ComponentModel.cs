@@ -81,8 +81,10 @@ internal readonly struct DescribedHint : IEquatable<DescribedHint>
         bool entity = false,
         string? fileKind = null,
         (bool Alpha, bool Hdr)? color = null,
-        bool localized = false)
+        bool localized = false,
+        bool turn = false)
     {
+        Turn = turn;
         Localized = localized;
         Color = color;
         FileKind = fileKind;
@@ -147,12 +149,15 @@ internal readonly struct DescribedHint : IEquatable<DescribedHint>
     /// <summary>Whether the field is a <c>LocalizedString</c>, shown as a slot a string of the game's is picked in.</summary>
     internal bool Localized { get; }
 
+    /// <summary>Whether the field is a <c>Quaternion</c>, shown and animated as a turn.</summary>
+    internal bool Turn { get; }
+
     public bool Equals(DescribedHint other) =>
         Name == other.Name && Range == other.Range && Tooltip == other.Tooltip && Hidden == other.Hidden
         && FormerNames.SequenceEqual(other.FormerNames) && Asset == other.Asset
         && Choices.SequenceEqual(other.Choices) && Flags == other.Flags && List == other.List
         && LayerMask == other.LayerMask && LayerMatrix == other.LayerMatrix && Text == other.Text && DataType == other.DataType && Entity == other.Entity && FileKind == other.FileKind
-        && Color == other.Color && Localized == other.Localized;
+        && Color == other.Color && Localized == other.Localized && Turn == other.Turn;
 
     public override bool Equals(object? obj) => obj is DescribedHint other && Equals(other);
 

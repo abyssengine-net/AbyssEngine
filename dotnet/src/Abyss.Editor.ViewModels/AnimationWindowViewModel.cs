@@ -210,14 +210,22 @@ public sealed class AnimationWindowViewModel : ObservableObject, IClipLanes
         {
             choices.AddRange(PropertiesOf(animated).Select(property => new PropertyChoice(animated, property.Name, property.Component, property, null, null)));
 
-            // A game's own field: on the Animator's object, of a component it carries, named after it.
+            // A game's own field: on the Animator's object, of a component it carries, named after it; a
+            // vector's axes as one, as a place's are (SceneAnimation.Vectors).
             if (animated.Path.Length == 0)
             {
-                foreach (string field in fields)
+                IEnumerable<IGrouping<string, string>> owned = fields
+                    .Select(field => (Field: field, Component: animated.Carries.Where(component => field.StartsWith(component + ".", StringComparison.Ordinal)).MaxBy(component => component.Length)))
+                    .Where(each => each.Component is not null)
+                    .GroupBy(each => each.Component!, each => each.Field, StringComparer.Ordinal);
+                foreach (IGrouping<string, string> component in owned)
                 {
-                    if (animated.Carries.Where(component => field.StartsWith(component + ".", StringComparison.Ordinal)).MaxBy(component => component.Length) is { } component)
+                    foreach ((string name, IReadOnlyList<string> parts) in SceneAnimation.Vectors([.. component]))
                     {
-                        choices.Add(new PropertyChoice(animated, field[(component.Length + 1)..], component, null, field, null));
+                        string named = name[(component.Key.Length + 1)..];
+                        choices.Add(parts.Count == 1
+                            ? new PropertyChoice(animated, named, component.Key, null, parts[0], null)
+                            : new PropertyChoice(animated, named, component.Key, new UiProperty(named, component.Key, parts), null, null));
                     }
                 }
             }

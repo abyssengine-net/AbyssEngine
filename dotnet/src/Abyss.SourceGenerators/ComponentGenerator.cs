@@ -628,6 +628,9 @@ public sealed class ComponentGenerator : IIncrementalGenerator
         ImmutableArray<string>.Builder former = ImmutableArray.CreateBuilder<string>();
         (bool Alpha, bool Hdr)? color = null;
 
+        // A quaternion flattened to its four numbers is a turn, shown as angles and animated whole.
+        bool turn = kind is null && field.Type.ToDisplayString() == "System.Numerics.Quaternion";
+
         // An old name is the field's own, not a path; the table names it under the struct it is in,
         // by the struct's name now, so a struct renamed too is found by its own attribute first.
         int dot = name.LastIndexOf('.');
@@ -695,9 +698,9 @@ public sealed class ComponentGenerator : IIncrementalGenerator
             tooltip = null;
         }
 
-        if (range is not null || tooltip is not null || hidden || former.Count > 0 || asset is not null || !choices.IsDefaultOrEmpty || flags || list > 0 || layerMask || layerMatrix || text || entity || localized || color is not null)
+        if (range is not null || tooltip is not null || hidden || former.Count > 0 || asset is not null || !choices.IsDefaultOrEmpty || flags || list > 0 || layerMask || layerMatrix || text || entity || localized || color is not null || turn)
         {
-            hints.Add(new DescribedHint(name, range, tooltip, hidden, former.ToImmutable(), asset, choices, flags, list, layerMask, layerMatrix, text, dataType, entity, fileKind, color, localized));
+            hints.Add(new DescribedHint(name, range, tooltip, hidden, former.ToImmutable(), asset, choices, flags, list, layerMask, layerMatrix, text, dataType, entity, fileKind, color, localized, turn));
         }
     }
 
@@ -1047,6 +1050,11 @@ public sealed class ComponentGenerator : IIncrementalGenerator
             if (hint.Color is { } usage)
             {
                 said.Add($"Color = new global::Abyss.Core.FieldColor({(usage.Alpha ? "true" : "false")}, {(usage.Hdr ? "true" : "false")})");
+            }
+
+            if (hint.Turn)
+            {
+                said.Add("Turn = true");
             }
 
             writer.Line($"new({Quote(hint.Name)}) {{ {string.Join(", ", said)} }},");

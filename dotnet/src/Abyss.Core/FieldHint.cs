@@ -47,6 +47,12 @@ public sealed record FieldHint(string Field)
     public FieldColor? Color { get; init; }
 
     /// <summary>
+    /// Whether the field is a turn — a <c>System.Numerics.Quaternion</c>, its four numbers X, Y, Z
+    /// and W — shown as its angles in degrees and animated as a turn, never a number of it alone.
+    /// </summary>
+    public bool Turn { get; init; }
+
+    /// <summary>
     /// What kind of asset the field names, for a reference to one — a <see cref="PrefabRef"/>, or a
     /// Rust field of two numbers that says <c>@AssetRef("audio")</c> — shown as a slot a file is
     /// dropped on; <see cref="FieldAsset.None"/> for a field that is no reference.

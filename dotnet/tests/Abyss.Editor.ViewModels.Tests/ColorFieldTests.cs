@@ -256,6 +256,65 @@ public sealed class ColorFieldTests
     }
 
     /// <summary>
+    /// A C# component's Quaternion, a turn, is three angles in degrees as a transform's rotation is:
+    /// 90 about Y read from its four numbers, following what the world says; an angle typed is its four
+    /// numbers written as one change. A Vector4 beside it is its numbers.
+    /// </summary>
+    [Fact]
+    public void ACSharpQuaternionIsItsAngles()
+    {
+        float half = MathF.Sqrt(0.5f);
+        ComponentSnapshot aim = Snapshots.Described(
+            9,
+            "Aim",
+            32,
+            [
+                Snapshots.Field("Turn.X", 0, 0),
+                Snapshots.Field("Turn.Y", 4, half),
+                Snapshots.Field("Turn.Z", 8, 0),
+                Snapshots.Field("Turn.W", 12, half),
+                Snapshots.Field("Box.X", 16, 1),
+                Snapshots.Field("Box.Y", 20, 2),
+                Snapshots.Field("Box.Z", 24, 3),
+                Snapshots.Field("Box.W", 28, 4),
+            ]) with
+        {
+            Hints = [new FieldHint("Turn") { Turn = true }],
+        };
+        InspectorViewModel inspector = Inspecting(1, aim);
+        List<string> titles = [];
+        List<FieldEdit> edits = [];
+        inspector.Changed += change =>
+        {
+            titles.Add(change is FieldsChange many ? many.Name : change.GetType().Name);
+            edits.AddRange(change is FieldsChange fields ? fields.After : []);
+        };
+
+        ComponentViewModel shown = inspector.Components.Single();
+        AnglesRow turn = shown.Fields.Single(field => field.Name == "Turn").Angles!;
+        Assert.Null(shown.Fields.Single(field => field.Name == "Box").Angles);
+        Assert.Equal((0d, 90d, 0d), (Math.Round(turn[0], 2), Math.Round(turn[1], 2), Math.Round(turn[2], 2)));
+
+        // What the world says it holds now, the angles show: none.
+        inspector.Apply(Snapshots.Of(2, [Snapshots.Entity(1)], selected: Entity, components: [aim with
+        {
+            Fields = [.. aim.Fields.Select(field => field.Name switch
+            {
+                "Turn.Y" => Snapshots.Field("Turn.Y", 4, 0),
+                "Turn.W" => Snapshots.Field("Turn.W", 12, 1),
+                _ => field,
+            })],
+        }]));
+        Assert.Equal(0d, Math.Round(turn[1], 2));
+
+        turn.Set(0, 90);
+        Assert.Equal(["Aim.Turn"], titles);
+        Assert.Equal([0, 4, 8, 12], edits.Select(edit => edit.Offset));
+        double[] wanted = [half, 0, 0, half];
+        Assert.All(edits.Zip(wanted), each => Assert.Equal(each.Second, each.First.Value.Number, 5));
+    }
+
+    /// <summary>
     /// A surface's base color is a swatch with its alpha, and its emission an HDR one with none; a
     /// color picked is one description with all four channels, kept linear.
     /// </summary>

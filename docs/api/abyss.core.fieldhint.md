@@ -86,6 +86,14 @@ public FieldColor? Color { get; init; }
 
 How the color it holds is shown, from a Rust field's `@ColorUsage`; null where it says nothing.
 
+### Turn
+
+```csharp
+public bool Turn { get; init; }
+```
+
+Whether the field is a turn — a `System.Numerics.Quaternion`, its four numbers X, Y, Z and W — shown as its angles in degrees and animated as a turn, never a number of it alone.
+
 ### Asset
 
 ```csharp

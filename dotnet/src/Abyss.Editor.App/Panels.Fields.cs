@@ -60,11 +60,13 @@ internal sealed partial class Panels
     /// quaternion that went through an <c>f32</c> is 29.999998 and means 30. What is typed is kept
     /// as typed, to the precision it was typed; only the display rounds.
     /// </remarks>
-    private static unsafe void DrawAngles(AnglesRow row)
+    private static unsafe void DrawAngles(AnglesRow row, string? label = null)
     {
+        bool animated = row.Animated;
+        float from = Animated(animated);
         ImGui.PushID(row.Label);
 
-        float width = Named(row.Label, null, code: row.Code);
+        float width = Named(label ?? row.Label, null, code: row.Code);
         Copies(row);
         float spacing = ImGui.GetStyle().ItemInnerSpacing.X;
         float each = (width - (spacing * 2f)) / 3f;
@@ -98,6 +100,7 @@ internal sealed partial class Panels
 
         row.Editing = active;
         ImGui.PopID();
+        Animated(animated, from);
     }
 
     /// <summary>
@@ -2155,6 +2158,13 @@ internal sealed partial class Panels
             float started = Animated(tinted);
             DrawColor(color, label);
             Animated(tinted, started);
+            return;
+        }
+
+        // A C# quaternion is three angles in the Normal view, as a transform's rotation is, tinted as one.
+        if (!raw && field.Angles is { } angles)
+        {
+            DrawAngles(angles, label);
             return;
         }
 

@@ -939,6 +939,7 @@ public sealed class AnimationWindowTests : IDisposable
         AnglesRow Rotation() => editor.Inspector.Sections.SelectMany(section => section.Rows ?? []).OfType<AnglesRow>().Single();
         Assert.Equal(45d, Rotation()[1], 2);
         Assert.Contains("Transform/rotation", editor.Inspector.Animated);
+        Assert.True(Rotation().Animated);
         Assert.DoesNotContain("Transform/translation", editor.Inspector.Animated);
 
         // Typed: keyed between the keys at the angle typed, the object's own turn untouched.
@@ -1133,6 +1134,54 @@ public sealed class AnimationWindowTests : IDisposable
         Assert.Contains(window.Document!.Curves, curve => curve.Field == "Acme.Game.Stride.Speed");
     }
 
+    /// <summary>
+    /// A game's vector is one property in Add Property, its axes keyed together and grouped in the
+    /// dopesheet under its name, as a place's are; a turn's four numbers are not offered one by one.
+    /// </summary>
+    [Fact]
+    public void AGamesVectorIsOnePropertyAndATurnsNumbersAreNotOffered()
+    {
+        (EditorViewModel editor, World world, _, ulong sprite) = Animated();
+        ComponentType<Gait> gait = world.RegisterComponent<Gait>(
+            [
+                new ComponentFieldSpec("Speed", 0, FieldKind.F32, 1),
+                new ComponentFieldSpec("Drift.X", 4, FieldKind.F32, 1),
+                new ComponentFieldSpec("Drift.Y", 8, FieldKind.F32, 1),
+                new ComponentFieldSpec("Drift.Z", 12, FieldKind.F32, 1),
+                new ComponentFieldSpec("Aim.X", 16, FieldKind.F32, 1),
+                new ComponentFieldSpec("Aim.Y", 20, FieldKind.F32, 1),
+                new ComponentFieldSpec("Aim.Z", 24, FieldKind.F32, 1),
+                new ComponentFieldSpec("Aim.W", 28, FieldKind.F32, 1),
+            ],
+            [new FieldHint("Aim") { Turn = true }],
+            "Acme.Game.Gait");
+        Assert.True(world.AddComponent(sprite, gait.Id));
+        Assert.DoesNotContain(world.CurveFields(), field => field.StartsWith("Acme.Game.Gait.Aim", StringComparison.Ordinal));
+        Show(editor);
+        Show(editor);
+
+        AnimationWindowViewModel window = editor.AnimationWindow;
+        IReadOnlyList<PropertyChoice> choices = window.PropertyChoices();
+        PropertyChoice drift = Assert.Single(choices, choice => choice.Component == "Acme.Game.Gait" && choice.Name == "Drift");
+        Assert.Equal(["Acme.Game.Gait.Drift.X", "Acme.Game.Gait.Drift.Y", "Acme.Game.Gait.Drift.Z"], drift.Property!.Fields);
+        Assert.Contains(choices, choice => choice.Component == "Acme.Game.Gait" && choice.Name == "Speed" && choice.Field == "Acme.Game.Gait.Speed");
+        Assert.DoesNotContain(choices, choice => choice.Component == "Acme.Game.Gait" && choice.Name.StartsWith("Aim", StringComparison.Ordinal));
+        Assert.DoesNotContain(choices, choice => choice.Name.StartsWith("Drift.", StringComparison.Ordinal));
+
+        window.Add(drift);
+        Assert.Equal(3, window.Document!.Curves.Count(curve => curve.Field.StartsWith("Acme.Game.Gait.Drift.", StringComparison.Ordinal)));
+        SheetRow row = Assert.Single(window.Rows, row => row.Label == "Drift");
+        Assert.True(row.Foldable);
+        Assert.Equal(3, row.Curves.Count);
+
+        // Drawn at the playhead: the Inspector's Drift row tinted as the clip's, marked by its own name.
+        window.Tick(0f, shown: true);
+        Show(editor);
+        Show(editor);
+        Assert.Contains("Acme.Game.Gait/Drift", editor.Inspector.Animated);
+        Assert.True(Assert.Single(editor.Inspector.Components, component => component.Name == "Acme.Game.Gait").Fields.Single(field => field.Name == "Drift").Animated);
+    }
+
     private static GlobalTransform Drawn(World world, ulong entity) => Read<GlobalTransform>(world, entity, world.GlobalTransform().Id);
 
     private static T Read<T>(World world, ulong entity, ComponentId component)
@@ -1321,4 +1370,17 @@ public struct Hatch
 {
     /// <summary>How far open, from 0 to 1.</summary>
     public float Open;
+}
+
+/// <summary>A game's component with a vector and a turn: how fast it goes, which way it drifts and where it aims.</summary>
+public struct Gait
+{
+    /// <summary>How fast it goes.</summary>
+    public float Speed;
+
+    /// <summary>Which way it drifts.</summary>
+    public Vector3 Drift;
+
+    /// <summary>Where it aims.</summary>
+    public Quaternion Aim;
 }

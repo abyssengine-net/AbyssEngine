@@ -473,6 +473,35 @@ public sealed class ComponentGeneratorTests
     }
 
     /// <summary>
+    /// A <c>Quaternion</c>'s hint says it is a turn, its four numbers flattened as any struct's are,
+    /// with its tooltip beside; a Vector4 of the same four numbers says nothing.
+    /// </summary>
+    [Fact]
+    public void AQuaternionIsHintedATurn()
+    {
+        (ImmutableArray<Diagnostic> diagnostics, string source) = Run("""
+            using System.Numerics;
+            using Abyss.Core;
+
+            namespace Game;
+
+            [AbyssComponent]
+            public partial struct Aimed
+            {
+                public Quaternion Aim;
+                [Tooltip("Where the head looks.")] public Quaternion Look;
+                public Vector4 Box;
+            }
+            """);
+
+        Assert.Empty(diagnostics);
+        Assert.Contains("new(\"Aim\") { Turn = true },", source);
+        Assert.Contains("new(\"Look\") { Tooltip = \"Where the head looks.\", Turn = true },", source);
+        Assert.Contains("\"Aim.W\"", source);
+        Assert.DoesNotContain("new(\"Box\")", source);
+    }
+
+    /// <summary>
     /// A <c>SharedText</c> is a text field, in a component and in a list's item; a range on one is
     /// reported and left out, as on any field that is no number.
     /// </summary>

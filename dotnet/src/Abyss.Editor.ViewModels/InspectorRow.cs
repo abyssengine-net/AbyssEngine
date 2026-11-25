@@ -325,6 +325,9 @@ public sealed class AnglesRow : InspectorRow, ICopyable
     /// <summary>The angle about one axis, in degrees: 0 for X, 1 for Y, 2 for Z.</summary>
     public double this[int axis] => _shown[axis];
 
+    /// <summary>Whether the Animation window's clip shows it at the playhead, in place of the entity's own.</summary>
+    public bool Animated => _field.Animated;
+
     /// <summary>Whether somebody is dragging or typing one of the angles; set by the panel.</summary>
     /// <remarks>Leaving puts back whatever the world said meanwhile.</remarks>
     public bool Editing

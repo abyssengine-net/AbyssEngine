@@ -417,6 +417,13 @@ public sealed class ComponentViewModel : ObservableObject, IFieldOwner
     private static string RowOf(FieldSnapshot field) =>
         field.Values.Count == 1 && field.Kind != FieldKind.Text ? Split(field.Name).Row : field.Name;
 
+    /// <summary>
+    /// A C# quaternion's row as three angles in degrees, its numbers labeled X, Y, Z and W, where the
+    /// Inspector shows the component; null elsewhere, which shows the numbers. See <see cref="FieldViewModel.Angles"/>.
+    /// </summary>
+    internal AnglesRow? AnglesOf(FieldViewModel field, FieldValueViewModel[] quaternion) =>
+        _inspector is InspectorViewModel inspector ? new(field.Name, inspector, this, field, quaternion) : null;
+
     private static (string Row, string Label) Split(string name)
     {
         int dot = name.LastIndexOf('.');
@@ -518,6 +525,7 @@ public sealed class ComponentViewModel : ObservableObject, IFieldOwner
         string? fileKind = null;
         FieldColor? color = null;
         bool localized = false;
+        bool turn = false;
         foreach (FieldHint hint in hints)
         {
             if (hint.Field == name)
@@ -536,10 +544,11 @@ public sealed class ComponentViewModel : ObservableObject, IFieldOwner
                 fileKind = hint.FileKind;
                 color = hint.Color;
                 localized = hint.Localized;
+                turn = hint.Turn;
             }
         }
 
-        var created = new FieldViewModel(this, name, tooltip, IsComputedField(name), asset, bus, layer, choices, flags, mask, matrix, text, dataType, entity, fileKind, color, localized);
+        var created = new FieldViewModel(this, name, tooltip, IsComputedField(name), asset, bus, layer, choices, flags, mask, matrix, text, dataType, entity, fileKind, color, localized, turn);
         _byName[name] = created;
         _fields.Add(created);
         return created;

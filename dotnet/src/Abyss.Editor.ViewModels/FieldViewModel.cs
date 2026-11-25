@@ -454,9 +454,11 @@ public sealed class FieldViewModel : ICopyable
     private readonly List<FieldValueViewModel> _shown = [];
     private readonly Dictionary<string, FieldValueViewModel> _byLabel = [];
     private ColorViewModel? _color;
+    private AnglesRow? _angles;
 
-    internal FieldViewModel(IFieldOwner owner, string name, string? tooltip = null, bool computed = false, FieldAsset asset = FieldAsset.None, bool bus = false, bool layer = false, IReadOnlyList<FieldChoice>? choices = null, bool flags = false, bool layerMask = false, bool layerMatrix = false, bool text = false, string? dataType = null, bool entity = false, string? fileKind = null, FieldColor? color = null, bool localized = false)
+    internal FieldViewModel(IFieldOwner owner, string name, string? tooltip = null, bool computed = false, FieldAsset asset = FieldAsset.None, bool bus = false, bool layer = false, IReadOnlyList<FieldChoice>? choices = null, bool flags = false, bool layerMask = false, bool layerMatrix = false, bool text = false, string? dataType = null, bool entity = false, string? fileKind = null, FieldColor? color = null, bool localized = false, bool turn = false)
     {
+        IsTurn = turn;
         NamesString = localized;
         ColorUsage = color;
         NamesEntity = entity;
@@ -497,6 +499,32 @@ public sealed class FieldViewModel : ICopyable
 
     /// <summary>How a <c>[ColorUsage]</c> row's color is shown — a C# component's Vector3 or Vector4 — or null for any other row.</summary>
     public FieldColor? ColorUsage { get; }
+
+    /// <summary>Whether the row is a turn: a C# component's <c>Quaternion</c>, shown as <see cref="Angles"/>.</summary>
+    public bool IsTurn { get; }
+
+    /// <summary>
+    /// For a turn of four numbers labeled X, Y, Z and W, the row as three angles in degrees, which the
+    /// Inspector shows in place of the numbers, as a transform's rotation is; null for any other row.
+    /// </summary>
+    public AnglesRow? Angles
+    {
+        get
+        {
+            if (_angles is not null || !IsTurn || _owner is not ComponentViewModel component || _values.Count != 4 || _values.Any(value => value.Kind != FieldKind.F32))
+            {
+                return _angles;
+            }
+
+            FieldValueViewModel? Part(string axis) => _values.FirstOrDefault(value => string.Equals(value.Label, axis, StringComparison.OrdinalIgnoreCase));
+            if (Part("x") is { } x && Part("y") is { } y && Part("z") is { } z && Part("w") is { } w)
+            {
+                _angles = component.AnglesOf(this, [x, y, z, w]);
+            }
+
+            return _angles;
+        }
+    }
 
     /// <summary>
     /// For a <c>[ColorUsage]</c> row of three or four numbers, the color they hold as one swatch and
@@ -1099,6 +1127,7 @@ public sealed class FieldViewModel : ICopyable
         }
 
         Recolor();
+        _angles?.Compare([.. peers.Select(peer => peer.Angles).OfType<AnglesRow>()]);
     }
 
     /// <summary>Adds a value if the row has not seen it, or brings the existing one up to date.</summary>
@@ -1120,6 +1149,7 @@ public sealed class FieldViewModel : ICopyable
 
         existing.Push(value);
         Recolor();
+        _angles?.Refresh();
         return true;
     }
 

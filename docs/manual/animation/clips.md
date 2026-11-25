@@ -63,7 +63,7 @@ Click **Add Property** to animate a value of the Animator's entity or an entity 
 
 - its **Position**, **Rotation** and **Scale**
 - a sprite's **Color**, and a light's color, intensity and range
-- a number or flag of your C# components on the Animator's entity
+- a number, flag or vector of your C# components on the Animator's entity, a vector's axes as one
 - a blend shape of a mesh under it (see [Keying blend shapes](../graphics/blend-shapes.md#keying-blend-shapes))
 
 The value is keyed at the playhead as it is now. Change it in its row at other moments to add keys.

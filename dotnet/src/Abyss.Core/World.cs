@@ -582,7 +582,9 @@ public sealed unsafe partial class World : IDisposable
     /// <summary>
     /// The fields a clip's curve can write, each <c>Component.Field</c>: every number and flag of a
     /// component declared from C# with a field table — the newest registration of each name, an
-    /// animation event's struct and a project's settings left out — in the order of their names.
+    /// animation event's struct and a project's settings left out — in the order of their names. A
+    /// turn's four numbers are not among them (<see cref="FieldHint.Turn"/>): a number of a quaternion
+    /// keyed alone is no turn.
     /// </summary>
     public IReadOnlyList<string> CurveFields()
     {
@@ -606,7 +608,11 @@ public sealed unsafe partial class World : IDisposable
                 continue;
             }
 
-            fields.AddRange(layout.Fields.Where(field => field.Count == 1 && field.Kind != FieldKind.Text).Select(field => $"{name}.{field.Name}"));
+            IReadOnlyList<FieldHint> hints = HintsOf(component);
+            fields.AddRange(layout.Fields
+                .Where(field => field.Count == 1 && field.Kind != FieldKind.Text
+                    && !hints.Any(hint => hint.Turn && field.Name.StartsWith(hint.Field + ".", StringComparison.Ordinal)))
+                .Select(field => $"{name}.{field.Name}"));
         }
 
         return fields;

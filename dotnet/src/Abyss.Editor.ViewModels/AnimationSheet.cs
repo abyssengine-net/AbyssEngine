@@ -239,6 +239,22 @@ public static class AnimationSheet
                 }
             }
 
+            // A game's vector by its name, its axes under it, as a place's are.
+            List<int> left = [.. on.Where(at => !placed.Contains(at))];
+            foreach ((string stem, IReadOnlyList<string> fields) in SceneAnimation.Vectors([.. left.Select(at => document.Curves[at].Field)]).Where(vector => vector.Fields.Count > 1))
+            {
+                List<int> parts = [.. fields.Select(field => left.First(at => document.Curves[at].Field == field))];
+                placed.UnionWith(parts);
+                var vector = new UiProperty(Last(stem), string.Empty, fields);
+                string key = $"prop:{path}:{stem}";
+                bool open = flipped.Contains(key);
+                rows.Add(new SheetRow(SheetRowKind.Property, key, vector.Name, 1, parts) { Path = path, Property = vector, Foldable = true, Folded = !open });
+                if (open)
+                {
+                    rows.AddRange(parts.Select(at => new SheetRow(SheetRowKind.Part, $"curve:{at}", Last(document.Curves[at].Field), 2, [at]) { Path = path, Property = vector }));
+                }
+            }
+
             // A blend shape's weight by the shape's name alone, under the node it is on.
             rows.AddRange(on.Where(at => !placed.Contains(at)).Select(at =>
                 new SheetRow(SheetRowKind.Property, $"curve:{at}", BlendShapes.ShapeOf(document.Curves[at].Field) ?? document.Curves[at].Field, 1, [at]) { Path = path }));
