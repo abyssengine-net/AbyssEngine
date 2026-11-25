@@ -8,12 +8,7 @@
     {
       "name": "material0",
       "kind": "material",
-      "color": [
-        1,
-        1,
-        1,
-        1
-      ],
+      "color": [1, 1, 1, 1],
       "metallic": 0,
       "roughness": 0.5
     },
@@ -24,12 +19,7 @@
     {
       "name": "material1",
       "kind": "material",
-      "color": [
-        1,
-        1,
-        1,
-        1
-      ],
+      "color": [1, 1, 1, 1],
       "metallic": 0,
       "roughness": 0.5
     },
@@ -40,12 +30,7 @@
     {
       "name": "material2",
       "kind": "material",
-      "color": [
-        1,
-        1,
-        1,
-        1
-      ],
+      "color": [1, 1, 1, 1],
       "metallic": 0,
       "roughness": 0.5
     },
@@ -64,12 +49,7 @@
     {
       "name": "material3",
       "kind": "material",
-      "color": [
-        0.82,
-        0.8,
-        0.76,
-        1
-      ],
+      "color": [0.82, 0.8, 0.76, 1],
       "metallic": 0,
       "roughness": 0.75,
       "texture": "models/pyramid.gltf#Texture0"
@@ -77,12 +57,7 @@
     {
       "name": "material4",
       "kind": "material",
-      "color": [
-        1,
-        1,
-        1,
-        1
-      ],
+      "color": [1, 1, 1, 1],
       "metallic": 0,
       "roughness": 0.5
     }

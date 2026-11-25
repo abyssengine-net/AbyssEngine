@@ -137,24 +137,16 @@ public static class SceneJson
     {
         var plain = new SceneMaterial();
 
-        writer.WriteStartArray("color");
-        WriteNumber(writer, material.Red);
-        WriteNumber(writer, material.Green);
-        WriteNumber(writer, material.Blue);
-        WriteNumber(writer, material.Alpha);
-        writer.WriteEndArray();
+        writer.WritePropertyName("color");
+        WriteNumbers(writer, [material.Red, material.Green, material.Blue, material.Alpha]);
 
         if (material.EmissiveRed != plain.EmissiveRed
             || material.EmissiveGreen != plain.EmissiveGreen
             || material.EmissiveBlue != plain.EmissiveBlue
             || material.EmissiveAlpha != plain.EmissiveAlpha)
         {
-            writer.WriteStartArray("emissive");
-            WriteNumber(writer, material.EmissiveRed);
-            WriteNumber(writer, material.EmissiveGreen);
-            WriteNumber(writer, material.EmissiveBlue);
-            WriteNumber(writer, material.EmissiveAlpha);
-            writer.WriteEndArray();
+            writer.WritePropertyName("emissive");
+            WriteNumbers(writer, [material.EmissiveRed, material.EmissiveGreen, material.EmissiveBlue, material.EmissiveAlpha]);
         }
 
         writer.WritePropertyName("metallic");
@@ -499,11 +491,11 @@ public static class SceneJson
 
         if (field.Choice is string chosen)
         {
-            // Written out through the reader rather than as raw text, so a color's value is
-            // laid out like the rest of the file, and text that is not JSON is refused here
-            // rather than written into a file nothing will open.
+            // Written out through the reader rather than as raw text, so the value is laid out
+            // like the rest of the file, and text that is not JSON is refused here rather than
+            // written into a file nothing will open.
             using JsonDocument value = JsonDocument.Parse(chosen);
-            value.RootElement.WriteTo(writer);
+            WriteChosen(writer, value.RootElement);
             return;
         }
 
@@ -513,13 +505,59 @@ public static class SceneJson
             return;
         }
 
-        writer.WriteStartArray();
-        foreach (FieldValue value in field.Values)
+        WriteNumbers(writer, field.Values);
+    }
+
+    /// <summary>
+    /// Writes a value of Bevy's reflection as a file lays it out: a list of numbers on one line,
+    /// <c>[16.0, 8.0]</c>, and the rest a value to a line.
+    /// </summary>
+    private static void WriteChosen(Utf8JsonWriter writer, JsonElement value)
+    {
+        switch (value.ValueKind)
         {
-            WriteNumber(writer, value);
+            case JsonValueKind.Object:
+                writer.WriteStartObject();
+                foreach (JsonProperty property in value.EnumerateObject())
+                {
+                    writer.WritePropertyName(property.Name);
+                    WriteChosen(writer, property.Value);
+                }
+
+                writer.WriteEndObject();
+                return;
+
+            case JsonValueKind.Array when value.GetArrayLength() > 0 && value.EnumerateArray().All(item => item.ValueKind == JsonValueKind.Number):
+                writer.WriteRawValue($"[{string.Join(", ", value.EnumerateArray().Select(item => item.GetRawText()))}]");
+                return;
+
+            case JsonValueKind.Array:
+                writer.WriteStartArray();
+                foreach (JsonElement item in value.EnumerateArray())
+                {
+                    WriteChosen(writer, item);
+                }
+
+                writer.WriteEndArray();
+                return;
+
+            default:
+                value.WriteTo(writer);
+                return;
+        }
+    }
+
+    /// <summary>Writes a list of numbers on one line, <c>[0, 1.5, 0]</c>, each as <see cref="WriteNumber"/> writes it.</summary>
+    private static void WriteNumbers(Utf8JsonWriter writer, ReadOnlySpan<FieldValue> values)
+    {
+        var line = new StringBuilder("[");
+        for (int at = 0; at < values.Length; at++)
+        {
+            FieldValue value = values[at];
+            line.Append(at > 0 ? ", " : string.Empty).Append(JsonFiles.Text(alone => WriteNumber(alone, value)));
         }
 
-        writer.WriteEndArray();
+        writer.WriteRawValue(line.Append(']').ToString());
     }
 
     /// <summary>Writes one number, as short as it can be without changing it.</summary>

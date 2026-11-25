@@ -8,12 +8,7 @@
     {
       "name": "Grass",
       "kind": "material",
-      "color": [
-        0.32,
-        0.42,
-        0.26,
-        1
-      ],
+      "color": [0.32, 0.42, 0.26, 1],
       "metallic": 0,
       "roughness": 0.95
     },

@@ -307,6 +307,56 @@ public sealed class SceneJsonTests
         Assert.Equal(json, SceneJson.ToJson(SceneJson.Parse(json)));
     }
 
+    /// <summary>
+    /// A list of numbers is written on one line — a field's, a material's and one inside an enum's value —
+    /// and a color as Bevy's reflection writes it, in the space it was kept in, read back as it went.
+    /// </summary>
+    [Fact]
+    public void AListOfNumbersIsOneLine_AndAColorKeepsItsSpace()
+    {
+        const string pink = """{"LinearRgba":{"red":1.0,"green":0.55797195,"blue":0.55797195,"alpha":1.0}}""";
+        var document = new SceneDocument();
+        document.Assets.Add(new SceneAsset
+        {
+            Name = "paint",
+            Kind = SceneAssetKind.Material,
+            Material = new SceneMaterial { Red = 1, Green = 0.5f, Blue = 0.25f, Alpha = 1 },
+        });
+        document.Entities.Add(new SceneEntity
+        {
+            Components =
+            [
+                new SceneComponent
+                {
+                    Name = "Sprite",
+                    Fields =
+                    [
+                        new SceneField("color", [], pink),
+                        new SceneField("image_mode", [], """{"Sliced":{"border":{"min_inset":[16.0,8.0]}}}"""),
+                    ],
+                },
+                new SceneComponent { Name = "SpriteSize", Fields = [new SceneField("size", [14.5, 1.25])] },
+                new SceneComponent { Name = "Line", Fields = [new SceneField("points", [], "[[0.0,0.0,0.0],[1.0,0.5,0.0]]")] },
+            ],
+        });
+
+        string json = SceneJson.ToJson(document);
+
+        Assert.Contains("\"min_inset\": [16.0, 8.0]", json, StringComparison.Ordinal);
+        Assert.Contains("\"size\": [14.5, 1.25]", json, StringComparison.Ordinal);
+        Assert.Contains("\"color\": [1, 0.5, 0.25, 1]", json, StringComparison.Ordinal);
+        Assert.Contains("[0.0, 0.0, 0.0],", json, StringComparison.Ordinal);
+        Assert.Contains("[1.0, 0.5, 0.0]", json, StringComparison.Ordinal);
+        Assert.Contains("\"LinearRgba\": {", json, StringComparison.Ordinal);
+
+        SceneDocument read = SceneJson.Parse(json);
+        Assert.Equal(json, SceneJson.ToJson(read));
+        Assert.Equal([14.5, 1.25], read.Entities[0].Components[1].Fields[0].Values.Select(value => value.Number));
+        using var went = System.Text.Json.JsonDocument.Parse(pink);
+        using var came = System.Text.Json.JsonDocument.Parse(read.Entities[0].Components[0].Fields[0].Choice!);
+        Assert.True(System.Text.Json.JsonElement.DeepEquals(went.RootElement, came.RootElement));
+    }
+
     // ---------------------------------------------------------------------------------------
     // Names, and what points at them
     // ---------------------------------------------------------------------------------------
