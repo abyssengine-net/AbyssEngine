@@ -522,10 +522,13 @@ public sealed partial class PanelsTests
         (float left, float width, float start, float length) = Assert.NotNull(panels.AnimationAxis);
         float X(float time) => left + ((time - start) / length * width);
 
-        // The second key, clicked, then dragged up: higher, at the time it was; its menu holds it.
+        // The second key, clicked, then dragged up: higher, at the time it was; its menu holds it. Picked,
+        // it is ringed in white, and the first, not picked, is not.
         Vector2 key = Center(Assert.NotNull(panels.PlaceOfAnimationItem("curve-key:0:1")));
         Click(gui, panels, key);
         Assert.Equal([new SheetMark(MarkKind.Key, 0, 1f / 12f)], window.Marks);
+        Assert.True(Ringed(Assert.NotNull(panels.PlaceOfAnimationItem("curve-key:0:1"))), "the picked key is not ringed in white");
+        Assert.False(Ringed(Assert.NotNull(panels.PlaceOfAnimationItem("curve-key:0:0"))), "a key not picked is ringed in white");
         Assert.Equal([0], window.CurvesShown);
         DragTo(gui, panels, key, key - new Vector2(0f, 30f));
         CurveKey up = window.Document!.Curves[0].Keys[1];
@@ -702,5 +705,32 @@ public sealed partial class PanelsTests
         Click(gui, panels, Center(Assert.NotNull(panels.PlaceOfAnimationItem("menu:euler-angles"))));
         Assert.Empty(window.Document!.Orientations);
         Assert.Equal([0f, 40f], window.Document.Curves.Single(curve => curve.Field == "Transform.rotation.y").Keys.Select(key => MathF.Round(key.Value, 2)));
+    }
+
+    /// <summary>
+    /// Whether the last frame drew white on the edge of a key's place, as far from its middle as the
+    /// key reaches: a picked key's ring in the Curves view, not what is drawn inside the key.
+    /// </summary>
+    private static bool Ringed((Vector2 Min, Vector2 Max) place)
+    {
+        uint white = ImGui.ColorConvertFloat4ToU32(Vector4.One);
+        Vector2 middle = (place.Min + place.Max) / 2f;
+        float half = (place.Max.X - place.Min.X) / 2f;
+        ImDrawDataPtr data = ImGui.GetDrawData();
+        for (int list = 0; list < data.CmdListsCount; list++)
+        {
+            ImPtrVector<ImDrawVertPtr> vertices = data.CmdLists[list].VtxBuffer;
+            for (int vertex = 0; vertex < vertices.Size; vertex++)
+            {
+                Vector2 at = vertices[vertex].pos;
+                float far = MathF.Abs(at.X - middle.X) + MathF.Abs(at.Y - middle.Y);
+                if (vertices[vertex].col == white && far >= half - 0.5f && far <= half + 3f)
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 }

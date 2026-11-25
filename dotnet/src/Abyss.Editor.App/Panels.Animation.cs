@@ -959,17 +959,19 @@ internal sealed partial class Panels
                     Tooltips.Show(FormattableString.Invariant($"{curve.Field} {key.Value:0.###} at {window.Stamp(key.Time)}, {Words.Of(curve.EaseOf(key).ToString())}"));
                 }
 
+                // A picked key ringed in white, as its fill alone is lost on a curve of the same blue.
                 uint fill = picked ? ImGui.ColorConvertFloat4ToU32(PlayheadColor) : ImGui.ColorConvertFloat4ToU32(tint);
-                uint edge = ImGui.GetColorU32(ImGuiCol.WindowBg);
+                uint edge = picked ? ImGui.ColorConvertFloat4ToU32(Vector4.One) : ImGui.GetColorU32(ImGuiCol.WindowBg);
+                float ring = picked ? 2f : 1f;
                 if (curve.EaseOf(key) == KeyEase.Constant)
                 {
                     draw.AddRectFilled(middle - new Vector2(Half - 1f, Half - 1f), middle + new Vector2(Half - 1f, Half - 1f), fill);
-                    draw.AddRect(middle - new Vector2(Half - 1f, Half - 1f), middle + new Vector2(Half - 1f, Half - 1f), edge);
+                    draw.AddRect(middle - new Vector2(Half - 1f, Half - 1f), middle + new Vector2(Half - 1f, Half - 1f), edge, 0f, ImDrawFlags.None, ring);
                 }
                 else
                 {
                     Diamond(draw, middle, Half, fill);
-                    draw.AddQuad(middle + new Vector2(0f, -Half), middle + new Vector2(Half, 0f), middle + new Vector2(0f, Half), middle + new Vector2(-Half, 0f), edge, 1f);
+                    draw.AddQuad(middle + new Vector2(0f, -Half), middle + new Vector2(Half, 0f), middle + new Vector2(0f, Half), middle + new Vector2(-Half, 0f), edge, ring);
                 }
 
                 _animationPlaces[$"curve-key:{c}:{k}"] = (middle - new Vector2(Half, Half), middle + new Vector2(Half, Half));
