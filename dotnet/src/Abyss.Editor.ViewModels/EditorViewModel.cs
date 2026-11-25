@@ -250,12 +250,12 @@ public sealed class EditorViewModel : ObservableObject
         // the other -- which is the failure an undo stack actually has, rather than a wrong entry.
         Inspector.Changed += change =>
         {
-            if (Refused() || Recorded(change))
+            if (Refused() || Keyed(change) is not { } own)
             {
                 return;
             }
 
-            change = Overriding(Unshown(change));
+            change = Overriding(Unshown(own));
             Post(change, forward: true);
             History.Record(change);
         };
@@ -3166,40 +3166,46 @@ public sealed class EditorViewModel : ObservableObject
     public void Do(Change change)
     {
         ArgumentNullException.ThrowIfNull(change);
-        if (Refused() || Recorded(change))
+        if (Refused() || Keyed(change) is not { } own)
         {
             return;
         }
 
-        change = Unshown(change);
+        change = Unshown(own);
         Post(change, forward: true);
         History.Record(change);
     }
 
     /// <summary>
-    /// The capture as the Inspector shows it while the Animation window holds a clip on the canvas:
-    /// what the clip writes of the picked element, at the playhead, in place of its own values, and
-    /// marked for the Inspector to tint (<see cref="UiAnimation.Shown"/>); the capture as it is
-    /// otherwise. What it replaced is kept, so an edit made of it with Record off is undone to the
-    /// element's own value, not the clip's.
+    /// The capture as the Inspector shows it while the Animation window shows its clip: what the clip
+    /// writes of the picked element on the canvas, or of the picked scene object in the Scene view, at
+    /// the playhead, in place of its own values, and marked for the Inspector to tint
+    /// (<see cref="UiAnimation.Shown"/>, <see cref="SceneAnimation.Shown"/>); the capture as it is
+    /// otherwise. What it replaced is kept, so what of an edit is not keyed is undone to the entity's
+    /// own value, not the clip's.
     /// </summary>
     private InspectionSnapshot ClipShown(InspectionSnapshot snapshot)
     {
         _underClip.Clear();
         _underNumbers.Clear();
         HashSet<string> animated = new(StringComparer.Ordinal);
-        if (AnimationWindow is { Previewing: true, IsElement: true, Document: { } document } window && snapshot.Selected != 0
-            && window.Animated.FirstOrDefault(each => each.Entity == snapshot.Selected) is { } element)
+        Dictionary<ComponentId, double[]> angles = [];
+        AnimationWindowViewModel window = AnimationWindow;
+        if (window is { ShowsClip: true, Document: { } document } && snapshot.Selected != 0
+            && window.Animated.FirstOrDefault(each => each.Entity == snapshot.Selected) is { } owner)
         {
             float time = window.Timeline.Time;
-            Dictionary<string, (float Value, LengthUnit Unit)> values = document.Curves
-                .Where(curve => curve.Path == element.Path && curve.Keys.Count > 0)
-                .GroupBy(curve => curve.Field, StringComparer.Ordinal)
-                .ToDictionary(group => group.Key, group => (group.First().Sample(time), group.First().Unit), StringComparer.Ordinal);
+            List<ClipCurve> curves = [.. document.Curves.Where(curve => curve.Path == owner.Path && curve.Keys.Count > 0)];
             List<ComponentSnapshot> components = [];
             foreach (ComponentSnapshot component in snapshot.Components)
             {
-                (ComponentSnapshot shown, IReadOnlyList<string> marked) = values.Count > 0 ? UiAnimation.Shown(component, values) : (component, []);
+                (ComponentSnapshot shown, IReadOnlyList<string> marked) = window.IsElement
+                    ? UiAnimation.Shown(component, curves.GroupBy(curve => curve.Field, StringComparer.Ordinal)
+                        .ToDictionary(group => group.Key, group => (group.First().Sample(time), group.First().Unit), StringComparer.Ordinal))
+                    : component.Name == TransformName
+                        ? PosedTransform(snapshot.Selected, component, angles)
+                        : SceneAnimation.Shown(component, curves.GroupBy(curve => curve.Field, StringComparer.Ordinal)
+                            .ToDictionary(group => group.Key, group => group.First().Sample(time), StringComparer.Ordinal));
                 components.Add(shown);
                 animated.UnionWith(marked);
                 foreach (ChoiceSnapshot choice in component.Choices ?? [])
@@ -3225,7 +3231,71 @@ public sealed class EditorViewModel : ObservableObject
         }
 
         Inspector.Animated = animated;
+        Inspector.ClipAngles = angles;
         return snapshot;
+    }
+
+    /// <summary>The component an object's place, turn and size are kept in, as the engine names it.</summary>
+    private const string TransformName = "Transform";
+
+    /// <summary>
+    /// A scene object's transform as the Scene view draws it while the Animation window poses the
+    /// scene, each part the clip writes marked, <c>Transform/rotation</c>, so what is edited starts from
+    /// what is seen; and the angles the clip keys of its turn, into <paramref name="angles"/>. The capture
+    /// flattens a transform, a number a field: <c>rotation.x</c>.
+    /// </summary>
+    private (ComponentSnapshot Shown, IReadOnlyList<string> Animated) PosedTransform(ulong entity, ComponentSnapshot transform, Dictionary<ComponentId, double[]> angles)
+    {
+        if (PlacedOf(entity, transform) is not { } own || AnimationWindow.Posed(own) is not { } posed)
+        {
+            return (transform, []);
+        }
+
+        bool Writes(string part) => new[] { "x", "y", "z" }.Any(axis => AnimationWindow.Animates(entity, $"Transform.{part}.{axis}"));
+        (bool moves, bool turns, bool sizes) = (Writes("translation"), Writes("rotation"), Writes("scale"));
+        List<FieldSnapshot> fields = [];
+        foreach (FieldSnapshot field in transform.Fields)
+        {
+            double? shown = field.Values.Count != 1 ? null : field.Name switch
+            {
+                "translation.x" when moves => posed.Translation.X,
+                "translation.y" when moves => posed.Translation.Y,
+                "translation.z" when moves => posed.Translation.Z,
+                "rotation.x" when turns => posed.Rotation.X,
+                "rotation.y" when turns => posed.Rotation.Y,
+                "rotation.z" when turns => posed.Rotation.Z,
+                "rotation.w" when turns => posed.Rotation.W,
+                "scale.x" when sizes => posed.Scale.X,
+                "scale.y" when sizes => posed.Scale.Y,
+                "scale.z" when sizes => posed.Scale.Z,
+                _ => null,
+            };
+            fields.Add(shown is double number ? field with { Values = [FieldValue.Of(number)] } : field);
+        }
+
+        if (turns && AnimationWindow.AnglesShown(entity, own.Rotation) is { } keyed)
+        {
+            angles[transform.Id] = [keyed.X, keyed.Y, keyed.Z];
+        }
+
+        string[] marked = [.. new[] { moves ? "translation" : null, turns ? "rotation" : null, sizes ? "scale" : null }.OfType<string>().Select(part => $"{TransformName}/{part}")];
+        return (marked.Length == 0 ? transform : transform with { Fields = fields }, marked);
+    }
+
+    /// <summary>
+    /// An entity's transform as a capture of its Transform read it, a number a field
+    /// (<c>translation.x</c>): its translation, rotation and scale; null where any is missing.
+    /// </summary>
+    private static Placed? PlacedOf(ulong entity, ComponentSnapshot transform)
+    {
+        float? Number(string name) =>
+            transform.Fields.FirstOrDefault(field => field.Name == name && field.Values.Count == 1) is { } found ? (float)found.Values[0].Number : null;
+        Vector3? Three(string name) =>
+            Number($"{name}.x") is { } x && Number($"{name}.y") is { } y && Number($"{name}.z") is { } z ? new Vector3(x, y, z) : null;
+        return Three("translation") is { } at && Three("scale") is { } size
+            && Number("rotation.x") is { } rx && Number("rotation.y") is { } ry && Number("rotation.z") is { } rz && Number("rotation.w") is { } rw
+            ? new Placed(entity, at, new Quaternion(rx, ry, rz, rw), size)
+            : null;
     }
 
     /// <summary>
@@ -3421,65 +3491,193 @@ public sealed class EditorViewModel : ObservableObject
     }
 
     /// <summary>
-    /// With the Animation window's Record on, keys what <paramref name="change"/> changes of a UI
-    /// element its Animator moves, in place of it: a length, a color, a move, a scale and a turn,
-    /// as <see cref="UiAnimation"/> says. False where it keys nothing, the change made as it would be.
+    /// Keys at the playhead what <paramref name="change"/> changes of an element or a scene object the
+    /// Animation window's Animator moves, where the window shows its clip and the clip animates it — or
+    /// with Record on, any of it — in place of the change, which the clip would draw over: a length, a
+    /// color, a number, a move, a scale and a turn (<see cref="AnimationWindowViewModel.Key"/>,
+    /// <see cref="AnimationWindowViewModel.KeyTransform"/>).
     /// </summary>
-    private bool Recorded(Change change)
+    /// <returns>What of the change is still the entity's own to make; null where all of it was keyed.</returns>
+    private Change? Keyed(Change change)
     {
-        if (!AnimationWindow.Recording)
+        AnimationWindowViewModel window = AnimationWindow;
+        if (!(window.Recording || window.ShowsClip))
         {
-            return false;
+            return change;
         }
 
-        (ulong entity, IReadOnlyList<RecordedKey> keys) = change switch
+        return change switch
         {
-            ChoiceChange choice when NameOf(choice.Component) is { } component =>
-                (choice.Entity, UiAnimation.KeysOf(component, choice.Path, choice.Before, choice.After)),
-            FieldChange field => (field.Entity, NumberKeys([field.Before], [field.After])),
-            FieldsChange fields => (fields.Entity, NumberKeys(fields.Before, fields.After)),
-            _ => (0UL, []),
+            ChoiceChange choice when NameOf(choice.Component) is { } component => KeyedChoice(choice, component),
+            FieldChange field when TransformOf(field.After) is { } transform => KeyedTransform(change, transform, [field.After]),
+            FieldsChange fields when fields.After.Count > 0 && TransformOf(fields.After[0]) is { } transform => KeyedTransform(change, transform, fields.After),
+            FieldChange field => KeyedNumbers(change, [field.Before], [field.After]),
+            FieldsChange fields => KeyedNumbers(change, fields.Before, fields.After),
+            _ => change,
         };
-        return keys.Count > 0 && AnimationWindow.Record(entity, keys);
     }
 
     /// <summary>
-    /// The keys numbers changed of the picked entity make: its scale, and its turn from the two
-    /// numbers it is kept as, where both changed together.
+    /// The picked scene object's transform an edit is of, while the Animation window poses the scene and
+    /// its clip writes the transform, or Record is on; null for any other, whose edit is as ever.
     /// </summary>
-    private IReadOnlyList<RecordedKey> NumberKeys(IReadOnlyList<FieldEdit> before, IReadOnlyList<FieldEdit> after)
+    private ComponentViewModel? TransformOf(FieldEdit edit) =>
+        AnimationWindow.PosesScene && edit.Entity == Inspector.Entity && Inspector.Several == 0
+        && (AnimationWindow.Recording || TransformFields.Any(field => AnimationWindow.Animates(edit.Entity, field)))
+            ? Inspector.Components.FirstOrDefault(component => component.Id == edit.Component && component.Name == TransformName)
+            : null;
+
+    /// <summary>Every field of a transform a clip's curve keys: its place's, its turn's angles and its size's.</summary>
+    private static readonly string[] TransformFields = [.. SceneAnimation.All.Where(property => property.Component == TransformName).SelectMany(property => property.Fields)];
+
+    /// <summary>
+    /// An enum's change keyed, a color whole where any channel changed: what of it no curve keys is the
+    /// entity's own, its value under the clip with those channels changed.
+    /// </summary>
+    private Change? KeyedChoice(ChoiceChange choice, string component)
+    {
+        IReadOnlyList<RecordedKey> keys = AnimationWindow.IsElement
+            ? UiAnimation.KeysOf(component, choice.Path, choice.Before, choice.After)
+            : SceneAnimation.KeysOf(component, choice.Path, choice.Before, choice.After);
+        if (keys.Count > 1 && keys.All(key => key.Before == key.After))
+        {
+            return choice;
+        }
+
+        IReadOnlySet<string> keyed = AnimationWindow.Key(choice.Entity, keys);
+        if (keyed.Count == 0)
+        {
+            return choice;
+        }
+
+        List<RecordedKey> left = [.. keys.Where(key => !keyed.Contains(key.Field) && key.Before != key.After)];
+        if (left.Count == 0)
+        {
+            return null;
+        }
+
+        // A color with channels of no curve: those channels changed in its own value.
+        string own = _underClip.GetValueOrDefault((choice.Entity, choice.Component, choice.Path)) ?? choice.Before;
+        if (UiAnimation.Srgba(own) is not { } parts)
+        {
+            return null;
+        }
+
+        for (int at = 0; at < keys.Count && at < parts.Length; at++)
+        {
+            if (!keyed.Contains(keys[at].Field))
+            {
+                parts[at] = keys[at].After;
+            }
+        }
+
+        return choice with { After = UiAnimation.SrgbaJson(parts) };
+    }
+
+    /// <summary>
+    /// Numbers changed and keyed, each by the curve that writes it: what no curve keys is the entity's
+    /// own, the rest of the change's numbers.
+    /// </summary>
+    private Change? KeyedNumbers(Change change, IReadOnlyList<FieldEdit> before, IReadOnlyList<FieldEdit> after)
     {
         if (after.Count == 0 || Inspector.Components.FirstOrDefault(component => component.Id == after[0].Component) is not { } component)
         {
-            return [];
+            return change;
         }
 
-        // Each number by the row it is on and its label: `scale.x`.
-        string? Named(FieldEdit edit) =>
-            component.Fields.SelectMany(row => row.Values.Select(value => (row, value)))
-                .Where(each => each.value.Offset == edit.Offset)
-                .Select(each => each.row.Count > 1 ? $"{each.row.Name}.{each.value.Label}" : each.row.Name)
-                .FirstOrDefault();
-        float Number(FieldEdit edit) => (float)edit.Value.Number;
+        List<RecordedKey> keys = NumberKeys(component, before, after);
+        IReadOnlySet<string> keyed = AnimationWindow.Key(after[0].Entity, keys);
+        if (keyed.Count == 0)
+        {
+            return change;
+        }
 
+        List<int> left = [.. Enumerable.Range(0, Math.Min(before.Count, after.Count)).Where(at => CurveOf(component, after[at]) is not { } field || !keyed.Contains(field))];
+        return left.Count == 0 ? null
+            : change is FieldsChange fields ? fields with { Before = [.. left.Select(at => before[at])], After = [.. left.Select(at => after[at])] }
+            : change;
+    }
+
+    /// <summary>
+    /// A scene object's transform edited in the Inspector while the Animation window poses the scene,
+    /// keyed: from what the Inspector shows, the clip's, to that with <paramref name="edits"/>; a turn at
+    /// the angles typed. What of it nothing keys is the scene's own, made on the transform under the
+    /// clip, as a turn about X the clip does not key is the object's with none of the clip's turn about Y.
+    /// </summary>
+    private Change? KeyedTransform(Change change, ComponentViewModel transform, IReadOnlyList<FieldEdit> edits)
+    {
+        FieldViewModel? Field(string name) => transform.Fields.FirstOrDefault(field => field.Name == name);
+        if (Field("translation") is not { Values: [var tx, var ty, var tz] } || Field("rotation") is not { Values: [var rx, var ry, var rz, var rw] }
+            || Field("scale") is not { Values: [var sx, var sy, var sz] })
+        {
+            return change;
+        }
+
+        ulong entity = edits[0].Entity;
+        FieldValueViewModel[] values = [tx, ty, tz, rx, ry, rz, rw, sx, sy, sz];
+        float[] shown = [.. values.Select(value => (float)value.Value)];
+        float[] own = [.. values.Select(value => _underNumbers.TryGetValue((entity, transform.Id, value.Offset), out FieldValue under) ? (float)under.Number : (float)value.Value)];
+        float[] edited = [.. shown];
+        bool turned = false;
+        foreach (FieldEdit edit in edits)
+        {
+            int at = Array.FindIndex(values, value => value.Offset == edit.Offset);
+            if (at >= 0)
+            {
+                edited[at] = (float)edit.Value.Number;
+                turned |= at is >= 3 and < 7;
+            }
+        }
+
+        static Placed Of(ulong entity, float[] numbers) =>
+            new(entity, new Vector3(numbers[0], numbers[1], numbers[2]), new Quaternion(numbers[3], numbers[4], numbers[5], numbers[6]), new Vector3(numbers[7], numbers[8], numbers[9]));
+        Vector3? typed = turned && Inspector.Sections.SelectMany(section => section.Rows ?? []).OfType<AnglesRow>().FirstOrDefault(row => row.Component == transform.Id) is { } angles
+            ? new Vector3((float)angles[0], (float)angles[1], (float)angles[2])
+            : null;
+        Placed after = Of(entity, edited) with { Rotation = Quaternion.Normalize(Of(entity, edited).Rotation) };
+        Placed scene = AnimationWindow.KeyTransform(Of(entity, own), Of(entity, shown), after, typed).Scene;
+
+        // What of the edit is the scene's, from its own transform, never the clip's: each of its numbers
+        // that is not what it was under the clip.
+        float[] made = [scene.Translation.X, scene.Translation.Y, scene.Translation.Z, scene.Rotation.X, scene.Rotation.Y, scene.Rotation.Z, scene.Rotation.W, scene.Scale.X, scene.Scale.Y, scene.Scale.Z];
+        List<int> moved = [.. Enumerable.Range(0, values.Length).Where(at => made[at] != own[at])];
+        if (moved.Count == 0)
+        {
+            return null;
+        }
+
+        FieldEdit Edit(int at, float number) => new(entity, transform.Id, values[at].Offset, values[at].Kind, FieldValue.Of(number));
+        string name = change is FieldsChange many ? many.Name : ((FieldChange)change).Name;
+        return new FieldsChange([.. moved.Select(at => Edit(at, own[at]))], [.. moved.Select(at => Edit(at, made[at]))], name);
+    }
+
+    /// <summary>
+    /// The keys numbers changed of the picked entity make: a UI element's scale, opacity and its turn
+    /// from the two numbers it is kept as, where both changed together; a scene object's number of
+    /// one value, by its component's name and its own, <c>PointLight.intensity</c>.
+    /// </summary>
+    private List<RecordedKey> NumberKeys(ComponentViewModel component, IReadOnlyList<FieldEdit> before, IReadOnlyList<FieldEdit> after)
+    {
+        float Number(FieldEdit edit) => (float)edit.Value.Number;
         List<RecordedKey> keys = [];
         (float Before, float After)? cos = null, sin = null;
         for (int at = 0; at < after.Count && at < before.Count; at++)
         {
-            string? name = Named(after[at]);
+            string? name = Named(component, after[at]);
             switch (component.Name, name)
             {
-                case ("UiTransform", "scale.x" or "scale.y"):
-                    keys.Add(new RecordedKey($"UiTransform.{name}", LengthUnit.Px, Number(before[at]), Number(after[at])));
-                    break;
-                case ("UiOpacity", "opacity"):
-                    keys.Add(new RecordedKey("UiOpacity.opacity", LengthUnit.Px, Number(before[at]), Number(after[at])));
-                    break;
                 case ("UiTransform", "rotation.cos"):
                     cos = (Number(before[at]), Number(after[at]));
                     break;
                 case ("UiTransform", "rotation.sin"):
                     sin = (Number(before[at]), Number(after[at]));
+                    break;
+                default:
+                    if (CurveOf(component, after[at]) is { } field && Number(before[at]) != Number(after[at]))
+                    {
+                        keys.Add(new RecordedKey(field, LengthUnit.Px, Number(before[at]), Number(after[at])));
+                    }
+
                     break;
             }
         }
@@ -3493,6 +3691,29 @@ public sealed class EditorViewModel : ObservableObject
 
         return keys;
     }
+
+    /// <summary>A number of a component by the row it is on and its label: <c>scale.x</c>, <c>intensity</c>.</summary>
+    private static string? Named(ComponentViewModel component, FieldEdit edit) =>
+        component.Fields.SelectMany(row => row.Values.Select(value => (row, value)))
+            .Where(each => each.value.Offset == edit.Offset)
+            .Select(each => each.row.Count > 1 ? $"{each.row.Name}.{each.value.Label}" : each.row.Name)
+            .FirstOrDefault();
+
+    /// <summary>
+    /// The curve that writes a number an edit changed: a UI element's scale, opacity or turn; a scene
+    /// object's number of one value, but its transform's, whose turn is keyed as angles. Null for any
+    /// other.
+    /// </summary>
+    private string? CurveOf(ComponentViewModel component, FieldEdit edit) =>
+        (component.Name, Named(component, edit), AnimationWindow.IsElement) switch
+        {
+            ("UiTransform", "scale.x" or "scale.y", true) => $"UiTransform.{Named(component, edit)}",
+            ("UiOpacity", "opacity", true) => "UiOpacity.opacity",
+            ("UiTransform", "rotation.cos" or "rotation.sin", true) => "UiTransform.rotation",
+            (_, { } name, false) when component.Name != TransformName
+                && component.Fields.Any(row => row.Count == 1 && row.Name == name) => $"{component.Name}.{name}",
+            _ => null,
+        };
 
     /// <summary>A component of the picked entity's by its id, as the engine names it; null for one it does not carry.</summary>
     private string? NameOf(ComponentId component) =>
@@ -3556,6 +3777,19 @@ public sealed class EditorViewModel : ObservableObject
             return false;
         }
 
+        if (AnimationWindow.PosesScene)
+        {
+            (before, after) = Keyed(overlay, before, after);
+
+            // All of it keyed, so far: nothing of the scene's changes, and the clip's edit is remembered alone.
+            if (!_keyedPlaced && before.SequenceEqual(after))
+            {
+                return true;
+            }
+
+            _keyedPlaced = true;
+        }
+
         try
         {
             overlay.Place(after);
@@ -3574,6 +3808,70 @@ public sealed class EditorViewModel : ObservableObject
 
         History.Record(new TransformChange(before, after, $"{done} {Named(after)}"));
         return true;
+    }
+
+    /// <summary>
+    /// What the Scene panel's handles start from: each placement as the Scene view draws it, the
+    /// Animation window's clip at the playhead in place of what it writes of an object's transform.
+    /// </summary>
+    public IReadOnlyList<HandlePlacement> AsDrawn(IReadOnlyList<HandlePlacement> placements)
+    {
+        ArgumentNullException.ThrowIfNull(placements);
+        return !AnimationWindow.PosesScene
+            ? placements
+            : [.. placements.Select(each => AnimationWindow.Posed(new Placed(each.Entity, each.Translation, each.Rotation, each.Scale)) is { } posed
+                ? each with { Translation = posed.Translation, Rotation = posed.Rotation, Scale = posed.Scale }
+                : each)];
+    }
+
+    /// <summary>The handle drag the keys of the Animation window's clip were last given for, by the transforms it started from.</summary>
+    private IReadOnlyList<Placed>? _keyedFor;
+
+    /// <summary>The clip as it was before that drag keyed it, which Escape puts back.</summary>
+    private AnimationClipDocument? _keyedFrom;
+
+    /// <summary>The scene's own transforms as that drag found them, under the clip.</summary>
+    private IReadOnlyList<Placed> _keyedOwn = [];
+
+    /// <summary>Whether that drag has changed anything of the scene's, which Escape then puts back too.</summary>
+    private bool _keyedPlaced;
+
+    /// <summary>
+    /// A handle's drag while the Animation window poses the scene, from the transforms as drawn, with
+    /// what it keys taken out (<see cref="AnimationWindowViewModel.KeyTransform"/>): the scene's own
+    /// transforms before, as the drag found them, and after, with what nothing keyed of it. A drag let
+    /// go of with Escape, given back the transforms it started from, puts the clip and the scene back
+    /// as they were.
+    /// </summary>
+    private (IReadOnlyList<Placed> Before, IReadOnlyList<Placed> After) Keyed(ISceneOverlay overlay, IReadOnlyList<Placed> before, IReadOnlyList<Placed> after)
+    {
+        if (!ReferenceEquals(before, _keyedFor))
+        {
+            _keyedFor = before;
+            _keyedFrom = AnimationWindow.Document?.Copy();
+            _keyedPlaced = false;
+            _keyedOwn = [.. before.Select(each => overlay.Placements([each.Entity]) is [var own] ? new Placed(each.Entity, own.Translation, own.Rotation, own.Scale) : each)];
+        }
+
+        if (ReferenceEquals(before, after))
+        {
+            if (_keyedFrom is { } start)
+            {
+                AnimationWindow.PutBack(start);
+            }
+
+            return (_keyedOwn, _keyedOwn);
+        }
+
+        List<Placed> scene = [];
+        for (int at = 0; at < after.Count; at++)
+        {
+            Placed own = at < _keyedOwn.Count ? _keyedOwn[at] : after[at];
+            Placed from = at < before.Count ? before[at] : after[at];
+            scene.Add(AnimationWindow.KeyTransform(own, from, after[at]).Scene);
+        }
+
+        return (_keyedOwn, scene);
     }
 
     /// <summary>What a change of the transforms of <paramref name="placed"/> calls them: the one entity's name, or how many.</summary>

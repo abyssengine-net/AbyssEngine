@@ -51,7 +51,7 @@ public readonly record struct RecordedKey(string Field, LengthUnit Unit, float B
 /// </summary>
 public static class UiAnimation
 {
-    private static readonly string[] Parts = ["r", "g", "b", "a"];
+    internal static readonly string[] Parts = ["r", "g", "b", "a"];
 
     /// <summary>
     /// Every value of an element a clip animates, in the order Add Property lists them: its move,
@@ -224,7 +224,7 @@ public static class UiAnimation
     };
 
     /// <summary>A color's four parts in sRGB as Bevy's reflection writes them: <c>{"Srgba": {"red": .., ..}}</c>.</summary>
-    private static string SrgbaJson(float[] parts)
+    internal static string SrgbaJson(float[] parts)
     {
         string Number(float value) => value.ToString("R", System.Globalization.CultureInfo.InvariantCulture);
         return $"{{\"Srgba\":{{\"red\":{Number(parts[0])},\"green\":{Number(parts[1])},\"blue\":{Number(parts[2])},\"alpha\":{Number(parts[3])}}}}}";
@@ -260,7 +260,7 @@ public static class UiAnimation
     /// <c>LinearRgba</c> — as its four sRGB parts, as CSS writes a color; null for anything else, which
     /// names its channels otherwise: <c>Hsla</c>'s hue, saturation and lightness.
     /// </summary>
-    private static float[]? Srgba(string json)
+    internal static float[]? Srgba(string json)
     {
         try
         {

@@ -897,6 +897,216 @@ public sealed class AnimationWindowTests : IDisposable
     }
 
     /// <summary>
+    /// With the Animation window drawing its clip on the scene, an edit of what the clip animates keys
+    /// it at the playhead in place of the edit, and the rest is the scene's: the Inspector shows the
+    /// turn the clip keys, 45 about Y, tinted, and 300 typed is keyed between the keys and shown as 300;
+    /// on a key, its value is given; an angle the clip has no curve of turns the object, none of the
+    /// clip's turn with it. A handle's turn keys the clip, a whole drag one step of Ctrl+Z, and Escape
+    /// puts it back; a move the clip has no curve of moves the object; with Record on, a move keys the
+    /// one axis moved, the object left where it is.
+    /// </summary>
+    [Fact]
+    public void AnEditOfWhatTheClipAnimatesKeysIt()
+    {
+        (EditorViewModel editor, World world, _) = Editor();
+        Assert.True(editor.Hierarchy.Create(NewEntity.Empty, null));
+        Show(editor);
+        Show(editor);
+        ulong box = editor.Hierarchy.SelectedId;
+        AnimationWindowViewModel window = editor.AnimationWindow;
+        Assert.True(window.Create());
+        for (int frame = 0; frame < 3; frame++)
+        {
+            Show(editor);
+        }
+
+        // Keyed about Y: 0 at the start, 90 at half a second.
+        string file = Path.Combine(Assets, window.Clip!.Path);
+        AnimationClipDocument written = AnimationClipDocument.Parse(File.ReadAllText(file));
+        written.Curves.Add(new ClipCurve("Transform.rotation.y", false, [new CurveKey(0f, 0f), new CurveKey(0.5f, 90f)]));
+        File.WriteAllText(file, written.Text());
+        editor.AnimationClipSaved(window.Clip.Path);
+        void At(float time)
+        {
+            window.SeekFrame(time);
+            window.Tick(0f, shown: true);
+            Show(editor);
+            Show(editor);
+        }
+
+        At(0.25f);
+        Assert.True(window.PosesScene);
+        AnglesRow Rotation() => editor.Inspector.Sections.SelectMany(section => section.Rows ?? []).OfType<AnglesRow>().Single();
+        Assert.Equal(45d, Rotation()[1], 2);
+        Assert.Contains("Transform/rotation", editor.Inspector.Animated);
+        Assert.DoesNotContain("Transform/translation", editor.Inspector.Animated);
+
+        // Typed: keyed between the keys at the angle typed, the object's own turn untouched.
+        ClipCurve Turn() => window.Document!.Curves.Single(curve => curve.Field == "Transform.rotation.y");
+        Transform Own() => Read<Transform>(world, box, world.Transform().Id);
+        Rotation().Set(1, 300);
+        Assert.Equal([0f, 0.25f, 0.5f], Turn().Keys.Select(key => key.Time));
+        Assert.Equal(300f, Turn().Keys[1].Value, 3);
+        Assert.Equal("Undo Entity rotation keyed", editor.History.UndoName);
+        Assert.Equal(1f, Own().RotationW, 5);
+        Show(editor);
+        Show(editor);
+        Assert.Equal(300d, Rotation()[1], 2);
+
+        // Shown as the clip keys it, not as its turn reads back, -60, once the angle typed is let go of.
+        At(0.5f);
+        for (int capture = 0; capture <= FieldValueViewModel.Patience; capture++)
+        {
+            Show(editor);
+        }
+
+        At(0.25f);
+        Assert.Equal(300d, Rotation()[1], 2);
+
+        // On a key: its value, and no key more.
+        At(0.5f);
+        Rotation().Set(1, 120);
+        Assert.Equal([0f, 0.25f, 0.5f], Turn().Keys.Select(key => key.Time));
+        Assert.Equal(120f, Turn().Keys[2].Value, 3);
+
+        // An angle the clip has no curve of: the object's own, turned 30 about X and not about Y.
+        At(0.5f);
+        Rotation().Set(0, 30);
+        Assert.DoesNotContain(window.Document!.Curves, curve => curve.Field == "Transform.rotation.x");
+        Assert.Equal(120f, Turn().Keys[2].Value, 3);
+        (double x, double y, double z) = EulerAngles.FromQuaternion(Own().RotationX, Own().RotationY, Own().RotationZ, Own().RotationW);
+        Assert.Equal((30d, 0d, 0d), (Math.Round(x, 2), Math.Round(y, 2), Math.Round(z, 2)));
+        Show(editor);
+        Show(editor);
+
+        // A handle's turn about Y, from where the object is drawn: keys the clip, one step a drag.
+        var overlay = new WorldOverlay(world);
+        HandlePlacement drawn = Assert.Single(editor.AsDrawn(overlay.Placements([box])));
+        Placed start = new(box, drawn.Translation, drawn.Rotation, drawn.Scale);
+        Quaternion About(float degrees) => Quaternion.CreateFromAxisAngle(Vector3.UnitY, degrees * MathF.PI / 180f);
+        int steps = editor.History.Count;
+        IReadOnlyList<Placed> before = [start];
+        uint held = 7;
+        Assert.True(editor.Handled(overlay, SceneTool.Rotate, before, [start with { Rotation = About(10f) * start.Rotation }]));
+        editor.History.Hold(held);
+        Assert.True(editor.Handled(overlay, SceneTool.Rotate, before, [start with { Rotation = About(20f) * start.Rotation }]));
+        editor.History.Hold(held);
+        Assert.Equal(140f, Turn().Keys[2].Value, 2);
+        Assert.Equal(steps + 1, editor.History.Count);
+        Assert.Equal(30d, Math.Round(EulerAngles.FromQuaternion(Own().RotationX, Own().RotationY, Own().RotationZ, Own().RotationW).X, 2));
+        editor.History.Hold(0);
+
+        // Another drag let go of with Escape: the clip as it was, and nothing more to undo.
+        before = [start with { Rotation = About(20f) * start.Rotation }];
+        Assert.True(editor.Handled(overlay, SceneTool.Rotate, before, [start with { Rotation = About(30f) * start.Rotation }]));
+        editor.History.Hold(held);
+        Assert.Equal(150f, Turn().Keys[2].Value, 2);
+        Assert.True(editor.Handled(overlay, SceneTool.Rotate, before, before));
+        editor.History.Hold(0);
+        Assert.Equal(140f, Turn().Keys[2].Value, 2);
+        Assert.Equal(steps + 1, editor.History.Count);
+        editor.History.Undo.Execute(null);
+        Assert.Equal(120f, Turn().Keys[2].Value, 3);
+
+        // Moved: the clip has no curve of its place, so the object is moved.
+        Placed now = start with { Translation = Vector3.Zero };
+        Assert.True(editor.Handled(overlay, SceneTool.Move, [now], [now with { Translation = new Vector3(3f, 0f, 0f) }]));
+        editor.History.Hold(0);
+        Assert.Equal(3f, Own().TranslationX);
+        Assert.DoesNotContain(window.Document!.Curves, curve => curve.Field.StartsWith("Transform.translation", StringComparison.Ordinal));
+
+        // With Record on, up two: the one axis moved keyed, from where the object is at the clip's start.
+        Assert.True(window.SetRecording(true));
+        now = now with { Translation = new Vector3(3f, 0f, 0f) };
+        Assert.True(editor.Handled(overlay, SceneTool.Move, [now], [now with { Translation = new Vector3(3f, 2f, 0f) }]));
+        editor.History.Hold(0);
+        ClipCurve up = Assert.Single(window.Document!.Curves, curve => curve.Field.StartsWith("Transform.translation", StringComparison.Ordinal));
+        Assert.Equal("Transform.translation.y", up.Field);
+        Assert.Equal([(0f, 0f), (0.5f, 2f)], up.Keys.Select(key => (key.Time, key.Value)));
+        Assert.Equal((3f, 0f), (Own().TranslationX, Own().TranslationY));
+    }
+
+    /// <summary>
+    /// A light's numbers and color the clip animates, edited with Record off while the window draws
+    /// the clip on the scene, are keyed, the light's own untouched, a color whole; a number of it the
+    /// clip has no curve of is the light's own. The Inspector shows the clip's, tinted.
+    /// </summary>
+    [Fact]
+    public void ALightsValuesTheClipAnimatesAreKeyed()
+    {
+        (EditorViewModel editor, World world, _) = Editor();
+        Assert.True(editor.Hierarchy.Create(NewEntity.PointLight, null));
+        Show(editor);
+        Show(editor);
+        ulong lamp = editor.Hierarchy.SelectedId;
+        AnimationWindowViewModel window = editor.AnimationWindow;
+        Assert.True(window.Create());
+        for (int frame = 0; frame < 3; frame++)
+        {
+            Show(editor);
+        }
+
+        string file = Path.Combine(Assets, window.Clip!.Path);
+        AnimationClipDocument written = AnimationClipDocument.Parse(File.ReadAllText(file));
+        written.Curves.Add(new ClipCurve("PointLight.intensity", false, [new CurveKey(0f, 1000f), new CurveKey(0.5f, 2000f)]));
+        foreach (string part in new[] { "r", "g", "b" })
+        {
+            written.Curves.Add(new ClipCurve($"PointLight.color.{part}", false, [new CurveKey(0f, 1f)]));
+        }
+
+        File.WriteAllText(file, written.Text());
+        editor.AnimationClipSaved(window.Clip.Path);
+        window.SeekFrame(0.25f);
+        window.Tick(0f, shown: true);
+        Show(editor);
+        Show(editor);
+
+        ComponentViewModel Light() => Assert.Single(editor.Inspector.Components, component => component.Name == "PointLight");
+        FieldValueViewModel Number(string name) => Light().Fields.Single(field => field.Name == name).Values.Single();
+        Assert.Equal(1500d, Number("intensity").Value, 2);
+        Assert.Contains("PointLight/intensity", editor.Inspector.Animated);
+        Assert.Contains("PointLight/color", editor.Inspector.Animated);
+        Assert.DoesNotContain("PointLight/range", editor.Inspector.Animated);
+
+        ComponentId light = Light().Id;
+        float Held(FieldValueViewModel value)
+        {
+            byte[] bytes = new byte[world.LayoutOf(light)!.Size];
+            world.ReadComponent(lamp, light, bytes);
+            return BitConverter.ToSingle(bytes, value.Offset);
+        }
+
+        FieldValueViewModel intensity = Number("intensity");
+        float own = Held(intensity);
+        editor.Do(new FieldChange(new FieldEdit(lamp, light, intensity.Offset, intensity.Kind, 1500.0), new FieldEdit(lamp, light, intensity.Offset, intensity.Kind, 1800.0), "intensity"));
+        ClipCurve Curve(string field) => window.Document!.Curves.Single(curve => curve.Field == field);
+        Assert.Equal([1000f, 1800f, 2000f], Curve("PointLight.intensity").Keys.Select(key => key.Value));
+        Assert.Equal(own, Held(intensity));
+
+        // The color, red alone changed: keyed whole at the playhead, as a color is one value.
+        string before = window.Document!.Text();
+        editor.Do(new ChoiceChange(lamp, light, "color", """{"Srgba":{"red":1.0,"green":1.0,"blue":1.0,"alpha":1.0}}""", """{"Srgba":{"red":0.5,"green":1.0,"blue":1.0,"alpha":1.0}}""", "color"));
+        Assert.Equal((0.5f, 1f, 1f), (Curve("PointLight.color.r").Sample(0.25f), Curve("PointLight.color.g").Sample(0.25f), Curve("PointLight.color.b").Sample(0.25f)));
+        Assert.Equal(2, Curve("PointLight.color.g").Keys.Count);
+        Assert.NotEqual(before, window.Document.Text());
+        Assert.DoesNotContain("\"red\":0.5", world.ChoicesIn(lamp, light)["color"], StringComparison.Ordinal);
+
+        // The range, which the clip does not write: the light's own.
+        FieldValueViewModel range = Number("range");
+        editor.Do(new FieldChange(new FieldEdit(lamp, light, range.Offset, range.Kind, range.Value), new FieldEdit(lamp, light, range.Offset, range.Kind, 7.0), "range"));
+        Assert.Equal(7f, Held(range));
+        Assert.DoesNotContain(window.Document!.Curves, curve => curve.Field == "PointLight.range");
+
+        // Both in one change: the intensity keyed, the range the light's own.
+        editor.Do(new FieldsChange(
+            [new FieldEdit(lamp, light, intensity.Offset, intensity.Kind, 1800.0), new FieldEdit(lamp, light, range.Offset, range.Kind, 7.0)],
+            [new FieldEdit(lamp, light, intensity.Offset, intensity.Kind, 1900.0), new FieldEdit(lamp, light, range.Offset, range.Kind, 8.0)],
+            "light"));
+        Assert.Equal([1000f, 1900f, 2000f], Curve("PointLight.intensity").Keys.Select(key => key.Value));
+        Assert.Equal((own, 8f), (Held(intensity), Held(range)));
+    }
+
+    /// <summary>
     /// Add Property lists the game's own fields of the components the Animator's object carries, by
     /// the field's name under its component — never a field of a component it does not carry — beside
     /// its own values, each choice told from the others; one picked is put on the clip.

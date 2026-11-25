@@ -1,3 +1,5 @@
+using Abyss.Core;
+
 namespace Abyss.Editor.ViewModels;
 
 /// <summary>
@@ -56,4 +58,91 @@ public static class SceneAnimation
     /// object's. A sprite's turn about Z is the turn's one part.
     /// </summary>
     internal static IReadOnlyList<UiProperty> Grouped { get; } = [.. UiAnimation.All, .. All];
+
+    /// <summary>
+    /// The curves that write the color an enum of a scene object's component holds, a channel each —
+    /// a sprite's four, a light's three — or null for an enum that is no color a clip animates.
+    /// </summary>
+    internal static string[]? ColorFields(string component, string path) => (component, path) switch
+    {
+        ("Sprite", "color") => ["Sprite.color.r", "Sprite.color.g", "Sprite.color.b", "Sprite.color.a"],
+        ("PointLight" or "SpotLight" or "DirectionalLight", "color") => [$"{component}.color.r", $"{component}.color.g", $"{component}.color.b"],
+        _ => null,
+    };
+
+    /// <summary>
+    /// The keys an edit of a scene object's color makes, a channel each, from <paramref name="before"/>
+    /// to <paramref name="after"/>, each as Bevy's reflection writes a color, in sRGB as the engine
+    /// keys one: a color is one value, keyed whole where any channel changed. None where none did, or
+    /// it is no color a clip animates.
+    /// </summary>
+    internal static IReadOnlyList<RecordedKey> KeysOf(string component, string path, string before, string after)
+    {
+        if (ColorFields(component, path) is not { } fields || UiAnimation.Srgba(before) is not { } was || UiAnimation.Srgba(after) is not { } now
+            || Enumerable.Range(0, fields.Length).All(at => was[at] == now[at]))
+        {
+            return [];
+        }
+
+        return [.. fields.Select((field, at) => new RecordedKey(field, LengthUnit.Px, was[at], now[at]))];
+    }
+
+    /// <summary>
+    /// A scene object's component as a clip shows it at a time: each number a curve of
+    /// <paramref name="values"/> writes — <c>PointLight.intensity</c>, a game's <c>Footing.Plant</c> —
+    /// given the curve's value, a flag on from 0.5 and a whole number rounded as the engine writes
+    /// them, and a color the channels its curves write, in sRGB; each so given named,
+    /// <c>PointLight/intensity</c>, for the Inspector to tint. A transform is shown by its pose.
+    /// </summary>
+    /// <param name="component">The component as the capture read it.</param>
+    /// <param name="values">Each curve's value at the time, by the field it writes.</param>
+    internal static (ComponentSnapshot Shown, IReadOnlyList<string> Animated) Shown(ComponentSnapshot component, IReadOnlyDictionary<string, float> values)
+    {
+        ArgumentNullException.ThrowIfNull(component);
+        ArgumentNullException.ThrowIfNull(values);
+        string name = component.Name;
+        List<string> animated = [];
+        List<ChoiceSnapshot>? choices = component.Choices is { } held ? [.. held] : null;
+        for (int at = 0; at < (choices?.Count ?? 0); at++)
+        {
+            ChoiceSnapshot choice = choices![at];
+            if (ColorFields(name, choice.Choice.Path) is not { } fields || !fields.Any(values.ContainsKey))
+            {
+                continue;
+            }
+
+            float[] parts = UiAnimation.Srgba(choice.Value ?? string.Empty) ?? [1f, 1f, 1f, 1f];
+            for (int part = 0; part < fields.Length; part++)
+            {
+                if (values.TryGetValue(fields[part], out float written))
+                {
+                    parts[part] = written;
+                }
+            }
+
+            choices[at] = choice with { Value = UiAnimation.SrgbaJson(parts) };
+            animated.Add($"{name}/{choice.Choice.Path}");
+        }
+
+        List<FieldSnapshot> numbers = [.. component.Fields];
+        for (int at = 0; name != "Transform" && at < numbers.Count; at++)
+        {
+            FieldSnapshot field = numbers[at];
+            if (field.Values.Count != 1 || !values.TryGetValue($"{name}.{field.Name}", out float written))
+            {
+                continue;
+            }
+
+            FieldValue shown = field.Kind switch
+            {
+                FieldKind.F32 or FieldKind.F64 => FieldValue.Of(written),
+                FieldKind.Bool => FieldValue.Whole(written >= 0.5f ? 1L : 0L),
+                _ => FieldValue.Whole((long)Math.Round(written)),
+            };
+            numbers[at] = field with { Values = [shown] };
+            animated.Add($"{name}/{field.Name}");
+        }
+
+        return animated.Count == 0 ? (component, animated) : (component with { Choices = choices, Fields = numbers }, animated);
+    }
 }

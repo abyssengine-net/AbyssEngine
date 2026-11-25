@@ -741,6 +741,13 @@ public sealed class InspectorViewModel : ObservableObject, IComponentHost
     public IReadOnlySet<string> Animated { get; set; } = new HashSet<string>(StringComparer.Ordinal);
 
     /// <summary>
+    /// The angles the Animation window's clip turns the entity to at the playhead, by the component
+    /// turned, as its curves key them — 300 as 300, where the turn read back is -60 — which its rotation
+    /// row shows while the turn is theirs; set with each capture as <see cref="Animated"/> is.
+    /// </summary>
+    public IReadOnlyDictionary<ComponentId, double[]> ClipAngles { get; set; } = new Dictionary<ComponentId, double[]>();
+
+    /// <summary>
     /// What the entity holds otherwise than its prefab says, as the last capture read it, by
     /// <see cref="InspectionSnapshot.Changed"/>'s keys — <c>Transform/translation.y</c>; empty for an
     /// entity no prefab supplied.

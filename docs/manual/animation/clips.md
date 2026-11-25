@@ -68,6 +68,8 @@ Click **Add Property** to animate a value of the Animator's entity or an entity 
 
 The value is keyed at the playhead as it is now. Change it in its row at other moments to add keys.
 
+While the window is open, the Inspector shows the values the clip animates as they are at the playhead, tinted. Change one there, or move, turn or scale the entity with a handle, and it is keyed at the playhead: a key there takes the new value, and between keys a key is added. Only what you changed is keyed, such as the one axis you moved along, and what the clip doesn't animate changes the entity itself. Turn on **Record** to key every value you change, with a property added where the clip has none.
+
 Rotation is keyed as angles in degrees, as the Inspector shows them, so keys of 0 and 720 spin twice. A sprite turns about Z alone. The engine plays rotations as quaternions, so a fade from one clip to another turns the shortest way.
 
 To key a 3D rotation as quaternions instead, right-click its row and choose **Quaternion**. Each key then turns to the next the shortest way, which keeps a free turn from wobbling. The rows under it show the angles at the playhead, and typing one keys the rotation there. The keys are converted: a key is made wherever any angle had one, and a turn of more than half a circle between two keys becomes the short way round. **Euler Angles** converts them back.
@@ -143,7 +145,7 @@ Ctrl+click several images or slices in the **Project** panel and drag them onto 
 
 ## UI elements
 
-To animate a UI document's elements, put an Animator on an element and use clip files. With an element selected, the Animation window works on the elements under its Animator. **Add Property** lists what a clip can animate, such as the position, the size, the colors and the **Opacity** of a [UI Opacity](../ui/documents.md#transform-and-opacity). **Record** keys what you change in the Inspector or on the canvas.
+To animate a UI document's elements, put an Animator on an element and use clip files. With an element selected, the Animation window works on the elements under its Animator. **Add Property** lists what a clip can animate, such as the position, the size, the colors and the **Opacity** of a [UI Opacity](../ui/documents.md#transform-and-opacity). A value the clip animates is keyed when you change it in the Inspector or on the canvas, and **Record** keys every value you change.
 
 When no clip writes a value, it goes back to the style sheet's value. **Create** on an element ticks its Animator's **Unscaled Time**, so a menu animates while the game is paused.
 

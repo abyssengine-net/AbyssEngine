@@ -266,9 +266,9 @@ public sealed class UiAnimationTests : IDisposable
 
     /// <summary>
     /// While the Animation window holds its clip on the canvas, the Inspector shows what the clip
-    /// writes of the picked element at the playhead, marked, and the rest as it is; an edit of it made
-    /// with Record off is the document's, and is undone to the document's own value, not the clip's.
-    /// Let go of, the Inspector shows the document's again. An element's dopesheet has no Sprite row,
+    /// writes of the picked element at the playhead, marked, and the rest as it is; an edit of what the
+    /// clip writes, with Record off, is keyed at the playhead, the document's own value untouched, and
+    /// an edit of the rest is the document's. Let go of, the Inspector shows the document's again. An element's dopesheet has no Sprite row,
     /// and knows what its Animator moves.
     /// </summary>
     [Fact]
@@ -314,16 +314,24 @@ public sealed class UiAnimationTests : IDisposable
         Assert.True(Color().Animated);
         Assert.Contains("\"red\":1", Compact(Color().Value), StringComparison.Ordinal);
 
-        // Edited with Record off: the document's, and undone to its own red, not the clip's blue.
+        // Edited with Record off: keyed at the playhead, the document's own red untouched; undone to the clip's blue.
         window.SeekFrame(0.5f);
         Show(editor);
+        float At(string field) => window.Document!.Curves.Single(curve => curve.Field == field).Sample(0.5f);
         editor.Do(new ChoiceChange(panel, background, "0", Color().Value, Green, "background"));
-        Assert.Contains("\"green\":1", Compact(world.ChoicesIn(panel, background)["0"]), StringComparison.Ordinal);
-        editor.History.Undo.Execute(null);
         Assert.Contains("\"red\":1", Compact(world.ChoicesIn(panel, background)["0"]), StringComparison.Ordinal);
+        Assert.Equal((0f, 1f, 0f, 1f), (At("BackgroundColor.r"), At("BackgroundColor.g"), At("BackgroundColor.b"), At("BackgroundColor.a")));
+        editor.History.Undo.Execute(null);
+        Assert.Equal((0f, 0f, 1f, 0.5f), (At("BackgroundColor.r"), At("BackgroundColor.g"), At("BackgroundColor.b"), At("BackgroundColor.a")));
+
+        // The width, which the clip does not write: the document's.
+        ComponentId node = world.ComponentByName("Node")!.Value;
+        editor.Do(new ChoiceChange(panel, node, "width", Width().Value, """{"Px":120.0}""", "width"));
+        Assert.Contains("\"Px\":120", Compact(world.ChoicesIn(panel, node)["width"]), StringComparison.Ordinal);
+        Assert.DoesNotContain(window.Document!.Curves, curve => curve.Field == "Node.width");
 
         // Its scale too, a number the capture has as two: the clip's at the playhead, marked; an edit
-        // of it with Record off undone to the panel's own.
+        // of it with Record off keyed, the panel's own untouched.
         window.AddProperty(window.Animated[1], UiAnimation.All.Single(property => property.Name == "Scale"));
         int scaleX = window.Document!.Curves.FindIndex(curve => curve.Field == "UiTransform.scale.x");
         Assert.True(window.SetValues([(scaleX, 2f)]));
@@ -342,8 +350,10 @@ public sealed class UiAnimationTests : IDisposable
             return BitConverter.ToSingle(bytes, x.Offset);
         }
 
-        Assert.Equal(3f, Held());
+        Assert.Equal(1f, Held());
+        Assert.Equal(3f, window.Document!.Curves[scaleX].Sample(window.Timeline.Time), 3);
         editor.History.Undo.Execute(null);
+        Assert.Equal(2f, window.Document!.Curves[scaleX].Sample(window.Timeline.Time), 3);
         Assert.Equal(1f, Held());
 
         // Let go of: the document's again.

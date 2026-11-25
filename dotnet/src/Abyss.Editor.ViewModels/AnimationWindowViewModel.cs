@@ -74,8 +74,10 @@ public sealed record AnimateRequest(ulong Entity, string Controller, AssetGuid I
 /// what is under it: Add Property lists each element's values a clip animates
 /// (<see cref="UiAnimation"/>), its curves keyed from what the canvas shows, and the canvas shows
 /// the clip at the playhead (<see cref="World.PoseUiCanvas"/>), the document itself untouched.
-/// <b>Record</b> keys at the playhead what the Inspector or the canvas changes of what the Animator
-/// moves, in place of changing the document (<see cref="Record"/>).
+/// <b>While the clip is shown</b>, on the canvas or on the scene, an edit in the Inspector, on the
+/// canvas or by a handle of a value it animates is keyed at the playhead, in place of the edit the clip
+/// would draw over (<see cref="Key"/>, <see cref="KeyTransform"/>); <b>Record</b> keys every value
+/// changed.
 /// </para>
 /// <para>Interface thread, but for the work it posts to the engine.</para>
 /// </remarks>
@@ -166,13 +168,14 @@ public sealed class AnimationWindowViewModel : ObservableObject, IClipLanes
     public bool IsElement { get; private set; }
 
     /// <summary>
-    /// Whether what the Inspector or the canvas changes of what its Animator moves is keyed at the
-    /// playhead, in place of changing the document; see <see cref="Record"/>.
+    /// Whether every value the Inspector, the canvas or a handle changes of what its Animator moves is
+    /// keyed at the playhead, a curve made for one the clip has none of; off, only those it animates
+    /// are (<see cref="Key"/>, <see cref="KeyTransform"/>).
     /// </summary>
     public bool Recording { get; private set; }
 
     /// <summary>Why Record cannot be on, or null where it can.</summary>
-    public string? WhyNotRecord => !IsElement ? "Record keys a UI element's values: pick one of a document's elements with an Animator above it"
+    public string? WhyNotRecord => Entity == 0 || !HasAnimator ? "Record keys what an Animator moves: pick an entity with an Animator on it or above it"
         : Clip is not { Editable: true } ? "Pick a clip file to key"
         : null;
 
@@ -1052,6 +1055,348 @@ public sealed class AnimationWindowViewModel : ObservableObject, IClipLanes
         });
     }
 
+    /// <summary>Whether the Scene view draws the scene's objects the Animator moves as the picked clip has them at the playhead.</summary>
+    public bool PosesScene => _scenePosed != 0;
+
+    /// <summary>
+    /// Whether the window shows the picked clip on what its Animator moves: a UI element's on the
+    /// canvas, a scene's objects in the Scene view. While it does, an edit of a value the clip
+    /// animates is keyed (<see cref="Key"/>, <see cref="KeyTransform"/>): the clip would draw over it.
+    /// </summary>
+    public bool ShowsClip => IsElement ? Previewing : PosesScene;
+
+    /// <summary>
+    /// Whether the picked clip animates <paramref name="field"/> of <paramref name="entity"/>, one of
+    /// <see cref="Animated"/>: a curve of it with keys, or, for an angle of a scene object's turn, its
+    /// orientations.
+    /// </summary>
+    public bool Animates(ulong entity, string field)
+    {
+        ArgumentNullException.ThrowIfNull(field);
+        return Document is { } document && PathOf(entity) is { } path && Animates(document, path, field);
+    }
+
+    /// <summary>
+    /// The transform the Scene view draws an object at while the window poses the scene: its own,
+    /// <paramref name="own"/>, with what the picked clip writes of it at the playhead in its place —
+    /// each axis of its place and size a curve keys, its turn by its orientations or by the angles
+    /// keyed, an angle no curve keys its own — as the engine samples the clip. Null where the clip
+    /// writes nothing of its transform, or the window poses nothing.
+    /// </summary>
+    public Placed? Posed(Placed own)
+    {
+        if (!PosesScene || Document is not { } document || PathOf(own.Entity) is not { } path || !WritesTransform(document, path))
+        {
+            return null;
+        }
+
+        float time = Timeline.Time;
+        float? At(string field) => document.Curves.Find(curve => curve.Path == path && curve.Field == field) is { Keys.Count: > 0 } curve ? curve.Sample(time) : null;
+        Vector3 Three(string name, Vector3 was) => new(At($"Transform.{name}.x") ?? was.X, At($"Transform.{name}.y") ?? was.Y, At($"Transform.{name}.z") ?? was.Z);
+        return own with
+        {
+            Translation = Three("translation", own.Translation),
+            Rotation = TurnAt(document, path, time, own.Rotation),
+            Scale = Three("scale", own.Scale),
+        };
+    }
+
+    /// <summary>
+    /// The angles the picked clip turns a scene object to at the playhead, in degrees as its curves key
+    /// them — 300 as 300, where its turn read back is -60 — an angle no curve keys taken from
+    /// <paramref name="own"/>; null where the clip keys no angle of it, or the window poses nothing.
+    /// </summary>
+    public Vector3? AnglesShown(ulong entity, Quaternion own) =>
+        PosesScene && Document is { } document && PathOf(entity) is { } path && !document.Orientations.Exists(track => track.Path == path)
+            ? AnglesAt(document, path, Timeline.Time, own)
+            : null;
+
+    /// <summary>
+    /// Keys at the playhead what an edit did to a scene object's transform while the window poses the
+    /// scene, from <paramref name="before"/>, as the window drew it, to <paramref name="after"/>: each
+    /// axis of its place and size, and each angle of its turn, that the edit changed and the picked
+    /// clip has a curve of — or, with Record on, any it changed, a curve made for it from its value
+    /// before at the clip's start — and its orientations, where the clip turns it so. A key already
+    /// there is given the value, and goes on as it did. Angles are keyed at <paramref name="angles"/>
+    /// where given, as the Inspector typed them; else at those of <paramref name="after"/> nearest the
+    /// clip's there (<see cref="RotationKeys.Nearest"/>).
+    /// </summary>
+    /// <param name="own">The object's transform in the scene, under the clip.</param>
+    /// <param name="before">Its transform as the window drew it.</param>
+    /// <param name="after">Its transform as the edit leaves it.</param>
+    /// <param name="angles">The angles typed, in degrees; null for an edit of the turn itself.</param>
+    /// <returns>
+    /// The scene's transform with what of the edit was not keyed, <paramref name="own"/> where it was all,
+    /// and whether anything was keyed.
+    /// </returns>
+    public (Placed Scene, bool Keyed) KeyTransform(Placed own, Placed before, Placed after, Vector3? angles = null)
+    {
+        if (!PosesScene || Clip is not { Editable: true } || Document is not { } document
+            || Animated.FirstOrDefault(each => each.Entity == after.Entity) is not { } owner)
+        {
+            return (after, false);
+        }
+
+        string path = owner.Path;
+        bool Wanted(string field) => Recording || Animates(document, path, field);
+        List<(string Field, float Before, float After)> keys = [];
+        bool[] moved = new bool[3];
+        bool[] sized = new bool[3];
+        for (int axis = 0; axis < 3; axis++)
+        {
+            string at = $"Transform.translation.{Axes[axis]}";
+            if (Differ(before.Translation[axis], after.Translation[axis]) && Wanted(at))
+            {
+                moved[axis] = true;
+                keys.Add((at, before.Translation[axis], after.Translation[axis]));
+            }
+
+            string size = $"Transform.scale.{Axes[axis]}";
+            if (Differ(before.Scale[axis], after.Scale[axis]) && Wanted(size))
+            {
+                sized[axis] = true;
+                keys.Add((size, before.Scale[axis], after.Scale[axis]));
+            }
+        }
+
+        // A turn by its orientations, whole; else by its angles, an angle at a time.
+        bool turned = angles is not null || !EulerAngles.Same(Four(before.Rotation), Four(after.Rotation));
+        int track = document.Orientations.FindIndex(each => each.Path == path);
+        bool oriented = turned && track >= 0;
+        bool[] angled = new bool[3];
+        Vector3 was = default;
+        Vector3 next = default;
+        if (turned && !oriented)
+        {
+            was = AnglesAt(document, path, Timeline.Time, before.Rotation) ?? Canonical(before.Rotation);
+            next = angles ?? Nearest(after.Rotation, was);
+            for (int axis = 0; axis < 3; axis++)
+            {
+                string field = SceneAnimation.Rotation.Fields[axis];
+                if (MathF.Abs(next[axis] - was[axis]) > 1e-4f && Wanted(field))
+                {
+                    angled[axis] = true;
+                    keys.Add((field, was[axis], next[axis]));
+                }
+            }
+        }
+
+        if (keys.Count > 0 || oriented)
+        {
+            float time = Snapped(Timeline.Time);
+            string what = string.Join(", ", new[]
+            {
+                moved.Any(axis => axis) ? "position" : null,
+                oriented || angled.Any(axis => axis) ? "rotation" : null,
+                sized.Any(axis => axis) ? "scale" : null,
+            }.OfType<string>());
+            _keyedAs = path.Length == 0 ? $"{what} keyed" : $"{owner.Name} {what} keyed";
+            Edit(_keyedAs, copy =>
+            {
+                foreach ((string field, float from, float to) in keys)
+                {
+                    KeyField(copy, path, field, from, to, time, LengthUnit.Px);
+                }
+
+                if (oriented)
+                {
+                    copy.Orientations[track] = AnimationSheet.WithTurn(copy.Orientations[track], time, Quaternion.Normalize(after.Rotation), copy.Samples);
+                }
+            });
+        }
+
+        // The scene's: each axis the edit changed and nothing keyed; the rest as the scene has them.
+        Vector3 Kept(Vector3 under, Vector3 from, Vector3 to, bool[] keyed)
+        {
+            Vector3 made = under;
+            for (int axis = 0; axis < 3; axis++)
+            {
+                if (!keyed[axis] && Differ(from[axis], to[axis]))
+                {
+                    made[axis] = to[axis];
+                }
+            }
+
+            return made;
+        }
+
+        Quaternion turn = own.Rotation;
+        if (turned && !oriented && !WritesTurn(document, path) && !angled.Any(axis => axis))
+        {
+            turn = after.Rotation;
+        }
+        else if (turned && !oriented)
+        {
+            // An angle the clip keys stays the scene's own; one it does not, the edit's.
+            Vector3 under = Canonical(own.Rotation);
+            bool changed = false;
+            for (int axis = 0; axis < 3; axis++)
+            {
+                if (!angled[axis] && MathF.Abs(next[axis] - was[axis]) > 1e-4f)
+                {
+                    under[axis] = next[axis];
+                    changed = true;
+                }
+            }
+
+            if (changed)
+            {
+                (double x, double y, double z, double w) = EulerAngles.ToQuaternion([under.X, under.Y, under.Z]);
+                turn = Quaternion.Normalize(new Quaternion((float)x, (float)y, (float)z, (float)w));
+            }
+        }
+
+        Placed scene = own with
+        {
+            Translation = Kept(own.Translation, before.Translation, after.Translation, moved),
+            Rotation = turn,
+            Scale = Kept(own.Scale, before.Scale, after.Scale, sized),
+        };
+        return (scene, keys.Count > 0 || oriented);
+    }
+
+    /// <summary>
+    /// Keys at the playhead each of <paramref name="keys"/>, values an edit changed of
+    /// <paramref name="entity"/>, one of <see cref="Animated"/>, whose field the picked clip animates
+    /// while the window shows it — or, with Record on, any, a curve made for one with none from its
+    /// value before at the clip's start — as one change: the clip would draw over the edit otherwise. A
+    /// key already there is given the value, and goes on as it did.
+    /// </summary>
+    /// <returns>The fields keyed: the edit is the element's or the object's own for the rest.</returns>
+    public IReadOnlySet<string> Key(ulong entity, IReadOnlyList<RecordedKey> keys)
+    {
+        ArgumentNullException.ThrowIfNull(keys);
+        if (keys.Count == 0 || !(Recording || ShowsClip) || Clip is not { Editable: true } || Document is not { } document
+            || Animated.FirstOrDefault(each => each.Entity == entity) is not { } owner)
+        {
+            return new HashSet<string>(StringComparer.Ordinal);
+        }
+
+        List<RecordedKey> keyed = [.. keys.Where(key => Recording || Animates(document, owner.Path, key.Field))];
+        if (keyed.Count > 0)
+        {
+            float time = Snapped(Timeline.Time);
+            Edit($"{owner.Name} keyed", copy =>
+            {
+                foreach (RecordedKey key in keyed)
+                {
+                    KeyField(copy, owner.Path, key.Field, key.Before, key.After, time, key.Unit);
+                }
+            });
+        }
+
+        return keyed.Select(key => key.Field).ToHashSet(StringComparer.Ordinal);
+    }
+
+    /// <summary>
+    /// Puts the picked clip's curves and orientations back as <paramref name="from"/> had them: a
+    /// handle's drag let go of with Escape, under the name its keys were given, so the step it made
+    /// folds back to nothing.
+    /// </summary>
+    public void PutBack(AnimationClipDocument from)
+    {
+        ArgumentNullException.ThrowIfNull(from);
+        Edit(_keyedAs ?? "keys put back", document =>
+        {
+            document.Curves.Clear();
+            document.Curves.AddRange(from.Curves);
+            document.Orientations.Clear();
+            document.Orientations.AddRange(from.Orientations);
+        });
+    }
+
+    /// <summary>The axes of a place, a turn or a size, as a transform's curves name them.</summary>
+    private static readonly string[] Axes = ["x", "y", "z"];
+
+    /// <summary>What the last of <see cref="KeyTransform"/>'s edits was called.</summary>
+    private string? _keyedAs;
+
+    /// <summary>The path of one of what the Animator moves, by its entity; null for any other.</summary>
+    private string? PathOf(ulong entity) => Animated.FirstOrDefault(each => each.Entity == entity)?.Path;
+
+    /// <summary>Whether a clip animates a field of what <paramref name="path"/> names; see <see cref="Animates(ulong, string)"/>.</summary>
+    private static bool Animates(AnimationClipDocument document, string path, string field) =>
+        document.Curves.Exists(curve => curve.Path == path && curve.Field == field && curve.Keys.Count > 0)
+        || (SceneAnimation.Rotation.Fields.Contains(field) && document.Orientations.Exists(track => track.Path == path && track.Keys.Count > 0));
+
+    /// <summary>Whether a clip writes anything of the transform of what <paramref name="path"/> names.</summary>
+    private static bool WritesTransform(AnimationClipDocument document, string path) =>
+        document.Curves.Exists(curve => curve.Path == path && curve.Keys.Count > 0 && curve.Field.StartsWith("Transform.", StringComparison.Ordinal))
+        || document.Orientations.Exists(track => track.Path == path && track.Keys.Count > 0);
+
+    /// <summary>Whether a clip writes the turn of what <paramref name="path"/> names: an angle's curve, or orientations.</summary>
+    private static bool WritesTurn(AnimationClipDocument document, string path) =>
+        SceneAnimation.Rotation.Fields.Any(field => Animates(document, path, field));
+
+    /// <summary>The turn a clip gives what <paramref name="path"/> names at a time: its orientations', or the angles its curves key, an angle no curve keys taken from <paramref name="own"/>.</summary>
+    private static Quaternion TurnAt(AnimationClipDocument document, string path, float time, Quaternion own)
+    {
+        if (document.Orientations.Find(track => track.Path == path) is { Keys.Count: > 0 } track)
+        {
+            return track.Sample(time);
+        }
+
+        if (AnglesAt(document, path, time, own) is not { } angles)
+        {
+            return own;
+        }
+
+        (double x, double y, double z, double w) = EulerAngles.ToQuaternion([angles.X, angles.Y, angles.Z]);
+        return Quaternion.Normalize(new Quaternion((float)x, (float)y, (float)z, (float)w));
+    }
+
+    /// <summary>The angles a clip's curves key of what <paramref name="path"/> names at a time, an axis none keys taken from <paramref name="own"/>; null where none keys any.</summary>
+    private static Vector3? AnglesAt(AnimationClipDocument document, string path, float time, Quaternion own)
+    {
+        IReadOnlyList<string> fields = SceneAnimation.Rotation.Fields;
+        ClipCurve?[] curves = [.. fields.Select(field => document.Curves.Find(curve => curve.Path == path && curve.Field == field && curve.Keys.Count > 0))];
+        if (curves.All(curve => curve is null))
+        {
+            return null;
+        }
+
+        Vector3 its = Canonical(own);
+        return new Vector3(curves[0]?.Sample(time) ?? its.X, curves[1]?.Sample(time) ?? its.Y, curves[2]?.Sample(time) ?? its.Z);
+    }
+
+    /// <summary>A turn's angles as the Inspector first shows them, in degrees.</summary>
+    private static Vector3 Canonical(Quaternion turn)
+    {
+        (double x, double y, double z) = EulerAngles.FromQuaternion(turn.X, turn.Y, turn.Z, turn.W);
+        return new Vector3((float)x, (float)y, (float)z);
+    }
+
+    /// <summary>The angles of a turn nearest <paramref name="last"/>, by its twin set and whole turns (<see cref="RotationKeys.Nearest"/>).</summary>
+    private static Vector3 Nearest(Quaternion turn, Vector3 last)
+    {
+        (double x, double y, double z) = RotationKeys.Nearest(EulerAngles.FromQuaternion(turn.X, turn.Y, turn.Z, turn.W), (last.X, last.Y, last.Z));
+        return new Vector3((float)x, (float)y, (float)z);
+    }
+
+    /// <summary>A turn's four numbers, as <see cref="EulerAngles"/> takes them.</summary>
+    private static (double X, double Y, double Z, double W) Four(Quaternion turn) => (turn.X, turn.Y, turn.Z, turn.W);
+
+    /// <summary>Whether an edit changed a number: by more than a 32-bit number's rounding of it.</summary>
+    private static bool Differ(float before, float after) => MathF.Abs(after - before) > 1e-6f * MathF.Max(1f, MathF.Abs(before));
+
+    /// <summary>
+    /// Keys one field at a time: its curve given a key there, a key already there given the value and
+    /// going on as it did; where it has none, a curve made, from <paramref name="before"/> at the clip's
+    /// start where the time is past it.
+    /// </summary>
+    private static void KeyField(AnimationClipDocument document, string path, string field, float before, float after, float time, LengthUnit unit)
+    {
+        int at = document.Curves.FindIndex(curve => curve.Path == path && curve.Field == field);
+        if (at >= 0)
+        {
+            document.Curves[at] = AnimationSheet.WithKey(document.Curves[at], time, after, document.Samples);
+            return;
+        }
+
+        List<CurveKey> made = time > 1e-4f ? [new CurveKey(0f, before), new CurveKey(time, after)] : [new CurveKey(0f, after)];
+        document.Curves.Add(new ClipCurve(field, false, made) { Path = path, Unit = unit });
+    }
+
     /// <summary>Moves the playhead to the next time anything is keyed, or the one before for fewer: Alt with . or ,.</summary>
     public void StepKey(int by)
     {
@@ -1567,40 +1912,6 @@ public sealed class AnimationWindowViewModel : ObservableObject, IClipLanes
                 }
             });
         });
-    }
-
-    /// <summary>
-    /// With Record on, keys at the playhead what an edit changed of <paramref name="entity"/>, one
-    /// of what the Animator moves, in place of the edit: each value's curve given a key there,
-    /// replacing one at the same sample, which goes on and is sloped as it was; a curve made for one with none, starting from the value
-    /// before the edit at the clip's start where the playhead is past it. False, keying nothing, where
-    /// Record is off or the entity is not one the Animator moves: the edit is made as it would be.
-    /// </summary>
-    public bool Record(ulong entity, IReadOnlyList<RecordedKey> keys)
-    {
-        ArgumentNullException.ThrowIfNull(keys);
-        if (!Recording || keys.Count == 0 || Animated.FirstOrDefault(each => each.Entity == entity) is not { } element)
-        {
-            return false;
-        }
-
-        float time = Snapped(Timeline.Time);
-        Edit($"record {element.Name}", document =>
-        {
-            foreach (RecordedKey key in keys)
-            {
-                int at = document.Curves.FindIndex(curve => curve.Path == element.Path && curve.Field == key.Field);
-                if (at < 0)
-                {
-                    List<CurveKey> made = time > 1e-4f ? [new CurveKey(0f, key.Before), new CurveKey(time, key.After)] : [new CurveKey(0f, key.After)];
-                    document.Curves.Add(new ClipCurve(key.Field, false, made) { Path = element.Path, Unit = key.Unit });
-                    continue;
-                }
-
-                document.Curves[at] = AnimationSheet.WithKey(document.Curves[at], time, key.After, Samples);
-            }
-        });
-        return true;
     }
 
     /// <summary>A time on the sample it is nearest.</summary>

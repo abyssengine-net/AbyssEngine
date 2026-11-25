@@ -306,8 +306,8 @@ internal sealed partial class Panels
     }
 
     /// <summary>
-    /// Record: on, what the Inspector or the canvas changes of what the Animator moves is keyed at the
-    /// playhead in place of the document, the button and the ruler red while it is.
+    /// Record: on, every value the Inspector, the canvas or a handle changes of what the Animator moves is
+    /// keyed at the playhead, a curve made where the clip has none, the button and the ruler red while it is.
     /// </summary>
     private void DrawRecordButton(AnimationWindowViewModel window)
     {
@@ -326,8 +326,8 @@ internal sealed partial class Panels
         if (ImGui.IsItemHovered(ImGuiHoveredFlags.ForTooltip | ImGuiHoveredFlags.AllowWhenDisabled))
         {
             Tooltips.Show(window.WhyNotRecord ?? (on
-                ? "Recording: what the Inspector or the canvas changes of what the Animator moves is keyed at the playhead. Click to stop"
-                : "Record: key at the playhead what the Inspector or the canvas changes, in place of the document"));
+                ? "Recording: every value you change is keyed at the playhead. Click to stop"
+                : "Record: key every value you change, not only those the clip animates"));
         }
     }
 

@@ -702,7 +702,7 @@ internal sealed partial class Panels
     private HandleFrame? PlaceHandle()
     {
         IReadOnlyList<ulong> picked = _editor.Hierarchy.PickedIds;
-        _placements = Overlay is { } overlay && picked.Count > 0 ? overlay.Placements(picked) : [];
+        _placements = Overlay is { } overlay && picked.Count > 0 ? _editor.AsDrawn(overlay.Placements(picked)) : [];
 
         // A component edited in the Scene view has its handles on what is picked, and no tool has any:
         // until something else is picked, no plugin edits it any more, or none of what is picked has it.
