@@ -3679,6 +3679,36 @@ impl AbyssWorld {
         Ok(())
     }
 
+    /// Shows the scene's objects under the animator `entity` `time` seconds into the clip `clip`,
+    /// as the Animation window's playhead shows them, in what is drawn alone: everything the editor
+    /// reads and saves between frames is the scene as it is. Shown from the next frame until
+    /// [`end_scene_pose`](Self::end_scene_pose); asked again, moved. Whether the clip writes
+    /// anything a pose shows. See [`crate::animation::scene_pose`].
+    ///
+    /// # Errors
+    ///
+    /// [`AbyssError::MalformedEntityId`] or [`AbyssError::EntityNotFound`], a clip the world has
+    /// none of, and [`AbyssError::InvalidAnimation`] for a time that is not one.
+    #[cfg(feature = "editor")]
+    pub fn pose_scene(&mut self, entity: u64, clip: u64, time: f32) -> AbyssResult<bool> {
+        let animator = entity_of(entity)?;
+        let handle = self.asset_registry.clip(clip)?;
+        crate::animation::scene_pose::pose(self.try_bevy_world_mut()?, animator, handle.id(), time)
+    }
+
+    /// Lets go of what [`pose_scene`](Self::pose_scene) showed under `entity`: drawn as it is from
+    /// the next frame.
+    ///
+    /// # Errors
+    ///
+    /// [`AbyssError::MalformedEntityId`] for an id that is not one.
+    #[cfg(feature = "editor")]
+    pub fn end_scene_pose(&mut self, entity: u64) -> AbyssResult<()> {
+        let animator = entity_of(entity)?;
+        crate::animation::scene_pose::end(self.try_bevy_world_mut()?, animator);
+        Ok(())
+    }
+
     /// Lets go of the copy [`pose_canvas`](Self::pose_canvas) held, its clips stopped and what they
     /// wrote put back; false where the canvas draws no copy of it.
     ///

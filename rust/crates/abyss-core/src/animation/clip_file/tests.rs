@@ -15,7 +15,7 @@ fn coin() -> FileId {
 fn spin() -> String {
     format!(
         r#"{{
-  "abyssClip": 2,
+  "abyssClip": 3,
   "samples": 12,
   "loop": true,
   "frames": [
@@ -23,7 +23,7 @@ fn spin() -> String {
     {{ "time": 0, "image": "sprites/coin.png", "guid": "{guid}", "slice": "{COIN}" }}
   ],
   "events": [ {{ "time": 0.5, "type": "Footstep", "fields": {{ "Loud": true }} }}, {{ "time": 0.1, "type": "Blink" }} ],
-  "curves": [ {{ "field": "Footing.Plant", "smooth": true, "keys": [[0, 0], [0.4, 1]] }} ],
+  "curves": [ {{ "field": "Footing.Plant", "smooth": true, "keys": [{{ "time": 0, "value": 0 }}, {{ "time": 0.4, "value": 1 }}] }} ],
   "markers": [ {{ "time": 0.2, "name": "Up" }}, {{ "time": 0, "name": "Down" }} ]
 }}"#,
         guid = coin().text()
@@ -73,7 +73,7 @@ fn a_clip_file_is_read_as_it_says() {
 
 #[test]
 fn what_a_clip_file_leaves_out_starts_as_a_clip_that_plays_once_at_twelve() {
-    let file = ClipFile::parse("empty.anim", r#"{ "abyssClip": 2, "frames": null }"#).unwrap();
+    let file = ClipFile::parse("empty.anim", r#"{ "abyssClip": 3, "frames": null }"#).unwrap();
     assert_eq!(file, ClipFile::default());
     assert_eq!(file.samples, SAMPLES);
     assert!(!file.looped);
@@ -133,39 +133,39 @@ fn what_is_not_a_clip_file_is_refused_saying_why() {
         ("not json", "is not JSON"),
         ("[]", "is not a JSON object"),
         (r#"{ "abyssController": 3 }"#, "does not say \"abyssClip\""),
-        (r#"{ "abyssClip": 3 }"#, "is version 3, and this build reads version 2 alone"),
+        (r#"{ "abyssClip": 2 }"#, "is version 2, and this build reads version 3 alone"),
         (r#"{ "abyssClip": 0 }"#, "is version 0"),
-        (r#"{ "abyssClip": 2, "samples": 0 }"#, "samples, 0, that are not 0 to 1000"),
-        (r#"{ "abyssClip": 2, "samples": 1001 }"#, "samples, 1001,"),
-        (r#"{ "abyssClip": 2, "samples": "fast" }"#, "samples, \"fast\","),
-        (r#"{ "abyssClip": 2, "loop": "yes" }"#, "neither true nor false"),
-        (r#"{ "abyssClip": 2, "frames": {} }"#, "has frames that are not a list"),
-        (r#"{ "abyssClip": 2, "frames": [ { "time": 0 } ] }"#, "is not a time and an image"),
+        (r#"{ "abyssClip": 3, "samples": 0 }"#, "samples, 0, that are not 0 to 1000"),
+        (r#"{ "abyssClip": 3, "samples": 1001 }"#, "samples, 1001,"),
+        (r#"{ "abyssClip": 3, "samples": "fast" }"#, "samples, \"fast\","),
+        (r#"{ "abyssClip": 3, "loop": "yes" }"#, "neither true nor false"),
+        (r#"{ "abyssClip": 3, "frames": {} }"#, "has frames that are not a list"),
+        (r#"{ "abyssClip": 3, "frames": [ { "time": 0 } ] }"#, "is not a time and an image"),
         (
-            r#"{ "abyssClip": 2, "frames": [ { "time": -1, "image": "a.png" } ] }"#,
+            r#"{ "abyssClip": 3, "frames": [ { "time": -1, "image": "a.png" } ] }"#,
             "is not a time and an image",
         ),
         (
-            r#"{ "abyssClip": 2, "frames": [ { "time": 0, "image": " " } ] }"#,
+            r#"{ "abyssClip": 3, "frames": [ { "time": 0, "image": " " } ] }"#,
             "is not a time and an image",
         ),
-        (r#"{ "abyssClip": 2, "frames": [ 7 ] }"#, "is not a time and an image"),
+        (r#"{ "abyssClip": 3, "frames": [ 7 ] }"#, "is not a time and an image"),
         (
-            r#"{ "abyssClip": 2, "frames": [ { "time": 0, "image": "a.png", "guid": "abc" } ] }"#,
+            r#"{ "abyssClip": 3, "frames": [ { "time": 0, "image": "a.png", "guid": "abc" } ] }"#,
             "image's identity, \"abc\", is not one",
         ),
         (
-            r#"{ "abyssClip": 2, "frames": [ { "time": 0, "image": "a.png", "slice": "7" } ] }"#,
+            r#"{ "abyssClip": 3, "frames": [ { "time": 0, "image": "a.png", "slice": "7" } ] }"#,
             "slice, \"7\", is not sixteen hex digits",
         ),
         (
-            r#"{ "abyssClip": 2, "frames": [ { "time": 0, "image": "a.png", "slice": 7 } ] }"#,
+            r#"{ "abyssClip": 3, "frames": [ { "time": 0, "image": "a.png", "slice": 7 } ] }"#,
             "slice, 7, is not sixteen hex digits",
         ),
-        (r#"{ "abyssClip": 2, "events": [ { "time": 0 } ] }"#, "an event that is not"),
-        (r#"{ "abyssClip": 2, "events": 3 }"#, "has events that are not a list"),
-        (r#"{ "abyssClip": 2, "curves": [ { "field": "Speed" } ] }"#, "a curve that is not"),
-        (r#"{ "abyssClip": 2, "markers": [ { "time": 0, "name": "" } ] }"#, "a sync marker"),
+        (r#"{ "abyssClip": 3, "events": [ { "time": 0 } ] }"#, "an event that is not"),
+        (r#"{ "abyssClip": 3, "events": 3 }"#, "has events that are not a list"),
+        (r#"{ "abyssClip": 3, "curves": [ { "field": "Speed" } ] }"#, "a curve that is not"),
+        (r#"{ "abyssClip": 3, "markers": [ { "time": 0, "name": "" } ] }"#, "a sync marker"),
     ];
     for &(text, says) in cases {
         let error = ClipFile::parse("sprites/spin.anim", text).expect_err(text).to_string();
@@ -212,15 +212,56 @@ fn a_packed_clip_reads_back_as_it_was_with_each_image_where_it_is_now() {
     assert_eq!(read.duration(), file.duration());
 }
 
+/// A turn keyed as angles is three curves of degrees, and one keyed as orientations a list of its
+/// own, each key a time and a quaternion: read as the file says them, as long as their last keys
+/// reach, and packed, read back as they were, each key held or not as it was. Orientations that are
+/// not that are refused, saying why.
+#[test]
+fn a_turn_is_keyed_as_angles_or_as_orientations() {
+    let text = r#"{ "abyssClip": 3,
+        "curves": [ { "path": "Door", "field": "Transform.rotation.y", "keys": [{ "time": 0, "value": 0 }, { "time": 1, "value": 720 }] } ],
+        "orientations": [
+            { "path": "Head", "keys": [{ "time": 0, "rotation": [0, 0, 0, 1] }, { "time": 2.5, "rotation": [0, 0.7071068, 0, 0.7071068], "ease": "constant" }, { "time": 3, "rotation": [0, 1, 0, 0] }] },
+            { "smooth": true, "keys": [{ "time": 0.5, "rotation": [0, 0, 2, 0] }] }
+        ] }"#;
+    let file = ClipFile::parse("anims/door.anim", text).unwrap();
+    assert_eq!(file.curves[0].field, "Transform.rotation.y");
+    assert_eq!(file.orientations.len(), 2);
+    assert_eq!(file.orientations[0].path, ["Head"]);
+    assert_eq!(file.orientations[0].keys[1].ease, KeyEase::Constant);
+    assert_eq!(file.orientations[1].path, Vec::<String>::new(), "the animator itself");
+    assert_eq!(
+        file.orientations[1].keys[0].rotation,
+        bevy_math::Quat::from_xyzw(0.0, 0.0, 1.0, 0.0),
+        "of unit length"
+    );
+    assert!(file.orientations[1].smooth);
+    assert_eq!(file.duration(), 3.0, "as far as its orientations reach");
+
+    let read = read_packed("anims/door.anim", &pack(&file, &AssetIndex::default())).unwrap();
+    assert_eq!(read, file, "packed as they were");
+
+    let refused = ClipFile::parse(
+        "anims/door.anim",
+        r#"{ "abyssClip": 3, "orientations": [ { "keys": [{ "time": 0, "rotation": [0, 0, 0, 0] }] } ] }"#,
+    )
+    .expect_err("a quaternion of nothing")
+    .to_string();
+    assert!(
+        refused.contains("orientations that are not keys of a time and a quaternion"),
+        "{refused}"
+    );
+}
+
 /// A curve says what under its animator it writes on, by the names down to it, and the unit of a
 /// length; the animator itself and pixels where it says neither. Packed, both read back; a path with
 /// a name missing, or a unit CSS has no name for, is refused.
 #[test]
 fn a_curve_says_what_it_writes_on_and_the_unit_of_a_length() {
-    let menu = r#"{ "abyssClip": 2, "curves": [
-        { "path": "Panel/Title", "field": "Node.left", "unit": "%", "keys": [[0, -20], [0.25, 0]] },
-        { "path": "", "field": "BackgroundColor.a", "unit": "vmax", "keys": [[0, 0]] },
-        { "field": "UiTransform.rotation", "keys": [[0, 0]] }
+    let menu = r#"{ "abyssClip": 3, "curves": [
+        { "path": "Panel/Title", "field": "Node.left", "unit": "%", "keys": [{ "time": 0, "value": -20 }, { "time": 0.25, "value": 0 }] },
+        { "path": "", "field": "BackgroundColor.a", "unit": "vmax", "keys": [{ "time": 0, "value": 0 }] },
+        { "field": "UiTransform.rotation", "keys": [{ "time": 0, "value": 0 }] }
     ] }"#;
     let file = ClipFile::parse("ui/menu.anim", menu).unwrap();
     let said: Vec<(Vec<String>, &str, LengthUnit)> = file
@@ -250,7 +291,7 @@ fn a_curve_says_what_it_writes_on_and_the_unit_of_a_length() {
         r#""unit": 1,"#,
     ] {
         let text = format!(
-            r#"{{ "abyssClip": 2, "curves": [ {{ {refused} "field": "Node.left", "keys": [[0, 0]] }} ] }}"#
+            r#"{{ "abyssClip": 3, "curves": [ {{ {refused} "field": "Node.left", "keys": [{{ "time": 0, "value": 0 }}] }} ] }}"#
         );
         let said = ClipFile::parse("ui/menu.anim", &text).expect_err(refused).to_string();
         assert!(said.contains("a path and a unit"), "{said}");
@@ -261,8 +302,8 @@ fn a_curve_says_what_it_writes_on_and_the_unit_of_a_length() {
 /// its curve does; packed, each reads back as it was. A key naming anything else is refused.
 #[test]
 fn a_key_says_how_the_curve_goes_on_from_it() {
-    let eased = r#"{ "abyssClip": 2, "curves": [ { "field": "Footing.Plant", "smooth": true,
-        "keys": [[0, 0, "constant"], [0.5, 1, "linear"], [1, 0], [1.5, 1, "smooth"]] } ] }"#;
+    let eased = r#"{ "abyssClip": 3, "curves": [ { "field": "Footing.Plant", "smooth": true,
+        "keys": [{ "time": 0, "value": 0, "ease": "constant" }, { "time": 0.5, "value": 1, "ease": "linear" }, { "time": 1, "value": 0 }, { "time": 1.5, "value": 1, "ease": "smooth" }] } ] }"#;
     let file = ClipFile::parse("sprites/spin.anim", eased).unwrap();
     let eases: Vec<KeyEase> = file.curves[0].keys.iter().map(|key| key.ease).collect();
     assert_eq!(eases, [KeyEase::Constant, KeyEase::Linear, KeyEase::Curve, KeyEase::Smooth]);
@@ -276,7 +317,7 @@ fn a_key_says_how_the_curve_goes_on_from_it() {
         [r#"[0, 0, "bouncy"]"#, r#"[0, 0, 1]"#, r#"[0, 0, "linear", 1]"#, r#"[0, 0, "curve"]"#]
     {
         let text = format!(
-            r#"{{ "abyssClip": 2, "curves": [ {{ "field": "Footing.Plant", "keys": [{refused}] }} ] }}"#
+            r#"{{ "abyssClip": 3, "curves": [ {{ "field": "Footing.Plant", "keys": [{refused}] }} ] }}"#
         );
         let said = ClipFile::parse("sprites/spin.anim", &text).expect_err(refused).to_string();
         assert!(said.contains("how each goes on"), "{said}");
@@ -295,13 +336,13 @@ fn a_damaged_pack_entry_is_refused_saying_why() {
     assert!(says(&magic).contains("is not a clip's pack entry"), "{}", says(&magic));
     let mut version = bytes.clone();
     version[8] = 9;
-    assert!(says(&version).contains("laid out as version 9, not 3"), "{}", says(&version));
+    assert!(says(&version).contains("laid out as version 9, not 5"), "{}", says(&version));
     let mut samples = bytes.clone();
     samples[12..16].copy_from_slice(&0f32.to_le_bytes());
     assert!(says(&samples).contains("it has 0 samples a second"), "{}", says(&samples));
     assert!(says(&bytes[..bytes.len() - 3]).contains("ends part way through"));
     let mut longer = bytes.clone();
     longer.push(0);
-    assert!(says(&longer).contains("goes on past its last frame"), "{}", says(&longer));
+    assert!(says(&longer).contains("goes on past its last orientation"), "{}", says(&longer));
     assert!(says(&magic).contains("`sprites/spin.anim` could not be read as a clip's pack entry"));
 }

@@ -1463,6 +1463,8 @@ public sealed partial class PanelsTests
         AnimationWindowViewModel window = editor.AnimationWindow;
         Assert.True(window.IsElement);
 
+        // Made in the folder the Project panel has open: the document's, which it was opened from.
+        editor.Project.OpenFolder(editor.Project.FolderAt("assets/ui")!);
         Click(gui, panels, Center(Assert.NotNull(panels.PlaceOfAnimationItem("create"))));
         for (int capture = 0; capture < 4; capture++)
         {
@@ -1477,11 +1479,13 @@ public sealed partial class PanelsTests
         Assert.True(window.Recording);
         Settle(gui, panels);
 
+        // The list the Pick buttons open: its search has the keyboard, and narrows it to what is typed.
         Click(gui, panels, Center(Assert.NotNull(panels.PlaceOfAnimationItem("add-property"))));
-        Assert.NotNull(panels.PlaceOfAnimationItem("element:"));
-        Assert.NotNull(panels.PlaceOfAnimationItem("element:Play/Label"));
-        Click(gui, panels, Center(Assert.NotNull(panels.PlaceOfAnimationItem("element:Title"))));
-        Click(gui, panels, Center(Assert.NotNull(panels.PlaceOfAnimationItem("property:Title:Text Color"))));
+        Assert.NotNull(panels.PlaceOfInspectorItem("add-property:search"));
+        Type(gui, panels, "text color");
+        Assert.Null(panels.PlaceOfInspectorItem("add-property:Title|BackgroundColor|Background Color"));
+        Click(gui, panels, Center(Assert.NotNull(panels.PlaceOfInspectorItem("add-property:Title|TextColor|Text Color"))));
+        Assert.Null(panels.PlaceOfInspectorItem("add-property:search"));
         Shown(editor, gui, panels);
         Assert.Equal(["TextColor.r", "TextColor.g", "TextColor.b", "TextColor.a"], window.Document!.Curves.Select(curve => curve.Field));
         Assert.All(window.Document.Curves, curve => Assert.Equal("Title", curve.Path));

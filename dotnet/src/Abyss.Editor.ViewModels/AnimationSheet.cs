@@ -86,6 +86,25 @@ public sealed record SheetRow(SheetRowKind Kind, string Key, string Label, int D
 /// <param name="Items">What was copied.</param>
 public sealed record SheetClipboard(IReadOnlyList<SheetCopied> Items);
 
+/// <summary>
+/// How a key's slopes are set: as its curve works them out, flat, set and kept one slope either side,
+/// or set either side on its own.
+/// </summary>
+public enum KeyTangent
+{
+    /// <summary>Neither set: the slope between the keys either side (<see cref="ClipCurve.AutoSlope"/>).</summary>
+    Auto,
+
+    /// <summary>Both set to nothing, so the curve is level through the key.</summary>
+    Flat,
+
+    /// <summary>Set, one slope through the key: dragging one handle turns the other with it.</summary>
+    Free,
+
+    /// <summary>Set either side on its own: each handle dragged alone.</summary>
+    Broken,
+}
+
 /// <summary>One thing copied off a clip, and how long after the first thing copied it was.</summary>
 /// <param name="Kind">What it is.</param>
 /// <param name="After">Seconds after the first thing copied.</param>
@@ -94,11 +113,8 @@ public sealed record SheetCopied(MarkKind Kind, float After)
     /// <summary>A key's curve: what it writes on, the field, the unit of a length, and whether it is smooth; null for anything else.</summary>
     public ClipCurve? Curve { get; init; }
 
-    /// <summary>A key's value.</summary>
-    public float Value { get; init; }
-
-    /// <summary>How a key goes on to the next.</summary>
-    public KeyEase Ease { get; init; }
+    /// <summary>A key: its value, how it goes on and its slopes; its time is where it is pasted.</summary>
+    public CurveKey Key { get; init; }
 
     /// <summary>A frame, an event or a marker, as it was.</summary>
     public ClipFrame? Frame { get; init; }
@@ -122,7 +138,8 @@ public static class AnimationSheet
     /// The rows of <paramref name="document"/>: every key first; the sprite's frames where
     /// <paramref name="sprite"/>; events and sync markers; then each element its curves write on, in
     /// the order the clip first names it — the Animator itself as <paramref name="animator"/> — each
-    /// UI property of it a row and its parts under it, and any other field a row of its own.
+    /// property of it a UI element's or a scene object's is a row and its parts under it, and any
+    /// other field a row of its own.
     /// </summary>
     /// <param name="document">The clip.</param>
     /// <param name="animator">What the Animator's own entity is called.</param>
@@ -156,11 +173,11 @@ public static class AnimationSheet
             }
 
             HashSet<int> placed = [];
-            foreach (UiProperty property in UiAnimation.All)
+            foreach (UiProperty property in SceneAnimation.Grouped)
             {
                 List<int> parts = [.. property.Fields
                     .Select(field => on.FirstOrDefault(at => document.Curves[at].Field == field, -1))
-                    .Where(at => at >= 0)];
+                    .Where(at => at >= 0 && !placed.Contains(at))];
                 if (parts.Count == 0)
                 {
                     continue;
@@ -392,7 +409,7 @@ public static class AnimationSheet
                 case MarkKind.Key when mark.Curve >= 0 && mark.Curve < document.Curves.Count:
                     ClipCurve curve = document.Curves[mark.Curve];
                     items.AddRange(curve.Keys.Where(key => key.Time == mark.Time)
-                        .Select(key => new SheetCopied(MarkKind.Key, after) { Curve = curve with { Keys = [] }, Value = key.Value, Ease = key.Ease }));
+                        .Select(key => new SheetCopied(MarkKind.Key, after) { Curve = curve with { Keys = [] }, Key = key }));
                     break;
                 case MarkKind.Frame:
                     items.AddRange(document.Frames.Where(frame => frame.Time == mark.Time).Select(frame => new SheetCopied(MarkKind.Frame, after) { Frame = frame }));
@@ -430,12 +447,12 @@ public static class AnimationSheet
                     int curve = document.Curves.FindIndex(each => each.Path == shape.Path && each.Field == shape.Field);
                     if (curve < 0)
                     {
-                        document.Curves.Add(shape with { Keys = [new CurveKey(time, item.Value) { Ease = item.Ease }] });
+                        document.Curves.Add(shape with { Keys = [item.Key with { Time = time }] });
                         curve = document.Curves.Count - 1;
                     }
                     else
                     {
-                        document.Curves[curve] = WithKey(document.Curves[curve], time, item.Value, rate, item.Ease);
+                        document.Curves[curve] = WithKey(document.Curves[curve], item.Key with { Time = time }, rate);
                     }
 
                     pasted.Add(new SheetMark(MarkKind.Key, curve, time));
@@ -483,15 +500,98 @@ public static class AnimationSheet
     /// <summary>
     /// <paramref name="curve"/> with a key of <paramref name="value"/> at <paramref name="time"/>,
     /// replacing one on its sample: going on as <paramref name="ease"/> says, or, where that is null,
-    /// as the key it replaces did — a value changed keeps how a key goes on.
+    /// as the key it replaces did, and at that key's slopes — a value changed keeps how a key goes on.
     /// </summary>
     public static ClipCurve WithKey(ClipCurve curve, float time, float value, float rate, KeyEase? ease = null)
     {
         ArgumentNullException.ThrowIfNull(curve);
         int sample = Sample(time, rate);
-        KeyEase goes = ease ?? curve.Keys.Where(key => Sample(key.Time, rate) == sample).Select(key => key.Ease).FirstOrDefault();
-        var key = new CurveKey(time, value) { Ease = goes };
+        CurveKey was = curve.Keys.FirstOrDefault(key => Sample(key.Time, rate) == sample);
+        return WithKey(curve, was with { Time = time, Value = value, Ease = ease ?? was.Ease }, rate);
+    }
+
+    /// <summary><paramref name="curve"/> with <paramref name="key"/> on it, replacing one on its sample.</summary>
+    public static ClipCurve WithKey(ClipCurve curve, CurveKey key, float rate)
+    {
+        ArgumentNullException.ThrowIfNull(curve);
+        int sample = Sample(key.Time, rate);
         return curve with { Keys = [.. curve.Keys.Where(each => Sample(each.Time, rate) != sample).Append(key).OrderBy(each => each.Time)] };
+    }
+
+    /// <summary>How a key's slopes are set, by what it says of them.</summary>
+    public static KeyTangent TangentOf(CurveKey key) => key switch
+    {
+        { Broken: true } => KeyTangent.Broken,
+        { In: null, Out: null } => KeyTangent.Auto,
+        { In: 0f, Out: 0f } => KeyTangent.Flat,
+        _ => KeyTangent.Free,
+    };
+
+    /// <summary>How the keys among <paramref name="marks"/> have their slopes set, where they all have them alike; null where they differ, or none is a key.</summary>
+    public static KeyTangent? TangentOf(AnimationClipDocument document, IEnumerable<SheetMark> marks)
+    {
+        ArgumentNullException.ThrowIfNull(document);
+        ArgumentNullException.ThrowIfNull(marks);
+        List<KeyTangent> set = [.. marks.Where(mark => mark.Kind == MarkKind.Key && mark.Curve >= 0 && mark.Curve < document.Curves.Count)
+            .SelectMany(mark => document.Curves[mark.Curve].Keys.Where(key => key.Time == mark.Time).Select(TangentOf))
+            .Distinct()];
+        return set.Count == 1 ? set[0] : null;
+    }
+
+    /// <summary>
+    /// Has the keys among <paramref name="marks"/> set their slopes as <paramref name="tangent"/>
+    /// says. Free and Broken start from the slopes the keys have, so the curve keeps its shape: Free
+    /// takes the slope a key leaves at for both sides, Broken each side's own.
+    /// </summary>
+    public static void SetTangent(AnimationClipDocument document, IReadOnlyCollection<SheetMark> marks, KeyTangent tangent)
+    {
+        ArgumentNullException.ThrowIfNull(document);
+        ArgumentNullException.ThrowIfNull(marks);
+        foreach (IGrouping<int, SheetMark> curve in marks.Where(mark => mark.Kind == MarkKind.Key && mark.Curve >= 0 && mark.Curve < document.Curves.Count).GroupBy(mark => mark.Curve))
+        {
+            HashSet<float> picked = [.. curve.Select(mark => mark.Time)];
+            ClipCurve held = document.Curves[curve.Key];
+            document.Curves[curve.Key] = held with
+            {
+                Keys = [.. held.Keys.Select((key, at) =>
+                {
+                    if (!picked.Contains(key.Time))
+                    {
+                        return key;
+                    }
+
+                    (float slopeIn, float slopeOut) = held.SlopesOf(at);
+                    return tangent switch
+                    {
+                        KeyTangent.Flat => key with { In = 0f, Out = 0f, Broken = false },
+                        KeyTangent.Free => key with { In = slopeOut, Out = slopeOut, Broken = false },
+                        KeyTangent.Broken => key with { In = slopeIn, Out = slopeOut, Broken = true },
+                        _ => key with { In = null, Out = null, Broken = false },
+                    };
+                })],
+            };
+        }
+    }
+
+    /// <summary>
+    /// Sets the slope key <paramref name="mark"/> comes in at, where <paramref name="coming"/>, or goes
+    /// out at, in its value a second: a handle dragged. A key not Broken keeps one slope, set on both sides.
+    /// </summary>
+    public static void SetSlope(AnimationClipDocument document, SheetMark mark, bool coming, float slope)
+    {
+        ArgumentNullException.ThrowIfNull(document);
+        if (mark.Kind != MarkKind.Key || mark.Curve < 0 || mark.Curve >= document.Curves.Count || !float.IsFinite(slope))
+        {
+            return;
+        }
+
+        ClipCurve held = document.Curves[mark.Curve];
+        document.Curves[mark.Curve] = held with
+        {
+            Keys = [.. held.Keys.Select(key => key.Time != mark.Time ? key
+                : key.Broken ? (coming ? key with { In = slope } : key with { Out = slope })
+                : key with { In = slope, Out = slope })],
+        };
     }
 
     /// <summary>Has the keys among <paramref name="marks"/> go on as <paramref name="ease"/> says.</summary>

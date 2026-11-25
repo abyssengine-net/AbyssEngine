@@ -160,6 +160,19 @@ public sealed class ClipCurveEditingTests : IDisposable
         _ = world;
     }
 
+    /// <summary>A key moved goes on and is sloped as it was: what a model's settings say of it kept.</summary>
+    [Fact]
+    public void AKeyMovedGoesOnAsItDid()
+    {
+        var database = AssetDatabase.Open(Assets);
+        var shaped = new CurveKey(0.25f, 1f) { Ease = KeyEase.Constant, In = 0f, Out = 2f, Broken = true };
+        Assert.True(database.Set(DoorModel, database.SettingsOf(DoorModel), database.ClipsOf(DoorModel).WithCurves("Open", [new ClipCurve("Hinged.Open", true, [shaped])])));
+        (World _, EditorViewModel _, ImportViewModel import) = Door();
+        import.Timeline.Pick(import.Clips.Single(clip => clip.Name == "Open"));
+        import.Lanes.MoveKey(0, 0, 0.5f, 3f);
+        Assert.Equal([shaped with { Time = 0.5f, Value = 3f }], import.Lanes.CurvesOf("Open")[0].Keys);
+    }
+
     /// <summary>
     /// A curve's last key taken off takes the curve, picking none; a curve taken off as a whole the
     /// same; and picking an event picks no curve, a curve no event, and another clip neither.

@@ -164,6 +164,8 @@ public sealed class UiAnimationTests : IDisposable
         Assert.False(window.HasAnimator);
         Assert.False(window.SetRecording(true), "nothing to key yet");
 
+        // Made in the folder the Project panel has open: the document's, which it was opened from.
+        editor.Project.OpenFolder(editor.Project.FolderAt("assets/ui")!);
         Assert.True(window.Create());
         Show(editor);
         Show(editor);
@@ -208,9 +210,14 @@ public sealed class UiAnimationTests : IDisposable
         Assert.Equal([new CurveKey(0f, 100f), new CurveKey(0.5f, 150f)], width.Keys);
         Assert.Equal(0.5f, window.Timeline.Duration, 3);
 
-        // Again at the same time: the key there replaced.
+        // Again at the same time: the key there given the new value, going on and sloped as it was.
+        window.PickMarks([new SheetMark(MarkKind.Key, window.Document!.Curves.FindIndex(curve => curve.Field == "Node.width"), 0.5f)]);
+        Assert.True(window.SetEase(KeyEase.Constant));
+        Assert.True(window.SetTangent(KeyTangent.Flat));
         editor.Do(new ChoiceChange(panel, node, "width", """{"Px":150.0}""", """{"Px":180.0}""", "width"));
-        Assert.Equal([new CurveKey(0f, 100f), new CurveKey(0.5f, 180f)], window.Document!.Curves.Single(curve => curve.Field == "Node.width").Keys);
+        Assert.Equal(
+            [new CurveKey(0f, 100f), new CurveKey(0.5f, 180f) { Ease = KeyEase.Constant, In = 0f, Out = 0f }],
+            window.Document!.Curves.Single(curve => curve.Field == "Node.width").Keys);
 
         // Off: the edit is the document's.
         window.SetRecording(false);

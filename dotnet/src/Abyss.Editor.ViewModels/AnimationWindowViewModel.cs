@@ -16,6 +16,23 @@ public sealed record AnimationWindowClip(string Path, string Name, AssetGuid Id)
     public string File => Path.IndexOf('#', StringComparison.Ordinal) is var at and >= 0 ? Path[..at] : Path;
 }
 
+/// <summary>
+/// One value the Animation window's Add Property lists: what it is of, what it is called, the
+/// component it is of, and what adding it puts on the clip — a property's curves, a game's own field,
+/// or a blend shape's weight, one of the three.
+/// </summary>
+/// <param name="Of">The element or object it is of.</param>
+/// <param name="Name">What the list calls it: <c>Position</c>, a field's name, a shape's.</param>
+/// <param name="Component">The component it is of, by the engine's name.</param>
+/// <param name="Property">The property, for one of a UI element's or a scene object's values.</param>
+/// <param name="Field">The field, <c>Component.Field</c>, for a game's own.</param>
+/// <param name="Shape">The blend shape, for one's weight.</param>
+public sealed record PropertyChoice(UiAnimated Of, string Name, string Component, UiProperty? Property, string? Field, CurveShape? Shape)
+{
+    /// <summary>What tells it from the others: its object's path, its component and its name.</summary>
+    public string Key => $"{Of.Path}|{Component}|{Name}";
+}
+
 /// <summary>What the Animation window's Create asks of the editor: the entity it follows given an Animator running a controller.</summary>
 /// <param name="Entity">The entity.</param>
 /// <param name="Controller">The controller's path under the asset root.</param>
@@ -71,12 +88,13 @@ public sealed class AnimationWindowViewModel : ObservableObject, IClipLanes
 
     private readonly IEngineGateway _engine;
     private readonly Func<AssetDatabase> _database;
-    private readonly Func<string?> _sceneFolder;
+    private readonly Func<string?> _newFiles;
     private readonly Action _rescan;
     private readonly Func<ulong, IReadOnlyList<UiAnimated>> _animated;
     private readonly Dictionary<string, ClipId> _clipIds = new(StringComparer.OrdinalIgnoreCase);
     private (ulong Entity, string Clip)? _posed;
     private ulong _shapesPosed;
+    private ulong _scenePosed;
     private (ulong Animator, Dictionary<ulong, IReadOnlyList<string>> Names) _shapeNames = (0, []);
     private string? _poseRefused;
     private readonly Dictionary<string, (DateTime Written, SourcePicture? Picture)> _pictures = new(StringComparer.OrdinalIgnoreCase);
@@ -95,20 +113,20 @@ public sealed class AnimationWindowViewModel : ObservableObject, IClipLanes
     /// <param name="database">The asset folder's identities, which find a clip, its controller and its images.</param>
     /// <param name="eventTypes">The game's animation events.</param>
     /// <param name="curveFields">The fields a curve can write.</param>
-    /// <param name="sceneFolder">The folder under the assets the open scene is in, where Create makes a clip; null for the assets' own.</param>
+    /// <param name="newFiles">The folder under the assets Create makes a clip in: the Project panel's open one, or the open scene's; null for the assets' own.</param>
     /// <param name="rescan">Has the Project panel read what was made, and the world told its identity.</param>
     /// <param name="animated">What a UI element's Animator moves, the element itself first; none where it is not one.</param>
-    public AnimationWindowViewModel(IEngineGateway engine, Func<AssetDatabase> database, Func<IReadOnlyList<AnimationEventType>> eventTypes, Func<IReadOnlyList<string>> curveFields, Func<string?> sceneFolder, Action rescan, Func<ulong, IReadOnlyList<UiAnimated>>? animated = null)
+    public AnimationWindowViewModel(IEngineGateway engine, Func<AssetDatabase> database, Func<IReadOnlyList<AnimationEventType>> eventTypes, Func<IReadOnlyList<string>> curveFields, Func<string?> newFiles, Action rescan, Func<ulong, IReadOnlyList<UiAnimated>>? animated = null)
     {
         ArgumentNullException.ThrowIfNull(engine);
         ArgumentNullException.ThrowIfNull(database);
         ArgumentNullException.ThrowIfNull(eventTypes);
         ArgumentNullException.ThrowIfNull(curveFields);
-        ArgumentNullException.ThrowIfNull(sceneFolder);
+        ArgumentNullException.ThrowIfNull(newFiles);
         ArgumentNullException.ThrowIfNull(rescan);
         _engine = engine;
         _database = database;
-        _sceneFolder = sceneFolder;
+        _newFiles = newFiles;
         _rescan = rescan;
         _animated = animated ?? (_ => []);
         Lanes = new ClipLanes(Timeline, Settings, EditSettings, eventTypes, curveFields, ShapesUnder);
@@ -157,8 +175,74 @@ public sealed class AnimationWindowViewModel : ObservableObject, IClipLanes
         : Clip is not { Editable: true } ? "Pick a clip file to key"
         : null;
 
-    /// <summary>What its Animator moves, the element with it first, each by the names down to it from the Animator: what Add Property lists.</summary>
-    public IReadOnlyList<UiAnimated> Animated => IsElement && HasAnimator && Entity != 0 ? _animated(Entity) : [];
+    /// <summary>
+    /// What its Animator moves, the one with it first, each by the names down to it from the Animator:
+    /// what Add Property lists — a UI document's elements, or a scene's objects.
+    /// </summary>
+    public IReadOnlyList<UiAnimated> Animated => HasAnimator && Entity != 0 ? _animated(Entity) : [];
+
+    /// <summary>
+    /// The values of <paramref name="animated"/>, one of <see cref="Animated"/>, a clip can animate,
+    /// as Add Property lists them: a UI element's (<see cref="UiAnimation"/>), or a scene object's
+    /// (<see cref="SceneAnimation"/>).
+    /// </summary>
+    public IReadOnlyList<UiProperty> PropertiesOf(UiAnimated animated)
+    {
+        ArgumentNullException.ThrowIfNull(animated);
+        return IsElement ? UiAnimation.Of(animated.Carries) : SceneAnimation.Of(animated.Carries);
+    }
+
+    /// <summary>
+    /// Every value Add Property lists, each element or object in the order <see cref="Animated"/> has
+    /// them: its values (<see cref="PropertiesOf"/>); for a scene's, the game's own fields of the
+    /// components the Animator's object carries, and the blend shapes of each mesh.
+    /// </summary>
+    public IReadOnlyList<PropertyChoice> PropertyChoices()
+    {
+        IReadOnlyList<string> fields = IsElement ? [] : CurveFields();
+        IReadOnlyList<CurveShape> shapes = IsElement ? [] : CurveShapes();
+        var choices = new List<PropertyChoice>();
+        foreach (UiAnimated animated in Animated)
+        {
+            choices.AddRange(PropertiesOf(animated).Select(property => new PropertyChoice(animated, property.Name, property.Component, property, null, null)));
+
+            // A game's own field: on the Animator's object, of a component it carries, named after it.
+            if (animated.Path.Length == 0)
+            {
+                foreach (string field in fields)
+                {
+                    if (animated.Carries.Where(component => field.StartsWith(component + ".", StringComparison.Ordinal)).MaxBy(component => component.Length) is { } component)
+                    {
+                        choices.Add(new PropertyChoice(animated, field[(component.Length + 1)..], component, null, field, null));
+                    }
+                }
+            }
+
+            choices.AddRange(shapes
+                .Where(shape => shape.Path == animated.Path)
+                .Select(shape => new PropertyChoice(animated, shape.Label, BlendShapes.List, null, null, shape)));
+        }
+
+        return choices;
+    }
+
+    /// <summary>Puts <paramref name="choice"/>, one of <see cref="PropertyChoices"/>, on the picked clip, keyed at the playhead.</summary>
+    public void Add(PropertyChoice choice)
+    {
+        ArgumentNullException.ThrowIfNull(choice);
+        if (choice.Property is { } property)
+        {
+            AddProperty(choice.Of, property);
+        }
+        else if (choice.Field is { } field)
+        {
+            AddCurve(field);
+        }
+        else if (choice.Shape is { } shape)
+        {
+            AddShapeCurve(shape);
+        }
+    }
 
     /// <summary>The identity of the controller its Animator names, or <see cref="AssetGuid.None"/>.</summary>
     public AssetGuid Controller { get; private set; }
@@ -393,8 +477,8 @@ public sealed class AnimationWindowViewModel : ObservableObject, IClipLanes
         : [];
 
     /// <summary>
-    /// The paths of what the Animator followed moves, the Animator's own empty: a row of an element not
-    /// among them writes on nothing. Null where it is not known, as for anything but a UI element.
+    /// The paths of what the Animator followed moves, the Animator's own empty: a row of an element or
+    /// object not among them writes on nothing. Null where it is not known: no Animator is followed.
     /// </summary>
     public IReadOnlySet<string>? PathsMoved => Animated is { Count: > 0 } animated
         ? animated.Select(element => element.Path).ToHashSet(StringComparer.Ordinal)
@@ -716,6 +800,37 @@ public sealed class AnimationWindowViewModel : ObservableObject, IClipLanes
         return keys.Count > 0 && Edit($"keys {KeyEases.NameOf(ease) ?? "as their curves"}", document => AnimationSheet.SetEase(document, keys, ease), kept);
     }
 
+    /// <summary>How the keys picked have their slopes set, where they all have them alike; null where they differ, or no key is picked.</summary>
+    public KeyTangent? PickedTangent => Document is { } document ? AnimationSheet.TangentOf(document, Picks) : null;
+
+    /// <summary>Has the keys picked set their slopes as <paramref name="tangent"/> says (<see cref="AnimationSheet.SetTangent"/>), a step of Ctrl+Z.</summary>
+    public bool SetTangent(KeyTangent tangent)
+    {
+        List<SheetMark> keys = [.. Picks.Where(mark => mark.Kind == MarkKind.Key)];
+        List<SheetMark> kept = [.. Picks];
+        return keys.Count > 0 && Edit($"slopes {tangent.ToString().ToLowerInvariant()}", document => AnimationSheet.SetTangent(document, keys, tangent), kept);
+    }
+
+    /// <summary>Sets the slope a key comes in or goes out at (<see cref="AnimationSheet.SetSlope"/>), a step of Ctrl+Z: a handle let go of in the Curves view.</summary>
+    public bool SetSlope(SheetMark mark, bool coming, float slope)
+    {
+        List<SheetMark> kept = [.. Picks];
+        return float.IsFinite(slope) && Edit("slope set", document => AnimationSheet.SetSlope(document, mark, coming, slope), kept);
+    }
+
+    /// <summary>The picked clip as setting a key's slope would leave it: what a handle dragged in the Curves view draws.</summary>
+    public AnimationClipDocument? PreviewedSlope(SheetMark mark, bool coming, float slope)
+    {
+        if (Document is not { } document)
+        {
+            return null;
+        }
+
+        AnimationClipDocument copy = document.Copy();
+        AnimationSheet.SetSlope(copy, mark, coming, slope);
+        return copy;
+    }
+
     /// <summary>Keys one curve at <paramref name="time"/>, at its value there: a double-click on it in the Curves view.</summary>
     public bool KeyCurve(int curve, float time) => KeyCurves([curve], time);
 
@@ -974,11 +1089,18 @@ public sealed class AnimationWindowViewModel : ObservableObject, IClipLanes
         return string.Create(CultureInfo.InvariantCulture, $"{frame / rate}:{frame % rate:00}");
     }
 
-    /// <summary>Moves the playhead to a time, on the sample it is nearest, within the clip.</summary>
+    /// <summary>
+    /// Whether the playhead may go past the clip's end, as far as the ruler shows, where a key makes
+    /// the clip longer: an Animator is followed, of a UI element's or a scene's object. A clip file
+    /// opened on its own stays on its frames.
+    /// </summary>
+    private bool Keyed => IsElement || (HasAnimator && Entity != 0);
+
+    /// <summary>Moves the playhead to a time, on the sample it is nearest, within the clip or as far as the ruler shows (<see cref="Keyed"/>).</summary>
     public void SeekFrame(float time)
     {
         float rate = Samples;
-        float last = IsElement ? Timeline.Reach : MathF.Max(0f, Timeline.Duration - (0.5f / rate));
+        float last = Keyed ? Timeline.Reach : MathF.Max(0f, Timeline.Duration - (0.5f / rate));
         Timeline.Seek(Math.Clamp(MathF.Round(time * rate) / rate, 0f, MathF.Max(last, 0f)));
     }
 
@@ -993,15 +1115,15 @@ public sealed class AnimationWindowViewModel : ObservableObject, IClipLanes
     {
         FitValues();
         ViewStart = 0f;
-        ViewLength = MathF.Max(Timeline.Duration, IsElement ? 1f : 1f / Samples) * 1.05f;
+        ViewLength = MathF.Max(Timeline.Duration, Keyed ? 1f : 1f / Samples) * 1.05f;
         Reached();
     }
 
     /// <summary>
-    /// Lets the playhead of a UI element's clip go as far as the ruler shows, where a key makes the
-    /// clip longer; a sprite's stays on its frames.
+    /// Lets the playhead go as far as the ruler shows where a key makes the clip longer
+    /// (<see cref="Keyed"/>); a clip file opened on its own stays on its frames.
     /// </summary>
-    private void Reached() => Timeline.Reach = IsElement ? ViewStart + ViewLength : 0f;
+    private void Reached() => Timeline.Reach = Keyed ? ViewStart + ViewLength : 0f;
 
     /// <summary>Zooms the lanes about a time, by a factor: more than 1 shows less.</summary>
     public void Zoom(float about, float factor)
@@ -1042,6 +1164,7 @@ public sealed class AnimationWindowViewModel : ObservableObject, IClipLanes
         }
 
         PoseShapes(shown);
+        PoseScene(shown);
         if (!shown || Entity == 0 || Clip is not { Editable: true } || FrameAt(Timeline.Time) is not { } frame)
         {
             EndSpritePreview();
@@ -1078,6 +1201,7 @@ public sealed class AnimationWindowViewModel : ObservableObject, IClipLanes
         }
 
         EndShapePose();
+        EndScenePose();
         EndSpritePreview();
     }
 
@@ -1133,6 +1257,73 @@ public sealed class AnimationWindowViewModel : ObservableObject, IClipLanes
                     _poseRefused = path;
                     Log.Write(LogSeverity.Warning, "animation", $"{path}'s blend shapes could not be shown: {refused.Message}");
                 }
+            }
+        });
+    }
+
+    /// <summary>
+    /// Shows the scene's objects under the Animator followed as the picked clip has them at the
+    /// playhead — what its curves write and how it turns them — in what is drawn alone, each frame the
+    /// window is shown: the scene the editor reads and saves stays as it is
+    /// (<see cref="World.PoseScene"/>). Lets go where it is not shown, or follows no Animator.
+    /// </summary>
+    private void PoseScene(bool shown)
+    {
+        if (!shown || Entity == 0 || !HasAnimator || Clip is not { Editable: true } clip)
+        {
+            EndScenePose();
+            return;
+        }
+
+        if (_scenePosed != 0 && _scenePosed != Entity)
+        {
+            EndScenePose();
+        }
+
+        (ulong entity, string path, float time) = (Entity, clip.Path, Timeline.Time);
+        _scenePosed = entity;
+        _engine.Post(world =>
+        {
+            try
+            {
+                if (!_clipIds.TryGetValue(path, out ClipId id))
+                {
+                    id = world.LoadClip(path);
+                    _clipIds[path] = id;
+                }
+
+                world.PoseScene(entity, id, time);
+            }
+            catch (Native.AbyssException refused)
+            {
+                if (_poseRefused != path)
+                {
+                    _poseRefused = path;
+                    Log.Write(LogSeverity.Warning, "animation", $"{path} could not be shown on the scene: {refused.Message}");
+                }
+            }
+        });
+    }
+
+    /// <summary>Lets go of the scene's objects shown at the playhead, where they are.</summary>
+    private void EndScenePose()
+    {
+        if (_scenePosed == 0)
+        {
+            return;
+        }
+
+        ulong entity = _scenePosed;
+        _scenePosed = 0;
+        _engine.Post(world =>
+        {
+            try
+            {
+                world.EndScenePose(entity);
+            }
+            catch (Native.AbyssException)
+            {
+                // Gone already, and what was shown with it.
             }
         });
     }
@@ -1260,7 +1451,7 @@ public sealed class AnimationWindowViewModel : ObservableObject, IClipLanes
     /// <summary>
     /// With Record on, keys at the playhead what an edit changed of <paramref name="entity"/>, one
     /// of what the Animator moves, in place of the edit: each value's curve given a key there,
-    /// replacing one at the same sample; a curve made for one with none, starting from the value
+    /// replacing one at the same sample, which goes on and is sloped as it was; a curve made for one with none, starting from the value
     /// before the edit at the clip's start where the playhead is past it. False, keying nothing, where
     /// Record is off or the entity is not one the Animator moves: the edit is made as it would be.
     /// </summary>
@@ -1285,10 +1476,7 @@ public sealed class AnimationWindowViewModel : ObservableObject, IClipLanes
                     continue;
                 }
 
-                ClipCurve curve = document.Curves[at];
-                float half = 0.5f / Samples;
-                List<CurveKey> placed = [.. curve.Keys.Where(each => MathF.Abs(each.Time - time) > half), new CurveKey(time, key.After)];
-                document.Curves[at] = curve with { Keys = [.. placed.OrderBy(each => each.Time)] };
+                document.Curves[at] = AnimationSheet.WithKey(document.Curves[at], time, key.After, Samples);
             }
         });
         return true;
@@ -1298,7 +1486,7 @@ public sealed class AnimationWindowViewModel : ObservableObject, IClipLanes
     private float Snapped(float time) => MathF.Round(time * Samples) / Samples;
 
     /// <summary>
-    /// Makes a clip for the entity followed, named after it, in the open scene's folder, with nothing
+    /// Makes a clip for the entity followed, named after it, in the folder the Project panel has open (or the open scene's), with nothing
     /// to type: a state playing it put in the controller its Animator names, or, where it names none,
     /// a controller made beside the clip, and the Animator asked for (<see cref="AnimatorWanted"/>).
     /// </summary>
@@ -1311,7 +1499,7 @@ public sealed class AnimationWindowViewModel : ObservableObject, IClipLanes
         }
 
         AssetDatabase database = _database();
-        string folder = _sceneFolder() ?? string.Empty;
+        string folder = _newFiles() ?? string.Empty;
         string name = SafeName(EntityName);
         string? why = AssetFiles.MakeFile(database.Root, folder, name, AnimationClipFiles.Extension, AnimationClipFiles.New, out string clip);
         if (why is not null

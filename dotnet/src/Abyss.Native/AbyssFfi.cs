@@ -946,7 +946,7 @@ public static unsafe partial class AbyssFfi
     /// ABI version this binding was written against. Checked once at world creation so that a
     /// mismatched native library is a clear startup error rather than memory corruption.
     /// </summary>
-    public const uint ExpectedAbiVersion = 202;
+    public const uint ExpectedAbiVersion = 203;
 
     /// <summary>Returns the native library's ABI version.</summary>
     [LibraryImport(Library)]
@@ -2359,6 +2359,16 @@ public static unsafe partial class AbyssFfi
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial int abyss_ui_canvas_pose_end(nint world, ulong entity, uint* outFound);
+
+    /// <summary>Shows the scene's objects under an animator a time into a clip, in what is drawn alone; <paramref name="outShows"/> is zero where the clip writes nothing a pose shows.</summary>
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int abyss_scene_pose(nint world, ulong entity, ulong clip, float time, uint* outShows);
+
+    /// <summary>Lets go of the scene's objects shown a time into a clip.</summary>
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int abyss_scene_pose_end(nint world, ulong entity);
 
     /// <summary>Copies the events clips fired on the last frame, and says how many there were.</summary>
     [LibraryImport(Library)]

@@ -47,7 +47,7 @@
 //! | How many clips, then each: its name, its length in seconds, whether it loops (`u32`), its channels, its events, its curves and its sync markers | |
 //! | A channel: its target's path, what it moves (`u8`: 0 translation, 1 rotation, 2 scale, 3 blend shapes' weights), how it is interpolated (`u8`: 0 step, 1 linear, 2 cubic spline), how many weights a key holds (`u16`, nothing but for weights), how many keys, each key's time, and its values | |
 //! | An event: its time in seconds, its type's name, and its fields as the editor wrote them, JSON | |
-//! | A curve: the path of what it writes on, under its animator; the field it writes, `Component.Field`; the unit of a length it writes (`u32`: 0 px, 1 %, 2 vw, 3 vh, 4 vmin, 5 vmax); whether it is smooth (`u32`); how many keys, then each key's time and value, two `f32`s, and how it goes on (`u32`: 0 as the curve says, 1 smooth, 2 linear, 3 constant) | |
+//! | A curve: the path of what it writes on, under its animator; the field it writes, `Component.Field`; the unit of a length it writes (`u32`: 0 px, 1 %, 2 vw, 3 vh, 4 vmin, 5 vmax); whether it is smooth (`u32`); how many keys, then each key's time and value, two `f32`s, how it goes on (`u32`: 0 as the curve says, 1 smooth, 2 linear, 3 constant), which of its two slopes are set (`u32`: 1 in, 2 out), and the two, `f32`s, nought for one not set | |
 //! | A sync marker: its time in seconds, and its name | |
 //! | After the clips, each one's root motion: whether it has any (`u32`), then how many samples, their times, the root's travel at each (three `f32`s) and its turning (one) | |
 //!
@@ -85,8 +85,9 @@ const MAGIC: [u8; 8] = *b"ABYANIM\0";
 /// The layout's version: a file of any other is refused, and imported again. 2 gave each clip its
 /// events, 3 its curves, 4 its sync markers, 5 each curve the path of what it writes on and the
 /// unit of a length, 6 each key how the curve goes on from it, 7 the name of a top node folded into the
-/// model's root, 8 a channel of blend shapes' weights, 9 each clip's root motion after them all.
-const VERSION: u32 = 9;
+/// model's root, 8 a channel of blend shapes' weights, 9 each clip's root motion after them all, 10
+/// each curve's key the slopes it comes in and goes out at.
+const VERSION: u32 = 10;
 
 /// How a model's clips are imported, besides how its meshes are: which of them loop, and the
 /// events on each. Each a clip's own setting in the model's import settings, by its name.
@@ -188,7 +189,8 @@ pub struct ClipCurve {
     pub keys: Vec<CurveKey>,
 }
 
-/// One key of a curve: a time in seconds, the value there, and how the curve goes on to the next.
+/// One key of a curve: a time in seconds, the value there, how the curve goes on to the next, and the
+/// slopes it comes in and goes out at where they are set.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct CurveKey {
     /// Seconds from the clip's start.
@@ -197,13 +199,61 @@ pub struct CurveKey {
     pub value: f32,
     /// How the curve goes from it to the next key.
     pub ease: KeyEase,
+    /// The slope the curve comes into it at, in the value's units a second, where it is set; the
+    /// slope between the keys either side where not.
+    pub slope_in: Option<f32>,
+    /// The slope the curve leaves it at, as [`Self::slope_in`].
+    pub slope_out: Option<f32>,
 }
 
 impl CurveKey {
-    /// A key that goes on as its curve says.
+    /// A key that goes on as its curve says, its slopes the curve's own.
     #[must_use]
     pub const fn at(time: f32, value: f32) -> Self {
-        Self { time, value, ease: KeyEase::Curve }
+        Self { time, value, ease: KeyEase::Curve, slope_in: None, slope_out: None }
+    }
+
+    /// The key at `time` of `value`, going on as `ease` says, its slopes the curve's own.
+    #[must_use]
+    pub const fn eased(time: f32, value: f32, ease: KeyEase) -> Self {
+        Self { time, value, ease, slope_in: None, slope_out: None }
+    }
+
+    /// `{"time": seconds, "value": number, "ease": name, "in": slope, "out": slope, "broken": flag}`:
+    /// a time of zero or more and a finite value; the ease, a [`KeyEase`]'s name, the slopes, finite
+    /// numbers, and whether an editor moves the two apart, each where it is said. Anything else none.
+    pub(crate) fn parse(said: &serde_json::Value) -> Option<Self> {
+        let object = said.as_object()?;
+        if object
+            .keys()
+            .any(|key| !matches!(key.as_str(), "time" | "value" | "ease" | "in" | "out" | "broken"))
+        {
+            return None;
+        }
+        let number = |key: &str| match object.get(key) {
+            None => Some(None),
+            Some(said) => said
+                .as_f64()
+                .map(|number| number as f32)
+                .filter(|number| number.is_finite())
+                .map(Some),
+        };
+        let time = number("time")??;
+        let value = number("value")??;
+        let ease = match object.get("ease") {
+            None => KeyEase::Curve,
+            Some(name) => KeyEase::named(name.as_str()?)?,
+        };
+        if let Some(broken) = object.get("broken") {
+            broken.as_bool()?;
+        }
+        (time >= 0.0).then_some(Self {
+            time,
+            value,
+            ease,
+            slope_in: number("in")?,
+            slope_out: number("out")?,
+        })
     }
 }
 
@@ -244,9 +294,35 @@ impl KeyEase {
     }
 
     /// Its number in a packed clip.
-    fn number(self) -> u32 {
+    pub(crate) fn number(self) -> u32 {
         Self::ALL.iter().position(|ease| *ease == self).unwrap_or(0) as u32
     }
+
+    /// How a key with this ease goes on, on a curve that is `smooth` or not: as it says, or where
+    /// it says nothing, as the curve does.
+    #[must_use]
+    pub fn or(self, smooth: bool) -> Self {
+        match self {
+            Self::Curve if smooth => Self::Smooth,
+            Self::Curve => Self::Linear,
+            ease => ease,
+        }
+    }
+}
+
+/// The names from an animator down to what a curve writes on, as a file says them: names with a `/`
+/// between them, none empty; none for the animator itself, said as nothing or not at all. None for
+/// anything else.
+pub(crate) fn parse_path(said: Option<&serde_json::Value>) -> Option<Vec<String>> {
+    let Some(said) = said else {
+        return Some(Vec::new());
+    };
+    let said = said.as_str()?;
+    if said.is_empty() {
+        return Some(Vec::new());
+    }
+    let names: Vec<String> = said.split('/').map(str::to_owned).collect();
+    (!names.iter().any(String::is_empty)).then_some(names)
 }
 
 /// The unit a curve writing a length of Bevy's UI — a `Val` — writes it in: pixels unless it says
@@ -306,31 +382,17 @@ impl LengthUnit {
 
 impl ClipCurve {
     /// `{"path": "Panel/Title", "field": "Component.Field", "unit": "%", "smooth": bool, "keys":
-    /// [[time, value], [time, value, ease], ..]}`: a field with a dot in it, and at least one key,
-    /// each a time of zero or more and a finite value, and how it goes on where it says, a
-    /// [`KeyEase`]'s name; the path, names with a `/` between them and none empty, and the unit, one
-    /// [`LengthUnit`] names, where they are said. Anything else none. The keys are put in the order
-    /// of their times.
+    /// [{"time": seconds, "value": number}, ..]}`: a field with a dot in it, and at least one key, as
+    /// [`CurveKey::parse`] reads one; the path, names with a `/` between them and none empty, and the
+    /// unit, one [`LengthUnit`] names, where they are said. Anything else none. The keys are put in
+    /// the order of their times.
     pub(crate) fn parse(value: &serde_json::Value) -> Option<Self> {
         let field = value.get("field")?.as_str()?;
         let smooth = match value.get("smooth") {
             None => false,
             Some(said) => said.as_bool()?,
         };
-        let path = match value.get("path") {
-            None => Vec::new(),
-            Some(said) => {
-                let said = said.as_str()?;
-                let names: Vec<String> = said.split('/').map(str::to_owned).collect();
-                if said.is_empty() {
-                    Vec::new()
-                } else if names.iter().any(String::is_empty) {
-                    return None;
-                } else {
-                    names
-                }
-            }
-        };
+        let path = parse_path(value.get("path"))?;
         let unit = match value.get("unit") {
             None => LengthUnit::Px,
             Some(said) => LengthUnit::named(said.as_str()?)?,
@@ -339,19 +401,7 @@ impl ClipCurve {
             .get("keys")?
             .as_array()?
             .iter()
-            .map(|key| {
-                let said = key.as_array().filter(|said| said.len() == 2 || said.len() == 3)?;
-                let (time, value) = (said[0].as_f64()? as f32, said[1].as_f64()? as f32);
-                let ease = match said.get(2) {
-                    None => KeyEase::Curve,
-                    Some(name) => KeyEase::named(name.as_str()?)?,
-                };
-                (time.is_finite() && time >= 0.0 && value.is_finite()).then_some(CurveKey {
-                    time,
-                    value,
-                    ease,
-                })
-            })
+            .map(CurveKey::parse)
             .collect::<Option<Vec<_>>>()?;
         keys.sort_by(|a, b| a.time.total_cmp(&b.time));
         let named = field
@@ -370,17 +420,25 @@ impl ClipCurve {
     /// does.
     #[must_use]
     pub fn ease_of(&self, key: &CurveKey) -> KeyEase {
-        match key.ease {
-            KeyEase::Curve if self.smooth => KeyEase::Smooth,
-            KeyEase::Curve => KeyEase::Linear,
-            ease => ease,
+        key.ease.or(self.smooth)
+    }
+
+    /// The slope the curve has at key `at` where none is set: the slope between the keys either side
+    /// of it — at an end, the slope to its one neighbor; nothing for a curve of one key.
+    #[must_use]
+    pub fn auto_slope(&self, at: usize) -> f32 {
+        let keys = &self.keys;
+        if keys.len() < 2 || at >= keys.len() {
+            return 0.0;
         }
+        let (a, b) = (keys[at.saturating_sub(1)], keys[(at + 1).min(keys.len() - 1)]);
+        if b.time > a.time { (b.value - a.value) / (b.time - a.time) } else { 0.0 }
     }
 
     /// The curve's value at `time`: its first key's before it and its last's after it, and between
     /// two keys as the first of them goes on ([`Self::ease_of`]): its value held, a straight line,
-    /// or a cubic through them whose slope at each key is the slope between the keys either side of
-    /// it — at an end, the slope to its one neighbor.
+    /// or a cubic through them, leaving the first at its slope out and coming into the second at its
+    /// slope in — each where it is set, its [`Self::auto_slope`] where not.
     #[must_use]
     pub fn sample(&self, time: f32) -> f32 {
         let keys = &self.keys;
@@ -408,12 +466,8 @@ impl ClipCurve {
             KeyEase::Smooth => {}
         }
 
-        let slope = |from: usize, to: usize| {
-            let (a, b) = (keys[from], keys[to]);
-            if b.time > a.time { (b.value - a.value) / (b.time - a.time) } else { 0.0 }
-        };
-        let m0 = slope(at.saturating_sub(1), at + 1);
-        let m1 = slope(at, (at + 2).min(keys.len() - 1));
+        let m0 = from.slope_out.unwrap_or_else(|| self.auto_slope(at));
+        let m1 = to.slope_in.unwrap_or_else(|| self.auto_slope(at + 1));
         let (s2, s3) = (s * s, s * s * s);
         (((2.0 * s3) - (3.0 * s2) + 1.0) * v0)
             + ((s3 - (2.0 * s2) + s) * span * m0)
@@ -437,7 +491,7 @@ pub struct ClipEvent {
 impl AnimationImport {
     /// What the editor sends: `{"import": false}` to leave the clips out, `"loop": [names]`,
     /// `"events": {clip: [{"time": seconds, "type": name, "fields": {..}}]}` and
-    /// `"curves": {clip: [{"field": "Component.Field", "smooth": bool, "keys": [[time, value]]}]}`
+    /// `"curves": {clip: [{"field": "Component.Field", "smooth": bool, "keys": [{"time": seconds, "value": number}]}]}`
     /// and `"markers": {clip: [{"time": seconds, "name": name}]}`; nothing at all for the defaults,
     /// every clip imported to play once, with no events, curves or markers.
     ///
@@ -1446,6 +1500,12 @@ pub(crate) fn put_clip(out: &mut Vec<u8>, clip: &Clip) {
             out.extend_from_slice(&key.time.to_le_bytes());
             out.extend_from_slice(&key.value.to_le_bytes());
             put_u32(out, key.ease.number());
+            put_u32(
+                out,
+                u32::from(key.slope_in.is_some()) | (u32::from(key.slope_out.is_some()) << 1),
+            );
+            out.extend_from_slice(&key.slope_in.unwrap_or_default().to_le_bytes());
+            out.extend_from_slice(&key.slope_out.unwrap_or_default().to_le_bytes());
         }
     }
     put_u32(out, clip.markers.len() as u32);
@@ -1541,7 +1601,7 @@ pub(crate) fn put_text(out: &mut Vec<u8>, text: &str) {
     out.extend_from_slice(text.as_bytes());
 }
 
-fn put_path(out: &mut Vec<u8>, path: &[String]) {
+pub(crate) fn put_path(out: &mut Vec<u8>, path: &[String]) {
     put_u32(out, path.len() as u32);
     for name in path {
         put_text(out, name);
@@ -1642,7 +1702,15 @@ impl<'a> Reading<'a> {
                         .get(ease as usize)
                         .copied()
                         .ok_or_else(|| self.broken(&format!("a key goes on as ease {ease}")))?;
-                    Ok(CurveKey { time, value, ease })
+                    let set = self.u32()?;
+                    let (slope_in, slope_out) = (self.f32()?, self.f32()?);
+                    Ok(CurveKey {
+                        time,
+                        value,
+                        ease,
+                        slope_in: (set & 1 != 0).then_some(slope_in),
+                        slope_out: (set & 2 != 0).then_some(slope_out),
+                    })
                 })
                 .collect::<AbyssResult<Vec<_>>>()?;
             curves.push(ClipCurve { path, field, unit, smooth, keys });
@@ -1691,7 +1759,7 @@ impl<'a> Reading<'a> {
         String::from_utf8(taken).map_err(|_| self.broken("a name is not UTF-8"))
     }
 
-    fn path(&mut self) -> AbyssResult<Vec<String>> {
+    pub(crate) fn path(&mut self) -> AbyssResult<Vec<String>> {
         (0..self.count()?).map(|_| self.text()).collect()
     }
 

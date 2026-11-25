@@ -277,6 +277,15 @@ impl AssetRegistry {
                 shown.0.insert(handle.id(), frames.into());
             }
         }
+        if let Some(mut turns) =
+            world.get_resource_mut::<crate::animation::rotation::ClipOrientations>()
+        {
+            if file.orientations.is_empty() {
+                turns.0.remove(&handle.id());
+            } else {
+                turns.0.insert(handle.id(), file.orientations.clone().into());
+            }
+        }
         self.frame_clips.insert(id, handle.id());
     }
 
@@ -331,12 +340,20 @@ impl AssetRegistry {
         Ok(clip_file::pack(&self.read_clip_file(path)?, &self.index))
     }
 
-    /// Forgets the frames of the clips let go of since the last tick. Called at each tick.
+    /// Forgets the frames and orientations of the clip files let go of since the last tick. Called
+    /// at each tick.
     pub(super) fn settle_frames(&mut self, world: &mut World) {
         if self.retired_frames.is_empty() {
             return;
         }
         let retired = std::mem::take(&mut self.retired_frames);
+        if let Some(mut turns) =
+            world.get_resource_mut::<crate::animation::rotation::ClipOrientations>()
+        {
+            for clip in &retired {
+                turns.0.remove(clip);
+            }
+        }
         if let Some(mut shown) = world.get_resource_mut::<ClipFrames>() {
             for clip in retired {
                 shown.0.remove(&clip);

@@ -14,7 +14,7 @@ public static class AnimationClipFiles
 
 ```csharp
 {
-  "abyssClip": 2,
+  "abyssClip": 3,
   "samples": 12,
   "loop": true,
   "frames": [
@@ -22,12 +22,34 @@ public static class AnimationClipFiles
     { "time": 0.083333336, "image": "sprites/coin.png", "guid": "bd0682ba36624411a3b60ffee2585e2a", "slice": "11ee6444f37c5ed7" }
   ],
   "events": [ { "time": 0.5, "type": "Footstep", "fields": {} } ],
-  "curves": [ { "field": "Footing.Plant", "smooth": true, "keys": [[0, 0], [0.5, 1]] } ],
+  "curves": [
+    {
+      "field": "Footing.Plant",
+      "smooth": true,
+      "keys": [
+        { "time": 0, "value": 0, "out": 0 },
+        { "time": 0.5, "value": 1, "ease": "constant" }
+      ]
+    }
+  ],
+  "orientations": [
+    {
+      "path": "Head",
+      "keys": [
+        { "time": 0, "rotation": [0, 0, 0, 1] },
+        { "time": 0.5, "rotation": [0, 0.7071068, 0, 0.7071068], "ease": "constant" }
+      ]
+    }
+  ],
   "markers": [ { "time": 0, "name": "LeftDown" } ]
 }
 ```
 
 A frame names its image by its path and, under `guid`, by its identity, so an image moved or renamed is still found; and of an image cut into slices, the slice by its identity.
+
+A curve's key is its `time` and `value`, and where it says them, how it goes on to the next (`ease`: `smooth`, `linear` or `constant`) and the slopes it comes `in` and goes `out` at, in its value a second; a slope it does not say is the one between the keys either side ([`ClipCurve.AutoSlope`](abyss.core.clipcurve.md#autoslope)).
+
+A turn is keyed as angles — curves of `Transform.rotation.x`, `.y` and `.z` in degrees, the inspector's, which spin as far as their numbers say — or as orientations, each key a whole rotation ([`ClipOrientation`](abyss.core.cliporientation.md)). The engine plays either as a rotation.
 
 ## Properties
 
@@ -78,10 +100,10 @@ The extension a clip file has.
 ### Version
 
 ```csharp
-public const int Version = 2
+public const int Version = 3
 ```
 
-The version of a clip file this build writes; it reads this and every one before it.
+The version of a clip file this build writes, and the one it reads.
 
 ### Key
 

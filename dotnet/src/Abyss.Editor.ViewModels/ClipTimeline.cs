@@ -88,7 +88,7 @@ public sealed class ClipTimeline
 
     /// <summary>
     /// How far past the clip's end the playhead may go, in seconds from its start: where a key is put
-    /// to make the clip longer, as the Animation window's ruler shows past a UI clip's end. Zero, the
+    /// to make the clip longer, as the Animation window's ruler shows past the end of a clip an Animator plays. Zero, the
     /// clip's end, for a model's.
     /// </summary>
     public float Reach { get; set; }

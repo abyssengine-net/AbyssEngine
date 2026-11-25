@@ -252,6 +252,55 @@ public sealed class AnimationSheetTests
     }
 
     /// <summary>
+    /// How a key's slopes are set, on what is picked of the keys: Flat levels the curve through it,
+    /// Free sets the slope it had, Broken each side's own, Auto takes them off; said where the keys
+    /// all have them alike. A handle dragged sets both slopes of a key not Broken, one side of one
+    /// that is. Kept as a key's value is keyed again, carried by a copy and moved with a key.
+    /// </summary>
+    [Fact]
+    public void AKeysSlopesAreSetKeptAndCarried()
+    {
+        var clip = new AnimationClipDocument { Samples = 12f };
+        clip.Curves.Add(new ClipCurve("Footing.Plant", true, [new CurveKey(0f, 0f), new CurveKey(1f / 12f, 1f), new CurveKey(3f / 12f, -1f)]));
+        SheetMark middle = new(MarkKind.Key, 0, 1f / 12f);
+        SheetMark start = new(MarkKind.Key, 0, 0f);
+        Assert.Equal(KeyTangent.Auto, AnimationSheet.TangentOf(clip, [middle]));
+        float auto = clip.Curves[0].AutoSlope(1);
+        Assert.Equal(-4f, auto, 5);
+
+        AnimationSheet.SetTangent(clip, [middle, new SheetMark(MarkKind.Frame, -1, 0f)], KeyTangent.Flat);
+        Assert.Equal<(float?, float?)>((0f, 0f), (clip.Curves[0].Keys[1].In, clip.Curves[0].Keys[1].Out));
+        Assert.Equal(KeyTangent.Flat, AnimationSheet.TangentOf(clip, [middle]));
+        Assert.Null(AnimationSheet.TangentOf(clip, [middle, start]));
+        Assert.Null(AnimationSheet.TangentOf(clip, [new SheetMark(MarkKind.Frame, -1, 0f)]));
+
+        AnimationSheet.SetTangent(clip, [middle], KeyTangent.Auto);
+        Assert.Equal(new CurveKey(1f / 12f, 1f), clip.Curves[0].Keys[1]);
+        float before = clip.Curves[0].Sample(2f / 12f);
+        AnimationSheet.SetTangent(clip, [middle], KeyTangent.Free);
+        Assert.Equal(KeyTangent.Free, AnimationSheet.TangentOf(clip, [middle]));
+        Assert.Equal((auto, auto), (clip.Curves[0].Keys[1].In!.Value, clip.Curves[0].Keys[1].Out!.Value));
+        Assert.Equal(before, clip.Curves[0].Sample(2f / 12f), 5);
+
+        AnimationSheet.SetSlope(clip, middle, coming: true, 3f);
+        Assert.Equal<(float?, float?)>((3f, 3f), (clip.Curves[0].Keys[1].In, clip.Curves[0].Keys[1].Out));
+        AnimationSheet.SetTangent(clip, [middle], KeyTangent.Broken);
+        AnimationSheet.SetSlope(clip, middle, coming: false, -2f);
+        Assert.Equal<(float?, float?, bool)>((3f, -2f, true), (clip.Curves[0].Keys[1].In, clip.Curves[0].Keys[1].Out, clip.Curves[0].Keys[1].Broken));
+        Assert.Equal(KeyTangent.Broken, AnimationSheet.TangentOf(clip, [middle]));
+        AnimationSheet.SetSlope(clip, middle, coming: false, float.NaN);
+        Assert.Equal(-2f, clip.Curves[0].Keys[1].Out);
+
+        CurveKey shaped = clip.Curves[0].Keys[1];
+        Assert.Equal(shaped with { Value = 5f }, AnimationSheet.WithKey(clip.Curves[0], 1f / 12f, 5f, 12f).Keys[1]);
+        var other = new AnimationClipDocument { Samples = 12f };
+        AnimationSheet.Paste(other, AnimationSheet.Copy(clip, [middle]), 1f);
+        Assert.Equal(shaped with { Time = 1f }, Assert.Single(other.Curves[0].Keys));
+        AnimationSheet.Move(clip, [middle], 1, false, 1f);
+        Assert.Equal(shaped with { Time = 2f / 12f, Value = 2f }, clip.Curves[0].Keys[1]);
+    }
+
+    /// <summary>
     /// What the Inspector shows of an element while a clip is held on the canvas: each length, color,
     /// scale and turn the clip writes at the playhead, in the curve's unit and the color's other parts
     /// kept, a border's sides by their own curves before the one all share; each so shown named for the

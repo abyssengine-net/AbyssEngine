@@ -306,6 +306,31 @@ public sealed unsafe partial class World
     }
 
     /// <summary>
+    /// Shows the scene's objects under the animator <paramref name="entity"/> <paramref name="time"/>
+    /// seconds into <paramref name="clip"/>, as the Animation window's playhead shows them: its curves'
+    /// values and its turns written into what is drawn alone, from the next frame until
+    /// <see cref="EndScenePose"/>; asked again, moved there. What the editor reads and saves between
+    /// frames — the Inspector, a save, an undo — is the scene as it is. Nothing is shown while the
+    /// game plays. The editor's alone: a game's executable is built without it.
+    /// </summary>
+    /// <returns>Whether the clip writes anything a pose shows: a value of Bevy's or a plugin's, or a turn.</returns>
+    /// <exception cref="AbyssException">The entity is not there, the clip is none the world has, or the time is not one.</exception>
+    public unsafe bool PoseScene(ulong entity, ClipId clip, float time)
+    {
+        ThrowIfDisposed();
+        uint shows;
+        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_scene_pose(_handle, entity, clip.Value, time, &shows), nameof(AbyssFfi.abyss_scene_pose));
+        return shows != 0;
+    }
+
+    /// <summary>Lets go of what <see cref="PoseScene"/> showed under <paramref name="entity"/>: drawn as it is from the next frame. Nothing where none is shown.</summary>
+    public unsafe void EndScenePose(ulong entity)
+    {
+        ThrowIfDisposed();
+        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_scene_pose_end(_handle, entity), nameof(AbyssFfi.abyss_scene_pose_end));
+    }
+
+    /// <summary>
     /// The events clips fired on the last frame, in the order they fired: of the clips an animator
     /// plays at once, only the one drawn most fires, and a clip held by <see cref="Pose"/> fires
     /// none.

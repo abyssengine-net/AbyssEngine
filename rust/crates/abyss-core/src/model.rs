@@ -103,7 +103,7 @@ pub(crate) fn import_for_test(
 /// The importer's version: a cache holding a model imported by any other is imported again.
 ///
 /// Raised whenever what [`import`] makes from the same source and settings changes.
-pub const IMPORTER_VERSION: u32 = 20;
+pub const IMPORTER_VERSION: u32 = 21;
 
 /// The extension an imported model's file has.
 pub const EXTENSION: &str = "abymesh";

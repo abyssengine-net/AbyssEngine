@@ -689,6 +689,38 @@ Lets go of the copy [`World.PoseUiCanvas`](abyss.core.world.md#poseuicanvas) hel
 
 - `entity`
 
+### PoseScene
+
+```csharp
+public bool PoseScene(ulong entity, ClipId clip, float time)
+```
+
+Shows the scene's objects under the animator `entity` `time` seconds into `clip`, as the Animation window's playhead shows them: its curves' values and its turns written into what is drawn alone, from the next frame until [`World.EndScenePose`](abyss.core.world.md#endscenepose); asked again, moved there. What the editor reads and saves between frames — the Inspector, a save, an undo — is the scene as it is. Nothing is shown while the game plays. The editor's alone: a game's executable is built without it.
+
+**Parameters**
+
+- `entity`
+- `clip`
+- `time`
+
+**Returns** Whether the clip writes anything a pose shows: a value of Bevy's or a plugin's, or a turn.
+
+**Exceptions**
+
+- `AbyssException`: The entity is not there, the clip is none the world has, or the time is not one.
+
+### EndScenePose
+
+```csharp
+public void EndScenePose(ulong entity)
+```
+
+Lets go of what [`World.PoseScene`](abyss.core.world.md#posescene) showed under `entity`: drawn as it is from the next frame. Nothing where none is shown.
+
+**Parameters**
+
+- `entity`
+
 ### FiredClipEvents
 
 ```csharp

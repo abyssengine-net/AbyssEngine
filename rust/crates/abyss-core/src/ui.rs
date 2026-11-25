@@ -145,7 +145,6 @@ pub(crate) fn install(app: &mut App) {
     app.init_resource::<navigation::ModalHold>();
     app.add_observer(navigation::forget_directions);
     app.add_observer(navigation::show_focused);
-    app.add_observer(navigation::stop_tab);
 
     // Stylesheets: CSS read by bevy_flair and applied to the elements' components; see [`style`].
     // It follows the window's theme for `prefers-color-scheme` and asks for a redraw as a style

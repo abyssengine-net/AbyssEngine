@@ -59,6 +59,30 @@ public sealed class SlotPickerTests
         Assert.Equal(8, picker.Rows.Count);
     }
 
+    /// <summary>
+    /// A word found in a heading keeps nothing, but where the list searches its headings too: then
+    /// <c>hand rot</c> keeps the hand's rotation, its heading over it, and no other's.
+    /// </summary>
+    [Fact]
+    public void ASearchFindsAHeadingOnlyWhereTheListSaysSo()
+    {
+        var picker = new SlotPicker(nested: false, null, held: null);
+        picker.Update(
+        [
+            new SlotChoice("Arm|Transform|Rotation", "Rotation", "Transform", "Arm", null, 0),
+            new SlotChoice("Arm/Hand|Transform|Position", "Position", "Transform", "Arm/Hand", null, 0),
+            new SlotChoice("Arm/Hand|Transform|Rotation", "Rotation", "Transform", "Arm/Hand", null, 0),
+        ]);
+
+        picker.Search = "hand rot";
+        Assert.Empty(Keys(picker));
+
+        picker.SearchesGroups = true;
+        picker.Search = "hand  rot";
+        Assert.Equal(["#Arm/Hand", "Arm/Hand|Transform|Rotation"], Keys(picker));
+        Assert.Equal("Arm/Hand|Transform|Rotation", picker.HotKey);
+    }
+
     /// <summary>The keyboard moves over headings, a page at a time too, and stops at either end.</summary>
     [Fact]
     public void TheKeyboardMovesOverHeadings()

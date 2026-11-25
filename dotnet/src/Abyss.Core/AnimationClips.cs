@@ -18,7 +18,7 @@ namespace Abyss.Core;
 /// </para>
 /// <code>
 /// {
-///   "abyssClip": 2,
+///   "abyssClip": 3,
 ///   "samples": 12,
 ///   "loop": true,
 ///   "frames": [
@@ -26,7 +26,25 @@ namespace Abyss.Core;
 ///     { "time": 0.083333336, "image": "sprites/coin.png", "guid": "bd0682ba36624411a3b60ffee2585e2a", "slice": "11ee6444f37c5ed7" }
 ///   ],
 ///   "events": [ { "time": 0.5, "type": "Footstep", "fields": {} } ],
-///   "curves": [ { "field": "Footing.Plant", "smooth": true, "keys": [[0, 0], [0.5, 1]] } ],
+///   "curves": [
+///     {
+///       "field": "Footing.Plant",
+///       "smooth": true,
+///       "keys": [
+///         { "time": 0, "value": 0, "out": 0 },
+///         { "time": 0.5, "value": 1, "ease": "constant" }
+///       ]
+///     }
+///   ],
+///   "orientations": [
+///     {
+///       "path": "Head",
+///       "keys": [
+///         { "time": 0, "rotation": [0, 0, 0, 1] },
+///         { "time": 0.5, "rotation": [0, 0.7071068, 0, 0.7071068], "ease": "constant" }
+///       ]
+///     }
+///   ],
 ///   "markers": [ { "time": 0, "name": "LeftDown" } ]
 /// }
 /// </code>
@@ -34,14 +52,25 @@ namespace Abyss.Core;
 /// A frame names its image by its path and, under <c>guid</c>, by its identity, so an image moved or
 /// renamed is still found; and of an image cut into slices, the slice by its identity.
 /// </para>
+/// <para>
+/// A curve's key is its <c>time</c> and <c>value</c>, and where it says them, how it goes on to the
+/// next (<c>ease</c>: <c>smooth</c>, <c>linear</c> or <c>constant</c>) and the slopes it comes
+/// <c>in</c> and goes <c>out</c> at, in its value a second; a slope it does not say is the one between
+/// the keys either side (<see cref="ClipCurve.AutoSlope"/>).
+/// </para>
+/// <para>
+/// A turn is keyed as angles — curves of <c>Transform.rotation.x</c>, <c>.y</c> and <c>.z</c> in
+/// degrees, the inspector's, which spin as far as their numbers say — or as orientations, each key a
+/// whole rotation (<see cref="ClipOrientation"/>). The engine plays either as a rotation.
+/// </para>
 /// </remarks>
 public static class AnimationClipFiles
 {
     /// <summary>The extension a clip file has.</summary>
     public const string Extension = ".anim";
 
-    /// <summary>The version of a clip file this build writes; it reads this and every one before it.</summary>
-    public const int Version = 2;
+    /// <summary>The version of a clip file this build writes, and the one it reads.</summary>
+    public const int Version = 3;
 
     /// <summary>The key that says a file is a clip file, and which version.</summary>
     public const string Key = "abyssClip";
@@ -93,12 +122,16 @@ public sealed class AnimationClipDocument
     /// <summary>The fields it writes as it plays.</summary>
     public List<ClipCurve> Curves { get; } = [];
 
+    /// <summary>What it turns, keyed as whole rotations.</summary>
+    public List<ClipOrientation> Orientations { get; } = [];
+
     /// <summary>Its sync markers, in the order of their times.</summary>
     public List<ClipMarker> Markers { get; } = [];
 
     /// <summary>
     /// How long it is, in seconds, as the engine plays it: as far as what is on it reaches — its last
-    /// frame and a sample, its curves' last keys, its events and its markers — and a sample at least.
+    /// frame and a sample, its curves' and orientations' last keys, its events and its markers — and a
+    /// sample at least.
     /// </summary>
     public float Length
     {
@@ -107,6 +140,7 @@ public sealed class AnimationClipDocument
             float sample = 1f / Samples;
             float length = Frames.Count > 0 ? Frames[^1].Time + sample : 0f;
             IEnumerable<float> reached = Curves.Where(curve => curve.Keys.Count > 0).Select(curve => curve.Keys[^1].Time)
+                .Concat(Orientations.Where(track => track.Keys.Count > 0).Select(track => track.Keys[^1].Time))
                 .Concat(Events.Select(placed => placed.Time))
                 .Concat(Markers.Select(marker => marker.Time));
             return reached.Aggregate(MathF.Max(length, sample), MathF.Max);
@@ -139,6 +173,7 @@ public sealed class AnimationClipDocument
         copy.Frames.AddRange(Frames);
         copy.Events.AddRange(Events);
         copy.Curves.AddRange(Curves);
+        copy.Orientations.AddRange(Orientations);
         copy.Markers.AddRange(Markers);
         return copy;
     }
@@ -211,6 +246,11 @@ public sealed class AnimationClipDocument
             foreach (JsonElement curve in Items(root, "curves"))
             {
                 document.Curves.Add(ClipCurve.Read(curve) ?? throw new FormatException($"It has a curve that is not a field and keys of times and values: {curve.GetRawText()}"));
+            }
+
+            foreach (JsonElement track in Items(root, "orientations"))
+            {
+                document.Orientations.Add(ClipOrientation.Read(track) ?? throw new FormatException($"It has orientations that are not keys of a time and a quaternion: {track.GetRawText()}"));
             }
 
             foreach (JsonElement marker in Items(root, "markers"))
@@ -296,6 +336,17 @@ public sealed class AnimationClipDocument
                 foreach (ClipCurve curve in Curves)
                 {
                     curve.Write(json);
+                }
+
+                json.WriteEndArray();
+            }
+
+            if (Orientations.Count > 0)
+            {
+                json.WriteStartArray("orientations");
+                foreach (ClipOrientation track in Orientations)
+                {
+                    track.Write(json);
                 }
 
                 json.WriteEndArray();

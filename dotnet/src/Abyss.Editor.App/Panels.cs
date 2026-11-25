@@ -492,7 +492,8 @@ internal sealed partial class Panels
     /// </summary>
     /// <remarks>
     /// <para>
-    /// The log's panel is Logs, for the lines it holds.
+    /// The log's panel is Logs, for the lines it holds. Animation and Animator are side by side: a
+    /// clip's keys and the states that play it are worked on together.
     /// </para>
     /// <para>
     /// Each panel's icon is shown on its tab and beside its name in the Window menu; its symbol is
@@ -508,9 +509,9 @@ internal sealed partial class Panels
         (Project, Icons.FolderOpen, "folder", "Ctrl+5", ImGuiKey.ModCtrl | ImGuiKey._5),
         (Logs, Icons.Scroll, "scroll", "Ctrl+Shift+C", ImGuiKey.ModCtrl | ImGuiKey.ModShift | ImGuiKey.C),
         (Audio, Icons.Faders, "slider.vertical.3", "Ctrl+8", ImGuiKey.ModCtrl | ImGuiKey._8),
+        (AnimationPanel, Icons.FilmStrip, "film", "Ctrl+6", ImGuiKey.ModCtrl | ImGuiKey._6),
         (Animator, Icons.PersonSimpleRun, "figure.run", "Ctrl+9", ImGuiKey.ModCtrl | ImGuiKey._9),
         (SpriteEditorPanel, Icons.SquaresFour, "square.grid.2x2", "Ctrl+7", ImGuiKey.ModCtrl | ImGuiKey._7),
-        (AnimationPanel, Icons.FilmStrip, "film", "Ctrl+6", ImGuiKey.ModCtrl | ImGuiKey._6),
         (StyleSheetsPanel, Icons.FileCss, "paintbrush", string.Empty, ImGuiKey.None),
         (TilePalettePanel, Icons.Palette, "paintpalette", string.Empty, ImGuiKey.None),
         (ProfilerPanel, Icons.Gauge, "gauge.with.dots.needle.67percent", string.Empty, ImGuiKey.None),
@@ -769,6 +770,12 @@ internal sealed partial class Panels
 
     /// <summary>Where a rectangle picking keys in the Curves view was started, while it is dragged.</summary>
     private Vector2? _curveBox;
+
+    /// <summary>A key's slope handle being dragged in the Curves view, while it is.</summary>
+    private SlopeDrag? _slopeDrag;
+
+    /// <summary>A drag of a key's slope handle in the Curves view: where the pointer was pressed, the key, which side (in or out), and whether Escape let it go.</summary>
+    private readonly record struct SlopeDrag(Vector2 From, SheetMark Mark, bool Coming, bool Escaped);
 
     /// <summary>
     /// A drag of a key in the Curves view: where the pointer was pressed, whether it copies (Alt), the

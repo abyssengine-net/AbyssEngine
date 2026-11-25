@@ -299,54 +299,51 @@ internal sealed partial class Panels
     }
 
     /// <summary>
-    /// A UI element's Add Property: each element its Animator moves, and the values of it a clip
-    /// animates, a curve each — a color's parts and a pair's numbers each one — keyed at the playhead
-    /// from what the canvas shows.
+    /// Add Property: each element or object the Animator moves, and the values of it a clip animates,
+    /// a curve each — a color's parts, a pair's numbers and a turn's angles each one — keyed at the
+    /// playhead from what is shown. For a scene's objects, the game's own fields of the Animator's and
+    /// the blend shapes of the meshes under it besides.
     /// </summary>
     private void DrawAddProperty(AnimationWindowViewModel window)
     {
         if (Buttons.Small($"{Icons.Plus} Add Property##add-property"))
         {
-            ImGui.OpenPopup("##properties");
+            ImGui.OpenPopup("##choices");
         }
 
+        (Vector2 Min, Vector2 Max) button = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
         Placed(_animationPlaces, "add-property");
-        Tooltips.ForItem("Animate a value of an element the Animator moves: keyed at the playhead from what the canvas shows");
-        if (!ImGui.BeginPopup("##properties"))
-        {
-            return;
-        }
+        Tooltips.ForItem(window.IsElement
+            ? "Animate a value of an element the Animator moves: keyed at the playhead from what the canvas shows"
+            : "Animate a value of an object the Animator moves: keyed at the playhead from what the scene shows");
 
-        foreach (UiAnimated element in window.Animated)
-        {
-            IReadOnlyList<UiProperty> properties = UiAnimation.Of(element.Carries);
-            if (properties.Count == 0)
+        // The list the Pick buttons open: a search first, each element or object a heading over its
+        // values, each value's component dimmed beside it.
+        IReadOnlyList<PropertyChoice> choices = [];
+        string? picked = DrawPicker(
+            "add-property",
+            button,
+            Icons.ChartLine,
+            list =>
             {
-                continue;
-            }
-
-            ImGui.PushID(element.Path);
-            bool open = Buttons.BeginMenu($"{Icons.Square} {element.Name}");
-            Placed(_animationPlaces, $"element:{element.Path}");
-            if (open)
-            {
-                foreach (UiProperty property in properties)
-                {
-                    if (Buttons.MenuItem(property.Name))
-                    {
-                        window.AddProperty(element, property);
-                    }
-
-                    Placed(_animationPlaces, $"property:{element.Path}:{property.Name}");
-                }
-
-                ImGui.EndMenu();
-            }
-
-            ImGui.PopID();
+                choices = window.PropertyChoices();
+                list.SearchesGroups = true;
+                list.Update([.. choices.Select(choice => new SlotChoice(
+                    choice.Key,
+                    choice.Name,
+                    choice.Component[(choice.Component.LastIndexOf('.') + 1)..],
+                    choice.Of.Path.Length == 0 ? choice.Of.Name : choice.Of.Path,
+                    null,
+                    0))]);
+            },
+            empty: null,
+            held: null,
+            nested: false,
+            nothing: "Nothing here has a value a clip animates");
+        if (picked is not null && choices.FirstOrDefault(choice => choice.Key == picked) is { } chosen)
+        {
+            window.Add(chosen);
         }
-
-        ImGui.EndPopup();
     }
 
     /// <summary>
@@ -508,7 +505,7 @@ internal sealed partial class Panels
         // Add Property under the rows, in the column of names, where it is seen however they scroll;
         // then what is picked alone, and how tall that was, for the rows to leave room for.
         ImGui.SetCursorScreenPos(new Vector2(left.X + 4f, bottom + 3f));
-        if (window.IsElement)
+        if (window.HasAnimator && window.Entity != 0)
         {
             DrawAddProperty(window);
         }
@@ -743,7 +740,9 @@ internal sealed partial class Panels
     /// together on a value axis, each in its color, with lines at round values; each key on its curve,
     /// a square where it holds its value, picked as the dopesheet's are, dragged along the clip and up
     /// and down (Shift keeping to the way it went most, Alt leaving a copy, Escape letting go), and a
-    /// right-click's menu saying how it goes on; a rectangle picks the keys it covers, a double-click
+    /// right-click's menu saying how it goes on and how its slopes are set; a picked key's handles on
+    /// the smooth sides of it set its slopes, together unless it is Broken; a rectangle picks the keys
+    /// it covers, a double-click
     /// keys the curve nearest there — none of it letting go of the rows picked, which say what it
     /// draws; the wheel zooms the values about the pointer and the middle button pans them, as Ctrl
     /// and Shift with the wheel zoom and pan the clip.
@@ -764,6 +763,8 @@ internal sealed partial class Panels
         float X(float time) => axis.X(corner.X, size.X, time);
         float samples = window.Samples;
         float perSample = MathF.Max(size.X / axis.Length / samples, 1e-3f);
+        float perSecond = MathF.Max(size.X / axis.Length, 1e-3f);
+        float perValue = (size.Y - 12f) / (high - low);
 
         // The graph under its keys: a press where there is none starts a rectangle, a double-click keys
         // the curve nearest there.
@@ -803,6 +804,26 @@ internal sealed partial class Panels
 
         bool dragged = dragSamples != 0 || dragValue != 0f;
         AnimationClipDocument drawn = dragged && window.Previewed(dragSamples, dragValue) is { } previewed ? previewed : document;
+        if (_slopeDrag is { Escaped: false } handled && SlopeAt(handled) is { } handledSlope && window.PreviewedSlope(handled.Mark, handled.Coming, handledSlope) is { } sloped)
+        {
+            drawn = sloped;
+        }
+
+        // The slope a handle dragged gives its key, in its value a second: the pointer's way from the
+        // key, kept on the handle's side of it.
+        float? SlopeAt(SlopeDrag held)
+        {
+            if (held.Mark.Curve >= document.Curves.Count || !document.Curves[held.Mark.Curve].Keys.Any(each => each.Time == held.Mark.Time))
+            {
+                return null;
+            }
+
+            CurveKey keyed = document.Curves[held.Mark.Curve].Keys.First(each => each.Time == held.Mark.Time);
+            Vector2 way = io.MousePos - new Vector2(X(keyed.Time), Y(keyed.Value));
+            float across = held.Coming ? MathF.Min(way.X, -1f) : MathF.Max(way.X, 1f);
+            return -way.Y / perValue / (across / perSecond);
+        }
+
         IReadOnlyList<int> shown = window.CurvesShown;
         for (int at = 0; at < shown.Count; at++)
         {
@@ -907,6 +928,72 @@ internal sealed partial class Panels
             }
         }
 
+        // A picked key's handles, on the sides of it its curve is smooth, at the slopes the curve has
+        // there as it is drawn.
+        const float Reach = 36f;
+        for (int at = 0; at < shown.Count && _curveDrag is null; at++)
+        {
+            int c = shown[at];
+            ClipCurve curve = drawn.Curves[c];
+            for (int k = 0; k < curve.Keys.Count; k++)
+            {
+                CurveKey key = curve.Keys[k];
+                var mark = new SheetMark(MarkKind.Key, c, key.Time);
+                if (!window.IsPicked(mark))
+                {
+                    continue;
+                }
+
+                (float slopeIn, float slopeOut) = curve.SlopesOf(k);
+                Vector2 middle = new(X(key.Time), Y(key.Value));
+                foreach ((bool coming, float slope, bool smooth) in new[]
+                {
+                    (true, slopeIn, k > 0 && curve.EaseOf(curve.Keys[k - 1]) == KeyEase.Smooth),
+                    (false, slopeOut, k + 1 < curve.Keys.Count && curve.EaseOf(key) == KeyEase.Smooth),
+                })
+                {
+                    if (!smooth)
+                    {
+                        continue;
+                    }
+
+                    Vector2 way = Vector2.Normalize(new Vector2(perSecond, -slope * perValue)) * (coming ? -Reach : Reach);
+                    Vector2 handle = middle + way;
+                    bool held = _slopeDrag is { } turning && turning.Mark == mark && turning.Coming == coming;
+                    uint color = ImGui.ColorConvertFloat4ToU32(held ? PlayheadColor : CurveTint(curve.Field, at));
+                    draw.AddLine(middle, handle, color, 1f);
+                    draw.AddCircleFilled(handle, 3.5f, color);
+                    string side = coming ? "in" : "out";
+                    ImGui.PushID($"slope{c}:{k}:{side}");
+                    ImGui.SetCursorScreenPos(handle - new Vector2(Half, Half));
+                    ImGui.InvisibleButton("##slope", new Vector2(Half * 2f, Half * 2f));
+                    if (ImGui.IsItemActivated())
+                    {
+                        pressed = true;
+                        _slopeDrag = new SlopeDrag(io.MousePos, mark, coming, false);
+                    }
+
+                    if (ImGui.IsItemActive() && _slopeDrag is { Escaped: false } going && ImGui.IsKeyPressed(ImGuiKey.Escape, false))
+                    {
+                        _slopeDrag = going with { Escaped = true };
+                    }
+
+                    if (ImGui.IsItemDeactivated() && _slopeDrag is { } let)
+                    {
+                        if (!let.Escaped && Vector2.Distance(let.From, io.MousePos) >= 3f && SlopeAt(let) is { } set)
+                        {
+                            window.SetSlope(let.Mark, let.Coming, set);
+                        }
+
+                        _slopeDrag = null;
+                    }
+
+                    _animationPlaces[$"slope-{side}:{c}:{k}"] = (handle - new Vector2(Half, Half), handle + new Vector2(Half, Half));
+                    ImGui.PopID();
+                }
+            }
+        }
+
         // A rectangle dragged from where there is no key picks the keys it covers; a click there picks
         // nothing, but with Ctrl or Shift; a double-click keys the curve nearest it there.
         if (graphActivated && !pressed)
@@ -977,7 +1064,7 @@ internal sealed partial class Panels
 
     /// <summary>
     /// How the keys picked go on, as a right-click on a key's menu says it — Smooth, Linear or
-    /// Constant, the one they all go on as ticked — and Delete.
+    /// Constant, the one they all go on as ticked — how their slopes are set, and Delete.
     /// </summary>
     private void DrawEaseMenu(AnimationWindowViewModel window)
     {
@@ -988,6 +1075,8 @@ internal sealed partial class Panels
 
         DrawEaseItems(window);
         ImGui.Separator();
+        DrawTangentItems(window);
+        ImGui.Separator();
         if (Buttons.MenuItem("Delete", "Del", false, window.Marks.Count > 0))
         {
             window.RemovePicked();
@@ -995,6 +1084,22 @@ internal sealed partial class Panels
 
         Placed(_animationPlaces, "ease:delete");
         ImGui.EndPopup();
+    }
+
+    /// <summary>Auto, Flat, Free and Broken for the keys picked's slopes, the one they all have as ticked.</summary>
+    private void DrawTangentItems(AnimationWindowViewModel window)
+    {
+        KeyTangent? now = window.PickedTangent;
+        bool keys = window.Marks.Any(mark => mark.Kind == MarkKind.Key);
+        foreach (KeyTangent tangent in Enum.GetValues<KeyTangent>())
+        {
+            if (Buttons.MenuItem(tangent.ToString(), null, now == tangent, keys))
+            {
+                window.SetTangent(tangent);
+            }
+
+            Placed(_animationPlaces, $"tangent:{tangent.ToString().ToLowerInvariant()}");
+        }
     }
 
     /// <summary>Smooth, Linear and Constant for the keys picked, the one they all go on as ticked.</summary>
@@ -1481,6 +1586,8 @@ internal sealed partial class Panels
             {
                 ImGui.Separator();
                 DrawEaseItems(window);
+                ImGui.Separator();
+                DrawTangentItems(window);
             }
 
             ImGui.EndPopup();
@@ -1555,7 +1662,7 @@ internal sealed partial class Panels
         {
             window.FitPicked();
         }
-        else if (_dopeDrag is null && _dopeBox is null && _curveDrag is null && _curveBox is null && ImGui.IsKeyPressed(ImGuiKey.Escape, false))
+        else if (_dopeDrag is null && _dopeBox is null && _curveDrag is null && _curveBox is null && _slopeDrag is null && ImGui.IsKeyPressed(ImGuiKey.Escape, false))
         {
             window.PickNone();
         }

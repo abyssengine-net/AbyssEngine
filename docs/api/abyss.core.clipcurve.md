@@ -80,13 +80,37 @@ How the curve goes on from a key: as the key says, or, where it says nothing, as
 
 - `key`
 
+### AutoSlope
+
+```csharp
+public float AutoSlope(int at)
+```
+
+The slope the curve has at key `at` where none is set, as the engine works it out: the slope between the keys either side of it — at an end, the slope to its one neighbor; nothing for a curve of one key.
+
+**Parameters**
+
+- `at`
+
+### SlopesOf
+
+```csharp
+public (float In, float Out) SlopesOf(int at)
+```
+
+The slopes key `at` comes in and goes out at: each as it is set, its [`ClipCurve.AutoSlope`](abyss.core.clipcurve.md#autoslope) where not.
+
+**Parameters**
+
+- `at`
+
 ### Sample
 
 ```csharp
 public float Sample(float time)
 ```
 
-The curve's value at `time`, as the engine works it out: its first key's before it and its last's after it, and between two keys as the first of them goes on ([`ClipCurve.EaseOf`](abyss.core.clipcurve.md#easeof)): its value held, a straight line, or a cubic through them whose slope at each key is the slope between the keys either side of it.
+The curve's value at `time`, as the engine works it out: its first key's before it and its last's after it, and between two keys as the first of them goes on ([`ClipCurve.EaseOf`](abyss.core.clipcurve.md#easeof)): its value held, a straight line, or a cubic through them, leaving the first at its slope out and coming into the second at its slope in ([`ClipCurve.SlopesOf`](abyss.core.clipcurve.md#slopesof)).
 
 **Parameters**
 

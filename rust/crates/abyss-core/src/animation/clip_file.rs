@@ -5,7 +5,7 @@
 //!
 //! ```json
 //! {
-//!   "abyssClip": 2,
+//!   "abyssClip": 3,
 //!   "samples": 12,
 //!   "loop": true,
 //!   "frames": [
@@ -14,12 +14,38 @@
 //!   ],
 //!   "events": [ { "time": 0.5, "type": "Footstep", "fields": { "Loud": true } } ],
 //!   "curves": [
-//!     { "field": "Footing.Plant", "smooth": true, "keys": [[0, 0], [0.5, 1, "constant"], [0.75, 0]] },
-//!     { "path": "Panel/Title", "field": "Node.left", "unit": "%", "keys": [[0, -20], [0.25, 0]] }
+//!     {
+//!       "field": "Footing.Plant",
+//!       "smooth": true,
+//!       "keys": [
+//!         { "time": 0, "value": 0 },
+//!         { "time": 0.5, "value": 1, "ease": "constant" },
+//!         { "time": 0.75, "value": 0, "in": 0, "out": 0 }
+//!       ]
+//!     },
+//!     { "path": "Door", "field": "Transform.rotation.y", "keys": [ { "time": 0, "value": 0 }, { "time": 1, "value": 90 } ] }
+//!   ],
+//!   "orientations": [
+//!     {
+//!       "path": "Head",
+//!       "keys": [
+//!         { "time": 0, "rotation": [0, 0, 0, 1] },
+//!         { "time": 0.5, "rotation": [0, 0.7071, 0, 0.7071], "ease": "constant" }
+//!       ]
+//!     }
 //!   ],
 //!   "markers": [ { "time": 0, "name": "LeftDown" } ]
 //! }
 //! ```
+//!
+//! **A curve's key** is a time and a value, and where it says them, how the curve goes on to the
+//! next key — `smooth`, `linear` or `constant` — and the slopes it comes in and goes out at, `in`
+//! and `out`, in the value's units a second; a slope not said is the one between the keys either
+//! side. `broken` says an editor moves the two apart.
+//!
+//! **A turn is keyed as angles or as orientations** ([`super::rotation`]): curves of
+//! `Transform.rotation.x`, `.y` and `.z` in degrees, or `orientations`, each key a time and a
+//! quaternion, `x`, `y`, `z` and `w`.
 //!
 //! **A frame is shown until the next**, and the last for one sample: `samples` is how many there
 //! are to a second, which the editor places frames by. A clip is as long as what is on it reaches —
@@ -40,11 +66,17 @@
 //! A built game reads its pack entry rather than its JSON ([`pack`]): `ABYCLIP\0`, a version, the
 //! samples, the clip laid out as a model's clip is ([`crate::model::animation`]'s *Layout*), then
 //! how many frames, and each one's time, its image's path where it is now, and its slice — a `u32`
-//! saying whether it names one, then the slice's identity, a `u64` — every number little-endian.
+//! saying whether it names one, then the slice's identity, a `u64` — then how many tracks of
+//! orientations, and each one's path as a curve's is laid out, whether it is smooth (`u32`), how
+//! many keys, and each key's time and quaternion, five `f32`s, and how it goes on (`u32`, as a
+//! curve's key) — every number little-endian.
 
+use bevy_math::Quat;
+
+use super::rotation::{ClipOrientation, OrientationKey};
 use crate::asset::index::{AssetIndex, FileId};
 use crate::error::{AbyssError, AbyssResult};
-use crate::model::animation::{self as clips, Clip, ClipCurve, ClipEvent, ClipMarker};
+use crate::model::animation::{self as clips, Clip, ClipCurve, ClipEvent, ClipMarker, KeyEase};
 use crate::sprite::sheet;
 
 /// The extension a clip file has.
@@ -54,7 +86,7 @@ pub const EXTENSION: &str = "anim";
 pub const KEY: &str = "abyssClip";
 
 /// The version of a clip file this build writes and reads; a file of any other is refused.
-pub const VERSION: u64 = 2;
+pub const VERSION: u64 = 3;
 
 /// How many samples a second a clip has where its file says none: twelve, as slices dragged
 /// together are played.
@@ -68,8 +100,8 @@ const MAGIC: &[u8; 8] = b"ABYCLIP\0";
 
 /// The version of a clip file's pack entry this build writes and reads: 2 gave each curve the path
 /// of what it writes on and the unit of a length, as the clip's layout did, 3 each key how the
-/// curve goes on from it.
-const PACKED_VERSION: u32 = 3;
+/// curve goes on from it, 4 the orientations after the frames, 5 each key the slopes it comes in and goes out at.
+const PACKED_VERSION: u32 = 5;
 
 /// One frame of a clip: the image a sprite shows from a time on, and the slice of it.
 #[derive(Debug, Clone, PartialEq)]
@@ -97,6 +129,8 @@ pub struct ClipFile {
     pub events: Vec<ClipEvent>,
     /// The fields it writes as it plays.
     pub curves: Vec<ClipCurve>,
+    /// What it turns, keyed as whole rotations.
+    pub orientations: Vec<ClipOrientation>,
     /// Its sync markers, in the order of their times.
     pub markers: Vec<ClipMarker>,
 }
@@ -109,6 +143,7 @@ impl Default for ClipFile {
             frames: Vec::new(),
             events: Vec::new(),
             curves: Vec::new(),
+            orientations: Vec::new(),
             markers: Vec::new(),
         }
     }
@@ -206,6 +241,17 @@ impl ClipFile {
                 })
             })
             .collect::<AbyssResult<Vec<_>>>()?;
+        let orientations = listed("orientations")?
+            .iter()
+            .map(|track| {
+                ClipOrientation::parse(track).ok_or_else(|| {
+                    invalid(
+                        path,
+                        "has orientations that are not keys of a time and a quaternion, how each goes on where it says, and a path where it says one",
+                    )
+                })
+            })
+            .collect::<AbyssResult<Vec<_>>>()?;
         let mut markers = listed("markers")?
             .iter()
             .map(|marker| {
@@ -215,19 +261,24 @@ impl ClipFile {
             .collect::<AbyssResult<Vec<_>>>()?;
         markers.sort_by(|a, b| a.time.total_cmp(&b.time));
 
-        Ok(Self { samples, looped, frames, events, curves, markers })
+        Ok(Self { samples, looped, frames, events, curves, orientations, markers })
     }
 
     /// How long it is, in seconds: as far as what is on it reaches — its last frame and a sample,
-    /// its curves' last keys, its events and its markers — and a sample at least.
+    /// its curves' and orientations' last keys, its events and its markers — and a sample at least.
     #[must_use]
     pub fn duration(&self) -> f32 {
         let sample = 1.0 / self.samples;
         let frames = self.frames.last().map_or(0.0, |last| last.time + sample);
         let curves = self.curves.iter().filter_map(|curve| curve.keys.last()).map(|key| key.time);
+        let turns = self.orientations.iter().filter_map(|track| track.keys.last());
         let events = self.events.iter().map(|event| event.time);
         let markers = self.markers.iter().map(|marker| marker.time);
-        curves.chain(events).chain(markers).fold(frames.max(sample), f32::max)
+        curves
+            .chain(turns.map(|key| key.time))
+            .chain(events)
+            .chain(markers)
+            .fold(frames.max(sample), f32::max)
     }
 
     /// The clip it is, called `name`, as the engine plays a model's: no channels, its frames
@@ -299,6 +350,19 @@ pub fn pack(file: &ClipFile, index: &AssetIndex) -> Vec<u8> {
         clips::put_u32(&mut out, u32::from(frame.slice.is_some()));
         out.extend_from_slice(&frame.slice.unwrap_or_default().to_le_bytes());
     }
+    clips::put_u32(&mut out, placed.orientations.len() as u32);
+    for track in &placed.orientations {
+        clips::put_path(&mut out, &track.path);
+        clips::put_u32(&mut out, u32::from(track.smooth));
+        clips::put_u32(&mut out, track.keys.len() as u32);
+        for key in &track.keys {
+            out.extend_from_slice(&key.time.to_le_bytes());
+            for part in key.rotation.to_array() {
+                out.extend_from_slice(&part.to_le_bytes());
+            }
+            clips::put_u32(&mut out, key.ease.number());
+        }
+    }
     out
 }
 
@@ -333,8 +397,26 @@ pub fn read_packed(path: &str, bytes: &[u8]) -> AbyssResult<ClipFile> {
         let slice = named.then_some(low | (high << 32));
         frames.push(FrameKey { time, image, guid: None, slice });
     }
+    let mut orientations = Vec::new();
+    for _ in 0..reading.count()? {
+        let path = reading.path()?;
+        let smooth = reading.u32()? != 0;
+        let mut keys = Vec::new();
+        for _ in 0..reading.count()? {
+            let time = reading.f32()?;
+            let rotation =
+                Quat::from_xyzw(reading.f32()?, reading.f32()?, reading.f32()?, reading.f32()?);
+            let ease = reading.u32()?;
+            let ease = KeyEase::ALL
+                .get(ease as usize)
+                .copied()
+                .ok_or_else(|| reading.broken(&format!("a key goes on as ease {ease}")))?;
+            keys.push(OrientationKey { time, rotation, ease });
+        }
+        orientations.push(ClipOrientation { path, smooth, keys });
+    }
     if !reading.done() {
-        return Err(reading.broken("it goes on past its last frame"));
+        return Err(reading.broken("it goes on past its last orientation"));
     }
 
     Ok(ClipFile {
@@ -343,6 +425,7 @@ pub fn read_packed(path: &str, bytes: &[u8]) -> AbyssResult<ClipFile> {
         frames,
         events: clip.events,
         curves: clip.curves,
+        orientations,
         markers: clip.markers,
     })
 }

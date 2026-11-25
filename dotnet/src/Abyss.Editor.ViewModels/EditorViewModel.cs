@@ -410,7 +410,7 @@ public sealed class EditorViewModel : ObservableObject
 
         // The Animation window: the picked entity's clips, a clip file's edits written and kept for
         // an undo as the Animator panel's are, and an Animator given where Create asks for one.
-        AnimationWindow = new AnimationWindowViewModel(engine, () => Project.Database, () => Project.EventTypes, () => Project.CurveFields, SceneFolder, () => Project.Rescan(), Animated);
+        AnimationWindow = new AnimationWindowViewModel(engine, () => Project.Database, () => Project.EventTypes, () => Project.CurveFields, NewFilesFolder, () => Project.Rescan(), Animated);
         AnimationWindow.Changed += change =>
         {
             Post(change, forward: true);
@@ -842,9 +842,32 @@ public sealed class EditorViewModel : ObservableObject
     }
 
     /// <summary>
-    /// The folder under the assets the open scene's file is in, where the Animation window makes a
-    /// clip: empty for the assets' own, null for a scene never saved or saved outside them.
+    /// Where the Animation window's Create makes a clip and a controller, under the assets: the folder
+    /// open in the Project panel, where the person is looking — empty for the assets' own — or, while
+    /// it is outside them or a package's, the folder the open scene's file is in; null where neither is.
     /// </summary>
+    private string? NewFilesFolder()
+    {
+        FolderViewModel open = Project.Open;
+        if (Project.TakesMaterials(open))
+        {
+            // Under the asset root, or the root itself, which has no path of its own; not a package's.
+            string? asset = Project.AssetPathOf(open);
+            if (asset is null)
+            {
+                return string.Empty;
+            }
+
+            if (!asset.Contains("://", StringComparison.Ordinal))
+            {
+                return asset;
+            }
+        }
+
+        return SceneFolder();
+    }
+
+    /// <summary>The open scene's folder under the asset root, or null where no scene is open from a file there.</summary>
     private string? SceneFolder()
     {
         string root = Project.Database.Root;

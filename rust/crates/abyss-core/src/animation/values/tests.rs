@@ -31,9 +31,9 @@ fn project(name: &str, fade: &serde_json::Value) -> AbyssWorld {
     std::fs::create_dir_all(root.join("ui")).unwrap();
     std::fs::write(root.join("ui/fade.anim"), fade.to_string()).unwrap();
     let other = serde_json::json!({
-        "abyssClip": 2,
+        "abyssClip": 3,
         "loop": true,
-        "curves": [ { "path": "Panel", "field": "UiTransform.scale.x", "keys": [[0, 1], [2, 2]] } ],
+        "curves": [ { "path": "Panel", "field": "UiTransform.scale.x", "keys": [{ "time": 0, "value": 1 }, { "time": 2, "value": 2 }] } ],
     });
     std::fs::write(root.join("ui/other.anim"), other.to_string()).unwrap();
     let mut world = AbyssWorld::with(&WorldSetup::assets(Some(root.to_str().unwrap()))).unwrap();
@@ -168,20 +168,52 @@ fn a_name_finds_a_number_a_colors_part_a_length_or_an_angle() {
     assert!(!alpha.write(world.bevy_world_mut(), bare, faded));
 }
 
+/// A `Transform`'s rotation is found whole, as a rotation a clip's turns write; a quaternion's parts
+/// are refused, saying a rotation is keyed by its angles; and what a curve of one of its angles
+/// would start from is that angle as the inspector reads it, in degrees.
+#[test]
+fn a_rotation_is_found_whole_and_its_angles_read_as_the_inspector_reads_them() {
+    use crate::animation::rotation::from_degrees;
+
+    let mut world = AbyssWorld::with(&WorldSetup::assets(None)).unwrap();
+    let turned = from_degrees([10.0, 20.0, 30.0]);
+    let lid = world
+        .bevy_world_mut()
+        .spawn(bevy_transform::components::Transform::from_rotation(turned))
+        .id();
+
+    let place = find(world.bevy_world(), "Transform.rotation").unwrap();
+    assert_eq!(place.leaf, Leaf::Turn);
+    assert_eq!(place.read(world.bevy_world(), lid), Some(super::Held::Turn(turned)));
+    for refused in ["Transform.rotation.w", "Transform.rotation.x"] {
+        let why = find(world.bevy_world(), refused).err().unwrap();
+        assert!(why.contains("keyed by its angles"), "{why}");
+    }
+
+    for (axis, want) in [("x", 10.0), ("y", 20.0), ("z", 30.0)] {
+        let field = format!("Transform.rotation.{axis}");
+        let (value, unit) = super::shown(world.bevy_world(), lid, &field).unwrap().unwrap();
+        assert!((value - want).abs() < 1e-3, "{field}: {value}");
+        assert_eq!(unit, LengthUnit::Px);
+    }
+    let bare = world.bevy_world_mut().spawn(Name::new("Bare")).id();
+    assert_eq!(super::shown(world.bevy_world(), bare, "Transform.rotation.y"), Ok(None));
+}
+
 /// A clip's curves write what is under its animator by their paths — a color's part, a length in
 /// the curve's unit, a move and a turn after layout — and the animator's own where they name none;
 /// a path naming nothing is left alone.
 #[test]
 fn a_clips_curves_write_what_is_under_its_animator_by_their_paths() {
     let fade = serde_json::json!({
-        "abyssClip": 2,
+        "abyssClip": 3,
         "curves": [
-            { "path": "Panel", "field": "BackgroundColor.a", "keys": [[0, 0], [1, 1]] },
-            { "path": "Panel", "field": "Node.width", "unit": "%", "keys": [[0, 50], [1, 100]] },
-            { "path": "Panel/Title", "field": "UiTransform.translation.x", "keys": [[0, -100], [1, 0]] },
-            { "path": "Panel/Title", "field": "UiTransform.rotation", "keys": [[0, 0], [1, 90]] },
-            { "path": "Nobody", "field": "BackgroundColor.a", "keys": [[0, 0]] },
-            { "field": "BackgroundColor.g", "keys": [[0, 0.5]] },
+            { "path": "Panel", "field": "BackgroundColor.a", "keys": [{ "time": 0, "value": 0 }, { "time": 1, "value": 1 }] },
+            { "path": "Panel", "field": "Node.width", "unit": "%", "keys": [{ "time": 0, "value": 50 }, { "time": 1, "value": 100 }] },
+            { "path": "Panel/Title", "field": "UiTransform.translation.x", "keys": [{ "time": 0, "value": -100 }, { "time": 1, "value": 0 }] },
+            { "path": "Panel/Title", "field": "UiTransform.rotation", "keys": [{ "time": 0, "value": 0 }, { "time": 1, "value": 90 }] },
+            { "path": "Nobody", "field": "BackgroundColor.a", "keys": [{ "time": 0, "value": 0 }] },
+            { "field": "BackgroundColor.g", "keys": [{ "time": 0, "value": 0.5 }] },
         ],
     });
     let mut world = project("paths", &fade);
@@ -221,9 +253,9 @@ struct Styled;
 #[test]
 fn what_a_clip_wrote_goes_back_to_what_is_underneath() {
     let fade = serde_json::json!({
-        "abyssClip": 2,
+        "abyssClip": 3,
         "loop": true,
-        "curves": [ { "path": "Panel", "field": "BackgroundColor.a", "keys": [[0, 0.2], [1, 0.8]] } ],
+        "curves": [ { "path": "Panel", "field": "BackgroundColor.a", "keys": [{ "time": 0, "value": 0.2 }, { "time": 1, "value": 0.8 }] } ],
     });
     let mut world = project("underneath", &fade);
     let (menu, panel, _) = menu(&mut world, Animator::default());
@@ -277,9 +309,9 @@ fn what_a_clip_wrote_goes_back_to_what_is_underneath() {
 #[test]
 fn an_animator_on_unscaled_time_plays_while_the_game_is_held() {
     let fade = serde_json::json!({
-        "abyssClip": 2,
+        "abyssClip": 3,
         "loop": true,
-        "curves": [ { "path": "Panel", "field": "BackgroundColor.a", "keys": [[0, 0], [5, 1]] } ],
+        "curves": [ { "path": "Panel", "field": "BackgroundColor.a", "keys": [{ "time": 0, "value": 0 }, { "time": 5, "value": 1 }] } ],
     });
     let mut world = project("unscaled", &fade);
     let (real, ..) = menu(&mut world, Animator { unscaled_time: true, ..Animator::default() });

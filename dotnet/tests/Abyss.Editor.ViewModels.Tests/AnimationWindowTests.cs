@@ -270,7 +270,8 @@ public sealed class AnimationWindowTests : IDisposable
 
     /// <summary>
     /// Samples and Loop are edited and taken back; the ruler counts seconds and frames; the playhead
-    /// steps a frame at a time, to the end, and lands on whole frames; the lanes zoom and pan.
+    /// steps a frame at a time, to the end, and lands on whole frames, and goes as far as the ruler
+    /// shows, past the clip's end; the lanes zoom and pan.
     /// </summary>
     [Fact]
     public void SamplesLoopAndThePlayhead()
@@ -302,10 +303,16 @@ public sealed class AnimationWindowTests : IDisposable
         editor.History.Undo.Execute(null);
         Assert.Equal((12f, true), (window.Samples, window.Loop));
 
+        // A second shown at least, and the playhead as far as it shows, past the last frame, where a
+        // key makes the clip longer.
         window.Fit();
-        Assert.Equal((0f, 0.5f * 1.05f), (window.ViewStart, window.ViewLength));
+        Assert.Equal((0f, 1.05f), (window.ViewStart, window.ViewLength));
+        window.SeekFrame(0.8f);
+        Assert.Equal(10, window.FrameNumber);
+        window.SeekFrame(5f);
+        Assert.Equal(12, window.FrameNumber);
         window.Zoom(0.25f, 2f);
-        Assert.Equal(0.2625f, window.ViewLength, 4);
+        Assert.Equal(0.525f, window.ViewLength, 4);
         Assert.Equal(0.25f - (0.25f * 0.5f), window.ViewStart, 4);
         window.Pan(-10f);
         Assert.Equal(0f, window.ViewStart);
@@ -335,7 +342,7 @@ public sealed class AnimationWindowTests : IDisposable
         AnimationWindowViewModel window = editor.AnimationWindow;
         Assert.True(window.HasSprite);
         Assert.True(window.ShowsSprite);
-        Assert.Null(window.PathsMoved);
+        Assert.Equal(new HashSet<string> { string.Empty }, window.PathsMoved);
 
         // A curve put on at the start is picked; its value keyed two frames in, and read between.
         window.AddCurve("Footing.Plant");
@@ -553,6 +560,26 @@ public sealed class AnimationWindowTests : IDisposable
         editor.History.Undo.Execute(null);
         Assert.Equal(KeyEase.Linear, window.EaseOf(moved));
 
+        // Its slopes made flat, then a handle dragged: each a step of Ctrl+Z, previewed first, what
+        // is picked kept.
+        window.PickMarks([moved]);
+        Assert.Equal(KeyTangent.Auto, window.PickedTangent);
+        Assert.True(window.SetTangent(KeyTangent.Flat));
+        Assert.Equal("Undo coins slopes flat", editor.History.UndoName);
+        Assert.Equal(KeyTangent.Flat, window.PickedTangent);
+        Assert.Equal(1.5f, Assert.IsType<AnimationClipDocument>(window.PreviewedSlope(moved, false, 1.5f)).Curves[0].Keys[1].Out);
+        Assert.Equal(0f, window.Document!.Curves[0].Keys[1].Out);
+        Assert.False(window.SetSlope(moved, false, float.PositiveInfinity));
+        Assert.True(window.SetSlope(moved, false, 1.5f));
+        Assert.Equal("Undo coins slope set", editor.History.UndoName);
+        Assert.Equal(KeyTangent.Free, window.PickedTangent);
+        Assert.Equal([moved], window.Marks);
+        editor.History.Undo.Execute(null);
+        editor.History.Undo.Execute(null);
+        Assert.Equal(KeyTangent.Auto, window.PickedTangent);
+        window.PickNone();
+        Assert.False(window.SetTangent(KeyTangent.Flat), "no key picked");
+
         // A curve keyed where it is double-clicked; F fits the values again.
         Assert.True(window.KeyCurve(1, 1f / 12f));
         Assert.Equal(3, window.Document!.Curves[1].Keys.Count);
@@ -716,9 +743,121 @@ public sealed class AnimationWindowTests : IDisposable
     }
 
     /// <summary>
+    /// The picked object is drawn as the clip has it at the playhead while the window is shown — moved
+    /// along X, turned about Z by its angle — and where it is once the window lets go; what the scene
+    /// keeps of it never moves.
+    /// </summary>
+    [Fact]
+    public void TheObjectFollowsThePlayheadInTheSceneUntilTheWindowLetsGo()
+    {
+        (EditorViewModel editor, World world, SceneId scene, ulong sprite) = Animated();
+        world.GameMode = GameMode.Editing;
+        AnimationWindowViewModel window = editor.AnimationWindow;
+        string clip = Path.Combine(Assets, "sprites", "coins.anim");
+        AnimationClipDocument document = AnimationClipDocument.Parse(File.ReadAllText(clip));
+        document.Curves.Add(new ClipCurve("Transform.translation.x", false, [new CurveKey(0f, 0f), new CurveKey(0.5f, 4f)]));
+        document.Curves.Add(new ClipCurve("Transform.rotation.z", false, [new CurveKey(0f, 0f), new CurveKey(0.5f, 90f)]));
+        File.WriteAllText(clip, document.Text());
+        editor.AnimationClipSaved("sprites/coins.anim");
+
+        window.SeekFrame(3f / 12f);
+        window.Tick(0f, shown: true);
+        world.RunBevyFrame();
+        GlobalTransform drawn = Drawn(world, sprite);
+        Assert.Equal(2f, drawn.TranslationX, 4);
+        Assert.Equal(MathF.Sqrt(0.5f), System.Runtime.Intrinsics.Vector128.GetElement(drawn.AxisX, 0), 4);
+
+        window.Tick(0f, shown: false);
+        world.RunBevyFrame();
+        Assert.Equal(0f, Drawn(world, sprite).TranslationX);
+        Assert.Equal(1f, System.Runtime.Intrinsics.Vector128.GetElement(Drawn(world, sprite).AxisX, 0), 5);
+        Transform kept = Read<Transform>(world, sprite, world.Transform().Id);
+        Assert.Equal((0f, 0f), (kept.TranslationX, kept.RotationZ));
+        Assert.Single(SceneFile.Capture(world, scene).Document.Entities);
+    }
+
+    /// <summary>
+    /// For a scene's object, Add Property lists its place, its turn — about Z alone, for a sprite — its
+    /// size and its color; each added is keyed at the playhead with what it is now, its turn by its
+    /// angle in degrees, the Inspector's; a value added again keeps its curves; and the dopesheet's
+    /// rows are each property under the object, its parts under it.
+    /// </summary>
+    [Fact]
+    public void AScenesObjectsValuesAreAddedKeyedAsTheyAre()
+    {
+        (EditorViewModel editor, World world, _, ulong sprite) = Animated();
+        AnimationWindowViewModel window = editor.AnimationWindow;
+        Assert.False(window.IsElement);
+        UiAnimated self = Assert.Single(window.Animated);
+        Assert.Equal(string.Empty, self.Path);
+        IReadOnlyList<UiProperty> properties = window.PropertiesOf(self);
+        Assert.Equal(["Position", "Rotation", "Scale", "Color"], properties.Select(property => property.Name));
+        Assert.Equal(["Transform.rotation.z"], properties[1].Fields);
+
+        // Moved 3 along X and turned 30 about Z.
+        Transform placed = Transform.Identity with { TranslationX = 3f };
+        (placed.RotationZ, placed.RotationW) = (MathF.Sin(MathF.PI / 12f), MathF.Cos(MathF.PI / 12f));
+        world.WriteTransform(sprite, placed);
+
+        window.SeekFrame(2f / 12f);
+        window.AddProperty(self, properties[1]);
+        window.AddProperty(self, properties[0]);
+        AnimationClipDocument document = window.Document!;
+        ClipCurve turn = document.Curves.Single(curve => curve.Field == "Transform.rotation.z");
+        Assert.Equal((2f / 12f, 30f), (turn.Keys[0].Time, MathF.Round(turn.Keys[0].Value, 3)));
+        Assert.Equal(3f, document.Curves.Single(curve => curve.Field == "Transform.translation.x").Keys[0].Value);
+        Assert.Equal(4, document.Curves.Count);
+
+        window.AddProperty(self, properties[1]);
+        Assert.Equal(4, window.Document!.Curves.Count);
+
+        SheetRow position = window.Rows.Single(row => row.Kind == SheetRowKind.Property && row.Label == "Position");
+        Assert.Equal(3, position.Curves.Count);
+        Assert.Contains(window.Rows, row => row.Kind == SheetRowKind.Property && row.Label == "Rotation z");
+    }
+
+    /// <summary>
+    /// Add Property lists the game's own fields of the components the Animator's object carries, by
+    /// the field's name under its component — never a field of a component it does not carry — beside
+    /// its own values, each choice told from the others; one picked is put on the clip.
+    /// </summary>
+    [Fact]
+    public void AddPropertyListsTheFieldsOfWhatTheObjectCarries()
+    {
+        (EditorViewModel editor, World world, _, ulong sprite) = Animated();
+        ComponentType<Stride> stride = world.RegisterComponent<Stride>([new ComponentFieldSpec("Speed", 0, FieldKind.F32, 1), new ComponentFieldSpec("Grounded", 4, FieldKind.Bool, 1)], "Acme.Game.Stride");
+        world.RegisterComponent<Hatch>([new ComponentFieldSpec("Open", 0, FieldKind.F32, 1)], "Acme.Game.Hatch");
+        Assert.True(world.AddComponent(sprite, stride.Id));
+        Show(editor);
+        Show(editor);
+
+        AnimationWindowViewModel window = editor.AnimationWindow;
+        IReadOnlyList<PropertyChoice> choices = window.PropertyChoices();
+        Assert.Contains(choices, choice => (choice.Name, choice.Component, choice.Field) == ("Speed", "Acme.Game.Stride", "Acme.Game.Stride.Speed"));
+        Assert.Contains(choices, choice => choice.Name == "Grounded");
+        Assert.DoesNotContain(choices, choice => choice.Field is { } field && field.Contains("Hatch", StringComparison.Ordinal));
+        Assert.Contains(choices, choice => (choice.Name, choice.Component) == ("Position", "Transform"));
+        Assert.Equal(choices.Count, choices.Select(choice => choice.Key).Distinct().Count());
+
+        window.Add(choices.Single(choice => choice.Name == "Speed"));
+        Assert.Contains(window.Document!.Curves, curve => curve.Field == "Acme.Game.Stride.Speed");
+    }
+
+    private static GlobalTransform Drawn(World world, ulong entity) => Read<GlobalTransform>(world, entity, world.GlobalTransform().Id);
+
+    private static T Read<T>(World world, ulong entity, ComponentId component)
+        where T : unmanaged
+    {
+        Span<byte> bytes = stackalloc byte[System.Runtime.CompilerServices.Unsafe.SizeOf<T>()];
+        world.ReadComponent(entity, component, bytes);
+        return System.Runtime.InteropServices.MemoryMarshal.Read<T>(bytes);
+    }
+
+    /// <summary>
     /// Create, for a picked sprite with no Animator: a clip named after it and a controller with a state
     /// playing it beside it, and the Animator added and given the controller, an undo each; again, for
-    /// one whose controller is there, another clip, and a state for it in that controller.
+    /// one whose controller is there, another clip, and a state for it in that controller. Each made in
+    /// the folder the Project panel has open.
     /// </summary>
     [Fact]
     public void CreateMakesAClipAControllerAndAnAnimator()
@@ -735,7 +874,7 @@ public sealed class AnimationWindowTests : IDisposable
         Assert.Null(window.WhyNotCreate);
 
         Assert.True(window.Create());
-        Assert.True(File.Exists(Path.Combine(Assets, "coins_0.anim")), "in the scene's folder, the assets' own for a scene never saved");
+        Assert.True(File.Exists(Path.Combine(Assets, "coins_0.anim")), "in the folder the Project panel has open, the assets' own at first");
         Assert.True(File.Exists(Path.Combine(Assets, "coins_0.controller")));
         for (int frame = 0; frame < 3; frame++)
         {
@@ -769,6 +908,17 @@ public sealed class AnimationWindowTests : IDisposable
         Show(editor);
         Assert.True(window.Create());
         Assert.True(File.Exists(Path.Combine(Assets, "Coin_Gold_2.anim")));
+
+        // In the folder the Project panel has open, where the person is looking, the controller beside it.
+        Assert.True(editor.Hierarchy.Create(NewEntity.Drawing(Coins, editor.SpriteEditor.Slices[2]), null));
+        Show(editor);
+        Show(editor);
+        editor.Project.OpenFolder(editor.Project.FolderAt("assets/sprites")!);
+        Assert.True(window.Create());
+        Assert.StartsWith("sprites/", window.Clip?.Path, StringComparison.Ordinal);
+        Assert.True(File.Exists(Path.Combine(Assets, window.Clip!.Path)));
+        Assert.True(File.Exists(Path.ChangeExtension(Path.Combine(Assets, window.Clip.Path), ".controller")));
+        Assert.Contains(editor.Project.Contents.OfType<AssetEntryViewModel>(), entry => entry.AssetPath == window.Clip.Path);
     }
 
     /// <summary>An edit in the window is read again by the world at once: what plays the clip plays it as it is now.</summary>
@@ -874,4 +1024,11 @@ internal static class AnimationWindowRead
 
     /// <summary>The dopesheet's Sprite row.</summary>
     public static SheetRow SpriteRow(AnimationWindowViewModel window) => window.Rows.Single(row => row.Kind == SheetRowKind.Sprite);
+}
+
+/// <summary>A game's component a test's sprite does not carry: a hatch, how far open.</summary>
+public struct Hatch
+{
+    /// <summary>How far open, from 0 to 1.</summary>
+    public float Open;
 }

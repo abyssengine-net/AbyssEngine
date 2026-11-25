@@ -236,7 +236,7 @@ public sealed class ClipLanes : IClipLanes
             Timeline.PickCurve(curve, there);
         });
 
-    /// <summary>Moves one key of one of the picked clip's curves, within the clip, keeping it picked where it lands.</summary>
+    /// <summary>Moves one key of one of the picked clip's curves, within the clip, keeping it picked where it lands, and going on and sloped as it was.</summary>
     /// <param name="curve">Which curve.</param>
     /// <param name="key">Which of its keys, in the order of their times.</param>
     /// <param name="time">Seconds from the clip's start.</param>
@@ -256,7 +256,7 @@ public sealed class ClipLanes : IClipLanes
                 return;
             }
 
-            var moved = new CurveKey(Math.Clamp(time, 0f, Timeline.Duration), value);
+            CurveKey moved = on.Keys[key] with { Time = Math.Clamp(time, 0f, Timeline.Duration), Value = value };
             List<CurveKey> keys = [.. on.Keys];
             keys[key] = moved;
             keys.Sort((a, b) => a.Time.CompareTo(b.Time));

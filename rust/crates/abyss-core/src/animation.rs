@@ -135,6 +135,9 @@ pub mod controller;
 mod fields;
 pub mod frames;
 pub mod root;
+pub mod rotation;
+#[cfg(feature = "editor")]
+pub mod scene_pose;
 pub mod states;
 mod sync;
 pub(crate) mod values;
@@ -498,18 +501,90 @@ pub(crate) struct CurvesHeld {
     places: HashMap<String, values::Place>,
 }
 
+impl CurvesHeld {
+    /// Where `field` is, found once and kept; none for a field no value of Bevy's is at.
+    fn place(&mut self, world: &World, field: &str) -> Option<values::Place> {
+        if let Some(place) = self.places.get(field) {
+            return Some(place.clone());
+        }
+        let place = values::find(world, field).ok()?;
+        self.places.insert(field.to_owned(), place.clone());
+        Some(place)
+    }
+
+    /// Notes what is underneath the value at `place` on `target`, as the frame's first curve to
+    /// write it finds `current` there: what was there as it was first written, or what something
+    /// else has written since the clip last did. A color's parts share one. Gives its key.
+    fn underneath(
+        &mut self,
+        touched: &mut HashSet<(Entity, String)>,
+        target: Entity,
+        place: &values::Place,
+        current: values::Held,
+    ) -> (Entity, String) {
+        let key = (target, place.key.clone());
+        if touched.insert(key.clone()) {
+            match self.held.get_mut(&key) {
+                Some(kept) => {
+                    if kept.written != current {
+                        kept.under = current;
+                    }
+                    kept.applied.clear();
+                }
+                None => {
+                    self.held.insert(
+                        key.clone(),
+                        Underneath {
+                            place: place.clone(),
+                            written: current,
+                            under: current,
+                            applied: Vec::new(),
+                        },
+                    );
+                }
+            }
+        }
+        key
+    }
+}
+
 /// A value a curve wrote: where it is, what the curve wrote, what is underneath it, and what the
 /// frame's curves wrote into it — a color's parts each.
 struct Underneath {
     place: values::Place,
     written: values::Held,
     under: values::Held,
-    applied: Vec<(values::Place, f32, crate::model::animation::LengthUnit)>,
+    applied: Vec<Applied>,
+}
+
+/// What a frame's curves wrote into a value, to write again over what wrote after them: a number
+/// into its place, as a color's part is; or a value whole, as a rotation is.
+enum Applied {
+    Part(values::Place, f32, crate::model::animation::LengthUnit),
+    Whole(values::Held),
 }
 
 /// One curve's value this frame: what it writes on, as its animator and the path down from it, the
 /// field, the unit of a length, and the value.
 type CurveWrite = (Entity, Vec<String>, String, crate::model::animation::LengthUnit, f32);
+
+/// One object's turns this frame: what it turns, as its animator and the path down from it, and
+/// each clip's turn with the clip's weight.
+struct TurnWrite {
+    animator: Entity,
+    path: Vec<String>,
+    turns: Vec<(rotation::Turn, f32)>,
+}
+
+impl TurnWrite {
+    /// The rotation it makes over `under`, the rotation underneath: each clip's turn over it,
+    /// mixed by their weights; none where no clip weighs anything.
+    fn over(&self, under: bevy_math::Quat) -> Option<bevy_math::Quat> {
+        let rotations: Vec<(bevy_math::Quat, f32)> =
+            self.turns.iter().map(|&(turn, weight)| (turn.over(under), weight)).collect();
+        rotation::blend(&rotations)
+    }
+}
 
 /// Writes each curve of the clips an animator plays into the field it names, on the animator or on
 /// what is under it its path names: its value at the clip's time, and while clips fade, the values
@@ -518,7 +593,7 @@ type CurveWrite = (Entity, Vec<String>, String, crate::model::animation::LengthU
 /// world does not describe, are left alone. One of Bevy's values no clip writes any more goes back;
 /// see the module's notes.
 fn apply_curves(world: &mut World) {
-    let writes = curve_writes(world);
+    let (writes, turns) = curve_writes(world);
     let Some(mut held) = world.remove_resource::<CurvesHeld>() else {
         for (animator, path, field, _, value) in writes {
             if let Some(target) = under(world, animator, &path)
@@ -527,9 +602,18 @@ fn apply_curves(world: &mut World) {
                 write_field(world, target, &field, value);
             }
         }
+        for turn in turns {
+            if let Some(target) = under(world, turn.animator, &turn.path)
+                && let Ok(place) = values::find(world, rotation::ROTATION)
+                && let Some(values::Held::Turn(now)) = place.read(world, target)
+                && let Some(rotation) = turn.over(now)
+            {
+                place.write(world, target, values::Held::Turn(rotation));
+            }
+        }
         return;
     };
-    if writes.is_empty() && held.held.is_empty() {
+    if writes.is_empty() && turns.is_empty() && held.held.is_empty() {
         world.insert_resource(held);
         return;
     }
@@ -554,44 +638,17 @@ fn apply_curves(world: &mut World) {
             continue;
         }
 
-        let place = match held.places.get(&field) {
-            Some(place) => place.clone(),
-            None => match values::find(world, &field) {
-                Ok(place) => {
-                    held.places.insert(field.clone(), place.clone());
-                    place
-                }
-                Err(_) => continue,
-            },
+        let Some(place) = held.place(world, &field) else {
+            continue;
         };
+        // A rotation is written whole, by the turns below.
+        if place.leaf == values::Leaf::Turn {
+            continue;
+        }
         let Some(current) = place.read(world, target) else {
             continue;
         };
-
-        // What is underneath: what was there as it was first written, or what something else has
-        // written since the clip last did. A color's parts share one.
-        let key = (target, place.key.clone());
-        if touched.insert(key.clone()) {
-            match held.held.get_mut(&key) {
-                Some(kept) => {
-                    if kept.written != current {
-                        kept.under = current;
-                    }
-                    kept.applied.clear();
-                }
-                None => {
-                    held.held.insert(
-                        key.clone(),
-                        Underneath {
-                            place: place.clone(),
-                            written: current,
-                            under: current,
-                            applied: Vec::new(),
-                        },
-                    );
-                }
-            }
-        }
+        let key = held.underneath(&mut touched, target, &place, current);
 
         let now = place.with(current, value, unit);
         if now != current {
@@ -600,7 +657,37 @@ fn apply_curves(world: &mut World) {
         let written = place.read(world, target).unwrap_or(now);
         if let Some(kept) = held.held.get_mut(&key) {
             kept.written = written;
-            kept.applied.push((place, value, unit));
+            kept.applied.push(Applied::Part(place, value, unit));
+        }
+    }
+
+    // Each object's turns, made over the rotation underneath: an axis no clip keys is its.
+    for turn in turns {
+        let Some(target) = under(world, turn.animator, &turn.path) else {
+            continue;
+        };
+        let Some(place) = held.place(world, rotation::ROTATION) else {
+            continue;
+        };
+        let Some(current) = place.read(world, target) else {
+            continue;
+        };
+        let key = held.underneath(&mut touched, target, &place, current);
+        let Some(values::Held::Turn(beneath)) = held.held.get(&key).map(|kept| kept.under) else {
+            continue;
+        };
+        let Some(rotation) = turn.over(beneath) else {
+            continue;
+        };
+
+        let now = values::Held::Turn(rotation);
+        if now != current {
+            place.write(world, target, now);
+        }
+        let written = place.read(world, target).unwrap_or(now);
+        if let Some(kept) = held.held.get_mut(&key) {
+            kept.written = written;
+            kept.applied.push(Applied::Whole(now));
         }
     }
 
@@ -633,45 +720,65 @@ pub(crate) fn hold_curves(world: &mut World) {
             continue;
         }
         kept.under = current;
-        let now = kept
-            .applied
-            .iter()
-            .fold(current, |now, (place, value, unit)| place.with(now, *value, *unit));
+        let now = kept.applied.iter().fold(current, |now, applied| match applied {
+            Applied::Part(place, value, unit) => place.with(now, *value, *unit),
+            Applied::Whole(value) => *value,
+        });
         kept.place.write(world, *entity, now);
         kept.written = kept.place.read(world, *entity).unwrap_or(now);
     }
     world.insert_resource(held);
 }
 
-/// What each animator's clips' curves say this frame, a write for each field and what it writes on.
-fn curve_writes(world: &mut World) -> Vec<CurveWrite> {
+/// What each animator's clips' curves say this frame: a write for each field and what it writes on,
+/// and each object's turns, its clips' angles and orientations, to be made rotations as one.
+fn curve_writes(world: &mut World) -> (Vec<CurveWrite>, Vec<TurnWrite>) {
     let mut animators = world.query::<(Entity, &AnimationPlayer, &AnimationGraphHandle)>();
-    let (Some(curves), Some(graphs)) =
-        (world.get_resource::<ClipCurves>(), world.get_resource::<Assets<AnimationGraph>>())
-    else {
-        return Vec::new();
+    let (Some(curves), Some(orientations), Some(graphs)) = (
+        world.get_resource::<ClipCurves>(),
+        world.get_resource::<rotation::ClipOrientations>(),
+        world.get_resource::<Assets<AnimationGraph>>(),
+    ) else {
+        return (Vec::new(), Vec::new());
     };
-    if curves.0.is_empty() {
-        return Vec::new();
+    if curves.0.is_empty() && orientations.0.is_empty() {
+        return (Vec::new(), Vec::new());
     }
 
     let mut writes = Vec::new();
+    let mut turns: Vec<TurnWrite> = Vec::new();
     for (animator, player, graph) in animators.iter(world) {
         let Some(graph) = graphs.get(graph) else {
             continue;
         };
         let mut sums: Vec<(&crate::model::animation::ClipCurve, f32, f32)> = Vec::new();
+        let its_turns = turns.len();
         for (&node, playing) in player.playing_animations() {
             let weight = playing.weight();
             let clip = match graph.get(node).map(|node| &node.node_type) {
                 Some(bevy_animation::graph::AnimationNodeType::Clip(clip)) => clip,
                 _ => continue,
             };
-            let Some(on) = curves.0.get(&clip.id()).filter(|_| weight > 0.0) else {
+            if weight <= 0.0 {
                 continue;
-            };
-            for curve in on.iter() {
-                let value = curve.sample(playing.seek_time());
+            }
+            let time = playing.seek_time();
+
+            // A rotation's angles are gathered by what they turn, to be made one rotation.
+            let mut angles: Vec<(&[String], [Option<f32>; 3])> = Vec::new();
+            for curve in curves.0.get(&clip.id()).iter().flat_map(|on| on.iter()) {
+                let value = curve.sample(time);
+                if let Some(axis) = rotation::angle_axis(&curve.field) {
+                    match angles.iter_mut().find(|(path, _)| *path == curve.path.as_slice()) {
+                        Some((_, said)) => said[axis] = Some(value),
+                        None => {
+                            let mut said = [None; 3];
+                            said[axis] = Some(value);
+                            angles.push((&curve.path, said));
+                        }
+                    }
+                    continue;
+                }
                 let same = |other: &&crate::model::animation::ClipCurve| {
                     other.path == curve.path
                         && other.field == curve.field
@@ -685,12 +792,34 @@ fn curve_writes(world: &mut World) -> Vec<CurveWrite> {
                     None => sums.push((curve, value * weight, weight)),
                 }
             }
+
+            let tracks = orientations.0.get(&clip.id());
+            let mut turn = |path: &[String], turn: rotation::Turn| match turns[its_turns..]
+                .iter_mut()
+                .find(|write| write.path == path)
+            {
+                Some(write) => write.turns.push((turn, weight)),
+                None => turns.push(TurnWrite {
+                    animator,
+                    path: path.to_vec(),
+                    turns: vec![(turn, weight)],
+                }),
+            };
+            for track in tracks.iter().flat_map(|tracks| tracks.iter()) {
+                turn(&track.path, rotation::Turn::Whole(track.sample(time)));
+            }
+            for (path, said) in angles {
+                // Where a clip has both for one object, its orientations are what it turns by.
+                if !tracks.is_some_and(|tracks| tracks.iter().any(|track| track.path == path)) {
+                    turn(path, rotation::Turn::Angles(said));
+                }
+            }
         }
         writes.extend(sums.into_iter().map(|(curve, sum, weighed)| {
             (animator, curve.path.clone(), curve.field.clone(), curve.unit, sum / weighed)
         }));
     }
-    writes
+    (writes, turns)
 }
 
 /// What is under `animator` by the names in `path`, down from it; the animator itself for none.
@@ -989,6 +1118,7 @@ pub fn install(app: &mut App) {
     app.init_resource::<ClipEvents>();
     app.init_resource::<ActionIds>();
     app.init_resource::<ClipCurves>();
+    app.init_resource::<rotation::ClipOrientations>();
     app.init_resource::<CurvesHeld>();
     app.init_resource::<CurveTargets>();
     app.init_resource::<ClipMarkers>();
@@ -1012,6 +1142,22 @@ pub fn install(app: &mut App) {
             .after(AnimationSystems)
             .in_set(AnimatorsSettled),
     );
+    // The Animation window's pose, after the editor's frame, as the last of what settles the
+    // animators but the blend shapes it may weigh, and before where everything is is worked out;
+    // taken back before the next frame's clock moves on. See `scene_pose`.
+    #[cfg(feature = "editor")]
+    {
+        app.init_resource::<scene_pose::ScenePoses>();
+        app.add_systems(
+            PostUpdate,
+            scene_pose::show
+                .in_set(AnimatorsSettled)
+                .after(root::move_by_root)
+                .before(crate::shapes::push)
+                .before(bevy_transform::TransformSystems::Propagate),
+        );
+        app.add_systems(bevy_app::First, scene_pose::release.before(crate::game::stepping));
+    }
     app.add_systems(
         PostUpdate,
         unscaled

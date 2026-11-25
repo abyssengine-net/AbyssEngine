@@ -84,7 +84,8 @@ pub(crate) struct ModalHold {
     /// The set of actions it switched them in, by how many times one was put in use: a set put in
     /// use since put every map back as its file says, which it holds again.
     uses: u64,
-    /// The element Tab took focus into it at, whose Tab goes no further; see [`tab_into_modal`].
+    /// The observer of the element Tab took focus into it at, which stops that Tab there; see
+    /// [`tab_into_modal`].
     tabbed: Option<Entity>,
 }
 
@@ -311,6 +312,7 @@ fn in_order(world: &World, root: Entity) -> Vec<Entity> {
 /// document's first element, or its last for Shift+Tab, and that Tab goes no further than it
 /// ([`stop_tab`]), as Bevy would move on from it.
 pub(crate) fn tab_into_modal(
+    mut commands: Commands,
     mut hold: ResMut<ModalHold>,
     keys: Option<Res<ButtonInput<KeyCode>>>,
     tabs: TabNavigation,
@@ -318,6 +320,10 @@ pub(crate) fn tab_into_modal(
     mut focus: ResMut<InputFocus>,
     mut visible: ResMut<InputFocusVisible>,
 ) {
+    // A Tab that never reached its element, as one taken while the game had not the keyboard.
+    if let Some(stale) = hold.tabbed.take() {
+        commands.entity(stale).despawn();
+    }
     let (Some(root), Some(keys)) = (hold.root, keys) else {
         return;
     };
@@ -330,21 +336,24 @@ pub(crate) fn tab_into_modal(
     if let Ok(element) = tabs.initialize(root, end) {
         focus.set(element, FocusCause::Navigated);
         visible.0 = true;
-        hold.tabbed = Some(element);
+        hold.tabbed = Some(commands.spawn(Observer::new(stop_tab).with_entity(element)).id());
     }
 }
 
 /// Stops the Tab that took focus into a modal document at the element it went to, before Bevy's
-/// Tab, which hears it at the window, moves it on.
-pub(crate) fn stop_tab(mut heard: On<FocusedInput<KeyboardInput>>, mut hold: ResMut<ModalHold>) {
-    let at = heard.event_target();
-    if heard.input.key_code == KeyCode::Tab
-        && heard.input.state.is_pressed()
-        && hold.tabbed == Some(at)
-        && heard.original_event_target() == at
-    {
+/// Tab, which hears it at the window, moves it on. It watches that element alone: an element's
+/// observers run after every global one (bevy_ecs 0.20.1, `src/event/trigger.rs:191-208`), and a
+/// text field's global one lets every Tab on (bevy_ui_widgets 0.20.1, `src/text_input.rs:258-263`),
+/// so a stop among the global ones held or not by the order of their entities.
+fn stop_tab(
+    mut heard: On<FocusedInput<KeyboardInput>>,
+    mut hold: ResMut<ModalHold>,
+    mut commands: Commands,
+) {
+    if heard.input.key_code == KeyCode::Tab && heard.input.state.is_pressed() {
         heard.propagate(false);
         hold.tabbed = None;
+        commands.entity(heard.observer()).despawn();
     }
 }
 

@@ -28,6 +28,15 @@ public sealed partial class PanelsTests
         Assert.Equal(12, Panels.LabelEvery(0f, 12, 40f));
     }
 
+    /// <summary>The Window menu lists Animation and Animator side by side, so one is found beside the other.</summary>
+    [Fact]
+    public void TheWindowMenuListsAnimationBesideAnimator()
+    {
+        int animation = Panels.PanelTitles.ToList().IndexOf(Panels.AnimationPanel);
+        Assert.True(animation >= 0);
+        Assert.Equal(Panels.Animator, Panels.PanelTitles[animation + 1]);
+    }
+
     /// <summary>The Curves view's lines are a round step apart: 1, 2 or 5 of a power of ten, at least as far as asked.</summary>
     [Fact]
     public void TheCurvesViewsLinesAreARoundStepApart()
@@ -520,6 +529,22 @@ public sealed partial class PanelsTests
         Assert.Equal([new SheetMark(MarkKind.Key, 0, 0f)], window.Marks);
         Assert.Equal([0], window.CurvesShown);
 
+        // Made smooth by its menu, it has a handle on the side it goes on from: dragged, one slope set
+        // both sides; Auto in its menu takes it off.
+        Assert.Null(panels.PlaceOfAnimationItem("slope-out:0:0"));
+        RightClick(gui, panels, Center(Assert.NotNull(panels.PlaceOfAnimationItem("curve-key:0:0"))));
+        Click(gui, panels, Center(Assert.NotNull(panels.PlaceOfAnimationItem("ease:smooth"))));
+        Assert.Null(panels.PlaceOfAnimationItem("slope-in:0:0"));
+        Vector2 handle = Center(Assert.NotNull(panels.PlaceOfAnimationItem("slope-out:0:0")));
+        DragTo(gui, panels, handle, handle + new Vector2(40f, 0f));
+        CurveKey sloped = window.Document!.Curves[0].Keys[0];
+        Assert.True(sloped.Out is { } leaving && leaving < window.Document.Curves[0].AutoSlope(0), $"{sloped.Out}");
+        Assert.Equal(sloped.In, sloped.Out);
+        RightClick(gui, panels, Center(Assert.NotNull(panels.PlaceOfAnimationItem("curve-key:0:0"))));
+        Click(gui, panels, Center(Assert.NotNull(panels.PlaceOfAnimationItem("tangent:auto"))));
+        Assert.Equal((null, null), (window.Document!.Curves[0].Keys[0].In, window.Document.Curves[0].Keys[0].Out));
+        Assert.Equal([new SheetMark(MarkKind.Key, 0, 0f)], window.Marks);
+
         // A rectangle over the graph picks both the plant's keys, and none of the curve not drawn.
         DragTo(gui, panels, graphMin + new Vector2(2f, 2f), graphMax - new Vector2(2f, 2f));
         Assert.Equal(2, window.Marks.Count);
@@ -544,5 +569,55 @@ public sealed partial class PanelsTests
         Click(gui, panels, Center(Assert.NotNull(panels.PlaceOfAnimationItem("curves-view"))));
         Assert.False(window.ShowsCurves);
         Assert.NotNull(panels.PlaceOfAnimationItem("sprite-lane"));
+    }
+
+    /// <summary>
+    /// A sprite picked, its Animation window has Add Property in place of Curve, as a UI element's has;
+    /// a value added is its row, named. What Add Property lists and keys is the window's own, tested
+    /// with it.
+    /// </summary>
+    [Fact]
+    public void ASpritesAnimationWindowHasAddProperty()
+    {
+        using var folder = new Folders();
+        using World world = World.Create(new WorldSetup { Assets = new AssetSetup(folder.Root) });
+        world.EnablePainting();
+        using GuiRuntime gui = Start(world);
+        SpriteSlice[] slices = [new(0x0000_0000_0000_0011, "gold", 6, 6, 20, 20, Vector2.Zero, Vector4.Zero)];
+        SheetImage.WriteCoins(Path.Combine(folder.Root, "sprites", "coins.tga"));
+        var database = AssetDatabase.Open(folder.Root);
+        database.Set("sprites/coins.tga", database.SettingsOf("sprites/coins.tga") with { TextureType = ImportTextureType.Sprite });
+        database.SetSprites("sprites/coins.tga", new SpriteSheet(SpriteMode.Multiple, 128, 64, slices));
+
+        SceneId scene = world.CreateScene();
+        var editor = new EditorViewModel(new Immediately(world))
+        {
+            Maker = (into, document) => SceneFile.Apply(into, document, scene).Entities[0],
+        };
+        editor.Project.Scan(folder.Root, AssetDatabase.Open(folder.Root), ["scripts"]);
+        Assert.True(editor.Animate([new DraggedFrame("sprites/coins.tga", slices[0])], null));
+        editor.Refresh();
+        editor.Show();
+        editor.Refresh();
+        editor.Show();
+        editor.Project.OpenFolder(editor.Project.FolderAt("assets/sprites")!);
+        var panels = new Panels(editor)
+        {
+            Overlay = new WorldOverlay(world),
+            UploadTexture = (texture, width, height, pixels) => world.SetPaintTexture(texture, width, height, pixels),
+        };
+        Settle(gui, panels);
+        panels.Show(Panels.AnimationPanel);
+        Settle(gui, panels);
+        AnimationWindowViewModel window = editor.AnimationWindow;
+        Assert.Equal("sprites/coins.anim", window.Clip?.Path);
+        Assert.NotNull(panels.PlaceOfAnimationItem("ruler"));
+        Assert.Null(panels.PlaceOfAnimationItem("add-curve"));
+        Assert.NotNull(panels.PlaceOfAnimationItem("add-property"));
+
+        // A property's curves on the clip are its row, named, with its parts folded under it.
+        window.AddProperty(Assert.Single(window.Animated), window.PropertiesOf(window.Animated[0])[0]);
+        Settle(gui, panels);
+        Assert.NotNull(panels.PlaceOfAnimationItem("name:prop::Position"));
     }
 }

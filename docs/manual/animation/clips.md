@@ -53,7 +53,24 @@ A clip file is an `.anim` file in your assets. To make one, choose **+ ▸ Anima
 
 Choose **Window ▸ Animation** (Ctrl+6) to edit clip files on a timeline. The window follows the entity selected in the **Hierarchy**, or the nearest Animator above it, and lists the clips of its controller. A model's clip is grayed, and **Show Model** finds the model.
 
-For an entity with nothing to animate, click **Create**. This makes a clip named after the entity and adds a state for it to the controller. If the entity has no Animator or controller, the editor makes them.
+For an entity with nothing to animate, click **Create**. This makes a clip named after the entity, in the folder open in the **Project** panel, and adds a state for it to the controller. If the entity has no Animator or controller, the editor makes them, the controller beside the clip.
+
+While the window is open, the **Scene** view shows the selected clip at the playhead on the entities under the Animator. The scene itself doesn't change: saving it keeps the entities as they are.
+
+### Animating entities
+
+Click **Add Property** to animate a value of the Animator's entity or an entity under it:
+
+- its **Position**, **Rotation** and **Scale**
+- a sprite's **Color**, and a light's color, intensity and range
+- a number or flag of your C# components on the Animator's entity
+- a blend shape of a mesh under it (see [Keying blend shapes](../graphics/blend-shapes.md#keying-blend-shapes))
+
+The value is keyed at the playhead as it is now. Change it in its row at other moments to add keys.
+
+Rotation is keyed as angles in degrees, as the Inspector shows them, so keys of 0 and 720 spin twice. A sprite turns about Z alone. The engine plays rotations as quaternions, so a fade from one clip to another turns the shortest way.
+
+When no clip writes a value any more, it goes back to the scene's value, or to what your code set since. A field of your C# components keeps the last value a clip wrote.
 
 ### The dopesheet
 
@@ -75,6 +92,17 @@ The ruler counts seconds and frames, so `1:06` is one second and six frames. Und
 | **Linear** | In a straight line. |
 | **Constant** | Holds the value, then jumps. |
 
+A selected key shows a handle on each smooth side. Drag a handle to set the key's slope. The same menu sets how the slopes work:
+
+| Choice | Description |
+| --- | --- |
+| **Auto** | The slope follows the keys on either side. |
+| **Flat** | The curve is level at the key. |
+| **Free** | Both handles move together. |
+| **Broken** | Each handle moves on its own. |
+
+Dragging a handle of an **Auto** or **Flat** key makes it **Free**.
+
 ### Sprite frames
 
 Drop images or slices from the Project panel onto the **Sprite.Image** row to add frames. They go one frame apart in name order (`walk_2` before `walk_10`), and replace the frames already there.
@@ -91,7 +119,7 @@ An event fires each time the clip passes it, on every loop. During a fade, only 
 
 ## Curves
 
-A curve writes a field of a component on the Animator's entity as the clip plays, such as `Footing.Plant`, the `Plant` field of a `Footing` component.
+A curve writes a field of a component on the Animator's entity as the clip plays, such as `Footing.Plant`, the `Plant` field of a `Footing` component. In the Animation window, add one with **Add Property** (see [Animating entities](#animating-entities)). In a model's import settings:
 
 1. Click **Curve**.
 2. Pick a number or flag of your C# components, or a blend shape of a mesh under the Animator (see [Keying blend shapes](../graphics/blend-shapes.md#keying-blend-shapes)).

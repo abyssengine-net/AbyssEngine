@@ -4192,7 +4192,7 @@ fn a_sprite_sheet_crosses_the_abi() {
         // A clip file showing it, read again and packed.
         std::fs::write(
                 root.join("assets/sprites/spin.anim"),
-                r#"{ "abyssClip": 2, "frames": [ { "time": 0, "image": "sprites/two.png", "slice": "0000000000000001" } ] }"#,
+                r#"{ "abyssClip": 3, "frames": [ { "time": 0, "image": "sprites/two.png", "slice": "0000000000000001" } ] }"#,
             )
             .expect("the clip");
         let mut clip = 0;

@@ -228,7 +228,7 @@ fn the_settings_say_which_clips_loop_and_whether_any_are_imported() {
 
     // And curves.
     let curved = AnimationImport::parse(Some(
-        r#"{"curves": {"Close": [{"field": "Hinged.Open", "smooth": true, "keys": [[0, 1], [0.6, 0]]}]}}"#,
+        r#"{"curves": {"Close": [{"field": "Hinged.Open", "smooth": true, "keys": [{ "time": 0, "value": 1 }, { "time": 0.6, "value": 0 }]}]}}"#,
     ))
     .unwrap();
     let (file, _) =
@@ -399,7 +399,7 @@ fn the_clip_settings_are_read_from_what_the_editor_sends() {
     assert_eq!(walk[1].fields, "{}", "no fields is none");
 
     let curved = AnimationImport::parse(Some(
-        r#"{"curves": {"Walk": [{"field": "Footing.Plant", "smooth": true, "keys": [[0.5, 0], [0, 1]]}]}}"#,
+        r#"{"curves": {"Walk": [{"field": "Footing.Plant", "smooth": true, "keys": [{ "time": 0.5, "value": 0 }, { "time": 0, "value": 1 }]}]}}"#,
     ))
     .unwrap();
     assert_eq!(
@@ -439,8 +439,8 @@ fn the_clip_settings_are_read_from_what_the_editor_sends() {
         r#"{"events": {"Walk": [{"time": 0.1}]}}"#,
         r#"{"events": {"Walk": [{"time": 0.1, "type": "Footstep", "fields": 3}]}}"#,
         r#"{"curves": []}"#,
-        r#"{"curves": {"Walk": [{"field": "Plant", "keys": [[0, 1]]}]}}"#,
-        r#"{"curves": {"Walk": [{"field": ".Plant", "keys": [[0, 1]]}]}}"#,
+        r#"{"curves": {"Walk": [{"field": "Plant", "keys": [{ "time": 0, "value": 1 }]}]}}"#,
+        r#"{"curves": {"Walk": [{"field": ".Plant", "keys": [{ "time": 0, "value": 1 }]}]}}"#,
         r#"{"markers": []}"#,
         r#"{"markers": {"Walk": {}}}"#,
         r#"{"markers": {"Walk": [{"time": -1, "name": "LeftDown"}]}}"#,
@@ -448,10 +448,10 @@ fn the_clip_settings_are_read_from_what_the_editor_sends() {
         r#"{"markers": {"Walk": [{"time": 0.1, "name": " "}]}}"#,
         r#"{"markers": {"Walk": [{"name": "LeftDown"}]}}"#,
         r#"{"curves": {"Walk": [{"field": "Footing.Plant", "keys": []}]}}"#,
-        r#"{"curves": {"Walk": [{"field": "Footing.Plant", "keys": [[-1, 1]]}]}}"#,
-        r#"{"curves": {"Walk": [{"field": "Footing.Plant", "keys": [[0, 1, 2]]}]}}"#,
-        r#"{"curves": {"Walk": [{"field": "Footing.Plant", "keys": [[0, 1, "eased"]]}]}}"#,
-        r#"{"curves": {"Walk": [{"field": "Footing.Plant", "smooth": 1, "keys": [[0, 1]]}]}}"#,
+        r#"{"curves": {"Walk": [{"field": "Footing.Plant", "keys": [{ "time": -1, "value": 1 }]}]}}"#,
+        r#"{"curves": {"Walk": [{"field": "Footing.Plant", "keys": [{ "time": 0, "value": 1, "ease": 2 }]}]}}"#,
+        r#"{"curves": {"Walk": [{"field": "Footing.Plant", "keys": [{ "time": 0, "value": 1, "ease": "eased" }]}]}}"#,
+        r#"{"curves": {"Walk": [{"field": "Footing.Plant", "smooth": 1, "keys": [{ "time": 0, "value": 1 }]}]}}"#,
     ] {
         assert!(AnimationImport::parse(Some(refused)).is_err(), "{refused}");
     }
@@ -490,7 +490,7 @@ fn a_curve_is_sampled_between_its_keys() {
 /// nothing goes on as its curve does.
 #[test]
 fn a_curve_goes_on_from_each_key_as_the_key_says() {
-    let eased = |time: f32, value: f32, ease: KeyEase| CurveKey { time, value, ease };
+    let eased = CurveKey::eased;
     let mut curve = crate::model::animation::ClipCurve {
         path: Vec::new(),
         field: "Footing.Plant".into(),
@@ -522,6 +522,115 @@ fn a_curve_goes_on_from_each_key_as_the_key_says() {
     assert!((curve.sample(0.5) - 0.0).abs() < 1e-5, "held where it says so");
 }
 
+/// A key's slopes shape a smooth curve: flat at both ends it eases in and out, slower than a straight
+/// line at a quarter of the way and as fast at the half; one steeper leaving the first key overshoots;
+/// a slope set at one end leaves the other the curve's own, the slope between its neighbors.
+#[test]
+fn a_keys_slopes_shape_the_curve_between_keys() {
+    let curve = |keys: Vec<CurveKey>| crate::model::animation::ClipCurve {
+        path: Vec::new(),
+        field: "Footing.Plant".into(),
+        unit: crate::model::animation::LengthUnit::Px,
+        smooth: true,
+        keys,
+    };
+    let flat = |time: f32, value: f32| CurveKey {
+        slope_in: Some(0.0),
+        slope_out: Some(0.0),
+        ..CurveKey::at(time, value)
+    };
+
+    let eased = curve(vec![flat(0.0, 0.0), flat(1.0, 1.0)]);
+    assert!((eased.sample(0.25) - 0.15625).abs() < 1e-5, "{}", eased.sample(0.25));
+    assert!((eased.sample(0.5) - 0.5).abs() < 1e-5);
+    let straight = curve(vec![CurveKey::at(0.0, 0.0), CurveKey::at(1.0, 1.0)]);
+    assert!(
+        (straight.sample(0.25) - 0.25).abs() < 1e-5,
+        "the curve's own: a line between two keys"
+    );
+
+    let thrown = curve(vec![
+        CurveKey { slope_out: Some(6.0), ..CurveKey::at(0.0, 0.0) },
+        CurveKey { slope_in: Some(0.0), ..CurveKey::at(1.0, 1.0) },
+    ]);
+    assert!((0.0..1.0).any_above(|time| thrown.sample(time), 1.0), "overshoots past its last key");
+
+    // Only the second key's slope in set: the first leaves at the slope to its one neighbor.
+    let half = curve(vec![
+        CurveKey::at(0.0, 0.0),
+        CurveKey { slope_in: Some(0.0), ..CurveKey::at(1.0, 1.0) },
+    ]);
+    assert_eq!(half.auto_slope(0), 1.0);
+    let expected = (-2.0 * 0.125) + (3.0 * 0.25) + (0.125 - 0.5 + 0.5);
+    assert!((half.sample(0.5) - expected).abs() < 1e-5, "{} for {expected}", half.sample(0.5));
+}
+
+/// What tells whether a sampled curve goes above a value somewhere in a span, a hundredth at a time.
+trait AnyAbove {
+    fn any_above(self, sampled: impl Fn(f32) -> f32, above: f32) -> bool;
+}
+
+impl AnyAbove for core::ops::Range<f32> {
+    fn any_above(self, sampled: impl Fn(f32) -> f32, above: f32) -> bool {
+        (0..=100)
+            .map(|step| self.start + ((self.end - self.start) * step as f32 / 100.0))
+            .any(|time| sampled(time) > above)
+    }
+}
+
+/// A key is an object of its time and value, and where it says them, its ease, its slopes and whether
+/// they are moved apart; anything else, or a key of another shape, refuses its curve. Packed, the
+/// slopes read back as they were, one set and one not.
+#[test]
+fn a_key_is_its_time_value_ease_and_slopes() {
+    let read = AnimationImport::parse(Some(
+        r#"{"curves": {"Walk": [{"field": "Footing.Plant", "keys": [
+            { "time": 0, "value": 1, "ease": "smooth", "in": -2, "out": 0.5, "broken": true },
+            { "time": 1, "value": 0, "out": 3 }
+        ]}]}}"#,
+    ))
+    .unwrap();
+    let keys = &read.curves["Walk"][0].keys;
+    assert_eq!(
+        keys[0],
+        CurveKey {
+            slope_in: Some(-2.0),
+            slope_out: Some(0.5),
+            ..CurveKey::eased(0.0, 1.0, KeyEase::Smooth)
+        }
+    );
+    assert_eq!(keys[1], CurveKey { slope_out: Some(3.0), ..CurveKey::at(1.0, 0.0) });
+
+    for refused in [
+        r#"[0, 1]"#,
+        r#"{ "time": 0 }"#,
+        r#"{ "value": 1 }"#,
+        r#"{ "time": 0, "value": 1, "in": "flat" }"#,
+        r#"{ "time": 0, "value": 1, "broken": 1 }"#,
+        r#"{ "time": 0, "value": 1, "weight": 0.3 }"#,
+    ] {
+        let text = format!(
+            r#"{{"curves": {{"Walk": [{{"field": "Footing.Plant", "keys": [{refused}]}}]}}}}"#
+        );
+        assert!(AnimationImport::parse(Some(&text)).is_err(), "{refused}");
+    }
+
+    let clip = crate::model::animation::Clip {
+        name: "Walk".into(),
+        duration: 1.0,
+        looped: false,
+        channels: Vec::new(),
+        events: Vec::new(),
+        curves: read.curves["Walk"].clone(),
+        markers: Vec::new(),
+        root: None,
+    };
+    let mut bytes = Vec::new();
+    crate::model::animation::put_clip(&mut bytes, &clip);
+    let mut reading = crate::model::animation::Reading::new("walk", &bytes, "a clip");
+    assert_eq!(reading.clip().unwrap().curves, clip.curves, "packed as they were");
+}
+
 /// A file that is not one this build writes is refused, saying how: not one at all, another layout,
 /// cut short, longer than its clips, or counting more than the bytes left after the count.
 #[test]
@@ -537,8 +646,8 @@ fn a_file_that_is_not_one_is_refused() {
     let refused = |bytes: &[u8]| read_bytes("broken.abyanim", bytes).unwrap_err().to_string();
     assert!(refused(b"ABYMESH\0\x01\0\0\0").contains("not an .abyanim file"));
     let mut later = bytes.clone();
-    later[8] = 10;
-    assert!(refused(&later).contains("version 10"));
+    later[8] = 11;
+    assert!(refused(&later).contains("version 11"));
     assert!(refused(&bytes[..bytes.len() - 3]).contains("part way through"));
     let mut longer = bytes.clone();
     longer.push(0);

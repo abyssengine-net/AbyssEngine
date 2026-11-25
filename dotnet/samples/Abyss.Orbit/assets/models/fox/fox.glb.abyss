@@ -51,10 +51,7 @@
         {
           "field": "Fox.Speed",
           "keys": [
-            [
-              0,
-              3
-            ]
+            { "time": 0, "value": 3 }
           ]
         }
       ],
@@ -62,10 +59,7 @@
         {
           "field": "Fox.Speed",
           "keys": [
-            [
-              0,
-              0
-            ]
+            { "time": 0, "value": 0 }
           ]
         }
       ],
@@ -73,10 +67,7 @@
         {
           "field": "Fox.Speed",
           "keys": [
-            [
-              0,
-              1
-            ]
+            { "time": 0, "value": 1 }
           ]
         }
       ]

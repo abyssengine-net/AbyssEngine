@@ -155,6 +155,48 @@ pub unsafe extern "C" fn abyss_ui_canvas_pose_end(
     })
 }
 
+/// Shows the scene's objects under the animator `entity` `time` seconds into the clip `clip`, as
+/// the Animation window's playhead shows them, in what is drawn alone, from the next frame until
+/// [`abyss_scene_pose_end`]; zero to `out_shows` where the clip writes nothing a pose shows. See
+/// `abyss_core::animation::scene_pose`.
+///
+/// # Safety
+///
+/// See [`abyss_world_create`]; `out_shows` must be valid for writing a `u32`.
+#[editor_only]
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn abyss_scene_pose(
+    world: *mut AbyssWorldHandle,
+    entity: u64,
+    clip: u64,
+    time: f32,
+    out_shows: *mut u32,
+) -> i32 {
+    guard(|| {
+        // SAFETY: forwarded to the caller's obligations.
+        let handle = unsafe { world_mut(world) }?;
+        let shows = handle.world.pose_scene(entity, clip, time)?;
+        // SAFETY: forwarded to the caller's obligation on `out_shows`.
+        unsafe { write_out(out_shows, u32::from(shows), "out_shows") }
+    })
+}
+
+/// Lets go of what [`abyss_scene_pose`] showed under the animator `entity`: drawn as it is from the
+/// next frame. Nothing where none is shown.
+///
+/// # Safety
+///
+/// See [`abyss_world_create`].
+#[editor_only]
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn abyss_scene_pose_end(world: *mut AbyssWorldHandle, entity: u64) -> i32 {
+    guard(|| {
+        // SAFETY: forwarded to the caller's obligations.
+        let handle = unsafe { world_mut(world) }?;
+        handle.world.end_scene_pose(entity)
+    })
+}
+
 /// Plays clip `clip` on the animator `entity`, faded in over `fade` seconds — at once for zero —
 /// and looping as `looped` says: 0 as the clip's own setting, 1 looping, 2 once; on an animator a
 /// controller runs, on the layer `layer` names — `abyss_core::animation::layer_key` of its name, 0

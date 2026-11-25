@@ -74,7 +74,7 @@ public sealed class AnimationClipTests : IDisposable
         Assert.Equal(0.5f, spin.Length);
 
         string text = spin.Text();
-        Assert.StartsWith("{\n  \"abyssClip\": 2,\n  \"samples\": 12,\n  \"loop\": true,", text, StringComparison.Ordinal);
+        Assert.StartsWith("{\n  \"abyssClip\": 3,\n  \"samples\": 12,\n  \"loop\": true,", text, StringComparison.Ordinal);
         Assert.Contains($"\"guid\": \"{CoinsId}\"", text, StringComparison.Ordinal);
         Assert.Contains($"\"slice\": \"{Silver.IdText}\"", text, StringComparison.Ordinal);
         AnimationClipDocument read = AnimationClipDocument.Parse(text);
@@ -96,7 +96,7 @@ public sealed class AnimationClipTests : IDisposable
         AnimationClipDocument made = AnimationClipDocument.Parse(AnimationClipFiles.New);
         Assert.Equal((12f, true, 0), (made.Samples, made.Loop, made.Frames.Count));
         Assert.Equal(1f / 12f, made.Length, 6);
-        AnimationClipDocument bare = AnimationClipDocument.Parse("""{ "abyssClip": 2, "frames": null }""");
+        AnimationClipDocument bare = AnimationClipDocument.Parse("""{ "abyssClip": 3, "frames": null }""");
         Assert.Equal((12f, false), (bare.Samples, bare.Loop));
 
         Assert.True(AnimationClipFiles.Is("sprites/coin.anim"));
@@ -111,22 +111,65 @@ public sealed class AnimationClipTests : IDisposable
         Assert.Null(AnimationClipFiles.NameOf("sprites/coin.png"));
     }
 
+    /// <summary>
+    /// A turn keyed as orientations is written and read back as it was — its path, its keys in the
+    /// order of their times, each rotation of unit length, a key held as it was — copied with the
+    /// clip, and as long as its last key reaches; one keyed as angles is three curves of degrees.
+    /// </summary>
+    [Fact]
+    public void OrientationsAreWrittenAndReadBackAsTheyWere()
+    {
+        var quarter = Quaternion.CreateFromAxisAngle(Vector3.UnitY, MathF.PI / 2f);
+        var document = new AnimationClipDocument();
+        document.Curves.Add(new ClipCurve("Transform.rotation.y", false, [new CurveKey(0f, 0f), new CurveKey(1f, 720f)]) { Path = "Door" });
+        document.Orientations.Add(new ClipOrientation(false, [
+            new OrientationKey(0f, Quaternion.Identity),
+            new OrientationKey(2.5f, quarter) { Ease = KeyEase.Constant },
+        ]) { Path = "Head" });
+        Assert.Equal(2.5f, document.Length);
+
+        string text = document.Text();
+        Assert.Contains("\"orientations\"", text, StringComparison.Ordinal);
+        Assert.Contains("\"constant\"", text, StringComparison.Ordinal);
+        AnimationClipDocument read = AnimationClipDocument.Parse(text);
+        Assert.Equal(document.Orientations, read.Orientations);
+        Assert.Equal("Transform.rotation.y", Assert.Single(read.Curves).Field);
+        Assert.Equal(text, read.Text());
+        Assert.Equal(document.Orientations, read.Copy().Orientations);
+
+        AnimationClipDocument scaled = AnimationClipDocument.Parse("""
+            { "abyssClip": 3, "orientations": [ { "smooth": true, "keys": [{ "time": 1, "rotation": [0, 0, 0, 1] }, { "time": 0, "rotation": [0, 0, 3, 0] }] } ] }
+            """);
+        ClipOrientation track = Assert.Single(scaled.Orientations);
+        Assert.Equal((string.Empty, true), (track.Path, track.Smooth));
+        Assert.Equal([0f, 1f], track.Keys.Select(key => key.Time));
+        Assert.Equal(new Quaternion(0f, 0f, 1f, 0f), track.Keys[0].Rotation);
+        Assert.Equal(KeyEase.Smooth, track.EaseOf(track.Keys[0]));
+    }
+
     /// <summary>What is not a clip file is refused, saying why.</summary>
     [Theory]
     [InlineData("not json", "It is not JSON")]
     [InlineData("""{ "abyssController": 3 }""", "does not say \"abyssClip\"")]
-    [InlineData("""{ "abyssClip": 3 }""", "It is version 3, and this build reads version 2 alone")]
-    [InlineData("""{ "abyssClip": 2, "samples": 0 }""", "Its samples, 0, are not above 0")]
-    [InlineData("""{ "abyssClip": 2, "samples": 1001 }""", "Its samples, 1001,")]
-    [InlineData("""{ "abyssClip": 2, "loop": "yes" }""", "neither true nor false")]
-    [InlineData("""{ "abyssClip": 2, "frames": {} }""", "Its \"frames\" are not a list")]
-    [InlineData("""{ "abyssClip": 2, "frames": [ { "time": 0 } ] }""", "a frame that is not a time and an image")]
-    [InlineData("""{ "abyssClip": 2, "frames": [ { "time": -1, "image": "a.png" } ] }""", "a frame that is not a time and an image")]
-    [InlineData("""{ "abyssClip": 2, "frames": [ { "time": 0, "image": "a.png", "guid": "abc" } ] }""", "image's identity, \"abc\", is not one")]
-    [InlineData("""{ "abyssClip": 2, "frames": [ { "time": 0, "image": "a.png", "slice": 7 } ] }""", "slice, 7, is not sixteen")]
-    [InlineData("""{ "abyssClip": 2, "events": [ { "time": 0 } ] }""", "an event that is not a time, a type and fields")]
-    [InlineData("""{ "abyssClip": 2, "curves": [ { "field": "Speed" } ] }""", "a curve that is not a field")]
-    [InlineData("""{ "abyssClip": 2, "markers": [ { "time": 0, "name": " " } ] }""", "a sync marker that is not a time and a name")]
+    [InlineData("""{ "abyssClip": 2 }""", "It is version 2, and this build reads version 3 alone")]
+    [InlineData("""{ "abyssClip": 3, "samples": 0 }""", "Its samples, 0, are not above 0")]
+    [InlineData("""{ "abyssClip": 3, "samples": 1001 }""", "Its samples, 1001,")]
+    [InlineData("""{ "abyssClip": 3, "loop": "yes" }""", "neither true nor false")]
+    [InlineData("""{ "abyssClip": 3, "frames": {} }""", "Its \"frames\" are not a list")]
+    [InlineData("""{ "abyssClip": 3, "frames": [ { "time": 0 } ] }""", "a frame that is not a time and an image")]
+    [InlineData("""{ "abyssClip": 3, "frames": [ { "time": -1, "image": "a.png" } ] }""", "a frame that is not a time and an image")]
+    [InlineData("""{ "abyssClip": 3, "frames": [ { "time": 0, "image": "a.png", "guid": "abc" } ] }""", "image's identity, \"abc\", is not one")]
+    [InlineData("""{ "abyssClip": 3, "frames": [ { "time": 0, "image": "a.png", "slice": 7 } ] }""", "slice, 7, is not sixteen")]
+    [InlineData("""{ "abyssClip": 3, "events": [ { "time": 0 } ] }""", "an event that is not a time, a type and fields")]
+    [InlineData("""{ "abyssClip": 3, "curves": [ { "field": "Speed" } ] }""", "a curve that is not a field")]
+    [InlineData("""{ "abyssClip": 3, "markers": [ { "time": 0, "name": " " } ] }""", "a sync marker that is not a time and a name")]
+    [InlineData("""{ "abyssClip": 3, "orientations": [ { "keys": [{ "time": 0, "rotation": [0, 0, 0, 0] }] } ] }""", "orientations that are not keys of a time and a quaternion")]
+    [InlineData("""{ "abyssClip": 3, "orientations": [ { "keys": [{ "time": 0, "rotation": [0, 0, 1] }] } ] }""", "orientations that are not keys of a time and a quaternion")]
+    [InlineData("""{ "abyssClip": 3, "orientations": [ { "keys": [[0, 0, 0, 0, 1]] } ] }""", "orientations that are not keys of a time and a quaternion")]
+    [InlineData("""{ "abyssClip": 3, "orientations": [ { "keys": [{ "time": 0, "rotation": [0, 0, 0, 1], "value": 1 }] } ] }""", "orientations that are not keys of a time and a quaternion")]
+    [InlineData("""{ "abyssClip": 3, "curves": [ { "field": "Speed.x", "keys": [[0, 1]] } ] }""", "a curve that is not a field")]
+    [InlineData("""{ "abyssClip": 3, "curves": [ { "field": "Speed.x", "keys": [{ "time": 0, "value": 1, "spin": 2 }] } ] }""", "a curve that is not a field")]
+    [InlineData("""{ "abyssClip": 3, "curves": [ { "field": "Speed.x", "keys": [{ "time": 0, "value": 1, "in": "flat" }] } ] }""", "a curve that is not a field")]
     public void WhatIsNotAClipFileIsRefusedSayingWhy(string text, string says)
     {
         FormatException refused = Assert.Throws<FormatException>(() => AnimationClipDocument.Parse(text));

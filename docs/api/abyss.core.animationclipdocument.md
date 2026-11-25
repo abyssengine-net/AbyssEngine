@@ -50,6 +50,14 @@ public List<ClipCurve> Curves { get; }
 
 The fields it writes as it plays.
 
+### Orientations
+
+```csharp
+public List<ClipOrientation> Orientations { get; }
+```
+
+What it turns, keyed as whole rotations.
+
 ### Markers
 
 ```csharp
@@ -64,7 +72,7 @@ Its sync markers, in the order of their times.
 public float Length { get; }
 ```
 
-How long it is, in seconds, as the engine plays it: as far as what is on it reaches — its last frame and a sample, its curves' last keys, its events and its markers — and a sample at least.
+How long it is, in seconds, as the engine plays it: as far as what is on it reaches — its last frame and a sample, its curves' and orientations' last keys, its events and its markers — and a sample at least.
 
 ## Methods
 

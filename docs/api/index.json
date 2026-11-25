@@ -586,6 +586,12 @@
           "summary": "One sync marker on a clip: a moment named for what happens there — LeftDown, where the left foot lands."
         },
         {
+          "page": "abyss.core.cliporientation",
+          "title": "ClipOrientation",
+          "kind": "Record",
+          "summary": "A track of orientations on a clip: what under the animator it turns, by its ClipOrientation.Path, and keys that are each a whole rotation, gone between the shortest way — a pose a free turn made, which angles would wobble between."
+        },
+        {
           "page": "abyss.core.clipsettings",
           "title": "ClipSettings",
           "kind": "Record",
@@ -739,7 +745,7 @@
           "page": "abyss.core.curvekey",
           "title": "CurveKey",
           "kind": "Record struct",
-          "summary": "One key of a clip's curve: a time on the clip, in seconds, the field's value there, and how the curve goes on to the next."
+          "summary": "One key of a clip's curve: a time on the clip, in seconds, the field's value there, how the curve goes on to the next, and the slopes it comes in and goes out at where they are set."
         },
         {
           "page": "abyss.core.dataassetattribute",
@@ -1934,6 +1940,12 @@
           "title": "NumberDigits",
           "kind": "Enum",
           "summary": "Which digits a game writes its numbers in."
+        },
+        {
+          "page": "abyss.core.orientationkey",
+          "title": "OrientationKey",
+          "kind": "Record struct",
+          "summary": "One key of a clip's orientations: a time on the clip, in seconds, the whole rotation there, and how it goes on to the next."
         },
         {
           "page": "abyss.core.outlineedge",

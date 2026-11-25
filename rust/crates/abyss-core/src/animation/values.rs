@@ -12,7 +12,10 @@
 //!   1, as CSS writes a color — the others kept as they are;
 //! - **a `Val`**, a length of Bevy's UI, written in the curve's unit (bevy_ui 0.19.1,
 //!   `src/geometry.rs:32-40`);
-//! - **a `Rot2`**, an angle, in degrees, as an element's `UiTransform` turns it.
+//! - **a `Rot2`**, an angle, in degrees, as an element's `UiTransform` turns it;
+//! - **a `Quat`**, a rotation, written whole as a clip's turns make it ([`super::rotation`]): a
+//!   `Transform`'s is keyed by its angles, `Transform.rotation.x`, `.y` and `.z`, which name no
+//!   place of their own, or as orientations, and never by a quaternion's parts.
 //!
 //! A component that is one value in a tuple struct is gone into without naming its `0`:
 //! `BackgroundColor.a`, `TextColor.r`. And an element's `BorderColor`, four colors a side each, is
@@ -32,7 +35,7 @@ use bevy_color::{Alpha, Color, Srgba};
 use bevy_ecs::entity::Entity;
 use bevy_ecs::prelude::World;
 use bevy_ecs::reflect::{AppTypeRegistry, ReflectComponent};
-use bevy_math::Rot2;
+use bevy_math::{Quat, Rot2};
 use bevy_reflect::{PartialReflect, ReflectMut, ReflectRef, TypeInfo};
 use bevy_ui::{BorderColor, Val};
 
@@ -71,6 +74,9 @@ pub(crate) enum Leaf {
     Length,
     /// An angle.
     Angle,
+    /// A rotation, written whole: a clip's turn, as its angles or orientations make it
+    /// ([`super::rotation`]).
+    Turn,
 }
 
 /// A part of a color, in sRGB.
@@ -91,6 +97,7 @@ pub(crate) enum Held {
     Border([Color; 4]),
     Length(Val),
     Angle(Rot2),
+    Turn(Quat),
 }
 
 /// Finds the place `field` names — `Component.names.down.to.it` — in a component of Bevy's or a
@@ -153,6 +160,11 @@ pub(crate) fn find(world: &World, field: &str) -> Result<Place, String> {
         })
     };
     while let Some(step) = names.next() {
+        if info.type_id() == TypeId::of::<Quat>() {
+            return Err(format!(
+                "{field}: a rotation is keyed by its angles, .x, .y and .z in degrees, or as orientations, not by a quaternion's parts"
+            ));
+        }
         if info.type_id() == TypeId::of::<Color>() {
             let Some(part) = part_named(step) else {
                 return Err(format!("{field}: a color's part is r, g, b or a, not {step}"));
@@ -203,10 +215,11 @@ pub(crate) fn find(world: &World, field: &str) -> Result<Place, String> {
         }
         id if id == TypeId::of::<Val>() => Leaf::Length,
         id if id == TypeId::of::<Rot2>() => Leaf::Angle,
+        id if id == TypeId::of::<Quat>() => Leaf::Turn,
         id if is_number(id) => Leaf::Number,
         _ => {
             return Err(format!(
-                "{field} is a {}, which is not a number, a color, a length or an angle",
+                "{field} is a {}, which is not a number, a color, a length, an angle or a rotation",
                 info.type_path_table().short_path()
             ));
         }
@@ -229,6 +242,16 @@ pub(crate) fn shown(
     entity: Entity,
     field: &str,
 ) -> Result<Option<(f32, LengthUnit)>, String> {
+    // One of a rotation's angles, as the inspector reads it out of the quaternion.
+    if let Some(axis) = super::rotation::angle_axis(field) {
+        let place = find(world, super::rotation::ROTATION)?;
+        return Ok(match place.read(world, entity) {
+            Some(Held::Turn(rotation)) => {
+                Some((super::rotation::to_degrees(rotation)[axis], LengthUnit::Px))
+            }
+            _ => None,
+        });
+    }
     let place = find(world, field)?;
     let canvas = world.get_resource::<crate::ui::canvas::Canvas>();
     let drawn = canvas.and_then(|canvas| canvas.drawn_for(entity)).unwrap_or(entity);
@@ -370,7 +393,8 @@ impl Place {
             (Leaf::Border(part), Held::Border(sides)) => {
                 Held::Border(sides.map(|side| with_part(side, part, value)))
             }
-            (Leaf::Color(_) | Leaf::Border(_), other) => other,
+            // A rotation is no one number: it is written whole, as a clip's turns make it.
+            (Leaf::Color(_) | Leaf::Border(_) | Leaf::Turn, other) => other,
         }
     }
 }
@@ -398,6 +422,7 @@ fn held(at: &dyn PartialReflect, leaf: Leaf) -> Option<Held> {
             .map(|border| Held::Border([border.top, border.right, border.bottom, border.left])),
         Leaf::Length => at.try_downcast_ref::<Val>().copied().map(Held::Length),
         Leaf::Angle => at.try_downcast_ref::<Rot2>().copied().map(Held::Angle),
+        Leaf::Turn => at.try_downcast_ref::<Quat>().copied().map(Held::Turn),
         Leaf::Number => number(at).map(Held::Number),
     }
 }
@@ -427,6 +452,7 @@ fn put(at: &mut dyn PartialReflect, value: Held) -> bool {
             .is_some(),
         Held::Length(length) => at.try_downcast_mut::<Val>().map(|held| *held = length).is_some(),
         Held::Angle(angle) => at.try_downcast_mut::<Rot2>().map(|held| *held = angle).is_some(),
+        Held::Turn(turn) => at.try_downcast_mut::<Quat>().map(|held| *held = turn).is_some(),
         Held::Number(value) => {
             macro_rules! write {
                 ($float:ty) => {

@@ -56,9 +56,10 @@ public readonly record struct SlotRow(SlotRowKind Kind, SlotChoice? Choice, stri
 /// <see cref="PartMark"/>, the model being said by the folder.
 /// </para>
 /// <para>
-/// <b>Search.</b> Every word typed must be in a choice's name or its folder, in any case, as the
-/// Project panel's search reads words. A search shows the choices it keeps flat, nested or not;
-/// the empty choice stays first whatever is typed.
+/// <b>Search.</b> Every word typed must be in a choice's name or its folder — or its heading, where
+/// <see cref="SearchesGroups"/> says so — in any case, as the Project panel's search reads words. A
+/// search shows the choices it keeps flat, nested or not; the empty choice stays first whatever is
+/// typed.
 /// </para>
 /// <para>
 /// <b>A nested list</b> shows its choices as a tree, each under its parent — a key whose segments
@@ -112,6 +113,13 @@ public sealed class SlotPicker
     /// first; empty where fewer than two share one, or it would be a whole name.
     /// </summary>
     public string SharedPrefix { get; private set; } = string.Empty;
+
+    /// <summary>
+    /// Whether a word typed may be in the heading a choice is listed under, as well as in its name or
+    /// its folder: an object's name over its values, in the Animation window's Add Property, so
+    /// <c>hand rot</c> finds a hand's rotation.
+    /// </summary>
+    public bool SearchesGroups { get; set; }
 
     /// <summary>What is typed to narrow it; set, the keyboard goes to the first choice it keeps.</summary>
     public string Search
@@ -436,7 +444,8 @@ public sealed class SlotPicker
     private int FirstPickable() => _rows.FindIndex(row => row.Kind != SlotRowKind.Heading);
 
     private bool Kept(SlotChoice choice) => _words.All(word =>
-        choice.Name.Contains(word, StringComparison.OrdinalIgnoreCase) || choice.Folder.Contains(word, StringComparison.OrdinalIgnoreCase));
+        choice.Name.Contains(word, StringComparison.OrdinalIgnoreCase) || choice.Folder.Contains(word, StringComparison.OrdinalIgnoreCase)
+        || (SearchesGroups && choice.Group is { } group && group.Contains(word, StringComparison.OrdinalIgnoreCase)));
 
     private void Rebuild()
     {

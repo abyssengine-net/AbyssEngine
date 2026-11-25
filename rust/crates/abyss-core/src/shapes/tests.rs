@@ -171,7 +171,7 @@ fn a_curve_sets_a_shape_by_its_name() {
 /// again.
 #[test]
 fn a_pose_shows_a_clips_weights_without_changing_the_list() {
-    use crate::model::animation::{ClipCurve, CurveKey, KeyEase, LengthUnit};
+    use crate::model::animation::{ClipCurve, CurveKey, LengthUnit};
 
     let (mut world, list) = world("pose");
     let face = shaped(&mut world, &["Smile", "Blink"]);
@@ -184,7 +184,7 @@ fn a_pose_shows_a_clips_weights_without_changing_the_list() {
     let clip = bevy_asset::AssetId::<bevy_animation::AnimationClip>::Uuid {
         uuid: bevy_asset::uuid::Uuid::from_u128(0x5ba1e),
     };
-    let key = |time, value| CurveKey { time, value, ease: KeyEase::Curve };
+    let key = CurveKey::at;
     let curve = ClipCurve {
         path: vec!["Face".into()],
         field: "BlendShapes.Blink".into(),

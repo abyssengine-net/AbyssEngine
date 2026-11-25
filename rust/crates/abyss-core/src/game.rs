@@ -617,7 +617,7 @@ fn step_next(world: &mut World) {
 
 /// Starts and ends a step of a paused game, at the start of a frame and before Bevy moves its
 /// clock on; see [`AbyssWorld::step_game`](crate::world::AbyssWorld::step_game).
-fn stepping(world: &mut World) {
+pub(crate) fn stepping(world: &mut World) {
     let mut play = world.resource_mut::<GamePlay>();
 
     match play.stepping {

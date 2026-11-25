@@ -27,7 +27,7 @@ const SLIME: u64 = 0x0fed_cba9_8765_4321;
 /// then the whole of `sprites/other.png`; three quarters of a second long, looping.
 fn spin() -> String {
     serde_json::json!({
-        "abyssClip": 2,
+        "abyssClip": 3,
         "samples": 4,
         "loop": true,
         "frames": [
@@ -178,7 +178,7 @@ fn a_clip_file_read_again_shows_its_frames_as_they_are_now() {
     assert_ne!(world.asset_state(other).unwrap(), AssetState::Unloaded, "the clip holds it");
 
     let slime = serde_json::json!({
-        "abyssClip": 2,
+        "abyssClip": 3,
         "samples": 4,
         "frames": [ { "time": 0, "image": "sprites/sheet.png", "slice": id_text(SLIME) } ],
     });
@@ -209,7 +209,7 @@ fn a_clip_file_read_again_shows_its_frames_as_they_are_now() {
 fn while_clips_fade_the_one_drawn_most_shows_its_frame() {
     let (mut world, root) = project("fades");
     let other = serde_json::json!({
-        "abyssClip": 2,
+        "abyssClip": 3,
         "loop": true,
         "frames": [ { "time": 0, "image": "sprites/other.png" } ],
     });
@@ -366,7 +366,7 @@ fn plays_through(world: &mut AbyssWorld, animator: Entity, clip: u64, why: &str)
 fn an_animator_brought_back_by_stop_shows_its_frames() {
     let (mut world, root) = project("brought-back");
     let still = serde_json::json!({
-        "abyssClip": 2,
+        "abyssClip": 3,
         "samples": 4,
         "frames": [ { "time": 0, "image": "sprites/other.png" } ],
     });

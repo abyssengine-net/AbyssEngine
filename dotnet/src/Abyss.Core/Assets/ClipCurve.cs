@@ -2,13 +2,28 @@ using System.Text.Json;
 
 namespace Abyss.Core;
 
-/// <summary>One key of a clip's curve: a time on the clip, in seconds, the field's value there, and how the curve goes on to the next.</summary>
+/// <summary>
+/// One key of a clip's curve: a time on the clip, in seconds, the field's value there, how the curve
+/// goes on to the next, and the slopes it comes in and goes out at where they are set.
+/// </summary>
 /// <param name="Time">Seconds from the clip's start.</param>
 /// <param name="Value">The value.</param>
 public readonly record struct CurveKey(float Time, float Value)
 {
     /// <summary>How the curve goes on from it to the next key; as the curve says where it says nothing.</summary>
     public KeyEase Ease { get; init; }
+
+    /// <summary>
+    /// The slope the curve comes into it at, in the value's units a second; null for the curve's own,
+    /// the slope between the keys either side (<see cref="ClipCurve.AutoSlope"/>).
+    /// </summary>
+    public float? In { get; init; }
+
+    /// <summary>The slope the curve leaves it at, as <see cref="In"/>.</summary>
+    public float? Out { get; init; }
+
+    /// <summary>Whether an editor moves its two slopes apart, rather than together as one through it.</summary>
+    public bool Broken { get; init; }
 }
 
 /// <summary>How a clip's curve goes on from a key to the next.</summary>
@@ -121,10 +136,34 @@ public sealed record ClipCurve(string Field, bool Smooth, IReadOnlyList<CurveKey
     };
 
     /// <summary>
+    /// The slope the curve has at key <paramref name="at"/> where none is set, as the engine works it
+    /// out: the slope between the keys either side of it — at an end, the slope to its one neighbor;
+    /// nothing for a curve of one key.
+    /// </summary>
+    public float AutoSlope(int at)
+    {
+        if (Keys.Count < 2 || at < 0 || at >= Keys.Count)
+        {
+            return 0f;
+        }
+
+        (CurveKey a, CurveKey b) = (Keys[Math.Max(at - 1, 0)], Keys[Math.Min(at + 1, Keys.Count - 1)]);
+        return b.Time > a.Time ? (b.Value - a.Value) / (b.Time - a.Time) : 0f;
+    }
+
+    /// <summary>The slopes key <paramref name="at"/> comes in and goes out at: each as it is set, its <see cref="AutoSlope"/> where not.</summary>
+    public (float In, float Out) SlopesOf(int at)
+    {
+        CurveKey key = Keys[at];
+        float auto = AutoSlope(at);
+        return (key.In ?? auto, key.Out ?? auto);
+    }
+
+    /// <summary>
     /// The curve's value at <paramref name="time"/>, as the engine works it out: its first key's
     /// before it and its last's after it, and between two keys as the first of them goes on
-    /// (<see cref="EaseOf"/>): its value held, a straight line, or a cubic through them whose slope
-    /// at each key is the slope between the keys either side of it.
+    /// (<see cref="EaseOf"/>): its value held, a straight line, or a cubic through them, leaving the
+    /// first at its slope out and coming into the second at its slope in (<see cref="SlopesOf"/>).
     /// </summary>
     /// <param name="time">Seconds from the clip's start.</param>
     public float Sample(float time)
@@ -166,10 +205,8 @@ public sealed record ClipCurve(string Field, bool Smooth, IReadOnlyList<CurveKey
                 return from.Value + ((to.Value - from.Value) * s);
         }
 
-        float Slope(int a, int b) =>
-            Keys[b].Time > Keys[a].Time ? (Keys[b].Value - Keys[a].Value) / (Keys[b].Time - Keys[a].Time) : 0f;
-        float m0 = Slope(Math.Max(at - 1, 0), at + 1);
-        float m1 = Slope(at, Math.Min(at + 2, Keys.Count - 1));
+        float m0 = SlopesOf(at).Out;
+        float m1 = SlopesOf(at + 1).In;
         float s2 = s * s;
         float s3 = s2 * s;
         return (((2f * s3) - (3f * s2) + 1f) * from.Value)
@@ -187,9 +224,9 @@ public sealed record ClipCurve(string Field, bool Smooth, IReadOnlyList<CurveKey
     public override int GetHashCode() => HashCode.Combine(Path, Field, Unit, Smooth, Keys.Count);
 
     /// <summary>
-    /// Writes it as <c>{"path": .., "field": .., "unit": .., "smooth": .., "keys": [[time, value], [time, value, ease], ..]}</c>:
+    /// Writes it as <c>{"path": .., "field": .., "unit": .., "smooth": .., "keys": [{"time": .., "value": ..}, ..]}</c>:
     /// the path only where it names something, the unit only where it is not pixels, smooth only when it
-    /// is, and a key's ease only where it says one.
+    /// is; each key, where the writer indents, on a line of its own (<see cref="KeyText"/>).
     /// </summary>
     internal void Write(Utf8JsonWriter writer)
     {
@@ -210,22 +247,51 @@ public sealed record ClipCurve(string Field, bool Smooth, IReadOnlyList<CurveKey
             writer.WriteBoolean("smooth", true);
         }
 
-        writer.WriteStartArray("keys");
-        foreach (CurveKey key in Keys)
-        {
-            writer.WriteStartArray();
-            writer.WriteNumberValue(key.Time);
-            writer.WriteNumberValue(key.Value);
-            if (KeyEases.NameOf(key.Ease) is { } ease)
-            {
-                writer.WriteStringValue(ease);
-            }
+        KeyWriter.WriteList(writer, Keys.Select(key => KeyText(key, writer.Options.Indented)));
+        writer.WriteEndObject();
+    }
 
-            writer.WriteEndArray();
+    /// <summary>
+    /// A key as a file holds it, on one line: <c>{ "time": 0.5, "value": -0.36, "ease": "smooth", "in": 0, "out": 2, "broken": true }</c>,
+    /// its ease only where it says one, each slope only where it is set, and broken only where it is;
+    /// with no spaces where the file has none.
+    /// </summary>
+    internal static string KeyText(CurveKey key, bool spaced)
+    {
+        var text = new KeyWriter(spaced).Number("time", key.Time).Number("value", key.Value);
+        if (KeyEases.NameOf(key.Ease) is { } ease)
+        {
+            text.Text("ease", ease);
         }
 
-        writer.WriteEndArray();
-        writer.WriteEndObject();
+        if (key.In is { } slopeIn)
+        {
+            text.Number("in", slopeIn);
+        }
+
+        if (key.Out is { } slopeOut)
+        {
+            text.Number("out", slopeOut);
+        }
+
+        if (key.Broken)
+        {
+            text.Raw("broken", "true");
+        }
+
+        return text.ToString();
+    }
+
+    /// <summary>A number as JSON writes it: the shortest that reads back as the same <c>float</c>.</summary>
+    internal static string Number(float value)
+    {
+        var written = new System.Buffers.ArrayBufferWriter<byte>(16);
+        using (var json = new Utf8JsonWriter(written))
+        {
+            json.WriteNumberValue(value);
+        }
+
+        return System.Text.Encoding.UTF8.GetString(written.WrittenSpan);
     }
 
     /// <summary>
@@ -276,36 +342,109 @@ public sealed record ClipCurve(string Field, bool Smooth, IReadOnlyList<CurveKey
 
             smooth = said.ValueKind == JsonValueKind.True;
         }
+
         var read = new List<CurveKey>();
         foreach (JsonElement key in keys.EnumerateArray())
         {
-            if (key.ValueKind != JsonValueKind.Array || key.GetArrayLength() is not (2 or 3)
-                || key[0].ValueKind != JsonValueKind.Number || key[1].ValueKind != JsonValueKind.Number)
+            if (ReadKey(key) is not { } one)
             {
                 return null;
             }
 
-            KeyEase ease = KeyEase.Curve;
-            if (key.GetArrayLength() == 3)
-            {
-                if (key[2].ValueKind != JsonValueKind.String || KeyEases.Named(key[2].GetString()!) is not { } says)
-                {
-                    return null;
-                }
-
-                ease = says;
-            }
-
-            float time = key[0].GetSingle();
-            float value = key[1].GetSingle();
-            if (!float.IsFinite(time) || time < 0f || !float.IsFinite(value))
-            {
-                return null;
-            }
-
-            read.Add(new CurveKey(time, value) { Ease = ease });
+            read.Add(one);
         }
 
         return read.Count == 0 ? null : new ClipCurve(named, smooth, [.. read.OrderBy(key => key.Time)]) { Path = path, Unit = unit };
+    }
+
+    /// <summary>
+    /// One key as <see cref="KeyText"/> wrote it: a time of zero or more and a finite value, and where it
+    /// says them, an ease a <see cref="KeyEase"/> names, finite slopes and broken; null for anything else.
+    /// </summary>
+    private static CurveKey? ReadKey(JsonElement key)
+    {
+        if (key.ValueKind != JsonValueKind.Object)
+        {
+            return null;
+        }
+
+        float? time = null, value = null, slopeIn = null, slopeOut = null;
+        KeyEase ease = KeyEase.Curve;
+        bool broken = false;
+        foreach (JsonProperty said in key.EnumerateObject())
+        {
+            float? number = said.Value.ValueKind == JsonValueKind.Number && said.Value.GetSingle() is var read && float.IsFinite(read) ? read : null;
+            switch (said.Name)
+            {
+                case "time" when number is not null:
+                    time = number;
+                    break;
+                case "value" when number is not null:
+                    value = number;
+                    break;
+                case "in" when number is not null:
+                    slopeIn = number;
+                    break;
+                case "out" when number is not null:
+                    slopeOut = number;
+                    break;
+                case "ease" when said.Value.ValueKind == JsonValueKind.String && KeyEases.Named(said.Value.GetString()!) is { } named:
+                    ease = named;
+                    break;
+                case "broken" when said.Value.ValueKind is JsonValueKind.True or JsonValueKind.False:
+                    broken = said.Value.ValueKind == JsonValueKind.True;
+                    break;
+                default:
+                    return null;
+            }
+        }
+
+        return time is >= 0f && value is { } at
+            ? new CurveKey(time.Value, at) { Ease = ease, In = slopeIn, Out = slopeOut, Broken = broken }
+            : null;
+    }
+}
+
+/// <summary>A key of a clip file as the text of one JSON object, its fields in the order they are put, spaced as an indented file is or not at all.</summary>
+internal sealed class KeyWriter(bool spaced)
+{
+    private readonly System.Text.StringBuilder _text = new();
+
+    /// <summary>A field of a number, as JSON writes it (<see cref="ClipCurve.Number"/>).</summary>
+    public KeyWriter Number(string name, float value) => Raw(name, ClipCurve.Number(value));
+
+    /// <summary>A field of a name that needs no escaping.</summary>
+    public KeyWriter Text(string name, string value) => Raw(name, $"\"{value}\"");
+
+    /// <summary>A field of JSON as it is given.</summary>
+    public KeyWriter Raw(string name, string json)
+    {
+        _text.Append(_text.Length == 0 ? (spaced ? "{ " : "{") : (spaced ? ", " : ","))
+            .Append('"').Append(name).Append(spaced ? "\": " : "\":").Append(json);
+        return this;
+    }
+
+    /// <inheritdoc/>
+    public override string ToString() => _text.Length == 0 ? "{}" : _text + (spaced ? " }" : "}");
+
+    /// <summary>
+    /// Writes <c>"keys"</c>, a list of keys' texts: where the writer indents, each on a line of its own
+    /// at the depth the writer is at, which it does not do for a raw value.
+    /// </summary>
+    internal static void WriteList(Utf8JsonWriter writer, IEnumerable<string> keys)
+    {
+        writer.WritePropertyName("keys");
+        JsonWriterOptions options = writer.Options;
+        if (!options.Indented)
+        {
+            writer.WriteRawValue($"[{string.Join(',', keys)}]");
+            return;
+        }
+
+        string inner = options.NewLine + new string(options.IndentCharacter, (writer.CurrentDepth + 1) * options.IndentSize);
+        string listed = string.Join(',' + inner, keys);
+        writer.WriteRawValue(listed.Length == 0
+            ? "[]"
+            : $"[{inner}{listed}{options.NewLine}{new string(options.IndentCharacter, writer.CurrentDepth * options.IndentSize)}]");
     }
 }

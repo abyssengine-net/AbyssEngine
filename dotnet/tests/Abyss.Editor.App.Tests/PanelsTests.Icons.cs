@@ -115,7 +115,7 @@ public sealed partial class PanelsTests
 
         var column = new List<Vector2>();
 
-        foreach (string title in new[] { Panels.Viewport, Panels.Game, Panels.Inspector, Panels.Hierarchy, Panels.Project, Panels.Logs, Panels.Audio, Panels.Animator, Panels.SpriteEditorPanel, Panels.AnimationPanel, Panels.StyleSheetsPanel })
+        foreach (string title in new[] { Panels.Viewport, Panels.Game, Panels.Inspector, Panels.Hierarchy, Panels.Project, Panels.Logs, Panels.Audio, Panels.AnimationPanel, Panels.Animator, Panels.SpriteEditorPanel, Panels.StyleSheetsPanel })
         {
             // On its tab as well, but for the Sprite Editor, the Animation window and the Style Sheets
             // panel, which start closed.

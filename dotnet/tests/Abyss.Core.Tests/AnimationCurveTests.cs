@@ -180,7 +180,7 @@ public sealed class AnimationCurveTests : IDisposable
 
         ClipSettings eased = ClipSettings.Default.WithCurves("Walk", [curve]);
         Assert.Equal(
-            """{"curves":{"Walk":[{"field":"Footing.Plant","keys":[[0,0,"constant"],[1,1,"smooth"],[2,0],[3,0,"linear"],[4,2]]}]}}""",
+            """{"curves":{"Walk":[{"field":"Footing.Plant","keys":[{"time":0,"value":0,"ease":"constant"},{"time":1,"value":1,"ease":"smooth"},{"time":2,"value":0},{"time":3,"value":0,"ease":"linear"},{"time":4,"value":2}]}]}}""",
             eased.ToJson());
         Assert.Equal([null, "smooth", "linear", "constant"], Enum.GetValues<KeyEase>().Select(KeyEases.NameOf));
         Assert.Null(KeyEases.Named("curve"));
@@ -190,10 +190,10 @@ public sealed class AnimationCurveTests : IDisposable
             """
             {
               "Walk": [
-                {"field": "Footing.Plant", "keys": [[0, 0, "constant"], [1, 1, "smooth"], [2, 0], [3, 0, "linear"], [4, 2]]},
-                {"field": "Footing.Plant", "keys": [[0, 0, "bouncy"]]},
-                {"field": "Footing.Plant", "keys": [[0, 0, 1]]},
-                {"field": "Footing.Plant", "keys": [[0, 0, "linear", 1]]}
+                {"field": "Footing.Plant", "keys": [{ "time": 0, "value": 0, "ease": "constant" }, { "time": 1, "value": 1, "ease": "smooth" }, { "time": 2, "value": 0 }, { "time": 3, "value": 0, "ease": "linear" }, { "time": 4, "value": 2 }]},
+                {"field": "Footing.Plant", "keys": [{ "time": 0, "value": 0, "ease": "bouncy" }]},
+                {"field": "Footing.Plant", "keys": [{ "time": 0, "value": 0, "ease": 1 }]},
+                {"field": "Footing.Plant", "keys": [{ "time": 0, "value": 0, "ease": "linear", "spin": 1 }]}
               ]
             }
             """);
@@ -201,6 +201,45 @@ public sealed class AnimationCurveTests : IDisposable
         Dictionary<string, IReadOnlyList<ClipCurve>> read = ClipSettings.ReadCurves(written.RootElement, "models/walk.glb", notes);
         Assert.Equal([curve], read["Walk"]);
         Assert.Equal(3, notes.Count);
+    }
+
+    /// <summary>
+    /// A key's slopes shape a smooth curve as the engine's own test has it: flat at both ends it eases
+    /// in and out, slower than a straight line at a quarter of the way and as fast at the half; one
+    /// steeper leaving the first key overshoots; a slope set at one end leaves the other the curve's
+    /// own, the slope between its neighbors. Written only where set, slopes and broken read back as
+    /// they were, each key on a line of its own in a clip file.
+    /// </summary>
+    [Fact]
+    public void AKeysSlopesShapeTheCurveBetweenKeysAsTheEngineHasIt()
+    {
+        static ClipCurve Curve(params CurveKey[] keys) => new("Footing.Plant", true, keys);
+        static CurveKey Flat(float time, float value) => new(time, value) { In = 0f, Out = 0f };
+
+        ClipCurve eased = Curve(Flat(0f, 0f), Flat(1f, 1f));
+        Assert.Equal(0.15625f, eased.Sample(0.25f), 1e-5f);
+        Assert.Equal(0.5f, eased.Sample(0.5f), 1e-5f);
+        Assert.Equal(0.25f, Curve(new CurveKey(0f, 0f), new CurveKey(1f, 1f)).Sample(0.25f), 1e-5f);
+
+        ClipCurve thrown = Curve(new CurveKey(0f, 0f) { Out = 6f }, new CurveKey(1f, 1f) { In = 0f });
+        Assert.Contains(Enumerable.Range(0, 100), at => thrown.Sample(at / 100f) > 1f);
+
+        ClipCurve half = Curve(new CurveKey(0f, 0f), new CurveKey(1f, 1f) { In = 0f });
+        Assert.Equal(1f, half.AutoSlope(0));
+        Assert.Equal((1f, 1f), half.SlopesOf(0));
+        Assert.Equal((-2f * 0.125f) + (3f * 0.25f) + (0.125f - 0.5f + 0.5f), half.Sample(0.5f), 1e-5f);
+        Assert.Equal(0f, Curve(new CurveKey(0f, 0f), new CurveKey(1f, 1f), new CurveKey(2f, 0f)).AutoSlope(1));
+
+        var document = new AnimationClipDocument();
+        document.Curves.Add(Curve(new CurveKey(0f, 0f) { Out = 6f, Broken = true }, new CurveKey(1f, 1f) { In = -0.5f, Ease = KeyEase.Linear }));
+        string text = document.Text();
+        string[] lines = text.Split('\n');
+        Assert.Contains("""        { "time": 0, "value": 0, "out": 6, "broken": true },""", lines);
+        Assert.Contains("""        { "time": 1, "value": 1, "ease": "linear", "in": -0.5 }""", lines);
+        Assert.Equal(document.Curves, AnimationClipDocument.Parse(text).Curves);
+        Assert.Equal(
+            """{"curves":{"Walk":[{"field":"Footing.Plant","smooth":true,"keys":[{"time":0,"value":0,"out":6,"broken":true},{"time":1,"value":1,"ease":"linear","in":-0.5}]}]}}""",
+            ClipSettings.Default.WithCurves("Walk", document.Curves).ToJson());
     }
 
     /// <summary>
@@ -214,7 +253,7 @@ public sealed class AnimationCurveTests : IDisposable
         Assert.False(curved.SaysNothing);
         Assert.Equal([new CurveKey(0f, 1f), new CurveKey(0.5f, 0f)], curved.CurvesOf("Walk")[0].Keys);
         Assert.Equal(
-            """{"curves":{"Walk":[{"field":"Footing.Plant","smooth":true,"keys":[[0,1],[0.5,0]]}]}}""",
+            """{"curves":{"Walk":[{"field":"Footing.Plant","smooth":true,"keys":[{"time":0,"value":1},{"time":0.5,"value":0}]}]}}""",
             curved.ToJson());
         Assert.Equal(curved, ClipSettings.Default.WithCurves("Walk", [.. curved.CurvesOf("Walk")]));
         Assert.NotEqual(curved, curved.WithCurves("Walk", [curved.CurvesOf("Walk")[0] with { Smooth = false }]));
@@ -234,7 +273,7 @@ public sealed class AnimationCurveTests : IDisposable
         var own = new ClipCurve("BackgroundColor.a", false, keys);
         ClipSettings curved = ClipSettings.Default.WithCurves("Show", [left, own]);
         Assert.Equal(
-            """{"curves":{"Show":[{"path":"Panel/Title","field":"Node.left","unit":"%","keys":[[0,-20],[0.25,0]]},{"field":"BackgroundColor.a","keys":[[0,-20],[0.25,0]]}]}}""",
+            """{"curves":{"Show":[{"path":"Panel/Title","field":"Node.left","unit":"%","keys":[{"time":0,"value":-20},{"time":0.25,"value":0}]},{"field":"BackgroundColor.a","keys":[{"time":0,"value":-20},{"time":0.25,"value":0}]}]}}""",
             curved.ToJson());
         Assert.NotEqual(left, left with { Path = "Panel" });
         Assert.NotEqual(left, left with { Unit = LengthUnit.Vw });
@@ -246,12 +285,12 @@ public sealed class AnimationCurveTests : IDisposable
             """
             {
               "Show": [
-                {"path": "Panel/Title", "field": "Node.left", "unit": "%", "keys": [[0, -20], [0.25, 0]]},
-                {"path": "", "field": "BackgroundColor.a", "keys": [[0, -20], [0.25, 0]]},
-                {"path": "Panel//Title", "field": "Node.left", "keys": [[0, 1]]},
-                {"path": 3, "field": "Node.left", "keys": [[0, 1]]},
-                {"field": "Node.left", "unit": "pt", "keys": [[0, 1]]},
-                {"field": "Node.left", "unit": 1, "keys": [[0, 1]]}
+                {"path": "Panel/Title", "field": "Node.left", "unit": "%", "keys": [{ "time": 0, "value": -20 }, { "time": 0.25, "value": 0 }]},
+                {"path": "", "field": "BackgroundColor.a", "keys": [{ "time": 0, "value": -20 }, { "time": 0.25, "value": 0 }]},
+                {"path": "Panel//Title", "field": "Node.left", "keys": [{ "time": 0, "value": 1 }]},
+                {"path": 3, "field": "Node.left", "keys": [{ "time": 0, "value": 1 }]},
+                {"field": "Node.left", "unit": "pt", "keys": [{ "time": 0, "value": 1 }]},
+                {"field": "Node.left", "unit": 1, "keys": [{ "time": 0, "value": 1 }]}
               ]
             }
             """);
@@ -295,14 +334,14 @@ public sealed class AnimationCurveTests : IDisposable
             """
             {
               "Walk": [
-                {"field": "Footing.Plant", "smooth": true, "keys": [[0.5, 0], [0, 1]]},
-                {"field": "Plant", "keys": [[0, 1]]},
-                {"field": ".Plant", "keys": [[0, 1]]},
+                {"field": "Footing.Plant", "smooth": true, "keys": [{ "time": 0.5, "value": 0 }, { "time": 0, "value": 1 }]},
+                {"field": "Plant", "keys": [{ "time": 0, "value": 1 }]},
+                {"field": ".Plant", "keys": [{ "time": 0, "value": 1 }]},
                 {"field": "Footing.Plant", "keys": []},
-                {"field": "Footing.Plant", "keys": [[-1, 1]]},
-                {"field": "Footing.Plant", "keys": [[1]]},
-                {"field": "Footing.Plant", "keys": [["a", 1]]},
-                {"field": "Footing.Plant", "smooth": "yes", "keys": [[0, 1]]},
+                {"field": "Footing.Plant", "keys": [{ "time": -1, "value": 1 }]},
+                {"field": "Footing.Plant", "keys": [{ "time": 1 }]},
+                {"field": "Footing.Plant", "keys": [{ "time": "a", "value": 1 }]},
+                {"field": "Footing.Plant", "smooth": "yes", "keys": [{ "time": 0, "value": 1 }]},
                 {"field": "Footing.Plant"}
               ],
               "Run": 3
