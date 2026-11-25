@@ -814,6 +814,86 @@ public sealed class AnimationWindowTests : IDisposable
         SheetRow position = window.Rows.Single(row => row.Kind == SheetRowKind.Property && row.Label == "Position");
         Assert.Equal(3, position.Curves.Count);
         Assert.Contains(window.Rows, row => row.Kind == SheetRowKind.Property && row.Label == "Rotation z");
+        Assert.Null(window.RotationOf(window.Rows.Single(row => row.Label == "Rotation z")));
+    }
+
+    /// <summary>
+    /// A 3D object's turn keyed as its angles is made quaternions from its Rotation row: one track of
+    /// orientations, an angle no curve keyed the object's own; the angles under it are the rotation at
+    /// the playhead, and one typed keys the rotation there; made Euler angles again, it is three
+    /// curves keyed where the orientations were. Each is a step of Ctrl+Z.
+    /// </summary>
+    [Fact]
+    public void AnObjectsTurnIsKeyedAsAnglesOrAsQuaternions()
+    {
+        (EditorViewModel editor, World world, _) = Editor();
+        Assert.True(editor.Hierarchy.Create(NewEntity.Empty, null));
+        Show(editor);
+        Show(editor);
+        ulong box = editor.Hierarchy.SelectedId;
+        AnimationWindowViewModel window = editor.AnimationWindow;
+        Assert.True(window.Create());
+        for (int frame = 0; frame < 3; frame++)
+        {
+            Show(editor);
+        }
+
+        UiAnimated self = Assert.Single(window.Animated);
+        Assert.Equal(SceneAnimation.Rotation, window.PropertiesOf(self).Single(property => property.Name == "Rotation"));
+
+        // Turned 30 about Y, and keyed about Z alone: 0, then 90 held.
+        Transform placed = Transform.Identity;
+        (placed.RotationY, placed.RotationW) = (MathF.Sin(MathF.PI / 12f), MathF.Cos(MathF.PI / 12f));
+        world.WriteTransform(box, placed);
+        string file = Path.Combine(Assets, window.Clip!.Path);
+        AnimationClipDocument written = AnimationClipDocument.Parse(File.ReadAllText(file));
+        written.Curves.Add(new ClipCurve("Transform.rotation.z", false, [new CurveKey(0f, 0f), new CurveKey(0.5f, 90f) { Ease = KeyEase.Constant }]));
+        File.WriteAllText(file, written.Text());
+        editor.AnimationClipSaved(window.Clip.Path);
+
+        SheetRow angle = window.Rows.Single(row => row.Label == "Rotation z");
+        Assert.Equal(RotationKeying.EulerAngles, window.RotationOf(angle));
+        Assert.Null(window.RotationOf(window.Rows.Single(row => row.Kind == SheetRowKind.Element)));
+        window.KeyRotationAs(angle, RotationKeying.Quaternion);
+        AnimationClipDocument document = window.Document!;
+        Assert.Empty(document.Curves);
+        ClipOrientation track = Assert.Single(document.Orientations);
+        Assert.Equal([0f, 0.5f], track.Keys.Select(key => key.Time));
+        Assert.Equal(KeyEase.Constant, track.Keys[1].Ease);
+        Assert.Equal("Undo Entity rotation as quaternion", editor.History.UndoName);
+        Assert.Equal(document.Text(), File.ReadAllText(file));
+
+        SheetRow turn = window.Rows.Single(row => row.Key == "orient:0");
+        Assert.Equal(RotationKeying.Quaternion, window.RotationOf(turn));
+        window.Fold(turn);
+        SheetRow[] axes = [.. window.Rows.Where(row => row.IsAngle)];
+        Assert.Equal(["x", "y", "z"], axes.Select(row => row.Label));
+        Assert.Equal((0f, 30f, 0f), (MathF.Round(window.AngleOf(axes[0]), 2), MathF.Round(window.AngleOf(axes[1]), 2), MathF.Round(window.AngleOf(axes[2]), 2)));
+        window.SeekFrame(3f / 12f);
+        Assert.Equal(45f, window.AngleOf(axes[2]), 2);
+
+        Assert.True(window.SetAngle(axes[0], 20f));
+        Assert.Equal([0f, 3f / 12f, 0.5f], window.Document!.Orientations[0].Keys.Select(key => key.Time));
+        Assert.Equal((20f, 30f, 45f), (MathF.Round(window.AngleOf(axes[0]), 2), MathF.Round(window.AngleOf(axes[1]), 2), MathF.Round(window.AngleOf(axes[2]), 2)));
+        Assert.Equal("Undo Entity Rotation keyed", editor.History.UndoName);
+        Assert.False(window.SetAngle(angle, 20f));
+
+        window.KeyRotationAs(turn, RotationKeying.EulerAngles);
+        document = window.Document!;
+        Assert.Empty(document.Orientations);
+        Assert.Equal([0f, 20f, 0f], document.Curves.Single(curve => curve.Field == "Transform.rotation.x").Keys.Select(key => MathF.Round(key.Value, 2)));
+        Assert.Equal([30f, 30f, 30f], document.Curves.Single(curve => curve.Field == "Transform.rotation.y").Keys.Select(key => MathF.Round(key.Value, 2)));
+        ClipCurve about = document.Curves.Single(curve => curve.Field == "Transform.rotation.z");
+        Assert.Equal([0f, 45f, 90f], about.Keys.Select(key => MathF.Round(key.Value, 2)));
+        Assert.Equal(KeyEase.Constant, about.Keys[2].Ease);
+        Assert.Equal("Undo Entity rotation as Euler angles", editor.History.UndoName);
+
+        editor.History.Undo.Execute(null);
+        Assert.Equal(3, Assert.Single(window.Document!.Orientations).Keys.Count);
+        editor.History.Undo.Execute(null);
+        editor.History.Undo.Execute(null);
+        Assert.Empty(window.Document!.Orientations);
+        Assert.Equal("Transform.rotation.z", Assert.Single(window.Document.Curves).Field);
     }
 
     /// <summary>

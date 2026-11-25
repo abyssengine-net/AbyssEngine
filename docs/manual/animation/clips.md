@@ -70,11 +70,13 @@ The value is keyed at the playhead as it is now. Change it in its row at other m
 
 Rotation is keyed as angles in degrees, as the Inspector shows them, so keys of 0 and 720 spin twice. A sprite turns about Z alone. The engine plays rotations as quaternions, so a fade from one clip to another turns the shortest way.
 
+To key a 3D rotation as quaternions instead, right-click its row and choose **Quaternion**. Each key then turns to the next the shortest way, which keeps a free turn from wobbling. The rows under it show the angles at the playhead, and typing one keys the rotation there. The keys are converted: a key is made wherever any angle had one, and a turn of more than half a circle between two keys becomes the short way round. **Euler Angles** converts them back.
+
 When no clip writes a value any more, it goes back to the scene's value, or to what your code set since. A field of your C# components keeps the last value a clip wrote.
 
 ### The dopesheet
 
-The ruler counts seconds and frames, so `1:06` is one second and six frames. Under it are rows for the sprite's frames, events, sync markers and each curve. Change a curve's value in its row to key it at the playhead. Drag selected keys to move them by whole frames, or Alt+drag to copy them.
+The ruler counts seconds and frames, so `1:06` is one second and six frames. Under it are rows for the sprite's frames, events, sync markers and each curve. Change a curve's value in its row to key it at the playhead. Drag selected keys to move them by whole frames, or Alt+drag to copy them. With one key selected, its time and value are at the end of the toolbar, to type exact numbers.
 
 | Key | Description |
 | --- | --- |

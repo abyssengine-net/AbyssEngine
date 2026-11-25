@@ -125,6 +125,11 @@ fn a_smooth_track_goes_through_its_keys() {
     }
     let straight = track(&keys, false);
     assert!(apart(smooth.sample(0.75), straight.sample(0.75)) > 0.1, "a cubic, not a slerp");
+
+    // What the editor's ClipOrientation.Sample gives too, which its Rotation rows show
+    // (AnimationClipTests.OrientationsAreSampledAsTheEngineSamplesThem).
+    let engine = Quat::from_xyzw(0.240_832_7, 0.505_096_2, -0.121_077_4, 0.819_888_9);
+    assert!(apart(smooth.sample(0.75), engine) < 1e-3, "in degrees");
 }
 
 /// Rotations are mixed the shortest way: half of 350 and half of 10 about Y is 0, never 180; a

@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Numerics;
 using Abyss.Core;
 
 namespace Abyss.Editor.ViewModels;
@@ -792,10 +793,10 @@ public sealed class AnimationWindowViewModel : ObservableObject, IClipLanes
     /// <summary>How a key goes on, as its curve has it: Smooth, Linear or Constant.</summary>
     public KeyEase EaseOf(SheetMark mark) => Document is { } document ? AnimationSheet.EaseOf(document, [mark]) ?? KeyEase.Curve : KeyEase.Curve;
 
-    /// <summary>Has the keys picked go on as <paramref name="ease"/> says, each a step of Ctrl+Z.</summary>
+    /// <summary>Has the keys and orientations picked go on as <paramref name="ease"/> says, each a step of Ctrl+Z.</summary>
     public bool SetEase(KeyEase ease)
     {
-        List<SheetMark> keys = [.. Picks.Where(mark => mark.Kind == MarkKind.Key)];
+        List<SheetMark> keys = [.. Picks.Where(mark => mark.Kind is MarkKind.Key or MarkKind.Orientation)];
         List<SheetMark> kept = [.. Picks];
         return keys.Count > 0 && Edit($"keys {KeyEases.NameOf(ease) ?? "as their curves"}", document => AnimationSheet.SetEase(document, keys, ease), kept);
     }
@@ -871,21 +872,21 @@ public sealed class AnimationWindowViewModel : ObservableObject, IClipLanes
         return Edit("pasted", document => pasted.AddRange(AnimationSheet.Paste(document, clipboard, at)), pasted);
     }
 
-    /// <summary>Keys at the playhead the curves of the rows picked by name, or, with none picked, every curve: K.</summary>
+    /// <summary>Keys at the playhead the curves and orientations of the rows picked by name, or, with none picked, every one: K.</summary>
     public bool KeyPicked()
     {
         _ = Picks;
-        IEnumerable<int> curves = _rows.Count > 0
-            ? Rows.Where(row => _rows.Contains(row.Key)).SelectMany(row => row.Curves)
-            : Enumerable.Range(0, Document?.Curves.Count ?? 0);
-        return KeyCurves([.. curves], Timeline.Time);
+        List<SheetRow> picked = [.. Rows.Where(row => _rows.Contains(row.Key))];
+        IEnumerable<int> curves = _rows.Count > 0 ? picked.SelectMany(row => row.Curves) : Enumerable.Range(0, Document?.Curves.Count ?? 0);
+        IEnumerable<int> tracks = _rows.Count > 0 ? picked.SelectMany(row => row.Orientations) : Enumerable.Range(0, Document?.Orientations.Count ?? 0);
+        return KeyCurves([.. curves], Timeline.Time, [.. tracks]);
     }
 
-    /// <summary>Keys a row's curves at <paramref name="time"/>, at the values they have there: a double-click on its lane.</summary>
+    /// <summary>Keys a row's curves and orientations at <paramref name="time"/>, at what they have there: a double-click on its lane.</summary>
     public bool KeyRow(SheetRow row, float time)
     {
         ArgumentNullException.ThrowIfNull(row);
-        return KeyCurves(row.Curves, time);
+        return KeyCurves(row.Curves, time, row.Orientations);
     }
 
     /// <summary>A curve's value at the playhead, which its row shows; 0 for none.</summary>
@@ -916,19 +917,139 @@ public sealed class AnimationWindowViewModel : ObservableObject, IClipLanes
         });
     }
 
-    /// <summary>Takes a row's curves off the clip, every key on them: Remove Property.</summary>
+    /// <summary>Takes a row's curves and orientations off the clip, every key on them: Remove Property.</summary>
     public bool RemoveRow(SheetRow row)
     {
         ArgumentNullException.ThrowIfNull(row);
         List<int> curves = [.. row.Curves.Distinct().OrderDescending()];
-        return row.Kind is SheetRowKind.Element or SheetRowKind.Property or SheetRowKind.Part && curves.Count > 0
+        List<int> tracks = [.. row.Orientations.Distinct().OrderDescending()];
+        return row.Kind is SheetRowKind.Element or SheetRowKind.Property or SheetRowKind.Part && row.Keyable
             && Edit($"{row.Label} removed", document =>
             {
                 foreach (int curve in curves.Where(curve => curve < document.Curves.Count))
                 {
                     document.Curves.RemoveAt(curve);
                 }
+
+                foreach (int track in tracks.Where(track => track < document.Orientations.Count))
+                {
+                    document.Orientations.RemoveAt(track);
+                }
             }, []);
+    }
+
+    /// <summary>
+    /// An angle a row of a track of orientations shows (<see cref="SheetRow.IsAngle"/>): about its
+    /// axis, in degrees, of the rotation at the playhead, as the Inspector reads one; 0 for any other row.
+    /// </summary>
+    public float AngleOf(SheetRow row)
+    {
+        ArgumentNullException.ThrowIfNull(row);
+        if (!row.IsAngle || Document is not { } document || row.Orientations[0] >= document.Orientations.Count)
+        {
+            return 0f;
+        }
+
+        Quaternion turn = document.Orientations[row.Orientations[0]].Sample(Timeline.Time);
+        (double x, double y, double z) = EulerAngles.FromQuaternion(turn.X, turn.Y, turn.Z, turn.W);
+        return (float)(row.Axis switch { 0 => x, 1 => y, _ => z });
+    }
+
+    /// <summary>
+    /// Keys a row's track of orientations at the playhead, on the sample it is nearest, at the rotation
+    /// there with its angle about the row's axis made <paramref name="degrees"/>: what the row's value
+    /// typed or dragged does. The key replaced there goes on as it did.
+    /// </summary>
+    public bool SetAngle(SheetRow row, float degrees)
+    {
+        ArgumentNullException.ThrowIfNull(row);
+        if (!row.IsAngle || !float.IsFinite(degrees) || Document is not { } shown || row.Orientations[0] >= shown.Orientations.Count)
+        {
+            return false;
+        }
+
+        int track = row.Orientations[0];
+        float time = Snapped(Timeline.Time);
+        Quaternion now = shown.Orientations[track].Sample(Timeline.Time);
+        (double x, double y, double z) = EulerAngles.FromQuaternion(now.X, now.Y, now.Z, now.W);
+        double[] angles = [x, y, z];
+        angles[row.Axis] = degrees;
+        (double qx, double qy, double qz, double qw) = EulerAngles.ToQuaternion(angles);
+        var turn = Quaternion.Normalize(new Quaternion((float)qx, (float)qy, (float)qz, (float)qw));
+        return Edit($"{row.Property?.Name ?? "Rotation"} keyed", document =>
+            document.Orientations[track] = AnimationSheet.WithTurn(document.Orientations[track], time, turn, document.Samples));
+    }
+
+    /// <summary>
+    /// How the clip keys the turn a row is of, where it is a 3D object's Rotation; null for any other
+    /// row, and for a sprite's or a UI element's, which turn about Z alone.
+    /// </summary>
+    public RotationKeying? RotationOf(SheetRow row)
+    {
+        ArgumentNullException.ThrowIfNull(row);
+        if (row.Property != SceneAnimation.Rotation || row.Kind is not (SheetRowKind.Property or SheetRowKind.Part) || Document is not { } document || IsElement)
+        {
+            return null;
+        }
+
+        bool flat = Animated.FirstOrDefault(each => each.Path == row.Path) is { } owner && owner.Carries.Contains("Sprite", StringComparer.Ordinal);
+        return flat ? null : RotationKeys.Of(document, row.Path);
+    }
+
+    /// <summary>
+    /// Keys the turn a Rotation row is of as <paramref name="keying"/> says, its keys made over
+    /// (<see cref="RotationKeys"/>), a step of Ctrl+Z. To orientations, an angle no curve keys is the
+    /// object's own, read off the world, so that is done with the work posted to it.
+    /// </summary>
+    public void KeyRotationAs(SheetRow row, RotationKeying keying)
+    {
+        ArgumentNullException.ThrowIfNull(row);
+        if (RotationOf(row) is not { } now || now == keying || Document is not { } document)
+        {
+            return;
+        }
+
+        string path = row.Path;
+        if (keying == RotationKeying.EulerAngles)
+        {
+            Edit("rotation as Euler angles", copy => RotationKeys.ToAngles(copy, path), []);
+            return;
+        }
+
+        IReadOnlyList<bool> keyed = RotationKeys.AnglesKeyed(document, path);
+        UiAnimated? owner = Animated.FirstOrDefault(each => each.Path == path);
+        if (keyed.All(axis => axis) || owner is null)
+        {
+            Edit("rotation as quaternion", copy => RotationKeys.ToOrientations(copy, path, Vector3.Zero), []);
+            return;
+        }
+
+        IReadOnlyList<string> fields = SceneAnimation.Rotation.Fields;
+        _engine.Post(world =>
+        {
+            Vector3 under = Vector3.Zero;
+            for (int axis = 0; axis < 3; axis++)
+            {
+                if (keyed[axis])
+                {
+                    continue;
+                }
+
+                try
+                {
+                    if (world.CurveValue(owner.Entity, fields[axis]) is { } shown)
+                    {
+                        under[axis] = shown.Value;
+                    }
+                }
+                catch (Native.AbyssException refused)
+                {
+                    Log.Write(LogSeverity.Warning, "animation", $"{owner.Name}'s {fields[axis]} cannot be read: {refused.Message}");
+                }
+            }
+
+            Edit("rotation as quaternion", copy => RotationKeys.ToOrientations(copy, path, under), []);
+        });
     }
 
     /// <summary>Moves the playhead to the next time anything is keyed, or the one before for fewer: Alt with . or ,.</summary>
@@ -1660,9 +1781,10 @@ public sealed class AnimationWindowViewModel : ObservableObject, IClipLanes
     /// <summary>The sample a time is nearest, at <paramref name="rate"/> a second.</summary>
     private static int SampleOf(float time, float rate) => (int)MathF.Round(time * rate);
 
-    /// <summary>Whether two clips have the same curves in the same places, by what each writes.</summary>
+    /// <summary>Whether two clips have the same curves and tracks of orientations in the same places, by what each writes.</summary>
     private static bool SameCurves(AnimationClipDocument one, AnimationClipDocument other) =>
-        one.Curves.Select(curve => (curve.Path, curve.Field)).SequenceEqual(other.Curves.Select(curve => (curve.Path, curve.Field)));
+        one.Curves.Select(curve => (curve.Path, curve.Field)).SequenceEqual(other.Curves.Select(curve => (curve.Path, curve.Field)))
+        && one.Orientations.Select(track => track.Path).SequenceEqual(other.Orientations.Select(track => track.Path));
 
     /// <summary>A frame as the rows pick it.</summary>
     private static SheetMark FrameMark(ClipFrame frame) => new(MarkKind.Frame, -1, frame.Time);
@@ -1778,7 +1900,8 @@ public sealed class AnimationWindowViewModel : ObservableObject, IClipLanes
 
     /// <summary>
     /// What is picked kept where it still is in <paramref name="document"/>; keys let go of where its
-    /// curves are not the <paramref name="same"/> as before, as a key is picked by its curve's place.
+    /// curves are not the <paramref name="same"/> as before, as a key is picked by its curve's place,
+    /// and an orientation by its track's.
     /// </summary>
     private void Prune(AnimationClipDocument document, bool same)
     {
@@ -1787,8 +1910,8 @@ public sealed class AnimationWindowViewModel : ObservableObject, IClipLanes
         picks.IntersectWith(AnimationSheet.Everything(document));
         if (!same)
         {
-            picks.RemoveWhere(mark => mark.Kind == MarkKind.Key);
-            _rows.RemoveWhere(row => row.StartsWith("curve:", StringComparison.Ordinal));
+            picks.RemoveWhere(mark => mark.Kind is MarkKind.Key or MarkKind.Orientation);
+            _rows.RemoveWhere(row => row.StartsWith("curve:", StringComparison.Ordinal) || row.StartsWith("orient:", StringComparison.Ordinal));
         }
 
         if (picks.Count != before)
@@ -1798,16 +1921,17 @@ public sealed class AnimationWindowViewModel : ObservableObject, IClipLanes
         }
     }
 
-    /// <summary>Keys curves at <paramref name="time"/>, on the sample it is nearest, at their values there, and picks the keys.</summary>
-    private bool KeyCurves(IReadOnlyList<int> curves, float time)
+    /// <summary>Keys curves and tracks of orientations at <paramref name="time"/>, on the sample it is nearest, at what they have there, and picks the keys.</summary>
+    private bool KeyCurves(IReadOnlyList<int> curves, float time, IReadOnlyList<int>? tracks = null)
     {
-        if (curves.Count == 0 || !float.IsFinite(time))
+        tracks ??= [];
+        if (curves.Count + tracks.Count == 0 || !float.IsFinite(time))
         {
             return false;
         }
 
         List<SheetMark> keyed = [];
-        return Edit(curves.Count == 1 ? "key" : "keys", document => keyed.AddRange(AnimationSheet.Key(document, curves, time)), keyed);
+        return Edit(curves.Count + tracks.Count == 1 ? "key" : "keys", document => keyed.AddRange(AnimationSheet.Key(document, curves, time, tracks)), keyed);
     }
 
     /// <summary>A file's name made of an entity's: what a path cannot hold made underscores; Animation for nothing.</summary>

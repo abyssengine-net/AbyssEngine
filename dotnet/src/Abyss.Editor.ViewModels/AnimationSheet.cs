@@ -1,3 +1,4 @@
+using System.Numerics;
 using Abyss.Core;
 
 namespace Abyss.Editor.ViewModels;
@@ -41,11 +42,14 @@ public enum MarkKind
 
     /// <summary>A sync marker.</summary>
     Marker,
+
+    /// <summary>A key of a track of orientations: a whole rotation.</summary>
+    Orientation,
 }
 
-/// <summary>One thing on a clip's timeline as the dopesheet picks it: what it is, the curve a key is on (-1 for anything else), and its time.</summary>
+/// <summary>One thing on a clip's timeline as the dopesheet picks it: what it is, the curve or track a key is on (-1 for anything else), and its time.</summary>
 /// <param name="Kind">What it is.</param>
-/// <param name="Curve">The curve a key is on, by its place among the clip's; -1 for a frame, an event or a marker.</param>
+/// <param name="Curve">The curve a key is on, or the track of orientations an orientation is on, by its place among the clip's; -1 for a frame, an event or a marker.</param>
 /// <param name="Time">Its time, in seconds from the clip's start, as the file holds it.</param>
 public readonly record struct SheetMark(MarkKind Kind, int Curve, float Time);
 
@@ -69,14 +73,26 @@ public sealed record SheetRow(SheetRowKind Kind, string Key, string Label, int D
     /// <summary>Whether the rows under it are folded away.</summary>
     public bool Folded { get; init; }
 
+    /// <summary>The tracks of orientations its keys are of too, by their places among the clip's: a turn keyed as whole rotations.</summary>
+    public IReadOnlyList<int> Orientations { get; init; } = [];
+
+    /// <summary>The angle of a track of orientations a part row shows, about X, Y or Z: 0, 1 or 2; -1 for any other row.</summary>
+    public int Axis { get; init; } = -1;
+
     /// <summary>Whether it is one curve's, whose value can be keyed in its field.</summary>
     public bool IsCurve => Curves.Count == 1 && Kind is SheetRowKind.Property or SheetRowKind.Part;
+
+    /// <summary>Whether it is one angle of a track of orientations, which its field shows at the playhead and a whole rotation is keyed by.</summary>
+    public bool IsAngle => Orientations.Count == 1 && Axis >= 0 && Kind == SheetRowKind.Part;
+
+    /// <summary>Whether it has anything to key: curves or orientations.</summary>
+    public bool Keyable => Curves.Count > 0 || Orientations.Count > 0;
 
     /// <summary>Whether two say the same, curves and all.</summary>
     public bool Equals(SheetRow? other) =>
         other is not null && Kind == other.Kind && Key == other.Key && Label == other.Label && Depth == other.Depth
-        && Curves.SequenceEqual(other.Curves) && Path == other.Path && Property == other.Property
-        && Foldable == other.Foldable && Folded == other.Folded;
+        && Curves.SequenceEqual(other.Curves) && Orientations.SequenceEqual(other.Orientations) && Axis == other.Axis
+        && Path == other.Path && Property == other.Property && Foldable == other.Foldable && Folded == other.Folded;
 
     /// <inheritdoc/>
     public override int GetHashCode() => HashCode.Combine(Kind, Key, Folded);
@@ -116,6 +132,12 @@ public sealed record SheetCopied(MarkKind Kind, float After)
     /// <summary>A key: its value, how it goes on and its slopes; its time is where it is pasted.</summary>
     public CurveKey Key { get; init; }
 
+    /// <summary>An orientation's track: what it turns and whether it is smooth; null for anything else.</summary>
+    public ClipOrientation? Track { get; init; }
+
+    /// <summary>An orientation: its rotation and how it goes on; its time is where it is pasted.</summary>
+    public OrientationKey Turn { get; init; }
+
     /// <summary>A frame, an event or a marker, as it was.</summary>
     public ClipFrame? Frame { get; init; }
 
@@ -138,8 +160,8 @@ public static class AnimationSheet
     /// The rows of <paramref name="document"/>: every key first; the sprite's frames where
     /// <paramref name="sprite"/>; events and sync markers; then each element its curves write on, in
     /// the order the clip first names it — the Animator itself as <paramref name="animator"/> — each
-    /// property of it a UI element's or a scene object's is a row and its parts under it, and any
-    /// other field a row of its own.
+    /// property of it a UI element's or a scene object's is a row and its parts under it, a turn keyed
+    /// as orientations a Rotation row of its angles, and any other field a row of its own.
     /// </summary>
     /// <param name="document">The clip.</param>
     /// <param name="animator">What the Animator's own entity is called.</param>
@@ -151,7 +173,8 @@ public static class AnimationSheet
         ArgumentNullException.ThrowIfNull(animator);
         ArgumentNullException.ThrowIfNull(flipped);
         List<int> every = [.. Enumerable.Range(0, document.Curves.Count)];
-        List<SheetRow> rows = [new SheetRow(SheetRowKind.Summary, "summary", "Every key", 0, every)];
+        List<int> tracks = [.. Enumerable.Range(0, document.Orientations.Count)];
+        List<SheetRow> rows = [new SheetRow(SheetRowKind.Summary, "summary", "Every key", 0, every) { Orientations = tracks }];
         if (sprite)
         {
             rows.Add(new SheetRow(SheetRowKind.Sprite, "sprite-lane", "Sprite.Image", 0, []));
@@ -160,13 +183,15 @@ public static class AnimationSheet
         rows.Add(new SheetRow(SheetRowKind.Events, "events-lane", "Events", 0, []));
         rows.Add(new SheetRow(SheetRowKind.Sync, "markers-lane", "Sync", 0, []));
 
-        foreach (string path in document.Curves.Select(curve => curve.Path).Distinct(StringComparer.Ordinal))
+        IEnumerable<string> paths = document.Curves.Select(curve => curve.Path).Concat(document.Orientations.Select(track => track.Path));
+        foreach (string path in paths.Distinct(StringComparer.Ordinal))
         {
             List<int> on = [.. every.Where(at => document.Curves[at].Path == path)];
+            List<int> turns = [.. tracks.Where(at => document.Orientations[at].Path == path)];
             string element = $"el:{path}";
             bool folded = flipped.Contains(element);
             string label = path.Length == 0 ? animator : path[(path.LastIndexOf('/') + 1)..];
-            rows.Add(new SheetRow(SheetRowKind.Element, element, label, 0, on) { Path = path, Foldable = true, Folded = folded });
+            rows.Add(new SheetRow(SheetRowKind.Element, element, label, 0, on) { Path = path, Orientations = turns, Foldable = true, Folded = folded });
             if (folded)
             {
                 continue;
@@ -175,6 +200,21 @@ public static class AnimationSheet
             HashSet<int> placed = [];
             foreach (UiProperty property in SceneAnimation.Grouped)
             {
+                if (property == SceneAnimation.Rotation)
+                {
+                    foreach (int track in turns)
+                    {
+                        string turn = $"orient:{track}";
+                        bool shown = flipped.Contains(turn);
+                        rows.Add(new SheetRow(SheetRowKind.Property, turn, property.Name, 1, []) { Path = path, Property = property, Orientations = [track], Foldable = true, Folded = !shown });
+                        if (shown)
+                        {
+                            rows.AddRange(Enumerable.Range(0, 3).Select(axis =>
+                                new SheetRow(SheetRowKind.Part, $"orient:{track}:{axis}", Last(property.Fields[axis]), 2, []) { Path = path, Property = property, Orientations = [track], Axis = axis }));
+                        }
+                    }
+                }
+
                 List<int> parts = [.. property.Fields
                     .Select(field => on.FirstOrDefault(at => document.Curves[at].Field == field, -1))
                     .Where(at => at >= 0 && !placed.Contains(at))];
@@ -207,14 +247,15 @@ public static class AnimationSheet
         return rows;
     }
 
-    /// <summary>What a row's diamonds are: its curves' keys, the frames, events or markers, or, for every key, all of them.</summary>
+    /// <summary>What a row's diamonds are: its curves' keys and its orientations, the frames, events or markers, or, for every key, all of them.</summary>
     public static IReadOnlyList<SheetMark> MarksOf(AnimationClipDocument document, SheetRow row)
     {
         ArgumentNullException.ThrowIfNull(document);
         ArgumentNullException.ThrowIfNull(row);
-        IEnumerable<SheetMark> Keys(IEnumerable<int> curves) =>
-            curves.Where(at => at < document.Curves.Count)
-                .SelectMany(at => document.Curves[at].Keys.Select(key => new SheetMark(MarkKind.Key, at, key.Time)));
+        IEnumerable<SheetMark> keys = row.Curves.Where(at => at < document.Curves.Count)
+            .SelectMany(at => document.Curves[at].Keys.Select(key => new SheetMark(MarkKind.Key, at, key.Time)))
+            .Concat(row.Orientations.Where(at => at < document.Orientations.Count)
+                .SelectMany(at => document.Orientations[at].Keys.Select(key => new SheetMark(MarkKind.Orientation, at, key.Time))));
         IEnumerable<SheetMark> frames = document.Frames.Select(frame => new SheetMark(MarkKind.Frame, -1, frame.Time));
         IEnumerable<SheetMark> events = document.Events.Select(placed => new SheetMark(MarkKind.Event, -1, placed.Time));
         IEnumerable<SheetMark> markers = document.Markers.Select(marker => new SheetMark(MarkKind.Marker, -1, marker.Time));
@@ -223,8 +264,8 @@ public static class AnimationSheet
             SheetRowKind.Sprite => [.. frames],
             SheetRowKind.Events => [.. events],
             SheetRowKind.Sync => [.. markers],
-            SheetRowKind.Summary => [.. Keys(row.Curves).Concat(frames).Concat(events).Concat(markers)],
-            _ => [.. Keys(row.Curves)],
+            SheetRowKind.Summary => [.. keys.Concat(frames).Concat(events).Concat(markers)],
+            _ => [.. keys],
         };
     }
 
@@ -294,6 +335,17 @@ public static class AnimationSheet
             landed.AddRange(moved.Select(key => new SheetMark(MarkKind.Key, curve.Key, key.Time)));
         }
 
+        foreach (IGrouping<int, SheetMark> track in marks.Where(mark => mark.Kind == MarkKind.Orientation && mark.Curve >= 0 && mark.Curve < document.Orientations.Count).GroupBy(mark => mark.Curve))
+        {
+            ClipOrientation held = document.Orientations[track.Key];
+            HashSet<float> picked = [.. track.Select(mark => mark.Time)];
+            List<OrientationKey> moved = [.. held.Keys.Where(key => picked.Contains(key.Time)).Select(key => key with { Time = Moved(key.Time, samples, rate) })];
+            HashSet<int> landing = [.. moved.Select(key => Sample(key.Time, rate))];
+            List<OrientationKey> kept = [.. held.Keys.Where(key => (copy || !picked.Contains(key.Time)) && !landing.Contains(Sample(key.Time, rate)))];
+            document.Orientations[track.Key] = held with { Keys = [.. kept.Concat(moved).OrderBy(key => key.Time)] };
+            landed.AddRange(moved.Select(key => new SheetMark(MarkKind.Orientation, track.Key, key.Time)));
+        }
+
         HashSet<float> frames = [.. marks.Where(mark => mark.Kind == MarkKind.Frame).Select(mark => mark.Time)];
         if (frames.Count > 0)
         {
@@ -346,20 +398,23 @@ public static class AnimationSheet
         }
 
         HashSet<(MarkKind Kind, int Curve, int Sample)> landing =
-            [.. marks.Where(mark => mark.Kind is MarkKind.Key or MarkKind.Frame).Select(mark => (mark.Kind, mark.Curve, Sample(mark.Time, rate) + samples))];
+            [.. marks.Where(mark => mark.Kind is MarkKind.Key or MarkKind.Orientation or MarkKind.Frame).Select(mark => (mark.Kind, mark.Curve, Sample(mark.Time, rate) + samples))];
         return Everything(document)
             .Where(mark => landing.Contains((mark.Kind, mark.Curve, Sample(mark.Time, rate))) && (copy || !marks.Contains(mark)))
             .ToHashSet();
     }
 
-    /// <summary>Everything on the clip as the rows pick it: each curve's keys, the frames, the events and the markers.</summary>
+    /// <summary>Everything on the clip as the rows pick it: each curve's keys, each track's orientations, the frames, the events and the markers.</summary>
     public static IReadOnlyList<SheetMark> Everything(AnimationClipDocument document)
     {
         ArgumentNullException.ThrowIfNull(document);
-        return MarksOf(document, new SheetRow(SheetRowKind.Summary, "summary", string.Empty, 0, [.. Enumerable.Range(0, document.Curves.Count)]));
+        return MarksOf(document, new SheetRow(SheetRowKind.Summary, "summary", string.Empty, 0, [.. Enumerable.Range(0, document.Curves.Count)])
+        {
+            Orientations = [.. Enumerable.Range(0, document.Orientations.Count)],
+        });
     }
 
-    /// <summary>Takes <paramref name="marks"/> off the clip; a curve left with no key goes with them.</summary>
+    /// <summary>Takes <paramref name="marks"/> off the clip; a curve or a track left with no key goes with them.</summary>
     public static void Remove(AnimationClipDocument document, IReadOnlyCollection<SheetMark> marks)
     {
         ArgumentNullException.ThrowIfNull(document);
@@ -381,6 +436,25 @@ public static class AnimationSheet
             else
             {
                 document.Curves[at] = curve with { Keys = kept };
+            }
+        }
+
+        for (int at = document.Orientations.Count - 1; at >= 0; at--)
+        {
+            ClipOrientation track = document.Orientations[at];
+            List<OrientationKey> kept = [.. track.Keys.Where(key => !gone.Contains(new SheetMark(MarkKind.Orientation, at, key.Time)))];
+            if (kept.Count == track.Keys.Count)
+            {
+                continue;
+            }
+
+            if (kept.Count == 0)
+            {
+                document.Orientations.RemoveAt(at);
+            }
+            else
+            {
+                document.Orientations[at] = track with { Keys = kept };
             }
         }
 
@@ -410,6 +484,11 @@ public static class AnimationSheet
                     ClipCurve curve = document.Curves[mark.Curve];
                     items.AddRange(curve.Keys.Where(key => key.Time == mark.Time)
                         .Select(key => new SheetCopied(MarkKind.Key, after) { Curve = curve with { Keys = [] }, Key = key }));
+                    break;
+                case MarkKind.Orientation when mark.Curve >= 0 && mark.Curve < document.Orientations.Count:
+                    ClipOrientation track = document.Orientations[mark.Curve];
+                    items.AddRange(track.Keys.Where(key => key.Time == mark.Time)
+                        .Select(key => new SheetCopied(MarkKind.Orientation, after) { Track = track with { Keys = [] }, Turn = key }));
                     break;
                 case MarkKind.Frame:
                     items.AddRange(document.Frames.Where(frame => frame.Time == mark.Time).Select(frame => new SheetCopied(MarkKind.Frame, after) { Frame = frame }));
@@ -457,6 +536,20 @@ public static class AnimationSheet
 
                     pasted.Add(new SheetMark(MarkKind.Key, curve, time));
                     break;
+                case MarkKind.Orientation when item.Track is { } turns:
+                    int track = document.Orientations.FindIndex(each => each.Path == turns.Path);
+                    if (track < 0)
+                    {
+                        document.Orientations.Add(turns with { Keys = [item.Turn with { Time = time }] });
+                        track = document.Orientations.Count - 1;
+                    }
+                    else
+                    {
+                        document.Orientations[track] = WithTurn(document.Orientations[track], item.Turn with { Time = time }, rate);
+                    }
+
+                    pasted.Add(new SheetMark(MarkKind.Orientation, track, time));
+                    break;
                 case MarkKind.Frame when item.Frame is { } frame:
                     document.Frames.RemoveAll(each => Sample(each.Time, rate) == Sample(time, rate));
                     document.Frames.Add(frame with { Time = time });
@@ -478,10 +571,11 @@ public static class AnimationSheet
     }
 
     /// <summary>
-    /// Keys each of <paramref name="curves"/> at <paramref name="time"/>, on the sample it is nearest,
-    /// at the value it has there now, so its shape does not change. Returns the keys, as marks.
+    /// Keys each of <paramref name="curves"/>, and each track of <paramref name="orientations"/>, at
+    /// <paramref name="time"/>, on the sample it is nearest, at the value or the rotation it has there
+    /// now, so its shape does not change. Returns the keys, as marks.
     /// </summary>
-    public static IReadOnlyList<SheetMark> Key(AnimationClipDocument document, IEnumerable<int> curves, float time)
+    public static IReadOnlyList<SheetMark> Key(AnimationClipDocument document, IEnumerable<int> curves, float time, IEnumerable<int>? orientations = null)
     {
         ArgumentNullException.ThrowIfNull(document);
         ArgumentNullException.ThrowIfNull(curves);
@@ -494,7 +588,33 @@ public static class AnimationSheet
             keyed.Add(new SheetMark(MarkKind.Key, curve, at));
         }
 
+        foreach (int track in (orientations ?? []).Distinct().Where(track => track >= 0 && track < document.Orientations.Count))
+        {
+            document.Orientations[track] = WithTurn(document.Orientations[track], at, document.Orientations[track].Sample(at), rate);
+            keyed.Add(new SheetMark(MarkKind.Orientation, track, at));
+        }
+
         return keyed;
+    }
+
+    /// <summary>
+    /// <paramref name="track"/> with a key of <paramref name="rotation"/> at <paramref name="time"/>,
+    /// replacing one on its sample, and going on as the key it replaces did.
+    /// </summary>
+    public static ClipOrientation WithTurn(ClipOrientation track, float time, Quaternion rotation, float rate)
+    {
+        ArgumentNullException.ThrowIfNull(track);
+        int sample = Sample(time, rate);
+        OrientationKey was = track.Keys.FirstOrDefault(key => Sample(key.Time, rate) == sample);
+        return WithTurn(track, was with { Time = time, Rotation = rotation }, rate);
+    }
+
+    /// <summary><paramref name="track"/> with <paramref name="key"/> on it, replacing one on its sample.</summary>
+    public static ClipOrientation WithTurn(ClipOrientation track, OrientationKey key, float rate)
+    {
+        ArgumentNullException.ThrowIfNull(track);
+        int sample = Sample(key.Time, rate);
+        return track with { Keys = [.. track.Keys.Where(each => Sample(each.Time, rate) != sample).Append(key).OrderBy(each => each.Time)] };
     }
 
     /// <summary>
@@ -605,16 +725,26 @@ public static class AnimationSheet
             ClipCurve held = document.Curves[curve.Key];
             document.Curves[curve.Key] = held with { Keys = [.. held.Keys.Select(key => picked.Contains(key.Time) ? key with { Ease = ease } : key)] };
         }
+
+        foreach (IGrouping<int, SheetMark> track in marks.Where(mark => mark.Kind == MarkKind.Orientation && mark.Curve >= 0 && mark.Curve < document.Orientations.Count).GroupBy(mark => mark.Curve))
+        {
+            HashSet<float> picked = [.. track.Select(mark => mark.Time)];
+            ClipOrientation held = document.Orientations[track.Key];
+            document.Orientations[track.Key] = held with { Keys = [.. held.Keys.Select(key => picked.Contains(key.Time) ? key with { Ease = ease } : key)] };
+        }
     }
 
-    /// <summary>How the keys among <paramref name="marks"/> go on, as their curves have them, where they all go on alike; null where they differ, or none is a key.</summary>
+    /// <summary>How the keys and orientations among <paramref name="marks"/> go on, as their curves and tracks have them, where they all go on alike; null where they differ, or none is a key.</summary>
     public static KeyEase? EaseOf(AnimationClipDocument document, IEnumerable<SheetMark> marks)
     {
         ArgumentNullException.ThrowIfNull(document);
         ArgumentNullException.ThrowIfNull(marks);
-        List<KeyEase> eases = [.. marks.Where(mark => mark.Kind == MarkKind.Key && mark.Curve >= 0 && mark.Curve < document.Curves.Count)
-            .SelectMany(mark => document.Curves[mark.Curve].Keys.Where(key => key.Time == mark.Time).Select(key => document.Curves[mark.Curve].EaseOf(key)))
-            .Distinct()];
+        List<SheetMark> these = [.. marks];
+        IEnumerable<KeyEase> keys = these.Where(mark => mark.Kind == MarkKind.Key && mark.Curve >= 0 && mark.Curve < document.Curves.Count)
+            .SelectMany(mark => document.Curves[mark.Curve].Keys.Where(key => key.Time == mark.Time).Select(key => document.Curves[mark.Curve].EaseOf(key)));
+        IEnumerable<KeyEase> turns = these.Where(mark => mark.Kind == MarkKind.Orientation && mark.Curve >= 0 && mark.Curve < document.Orientations.Count)
+            .SelectMany(mark => document.Orientations[mark.Curve].Keys.Where(key => key.Time == mark.Time).Select(key => document.Orientations[mark.Curve].EaseOf(key)));
+        List<KeyEase> eases = [.. keys.Concat(turns).Distinct()];
         return eases.Count == 1 ? eases[0] : null;
     }
 

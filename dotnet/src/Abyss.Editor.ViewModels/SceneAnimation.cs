@@ -15,11 +15,17 @@ public static class SceneAnimation
     /// <summary>A sprite's turn: about Z alone.</summary>
     private static readonly UiProperty FlatRotation = new("Rotation", "Transform", ["Transform.rotation.z"]);
 
+    /// <summary>
+    /// A turn in 3D, keyed as its three angles; or, where a clip keys it as whole rotations, its
+    /// orientations (<see cref="RotationKeys"/>).
+    /// </summary>
+    public static UiProperty Rotation { get; } = new("Rotation", "Transform", ["Transform.rotation.x", "Transform.rotation.y", "Transform.rotation.z"]);
+
     /// <summary>Every value of a scene's object a clip animates, in the order Add Property lists them.</summary>
     public static IReadOnlyList<UiProperty> All { get; } =
     [
         new("Position", "Transform", ["Transform.translation.x", "Transform.translation.y", "Transform.translation.z"]),
-        new("Rotation", "Transform", ["Transform.rotation.x", "Transform.rotation.y", "Transform.rotation.z"]),
+        Rotation,
         new("Scale", "Transform", ["Transform.scale.x", "Transform.scale.y", "Transform.scale.z"]),
         new("Color", "Sprite", ["Sprite.color.r", "Sprite.color.g", "Sprite.color.b", "Sprite.color.a"]),
         new("Light Color", "PointLight", ["PointLight.color.r", "PointLight.color.g", "PointLight.color.b"]),

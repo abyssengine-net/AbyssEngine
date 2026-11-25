@@ -372,11 +372,22 @@ public sealed partial class PanelsTests
         Settle(gui, panels);
         Assert.Equal(0f, window.ViewStart);
 
-        // The key a frame in, clicked: picked, and shown under the rows; dragged two frames on.
+        // The key a frame in, clicked: picked, its time and value at the end of the row above the
+        // lanes, which stay where they were; a value typed there moves it, and Ctrl+Z puts it back.
+        Assert.Null(panels.PlaceOfAnimationItem("key-value"));
         Click(gui, panels, Center(Assert.NotNull(panels.PlaceOfAnimationItem("mark:curve:0:1"))));
         Assert.Equal([new SheetMark(MarkKind.Key, 0, 1f / 12f)], window.Marks);
         Assert.Equal((0, 1), (window.Timeline.PickedCurve, window.Timeline.PickedKey));
-        Assert.NotNull(panels.PlaceOfAnimationItem("key-value"));
+        (Vector2 Min, Vector2 Max) keyValue = Assert.NotNull(panels.PlaceOfAnimationItem("key-value"));
+        Assert.True(keyValue.Max.Y < Assert.NotNull(panels.PlaceOfAnimationItem("ruler")).Min.Y, "on the row above the lanes");
+        Assert.Equal(rowY, Center(Assert.NotNull(panels.PlaceOfAnimationItem("mark:curve:0:1"))).Y);
+        Assert.Null(panels.PlaceOfAnimationItem("curve-smooth"));
+        ClickAt(gui, panels, Center(keyValue), GuiInputProbe.Shortcut);
+        Type(gui, panels, "5");
+        Press(gui, panels, Key.Enter);
+        Assert.Equal(new CurveKey(1f / 12f, 5f), window.Document!.Curves[0].Keys[1]);
+        Keys(gui, panels, GuiInputProbe.Shortcut, Key.Z);
+        Assert.Equal(new CurveKey(1f / 12f, 3f), window.Document!.Curves[0].Keys[1]);
         Vector2 key = Center(Assert.NotNull(panels.PlaceOfAnimationItem("mark:curve:0:1")));
         DragTo(gui, panels, key, key + new Vector2(perFrame * 2.2f, 0f));
         Assert.Equal([new CurveKey(0f, 0f), new CurveKey(3f / 12f, 3f)], window.Document!.Curves[0].Keys);
@@ -619,5 +630,77 @@ public sealed partial class PanelsTests
         window.AddProperty(Assert.Single(window.Animated), window.PropertiesOf(window.Animated[0])[0]);
         Settle(gui, panels);
         Assert.NotNull(panels.PlaceOfAnimationItem("name:prop::Position"));
+    }
+
+    /// <summary>
+    /// A 3D object's Rotation row's menu keys its turn as Quaternion: the row is then its track of
+    /// orientations, folded over its angles, one typed keying the rotation at the playhead; Euler
+    /// Angles makes it the three curves again.
+    /// </summary>
+    [Fact]
+    public void ARotationRowsMenuKeysItsTurnAsQuaternionsOrAngles()
+    {
+        using var folder = new Folders();
+        using World world = World.Create(new WorldSetup { Assets = new AssetSetup(folder.Root) });
+        world.EnablePainting();
+        using GuiRuntime gui = Start(world);
+        SceneId scene = world.CreateScene();
+        var editor = new EditorViewModel(new Immediately(world))
+        {
+            Maker = (into, document) => SceneFile.Apply(into, document, scene).Entities[0],
+        };
+        editor.Project.Scan(folder.Root, AssetDatabase.Open(folder.Root), ["scripts"]);
+        Assert.True(editor.Hierarchy.Create(NewEntity.Empty, null));
+        editor.Refresh();
+        editor.Show();
+        AnimationWindowViewModel window = editor.AnimationWindow;
+        Assert.True(window.Create());
+        for (int frame = 0; frame < 3; frame++)
+        {
+            editor.Refresh();
+            editor.Show();
+        }
+
+        var panels = new Panels(editor)
+        {
+            Overlay = new WorldOverlay(world),
+            UploadTexture = (texture, width, height, pixels) => world.SetPaintTexture(texture, width, height, pixels),
+        };
+        Settle(gui, panels);
+        panels.Show(Panels.AnimationPanel);
+        Settle(gui, panels);
+        UiAnimated self = Assert.Single(window.Animated);
+        window.AddProperty(self, window.PropertiesOf(self).Single(property => property.Name == "Rotation"));
+        Settle(gui, panels);
+        Assert.Equal(3, window.Document!.Curves.Count);
+
+        // The rows scrolled, so the Rotation row is on screen.
+        Vector2 element = Center(Assert.NotNull(panels.PlaceOfAnimationItem("name:el:")));
+        Frame(gui, panels, GuiInputProbe.Scrolled(GuiInputProbe.At(element.X, element.Y), -3f), []);
+        Settle(gui, panels);
+        RightClick(gui, panels, Center(Assert.NotNull(panels.PlaceOfAnimationItem("name:prop::Rotation"))));
+        Assert.NotNull(panels.PlaceOfAnimationItem("menu:euler-angles"));
+        Click(gui, panels, Center(Assert.NotNull(panels.PlaceOfAnimationItem("menu:quaternion"))));
+        Assert.Empty(window.Document!.Curves);
+        Assert.Single(window.Document.Orientations);
+        Settle(gui, panels);
+        Assert.Null(panels.PlaceOfAnimationItem("name:prop::Rotation"));
+
+        Click(gui, panels, Center(Assert.NotNull(panels.PlaceOfAnimationItem("fold:orient:0"))));
+        Frame(gui, panels, GuiInputProbe.Scrolled(GuiInputProbe.At(element.X, element.Y), -3f), []);
+        window.SeekFrame(3f / 12f);
+        Settle(gui, panels);
+        ClickAt(gui, panels, Center(Assert.NotNull(panels.PlaceOfAnimationItem("value:orient:0:1"))), GuiInputProbe.Shortcut);
+        Type(gui, panels, "40");
+        Press(gui, panels, Key.Enter);
+        Settle(gui, panels);
+        ClipOrientation track = Assert.Single(window.Document!.Orientations);
+        Assert.Equal([0f, 3f / 12f], track.Keys.Select(key => key.Time));
+        Assert.Equal(40f, window.AngleOf(window.Rows.Single(row => row.Key == "orient:0:1")), 2);
+
+        RightClick(gui, panels, Center(Assert.NotNull(panels.PlaceOfAnimationItem("name:orient:0"))));
+        Click(gui, panels, Center(Assert.NotNull(panels.PlaceOfAnimationItem("menu:euler-angles"))));
+        Assert.Empty(window.Document!.Orientations);
+        Assert.Equal([0f, 40f], window.Document.Curves.Single(curve => curve.Field == "Transform.rotation.y").Keys.Select(key => MathF.Round(key.Value, 2)));
     }
 }

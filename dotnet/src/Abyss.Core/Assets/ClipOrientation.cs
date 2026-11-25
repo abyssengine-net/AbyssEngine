@@ -34,6 +34,78 @@ public sealed record ClipOrientation(bool Smooth, IReadOnlyList<OrientationKey> 
         _ => key.Ease,
     };
 
+    /// <summary>
+    /// The rotation at <paramref name="time"/>, as the engine works it out: its first key's before it
+    /// and its last's after it, and between two keys as the first of them goes on (<see cref="EaseOf"/>):
+    /// its rotation held exactly, the shortest way at an even pace, or smooth, a cubic through the keys
+    /// either side as a curve's is, made of unit length.
+    /// </summary>
+    /// <param name="time">Seconds from the clip's start.</param>
+    public Quaternion Sample(float time)
+    {
+        if (Keys.Count == 0)
+        {
+            return Quaternion.Identity;
+        }
+
+        if (time <= Keys[0].Time)
+        {
+            return Keys[0].Rotation;
+        }
+
+        if (time >= Keys[^1].Time)
+        {
+            return Keys[^1].Rotation;
+        }
+
+        int at = 0;
+        while (at + 1 < Keys.Count && Keys[at + 1].Time <= time)
+        {
+            at++;
+        }
+
+        (OrientationKey from, OrientationKey to) = (Keys[at], Keys[at + 1]);
+        float span = to.Time - from.Time;
+        if (span <= 0f)
+        {
+            return to.Rotation;
+        }
+
+        float s = (time - from.Time) / span;
+        switch (EaseOf(from))
+        {
+            case KeyEase.Constant:
+                return from.Rotation;
+            case KeyEase.Linear:
+                return Quaternion.Normalize(Quaternion.Slerp(from.Rotation, to.Rotation, s));
+        }
+
+        // As rotation.rs's sample: each key taken on the side of the one before it, so the cubic goes the shortest way.
+        static Vector4 Near(Quaternion rotation, Vector4 to)
+        {
+            var near = new Vector4(rotation.X, rotation.Y, rotation.Z, rotation.W);
+            return Vector4.Dot(near, to) < 0f ? -near : near;
+        }
+
+        static Vector4 Slope(Vector4 a, float ta, Vector4 b, float tb) => tb > ta ? (b - a) / (tb - ta) : Vector4.Zero;
+
+        var v0 = new Vector4(from.Rotation.X, from.Rotation.Y, from.Rotation.Z, from.Rotation.W);
+        Vector4 v1 = Near(to.Rotation, v0);
+        OrientationKey before = Keys[Math.Max(at - 1, 0)];
+        OrientationKey after = Keys[Math.Min(at + 2, Keys.Count - 1)];
+        Vector4 vb = Near(before.Rotation, v0);
+        Vector4 va = Near(after.Rotation, v1);
+        Vector4 m0 = at == 0 ? Slope(v0, from.Time, v1, to.Time) : Slope(vb, before.Time, v1, to.Time);
+        Vector4 m1 = at + 2 >= Keys.Count ? Slope(v0, from.Time, v1, to.Time) : Slope(v0, from.Time, va, after.Time);
+        float s2 = s * s;
+        float s3 = s2 * s;
+        Vector4 cubic = (((2f * s3) - (3f * s2) + 1f) * v0)
+            + ((s3 - (2f * s2) + s) * span * m0)
+            + (((-2f * s3) + (3f * s2)) * v1)
+            + ((s3 - s2) * span * m1);
+        return Quaternion.Normalize(new Quaternion(cubic.X, cubic.Y, cubic.Z, cubic.W));
+    }
+
     /// <summary>Whether two say the same: the same path and smoothness, and the same keys.</summary>
     public bool Equals(ClipOrientation? other) =>
         other is not null && Path == other.Path && Smooth == other.Smooth && Keys.SequenceEqual(other.Keys);

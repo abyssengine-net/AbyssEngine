@@ -147,6 +147,43 @@ public sealed class AnimationClipTests : IDisposable
         Assert.Equal(KeyEase.Smooth, track.EaseOf(track.Keys[0]));
     }
 
+    /// <summary>
+    /// A track of orientations is sampled as the engine samples it: a held key exactly until the
+    /// next, the short way at an even pace, its first key's before it and its last's after; smooth,
+    /// through its keys, and between them the rotation the engine's own test pins
+    /// (rotation/tests.rs, a_smooth_track_goes_through_its_keys).
+    /// </summary>
+    [Fact]
+    public void OrientationsAreSampledAsTheEngineSamplesThem()
+    {
+        static Quaternion About(Vector3 axis, float radians) => Quaternion.CreateFromAxisAngle(axis, radians);
+        static void Near(Quaternion expected, Quaternion actual)
+        {
+            Quaternion side = Quaternion.Dot(expected, actual) < 0f ? -actual : actual;
+            Assert.True(
+                MathF.Abs(expected.X - side.X) < 2e-5f && MathF.Abs(expected.Y - side.Y) < 2e-5f && MathF.Abs(expected.Z - side.Z) < 2e-5f && MathF.Abs(expected.W - side.W) < 2e-5f,
+                $"{expected} is not {actual}");
+        }
+
+        Quaternion end = About(Vector3.UnitY, 270f * MathF.PI / 180f);
+        var held = new ClipOrientation(false, [new OrientationKey(0f, Quaternion.Identity) { Ease = KeyEase.Constant }, new OrientationKey(1f, end)]);
+        Assert.Equal(Quaternion.Identity, held.Sample(0.999f));
+        Assert.Equal((end, end, Quaternion.Identity), (held.Sample(1f), held.Sample(5f), held.Sample(-1f)));
+        ClipOrientation straight = held with { Keys = [held.Keys[0] with { Ease = KeyEase.Curve }, held.Keys[1]] };
+        Near(About(Vector3.UnitY, -MathF.PI / 4f), straight.Sample(0.5f));
+
+        var smooth = new ClipOrientation(true, [
+            new OrientationKey(0f, Quaternion.Identity),
+            new OrientationKey(0.5f, About(Vector3.UnitY, 1f)),
+            new OrientationKey(1f, About(Vector3.UnitY, 1f) * About(Vector3.UnitX, 1f)),
+            new OrientationKey(2f, About(Vector3.UnitZ, -0.5f)),
+        ]);
+        Assert.All(smooth.Keys, key => Near(key.Rotation, smooth.Sample(key.Time)));
+        Near(new Quaternion(0.2408327f, 0.5050962f, -0.1210774f, 0.8198889f), smooth.Sample(0.75f));
+        Near(new Quaternion(0.2171174f, 0.4645214f, -0.1186118f, 0.8503007f), (smooth with { Smooth = false }).Sample(0.75f));
+        Assert.Equal(1f, smooth.Sample(1.5f).Length(), 4);
+    }
+
     /// <summary>What is not a clip file is refused, saying why.</summary>
     [Theory]
     [InlineData("not json", "It is not JSON")]

@@ -63,6 +63,18 @@ How it goes on from a key: as the key says, or, where it says nothing, as the tr
 
 - `key`
 
+### Sample
+
+```csharp
+public Quaternion Sample(float time)
+```
+
+The rotation at `time`, as the engine works it out: its first key's before it and its last's after it, and between two keys as the first of them goes on ([`ClipOrientation.EaseOf`](abyss.core.cliporientation.md#easeof)): its rotation held exactly, the shortest way at an even pace, or smooth, a cubic through the keys either side as a curve's is, made of unit length.
+
+**Parameters**
+
+- `time`: Seconds from the clip's start.
+
 ### Equals
 
 ```csharp

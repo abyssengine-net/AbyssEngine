@@ -253,6 +253,56 @@ internal sealed partial class Panels
         DrawAddEvent(window, _animationPlaces);
         SameLineIfFits($"{Icons.FlagPennant} Sync");
         DrawAddMarker(window, _animationPlaces);
+        DrawPickedKey(window, document);
+    }
+
+    /// <summary>
+    /// The one key picked's time and value at the end of the row, so picking a key moves nothing on
+    /// the lanes: dragged or typed, the key is moved there. Its curve's ease, Add Key, Remove Property
+    /// and Delete are its menus' and the rows'.
+    /// </summary>
+    private void DrawPickedKey(AnimationWindowViewModel window, AnimationClipDocument document)
+    {
+        ClipTimeline timeline = window.Timeline;
+        if (timeline.PickedCurve is not int c || c >= document.Curves.Count || timeline.PickedKey is not int k || k >= document.Curves[c].Keys.Count)
+        {
+            return;
+        }
+
+        ClipCurve curve = document.Curves[c];
+        CurveKey key = curve.Keys[k];
+        float box = MathF.Round(ImGui.GetTextLineHeight() * 5f);
+        float wanted = (box * 2f) + ImGui.GetStyle().ItemSpacing.X;
+        SameLineIfFits(wanted);
+
+        // At the row's end where it fits there; on a line of its own otherwise.
+        float room = ImGui.GetContentRegionAvail().X;
+        if (room > wanted)
+        {
+            ImGui.SetCursorPosX(ImGui.GetCursorPosX() + room - wanted);
+        }
+
+        ImGui.PushID("picked-key");
+        float time = key.Time;
+        float value = key.Value;
+        ImGui.SetNextItemWidth(box);
+        if (ImGui.DragFloat("##key-time", ref time, 0.005f, 0f, timeline.Duration, "%.2f s"))
+        {
+            window.MoveKey(c, k, time, value);
+        }
+
+        Placed(_animationPlaces, "key-time");
+        Tooltips.ForItem("The picked key's time, in seconds from the clip's start");
+        ImGui.SameLine();
+        ImGui.SetNextItemWidth(box);
+        if (ImGui.DragFloat("##key-value", ref value, 0.01f))
+        {
+            window.MoveKey(c, k, time, value);
+        }
+
+        Placed(_animationPlaces, "key-value");
+        Tooltips.ForItem($"{curve.Field} at the picked key");
+        ImGui.PopID();
     }
 
     /// <summary>
@@ -517,7 +567,6 @@ internal sealed partial class Panels
         float below = ImGui.GetCursorScreenPos().Y;
         DrawPickedEvent(window, _animationPlaces);
         DrawPickedMarker(window, _animationPlaces);
-        DrawPickedCurve(window, _animationPlaces);
         _animationBelow = ImGui.GetCursorScreenPos().Y - below + 8f;
     }
 
@@ -1106,7 +1155,7 @@ internal sealed partial class Panels
     private void DrawEaseItems(AnimationWindowViewModel window)
     {
         KeyEase? now = window.PickedEase;
-        bool keys = window.Marks.Any(mark => mark.Kind == MarkKind.Key);
+        bool keys = window.Marks.Any(mark => mark.Kind is MarkKind.Key or MarkKind.Orientation);
         foreach (KeyEase ease in new[] { KeyEase.Smooth, KeyEase.Linear, KeyEase.Constant })
         {
             if (Buttons.MenuItem(ease.ToString(), null, now == ease, keys))
@@ -1216,7 +1265,7 @@ internal sealed partial class Panels
 
         at += font;
         bool color = row.Property is { IsColor: true } && row.Curves.Count == 4;
-        float box = row.IsCurve ? MathF.Round(font * 4.5f) : color ? ImGui.GetFrameHeight() * 1.6f : 0f;
+        float box = row.IsCurve || row.IsAngle ? MathF.Round(font * 4.5f) : color ? ImGui.GetFrameHeight() * 1.6f : 0f;
         float named = box > 0f ? end - box - 4f : end;
         ImGui.SetCursorScreenPos(new Vector2(at, y0));
         ImGui.InvisibleButton("##name", new Vector2(MathF.Max(1f, named - at), y1 - y0));
@@ -1244,6 +1293,7 @@ internal sealed partial class Panels
             SheetRowKind.Events => Icons.Lightning,
             SheetRowKind.Sync => Icons.FlagPennant,
             SheetRowKind.Element => Icons.Square,
+            SheetRowKind.Property when row.Orientations.Count > 0 => Icons.Sphere,
             SheetRowKind.Property => Icons.ChartLine,
             _ => string.Empty,
         };
@@ -1283,6 +1333,8 @@ internal sealed partial class Panels
             SheetRowKind.Events => "What the game's code is told as the clip plays past each",
             SheetRowKind.Sync => "Sync markers, which line this clip up with another as they fade",
             SheetRowKind.Element => row.Path.Length == 0 ? $"What the clip moves of {row.Label}, the Animator's own" : $"What the clip moves of {row.Path}, under the Animator",
+            SheetRowKind.Property when row.Orientations.Count > 0 => "Transform.rotation, keyed as quaternions: each key goes to the next the shortest way",
+            SheetRowKind.Part when row.IsAngle => $"The angle about {row.Label.ToUpperInvariant()} of the rotation at the playhead: typed or dragged, the rotation is keyed there",
             _ when window.Document is { } document && row.Curves.Count > 0 && row.Curves[0] < document.Curves.Count =>
                 $"{string.Join(", ", row.Curves.Where(at => at < document.Curves.Count).Select(at => document.Curves[at].Field))}, written by the clip as it plays; its value at the playhead beside it",
             _ => row.Label,
@@ -1303,6 +1355,20 @@ internal sealed partial class Panels
 
             Placed(_animationPlaces, $"value:{row.Key}");
             Tooltips.ForItem("Its color at the playhead: picked, its four parts are keyed there");
+            return;
+        }
+
+        if (row.IsAngle)
+        {
+            float angle = window.AngleOf(row);
+            ImGui.SetNextItemWidth(box);
+            if (ImGui.DragFloat("##value", ref angle, 0.5f, 0f, 0f, "%.2f"))
+            {
+                window.SetAngle(row, angle);
+            }
+
+            Placed(_animationPlaces, $"value:{row.Key}");
+            Tooltips.ForItem("Its angle at the playhead, in degrees: dragged or typed, the rotation is keyed there");
             return;
         }
 
@@ -1402,7 +1468,6 @@ internal sealed partial class Panels
 
                     break;
                 default:
-                    // A key's diamond: brighter the fewer rows it stands for, blue picked.
                     // A key's diamond: brighter the fewer rows it stands for, blue picked, a square where
                     // every key it stands for holds its value.
                     float strength = row.Kind is SheetRowKind.Summary or SheetRowKind.Element ? 0.6f : 0.9f;
@@ -1455,6 +1520,14 @@ internal sealed partial class Panels
             && document.Curves[only.Curve].Keys.FirstOrDefault(key => key.Time == only.Time) is var key)
         {
             return FormattableString.Invariant($"{document.Curves[only.Curve].Field} {key.Value:0.###} at {when}");
+        }
+
+        if (item.Marks is [{ Kind: MarkKind.Orientation } turn] && document is not null && turn.Curve < document.Orientations.Count
+            && document.Orientations[turn.Curve].Keys.Any(key => key.Time == turn.Time))
+        {
+            Quaternion rotation = document.Orientations[turn.Curve].Keys.First(key => key.Time == turn.Time).Rotation;
+            (double x, double y, double z) = EulerAngles.FromQuaternion(rotation.X, rotation.Y, rotation.Z, rotation.W);
+            return FormattableString.Invariant($"Rotation {x:0.##}, {y:0.##}, {z:0.##} at {when}");
         }
 
         return $"{item.Marks.Count} keys at {when}: a click picks them all";
@@ -1532,7 +1605,7 @@ internal sealed partial class Panels
         {
             if (row is not null)
             {
-                if (Buttons.MenuItem("Add Key", "K", false, row.Curves.Count > 0))
+                if (Buttons.MenuItem("Add Key", "K", false, row.Keyable))
                 {
                     window.KeyRow(row, window.Timeline.Time);
                 }
@@ -1547,6 +1620,23 @@ internal sealed partial class Panels
 
                     Placed(_animationPlaces, "menu:remove-property");
                 }
+
+                if (window.RotationOf(row) is { } keying)
+                {
+                    ImGui.Separator();
+                    if (Buttons.MenuItem("Euler Angles", null, keying == RotationKeying.EulerAngles))
+                    {
+                        window.KeyRotationAs(row, RotationKeying.EulerAngles);
+                    }
+
+                    Placed(_animationPlaces, "menu:euler-angles");
+                    if (Buttons.MenuItem("Quaternion", null, keying == RotationKeying.Quaternion))
+                    {
+                        window.KeyRotationAs(row, RotationKeying.Quaternion);
+                    }
+
+                    Placed(_animationPlaces, "menu:quaternion");
+                }
             }
 
             ImGui.EndPopup();
@@ -1556,7 +1646,7 @@ internal sealed partial class Panels
         {
             if (row is not null && _dopeMenu is { At: float at })
             {
-                if (Buttons.MenuItem("Add Key", null, false, row.Curves.Count > 0))
+                if (Buttons.MenuItem("Add Key", null, false, row.Keyable))
                 {
                     window.KeyRow(row, at);
                 }
@@ -1582,10 +1672,14 @@ internal sealed partial class Panels
             }
 
             Placed(_animationPlaces, "menu:paste");
-            if (window.Marks.Any(mark => mark.Kind == MarkKind.Key))
+            if (window.Marks.Any(mark => mark.Kind is MarkKind.Key or MarkKind.Orientation))
             {
                 ImGui.Separator();
                 DrawEaseItems(window);
+            }
+
+            if (window.Marks.Any(mark => mark.Kind == MarkKind.Key))
+            {
                 ImGui.Separator();
                 DrawTangentItems(window);
             }
