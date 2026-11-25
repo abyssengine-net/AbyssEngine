@@ -211,7 +211,7 @@ fn rotation(world: &AbyssWorld, entity: Entity) -> Quat {
 #[test]
 fn a_clips_angles_spin_as_their_numbers_say_and_go_back() {
     let spin = serde_json::json!({
-        "abyssClip": 3,
+        "abyssClip": 1,
         "curves": [ { "path": "Lid", "field": "Transform.rotation.y", "keys": [{ "time": 0, "value": 0 }, { "time": 1, "value": 720 }] } ],
     });
     let (mut world, animator, lid) = project("spin", &[("spin", spin)]);
@@ -237,7 +237,7 @@ fn a_clips_angles_spin_as_their_numbers_say_and_go_back() {
     assert!(apart(rotation(&world, lid), from_degrees([30.0, 0.0, 0.0])) < 1e-3, "back as it was");
 
     let held = serde_json::json!({
-        "abyssClip": 3,
+        "abyssClip": 1,
         "curves": [
             { "path": "Lid", "field": "Transform.rotation.z", "keys": [{ "time": 0, "value": 10, "ease": "constant" }, { "time": 5, "value": 80 }] },
             { "path": "Lid", "field": "Transform.rotation.x", "keys": [{ "time": 0, "value": -20, "ease": "constant" }, { "time": 5, "value": 0 }] },
@@ -261,13 +261,13 @@ fn a_clips_angles_spin_as_their_numbers_say_and_go_back() {
 #[test]
 fn clips_fade_from_turn_to_turn_the_shortest_way() {
     let angles = serde_json::json!({
-        "abyssClip": 3,
+        "abyssClip": 1,
         "loop": true,
         "curves": [ { "path": "Lid", "field": "Transform.rotation.y", "keys": [{ "time": 0, "value": 350 }, { "time": 1, "value": 350 }] } ],
     });
     let ten = Quat::from_rotation_y(10_f32.to_radians());
     let orientations = serde_json::json!({
-        "abyssClip": 3,
+        "abyssClip": 1,
         "loop": true,
         "curves": [ { "path": "Lid", "field": "Transform.rotation.y", "keys": [{ "time": 0, "value": 180 }] } ],
         "orientations": [ { "path": "Lid", "keys": [{ "time": 0, "rotation": [ten.x, ten.y, ten.z, ten.w] }, { "time": 1, "rotation": [ten.x, ten.y, ten.z, ten.w] }] } ],

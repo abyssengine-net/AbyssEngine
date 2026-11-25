@@ -159,7 +159,7 @@ public sealed class AudioImportTests : IDisposable
         {
             File.WriteAllText(
                 Path.Combine(_root, "audio", "theme.ogg") + AssetDatabase.Sidecar,
-                $$"""{ "version": 3, "guid": "{{Guid.NewGuid():N}}", "import": { "loadType": "Streaming", "{{key}}": {{value}} } }""");
+                $$"""{ "version": 1, "guid": "{{Guid.NewGuid():N}}", "import": { "loadType": "Streaming", "{{key}}": {{value}} } }""");
 
             AssetDatabase database = AssetDatabase.Open(_root);
             Assert.Equal(new AudioImport(AudioLoadType.Streaming), database.AudioOf("audio/theme.ogg"));
@@ -175,7 +175,7 @@ public sealed class AudioImportTests : IDisposable
         {
             File.WriteAllText(
                 Path.Combine(_root, "audio", "theme.ogg") + AssetDatabase.Sidecar,
-                $$"""{ "version": 3, "guid": "{{Guid.NewGuid():N}}", "import": { "loadType": {{written}} } }""");
+                $$"""{ "version": 1, "guid": "{{Guid.NewGuid():N}}", "import": { "loadType": {{written}} } }""");
 
             AssetDatabase database = AssetDatabase.Open(_root);
             Assert.True(database.AudioOf("audio/theme.ogg").SaysNothing, written);

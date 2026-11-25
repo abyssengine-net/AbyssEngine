@@ -13,7 +13,7 @@ public sealed partial class PanelsTests
 {
     private const string CratePrefab = """
         {
-          "abyssScene": 14,
+          "abyssScene": 1,
           "assets": [],
           "entities": [ { "id": 21, "name": "Crate", "transform": {} } ]
         }
@@ -137,7 +137,7 @@ public sealed partial class PanelsTests
         using var folder = new Folders("prefabs/");
         File.WriteAllText(Path.Combine(folder.Root, "prefabs", "chest.prefab"), """
             {
-              "abyssScene": 14,
+              "abyssScene": 1,
               "assets": [],
               "entities": [
                 { "id": 31, "name": "Chest", "transform": {} },
@@ -154,7 +154,7 @@ public sealed partial class PanelsTests
         editor.Project.Scan(folder.Root, database, ["scripts"]);
         SceneFile.Apply(world, SceneJson.Parse($$"""
             {
-              "abyssScene": 14,
+              "abyssScene": 1,
               "assets": [ { "name": "chest", "kind": "prefab", "path": "prefabs/chest.prefab", "guid": "{{database.IdOf("prefabs/chest.prefab")}}" } ],
               "entities": [ { "id": 5, "name": "Chest", "prefab": "chest" } ]
             }
@@ -230,7 +230,7 @@ public sealed partial class PanelsTests
         string file = Path.Combine(folder.Root, "prefabs", "chest.prefab");
         File.WriteAllText(file, """
             {
-              "abyssScene": 14,
+              "abyssScene": 1,
               "assets": [],
               "entities": [
                 { "id": 31, "name": "Chest", "transform": {} },
@@ -246,7 +246,7 @@ public sealed partial class PanelsTests
         editor.Project.Scan(folder.Root, database, ["scripts"]);
         SceneFile.Apply(world, SceneJson.Parse($$"""
             {
-              "abyssScene": 14,
+              "abyssScene": 1,
               "assets": [ { "name": "chest", "kind": "prefab", "path": "prefabs/chest.prefab", "guid": "{{database.IdOf("prefabs/chest.prefab")}}" } ],
               "entities": [ { "id": 5, "name": "Chest", "prefab": "chest" } ]
             }
@@ -327,7 +327,7 @@ public sealed partial class PanelsTests
         string file = Path.Combine(folder.Root, "prefabs", "chest.prefab");
         File.WriteAllText(file, """
             {
-              "abyssScene": 14,
+              "abyssScene": 1,
               "assets": [],
               "entities": [
                 { "id": 31, "name": "Chest", "transform": {} },
@@ -344,7 +344,7 @@ public sealed partial class PanelsTests
         editor.Project.Scan(folder.Root, database, ["scripts"]);
         SceneFile.Apply(world, SceneJson.Parse($$"""
             {
-              "abyssScene": 14,
+              "abyssScene": 1,
               "assets": [ { "name": "chest", "kind": "prefab", "path": "prefabs/chest.prefab", "guid": "{{database.IdOf("prefabs/chest.prefab")}}" } ],
               "entities": [
                 {
@@ -441,7 +441,7 @@ public sealed partial class PanelsTests
         string file = Path.Combine(folder.Root, "prefabs", "chest.prefab");
         File.WriteAllText(file, """
             {
-              "abyssScene": 14,
+              "abyssScene": 1,
               "assets": [],
               "entities": [
                 { "id": 31, "name": "Chest", "transform": {} },
@@ -459,7 +459,7 @@ public sealed partial class PanelsTests
         editor.Project.Scan(folder.Root, database, ["scripts"]);
         SceneFile.Apply(world, SceneJson.Parse($$"""
             {
-              "abyssScene": 14,
+              "abyssScene": 1,
               "assets": [ { "name": "chest", "kind": "prefab", "path": "prefabs/chest.prefab", "guid": "{{database.IdOf("prefabs/chest.prefab")}}" } ],
               "entities": [ { "id": 5, "name": "Chest", "prefab": "chest" } ]
             }
@@ -600,7 +600,7 @@ public sealed partial class PanelsTests
         AssetGuid crates = database.IdOf("prefabs/crate.prefab");
         SceneFile.Apply(world, SceneJson.Parse($$"""
             {
-              "abyssScene": 14,
+              "abyssScene": 1,
               "assets": [ { "name": "crate", "kind": "prefab", "path": "prefabs/crate.prefab", "guid": "{{crates}}" } ],
               "entities": [ { "id": 5, "name": "Crate", "prefab": "crate" } ]
             }

@@ -82,12 +82,8 @@ pub const EXTENSION: &str = "abyanim";
 /// What the file starts with.
 const MAGIC: [u8; 8] = *b"ABYANIM\0";
 
-/// The layout's version: a file of any other is refused, and imported again. 2 gave each clip its
-/// events, 3 its curves, 4 its sync markers, 5 each curve the path of what it writes on and the
-/// unit of a length, 6 each key how the curve goes on from it, 7 the name of a top node folded into the
-/// model's root, 8 a channel of blend shapes' weights, 9 each clip's root motion after them all, 10
-/// each curve's key the slopes it comes in and goes out at.
-const VERSION: u32 = 10;
+/// The layout's version: a file of any other is refused, and imported again.
+const VERSION: u32 = 1;
 
 /// How a model's clips are imported, besides how its meshes are: which of them loop, and the
 /// events on each. Each a clip's own setting in the model's import settings, by its name.

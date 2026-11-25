@@ -349,7 +349,7 @@ public static class ModelPrefab
     /// What <see cref="Build(ModelDescription, string, AssetGuid, bool, Func{string, AssetGuid}, List{string}, Func{string, RemappedMaterial?}?, bool, bool)"/> is: a prefab made by any other is made again.
     /// </summary>
     /// <remarks>Raised whenever what it makes of the same description changes.</remarks>
-    public const uint Version = 6;
+    public const uint Version = 1;
 
     /// <summary>Bevy's marker of a mesh that casts no shadow, which Cast Shadows off puts on each of a model's meshes.</summary>
     public const string NoShadowCast = "NotShadowCaster";

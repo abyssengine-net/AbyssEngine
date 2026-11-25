@@ -393,7 +393,7 @@ What it is called in a game's folder and in its pack: `settings/audio.json`.
 ### CurrentVersion
 
 ```csharp
-public const int CurrentVersion = 2
+public const int CurrentVersion = 1
 ```
 
 The version of the file this build writes and reads.

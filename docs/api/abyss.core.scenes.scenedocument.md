@@ -95,7 +95,7 @@ Gives every field that names a file ([`SceneField.Reference`](abyss.core.scenes.
 ### CurrentVersion
 
 ```csharp
-public const int CurrentVersion = 14
+public const int CurrentVersion = 1
 ```
 
 The format version this build writes and reads; a file of any other is refused, not half read.

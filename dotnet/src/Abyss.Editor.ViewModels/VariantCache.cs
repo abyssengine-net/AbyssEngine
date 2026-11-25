@@ -48,7 +48,7 @@ public sealed class VariantCache
     public const string ManifestName = "shaders.json";
 
     /// <summary>The record this build writes and reads: what was compiled, the variants themselves the game's list's.</summary>
-    private const int ManifestVersion = 2;
+    private const int ManifestVersion = 1;
 
     private readonly SortedDictionary<string, List<CachedVariant>> _shaders = new(StringComparer.Ordinal);
     private ShaderVariantList _listed = new();

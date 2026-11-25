@@ -199,7 +199,7 @@ public sealed class TilemapColliderTests : IDisposable
     {
         SceneLoad loaded = SceneFile.Apply(_world, SceneJson.Parse($$"""
             {
-              "abyssScene": 14,
+              "abyssScene": 1,
               "assets": [],
               "entities": [
                 { "name": "Ground", "transform": {}, "components": { "Tilemap": { "tileset": { "image": "{{Tiles}}" } } } }

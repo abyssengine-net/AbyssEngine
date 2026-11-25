@@ -17,7 +17,7 @@ public sealed class PackageRemovalTests : IDisposable
         Write("game/Game.csproj", "<Project />");
         Write("game/packages/acme.demo/package.json", """{ "abyssPackage": 1, "id": "acme.demo", "version": "1.0.0" }""");
         Write("game/packages/acme.demo/assets/models/rock.glb", "rock");
-        Write("game/packages/acme.demo/assets/models/rock.glb.abyss", $$"""{ "version": 3, "guid": "{{Rock}}" }""");
+        Write("game/packages/acme.demo/assets/models/rock.glb.abyss", $$"""{ "version": 1, "guid": "{{Rock}}" }""");
         Write("game/packages/acme.demo/assets/scenes/self.scene", """{ "path": "acme.demo://models/rock.glb", "components": { "Acme.Demo.Spin": {} } }""");
         Write("game/packages/acme.demo/shaders/noise.wgsl", "fn noise() {}");
         Write("game/packages/acme.demo/scripts/Spin.cs", "namespace Acme.Demo;");

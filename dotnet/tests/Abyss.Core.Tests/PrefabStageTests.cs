@@ -11,7 +11,7 @@ public sealed class PrefabStageTests : IDisposable
 {
     private const string Lamp = """
         {
-          "abyssScene": 14,
+          "abyssScene": 1,
           "assets": [],
           "entities": [
             { "id": 1, "name": "Lamp", "transform": {} },
@@ -22,7 +22,7 @@ public sealed class PrefabStageTests : IDisposable
 
     private const string Post = """
         {
-          "abyssScene": 14,
+          "abyssScene": 1,
           "assets": [ { "name": "lamp", "kind": "prefab", "path": "prefabs/lamp.prefab", "guid": "11111111111111111111111111111111" } ],
           "entities": [
             { "id": 11, "name": "Post", "transform": {} },
@@ -71,7 +71,7 @@ public sealed class PrefabStageTests : IDisposable
         World world = Ready();
         AssetDatabase database = AssetDatabase.Open(_root);
         SceneId main = world.CreateScene();
-        SceneFile.Apply(world, SceneJson.Parse("""{ "abyssScene": 14, "assets": [], "entities": [ { "name": "Cube", "transform": {} } ] }"""), main, database, PrefabSource.None);
+        SceneFile.Apply(world, SceneJson.Parse("""{ "abyssScene": 1, "assets": [], "entities": [ { "name": "Cube", "transform": {} } ] }"""), main, database, PrefabSource.None);
 
         SceneId stage = PrefabStage.Open(world, "prefabs/post.prefab", database, new PrefabFolder(database), main);
 
@@ -108,7 +108,7 @@ public sealed class PrefabStageTests : IDisposable
         World world = Ready();
         AssetDatabase database = AssetDatabase.Open(_root);
         SceneId main = world.CreateScene();
-        SceneFile.Apply(world, SceneJson.Parse("""{ "abyssScene": 14, "assets": [], "entities": [ { "name": "Cube", "transform": {} } ] }"""), main, database, PrefabSource.None);
+        SceneFile.Apply(world, SceneJson.Parse("""{ "abyssScene": 1, "assets": [], "entities": [ { "name": "Cube", "transform": {} } ] }"""), main, database, PrefabSource.None);
 
         var refused = Assert.Throws<InvalidOperationException>(() => PrefabStage.Open(world, "models/rock.glb", database, new PrefabFolder(database), main));
 
@@ -136,6 +136,6 @@ public sealed class PrefabStageTests : IDisposable
     {
         string file = Path.Combine(_root, path.Replace('/', Path.DirectorySeparatorChar));
         File.WriteAllText(file, text);
-        File.WriteAllText(file + ".abyss", $$"""{ "version": 3, "guid": "{{guid}}" }""");
+        File.WriteAllText(file + ".abyss", $$"""{ "version": 1, "guid": "{{guid}}" }""");
     }
 }

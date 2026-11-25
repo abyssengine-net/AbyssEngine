@@ -1,5 +1,5 @@
 {
-  "abyssMaterial": 2,
+  "abyssMaterial": 1,
   "shader": "shaders/ember.wesl",
   "values": {
     "core_color": [1, 0.92, 0.75, 1],

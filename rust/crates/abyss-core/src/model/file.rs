@@ -45,7 +45,7 @@ use crate::error::{AbyssError, AbyssResult};
 pub(crate) const MAGIC: [u8; 8] = *b"ABYMESH\0";
 
 /// The layout's version: a file of any other is refused, and imported again.
-pub(crate) const VERSION: u32 = 2;
+pub(crate) const VERSION: u32 = 1;
 
 const HEADER: usize = 64;
 const MESH_ROW: usize = 128;

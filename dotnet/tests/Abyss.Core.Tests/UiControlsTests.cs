@@ -14,7 +14,7 @@ public sealed class UiControlsTests : IDisposable
 
     private const string Settings = """
         {
-          "abyssScene": 14,
+          "abyssScene": 1,
           "ui": { "class": "Settings" },
           "assets": [],
           "entities": [
@@ -108,7 +108,7 @@ public sealed class UiControlsTests : IDisposable
         world.Ui.Register(id, () => made = new View());
         SceneDocument scene = SceneJson.Parse($$"""
             {
-              "abyssScene": 14,
+              "abyssScene": 1,
               "entities": [
                 { "id": 1, "name": "Menu", "components": { "UiDocument": { "document": { "ui": "{{SettingsPath}}", "guid": "{{id}}" }, "sort_order": 0, "modal": {{(modal ? "true" : "false")}} }{{(panel ? ", \"UiPanel\": {}" : string.Empty)}} } }
               ]
@@ -276,7 +276,7 @@ public sealed class UiControlsTests : IDisposable
         world.Ui.Register(id, () => made = new View());
         SceneFile.Apply(world, SceneJson.Parse($$"""
             {
-              "abyssScene": 14,
+              "abyssScene": 1,
               "entities": [
                 { "id": 1, "name": "Menu", "components": { "UiDocument": { "document": { "ui": "{{SettingsPath}}", "guid": "{{id}}" }, "sort_order": 0, "modal": false } } }
               ]

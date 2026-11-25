@@ -374,7 +374,7 @@ public sealed class ParticleCollidersTests : IDisposable
     {
         SceneLoad loaded = SceneFile.Apply(_world, SceneJson.Parse(
             $$"""
-            { "abyssScene": 14, "assets": [], "entities": [
+            { "abyssScene": 1, "assets": [], "entities": [
               { "name": "{{name}}", "transform": { "translation.y": {{height}} }, "components": { "ParticleEmitter": {
                 "looping": false, "rate_over_time": { "Constant": 0.0 }, "bursts": [ { "Once": { "time": 0.0, "count": {{count}} } } ],
                 "start_speed": { "Constant": {{speed.ToString(System.Globalization.CultureInfo.InvariantCulture)}} }, "start_lifetime": { "Constant": 100.0 }, "start_size": { "Constant": 0.2 },
@@ -402,7 +402,7 @@ public sealed class ParticleCollidersTests : IDisposable
                   "lifetime_loss": { "Constant": 1.0 }, "min_kill_speed": 0.0, "max_kill_speed": 10000.0, "radius_scale": 1.0 } } } }
             """;
         SceneLoad loaded = SceneFile.Apply(_world, SceneJson.Parse(
-            $$"""{ "abyssScene": 14, "assets": [], "entities": [ {{Emitter("Met", string.Empty, -5f)}}, {{Emitter("Missing", "acme.physics", 5f)}} ] }"""),
+            $$"""{ "abyssScene": 1, "assets": [], "entities": [ {{Emitter("Met", string.Empty, -5f)}}, {{Emitter("Missing", "acme.physics", 5f)}} ] }"""),
             _world.CreateScene(), AssetDatabase.Empty, PrefabSource.None);
         return (loaded.Entities[0], loaded.Entities[1]);
     }

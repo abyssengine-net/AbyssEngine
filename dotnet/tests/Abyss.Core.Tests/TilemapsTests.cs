@@ -250,7 +250,7 @@ public sealed class TilemapsTests : IDisposable
         Assert.Empty(SpriteSheet.UseAll(world, database));
         SceneLoad loaded = SceneFile.Apply(world, SceneJson.Parse($$"""
             {
-              "abyssScene": 14,
+              "abyssScene": 1,
               "assets": [],
               "entities": [
                 { "name": "Ground", "transform": {{transform}}, "components": {{components}} },

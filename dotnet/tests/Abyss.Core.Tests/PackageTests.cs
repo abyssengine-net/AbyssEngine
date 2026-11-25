@@ -262,8 +262,8 @@ public sealed class PackageTests : IDisposable
     {
         string package = Package("acme.demo", Manifest("acme.demo"));
         File.WriteAllText(Path.Combine(package, "shaders", "flat.wgsl"), Flat);
-        File.WriteAllText(Path.Combine(package, "assets", "materials", "red.mat"), """{ "abyssMaterial": 2, "shader": "acme.demo://shaders/flat.wgsl" }""");
-        File.WriteAllText(Path.Combine(package, "assets", "materials", "blue.mat"), """{ "abyssMaterial": 2 }""");
+        File.WriteAllText(Path.Combine(package, "assets", "materials", "red.mat"), """{ "abyssMaterial": 1, "shader": "acme.demo://shaders/flat.wgsl" }""");
+        File.WriteAllText(Path.Combine(package, "assets", "materials", "blue.mat"), """{ "abyssMaterial": 1 }""");
 
         using World world = World.Create(new WorldSetup { Assets = new AssetSetup(Path.Combine(_root, "assets")) });
         Assert.Equal("acme.demo", Assert.Single(GamePackages.PutInto(world, _root)).Manifest.Id);
@@ -283,7 +283,7 @@ public sealed class PackageTests : IDisposable
         AssetGuid flat = AssetGuid.Parse("0f1e2d3c4b5a69788796a5b4c3d2e1f0");
         Directory.CreateDirectory(Path.Combine(package, "shaders", "moved"));
         File.WriteAllText(Path.Combine(package, "shaders", "moved", "flat.wgsl"), Flat);
-        File.WriteAllText(Path.Combine(package, "assets", "materials", "moved.mat"), $$"""{ "abyssMaterial": 2, "shader": "acme.demo://shaders/gone.wgsl", "ids": { "shader": "{{flat}}" } }""");
+        File.WriteAllText(Path.Combine(package, "assets", "materials", "moved.mat"), $$"""{ "abyssMaterial": 1, "shader": "acme.demo://shaders/gone.wgsl", "ids": { "shader": "{{flat}}" } }""");
         world.UseAssetIndex([], [("acme.demo://moved/flat.wgsl", flat)]);
         MaterialId moved = world.LoadMaterial("acme.demo://materials/moved.mat");
         Assert.Equal(world.LoadShader("acme.demo://moved/flat.wgsl"), world.ShaderOf(moved));

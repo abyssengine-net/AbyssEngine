@@ -5,7 +5,7 @@
 //!
 //! ```json
 //! {
-//!   "abyssClip": 3,
+//!   "abyssClip": 1,
 //!   "samples": 12,
 //!   "loop": true,
 //!   "frames": [
@@ -86,7 +86,7 @@ pub const EXTENSION: &str = "anim";
 pub const KEY: &str = "abyssClip";
 
 /// The version of a clip file this build writes and reads; a file of any other is refused.
-pub const VERSION: u64 = 3;
+pub const VERSION: u64 = 1;
 
 /// How many samples a second a clip has where its file says none: twelve, as slices dragged
 /// together are played.
@@ -98,10 +98,8 @@ pub const MOST_SAMPLES: f32 = 1000.0;
 /// What a clip file's pack entry starts with.
 const MAGIC: &[u8; 8] = b"ABYCLIP\0";
 
-/// The version of a clip file's pack entry this build writes and reads: 2 gave each curve the path
-/// of what it writes on and the unit of a length, as the clip's layout did, 3 each key how the
-/// curve goes on from it, 4 the orientations after the frames, 5 each key the slopes it comes in and goes out at.
-const PACKED_VERSION: u32 = 5;
+/// The version of a clip file's pack entry this build writes and reads; an entry of any other is refused.
+const PACKED_VERSION: u32 = 1;
 
 /// One frame of a clip: the image a sprite shows from a time on, and the slice of it.
 #[derive(Debug, Clone, PartialEq)]

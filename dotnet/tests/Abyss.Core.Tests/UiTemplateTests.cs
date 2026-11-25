@@ -14,7 +14,7 @@ public sealed class UiTemplateTests : IDisposable
 
     private const string LayoutText = """
         {
-          "abyssScene": 14,
+          "abyssScene": 1,
           "ui": { "class": "Inventory" },
           "assets": [],
           "entities": [
@@ -27,7 +27,7 @@ public sealed class UiTemplateTests : IDisposable
 
     private const string TemplateText = """
         {
-          "abyssScene": 14,
+          "abyssScene": 1,
           "ui": { "class": "Card" },
           "assets": [],
           "entities": [
@@ -46,7 +46,7 @@ public sealed class UiTemplateTests : IDisposable
     /// <summary>A shelf placing two cards, each named otherwise, and a tag whose document has no class, as the editor writes them.</summary>
     private const string ShelfText = $$"""
         {
-          "abyssScene": 14,
+          "abyssScene": 1,
           "ui": { "class": "Shelf" },
           "assets": [
             { "name": "card", "kind": "prefab", "path": "ui/card.ui", "guid": "{{CardGuid}}" },
@@ -63,7 +63,7 @@ public sealed class UiTemplateTests : IDisposable
 
     private const string TagText = """
         {
-          "abyssScene": 14,
+          "abyssScene": 1,
           "assets": [],
           "entities": [
             { "id": 41, "name": "Tag", "components": { "Node": {}, "Button": {} } },
@@ -80,10 +80,10 @@ public sealed class UiTemplateTests : IDisposable
         Directory.CreateDirectory(Path.Combine(_root, "ui"));
         File.WriteAllText(Path.Combine(_root, "ui", "inventory.ui"), LayoutText);
         File.WriteAllText(Path.Combine(_root, "ui", "card.ui"), TemplateText);
-        File.WriteAllText(Path.Combine(_root, "ui", "card.ui.abyss"), $$"""{ "version": 3, "guid": "{{CardGuid}}" }""");
+        File.WriteAllText(Path.Combine(_root, "ui", "card.ui.abyss"), $$"""{ "version": 1, "guid": "{{CardGuid}}" }""");
         File.WriteAllText(Path.Combine(_root, "ui", "shelf.ui"), ShelfText);
         File.WriteAllText(Path.Combine(_root, "ui", "tag.ui"), TagText);
-        File.WriteAllText(Path.Combine(_root, "ui", "tag.ui.abyss"), $$"""{ "version": 3, "guid": "{{TagGuid}}" }""");
+        File.WriteAllText(Path.Combine(_root, "ui", "tag.ui.abyss"), $$"""{ "version": 1, "guid": "{{TagGuid}}" }""");
     }
 
     public void Dispose()
@@ -138,7 +138,7 @@ public sealed class UiTemplateTests : IDisposable
         AssetGuid id = world.SceneLoader.Database!.IdOf(document);
         SceneDocument scene = SceneJson.Parse($$"""
             {
-              "abyssScene": 14,
+              "abyssScene": 1,
               "entities": [
                 { "id": 1, "name": "Main Camera", "components": { "UiDocument": { "document": { "ui": "{{document}}", "guid": "{{id}}" } } } }
               ]
@@ -337,7 +337,7 @@ public sealed class UiTemplateTests : IDisposable
         world.Ui.Register<Card>(templateId, static () => new Card());
         SceneFile.Apply(world, SceneJson.Parse($$"""
             {
-              "abyssScene": 14,
+              "abyssScene": 1,
               "entities": [
                 { "id": 1, "name": "Main Camera", "components": { "UiDocument": { "document": { "ui": "{{Layout}}", "guid": "{{layoutId}}" } } } }
               ]

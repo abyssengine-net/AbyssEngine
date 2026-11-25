@@ -20,7 +20,7 @@ namespace Abyss.Core;
 /// </para>
 /// <code>
 /// {
-///   "abyssController": 3,
+///   "abyssController": 1,
 ///   "layers": [
 ///     {
 ///       "name": "Base",
@@ -51,8 +51,7 @@ public static class ControllerFiles
     public const string Extension = ".controller";
 
     /// <summary>The version of a controller file this build writes; it reads this and every one before it.</summary>
-    /// <remarks>Version 1 had no blend spaces, and version 2 no layer's weight, blending or mask.</remarks>
-    public const int Version = 3;
+    public const int Version = 1;
 
     /// <summary>The key that says a file is a controller file, and which version.</summary>
     public const string Key = "abyssController";

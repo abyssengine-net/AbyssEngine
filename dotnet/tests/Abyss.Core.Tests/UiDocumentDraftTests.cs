@@ -12,7 +12,7 @@ public sealed class UiDocumentDraftTests : IDisposable
 {
     private const string Menu = """
         {
-          "abyssScene": 14,
+          "abyssScene": 1,
           "ui": { "class": "Settings" },
           "assets": [],
           "entities": [
@@ -109,7 +109,7 @@ public sealed class UiDocumentDraftTests : IDisposable
         Assert.All(kinds, kind => Assert.True(kind.HasFlag(EntityKind.Draft)));
 
         SceneDocument more = SceneJson.Parse("""
-            { "abyssScene": 14, "assets": [], "entities": [ { "id": 9, "name": "More", "components": { "Node": {} } } ] }
+            { "abyssScene": 1, "assets": [], "entities": [ { "id": 9, "name": "More", "components": { "Node": {} } } ] }
             """);
         SceneFile.Apply(world, more, scene, AssetDatabase.Empty, PrefabSource.None);
         Assert.Equal(8, KindsIn(world, scene).Count(kind => kind.HasFlag(EntityKind.Draft)));
@@ -149,13 +149,13 @@ public sealed class UiDocumentDraftTests : IDisposable
         using World world = Editor();
         const string cardGuid = "0a1b2c3d4e5f40718293a4b5c6d7e8f9";
         const string badgeGuid = "f9e8d7c6b5a440393827160504030201";
-        Written("badge.ui", """{ "abyssScene": 14, "entities": [ { "id": 31, "name": "Badge", "components": { "Text": "New" } } ] }""");
-        Written("badge.ui.abyss", $$"""{ "version": 3, "guid": "{{badgeGuid}}" }""");
+        Written("badge.ui", """{ "abyssScene": 1, "entities": [ { "id": 31, "name": "Badge", "components": { "Text": "New" } } ] }""");
+        Written("badge.ui.abyss", $$"""{ "version": 1, "guid": "{{badgeGuid}}" }""");
         string card = Written("card.ui", Card("card"));
-        Written("card.ui.abyss", $$"""{ "version": 3, "guid": "{{cardGuid}}" }""");
+        Written("card.ui.abyss", $$"""{ "version": 1, "guid": "{{cardGuid}}" }""");
         string path = Written("shelf.ui", $$"""
             {
-              "abyssScene": 14,
+              "abyssScene": 1,
               "assets": [ { "name": "card", "kind": "prefab", "path": "ui/card.ui", "guid": "{{cardGuid}}" } ],
               "entities": [
                 { "id": 1, "name": "Shelf", "components": { "Node": {} } },
@@ -198,7 +198,7 @@ public sealed class UiDocumentDraftTests : IDisposable
 
         static string Card(string classes) => $$"""
             {
-              "abyssScene": 14,
+              "abyssScene": 1,
               "ui": { "class": "Card" },
               "assets": [ { "name": "badge", "kind": "prefab", "path": "ui/badge.ui", "guid": "{{badgeGuid}}" } ],
               "entities": [

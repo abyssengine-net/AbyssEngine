@@ -71,7 +71,7 @@ public sealed partial class PanelsTests
     public void TheQuestionAfterCreateUsesTheLocalizedAssetThere()
     {
         using var folder = new Folders("flag.png");
-        File.WriteAllText(Path.Combine(folder.Root, "flag.mat"), """{ "abyssMaterial": 2, "textures": { "base_color": "flag.png" } }""");
+        File.WriteAllText(Path.Combine(folder.Root, "flag.mat"), """{ "abyssMaterial": 1, "textures": { "base_color": "flag.png" } }""");
         using World world = Painting();
         using GuiRuntime gui = Start(world);
         (EditorViewModel editor, Panels panels) = Localizing(gui, folder, world);
@@ -96,7 +96,7 @@ public sealed partial class PanelsTests
         editor.Show();
         Settle(gui, panels);
         Assert.Null(editor.LocalizedAsked);
-        Assert.Equal("""{ "abyssMaterial": 2, "textures": { "base_color": "flag1.localized" } }""", File.ReadAllText(Path.Combine(folder.Root, "flag.mat")));
+        Assert.Equal("""{ "abyssMaterial": 1, "textures": { "base_color": "flag1.localized" } }""", File.ReadAllText(Path.Combine(folder.Root, "flag.mat")));
         Assert.Equal("Undo use flag1.localized", editor.History.UndoName);
     }
 

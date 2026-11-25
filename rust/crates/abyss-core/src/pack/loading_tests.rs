@@ -68,7 +68,7 @@ fn packed(root: &Path) -> PathBuf {
     std::fs::write(
         assets.join("materials/red.mat"),
         json!({
-            "abyssMaterial": 2,
+            "abyssMaterial": 1,
             "textures": { "base_color": "textures/stone.png" },
             "values": { "base_color": [0.8, 0.1, 0.1, 1], "metallic": 0.25 },
         })

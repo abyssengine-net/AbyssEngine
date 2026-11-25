@@ -97,7 +97,7 @@ public sealed class HierarchyInterfaceTests : IDisposable
         AssetGuid id = world.SceneLoader.Database.IdOf("ui/menu.ui");
         SceneFile.Apply(world, SceneJson.Parse($$"""
             {
-              "abyssScene": 14,
+              "abyssScene": 1,
               "entities": [
                 { "id": 1, "name": "Main Camera", "components": { "UiDocument": { "document": { "ui": "ui/menu.ui", "guid": "{{id}}" } } } }
               ]

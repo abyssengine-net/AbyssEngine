@@ -1,5 +1,5 @@
 {
-  "version": 3,
+  "version": 1,
   "guid": "c422fb0101874d5c972be8027ce5a717",
   "import": {
     "wrap": "clamp",

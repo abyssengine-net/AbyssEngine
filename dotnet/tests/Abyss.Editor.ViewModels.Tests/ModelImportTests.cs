@@ -976,7 +976,7 @@ public sealed class ModelImportTests : IDisposable
         using (JsonDocument stone = JsonDocument.Parse(File.ReadAllText(Path.Combine(Assets, "models", "materials", "Stone.mat"))))
         {
             JsonElement root = stone.RootElement;
-            Assert.Equal(("standard", 2), (root.GetProperty("shader").GetString(), root.GetProperty("abyssMaterial").GetInt32()));
+            Assert.Equal(("standard", 1), (root.GetProperty("shader").GetString(), root.GetProperty("abyssMaterial").GetInt32()));
             float[] color = [.. root.GetProperty("values").GetProperty("base_color").EnumerateArray().Select(value => value.GetSingle())];
             Assert.Equal([0.82f, 0.8f, 0.76f, 1f], color);
             Assert.Equal(0.75f, root.GetProperty("values").GetProperty("perceptual_roughness").GetSingle(), 5);

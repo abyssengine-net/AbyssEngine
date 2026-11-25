@@ -13,7 +13,7 @@ public sealed class PackageChangesTests : IDisposable
     {
         Write("made/package.json", """{ "abyssPackage": 1, "id": "acme.rocks", "version": "1.0.0" }""");
         Write("made/assets/models/rock.glb", "rock");
-        Write("made/assets/models/rock.glb.abyss", "{ \"version\": 3 }");
+        Write("made/assets/models/rock.glb.abyss", "{ \"version\": 1 }");
         Write("made/shaders/noise.wgsl", "fn noise() {}");
         Write("made/scripts/Rock.cs", "namespace Acme.Rocks;");
         Registry.Export(Path.Combine(_root, "made"), "1.0.0");

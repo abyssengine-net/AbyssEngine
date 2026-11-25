@@ -339,7 +339,7 @@ public sealed partial class PanelsTests
     {
         const string titled = """
             {
-              "abyssScene": 14,
+              "abyssScene": 1,
               "ui": { "class": "Menu" },
               "assets": [],
               "entities": [

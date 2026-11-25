@@ -78,7 +78,7 @@ public static class UiDocumentFiles
         string Json(string value) => "\"" + System.Text.Json.JsonEncodedText.Encode(value, System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping) + "\"";
         string text = $$"""
             {
-              "abyssScene": 14,
+              "abyssScene": 1,
               "ui": { "class": {{Json(ClassFor(path))}} },
               "assets": [],
               "entities": [
@@ -156,7 +156,7 @@ public static class UiDocumentFiles
         string Json(string value) => "\"" + System.Text.Json.JsonEncodedText.Encode(value, System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping) + "\"";
         string text = $$"""
             {
-              "abyssScene": 14,
+              "abyssScene": 1,
               "ui": { "class": {{Json(ClassFor(path))}} },
               "assets": [],
               "entities": [
@@ -404,12 +404,8 @@ public static class UiDocumentFiles
         }
         else
         {
-            // Its one field written as its value, so the document is at the version that writes it so.
+            // Its one field written as its value, as SceneJson writes a component of one unnamed field.
             components["UiClasses"] = tidy;
-            if (document["abyssScene"] is JsonValue version && version.TryGetValue(out int at) && at < SceneDocument.CurrentVersion)
-            {
-                document["abyssScene"] = SceneDocument.CurrentVersion;
-            }
         }
 
         return document.ToJsonString(Written) + "\n";

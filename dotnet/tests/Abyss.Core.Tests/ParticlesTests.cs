@@ -46,7 +46,7 @@ public sealed class ParticlesTests : IDisposable
         _worlds.Add(world);
         SceneLoad loaded = SceneFile.Apply(world, SceneJson.Parse("""
             {
-              "abyssScene": 14,
+              "abyssScene": 1,
               "assets": [],
               "entities": [
                 { "name": "Fountain", "transform": {}, "components": { "ParticleEmitter": { "play_on_awake": false, "rate_over_time": { "Constant": 200.0 } } } }
@@ -85,7 +85,7 @@ public sealed class ParticlesTests : IDisposable
         world.GameMode = GameMode.Editing;
         SceneLoad loaded = SceneFile.Apply(world, SceneJson.Parse("""
             {
-              "abyssScene": 14,
+              "abyssScene": 1,
               "assets": [],
               "entities": [
                 { "name": "Effect", "transform": {} },
@@ -190,7 +190,7 @@ public sealed class ParticlesTests : IDisposable
                   "lifetime_loss": { "Constant": 1.0 }, "min_kill_speed": 0.0, "max_kill_speed": 10000.0, "radius_scale": 1.0 } } } }
             """;
         SceneLoad loaded = SceneFile.Apply(world, SceneJson.Parse(
-            $$"""{ "abyssScene": 14, "assets": [], "entities": [ {{Emitter("Met", "tests.floor", 0f)}}, {{Emitter("Missing", "acme.physics", 3f)}} ] }"""),
+            $$"""{ "abyssScene": 1, "assets": [], "entities": [ {{Emitter("Met", "tests.floor", 0f)}}, {{Emitter("Missing", "acme.physics", 3f)}} ] }"""),
             world.CreateScene(), AssetDatabase.Empty, PrefabSource.None);
         Frames(world, 60);
 
@@ -248,7 +248,7 @@ public sealed class ParticlesTests : IDisposable
         _worlds.Add(world);
         SceneLoad loaded = SceneFile.Apply(world, SceneJson.Parse("""
             {
-              "abyssScene": 14,
+              "abyssScene": 1,
               "assets": [],
               "entities": [
                 { "name": "Fountain", "transform": { "translation.y": 2.0 }, "components": { "ParticleEmitter": {
@@ -290,7 +290,7 @@ public sealed class ParticlesTests : IDisposable
             $$"""{ "trigger": "{{trigger}}", "probability": 1.0, "inherit_color": false, "inherit_size": false, "inherit_rotation": false, "inherit_lifetime": false, "inherit_velocity": 0.0 }""";
         SceneLoad loaded = SceneFile.Apply(world, SceneJson.Parse($$"""
             {
-              "abyssScene": 14,
+              "abyssScene": 1,
               "assets": [],
               "entities": [
                 { "name": "Rocket", "transform": {}, "components": { "ParticleEmitter": {} } },

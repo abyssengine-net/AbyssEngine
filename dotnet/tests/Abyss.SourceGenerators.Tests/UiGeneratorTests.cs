@@ -19,7 +19,7 @@ public sealed class UiGeneratorTests
 
     private const string Menu = """
         {
-          "abyssScene": 14,
+          "abyssScene": 1,
           "ui": { "class": "MainMenu" },
           "entities": [
             { "id": 17, "name": "Screen", "components": { "Node": {} } },
@@ -37,7 +37,7 @@ public sealed class UiGeneratorTests
         }
         """;
 
-    private const string MenuSidecar = $$"""{ "version": 3, "guid": "{{MenuGuid}}" }""";
+    private const string MenuSidecar = $$"""{ "version": 1, "guid": "{{MenuGuid}}" }""";
 
     private const string Code = """
         namespace Space.Game;
@@ -150,7 +150,7 @@ public sealed class UiGeneratorTests
     {
         const string bar = """
             {
-              "abyssScene": 14,
+              "abyssScene": 1,
               "ui": { "class": "MainMenu" },
               "entities": [
                 { "id": 17, "name": "Screen", "components": { "Node": {} } },
@@ -188,7 +188,7 @@ public sealed class UiGeneratorTests
     {
         const string settings = """
             {
-              "abyssScene": 14,
+              "abyssScene": 1,
               "ui": { "class": "Settings" },
               "entities": [
                 { "id": 1, "name": "Screen", "components": { "Node": {} } },
@@ -247,7 +247,7 @@ public sealed class UiGeneratorTests
         const string path = @"C:\Game\assets\ui\settings.ui";
         (Compilation output, string generated, IReadOnlyList<Diagnostic> diagnostics) = Run(
             code,
-            [(path, settings), (path + ".abyss", $$"""{ "version": 3, "guid": "{{MenuGuid}}" }""")]);
+            [(path, settings), (path + ".abyss", $$"""{ "version": 1, "guid": "{{MenuGuid}}" }""")]);
 
         Assert.Empty(diagnostics);
         string[] handlers = [.. Lines(generated).Where(line => line.StartsWith("partial void On", StringComparison.Ordinal))];
@@ -294,7 +294,7 @@ public sealed class UiGeneratorTests
     {
         const string levels = """
             {
-              "abyssScene": 14,
+              "abyssScene": 1,
               "ui": { "class": "Levels" },
               "assets": [
                 { "name": "level-button", "kind": "prefab", "path": "ui/moved since.ui", "guid": "5E771A6B-0C3F-4D8E-9A2B-7C41D6F0E913" },
@@ -309,8 +309,8 @@ public sealed class UiGeneratorTests
               ]
             }
             """;
-        const string button = """{ "abyssScene": 14, "ui": { "class": "LevelButton" }, "entities": [{ "id": 7, "name": "Level", "components": { "Button": {} } }] }""";
-        const string badge = """{ "abyssScene": 14, "entities": [{ "id": 8, "name": "Badge", "components": { "Node": {} } }] }""";
+        const string button = """{ "abyssScene": 1, "ui": { "class": "LevelButton" }, "entities": [{ "id": 7, "name": "Level", "components": { "Button": {} } }] }""";
+        const string badge = """{ "abyssScene": 1, "entities": [{ "id": 8, "name": "Badge", "components": { "Node": {} } }] }""";
         const string code = """
             namespace Space.Game;
 
@@ -337,11 +337,11 @@ public sealed class UiGeneratorTests
             code,
             [
                 (@"C:\Game\assets\ui\levels.ui", levels),
-                (@"C:\Game\assets\ui\levels.ui.abyss", $$"""{ "version": 3, "guid": "{{MenuGuid}}" }"""),
+                (@"C:\Game\assets\ui\levels.ui.abyss", $$"""{ "version": 1, "guid": "{{MenuGuid}}" }"""),
                 (@"C:\Game\assets\ui\level-button.ui", button),
-                (@"C:\Game\assets\ui\level-button.ui.abyss", """{ "version": 3, "guid": "5e771a6b0c3f4d8e9a2b7c41d6f0e913" }"""),
+                (@"C:\Game\assets\ui\level-button.ui.abyss", """{ "version": 1, "guid": "5e771a6b0c3f4d8e9a2b7c41d6f0e913" }"""),
                 (@"C:\Game\assets\ui\parts\badge.ui", badge),
-                (@"C:\Game\assets\ui\parts\badge.ui.abyss", """{ "version": 3, "guid": "00000000000000000000000000000002" }"""),
+                (@"C:\Game\assets\ui\parts\badge.ui.abyss", """{ "version": 1, "guid": "00000000000000000000000000000002" }"""),
             ]);
 
         Assert.Empty(diagnostics);
@@ -385,14 +385,14 @@ public sealed class UiGeneratorTests
     [Fact]
     public void WhatADocumentCannotBeIsSaid()
     {
-        const string Unnamed = """{ "abyssScene": 14, "entities": [{ "id": 5, "name": "Health", "components": { "Text": {} } }] }""";
+        const string Unnamed = """{ "abyssScene": 1, "entities": [{ "id": 5, "name": "Health", "components": { "Text": {} } }] }""";
         (Compilation output, string generated, IReadOnlyList<Diagnostic> diagnostics) = Run(
             "namespace Space.Game; internal static class Program { private static int Main(string[] args) => AbyssGame.Run(args); }",
             [
                 (@"C:\Game\assets\ui\hud.ui", Unnamed),
                 (@"C:\Game\assets\ui\hud.ui.abyss", """{ "guid": "00000000000000000000000000000001" }"""),
                 (@"C:\Game\assets\ui\broken.ui", "{ \"entities\": "),
-                (@"C:\Game\assets\ui\empty.ui", """{ "abyssScene": 14, "entities": [] }"""),
+                (@"C:\Game\assets\ui\empty.ui", """{ "abyssScene": 1, "entities": [] }"""),
                 (@"C:\Game\assets\ui\other menu.ui", Menu),
                 (MenuPath, Menu),
                 (MenuPath + ".abyss", MenuSidecar),
@@ -426,7 +426,7 @@ public sealed class UiGeneratorTests
     public void TwoElementsWithOneIdAreSaid()
     {
         const string Twice = """
-            { "abyssScene": 14, "entities": [
+            { "abyssScene": 1, "entities": [
               { "id": 5, "name": "Hud" },
               { "id": 6, "name": "Fade", "parent": 0 },
               { "id": 6, "name": "Boss", "parent": 0 },

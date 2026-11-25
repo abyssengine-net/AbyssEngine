@@ -22,7 +22,7 @@ public sealed class PrefabModeTests : IDisposable
         Directory.CreateDirectory(Path.Combine(_root, "scripts"));
         Write("lamp.prefab", "11111111111111111111111111111111", """
             {
-              "abyssScene": 14,
+              "abyssScene": 1,
               "assets": [],
               "entities": [
                 { "id": 1, "name": "Lamp", "transform": {} },
@@ -32,7 +32,7 @@ public sealed class PrefabModeTests : IDisposable
             """);
         Write("post.prefab", "22222222222222222222222222222222", """
             {
-              "abyssScene": 14,
+              "abyssScene": 1,
               "assets": [ { "name": "lamp", "kind": "prefab", "path": "prefabs/lamp.prefab", "guid": "11111111111111111111111111111111" } ],
               "entities": [
                 { "id": 11, "name": "Post", "transform": {} },
@@ -42,7 +42,7 @@ public sealed class PrefabModeTests : IDisposable
             """);
         Write("crate.prefab", "33333333333333333333333333333333", """
             {
-              "abyssScene": 14,
+              "abyssScene": 1,
               "assets": [],
               "entities": [ { "id": 21, "name": "Crate", "transform": {} } ]
             }
@@ -193,7 +193,7 @@ public sealed class PrefabModeTests : IDisposable
         Quaternion turned = Quaternion.CreateFromAxisAngle(Vector3.UnitY, 0.5f);
         SceneFile.Apply(world, SceneJson.Parse($$"""
             {
-              "abyssScene": 14,
+              "abyssScene": 1,
               "assets": [],
               "entities": [
                 { "id": 5, "name": "Chest", "transform": {
@@ -270,7 +270,7 @@ public sealed class PrefabModeTests : IDisposable
         SceneId scene = world.CreateScene();
         SceneFile.Apply(world, SceneJson.Parse("""
             {
-              "abyssScene": 14,
+              "abyssScene": 1,
               "assets": [],
               "entities": [
                 { "id": 5, "name": "Chest", "transform": { "translation.x": 1 } },
@@ -333,7 +333,7 @@ public sealed class PrefabModeTests : IDisposable
         SceneId scene = world.CreateScene();
         SceneFile.Apply(world, SceneJson.Parse("""
             {
-              "abyssScene": 14,
+              "abyssScene": 1,
               "assets": [],
               "entities": [
                 { "id": 4, "name": "Gone", "transform": {} },
@@ -382,7 +382,7 @@ public sealed class PrefabModeTests : IDisposable
         SceneId scene = world.CreateScene();
         SceneFile.Apply(world, SceneJson.Parse("""
             {
-              "abyssScene": 14,
+              "abyssScene": 1,
               "assets": [ { "name": "post", "kind": "prefab", "path": "prefabs/post.prefab", "guid": "22222222222222222222222222222222" } ],
               "entities": [
                 { "id": 1, "name": "Post", "prefab": "post" },
@@ -421,7 +421,7 @@ public sealed class PrefabModeTests : IDisposable
         SceneId scene = world.CreateScene();
         SceneFile.Apply(world, SceneJson.Parse("""
             {
-              "abyssScene": 14,
+              "abyssScene": 1,
               "assets": [ { "name": "post", "kind": "prefab", "path": "prefabs/post.prefab", "guid": "22222222222222222222222222222222" } ],
               "entities": [
                 { "id": 1, "name": "Post", "prefab": "post" },
@@ -532,7 +532,7 @@ public sealed class PrefabModeTests : IDisposable
         AssetDatabase database = AssetDatabase.Open(_root);
         SceneFile.Apply(world, SceneJson.Parse("""
             {
-              "abyssScene": 14,
+              "abyssScene": 1,
               "assets": [ { "name": "post", "kind": "prefab", "path": "prefabs/post.prefab", "guid": "22222222222222222222222222222222" } ],
               "entities": [ { "id": 1, "name": "Post", "prefab": "post", "components": { "Glow": { "Strength": 2 } } } ]
             }
@@ -576,7 +576,7 @@ public sealed class PrefabModeTests : IDisposable
     {
         Write("beacon.prefab", "44444444444444444444444444444444", """
             {
-              "abyssScene": 14,
+              "abyssScene": 1,
               "assets": [],
               "entities": [
                 { "id": 31, "name": "Beacon", "transform": {}, "components": { "Glow": { "Strength": 3 } } },
@@ -590,7 +590,7 @@ public sealed class PrefabModeTests : IDisposable
         AssetDatabase database = AssetDatabase.Open(_root);
         SceneFile.Apply(world, SceneJson.Parse("""
             {
-              "abyssScene": 14,
+              "abyssScene": 1,
               "assets": [ { "name": "beacon", "kind": "prefab", "path": "prefabs/beacon.prefab", "guid": "44444444444444444444444444444444" } ],
               "entities": [ { "id": 1, "name": "Beacon", "prefab": "beacon" } ]
             }
@@ -650,7 +650,7 @@ public sealed class PrefabModeTests : IDisposable
         SceneId scene = world.CreateScene();
         SceneFile.Apply(world, SceneJson.Parse("""
             {
-              "abyssScene": 14,
+              "abyssScene": 1,
               "assets": [ { "name": "post", "kind": "prefab", "path": "prefabs/post.prefab", "guid": "22222222222222222222222222222222" } ],
               "entities": [ { "id": 1, "name": "Post", "prefab": "post", "transform": { "translation.x": 3 } } ]
             }
@@ -744,7 +744,7 @@ public sealed class PrefabModeTests : IDisposable
         SceneId scene = world.CreateScene();
         SceneFile.Apply(world, SceneJson.Parse("""
             {
-              "abyssScene": 14,
+              "abyssScene": 1,
               "assets": [ { "name": "post", "kind": "prefab", "path": "prefabs/post.prefab", "guid": "22222222222222222222222222222222" } ],
               "entities": [ { "id": 1, "name": "Post", "prefab": "post" } ]
             }
@@ -869,7 +869,7 @@ public sealed class PrefabModeTests : IDisposable
         SceneId scene = world.CreateScene();
         SceneFile.Apply(world, SceneJson.Parse("""
             {
-              "abyssScene": 14,
+              "abyssScene": 1,
               "assets": [ { "name": "post", "kind": "prefab", "path": "prefabs/post.prefab", "guid": "22222222222222222222222222222222" } ],
               "entities": [
                 { "id": 1, "name": "Post", "prefab": "post" },
@@ -952,7 +952,7 @@ public sealed class PrefabModeTests : IDisposable
     private void Write(string name, string guid, string text)
     {
         File.WriteAllText(Path.Combine(_root, "prefabs", name), text);
-        File.WriteAllText(Path.Combine(_root, "prefabs", name + ".abyss"), $$"""{ "version": 3, "guid": "{{guid}}" }""");
+        File.WriteAllText(Path.Combine(_root, "prefabs", name + ".abyss"), $$"""{ "version": 1, "guid": "{{guid}}" }""");
     }
 
     private static void Show(EditorViewModel editor)

@@ -30,7 +30,7 @@ public sealed class AddressableSettings
     public const string PathName = BuildSettings.FolderName + "/" + FileName;
 
     /// <summary>The version this build writes and reads; a file of any other is refused.</summary>
-    public const int CurrentVersion = 2;
+    public const int CurrentVersion = 1;
 
     /// <summary>The groups besides <see cref="AssetAddress.DefaultGroup"/>, in their order, each once.</summary>
     public List<string> Groups { get; } = [];

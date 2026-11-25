@@ -5,7 +5,7 @@
 //!
 //! ```json
 //! {
-//!   "abyssController": 3,
+//!   "abyssController": 1,
 //!   "layers": [
 //!     {
 //!       "name": "Base",
@@ -97,7 +97,7 @@ use crate::error::{AbyssError, AbyssResult};
 pub const EXTENSION: &str = "controller";
 
 /// The version of the file this build writes and reads; a file of any other is refused.
-pub const VERSION: u64 = 3;
+pub const VERSION: u64 = 1;
 
 /// The key that says a file is a controller file, and which version.
 pub const KEY: &str = "abyssController";
@@ -115,7 +115,7 @@ pub const MOST_STATES: usize = 1024;
 
 /// The first bytes of a controller in a pack, and the version of what follows them.
 const MAGIC: &[u8; 8] = b"ABYCTL\0\0";
-const PACKED_VERSION: u32 = 3;
+const PACKED_VERSION: u32 = 1;
 
 /// How a fade goes from one state to the next.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]

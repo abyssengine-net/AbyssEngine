@@ -260,7 +260,7 @@ public sealed class ModelClipTests : IDisposable
         File.Copy(Path.Combine(AppContext.BaseDirectory, "assets", "models", "pyramid.gltf"), Path.Combine(Assets, "models", "pyramid.gltf"));
         File.WriteAllText(Path.Combine(Assets, "scenes", "yard.scene"), """
             {
-              "abyssScene": 14,
+              "abyssScene": 1,
               "assets": [
                 { "name": "door", "kind": "prefab", "path": "models/door.gltf" },
                 { "name": "pyramid", "kind": "prefab", "path": "models/pyramid.gltf" }
@@ -354,7 +354,7 @@ public sealed class ModelClipTests : IDisposable
         Directory.CreateDirectory(Path.Combine(Assets, "animators"));
         string controller = Path.Combine(Assets, "animators", "door.controller");
         File.WriteAllText(controller, $$$"""
-            {"abyssController": 3, "layers": [{"name": "Base", "states": [
+            {"abyssController": 1, "layers": [{"name": "Base", "states": [
               {"name": "Opening", "clip": "models/door.gltf#Open", "model": "{{{door}}}"},
               {"name": "Lamp", "clip": "models/lamp.gltf#Open", "model": "{{{other}}}"},
               {"name": "Both", "blend": {"along": "Door.Pace", "points": [{"clip": "models/door.gltf#Open", "model": "{{{door}}}", "at": 1}]}}

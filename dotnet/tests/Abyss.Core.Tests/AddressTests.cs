@@ -378,7 +378,7 @@ public sealed class AddressTests : IDisposable
         void Say(string file, string json)
         {
             string guid = database.IdOf(file).ToString();
-            File.WriteAllText(AssetDatabase.SidecarFor(Path.Combine(_root, file)), $$"""{ "version": 3, "guid": "{{guid}}", {{json}} }""");
+            File.WriteAllText(AssetDatabase.SidecarFor(Path.Combine(_root, file)), $$"""{ "version": 1, "guid": "{{guid}}", {{json}} }""");
         }
 
         Say("a.prefab", "\"address\": \"a#b\"");
@@ -405,7 +405,7 @@ public sealed class AddressTests : IDisposable
     public void ANewIdentityKeepsTheAddress()
     {
         string file = Write("a.prefab");
-        File.WriteAllText(AssetDatabase.SidecarFor(file), """{ "version": 3, "address": "thing", "labels": ["one"] }""");
+        File.WriteAllText(AssetDatabase.SidecarFor(file), """{ "version": 1, "address": "thing", "labels": ["one"] }""");
 
         AssetDatabase database = AssetDatabase.Open(_root);
 

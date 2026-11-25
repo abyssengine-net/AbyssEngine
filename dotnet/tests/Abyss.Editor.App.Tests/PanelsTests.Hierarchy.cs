@@ -311,7 +311,7 @@ public sealed partial class PanelsTests
         using GuiRuntime gui = Start(world);
         SceneId scene = world.CreateScene();
         ulong crate = Assert.Single(SceneFile.Apply(world, SceneJson.Parse("""
-            { "abyssScene": 14, "assets": [], "entities": [ { "name": "Crate", "transform": { "translation.x": 2 } } ] }
+            { "abyssScene": 1, "assets": [], "entities": [ { "name": "Crate", "transform": { "translation.x": 2 } } ] }
             """), scene, AssetDatabase.Empty, PrefabSource.None).Entities);
         var editor = new EditorViewModel(new Immediately(world));
         var panels = new Panels(editor) { Overlay = new WorldOverlay(world) };

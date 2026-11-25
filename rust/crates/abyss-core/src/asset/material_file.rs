@@ -5,7 +5,7 @@
 //!
 //! ```json
 //! {
-//!   "abyssMaterial": 2,
+//!   "abyssMaterial": 1,
 //!   "ids": {
 //!     "base_color": "6d33cf113bfc4cd183855291b38be3c0"
 //!   },
@@ -52,7 +52,7 @@ pub const EXTENSION: &str = "mat";
 pub const STANDARD: &str = "standard";
 
 /// The version of the file this build writes and reads; a file of any other is refused.
-pub const VERSION: u64 = 2;
+pub const VERSION: u64 = 1;
 
 /// The key under `ids` the shader's identity is kept by.
 pub const SHADER_ID: &str = "shader";

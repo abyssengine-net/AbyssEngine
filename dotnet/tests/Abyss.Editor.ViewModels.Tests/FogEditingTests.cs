@@ -87,7 +87,7 @@ public sealed class FogEditingTests
         using World world = World.Create(new WorldSetup { Assets = new AssetSetup() });
         SceneLoad loaded = SceneFile.Apply(world, SceneJson.Parse("""
             {
-              "abyssScene": 14,
+              "abyssScene": 1,
               "assets": [],
               "entities": [ { "name": "Mist", "transform": {}, "components": { "FogVolume": { "density_factor": 0.4 } } } ]
             }

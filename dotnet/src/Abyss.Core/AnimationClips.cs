@@ -18,7 +18,7 @@ namespace Abyss.Core;
 /// </para>
 /// <code>
 /// {
-///   "abyssClip": 3,
+///   "abyssClip": 1,
 ///   "samples": 12,
 ///   "loop": true,
 ///   "frames": [
@@ -70,7 +70,7 @@ public static class AnimationClipFiles
     public const string Extension = ".anim";
 
     /// <summary>The version of a clip file this build writes, and the one it reads.</summary>
-    public const int Version = 3;
+    public const int Version = 1;
 
     /// <summary>The key that says a file is a clip file, and which version.</summary>
     public const string Key = "abyssClip";

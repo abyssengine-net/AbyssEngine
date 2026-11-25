@@ -20,7 +20,7 @@ public sealed class ProjectPackagesTests : IDisposable
         Make("scripts/Wobble.cs", "struct Wobble { }");
         Make("packages/acme.demo/package.json", """{ "abyssPackage": 1, "id": "acme.demo", "displayName": "Acme Demo", "version": "1.2.0" }""");
         Make("packages/acme.demo/assets/textures/moss.png", "moss");
-        Make("packages/acme.demo/assets/materials/rock.mat", """{ "abyssMaterial": 2 }""");
+        Make("packages/acme.demo/assets/materials/rock.mat", """{ "abyssMaterial": 1 }""");
         Make("packages/acme.demo/shaders/noise.wgsl", "// noise");
         Make("packages/acme.demo/scripts/Body.cs", "struct Body { }");
         Make("packages/not-one/readme.txt", "nothing");

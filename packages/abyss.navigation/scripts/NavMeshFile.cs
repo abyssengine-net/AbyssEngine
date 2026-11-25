@@ -25,7 +25,7 @@ public static class NavMeshFile
     public const string Extension = ".abynav";
 
     /// <summary>The version of the file this build writes and reads.</summary>
-    public const int CurrentVersion = 2;
+    public const int CurrentVersion = 1;
 
     private static ReadOnlySpan<byte> Magic => "ABYNAV"u8;
 

@@ -138,7 +138,6 @@ public sealed class AnimationTests : IDisposable
         SceneComponent animator = Assert.Single(door.Entities[0].Components, component => component.Name == ModelPrefab.Animator);
         Assert.Empty(animator.Fields);
         Assert.All(door.Entities.Skip(1), entity => Assert.DoesNotContain(entity.Components, component => component.Name == ModelPrefab.Animator));
-        Assert.True(ModelPrefab.Version >= 3, "made again since the animator was given it");
 
         string pyramid = Path.Combine(_root, "cache", "pyramid" + ModelImporter.Extension);
         File.Copy(Path.Combine(AppContext.BaseDirectory, "assets", "models", "pyramid.gltf"), Path.Combine(_root, "assets", "models", "pyramid.gltf"));

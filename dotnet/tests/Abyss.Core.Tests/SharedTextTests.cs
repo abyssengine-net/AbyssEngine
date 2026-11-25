@@ -301,7 +301,7 @@ public sealed partial class SharedTextTests : IDisposable
     public void APlainStringIsATextWhereTheFieldIsOne()
     {
         const string Scene = """
-            { "abyssScene": 14, "entities": [ { "id": 1, "name": "Gate", "visibility": "Hidden", "components": {
+            { "abyssScene": 1, "entities": [ { "id": 1, "name": "Gate", "visibility": "Hidden", "components": {
                 "TestNotice": { "Size": 2, "Caption": "Mind the gap" },
                 "TestLine": { "Count": 3, "[0].Said": "NaN", "[1].Said": "Infinity", "[2].Said": "-Infinity" },
                 "TestSign": { "Label": "Exit" } } } ] }
@@ -351,7 +351,7 @@ public sealed partial class SharedTextTests : IDisposable
     public void ARenamedTextFieldIsFoundByTheNameItHad(string component)
     {
         string scene = $$"""
-            { "abyssScene": 14, "entities": [ { "id": 1, "name": "Sign", "components": { "{{component}}": { "Words": "Hello" } } } ] }
+            { "abyssScene": 1, "entities": [ { "id": 1, "name": "Sign", "components": { "{{component}}": { "Words": "Hello" } } } ] }
             """;
 
         World world = Ready();
@@ -371,7 +371,7 @@ public sealed partial class SharedTextTests : IDisposable
     public void AComponentNoCodeDeclaresKeepsItsTexts()
     {
         const string Scene = """
-            { "abyssScene": 14, "entities": [ { "id": 1, "name": "Gate", "components": {
+            { "abyssScene": 1, "entities": [ { "id": 1, "name": "Gate", "components": {
                 "TestNotice": { "Size": 2, "Caption": "Mind the gap" },
                 "TestSign": { "Label": "Exit", "Count": 3 } } } ] }
             """;

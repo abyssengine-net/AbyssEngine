@@ -234,7 +234,7 @@ public sealed class ImportSettingsTests : IDisposable
         Assert.False(Sidecar("models/fox.glb").Contains("loop", StringComparison.Ordinal));
 
         Write("models/odd.glb");
-        File.WriteAllText(Path.Combine(_root, "models", "odd.glb" + AssetDatabase.Sidecar), """{ "version": 3, "guid": "0123456789abcdef0123456789abcdef", "import": { "importAnimation": "no", "loop": "Walk" } }""");
+        File.WriteAllText(Path.Combine(_root, "models", "odd.glb" + AssetDatabase.Sidecar), """{ "version": 1, "guid": "0123456789abcdef0123456789abcdef", "import": { "importAnimation": "no", "loop": "Walk" } }""");
         AssetDatabase odd = AssetDatabase.Open(_root);
         Assert.Equal(ClipSettings.Default, odd.ClipsOf("models/odd.glb"));
         Assert.Contains(odd.Notes, note => note.Contains("importAnimation", StringComparison.Ordinal));
@@ -312,7 +312,7 @@ public sealed class ImportSettingsTests : IDisposable
         Assert.False(Sidecar("models/battler.fbx").Contains("materials", StringComparison.Ordinal));
 
         Write("models/odd.fbx");
-        File.WriteAllText(Path.Combine(_root, "models", "odd.fbx" + AssetDatabase.Sidecar), """{ "version": 3, "guid": "0123456789abcdef0123456789abcdef", "import": { "materials": { "Body": "body.mat", "Wings": { "guid": "fedcba9876543210fedcba9876543210", "path": "wings.mat" } } } }""");
+        File.WriteAllText(Path.Combine(_root, "models", "odd.fbx" + AssetDatabase.Sidecar), """{ "version": 1, "guid": "0123456789abcdef0123456789abcdef", "import": { "materials": { "Body": "body.mat", "Wings": { "guid": "fedcba9876543210fedcba9876543210", "path": "wings.mat" } } } }""");
         AssetDatabase odd = AssetDatabase.Open(_root);
         Assert.Equal(["Wings"], odd.MaterialsOf("models/odd.fbx").Materials.Keys);
         Assert.Contains(odd.Notes, note => note.Contains("'Body'", StringComparison.Ordinal));
@@ -325,7 +325,7 @@ public sealed class ImportSettingsTests : IDisposable
         Write("models/pyramid.gltf");
         File.WriteAllText(
             Path.Combine(_root, "models", "pyramid.gltf.abyss"),
-            """{"version":3,"guid":"6d33cf113bfc4cd183855291b38be3c0","import":{"scale":-2,"smoothingAngle":200,"normals":"calculate"}}""");
+            """{"version":1,"guid":"6d33cf113bfc4cd183855291b38be3c0","import":{"scale":-2,"smoothingAngle":200,"normals":"calculate"}}""");
 
         AssetDatabase database = AssetDatabase.Open(_root);
         ImportSettings read = database.SettingsOf("models/pyramid.gltf");
@@ -467,7 +467,7 @@ public sealed class ImportSettingsTests : IDisposable
     public void ASidecarOfAnIdentityAloneSaysNothingAndIsLeftAlone()
     {
         Write("models/pyramid.gltf");
-        const string said = """{ "version": 3, "guid": "0123456789abcdef0123456789abcdef" }""";
+        const string said = """{ "version": 1, "guid": "0123456789abcdef0123456789abcdef" }""";
         Write("models/pyramid.gltf.abyss", said);
 
         AssetDatabase database = AssetDatabase.Open(_root);
@@ -495,7 +495,7 @@ public sealed class ImportSettingsTests : IDisposable
             "textures/checker.png.abyss",
             """
             {
-              "version": 3,
+              "version": 1,
               "guid": "0123456789abcdef0123456789abcdef",
               "import": { "filter": "anisotropic", "color": "linear" }
             }
@@ -719,9 +719,9 @@ public sealed class ImportSettingsTests : IDisposable
     public void ASidecarIsReadByWhatItsWordsMean()
     {
         Write("textures/a.png");
-        Write("textures/a.png.abyss", """{ "version": 3, "guid": "0123456789abcdef0123456789abcdef", "import": { "filter": "point" } }""");
+        Write("textures/a.png.abyss", """{ "version": 1, "guid": "0123456789abcdef0123456789abcdef", "import": { "filter": "point" } }""");
         Write("textures/b.png");
-        Write("textures/b.png.abyss", """{ "version": 3, "guid": "1123456789abcdef0123456789abcdef", "import": { "filter": "linear", "maxSize": 1000, "aniso": 40 } }""");
+        Write("textures/b.png.abyss", """{ "version": 1, "guid": "1123456789abcdef0123456789abcdef", "import": { "filter": "linear", "maxSize": 1000, "aniso": 40 } }""");
 
         AssetDatabase database = AssetDatabase.Open(_root);
 

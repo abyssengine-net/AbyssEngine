@@ -79,7 +79,7 @@ public sealed class AudioMixTests : IDisposable
     public void TheFileSaysOnlyWhatABusChanged()
     {
         string json = Orbit().ToJson();
-        Assert.Contains("\"abyssAudio\": 2", json, StringComparison.Ordinal);
+        Assert.Contains("\"abyssAudio\": 1", json, StringComparison.Ordinal);
         Assert.Contains("{\n      \"id\": 0,\n      \"name\": \"Master\"\n    }", json, StringComparison.Ordinal);
         Assert.Contains("\"volume\": -6", json, StringComparison.Ordinal);
         Assert.Single(json.Split("\"mute\"")[1..]);
@@ -92,23 +92,23 @@ public sealed class AudioMixTests : IDisposable
     [Theory]
     [InlineData("not json", "it is not a mix")]
     [InlineData("{\"buses\": []}", "\"abyssAudio\"")]
-    [InlineData("{\"abyssAudio\": 3, \"buses\": []}", "version 3, and this build reads version 2 alone")]
-    [InlineData("{\"abyssAudio\": 2, \"buses\": [{\"id\": 0, \"name\": \"Master\", \"effects\": [{\"cutoff\": 3}]}]}", "Master's effect 0 says no kind")]
-    [InlineData("{\"abyssAudio\": 2, \"buses\": [{\"id\": 0, \"name\": \"Master\", \"effects\": [{\"kind\": \"chorus\"}]}]}", "Master's effect 0: chorus is no kind of effect")]
-    [InlineData("{\"abyssAudio\": 2, \"buses\": [{\"id\": 0, \"name\": \"Master\", \"effects\": [{\"kind\": \"eq\"}, {\"kind\": \"reverb\", \"cutoff\": 3}]}]}", "Master's effect 1: Reverb has no cutoff")]
-    [InlineData("{\"abyssAudio\": 2, \"buses\": [{\"id\": 0, \"name\": \"Master\", \"effects\": [{\"kind\": \"reverb\", \"mix\": \"all\"}]}]}", "Master's effect 0: its mix is not one it can be")]
-    [InlineData("{\"abyssAudio\": 2, \"buses\": [{\"id\": 0, \"name\": \"Master\", \"effects\": [{\"kind\": \"reverb\", \"mix\": 1e300}]}]}", "Master's effect 0: its mix is not one it can be")]
-    [InlineData("{\"abyssAudio\": 2, \"buses\": [{\"id\": 0, \"name\": \"Master\", \"effects\": [{\"kind\": \"distortion\", \"clip\": \"gentle\"}]}]}", "Master's effect 0: its clip is not one it can be")]
-    [InlineData("{\"abyssAudio\": 2, \"buses\": [{\"id\": 0, \"name\": \"Master\", \"effects\": [{\"kind\": \"delay\", \"on\": 1}]}]}", "Master's effect 0: its on is no tick")]
-    [InlineData("{\"abyssAudio\": 2}", "it has no buses")]
-    [InlineData("{\"abyssAudio\": 2, \"buses\": []}", "its first bus is not Master")]
-    [InlineData("{\"abyssAudio\": 2, \"buses\": [{\"id\": 1, \"name\": \"Music\"}]}", "its first bus is not Master")]
-    [InlineData("{\"abyssAudio\": 2, \"buses\": [{\"id\": 0, \"name\": \"Master\"}, {\"id\": 0, \"name\": \"Music\"}]}", "two buses are 0")]
-    [InlineData("{\"abyssAudio\": 2, \"buses\": [{\"id\": 0, \"name\": \"Master\"}, {\"id\": 1, \"name\": \"Master\"}]}", "two buses are called Master")]
-    [InlineData("{\"abyssAudio\": 2, \"buses\": [{\"id\": 0, \"name\": \"Master\"}, {\"id\": 1, \"name\": \" \"}]}", "bus 1 has no name")]
-    [InlineData("{\"abyssAudio\": 2, \"buses\": [{\"id\": 0, \"name\": \"Master\"}, {\"id\": 1, \"name\": \"A\", \"send\": 2}, {\"id\": 2, \"name\": \"B\"}]}", "A sends to 2, which is no bus before it")]
-    [InlineData("{\"abyssAudio\": 2, \"buses\": [{\"id\": 0, \"name\": \"Master\"}, {\"id\": -1, \"name\": \"A\"}]}", "it is not a mix")]
-    [InlineData("{\"abyssAudio\": 2, \"buses\": [{\"id\": 0}]}", "it is not a mix")]
+    [InlineData("{\"abyssAudio\": 3, \"buses\": []}", "version 3, and this build reads version 1 alone")]
+    [InlineData("{\"abyssAudio\": 1, \"buses\": [{\"id\": 0, \"name\": \"Master\", \"effects\": [{\"cutoff\": 3}]}]}", "Master's effect 0 says no kind")]
+    [InlineData("{\"abyssAudio\": 1, \"buses\": [{\"id\": 0, \"name\": \"Master\", \"effects\": [{\"kind\": \"chorus\"}]}]}", "Master's effect 0: chorus is no kind of effect")]
+    [InlineData("{\"abyssAudio\": 1, \"buses\": [{\"id\": 0, \"name\": \"Master\", \"effects\": [{\"kind\": \"eq\"}, {\"kind\": \"reverb\", \"cutoff\": 3}]}]}", "Master's effect 1: Reverb has no cutoff")]
+    [InlineData("{\"abyssAudio\": 1, \"buses\": [{\"id\": 0, \"name\": \"Master\", \"effects\": [{\"kind\": \"reverb\", \"mix\": \"all\"}]}]}", "Master's effect 0: its mix is not one it can be")]
+    [InlineData("{\"abyssAudio\": 1, \"buses\": [{\"id\": 0, \"name\": \"Master\", \"effects\": [{\"kind\": \"reverb\", \"mix\": 1e300}]}]}", "Master's effect 0: its mix is not one it can be")]
+    [InlineData("{\"abyssAudio\": 1, \"buses\": [{\"id\": 0, \"name\": \"Master\", \"effects\": [{\"kind\": \"distortion\", \"clip\": \"gentle\"}]}]}", "Master's effect 0: its clip is not one it can be")]
+    [InlineData("{\"abyssAudio\": 1, \"buses\": [{\"id\": 0, \"name\": \"Master\", \"effects\": [{\"kind\": \"delay\", \"on\": 1}]}]}", "Master's effect 0: its on is no tick")]
+    [InlineData("{\"abyssAudio\": 1}", "it has no buses")]
+    [InlineData("{\"abyssAudio\": 1, \"buses\": []}", "its first bus is not Master")]
+    [InlineData("{\"abyssAudio\": 1, \"buses\": [{\"id\": 1, \"name\": \"Music\"}]}", "its first bus is not Master")]
+    [InlineData("{\"abyssAudio\": 1, \"buses\": [{\"id\": 0, \"name\": \"Master\"}, {\"id\": 0, \"name\": \"Music\"}]}", "two buses are 0")]
+    [InlineData("{\"abyssAudio\": 1, \"buses\": [{\"id\": 0, \"name\": \"Master\"}, {\"id\": 1, \"name\": \"Master\"}]}", "two buses are called Master")]
+    [InlineData("{\"abyssAudio\": 1, \"buses\": [{\"id\": 0, \"name\": \"Master\"}, {\"id\": 1, \"name\": \" \"}]}", "bus 1 has no name")]
+    [InlineData("{\"abyssAudio\": 1, \"buses\": [{\"id\": 0, \"name\": \"Master\"}, {\"id\": 1, \"name\": \"A\", \"send\": 2}, {\"id\": 2, \"name\": \"B\"}]}", "A sends to 2, which is no bus before it")]
+    [InlineData("{\"abyssAudio\": 1, \"buses\": [{\"id\": 0, \"name\": \"Master\"}, {\"id\": -1, \"name\": \"A\"}]}", "it is not a mix")]
+    [InlineData("{\"abyssAudio\": 1, \"buses\": [{\"id\": 0}]}", "it is not a mix")]
     public void WhatIsNoMixIsRefused(string json, string why)
     {
         FormatException refused = Assert.Throws<FormatException>(() => AudioMix.Parse(json));
@@ -138,9 +138,9 @@ public sealed class AudioMixTests : IDisposable
         Assert.Equal(5UL, read.Copy().Add().Id);
 
         // A file that says nothing of what is next gives the one after the last.
-        AudioMix said = AudioMix.Parse("{\"abyssAudio\": 2, \"buses\": [{\"id\": 0, \"name\": \"Master\"}, {\"id\": 7, \"name\": \"A\"}]}");
+        AudioMix said = AudioMix.Parse("{\"abyssAudio\": 1, \"buses\": [{\"id\": 0, \"name\": \"Master\"}, {\"id\": 7, \"name\": \"A\"}]}");
         Assert.Equal(8UL, said.Add().Id);
-        AudioMix behind = AudioMix.Parse("{\"abyssAudio\": 2, \"next\": 2, \"buses\": [{\"id\": 0, \"name\": \"Master\"}, {\"id\": 7, \"name\": \"A\"}]}");
+        AudioMix behind = AudioMix.Parse("{\"abyssAudio\": 1, \"next\": 2, \"buses\": [{\"id\": 0, \"name\": \"Master\"}, {\"id\": 7, \"name\": \"A\"}]}");
         Assert.Equal(8UL, behind.Add().Id);
     }
 
@@ -455,10 +455,10 @@ public sealed class AudioMixTests : IDisposable
         Assert.True(read.Find(2)!.Bypass);
         Assert.NotEqual(read.Buses[1], read.Buses[1] with { Effects = [] });
 
-        Assert.Empty(AudioMix.Parse("{\"abyssAudio\": 2, \"buses\": [{\"id\": 0, \"name\": \"Master\"}]}").Buses[0].Effects);
-        AudioMix kept = AudioMix.Parse("{\"abyssAudio\": 2, \"buses\": [{\"id\": 0, \"name\": \"Master\", \"effects\": [{\"kind\": \"lowPass\", \"cutoff\": 1e9}]}]}");
+        Assert.Empty(AudioMix.Parse("{\"abyssAudio\": 1, \"buses\": [{\"id\": 0, \"name\": \"Master\"}]}").Buses[0].Effects);
+        AudioMix kept = AudioMix.Parse("{\"abyssAudio\": 1, \"buses\": [{\"id\": 0, \"name\": \"Master\", \"effects\": [{\"kind\": \"lowPass\", \"cutoff\": 1e9}]}]}");
         Assert.Equal(20_000f, kept.Buses[0].Effects[0].Get(BusEffectValue.Cutoff));
-        Assert.Equal(new BusEffect(BusEffectKind.LowPass), AudioMix.Parse("{\"abyssAudio\": 2, \"buses\": [{\"id\": 0, \"name\": \"Master\", \"effects\": [{\"kind\": \"lowPass\"}]}]}").Buses[0].Effects[0]);
+        Assert.Equal(new BusEffect(BusEffectKind.LowPass), AudioMix.Parse("{\"abyssAudio\": 1, \"buses\": [{\"id\": 0, \"name\": \"Master\", \"effects\": [{\"kind\": \"lowPass\"}]}]}").Buses[0].Effects[0]);
     }
 
     /// <summary>
@@ -616,7 +616,7 @@ public sealed class AudioMixTests : IDisposable
         Assert.Equal("Master", Names(Player.Plan(home, ["--pack", old]).Mix));
 
         string broken = Path.Combine(_root, "broken.abypack");
-        Packed(broken, "{\"abyssAudio\": 2, \"buses\": []}");
+        Packed(broken, "{\"abyssAudio\": 1, \"buses\": []}");
         PlayerStart refused = Player.Plan(home, ["--pack", broken]);
         Assert.Equal("Master", Names(refused.Mix));
         Assert.Contains("its first bus is not Master", refused.MixProblem, StringComparison.Ordinal);

@@ -27,7 +27,7 @@ public sealed class ParticlePreviewTests : IDisposable
         _world.GameMode = GameMode.Editing;
         SceneLoad loaded = SceneFile.Apply(_world, SceneJson.Parse("""
             {
-              "abyssScene": 14,
+              "abyssScene": 1,
               "assets": [],
               "entities": [
                 { "name": "Effect", "transform": {} },

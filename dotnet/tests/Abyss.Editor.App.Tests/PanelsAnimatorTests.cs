@@ -29,7 +29,7 @@ public struct GateFields
 public sealed partial class PanelsTests
 {
     private const string HeroController = """
-        { "abyssController": 3, "layers": [ { "name": "Base", "fade": 0.25, "states": [
+        { "abyssController": 1, "layers": [ { "name": "Base", "fade": 0.25, "states": [
           { "name": "Run", "when": "Gate.Want > 3", "clip": "models/hero.glb#Run" },
           { "name": "Walk", "when": "Gate.Want > 1" },
           { "name": "Idle" } ] } ] }

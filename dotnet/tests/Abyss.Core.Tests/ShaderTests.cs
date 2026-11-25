@@ -90,12 +90,12 @@ public sealed class ShaderTests : IDisposable
     [Fact]
     public void AMaterialFileSaysWhichShaderItRuns()
     {
-        Assert.Equal(("shaders/fill.wgsl", AssetGuid.None), MaterialFiles.ShaderOf("""{ "abyssMaterial": 2, "shader": "shaders/fill.wgsl" }"""));
+        Assert.Equal(("shaders/fill.wgsl", AssetGuid.None), MaterialFiles.ShaderOf("""{ "abyssMaterial": 1, "shader": "shaders/fill.wgsl" }"""));
         Assert.Equal(
             ("shaders/fill.wgsl", AssetGuid.Parse("6d33cf113bfc4cd183855291b38be3c0")),
-            MaterialFiles.ShaderOf("""{ "abyssMaterial": 2, "ids": { "shader": "6d33cf113bfc4cd183855291b38be3c0" }, "shader": "shaders/fill.wgsl" }"""));
-        Assert.Null(MaterialFiles.ShaderOf("""{ "abyssMaterial": 2, "shader": "standard" }""").Path);
-        Assert.Null(MaterialFiles.ShaderOf("""{ "abyssMaterial": 2 }""").Path);
+            MaterialFiles.ShaderOf("""{ "abyssMaterial": 1, "ids": { "shader": "6d33cf113bfc4cd183855291b38be3c0" }, "shader": "shaders/fill.wgsl" }"""));
+        Assert.Null(MaterialFiles.ShaderOf("""{ "abyssMaterial": 1, "shader": "standard" }""").Path);
+        Assert.Null(MaterialFiles.ShaderOf("""{ "abyssMaterial": 1 }""").Path);
         Assert.Null(MaterialFiles.ShaderOf("""{ "shader": 3 }""").Path);
         Assert.Null(MaterialFiles.ShaderOf("[1]").Path);
         Assert.Null(MaterialFiles.ShaderOf("{").Path);

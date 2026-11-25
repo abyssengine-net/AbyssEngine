@@ -142,7 +142,7 @@ public sealed class BuildSettingsTests : IDisposable
         string assets = Path.Combine(_root, "assets");
         Directory.CreateDirectory(Path.Combine(assets, "levels"));
         File.WriteAllText(Path.Combine(assets, "levels", "first.scene"), "{}");
-        File.WriteAllText(Path.Combine(assets, "levels", "first.scene" + AssetDatabase.Sidecar), $$"""{ "version": 3, "guid": "{{Level}}" }""");
+        File.WriteAllText(Path.Combine(assets, "levels", "first.scene" + AssetDatabase.Sidecar), $$"""{ "version": 1, "guid": "{{Level}}" }""");
         File.WriteAllText(Path.Combine(assets, "levels", "second.scene"), "{}");
         AssetDatabase database = AssetDatabase.Open(assets);
 

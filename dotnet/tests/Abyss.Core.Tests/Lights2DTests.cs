@@ -86,7 +86,7 @@ public sealed class Lights2DTests : IDisposable
         _worlds.Add(world);
         SceneLoad loaded = SceneFile.Apply(world, SceneJson.Parse($$"""
             {
-              "abyssScene": 14,
+              "abyssScene": 1,
               "assets": [],
               "entities": [{{string.Join(",", entities)}}]
             }

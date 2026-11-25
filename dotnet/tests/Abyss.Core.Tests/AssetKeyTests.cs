@@ -113,7 +113,7 @@ public sealed class AssetKeyTests : IDisposable
     [Fact]
     public void ABuildsSceneIsOpenedByItsKey()
     {
-        Write("levels/one.scene", """{ "abyssScene": 14, "entities": [] }""");
+        Write("levels/one.scene", """{ "abyssScene": 1, "entities": [] }""");
         AssetGuid id = AssetDatabase.Open(_root).IdOf("levels/one.scene");
         World world = Game();
 
@@ -157,7 +157,7 @@ public sealed class AssetKeyTests : IDisposable
     [Fact]
     public void ASceneIsLoadedByItsKey()
     {
-        Write("levels/one.scene", """{ "abyssScene": 14, "entities": [ { "id": 1, "name": "Floor", "components": {} } ] }""");
+        Write("levels/one.scene", """{ "abyssScene": 1, "entities": [ { "id": 1, "name": "Floor", "components": {} } ] }""");
         AssetDatabase database = AssetDatabase.Open(_root);
         Assert.True(database.SetAddress("levels/one.scene", new AssetAddress("level one")));
         string id = database.IdOf("levels/one.scene").ToString();
@@ -196,7 +196,7 @@ public sealed class AssetKeyTests : IDisposable
         string[] files = ["prefabs/enemy.prefab", "textures/stone.png", "materials/stone.mat", "clips/coin.anim", "audio/hit.wav"];
         foreach (string file in files)
         {
-            Write(file, file.EndsWith(".mat", StringComparison.Ordinal) ? """{ "abyssMaterial": 2 }""" : "x");
+            Write(file, file.EndsWith(".mat", StringComparison.Ordinal) ? """{ "abyssMaterial": 1 }""" : "x");
         }
 
         AssetDatabase database = AssetDatabase.Open(_root);
@@ -241,7 +241,7 @@ public sealed class AssetKeyTests : IDisposable
     [Fact]
     public void ALabelsNameLoadsWhatCarriesIt()
     {
-        Write("prefabs/enemy.prefab", """{ "abyssScene": 14, "entities": [ { "id": 1, "name": "Enemy", "components": {} } ] }""");
+        Write("prefabs/enemy.prefab", """{ "abyssScene": 1, "entities": [ { "id": 1, "name": "Enemy", "components": {} } ] }""");
         Assert.True(AssetDatabase.Open(_root).SetAddress("prefabs/enemy.prefab", new AssetAddress("enemy", ["Enemies"])));
         World world = Game();
         var access = new AssetAccess(world);

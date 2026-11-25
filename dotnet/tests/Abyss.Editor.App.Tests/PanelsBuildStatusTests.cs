@@ -17,7 +17,7 @@ public sealed partial class PanelsTests
     {
         using var folder = new Folders();
         Directory.CreateDirectory(Path.Combine(folder.Root, "scenes"));
-        File.WriteAllText(Path.Combine(folder.Root, "scenes", "level.scene"), """{ "abyssScene": 14, "entities": [ { "id": 1, "name": "Lone", "transform": {} } ] }""");
+        File.WriteAllText(Path.Combine(folder.Root, "scenes", "level.scene"), """{ "abyssScene": 1, "entities": [ { "id": 1, "name": "Lone", "transform": {} } ] }""");
         new BuildSettings { Scenes = { new BuildScene("scenes/level.scene", AssetGuid.None) } }.Write(folder.Home);
         using World world = World.Create(new WorldSetup { Assets = new AssetSetup(folder.Root) });
         world.EnablePainting();
@@ -57,7 +57,7 @@ public sealed partial class PanelsTests
     {
         using var folder = new Folders();
         Directory.CreateDirectory(Path.Combine(folder.Root, "scenes"));
-        File.WriteAllText(Path.Combine(folder.Root, "scenes", "level.scene"), """{ "abyssScene": 14, "entities": [ { "id": 1, "name": "Lone", "transform": {} } ] }""");
+        File.WriteAllText(Path.Combine(folder.Root, "scenes", "level.scene"), """{ "abyssScene": 1, "entities": [ { "id": 1, "name": "Lone", "transform": {} } ] }""");
         new BuildSettings { Scenes = { new BuildScene("scenes/level.scene", AssetGuid.None) } }.Write(folder.Home);
         using World world = World.Create(new WorldSetup { Assets = new AssetSetup(folder.Root) });
         world.EnablePainting();

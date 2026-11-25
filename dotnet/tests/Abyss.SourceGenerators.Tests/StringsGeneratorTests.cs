@@ -23,7 +23,7 @@ public sealed class StringsGeneratorTests
         ($@"{Assets}\{relative.Replace('/', '\\')}", text);
 
     private static (string Path, string Text) Sidecar(string relative, string guid) =>
-        File(relative + ".abyss", $$"""{ "version": 3, "guid": "{{guid}}" }""");
+        File(relative + ".abyss", $$"""{ "version": 1, "guid": "{{guid}}" }""");
 
     private static readonly (string Path, string Text)[] Project =
     [

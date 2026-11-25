@@ -19,7 +19,7 @@ public sealed partial class PanelsTests
 {
     private const string MenuDocument = """
         {
-          "abyssScene": 14,
+          "abyssScene": 1,
           "ui": { "class": "Menu" },
           "assets": [],
           "entities": [
@@ -249,7 +249,7 @@ public sealed partial class PanelsTests
     {
         const string styled = """
             {
-              "abyssScene": 14,
+              "abyssScene": 1,
               "ui": { "class": "Menu" },
               "assets": [],
               "entities": [
@@ -301,7 +301,7 @@ public sealed partial class PanelsTests
     {
         const string turned = """
             {
-              "abyssScene": 14,
+              "abyssScene": 1,
               "ui": { "class": "Menu" },
               "assets": [],
               "entities": [
@@ -352,7 +352,7 @@ public sealed partial class PanelsTests
     {
         const string sized = """
             {
-              "abyssScene": 14,
+              "abyssScene": 1,
               "ui": { "class": "Menu" },
               "assets": [],
               "entities": [
@@ -440,7 +440,7 @@ public sealed partial class PanelsTests
     {
         const string sized = """
             {
-              "abyssScene": 14,
+              "abyssScene": 1,
               "ui": { "class": "Menu" },
               "assets": [],
               "entities": [
@@ -611,7 +611,7 @@ public sealed partial class PanelsTests
     {
         const string plain = """
             {
-              "abyssScene": 14,
+              "abyssScene": 1,
               "ui": { "class": "Menu" },
               "assets": [],
               "entities": [
@@ -705,7 +705,7 @@ public sealed partial class PanelsTests
     {
         const string plain = """
             {
-              "abyssScene": 14,
+              "abyssScene": 1,
               "ui": { "class": "Menu" },
               "assets": [],
               "entities": [
@@ -1028,7 +1028,7 @@ public sealed partial class PanelsTests
 
     private const string PlacedDocument = """
         {
-          "abyssScene": 14,
+          "abyssScene": 1,
           "ui": { "class": "Placed" },
           "assets": [],
           "entities": [
@@ -1401,8 +1401,8 @@ public sealed partial class PanelsTests
         using var folder = new Folders("ui/", "fill.mat", "red.mat");
         Directory.CreateDirectory(Path.Combine(folder.Home, "shaders"));
         File.WriteAllText(Path.Combine(folder.Home, "shaders", "fill.wgsl"), Abyss.Editor.ViewModels.ShaderTemplates.Ui);
-        File.WriteAllText(Path.Combine(folder.Root, "fill.mat"), """{ "abyssMaterial": 2, "shader": "shaders/fill.wgsl" }""");
-        File.WriteAllText(Path.Combine(folder.Root, "red.mat"), """{ "abyssMaterial": 2, "shader": "standard" }""");
+        File.WriteAllText(Path.Combine(folder.Root, "fill.mat"), """{ "abyssMaterial": 1, "shader": "shaders/fill.wgsl" }""");
+        File.WriteAllText(Path.Combine(folder.Root, "red.mat"), """{ "abyssMaterial": 1, "shader": "standard" }""");
         using World world = World.Create(new WorldSetup { Assets = new AssetSetup(folder.Root) });
         world.EnablePainting();
         using GuiRuntime gui = Start(world);
@@ -1580,7 +1580,7 @@ public sealed partial class PanelsTests
     {
         const string document = """
             {
-              "abyssScene": 14,
+              "abyssScene": 1,
               "ui": { "class": "Menu" },
               "assets": [],
               "entities": [

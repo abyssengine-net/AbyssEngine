@@ -46,7 +46,7 @@ public sealed class TrailsTests : IDisposable
         _worlds.Add(world);
         SceneLoad loaded = SceneFile.Apply(world, SceneJson.Parse("""
             {
-              "abyssScene": 14,
+              "abyssScene": 1,
               "assets": [],
               "entities": [
                 { "name": "Comet", "transform": {}, "components": { "Trail": { "minimum_vertex_distance": 0.5, "time": 30.0 } } },

@@ -129,7 +129,7 @@ fn what_a_material_file_loads_is_not_a_callers_load() {
     std::fs::create_dir_all(root.join("materials")).unwrap();
     std::fs::write(
         root.join("materials").join("checked.mat"),
-        r#"{ "abyssMaterial": 2, "shader": "standard", "textures": { "base_color": "textures/checker.png" } }"#,
+        r#"{ "abyssMaterial": 1, "shader": "standard", "textures": { "base_color": "textures/checker.png" } }"#,
     )
     .unwrap();
 

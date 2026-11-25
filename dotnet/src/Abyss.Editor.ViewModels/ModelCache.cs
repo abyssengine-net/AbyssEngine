@@ -92,7 +92,7 @@ public sealed class ModelCache
     /// <summary>The record of what each model was made from, in the cache folder.</summary>
     public const string ManifestName = "models.json";
 
-    private const int ManifestVersion = 2;
+    private const int ManifestVersion = 1;
 
     private readonly Dictionary<AssetGuid, CachedModel> _entries = [];
 

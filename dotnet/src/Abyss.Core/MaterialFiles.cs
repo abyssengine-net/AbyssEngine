@@ -15,7 +15,7 @@ namespace Abyss.Core;
 /// </para>
 /// <code>
 /// {
-///   "abyssMaterial": 2,
+///   "abyssMaterial": 1,
 ///   "ids": { "base_texture": "6d33cf113bfc4cd183855291b38be3c0", "shader": "b612f1ee9f5e49a0b04e2e28e9f37485" },
 ///   "shader": "shaders/glow.wesl",
 ///   "textures": { "base_texture": "textures/stone.png" },
@@ -45,10 +45,10 @@ public static class MaterialFiles
     public const string Standard = "standard";
 
     /// <summary>The version of a material file this build writes; it reads this and every one before it.</summary>
-    public const int Version = 2;
+    public const int Version = 1;
 
     /// <summary>What a new material file says: Bevy's own surface, as it starts — white.</summary>
-    public const string New = "{\n  \"abyssMaterial\": 2,\n  \"shader\": \"standard\"\n}\n";
+    public const string New = "{\n  \"abyssMaterial\": 1,\n  \"shader\": \"standard\"\n}\n";
 
     /// <summary>Whether a path names a material file, by its extension.</summary>
     public static bool Is(string path) => path.EndsWith(Extension, StringComparison.OrdinalIgnoreCase);

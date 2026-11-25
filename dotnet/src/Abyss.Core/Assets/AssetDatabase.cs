@@ -123,7 +123,7 @@ public sealed class AssetDatabase
     /// A sidecar of any other is refused rather than misread, and left as it is, so no two files are handed one
     /// identity.
     /// </remarks>
-    public const int SidecarVersion = 3;
+    public const int SidecarVersion = 1;
 
     private readonly Dictionary<string, AssetGuid> _byPath = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<AssetGuid, string> _byId = [];

@@ -25,7 +25,7 @@ fn a_new_file_is_bevy_s_own_surface_as_it_starts() {
         file.standard("red.mat", &AssetIndex::default()).unwrap(),
         (MaterialSpec::default(), Default::default())
     );
-    assert_eq!(file.to_text(), "{\n  \"abyssMaterial\": 2,\n  \"shader\": \"standard\"\n}\n");
+    assert_eq!(file.to_text(), "{\n  \"abyssMaterial\": 1,\n  \"shader\": \"standard\"\n}\n");
     assert_eq!(MaterialFile::parse("red.mat", &file.to_text()).unwrap(), file);
 }
 
@@ -35,7 +35,7 @@ fn a_new_file_is_bevy_s_own_surface_as_it_starts() {
 fn a_file_says_bevy_s_surface_by_its_names() {
     let file = MaterialFile::parse(
         "red.mat",
-        r#"{ "abyssMaterial": 2, "shader": "standard",
+        r#"{ "abyssMaterial": 1, "shader": "standard",
              "values": { "base_color": [0.5, 0.25, 0, 1], "perceptual_roughness": 0.75,
                          "unlit": true, "alpha_mode": "mask", "alpha_cutoff": 0.25 },
              "textures": { "base_color": "textures/wall.png", "normal_map": "textures/bumps.png" } }"#,
@@ -63,7 +63,7 @@ fn a_file_says_bevy_s_surface_by_its_names() {
     assert_eq!(
         written.to_text(),
         r#"{
-  "abyssMaterial": 2,
+  "abyssMaterial": 1,
   "shader": "standard",
   "textures": {
     "base_color": "textures/wall.png",
@@ -105,27 +105,27 @@ fn what_a_file_cannot_say_is_refused_by_name() {
     assert!(refused("{ nope").contains("`bad.mat` is not JSON"));
     assert!(refused("[1, 2]").contains("not a JSON object"));
     assert!(
-        refused(r#"{ "shader": "standard" }"#).contains(r#"does not say `"abyssMaterial": 2`"#)
+        refused(r#"{ "shader": "standard" }"#).contains(r#"does not say `"abyssMaterial": 1`"#)
     );
     assert!(
         refused(r#"{ "abyssMaterial": 9 }"#)
-            .contains("version 9, and this build reads version 2 alone")
+            .contains("version 9, and this build reads version 1 alone")
     );
     assert!(
-        refused(r#"{ "abyssMaterial": 2, "shader": "glow.wgsl" }"#)
+        refused(r#"{ "abyssMaterial": 1, "shader": "glow.wgsl" }"#)
             .contains("neither `standard` nor a file of a `shaders` folder")
     );
     assert!(
-        refused(r#"{ "abyssMaterial": 2, "values": [1] }"#)
+        refused(r#"{ "abyssMaterial": 1, "values": [1] }"#)
             .contains("`values` that is not an object")
     );
     assert!(
-        refused(r#"{ "abyssMaterial": 2, "textures": { "base_color": 4 } }"#)
+        refused(r#"{ "abyssMaterial": 1, "textures": { "base_color": 4 } }"#)
             .contains("`base_color` as 4, not a path")
     );
 
     let standard = |values: Value| {
-        let text = json!({ "abyssMaterial": 2, "values": values }).to_string();
+        let text = json!({ "abyssMaterial": 1, "values": values }).to_string();
         match MaterialFile::parse("bad.mat", &text)
             .unwrap()
             .standard("bad.mat", &AssetIndex::default())
@@ -195,7 +195,7 @@ fn a_shader_s_value_is_read_as_its_kind() {
 fn what_a_shader_does_not_take_is_kept() {
     let mut file = MaterialFile::parse(
         "red.mat",
-        r#"{ "abyssMaterial": 2, "shader": "shaders/glow.wgsl", "note": "kept",
+        r#"{ "abyssMaterial": 1, "shader": "shaders/glow.wgsl", "note": "kept",
              "values": { "speed": 4, "base_color": [1, 0, 0, 1] } }"#,
     )
     .unwrap();
@@ -316,7 +316,7 @@ fn a_material_file_is_read_and_known_by_its_path() {
     write(
         &root,
         "red.mat",
-        json!({ "abyssMaterial": 2, "values": { "base_color": [1, 0, 0, 1] } }),
+        json!({ "abyssMaterial": 1, "values": { "base_color": [1, 0, 0, 1] } }),
     );
 
     let red = world.load_material("materials/red.mat").unwrap();
@@ -341,7 +341,7 @@ fn a_material_file_runs_the_shader_it_names() {
     write(
         &root,
         "hot.mat",
-        json!({ "abyssMaterial": 2, "shader": "shaders/glow.wgsl",
+        json!({ "abyssMaterial": 1, "shader": "shaders/glow.wgsl",
                 "values": { "color": [1, 0.5, 0, 1], "count": -3 },
                 "textures": { "base_texture": "textures/stone.png" } }),
     );
@@ -363,7 +363,7 @@ fn a_material_file_runs_the_shader_it_names() {
     write(
         &root,
         "bad.mat",
-        json!({ "abyssMaterial": 2, "shader": "shaders/glow.wgsl", "values": { "count": 1.5 } }),
+        json!({ "abyssMaterial": 1, "shader": "shaders/glow.wgsl", "values": { "count": 1.5 } }),
     );
     let Err(AbyssError::InvalidMaterial(why)) = world.load_material("materials/bad.mat") else {
         panic!("a value its shader cannot take is refused");
@@ -379,7 +379,7 @@ fn a_shader_s_material_is_drawn_from_the_sides_its_file_says() {
     write(
         &root,
         "water.mat",
-        json!({ "abyssMaterial": 2, "shader": "shaders/glow.wgsl", "values": { "double_sided": true } }),
+        json!({ "abyssMaterial": 1, "shader": "shaders/glow.wgsl", "values": { "double_sided": true } }),
     );
     let water = world.load_material("materials/water.mat").unwrap();
     assert!(world.shader_double_sided(water).unwrap());
@@ -394,7 +394,7 @@ fn a_shader_s_material_is_drawn_from_the_sides_its_file_says() {
     write(
         &root,
         "bad.mat",
-        json!({ "abyssMaterial": 2, "shader": "shaders/glow.wgsl", "values": { "double_sided": 1 } }),
+        json!({ "abyssMaterial": 1, "shader": "shaders/glow.wgsl", "values": { "double_sided": 1 } }),
     );
     let Err(AbyssError::InvalidMaterial(why)) = world.load_material("materials/bad.mat") else {
         panic!("a double_sided that is not true or false is refused");
@@ -410,12 +410,12 @@ fn a_shader_s_material_blends_as_its_file_says() {
     write(
         &root,
         "leaves.mat",
-        json!({ "abyssMaterial": 2, "shader": "shaders/glow.wgsl", "values": { "alpha_mode": "mask" } }),
+        json!({ "abyssMaterial": 1, "shader": "shaders/glow.wgsl", "values": { "alpha_mode": "mask" } }),
     );
     let leaves = world.load_material("materials/leaves.mat").unwrap();
     assert_eq!(world.shader_alpha(leaves).unwrap(), AlphaKind::Mask);
 
-    write(&root, "hot.mat", json!({ "abyssMaterial": 2, "shader": "shaders/glow.wgsl" }));
+    write(&root, "hot.mat", json!({ "abyssMaterial": 1, "shader": "shaders/glow.wgsl" }));
     let hot = world.load_material("materials/hot.mat").unwrap();
     assert_eq!(world.shader_alpha(hot).unwrap(), AlphaKind::Opaque);
     assert!(!world.material_file_text(hot).unwrap().contains("alpha_mode"), "opaque says nothing");
@@ -434,7 +434,7 @@ fn a_shader_s_material_blends_as_its_file_says() {
     write(
         &root,
         "hot.mat",
-        json!({ "abyssMaterial": 2, "shader": "shaders/glow.wgsl", "values": { "alpha_mode": "add" } }),
+        json!({ "abyssMaterial": 1, "shader": "shaders/glow.wgsl", "values": { "alpha_mode": "add" } }),
     );
     assert_eq!(world.reload_material("materials/hot.mat").unwrap(), Some(hot));
     assert_eq!(world.shader_alpha(hot).unwrap(), AlphaKind::Add, "read again in place");
@@ -446,7 +446,7 @@ fn a_shader_s_material_blends_as_its_file_says() {
         write(
             &root,
             "bad.mat",
-            json!({ "abyssMaterial": 2, "shader": "shaders/glow.wgsl", "values": { "alpha_mode": rule } }),
+            json!({ "abyssMaterial": 1, "shader": "shaders/glow.wgsl", "values": { "alpha_mode": rule } }),
         );
         let Err(AbyssError::InvalidMaterial(why)) = world.load_material("materials/bad.mat") else {
             panic!("an alpha mode that names none is refused");
@@ -463,28 +463,28 @@ fn a_shader_s_material_blends_as_its_file_says() {
 #[test]
 fn a_material_file_read_again_changes_in_place() {
     let (mut world, root) = project("again");
-    write(&root, "red.mat", json!({ "abyssMaterial": 2, "values": { "metallic": 0.25 } }));
+    write(&root, "red.mat", json!({ "abyssMaterial": 1, "values": { "metallic": 0.25 } }));
     write(
         &root,
         "hot.mat",
-        json!({ "abyssMaterial": 2, "shader": "shaders/glow.wgsl", "values": { "speed": 5 } }),
+        json!({ "abyssMaterial": 1, "shader": "shaders/glow.wgsl", "values": { "speed": 5 } }),
     );
     let red = world.load_material("materials/red.mat").unwrap();
     let hot = world.load_material("materials/hot.mat").unwrap();
 
-    write(&root, "red.mat", json!({ "abyssMaterial": 2, "values": { "metallic": 1 } }));
+    write(&root, "red.mat", json!({ "abyssMaterial": 1, "values": { "metallic": 1 } }));
     assert_eq!(world.reload_material("materials/red.mat").unwrap(), Some(red));
     assert_eq!(world.material_spec(red).unwrap().metallic, 1.0);
     assert_eq!(world.asset_path(red).unwrap(), "materials/red.mat", "still the file's");
 
-    write(&root, "hot.mat", json!({ "abyssMaterial": 2, "shader": "shaders/glow.wgsl" }));
+    write(&root, "hot.mat", json!({ "abyssMaterial": 1, "shader": "shaders/glow.wgsl" }));
     assert_eq!(world.reload_material("materials/hot.mat").unwrap(), Some(hot));
     assert_eq!(floats(&world, hot, "speed"), [2.0], "what the file no longer says starts over");
 
     write(
         &root,
         "hot.mat",
-        json!({ "abyssMaterial": 2, "shader": "shaders/rim.wgsl", "values": { "speed": 7 } }),
+        json!({ "abyssMaterial": 1, "shader": "shaders/rim.wgsl", "values": { "speed": 7 } }),
     );
     assert_eq!(world.reload_material("materials/hot.mat").unwrap(), Some(hot));
     assert_eq!(world.shader_of(hot).unwrap(), Some(world.load_shader("rim.wgsl").unwrap()));
@@ -498,12 +498,12 @@ fn a_material_file_read_again_changes_in_place() {
 #[test]
 fn a_material_file_saved_half_typed_keeps_what_it_was() {
     let (mut world, root) = project("half");
-    write(&root, "red.mat", json!({ "abyssMaterial": 2, "values": { "metallic": 0.25 } }));
+    write(&root, "red.mat", json!({ "abyssMaterial": 1, "values": { "metallic": 0.25 } }));
     let red = world.load_material("materials/red.mat").unwrap();
 
     std::fs::write(
         root.join("assets/materials/red.mat"),
-        "{ \"abyssMaterial\": 2, \"values\": { \"meta",
+        "{ \"abyssMaterial\": 1, \"values\": { \"meta",
     )
     .unwrap();
     assert!(matches!(
@@ -522,7 +522,7 @@ fn a_file_switched_to_a_shader_moves_what_is_drawn_with_it() {
     write(
         &root,
         "red.mat",
-        json!({ "abyssMaterial": 2, "values": { "base_color": [1, 0, 0, 1] } }),
+        json!({ "abyssMaterial": 1, "values": { "base_color": [1, 0, 0, 1] } }),
     );
     let red = world.load_material("materials/red.mat").unwrap();
     let on = drawn_with(&mut world, red);
@@ -532,7 +532,7 @@ fn a_file_switched_to_a_shader_moves_what_is_drawn_with_it() {
     write(
         &root,
         "red.mat",
-        json!({ "abyssMaterial": 2, "shader": "shaders/glow.wgsl", "values": { "base_color": [1, 0, 0, 1] } }),
+        json!({ "abyssMaterial": 1, "shader": "shaders/glow.wgsl", "values": { "base_color": [1, 0, 0, 1] } }),
     );
     let shaded = world.reload_material("materials/red.mat").unwrap().unwrap();
 
@@ -554,7 +554,7 @@ fn a_file_switched_to_a_shader_moves_what_is_drawn_with_it() {
     write(
         &root,
         "red.mat",
-        json!({ "abyssMaterial": 2, "values": { "base_color": [1, 0, 0, 1] } }),
+        json!({ "abyssMaterial": 1, "values": { "base_color": [1, 0, 0, 1] } }),
     );
     let standard = world.reload_material("materials/red.mat").unwrap().unwrap();
     assert_eq!(AssetKind::of(standard), Some(AssetKind::Material));
@@ -570,7 +570,7 @@ fn a_material_is_said_as_its_file_says_it() {
     write(
         &root,
         "red.mat",
-        json!({ "abyssMaterial": 2, "values": { "metallic": 0.25, "speed": 9 } }),
+        json!({ "abyssMaterial": 1, "values": { "metallic": 0.25, "speed": 9 } }),
     );
     let red = world.load_material("materials/red.mat").unwrap();
 
@@ -591,7 +591,7 @@ fn a_material_is_said_as_its_file_says_it() {
     write(
         &root,
         "hot.mat",
-        json!({ "abyssMaterial": 2, "shader": "shaders/glow.wgsl", "textures": { "base_texture": "textures/stone.png" } }),
+        json!({ "abyssMaterial": 1, "shader": "shaders/glow.wgsl", "textures": { "base_texture": "textures/stone.png" } }),
     );
     let hot = world.load_material("materials/hot.mat").unwrap();
     world.set_value(hot, "count", &[(-2i32) as u32]).unwrap();
@@ -624,7 +624,7 @@ fn a_material_is_said_as_its_file_says_it() {
 #[test]
 fn a_copy_of_a_file_s_material_is_its_own() {
     let (mut world, root) = project("copy");
-    write(&root, "red.mat", json!({ "abyssMaterial": 2, "values": { "metallic": 0.25 } }));
+    write(&root, "red.mat", json!({ "abyssMaterial": 1, "values": { "metallic": 0.25 } }));
     let red = world.load_material("materials/red.mat").unwrap();
 
     let copy = world.copy_material(red).unwrap();
@@ -643,11 +643,11 @@ fn a_copy_of_a_file_s_material_is_its_own() {
 #[test]
 fn a_material_file_let_go_of_and_gone_loads_again_as_a_new_id() {
     let (mut world, root) = project("gone");
-    write(&root, "red.mat", json!({ "abyssMaterial": 2, "values": { "metallic": 0.25 } }));
+    write(&root, "red.mat", json!({ "abyssMaterial": 1, "values": { "metallic": 0.25 } }));
     write(
         &root,
         "hot.mat",
-        json!({ "abyssMaterial": 2, "shader": "shaders/glow.wgsl", "values": { "speed": 5 } }),
+        json!({ "abyssMaterial": 1, "shader": "shaders/glow.wgsl", "values": { "speed": 5 } }),
     );
 
     for path in ["materials/red.mat", "materials/hot.mat"] {
@@ -673,12 +673,12 @@ fn a_material_file_let_go_of_and_gone_loads_again_as_a_new_id() {
 fn a_file_names_a_packages_shader() {
     let file = MaterialFile::parse(
         "rock.mat",
-        r#"{ "abyssMaterial": 2, "shader": "acme.demo://shaders/fx/stripes.wgsl" }"#,
+        r#"{ "abyssMaterial": 1, "shader": "acme.demo://shaders/fx/stripes.wgsl" }"#,
     )
     .unwrap();
     assert_eq!(file.shader().as_deref(), Some("acme.demo://fx/stripes.wgsl"));
 
-    let mut file = MaterialFile::parse("rock.mat", r#"{ "abyssMaterial": 2 }"#).unwrap();
+    let mut file = MaterialFile::parse("rock.mat", r#"{ "abyssMaterial": 1 }"#).unwrap();
     file.set_shader(Some("acme.demo://fx/stripes.wgsl"));
     assert!(
         file.to_text().contains(r#""shader": "acme.demo://shaders/fx/stripes.wgsl""#),
@@ -688,7 +688,7 @@ fn a_file_names_a_packages_shader() {
     assert!(
         MaterialFile::parse(
             "rock.mat",
-            r#"{ "abyssMaterial": 2, "shader": "acme.demo://fx.wgsl" }"#
+            r#"{ "abyssMaterial": 1, "shader": "acme.demo://fx.wgsl" }"#
         )
         .is_err()
     );
@@ -705,7 +705,7 @@ fn a_packages_material_runs_its_packages_shader() {
     std::fs::write(package.join("shaders").join("stripes.wgsl"), GLOW).expect("the fixture");
     std::fs::write(
         package.join("assets").join("materials").join("hot.mat"),
-        json!({ "abyssMaterial": 2, "shader": "acme.demo://shaders/stripes.wgsl" }).to_string(),
+        json!({ "abyssMaterial": 1, "shader": "acme.demo://shaders/stripes.wgsl" }).to_string(),
     )
     .expect("the fixture");
     world.put_package("acme.demo", &package).unwrap();
@@ -725,7 +725,7 @@ fn stop_puts_back_a_files_material_as_the_file_is_now() {
     write(
         &root,
         "red.mat",
-        json!({ "abyssMaterial": 2, "values": { "base_color": [1, 0, 0, 1] } }),
+        json!({ "abyssMaterial": 1, "values": { "base_color": [1, 0, 0, 1] } }),
     );
     let red = world.load_material("materials/red.mat").unwrap();
     let on = drawn_with(&mut world, red);
@@ -734,7 +734,7 @@ fn stop_puts_back_a_files_material_as_the_file_is_now() {
     write(
         &root,
         "red.mat",
-        json!({ "abyssMaterial": 2, "shader": "shaders/glow.wgsl", "values": { "base_color": [1, 0, 0, 1] } }),
+        json!({ "abyssMaterial": 1, "shader": "shaders/glow.wgsl", "values": { "base_color": [1, 0, 0, 1] } }),
     );
     let shaded = world.reload_material("materials/red.mat").unwrap().unwrap();
     assert_eq!(world.material_of(on), Some(shaded));
@@ -759,7 +759,7 @@ fn stop_puts_back_a_files_material_as_the_file_is_now() {
     write(
         &root,
         "red.mat",
-        json!({ "abyssMaterial": 2, "values": { "base_color": [1, 0, 0, 1] } }),
+        json!({ "abyssMaterial": 1, "values": { "base_color": [1, 0, 0, 1] } }),
     );
     let standard = world.reload_material("materials/red.mat").unwrap().unwrap();
     world.restore(&mut undone).unwrap();
@@ -776,7 +776,7 @@ fn a_material_file_renamed_or_moved_is_known_where_it_is_now() {
     write(
         &root,
         "red.mat",
-        json!({ "abyssMaterial": 2, "values": { "base_color": [1, 0, 0, 1] } }),
+        json!({ "abyssMaterial": 1, "values": { "base_color": [1, 0, 0, 1] } }),
     );
     let red = world.load_material("materials/red.mat").unwrap();
     let on = drawn_with(&mut world, red);
@@ -793,7 +793,7 @@ fn a_material_file_renamed_or_moved_is_known_where_it_is_now() {
     write(
         &root,
         "crimson.mat",
-        json!({ "abyssMaterial": 2, "values": { "base_color": [0.5, 0, 0, 1] } }),
+        json!({ "abyssMaterial": 1, "values": { "base_color": [0.5, 0, 0, 1] } }),
     );
     assert_eq!(world.reload_material("materials/crimson.mat").unwrap(), Some(red));
     assert_eq!(world.material_spec(red).unwrap().base_color, [0.5, 0.0, 0.0, 1.0]);
@@ -824,9 +824,9 @@ fn a_material_file_deleted_is_drawn_missing_until_it_is_back() {
     write(
         &root,
         "red.mat",
-        json!({ "abyssMaterial": 2, "values": { "base_color": [1, 0, 0, 1] } }),
+        json!({ "abyssMaterial": 1, "values": { "base_color": [1, 0, 0, 1] } }),
     );
-    write(&root, "hot.mat", json!({ "abyssMaterial": 2, "shader": "shaders/glow.wgsl" }));
+    write(&root, "hot.mat", json!({ "abyssMaterial": 1, "shader": "shaders/glow.wgsl" }));
     let red = world.load_material("materials/red.mat").unwrap();
     let hot = world.load_material("materials/hot.mat").unwrap();
     let on = drawn_with(&mut world, red);
@@ -855,7 +855,7 @@ fn a_material_file_deleted_is_drawn_missing_until_it_is_back() {
     write(
         &root,
         "red.mat",
-        json!({ "abyssMaterial": 2, "values": { "base_color": [1, 0, 0, 1] } }),
+        json!({ "abyssMaterial": 1, "values": { "base_color": [1, 0, 0, 1] } }),
     );
     assert_eq!(world.reload_material("materials/red.mat").unwrap(), Some(missing));
     assert_eq!(world.asset_state(missing).unwrap(), AssetState::Loaded);
@@ -868,7 +868,7 @@ fn a_material_file_deleted_is_drawn_missing_until_it_is_back() {
     let gone = world.material_of(glowing).unwrap();
     assert_eq!(world.asset_state(gone).unwrap(), AssetState::Missing);
     std::fs::create_dir_all(&materials).unwrap();
-    write(&root, "hot.mat", json!({ "abyssMaterial": 2, "shader": "shaders/glow.wgsl" }));
+    write(&root, "hot.mat", json!({ "abyssMaterial": 1, "shader": "shaders/glow.wgsl" }));
     let back = world.reload_material("materials/hot.mat").unwrap().unwrap();
     assert_eq!(AssetKind::of(back), Some(AssetKind::ShaderMaterial));
     assert_eq!(world.material_of(glowing), Some(back));

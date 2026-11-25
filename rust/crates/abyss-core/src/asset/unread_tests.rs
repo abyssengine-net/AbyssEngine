@@ -26,7 +26,7 @@ fn project(name: &str) -> (AbyssWorld, PathBuf) {
 /// Writes `materials/<name>`, its base color the face's picture and its normal map the brick.
 fn write_material(root: &Path, name: &str) {
     let file = json!({
-        "abyssMaterial": 2,
+        "abyssMaterial": 1,
         "values": { "base_color": [1, 0.5, 0.5, 1] },
         "textures": { "base_color": "textures/face.png", "normal_map": "textures/brick.png" },
     });

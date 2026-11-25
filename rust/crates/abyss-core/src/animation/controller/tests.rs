@@ -1,7 +1,7 @@
 use super::*;
 
 const HERO: &str = r#"{
-  "abyssController": 3,
+  "abyssController": 1,
   "layers": [
     {
       "name": "Base",
@@ -31,7 +31,7 @@ fn hero_model() -> FileId {
 
 /// A hero who walks and runs along its speed, and strafes on a plane.
 const MOVER: &str = r#"{
-  "abyssController": 3,
+  "abyssController": 1,
   "layers": [
     {
       "states": [
@@ -93,7 +93,7 @@ fn a_file_says_its_layers_and_their_states_in_order() {
 fn what_a_file_leaves_out_starts_as_its_documentation_says() {
     let file = ControllerFile::parse(
         "bare.controller",
-        r#"{ "abyssController": 3, "layers": [ { "states": [ { "name": "Idle" } ] } ] }"#,
+        r#"{ "abyssController": 1, "layers": [ { "states": [ { "name": "Idle" } ] } ] }"#,
     )
     .expect("reads");
     let layer = &file.layers[0];
@@ -113,7 +113,7 @@ fn what_a_file_leaves_out_starts_as_its_documentation_says() {
         }
     );
     assert!(
-        ControllerFile::parse("empty.controller", r#"{ "abyssController": 3 }"#)
+        ControllerFile::parse("empty.controller", r#"{ "abyssController": 1 }"#)
             .unwrap()
             .layers
             .is_empty()
@@ -125,111 +125,111 @@ fn a_file_that_is_not_one_is_refused_saying_why() {
     let cases: &[(&str, &str)] = &[
         ("not json", "is not JSON"),
         ("[1, 2]", "is not a JSON object"),
-        (r#"{ "abyssMaterial": 2 }"#, "so it is not a controller file"),
-        (r#"{ "abyssController": 4 }"#, "is version 4, and this build reads version 3 alone"),
+        (r#"{ "abyssMaterial": 1 }"#, "so it is not a controller file"),
+        (r#"{ "abyssController": 4 }"#, "is version 4, and this build reads version 1 alone"),
         (r#"{ "abyssController": 0 }"#, "is version 0"),
-        (r#"{ "abyssController": 3, "layers": {} }"#, "`layers` that are not a list"),
-        (r#"{ "abyssController": 3, "layers": [ 3 ] }"#, "a layer that is not a JSON object"),
+        (r#"{ "abyssController": 1, "layers": {} }"#, "`layers` that are not a list"),
+        (r#"{ "abyssController": 1, "layers": [ 3 ] }"#, "a layer that is not a JSON object"),
         (
-            r#"{ "abyssController": 3, "layers": [ { "fade": -1 } ] }"#,
+            r#"{ "abyssController": 1, "layers": [ { "fade": -1 } ] }"#,
             "whose `fade` is not a time from 0 to 60 seconds",
         ),
-        (r#"{ "abyssController": 3, "layers": [ { "fade": 61 } ] }"#, "is not a time"),
+        (r#"{ "abyssController": 1, "layers": [ { "fade": 61 } ] }"#, "is not a time"),
         (
-            r#"{ "abyssController": 3, "layers": [ { "curve": "bouncy" } ] }"#,
+            r#"{ "abyssController": 1, "layers": [ { "curve": "bouncy" } ] }"#,
             "curve `bouncy` is neither `linear` nor `smooth`",
         ),
-        (r#"{ "abyssController": 3, "layers": [ { "states": [ {} ] } ] }"#, "a state with no name"),
+        (r#"{ "abyssController": 1, "layers": [ { "states": [ {} ] } ] }"#, "a state with no name"),
         (
-            r#"{ "abyssController": 3, "layers": [ { "states": [ { "name": "  " } ] } ] }"#,
+            r#"{ "abyssController": 1, "layers": [ { "states": [ { "name": "  " } ] } ] }"#,
             "a state with no name",
         ),
         (
-            r#"{ "abyssController": 3, "layers": [ { "name": "Base", "states": [ { "name": "A" }, { "name": "A" } ] } ] }"#,
+            r#"{ "abyssController": 1, "layers": [ { "name": "Base", "states": [ { "name": "A" }, { "name": "A" } ] } ] }"#,
             "two states named `A` in the layer `Base`",
         ),
         (
-            r#"{ "abyssController": 3, "layers": [ { "states": [ { "name": "A", "clip": "walk.glb" } ] } ] }"#,
+            r#"{ "abyssController": 1, "layers": [ { "states": [ { "name": "A", "clip": "walk.glb" } ] } ] }"#,
             "is neither a model's clip, `models/x.glb#Walk`, nor a clip file",
         ),
         (
-            r##"{ "abyssController": 3, "layers": [ { "states": [ { "name": "A", "clip": "#Walk" } ] } ] }"##,
+            r##"{ "abyssController": 1, "layers": [ { "states": [ { "name": "A", "clip": "#Walk" } ] } ] }"##,
             "is neither a model's clip, `models/x.glb#Walk`, nor a clip file",
         ),
         (
-            r#"{ "abyssController": 3, "layers": [ { "states": [ { "name": "A", "model": "abc" } ] } ] }"#,
+            r#"{ "abyssController": 1, "layers": [ { "states": [ { "name": "A", "model": "abc" } ] } ] }"#,
             "whose model `abc` is not an identity",
         ),
         (
-            r#"{ "abyssController": 3, "layers": [ { "states": [ { "name": "A", "speed": "fast" } ] } ] }"#,
+            r#"{ "abyssController": 1, "layers": [ { "states": [ { "name": "A", "speed": "fast" } ] } ] }"#,
             "speed is not a number",
         ),
         (
-            r#"{ "abyssController": 3, "layers": [ { "states": [ { "name": "A", "leaves": "soon" } ] } ] }"#,
+            r#"{ "abyssController": 1, "layers": [ { "states": [ { "name": "A", "leaves": "soon" } ] } ] }"#,
             "whose `leaves` is neither",
         ),
         (
-            r#"{ "abyssController": 3, "layers": [ { "states": [ { "name": "A", "leaves": {} } ] } ] }"#,
+            r#"{ "abyssController": 1, "layers": [ { "states": [ { "name": "A", "leaves": {} } ] } ] }"#,
             "says neither",
         ),
         (
-            r#"{ "abyssController": 3, "layers": [ { "states": [ { "name": "A", "when": 3 } ] } ] }"#,
+            r#"{ "abyssController": 1, "layers": [ { "states": [ { "name": "A", "when": 3 } ] } ] }"#,
             "whose `when` is not text",
         ),
         (
-            r#"{ "abyssController": 3, "layers": [ { "fades": [ { "seconds": 1 } ] } ] }"#,
+            r#"{ "abyssController": 1, "layers": [ { "fades": [ { "seconds": 1 } ] } ] }"#,
             "does not say what it fades `to`",
         ),
         (
-            r#"{ "abyssController": 3, "layers": [ { "fades": [ { "to": "A" } ] } ] }"#,
+            r#"{ "abyssController": 1, "layers": [ { "fades": [ { "to": "A" } ] } ] }"#,
             "does not say how many `seconds`",
         ),
         (
-            r##"{ "abyssController": 3, "layers": [ { "states": [ { "name": "A", "clip": "m.glb#W", "blend": {} } ] } ] }"##,
+            r##"{ "abyssController": 1, "layers": [ { "states": [ { "name": "A", "clip": "m.glb#W", "blend": {} } ] } ] }"##,
             "has the state `A` with both a clip and a blend space",
         ),
         (
-            r#"{ "abyssController": 3, "layers": [ { "states": [ { "name": "A", "blend": 3 } ] } ] }"#,
+            r#"{ "abyssController": 1, "layers": [ { "states": [ { "name": "A", "blend": 3 } ] } ] }"#,
             "whose blend space is not a JSON object",
         ),
         (
-            r#"{ "abyssController": 3, "layers": [ { "states": [ { "name": "A", "blend": { "along": ["a", "b", "c"] } } ] } ] }"#,
+            r#"{ "abyssController": 1, "layers": [ { "states": [ { "name": "A", "blend": { "along": ["a", "b", "c"] } } ] } ] }"#,
             "is placed `along` neither one field nor two",
         ),
         (
-            r#"{ "abyssController": 3, "layers": [ { "states": [ { "name": "A", "blend": { "along": [] } } ] } ] }"#,
+            r#"{ "abyssController": 1, "layers": [ { "states": [ { "name": "A", "blend": { "along": [] } } ] } ] }"#,
             "is placed `along` neither one field nor two",
         ),
         (
-            r#"{ "abyssController": 3, "layers": [ { "states": [ { "name": "A", "blend": { "along": 4 } } ] } ] }"#,
+            r#"{ "abyssController": 1, "layers": [ { "states": [ { "name": "A", "blend": { "along": 4 } } ] } ] }"#,
             "is placed `along` neither one field nor two",
         ),
         (
-            r#"{ "abyssController": 3, "layers": [ { "states": [ { "name": "A", "blend": { "points": {} } } ] } ] }"#,
+            r#"{ "abyssController": 1, "layers": [ { "states": [ { "name": "A", "blend": { "points": {} } } ] } ] }"#,
             "whose blend space's `points` are not a list",
         ),
         (
-            r#"{ "abyssController": 3, "layers": [ { "states": [ { "name": "A", "blend": { "points": [ 1 ] } } ] } ] }"#,
+            r#"{ "abyssController": 1, "layers": [ { "states": [ { "name": "A", "blend": { "points": [ 1 ] } } ] } ] }"#,
             "point 1 that is not a JSON object",
         ),
         (
-            r#"{ "abyssController": 3, "layers": [ { "states": [ { "name": "A", "blend": { "points": [ {}, { "at": [1, 2] } ] } } ] } ] }"#,
+            r#"{ "abyssController": 1, "layers": [ { "states": [ { "name": "A", "blend": { "points": [ {}, { "at": [1, 2] } ] } } ] } ] }"#,
             "the state `A`, whose blend space's point 2 not `at` a number no further than",
         ),
         (
-            r#"{ "abyssController": 3, "layers": [ { "states": [ { "name": "A", "blend": { "along": ["a", "b"], "points": [ { "at": 1 } ] } } ] } ] }"#,
+            r#"{ "abyssController": 1, "layers": [ { "states": [ { "name": "A", "blend": { "along": ["a", "b"], "points": [ { "at": 1 } ] } } ] } ] }"#,
             "point 1 not `at` two numbers, `[x, y]`",
         ),
         (
-            r#"{ "abyssController": 3, "layers": [ { "states": [ { "name": "A", "blend": { "along": ["a", "b"], "points": [ { "at": [1] } ] } } ] } ] }"#,
+            r#"{ "abyssController": 1, "layers": [ { "states": [ { "name": "A", "blend": { "along": ["a", "b"], "points": [ { "at": [1] } ] } } ] } ] }"#,
             "point 1 not `at` two numbers",
         ),
         (
-            r#"{ "abyssController": 3, "layers": [ { "states": [ { "name": "A", "blend": { "points": [ { "at": 2e6 } ] } } ] } ] }"#,
+            r#"{ "abyssController": 1, "layers": [ { "states": [ { "name": "A", "blend": { "points": [ { "at": 2e6 } ] } } ] } ] }"#,
             "no further than 1000000 from 0",
         ),
         (
-            r#"{ "abyssController": 3, "layers": [ { "states": [ { "name": "A", "blend": { "points": [ { "clip": "walk" } ] } } ] } ] }"#,
+            r#"{ "abyssController": 1, "layers": [ { "states": [ { "name": "A", "blend": { "points": [ { "clip": "walk" } ] } } ] } ] }"#,
             "point 1, whose clip `walk` is neither a model's clip",
         ),
     ];
@@ -244,7 +244,7 @@ fn a_file_that_is_not_one_is_refused_saying_why() {
 fn a_condition_that_is_not_one_does_not_refuse_the_file() {
     let file = ControllerFile::parse(
         "hero.controller",
-        r#"{ "abyssController": 3, "layers": [ { "states": [ { "name": "A", "when": "Movement.Speed >" } ] } ] }"#,
+        r#"{ "abyssController": 1, "layers": [ { "states": [ { "name": "A", "when": "Movement.Speed >" } ] } ] }"#,
     )
     .expect("its state never plays instead");
     assert_eq!(file.layers[0].states[0].when, "Movement.Speed >");
@@ -306,7 +306,7 @@ fn a_clip_is_found_by_its_models_identity_where_the_path_is_old() {
 fn a_clip_file_is_a_states_clip_found_by_its_identity_where_it_has_moved() {
     let coin = FileId([7; 16]);
     let text = format!(
-        r#"{{ "abyssController": 3, "layers": [ {{ "name": "Base", "states": [ {{ "name": "Spin", "clip": "sprites/coin.anim", "model": "{}" }}, {{ "name": "Rest", "clip": "sprites/rest.anim" }} ] }} ] }}"#,
+        r#"{{ "abyssController": 1, "layers": [ {{ "name": "Base", "states": [ {{ "name": "Spin", "clip": "sprites/coin.anim", "model": "{}" }}, {{ "name": "Rest", "clip": "sprites/rest.anim" }} ] }} ] }}"#,
         coin.text()
     );
     let file = ControllerFile::parse("coin.controller", &text).unwrap();
@@ -358,7 +358,7 @@ fn a_damaged_pack_entry_is_refused_saying_why() {
     assert!(says(b"ABYMAT\0\0\x01\0\0\0").contains("is not a packed controller"));
     let mut newer = bytes.clone();
     newer[8] = 4;
-    assert!(says(&newer).contains("is version 4, and this build reads 3"));
+    assert!(says(&newer).contains("is version 4, and this build reads 1"));
     for cut in [0, 4, 12, 20, bytes.len() - 1] {
         assert!(says(&bytes[..cut]).contains("is cut short"), "cut at {cut}");
     }
@@ -410,7 +410,7 @@ fn a_state_plays_a_blend_space_along_one_field_or_two() {
 
     let unplaced = ControllerFile::parse(
         "hero.controller",
-        r#"{ "abyssController": 3, "layers": [ { "states": [ { "name": "A", "blend": {} } ] } ] }"#,
+        r#"{ "abyssController": 1, "layers": [ { "states": [ { "name": "A", "blend": {} } ] } ] }"#,
     )
     .expect("a blend space not placed yet reads");
     let blend = unplaced.layers[0].states[0].blend.as_ref().unwrap();
@@ -418,7 +418,7 @@ fn a_state_plays_a_blend_space_along_one_field_or_two() {
 
     let many = vec![r#"{ "at": 1 }"#; 65].join(", ");
     let crowded = format!(
-        r#"{{ "abyssController": 3, "layers": [ {{ "states": [ {{ "name": "A", "blend": {{ "points": [ {many} ] }} }} ] }} ] }}"#
+        r#"{{ "abyssController": 1, "layers": [ {{ "states": [ {{ "name": "A", "blend": {{ "points": [ {many} ] }} }} ] }} ] }}"#
     );
     let refused = ControllerFile::parse("hero.controller", &crowded).expect_err("too many");
     assert!(
@@ -467,18 +467,18 @@ fn a_blend_spaces_clips_are_placed_and_packed_where_their_models_are() {
     assert!(says(&three).contains("placed along 3 fields"));
 }
 
-/// A file of an earlier version is refused, saying which this build reads.
+/// A file of another version is refused, saying which this build reads.
 #[test]
-fn a_file_of_an_earlier_version_is_refused() {
-    let older = HERO.replacen("\"abyssController\": 3", "\"abyssController\": 2", 1);
-    let error = ControllerFile::parse("hero.controller", &older).unwrap_err().to_string();
-    assert!(error.contains("is version 2, and this build reads version 3 alone"), "{error}");
+fn a_file_of_another_version_is_refused() {
+    let other = HERO.replacen("\"abyssController\": 1", "\"abyssController\": 2", 1);
+    let error = ControllerFile::parse("hero.controller", &other).unwrap_err().to_string();
+    assert!(error.contains("is version 2, and this build reads version 1 alone"), "{error}");
 }
 
 /// A hero whose upper body aims over its legs, masked to the bones above its waist, and a layer
 /// that adds a flinch.
 const LAYERED: &str = r#"{
-  "abyssController": 3,
+  "abyssController": 1,
   "layers": [
     { "name": "Base", "states": [ { "name": "Idle", "clip": "models/hero.glb#Idle" } ] },
     {
@@ -515,27 +515,27 @@ fn a_layer_says_its_weight_blending_and_mask() {
 
     let refusals: &[(&str, &str)] = &[
         (
-            r#"{ "abyssController": 3, "layers": [ { "name": "A", "weight": 1.5 } ] }"#,
+            r#"{ "abyssController": 1, "layers": [ { "name": "A", "weight": 1.5 } ] }"#,
             "the layer `A`, whose weight is not from 0 to 1",
         ),
         (
-            r#"{ "abyssController": 3, "layers": [ { "name": "A", "weight": "much" } ] }"#,
+            r#"{ "abyssController": 1, "layers": [ { "name": "A", "weight": "much" } ] }"#,
             "whose weight is not from 0 to 1",
         ),
         (
-            r#"{ "abyssController": 3, "layers": [ { "name": "A", "blending": "multiply" } ] }"#,
+            r#"{ "abyssController": 1, "layers": [ { "name": "A", "blending": "multiply" } ] }"#,
             "whose blending `multiply` is neither `override` nor `additive`",
         ),
         (
-            r#"{ "abyssController": 3, "layers": [ { "name": "A", "mask": 3 } ] }"#,
+            r#"{ "abyssController": 1, "layers": [ { "name": "A", "mask": 3 } ] }"#,
             "the layer `A`, whose mask is not a JSON object",
         ),
         (
-            r#"{ "abyssController": 3, "layers": [ { "name": "A", "mask": { "bones": [1] } } ] }"#,
+            r#"{ "abyssController": 1, "layers": [ { "name": "A", "mask": { "bones": [1] } } ] }"#,
             "whose mask has `bones` that are not names",
         ),
         (
-            r#"{ "abyssController": 3, "layers": [ { "name": "A", "mask": { "model": "abc" } } ] }"#,
+            r#"{ "abyssController": 1, "layers": [ { "name": "A", "mask": { "model": "abc" } } ] }"#,
             "whose mask names a model `abc` that is not an identity",
         ),
     ];
@@ -545,7 +545,7 @@ fn a_layer_says_its_weight_blending_and_mask() {
     }
     let many = vec![r#""Bone""#; MOST_BONES + 1].join(", ");
     let crowded = format!(
-        r#"{{ "abyssController": 3, "layers": [ {{ "name": "A", "mask": {{ "bones": [ {many} ] }} }} ] }}"#
+        r#"{{ "abyssController": 1, "layers": [ {{ "name": "A", "mask": {{ "bones": [ {many} ] }} }} ] }}"#
     );
     let error =
         ControllerFile::parse("hero.controller", &crowded).expect_err("too many").to_string();

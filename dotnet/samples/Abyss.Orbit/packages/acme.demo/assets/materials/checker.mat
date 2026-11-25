@@ -1,5 +1,5 @@
 {
-  "abyssMaterial": 2,
+  "abyssMaterial": 1,
   "textures": {
     "base_color": "acme.demo://textures/checker.png"
   }

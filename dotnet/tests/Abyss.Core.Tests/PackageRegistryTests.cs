@@ -37,7 +37,7 @@ public sealed class PackageRegistryTests : IDisposable
         Write($"{at}/package.json", $$"""{ "abyssPackage": 1, "id": "{{id}}", "version": "{{version}}"{{(fields.Length > 0 ? ", " + fields : "")}} }""");
         Write($"{at}/README.md", $"# {id}");
         Write($"{at}/assets/models/rock.glb", $"rock of {id}");
-        Write($"{at}/assets/models/rock.glb.abyss", "{ \"version\": 3 }");
+        Write($"{at}/assets/models/rock.glb.abyss", "{ \"version\": 1 }");
         Write($"{at}/shaders/noise.wgsl", "fn noise() {}");
         Write($"{at}/scripts/Rock.cs", $"namespace {PackageManifest.NamespaceOf(id)};");
         return Path.Combine(_root, at);

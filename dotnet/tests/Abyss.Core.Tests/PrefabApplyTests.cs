@@ -26,7 +26,7 @@ public sealed class PrefabApplyTests : IDisposable
         Directory.CreateDirectory(Path.Combine(_root, "prefabs"));
         Write("chest.prefab", Chests, """
             {
-              "abyssScene": 14,
+              "abyssScene": 1,
               "assets": [],
               "entities": [
                 { "id": 11, "name": "Chest", "transform": {} },
@@ -37,7 +37,7 @@ public sealed class PrefabApplyTests : IDisposable
             """);
         Write("red.prefab", Reds, $$"""
             {
-              "abyssScene": 14,
+              "abyssScene": 1,
               "assets": [ { "name": "chest", "kind": "prefab", "path": "prefabs/chest.prefab", "guid": "{{Chests}}" } ],
               "entities": [
                 {
@@ -52,7 +52,7 @@ public sealed class PrefabApplyTests : IDisposable
             """);
         Write("lamp.prefab", Lamps, """
             {
-              "abyssScene": 14,
+              "abyssScene": 1,
               "assets": [],
               "entities": [
                 { "id": 41, "name": "Lamp", "transform": {} },
@@ -62,7 +62,7 @@ public sealed class PrefabApplyTests : IDisposable
             """);
         Write("post.prefab", Posts, $$"""
             {
-              "abyssScene": 14,
+              "abyssScene": 1,
               "assets": [ { "name": "lamp", "kind": "prefab", "path": "prefabs/lamp.prefab", "guid": "{{Lamps}}" } ],
               "entities": [
                 { "id": 51, "name": "Post", "transform": {} },
@@ -72,7 +72,7 @@ public sealed class PrefabApplyTests : IDisposable
             """);
         Write("street.prefab", Streets, $$"""
             {
-              "abyssScene": 14,
+              "abyssScene": 1,
               "assets": [ { "name": "lamp", "kind": "prefab", "path": "prefabs/lamp.prefab", "guid": "{{Lamps}}" } ],
               "entities": [
                 { "id": 61, "name": "Street", "transform": {} },
@@ -86,14 +86,14 @@ public sealed class PrefabApplyTests : IDisposable
             """);
         Write("lane.prefab", Lanes, $$"""
             {
-              "abyssScene": 14,
+              "abyssScene": 1,
               "assets": [ { "name": "street", "kind": "prefab", "path": "prefabs/street.prefab", "guid": "{{Streets}}" } ],
               "entities": [ { "id": 71, "name": "Lane", "prefab": "street" } ]
             }
             """);
         Write("bell.prefab", Bells, """
             {
-              "abyssScene": 14,
+              "abyssScene": 1,
               "assets": [ { "name": "Cube", "kind": "mesh" }, { "name": "red", "kind": "material", "color": [1, 0, 0, 1] } ],
               "entities": [
                 { "id": 81, "name": "Bell", "transform": {}, "components": { "Follower": { "Speed": 1 } } },
@@ -103,7 +103,7 @@ public sealed class PrefabApplyTests : IDisposable
             """);
         Write("town.prefab", Towns, $$"""
             {
-              "abyssScene": 14,
+              "abyssScene": 1,
               "assets": [
                 { "name": "street", "kind": "prefab", "path": "prefabs/street.prefab", "guid": "{{Streets}}" },
                 { "name": "lamp", "kind": "prefab", "path": "prefabs/lamp.prefab", "guid": "{{Lamps}}" }
@@ -308,7 +308,7 @@ public sealed class PrefabApplyTests : IDisposable
 
         SceneDocument written = SceneFile.Capture(world, SceneFile.EntitiesIn(world, load.Scene), database, prefabs).Document;
         Assert.Equal(PrefabExpansion.Through(63, 42), Assert.Single(Assert.Single(written.Entities).Overrides).Id);
-        Assert.Contains("\"abyssScene\": 14", SceneJson.ToJson(written), StringComparison.Ordinal);
+        Assert.Contains("\"abyssScene\": 1", SceneJson.ToJson(written), StringComparison.Ordinal);
         SceneLoad again = SceneFile.Apply(world, SceneJson.Parse(SceneJson.ToJson(written)), world.CreateScene(), database, prefabs);
         Assert.Empty(again.Notes);
         Assert.Equal(9f, world.ReadTransform(BulbOf(again.Scene, "Lamp B"))!.Value.TranslationY, 3);
@@ -353,7 +353,7 @@ public sealed class PrefabApplyTests : IDisposable
         AssetDatabase database = AssetDatabase.Open(_root);
         SceneLoad load = SceneFile.Apply(world, SceneJson.Parse($$"""
             {
-              "abyssScene": 14,
+              "abyssScene": 1,
               "assets": [ { "name": "street", "kind": "prefab", "path": "prefabs/street.prefab", "guid": "{{Streets}}" } ],
               "entities": [
                 {
@@ -413,7 +413,7 @@ public sealed class PrefabApplyTests : IDisposable
         Raise(firefly, 3f);
         SceneDocument hung = SceneFile.Capture(world, SceneFile.EntitiesIn(world, load.Scene), database, prefabs).Document;
         Assert.Equal(PrefabExpansion.Through(PrefabExpansion.Through(92, 63), 42), Assert.Single(Assert.Single(hung.Entities).Overrides).Parent);
-        Assert.Contains("\"abyssScene\": 14", SceneJson.ToJson(hung), StringComparison.Ordinal);
+        Assert.Contains("\"abyssScene\": 1", SceneJson.ToJson(hung), StringComparison.Ordinal);
 
         Raise(At(load.Scene, "Town", "Street 2", "Lamp B", "Bulb"), 9f);
         Raise(At(load.Scene, "Town", "Street 2", "Lamp B", "Bulb", "Moth"), 2f);
@@ -454,7 +454,7 @@ public sealed class PrefabApplyTests : IDisposable
         ulong bulb = PrefabExpansion.Through(PrefabExpansion.Through(92, 63), 42);
         SceneLoad load = SceneFile.Apply(world, SceneJson.Parse($$"""
             {
-              "abyssScene": 14,
+              "abyssScene": 1,
               "assets": [
                 { "name": "town", "kind": "prefab", "path": "prefabs/town.prefab", "guid": "{{Towns}}" },
                 { "name": "lamp", "kind": "prefab", "path": "prefabs/lamp.prefab", "guid": "{{Lamps}}" }
@@ -470,7 +470,7 @@ public sealed class PrefabApplyTests : IDisposable
         SceneDocument written = SceneFile.Capture(world, SceneFile.EntitiesIn(world, load.Scene), database, prefabs).Document;
         SceneOverride hung = Assert.Single(Assert.Single(written.Entities).Overrides);
         Assert.Equal((97ul, (ulong?)bulb, "lamp"), (hung.Id, hung.Parent, written.Assets.Single(asset => asset.Name == hung.Prefab).Name));
-        Assert.Contains("\"abyssScene\": 14", SceneJson.ToJson(written), StringComparison.Ordinal);
+        Assert.Contains("\"abyssScene\": 1", SceneJson.ToJson(written), StringComparison.Ordinal);
     }
 
     /// <summary>
@@ -490,7 +490,7 @@ public sealed class PrefabApplyTests : IDisposable
         var item = new PrefabOverride(OverrideKind.Changed, bulb, "Bulb", "Transform");
 
         PrefabApplied lane = Applied(SceneFile.ApplyTo(world, top, item, new AssetGuid(Guid.Parse(Lanes)), database, prefabs, SceneWriting.Default));
-        Assert.Contains("\"abyssScene\": 14", lane.After, StringComparison.Ordinal);
+        Assert.Contains("\"abyssScene\": 1", lane.After, StringComparison.Ordinal);
         Assert.Equal(PrefabExpansion.Through(63, 42), Assert.Single(Assert.Single(SceneJson.Parse(lane.After).Entities).Overrides).Id);
 
         SceneDocument street = SceneJson.Parse(Applied(SceneFile.ApplyTo(world, top, item, new AssetGuid(Guid.Parse(Streets)), database, prefabs, SceneWriting.Default)).After);
@@ -511,7 +511,7 @@ public sealed class PrefabApplyTests : IDisposable
             """);
         Write("chest.prefab", Chests, """
             {
-              "abyssScene": 14,
+              "abyssScene": 1,
               "assets": [],
               "entities": [
                 { "id": 11, "name": "Chest", "transform": {} },
@@ -545,7 +545,7 @@ public sealed class PrefabApplyTests : IDisposable
         var prefabs = new PrefabFolder(database);
         SceneLoad load = SceneFile.Apply(world, SceneJson.Parse($$"""
             {
-              "abyssScene": 14,
+              "abyssScene": 1,
               "assets": [ { "name": "street", "kind": "prefab", "path": "prefabs/street.prefab", "guid": "{{Streets}}" } ],
               "entities": [ { "id": 77, "prefab": "street", "overrides": [ { "id": 42, "parent": 61, "name": "Stray", "transform": { "translation.y": 7 } } ] } ]
             }
@@ -579,7 +579,7 @@ public sealed class PrefabApplyTests : IDisposable
         var bells = new AssetGuid(Guid.Parse(Bells));
         SceneLoad load = SceneFile.Apply(world, SceneJson.Parse($$"""
             {
-              "abyssScene": 14,
+              "abyssScene": 1,
               "assets": [ { "name": "bell", "kind": "prefab", "path": "prefabs/bell.prefab", "guid": "{{Bells}}" } ],
               "entities": [ { "id": 77, "name": "Bell", "prefab": "bell" } ]
             }
@@ -597,7 +597,7 @@ public sealed class PrefabApplyTests : IDisposable
         SceneOverride said = Assert.Single(Assert.Single(written.Entities).Overrides);
         Assert.Equal(82ul, said.Id);
         Assert.Equal(["Follower", "MeshMaterial3d"], said.Removed);
-        Assert.Contains("\"abyssScene\": 14", SceneJson.ToJson(written), StringComparison.Ordinal);
+        Assert.Contains("\"abyssScene\": 1", SceneJson.ToJson(written), StringComparison.Ordinal);
 
         SceneLoad again = SceneFile.Apply(world, SceneJson.Parse(SceneJson.ToJson(written)), world.CreateScene(), database, prefabs);
         Assert.Empty(again.Notes);
@@ -627,7 +627,7 @@ public sealed class PrefabApplyTests : IDisposable
         SceneDocument topless = SceneFile.Capture(world, SceneFile.EntitiesIn(world, load.Scene), database, prefabs).Document;
         Assert.Equal(["Follower"], Assert.Single(topless.Entities).Removed);
         Assert.Empty(topless.Entities[0].Overrides);
-        Assert.Contains("\"abyssScene\": 14", SceneJson.ToJson(topless), StringComparison.Ordinal);
+        Assert.Contains("\"abyssScene\": 1", SceneJson.ToJson(topless), StringComparison.Ordinal);
         Assert.Equal((OverrideKind.RemovedComponent, "Bell", "Follower"), Assert.Single(Listed()) is var top ? (top.Kind, top.Name, top.Component) : default);
         Assert.NotNull(SceneFile.Revert(world, Top(), null, database, prefabs, SceneWriting.Default));
         Assert.Contains(follower, world.ComponentsOf(Top()));
@@ -643,7 +643,7 @@ public sealed class PrefabApplyTests : IDisposable
         AssetDatabase database = AssetDatabase.Open(_root);
         SceneDocument built = PrefabExpansion.Expand(SceneJson.Parse($$"""
             {
-              "abyssScene": 14,
+              "abyssScene": 1,
               "assets": [ { "name": "bell", "kind": "prefab", "path": "prefabs/bell.prefab", "guid": "{{Bells}}" } ],
               "entities": [ { "id": 77, "prefab": "bell", "removed": [ "Follower" ], "overrides": [ { "id": 82, "removed": [ "Mesh3d", "MeshMaterial3d" ] } ] } ]
             }
@@ -667,21 +667,21 @@ public sealed class PrefabApplyTests : IDisposable
     {
         Write("gong.prefab", "99999999999999999999999999999999", """
             {
-              "abyssScene": 14,
+              "abyssScene": 1,
               "assets": [ { "name": "Cube", "kind": "mesh" }, { "name": "red", "kind": "material", "color": [1, 0, 0, 1] } ],
               "entities": [ { "id": 91, "name": "Gong", "mesh": "Cube", "material": "red", "transform": {} } ]
             }
             """);
         Write("tenor.prefab", "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", $$"""
             {
-              "abyssScene": 14,
+              "abyssScene": 1,
               "assets": [ { "name": "bell", "kind": "prefab", "path": "prefabs/bell.prefab", "guid": "{{Bells}}" } ],
               "entities": [ { "id": 101, "name": "Tenor", "prefab": "bell", "removed": [ "Follower" ] } ]
             }
             """);
         Write("belfry.prefab", "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", $$"""
             {
-              "abyssScene": 14,
+              "abyssScene": 1,
               "assets": [ { "name": "bell", "kind": "prefab", "path": "prefabs/bell.prefab", "guid": "{{Bells}}" } ],
               "entities": [
                 { "id": 111, "name": "Belfry", "transform": {} },
@@ -692,7 +692,7 @@ public sealed class PrefabApplyTests : IDisposable
         AssetDatabase database = AssetDatabase.Open(_root);
         SceneDocument Built(string key, string guid, string said = "") => PrefabExpansion.Expand(SceneJson.Parse($$"""
             {
-              "abyssScene": 14,
+              "abyssScene": 1,
               "assets": [
                 { "name": "{{key}}", "kind": "prefab", "path": "prefabs/{{key}}.prefab", "guid": "{{guid}}" },
                 { "name": "bell", "kind": "prefab", "path": "prefabs/bell.prefab", "guid": "{{Bells}}" }
@@ -732,11 +732,11 @@ public sealed class PrefabApplyTests : IDisposable
     {
         string plain = Path.Combine(_root, "materials", "plain.mat");
         Directory.CreateDirectory(Path.GetDirectoryName(plain)!);
-        File.WriteAllText(plain, """{ "abyssMaterial": 2 }""");
-        File.WriteAllText(plain + ".abyss", """{ "version": 3, "guid": "cccccccccccccccccccccccccccccccc" }""");
+        File.WriteAllText(plain, """{ "abyssMaterial": 1 }""");
+        File.WriteAllText(plain + ".abyss", """{ "version": 1, "guid": "cccccccccccccccccccccccccccccccc" }""");
         Write("torch.prefab", "dddddddddddddddddddddddddddddddd", """
             {
-              "abyssScene": 14,
+              "abyssScene": 1,
               "assets": [
                 { "name": "Cube", "kind": "mesh" },
                 { "name": "plain", "kind": "material", "path": "materials/plain.mat", "guid": "cccccccccccccccccccccccccccccccc" }
@@ -758,7 +758,7 @@ public sealed class PrefabApplyTests : IDisposable
             var prefabs = new PrefabFolder(database);
             SceneLoad load = SceneFile.Apply(world, SceneJson.Parse("""
                 {
-                  "abyssScene": 14,
+                  "abyssScene": 1,
                   "assets": [ { "name": "torch", "kind": "prefab", "path": "prefabs/torch.prefab", "guid": "dddddddddddddddddddddddddddddddd" } ],
                   "entities": [ { "id": 77, "name": "Torch", "prefab": "torch" } ]
                 }
@@ -796,7 +796,7 @@ public sealed class PrefabApplyTests : IDisposable
         var prefabs = new PrefabFolder(database);
         SceneLoad load = SceneFile.Apply(world, SceneJson.Parse($$"""
             {
-              "abyssScene": 14,
+              "abyssScene": 1,
               "assets": [ { "name": "bell", "kind": "prefab", "path": "prefabs/bell.prefab", "guid": "{{Bells}}" } ],
               "entities": [ { "id": 77, "name": "Bell", "prefab": "bell" } ]
             }
@@ -838,7 +838,7 @@ public sealed class PrefabApplyTests : IDisposable
         AssetDatabase database = AssetDatabase.Open(_root);
         SceneLoad load = SceneFile.Apply(world, SceneJson.Parse($$"""
             {
-              "abyssScene": 14,
+              "abyssScene": 1,
               "assets": [ { "name": "{{key}}", "kind": "prefab", "path": "prefabs/{{key}}.prefab", "guid": "{{guid}}" } ],
               "entities": [ { "id": 77, "prefab": "{{key}}", {{said}} } ]
             }
@@ -850,7 +850,7 @@ public sealed class PrefabApplyTests : IDisposable
     private void Write(string name, string guid, string text)
     {
         File.WriteAllText(Path.Combine(_root, "prefabs", name), text);
-        File.WriteAllText(Path.Combine(_root, "prefabs", name + ".abyss"), $$"""{ "version": 3, "guid": "{{guid}}" }""");
+        File.WriteAllText(Path.Combine(_root, "prefabs", name + ".abyss"), $$"""{ "version": 1, "guid": "{{guid}}" }""");
     }
 
     private static ulong Find(World world, SceneId scene, string name) =>

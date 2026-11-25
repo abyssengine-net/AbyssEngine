@@ -132,7 +132,7 @@ public sealed class LineEditingTests : IDisposable
     {
         SceneLoad loaded = SceneFile.Apply(_world, SceneJson.Parse($$"""
             {
-              "abyssScene": 14,
+              "abyssScene": 1,
               "assets": [],
               "entities": [ { "name": "Line", "transform": { "translation.x": {{x.ToString(System.Globalization.CultureInfo.InvariantCulture)}} }, "components": { "Line": {{line}} } } ]
             }

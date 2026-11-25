@@ -143,7 +143,7 @@ public sealed class SceneLoaderTests : IDisposable
     {
         File.WriteAllText(Path.Combine(_assets, "scenes", "family.scene"), """
             {
-              "abyssScene": 14,
+              "abyssScene": 1,
               "entities": [
                 { "name": "Parent", "transform": { "translation.y": 2 } },
                 { "name": "Child", "parent": 0, "transform": { "translation.x": 1 } }

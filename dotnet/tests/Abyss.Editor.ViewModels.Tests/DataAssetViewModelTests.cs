@@ -23,7 +23,7 @@ public sealed class DataAssetViewModelTests : IDisposable
         Make("Game.csproj", "<Project />");
         Make("assets/gems/Ruby.asset", """{"abyssAsset": 1, "type": "Tests.Gem", "fields": {"Shine": 0.75, "Price": 120, "Name": "Ruby"}}""");
         Make("assets/gems/Odd.asset", """{"abyssAsset": 1, "type": "Tests.Gone", "fields": {}}""");
-        Make("assets/prefabs/ruby.prefab", """{"abyssScene": 14, "entities": []}""");
+        Make("assets/prefabs/ruby.prefab", """{"abyssScene": 1, "entities": []}""");
         Make("scripts/Gem.cs", "struct Gem { }");
     }
 

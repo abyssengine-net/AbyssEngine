@@ -188,7 +188,7 @@ public sealed class LocalizedAssetEditorTests : IDisposable
         var shop = new SceneDocument();
         shop.Assets.Add(new SceneAsset { Name = "flag", Kind = SceneAssetKind.Image, Path = "ui/flag.png", Guid = flagId });
         Write("ui/shop.prefab", SceneJson.ToJson(shop));
-        Write("ui/flag.mat", $$"""{ "abyssMaterial": 2, "ids": { "base_color": "{{flagId}}" }, "textures": { "base_color": "ui/flag.png" } }""");
+        Write("ui/flag.mat", $$"""{ "abyssMaterial": 1, "ids": { "base_color": "{{flagId}}" }, "textures": { "base_color": "ui/flag.png" } }""");
         Write("ui/kept.localized", new LocalizedAsset(new LocalizedFile("ui/flag.png", flagId)).ToJson());
 
         (EditorViewModel editor, World world) = Editor();

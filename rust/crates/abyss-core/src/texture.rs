@@ -106,7 +106,7 @@ unsafe extern "C" {}
 /// The importer's version: a cache holding a texture imported by any other is imported again.
 ///
 /// Raised whenever what [`import`] makes from the same source and settings changes.
-pub const IMPORTER_VERSION: u32 = 3;
+pub const IMPORTER_VERSION: u32 = 1;
 
 /// What the GPU is given of an imported texture.
 ///

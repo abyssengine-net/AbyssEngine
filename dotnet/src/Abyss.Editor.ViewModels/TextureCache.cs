@@ -57,7 +57,7 @@ public sealed class TextureCache
     /// <summary>The record of what each texture was made from, in the cache folder.</summary>
     public const string ManifestName = "imports.json";
 
-    private const int ManifestVersion = 4;
+    private const int ManifestVersion = 1;
 
     private readonly Dictionary<AssetGuid, CachedTexture> _entries = [];
 

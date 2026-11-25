@@ -537,7 +537,7 @@ public sealed class PlayerSettingsTests : IDisposable
         string assets = Path.Combine(_root, "assets");
         Directory.CreateDirectory(Path.Combine(assets, "art"));
         File.WriteAllText(Path.Combine(assets, "art", "logo.png"), "png");
-        File.WriteAllText(Path.Combine(assets, "art", "logo.png" + AssetDatabase.Sidecar), $$"""{ "version": 3, "guid": "{{Logo}}" }""");
+        File.WriteAllText(Path.Combine(assets, "art", "logo.png" + AssetDatabase.Sidecar), $$"""{ "version": 1, "guid": "{{Logo}}" }""");
         File.WriteAllText(Path.Combine(assets, "art", "small.png"), "png");
         AssetDatabase database = AssetDatabase.Open(assets);
 

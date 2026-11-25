@@ -789,7 +789,7 @@ The extension of the file that holds a source's identity: not `.meta`, which Bev
 ### SidecarVersion
 
 ```csharp
-public const int SidecarVersion = 3
+public const int SidecarVersion = 1
 ```
 
 The version of the sidecar format this build writes and reads.

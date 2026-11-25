@@ -29,7 +29,7 @@ fn project(test: &str) -> (AbyssWorld, Entity, Entity, u64) {
     let _ = std::fs::remove_dir_all(&root);
     std::fs::create_dir_all(root.join("anims")).unwrap();
     let open = serde_json::json!({
-        "abyssClip": 3,
+        "abyssClip": 1,
         "curves": [
             { "path": "Lid", "field": "Transform.translation.y", "keys": [{ "time": 0, "value": 0 }, { "time": 1, "value": 2 }] },
             { "path": "Lid", "field": "Transform.rotation.y", "keys": [{ "time": 0, "value": 0 }, { "time": 1, "value": 90 }] },

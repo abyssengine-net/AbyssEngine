@@ -16,7 +16,7 @@ public sealed class AddressGeneratorTests
     private const string Assets = @"C:\Game\assets";
 
     private static (string Path, string Text) Sidecar(string relative, string guid, string? rest = null) =>
-        ($@"{Assets}\{relative.Replace('/', '\\')}.abyss", $$"""{ "version": 3, "guid": "{{guid}}"{{(rest is null ? "" : ", " + rest)}} }""");
+        ($@"{Assets}\{relative.Replace('/', '\\')}.abyss", $$"""{ "version": 1, "guid": "{{guid}}"{{(rest is null ? "" : ", " + rest)}} }""");
 
     /// <summary>The sidecars of a game's assets, what each rule meets once.</summary>
     private static readonly (string Path, string Text)[] Project =
@@ -237,10 +237,10 @@ public sealed class AddressGeneratorTests
         const string Shaders = @"C:\Game\shaders";
         (string Path, string Text)[] shaders =
         [
-            ($@"{Shaders}\glow.wgsl.abyss", """{ "version": 3, "guid": "dab96d3d57fc4bf3838c33b700ef6274" }"""),
-            ($@"{Shaders}\water\deep.wgsl.abyss", """{ "version": 3, "guid": "d4cff657c44a4706b4bf02c7d0f4f231" }"""),
-            ($@"{Shaders}\nameless.wgsl.abyss", """{ "version": 3 }"""),
-            ($@"{Shaders}\notes.txt.abyss", """{ "version": 3, "guid": "ffffffffffffffffffffffffffffffff" }"""),
+            ($@"{Shaders}\glow.wgsl.abyss", """{ "version": 1, "guid": "dab96d3d57fc4bf3838c33b700ef6274" }"""),
+            ($@"{Shaders}\water\deep.wgsl.abyss", """{ "version": 1, "guid": "d4cff657c44a4706b4bf02c7d0f4f231" }"""),
+            ($@"{Shaders}\nameless.wgsl.abyss", """{ "version": 1 }"""),
+            ($@"{Shaders}\notes.txt.abyss", """{ "version": 1, "guid": "ffffffffffffffffffffffffffffffff" }"""),
             Sidecar("stray.wgsl", "12121212121212121212121212121212", """ "address": "stray.wgsl" """),
         ];
         const string code = """
@@ -268,7 +268,7 @@ public sealed class AddressGeneratorTests
 
         (Compilation package, string written, _) = Run(
             "namespace Space.Game;",
-            [($@"C:\Game\packages\acme.demo\shaders\noise.wgsl.abyss", """{ "version": 3, "guid": "abababababababababababababababab" }""")],
+            [($@"C:\Game\packages\acme.demo\shaders\noise.wgsl.abyss", """{ "version": 1, "guid": "abababababababababababababababab" }""")],
             isGame: false,
             assets: null,
             isPackage: true,

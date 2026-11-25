@@ -9,7 +9,7 @@ namespace Abyss.Core.Scenes;
 public sealed class SceneDocument
 {
     /// <summary>The format version this build writes and reads; a file of any other is refused, not half read.</summary>
-    public const int CurrentVersion = 14;
+    public const int CurrentVersion = 1;
 
     /// <summary>Whether this build reads a file written at <paramref name="version"/>: the current one alone.</summary>
     /// <param name="version">The version the file says it was written at.</param>

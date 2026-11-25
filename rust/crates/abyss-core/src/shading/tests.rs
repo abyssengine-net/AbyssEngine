@@ -1341,12 +1341,12 @@ fn a_ui_element_s_material_is_kept_as_its_file() {
     std::fs::create_dir_all(root.join("assets").join("ui")).unwrap();
     std::fs::write(
         root.join("assets").join("ui").join("fill.mat"),
-        r#"{"abyssMaterial": 2, "shader": "shaders/fill.wgsl", "values": {"fill": 0.5}}"#,
+        r#"{"abyssMaterial": 1, "shader": "shaders/fill.wgsl", "values": {"fill": 0.5}}"#,
     )
     .unwrap();
     std::fs::write(
         root.join("assets").join("ui").join("plain.mat"),
-        r#"{"abyssMaterial": 2, "shader": "standard"}"#,
+        r#"{"abyssMaterial": 1, "shader": "standard"}"#,
     )
     .unwrap();
     let element = world
@@ -1428,7 +1428,7 @@ fn a_ui_element_s_material_is_written_where_a_load_does_not_give_it() {
     std::fs::create_dir_all(root.join("assets").join("ui")).unwrap();
     std::fs::write(
         root.join("assets").join("ui").join("fill.mat"),
-        r#"{"abyssMaterial": 2, "shader": "shaders/fill.wgsl"}"#,
+        r#"{"abyssMaterial": 1, "shader": "shaders/fill.wgsl"}"#,
     )
     .unwrap();
     let element = world
@@ -1460,7 +1460,7 @@ fn a_ui_element_s_material_switched_to_the_surface_leaves_it_none() {
     let (mut world, root) = project("ui-switch", &[("fill.wgsl", FILL)]);
     let ui = root.join("assets").join("ui");
     std::fs::create_dir_all(&ui).unwrap();
-    let shaded = r#"{"abyssMaterial": 2, "shader": "shaders/fill.wgsl"}"#;
+    let shaded = r#"{"abyssMaterial": 1, "shader": "shaders/fill.wgsl"}"#;
     std::fs::write(ui.join("fill.mat"), shaded).unwrap();
     std::fs::write(ui.join("other.mat"), shaded).unwrap();
     let fill = world.load_material("ui/fill.mat").unwrap();
@@ -1474,7 +1474,7 @@ fn a_ui_element_s_material_switched_to_the_surface_leaves_it_none() {
         .spawn((bevy_ui::Node::default(), MaterialNode(other_drawn.clone())))
         .id();
 
-    std::fs::write(ui.join("fill.mat"), r#"{"abyssMaterial": 2, "shader": "standard"}"#).unwrap();
+    std::fs::write(ui.join("fill.mat"), r#"{"abyssMaterial": 1, "shader": "standard"}"#).unwrap();
     world.reload_material("ui/fill.mat").unwrap();
 
     let drawn = |world: &AbyssWorld, element| {
@@ -1507,11 +1507,11 @@ fn a_particle_emitter_s_material_is_one_of_its_choices() {
     let (mut world, root) = project("particle-material", &[("glow.wgsl", GLOW)]);
     let effects = root.join("assets").join("effects");
     std::fs::create_dir_all(&effects).unwrap();
-    std::fs::write(effects.join("smoke.mat"), r#"{"abyssMaterial": 2, "shader": "standard"}"#)
+    std::fs::write(effects.join("smoke.mat"), r#"{"abyssMaterial": 1, "shader": "standard"}"#)
         .unwrap();
     std::fs::write(
         effects.join("glow.mat"),
-        r#"{"abyssMaterial": 2, "shader": "shaders/glow.wgsl"}"#,
+        r#"{"abyssMaterial": 1, "shader": "shaders/glow.wgsl"}"#,
     )
     .unwrap();
 

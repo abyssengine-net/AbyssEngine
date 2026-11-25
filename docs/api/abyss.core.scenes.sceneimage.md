@@ -103,7 +103,7 @@ Reads an image from its bytes, which it keeps.
 ### CurrentVersion
 
 ```csharp
-public const int CurrentVersion = 2
+public const int CurrentVersion = 1
 ```
 
 The image version this build writes and reads; an image of any other is refused.

@@ -72,7 +72,7 @@ public sealed class PackTests : IDisposable
     /// </summary>
     private static SceneDocument Scene() => SceneJson.Parse("""
         {
-          "abyssScene": 14,
+          "abyssScene": 1,
           "assets": [
             { "name": "shape", "kind": "mesh", "path": "models/pyramid.gltf#Mesh0/Primitive0" },
             { "name": "stone", "kind": "image", "path": "textures/stone.png" },
@@ -164,7 +164,7 @@ public sealed class PackTests : IDisposable
     public void WhatIsNotAPackIsRefused()
     {
         string path = Path.Combine(_root, "not.abypack");
-        File.WriteAllText(path, "{ \"abyssScene\": 14, \"entities\": [] }                                            ");
+        File.WriteAllText(path, "{ \"abyssScene\": 1, \"entities\": [] }                                            ");
 
         Assert.Contains("ABYPACK", Assert.Throws<AbyssException>(() => Pack.Open(path)).Message, StringComparison.Ordinal);
         Assert.Throws<AbyssException>(() => Ready(Path.Combine(_root, "game")).MountPack(path));
@@ -207,7 +207,7 @@ public sealed class PackTests : IDisposable
     {
         SceneDocument document = SceneJson.Parse("""
             {
-              "abyssScene": 14,
+              "abyssScene": 1,
               "assets": [],
               "entities": [
                 {

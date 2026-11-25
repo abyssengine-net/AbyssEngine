@@ -167,7 +167,7 @@ What it is called in a game's folder: `settings/addressables.json`.
 ### CurrentVersion
 
 ```csharp
-public const int CurrentVersion = 2
+public const int CurrentVersion = 1
 ```
 
 The version this build writes and reads; a file of any other is refused.

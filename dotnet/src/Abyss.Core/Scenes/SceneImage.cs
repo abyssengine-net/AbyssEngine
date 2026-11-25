@@ -45,7 +45,7 @@ namespace Abyss.Core.Scenes;
 public sealed class SceneImage
 {
     /// <summary>The image version this build writes and reads; an image of any other is refused.</summary>
-    public const int CurrentVersion = 2;
+    public const int CurrentVersion = 1;
 
     /// <summary>What says nothing in a reference to a string, an entity or an asset.</summary>
     internal const uint None = uint.MaxValue;

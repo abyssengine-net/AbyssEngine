@@ -93,7 +93,7 @@ public sealed class ForceFieldEditorTests
         using World world = World.Create(new WorldSetup { Assets = new AssetSetup() });
         SceneLoad loaded = SceneFile.Apply(world, SceneJson.Parse("""
             {
-              "abyssScene": 14,
+              "abyssScene": 1,
               "assets": [],
               "entities": [
                 { "name": "Field", "transform": {}, "components": { "ParticleForceField": { "shape": "Cylinder" } } },

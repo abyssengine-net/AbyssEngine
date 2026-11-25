@@ -31,7 +31,7 @@ fn project(name: &str, fade: &serde_json::Value) -> AbyssWorld {
     std::fs::create_dir_all(root.join("ui")).unwrap();
     std::fs::write(root.join("ui/fade.anim"), fade.to_string()).unwrap();
     let other = serde_json::json!({
-        "abyssClip": 3,
+        "abyssClip": 1,
         "loop": true,
         "curves": [ { "path": "Panel", "field": "UiTransform.scale.x", "keys": [{ "time": 0, "value": 1 }, { "time": 2, "value": 2 }] } ],
     });
@@ -206,7 +206,7 @@ fn a_rotation_is_found_whole_and_its_angles_read_as_the_inspector_reads_them() {
 #[test]
 fn a_clips_curves_write_what_is_under_its_animator_by_their_paths() {
     let fade = serde_json::json!({
-        "abyssClip": 3,
+        "abyssClip": 1,
         "curves": [
             { "path": "Panel", "field": "BackgroundColor.a", "keys": [{ "time": 0, "value": 0 }, { "time": 1, "value": 1 }] },
             { "path": "Panel", "field": "Node.width", "unit": "%", "keys": [{ "time": 0, "value": 50 }, { "time": 1, "value": 100 }] },
@@ -253,7 +253,7 @@ struct Styled;
 #[test]
 fn what_a_clip_wrote_goes_back_to_what_is_underneath() {
     let fade = serde_json::json!({
-        "abyssClip": 3,
+        "abyssClip": 1,
         "loop": true,
         "curves": [ { "path": "Panel", "field": "BackgroundColor.a", "keys": [{ "time": 0, "value": 0.2 }, { "time": 1, "value": 0.8 }] } ],
     });
@@ -309,7 +309,7 @@ fn what_a_clip_wrote_goes_back_to_what_is_underneath() {
 #[test]
 fn an_animator_on_unscaled_time_plays_while_the_game_is_held() {
     let fade = serde_json::json!({
-        "abyssClip": 3,
+        "abyssClip": 1,
         "loop": true,
         "curves": [ { "path": "Panel", "field": "BackgroundColor.a", "keys": [{ "time": 0, "value": 0 }, { "time": 5, "value": 1 }] } ],
     });

@@ -58,7 +58,7 @@ The ending of a navmesh's file.
 ### CurrentVersion
 
 ```csharp
-public const int CurrentVersion = 2
+public const int CurrentVersion = 1
 ```
 
 The version of the file this build writes and reads.

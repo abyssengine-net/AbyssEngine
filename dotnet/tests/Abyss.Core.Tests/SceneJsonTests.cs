@@ -220,7 +220,7 @@ public sealed class SceneJsonTests
             Assert.True(components.GetProperty("BackgroundColor").TryGetProperty("0", out _));
             Assert.True(components.GetProperty("Owner").TryGetProperty("0", out _));
             Assert.Equal(2, components.GetProperty("Spin").GetProperty("Speed").GetInt32());
-            Assert.Equal(14, written.RootElement.GetProperty("abyssScene").GetInt32());
+            Assert.Equal(1, written.RootElement.GetProperty("abyssScene").GetInt32());
         }
 
         SceneDocument read = SceneJson.Parse(json);
@@ -395,7 +395,7 @@ public sealed class SceneJsonTests
     {
         SceneFormatException refused = Assert.Throws<SceneFormatException>(() => SceneJson.Parse(
             """
-            { "abyssScene": 14, "assets": [ { "name": "lamp", "kind": "prefab", "path": "p" } ],
+            { "abyssScene": 1, "assets": [ { "name": "lamp", "kind": "prefab", "path": "p" } ],
               "entities": [ { "prefab": "lamp", "overrides": [ { "name": "Tassel" } ] } ] }
             """));
 
@@ -509,7 +509,7 @@ public sealed class SceneJsonTests
     {
         SceneFormatException refused = Assert.Throws<SceneFormatException>(() => SceneJson.Parse(
             """
-            { "abyssScene": 14, "assets": [ { "name": "lamp", "kind": "prefab", "path": "p" } ],
+            { "abyssScene": 1, "assets": [ { "name": "lamp", "kind": "prefab", "path": "p" } ],
               "entities": [ { "prefab": "lamp", "overrides": [ { "id": 5, "prefab": "lamp" } ] } ] }
             """));
 
@@ -527,7 +527,7 @@ public sealed class SceneJsonTests
     public void ANameThatIsNotWholeIsRefused()
     {
         SceneFormatException refused = Assert.Throws<SceneFormatException>(() => SceneJson.Parse(
-            """{ "abyssScene": 14, "entities": [ { "id": 1.5, "components": {} } ] }"""));
+            """{ "abyssScene": 1, "entities": [ { "id": 1.5, "components": {} } ] }"""));
 
         Assert.Contains("whole number", refused.Message, StringComparison.Ordinal);
     }
@@ -542,7 +542,7 @@ public sealed class SceneJsonTests
     public void AnEntityWithNoNameIsReadWithNone()
     {
         SceneDocument read = SceneJson.Parse(
-            """{ "abyssScene": 14, "entities": [ { "name": "Cube", "components": {} } ] }""");
+            """{ "abyssScene": 1, "entities": [ { "name": "Cube", "components": {} } ] }""");
 
         Assert.Null(Assert.Single(read.Entities).Id);
     }
@@ -552,7 +552,7 @@ public sealed class SceneJsonTests
     public void AParentPastTheEndIsRefused()
     {
         Assert.Throws<SceneFormatException>(() => SceneJson.Parse(
-            """{ "abyssScene": 14, "entities": [ { "parent": 7, "components": {} } ] }"""));
+            """{ "abyssScene": 1, "entities": [ { "parent": 7, "components": {} } ] }"""));
     }
 
     /// <summary>
@@ -567,7 +567,7 @@ public sealed class SceneJsonTests
     {
         SceneFormatException refused = Assert.Throws<SceneFormatException>(() => SceneJson.Parse(
             """
-            { "abyssScene": 14, "entities": [
+            { "abyssScene": 1, "entities": [
                 { "parent": 1, "components": {} },
                 { "parent": 2, "components": {} },
                 { "parent": 0, "components": {} } ] }
@@ -576,14 +576,14 @@ public sealed class SceneJsonTests
         Assert.Contains("ancestor", refused.Message, StringComparison.Ordinal);
 
         Assert.Throws<SceneFormatException>(() => SceneJson.Parse(
-            """{ "abyssScene": 14, "entities": [ { "parent": 0, "components": {} } ] }"""));
+            """{ "abyssScene": 1, "entities": [ { "parent": 0, "components": {} } ] }"""));
     }
 
     /// <summary>A deep chain that does not loop is fine, however long.</summary>
     [Fact]
     public void ADeepChainIsAccepted()
     {
-        var text = new System.Text.StringBuilder("""{ "abyssScene": 14, "entities": [""");
+        var text = new System.Text.StringBuilder("""{ "abyssScene": 1, "entities": [""");
         for (int i = 0; i < 2000; i++)
         {
             text.Append(i == 0 ? "{ \"components\": {} }" : $", {{ \"parent\": {i - 1}, \"components\": {{}} }}");
@@ -611,7 +611,7 @@ public sealed class SceneJsonTests
         SceneFormatException refused = Assert.Throws<SceneFormatException>(
             () => SceneJson.Parse("""{ "abyssScene": 13, "entities": [] }"""));
 
-        Assert.Contains("reads version 14 alone", refused.Message, StringComparison.Ordinal);
+        Assert.Contains("reads version 1 alone", refused.Message, StringComparison.Ordinal);
     }
 
     private static SceneComponent Moved(double x) =>
@@ -649,7 +649,7 @@ public sealed class SceneJsonTests
         Assert.Equal(
             """
             {
-              "abyssScene": 14,
+              "abyssScene": 1,
               "assets": [],
               "entities": [
                 {
@@ -747,7 +747,7 @@ public sealed class SceneJsonTests
     public void ATransformOrVisibilityAmongTheComponentsIsRefused(string entity, string component, string own)
     {
         SceneFormatException refused = Assert.Throws<SceneFormatException>(() => SceneJson.Parse(
-            $$"""{ "abyssScene": 14, "assets": [ { "name": "lamp", "kind": "prefab", "path": "p" } ], "entities": [ {{entity}} ] }"""));
+            $$"""{ "abyssScene": 1, "assets": [ { "name": "lamp", "kind": "prefab", "path": "p" } ], "entities": [ {{entity}} ] }"""));
 
         Assert.Contains($"lists {component} among its components", refused.Message, StringComparison.Ordinal);
         Assert.Contains(own, refused.Message, StringComparison.Ordinal);
@@ -767,7 +767,7 @@ public sealed class SceneJsonTests
     public void AnImageWithNoPathIsRefused()
     {
         Assert.Throws<SceneFormatException>(() => SceneJson.Parse(
-            """{ "abyssScene": 14, "assets": [ { "name": "a", "kind": "image" } ] }"""));
+            """{ "abyssScene": 1, "assets": [ { "name": "a", "kind": "image" } ] }"""));
     }
 
     /// <summary>An asset of a kind this build does not know is refused by name.</summary>
@@ -775,7 +775,7 @@ public sealed class SceneJsonTests
     public void AnUnknownAssetKindIsRefused()
     {
         SceneFormatException refused = Assert.Throws<SceneFormatException>(() => SceneJson.Parse(
-            """{ "abyssScene": 14, "assets": [ { "name": "a", "kind": "sound" } ] }"""));
+            """{ "abyssScene": 1, "assets": [ { "name": "a", "kind": "sound" } ] }"""));
 
         Assert.Contains("sound", refused.Message, StringComparison.Ordinal);
     }
@@ -789,7 +789,7 @@ public sealed class SceneJsonTests
     public void AMaterialWithNothingSaidAboutItIsWhiteRatherThanBlack()
     {
         SceneDocument document = SceneJson.Parse(
-            """{ "abyssScene": 14, "assets": [ { "name": "plain", "kind": "material" } ] }""");
+            """{ "abyssScene": 1, "assets": [ { "name": "plain", "kind": "material" } ] }""");
 
         SceneMaterial material = document.Assets[0].Material!;
 
@@ -831,7 +831,7 @@ public sealed class SceneJsonTests
     {
         SceneFormatException refused = Assert.Throws<SceneFormatException>(() => SceneJson.Parse(
             """
-            { "abyssScene": 14, "assets": [
+            { "abyssScene": 1, "assets": [
                 { "name": "odd", "kind": "material", "alphaMode": "dither" } ] }
             """));
 
@@ -874,7 +874,7 @@ public sealed class SceneJsonTests
     {
         SceneAsset read = SceneJson.Parse(
             """
-            { "abyssScene": 14, "assets": [
+            { "abyssScene": 1, "assets": [
                 { "name": "stone", "kind": "material", "path": "models/x.gltf#Material0" } ] }
             """).Assets[0];
 

@@ -15,7 +15,7 @@ namespace Abyss.Editor.App.Tests;
 public sealed partial class PanelsTests
 {
     private const string DoorController = """
-        { "abyssController": 3, "layers": [ { "name": "Base", "states": [ { "name": "Opening" } ] } ] }
+        { "abyssController": 1, "layers": [ { "name": "Base", "states": [ { "name": "Opening" } ] } ] }
         """;
 
     /// <summary>

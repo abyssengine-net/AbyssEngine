@@ -74,7 +74,7 @@ public sealed class AudioMix
     public const string PathName = BuildSettings.FolderName + "/" + FileName;
 
     /// <summary>The version of the file this build writes and reads.</summary>
-    public const int CurrentVersion = 2;
+    public const int CurrentVersion = 1;
 
     /// <summary>Master's identity.</summary>
     public const ulong Master = 0;

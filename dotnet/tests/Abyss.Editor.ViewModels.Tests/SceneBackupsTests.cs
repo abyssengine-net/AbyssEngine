@@ -27,7 +27,7 @@ public sealed class SceneBackupsTests : IDisposable
     }
 
     private static SceneDocument Named(string name) =>
-        SceneJson.Read(new MemoryStream(Encoding.UTF8.GetBytes($$"""{ "abyssScene": 14, "assets": [], "entities": [ { "name": "{{name}}", "transform": {} } ] }""")));
+        SceneJson.Read(new MemoryStream(Encoding.UTF8.GetBytes($$"""{ "abyssScene": 1, "assets": [], "entities": [ { "name": "{{name}}", "transform": {} } ] }""")));
 
     private static FieldChange Moved(double before, double after) =>
         new(

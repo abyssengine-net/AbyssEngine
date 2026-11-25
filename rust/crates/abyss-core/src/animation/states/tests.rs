@@ -197,7 +197,7 @@ impl Gated {
 
 fn controller(fade: &str, states: &str) -> String {
     format!(
-        r#"{{ "abyssController": 3, "layers": [ {{ "name": "Base", {fade} "states": [ {states} ] }} ] }}"#
+        r#"{{ "abyssController": 1, "layers": [ {{ "name": "Base", {fade} "states": [ {states} ] }} ] }}"#
     )
 }
 
@@ -969,7 +969,7 @@ const UNDER: &str = r#"{ "name": "Base", "fade": 0.0, "states": [ { "name": "Clo
 
 /// A controller of the door's first layer and `upper` over it.
 fn two_layers(upper: &str) -> String {
-    format!(r#"{{ "abyssController": 3, "layers": [ {UNDER}, {upper} ] }}"#)
+    format!(r#"{{ "abyssController": 1, "layers": [ {UNDER}, {upper} ] }}"#)
 }
 
 impl Gated {
@@ -1125,7 +1125,7 @@ fn a_layer_gone_from_its_file_stops_its_clips() {
     door.until(|door| door.report().0.len() == 2 && door.report().0[1].current == 0);
     let open = door.clip("Open");
     assert!(door.playing(open).is_some());
-    door.rewrite(&format!(r#"{{ "abyssController": 3, "layers": [ {UNDER} ] }}"#));
+    door.rewrite(&format!(r#"{{ "abyssController": 1, "layers": [ {UNDER} ] }}"#));
     door.frame();
     assert_eq!(door.report().0.len(), 1);
     assert!(door.playing(open).is_none(), "Open, the gone layer's, stopped");
@@ -1210,7 +1210,7 @@ impl Gated {
 fn a_layer_that_adds_lays_a_clip_on_from_its_own_first_frame() {
     let under = r#"{ "name": "Base", "fade": 0.0, "states": [ { "name": "Open", "clip": "models/door.gltf#Open" } ] }"#;
     let upper = r#"{ "name": "Add", "fade": 0.0, "blending": "additive", "states": [ { "name": "Close", "clip": "models/door.gltf#Close" } ] }"#;
-    let controller = format!(r#"{{ "abyssController": 3, "layers": [ {under}, {upper} ] }}"#);
+    let controller = format!(r#"{{ "abyssController": 1, "layers": [ {under}, {upper} ] }}"#);
     let mut door = gated("layer-add-close", &controller, true);
     let (open, close) = (door.clip("Open"), door.clip("Close"));
     door.until(|door| {
@@ -1443,7 +1443,7 @@ fn a_controller_read_again_keeps_what_code_asked_of_its_layers() {
     assert_eq!(door.report().0[1].action, open);
     close_to(door.report().0[1].weight, 0.5, "its weight kept");
 
-    door.rewrite(&format!(r#"{{ "abyssController": 3, "layers": [ {UNDER} ] }}"#));
+    door.rewrite(&format!(r#"{{ "abyssController": 1, "layers": [ {UNDER} ] }}"#));
     door.frame();
     assert_eq!(door.how(action), ActionState::Stopped);
 }
@@ -1455,7 +1455,7 @@ fn a_controller_read_again_keeps_what_code_asked_of_its_layers() {
 fn an_action_on_a_layer_that_adds_lays_on_its_clips_movement() {
     let under = r#"{ "name": "Base", "fade": 0.0, "states": [ { "name": "Open", "clip": "models/door.gltf#Open" } ] }"#;
     let upper = r#"{ "name": "Add", "fade": 0.0, "blending": "additive", "states": [ { "name": "Close", "when": "Gate.Shut", "clip": "models/door.gltf#Close" } ] }"#;
-    let controller = format!(r#"{{ "abyssController": 3, "layers": [ {under}, {upper} ] }}"#);
+    let controller = format!(r#"{{ "abyssController": 1, "layers": [ {under}, {upper} ] }}"#);
     let mut door = gated("action-add", &controller, true);
     let (open, close) = (door.clip("Open"), door.clip("Close"));
     door.landed(close);
@@ -1531,7 +1531,7 @@ fn the_commands_play_on_a_layer_weigh_it_and_stop_it() {
 fn a_clips_relative_copy_is_loaded_once_and_let_go_of_with_it() {
     let mut door = gated(
         "action-relative",
-        &format!(r#"{{ "abyssController": 3, "layers": [ {UNDER} ] }}"#),
+        &format!(r#"{{ "abyssController": 1, "layers": [ {UNDER} ] }}"#),
         true,
     );
     let open = door.clip("Open");

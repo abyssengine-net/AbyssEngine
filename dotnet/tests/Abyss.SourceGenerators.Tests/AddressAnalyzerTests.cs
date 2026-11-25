@@ -23,7 +23,7 @@ public sealed class AddressAnalyzerTests
     private const string FromData = "from saved data, a key is made from its identity: PrefabAddress.FromId(id)";
 
     private static (string Path, string Text) Sidecar(string relative, string guid, string rest, string root = Assets) =>
-        ($@"{root}\{relative.Replace('/', '\\')}.abyss", $$"""{ "version": 3, "guid": "{{guid}}", {{rest}} }""");
+        ($@"{root}\{relative.Replace('/', '\\')}.abyss", $$"""{ "version": 1, "guid": "{{guid}}", {{rest}} }""");
 
     private static readonly (string Path, string Text)[] Project =
     [

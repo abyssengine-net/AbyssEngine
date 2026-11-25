@@ -51,16 +51,16 @@ public sealed class AddOnTests : IDisposable
         settings.Add("Level 3");
         settings.AddOns.Add("Level 2");
         string json = settings.ToJson();
-        Assert.Contains("\"abyssAddressables\": 2", json, StringComparison.Ordinal);
+        Assert.Contains("\"abyssAddressables\": 1", json, StringComparison.Ordinal);
         Assert.Contains("\"name\": \"Level 2\",\n      \"addOn\": true", json, StringComparison.Ordinal);
 
         AddressableSettings read = AddressableSettings.Parse(json);
         Assert.Equal(["Level 2", "Level 3"], read.Groups);
         Assert.Equal(["Level 2"], read.AddOns);
 
-        Assert.Contains("reads version 2 alone", Assert.Throws<FormatException>(() => AddressableSettings.Parse("""{ "abyssAddressables": 1, "groups": [] }""")).Message, StringComparison.Ordinal);
+        Assert.Contains("reads version 1 alone", Assert.Throws<FormatException>(() => AddressableSettings.Parse("""{ "abyssAddressables": 2, "groups": [] }""")).Message, StringComparison.Ordinal);
 
-        Assert.Empty(AddressableSettings.Parse("""{ "abyssAddressables": 2, "groups": [ { "name": "Default", "addOn": true } ] }""").AddOns);
+        Assert.Empty(AddressableSettings.Parse("""{ "abyssAddressables": 1, "groups": [ { "name": "Default", "addOn": true } ] }""").AddOns);
         Assert.Throws<FormatException>(() => AddressableSettings.Parse("""{ "abyssAddressables": 3, "groups": [] }"""));
     }
 

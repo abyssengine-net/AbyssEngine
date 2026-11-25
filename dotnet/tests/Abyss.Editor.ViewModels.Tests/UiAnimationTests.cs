@@ -15,7 +15,7 @@ public sealed class UiAnimationTests : IDisposable
     private const string Menu =
         """
         {
-          "abyssScene": 14,
+          "abyssScene": 1,
           "assets": [],
           "entities": [
             { "name": "Menu", "components": { "Node": {} } },

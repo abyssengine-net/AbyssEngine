@@ -107,7 +107,7 @@ A file a model names relative to itself — a texture's image in a file of its o
 ### Version
 
 ```csharp
-public const uint Version = 6
+public const uint Version = 1
 ```
 
 What [`Build`](abyss.core.scenes.modelprefab.md#build-1) is: a prefab made by any other is made again.

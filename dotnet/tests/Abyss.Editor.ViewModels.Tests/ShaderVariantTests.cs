@@ -331,7 +331,7 @@ public sealed class ShaderVariantTests : IDisposable
         Assert.NotEqual(read.ArtifactOf(Plain, Warm), read.ArtifactOf("other.wgsl", Warm));
 
         string manifest = Path.Combine(Cache, VariantCache.ManifestName);
-        File.WriteAllText(manifest, File.ReadAllText(manifest).Replace("\"version\": 2", "\"version\": 99", StringComparison.Ordinal));
+        File.WriteAllText(manifest, File.ReadAllText(manifest).Replace("\"version\": 1", "\"version\": 99", StringComparison.Ordinal));
         read.Open(Cache, _game);
         Assert.Equal([Cold, Warm], read.Of(Plain).Select(variant => variant.Switches));
         Assert.All(read.Of(Plain), variant => Assert.False(variant.Compiled));

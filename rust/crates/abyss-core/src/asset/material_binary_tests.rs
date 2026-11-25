@@ -100,7 +100,7 @@ fn a_file_names_what_it_names_by_identity_as_well() {
     let mut file = MaterialFile::parse(
         "glow.mat",
         &json!({
-            "abyssMaterial": 2,
+            "abyssMaterial": 1,
             "shader": "shaders/glow.wgsl",
             "textures": { "base_texture": "textures/stone.png", "detail": "textures/lost.png" },
             "ids": { "gone": STONE, "detail": unknown },
@@ -116,7 +116,7 @@ fn a_file_names_what_it_names_by_identity_as_well() {
     assert_eq!(file.id("gone"), None, "a slot naming nothing forgets its identity");
 
     let text = file.to_text();
-    assert!(text.contains("\"abyssMaterial\": 2"), "{text}");
+    assert!(text.contains("\"abyssMaterial\": 1"), "{text}");
     assert!(text.contains(&format!("\"base_texture\": \"{STONE}\"")), "{text}");
     assert_eq!(MaterialFile::parse("glow.mat", &text).unwrap(), file);
 }
@@ -124,7 +124,7 @@ fn a_file_names_what_it_names_by_identity_as_well() {
 /// An identity that is not thirty-two hexadecimal digits is refused, naming its slot.
 #[test]
 fn an_identity_that_is_not_one_is_refused() {
-    let text = json!({ "abyssMaterial": 2, "ids": { "base_color": "stone" } }).to_string();
+    let text = json!({ "abyssMaterial": 1, "ids": { "base_color": "stone" } }).to_string();
     match MaterialFile::parse("red.mat", &text) {
         Err(AbyssError::InvalidMaterial(why)) => {
             assert!(why.contains("`base_color` the identity \"stone\""), "{why}");
@@ -142,7 +142,7 @@ fn an_identity_the_index_knows_wins_over_the_path() {
         &root,
         "red.mat",
         json!({
-            "abyssMaterial": 2,
+            "abyssMaterial": 1,
             "textures": { "base_color": "textures/old-stone.png", "normal_map": "textures/stone.png" },
             "ids": { "base_color": STONE, "normal_map": "0123456789abcdef0123456789abcdef" },
         }),
@@ -151,7 +151,7 @@ fn an_identity_the_index_knows_wins_over_the_path() {
         &root,
         "hot.mat",
         json!({
-            "abyssMaterial": 2,
+            "abyssMaterial": 1,
             "shader": "shaders/old-glow.wgsl",
             "textures": { "base_texture": "textures/old-stone.png" },
             "ids": { "shader": GLOW_ID, "base_texture": STONE },
@@ -179,12 +179,12 @@ fn an_identity_the_index_knows_wins_over_the_path() {
     write(
         &root,
         "plain.mat",
-        json!({ "abyssMaterial": 2, "textures": { "base_color": "textures/stone.png" } }),
+        json!({ "abyssMaterial": 1, "textures": { "base_color": "textures/stone.png" } }),
     );
     let plain = world.load_material("materials/plain.mat").unwrap();
     let text = world.material_file_text(plain).unwrap();
     assert!(text.contains(&format!("\"base_color\": \"{STONE}\"")), "{text}");
-    assert!(text.contains("\"abyssMaterial\": 2"), "{text}");
+    assert!(text.contains("\"abyssMaterial\": 1"), "{text}");
 }
 
 /// Bevy's own surface, packed, is its numbers and its images' identities, and made again from
@@ -197,7 +197,7 @@ fn bevy_s_own_surface_packs_and_comes_back_as_its_file_says() {
         &moved_root,
         "red.mat",
         json!({
-            "abyssMaterial": 2,
+            "abyssMaterial": 1,
             "textures": { "base_color": "textures/old.png" },
             "ids": { "base_color": STONE },
         }),
@@ -214,7 +214,7 @@ fn bevy_s_own_surface_packs_and_comes_back_as_its_file_says() {
         &root,
         "red.mat",
         json!({
-            "abyssMaterial": 2,
+            "abyssMaterial": 1,
             "textures": { "base_color": "textures/stone.png" },
             "values": {
                 "base_color": [0.8, 0.1, 0.1, 1], "metallic": 0.25, "perceptual_roughness": 0.75,
@@ -251,7 +251,7 @@ fn a_shader_s_material_packs_its_block_and_comes_back_whole() {
         &root,
         "hot.mat",
         json!({
-            "abyssMaterial": 2,
+            "abyssMaterial": 1,
             "shader": "shaders/glow.wgsl",
             "textures": { "base_texture": "textures/stone.png" },
             "values": { "color": [1, 0.5, 0.25, 1], "count": 3 },
@@ -290,7 +290,7 @@ fn a_shader_s_material_packs_how_it_blends() {
     write(
         &root,
         "leaves.mat",
-        json!({ "abyssMaterial": 2, "shader": "shaders/glow.wgsl", "values": { "alpha_mode": "mask" } }),
+        json!({ "abyssMaterial": 1, "shader": "shaders/glow.wgsl", "values": { "alpha_mode": "mask" } }),
     );
 
     let bytes = world.pack_material("materials/leaves.mat").unwrap();
@@ -307,7 +307,7 @@ fn a_shader_s_material_packs_how_it_blends() {
     write(
         &root,
         "water.mat",
-        json!({ "abyssMaterial": 2, "shader": "shaders/glow.wgsl", "values": { "alpha_mode": "blend", "double_sided": true } }),
+        json!({ "abyssMaterial": 1, "shader": "shaders/glow.wgsl", "values": { "alpha_mode": "blend", "double_sided": true } }),
     );
     let bytes = world.pack_material("materials/water.mat").unwrap();
     let PackedMaterial::Shaded { alpha, double_sided, .. } = read(&bytes).unwrap() else {
@@ -334,7 +334,7 @@ fn a_shader_changed_since_the_pack_takes_its_values_by_name() {
         &root,
         "hot.mat",
         json!({
-            "abyssMaterial": 2,
+            "abyssMaterial": 1,
             "shader": "shaders/glow.wgsl",
             "values": { "color": [1, 0.5, 0.25, 1], "speed": 9, "count": 3 },
         }),
@@ -362,7 +362,7 @@ fn what_a_pack_cannot_name_is_refused() {
     write(
         &root,
         "lost.mat",
-        json!({ "abyssMaterial": 2, "textures": { "base_color": "textures/lost.png" } }),
+        json!({ "abyssMaterial": 1, "textures": { "base_color": "textures/lost.png" } }),
     );
     match world.pack_material("materials/lost.mat") {
         Err(AbyssError::InvalidMaterial(why)) => {
@@ -372,7 +372,7 @@ fn what_a_pack_cannot_name_is_refused() {
     }
 
     let hot =
-        MaterialFile::parse("hot.mat", r#"{ "abyssMaterial": 2, "shader": "shaders/glow.wgsl" }"#)
+        MaterialFile::parse("hot.mat", r#"{ "abyssMaterial": 1, "shader": "shaders/glow.wgsl" }"#)
             .unwrap();
     match pack(&hot, "hot.mat", &index, None) {
         Err(AbyssError::InvalidMaterial(why)) => {
@@ -384,7 +384,7 @@ fn what_a_pack_cannot_name_is_refused() {
     write(
         &root,
         "red.mat",
-        json!({ "abyssMaterial": 2, "textures": { "base_color": "textures/stone.png" } }),
+        json!({ "abyssMaterial": 1, "textures": { "base_color": "textures/stone.png" } }),
     );
     let bytes = world.pack_material("materials/red.mat").unwrap();
     world.use_asset_index(AssetIndex::default());
@@ -401,7 +401,7 @@ fn bytes_that_are_not_a_packed_material_are_refused() {
     write(
         &root,
         "red.mat",
-        json!({ "abyssMaterial": 2, "textures": { "base_color": "textures/stone.png" } }),
+        json!({ "abyssMaterial": 1, "textures": { "base_color": "textures/stone.png" } }),
     );
     let good = world.pack_material("materials/red.mat").unwrap();
 

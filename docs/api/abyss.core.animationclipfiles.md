@@ -14,7 +14,7 @@ public static class AnimationClipFiles
 
 ```csharp
 {
-  "abyssClip": 3,
+  "abyssClip": 1,
   "samples": 12,
   "loop": true,
   "frames": [
@@ -100,7 +100,7 @@ The extension a clip file has.
 ### Version
 
 ```csharp
-public const int Version = 3
+public const int Version = 1
 ```
 
 The version of a clip file this build writes, and the one it reads.

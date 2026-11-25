@@ -573,7 +573,7 @@ public sealed class PlayModeTests
         Directory.CreateDirectory(Path.Combine(assets, "scenes"));
         File.WriteAllText(
             Path.Combine(assets, "scenes", "level.scene"),
-            """{ "abyssScene": 14, "entities": [ { "name": "Floor", "transform": {} } ] }""");
+            """{ "abyssScene": 1, "entities": [ { "name": "Floor", "transform": {} } ] }""");
 
         try
         {

@@ -22,7 +22,7 @@ public sealed class BuildSettingsViewModelTests : IDisposable
         Directory.CreateDirectory(Path.Combine(_game, "scripts"));
         Scene("scenes/orbit.scene");
         Scene("levels/moons.scene");
-        File.WriteAllText(Path.Combine(Assets, "levels", "moons.scene" + AssetDatabase.Sidecar), $$"""{ "version": 3, "guid": "{{Moons}}" }""");
+        File.WriteAllText(Path.Combine(Assets, "levels", "moons.scene" + AssetDatabase.Sidecar), $$"""{ "version": 1, "guid": "{{Moons}}" }""");
         Scene("scenes/swarm.scene");
         Scene("scenes/extra.scene");
         File.WriteAllText(Path.Combine(Assets, "notes.txt"), "not a scene");
@@ -61,7 +61,7 @@ public sealed class BuildSettingsViewModelTests : IDisposable
     }
 
     private void Scene(string path) =>
-        File.WriteAllText(Path.Combine(Assets, path), """{ "abyssScene": 14, "entities": [ { "id": 1, "name": "Lone", "transform": {} } ] }""");
+        File.WriteAllText(Path.Combine(Assets, path), """{ "abyssScene": 1, "entities": [ { "id": 1, "name": "Lone", "transform": {} } ] }""");
 
     private EditorViewModel Editor(bool game = true)
     {

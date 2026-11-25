@@ -1439,7 +1439,7 @@ public sealed class PrefabSceneTests : IDisposable
         Assert.Equal((8UL, (ulong?)Shade, written.Entities[0].Prefab, "Spare"), (added.Id, added.Parent, added.Prefab, added.Name));
         SceneOverride moved = Assert.Single(added.Overrides);
         Assert.Equal((Bulb, (ulong?)null), (moved.Id, moved.Parent));
-        Assert.Contains("\"abyssScene\": 14", json, StringComparison.Ordinal);
+        Assert.Contains("\"abyssScene\": 1", json, StringComparison.Ordinal);
 
         World second = Ready();
         SceneLoad again = SceneFile.Apply(second, SceneJson.Parse(json), second.CreateScene(), AssetDatabase.Empty, _shelf);

@@ -14,7 +14,7 @@ public static class ControllerFiles
 
 ```csharp
 {
-  "abyssController": 3,
+  "abyssController": 1,
   "layers": [
     {
       "name": "Base",
@@ -71,12 +71,10 @@ The extension a controller file has.
 ### Version
 
 ```csharp
-public const int Version = 3
+public const int Version = 1
 ```
 
 The version of a controller file this build writes; it reads this and every one before it.
-
-Version 1 had no blend spaces, and version 2 no layer's weight, blending or mask.
 
 ### Key
 

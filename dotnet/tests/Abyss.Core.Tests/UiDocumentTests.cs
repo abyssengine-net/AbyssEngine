@@ -78,7 +78,7 @@ public sealed class UiDocumentTests : IDisposable
         AssetGuid id = world.SceneLoader.Database!.IdOf(document);
         SceneDocument scene = SceneJson.Parse($$"""
             {
-              "abyssScene": 14,
+              "abyssScene": 1,
               "entities": [
                 { "id": 1, "name": "Main Camera", "components": { "UiDocument": { "document": { "ui": "{{document}}", "guid": "{{id}}" }, "sort_order": 2 } } }
               ]
@@ -237,7 +237,7 @@ public sealed class UiDocumentTests : IDisposable
         built.Ui.Register(menuId, () => shown = new Menu(Id("Screen")));
         SceneFile.Apply(built, SceneJson.Parse($$"""
             {
-              "abyssScene": 14,
+              "abyssScene": 1,
               "entities": [
                 { "id": 1, "name": "Main Camera", "components": { "UiDocument": { "document": { "ui": "{{MenuPath}}", "guid": "{{menuId}}" } } } }
               ]

@@ -1,5 +1,5 @@
 {
-  "abyssScene": 14,
+  "abyssScene": 1,
   "assets": [
     { "name": "models/pyramid.gltf#Mesh0/Primitive0", "kind": "mesh", "path": "models/pyramid.gltf#Mesh0/Primitive0", "guid": "b612f1ee9f5e49a0b04e2e28e9f37485" },
     { "name": "models/pyramid.gltf#Material0", "kind": "material", "path": "models/pyramid.gltf#Material0", "guid": "b612f1ee9f5e49a0b04e2e28e9f37485" }

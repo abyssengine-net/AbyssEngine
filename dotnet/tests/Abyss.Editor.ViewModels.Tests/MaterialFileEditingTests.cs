@@ -51,7 +51,7 @@ public sealed class MaterialFileEditingTests : IDisposable
     public MaterialFileEditingTests()
     {
         Make("Game.csproj", "<Project />");
-        Make("assets/materials/Red.mat", """{ "abyssMaterial": 2, "values": { "base_color": [1, 0, 0, 1], "metallic": 0.25, "steps": -2 } }""");
+        Make("assets/materials/Red.mat", """{ "abyssMaterial": 1, "values": { "base_color": [1, 0, 0, 1], "metallic": 0.25, "steps": -2 } }""");
         Make("assets/textures/stone.png", "not really");
         Make("scripts/Wobble.cs", "struct Wobble { }");
         Make("shaders/glow.wgsl", Glow);
@@ -364,7 +364,7 @@ public sealed class MaterialFileEditingTests : IDisposable
         Assert.True(red.PickTexture("base_color_texture", "textures/stone.png"));
         Shown(editor);
         Assert.Contains($"\"base_color\": \"{stone}\"", Red, StringComparison.Ordinal);
-        Assert.Contains("\"abyssMaterial\": 2", Red, StringComparison.Ordinal);
+        Assert.Contains("\"abyssMaterial\": 1", Red, StringComparison.Ordinal);
 
         Assert.True(red.PickShader("glow.wgsl"));
         Shown(editor);
@@ -655,8 +655,8 @@ public sealed class MaterialFileEditingTests : IDisposable
     public void AUiElementIsGivenAMaterialRunningAUiShader()
     {
         Make("shaders/fill.wgsl", Fill);
-        Make("assets/materials/Fill.mat", """{ "abyssMaterial": 2, "shader": "shaders/fill.wgsl" }""");
-        Make("assets/materials/Glow.mat", """{ "abyssMaterial": 2, "shader": "shaders/glow.wgsl" }""");
+        Make("assets/materials/Fill.mat", """{ "abyssMaterial": 1, "shader": "shaders/fill.wgsl" }""");
+        Make("assets/materials/Glow.mat", """{ "abyssMaterial": 1, "shader": "shaders/glow.wgsl" }""");
         using World world = Project();
         EditorViewModel editor = Editor(world);
         CommandBuffer commands = world.CreateCommandBuffer();
@@ -696,7 +696,7 @@ public sealed class MaterialFileEditingTests : IDisposable
 
         AssetGuid fill = editor.Project.IdentityOf("shaders/fill.wgsl");
         Assert.True(fill.Known);
-        Make("assets/materials/Moved.mat", $$"""{ "abyssMaterial": 2, "ids": { "shader": "{{fill}}" }, "shader": "shaders/old.wgsl" }""");
+        Make("assets/materials/Moved.mat", $$"""{ "abyssMaterial": 1, "ids": { "shader": "{{fill}}" }, "shader": "shaders/old.wgsl" }""");
         editor.Project.Rescan();
         Assert.Equal(["materials/Fill.mat", "materials/Moved.mat"], editor.Project.UiMaterials);
     }
@@ -739,7 +739,7 @@ public sealed class MaterialFileEditingTests : IDisposable
         EditorViewModel editor = Editor(world);
         MaterialId red = world.LoadMaterial("materials/Red.mat");
 
-        File.WriteAllText(In("assets/materials/Red.mat"), """{ "abyssMaterial": 2, "values": { "metallic": 1 } }""");
+        File.WriteAllText(In("assets/materials/Red.mat"), """{ "abyssMaterial": 1, "values": { "metallic": 1 } }""");
         editor.MaterialSaved("materials/Red.mat");
 
         Assert.Equal(1f, world.SpecOf(red).Metallic);

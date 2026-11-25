@@ -93,7 +93,7 @@ public sealed class SceneImageTests : IDisposable
     /// </summary>
     private const string Pyramids = """
         {
-          "abyssScene": 14,
+          "abyssScene": 1,
           "assets": [
             { "name": "Cube", "kind": "mesh" },
             { "name": "red", "kind": "material", "color": [1, 0, 0, 1], "roughness": 0.25 }
@@ -208,7 +208,7 @@ public sealed class SceneImageTests : IDisposable
     {
         SceneDocument document = SceneJson.Parse("""
             {
-              "abyssScene": 14,
+              "abyssScene": 1,
               "entities": [
                 { "id": 1, "name": "Panel", "components": { "Node": { "aspect_ratio": 1.5, "width": { "Px": 10.0 } } } }
               ]
@@ -240,7 +240,7 @@ public sealed class SceneImageTests : IDisposable
     {
         SceneDocument document = SceneJson.Parse("""
             {
-              "abyssScene": 14,
+              "abyssScene": 1,
               "entities": [
                 { "id": 1, "name": "Panel", "components": { "Node": { "width": 320.0 } } }
               ]

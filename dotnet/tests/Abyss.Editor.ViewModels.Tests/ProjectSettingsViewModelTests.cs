@@ -20,7 +20,7 @@ public sealed class ProjectSettingsViewModelTests : IDisposable
         Directory.CreateDirectory(Path.Combine(Assets, "art"));
         Directory.CreateDirectory(Path.Combine(_game, "scripts"));
         File.Copy(Logo(256), Path.Combine(Assets, "art", "logo.png"));
-        File.WriteAllText(Path.Combine(Assets, "art", "logo.png" + AssetDatabase.Sidecar), $$"""{ "version": 3, "guid": "{{LogoId}}" }""");
+        File.WriteAllText(Path.Combine(Assets, "art", "logo.png" + AssetDatabase.Sidecar), $$"""{ "version": 1, "guid": "{{LogoId}}" }""");
         File.Copy(Logo(16), Path.Combine(Assets, "art", "small.png"));
         File.WriteAllText(Path.Combine(Assets, "art", "notes.txt"), "not an image");
         File.WriteAllBytes(Path.Combine(Assets, "art", "flat.bmp"), Bmp(24));

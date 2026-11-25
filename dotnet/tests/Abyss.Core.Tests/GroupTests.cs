@@ -83,7 +83,7 @@ public sealed class GroupTests : IDisposable
         database.SetAddress("enemy.prefab", new AssetAddress("enemy", null, "Enemies"));
 
         string guid = database.IdOf("odd.prefab").ToString();
-        File.WriteAllText(AssetDatabase.SidecarFor(Path.Combine(Assets, "odd.prefab")), $$"""{ "version": 3, "guid": "{{guid}}", "address": "odd", "group": 7 }""");
+        File.WriteAllText(AssetDatabase.SidecarFor(Path.Combine(Assets, "odd.prefab")), $$"""{ "version": 1, "guid": "{{guid}}", "address": "odd", "group": 7 }""");
 
         AssetDatabase again = AssetDatabase.Open(Assets);
         Assert.Equal("Enemies", again.AddressOf("enemy.prefab")!.Group);
@@ -210,7 +210,7 @@ public sealed class GroupTests : IDisposable
         settings.Write(_game);
 
         Assert.Equal(Path.Combine(_game, "settings", "addressables.json"), AddressableSettings.FileIn(_game));
-        Assert.Contains("\"abyssAddressables\": 2", File.ReadAllText(AddressableSettings.FileIn(_game)), StringComparison.Ordinal);
+        Assert.Contains("\"abyssAddressables\": 1", File.ReadAllText(AddressableSettings.FileIn(_game)), StringComparison.Ordinal);
         Assert.Equal(["Level 2", "Враги"], AddressableSettings.Read(_game).Groups);
         Assert.Empty(AddressableSettings.Read(Path.Combine(_game, "none")).Groups);
         Assert.Throws<FormatException>(() => AddressableSettings.Parse("{ \"groups\": [] }"));

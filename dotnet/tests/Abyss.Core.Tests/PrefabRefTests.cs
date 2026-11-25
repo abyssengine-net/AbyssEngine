@@ -243,7 +243,7 @@ public sealed class PrefabRefTests : IDisposable
 
         string json = $$"""
             {
-              "abyssScene": 14,
+              "abyssScene": 1,
               "entities": [
                 { "name": "Lost", "components": { "Spawner": { "Every": 1, "Enemy": { "prefab": "{{Lamp}}", "guid": "{{lost}}" } } } },
                 { "name": "Moved", "components": { "Spawner": { "Enemy": { "prefab": "prefabs/old.prefab", "guid": "{{post}}" } } } },
@@ -265,7 +265,7 @@ public sealed class PrefabRefTests : IDisposable
         Assert.True(Read(bare, kept.Entities[2]).Enemy.IsNone);
 
         Assert.Throws<SceneFormatException>(() => SceneJson.Parse("""
-            { "abyssScene": 14, "entities": [ { "components": { "Spawner": { "Enemy": { "prefab": 3 } } } } ] }
+            { "abyssScene": 1, "entities": [ { "components": { "Spawner": { "Enemy": { "prefab": 3 } } } } ] }
             """));
     }
 

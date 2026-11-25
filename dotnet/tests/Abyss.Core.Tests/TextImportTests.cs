@@ -112,7 +112,7 @@ public sealed class TextImportTests : IDisposable
         {
             File.WriteAllText(
                 Path.Combine(_root, "README.md") + AssetDatabase.Sidecar,
-                $$"""{ "version": 3, "guid": "{{Guid.NewGuid():N}}", "import": { "importAs": {{written}}, "covers": "Notes" } }""");
+                $$"""{ "version": 1, "guid": "{{Guid.NewGuid():N}}", "import": { "importAs": {{written}}, "covers": "Notes" } }""");
 
             AssetDatabase database = AssetDatabase.Open(_root);
             Assert.True(database.TextImportOf("README.md").SaysNothing, written);

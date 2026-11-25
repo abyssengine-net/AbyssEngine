@@ -293,7 +293,7 @@ public sealed class AssetDatabaseTests : IDisposable
     /// <summary>A sidecar of another version, later or earlier, is left alone rather than misread.</summary>
     [Theory]
     [InlineData(99)]
-    [InlineData(2)]
+    [InlineData(0)]
     public void ASidecarOfAnotherVersionIsLeftAlone(int version)
     {
         Write("a.gltf");
@@ -303,7 +303,7 @@ public sealed class AssetDatabaseTests : IDisposable
         AssetDatabase database = AssetDatabase.Open(_root);
 
         Assert.Equal(AssetGuid.None, database.IdOf("a.gltf"));
-        Assert.Contains(database.Notes, note => note.Contains($"version {version}, and this build reads version 3 alone", StringComparison.Ordinal));
+        Assert.Contains(database.Notes, note => note.Contains($"version {version}, and this build reads version 1 alone", StringComparison.Ordinal));
 
         // The file is untouched, so no build destroys a sidecar it does not read.
         Assert.Equal(said, File.ReadAllText(Path.Combine(_root, "a.gltf.abyss")));
@@ -358,7 +358,7 @@ public sealed class AssetDatabaseTests : IDisposable
         string later = Write("later.png");
         File.WriteAllText(later + AssetDatabase.Sidecar, "{ \"version\": 99, \"guid\": \"0123456789abcdef0123456789abcdef\" }");
         Assert.Equal(
-            "later.png's sidecar is of version 99, and this build reads version 3 alone, so its copy was not given what it says",
+            "later.png's sidecar is of version 99, and this build reads version 1 alone, so its copy was not given what it says",
             AssetDatabase.CopySidecar(later, Write("later 1.png")));
         Assert.False(File.Exists(Path.Combine(_root, "later 1.png.abyss")));
 

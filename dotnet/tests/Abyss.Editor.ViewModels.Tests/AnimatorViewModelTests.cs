@@ -28,7 +28,7 @@ public sealed class AnimatorViewModelTests : IDisposable
     private const string Path = "animators/hero.controller";
 
     private const string Hero = """
-        { "abyssController": 3, "layers": [ { "name": "Base", "fade": 0.25, "fades": [ { "from": "Jump", "to": "Fall", "seconds": 0.1 }, { "to": "Jump", "seconds": 0.05 } ],
+        { "abyssController": 1, "layers": [ { "name": "Base", "fade": 0.25, "fades": [ { "from": "Jump", "to": "Fall", "seconds": 0.1 }, { "to": "Jump", "seconds": 0.05 } ],
           "states": [
             { "name": "Fall", "when": "!Stride.Grounded && Stride.Speed < -2", "clip": "models/hero.glb#Fall" },
             { "name": "Jump", "when": "!Stride.Grounded", "clip": "models/hero.glb#Jump" },
@@ -290,7 +290,7 @@ public sealed class AnimatorViewModelTests : IDisposable
         Commit();
         Assert.False(animator.Saved(Path), "the editor's own write");
 
-        File.WriteAllText(System.IO.Path.Combine(_assets, Path), """{ "abyssController": 3, "layers": [ { "name": "Base", "states": [ { "name": "Only" } ] } ] }""");
+        File.WriteAllText(System.IO.Path.Combine(_assets, Path), """{ "abyssController": 1, "layers": [ { "name": "Base", "states": [ { "name": "Only" } ] } ] }""");
         Assert.True(animator.Saved(Path));
         Assert.Equal(["Only"], animator.Shown!.States.Select(state => state.Name));
     }
@@ -426,7 +426,7 @@ public sealed class AnimatorViewModelTests : IDisposable
         Directory.CreateDirectory(models);
         File.Copy(SampleDoor(), System.IO.Path.Combine(models, "door.gltf"));
         const string Controller = "animators/door.controller";
-        File.WriteAllText(System.IO.Path.Combine(_assets, Controller), """{ "abyssController": 3, "layers": [ { "name": "Base", "fade": 0, "states": [ { "name": "Close", "clip": "models/door.gltf#Close" } ] } ] }""");
+        File.WriteAllText(System.IO.Path.Combine(_assets, Controller), """{ "abyssController": 1, "layers": [ { "name": "Base", "fade": 0, "states": [ { "name": "Close", "clip": "models/door.gltf#Close" } ] } ] }""");
         string artifact = System.IO.Path.Combine(System.IO.Path.GetDirectoryName(_assets)!, "cache", "door" + ModelImporter.Extension);
         Directory.CreateDirectory(System.IO.Path.GetDirectoryName(artifact)!);
         ModelImporter.Import(System.IO.Path.Combine(models, "door.gltf"), ImportSettings.NothingSaid, artifact, ClipSettings.Default with { Looped = ["Open", "Close"] });
