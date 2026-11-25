@@ -13,22 +13,24 @@ namespace Abyss.Editor.App;
 /// platform alone, and closed as the editor's window comes up.
 /// </para>
 /// <para>
-/// <b>On Windows and macOS</b> (<see cref="WindowsSplash"/>, <see cref="MacSplash"/>). A Win32 window
-/// runs on a thread of its own; an AppKit one is the main thread's, so on a Mac the game's build is
-/// run off it while it runs the splash (<see cref="Meanwhile"/>). On Linux it would be an X11 window
-/// of its own, not written, since nothing here can run it; there the editor opens
-/// with nothing on the screen until its window.
+/// <b>On Windows, macOS and Linux</b> (<see cref="WindowsSplash"/>, <see cref="MacSplash"/>,
+/// <see cref="X11Splash"/>). A Win32 window and an X11 one each run on a thread of their own; an
+/// AppKit one is the main thread's, so on a Mac the game's build is run off it while it runs the
+/// splash (<see cref="Meanwhile"/>).
 /// </para>
 /// </remarks>
 internal sealed class Splash : IDisposable
 {
     private readonly WindowsSplash? _window;
     private readonly MacSplash? _mac;
+    private readonly X11Splash? _x11;
     private int _closed;
 
     private Splash(WindowsSplash window) => _window = window;
 
     private Splash(MacSplash mac) => _mac = mac;
+
+    private Splash(X11Splash x11) => _x11 = x11;
 
     /// <summary>
     /// Shows the splash, saying <paramref name="status"/> about <paramref name="game"/>, or nothing;
@@ -49,6 +51,11 @@ internal sealed class Splash : IDisposable
         if (OperatingSystem.IsMacOS())
         {
             return MacSplash.Open(status, game, Logo, stop) is { } mac ? new Splash(mac) : null;
+        }
+
+        if (OperatingSystem.IsLinux())
+        {
+            return X11Splash.Open(status, game, Logo, stop) is { } x11 ? new Splash(x11) : null;
         }
 
         return null;
@@ -75,6 +82,10 @@ internal sealed class Splash : IDisposable
         {
             _mac?.Say(status, game);
         }
+        else if (OperatingSystem.IsLinux())
+        {
+            _x11?.Say(status, game);
+        }
     }
 
     /// <summary>Closes it, as the editor stops opening.</summary>
@@ -84,7 +95,7 @@ internal sealed class Splash : IDisposable
     /// Closes it as the editor's window comes up, giving that window the front where the splash has
     /// it, so the editor does not come up behind whatever was under the splash.
     /// </summary>
-    /// <param name="successor">The editor's window, as the platform knows it — an <c>HWND</c>, an <c>NSView</c> — or null.</param>
+    /// <param name="successor">The editor's window, as the platform knows it — an <c>HWND</c>, an <c>NSView</c>, an X11 window's id — or null.</param>
     public void Close(ulong? successor)
     {
         if (Interlocked.Exchange(ref _closed, 1) != 0)
@@ -99,6 +110,10 @@ internal sealed class Splash : IDisposable
         else if (OperatingSystem.IsMacOS())
         {
             _mac?.Close(successor ?? 0);
+        }
+        else if (OperatingSystem.IsLinux())
+        {
+            _x11?.Close(successor ?? 0);
         }
     }
 

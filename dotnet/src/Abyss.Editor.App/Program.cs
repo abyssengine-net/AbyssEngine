@@ -100,6 +100,21 @@ internal static partial class Program
         // game has been built.
         List<(LogSeverity Severity, string Text)> said = [.. launch.Problems.Select(problem => (LogSeverity.Error, problem))];
 
+        // On Linux, the entry a desktop knows the editor's windows by, written before the splash's is made; see
+        // DesktopEntry. Not for an editor run by dotnet, whose windows' class is dotnet's name.
+        if (OperatingSystem.IsLinux() && Environment.ProcessPath is { } executable && Path.GetFileName(executable) == DesktopEntry.WindowClass)
+        {
+            string home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+            try
+            {
+                DesktopEntry.Offer(DesktopEntry.Folder(Environment.GetEnvironmentVariable, home), executable, Path.Combine(Host.EditorAssets, "icons", "logo", "abyss_256.png"));
+            }
+            catch (Exception refused) when (refused is IOException or UnauthorizedAccessException)
+            {
+                said.Add((LogSeverity.Warning, $"the editor's desktop entry could not be written, so the taskbar may show its windows as another program's: {refused.Message}"));
+            }
+        }
+
         // The engine's SDK this editor carries, offered to every game on the machine before one is
         // built, so a game naming AbyssEngine.Sdk needs no nuget.config of its own; see SdkFeed.
         try
@@ -1363,7 +1378,7 @@ internal static partial class Program
                 // closed a moment before, and the editor stops opening here.
                 if (badged)
                 {
-                    splash?.Close(world.WindowHandle() is (WindowHandleKind.Win32 or WindowHandleKind.AppKit, ulong main) ? main : null);
+                    splash?.Close(world.WindowHandle() is (WindowHandleKind.Win32 or WindowHandleKind.AppKit or WindowHandleKind.Xlib, ulong main) ? main : null);
                 }
 
                 if (stopping.IsCancellationRequested)

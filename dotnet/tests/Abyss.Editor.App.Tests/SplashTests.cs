@@ -2,8 +2,8 @@ namespace Abyss.Editor.App.Tests;
 
 /// <summary>
 /// The splash the editor shows while it opens: how it is painted at a scale — its square, shadow,
-/// logo, bar and close button — where its text goes, its window on Windows, made unseen, and its
-/// picture on a Mac, its text drawn by Core Text.
+/// logo, bar and close button — where its text goes, its window on Windows, made unseen, its
+/// picture on a Mac, its text drawn by Core Text, and on Linux both, its text drawn by Pango.
 /// </summary>
 public sealed class SplashTests
 {
@@ -272,17 +272,100 @@ public sealed class SplashTests
     }
 
     /// <summary>
+    /// On Linux, its picture is painted with its text drawn by Pango, opaque under it, a status said again drawn again,
+    /// a line too long cut short inside its box, and a game's name in another script drawn; its X11 window is made —
+    /// unseen — painted, said to again, stopped once, and closed, asking for the front for a window or not.
+    /// </summary>
+    [Fact]
+    public void OnLinuxItsTextIsDrawnAndItsWindowIsMadeAndStopped()
+    {
+        if (!OperatingSystem.IsLinux())
+        {
+            return;
+        }
+
+        var look = new SplashLook(1f, Logo);
+        uint[] shapes = new uint[look.Size * look.Size];
+        look.PaintStill(shapes);
+
+        uint[] first = X11Splash.Painted(look, shapes, "Building Abyss.Orbit's scripts…", "Abyss.Orbit", lit: false);
+        SplashLine name = look.Lines("0.1.0", "x", null)[0];
+        Assert.Contains(Box(first, look.Size, name), pixel => Channels(pixel).Red > 0x80);
+        Assert.All(Box(first, look.Size, name), pixel => Assert.Equal(255, Channels(pixel).Alpha));
+
+        SplashLine status = look.Lines("0.1.0", "x", null)[3];
+        uint[] second = X11Splash.Painted(look, shapes, "Starting the engine…", null, lit: false);
+        Assert.NotEqual(Box(first, look.Size, status), Box(second, look.Size, status));
+
+        // A status wider than its box is cut short in it: nothing drawn either side of the box on its rows.
+        uint[] longer = X11Splash.Painted(look, shapes, string.Concat(Enumerable.Repeat("Building a game with a long name ", 6)), null, lit: false);
+        uint[] blank = X11Splash.Painted(look, shapes, "", null, lit: false);
+        for (int y = status.Top; y < status.Top + status.Height; y++)
+        {
+            Assert.Equal(blank.AsSpan((y * look.Size) + status.Left - 4, 4).ToArray(), longer.AsSpan((y * look.Size) + status.Left - 4, 4).ToArray());
+            Assert.Equal(blank.AsSpan((y * look.Size) + status.Left + status.Width, 4).ToArray(), longer.AsSpan((y * look.Size) + status.Left + status.Width, 4).ToArray());
+        }
+
+        SplashLine game = look.Lines("0.1.0", "x", "Abyss.Orbit")[4];
+        Assert.NotEqual(Box(blank, look.Size, game), Box(X11Splash.Painted(look, shapes, "", "Игра", lit: false), look.Size, game));
+
+        int stops = 0;
+        using var stopped = new ManualResetEventSlim();
+        X11Splash splash = Assert.IsType<X11Splash>(X11Splash.Open("Building Abyss.Orbit's scripts…", "Abyss.Orbit", Splash.Logo, () =>
+        {
+            Interlocked.Increment(ref stops);
+            stopped.Set();
+        }, visible: false));
+
+        try
+        {
+            Assert.True(splash.Running);
+            Assert.Null(X11Splash.Open("again", null, Splash.Logo, () => { }, visible: false));
+            uint[] shown = Presented(splash, _ => true);
+            Assert.Equal(splash.Size * splash.Size, shown.Length);
+            Assert.Contains(Box(shown, splash.Size, name), pixel => Channels(pixel).Red > 0x80);
+
+            splash.Say("Starting the engine…", null);
+            int size = splash.Size;
+            uint[] said = Box(shown, size, status);
+            Assert.NotEqual(said, Box(Presented(splash, now => !Same(Box(now, size, status), said)), size, status));
+
+            splash.Stop();
+            Assert.True(stopped.Wait(TimeSpan.FromSeconds(5)));
+            splash.Stop();
+            Thread.Sleep(100);
+            Assert.Equal(1, stops);
+        }
+        finally
+        {
+            splash.Dispose();
+        }
+
+        Assert.False(splash.Running);
+        X11Splash again = Assert.IsType<X11Splash>(X11Splash.Open("again", null, Splash.Logo, () => { }, visible: false));
+        again.Close(0x10010);
+        Assert.False(again.Running);
+        again.Dispose();
+    }
+
+    /// <summary>
     /// The first frame the window presents that is <paramref name="wanted"/>, waiting five seconds at
     /// the most. Its bar moves in every frame, so a frame painted before what the test changed is not
     /// one after it.
     /// </summary>
     [System.Runtime.Versioning.SupportedOSPlatform("windows")]
-    private static uint[] Presented(WindowsSplash splash, Func<uint[], bool> wanted)
+    private static uint[] Presented(WindowsSplash splash, Func<uint[], bool> wanted) => Presented(() => splash.Presented, wanted);
+
+    [System.Runtime.Versioning.SupportedOSPlatform("linux")]
+    private static uint[] Presented(X11Splash splash, Func<uint[], bool> wanted) => Presented(() => splash.Presented, wanted);
+
+    /// <summary>As the one above, of what <paramref name="presented"/> says the window presented last.</summary>
+    private static uint[] Presented(Func<uint[]> presented, Func<uint[], bool> wanted)
     {
         var waited = System.Diagnostics.Stopwatch.StartNew();
         while (waited.Elapsed < TimeSpan.FromSeconds(5))
         {
-            uint[] now = splash.Presented;
+            uint[] now = presented();
             if (now.Length > 0 && wanted(now))
             {
                 return now;
@@ -291,7 +374,7 @@ public sealed class SplashTests
             Thread.Sleep(10);
         }
 
-        return splash.Presented;
+        return presented();
     }
 
     private static bool Same(uint[] one, uint[] other) => one.AsSpan().SequenceEqual(other);
