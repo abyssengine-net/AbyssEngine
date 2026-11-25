@@ -227,16 +227,13 @@ impl Default for UiTouch {
 /// Whether the platform is touched rather than pointed at: Android and iOS, and a browser whose page
 /// says its pointer is coarse.
 fn touch_screen() -> bool {
-    if cfg!(any(target_os = "android", target_os = "ios")) {
-        return true;
-    }
     #[cfg(all(not(test), target_arch = "wasm32"))]
     {
         page::touch_screen().unwrap_or(false)
     }
     #[cfg(not(all(not(test), target_arch = "wasm32")))]
     {
-        false
+        cfg!(any(target_os = "android", target_os = "ios"))
     }
 }
 

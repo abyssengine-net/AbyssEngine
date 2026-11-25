@@ -241,7 +241,7 @@ fn webgl2_batch_size() -> u32 {
 /// How many of `T` fit in the 4 KB of a uniform buffer Bevy gives a batch on WebGL2 (bevy_render
 /// 0.20.1, `src/render_resource/batched_uniform_buffer.rs:25-31`, `:52-58`).
 fn webgl2_batch<T: bevy_render::render_resource::ShaderType>() -> u32 {
-    u32::try_from(4096 / T::min_size().get()).unwrap_or(u32::MAX)
+    u32::try_from(4096 / T::min_size()).unwrap_or(u32::MAX)
 }
 
 /// A module of Bevy's library as Bevy loads it in a browser: its shadows without soft ones

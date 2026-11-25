@@ -225,4 +225,3 @@ fn a_3d_noise_has_its_cells_along_every_axis() {
         "{across} across, {deep} through its depth"
     );
 }
-

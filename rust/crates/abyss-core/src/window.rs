@@ -246,6 +246,10 @@ pub fn window_handle(world: &bevy_ecs::world::World) -> Option<(u32, u64)> {
 }
 
 /// The handle a window's wrapper holds, and which kind it is.
+#[cfg_attr(
+    not(windows),
+    allow(clippy::unnecessary_cast, reason = "an X window is a c_ulong, 32 bits on Windows alone")
+)]
 fn handle_kind_and_value(wrapper: &bevy_window::RawHandleWrapper) -> (u32, u64) {
     use raw_window_handle::RawWindowHandle;
 
