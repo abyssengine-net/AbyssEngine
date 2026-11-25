@@ -62,7 +62,7 @@ The arrow beside Record holds its settings:
 
 Videos are MP4 files, saved outside the project in `AbyssEngine/<game>` in your Videos folder, or Movies on macOS. To change the folder, set **Folder** under **Videos** in **Edit ▸ Preferences...**.
 
-Linux can't record video yet. On an N edition of Windows, install the Media Feature Pack to record video.
+On Linux, the editor records with GStreamer and its base and good plugins. Videos are MP4 files if GStreamer also has an H.264 and an AAC encoder, such as those in its bad and libav plugins, and WebM files otherwise. On an N edition of Windows, install the Media Feature Pack to record video.
 
 ## In the Scripting API
 

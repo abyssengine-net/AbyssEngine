@@ -1205,6 +1205,17 @@ impl AbyssWorld {
         Ok(crate::record::take_finished(self.try_bevy_world()?))
     }
 
+    /// What [`finished_recording`](Self::finished_recording) would take, left to be taken; see
+    /// [`crate::record::next_finished`].
+    ///
+    /// # Errors
+    ///
+    /// As [`World::try_bevy_world`].
+    #[cfg(feature = "editor")]
+    pub fn next_finished_recording(&self) -> AbyssResult<Option<crate::record::Finished>> {
+        Ok(crate::record::next_finished(self.try_bevy_world()?))
+    }
+
     /// Has the preview's camera draw into paint texture `texture`, `width` by `height` pixels at
     /// `scale` physical pixels to a logical one, for an editor to show a model in; see
     /// [`crate::preview`]. Asking again at the same size changes nothing.

@@ -946,7 +946,7 @@ public static unsafe partial class AbyssFfi
     /// ABI version this binding was written against. Checked once at world creation so that a
     /// mismatched native library is a clear startup error rather than memory corruption.
     /// </summary>
-    public const uint ExpectedAbiVersion = 201;
+    public const uint ExpectedAbiVersion = 202;
 
     /// <summary>Returns the native library's ABI version.</summary>
     [LibraryImport(Library)]
@@ -1674,10 +1674,10 @@ public static unsafe partial class AbyssFfi
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial int abyss_record_state(nint world, uint* outState, double* outSeconds);
 
-    /// <summary>Takes the oldest video finished: its number, its pictures and whether it was written; <paramref name="outTaken"/> is zero when none has been.</summary>
+    /// <summary>Takes the oldest video finished: its number, its pictures, whether it was written and its path; <paramref name="outTaken"/> is zero when none has been, or when its path needs more than <paramref name="capacity"/> bytes.</summary>
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial int abyss_record_finished(nint world, uint* outId, ulong* outPictures, int* outWritten, int* outTaken);
+    public static partial int abyss_record_finished(nint world, uint* outId, ulong* outPictures, int* outWritten, byte* outPath, uint capacity, uint* outPathWritten, int* outTaken);
 
     /// <summary>Has the preview's camera draw into a paint texture of a size: an editor's picture of one model.</summary>
     [LibraryImport(Library)]

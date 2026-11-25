@@ -79,7 +79,7 @@ public sealed partial class PanelsTests
                 Click(gui, panels, Middle(panels.ToolButtons["Record"]));
                 Assert.True(video.StopAsked);
                 video.Stopping();
-                video.Finished(1, 120, true);
+                video.Finished(1, 120, true, video.VideoFile!);
                 Settle(gui, panels);
                 Assert.Null(panels.GameFixed);
                 Assert.False(panels.ToolButtons.ContainsKey("RecordElapsed"));

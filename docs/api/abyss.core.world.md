@@ -4780,7 +4780,7 @@ The oldest screenshot taken since this was last asked — its number and whether
 public uint StartRecording(string path, uint fps, RecordingQuality quality, bool steady, bool sound)
 ```
 
-Starts recording a video of the game as the Game view draws it, into the MP4 at `path`, its folder made: `fps` pictures a second of `quality`; its clock stepped a picture at a time where `steady`, so it is smooth however long a frame takes, and read as it plays where not; the game's sound kept beside where `sound`. The editor's alone: a game's executable is built without it.
+Starts recording a video of the game as the Game view draws it, into the MP4 at `path`, its folder made, or a WebM beside it on a Linux with no MP4 encoder ([`World.FinishedRecording`](abyss.core.world.md#finishedrecording)): `fps` pictures a second of `quality`; its clock stepped a picture at a time where `steady`, so it is smooth however long a frame takes, and read as it plays where not; the game's sound kept beside where `sound`. The editor's alone: a game's executable is built without it.
 
 **Parameters**
 
@@ -4817,10 +4817,12 @@ Whether a video is being recorded, and how many seconds of it have been kept.
 ### FinishedRecording
 
 ```csharp
-public (uint Id, ulong Pictures, bool Written)? FinishedRecording()
+public (uint Id, ulong Pictures, bool Written, string Path)? FinishedRecording()
 ```
 
-The oldest video finished since this was last asked — its number, how many pictures it holds and whether it was written, the log saying why not — or null where none has been.
+The oldest video finished since this was last asked — its number, how many pictures it holds, whether it was written, the log saying why not, and where — or null where none has been.
+
+Its path is the one [`World.StartRecording`](abyss.core.world.md#startrecording) was given, or on Linux the same with `.webm` in place of its extension where the system has no MP4 encoder.
 
 ### ShowPreviewIn
 

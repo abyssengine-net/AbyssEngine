@@ -26,7 +26,7 @@
 //!
 //! **Paused**, a video waits: its time stands still with the game's, and nothing is kept.
 
-#[cfg(any(windows, target_os = "macos"))]
+#[cfg(any(windows, target_os = "macos", target_os = "linux"))]
 use std::collections::BTreeMap;
 use std::collections::VecDeque;
 use std::path::PathBuf;
@@ -105,8 +105,8 @@ pub enum State {
 
 /// What the thread is handed.
 #[cfg_attr(
-    not(any(windows, target_os = "macos")),
-    allow(dead_code, reason = "videos are encoded on Windows and macOS alone")
+    not(any(windows, target_os = "macos", target_os = "linux")),
+    allow(dead_code, reason = "videos are encoded on Windows, macOS and Linux alone")
 )]
 enum Message {
     /// Picture `index`, its rows `stride` bytes long.
@@ -331,6 +331,13 @@ pub fn take_finished(world: &World) -> Option<Finished> {
     recordings.finished.lock().unwrap_or_else(PoisonError::into_inner).pop_front()
 }
 
+/// What [`take_finished`] would take, left to be taken: the oldest is the one it takes next, as
+/// the thread adds each behind the others.
+pub fn next_finished(world: &World) -> Option<Finished> {
+    let recordings = world.get_resource::<Recordings>()?;
+    recordings.finished.lock().unwrap_or_else(PoisonError::into_inner).front().cloned()
+}
+
 /// Takes each ask for a copy of the Game view away the frame after it was made: made in `Last`, it
 /// was taken into the render world as that frame ended, and Bevy copies what is asked of it as it
 /// is taken there (bevy_render 0.19.1, `src/gpu_readback.rs:253-324`), so each asks for one copy.
@@ -544,13 +551,13 @@ fn encode(
     finished: &Arc<Mutex<VecDeque<Finished>>>,
     failed: &Arc<Mutex<Option<String>>>,
 ) {
-    #[cfg(any(windows, target_os = "macos"))]
-    let opened = super::Mp4Writer::create(&path, spec, sound);
-    #[cfg(not(any(windows, target_os = "macos")))]
+    #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
+    let opened = super::VideoWriter::create(&path, spec, sound);
+    #[cfg(not(any(windows, target_os = "macos", target_os = "linux")))]
     let opened: AbyssResult<()> = Err(AbyssError::InvalidRecording(
-        "videos are recorded on Windows and macOS alone so far".into(),
+        "videos are recorded on Windows, macOS and Linux alone".into(),
     ));
-    #[cfg(not(any(windows, target_os = "macos")))]
+    #[cfg(not(any(windows, target_os = "macos", target_os = "linux")))]
     let _ = (spec, sound, rate);
 
     let mut writer = match opened {
@@ -564,7 +571,7 @@ fn encode(
         }
     };
 
-    #[cfg(any(windows, target_os = "macos"))]
+    #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
     {
         let mut resample = sound.filter(|sound| sound.rate != rate).map(|_| Resample::new(rate));
         let mut waiting: BTreeMap<u64, Option<(Vec<u8>, usize)>> = BTreeMap::new();
@@ -610,6 +617,8 @@ fn encode(
 
         let error = error.or_else(|| failed.lock().unwrap_or_else(PoisonError::into_inner).take());
         let pictures = writer.pictures();
+        // Where it was written, which a writer may name another way: a WebM's own extension.
+        let path = writer.path().to_path_buf();
         let error = match (error, writer.finish()) {
             (Some(why), _) | (None, Err(AbyssError::InvalidRecording(why))) => Some(why),
             (None, Err(other)) => Some(other.to_string()),
@@ -625,15 +634,15 @@ fn encode(
             failed: error,
         });
     }
-    #[cfg(not(any(windows, target_os = "macos")))]
+    #[cfg(not(any(windows, target_os = "macos", target_os = "linux")))]
     let _ = (&mut writer, from_engine, finished, failed, id, path);
 }
 
 /// Sound at one rate brought to another, a run at a time, each frame between two of the source's
 /// a line between them: for an output at a rate the encoder does not take, 96 kHz say.
 #[cfg_attr(
-    not(any(windows, target_os = "macos")),
-    allow(dead_code, reason = "videos are encoded on Windows and macOS alone")
+    not(any(windows, target_os = "macos", target_os = "linux")),
+    allow(dead_code, reason = "videos are encoded on Windows, macOS and Linux alone")
 )]
 struct Resample {
     from: u32,
@@ -643,8 +652,8 @@ struct Resample {
 }
 
 #[cfg_attr(
-    not(any(windows, target_os = "macos")),
-    allow(dead_code, reason = "videos are encoded on Windows and macOS alone")
+    not(any(windows, target_os = "macos", target_os = "linux")),
+    allow(dead_code, reason = "videos are encoded on Windows, macOS and Linux alone")
 )]
 impl Resample {
     fn new(from: u32) -> Self {

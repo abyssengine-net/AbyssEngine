@@ -23,7 +23,7 @@
 //! SMPTE 170M's primaries and matrix with BT.709's transfer — so a player need not take them from
 //! the size; they are told what [`VideoSpec::matrix`] picks, so a video is the same on both.
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::ptr::NonNull;
 use std::sync::mpsc::sync_channel;
 use std::time::{Duration, Instant};
@@ -74,7 +74,7 @@ const STUCK: Duration = Duration::from_secs(10);
 /// An MP4 being written: H.264 pictures given as RGBA, and AAC sound given as two channels of
 /// floats, each given its time by how many came before it. Made, written and finished on one
 /// thread, as on Windows.
-pub struct Mp4Writer {
+pub struct VideoWriter {
     writer: Retained<AVAssetWriter>,
     video: Retained<AVAssetWriterInput>,
     adaptor: Retained<AVAssetWriterInputPixelBufferAdaptor>,
@@ -82,6 +82,7 @@ pub struct Mp4Writer {
     spec: VideoSpec,
     pictures: u64,
     converted: Vec<u8>,
+    path: PathBuf,
 }
 
 /// The sound's input, what its samples are, and how many frames it has been given.
@@ -93,7 +94,7 @@ struct Sound {
     samples: Vec<i16>,
 }
 
-impl Mp4Writer {
+impl VideoWriter {
     /// Opens `path` to write a video of `spec`, with sound of `sound` where there is any, a file
     /// there already written over, as Windows' writer does.
     ///
@@ -145,7 +146,16 @@ impl Mp4Writer {
             // SAFETY: after `startWriting`, once.
             unsafe { writer.startSessionAtSourceTime(time(0, 1)) };
 
-            Ok(Self { writer, video, adaptor, sound, spec, pictures: 0, converted: Vec::new() })
+            Ok(Self {
+                writer,
+                video,
+                adaptor,
+                sound,
+                spec,
+                pictures: 0,
+                converted: Vec::new(),
+                path: path.to_owned(),
+            })
         })
     }
 
@@ -157,6 +167,11 @@ impl Mp4Writer {
     /// Its spec.
     pub fn spec(&self) -> VideoSpec {
         self.spec
+    }
+
+    /// Where it is written: where it was asked to be.
+    pub fn path(&self) -> &Path {
+        &self.path
     }
 
     /// Writes the next picture: `rgba`, the video's size from the top left, `stride` bytes a row.
@@ -280,7 +295,7 @@ impl Mp4Writer {
     }
 }
 
-impl Drop for Mp4Writer {
+impl Drop for VideoWriter {
     /// A video left unfinished, refused or given no pictures, is not left half written.
     fn drop(&mut self) {
         // SAFETY: a property read, and the cancel of what is still being written.

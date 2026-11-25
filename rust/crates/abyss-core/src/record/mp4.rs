@@ -3,7 +3,7 @@
 //! the type it is given, then `BeginWriting`, the samples and `Finalize`, the order its
 //! documentation gives ("Tutorial: Using the Sink Writer to Encode Video", Microsoft Learn).
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use windows::Win32::Media::MediaFoundation::{
     IMFAttributes, IMFMediaType, IMFSinkWriter, MF_LOW_LATENCY, MF_MT_ALL_SAMPLES_INDEPENDENT,
@@ -71,7 +71,7 @@ impl Drop for Started {
 /// An MP4 being written: H.264 pictures given as RGBA, and AAC sound given as two channels of
 /// floats, each given its time by how many came before it ([`VideoSpec::time_of`]). Made, written
 /// and finished on one thread, as COM's objects are used from the thread they were made on.
-pub struct Mp4Writer {
+pub struct VideoWriter {
     // Before `started`, so it is let go of before Media Foundation stops.
     writer: IMFSinkWriter,
     video: u32,
@@ -81,10 +81,11 @@ pub struct Mp4Writer {
     frames: u64,
     converted: Vec<u8>,
     samples: Vec<u8>,
+    path: PathBuf,
     started: Started,
 }
 
-impl Mp4Writer {
+impl VideoWriter {
     /// Opens `path` to write a video of `spec`, with sound of `sound` where there is any: on the
     /// GPU's encoder where it has one that takes it, and Windows' own on the processor otherwise.
     ///
@@ -112,6 +113,7 @@ impl Mp4Writer {
             frames: 0,
             converted: Vec::new(),
             samples: Vec::new(),
+            path: path.to_owned(),
             started,
         })
     }
@@ -157,6 +159,11 @@ impl Mp4Writer {
     /// Its spec.
     pub fn spec(&self) -> VideoSpec {
         self.spec
+    }
+
+    /// Where it is written: where it was asked to be.
+    pub fn path(&self) -> &Path {
+        &self.path
     }
 
     /// Writes the next picture: `rgba`, the video's size from the top left, `stride` bytes a row.

@@ -82,7 +82,8 @@ public sealed class VideoViewModelTests : IDisposable
 
     /// <summary>
     /// Stopped, it is let go of — the Game view free again — and once the engine has written it the
-    /// status line says so, its length and its file's name; another video's finish is not its.
+    /// status line says so, its length and the name of the file it was written to, a WebM's where it
+    /// wrote one; another video's finish is not its.
     /// </summary>
     [Fact]
     public void StoppedItIsWrittenAndSaid()
@@ -91,6 +92,7 @@ public sealed class VideoViewModelTests : IDisposable
         video.Record();
         video.Hold(640, 360, 1f);
         video.Started(7);
+        string file = video.VideoFile!;
 
         video.Stop();
         Assert.True(video.StopAsked);
@@ -99,9 +101,9 @@ public sealed class VideoViewModelTests : IDisposable
         Assert.Equal((VideoPhase.Finishing, false), (video.Phase, video.StopAsked));
         Assert.Null(video.Held);
 
-        video.Finished(3, 90, true);
+        video.Finished(3, 90, true, Path.Combine(Root, "Other.mp4"));
         Assert.Equal(VideoPhase.Finishing, video.Phase);
-        video.Finished(7, 150, true);
+        video.Finished(7, 150, true, file);
         Assert.Equal(VideoPhase.Idle, video.Phase);
         Assert.Equal("Video saved: DressUpMe 2026-11-07 14-32-05.mp4 (0:02)", _said[^1]);
 
@@ -109,13 +111,21 @@ public sealed class VideoViewModelTests : IDisposable
         video.Hold(640, 360, 1f);
         video.Started(8);
         video.Stopping();
-        video.Finished(8, 10, false);
+        video.Finished(8, 10, false, video.VideoFile!);
         Assert.Equal("The video was not written: the Logs panel says why", _said[^1]);
+
+        video.Record();
+        video.Hold(640, 360, 1f);
+        video.Started(9);
+        video.Stopping();
+        video.Finished(9, 75, true, Path.ChangeExtension(video.VideoFile!, ".webm"));
+        Assert.Equal("Video saved: DressUpMe 2026-11-07 14-32-05.webm (0:01)", _said[^1]);
     }
 
     /// <summary>
     /// A video given up before it started, one the engine refuses, and one asked for with no game open
-    /// are none, each said; two started in the same second are numbered.
+    /// are none, each said; two started in the same second are numbered, as one is after a WebM of
+    /// that second.
     /// </summary>
     [Fact]
     public void WhatIsNotRecordedIsSaidAndTwoInOneSecondAreNumbered()
@@ -139,12 +149,18 @@ public sealed class VideoViewModelTests : IDisposable
         Directory.CreateDirectory(Path.GetDirectoryName(first)!);
         File.WriteAllBytes(first, []);
         video.Record();
-        Assert.EndsWith("DressUpMe 2026-11-07 14-32-05 2.mp4", video.VideoFile, StringComparison.Ordinal);
+        string second = video.VideoFile!;
+        Assert.EndsWith("DressUpMe 2026-11-07 14-32-05 2.mp4", second, StringComparison.Ordinal);
+
+        video.Stop();
+        File.WriteAllBytes(Path.ChangeExtension(second, ".webm"), []);
+        video.Record();
+        Assert.EndsWith("DressUpMe 2026-11-07 14-32-05 3.mp4", video.VideoFile, StringComparison.Ordinal);
     }
 
     /// <summary>
     /// A rate it has not is 60; a clock says minutes and seconds, and hours where there are any; and
-    /// Show in Explorer shows the newest MP4 in the game's folder, or opens the folder, made.
+    /// Show in Explorer shows the newest MP4 or WebM in the game's folder, or opens the folder, made.
     /// </summary>
     [Fact]
     public void ItsRatesClockAndFolderAreAsSaid()
@@ -175,6 +191,12 @@ public sealed class VideoViewModelTests : IDisposable
         File.WriteAllBytes(Path.Combine(video.Folder, "c.png"), []);
         video.Reveal();
         Assert.Equal(newer, shown);
+
+        string webm = Path.Combine(video.Folder, "d.webm");
+        File.WriteAllBytes(webm, []);
+        File.SetLastWriteTimeUtc(newer, DateTime.UtcNow.AddMinutes(-1));
+        video.Reveal();
+        Assert.Equal(webm, shown);
     }
 
     /// <summary>The videos' folder is kept in the editor's preferences beside the screenshots', and forgotten for the default.</summary>

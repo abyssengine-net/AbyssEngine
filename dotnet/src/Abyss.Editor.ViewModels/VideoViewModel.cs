@@ -30,7 +30,7 @@ public enum VideoPhase
 }
 
 /// <summary>A video to ask the engine for, as <see cref="World.StartRecording"/> starts one.</summary>
-/// <param name="Path">The MP4 it is written to.</param>
+/// <param name="Path">The MP4 it is written to, or the WebM beside it on a Linux with no MP4 encoder.</param>
 /// <param name="Fps">Pictures a second.</param>
 /// <param name="Quality">How good its pictures are.</param>
 /// <param name="Steady">Whether the game's clock is stepped a picture at a time.</param>
@@ -40,7 +40,8 @@ public sealed record VideoRequest(string Path, uint Fps, RecordingQuality Qualit
 /// <summary>
 /// The Game panel's videos: recorded by its Record button or Shift+F12 as the game plays, at the Game
 /// view's own size or one set here, so many pictures a second and of a quality, steady or as it
-/// plays, with the game's sound or without, and saved as an MP4 in the person's Videos folder.
+/// plays, with the game's sound or without, and saved as an MP4 in the person's Videos folder (a WebM
+/// on a Linux with no MP4 encoder).
 /// </summary>
 /// <remarks>
 /// <para>
@@ -287,15 +288,18 @@ public sealed class VideoViewModel
         }
     }
 
-    /// <summary>Video <paramref name="id"/> was finished with <paramref name="pictures"/> pictures, and written where <paramref name="written"/> says.</summary>
-    public void Finished(uint id, ulong pictures, bool written)
+    /// <summary>
+    /// Video <paramref name="id"/> was finished with <paramref name="pictures"/> pictures, and written
+    /// where <paramref name="written"/> says: to <paramref name="path"/>, the one asked for or a WebM beside it.
+    /// </summary>
+    public void Finished(uint id, ulong pictures, bool written, string path)
     {
         if (_id != id)
         {
             return;
         }
 
-        string name = _path is { } path ? Path.GetFileName(path) : string.Empty;
+        string name = Path.GetFileName(path);
         double seconds = pictures / (double)Fps;
         Let();
         _say(written
@@ -304,8 +308,8 @@ public sealed class VideoViewModel
     }
 
     /// <summary>
-    /// Shows the game's last video in its folder, picked — the newest MP4 there — or opens the folder,
-    /// made where it is not there yet, while it holds none.
+    /// Shows the game's last video in its folder, picked — the newest MP4 or WebM there — or opens the
+    /// folder, made where it is not there yet, while it holds none.
     /// </summary>
     public void Reveal()
     {
@@ -313,7 +317,7 @@ public sealed class VideoViewModel
         try
         {
             string? last = Directory.Exists(folder)
-                ? Directory.EnumerateFiles(folder, "*.mp4").MaxBy(File.GetLastWriteTimeUtc)
+                ? Directory.EnumerateFiles(folder, "*.mp4").Concat(Directory.EnumerateFiles(folder, "*.webm")).MaxBy(File.GetLastWriteTimeUtc)
                 : null;
             if (last is not null)
             {
@@ -355,12 +359,15 @@ public sealed class VideoViewModel
         Seconds = 0;
     }
 
-    /// <summary>A file for a video started now, in this game's folder, named by none before it.</summary>
+    /// <summary>
+    /// A file for a video started now, in this game's folder, named by none before it: neither as an
+    /// MP4 nor as the WebM the engine writes beside it where it has no MP4 encoder.
+    /// </summary>
     private string NewPath()
     {
         string stem = $"{GameName} {Now().ToString("yyyy-MM-dd HH-mm-ss", CultureInfo.InvariantCulture)}";
         string path = Path.Combine(Folder, stem + ".mp4");
-        for (int number = 2; File.Exists(path) || _named.Contains(path); number++)
+        for (int number = 2; File.Exists(path) || File.Exists(Path.ChangeExtension(path, ".webm")) || _named.Contains(path); number++)
         {
             path = Path.Combine(Folder, $"{stem} {number.ToString(CultureInfo.InvariantCulture)}.mp4");
         }

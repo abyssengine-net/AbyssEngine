@@ -18,8 +18,8 @@ use bevy_render::gpu_readback::{Readback, ReadbackComplete};
 use bevy_time::TimeUpdateStrategy;
 
 use super::{
-    Asked, Finished, Recordings, Request, Resample, State, ask_once, copied, keep, slot, start,
-    state, stop, take_finished,
+    Asked, Finished, Recordings, Request, Resample, State, ask_once, copied, keep, next_finished,
+    slot, start, state, stop, take_finished,
 };
 use crate::error::AbyssError;
 use crate::game::{GameMode, GamePlay};
@@ -83,12 +83,16 @@ fn copy_of(index: u64, width: u32, height: u32) -> Vec<u8> {
     bytes
 }
 
-/// What [`take_finished`] says, once the thread has said it.
+/// What [`take_finished`] says, once the thread has said it: what [`next_finished`] said of it
+/// first, which left it to be taken.
 fn finished(world: &World) -> Finished {
     let deadline = Instant::now() + Duration::from_secs(20);
     loop {
-        if let Some(finished) = take_finished(world) {
-            return finished;
+        if let Some(next) = next_finished(world) {
+            assert_eq!(next_finished(world).as_ref(), Some(&next), "left to be taken");
+            assert_eq!(take_finished(world).as_ref(), Some(&next), "the one taken next");
+            assert_eq!(next_finished(world), None, "taken once");
+            return next;
         }
         assert!(Instant::now() < deadline, "the video was never finished");
         std::thread::sleep(Duration::from_millis(10));

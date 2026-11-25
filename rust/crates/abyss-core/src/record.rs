@@ -1,14 +1,16 @@
 //! Videos of the game the editor records: what the Game view draws, frame by frame, and the game's
-//! sound, written into an MP4 by the platform's own encoders.
+//! sound, written by the platform's own encoders.
 //!
 //! # What is written
 //!
 //! An MP4 holding H.264 pictures and AAC sound, which every player, browser and site takes, each
-//! encoded by the platform's own encoder ([`Mp4Writer`]), H.264's patents licensed with the
+//! encoded by the platform's own encoder ([`VideoWriter`]), H.264's patents licensed with the
 //! platform. On Windows, Media Foundation's, on the GPU where it has one; its functions are loaded
 //! as a video is made rather than imported, so an engine on a Windows without them — its N
 //! editions, short of the Media Feature Pack — still loads, and says so when a video is asked for.
-//! On macOS, AVFoundation's asset writer's. Other platforms have no encoder here yet.
+//! On macOS, AVFoundation's asset writer's. On Linux, GStreamer's, loaded the same way: an MP4
+//! where the system has an H.264 and an AAC encoder, and otherwise a WebM of VP9 pictures and Opus
+//! sound, which every browser, VLC and most sites take, its patents none; see `gst`.
 //!
 //! # Pictures as video keeps them
 //!
@@ -32,6 +34,8 @@
 
 #[cfg(target_os = "macos")]
 mod avfoundation;
+#[cfg(target_os = "linux")]
+mod gst;
 #[cfg(windows)]
 mod mf;
 #[cfg(windows)]
@@ -43,11 +47,14 @@ mod yuv;
 mod tests;
 
 #[cfg(target_os = "macos")]
-pub use avfoundation::Mp4Writer;
+pub use avfoundation::VideoWriter;
+#[cfg(target_os = "linux")]
+pub use gst::VideoWriter;
 #[cfg(windows)]
-pub use mp4::Mp4Writer;
+pub use mp4::VideoWriter;
 pub use session::{
-    Finished, Recordings, Request, State, install_rendering, start, state, stop, take_finished,
+    Finished, Recordings, Request, State, install_rendering, next_finished, start, state, stop,
+    take_finished,
 };
 pub use yuv::nv12;
 

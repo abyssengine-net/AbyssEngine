@@ -162,34 +162,96 @@ pub unsafe extern "C" fn abyss_record_state(
 
 /// Takes the oldest video written since this was last asked: its number into `out_id`, how many
 /// pictures it holds into `out_pictures`, 1 into `out_written` where its file was written and 0
-/// where not — the log says why — and 1 into `out_taken`; or 0 into `out_taken` where none has
-/// been.
+/// where not — the log says why — its path, null-terminated UTF-8, into `out_path`, and 1 into
+/// `out_taken`; or 0 into `out_taken` where none has been. The path is where the file was written,
+/// which may have another extension than the one asked for: a WebM's, on Linux.
+///
+/// The bytes the path needs, its terminator counted, go to `out_path_written`, 0 where none has
+/// been. Where they do not fit in `capacity`, 0 goes to `out_taken` and the video is left to be
+/// taken again with room for them.
 ///
 /// # Safety
 ///
-/// See [`abyss_world_create`]; each `out_` pointer must be valid for writing its value.
+/// See [`abyss_world_create`]; `out_path` must be null or valid for writing `capacity` bytes, and
+/// each other `out_` pointer valid for writing its value.
 #[editor_only]
 #[unsafe(no_mangle)]
+#[allow(clippy::too_many_arguments, reason = "a C ABI takes each value it writes by its pointer")]
 pub unsafe extern "C" fn abyss_record_finished(
     world: *mut AbyssWorldHandle,
     out_id: *mut u32,
     out_pictures: *mut u64,
     out_written: *mut i32,
+    out_path: *mut c_char,
+    capacity: u32,
+    out_path_written: *mut u32,
     out_taken: *mut i32,
 ) -> i32 {
     guard(|| {
         // SAFETY: forwarded to the caller's obligations on `world`.
         let handle = unsafe { world_mut(world) }?;
-        let Some(finished) = handle.world.finished_recording()? else {
-            // SAFETY: forwarded to the caller's obligation on `out_taken`.
-            return unsafe { write_out(out_taken, 0, "out_taken") };
-        };
+        let next = handle.world.next_finished_recording()?;
+        // SAFETY: forwarded to the caller's obligations on each pointer.
+        let taken = unsafe {
+            write_finished(
+                next.as_ref(),
+                out_id,
+                out_pictures,
+                out_written,
+                out_path,
+                capacity,
+                out_path_written,
+                out_taken,
+            )
+        }?;
+        if taken {
+            handle.world.finished_recording()?;
+        }
+        Ok(())
+    })
+}
+
+/// Writes what [`abyss_record_finished`] says of `next`, the oldest video written; whether it is
+/// taken, which it is not where there is none or its path does not fit.
+///
+/// # Safety
+///
+/// As [`abyss_record_finished`]'s on each pointer.
+#[cfg(feature = "editor")]
+#[allow(clippy::too_many_arguments, reason = "as abyss_record_finished's")]
+pub(crate) unsafe fn write_finished(
+    next: Option<&abyss_core::record::Finished>,
+    out_id: *mut u32,
+    out_pictures: *mut u64,
+    out_written: *mut i32,
+    out_path: *mut c_char,
+    capacity: u32,
+    out_path_written: *mut u32,
+    out_taken: *mut i32,
+) -> AbyssResult<bool> {
+    let Some(finished) = next else {
         // SAFETY: forwarded to the caller's obligations on each pointer.
         unsafe {
-            write_out(out_id, finished.id, "out_id")?;
-            write_out(out_pictures, finished.pictures, "out_pictures")?;
-            write_out(out_written, i32::from(finished.failed.is_none()), "out_written")?;
-            write_out(out_taken, 1, "out_taken")
+            write_out(out_path_written, 0, "out_path_written")?;
+            write_out(out_taken, 0, "out_taken")?;
         }
-    })
+        return Ok(false);
+    };
+    let path = finished.path.to_string_lossy();
+    // SAFETY: forwarded to the caller's obligations on the path and its length.
+    unsafe { write_text(&path, out_path, capacity, out_path_written) }?;
+    if out_path.is_null() || capacity as usize <= path.len() {
+        // SAFETY: forwarded to the caller's obligation on `out_taken`.
+        unsafe { write_out(out_taken, 0, "out_taken") }?;
+        return Ok(false);
+    }
+
+    // SAFETY: forwarded to the caller's obligations on each pointer.
+    unsafe {
+        write_out(out_id, finished.id, "out_id")?;
+        write_out(out_pictures, finished.pictures, "out_pictures")?;
+        write_out(out_written, i32::from(finished.failed.is_none()), "out_written")?;
+        write_out(out_taken, 1, "out_taken")?;
+    }
+    Ok(true)
 }

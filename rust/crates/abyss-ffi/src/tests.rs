@@ -1492,14 +1492,74 @@ fn a_video_needs_a_renderer_and_says_how_it_is_recorded() {
         assert_eq!((state, seconds), (0, 0.0));
         assert_eq!(abyss_record_stop(world), ABYSS_OK, "nothing to stop is no mistake");
         let (mut pictures, mut written, mut taken) = (u64::MAX, -1, -1);
+        let (mut path, mut needed) = ([0 as c_char; 16], u32::MAX);
         assert_eq!(
-            abyss_record_finished(world, &mut id, &mut pictures, &mut written, &mut taken),
+            abyss_record_finished(
+                world,
+                &mut id,
+                &mut pictures,
+                &mut written,
+                path.as_mut_ptr(),
+                16,
+                &mut needed,
+                &mut taken
+            ),
             ABYSS_OK
         );
-        assert_eq!(taken, 0, "none finished");
+        assert_eq!((taken, needed), (0, 0), "none finished");
 
         abyss_world_destroy(world);
     }
+}
+
+/// A finished video is said with the path it was written to, and taken where that fits; where it
+/// does not, the room it needs is said, and it is left to be taken.
+#[test]
+fn a_finished_video_says_where_it_was_written_where_its_path_fits() {
+    use abyss_core::record::Finished;
+
+    /// Whether `finished` is taken with `capacity` bytes at `path`, and what is said of it: its
+    /// number, pictures, whether it was written, the bytes its path needs and `out_taken`.
+    fn said(finished: &Finished, path: *mut c_char, capacity: u32) -> (bool, [u64; 5]) {
+        let (mut id, mut pictures, mut written, mut needed, mut taken) = (0, 0, -1, 0, -1);
+        // SAFETY: each pointer is to a live local, and `path` null or as long as `capacity`.
+        let took = unsafe {
+            capture::write_finished(
+                Some(finished),
+                &mut id,
+                &mut pictures,
+                &mut written,
+                path,
+                capacity,
+                &mut needed,
+                &mut taken,
+            )
+        }
+        .unwrap();
+        let wrote = [u64::from(id), pictures, written as u64, u64::from(needed), taken as u64];
+        (took, wrote)
+    }
+
+    let finished = Finished { id: 4, path: "clips/a.webm".into(), pictures: 90, failed: None };
+    let mut path = [0 as c_char; 13];
+
+    let (took, [id, _, _, needed, taken]) = said(&finished, path.as_mut_ptr(), 12);
+    assert!(!took, "a byte short of its terminator");
+    assert_eq!((id, needed, taken), (0, 13, 0), "left, nothing else said but its room");
+    let (took, [_, _, _, needed, _]) = said(&finished, ptr::null_mut(), 0);
+    assert!(!took);
+    assert_eq!(needed, 13, "no room at all asks how much");
+
+    let (took, wrote) = said(&finished, path.as_mut_ptr(), 13);
+    assert!(took);
+    assert_eq!(wrote, [4, 90, 1, 13, 1]);
+    // SAFETY: written above, terminated.
+    assert_eq!(unsafe { CStr::from_ptr(path.as_ptr()) }.to_str(), Ok("clips/a.webm"));
+
+    let failed = Finished { failed: Some("the disk is full".into()), ..finished };
+    let (took, [_, _, written, _, _]) = said(&failed, path.as_mut_ptr(), 13);
+    assert!(took);
+    assert_eq!(written, 0, "not written");
 }
 
 #[test]

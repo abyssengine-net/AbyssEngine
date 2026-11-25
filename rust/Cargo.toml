@@ -202,6 +202,10 @@ objc2-avf-audio = { version = "0.3", default-features = false, features = ["std"
 objc2-core-media = { version = "0.3", default-features = false, features = ["std", "objc2-core-audio-types", "CMBase", "CMBlockBuffer", "CMFormatDescription", "CMSampleBuffer", "CMTime"] }
 objc2-core-video = { version = "0.3", default-features = false, features = ["std", "CVBase", "CVBuffer", "CVImageBuffer", "CVPixelBuffer", "CVPixelBufferPool", "CVReturn"] }
 objc2-core-audio-types = { version = "0.3", default-features = false, features = ["std", "CoreAudioBaseTypes"] }
+# GStreamer, Linux's own media framework, loaded as a video the editor records is made, never linked,
+# so an editor on a Linux without it still runs and says so when a video is asked for; see
+# `abyss-core/src/record/gst.rs`. The build wgpu already depends on (ISC).
+libloading = "0.8"
 nonmax = "0.5"
 # An enum's value as Bevy's reflection writes it, which is how a scene keeps one and the inspector
 # edits one; see `abyss-core/src/choice.rs`. Both were already in the lockfile, underneath the

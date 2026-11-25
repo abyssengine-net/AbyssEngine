@@ -1,5 +1,5 @@
-//! A video's pictures as H.264 takes them, and, on Windows, a video written and read back by Media
-//! Foundation's own decoders.
+//! A video's pictures as H.264 takes them, and a video written and read back by the platform's own
+//! decoders: Media Foundation's on Windows, AVFoundation's on macOS, GStreamer's on Linux.
 
 use super::{Matrix, Quality, SoundSpec, VideoSpec, bitrate, nv12};
 use crate::error::AbyssError;
@@ -98,7 +98,7 @@ pub(in crate::record) mod windows_encoders {
     use windows::core::HSTRING;
 
     use super::super::mp4::Started;
-    use super::super::{Mp4Writer, SoundSpec, VideoSpec};
+    use super::super::{SoundSpec, VideoSpec, VideoWriter};
     use super::flat;
     use crate::error::AbyssError;
 
@@ -234,7 +234,7 @@ pub(in crate::record) mod windows_encoders {
         let path = root.join("pictures.mp4");
         let spec = VideoSpec { width: 64, height: 48, fps: 30, bitrate: 2_000_000 };
 
-        let mut writer = Mp4Writer::create(&path, spec, None).unwrap();
+        let mut writer = VideoWriter::create(&path, spec, None).unwrap();
         for at in 0..30 {
             let picture = if at < 15 {
                 halves(64, 48, [255, 0, 0], [0, 0, 255])
@@ -266,7 +266,8 @@ pub(in crate::record) mod windows_encoders {
         let path = root.join("sound.mp4");
         let spec = VideoSpec { width: 64, height: 48, fps: 30, bitrate: 1_000_000 };
 
-        let mut writer = Mp4Writer::create(&path, spec, Some(SoundSpec { rate: 48_000 })).unwrap();
+        let mut writer =
+            VideoWriter::create(&path, spec, Some(SoundSpec { rate: 48_000 })).unwrap();
         let gray = flat(64, 48, [128, 128, 128]);
         for at in 0..30u32 {
             writer.picture(&gray, 64 * 4).unwrap();
@@ -300,14 +301,16 @@ pub(in crate::record) mod windows_encoders {
         };
 
         refused(
-            Mp4Writer::create(&root.join("a.mp4"), VideoSpec { width: 63, ..spec }, None).map(drop),
+            VideoWriter::create(&root.join("a.mp4"), VideoSpec { width: 63, ..spec }, None)
+                .map(drop),
         );
         refused(
-            Mp4Writer::create(&root.join("b.mp4"), spec, Some(SoundSpec { rate: 8_000 })).map(drop),
+            VideoWriter::create(&root.join("b.mp4"), spec, Some(SoundSpec { rate: 8_000 }))
+                .map(drop),
         );
-        refused(Mp4Writer::create(&root.join("none").join("c.mp4"), spec, None).map(drop));
+        refused(VideoWriter::create(&root.join("none").join("c.mp4"), spec, None).map(drop));
 
-        let mut writer = Mp4Writer::create(&root.join("d.mp4"), spec, None).unwrap();
+        let mut writer = VideoWriter::create(&root.join("d.mp4"), spec, None).unwrap();
         refused(writer.picture(&[0; 16], 64 * 4));
         refused(writer.finish());
         let _ = std::fs::remove_dir_all(&root);
@@ -338,7 +341,7 @@ pub(in crate::record) mod macos_encoders {
     use objc2_foundation::{NSNumber, NSString, NSURL};
 
     use super::super::avfoundation::{bridged, name, settings};
-    use super::super::{Mp4Writer, SoundSpec, VideoSpec};
+    use super::super::{SoundSpec, VideoSpec, VideoWriter};
     use super::flat;
     use crate::error::AbyssError;
 
@@ -474,7 +477,7 @@ pub(in crate::record) mod macos_encoders {
         let path = root.join("pictures.mp4");
         let spec = VideoSpec { width: 64, height: 48, fps: 30, bitrate: 2_000_000 };
 
-        let mut writer = Mp4Writer::create(&path, spec, None).unwrap();
+        let mut writer = VideoWriter::create(&path, spec, None).unwrap();
         for at in 0..30 {
             let picture = if at < 15 {
                 halves(64, 48, [255, 0, 0], [0, 0, 255])
@@ -506,7 +509,8 @@ pub(in crate::record) mod macos_encoders {
         let path = root.join("sound.mp4");
         let spec = VideoSpec { width: 64, height: 48, fps: 30, bitrate: 1_000_000 };
 
-        let mut writer = Mp4Writer::create(&path, spec, Some(SoundSpec { rate: 48_000 })).unwrap();
+        let mut writer =
+            VideoWriter::create(&path, spec, Some(SoundSpec { rate: 48_000 })).unwrap();
         let gray = flat(64, 48, [128, 128, 128]);
         for at in 0..30u32 {
             writer.picture(&gray, 64 * 4).unwrap();
@@ -539,7 +543,8 @@ pub(in crate::record) mod macos_encoders {
         let path = root.join("apart.mp4");
         let spec = VideoSpec { width: 64, height: 48, fps: 30, bitrate: 1_000_000 };
 
-        let mut writer = Mp4Writer::create(&path, spec, Some(SoundSpec { rate: 48_000 })).unwrap();
+        let mut writer =
+            VideoWriter::create(&path, spec, Some(SoundSpec { rate: 48_000 })).unwrap();
         let gray = flat(64, 48, [128, 128, 128]);
         writer.sound(&[[0.25; 2]; 1_600]).unwrap();
         for _ in 0..90 {
@@ -565,14 +570,313 @@ pub(in crate::record) mod macos_encoders {
         };
 
         refused(
-            Mp4Writer::create(&root.join("a.mp4"), VideoSpec { width: 63, ..spec }, None).map(drop),
+            VideoWriter::create(&root.join("a.mp4"), VideoSpec { width: 63, ..spec }, None)
+                .map(drop),
         );
         refused(
-            Mp4Writer::create(&root.join("b.mp4"), spec, Some(SoundSpec { rate: 8_000 })).map(drop),
+            VideoWriter::create(&root.join("b.mp4"), spec, Some(SoundSpec { rate: 8_000 }))
+                .map(drop),
         );
-        refused(Mp4Writer::create(&root.join("none").join("c.mp4"), spec, None).map(drop));
+        refused(VideoWriter::create(&root.join("none").join("c.mp4"), spec, None).map(drop));
 
-        let mut writer = Mp4Writer::create(&root.join("d.mp4"), spec, None).unwrap();
+        let mut writer = VideoWriter::create(&root.join("d.mp4"), spec, None).unwrap();
+        refused(writer.picture(&[0; 16], 64 * 4));
+        refused(writer.finish());
+        let _ = std::fs::remove_dir_all(&root);
+    }
+}
+
+/// A video written by GStreamer, on Linux, read back by its own decoders.
+#[cfg(target_os = "linux")]
+mod linux_encoders {
+    use std::ffi::{CString, c_int, c_void};
+    use std::path::{Path, PathBuf};
+    use std::ptr::null_mut;
+
+    use super::super::gst::gst;
+    use super::super::{SoundSpec, VideoSpec, VideoWriter};
+    use super::flat;
+    use crate::error::AbyssError;
+
+    type Ptr = *mut c_void;
+
+    fn folder(name: &str) -> PathBuf {
+        let root = std::env::temp_dir().join(format!("abyss-record-{name}"));
+        let _ = std::fs::remove_dir_all(&root);
+        std::fs::create_dir_all(&root).unwrap();
+        root
+    }
+
+    /// A picture `width` by `height`: its top half `top`, its bottom half `bottom`.
+    fn halves(width: u32, height: u32, top: [u8; 3], bottom: [u8; 3]) -> Vec<u8> {
+        let mut picture = flat(width, height / 2, top);
+        picture.extend(flat(width, height / 2, bottom));
+        picture
+    }
+
+    fn near(got: [u8; 3], want: [u8; 3], within: u8) -> bool {
+        got.iter().zip(want).all(|(got, want)| got.abs_diff(want) <= within)
+    }
+
+    /// `GstMapInfo`, as `gst/gstmemory.h` lays it out.
+    #[repr(C)]
+    struct MapInfo {
+        memory: Ptr,
+        flags: c_int,
+        data: *mut u8,
+        size: usize,
+        maxsize: usize,
+        user_data: [Ptr; 4],
+        reserved: [Ptr; 4],
+    }
+
+    /// What a test reads a video back with besides what the writer calls: an app sink's samples
+    /// and their buffers' bytes.
+    struct Reading {
+        try_pull: unsafe extern "C" fn(Ptr, u64) -> Ptr,
+        is_eos: unsafe extern "C" fn(Ptr) -> c_int,
+        sample_buffer: unsafe extern "C" fn(Ptr) -> Ptr,
+        map: unsafe extern "C" fn(Ptr, *mut MapInfo, c_int) -> c_int,
+        unmap: unsafe extern "C" fn(Ptr, *mut MapInfo),
+        _libraries: [libloading::Library; 2],
+    }
+
+    fn reading() -> Reading {
+        // SAFETY: GStreamer's libraries, each function looked up as its header declares it.
+        unsafe {
+            let core = libloading::Library::new("libgstreamer-1.0.so.0").unwrap();
+            let app = libloading::Library::new("libgstapp-1.0.so.0").unwrap();
+            Reading {
+                try_pull: *app.get(b"gst_app_sink_try_pull_sample\0").unwrap(),
+                is_eos: *app.get(b"gst_app_sink_is_eos\0").unwrap(),
+                sample_buffer: *core.get(b"gst_sample_get_buffer\0").unwrap(),
+                map: *core.get(b"gst_buffer_map\0").unwrap(),
+                unmap: *core.get(b"gst_buffer_unmap\0").unwrap(),
+                _libraries: [core, app],
+            }
+        }
+    }
+
+    /// What a video holds, read back by GStreamer's own decoders: each picture's time in
+    /// nanoseconds and the color a quarter and three quarters down its middle, and how many frames
+    /// of sound it has at 48 kHz and how loud they are, as the root of their mean square.
+    struct Read {
+        pictures: Vec<(u64, [u8; 3], [u8; 3])>,
+        frames: u64,
+        loudness: f64,
+    }
+
+    fn read_back(path: &Path, width: u32, height: u32, sound: bool) -> Read {
+        let gst = gst().unwrap();
+        let reading = reading();
+        let mut text = format!(
+            "filesrc name=file ! decodebin name=decode decode. ! video/x-raw ! queue ! \
+             videoconvert ! video/x-raw,format=RGBA,width={width},height={height} ! appsink \
+             name=pictures sync=false async=false"
+        );
+        if sound {
+            text.push_str(
+                " decode. ! audio/x-raw ! queue ! audioconvert ! audioresample ! \
+                 audio/x-raw,format=F32LE,layout=interleaved,channels=2,rate=48000 ! appsink \
+                 name=sound sync=false async=false",
+            );
+        }
+        let text = CString::new(text).unwrap();
+        let location = CString::new(path.to_str().unwrap()).unwrap();
+
+        let mut read = Read { pictures: Vec::new(), frames: 0, loudness: 0.0 };
+        let mut squares = 0.0;
+        // SAFETY: test calls on what GStreamer made, each let go of once.
+        unsafe {
+            let mut error = null_mut();
+            let pipeline = (gst.parse_launch)(text.as_ptr(), &mut error);
+            assert!(error.is_null(), "{}", gst.taken(error));
+            let file = (gst.bin_get_by_name)(pipeline, c"file".as_ptr());
+            (gst.object_set)(file, c"location".as_ptr(), location.as_ptr(), null_mut::<i8>());
+            (gst.object_unref)(file);
+            let pictures = (gst.bin_get_by_name)(pipeline, c"pictures".as_ptr());
+            let sounds = sound.then(|| (gst.bin_get_by_name)(pipeline, c"sound".as_ptr()));
+            (gst.set_state)(pipeline, 4);
+
+            let deadline = std::time::Instant::now() + std::time::Duration::from_secs(60);
+            let (mut pictures_done, mut sound_done) = (false, !sound);
+            while !(pictures_done && sound_done) {
+                assert!(std::time::Instant::now() < deadline, "the video was not read in time");
+                if let Some(why) = gst.error_of(pipeline, 0, false) {
+                    panic!("the video could not be read: {why}");
+                }
+
+                if !pictures_done {
+                    let sample = (reading.try_pull)(pictures, 10_000_000);
+                    if sample.is_null() {
+                        pictures_done = (reading.is_eos)(pictures) != 0;
+                    } else {
+                        let buffer = (reading.sample_buffer)(sample);
+                        let time = buffer.cast::<u8>().add(72).cast::<u64>().read_unaligned();
+                        let mut map = std::mem::zeroed::<MapInfo>();
+                        assert_ne!((reading.map)(buffer, &mut map, 1), 0);
+                        let bytes = std::slice::from_raw_parts(map.data, map.size);
+                        let at = |row: u32| {
+                            let start = ((row * width + width / 2) * 4) as usize;
+                            [bytes[start], bytes[start + 1], bytes[start + 2]]
+                        };
+                        read.pictures.push((time, at(height / 4), at(height * 3 / 4)));
+                        (reading.unmap)(buffer, &mut map);
+                        (gst.mini_object_unref)(sample);
+                    }
+                }
+
+                if let Some(sounds) = sounds.filter(|_| !sound_done) {
+                    let sample = (reading.try_pull)(sounds, 10_000_000);
+                    if sample.is_null() {
+                        sound_done = (reading.is_eos)(sounds) != 0;
+                    } else {
+                        let buffer = (reading.sample_buffer)(sample);
+                        let mut map = std::mem::zeroed::<MapInfo>();
+                        assert_ne!((reading.map)(buffer, &mut map, 1), 0);
+                        let bytes = std::slice::from_raw_parts(map.data, map.size);
+                        for sample in bytes.as_chunks::<4>().0 {
+                            let value = f64::from(f32::from_le_bytes(*sample));
+                            squares += value * value;
+                        }
+                        read.frames += (map.size / 8) as u64;
+                        (reading.unmap)(buffer, &mut map);
+                        (gst.mini_object_unref)(sample);
+                    }
+                }
+            }
+
+            (gst.set_state)(pipeline, 1);
+            (gst.object_unref)(pictures);
+            if let Some(sounds) = sounds {
+                (gst.object_unref)(sounds);
+            }
+            (gst.object_unref)(pipeline);
+        }
+        if read.frames > 0 {
+            read.loudness = (squares / (read.frames * 2) as f64).sqrt();
+        }
+        read
+    }
+
+    /// A video is written where it was asked to be, or beside it as a WebM where it is one, and read
+    /// back: each picture there, in order, a thirtieth of a second apart, the right way up and in
+    /// the colors drawn.
+    #[test]
+    fn a_video_is_written_with_its_pictures_in_order_and_their_colors() {
+        let root = folder("pictures");
+        let path = root.join("pictures.mp4");
+        let spec = VideoSpec { width: 64, height: 48, fps: 30, bitrate: 2_000_000 };
+
+        let mut writer = VideoWriter::create(&path, spec, None).unwrap();
+        let written = writer.path().to_path_buf();
+        assert!(written == path || written == root.join("pictures.webm"), "{}", written.display());
+        for at in 0..30 {
+            let picture = if at < 15 {
+                halves(64, 48, [255, 0, 0], [0, 0, 255])
+            } else {
+                halves(64, 48, [0, 255, 0], [255, 255, 255])
+            };
+            writer.picture(&picture, 64 * 4).unwrap();
+        }
+        assert_eq!(writer.pictures(), 30);
+        writer.finish().unwrap();
+        assert!(written.is_file());
+
+        let read = read_back(&written, 64, 48, false);
+        assert_eq!(read.pictures.len(), 30);
+        for (at, (time, top, bottom)) in read.pictures.iter().enumerate() {
+            // A WebM keeps its times to the millisecond.
+            let want = at as u64 * 1_000_000_000 / 30;
+            assert!(time.abs_diff(want) <= 1_000_000, "picture {at} at {time}");
+            let (want_top, want_bottom) =
+                if at < 15 { ([255, 0, 0], [0, 0, 255]) } else { ([0, 255, 0], [255, 255, 255]) };
+            assert!(near(*top, want_top, 24), "picture {at}'s top: {top:?}");
+            assert!(near(*bottom, want_bottom, 24), "picture {at}'s bottom: {bottom:?}");
+        }
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    /// A video's sound is kept beside its pictures: a second of a tone is a second of sound, as loud
+    /// as it was given.
+    #[test]
+    fn a_videos_sound_is_kept_beside_its_pictures() {
+        let root = folder("sound");
+        let spec = VideoSpec { width: 64, height: 48, fps: 30, bitrate: 1_000_000 };
+
+        let mut writer =
+            VideoWriter::create(&root.join("sound.mp4"), spec, Some(SoundSpec { rate: 48_000 }))
+                .unwrap();
+        let written = writer.path().to_path_buf();
+        let gray = flat(64, 48, [128, 128, 128]);
+        for at in 0..30u32 {
+            writer.picture(&gray, 64 * 4).unwrap();
+            let tone: Vec<[f32; 2]> = (at * 1600..(at + 1) * 1600)
+                .map(|frame| {
+                    let value =
+                        0.5 * (frame as f32 * 440.0 * core::f32::consts::TAU / 48_000.0).sin();
+                    [value, value]
+                })
+                .collect();
+            writer.sound(&tone).unwrap();
+        }
+        writer.finish().unwrap();
+
+        let read = read_back(&written, 64, 48, true);
+        assert_eq!(read.pictures.len(), 30);
+        assert!(read.frames.abs_diff(48_000) <= 2_048, "{} frames of sound", read.frames);
+        let want = 0.5 / core::f64::consts::SQRT_2;
+        assert!((read.loudness - want).abs() < want * 0.2, "as loud as {}", read.loudness);
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    /// Pictures are taken where the sound stops coming, and sound where it comes all at once:
+    /// neither waits for the other — three seconds of pictures after a thirtieth of a second of
+    /// sound, and the three seconds of sound after them.
+    #[test]
+    fn pictures_and_sound_are_taken_however_far_apart_they_come() {
+        let root = folder("apart");
+        let spec = VideoSpec { width: 64, height: 48, fps: 30, bitrate: 1_000_000 };
+
+        let mut writer =
+            VideoWriter::create(&root.join("apart.mp4"), spec, Some(SoundSpec { rate: 48_000 }))
+                .unwrap();
+        let written = writer.path().to_path_buf();
+        let gray = flat(64, 48, [128, 128, 128]);
+        writer.sound(&[[0.25; 2]; 1_600]).unwrap();
+        for _ in 0..90 {
+            writer.picture(&gray, 64 * 4).unwrap();
+        }
+        writer.sound(&vec![[0.25; 2]; 144_000]).unwrap();
+        writer.finish().unwrap();
+
+        let read = read_back(&written, 64, 48, true);
+        assert_eq!(read.pictures.len(), 90);
+        assert!(read.frames.abs_diff(145_600) <= 2_048, "{} frames of sound", read.frames);
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    /// What cannot be written is refused, saying why: a spec it cannot be made at, a folder that
+    /// is not there, a picture short of its bytes, and a video given no pictures.
+    #[test]
+    fn what_cannot_be_written_is_refused() {
+        let root = folder("refused");
+        let spec = VideoSpec { width: 64, height: 48, fps: 30, bitrate: 1_000_000 };
+        let refused = |result: Result<(), AbyssError>| {
+            assert!(matches!(result, Err(AbyssError::InvalidRecording(_))), "{result:?}");
+        };
+
+        refused(
+            VideoWriter::create(&root.join("a.mp4"), VideoSpec { width: 63, ..spec }, None)
+                .map(drop),
+        );
+        refused(
+            VideoWriter::create(&root.join("b.mp4"), spec, Some(SoundSpec { rate: 8_000 }))
+                .map(drop),
+        );
+        refused(VideoWriter::create(&root.join("none").join("c.mp4"), spec, None).map(drop));
+
+        let mut writer = VideoWriter::create(&root.join("d.mp4"), spec, None).unwrap();
         refused(writer.picture(&[0; 16], 64 * 4));
         refused(writer.finish());
         let _ = std::fs::remove_dir_all(&root);

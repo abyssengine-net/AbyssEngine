@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using System.Text;
 using Abyss.Native;
 
 namespace Abyss.Core;
@@ -688,7 +689,8 @@ public sealed unsafe partial class World
 
     /// <summary>
     /// Starts recording a video of the game as the Game view draws it, into the MP4 at
-    /// <paramref name="path"/>, its folder made: <paramref name="fps"/> pictures a second of
+    /// <paramref name="path"/>, its folder made, or a WebM beside it on a Linux with no MP4 encoder
+    /// (<see cref="FinishedRecording"/>): <paramref name="fps"/> pictures a second of
     /// <paramref name="quality"/>; its clock stepped a picture at a time where <paramref name="steady"/>,
     /// so it is smooth however long a frame takes, and read as it plays where not; the game's sound
     /// kept beside where <paramref name="sound"/>. The editor's alone: a game's executable is built
@@ -736,22 +738,44 @@ public sealed unsafe partial class World
     }
 
     /// <summary>
-    /// The oldest video finished since this was last asked — its number, how many pictures it holds
-    /// and whether it was written, the log saying why not — or null where none has been.
+    /// The oldest video finished since this was last asked — its number, how many pictures it holds,
+    /// whether it was written, the log saying why not, and where — or null where none has been.
     /// </summary>
-    public (uint Id, ulong Pictures, bool Written)? FinishedRecording()
+    /// <remarks>
+    /// Its path is the one <see cref="StartRecording"/> was given, or on Linux the same with
+    /// <c>.webm</c> in place of its extension where the system has no MP4 encoder.
+    /// </remarks>
+    public (uint Id, ulong Pictures, bool Written, string Path)? FinishedRecording()
     {
         ThrowIfDisposed();
 
         uint id;
         ulong pictures;
         int written;
+        uint needed;
         int taken;
-        AbyssFfi.ThrowIfFailed(
-            AbyssFfi.abyss_record_finished(_handle, &id, &pictures, &written, &taken),
-            nameof(AbyssFfi.abyss_record_finished));
+        byte[] room = new byte[1024];
+        while (true)
+        {
+            fixed (byte* path = room)
+            {
+                AbyssFfi.ThrowIfFailed(
+                    AbyssFfi.abyss_record_finished(_handle, &id, &pictures, &written, path, (uint)room.Length, &needed, &taken),
+                    nameof(AbyssFfi.abyss_record_finished));
+            }
 
-        return taken != 0 ? (id, pictures, written != 0) : null;
+            if (taken != 0)
+            {
+                return (id, pictures, written != 0, Encoding.UTF8.GetString(room, 0, (int)needed - 1));
+            }
+
+            if (needed <= room.Length)
+            {
+                return null;
+            }
+
+            room = new byte[needed];
+        }
     }
 
     /// <summary>

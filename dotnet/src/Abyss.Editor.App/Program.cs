@@ -2146,7 +2146,7 @@ internal static partial class Program
 
         while (world.FinishedRecording() is { } finished)
         {
-            video.Finished(finished.Id, finished.Pictures, finished.Written);
+            video.Finished(finished.Id, finished.Pictures, finished.Written, finished.Path);
         }
     }
 
