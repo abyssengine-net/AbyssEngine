@@ -1114,6 +1114,47 @@ public sealed class AnimationWindowTests : IDisposable
     }
 
     /// <summary>
+    /// Add Property lists the game's own fields of what an object under the Animator carries too, keyed
+    /// on that object as it holds them; never the engine's own bookkeeping, a scene entity's id.
+    /// </summary>
+    [Fact]
+    public void AddPropertyListsTheFieldsOfWhatIsUnderTheAnimator()
+    {
+        (EditorViewModel editor, World world, _) = Editor();
+        Assert.True(editor.Hierarchy.Create(NewEntity.Empty, null));
+        Show(editor);
+        Show(editor);
+        ulong root = editor.Hierarchy.SelectedId;
+        Assert.True(editor.Hierarchy.Create(NewEntity.Empty, editor.Hierarchy.RowOf(root)));
+        Show(editor);
+        Show(editor);
+        ulong child = editor.Hierarchy.SelectedId;
+        ComponentType<Stride> stride = world.RegisterComponent<Stride>([new ComponentFieldSpec("Speed", 0, FieldKind.F32, 1), new ComponentFieldSpec("Grounded", 4, FieldKind.Bool, 1)], "Acme.Game.Stride");
+        Assert.True(world.AddComponent(child, stride.Id));
+        world.WriteComponent(child, stride.Id, 0, BitConverter.GetBytes(3f));
+        Abyss.Core.Scenes.SceneEntityId.Register(world);
+        Assert.DoesNotContain(world.CurveFields(), field => field.StartsWith("SceneEntityId", StringComparison.Ordinal));
+        editor.Select(root);
+        Show(editor);
+        Show(editor);
+        AnimationWindowViewModel window = editor.AnimationWindow;
+        Assert.True(window.Create());
+        for (int frame = 0; frame < 3; frame++)
+        {
+            Show(editor);
+        }
+
+        UiAnimated under = Assert.Single(window.Animated, each => each.Entity == child);
+        PropertyChoice speed = Assert.Single(window.PropertyChoices(), choice => choice.Of == under && choice.Name == "Speed");
+        Assert.Equal(("Acme.Game.Stride", "Acme.Game.Stride.Speed"), (speed.Component, speed.Field));
+        Assert.DoesNotContain(window.PropertyChoices(), choice => choice.Component == "SceneEntityId");
+
+        window.Add(speed);
+        ClipCurve curve = Assert.Single(window.Document!.Curves);
+        Assert.Equal((under.Path, "Acme.Game.Stride.Speed", 3f), (curve.Path, curve.Field, curve.Keys[0].Value));
+    }
+
+    /// <summary>
     /// A clip's curves are kept in the order the dopesheet lists them, in its file too: Position added
     /// after Scale goes before it. A key pasted onto a curve the clip no longer has makes the curve again
     /// in its place, and the pasted key is picked on it.

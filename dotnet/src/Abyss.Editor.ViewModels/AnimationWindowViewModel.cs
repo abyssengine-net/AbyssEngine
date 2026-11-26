@@ -199,7 +199,7 @@ public sealed class AnimationWindowViewModel : ObservableObject, IClipLanes
     /// <summary>
     /// Every value Add Property lists, each element or object in the order <see cref="Animated"/> has
     /// them: its values (<see cref="PropertiesOf"/>); for a scene's, the game's own fields of the
-    /// components the Animator's object carries, and the blend shapes of each mesh.
+    /// components each object carries, and the blend shapes of each mesh.
     /// </summary>
     public IReadOnlyList<PropertyChoice> PropertyChoices()
     {
@@ -210,23 +210,20 @@ public sealed class AnimationWindowViewModel : ObservableObject, IClipLanes
         {
             choices.AddRange(PropertiesOf(animated).Select(property => new PropertyChoice(animated, property.Name, property.Component, property, null, null)));
 
-            // A game's own field: on the Animator's object, of a component it carries, named after it; a
-            // vector's axes as one, as a place's are (SceneAnimation.Vectors).
-            if (animated.Path.Length == 0)
+            // A game's own field, of a component the object carries, named after it; a vector's axes as
+            // one, as a place's are (SceneAnimation.Vectors).
+            IEnumerable<IGrouping<string, string>> owned = fields
+                .Select(field => (Field: field, Component: animated.Carries.Where(component => field.StartsWith(component + ".", StringComparison.Ordinal)).MaxBy(component => component.Length)))
+                .Where(each => each.Component is not null)
+                .GroupBy(each => each.Component!, each => each.Field, StringComparer.Ordinal);
+            foreach (IGrouping<string, string> component in owned)
             {
-                IEnumerable<IGrouping<string, string>> owned = fields
-                    .Select(field => (Field: field, Component: animated.Carries.Where(component => field.StartsWith(component + ".", StringComparison.Ordinal)).MaxBy(component => component.Length)))
-                    .Where(each => each.Component is not null)
-                    .GroupBy(each => each.Component!, each => each.Field, StringComparer.Ordinal);
-                foreach (IGrouping<string, string> component in owned)
+                foreach ((string name, IReadOnlyList<string> parts) in SceneAnimation.Vectors([.. component]))
                 {
-                    foreach ((string name, IReadOnlyList<string> parts) in SceneAnimation.Vectors([.. component]))
-                    {
-                        string named = name[(component.Key.Length + 1)..];
-                        choices.Add(parts.Count == 1
-                            ? new PropertyChoice(animated, named, component.Key, null, parts[0], null)
-                            : new PropertyChoice(animated, named, component.Key, new UiProperty(named, component.Key, parts), null, null));
-                    }
+                    string named = name[(component.Key.Length + 1)..];
+                    choices.Add(parts.Count == 1
+                        ? new PropertyChoice(animated, named, component.Key, null, parts[0], null)
+                        : new PropertyChoice(animated, named, component.Key, new UiProperty(named, component.Key, parts), null, null));
                 }
             }
 
@@ -248,7 +245,8 @@ public sealed class AnimationWindowViewModel : ObservableObject, IClipLanes
         }
         else if (choice.Field is { } field)
         {
-            AddCurve(field);
+            // Keyed as the object holds it, on the object it is of, as a property's values are.
+            AddProperty(choice.Of, new UiProperty(choice.Name, choice.Component, [field]));
         }
         else if (choice.Shape is { } shape)
         {

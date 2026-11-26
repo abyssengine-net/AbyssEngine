@@ -626,13 +626,20 @@ public sealed unsafe partial class World : IDisposable
 
     /// <summary>
     /// The components a clip's curves can write, by name, the newest registration of each: those declared
-    /// from C#, but an animation event's struct, a project's settings, a data asset's and a window's state.
+    /// from C#, but an animation event's struct, a project's settings, a data asset's and a window's state,
+    /// and the engine's own, a scene file's bookkeeping (<see cref="Scenes.SceneEntityId"/>), which no
+    /// clip animates.
     /// </summary>
     private SortedDictionary<string, ComponentId> CurveComponents()
     {
         var named = new SortedDictionary<string, ComponentId>(StringComparer.Ordinal);
-        foreach (uint id in _registered.Values)
+        foreach ((Type type, uint id) in _registered)
         {
+            if (type.Assembly == typeof(World).Assembly)
+            {
+                continue;
+            }
+
             var component = new ComponentId(id);
             string name = NameOf(component);
             if (!_animationEvents.ContainsKey(name) && !IsSettingsComponent(name) && !IsDataAssetComponent(name) && !IsWindowStateComponent(name) && (!named.TryGetValue(name, out ComponentId kept) || kept.Value < id))
