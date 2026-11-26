@@ -57,6 +57,8 @@ The **Shader** list picks **Standard** or one of your shaders.
 
 The texture slots are **Base Color Texture**, **Emissive Texture**, **Metallic Roughness Texture** (roughness in green, metalness in blue), **Normal Map Texture** and **Occlusion Texture** (in red). Import a normal map with **Texture Type** set to **Normal Map** (see [Textures](textures.md)).
 
+**Tiling** and **Offset**, under the slots, apply to all five textures. **Tiling** is how many times each repeats across the mesh along U and V, 1 and 1 by default. **Offset** moves them along U and V, in whole textures. A texture repeats only where its **Wrap Mode** is **Repeat**, the default for every type but Sprite. In code they are `TilingX`, `TilingY`, `OffsetX` and `OffsetY`.
+
 A material running your shader shows **Double Sided**, **Transparency**, then a row for each value and a slot for each texture the shader takes. See [Shaders](shaders.md).
 
 ### Transparency

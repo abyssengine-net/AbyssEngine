@@ -89,14 +89,14 @@ public sealed class SceneImageTests : IDisposable
 
     /// <summary>
     /// A root with two pyramids under it, each drawn with the engine's cube in a red of the scene's
-    /// own and drifting, the second saved hidden, and a sun switched off, its brightness set.
+    /// own, its textures laid four by two and moved, and drifting, the second saved hidden, and a sun switched off, its brightness set.
     /// </summary>
     private const string Pyramids = """
         {
           "abyssScene": 1,
           "assets": [
             { "name": "Cube", "kind": "mesh" },
-            { "name": "red", "kind": "material", "color": [1, 0, 0, 1], "roughness": 0.25 }
+            { "name": "red", "kind": "material", "color": [1, 0, 0, 1], "roughness": 0.25, "tiling": [4, 2], "offset": [0.5, 0.25] }
           ],
           "entities": [
             { "id": 101, "name": "Root", "visibility": "Inherited", "transform": { "translation.y": 1.5 } },
@@ -191,6 +191,8 @@ public sealed class SceneImageTests : IDisposable
         Assert.Equal(built.Named["Root"], fromImage.ParentOf(built.Named["Pyramid 2"]));
         Assert.Contains("\"illuminance\": 1234", Written(fromImage, built.Scene), StringComparison.Ordinal);
         Assert.Contains("\"shadow_depth_bias\": 0.25", Written(fromImage, built.Scene), StringComparison.Ordinal);
+        Assert.Contains("\"tiling\": [4, 2]", Written(fromImage, built.Scene), StringComparison.Ordinal);
+        Assert.Contains("\"offset\": [0.5, 0.25]", Written(fromImage, built.Scene), StringComparison.Ordinal);
 
         // A mesh saved hidden stays hidden, its mesh given after its visibility was set.
         ComponentId visibility = fromImage.ComponentByName("Visibility")!.Value;

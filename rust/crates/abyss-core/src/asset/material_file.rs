@@ -337,6 +337,8 @@ impl MaterialFile {
         floats("perceptual_roughness", std::slice::from_mut(&mut spec.perceptual_roughness))?;
         floats("reflectance", std::slice::from_mut(&mut spec.reflectance))?;
         floats("alpha_cutoff", std::slice::from_mut(&mut spec.alpha_cutoff))?;
+        floats("tiling", &mut spec.tiling)?;
+        floats("offset", &mut spec.offset)?;
 
         for (name, slot) in [
             ("unlit", &mut spec.unlit),
@@ -377,6 +379,8 @@ impl MaterialFile {
         self.set_value("perceptual_roughness", float(spec.perceptual_roughness));
         self.set_value("reflectance", float(spec.reflectance));
         self.set_value("alpha_cutoff", float(spec.alpha_cutoff));
+        self.set_value("tiling", floats(&spec.tiling));
+        self.set_value("offset", floats(&spec.offset));
         self.set_value("unlit", Value::Bool(spec.unlit != 0));
         self.set_value("double_sided", Value::Bool(spec.double_sided != 0));
         self.set_value("flip_normal_map_y", Value::Bool(spec.flip_normal_map_y != 0));

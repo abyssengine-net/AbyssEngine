@@ -282,6 +282,18 @@ public struct MaterialSpec
     /// </summary>
     public float AlphaCutoff;
 
+    /// <summary>How many times every texture repeats across the mesh along U, in both its UV sets; 1 lays it once.</summary>
+    public float TilingX;
+
+    /// <summary>How many times every texture repeats across the mesh along V, in both its UV sets; 1 lays it once.</summary>
+    public float TilingY;
+
+    /// <summary>How far every texture is moved along U after tiling, in whole textures.</summary>
+    public float OffsetX;
+
+    /// <summary>How far every texture is moved along V after tiling, in whole textures.</summary>
+    public float OffsetY;
+
     /// <summary>
     /// Non-zero to ignore lighting entirely, which is how a scene with no light is still visible.
     /// </summary>
@@ -332,6 +344,10 @@ public struct MaterialSpec
         PerceptualRoughness = 0.5f,
         Reflectance = 0.5f,
         AlphaCutoff = 0.5f,
+        TilingX = 1f,
+        TilingY = 1f,
+        OffsetX = 0f,
+        OffsetY = 0f,
         Unlit = 0,
         DoubleSided = 0,
         FlipNormalMapY = 0,
@@ -428,6 +444,8 @@ public struct MaterialSpec
                 1),
             new MaterialField("reflectance", At(ref spec, ref spec.Reflectance), FieldKind.F32, 1),
             new MaterialField("alpha_cutoff", At(ref spec, ref spec.AlphaCutoff), FieldKind.F32, 1),
+            new MaterialField("tiling", At(ref spec, ref spec.TilingX), FieldKind.F32, 2),
+            new MaterialField("offset", At(ref spec, ref spec.OffsetX), FieldKind.F32, 2),
         ];
     }
 

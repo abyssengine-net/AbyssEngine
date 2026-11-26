@@ -30,14 +30,15 @@ fn a_new_file_is_bevy_s_own_surface_as_it_starts() {
 }
 
 /// What a file says of Bevy's own surface is read by the spec's names, and written back the same
-/// way: a key a line, a color's numbers on one.
+/// way: a key a line, a color's numbers on one, and a tiling's and an offset's too.
 #[test]
 fn a_file_says_bevy_s_surface_by_its_names() {
     let file = MaterialFile::parse(
         "red.mat",
         r#"{ "abyssMaterial": 1, "shader": "standard",
              "values": { "base_color": [0.5, 0.25, 0, 1], "perceptual_roughness": 0.75,
-                         "unlit": true, "alpha_mode": "mask", "alpha_cutoff": 0.25 },
+                         "unlit": true, "alpha_mode": "mask", "alpha_cutoff": 0.25,
+                         "tiling": [4, 2], "offset": [0.5, 0.25] },
              "textures": { "base_color": "textures/wall.png", "normal_map": "textures/bumps.png" } }"#,
     )
     .unwrap();
@@ -48,6 +49,7 @@ fn a_file_says_bevy_s_surface_by_its_names() {
     assert_eq!(spec.unlit, 1);
     assert_eq!(spec.alpha_mode, AlphaKind::Mask as u32);
     assert_eq!(spec.alpha_cutoff, 0.25);
+    assert_eq!((spec.tiling, spec.offset), ([4.0, 2.0], [0.5, 0.25]));
     assert_eq!(
         spec.metallic,
         MaterialSpec::default().metallic,
@@ -77,8 +79,10 @@ fn a_file_says_bevy_s_surface_by_its_names() {
     "emissive": [0, 0, 0, 1],
     "flip_normal_map_y": false,
     "metallic": 0,
+    "offset": [0.5, 0.25],
     "perceptual_roughness": 0.75,
     "reflectance": 0.5,
+    "tiling": [4, 2],
     "unlit": true
   }
 }
@@ -138,6 +142,12 @@ fn what_a_file_cannot_say_is_refused_by_name() {
     assert!(
         standard(json!({ "base_color": [1, 1, 1] }))
             .contains("`base_color` as something other than 4 numbers")
+    );
+    assert!(
+        standard(json!({ "tiling": [2] })).contains("`tiling` as something other than 2 numbers")
+    );
+    assert!(
+        standard(json!({ "offset": 0.5 })).contains("`offset` as something other than 2 numbers")
     );
     assert!(
         standard(json!({ "metallic": "shiny" }))

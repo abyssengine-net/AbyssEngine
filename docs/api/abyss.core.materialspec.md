@@ -216,6 +216,38 @@ public float AlphaCutoff
 
 The threshold [`AlphaKind.Mask`](abyss.core.alphakind.md) compares against; ignored by every other rule.
 
+### TilingX
+
+```csharp
+public float TilingX
+```
+
+How many times every texture repeats across the mesh along U, in both its UV sets; 1 lays it once.
+
+### TilingY
+
+```csharp
+public float TilingY
+```
+
+How many times every texture repeats across the mesh along V, in both its UV sets; 1 lays it once.
+
+### OffsetX
+
+```csharp
+public float OffsetX
+```
+
+How far every texture is moved along U after tiling, in whole textures.
+
+### OffsetY
+
+```csharp
+public float OffsetY
+```
+
+How far every texture is moved along V after tiling, in whole textures.
+
 ### Unlit
 
 ```csharp

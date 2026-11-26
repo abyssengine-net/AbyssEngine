@@ -26,6 +26,8 @@ public sealed class MaterialViewModelTests
         PerceptualRoughness = 0.9f,
         Reflectance = 0.5f,
         AlphaCutoff = 0.5f,
+        TilingX = 1f,
+        TilingY = 1f,
         DoubleSided = 1,
         AlphaMode = (uint)AlphaKind.Mask,
         BaseColorTexture = Assets.None,
@@ -56,9 +58,9 @@ public sealed class MaterialViewModelTests
         Assert.Equal("created in this world", material.Source);
         Assert.True(material.Described);
 
-        // The six rows the engine's own spec describes, in the order it describes them.
+        // The eight rows the engine's own spec describes, in the order it describes them.
         Assert.Equal(
-            ["base_color", "emissive", "metallic", "perceptual_roughness", "reflectance", "alpha_cutoff"],
+            ["base_color", "emissive", "metallic", "perceptual_roughness", "reflectance", "alpha_cutoff", "tiling", "offset"],
             material.Fields.Select(row => row.Name));
 
         // A color is one row of four boxes labeled for color channels rather than for axes.
@@ -66,6 +68,12 @@ public sealed class MaterialViewModelTests
         Assert.Equal(["r", "g", "b", "a"], color.Values.Select(value => value.Label));
         Assert.Equal(0.8, color.Values[0].Value, 5);
         Assert.Equal(0.9, material.Fields[3].Values[0].Value, 5);
+
+        // Where the textures are laid: two boxes along U and V, shown after the texture slots.
+        FieldViewModel tiling = material.Fields.Single(row => row.Name == "tiling");
+        Assert.Equal(["x", "y"], tiling.Values.Select(value => value.Label));
+        Assert.Equal([1.0, 1.0], tiling.Values.Select(value => value.Value));
+        Assert.Equal(["tiling", "offset"], material.Fields.Select(row => row.Name).Where(MaterialViewModel.PlacesTextures));
     }
 
     /// <summary>The flags and the transparency rule come through as themselves.</summary>

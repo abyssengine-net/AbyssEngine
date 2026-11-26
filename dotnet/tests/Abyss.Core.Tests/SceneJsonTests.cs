@@ -44,6 +44,10 @@ public sealed class SceneJsonTests
                 Roughness = 0.75f,
                 Reflectance = 0.2f,
                 AlphaCutoff = 0.125f,
+                TilingX = 4f,
+                TilingY = 2f,
+                OffsetX = 0.5f,
+                OffsetY = 0.25f,
                 Unlit = true,
                 DoubleSided = true,
                 FlipNormalMapY = true,
@@ -916,6 +920,36 @@ public sealed class SceneJsonTests
         Assert.DoesNotContain("\"doubleSided\"", json, StringComparison.Ordinal);
         Assert.DoesNotContain("\"alphaMode\"", json, StringComparison.Ordinal);
         Assert.DoesNotContain("\"alphaCutoff\"", json, StringComparison.Ordinal);
+        Assert.DoesNotContain("\"tiling\"", json, StringComparison.Ordinal);
+        Assert.DoesNotContain("\"offset\"", json, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// A material's tiling and offset are written as two numbers on a line, along U and V, each
+    /// only where it is not the default; one of another count is refused, naming what it is of.
+    /// </summary>
+    [Fact]
+    public void AMaterialsTilingAndOffsetAreTwoNumbersEach()
+    {
+        var document = new SceneDocument();
+        document.Assets.Add(new SceneAsset
+        {
+            Name = "tiles",
+            Kind = SceneAssetKind.Material,
+            Material = new SceneMaterial { TilingX = 4f, TilingY = 2f },
+        });
+
+        string json = SceneJson.ToJson(document);
+        Assert.Contains("\"tiling\": [4, 2]", json, StringComparison.Ordinal);
+        Assert.DoesNotContain("\"offset\"", json, StringComparison.Ordinal);
+        Assert.Equal(document.Assets[0].Material, SceneJson.Parse(json).Assets[0].Material);
+
+        SceneFormatException refused = Assert.Throws<SceneFormatException>(() => SceneJson.Parse(
+            """
+            { "abyssScene": 1, "assets": [
+                { "name": "tiles", "kind": "material", "color": [1, 1, 1, 1], "offset": [1, 2, 3] } ] }
+            """));
+        Assert.Contains("offset of 'tiles' has 3 numbers rather than two", refused.Message, StringComparison.Ordinal);
     }
 
     /// <summary>A material read out of a model is a path and nothing else.</summary>

@@ -405,8 +405,8 @@ public sealed class SceneImage
                 SceneMaterial? material = null;
                 if (described)
                 {
-                    uint flags = UInt(at + 48);
-                    uint alpha = UInt(at + 52);
+                    uint flags = UInt(at + 64);
+                    uint alpha = UInt(at + 68);
                     if (alpha > (uint)AlphaKind.Multiply)
                     {
                         throw new SceneFormatException($"The material '{name}' is drawn {alpha}, which this build does not know.");
@@ -426,17 +426,21 @@ public sealed class SceneImage
                         Roughness = Float(at + 36),
                         Reflectance = Float(at + 40),
                         AlphaCutoff = Float(at + 44),
+                        TilingX = Float(at + 48),
+                        TilingY = Float(at + 52),
+                        OffsetX = Float(at + 56),
+                        OffsetY = Float(at + 60),
                         Unlit = (flags & 1) != 0,
                         DoubleSided = (flags & 2) != 0,
                         FlipNormalMapY = (flags & 4) != 0,
                         Transparency = (AlphaKind)alpha,
-                        Texture = Text(UInt(at + 56)),
-                        EmissiveTexture = Text(UInt(at + 60)),
-                        MetallicRoughnessTexture = Text(UInt(at + 64)),
-                        NormalMapTexture = Text(UInt(at + 68)),
-                        OcclusionTexture = Text(UInt(at + 72)),
+                        Texture = Text(UInt(at + 72)),
+                        EmissiveTexture = Text(UInt(at + 76)),
+                        MetallicRoughnessTexture = Text(UInt(at + 80)),
+                        NormalMapTexture = Text(UInt(at + 84)),
+                        OcclusionTexture = Text(UInt(at + 88)),
                     };
-                    at += 76;
+                    at += 92;
                 }
 
                 table[i] = new SceneAsset { Name = name, Kind = (SceneAssetKind)kind, Path = path, Guid = guid, Material = material };

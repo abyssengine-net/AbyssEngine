@@ -60,7 +60,7 @@ public sealed class MaterialEditTests
     [Fact]
     public unsafe void AMaterialSpecIsTheSizeTheAbiNames()
     {
-        Assert.Equal(104, sizeof(MaterialSpec));
+        Assert.Equal(120, sizeof(MaterialSpec));
     }
 
     /// <summary>Every number in a spec is described, at the offset the compiler chose.</summary>
@@ -74,11 +74,11 @@ public sealed class MaterialEditTests
     public void ASpecSaysWhereItsNumbersAre()
     {
         Assert.Equal(
-            ["base_color", "emissive", "metallic", "perceptual_roughness", "reflectance", "alpha_cutoff"],
+            ["base_color", "emissive", "metallic", "perceptual_roughness", "reflectance", "alpha_cutoff", "tiling", "offset"],
             MaterialSpec.Fields.Select(field => field.Name));
 
-        Assert.Equal([0, 16, 32, 36, 40, 44], MaterialSpec.Fields.Select(field => field.Offset));
-        Assert.Equal([4, 4, 1, 1, 1, 1], MaterialSpec.Fields.Select(field => field.Count));
+        Assert.Equal([0, 16, 32, 36, 40, 44, 48, 56], MaterialSpec.Fields.Select(field => field.Offset));
+        Assert.Equal([4, 4, 1, 1, 1, 1, 2, 2], MaterialSpec.Fields.Select(field => field.Count));
         Assert.All(MaterialSpec.Fields, field => Assert.Equal(FieldKind.F32, field.Kind));
     }
 

@@ -16,7 +16,7 @@
 //! | At | What |
 //! | :-- | :-- |
 //! | 0 | `ABYMAT\0\0`, this layout's version, the kind — 0 Bevy's own surface, 1 a game's shader — how many references and values, how long the names are, and how a game's shader's material is drawn — its alpha mode in the low byte, as [`AlphaKind`] numbers it, 0 opaque, and 1 in the next where it is drawn from both sides; 32 bytes |
-//! | 32 | Bevy's own surface: its sixteen numbers, as a [`MaterialSpec`] holds them, 64 bytes. A game's shader: its layout's fingerprint, 16 bytes, and its value block, 256 bytes |
+//! | 32 | Bevy's own surface: its twenty numbers, as a [`MaterialSpec`] holds them, 80 bytes. A game's shader: its layout's fingerprint, 16 bytes, and its value block, 256 bytes |
 //! | | The references, 32 bytes each: where its slot's name is in the names and how long it is, and the file's identity |
 //! | | A game's shader's values, 20 bytes each: where its name is and how long, its offset in the block, its kind and how many numbers |
 //! | | The names, UTF-8 |
@@ -48,7 +48,9 @@ pub const VERSION: u32 = 1;
 pub const EXTENSION: &str = "abymat";
 
 const HEADER: usize = 32;
-const STANDARD_BODY: usize = 64;
+/// How many numbers Bevy's own surface is kept as.
+const STANDARD_NUMBERS: usize = 20;
+const STANDARD_BODY: usize = STANDARD_NUMBERS * 4;
 const SHADER_BODY: usize = 16 + PARAMS_BYTES as usize;
 const REFERENCE: usize = 32;
 const VALUE: usize = 20;
@@ -281,7 +283,8 @@ pub fn read(bytes: &[u8]) -> AbyssResult<PackedMaterial> {
     }
 
     if kind == 0 {
-        let numbers: Vec<u32> = (0..16).map(|lane| u32_at(bytes, HEADER + lane * 4)).collect();
+        let numbers: Vec<u32> =
+            (0..STANDARD_NUMBERS).map(|lane| u32_at(bytes, HEADER + lane * 4)).collect();
         let mut textures = [None; 5];
         for (slot, id) in references {
             let at = STANDARD_TEXTURES.iter().position(|name| *name == slot).ok_or_else(|| {
@@ -354,9 +357,9 @@ impl PackedMaterial {
     }
 }
 
-/// A spec's sixteen numbers, as the file keeps them: its colors and floats as their bits, its
-/// switches and its transparency rule as they are.
-fn spec_numbers(spec: &MaterialSpec) -> [u32; 16] {
+/// A spec's numbers, as the file keeps them: its colors and floats as their bits, its switches
+/// and its transparency rule as they are.
+fn spec_numbers(spec: &MaterialSpec) -> [u32; STANDARD_NUMBERS] {
     let f = f32::to_bits;
     [
         f(spec.base_color[0]),
@@ -371,6 +374,10 @@ fn spec_numbers(spec: &MaterialSpec) -> [u32; 16] {
         f(spec.perceptual_roughness),
         f(spec.reflectance),
         f(spec.alpha_cutoff),
+        f(spec.tiling[0]),
+        f(spec.tiling[1]),
+        f(spec.offset[0]),
+        f(spec.offset[1]),
         spec.unlit,
         spec.double_sided,
         spec.flip_normal_map_y,
@@ -387,10 +394,12 @@ fn spec_of(numbers: &[u32]) -> MaterialSpec {
         perceptual_roughness: f(9),
         reflectance: f(10),
         alpha_cutoff: f(11),
-        unlit: numbers[12],
-        double_sided: numbers[13],
-        flip_normal_map_y: numbers[14],
-        alpha_mode: numbers[15],
+        tiling: [f(12), f(13)],
+        offset: [f(14), f(15)],
+        unlit: numbers[16],
+        double_sided: numbers[17],
+        flip_normal_map_y: numbers[18],
+        alpha_mode: numbers[19],
         ..MaterialSpec::default()
     }
 }

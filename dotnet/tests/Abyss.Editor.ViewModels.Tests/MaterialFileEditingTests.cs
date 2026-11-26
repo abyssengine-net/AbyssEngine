@@ -220,6 +220,11 @@ public sealed class MaterialFileEditingTests : IDisposable
         Assert.Equal(0.25f, world.SpecOf(id).Metallic);
         Assert.Contains("\"metallic\": 0.25", Red, StringComparison.Ordinal);
 
+        // Where its textures are laid, along U and V, as two numbers on a line.
+        red.Material.Fields.Single(field => field.Name == "tiling").Values[0].Value = 4;
+        Assert.Equal((4f, 1f), (world.SpecOf(id).TilingX, world.SpecOf(id).TilingY));
+        Assert.Contains("\"tiling\": [4, 1]", Red, StringComparison.Ordinal);
+
         Make("assets/materials/Broken.mat", "{ nope");
         editor.Project.Scan(Assets, AssetDatabase.Open(Assets), ["scripts", "shaders"]);
         MaterialFileViewModel broken = Picked(editor, "assets/materials/Broken.mat");

@@ -2,7 +2,7 @@
 
 Record in `Abyss.Core.Scenes`, from `Abyss.Core`.
 
-A surface, in the part of PBR that is numbers: init properties for its sixteen, each defaulting to Bevy's, so a file saying nothing of one means the default. See `MaterialSpec`.
+A surface, in the part of PBR that is numbers: init properties for its twenty, each defaulting to Bevy's, so a file saying nothing of one means the default. See `MaterialSpec`.
 
 ```csharp
 public record SceneMaterial
@@ -105,6 +105,38 @@ public float AlphaCutoff { get; init; }
 ```
 
 The threshold [`AlphaKind.Mask`](abyss.core.alphakind.md) compares against.
+
+### TilingX
+
+```csharp
+public float TilingX { get; init; }
+```
+
+How many times every texture repeats across the mesh along U; 1 lays it once.
+
+### TilingY
+
+```csharp
+public float TilingY { get; init; }
+```
+
+How many times every texture repeats across the mesh along V; 1 lays it once.
+
+### OffsetX
+
+```csharp
+public float OffsetX { get; init; }
+```
+
+How far every texture is moved along U after tiling, in whole textures.
+
+### OffsetY
+
+```csharp
+public float OffsetY { get; init; }
+```
+
+How far every texture is moved along V after tiling, in whole textures.
 
 ### Unlit
 

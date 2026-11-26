@@ -290,13 +290,20 @@ internal sealed partial class Panels
             {
                 DrawColor(color);
             }
-            else
+            else if (!MaterialViewModel.PlacesTextures(field.Name))
             {
                 DrawField(field);
             }
         }
 
         DrawTextures(material.Textures, file);
+        foreach (FieldViewModel field in material.Fields)
+        {
+            if (MaterialViewModel.PlacesTextures(field.Name))
+            {
+                DrawField(field);
+            }
+        }
     }
 
     /// <summary>

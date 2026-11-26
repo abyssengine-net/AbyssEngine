@@ -134,6 +134,13 @@ public sealed class MaterialViewModel : ObservableObject, IFieldOwner
     /// <summary>Its editable numbers, grouped into rows the way a component's are.</summary>
     public ReadOnlyObservableCollection<FieldViewModel> Fields { get; }
 
+    /// <summary>
+    /// Whether a row of <see cref="Fields"/> says where the textures are laid on the mesh —
+    /// <c>tiling</c> and <c>offset</c> — which is shown after the texture slots it is about.
+    /// </summary>
+    /// <param name="field">The row's name.</param>
+    public static bool PlacesTextures(string field) => field is "tiling" or "offset";
+
     /// <summary>Its five texture slots, filled or not.</summary>
     public ReadOnlyObservableCollection<TextureViewModel> Textures { get; }
 
@@ -437,6 +444,7 @@ public sealed class MaterialViewModel : ObservableObject, IFieldOwner
     private static string Channel(MaterialField field, int element) => field.Count switch
     {
         1 => field.Name,
+        2 => element == 0 ? "x" : "y",
         4 => element switch { 0 => "r", 1 => "g", 2 => "b", _ => "a" },
         _ => element.ToString(),
     };

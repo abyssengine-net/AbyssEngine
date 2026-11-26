@@ -725,6 +725,10 @@ public sealed class SceneFileTests
                 PerceptualRoughness = 0.3f,
                 Reflectance = 0.7f,
                 AlphaCutoff = 0.4f,
+                TilingX = 3f,
+                TilingY = 2f,
+                OffsetX = 0.5f,
+                OffsetY = 0.25f,
                 Unlit = 1,
                 DoubleSided = 1,
                 FlipNormalMapY = 1,
@@ -767,6 +771,7 @@ public sealed class SceneFileTests
         Assert.Equal(0.3f, rebuilt.PerceptualRoughness);
         Assert.Equal(0.7f, rebuilt.Reflectance);
         Assert.Equal(0.4f, rebuilt.AlphaCutoff);
+        Assert.Equal((3f, 2f, 0.5f, 0.25f), (rebuilt.TilingX, rebuilt.TilingY, rebuilt.OffsetX, rebuilt.OffsetY));
         Assert.Equal(1u, rebuilt.Unlit);
         Assert.Equal(1u, rebuilt.DoubleSided);
         Assert.Equal(1u, rebuilt.FlipNormalMapY);

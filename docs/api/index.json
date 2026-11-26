@@ -3600,7 +3600,7 @@
           "page": "abyss.core.scenes.scenematerial",
           "title": "SceneMaterial",
           "kind": "Record",
-          "summary": "A surface, in the part of PBR that is numbers: init properties for its sixteen, each defaulting to Bevy's, so a file saying nothing of one means the default."
+          "summary": "A surface, in the part of PBR that is numbers: init properties for its twenty, each defaulting to Bevy's, so a file saying nothing of one means the default."
         },
         {
           "page": "abyss.core.scenes.sceneoverride",

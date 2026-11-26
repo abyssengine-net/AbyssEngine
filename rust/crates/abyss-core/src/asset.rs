@@ -59,6 +59,7 @@ use bevy_image::{
     ImageSamplerDescriptor,
 };
 use bevy_material::AlphaMode;
+use bevy_math::{Affine2, Vec2};
 use bevy_mesh::{Indices, Mesh, PrimitiveTopology};
 use bevy_pbr::StandardMaterial;
 use bevy_platform::collections::HashMap;
@@ -297,9 +298,10 @@ const DEFAULT_ALPHA_CUTOFF: f32 = 0.5;
 ///
 /// Only numbers and asset ids, so a file holds a material in full; wide enough for what a glTF
 /// material says: base and emissive colors, metallic and roughness, reflectance, the transparency
-/// rule and threshold, double-sidedness, and **five texture slots**.
+/// rule and threshold, double-sidedness, **five texture slots**, and how often and where those
+/// textures are laid on the mesh.
 ///
-/// Clearcoat, transmission, thickness, index of refraction, anisotropy and UV transforms are in
+/// Clearcoat, transmission, thickness, index of refraction, anisotropy and a turned UV are in
 /// `StandardMaterial` but not here: a file's material using them keeps the part described and
 /// loses the rest, as a field table says what can be said.
 #[repr(C)]
@@ -317,6 +319,11 @@ pub struct MaterialSpec {
     pub reflectance: f32,
     /// The threshold [`AlphaKind::Mask`] compares against, ignored by every other rule.
     pub alpha_cutoff: f32,
+    /// How many times every texture repeats across the mesh along U and V, in both its UV sets;
+    /// 1 and 1 lay each once, where the mesh's UVs put it.
+    pub tiling: [f32; 2],
+    /// How far every texture is moved along U and V after tiling, in whole textures.
+    pub offset: [f32; 2],
     /// Non-zero to ignore lighting entirely, which is how a scene with no light is still visible.
     pub unlit: u32,
     /// Non-zero to draw both faces of every triangle rather than culling the back one.
@@ -353,6 +360,8 @@ impl Default for MaterialSpec {
             perceptual_roughness: 0.5,
             reflectance: 0.5,
             alpha_cutoff: DEFAULT_ALPHA_CUTOFF,
+            tiling: [1.0, 1.0],
+            offset: [0.0, 0.0],
             unlit: 0,
             double_sided: 0,
             flip_normal_map_y: 0,
@@ -414,6 +423,14 @@ impl MaterialSpec {
             // while still culling them. Bevy's own conversion sets both from the file's one flag
             // (bevy_pbr 0.19.1, `src/gltf.rs:33`), so this does too.
             cull_mode: if double_sided { None } else { Some(Face::Back) },
+            // Bevy's surface takes a UV as `uv_transform * (uv, 1)` before any texture is read
+            // (bevy_pbr 0.19.1, `src/render/pbr_fragment.wgsl:128`), so a scale and a move are
+            // `uv * tiling + offset`.
+            uv_transform: Affine2::from_scale_angle_translation(
+                Vec2::from(self.tiling),
+                0.0,
+                Vec2::from(self.offset),
+            ),
             base_color_texture: textures.base_color,
             emissive_texture: textures.emissive,
             metallic_roughness_texture: textures.metallic_roughness,
@@ -5221,6 +5238,23 @@ mod tests {
         );
     }
 
+    /// A tiling and an offset are where a texture is read: a UV times the tiling, plus the
+    /// offset; Bevy's own default lays each texture once, where the mesh's UVs put it.
+    #[test]
+    fn a_tiling_and_an_offset_move_where_a_texture_is_read() {
+        let spec = MaterialSpec { tiling: [4.0, 2.0], offset: [0.5, 0.25], ..Default::default() };
+
+        let built = spec.build(MaterialTextures::default()).unwrap();
+
+        let read = |u: f32, v: f32| built.uv_transform.transform_point2(Vec2::new(u, v));
+        assert_eq!(read(0.0, 0.0), Vec2::new(0.5, 0.25));
+        assert_eq!(read(1.0, 1.0), Vec2::new(4.5, 2.25));
+        assert_eq!(
+            MaterialSpec::default().build(MaterialTextures::default()).unwrap().uv_transform,
+            StandardMaterial::default().uv_transform,
+        );
+    }
+
     /// A path leaving the asset root is refused, whichever separator it is written with.
     ///
     /// The root is the only boundary between a load and the disk, and a game that loads a path a
@@ -5293,15 +5327,15 @@ mod tests {
 
     /// A spec is the size the other side of the boundary believes it is.
     ///
-    /// A hundred and four bytes, aligned to eight: two colors, four scalars and four flags in
-    /// sixty-four bytes, then five 64-bit texture ids, with no padding anywhere because the ids
-    /// start on an eight-byte boundary. C# asserts the same number against its `Sequential`
-    /// mirror, so a field added on one side and not the other is a failing test rather than a
-    /// material read out of the wrong bytes — which is the failure this struct would otherwise
-    /// have, since it crosses by pointer and nothing checks it per call.
+    /// A hundred and twenty bytes, aligned to eight: two colors, four scalars, a tiling, an offset
+    /// and four flags in eighty bytes, then five 64-bit texture ids, with no padding anywhere
+    /// because the ids start on an eight-byte boundary. C# asserts the same number against its
+    /// `Sequential` mirror, so a field added on one side and not the other is a failing test
+    /// rather than a material read out of the wrong bytes — which is the failure this struct would
+    /// otherwise have, since it crosses by pointer and nothing checks it per call.
     #[test]
     fn a_material_spec_is_the_size_the_abi_names() {
-        assert_eq!(core::mem::size_of::<MaterialSpec>(), 104);
+        assert_eq!(core::mem::size_of::<MaterialSpec>(), 120);
         assert_eq!(core::mem::align_of::<MaterialSpec>(), 8);
     }
 

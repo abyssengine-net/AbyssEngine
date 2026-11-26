@@ -195,6 +195,19 @@ public static class SceneJson
         {
             writer.WriteBoolean("flipNormalMapY", true);
         }
+
+        // After the maps, which they lay on the mesh.
+        if (material.TilingX != plain.TilingX || material.TilingY != plain.TilingY)
+        {
+            writer.WritePropertyName("tiling");
+            WriteNumbers(writer, [material.TilingX, material.TilingY]);
+        }
+
+        if (material.OffsetX != plain.OffsetX || material.OffsetY != plain.OffsetY)
+        {
+            writer.WritePropertyName("offset");
+            WriteNumbers(writer, [material.OffsetX, material.OffsetY]);
+        }
     }
 
     private static void WriteKey(Utf8JsonWriter writer, string property, string? key)
@@ -780,6 +793,8 @@ public static class SceneJson
             "emissive",
             name,
             [plain.EmissiveRed, plain.EmissiveGreen, plain.EmissiveBlue, plain.EmissiveAlpha]);
+        float[] tiling = ReadPair(element, "tiling", name, [plain.TilingX, plain.TilingY]);
+        float[] offset = ReadPair(element, "offset", name, [plain.OffsetX, plain.OffsetY]);
 
         return new SceneMaterial
         {
@@ -795,6 +810,10 @@ public static class SceneJson
             Roughness = (float)OptionalNumber(element, "roughness", plain.Roughness),
             Reflectance = (float)OptionalNumber(element, "reflectance", plain.Reflectance),
             AlphaCutoff = (float)OptionalNumber(element, "alphaCutoff", plain.AlphaCutoff),
+            TilingX = tiling[0],
+            TilingY = tiling[1],
+            OffsetX = offset[0],
+            OffsetY = offset[1],
             Unlit = OptionalBoolean(element, "unlit"),
             DoubleSided = OptionalBoolean(element, "doubleSided"),
             FlipNormalMapY = OptionalBoolean(element, "flipNormalMapY"),
@@ -829,6 +848,24 @@ public static class SceneJson
         }
 
         return [.. channels.Select(static channel => (float)channel)];
+    }
+
+    /// <summary>Two numbers, along U and V, or the fallback for a property the file leaves out.</summary>
+    private static float[] ReadPair(JsonElement element, string property, string name, float[] fallback)
+    {
+        if (!element.TryGetProperty(property, out JsonElement found))
+        {
+            return fallback;
+        }
+
+        Expect(found, JsonValueKind.Array, $"the {property} of '{name}'");
+        double[] numbers = [.. found.EnumerateArray().Select(number => ReadNumber(number).Number)];
+        if (numbers.Length != 2)
+        {
+            throw new SceneFormatException($"The {property} of '{name}' has {numbers.Length} numbers rather than two, along U and V.");
+        }
+
+        return [.. numbers.Select(static number => (float)number)];
     }
 
     /// <summary>

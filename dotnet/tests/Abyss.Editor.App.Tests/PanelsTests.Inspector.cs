@@ -1441,6 +1441,43 @@ public sealed partial class PanelsTests
         Assert.False(row.Editing, "the list closed lets the projection go");
     }
 
+    /// <summary>A surface's Tiling and Offset are under its texture slots, which they lay on the mesh.</summary>
+    [Fact]
+    public void ASurfacesTilingAndOffsetAreUnderItsTextureSlots()
+    {
+        using World world = Painting();
+        using GuiRuntime gui = Start(world);
+        ImFontPtr face = ImGui.GetIO().Fonts.Fonts[0];
+
+        EditorViewModel editor = Editor();
+        editor.Inspector.Inspect(2);
+        editor.Apply(new InspectionSnapshot(
+            2,
+            2,
+            1,
+            0,
+            [new EntitySnapshot(2, 2, 0, "Root 1")],
+            [],
+            new MaterialSnapshot(
+                new MaterialId(2UL << 56),
+                string.Empty,
+                AssetState.NotLoaded,
+                true,
+                MaterialSpec.Default,
+                [new TextureSnapshot("base_color_texture", Assets.None, string.Empty)]),
+            "Root 1"));
+
+        var panels = new Panels(editor);
+        Settle(gui, panels);
+        (float left, _) = InspectorEdges(panels);
+        float Lowest(char letter) => AtlasGlyph.Of(face, letter)!.Value.Places().Where(place => place.TopLeft.X > left).Max(place => place.TopLeft.Y);
+
+        // The x of Base Color Texture, the slot; the g of Tiling below it, lower than Roughness's;
+        // the s of Offset lower still.
+        Assert.True(Lowest('g') > Lowest('x'), "Tiling under the slot");
+        Assert.True(Lowest('s') > Lowest('g'), "Offset under Tiling");
+    }
+
     /// <summary>
     /// A surface's numbers and its texture slots are named as words too, and a slot says what the
     /// engine calls it when the pointer rests on it.

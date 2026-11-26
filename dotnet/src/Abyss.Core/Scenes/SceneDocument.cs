@@ -187,7 +187,7 @@ public sealed class SceneAsset
 }
 
 /// <summary>
-/// A surface, in the part of PBR that is numbers: init properties for its sixteen, each defaulting to
+/// A surface, in the part of PBR that is numbers: init properties for its twenty, each defaulting to
 /// Bevy's, so a file saying nothing of one means the default. See <c>MaterialSpec</c>.
 /// </summary>
 public sealed record SceneMaterial
@@ -227,6 +227,18 @@ public sealed record SceneMaterial
 
     /// <summary>The threshold <see cref="AlphaKind.Mask"/> compares against.</summary>
     public float AlphaCutoff { get; init; } = 0.5f;
+
+    /// <summary>How many times every texture repeats across the mesh along U; 1 lays it once.</summary>
+    public float TilingX { get; init; } = 1f;
+
+    /// <summary>How many times every texture repeats across the mesh along V; 1 lays it once.</summary>
+    public float TilingY { get; init; } = 1f;
+
+    /// <summary>How far every texture is moved along U after tiling, in whole textures.</summary>
+    public float OffsetX { get; init; }
+
+    /// <summary>How far every texture is moved along V after tiling, in whole textures.</summary>
+    public float OffsetY { get; init; }
 
     /// <summary>Whether to ignore lighting entirely.</summary>
     public bool Unlit { get; init; }

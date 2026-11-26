@@ -219,6 +219,7 @@ fn bevy_s_own_surface_packs_and_comes_back_as_its_file_says() {
             "values": {
                 "base_color": [0.8, 0.1, 0.1, 1], "metallic": 0.25, "perceptual_roughness": 0.75,
                 "double_sided": true, "alpha_mode": "mask", "alpha_cutoff": 0.3,
+                "tiling": [3, 2], "offset": [0.5, 0.25],
             },
         }),
     );
@@ -229,6 +230,7 @@ fn bevy_s_own_surface_packs_and_comes_back_as_its_file_says() {
     };
     assert_eq!(textures, [Some(id(STONE)), None, None, None, None]);
     assert_eq!((spec.metallic, spec.double_sided, spec.alpha_mode), (0.25, 1, 1));
+    assert_eq!((spec.tiling, spec.offset), ([3.0, 2.0], [0.5, 0.25]));
     assert_eq!(spec.base_color_texture, 0, "its images are identities, not ids");
 
     let from_file = world.load_material("materials/red.mat").unwrap();
