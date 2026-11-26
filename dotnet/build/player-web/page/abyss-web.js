@@ -1121,6 +1121,122 @@ export const wasiHttpOutgoingHandler = {
   },
 };
 
+// The browser's WebSockets, as a web build's System.Net.WebSockets.Client asks for them: the engine's
+// own, compiled in place of the runtime's (dotnet/src/Abyss.Web.WebSockets.Client), a ClientWebSocket's
+// calls here by handle. A message comes whole and is kept until the game has read all of it; a wait
+// is a pollable among the HTTP ones above, asked about once a frame.
+
+const SOCKET_CONNECTING = 0;
+const SOCKET_OPEN = 1;
+const SOCKET_CLOSED = 2;
+const SOCKET_DROPPED = 3;
+
+const socketState = (socket) =>
+  socket === undefined || socket.dropped ? SOCKET_DROPPED : socket.closed ? SOCKET_CLOSED : socket.opened ? SOCKET_OPEN : SOCKET_CONNECTING;
+
+/** Writes as much of a string's UTF-8 as fits at `into`, giving its whole length. */
+function writeString(value, into, length) {
+  const said = encoder.encode(value);
+  bytes().set(said.subarray(0, length), into);
+  return said.length;
+}
+
+export const abyssWebWebSocket = {
+  open(url, urlLength, protocols, protocolsLength, leftOut, leftOutLength) {
+    const address = readString(url, urlLength);
+    const asked = protocolsLength > 0 ? readString(protocols, protocolsLength).split(",") : [];
+    const socket = { browser: null, messages: [], opened: false, closed: null, dropped: false };
+    if (leftOutLength > 0) {
+      console.warn(`The game's WebSocket to ${address} opens without ${readString(leftOut, leftOutLength)}: a browser's WebSocket cannot be given them.`);
+    }
+    try {
+      socket.browser = new WebSocket(address, asked);
+    } catch (error) {
+      // A page served over https may open only wss://.
+      console.warn(`The game's WebSocket to ${address} could not be opened: ${reason(error)}`);
+      socket.dropped = true;
+      return keep(socket);
+    }
+    const browser = socket.browser;
+    browser.binaryType = "arraybuffer";
+    browser.onopen = () => {
+      socket.opened = true;
+    };
+    browser.onmessage = (event) => {
+      const text = typeof event.data === "string";
+      socket.messages.push({ text, data: text ? encoder.encode(event.data) : new Uint8Array(event.data), at: 0 });
+    };
+    // A close without the other end's close frame, the connection lost or never made, is 1006.
+    browser.onclose = (event) => {
+      if (event.wasClean && event.code !== 1006) socket.closed = { code: event.code, reason: event.reason };
+      else socket.dropped = true;
+    };
+    return keep(socket);
+  },
+  state: (handle) => socketState(held(handle)),
+  opened(handle) {
+    const socket = held(handle);
+    return keep({ ready: () => socketState(socket) !== SOCKET_CONNECTING });
+  },
+  protocol: (handle, into, length) => writeString(held(handle)?.browser?.protocol ?? "", into, length),
+  send(handle, message, length, binary) {
+    const socket = held(handle);
+    if (socketState(socket) !== SOCKET_OPEN || socket.browser.readyState !== WebSocket.OPEN) return 1;
+    const data = bytes().slice(message, message + length);
+    socket.browser.send(binary ? data : decoder.decode(data));
+    return 0;
+  },
+  // What came: 1 text, 2 binary, its length and whether it ends there at `said` (u32 each); 3 the
+  // other end's close, its code there; 4 gone without one; 0 nothing yet.
+  receive(handle, into, length, said) {
+    const socket = held(handle);
+    const v = view();
+    const message = socket?.messages[0];
+    if (message) {
+      const count = Math.min(length, message.data.length - message.at);
+      bytes().set(message.data.subarray(message.at, message.at + count), into);
+      message.at += count;
+      const end = message.at === message.data.length;
+      if (end) socket.messages.shift();
+      v.setUint32(said, count, true);
+      v.setUint32(said + 4, end ? 1 : 0, true);
+      return message.text ? 1 : 2;
+    }
+    const state = socketState(socket);
+    if (state === SOCKET_CLOSED) {
+      v.setUint32(said, socket.closed.code, true);
+      v.setUint32(said + 4, 1, true);
+      return 3;
+    }
+    return state === SOCKET_DROPPED ? 4 : 0;
+  },
+  arrived(handle) {
+    const socket = held(handle);
+    return keep({ ready: () => socket === undefined || socket.messages.length > 0 || socketState(socket) >= SOCKET_CLOSED });
+  },
+  close(handle, code, reasonAt, reasonLength) {
+    const browser = held(handle)?.browser;
+    if (!browser || browser.readyState >= WebSocket.CLOSING) return;
+    // A page may close with 1000 or 3000-4999 alone; any other code is sent as 1000.
+    if (code === 0) browser.close();
+    else browser.close(code === 1000 || (code >= 3000 && code <= 4999) ? code : 1000, readString(reasonAt, reasonLength));
+  },
+  closed(handle) {
+    const socket = held(handle);
+    return keep({ ready: () => socketState(socket) >= SOCKET_CLOSED });
+  },
+  "close-code": (handle) => held(handle)?.closed?.code ?? 1006,
+  "close-reason": (handle, into, length) => writeString(held(handle)?.closed?.reason ?? "", into, length),
+  drop(handle) {
+    const socket = held(handle);
+    if (!socket) return;
+    if (socket.browser && socket.browser.readyState < WebSocket.CLOSING) socket.browser.close();
+    socket.dropped = true;
+    socket.messages.length = 0;
+    drop(handle);
+  },
+};
+
 /**
  * Keeps the mouse locked to the game while the game wants it, as a browser does not: it lets go on
  * Escape, and the game is never sent that Escape; and it locks the mouse only in answer to a click.

@@ -39,6 +39,8 @@
   <ItemGroup>
     <ProjectReference Include="..\src\Abyss.Core\Abyss.Core.csproj" ReferenceOutputAssembly="false" />
     <ProjectReference Include="..\src\Abyss.SourceGenerators\Abyss.SourceGenerators.csproj" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="..\src\Abyss.Web.WebSockets\Abyss.Web.WebSockets.csproj" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="..\src\Abyss.Web.WebSockets.Client\Abyss.Web.WebSockets.Client.csproj" ReferenceOutputAssembly="false" />
   </ItemGroup>
 
   <Import Project="..\build\Abyss.Native.targets" />
@@ -47,6 +49,8 @@
     <PropertyGroup>
       <AbyssSdkCore>$(MSBuildThisFileDirectory)..\src\Abyss.Core\bin\$(Configuration)\$(TargetFramework)\</AbyssSdkCore>
       <AbyssSdkGenerators>$(MSBuildThisFileDirectory)..\src\Abyss.SourceGenerators\bin\$(Configuration)\netstandard2.0\</AbyssSdkGenerators>
+      <AbyssSdkWebSockets>$(MSBuildThisFileDirectory)..\src\Abyss.Web.WebSockets\bin\$(Configuration)\$(TargetFramework)\</AbyssSdkWebSockets>
+      <AbyssSdkWebSocketsClient>$(MSBuildThisFileDirectory)..\src\Abyss.Web.WebSockets.Client\bin\$(Configuration)\$(TargetFramework)\</AbyssSdkWebSocketsClient>
       <AbyssSdkNative>$(AbyssNativePrefix)abyss_ffi$(AbyssNativeExtension)</AbyssSdkNative>
       <AbyssSdkWorkspace>$([System.IO.File]::ReadAllText('$(AbyssRustRoot)Cargo.toml'))</AbyssSdkWorkspace>
       <!-- The engine's workspace with the crates a player and the editor's library are built from alone: its benchmarks and samples are not packed. -->
@@ -65,6 +69,8 @@
       <TfmSpecificPackageFile Include="$(MSBuildThisFileDirectory)..\build\**\*" PackagePath="dotnet/build/" />
       <TfmSpecificPackageFile Include="$(AbyssSdkCore)Abyss.Core.dll;$(AbyssSdkCore)Abyss.Core.xml;$(AbyssSdkCore)Abyss.Native.dll" PackagePath="dotnet/lib/" />
       <TfmSpecificPackageFile Include="$(AbyssSdkGenerators)Abyss.SourceGenerators.dll" PackagePath="dotnet/analyzers/" />
+      <!-- .NET's WebSockets as a web build compiles them (Abyss.Web.targets, AbyssWebSockets). -->
+      <TfmSpecificPackageFile Include="$(AbyssSdkWebSockets)System.Net.WebSockets.dll;$(AbyssSdkWebSocketsClient)System.Net.WebSockets.Client.dll" PackagePath="dotnet/lib/web/" />
       <TfmSpecificPackageFile Include="$(AbyssSdkWork)Cargo.toml;$(AbyssRustRoot)Cargo.lock;$(AbyssRustRoot)rust-toolchain.toml" PackagePath="rust/" />
       <TfmSpecificPackageFile Include="$(AbyssRustRoot)crates\abyss-core\**\*" Exclude="$(AbyssRustRoot)crates\abyss-core\target\**" PackagePath="rust/crates/abyss-core/" />
       <TfmSpecificPackageFile Include="$(AbyssRustRoot)crates\abyss-ffi\**\*" Exclude="$(AbyssRustRoot)crates\abyss-ffi\target\**" PackagePath="rust/crates/abyss-ffi/" />

@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    .NET's System.Net.WebSockets.Client as a web build compiles it, in place of the runtime's
+    (Abyss.Web.targets, AbyssWebSockets): the same public API, its ClientWebSocket the browser's own
+    WebSocket, through the page (abyss-web.js, abyssWebWebSocket). The runtime's frames a WebSocket
+    over a connection of its own, which it opens with SocketsHttpHandler, and under WASI that throws
+    for everything: a page has no connection to give it, only the browser's WebSocket.
+  -->
+
+  <PropertyGroup>
+    <AssemblyName>System.Net.WebSockets.Client</AssemblyName>
+    <RootNamespace>System.Net.WebSockets</RootNamespace>
+    <!-- The version a game's code, compiled against .NET's reference, names it by. -->
+    <AssemblyVersion>10.0.0.0</AssemblyVersion>
+    <IsAotCompatible>true</IsAotCompatible>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+  </PropertyGroup>
+
+  <!-- Its own types, not the reference pack's of the same names. -->
+  <Target Name="AbyssNotTheRuntimesWebSockets" AfterTargets="ResolveTargetingPackAssets">
+    <ItemGroup>
+      <Reference Remove="@(Reference)" Condition="'%(Filename)' == 'System.Net.WebSockets.Client'" />
+    </ItemGroup>
+  </Target>
+
+</Project>

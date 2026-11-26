@@ -52,8 +52,8 @@ public sealed class SdkTests : IDisposable
     /// <summary>
     /// The SDK packed into a folder of the test's, at its own version, with the engine's libraries
     /// built for two other runtimes beside this one's, and a stale one for this runtime that the
-    /// library just built is packed in place of: the SDK holding no library, and a package each of
-    /// one; a game outside the repository naming it, with a package of its own, built by the
+    /// library just built is packed in place of: the SDK holding no library but the WebSockets a web
+    /// build compiles in, and a package each of one; a game outside the repository naming it, with a package of its own, built by the
     /// editor's build, its package's project importing the SDK by name and version and nothing of
     /// the machine, the library of this runtime's package beside it, and put there again over a
     /// newer one; then built as for an executable with no cargo to run, refused before anything is
@@ -79,6 +79,8 @@ public sealed class SdkTests : IDisposable
             ((string[])[$"AbyssEngine.Sdk.{_version}.nupkg", $"AbyssEngine.Sdk.Native.{others[0]}.{_version}.nupkg", $"AbyssEngine.Sdk.Native.{others[1]}.{_version}.nupkg", $"AbyssEngine.Sdk.Native.{own}.{_version}.nupkg"]).Order(StringComparer.Ordinal),
             Directory.GetFiles(feed).Select(Path.GetFileName).Order(StringComparer.Ordinal));
         Assert.DoesNotContain(Entries($"AbyssEngine.Sdk.{_version}.nupkg"), name => name.Contains("abyss_ffi", StringComparison.Ordinal));
+        Assert.Contains("dotnet/lib/web/System.Net.WebSockets.dll", Entries($"AbyssEngine.Sdk.{_version}.nupkg"));
+        Assert.Contains("dotnet/lib/web/System.Net.WebSockets.Client.dll", Entries($"AbyssEngine.Sdk.{_version}.nupkg"));
         Assert.Equal([$"native/libabyss_ffi.so"], Entries($"AbyssEngine.Sdk.Native.{others[0]}.{_version}.nupkg").Where(name => name.StartsWith("native/", StringComparison.Ordinal)));
         Assert.Equal([$"native/libabyss_ffi.dylib"], Entries($"AbyssEngine.Sdk.Native.{others[1]}.{_version}.nupkg").Where(name => name.StartsWith("native/", StringComparison.Ordinal)));
         using (System.IO.Compression.ZipArchive package = System.IO.Compression.ZipFile.OpenRead(Path.Combine(feed, $"AbyssEngine.Sdk.Native.{own}.{_version}.nupkg")))

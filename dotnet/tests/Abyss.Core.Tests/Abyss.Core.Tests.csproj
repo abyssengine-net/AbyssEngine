@@ -60,6 +60,23 @@
     <ProjectReference Include="..\..\src\Abyss.Core\Abyss.Core.csproj" />
   </ItemGroup>
 
+  <!--
+    The engine's WebSockets for the web, built but not referenced, as they name .NET's own types:
+    BrowserRuntimeTests reads them beside the runtime's.
+  -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Abyss.Web.WebSockets\Abyss.Web.WebSockets.csproj" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="..\..\src\Abyss.Web.WebSockets.Client\Abyss.Web.WebSockets.Client.csproj" ReferenceOutputAssembly="false" />
+    <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
+      <_Parameter1>WebSockets</_Parameter1>
+      <_Parameter2>$(MSBuildThisFileDirectory)../../src/Abyss.Web.WebSockets/bin/$(Configuration)/$(TargetFramework)/System.Net.WebSockets.dll</_Parameter2>
+    </AssemblyAttribute>
+    <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
+      <_Parameter1>WebSocketsClient</_Parameter1>
+      <_Parameter2>$(MSBuildThisFileDirectory)../../src/Abyss.Web.WebSockets.Client/bin/$(Configuration)/$(TargetFramework)/System.Net.WebSockets.Client.dll</_Parameter2>
+    </AssemblyAttribute>
+  </ItemGroup>
+
   <ItemGroup>
     <!-- Analyzers do not flow through ProjectReference, so declare it here too. -->
     <ProjectReference Include="..\..\src\Abyss.SourceGenerators\Abyss.SourceGenerators.csproj"

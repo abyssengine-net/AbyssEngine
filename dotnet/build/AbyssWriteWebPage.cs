@@ -29,15 +29,16 @@ public sealed class AbyssWriteWebPage : Task
     public const string Runtime = "abyss-web.js";
 
     /// <summary>
-    /// A module's script with each interface of WASI's second version it imports — <c>import * as
-    /// import5 from "wasi:http/types@0.2.0"</c>, as wasm-bindgen writes one — taken from the object
-    /// abyss-web.js answers it with, named for it: <c>wasiHttpTypes</c>. Its calls are named as
+    /// A module's script with each interface it imports, of WASI's second version or the engine's
+    /// own — <c>import * as import5 from "wasi:http/types@0.2.0"</c>, as wasm-bindgen writes one —
+    /// taken from the object abyss-web.js answers it with, named for it: <c>wasiHttpTypes</c>, and
+    /// <c>abyssWebWebSocket</c> for the engine's <c>abyss:web/web-socket</c>. Its calls are named as
     /// WASI names them, <c>[method]fields.entries</c>, which a script can name only as an object's keys.
     /// </summary>
     public static string Interfaces(string bound) => System.Text.RegularExpressions.Regex.Replace(
         bound,
-        "import \\* as (\\w+) from \"wasi:([a-z-]+)/([a-z-]+)@[0-9.]+\"",
-        found => $"import {{ wasi{Pascal(found.Groups[2].Value)}{Pascal(found.Groups[3].Value)} as {found.Groups[1].Value} }} from \"./{Runtime}\"");
+        "import \\* as (\\w+) from \"(wasi|abyss):([a-z-]+)/([a-z-]+)(@[0-9.]+)?\"",
+        found => $"import {{ {found.Groups[2].Value}{Pascal(found.Groups[3].Value)}{Pascal(found.Groups[4].Value)} as {found.Groups[1].Value} }} from \"./{Runtime}\"");
 
     private static string Pascal(string name) => string.Concat(
         name.Split('-').Where(word => word.Length > 0).Select(word => char.ToUpperInvariant(word[0]) + word.Substring(1)));

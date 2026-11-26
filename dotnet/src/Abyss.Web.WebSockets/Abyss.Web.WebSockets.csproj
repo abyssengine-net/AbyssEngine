@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    .NET's System.Net.WebSockets as a web build compiles it, in place of the runtime's
+    (Abyss.Web.targets, AbyssWebSockets): the same public API, WebSocket and the types around it
+    working, where the runtime's for WASI is a stub of its API whose every member throws. Under
+    Abyss.Web.WebSockets.Client's ClientWebSocket, which the browser's own WebSocket answers;
+    WebSocket.CreateFromStream still throws, as a page has no stream to a server.
+  -->
+
+  <PropertyGroup>
+    <AssemblyName>System.Net.WebSockets</AssemblyName>
+    <RootNamespace>System.Net.WebSockets</RootNamespace>
+    <!-- The version a game's code, compiled against .NET's reference, names it by. -->
+    <AssemblyVersion>10.0.0.0</AssemblyVersion>
+    <IsAotCompatible>true</IsAotCompatible>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+  </PropertyGroup>
+
+  <!-- Its own types, not the reference pack's of the same names. -->
+  <Target Name="AbyssNotTheRuntimesWebSockets" AfterTargets="ResolveTargetingPackAssets">
+    <ItemGroup>
+      <Reference Remove="@(Reference)" Condition="'%(Filename)' == 'System.Net.WebSockets'" />
+    </ItemGroup>
+  </Target>
+
+</Project>

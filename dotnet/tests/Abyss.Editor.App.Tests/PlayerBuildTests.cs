@@ -191,7 +191,7 @@ public sealed class PlayerBuildTests : IDisposable
         Directory.CreateDirectory(output);
         File.WriteAllText(
             Path.Combine(output, "game-webgpu.js"),
-            "import * as import1 from \"wasi_snapshot_preview1\";\nimport * as import2 from \"wasi:http/types@0.2.0\";\nimport * as import3 from \"wasi:clocks/monotonic-clock@0.2.0\";\n");
+            "import * as import1 from \"wasi_snapshot_preview1\";\nimport * as import2 from \"wasi:http/types@0.2.0\";\nimport * as import3 from \"wasi:clocks/monotonic-clock@0.2.0\";\nimport * as import4 from \"abyss:web/web-socket\";\n");
         File.WriteAllText(Path.Combine(output, "game-webgpu_bg.wasm"), "wasm!");
         File.WriteAllText(Path.Combine(output, "game.abypack"), "abp");
         string generated = Path.Combine(_game, "AbyssGameScript.g.cs");
@@ -234,7 +234,7 @@ public sealed class PlayerBuildTests : IDisposable
         Assert.Equal("export const Game = {};\n", File.ReadAllText(Path.Combine(output, "game.js")));
         Assert.Equal("export declare const Game: {};\n", File.ReadAllText(Path.Combine(output, "game.d.ts")));
         Assert.Equal(
-            "import * as import1 from \"./abyss-web.js\";\nimport { wasiHttpTypes as import2 } from \"./abyss-web.js\";\nimport { wasiClocksMonotonicClock as import3 } from \"./abyss-web.js\";\n",
+            "import * as import1 from \"./abyss-web.js\";\nimport { wasiHttpTypes as import2 } from \"./abyss-web.js\";\nimport { wasiClocksMonotonicClock as import3 } from \"./abyss-web.js\";\nimport { abyssWebWebSocket as import4 } from \"./abyss-web.js\";\n",
             File.ReadAllText(Path.Combine(output, "game-webgpu.js")));
 
         string page = File.ReadAllText(Path.Combine(output, "index.html"));

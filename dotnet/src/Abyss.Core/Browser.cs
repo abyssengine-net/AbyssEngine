@@ -58,8 +58,9 @@ internal static class Browser
     /// <summary>
     /// What .NET has waiting, done on the frame: each timer that is due fired — a <c>Task.Delay</c>,
     /// a <c>Timer</c>, a <c>CancelAfter</c> — then what it waits on the page for that has come, an
-    /// <c>HttpClient</c>'s response or more of its body, then the work queued for the thread pool
-    /// run, a <c>Task.Run</c>'s, up to the pool's own 30 ms of it. Once a frame, in a browser.
+    /// <c>HttpClient</c>'s response or more of its body, a <c>ClientWebSocket</c>'s message, then
+    /// the work queued for the thread pool run, a <c>Task.Run</c>'s, up to the pool's own 30 ms of
+    /// it. Once a frame, in a browser.
     /// </summary>
     /// <remarks>
     /// <para>
@@ -79,7 +80,8 @@ internal static class Browser
     /// </para>
     /// <para>
     /// <b>Reached by name</b>, as they are internal to System.Private.CoreLib: a runtime that moves
-    /// them fails here at its first frame, which a web build's test plays.
+    /// them would fail here at its first frame, so BrowserRuntimeTests reads each of them in the
+    /// runtime a web build compiles with.
     /// </para>
     /// </remarks>
     public static void Step()

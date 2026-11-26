@@ -146,6 +146,26 @@
   </Target>
 
   <!--
+    And .NET's WebSockets as a page can open one, compiled in place of the runtime's: the engine's
+    System.Net.WebSockets, whose WebSocket and the types around it work where the runtime's for
+    WASI is a stub that throws (dotnet/src/Abyss.Web.WebSockets); and its System.Net.WebSockets.Client,
+    whose ClientWebSocket is the browser's own WebSocket, where the runtime's connects with
+    SocketsHttpHandler, under WASI a throw too (dotnet/src/Abyss.Web.WebSockets.Client). The
+    runtime gives the compiler its copy of each twice, from lib and native-hidden.
+  -->
+  <Target Name="AbyssWebSockets" BeforeTargets="WriteIlcRspFileForCompilation" Condition="'$(AbyssPlayer)' == 'true' AND '$(AbyssPlayerWeb)' == 'true'">
+    <ItemGroup>
+      <_AbyssWebSockets Include="$([MSBuild]::NormalizePath('$(MSBuildThisFileDirectory)', '..', 'lib', 'web', 'System.Net.WebSockets.dll'))" />
+      <_AbyssWebSockets Include="$([MSBuild]::NormalizePath('$(MSBuildThisFileDirectory)', '..', 'lib', 'web', 'System.Net.WebSockets.Client.dll'))" />
+    </ItemGroup>
+    <Error Condition="!Exists('%(_AbyssWebSockets.FullPath)')" Text="The engine's WebSockets for the web, '%(_AbyssWebSockets.FullPath)', are missing from its SDK." />
+    <ItemGroup>
+      <IlcReference Remove="@(IlcReference)" Condition="'%(Filename)' == 'System.Net.WebSockets' OR '%(Filename)' == 'System.Net.WebSockets.Client'" />
+      <IlcReference Include="@(_AbyssWebSockets)" />
+    </ItemGroup>
+  </Target>
+
+  <!--
     The page, once a module is built for each graphics API, and the packs it fetches, the main one
     first: the template Player picks, or the game's own web/index.html; each package's web/ folder
     in packages/<id> beside it, and the game's web/ folder over all of it, as the page's own files,
