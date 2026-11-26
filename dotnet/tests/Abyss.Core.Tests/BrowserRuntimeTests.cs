@@ -56,20 +56,71 @@ public sealed class BrowserRuntimeTests
 
         Assert.Equal("System.Int64 ShortestDueTime()", Signature("TimerQueue", "ShortestDueTime"));
         Assert.Equal("System.Void TimerHandler(System.Object)", Signature("TimerQueue", "TimerHandler"));
+        Assert.Equal("System.Void CheckPollables(System.Object)", Signature("WasiEventLoop", "CheckPollables"));
         Assert.Equal("System.Boolean Dispatch()", Signature("ThreadPoolWorkQueue", "Dispatch"));
 
-        string emptied = Signature("TimerQueue", "SetNextTimer");
         XDocument substitutions = XDocument.Load(Engine("build", "player-web", "runtime.substitutions.xml"));
-        XElement method = Assert.Single(substitutions.Descendants("method"));
-        Assert.Equal(("System.Private.CoreLib", "System.Threading.TimerQueue", emptied, "stub"), (
-            (string?)method.Parent!.Parent!.Attribute("fullname"),
-            (string?)method.Parent.Attribute("fullname"),
-            (string?)method.Attribute("signature"),
-            (string?)method.Attribute("body")));
+        Assert.Equal(
+            [
+                ("System.Private.CoreLib", "System.Threading.TimerQueue", Signature("TimerQueue", "SetNextTimer"), "stub"),
+                ("System.Private.CoreLib", "System.Threading.WasiEventLoop", Signature("WasiEventLoop", "ScheduleCheck"), "stub"),
+            ],
+            substitutions.Descendants("method").Select(method => (
+                (string?)method.Parent!.Parent!.Attribute("fullname"),
+                (string?)method.Parent.Attribute("fullname"),
+                (string?)method.Attribute("signature"),
+                (string?)method.Attribute("body"))));
 
         string targets = File.ReadAllText(Engine("build", "Abyss.Web.targets"));
         Assert.Contains($"<AbyssWebCompiler Condition=\"'$(AbyssWebCompiler)' == ''\">{Metadata("WebCompiler")}</AbyssWebCompiler>", targets, StringComparison.Ordinal);
         Assert.Contains("--substitution:$(MSBuildThisFileDirectory)player-web/runtime.substitutions.xml", targets, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// Every call of WASI's second version the runtime's own code and its HttpClient make — a timer's
+    /// clock, a poll, a request, a stream — is answered by the page, by the name WASI gives it, on
+    /// the object the build points that interface's import at (AbyssWriteWebPage.Interfaces).
+    /// </summary>
+    [Fact]
+    public void ThePageAnswersEveryCallOfWasisSecondVersionTheRuntimeMakes()
+    {
+        string runtime = Path.GetDirectoryName(Metadata("WebRuntime"))!;
+        string page = File.ReadAllText(Engine("build", "player-web", "page", "abyss-web.js"));
+        List<string> calls = [];
+        foreach (string library in (string[])["System.Private.CoreLib.dll", "System.Net.Http.dll"])
+        {
+            using var file = new PEReader(File.OpenRead(Path.Combine(runtime, library)));
+            MetadataReader read = file.GetMetadataReader();
+            foreach (MethodDefinitionHandle handle in read.MethodDefinitions)
+            {
+                MethodImport import = read.GetMethodDefinition(handle).GetImport();
+                if (import.Module.IsNil)
+                {
+                    continue;
+                }
+
+                string module = read.GetString(read.GetModuleReference(import.Module).Name);
+                if (module.StartsWith("wasi:", StringComparison.Ordinal))
+                {
+                    calls.Add($"{module} {read.GetString(import.Name)}");
+                }
+            }
+        }
+
+        Assert.Contains("wasi:http/outgoing-handler@0.2.0 handle", calls);
+        Assert.Contains("wasi:io/poll@0.2.0 poll", calls);
+        Assert.All(calls.Distinct(), call =>
+        {
+            string[] said = call.Split(' ');
+            string[] path = said[0]["wasi:".Length..said[0].IndexOf('@', StringComparison.Ordinal)].Split('/');
+            string named = "wasi" + string.Concat(path.SelectMany(part => part.Split('-')).Select(word => char.ToUpperInvariant(word[0]) + word[1..]));
+            int start = page.IndexOf($"export const {named} = {{", StringComparison.Ordinal);
+            Assert.True(start >= 0, $"abyss-web.js has no {named} for {said[0]}");
+            string answers = page[start..page.IndexOf("\n};", start, StringComparison.Ordinal)];
+            Assert.True(
+                answers.Contains($"\"{said[1]}\"", StringComparison.Ordinal) || answers.Contains($"\n  {said[1]}(", StringComparison.Ordinal) || answers.Contains($"\n  {said[1]}:", StringComparison.Ordinal),
+                $"{named} does not answer {said[1]}");
+        });
     }
 
     /// <summary>A signature's types by their full names, as ILLink's substitutions write them.</summary>

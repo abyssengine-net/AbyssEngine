@@ -189,7 +189,9 @@ public sealed class PlayerBuildTests : IDisposable
         string templates = Path.Combine(engine, "build", "player-web", "templates");
         string output = Path.Combine(_game, "out") + Path.DirectorySeparatorChar;
         Directory.CreateDirectory(output);
-        File.WriteAllText(Path.Combine(output, "game-webgpu.js"), "import * as import1 from \"wasi_snapshot_preview1\";\n");
+        File.WriteAllText(
+            Path.Combine(output, "game-webgpu.js"),
+            "import * as import1 from \"wasi_snapshot_preview1\";\nimport * as import2 from \"wasi:http/types@0.2.0\";\nimport * as import3 from \"wasi:clocks/monotonic-clock@0.2.0\";\n");
         File.WriteAllText(Path.Combine(output, "game-webgpu_bg.wasm"), "wasm!");
         File.WriteAllText(Path.Combine(output, "game.abypack"), "abp");
         string generated = Path.Combine(_game, "AbyssGameScript.g.cs");
@@ -231,7 +233,9 @@ public sealed class PlayerBuildTests : IDisposable
         Assert.Contains("Dress & Up's web/index.html is left out, as Player picks another page", said, StringComparison.Ordinal);
         Assert.Equal("export const Game = {};\n", File.ReadAllText(Path.Combine(output, "game.js")));
         Assert.Equal("export declare const Game: {};\n", File.ReadAllText(Path.Combine(output, "game.d.ts")));
-        Assert.Contains("from \"./abyss-web.js\"", File.ReadAllText(Path.Combine(output, "game-webgpu.js")), StringComparison.Ordinal);
+        Assert.Equal(
+            "import * as import1 from \"./abyss-web.js\";\nimport { wasiHttpTypes as import2 } from \"./abyss-web.js\";\nimport { wasiClocksMonotonicClock as import3 } from \"./abyss-web.js\";\n",
+            File.ReadAllText(Path.Combine(output, "game-webgpu.js")));
 
         string page = File.ReadAllText(Path.Combine(output, "index.html"));
         Assert.Contains("<title>Dress &amp; Up</title>", page, StringComparison.Ordinal);

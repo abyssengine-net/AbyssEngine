@@ -152,7 +152,7 @@ await Task.Run(() => Generate(region));    // another core on the desktop
 In a browser:
 
 - **The game has one thread.** `Task.Run`, `Task.Delay`, timers and `CancelAfter` work, but between frames on that one thread: queued work runs for up to about 30 ms a frame, and work that runs longer holds the frame until it ends. Split long work into pieces, as above.
-- **`HttpClient` doesn't work yet**, and a game that uses it doesn't load. Call the page's `fetch` from a `[JSImport]` method instead.
+- **`HttpClient` sends through the page's `fetch`**, so the browser's rules apply. A server on another site must allow the game's site (CORS). The browser sets headers such as `User-Agent`, `Cookie` and `Host` itself. Only the async calls work: `Send` throws. `ClientWebSocket` and sockets don't work.
 - **Sound starts with the first key press, click or touch.** **Click to Play** waits for that press.
 - **The browser keeps some keys**, such as Ctrl+W, Ctrl+T and Ctrl+N.
 - **The browser can release a locked mouse**, such as on Escape. The game then gets an Escape press.

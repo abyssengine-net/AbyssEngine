@@ -267,6 +267,7 @@ export async function play({ progress = () => {}, status = () => {}, ready, fail
 
     const exports = await bound.default({ module_or_path: await wasm });
     attach(exports.memory);
+    allocate = exports.__wbindgen_malloc;
     attachGame(bound);
     if (ready) {
       status("Ready");
@@ -751,6 +752,374 @@ export function path_rename(fromfd, fromPtr, fromLen, tofd, toPtr, toLen) {
 export function path_readlink() { return INVAL; }
 export function path_symlink() { return NOSYS; }
 export function path_link() { return NOSYS; }
+
+// WASI's second version, as .NET's HttpClient sends through it in a WASI build (wasi:http, and the
+// streams, errors, polls and clock it uses, all @0.2.0), answered by the browser's fetch: a request
+// kept here as .NET builds it and fetched once its body is finished, or as it is handed over where it
+// has none, and its response's body read as it comes. Nothing here waits: a poll says at once which
+// of what it is asked about has come, and the engine asks once a frame (Abyss.Core's Browser.Step).
+// The build points the module's imports of each interface at the object below named for it.
+//
+// What a call gives back goes into one block of the module's memory, grown as needed: .NET copies it
+// before its next call and frees none of it (its bindings, WasiHttpWorld and WasiPollWorld).
+
+let allocate;
+let scratch = 0;
+let scratchSize = 0;
+function scratchFor(size) {
+  if (size > scratchSize) {
+    scratchSize = Math.max(size, scratchSize * 2, 4096);
+    scratch = allocate(scratchSize, 8) >>> 0;
+  }
+  return scratch;
+}
+
+const resources = new Map();
+let nextResource = 1;
+const keep = (thing) => {
+  const handle = nextResource++;
+  resources.set(handle, thing);
+  return handle;
+};
+const held = (handle) => resources.get(handle);
+const drop = (handle) => void resources.delete(handle);
+
+/** A result of a resource, .NET's `result<handle>`: ok at 0, the handle at 4. */
+function handedOver(out, thing) {
+  const v = view();
+  v.setUint8(out, 0);
+  v.setUint32(out + 4, keep(thing), true);
+}
+
+/** A response's body, read into chunks as it comes, which the game's reads take from. */
+function bodyOf(response) {
+  const body = { chunks: [], done: false, failed: null, reader: response.body?.getReader() ?? null };
+  body.cancel = () => {
+    if (!body.done) body.reader.cancel().catch(() => {});
+  };
+  if (!body.reader) {
+    body.done = true;
+    return body;
+  }
+  (async () => {
+    try {
+      for (;;) {
+        const { done, value } = await body.reader.read();
+        if (done) break;
+        body.chunks.push(value);
+      }
+    } catch (error) {
+      body.failed = error;
+    }
+    body.done = true;
+  })();
+  return body;
+}
+
+/** Fetches what a request says, once, settling its future with the response or why there is none. */
+function send(request, future) {
+  if (request.started) return;
+  request.started = true;
+  const url = `${request.scheme}://${request.authority}${request.path}`;
+  if (request.abandoned) {
+    future.failed = new Error("its body was never finished");
+    future.settled = true;
+    return;
+  }
+  const headers = new Headers();
+  for (const [name, value] of request.headers) {
+    try {
+      headers.append(name, decoder.decode(value));
+    } catch {
+      // A name or value that isn't valid HTTP. The ones the browser keeps to itself, such as
+      // Cookie and Host, don't throw here: fetch leaves them out.
+    }
+  }
+  const body = request.body && request.method !== "GET" && request.method !== "HEAD" ? new Blob(request.body.chunks) : undefined;
+  fetch(url, { method: request.method, headers, body, signal: future.controller.signal })
+    .then((response) => {
+      future.response = {
+        status: response.status,
+        headers: [...response.headers].map(([name, value]) => [name, encoder.encode(value)]),
+        body: bodyOf(response),
+      };
+      future.settled = true;
+    })
+    .catch((error) => {
+      if (error?.name !== "AbortError") {
+        // fetch says only "Failed to fetch", whether the site refused the page or never answered.
+        const site = new URL(url).origin;
+        const cors = site !== location.origin ? ` ${site} must allow ${location.origin} (CORS).` : "";
+        console.warn(`The game's request for ${url} failed: ${reason(error)}.${cors}`);
+      }
+      future.failed = error;
+      future.settled = true;
+    });
+}
+
+const methods = ["GET", "HEAD", "POST", "PUT", "DELETE", "CONNECT", "OPTIONS", "TRACE", "PATCH"];
+
+export const wasiClocksMonotonicClock = {
+  now: () => BigInt(Math.round(performance.now() * 1e6)),
+  resolution: () => 1000n,
+  "subscribe-duration"(nanos) {
+    const due = performance.now() + Number(nanos) / 1e6;
+    return keep({ ready: () => performance.now() >= due });
+  },
+  "subscribe-instant"(instant) {
+    const due = Number(instant) / 1e6;
+    return keep({ ready: () => performance.now() >= due });
+  },
+};
+
+export const wasiIoPoll = {
+  "[resource-drop]pollable": drop,
+  "[method]pollable.ready": (handle) => (held(handle)?.ready() ? 1 : 0),
+  // A page cannot wait: back at once, for what called it to look again.
+  "[method]pollable.block": () => {},
+  poll(list, count, out) {
+    const ready = [];
+    for (let i = 0; i < count; i++) {
+      if (held(view().getUint32(list + i * 4, true))?.ready()) ready.push(i);
+    }
+    const at = scratchFor(Math.max(ready.length, 1) * 4);
+    const v = view();
+    ready.forEach((index, i) => v.setUint32(at + i * 4, index, true));
+    v.setUint32(out, at, true);
+    v.setUint32(out + 4, ready.length, true);
+  },
+};
+
+export const wasiIoError = {
+  "[resource-drop]error": drop,
+  "[method]error.to-debug-string"(handle, out) {
+    const text = encoder.encode(held(handle)?.message ?? "");
+    const at = scratchFor(Math.max(text.length, 1));
+    bytes().set(text, at);
+    view().setUint32(out, at, true);
+    view().setUint32(out + 4, text.length, true);
+  },
+};
+
+export const wasiIoStreams = {
+  // What has come of a response's body, up to `wanted` bytes; nothing yet, a poll says when more
+  // has; and once it has all come, closed, or why it stopped.
+  "[method]input-stream.read"(handle, wanted, out) {
+    const body = held(handle);
+    if (body.chunks.length === 0) {
+      const v = view();
+      if (!body.done) {
+        v.setUint8(out, 0);
+        v.setUint32(out + 4, 0, true);
+        v.setUint32(out + 8, 0, true);
+      } else if (body.failed) {
+        v.setUint8(out, 1);
+        v.setUint8(out + 4, 0);
+        v.setUint32(out + 8, keep({ message: reason(body.failed) }), true);
+      } else {
+        v.setUint8(out, 1);
+        v.setUint8(out + 4, 1);
+      }
+      return;
+    }
+    let left = Number(wanted);
+    const taken = [];
+    while (left > 0 && body.chunks.length > 0) {
+      const chunk = body.chunks[0];
+      if (chunk.length <= left) {
+        taken.push(body.chunks.shift());
+        left -= chunk.length;
+      } else {
+        taken.push(chunk.subarray(0, left));
+        body.chunks[0] = chunk.subarray(left);
+        left = 0;
+      }
+    }
+    const length = taken.reduce((sum, part) => sum + part.length, 0);
+    const at = scratchFor(length);
+    const b = bytes();
+    let to = at;
+    for (const part of taken) {
+      b.set(part, to);
+      to += part.length;
+    }
+    const v = view();
+    v.setUint8(out, 0);
+    v.setUint32(out + 4, at, true);
+    v.setUint32(out + 8, length, true);
+  },
+  "[method]input-stream.subscribe"(handle) {
+    const body = held(handle);
+    return keep({ ready: () => body.chunks.length > 0 || body.done });
+  },
+  "[resource-drop]input-stream"(handle) {
+    held(handle)?.cancel();
+    drop(handle);
+  },
+  // A request's body, kept whole until it is finished: a write is never held back.
+  "[method]output-stream.check-write"(_handle, out) {
+    const v = view();
+    v.setUint8(out, 0);
+    v.setBigUint64(out + 8, 1n << 20n, true);
+  },
+  "[method]output-stream.write"(handle, ptr, length, out) {
+    held(handle).body.chunks.push(bytes().slice(ptr, ptr + length));
+    view().setUint8(out, 0);
+  },
+  "[method]output-stream.flush"(_handle, out) {
+    view().setUint8(out, 0);
+  },
+  "[method]output-stream.subscribe": () => keep({ ready: () => true }),
+  "[resource-drop]output-stream": drop,
+};
+
+export const wasiHttpTypes = {
+  "[static]fields.from-list"(list, count, out) {
+    const entries = [];
+    for (let i = 0; i < count; i++) {
+      const v = view();
+      const at = list + i * 16;
+      const value = v.getUint32(at + 8, true);
+      entries.push([readString(v.getUint32(at, true), v.getUint32(at + 4, true)), bytes().slice(value, value + v.getUint32(at + 12, true))]);
+    }
+    handedOver(out, { entries });
+  },
+  "[method]fields.entries"(handle, out) {
+    const entries = held(handle).entries;
+    const names = entries.map(([name]) => encoder.encode(name));
+    const size = entries.reduce((sum, [, value], i) => sum + 16 + names[i].length + value.length, 0);
+    const at = scratchFor(Math.max(size, 16));
+    const b = bytes();
+    const v = view();
+    let data = at + entries.length * 16;
+    entries.forEach(([, value], i) => {
+      const entry = at + i * 16;
+      b.set(names[i], data);
+      v.setUint32(entry, data, true);
+      v.setUint32(entry + 4, names[i].length, true);
+      data += names[i].length;
+      b.set(value, data);
+      v.setUint32(entry + 8, data, true);
+      v.setUint32(entry + 12, value.length, true);
+      data += value.length;
+    });
+    v.setUint32(out, at, true);
+    v.setUint32(out + 4, entries.length, true);
+  },
+  "[resource-drop]fields": drop,
+
+  "[constructor]outgoing-request"(fields) {
+    const request = { headers: held(fields)?.entries ?? [], method: "GET", scheme: "https", authority: "", path: "/", body: null };
+    drop(fields);
+    return keep(request);
+  },
+  "[method]outgoing-request.set-method"(handle, tag, ptr, length) {
+    held(handle).method = tag === 9 ? readString(ptr, length) : methods[tag];
+    return 0;
+  },
+  "[method]outgoing-request.set-scheme"(handle, has, tag, ptr, length) {
+    held(handle).scheme = !has || tag === 1 ? "https" : tag === 0 ? "http" : readString(ptr, length);
+    return 0;
+  },
+  "[method]outgoing-request.set-authority"(handle, has, ptr, length) {
+    held(handle).authority = has ? readString(ptr, length) : "";
+    return 0;
+  },
+  "[method]outgoing-request.set-path-with-query"(handle, has, ptr, length) {
+    held(handle).path = has ? readString(ptr, length) : "/";
+    return 0;
+  },
+  "[method]outgoing-request.body"(handle, out) {
+    const request = held(handle);
+    request.body = { chunks: [], finished: false, request };
+    handedOver(out, request.body);
+  },
+  "[resource-drop]outgoing-request": drop,
+  "[resource-drop]request-options": drop,
+
+  "[method]outgoing-body.write"(handle, out) {
+    handedOver(out, { body: held(handle) });
+  },
+  "[static]outgoing-body.finish"(handle, _hasTrailers, _trailers, out) {
+    const body = held(handle);
+    drop(handle);
+    body.finished = true;
+    if (body.request.future) send(body.request, body.request.future);
+    view().setUint8(out, 0);
+  },
+  "[resource-drop]outgoing-body"(handle) {
+    const body = held(handle);
+    drop(handle);
+    if (body && !body.finished) {
+      body.request.abandoned = true;
+      if (body.request.future) send(body.request, body.request.future);
+    }
+  },
+
+  "[method]future-incoming-response.subscribe"(handle) {
+    const future = held(handle);
+    return keep({ ready: () => future.settled });
+  },
+  // Not yet; or the response, once; or why there is none, which .NET says as an error code of
+  // WASI's (DESTINATION_UNAVAILABLE), the browser's own reason in its console.
+  "[method]future-incoming-response.get"(handle, out) {
+    const future = held(handle);
+    const v = view();
+    if (!future.settled) {
+      v.setUint8(out, 0);
+      return;
+    }
+    v.setUint8(out, 1);
+    if (future.taken) {
+      v.setUint8(out + 8, 1);
+      return;
+    }
+    future.taken = true;
+    v.setUint8(out + 8, 0);
+    if (future.failed) {
+      v.setUint8(out + 16, 1);
+      v.setUint8(out + 24, 3);
+      return;
+    }
+    v.setUint8(out + 16, 0);
+    v.setUint32(out + 24, keep(future.response), true);
+  },
+  "[resource-drop]future-incoming-response"(handle) {
+    const future = held(handle);
+    drop(handle);
+    if (future && !future.settled) future.controller.abort();
+  },
+
+  "[method]incoming-response.status": (handle) => held(handle).status,
+  "[method]incoming-response.headers": (handle) => keep({ entries: held(handle).headers }),
+  "[method]incoming-response.consume"(handle, out) {
+    handedOver(out, held(handle).body);
+  },
+  "[resource-drop]incoming-response": drop,
+  "[method]incoming-body.stream"(handle, out) {
+    handedOver(out, held(handle));
+  },
+  "[static]incoming-body.finish"(handle) {
+    drop(handle);
+    return keep({});
+  },
+  "[resource-drop]incoming-body": drop,
+  "[resource-drop]future-trailers": drop,
+};
+
+export const wasiHttpOutgoingHandler = {
+  // The request handed over: fetched now, or once its body is finished.
+  handle(handle, _hasOptions, _options, out) {
+    const request = held(handle);
+    drop(handle);
+    const future = { settled: false, taken: false, failed: null, response: null, controller: new AbortController() };
+    request.future = future;
+    if (!request.body || request.body.finished || request.abandoned) send(request, future);
+    const v = view();
+    v.setUint8(out, 0);
+    v.setUint32(out + 8, keep(future), true);
+  },
+};
 
 /**
  * Keeps the mouse locked to the game while the game wants it, as a browser does not: it lets go on

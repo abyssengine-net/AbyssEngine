@@ -3,14 +3,21 @@
   ILC reads with substitution: each method named here compiled as an empty body.
 
   TimerQueue.SetNextTimer waits for the next timer with WASI's poll, which blocks until it is due, as a
-  browser's one thread cannot; and a page has none of the WASI calls it makes, so a game using a timer
-  would not load. Empty, it waits for nothing, and the engine fires each timer as it comes due, on the
-  frame (Abyss.Core's Browser.Step).
+  browser's one thread cannot. Empty, it waits for nothing, and the engine fires each timer as it
+  comes due, on the frame (Abyss.Core's Browser.Step).
+
+  WasiEventLoop.ScheduleCheck queues the check of what is being waited for, an HttpClient's response
+  or the next of its body, which queues itself again for as long as anything is: the thread pool
+  would never run dry, and the frame's run of it would spin for its whole 30 ms. Empty, the engine
+  checks once a frame instead, the page answering whether each is ready yet (abyss-web.js).
 -->
 <linker>
   <assembly fullname="System.Private.CoreLib">
     <type fullname="System.Threading.TimerQueue">
       <method signature="System.Void SetNextTimer(System.Int64,System.Int64)" body="stub" />
+    </type>
+    <type fullname="System.Threading.WasiEventLoop">
+      <method signature="System.Void ScheduleCheck()" body="stub" />
     </type>
   </assembly>
 </linker>

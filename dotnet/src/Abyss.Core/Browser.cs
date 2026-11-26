@@ -57,8 +57,9 @@ internal static class Browser
 
     /// <summary>
     /// What .NET has waiting, done on the frame: each timer that is due fired — a <c>Task.Delay</c>,
-    /// a <c>Timer</c>, a <c>CancelAfter</c> — then the work queued for the thread pool run, a
-    /// <c>Task.Run</c>'s, up to the pool's own 30 ms of it. Once a frame, in a browser.
+    /// a <c>Timer</c>, a <c>CancelAfter</c> — then what it waits on the page for that has come, an
+    /// <c>HttpClient</c>'s response or more of its body, then the work queued for the thread pool
+    /// run, a <c>Task.Run</c>'s, up to the pool's own 30 ms of it. Once a frame, in a browser.
     /// </summary>
     /// <remarks>
     /// <para>
@@ -68,10 +69,16 @@ internal static class Browser
     /// <c>poll</c>, which blocks until one is due (<c>TimerQueue.SetNextTimer</c>, through
     /// <c>WasiEventLoop</c>). A browser's one thread cannot block, so a web build compiles
     /// <c>SetNextTimer</c> empty (player-web/runtime.substitutions.xml) and the frame asks for the
-    /// next timer here instead; its WASI calls, which no page answers, are then never compiled in.
+    /// next timer here instead.
     /// </para>
     /// <para>
-    /// <b>Reached by name</b>, as both are internal to System.Private.CoreLib: a runtime that moves
+    /// <b>What else it waits for, it checks with WASI's <c>poll</c> on the thread pool</b>, which
+    /// queues the check again for as long as anything is waited for (<c>ScheduleCheck</c>), so
+    /// the pool would never run dry. The build compiles that empty too, and the frame checks once
+    /// (<c>CheckPollables</c>): the page's <c>poll</c> says what has come, at once (abyss-web.js).
+    /// </para>
+    /// <para>
+    /// <b>Reached by name</b>, as they are internal to System.Private.CoreLib: a runtime that moves
     /// them fails here at its first frame, which a web build's test plays.
     /// </para>
     /// </remarks>
@@ -83,6 +90,8 @@ internal static class Browser
             TimerHandler(null, null);
         }
 
+        CheckPollables(null, null);
+
         if (ThreadPool.PendingWorkItemCount > 0)
         {
             Dispatch(null);
@@ -92,6 +101,12 @@ internal static class Browser
     private const string TimerQueue = "System.Threading.TimerQueue, System.Private.CoreLib";
 
     private const string WorkQueue = "System.Threading.ThreadPoolWorkQueue, System.Private.CoreLib";
+
+    private const string EventLoop = "System.Threading.WasiEventLoop, System.Private.CoreLib";
+
+    /// <summary>Settles each task waiting on what the page says has come.</summary>
+    [UnsafeAccessor(UnsafeAccessorKind.StaticMethod, Name = "CheckPollables")]
+    private static extern void CheckPollables([UnsafeAccessorType(EventLoop)] object? loop, object? state);
 
     /// <summary>When the next timer is due, in <see cref="Environment.TickCount64"/>'s milliseconds; <see cref="long.MaxValue"/> for none.</summary>
     [UnsafeAccessor(UnsafeAccessorKind.StaticMethod, Name = "ShortestDueTime")]
