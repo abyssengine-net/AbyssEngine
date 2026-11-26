@@ -93,6 +93,8 @@ The Inspector shows a row for each. From code, `context.Assets.SetVector(materia
 2. In the Inspector, pick your shader in the **Shader** list.
 3. Set the values and textures.
 
+The **Shader** list names each shader after its file, so `pulse_glow.wesl` is **Pulse Glow**. A shader in a folder is in that folder's submenu, such as **Effects ▸ Pulse Glow**, and a package's shaders are under the package's name. Type to search by name or folder, and press Enter to pick the first match.
+
 Give the material to entities like any material (see [Meshes and materials](meshes-and-materials.md)).
 
 ### From code

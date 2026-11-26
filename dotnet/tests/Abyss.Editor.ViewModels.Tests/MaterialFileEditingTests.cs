@@ -199,6 +199,31 @@ public sealed class MaterialFileEditingTests : IDisposable
     }
 
     /// <summary>
+    /// A package's shader picked is named in the file as the engine reads one, by its package's path
+    /// and its identity, and the material runs it.
+    /// </summary>
+    [Fact]
+    public void APackagesShaderPickedIsRunByTheMaterial()
+    {
+        Make("packages/acme.demo/package.json", """{ "abyssPackage": 1, "id": "acme.demo", "displayName": "Acme Demo", "version": "1.0.0" }""");
+        Make("packages/acme.demo/shaders/stripes.wgsl", Glow);
+        using World world = Project();
+        GamePackages.PutInto(world, _game);
+        EditorViewModel editor = Editor(world);
+        MaterialFileViewModel red = Picked(editor, "assets/materials/Red.mat");
+
+        Assert.True(red.PickShader("acme.demo://stripes.wgsl"));
+        Shown(editor);
+
+        Assert.Contains("\"shader\": \"acme.demo://shaders/stripes.wgsl\"", Red, StringComparison.Ordinal);
+        Assert.Contains($"\"shader\": \"{editor.Project.IdentityOf("acme.demo://shaders/stripes.wgsl")}\"", Red, StringComparison.Ordinal);
+        Assert.Null(red.Problem);
+        Assert.Equal("acme.demo://stripes.wgsl", red.Shader);
+        Assert.Equal("Acme Demo / Stripes", red.ShaderTitle);
+        Assert.NotNull(red.Material?.Shaded);
+    }
+
+    /// <summary>
     /// A value edited is the world's material at once, saved to the file, and undone in both; a
     /// file that cannot be read is said, with nothing to edit.
     /// </summary>
@@ -244,6 +269,7 @@ public sealed class MaterialFileEditingTests : IDisposable
         EditorViewModel editor = Editor(world);
         MaterialFileViewModel red = Picked(editor, "assets/materials/Red.mat");
         string before = Red;
+        Assert.Equal(MaterialFileViewModel.StandardName, red.ShaderTitle);
 
         Assert.True(red.PickShader("glow.wgsl"));
         Shown(editor);
@@ -251,6 +277,7 @@ public sealed class MaterialFileEditingTests : IDisposable
         Assert.Contains("\"shader\": \"shaders/glow.wgsl\"", Red, StringComparison.Ordinal);
         Assert.Contains("\"metallic\": 0.25", Red, StringComparison.Ordinal);
         Assert.Equal("glow.wgsl", red.Shader);
+        Assert.Equal("Glow", red.ShaderTitle);
         Assert.NotNull(red.Material?.Shaded);
         ShadedMaterialViewModel shaded = red.Material.Shaded;
         Assert.Equal(["glow_color", "speed", "steps"], shaded.Fields.Select(field => field.Name));

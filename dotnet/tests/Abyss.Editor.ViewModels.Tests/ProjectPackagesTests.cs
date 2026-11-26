@@ -84,6 +84,23 @@ public sealed class ProjectPackagesTests : IDisposable
         Assert.Contains(In("packages"), project.TopPaths);
     }
 
+    /// <summary>A material's Shader list has the game's shaders, then a package's under the package's name.</summary>
+    [Fact]
+    public void AMaterialsShaderListHasAPackagesShadersUnderItsName()
+    {
+        ProjectViewModel project = Scanned();
+        project.Show("acme.demo");
+        project.OpenFolder(project.Tops[0].Folders.Single(folder => folder.Name == "materials"));
+        project.Picked = project.Entries.Single(entry => entry.Path.EndsWith("rock.mat", StringComparison.Ordinal));
+
+        MaterialFileViewModel rock = Assert.IsType<MaterialFileViewModel>(project.Inspected);
+        Assert.Equal(["Glow"], rock.ShaderMenu.Game.Shaders.Select(choice => choice.Name));
+        ShaderFolder package = Assert.Single(rock.ShaderMenu.Packages);
+        Assert.Equal("Acme Demo", package.Name);
+        Assert.Equal(["Noise"], package.Shaders.Select(choice => choice.Name));
+        Assert.Equal("acme.other", project.PackageNameOf("acme.other"));
+    }
+
     /// <summary>
     /// A package shown is the panel's place: its own top-level folders, its name read on the switch,
     /// its rows named by the engine after its id; nothing moves between it and the project; the

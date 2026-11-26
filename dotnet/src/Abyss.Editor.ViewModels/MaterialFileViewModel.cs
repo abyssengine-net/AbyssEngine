@@ -28,6 +28,7 @@ public sealed class MaterialFileViewModel : InspectedFileViewModel
     public const string StandardName = "Standard";
 
     private readonly Func<IReadOnlyList<string>> _shaders;
+    private readonly Func<string, string> _packageName;
     private readonly Func<string, string?> _read;
     private readonly Func<string, AssetGuid> _identify;
     private InspectorViewModel? _inspector;
@@ -42,13 +43,15 @@ public sealed class MaterialFileViewModel : InspectedFileViewModel
     /// The identity of a file as the file names it — an image by its path under the asset root, a
     /// shader under <c>shaders/</c> — written beside the path it picks; null where none is known.
     /// </param>
-    internal MaterialFileViewModel(string path, string assetPath, Func<IReadOnlyList<string>> shaders, Func<string, string?> read, Func<string, AssetGuid>? identify = null)
+    /// <param name="packageName">A package's name, by its id, which its shaders are listed under; its id where it is not given.</param>
+    internal MaterialFileViewModel(string path, string assetPath, Func<IReadOnlyList<string>> shaders, Func<string, string?> read, Func<string, AssetGuid>? identify = null, Func<string, string>? packageName = null)
     {
         Path = path;
         AssetPath = assetPath;
         _shaders = shaders;
         _read = read;
         _identify = identify ?? (_ => AssetGuid.None);
+        _packageName = packageName ?? (id => id);
     }
 
     /// <inheritdoc/>
@@ -65,6 +68,22 @@ public sealed class MaterialFileViewModel : InspectedFileViewModel
     /// each of the game's shaders by its path in the <c>shaders</c> folder.
     /// </summary>
     public IReadOnlyList<string> Shaders => [StandardName, .. _shaders()];
+
+    /// <summary>What the Shader list draws: Bevy's own surface, the game's shaders in their folders, then each package's under its name.</summary>
+    public ShaderTree ShaderMenu => ShaderChoices.TreeOf(_shaders(), _packageName);
+
+    /// <summary>The shaders the Shader list's search finds for <paramref name="search"/>, best first; see <see cref="ShaderChoices.Matching"/>.</summary>
+    public IReadOnlyList<ShaderChoice> ShadersMatching(string search) =>
+        ShaderChoices.Matching(ShaderChoices.Of(_shaders(), _packageName), search);
+
+    /// <summary>
+    /// What the file's material runs, as the Shader list's box says it — <c>Effects / Glow</c> — or
+    /// as <see cref="Shader"/> names it where the list offers no such shader; empty until a capture
+    /// has read it.
+    /// </summary>
+    public string ShaderTitle => Shader.Length == 0
+        ? string.Empty
+        : ShaderChoices.Of(_shaders(), _packageName).FirstOrDefault(choice => choice.Shader == Shader)?.Title ?? Shader;
 
     /// <summary>
     /// What the file's material runs, as <see cref="Shaders"/> names it; empty until a capture has
@@ -109,7 +128,8 @@ public sealed class MaterialFileViewModel : InspectedFileViewModel
         return Rewrite(
             file =>
             {
-                string? named = shader == StandardName ? null : $"shaders/{shader}";
+                // A package's beside its package's assets, acme.demo://shaders/glow.wesl, as the engine reads it.
+                string? named = shader == StandardName ? null : PackagePath.ShaderNamed(shader);
                 file["shader"] = named ?? MaterialFiles.Standard;
                 Identify(file, "shader", named);
             },

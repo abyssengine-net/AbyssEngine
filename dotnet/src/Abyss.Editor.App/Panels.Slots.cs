@@ -133,27 +133,118 @@ internal sealed partial class Panels
             return;
         }
 
-        // Bevy's own surface first, then the game's shaders by their paths in its shaders folder.
         ImGui.SetNextItemWidth(Named("Shader", "What the material runs: Bevy's own surface, or one of the game's shaders"));
-        bool open = ImGui.BeginCombo("##shader", file.Shader);
+        bool open = ImGui.BeginCombo("##shader", file.ShaderTitle, ImGuiComboFlags.HeightLarge);
         Placed(_inspectorPlaces, "shader");
         if (open)
         {
-            foreach (string shader in file.Shaders)
-            {
-                if (Buttons.Selectable(shader, shader == file.Shader))
-                {
-                    file.PickShader(shader);
-                }
-
-                Placed(_inspectorPlaces, "shader:" + shader);
-            }
-
+            DrawShaderList(file);
             ImGui.EndCombo();
         }
 
         DrawMaterialRows(material, file);
         ImGui.PopID();
+    }
+
+    /// <summary>
+    /// A material's Shader list: a search box, which has the keyboard as the list opens, over Bevy's
+    /// own surface, the game's shaders in their folders and each package's under its name; typed
+    /// into, the shaders it finds, each with where it is, Enter picking the first.
+    /// </summary>
+    private void DrawShaderList(MaterialFileViewModel file)
+    {
+        if (ImGui.IsWindowAppearing())
+        {
+            _shaderSearch = string.Empty;
+            ImGui.SetKeyboardFocusHere();
+        }
+
+        ImGui.SetNextItemWidth(-1f);
+        bool enter = ImGui.InputTextWithHint("##shader-search", "Search", ref _shaderSearch, SearchLimit, ImGuiInputTextFlags.EnterReturnsTrue);
+        Placed(_inspectorPlaces, "shader-search");
+
+        if (_shaderSearch.Trim().Length == 0)
+        {
+            ShaderTree menu = file.ShaderMenu;
+            DrawShaderItem(file, menu.Standard);
+            DrawShaderFolder(file, menu.Game, string.Empty);
+            if (menu.Packages.Count > 0)
+            {
+                ImGui.Separator();
+                ImGui.PushID("packages");
+                foreach (ShaderFolder package in menu.Packages)
+                {
+                    DrawShaderSubmenu(file, package, "package:");
+                }
+
+                ImGui.PopID();
+            }
+
+            return;
+        }
+
+        IReadOnlyList<ShaderChoice> found = file.ShadersMatching(_shaderSearch);
+        if (enter && found.Count > 0)
+        {
+            file.PickShader(found[0].Shader);
+            ImGui.CloseCurrentPopup();
+        }
+
+        if (found.Count == 0)
+        {
+            Dim("No shader by that name.");
+        }
+
+        float edge = ImGui.GetCursorPosX() + ImGui.GetContentRegionAvail().X;
+        foreach (ShaderChoice choice in found)
+        {
+            DrawShaderItem(file, choice, ImGuiSelectableFlags.AllowOverlap);
+
+            // Where it is, faintly, as Add Component says where a component comes from.
+            if (choice.Place.Length > 0)
+            {
+                ImGui.SameLine(MathF.Max(ImGui.GetCursorPosX(), edge - ImGui.CalcTextSize(choice.Place).X));
+                Dim(choice.Place);
+            }
+        }
+    }
+
+    /// <summary>A folder of the Shader list: its folders, each a submenu, then its shaders.</summary>
+    private void DrawShaderFolder(MaterialFileViewModel file, ShaderFolder folder, string placed)
+    {
+        foreach (ShaderFolder inside in folder.Folders)
+        {
+            DrawShaderSubmenu(file, inside, placed);
+        }
+
+        foreach (ShaderChoice choice in folder.Shaders)
+        {
+            DrawShaderItem(file, choice);
+        }
+    }
+
+    private void DrawShaderSubmenu(MaterialFileViewModel file, ShaderFolder folder, string placed)
+    {
+        bool open = Buttons.BeginMenu(folder.Name);
+        Placed(_inspectorPlaces, $"shader-folder:{placed}{folder.Name}");
+        if (open)
+        {
+            DrawShaderFolder(file, folder, $"{placed}{folder.Name}/");
+            ImGui.EndMenu();
+        }
+    }
+
+    /// <summary>One shader of the Shader list, by its name, ticked where the material runs it.</summary>
+    private void DrawShaderItem(MaterialFileViewModel file, ShaderChoice choice, ImGuiSelectableFlags flags = ImGuiSelectableFlags.None)
+    {
+        ImGui.PushID(choice.Shader);
+        if (Buttons.Selectable(choice.Name, choice.Shader == file.Shader, flags))
+        {
+            file.PickShader(choice.Shader);
+        }
+
+        ImGui.PopID();
+        Placed(_inspectorPlaces, "shader:" + choice.Shader);
     }
 
     /// <summary>

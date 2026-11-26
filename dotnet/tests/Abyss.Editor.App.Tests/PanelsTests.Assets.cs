@@ -41,6 +41,39 @@ public sealed partial class PanelsTests
     }
 
     /// <summary>
+    /// A material's Shader list has a shader in a folder under the folder's submenu, by its file's
+    /// name as words; typed into, it finds a shader by name, Enter picking the first it finds.
+    /// </summary>
+    [Fact]
+    public void AMaterialsShaderListFoldsShadersAndFindsThemByName()
+    {
+        using var folder = new Folders("rock.png");
+        File.WriteAllText(Path.Combine(Directory.CreateDirectory(Path.Combine(folder.Home, "shaders", "effects")).FullName, "fire_ball.wgsl"), "// fire");
+        using World world = Painting();
+        using GuiRuntime gui = Start(world);
+        (EditorViewModel editor, Panels panels) = MaterialProject(gui, folder);
+        List<string> written = [];
+        editor.Inspector.Changed += change => written.AddRange(change is MaterialFileChange file ? [file.After] : []);
+
+        ClickOn(gui, panels, "assets/Red.mat");
+        RedRead(editor);
+        Settle(gui, panels);
+
+        Click(gui, panels, Center(Assert.NotNull(panels.PlaceOfMaterialItem("shader"))));
+        Assert.NotNull(panels.PlaceOfMaterialItem("shader:glow.wgsl"));
+        Assert.Null(panels.PlaceOfMaterialItem("shader:effects/fire_ball.wgsl"));
+        Click(gui, panels, Center(Assert.NotNull(panels.PlaceOfMaterialItem("shader-folder:Effects"))));
+        Click(gui, panels, Center(Assert.NotNull(panels.PlaceOfMaterialItem("shader:effects/fire_ball.wgsl"))));
+        Assert.Contains("\"shader\": \"shaders/effects/fire_ball.wgsl\"", Assert.Single(written), StringComparison.Ordinal);
+
+        Click(gui, panels, Center(Assert.NotNull(panels.PlaceOfMaterialItem("shader"))));
+        Type(gui, panels, "glo");
+        Press(gui, panels, Key.Enter);
+        Assert.Equal(2, written.Count);
+        Assert.Contains("\"shader\": \"shaders/glow.wgsl\"", written[1], StringComparison.Ordinal);
+    }
+
+    /// <summary>
     /// An image dragged from the Project panel onto a material file's texture slot is a change of
     /// the file; and one picked from the slot's list, None first, is too.
     /// </summary>

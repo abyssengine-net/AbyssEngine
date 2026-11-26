@@ -561,6 +561,10 @@ public sealed class ProjectViewModel : ObservableObject
     /// </summary>
     public string? Showing => _showing;
 
+    /// <summary>A package's name, by its id; its id for one the game has not.</summary>
+    public string PackageNameOf(string id) =>
+        _packages.FirstOrDefault(package => package.Manifest.Id == id) is { } package ? package.Manifest.DisplayName : id;
+
     /// <summary>What the panel shows, as its switch reads it: the project's name, or the package's.</summary>
     public string ShowingName => _packages.FirstOrDefault(package => package.Manifest.Id == _showing) is { } shown
         ? shown.Manifest.DisplayName
@@ -4264,7 +4268,7 @@ public sealed class ProjectViewModel : ObservableObject
         {
             { IsScript: true } script => new ScriptViewModel(script.Path, OnDisk(script.Path), Reading, RequestOpen, package: PackageOf(script.Path) is null ? null : NamespaceOf(script.Path) + ".dll"),
             { IsShader: true } shader => new ShaderViewModel(shader.Path, InShaders(shader.Path), OnDisk(shader.Path), Variants, RequestOpen),
-            { IsMaterial: true, AssetPath: { } material } => new MaterialFileViewModel(entry.Path, material, () => Shaders, ReadAsset, IdentityOf),
+            { IsMaterial: true, AssetPath: { } material } => new MaterialFileViewModel(entry.Path, material, () => Shaders, ReadAsset, IdentityOf, PackageNameOf),
             { IsAudio: true, AssetPath: { } clip } when _database.Root.Length > 0 => new AudioClipViewModel(_database, entry.Path, clip, AudioApplied, Clips),
             { IsController: true, AssetPath: { } controller } => new ControllerFileViewModel(controller, OnDisk(entry.Path)),
             { IsAnimationClip: true, AssetPath: { } clip } => new AnimationClipFileViewModel(clip, OnDisk(entry.Path), change => ClipEdited?.Invoke(change)),

@@ -997,6 +997,9 @@ internal sealed partial class Panels
     /// <summary>Whether the Add Component list opened this frame, so its search box takes the keyboard.</summary>
     private bool _addOpening;
 
+    /// <summary>What is typed in a material's Shader list's search box.</summary>
+    private string _shaderSearch = string.Empty;
+
     /// <summary>The color picker open, or null; see <see cref="DrawColor"/>.</summary>
     private ColorPickerViewModel? _picker;
 
