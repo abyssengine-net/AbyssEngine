@@ -3920,6 +3920,8 @@ impl AssetRegistry {
             metallic: material.metallic,
             perceptual_roughness: material.roughness,
             alpha_cutoff: material.alpha_cutoff,
+            tiling: material.tiling,
+            offset: material.offset,
             unlit: u32::from(material.unlit),
             double_sided: u32::from(material.double_sided),
             alpha_mode: match material.alpha {

@@ -14,6 +14,8 @@ Put model files anywhere in your project's `assets/` folder. Every model imports
 
 FBX and OBJ materials become Standard materials.
 
+Where a file moves or repeats a texture (glTF's `KHR_texture_transform`, or an FBX texture's UV scale and translation), the material's **Tiling** and **Offset** come from it (see [Meshes and materials](meshes-and-materials.md#standard)). A material has one Tiling and Offset for all its textures, so the base color texture's is used. A texture turned in UV space is drawn unturned, and the **Logs** panel says so.
+
 ## Import settings
 
 To change how a model imports:

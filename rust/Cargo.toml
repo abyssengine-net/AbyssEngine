@@ -285,7 +285,7 @@ rustc-hash = "2.1"
 # `bevy_gltf` and `bevy_mesh`, so nothing new is compiled; see `abyss-core/src/model.rs`. The two
 # material extensions are the ones a model's prefab reads (`abyss-core/src/model/scene.rs`), named
 # here although `bevy_gltf` turns them on as well.
-gltf = { version = "1.4", default-features = false, features = ["names", "utils", "extras", "KHR_materials_emissive_strength", "KHR_materials_unlit"] }
+gltf = { version = "1.4", default-features = false, features = ["names", "utils", "extras", "KHR_materials_emissive_strength", "KHR_materials_unlit", "KHR_texture_transform"] }
 # A model's FBX or OBJ file, and an OBJ's `.mtl`, read for its import into the project's cache:
 # `ufbx` (MIT OR Unlicense) binds Samuli Raivio's ufbx (MIT OR Unlicense), one C file its build
 # compiles with the `cc` already in the lockfile. Only the importer calls it, which a built game is

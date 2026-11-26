@@ -216,6 +216,48 @@ fn materials_are_described_as_bevy_s_loader_makes_them() {
     assert_eq!((primitives[1].name.as_str(), primitives[1].material), ("Floor", None));
 }
 
+/// Where a file moves its textures, KHR_texture_transform, is its material's tiling and offset:
+/// the base color's, or where it has none another's; a material that moves none lays each once and
+/// writes none into its description, which reads the same back.
+#[test]
+fn a_texture_transform_is_its_materials_tiling_and_offset() {
+    let root = folder("describe-texture-transforms");
+    let source = root.join("kit.gltf");
+    write_gltf(&source, &[("Floor", vec![square()])], false);
+    patch(&source, |document| {
+        let moved = |scale: [f32; 2], offset: [f32; 2]| serde_json::json!({ "index": 0, "extensions": { "KHR_texture_transform": { "scale": scale, "offset": offset } } });
+        document["materials"] = serde_json::json!([
+            {
+                "pbrMetallicRoughness": {
+                    "baseColorTexture": moved([4.0, 2.0], [0.5, 0.25]),
+                    "metallicRoughnessTexture": moved([8.0, 8.0], [0.0, 0.0]),
+                },
+            },
+            { "pbrMetallicRoughness": { "baseColorTexture": { "index": 0 } } },
+            { "emissiveTexture": moved([3.0, 3.0], [0.0, 0.5]) },
+        ]);
+        document["textures"] = serde_json::json!([{ "source": 0 }]);
+        document["images"] =
+            serde_json::json!([{ "uri": data_uri("image/png", &png([200, 100, 50, 255])) }]);
+        document["extensionsUsed"] = serde_json::json!(["KHR_texture_transform"]);
+    });
+
+    let described = described(&source, &ImportSettings::default()).unwrap();
+    let placed: Vec<_> =
+        described.materials.iter().map(|material| (material.tiling, material.offset)).collect();
+    assert_eq!(
+        placed,
+        [([4.0, 2.0], [0.5, 0.25]), ([1.0, 1.0], [0.0, 0.0]), ([3.0, 3.0], [0.0, 0.5])],
+        "the base color's over the metallic-roughness', none, and the emissive's where it alone moves"
+    );
+
+    let json = described.to_json();
+    let said: serde_json::Value = serde_json::from_str(&json).unwrap();
+    assert_eq!(said["materials"][0]["tiling"], serde_json::json!([4.0, 2.0]));
+    assert!(said["materials"][1].get("tiling").is_none(), "nothing said of a texture laid once");
+    assert_eq!(Description::from_json(&json).unwrap().materials, described.materials);
+}
+
 /// A texture is read as numbers where a normal, occlusion or metallic-roughness map uses it, as a
 /// normal map where a normal map does, and is filtered and wrapped as its sampler says; one in a
 /// file of its own names the file.

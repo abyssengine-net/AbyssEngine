@@ -215,6 +215,59 @@ pub struct Material {
     pub double_sided: bool,
     /// Whether it ignores lighting.
     pub unlit: bool,
+    /// How many times its textures repeat along U and V, as its file lays them; 1 and 1 where it
+    /// says nothing ([`Placement`]).
+    pub tiling: [f32; 2],
+    /// How far its textures are moved along U and V, in whole textures.
+    pub offset: [f32; 2],
+}
+
+/// Where a model's file lays a material's textures, as one tiling and offset for all of them, as
+/// the engine's surface has them ([`crate::asset::MaterialSpec`]).
+///
+/// A file can say one for each texture, and turn one too; a material has one for all and no turn.
+/// So the base color's is taken, as Bevy's glTF loader takes it (bevy_gltf 0.19.1, `src/lib.rs:126`),
+/// or where it has none the first other's that does, and a turn is said and left out.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Placement {
+    /// How many times the textures repeat along U and V.
+    pub tiling: [f32; 2],
+    /// How far they are moved along U and V.
+    pub offset: [f32; 2],
+    /// How far the file turns them, in degrees, which a material cannot.
+    pub turn: f32,
+}
+
+impl Placement {
+    /// Each texture laid once, where the mesh's UVs put it.
+    pub const NONE: Self = Self { tiling: [1.0, 1.0], offset: [0.0, 0.0], turn: 0.0 };
+
+    /// The first of `placements` that lays its texture anywhere but once, where the mesh's UVs
+    /// put it — the base color's first — or [`Self::NONE`]; where any lays its texture elsewhere
+    /// than that one, or it turns, said in the log as the material named `material` cannot hold it.
+    pub(crate) fn of(material: &str, placements: &[Option<Self>]) -> Self {
+        let laid: Vec<Self> =
+            placements.iter().flatten().copied().filter(|placed| *placed != Self::NONE).collect();
+        let Some(&first) = laid.first() else {
+            return Self::NONE;
+        };
+
+        if laid.iter().any(|placed| placed.tiling != first.tiling || placed.offset != first.offset)
+        {
+            bevy_log::warn!(
+                "The material `{material}` lays its textures in different places; a material has one Tiling and Offset for all, so its base color's are taken"
+            );
+        }
+
+        if first.turn.abs() > 0.01 {
+            bevy_log::warn!(
+                "The material `{material}` turns its textures by {:.1}°, which a material's Tiling and Offset cannot say; they are drawn unturned",
+                first.turn
+            );
+        }
+
+        first
+    }
 }
 
 /// One texture: an image, and how it is sampled.
@@ -287,7 +340,7 @@ impl Description {
             .materials
             .iter()
             .map(|material| {
-                serde_json::json!({
+                let mut said = serde_json::json!({
                     "name": material.name,
                     "label": material.label,
                     "baseColor": material.base_color,
@@ -307,7 +360,15 @@ impl Description {
                     "alphaCutoff": material.alpha_cutoff,
                     "doubleSided": material.double_sided,
                     "unlit": material.unlit,
-                })
+                });
+                // Only where the file moves its textures, as a scene writes what a material changes.
+                if (material.tiling, material.offset)
+                    != (Placement::NONE.tiling, Placement::NONE.offset)
+                {
+                    said["tiling"] = material.tiling.into();
+                    said["offset"] = material.offset.into();
+                }
+                said
             })
             .collect();
         let textures: Vec<serde_json::Value> = self
@@ -382,6 +443,7 @@ impl Description {
         let floats = |value: &serde_json::Value| -> Option<Vec<f32>> {
             value.as_array()?.iter().map(|number| number.as_f64().map(|n| n as f32)).collect()
         };
+        let two = |value: &serde_json::Value| floats(value)?.try_into().ok();
         let three = |value: &serde_json::Value| floats(value)?.try_into().ok();
         let four = |value: &serde_json::Value| floats(value)?.try_into().ok();
         let index = |value: &serde_json::Value| value.as_u64().map(|index| index as usize);
@@ -490,6 +552,9 @@ impl Description {
                     alpha_cutoff: material["alphaCutoff"].as_f64()? as f32,
                     double_sided: material["doubleSided"].as_bool()?,
                     unlit: material["unlit"].as_bool()?,
+                    // Said only where the file moves its textures.
+                    tiling: two(&material["tiling"]).unwrap_or(Placement::NONE.tiling),
+                    offset: two(&material["offset"]).unwrap_or(Placement::NONE.offset),
                 })
             })
             .collect::<Option<Vec<_>>>()?;

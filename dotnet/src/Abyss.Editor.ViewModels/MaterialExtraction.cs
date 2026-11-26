@@ -208,6 +208,18 @@ public static class MaterialExtraction
             values["unlit"] = true;
         }
 
+        // Where the model's file moves its textures, KHR_texture_transform or an FBX texture's UV transform.
+        var plain = new SceneMaterial();
+        if (surface.TilingX != plain.TilingX || surface.TilingY != plain.TilingY)
+        {
+            values["tiling"] = new JsonArray(surface.TilingX, surface.TilingY);
+        }
+
+        if (surface.OffsetX != plain.OffsetX || surface.OffsetY != plain.OffsetY)
+        {
+            values["offset"] = new JsonArray(surface.OffsetX, surface.OffsetY);
+        }
+
         var textures = new JsonObject();
         var ids = new JsonObject();
         foreach ((string slot, int? index) in new (string, int?)[]

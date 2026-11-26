@@ -40,7 +40,8 @@ use bevy_platform::collections::{HashMap, HashSet};
 
 use super::animation::{Interpolation, Property};
 use super::scene::{
-    Alpha, CameraEntry, Description, Material, MeshEntry, Node, PrimitiveEntry, ShapeEntry, Texture,
+    Alpha, CameraEntry, Description, Material, MeshEntry, Node, Placement, PrimitiveEntry,
+    ShapeEntry, Texture,
 };
 use super::source::{Channel, Clip, Primitive, Shapes, Skin, Source};
 use crate::error::{AbyssError, AbyssResult};
@@ -432,12 +433,33 @@ fn transform(node: &gltf::Node<'_>) -> ([f32; 3], [f32; 4], [f32; 3]) {
 fn describe_material(material: &gltf::Material<'_>) -> Material {
     let pbr = material.pbr_metallic_roughness();
     let strength = material.emissive_strength().unwrap_or(1.0);
+    let label = match material.index() {
+        Some(index) => GltfAssetLabel::Material { index, is_scale_inverted: false }.to_string(),
+        None => GltfAssetLabel::DefaultMaterial.to_string(),
+    };
+
+    // KHR_texture_transform: a UV scaled, turned, then moved — glTF's UV and the engine's run the
+    // same way, so its scale is the tiling and its offset the offset. A normal or occlusion map's
+    // is not read, as the gltf crate gives only these three theirs.
+    let placed = |info: Option<gltf::texture::Info<'_>>| {
+        info.and_then(|info| info.texture_transform()).map(|moved| Placement {
+            tiling: moved.scale(),
+            offset: moved.offset(),
+            turn: moved.rotation().to_degrees(),
+        })
+    };
+    let placement = Placement::of(
+        material.name().unwrap_or(&label),
+        &[
+            placed(pbr.base_color_texture()),
+            placed(pbr.metallic_roughness_texture()),
+            placed(material.emissive_texture()),
+        ],
+    );
+
     Material {
         name: material.name().map(ToOwned::to_owned),
-        label: match material.index() {
-            Some(index) => GltfAssetLabel::Material { index, is_scale_inverted: false }.to_string(),
-            None => GltfAssetLabel::DefaultMaterial.to_string(),
-        },
+        label,
         base_color: pbr.base_color_factor(),
         base_color_texture: pbr.base_color_texture().map(|info| info.texture().index()),
         metallic: pbr.metallic_factor(),
@@ -457,6 +479,8 @@ fn describe_material(material: &gltf::Material<'_>) -> Material {
         alpha_cutoff: material.alpha_cutoff().unwrap_or(0.5),
         double_sided: material.double_sided(),
         unlit: material.unlit(),
+        tiling: placement.tiling,
+        offset: placement.offset,
     }
 }
 

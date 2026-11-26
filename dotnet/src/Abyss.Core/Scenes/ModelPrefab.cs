@@ -268,6 +268,10 @@ public sealed record ModelDescription(
         JsonElement color = material.GetProperty("baseColor");
         JsonElement emissive = material.GetProperty("emissive");
 
+        // Said only where the file moves its textures.
+        var plain = new SceneMaterial();
+        bool moved = material.TryGetProperty("tiling", out JsonElement tiling) & material.TryGetProperty("offset", out JsonElement offset);
+
         return new ModelMaterial(
             Text(material.GetProperty("name")),
             material.GetProperty("label").GetString() ?? string.Empty,
@@ -283,6 +287,10 @@ public sealed record ModelDescription(
                 Metallic = material.GetProperty("metallic").GetSingle(),
                 Roughness = material.GetProperty("roughness").GetSingle(),
                 AlphaCutoff = material.GetProperty("alphaCutoff").GetSingle(),
+                TilingX = moved ? tiling[0].GetSingle() : plain.TilingX,
+                TilingY = moved ? tiling[1].GetSingle() : plain.TilingY,
+                OffsetX = moved ? offset[0].GetSingle() : plain.OffsetX,
+                OffsetY = moved ? offset[1].GetSingle() : plain.OffsetY,
                 Unlit = material.GetProperty("unlit").GetBoolean(),
                 DoubleSided = material.GetProperty("doubleSided").GetBoolean(),
                 Transparency = material.GetProperty("alpha").GetString() switch

@@ -53,7 +53,8 @@ use bevy_platform::collections::{HashMap, HashSet};
 use super::animation::{Interpolation, Property};
 use super::gltf::refused;
 use super::scene::{
-    Alpha, CameraEntry, Description, Material, MeshEntry, Node, PrimitiveEntry, ShapeEntry, Texture,
+    Alpha, CameraEntry, Description, Material, MeshEntry, Node, Placement, PrimitiveEntry,
+    ShapeEntry, Texture,
 };
 use super::source::{Carried, Channel, Clip, Primitive, Shapes, Skin, Source};
 use crate::error::AbyssResult;
@@ -445,10 +446,28 @@ fn describe_material(material: &ufbx::Material) -> Material {
             .filter(|_| map.texture_enabled || !map.has_value)
             .map(|texture| texture.element.typed_id as usize)
     };
+    let placed = |map: &ufbx::MaterialMap| {
+        map.texture.as_ref().filter(|texture| texture.has_uv_transform).map(|texture| {
+            let m = &texture.uv_to_texture;
+            placement_of([m.m00, m.m01, m.m03, m.m10, m.m11, m.m13])
+        })
+    };
+
+    let label = format!("Material{}", material.element.typed_id);
+    let named = material.element.name.to_string();
+    let placement = Placement::of(
+        if named.is_empty() { &label } else { &named },
+        &[
+            placed(&pbr.base_color),
+            placed(&pbr.normal_map),
+            placed(&pbr.emission_color),
+            placed(&pbr.ambient_occlusion),
+        ],
+    );
 
     Material {
         name: (!material.element.name.is_empty()).then(|| material.element.name.to_string()),
-        label: format!("Material{}", material.element.typed_id),
+        label,
         base_color: [color[0], color[1], color[2], opacity],
         base_color_texture: texture(&pbr.base_color),
         metallic: value(&pbr.metalness, 0.0),
@@ -463,6 +482,25 @@ fn describe_material(material: &ufbx::Material) -> Material {
         alpha_cutoff: 0.5,
         double_sided: material.features.double_sided.enabled,
         unlit: material.features.unlit.enabled,
+        tiling: placement.tiling,
+        offset: placement.offset,
+    }
+}
+
+/// Where an FBX texture's UV transform lays it in the engine's UVs, from ufbx's `uv_to_texture`
+/// (`m00`, `m01`, `m03`, `m10`, `m11`, `m13`): a mesh's UV to where its texture is read, V up
+/// from the bottom in both as FBX keeps them. The import turns V over as it reads a mesh
+/// (`1 - v`, in [`primitives`]), and an image is read top down, so V's scale stays and
+/// its move becomes `1 - m11 - m13`, which keeps the texture's top where the file has it. A turn
+/// is measured and left to [`Placement::of`] to say; its scale is then each column's length.
+pub(crate) fn placement_of([m00, m01, m03, m10, m11, m13]: [f64; 6]) -> Placement {
+    let turn = m10.atan2(m00).to_degrees();
+    let (across, down) =
+        if turn.abs() > 0.01 { (m00.hypot(m10), m01.hypot(m11)) } else { (m00, m11) };
+    Placement {
+        tiling: [across as f32, down as f32],
+        offset: [m03 as f32, (1.0 - down - m13) as f32],
+        turn: turn as f32,
     }
 }
 

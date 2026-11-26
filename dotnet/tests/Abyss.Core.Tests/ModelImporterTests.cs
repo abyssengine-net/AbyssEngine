@@ -158,6 +158,32 @@ public sealed class ModelImporterTests : IDisposable
     }
 
     /// <summary>
+    /// A model's file that moves its base color texture — glTF's KHR_texture_transform — has its
+    /// material's Tiling and Offset say so, the world's and the description a prefab and an Extract
+    /// Materials read; one that moves none lays it once.
+    /// </summary>
+    [Fact]
+    public void AModelsTextureTransformIsItsMaterialsTilingAndOffset()
+    {
+        var gltf = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(Source))!.AsObject();
+        gltf["materials"]![0]!["pbrMetallicRoughness"]!["baseColorTexture"]!["extensions"] =
+            System.Text.Json.Nodes.JsonNode.Parse("""{ "KHR_texture_transform": { "scale": [4, 2], "offset": [0.5, 0.25] } }""");
+        gltf["extensionsUsed"] = new System.Text.Json.Nodes.JsonArray("KHR_texture_transform");
+        File.WriteAllText(Source, gltf.ToJsonString());
+
+        ModelImporter.Import(Source, ImportSettings.NothingSaid, Artifact);
+        using World world = World.Create(new WorldSetup { Assets = new AssetSetup(Path.Combine(_root, "assets")) });
+        MaterialId surface = world.LoadMaterial("models/pyramid.gltf#Material0");
+        ModelImporter.Use(world, "models/pyramid.gltf", Artifact);
+        Assert.Equal(AssetState.Loaded, Settle(world, () => world.StateOf(surface)));
+
+        MaterialSpec spec = world.SpecOf(surface);
+        Assert.Equal((4f, 2f, 0.5f, 0.25f), (spec.TilingX, spec.TilingY, spec.OffsetX, spec.OffsetY));
+        SceneMaterial described = ModelDescription.Read(ModelImporter.DescriptionOf(Artifact)).Materials[0].Surface;
+        Assert.Equal((4f, 2f, 0.5f, 0.25f), (described.TilingX, described.TilingY, described.OffsetX, described.OffsetY));
+    }
+
+    /// <summary>
     /// A game played from its folders draws every model the cache holds an import of, and says of
     /// one it holds none of that it is not drawn: that one waits for an import it never gets.
     /// </summary>

@@ -982,6 +982,7 @@ public sealed class ModelImportTests : IDisposable
             Assert.Equal(0.75f, root.GetProperty("values").GetProperty("perceptual_roughness").GetSingle(), 5);
             Assert.Equal("models/materials/pyramid_Texture0.png", root.GetProperty("textures").GetProperty("base_color").GetString());
             Assert.Equal(database.IdOf("models/materials/pyramid_Texture0.png").ToString(), root.GetProperty("ids").GetProperty("base_color").GetString());
+            Assert.False(root.GetProperty("values").TryGetProperty("tiling", out _), "a texture laid once says nothing of it");
         }
 
         Assert.True(File.Exists(Path.Combine(Assets, "models", "materials", "pyramid_Texture0.png")));
@@ -994,6 +995,33 @@ public sealed class ModelImportTests : IDisposable
         Assert.True(File.Exists(Path.Combine(Assets, "models", "materials", "Stone 2.mat")));
         Assert.True(File.Exists(Path.Combine(Assets, "models", "materials", "pyramid_Texture0 2.png")));
         Assert.Equal("models/materials/Stone 2.mat", database.MaterialsOf(Pyramid).Of("Stone")?.Path);
+    }
+
+    /// <summary>
+    /// Extract Materials writes where the model's file moves a material's textures — glTF's
+    /// KHR_texture_transform — as the material file's Tiling and Offset.
+    /// </summary>
+    [Fact]
+    public void ExtractMaterialsWritesWhereTheFileMovesItsTextures()
+    {
+        string source = Path.Combine(Assets, "models", "pyramid.gltf");
+        var gltf = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(source))!.AsObject();
+        gltf["materials"]![0]!["pbrMetallicRoughness"]!["baseColorTexture"]!["extensions"] =
+            System.Text.Json.Nodes.JsonNode.Parse("""{ "KHR_texture_transform": { "scale": [4, 2], "offset": [0.5, 0.25] } }""");
+        gltf["extensionsUsed"] = new System.Text.Json.Nodes.JsonArray("KHR_texture_transform");
+        File.WriteAllText(source, gltf.ToJsonString());
+
+        using World world = Project();
+        EditorViewModel editor = Editor(world, Assets);
+        Landed(editor);
+        ImportViewModel import = Inspector(editor);
+        import.Poll();
+
+        Assert.True(import.ExtractMaterials());
+        using JsonDocument stone = JsonDocument.Parse(File.ReadAllText(Path.Combine(Assets, "models", "materials", "Stone.mat")));
+        JsonElement values = stone.RootElement.GetProperty("values");
+        Assert.Equal([4f, 2f], values.GetProperty("tiling").EnumerateArray().Select(value => value.GetSingle()));
+        Assert.Equal([0.5f, 0.25f], values.GetProperty("offset").EnumerateArray().Select(value => value.GetSingle()));
     }
 
     /// <summary>An OBJ of a crate's side, half of it Wood and half Metal, and the <c>.mtl</c> it names.</summary>

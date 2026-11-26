@@ -33,6 +33,9 @@ pub(super) struct Fbx<'a> {
     /// Whether its texture is linked to the material's `TransparentColor` as well, as an exporter links
     /// an image whose alpha the surface is seen through.
     pub see_through: bool,
+    /// Whether its texture is moved in UV space: scaled a half and a quarter, then moved a quarter
+    /// and a half, as the file's texture `Scaling` and `Translation` say.
+    pub moved: bool,
 }
 
 /// An FBX file as text, written by hand as an exporter writes one: authored +Z up and -Y front, in
@@ -60,6 +63,12 @@ pub(super) fn write_fbx(path: &Path, said: &Fbx<'_>) {
     let video_link = if said.carried.is_some() { "\tC: \"OO\",5000,4000\n" } else { "" };
     let see_through =
         if said.see_through { "\tC: \"OP\",4000,3000, \"TransparentColor\"\n" } else { "" };
+    let moved = if said.moved {
+        "\n\t\t\tP: \"Translation\", \"Vector\", \"\", \"A\",0.25,0.5,0\
+         \n\t\t\tP: \"Scaling\", \"Vector\", \"\", \"A\",0.5,0.25,1"
+    } else {
+        ""
+    };
 
     let text = format!(
         r#"; FBX 7.4.0 project file
@@ -163,7 +172,7 @@ Objects:  {{
 		RelativeFilename: "{texture}"
 		Properties70:  {{
 			P: "WrapModeU", "enum", "", "",1
-			P: "WrapModeV", "enum", "", "",1
+			P: "WrapModeV", "enum", "", "",1{moved}
 		}}
 	}}
 {video}}}
@@ -860,6 +869,28 @@ fn an_fbx_material_is_its_phong_and_its_texture_is_found_beside_it() {
     assert!(read.carried[0].is_none(), "in a file of its own");
 }
 
+/// An FBX texture moved in UV space — its file's `Scaling` and `Translation` — lays its material's
+/// textures where ufbx reads it from, in the engine's UVs; one not moved lays them once.
+#[test]
+fn an_fbx_texture_moved_in_uv_space_is_its_materials_tiling_and_offset() {
+    let root = folder("fbx-texture-moved");
+    let source = root.join("quad.fbx");
+    write_fbx(&source, &Fbx { moved: true, ..Fbx::default() });
+
+    // ufbx reads a texture at the UV's inverse of its scale and move (`uv_to_texture`): a UV scaled
+    // a half and a quarter reads its texture two and four times over.
+    let read = fbx::read(&source).unwrap();
+    let [material] = &read.description.materials[..] else { panic!("one material") };
+    assert_eq!((material.tiling, material.offset), ([2.0, 4.0], [-0.5, -1.0]));
+
+    write_fbx(&source, &Fbx::default());
+    let read = fbx::read(&source).unwrap();
+    assert_eq!(
+        (read.description.materials[0].tiling, read.description.materials[0].offset),
+        ([1.0, 1.0], [0.0, 0.0])
+    );
+}
+
 /// A material whose image is linked to what it lets through, as an exporter writes a face painted on
 /// with its alpha, is blended; one whose image is its color alone, opaque.
 #[test]
@@ -1053,4 +1084,46 @@ fn the_images_a_model_carries_are_written_out() {
     let obj = root.join("crate.obj");
     write_obj(&obj);
     assert_eq!(crate::model::extract_images(&obj, &root.join("out-obj")).unwrap(), 0);
+}
+
+/// An FBX texture's UV transform is its material's tiling and offset in the engine's UVs, whose V
+/// runs down where the file's runs up: a scale is the tiling as it is, and a move along V is what
+/// keeps the texture's top where the file has it. A turn is measured, which a material cannot hold.
+#[test]
+fn an_fbx_texture_transform_is_a_tiling_and_an_offset() {
+    use crate::model::fbx::placement_of;
+    use crate::model::scene::Placement;
+
+    assert_eq!(placement_of([1.0, 0.0, 0.0, 0.0, 1.0, 0.0]), Placement::NONE);
+
+    let moved = placement_of([2.0, 0.0, 0.5, 0.0, 3.0, 0.25]);
+    assert_eq!((moved.tiling, moved.offset, moved.turn), ([2.0, 3.0], [0.5, -2.25], 0.0));
+
+    // The file reads its texture at V' = 3V + 0.25, V up; the engine's V is 1 - V and its image's
+    // read at 1 - V', so at each of its own V the two read the same texel.
+    for v in [0.0_f32, 0.3, 0.8] {
+        let file = 3.0 * (1.0 - v) + 0.25;
+        let engine = moved.tiling[1] * v + moved.offset[1];
+        assert!((engine - (1.0 - file)).abs() < 1e-5, "{v}: {engine} against {}", 1.0 - file);
+    }
+
+    let turned = placement_of([0.0, -1.0, 0.0, 1.0, 0.0, 0.0]);
+    assert!((turned.turn - 90.0).abs() < 1e-4);
+    assert_eq!(turned.tiling, [1.0, 1.0]);
+}
+
+/// Of a material's textures, the base color's place is its material's, or where it lays its
+/// texture once, the first other's that does not; none moved is each laid once.
+#[test]
+fn a_materials_place_is_its_base_colors_first() {
+    use crate::model::scene::Placement;
+
+    let moved = |x: f32| Some(Placement { tiling: [x, x], offset: [0.0, 0.0], turn: 0.0 });
+    assert_eq!(Placement::of("Stone", &[moved(4.0), moved(8.0)]).tiling, [4.0, 4.0]);
+    assert_eq!(
+        Placement::of("Stone", &[None, Some(Placement::NONE), moved(2.0)]).tiling,
+        [2.0, 2.0]
+    );
+    assert_eq!(Placement::of("Stone", &[None, Some(Placement::NONE)]), Placement::NONE);
+    assert_eq!(Placement::of("Stone", &[]), Placement::NONE);
 }
