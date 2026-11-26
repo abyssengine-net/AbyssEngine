@@ -34,6 +34,28 @@
     <Compile Include="..\..\build\AbyssRestorePackages.cs" Link="Build\AbyssRestorePackages.cs" />
   </ItemGroup>
 
+  <!--
+    The web build's .NET runtime, downloaded as the web build does, so BrowserRuntimeTests can read
+    what of its insides Browser.Step reaches and the build compiles empty. Its version is the web
+    build's, AbyssWebCompiler in dotnet/build/Abyss.Web.targets, which the tests hold this to.
+  -->
+  <PropertyGroup>
+    <AbyssWebCompiler>10.0.0-rc.1.26357.1</AbyssWebCompiler>
+    <RestoreAdditionalProjectSources>$(RestoreAdditionalProjectSources);https://pkgs.dev.azure.com/dnceng/public/_packaging/dotnet-experimental/nuget/v3/index.json</RestoreAdditionalProjectSources>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageDownload Include="runtime.wasi-wasm.Microsoft.DotNet.ILCompiler.LLVM" Version="[$(AbyssWebCompiler)]" />
+    <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
+      <_Parameter1>WebRuntime</_Parameter1>
+      <_Parameter2>$(NuGetPackageRoot)runtime.wasi-wasm.microsoft.dotnet.ilcompiler.llvm/$(AbyssWebCompiler)/runtimes/wasi-wasm/native-hidden/System.Private.CoreLib.dll</_Parameter2>
+    </AssemblyAttribute>
+    <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
+      <_Parameter1>WebCompiler</_Parameter1>
+      <_Parameter2>$(AbyssWebCompiler)</_Parameter2>
+    </AssemblyAttribute>
+  </ItemGroup>
+
   <ItemGroup>
     <ProjectReference Include="..\..\src\Abyss.Core\Abyss.Core.csproj" />
   </ItemGroup>

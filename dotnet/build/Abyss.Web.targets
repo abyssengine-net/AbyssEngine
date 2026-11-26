@@ -134,6 +134,18 @@
   </Target>
 
   <!--
+    .NET's own runtime as a page can run it: what of it waits on WASI, which a browser's one thread
+    cannot, compiled empty (player-web/runtime.substitutions.xml), for the engine to do on the frame
+    instead; see Abyss.Core's Browser.Step. Named, as the natives are, before the compiler's list of
+    what it is given is written.
+  -->
+  <Target Name="AbyssWebRuntime" BeforeTargets="WriteIlcRspFileForCompilation" Condition="'$(AbyssPlayer)' == 'true' AND '$(AbyssPlayerWeb)' == 'true'">
+    <ItemGroup>
+      <IlcArg Include="--substitution:$(MSBuildThisFileDirectory)player-web/runtime.substitutions.xml" />
+    </ItemGroup>
+  </Target>
+
+  <!--
     The page, once a module is built for each graphics API, and the packs it fetches, the main one
     first: the template Player picks, or the game's own web/index.html; each package's web/ folder
     in packages/<id> beside it, and the game's web/ folder over all of it, as the page's own files,

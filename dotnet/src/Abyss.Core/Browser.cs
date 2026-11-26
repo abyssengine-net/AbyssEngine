@@ -1,3 +1,5 @@
+using System.Runtime.CompilerServices;
+
 namespace Abyss.Core;
 
 /// <summary>
@@ -52,4 +54,54 @@ internal static class Browser
         work();
         return true;
     });
+
+    /// <summary>
+    /// What .NET has waiting, done on the frame: each timer that is due fired — a <c>Task.Delay</c>,
+    /// a <c>Timer</c>, a <c>CancelAfter</c> — then the work queued for the thread pool run, a
+    /// <c>Task.Run</c>'s, up to the pool's own 30 ms of it. Once a frame, in a browser.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// <b>The runtime waits on WASI, which a page cannot.</b> NativeAOT-LLVM's WASI runtime runs the
+    /// pool's work only as its host calls <c>ThreadPoolWorkQueue.Dispatch</c> (its
+    /// <c>ThreadPool.RequestWorkerThread</c> does nothing), and it waits for a timer with WASI's
+    /// <c>poll</c>, which blocks until one is due (<c>TimerQueue.SetNextTimer</c>, through
+    /// <c>WasiEventLoop</c>). A browser's one thread cannot block, so a web build compiles
+    /// <c>SetNextTimer</c> empty (player-web/runtime.substitutions.xml) and the frame asks for the
+    /// next timer here instead; its WASI calls, which no page answers, are then never compiled in.
+    /// </para>
+    /// <para>
+    /// <b>Reached by name</b>, as both are internal to System.Private.CoreLib: a runtime that moves
+    /// them fails here at its first frame, which a web build's test plays.
+    /// </para>
+    /// </remarks>
+    public static void Step()
+    {
+        long due = ShortestDueTime(null);
+        if (due != long.MaxValue && due - Environment.TickCount64 <= 0)
+        {
+            TimerHandler(null, null);
+        }
+
+        if (ThreadPool.PendingWorkItemCount > 0)
+        {
+            Dispatch(null);
+        }
+    }
+
+    private const string TimerQueue = "System.Threading.TimerQueue, System.Private.CoreLib";
+
+    private const string WorkQueue = "System.Threading.ThreadPoolWorkQueue, System.Private.CoreLib";
+
+    /// <summary>When the next timer is due, in <see cref="Environment.TickCount64"/>'s milliseconds; <see cref="long.MaxValue"/> for none.</summary>
+    [UnsafeAccessor(UnsafeAccessorKind.StaticMethod, Name = "ShortestDueTime")]
+    private static extern long ShortestDueTime([UnsafeAccessorType(TimerQueue)] object? queue);
+
+    /// <summary>Fires every timer that is due, as the runtime's own wait would on WASI.</summary>
+    [UnsafeAccessor(UnsafeAccessorKind.StaticMethod, Name = "TimerHandler")]
+    private static extern void TimerHandler([UnsafeAccessorType(TimerQueue)] object? queue, object? state);
+
+    /// <summary>Runs the pool's queued work until it is done or its 30 ms are up.</summary>
+    [UnsafeAccessor(UnsafeAccessorKind.StaticMethod, Name = "Dispatch")]
+    private static extern bool Dispatch([UnsafeAccessorType(WorkQueue)] object? queue);
 }

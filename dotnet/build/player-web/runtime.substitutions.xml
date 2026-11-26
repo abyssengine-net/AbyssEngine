@@ -1,0 +1,16 @@
+<!--
+  What a web build compiles differently of .NET's own runtime, in ILLink's substitution format, which
+  ILC reads with substitution: each method named here compiled as an empty body.
+
+  TimerQueue.SetNextTimer waits for the next timer with WASI's poll, which blocks until it is due, as a
+  browser's one thread cannot; and a page has none of the WASI calls it makes, so a game using a timer
+  would not load. Empty, it waits for nothing, and the engine fires each timer as it comes due, on the
+  frame (Abyss.Core's Browser.Step).
+-->
+<linker>
+  <assembly fullname="System.Private.CoreLib">
+    <type fullname="System.Threading.TimerQueue">
+      <method signature="System.Void SetNextTimer(System.Int64,System.Int64)" body="stub" />
+    </type>
+  </assembly>
+</linker>

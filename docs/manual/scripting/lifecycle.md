@@ -81,7 +81,7 @@ Between waits, a flow changes the world directly, such as with `flow.World.Insta
 Code after an `await` in a hook or flow runs on the engine thread, once a frame before the systems, so it can change the world.
 
 - `await Task.Delay(...)` waits in real time, even while the game is paused.
-- `await Task.Run(...)` runs work on another thread and comes back with the result.
+- `await Task.Run(...)` runs work on another thread and comes back with the result. In a browser it runs between frames instead (see [Code that differs in a browser](../web/javascript.md#code-that-differs-in-a-browser)).
 - Code after `ConfigureAwait(false)` isn't on the engine thread and must not touch the world. Leave it out of game code.
 - The `Stopping` token is canceled as the game stops, and nothing the game awaits comes back after that. Pass it to anything that takes one.
 - A `Task` you don't await fails without a message.

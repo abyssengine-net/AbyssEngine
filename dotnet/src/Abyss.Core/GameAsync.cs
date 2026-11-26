@@ -519,10 +519,12 @@ public sealed partial class World
         ThrowIfDisposed();
 
         // What the page said since, in a browser: calls to it that settled, their tasks finished,
-        // and its calls to the game's [JSExport] methods run, where the world is the game's.
+        // and its calls to the game's [JSExport] methods run, where the world is the game's; then
+        // .NET's timers that are due and the thread pool's work, which nothing else runs there.
         if (Browser.IsHost)
         {
             JSCalls.Step();
+            Browser.Step();
         }
 
         // What arrived of its add-ons' downloads, so a flow waiting on one goes on this step.
