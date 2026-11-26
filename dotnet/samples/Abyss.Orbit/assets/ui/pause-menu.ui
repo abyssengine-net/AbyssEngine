@@ -47,6 +47,7 @@
       "name": "Play",
       "parent": 0,
       "components": {
+        "Button": {},
         "Node": {
           "padding.left": {
             "Px": 40.0
@@ -61,7 +62,6 @@
             "Px": 14.0
           }
         },
-        "Button": {},
         "UiClasses": "button"
       }
     },

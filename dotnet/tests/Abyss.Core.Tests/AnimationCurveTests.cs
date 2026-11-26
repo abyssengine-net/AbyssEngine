@@ -204,6 +204,41 @@ public sealed class AnimationCurveTests : IDisposable
     }
 
     /// <summary>
+    /// A model's clip's curves are kept as a clip file keeps its own, whatever order they are given or
+    /// read in: the Animator's before an object's under it, a game's fields before blend shapes'
+    /// weights, then by name.
+    /// </summary>
+    [Fact]
+    public void AModelsClipCurvesAreKeptInTheOrderTheyAreListed()
+    {
+        CurveKey[] keys = [new CurveKey(0f, 0f), new CurveKey(1f, 1f)];
+        ClipSettings clips = ClipSettings.Default.WithCurves(
+            "Wave",
+            [
+                new ClipCurve("Hinged.Open", false, keys) { Path = "Arm" },
+                new ClipCurve(BlendShapes.FieldOf("Smile"), false, keys),
+                new ClipCurve("Hinged.Turns", false, keys),
+                new ClipCurve("Hinged.Open", false, keys),
+            ]);
+        (string, string)[] listed = [("", "Hinged.Open"), ("", "Hinged.Turns"), ("", "BlendShapes.Smile"), ("Arm", "Hinged.Open")];
+        Assert.Equal(listed, clips.CurvesOf("Wave").Select(curve => (curve.Path, curve.Field)));
+
+        using JsonDocument written = JsonDocument.Parse(
+            """
+            {
+              "Wave": [
+                {"path": "Arm", "field": "Hinged.Open", "keys": [{ "time": 0, "value": 0 }]},
+                {"field": "BlendShapes.Smile", "keys": [{ "time": 0, "value": 0 }]},
+                {"field": "Hinged.Turns", "keys": [{ "time": 0, "value": 0 }]},
+                {"field": "Hinged.Open", "keys": [{ "time": 0, "value": 0 }]}
+              ]
+            }
+            """);
+        Dictionary<string, IReadOnlyList<ClipCurve>> read = ClipSettings.ReadCurves(written.RootElement, "models/wave.glb", []);
+        Assert.Equal(listed, read["Wave"].Select(curve => (curve.Path, curve.Field)));
+    }
+
+    /// <summary>
     /// A key's slopes shape a smooth curve as the engine's own test has it: flat at both ends it eases
     /// in and out, slower than a straight line at a quarter of the way and as fast at the half; one
     /// steeper leaving the first key overshoots; a slope set at one end leaves the other the curve's
@@ -273,7 +308,7 @@ public sealed class AnimationCurveTests : IDisposable
         var own = new ClipCurve("BackgroundColor.a", false, keys);
         ClipSettings curved = ClipSettings.Default.WithCurves("Show", [left, own]);
         Assert.Equal(
-            """{"curves":{"Show":[{"path":"Panel/Title","field":"Node.left","unit":"%","keys":[{"time":0,"value":-20},{"time":0.25,"value":0}]},{"field":"BackgroundColor.a","keys":[{"time":0,"value":-20},{"time":0.25,"value":0}]}]}}""",
+            """{"curves":{"Show":[{"field":"BackgroundColor.a","keys":[{"time":0,"value":-20},{"time":0.25,"value":0}]},{"path":"Panel/Title","field":"Node.left","unit":"%","keys":[{"time":0,"value":-20},{"time":0.25,"value":0}]}]}}""",
             curved.ToJson());
         Assert.NotEqual(left, left with { Path = "Panel" });
         Assert.NotEqual(left, left with { Unit = LengthUnit.Vw });
@@ -296,7 +331,7 @@ public sealed class AnimationCurveTests : IDisposable
             """);
         var notes = new List<string>();
         Dictionary<string, IReadOnlyList<ClipCurve>> read = ClipSettings.ReadCurves(written.RootElement, "models/menu.glb", notes);
-        Assert.Equal([left, own], read["Show"]);
+        Assert.Equal([own, left], read["Show"]);
         Assert.Equal(4, notes.Count);
     }
 

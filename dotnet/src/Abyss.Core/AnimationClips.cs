@@ -287,6 +287,18 @@ public sealed class AnimationClipDocument
         return (Rearranged(Curves, curves), Rearranged(Orientations, tracks));
     }
 
+    /// <summary>
+    /// <paramref name="curves"/> in the order <see cref="Order(Func{string, int})"/> puts a clip's: by path, the
+    /// Animator's own first and an object before what is under it, then by <paramref name="rank"/> of their
+    /// fields, then by the field's name.
+    /// </summary>
+    public static IEnumerable<ClipCurve> Ordered(IEnumerable<ClipCurve> curves, Func<string, int> rank)
+    {
+        ArgumentNullException.ThrowIfNull(curves);
+        ArgumentNullException.ThrowIfNull(rank);
+        return curves.OrderBy(curve => curve.Path, Paths).ThenBy(curve => rank(curve.Field)).ThenBy(curve => curve.Field, StringComparer.Ordinal);
+    }
+
     /// <summary>Paths compared a name at a time, so what is under an object comes right after it: <c>Arm</c>, <c>Arm/Hand</c>, <c>Arm 2</c>.</summary>
     private static readonly Comparer<string> Paths = Comparer<string>.Create((left, right) =>
     {

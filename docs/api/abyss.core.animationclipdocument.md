@@ -127,6 +127,19 @@ Puts its frames, events and markers in the order of their times, and its curves 
 
 **Returns** Where each curve and each track of orientations is now, by where it was.
 
+### Ordered
+
+```csharp
+public static IEnumerable<ClipCurve> Ordered(IEnumerable<ClipCurve> curves, Func<string, int> rank)
+```
+
+`curves` in the order [`Order`](abyss.core.animationclipdocument.md#order) puts a clip's: by path, the Animator's own first and an object before what is under it, then by `rank` of their fields, then by the field's name.
+
+**Parameters**
+
+- `curves`
+- `rank`
+
 ### Order
 
 ```csharp

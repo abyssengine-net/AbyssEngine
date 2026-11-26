@@ -43,6 +43,17 @@
       "name": "Play",
       "parent": 0,
       "components": {
+        "BackgroundColor": {
+          "0": {
+            "Srgba": {
+              "red": 0.949,
+              "green": 0.757,
+              "blue": 0.306,
+              "alpha": 1.0
+            }
+          }
+        },
+        "Button": {},
         "Node": {
           "padding.left": {
             "Px": 40.0
@@ -72,17 +83,6 @@
             "Px": 10.0
           },
           "border_radius.bottom_right.y": "Auto"
-        },
-        "Button": {},
-        "BackgroundColor": {
-          "0": {
-            "Srgba": {
-              "red": 0.949,
-              "green": 0.757,
-              "blue": 0.306,
-              "alpha": 1.0
-            }
-          }
         }
       }
     },
@@ -92,11 +92,6 @@
       "parent": 2,
       "components": {
         "Text": "Play",
-        "TextFont": {
-          "font_size": {
-            "Px": 32.0
-          }
-        },
         "TextColor": {
           "0": {
             "Srgba": {
@@ -105,6 +100,11 @@
               "blue": 0.169,
               "alpha": 1.0
             }
+          }
+        },
+        "TextFont": {
+          "font_size": {
+            "Px": 32.0
           }
         }
       }

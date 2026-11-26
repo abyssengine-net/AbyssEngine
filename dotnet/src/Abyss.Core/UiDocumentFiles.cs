@@ -110,6 +110,8 @@ public static class UiDocumentFiles
                   "name": "Play",
                   "parent": 0,
                   "components": {
+                    "BackgroundColor": { "0": { "Srgba": { "red": 0.949, "green": 0.757, "blue": 0.306, "alpha": 1.0 } } },
+                    "Button": {},
                     "Node": {
                       "padding.left": { "Px": 40.0 },
                       "padding.right": { "Px": 40.0 },
@@ -123,9 +125,7 @@ public static class UiDocumentFiles
                       "border_radius.bottom_left.y": "Auto",
                       "border_radius.bottom_right.x": { "Px": 10.0 },
                       "border_radius.bottom_right.y": "Auto"
-                    },
-                    "Button": {},
-                    "BackgroundColor": { "0": { "Srgba": { "red": 0.949, "green": 0.757, "blue": 0.306, "alpha": 1.0 } } }
+                    }
                   }
                 },
                 {
@@ -134,8 +134,8 @@ public static class UiDocumentFiles
                   "parent": 2,
                   "components": {
                     "Text": "Play",
-                    "TextFont": { "font_size": { "Px": 32.0 } },
-                    "TextColor": { "0": { "Srgba": { "red": 0.106, "green": 0.122, "blue": 0.169, "alpha": 1.0 } } }
+                    "TextColor": { "0": { "Srgba": { "red": 0.106, "green": 0.122, "blue": 0.169, "alpha": 1.0 } } },
+                    "TextFont": { "font_size": { "Px": 32.0 } }
                   }
                 }
               ]
@@ -190,13 +190,13 @@ public static class UiDocumentFiles
                   "name": "Play",
                   "parent": 0,
                   "components": {
+                    "Button": {},
                     "Node": {
                       "padding.left": { "Px": 40.0 },
                       "padding.right": { "Px": 40.0 },
                       "padding.top": { "Px": 14.0 },
                       "padding.bottom": { "Px": 14.0 }
                     },
-                    "Button": {},
                     "UiClasses": "button"
                   }
                 },
@@ -270,7 +270,7 @@ public static class UiDocumentFiles
         }
 
         ui["class"] = name;
-        return document.ToJsonString(Written) + "\n";
+        return Text(document);
     }
 
     /// <summary>
@@ -339,7 +339,7 @@ public static class UiDocumentFiles
         }
 
         components["UiStyleSheets"] = new JsonObject { ["sheets"] = listed };
-        return document.ToJsonString(Written) + "\n";
+        return Text(document);
     }
 
     /// <summary>
@@ -408,7 +408,7 @@ public static class UiDocumentFiles
             components["UiClasses"] = tidy;
         }
 
-        return document.ToJsonString(Written) + "\n";
+        return Text(document);
     }
 
     /// <summary>
@@ -506,7 +506,7 @@ public static class UiDocumentFiles
             changed = true;
         }
 
-        return changed ? document.ToJsonString(Written) + "\n" : null;
+        return changed ? Text(document) : null;
     }
 
     /// <summary>
@@ -558,7 +558,7 @@ public static class UiDocumentFiles
             components.Remove("UiNavigation");
         }
 
-        return document.ToJsonString(Written) + "\n";
+        return Text(document);
     }
 
     /// <summary>The field of the engine's <c>UiNavigation</c> that <paramref name="direction"/> is kept in.</summary>
@@ -588,6 +588,57 @@ public static class UiDocumentFiles
         document["entities"] is JsonArray entities
             ? entities.OfType<JsonObject>().FirstOrDefault(entity => entity["parent"] is null)
             : null;
+
+    /// <summary>
+    /// <paramref name="document"/> written with its keys where a save of the scene puts them, so a
+    /// component added here lands among the others by name rather than last.
+    /// </summary>
+    private static string Text(JsonObject document)
+    {
+        Put(document, InOrder(document, DocumentKeys));
+        if (document["entities"] is JsonArray entities)
+        {
+            foreach (JsonObject entity in entities.OfType<JsonObject>())
+            {
+                Put(entity, InOrder(entity, EntityKeys));
+                if (entity["components"] is JsonObject components)
+                {
+                    // By name, as SceneFile sorts an entity's components.
+                    Put(components, components.OrderBy(component => component.Key, StringComparer.Ordinal));
+                    if (components["UiNavigation"] is JsonObject navigation)
+                    {
+                        Put(navigation, InOrder(navigation, NavigationKeys));
+                    }
+                }
+            }
+        }
+
+        return document.ToJsonString(Written) + "\n";
+    }
+
+    /// <summary>The keys of <paramref name="json"/> in <paramref name="known"/>'s order; the rest after, as they were.</summary>
+    private static IEnumerable<KeyValuePair<string, JsonNode?>> InOrder(JsonObject json, string[] known) =>
+        json.OrderBy(pair => Array.IndexOf(known, pair.Key) is int at and >= 0 ? at : known.Length);
+
+    /// <summary><paramref name="json"/> holding <paramref name="ordered"/>, its own keys, in that order.</summary>
+    private static void Put(JsonObject json, IEnumerable<KeyValuePair<string, JsonNode?>> ordered)
+    {
+        KeyValuePair<string, JsonNode?>[] pairs = [.. ordered];
+        json.Clear();
+        foreach ((string key, JsonNode? value) in pairs)
+        {
+            json[key] = value;
+        }
+    }
+
+    /// <summary>A document's keys as SceneJson writes them.</summary>
+    private static readonly string[] DocumentKeys = ["abyssScene", "ui", "assets", "entities"];
+
+    /// <summary>An entity's keys as SceneJson.WriteEntity writes them.</summary>
+    private static readonly string[] EntityKeys = ["id", "name", "parent", "mesh", "material", "prefab", "visibility", "transform", "components", "removed", "overrides"];
+
+    /// <summary>The fields of the engine's <c>UiNavigation</c> (ui/controls.rs), in its order.</summary>
+    private static readonly string[] NavigationKeys = ["up", "down", "left", "right"];
 
     private static readonly JsonSerializerOptions Written = new()
     {

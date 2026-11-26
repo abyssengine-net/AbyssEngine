@@ -66,8 +66,8 @@
       "name": "Add",
       "parent": 3,
       "components": {
-        "Node": {},
         "Button": {},
+        "Node": {},
         "UiClasses": "button"
       }
     },
@@ -85,8 +85,8 @@
       "name": "Clear",
       "parent": 3,
       "components": {
-        "Node": {},
         "Button": {},
+        "Node": {},
         "UiClasses": "button"
       }
     },

@@ -219,13 +219,22 @@ public sealed class ModelBakingTests : IDisposable
         Assert.True(File.Exists(BakedFile(editor)));
     }
 
-    /// <summary>What a model is baked by is kept in its sidecar beside its parts' names, and an import naming them again keeps it.</summary>
+    /// <summary>
+    /// What a model is baked by is kept in its sidecar beside its parts' names, each once and by name
+    /// whatever order they are ticked in, and an import naming them again keeps it.
+    /// </summary>
     [Fact]
     public void WhatAModelIsBakedByIsKeptInItsSidecar()
     {
         AssetDatabase database = AssetDatabase.Open(Assets);
-        Assert.True(database.SetBakes(Pyramid, [Counting, Counting, "test.other"]));
+        Assert.True(database.SetBakes(Pyramid, ["test.other", Counting, Counting]));
         Assert.Equal([Counting, "test.other"], database.BakesOf(Pyramid));
+        string sidecar = File.ReadAllText(Path.Combine(Assets, Pyramid + ".abyss"));
+        Assert.True(sidecar.IndexOf(Counting, StringComparison.Ordinal) < sidecar.IndexOf("test.other", StringComparison.Ordinal), sidecar);
+        File.WriteAllText(
+            Path.Combine(Assets, Pyramid + ".abyss"),
+            sidecar.Replace(Counting, "test.swapped", StringComparison.Ordinal).Replace("test.other", Counting, StringComparison.Ordinal).Replace("test.swapped", "test.other", StringComparison.Ordinal));
+        Assert.Equal([Counting, "test.other"], AssetDatabase.Open(Assets).BakesOf(Pyramid));
         Assert.True(database.SetModelNames(Pyramid, ["Spin"], [], []));
         Assert.Equal([Counting, "test.other"], AssetDatabase.Open(Assets).BakesOf(Pyramid));
         Assert.Equal(["Spin"], AssetDatabase.Open(Assets).ClipNamesOf(Pyramid));

@@ -19,9 +19,9 @@ public sealed class UiControlsTests : IDisposable
           "assets": [],
           "entities": [
             { "id": 1, "name": "Screen", "components": { "Node": { "width": { "Percent": 100.0 }, "height": { "Percent": 100.0 }, "flex_direction": "Column" } } },
-            { "id": 2, "name": "Resume", "parent": 0, "components": { "Node": { "width": { "Px": 120.0 }, "height": { "Px": 30.0 } }, "Button": {} } },
-            { "id": 3, "name": "Music", "parent": 0, "components": { "Node": { "width": { "Px": 40.0 }, "height": { "Px": 20.0 } }, "Checkbox": {} } },
-            { "id": 4, "name": "Volume", "parent": 0, "components": { "Node": { "width": { "Px": 200.0 }, "height": { "Px": 20.0 } }, "Slider": {}, "SliderValue": { "0": 0.5 }, "SliderStep": { "0": 0.1 } } },
+            { "id": 2, "name": "Resume", "parent": 0, "components": { "Button": {}, "Node": { "width": { "Px": 120.0 }, "height": { "Px": 30.0 } } } },
+            { "id": 3, "name": "Music", "parent": 0, "components": { "Checkbox": {}, "Node": { "width": { "Px": 40.0 }, "height": { "Px": 20.0 } } } },
+            { "id": 4, "name": "Volume", "parent": 0, "components": { "Node": { "width": { "Px": 200.0 }, "height": { "Px": 20.0 } }, "Slider": {}, "SliderStep": { "0": 0.1 }, "SliderValue": { "0": 0.5 } } },
             { "id": 5, "name": "Name", "parent": 0, "components": { "Node": { "width": { "Px": 200.0 }, "height": { "Px": 30.0 } }, "UiTextField": { "value": "Wanderer", "max_characters": 16 } } }
           ]
         }
@@ -202,6 +202,48 @@ public sealed class UiControlsTests : IDisposable
         Assert.Equal(
             System.Text.Json.Nodes.JsonNode.Parse(Settings)!.ToJsonString(),
             System.Text.Json.Nodes.JsonNode.Parse(guessed)!.ToJsonString());
+    }
+
+    /// <summary>
+    /// Each edit the Inspector makes of a document leaves its keys where a save of a scene puts them,
+    /// whatever order the file had them in: an entity's components by name, one added landing among
+    /// them rather than last, and the directions in the order of UiNavigation's fields. A new
+    /// document starts so.
+    /// </summary>
+    [Fact]
+    public void AnEditOfADocumentKeepsItsKeysAsASaveWritesThem()
+    {
+        const string scrambled = """
+            {
+              "entities": [
+                { "components": { "Node": {}, "Button": {} }, "name": "Play", "id": 1 }
+              ],
+              "abyssScene": 1
+            }
+            """;
+        static string[] Keys(System.Text.Json.Nodes.JsonNode? node) => [.. node!.AsObject().Select(pair => pair.Key)];
+
+        string classed = UiDocumentFiles.WithClass(scrambled, "Menu")!;
+        System.Text.Json.Nodes.JsonNode document = System.Text.Json.Nodes.JsonNode.Parse(classed)!;
+        Assert.Equal(["abyssScene", "ui", "entities"], Keys(document));
+        Assert.Equal(["id", "name", "components"], Keys(document["entities"]![0]));
+        Assert.Equal(["Button", "Node"], Keys(document["entities"]![0]!["components"]));
+
+        string edited = UiDocumentFiles.WithSheets(classed, [new UiSheetReference("ui/menu.css", AssetGuid.None)])!;
+        edited = UiDocumentFiles.WithFocusFirst(edited, 0, true)!;
+        edited = UiDocumentFiles.WithDirection(edited, 0, UiDirection.Right, "Quit")!;
+        edited = UiDocumentFiles.WithDirection(edited, 0, UiDirection.Up, "Title")!;
+        edited = UiDocumentFiles.WithClasses(edited, 0, "wide")!;
+        System.Text.Json.Nodes.JsonNode components = System.Text.Json.Nodes.JsonNode.Parse(edited)!["entities"]![0]!["components"]!;
+        Assert.Equal(["Button", "Node", "UiClasses", "UiFocusFirst", "UiNavigation", "UiStyleSheets"], Keys(components));
+        Assert.Equal(["up", "right"], Keys(components["UiNavigation"]));
+
+        foreach (string made in (string[])[UiDocumentFiles.New("ui/menu.ui"), UiDocumentFiles.New("ui/menu.ui", "ui/menu.css")])
+        {
+            Assert.All(
+                System.Text.Json.Nodes.JsonNode.Parse(made)!["entities"]!.AsArray(),
+                entity => Assert.Equal(Keys(entity!["components"]).Order(StringComparer.Ordinal), Keys(entity!["components"])));
+        }
     }
 
     /// <summary>

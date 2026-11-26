@@ -331,7 +331,7 @@ Writes down the bakers a model's meshes are baked by, keeping everything else it
 **Parameters**
 
 - `path`: A path relative to the root.
-- `bakes`: The bakers' names; each once, in the order given.
+- `bakes`: The bakers' names, kept each once in the order of their names: each bakes a file of its own, so the order they are ticked in says nothing.
 
 **Returns** Whether they are written; a complaint is in [`AssetDatabase.Notes`](abyss.core.assetdatabase.md#notes) where they could not be.
 

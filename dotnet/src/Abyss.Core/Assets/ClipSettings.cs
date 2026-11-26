@@ -226,6 +226,14 @@ public sealed record ClipSettings(bool Import, IReadOnlyList<string> Looped)
         return this with { Markers = all };
     }
 
+    /// <summary>
+    /// A clip's curves in the order an editor lists them, as a clip file keeps its own
+    /// (<see cref="AnimationClipDocument.Ordered"/>): by path, then a game's fields before blend shapes'
+    /// weights, then by name — what a model's clip's curves can write.
+    /// </summary>
+    private static IEnumerable<ClipCurve> Listed(IEnumerable<ClipCurve> curves) =>
+        AnimationClipDocument.Ordered(curves, field => BlendShapes.ShapeOf(field) is null ? 0 : 1);
+
     /// <summary>The curves on a clip, by its name; none for a clip with none.</summary>
     public IReadOnlyList<ClipCurve> CurvesOf(string clip) =>
         Curves.TryGetValue(clip, out IReadOnlyList<ClipCurve>? on) ? on : [];
@@ -238,7 +246,7 @@ public sealed record ClipSettings(bool Import, IReadOnlyList<string> Looped)
         ArgumentNullException.ThrowIfNull(clip);
         ArgumentNullException.ThrowIfNull(curves);
         var all = new Dictionary<string, IReadOnlyList<ClipCurve>>(Curves, StringComparer.Ordinal);
-        ClipCurve[] kept = [.. curves.Select(curve => curve with { Keys = [.. curve.Keys.OrderBy(key => key.Time)] })];
+        ClipCurve[] kept = [.. Listed(curves.Select(curve => curve with { Keys = [.. curve.Keys.OrderBy(key => key.Time)] }))];
         if (kept.Length == 0)
         {
             all.Remove(clip);
@@ -672,7 +680,7 @@ public sealed record ClipSettings(bool Import, IReadOnlyList<string> Looped)
 
             if (on.Count > 0)
             {
-                read[clip.Name] = on;
+                read[clip.Name] = [.. Listed(on)];
             }
         }
 

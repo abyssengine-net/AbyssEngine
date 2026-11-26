@@ -9,8 +9,8 @@
       "id": 52101200000001,
       "name": "Card",
       "components": {
-        "Node": {},
         "Button": {},
+        "Node": {},
         "UiClasses": "card",
         "UiStyleSheets": {
           "sheets": [
@@ -54,8 +54,8 @@
       "name": "Discard",
       "parent": 0,
       "components": {
-        "Node": {},
         "Button": {},
+        "Node": {},
         "UiClasses": "discard"
       }
     },

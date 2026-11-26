@@ -642,7 +642,7 @@ public sealed class AssetDatabase
     /// says; nothing is written where they are what it keeps already.
     /// </summary>
     /// <param name="path">A path relative to the root.</param>
-    /// <param name="bakes">The bakers' names; each once, in the order given.</param>
+    /// <param name="bakes">The bakers' names, kept each once in the order of their names: each bakes a file of its own, so the order they are ticked in says nothing.</param>
     /// <returns>Whether they are written; a complaint is in <see cref="Notes"/> where they could not be.</returns>
     public bool SetBakes(string path, IReadOnlyList<string> bakes)
     {
@@ -651,7 +651,7 @@ public sealed class AssetDatabase
 
         string source = Source(path);
         ModelNames was = NamesOf(source);
-        ModelNames names = was with { Bakes = [.. bakes.Where(baker => baker.Length > 0).Distinct(StringComparer.Ordinal)] };
+        ModelNames names = was with { Bakes = [.. bakes.Where(baker => baker.Length > 0).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)] };
         if (was.Same(names))
         {
             return true;
@@ -1668,7 +1668,8 @@ public sealed class AssetDatabase
             ? [.. baked.EnumerateArray()
                 .Where(baker => baker.ValueKind == JsonValueKind.String && baker.GetString() is { Length: > 0 })
                 .Select(baker => baker.GetString()!)
-                .Distinct(StringComparer.Ordinal)]
+                .Distinct(StringComparer.Ordinal)
+                .Order(StringComparer.Ordinal)]
             : [];
 
         var shapes = new List<BlendShapeName>();
