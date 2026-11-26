@@ -499,7 +499,7 @@ public sealed partial class PanelsTests
         window.AddCurve("Footing.Plant");
         window.SeekFrame(1f / 12f);
         Assert.True(window.SetValues([(0, 3f)]));
-        window.AddCurve("Footing.Lift");
+        window.AddCurve("Footing.Step");
         window.PickNone();
         Settle(gui, panels);
 

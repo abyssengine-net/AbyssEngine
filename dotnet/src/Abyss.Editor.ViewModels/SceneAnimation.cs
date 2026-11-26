@@ -59,6 +59,27 @@ public static class SceneAnimation
     /// </summary>
     internal static IReadOnlyList<UiProperty> Grouped { get; } = [.. UiAnimation.All, .. All];
 
+    /// <summary>Each field of <see cref="Grouped"/>, by its place: properties in their order, each's parts in theirs.</summary>
+    private static readonly Dictionary<string, int> Ranks = Grouped
+        .SelectMany(property => property.Fields)
+        .Select((field, at) => (field, at))
+        .GroupBy(each => each.field, StringComparer.Ordinal)
+        .ToDictionary(group => group.Key, group => group.First().at, StringComparer.Ordinal);
+
+    /// <summary>
+    /// Where a clip's curve of <paramref name="field"/> goes among one object's, as Add Property and the
+    /// dopesheet list them (<see cref="AnimationClipDocument.Order(Func{string, int})"/>): a UI element's
+    /// and a scene object's values in their order, Position before Rotation before Scale, each by its
+    /// parts, x before y; then a game's own fields; then blend shapes' weights.
+    /// </summary>
+    public static int Rank(string field)
+    {
+        ArgumentNullException.ThrowIfNull(field);
+        return Ranks.TryGetValue(field, out int at) ? at
+            : BlendShapes.ShapeOf(field) is null ? Ranks.Count
+            : Ranks.Count + 1;
+    }
+
     /// <summary>
     /// Fields grouped as Add Property and the dopesheet show a game's own: a vector's axes — a run of
     /// <c>.X</c>, <c>.Y</c>, and on to <c>.W</c>, after one name, <c>Acme.Game.Stride.Velocity</c> —

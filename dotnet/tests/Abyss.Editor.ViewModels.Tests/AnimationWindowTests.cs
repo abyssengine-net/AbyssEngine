@@ -427,21 +427,27 @@ public sealed class AnimationWindowTests : IDisposable
         Assert.False(window.CopyPicked(), "nothing picked");
 
         // K: the row picked keyed at the playhead at the value there, and no other; with none, every curve.
+        // Lift is listed before Plant, by name, and its curve is put there: the picked curve is Lift.
         window.AddCurve("Footing.Lift");
+        int Of(string field) => window.Document!.Curves.FindIndex(curve => curve.Field == field);
+        Assert.Equal((0, 1), (Of("Footing.Lift"), Of("Footing.Plant")));
+        Assert.Equal(Of("Footing.Lift"), window.Timeline.PickedCurve);
+        plant = window.Rows.Single(row => row.Label == "Footing.Plant");
+        ClipCurve Curve(string field) => window.Document!.Curves[Of(field)];
         window.PickRow(plant);
         window.SeekFrame(2f / 12f);
         Assert.True(window.KeyPicked());
-        Assert.Equal(1.5f, window.Document!.Curves[0].Keys[1].Value, 4);
-        Assert.Equal([new SheetMark(MarkKind.Key, 0, 2f / 12f)], window.Marks);
-        Assert.Single(window.Document!.Curves[1].Keys);
+        Assert.Equal(1.5f, Curve("Footing.Plant").Keys[1].Value, 4);
+        Assert.Equal([new SheetMark(MarkKind.Key, Of("Footing.Plant"), 2f / 12f)], window.Marks);
+        Assert.Single(Curve("Footing.Lift").Keys);
         window.PickNone();
         Assert.Empty(window.Marks);
         window.SeekFrame(1f / 12f);
         Assert.True(window.KeyPicked());
-        Assert.Equal(5, window.Document!.Curves[0].Keys.Count);
-        Assert.Equal(2, window.Document!.Curves[1].Keys.Count);
+        Assert.Equal(5, Curve("Footing.Plant").Keys.Count);
+        Assert.Equal(2, Curve("Footing.Lift").Keys.Count);
         Assert.True(window.KeyRow(plant, 3f / 12f));
-        Assert.Equal(6, window.Document!.Curves[0].Keys.Count);
+        Assert.Equal(6, Curve("Footing.Plant").Keys.Count);
         Assert.False(window.KeyRow(sprite, 1f / 12f), "no curve on it");
 
         // The playhead from key to key, a frame or a key of any row; F shows what is picked.
@@ -478,7 +484,7 @@ public sealed class AnimationWindowTests : IDisposable
         Assert.Contains(window.Rows, row => row.Key == "curve:0");
         Assert.False(window.RemoveRow(sprite));
         Assert.False(window.RemoveRow(window.Rows[0]), "every key is no property");
-        Assert.True(window.RemoveRow(window.Rows.Single(row => row.Key == "curve:0")));
+        Assert.True(window.RemoveRow(window.Rows.Single(row => row.Label == "Footing.Plant")));
         Assert.Equal("Footing.Lift", Assert.Single(window.Document!.Curves).Field);
         Assert.Equal("Undo coins Footing.Plant removed", editor.History.UndoName);
     }
@@ -1105,6 +1111,46 @@ public sealed class AnimationWindowTests : IDisposable
             "light"));
         Assert.Equal([1000f, 1900f, 2000f], Curve("PointLight.intensity").Keys.Select(key => key.Value));
         Assert.Equal((own, 8f), (Held(intensity), Held(range)));
+    }
+
+    /// <summary>
+    /// A clip's curves are kept in the order the dopesheet lists them, in its file too: Position added
+    /// after Scale goes before it. A key pasted onto a curve the clip no longer has makes the curve again
+    /// in its place, and the pasted key is picked on it.
+    /// </summary>
+    [Fact]
+    public void AClipsCurvesAreKeptInTheOrderTheyAreListed()
+    {
+        (EditorViewModel editor, _, _) = Editor();
+        Assert.True(editor.Hierarchy.Create(NewEntity.Empty, null));
+        Show(editor);
+        Show(editor);
+        AnimationWindowViewModel window = editor.AnimationWindow;
+        Assert.True(window.Create());
+        for (int frame = 0; frame < 3; frame++)
+        {
+            Show(editor);
+        }
+
+        UiAnimated self = Assert.Single(window.Animated);
+        window.AddProperty(self, SceneAnimation.All.Single(property => property.Name == "Scale"));
+        window.AddProperty(self, SceneAnimation.All.Single(property => property.Name == "Position"));
+        IEnumerable<string> Fields() => window.Document!.Curves.Select(curve => curve.Field);
+        string[] place = ["Transform.translation.x", "Transform.translation.y", "Transform.translation.z"];
+        string[] size = ["Transform.scale.x", "Transform.scale.y", "Transform.scale.z"];
+        Assert.Equal([.. place, .. size], Fields());
+        string text = File.ReadAllText(Path.Combine(Assets, window.Clip!.Path));
+        Assert.True(text.IndexOf("Transform.translation.x", StringComparison.Ordinal) < text.IndexOf("Transform.scale.x", StringComparison.Ordinal), text);
+
+        // Position's x copied, Position taken off, the key pasted back.
+        window.PickMarks([new SheetMark(MarkKind.Key, 0, 0f)]);
+        Assert.True(window.CopyPicked());
+        Assert.True(window.RemoveRow(window.Rows.Single(row => row.Label == "Position")));
+        Assert.Equal(size, Fields());
+        Assert.True(window.Paste());
+        Assert.Equal([place[0], .. size], Fields());
+        SheetMark picked = Assert.Single(window.Marks);
+        Assert.Equal(place[0], window.Document!.Curves[picked.Curve].Field);
     }
 
     /// <summary>

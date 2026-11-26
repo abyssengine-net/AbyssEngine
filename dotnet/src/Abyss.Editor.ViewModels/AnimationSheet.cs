@@ -589,7 +589,7 @@ public static class AnimationSheet
                     pasted.Add(new SheetMark(MarkKind.Key, curve, time));
                     break;
                 case MarkKind.Orientation when item.Track is { } turns:
-                    int track = document.Orientations.FindIndex(each => each.Path == turns.Path);
+                    int track = document.Orientations.FindIndex(each => each.Path == turns.Path && each.Field == turns.Field);
                     if (track < 0)
                     {
                         document.Orientations.Add(turns with { Keys = [item.Turn with { Time = time }] });

@@ -4,6 +4,22 @@
   "loop": true,
   "curves": [
     {
+      "field": "UiTransform.scale.x",
+      "keys": [
+        { "time": 0, "value": 1, "ease": "smooth" },
+        { "time": 0.36666667, "value": 1.1, "ease": "smooth" },
+        { "time": 0.6666667, "value": 1 }
+      ]
+    },
+    {
+      "field": "UiTransform.scale.y",
+      "keys": [
+        { "time": 0, "value": 1, "ease": "smooth" },
+        { "time": 0.36666667, "value": 1.1, "ease": "smooth" },
+        { "time": 0.6666667, "value": 1 }
+      ]
+    },
+    {
       "field": "BackgroundColor.r",
       "keys": [
         { "time": 0, "value": 0.9285714 },
@@ -32,22 +48,6 @@
       "keys": [
         { "time": 0, "value": 1 },
         { "time": 0.36666667, "value": 1 },
-        { "time": 0.6666667, "value": 1 }
-      ]
-    },
-    {
-      "field": "UiTransform.scale.x",
-      "keys": [
-        { "time": 0, "value": 1, "ease": "smooth" },
-        { "time": 0.36666667, "value": 1.1, "ease": "smooth" },
-        { "time": 0.6666667, "value": 1 }
-      ]
-    },
-    {
-      "field": "UiTransform.scale.y",
-      "keys": [
-        { "time": 0, "value": 1, "ease": "smooth" },
-        { "time": 0.36666667, "value": 1.1, "ease": "smooth" },
         { "time": 0.6666667, "value": 1 }
       ]
     },

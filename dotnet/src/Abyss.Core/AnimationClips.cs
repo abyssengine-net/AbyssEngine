@@ -263,6 +263,62 @@ public sealed class AnimationClipDocument
         }
     }
 
+    /// <summary>
+    /// Puts its frames, events and markers in the order of their times, and its curves and orientations
+    /// in the order an editor lists them: by what each animates, its path — the Animator's own first, an
+    /// object before what is under it — then on one path by <paramref name="rank"/> of a curve's field,
+    /// then by the field's name; a track of orientations of a transform's rotation before a game's turn's.
+    /// So a curve added goes where it is listed, not at the end of the file.
+    /// </summary>
+    /// <param name="rank">Where a curve's field goes among one path's: lower first.</param>
+    /// <returns>Where each curve and each track of orientations is now, by where it was.</returns>
+    public (int[] Curves, int[] Orientations) Order(Func<string, int> rank)
+    {
+        ArgumentNullException.ThrowIfNull(rank);
+        Order();
+        int[] curves = [.. Enumerable.Range(0, Curves.Count)
+            .OrderBy(at => Curves[at].Path, Paths)
+            .ThenBy(at => rank(Curves[at].Field))
+            .ThenBy(at => Curves[at].Field, StringComparer.Ordinal)];
+        int[] tracks = [.. Enumerable.Range(0, Orientations.Count)
+            .OrderBy(at => Orientations[at].Path, Paths)
+            .ThenBy(at => Orientations[at].Field is null ? 0 : 1)
+            .ThenBy(at => Orientations[at].Field ?? string.Empty, StringComparer.Ordinal)];
+        return (Rearranged(Curves, curves), Rearranged(Orientations, tracks));
+    }
+
+    /// <summary>Paths compared a name at a time, so what is under an object comes right after it: <c>Arm</c>, <c>Arm/Hand</c>, <c>Arm 2</c>.</summary>
+    private static readonly Comparer<string> Paths = Comparer<string>.Create((left, right) =>
+    {
+        string[] a = left.Length == 0 ? [] : left.Split('/');
+        string[] b = right.Length == 0 ? [] : right.Split('/');
+        for (int at = 0; at < Math.Min(a.Length, b.Length); at++)
+        {
+            int named = string.CompareOrdinal(a[at], b[at]);
+            if (named != 0)
+            {
+                return named;
+            }
+        }
+
+        return a.Length.CompareTo(b.Length);
+    });
+
+    /// <summary>Puts <paramref name="items"/> in the order <paramref name="order"/> lists their places; gives each one's new place by its old.</summary>
+    private static int[] Rearranged<T>(List<T> items, int[] order)
+    {
+        T[] was = [.. items];
+        int[] moved = new int[order.Length];
+        items.Clear();
+        for (int now = 0; now < order.Length; now++)
+        {
+            items.Add(was[order[now]]);
+            moved[order[now]] = now;
+        }
+
+        return moved;
+    }
+
     /// <summary>Puts its frames, events and markers in the order of their times, keeping the order of those at one time.</summary>
     public void Order()
     {

@@ -192,7 +192,14 @@ public sealed class ClipLanes : IClipLanes
         {
             curves.Add(new ClipCurve(field, false, [new CurveKey(Timeline.Time, 0f)]) { Path = path });
             _edit(Clips.WithCurves(Key(clip), curves));
-            at = curves.Count - 1;
+
+            // Found again where the clip put it: a clip file keeps its curves in the order they are listed.
+            List<ClipCurve> now = [.. Clips.CurvesOf(Key(clip))];
+            at = now.FindIndex(curve => curve.Field == field && curve.Path == path);
+            if (at < 0)
+            {
+                return;
+            }
         }
 
         Timeline.PickCurve(at, 0);

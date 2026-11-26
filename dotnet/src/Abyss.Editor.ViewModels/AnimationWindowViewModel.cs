@@ -2423,7 +2423,9 @@ public sealed class AnimationWindowViewModel : ObservableObject, IClipLanes
         {
             try
             {
-                Document = AnimationClipDocument.Parse(File.ReadAllText(_database().FileOf(clip.Path) ?? System.IO.Path.Combine(_database().Root, clip.Path)));
+                AnimationClipDocument read = AnimationClipDocument.Parse(File.ReadAllText(_database().FileOf(clip.Path) ?? System.IO.Path.Combine(_database().Root, clip.Path)));
+                read.Order(SceneAnimation.Rank);
+                Document = read;
             }
             catch (Exception unread) when (unread is IOException or UnauthorizedAccessException or FormatException or ArgumentException)
             {
@@ -2501,7 +2503,16 @@ public sealed class AnimationWindowViewModel : ObservableObject, IClipLanes
         string before = document.Text();
         AnimationClipDocument copy = document.Copy();
         change(copy);
-        copy.Order();
+
+        // In the order the dopesheet lists them, so a curve added goes there in the file; what is picked
+        // follows its curve or track to where it is now.
+        (int[] curves, int[] tracks) = copy.Order(SceneAnimation.Rank);
+        picked = picked?.Select(mark => mark.Kind switch
+        {
+            MarkKind.Key when mark.Curve >= 0 && mark.Curve < curves.Length => mark with { Curve = curves[mark.Curve] },
+            MarkKind.Orientation when mark.Curve >= 0 && mark.Curve < tracks.Length => mark with { Curve = tracks[mark.Curve] },
+            _ => mark,
+        }).ToList();
         string after = copy.Text();
         if (after == before)
         {

@@ -148,6 +148,47 @@ public sealed class AnimationClipTests : IDisposable
     }
 
     /// <summary>
+    /// A clip's curves are put in the order an editor lists them: by path, the Animator's own first and
+    /// an object's own just before what is under it, then by the rank of their fields, then by name; its
+    /// orientations by path, a transform's before a game's turn's. Each one's new place is given by its old.
+    /// </summary>
+    [Fact]
+    public void CurvesAreOrderedByPathRankAndName()
+    {
+        var document = new AnimationClipDocument();
+        ClipCurve Curve(string path, string field) => new(field, false, [new CurveKey(0f, 0f)]) { Path = path };
+        document.Curves.AddRange(
+        [
+            Curve("Arm 2", "Transform.translation.x"),
+            Curve("Arm/Hand", "Transform.scale.x"),
+            Curve(string.Empty, "Acme.Game.Footing.Plant"),
+            Curve("Arm", "Transform.scale.x"),
+            Curve("Arm", "Transform.translation.y"),
+            Curve("Arm", "Transform.translation.x"),
+        ]);
+        document.Orientations.Add(new ClipOrientation(false, [new OrientationKey(0f, Quaternion.Identity)]) { Path = "Arm", Field = "Acme.Game.Gait.Aim" });
+        document.Orientations.Add(new ClipOrientation(false, [new OrientationKey(0f, Quaternion.Identity)]) { Path = "Arm" });
+
+        // Places before scales, as a dopesheet lists them.
+        int Rank(string field) => field.Contains(".translation.", StringComparison.Ordinal) ? 0 : field.Contains(".scale.", StringComparison.Ordinal) ? 1 : 2;
+        (int[] curves, int[] tracks) = document.Order(Rank);
+
+        Assert.Equal(
+            [
+                (string.Empty, "Acme.Game.Footing.Plant"),
+                ("Arm", "Transform.translation.x"),
+                ("Arm", "Transform.translation.y"),
+                ("Arm", "Transform.scale.x"),
+                ("Arm/Hand", "Transform.scale.x"),
+                ("Arm 2", "Transform.translation.x"),
+            ],
+            document.Curves.Select(curve => (curve.Path, curve.Field)));
+        Assert.Equal([5, 4, 0, 3, 2, 1], curves);
+        Assert.Equal([null, "Acme.Game.Gait.Aim"], document.Orientations.Select(track => track.Field));
+        Assert.Equal([1, 0], tracks);
+    }
+
+    /// <summary>
     /// A track of orientations is sampled as the engine samples it: a held key exactly until the
     /// next, the short way at an even pace, its first key's before it and its last's after; smooth,
     /// through its keys, and between them the rotation the engine's own test pins

@@ -372,4 +372,27 @@ public sealed class AnimationSheetTests
         Assert.Empty(animated);
         Assert.Same(text, shown);
     }
+
+    /// <summary>
+    /// An orientation key copied from a game's turn is pasted onto that turn's track, never onto a
+    /// transform's rotation at the same path; onto a clip with no track of the turn, it makes one of it.
+    /// </summary>
+    [Fact]
+    public void AGamesTurnIsPastedOntoItsOwnTrack()
+    {
+        var quarter = System.Numerics.Quaternion.CreateFromAxisAngle(System.Numerics.Vector3.UnitY, MathF.PI / 2f);
+        var clip = new AnimationClipDocument { Samples = 12f };
+        clip.Orientations.Add(new ClipOrientation(false, [new OrientationKey(0f, System.Numerics.Quaternion.Identity)]));
+        clip.Orientations.Add(new ClipOrientation(false, [new OrientationKey(0f, quarter)]) { Field = "Acme.Game.Gait.Aim" });
+
+        SheetClipboard copied = AnimationSheet.Copy(clip, [new SheetMark(MarkKind.Orientation, 1, 0f)]);
+        AnimationSheet.Paste(clip, copied, 1f);
+        Assert.Equal([1, 2], clip.Orientations.Select(track => track.Keys.Count));
+        Assert.Equal(quarter, clip.Orientations[1].Keys[1].Rotation);
+
+        var other = new AnimationClipDocument { Samples = 12f };
+        other.Orientations.Add(new ClipOrientation(false, [new OrientationKey(0f, System.Numerics.Quaternion.Identity)]));
+        AnimationSheet.Paste(other, copied, 0f);
+        Assert.Equal([null, "Acme.Game.Gait.Aim"], other.Orientations.Select(track => track.Field));
+    }
 }
