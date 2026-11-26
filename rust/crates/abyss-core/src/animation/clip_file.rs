@@ -67,7 +67,8 @@
 //! samples, the clip laid out as a model's clip is ([`crate::model::animation`]'s *Layout*), then
 //! how many frames, and each one's time, its image's path where it is now, and its slice — a `u32`
 //! saying whether it names one, then the slice's identity, a `u64` — then how many tracks of
-//! orientations, and each one's path as a curve's is laid out, whether it is smooth (`u32`), how
+//! orientations, and each one's path as a curve's is laid out, its field as a string, empty for a
+//! transform's rotation, whether it is smooth (`u32`), how
 //! many keys, and each key's time and quaternion, five `f32`s, and how it goes on (`u32`, as a
 //! curve's key) — every number little-endian.
 
@@ -351,6 +352,7 @@ pub fn pack(file: &ClipFile, index: &AssetIndex) -> Vec<u8> {
     clips::put_u32(&mut out, placed.orientations.len() as u32);
     for track in &placed.orientations {
         clips::put_path(&mut out, &track.path);
+        clips::put_text(&mut out, track.field.as_deref().unwrap_or_default());
         clips::put_u32(&mut out, u32::from(track.smooth));
         clips::put_u32(&mut out, track.keys.len() as u32);
         for key in &track.keys {
@@ -398,6 +400,8 @@ pub fn read_packed(path: &str, bytes: &[u8]) -> AbyssResult<ClipFile> {
     let mut orientations = Vec::new();
     for _ in 0..reading.count()? {
         let path = reading.path()?;
+        let field = reading.text()?;
+        let field = (!field.is_empty()).then_some(field);
         let smooth = reading.u32()? != 0;
         let mut keys = Vec::new();
         for _ in 0..reading.count()? {
@@ -411,7 +415,7 @@ pub fn read_packed(path: &str, bytes: &[u8]) -> AbyssResult<ClipFile> {
                 .ok_or_else(|| reading.broken(&format!("a key goes on as ease {ease}")))?;
             keys.push(OrientationKey { time, rotation, ease });
         }
-        orientations.push(ClipOrientation { path, smooth, keys });
+        orientations.push(ClipOrientation { path, field, smooth, keys });
     }
     if !reading.done() {
         return Err(reading.broken("it goes on past its last orientation"));

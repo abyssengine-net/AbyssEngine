@@ -5115,7 +5115,15 @@ Says what a new value of a component declared from C\# starts as: `start`, from 
 public IReadOnlyList<string> CurveFields()
 ```
 
-The fields a clip's curve can write, each `Component.Field`: every number and flag of a component declared from C\# with a field table — the newest registration of each name, an animation event's struct and a project's settings left out — in the order of their names. A turn's four numbers are not among them ([`FieldHint.Turn`](abyss.core.fieldhint.md#turn)): a number of a quaternion keyed alone is no turn.
+The fields a clip's curve can write, each `Component.Field`: every number and flag of a component declared from C\# with a field table — the newest registration of each name, an animation event's struct and a project's settings left out — in the order of their names. A turn ([`FieldHint.Turn`](abyss.core.fieldhint.md#turn)) is its X, Y and Z, its angles in degrees, and never its W: a number of a quaternion keyed alone is no turn. See [`World.CurveTurns`](abyss.core.world.md#curveturns).
+
+### CurveTurns
+
+```csharp
+public IReadOnlyList<string> CurveTurns()
+```
+
+The game's turns a clip's curves key, each `Component.Field` ([`FieldHint.Turn`](abyss.core.fieldhint.md#turn)): every Quaternion field of a component [`World.CurveFields`](abyss.core.world.md#curvefields) lists, keyed by its X, Y and Z there, its angles in degrees, or by orientations naming it; in the order of their names.
 
 ### HintsOf
 

@@ -63,7 +63,7 @@ Click **Add Property** to animate a value of the Animator's entity or an entity 
 
 - its **Position**, **Rotation** and **Scale**
 - a sprite's **Color**, and a light's color, intensity and range
-- a number, flag or vector of your C# components on the Animator's entity, a vector's axes as one
+- a number, flag or vector of your C# components on the Animator's entity, a vector's axes as one, and a `Quaternion` as a rotation
 - a blend shape of a mesh under it (see [Keying blend shapes](../graphics/blend-shapes.md#keying-blend-shapes))
 
 The value is keyed at the playhead as it is now. Change it in its row at other moments to add keys.
@@ -72,7 +72,7 @@ While the window is open, the Inspector shows the values the clip animates as th
 
 Rotation is keyed as angles in degrees, as the Inspector shows them, so keys of 0 and 720 spin twice. A sprite turns about Z alone. The engine plays rotations as quaternions, so a fade from one clip to another turns the shortest way.
 
-To key a 3D rotation as quaternions instead, right-click its row and choose **Quaternion**. Each key then turns to the next the shortest way, which keeps a free turn from wobbling. The rows under it show the angles at the playhead, and typing one keys the rotation there. The keys are converted: a key is made wherever any angle had one, and a turn of more than half a circle between two keys becomes the short way round. **Euler Angles** converts them back.
+A `Quaternion` of your components is keyed as a rotation is: as its angles in degrees, X, Y and Z, or as quaternions. To key a 3D rotation as quaternions instead, right-click its row and choose **Quaternion**. Each key then turns to the next the shortest way, which keeps a free turn from wobbling. The rows under it show the angles at the playhead, and typing one keys the rotation there. The keys are converted: a key is made wherever any angle had one, and a turn of more than half a circle between two keys becomes the short way round. **Euler Angles** converts them back.
 
 When no clip writes a value any more, it goes back to the scene's value, or to what your code set since. A field of your C# components keeps the last value a clip wrote.
 

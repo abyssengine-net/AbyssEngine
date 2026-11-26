@@ -79,6 +79,9 @@ public sealed record SheetRow(SheetRowKind Kind, string Key, string Label, int D
     /// <summary>The angle of a track of orientations a part row shows, about X, Y or Z: 0, 1 or 2; -1 for any other row.</summary>
     public int Axis { get; init; } = -1;
 
+    /// <summary>The turn in 3D the row keys, a transform's rotation or a game's, where it is one; null for any other row.</summary>
+    public ClipTurn? Turn { get; init; }
+
     /// <summary>Whether it is one curve's, whose value can be keyed in its field.</summary>
     public bool IsCurve => Curves.Count == 1 && Kind is SheetRowKind.Property or SheetRowKind.Part;
 
@@ -92,7 +95,8 @@ public sealed record SheetRow(SheetRowKind Kind, string Key, string Label, int D
     public bool Equals(SheetRow? other) =>
         other is not null && Kind == other.Kind && Key == other.Key && Label == other.Label && Depth == other.Depth
         && Curves.SequenceEqual(other.Curves) && Orientations.SequenceEqual(other.Orientations) && Axis == other.Axis
-        && Path == other.Path && Property == other.Property && Foldable == other.Foldable && Folded == other.Folded;
+        && Path == other.Path && Property == other.Property && Foldable == other.Foldable && Folded == other.Folded
+        && Equals(Turn, other.Turn);
 
     /// <inheritdoc/>
     public override int GetHashCode() => HashCode.Combine(Kind, Key, Folded);
@@ -161,13 +165,15 @@ public static class AnimationSheet
     /// <paramref name="sprite"/>; events and sync markers; then each element its curves write on, in
     /// the order the clip first names it — the Animator itself as <paramref name="animator"/> — each
     /// property of it a UI element's or a scene object's is a row and its parts under it, a turn keyed
-    /// as orientations a Rotation row of its angles, and any other field a row of its own.
+    /// as orientations a Rotation row of its angles, a game's turn as one too, under its own name, and
+    /// any other field a row of its own.
     /// </summary>
     /// <param name="document">The clip.</param>
     /// <param name="animator">What the Animator's own entity is called.</param>
     /// <param name="sprite">Whether the sprite's frames have a row: the clip has frames, or the entity a sprite.</param>
     /// <param name="flipped">Rows folded otherwise than at first: an element is open and a property of parts folded until flipped.</param>
-    public static IReadOnlyList<SheetRow> Rows(AnimationClipDocument document, string animator, bool sprite, IReadOnlySet<string> flipped)
+    /// <param name="turns">The game's turns, <c>Component.Field</c> (<see cref="ClipTurn"/>); none where not said.</param>
+    public static IReadOnlyList<SheetRow> Rows(AnimationClipDocument document, string animator, bool sprite, IReadOnlySet<string> flipped, IReadOnlyList<string>? turns = null)
     {
         ArgumentNullException.ThrowIfNull(document);
         ArgumentNullException.ThrowIfNull(animator);
@@ -187,32 +193,39 @@ public static class AnimationSheet
         foreach (string path in paths.Distinct(StringComparer.Ordinal))
         {
             List<int> on = [.. every.Where(at => document.Curves[at].Path == path)];
-            List<int> turns = [.. tracks.Where(at => document.Orientations[at].Path == path)];
+            List<int> tracked = [.. tracks.Where(at => document.Orientations[at].Path == path)];
             string element = $"el:{path}";
             bool folded = flipped.Contains(element);
             string label = path.Length == 0 ? animator : path[(path.LastIndexOf('/') + 1)..];
-            rows.Add(new SheetRow(SheetRowKind.Element, element, label, 0, on) { Path = path, Orientations = turns, Foldable = true, Folded = folded });
+            rows.Add(new SheetRow(SheetRowKind.Element, element, label, 0, on) { Path = path, Orientations = tracked, Foldable = true, Folded = folded });
             if (folded)
             {
                 continue;
             }
 
+            // A turn's tracks of orientations, each a row its angles fold under.
+            void Oriented(ClipTurn turn, UiProperty property)
+            {
+                foreach (int track in tracked.Where(at => turn.Keys(document.Orientations[at])))
+                {
+                    string key = $"orient:{track}";
+                    bool shown = flipped.Contains(key);
+                    rows.Add(new SheetRow(SheetRowKind.Property, key, property.Name, 1, []) { Path = path, Property = property, Orientations = [track], Foldable = true, Folded = !shown, Turn = turn });
+                    if (shown)
+                    {
+                        rows.AddRange(Enumerable.Range(0, 3).Select(axis =>
+                            new SheetRow(SheetRowKind.Part, $"orient:{track}:{axis}", Last(property.Fields[axis]), 2, []) { Path = path, Property = property, Orientations = [track], Axis = axis, Turn = turn }));
+                    }
+                }
+            }
+
             HashSet<int> placed = [];
             foreach (UiProperty property in SceneAnimation.Grouped)
             {
-                if (property == SceneAnimation.Rotation)
+                ClipTurn? turned = property == SceneAnimation.Rotation ? ClipTurn.Rotation : null;
+                if (turned is not null)
                 {
-                    foreach (int track in turns)
-                    {
-                        string turn = $"orient:{track}";
-                        bool shown = flipped.Contains(turn);
-                        rows.Add(new SheetRow(SheetRowKind.Property, turn, property.Name, 1, []) { Path = path, Property = property, Orientations = [track], Foldable = true, Folded = !shown });
-                        if (shown)
-                        {
-                            rows.AddRange(Enumerable.Range(0, 3).Select(axis =>
-                                new SheetRow(SheetRowKind.Part, $"orient:{track}:{axis}", Last(property.Fields[axis]), 2, []) { Path = path, Property = property, Orientations = [track], Axis = axis }));
-                        }
-                    }
+                    Oriented(turned, property);
                 }
 
                 List<int> parts = [.. property.Fields
@@ -226,16 +239,39 @@ public static class AnimationSheet
                 placed.UnionWith(parts);
                 if (parts.Count == 1)
                 {
-                    rows.Add(new SheetRow(SheetRowKind.Property, $"curve:{parts[0]}", PartLabel(property, document.Curves[parts[0]].Field), 1, parts) { Path = path, Property = property });
+                    rows.Add(new SheetRow(SheetRowKind.Property, $"curve:{parts[0]}", PartLabel(property, document.Curves[parts[0]].Field), 1, parts) { Path = path, Property = property, Turn = turned });
                     continue;
                 }
 
                 string key = $"prop:{path}:{property.Name}";
                 bool open = flipped.Contains(key);
-                rows.Add(new SheetRow(SheetRowKind.Property, key, property.Name, 1, parts) { Path = path, Property = property, Foldable = true, Folded = !open });
+                rows.Add(new SheetRow(SheetRowKind.Property, key, property.Name, 1, parts) { Path = path, Property = property, Foldable = true, Folded = !open, Turn = turned });
                 if (open)
                 {
-                    rows.AddRange(parts.Select(at => new SheetRow(SheetRowKind.Part, $"curve:{at}", Last(document.Curves[at].Field), 2, [at]) { Path = path, Property = property }));
+                    rows.AddRange(parts.Select(at => new SheetRow(SheetRowKind.Part, $"curve:{at}", Last(document.Curves[at].Field), 2, [at]) { Path = path, Property = property, Turn = turned }));
+                }
+            }
+
+            // A game's turn as a transform's rotation is: its orientations, or its angles under its name.
+            foreach (ClipTurn game in (turns ?? []).Select(ClipTurn.Of))
+            {
+                var property = new UiProperty(game.Name, string.Empty, game.Angles);
+                Oriented(game, property);
+                List<int> angles = [.. game.Angles
+                    .Select(field => on.FirstOrDefault(at => document.Curves[at].Field == field && !placed.Contains(at), -1))
+                    .Where(at => at >= 0)];
+                if (angles.Count == 0)
+                {
+                    continue;
+                }
+
+                placed.UnionWith(angles);
+                string key = $"prop:{path}:{game.Field}";
+                bool open = flipped.Contains(key);
+                rows.Add(new SheetRow(SheetRowKind.Property, key, game.Name, 1, angles) { Path = path, Property = property, Foldable = true, Folded = !open, Turn = game });
+                if (open)
+                {
+                    rows.AddRange(angles.Select(at => new SheetRow(SheetRowKind.Part, $"curve:{at}", Last(document.Curves[at].Field), 2, [at]) { Path = path, Property = property, Turn = game }));
                 }
             }
 

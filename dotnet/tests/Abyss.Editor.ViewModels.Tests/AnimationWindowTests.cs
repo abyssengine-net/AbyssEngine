@@ -1135,11 +1135,15 @@ public sealed class AnimationWindowTests : IDisposable
     }
 
     /// <summary>
-    /// A game's vector is one property in Add Property, its axes keyed together and grouped in the
-    /// dopesheet under its name, as a place's are; a turn's four numbers are not offered one by one.
+    /// A game's vector is one property in Add Property, its axes keyed together from what the object
+    /// holds and grouped under its name in the dopesheet, as a place's are. A game's turn, its
+    /// Quaternion, is keyed as a transform's rotation is: by its angles, X, Y and Z, never its W, from
+    /// the angles it holds; its row keys it as quaternions or as angles; and while the clip is drawn the
+    /// Inspector shows the clip's turn at the playhead as the curves key it, tinted, and an angle typed
+    /// there keys it, the object's own turn untouched.
     /// </summary>
     [Fact]
-    public void AGamesVectorIsOnePropertyAndATurnsNumbersAreNotOffered()
+    public void AGamesVectorAndTurnAreKeyedAsAPlaceAndARotationAre()
     {
         (EditorViewModel editor, World world, _, ulong sprite) = Animated();
         ComponentType<Gait> gait = world.RegisterComponent<Gait>(
@@ -1156,7 +1160,14 @@ public sealed class AnimationWindowTests : IDisposable
             [new FieldHint("Aim") { Turn = true }],
             "Acme.Game.Gait");
         Assert.True(world.AddComponent(sprite, gait.Id));
-        Assert.DoesNotContain(world.CurveFields(), field => field.StartsWith("Acme.Game.Gait.Aim", StringComparison.Ordinal));
+
+        // Drifting up two, and aimed 30 about X.
+        var tilted = Quaternion.CreateFromAxisAngle(Vector3.UnitX, MathF.PI / 6f);
+        var held = new Gait { Drift = new Vector3(0f, 2f, 0f), Aim = tilted };
+        world.WriteComponent(sprite, gait.Id, 0, System.Runtime.InteropServices.MemoryMarshal.AsBytes(System.Runtime.InteropServices.MemoryMarshal.CreateReadOnlySpan(ref held, 1)));
+        Assert.Contains("Acme.Game.Gait.Aim.X", world.CurveFields());
+        Assert.DoesNotContain("Acme.Game.Gait.Aim.W", world.CurveFields());
+        Assert.Equal(["Acme.Game.Gait.Aim"], world.CurveTurns());
         Show(editor);
         Show(editor);
 
@@ -1164,22 +1175,75 @@ public sealed class AnimationWindowTests : IDisposable
         IReadOnlyList<PropertyChoice> choices = window.PropertyChoices();
         PropertyChoice drift = Assert.Single(choices, choice => choice.Component == "Acme.Game.Gait" && choice.Name == "Drift");
         Assert.Equal(["Acme.Game.Gait.Drift.X", "Acme.Game.Gait.Drift.Y", "Acme.Game.Gait.Drift.Z"], drift.Property!.Fields);
+        PropertyChoice aim = Assert.Single(choices, choice => choice.Component == "Acme.Game.Gait" && choice.Name == "Aim");
+        Assert.Equal(["Acme.Game.Gait.Aim.X", "Acme.Game.Gait.Aim.Y", "Acme.Game.Gait.Aim.Z"], aim.Property!.Fields);
         Assert.Contains(choices, choice => choice.Component == "Acme.Game.Gait" && choice.Name == "Speed" && choice.Field == "Acme.Game.Gait.Speed");
-        Assert.DoesNotContain(choices, choice => choice.Component == "Acme.Game.Gait" && choice.Name.StartsWith("Aim", StringComparison.Ordinal));
-        Assert.DoesNotContain(choices, choice => choice.Name.StartsWith("Drift.", StringComparison.Ordinal));
+        Assert.DoesNotContain(choices, choice => choice.Name.StartsWith("Drift.", StringComparison.Ordinal) || choice.Name.StartsWith("Aim.", StringComparison.Ordinal));
 
         window.Add(drift);
-        Assert.Equal(3, window.Document!.Curves.Count(curve => curve.Field.StartsWith("Acme.Game.Gait.Drift.", StringComparison.Ordinal)));
-        SheetRow row = Assert.Single(window.Rows, row => row.Label == "Drift");
-        Assert.True(row.Foldable);
-        Assert.Equal(3, row.Curves.Count);
+        window.Add(aim);
+        float First(string field) => window.Document!.Curves.Single(curve => curve.Field == field).Keys[0].Value;
+        Assert.Equal(2f, First("Acme.Game.Gait.Drift.Y"));
+        Assert.Equal(30f, First("Acme.Game.Gait.Aim.X"), 3);
+        SheetRow drifting = Assert.Single(window.Rows, row => row.Label == "Drift");
+        Assert.True(drifting.Foldable);
+        Assert.Equal(3, drifting.Curves.Count);
+        Assert.Null(drifting.Turn);
 
-        // Drawn at the playhead: the Inspector's Drift row tinted as the clip's, marked by its own name.
+        // The turn's row keys it as quaternions, a track naming its field, and back.
+        SheetRow aiming = Assert.Single(window.Rows, row => row.Label == "Aim");
+        Assert.Equal(ClipTurn.Of("Acme.Game.Gait.Aim"), aiming.Turn);
+        Assert.Equal(RotationKeying.EulerAngles, window.RotationOf(aiming));
+        window.KeyRotationAs(aiming, RotationKeying.Quaternion);
+        ClipOrientation track = Assert.Single(window.Document!.Orientations);
+        Assert.Equal("Acme.Game.Gait.Aim", track.Field);
+        Assert.DoesNotContain(window.Document.Curves, curve => curve.Field.StartsWith("Acme.Game.Gait.Aim", StringComparison.Ordinal));
+        Assert.Equal(RotationKeying.Quaternion, window.RotationOf(Assert.Single(window.Rows, row => row.Key == "orient:0")));
+        Assert.Equal("Undo coins aim as quaternion", editor.History.UndoName);
+        editor.History.Undo.Execute(null);
+        Assert.Empty(window.Document!.Orientations);
+
+        // Keyed about Y too: 0 at the start, 90 at half a second.
+        string file = Path.Combine(Assets, window.Clip!.Path);
+        AnimationClipDocument written = AnimationClipDocument.Parse(File.ReadAllText(file));
+        int about = written.Curves.FindIndex(curve => curve.Field == "Acme.Game.Gait.Aim.Y");
+        written.Curves[about] = written.Curves[about] with { Keys = [new CurveKey(0f, 0f), new CurveKey(0.5f, 90f)] };
+        File.WriteAllText(file, written.Text());
+        editor.AnimationClipSaved(window.Clip.Path);
+        window.SeekFrame(0.25f);
         window.Tick(0f, shown: true);
         Show(editor);
         Show(editor);
-        Assert.Contains("Acme.Game.Gait/Drift", editor.Inspector.Animated);
-        Assert.True(Assert.Single(editor.Inspector.Components, component => component.Name == "Acme.Game.Gait").Fields.Single(field => field.Name == "Drift").Animated);
+
+        FieldViewModel Turn() => Assert.Single(editor.Inspector.Components, component => component.Name == "Acme.Game.Gait").Fields.Single(field => field.Name == "Aim");
+        Assert.True(Turn().Animated);
+        AnglesRow angles = Turn().Angles!;
+        Assert.Equal((30d, 45d, 0d), (Math.Round(angles[0], 2), Math.Round(angles[1], 2), Math.Round(angles[2], 2)));
+
+        // Typed: keyed between the keys at the angle typed, the object's own turn untouched.
+        angles.Set(1, 300);
+        ClipCurve Y() => window.Document!.Curves.Single(curve => curve.Field == "Acme.Game.Gait.Aim.Y");
+        Assert.Equal([0f, 0.25f, 0.5f], Y().Keys.Select(key => key.Time));
+        Assert.Equal(300f, Y().Keys[1].Value, 3);
+        Quaternion own = Read<Gait>(world, sprite, gait.Id).Aim;
+        Assert.True(EulerAngles.Same((own.X, own.Y, own.Z, own.W), (tilted.X, tilted.Y, tilted.Z, tilted.W)), $"{own}");
+        Show(editor);
+        Show(editor);
+        Assert.Equal(300d, Math.Round(Turn().Angles![1], 2));
+
+        // Shown as the clip keys it, not as its turn reads back, once the angle typed is let go of.
+        window.SeekFrame(0.5f);
+        window.Tick(0f, shown: true);
+        for (int capture = 0; capture <= FieldValueViewModel.Patience; capture++)
+        {
+            Show(editor);
+        }
+
+        window.SeekFrame(0.25f);
+        window.Tick(0f, shown: true);
+        Show(editor);
+        Show(editor);
+        Assert.Equal(300d, Math.Round(Turn().Angles![1], 2));
     }
 
     private static GlobalTransform Drawn(World world, ulong entity) => Read<GlobalTransform>(world, entity, world.GlobalTransform().Id);

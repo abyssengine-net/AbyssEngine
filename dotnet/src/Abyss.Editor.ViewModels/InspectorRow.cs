@@ -524,7 +524,7 @@ public sealed class AnglesRow : InspectorRow, ICopyable
         }
 
         // The angles the Animation window's clip keys, while it turns the entity to them.
-        if (_inspector.ClipAngles.TryGetValue(_component.Id, out double[]? keyed) && EulerAngles.Same(world, EulerAngles.ToQuaternion(keyed)))
+        if (_inspector.ClipAngles.TryGetValue((_component.Id, _field.Name), out double[]? keyed) && EulerAngles.Same(world, EulerAngles.ToQuaternion(keyed)))
         {
             Show(keyed);
             return;

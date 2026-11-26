@@ -77,6 +77,30 @@ pub unsafe extern "C" fn abyss_component_register_described(
     })
 }
 
+/// Says which fields of the declared component `component` are turns: `turns`, each the name its
+/// four numbers are under, `Aim` for `Aim.X` to `Aim.W`, one to a line; empty for none. See
+/// `abyss_core::world::AbyssWorld::set_component_turns`.
+///
+/// # Safety
+///
+/// `turns` must be a null-terminated UTF-8 string. See also [`abyss_world_create`].
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn abyss_component_set_turns(
+    world: *mut AbyssWorldHandle,
+    component: u32,
+    turns: *const c_char,
+) -> i32 {
+    guard(|| {
+        // SAFETY: forwarded to the caller's obligations.
+        let handle = unsafe { world_mut(world) }?;
+        // SAFETY: forwarded to the caller's obligation on `turns`.
+        let turns = unsafe { text_arg(turns, "turns") }?;
+        let named: Vec<String> =
+            turns.lines().filter(|line| !line.is_empty()).map(str::to_owned).collect();
+        handle.world.set_component_turns(component, &named)
+    })
+}
+
 /// Reads a field table off the wire, each name copied.
 ///
 /// # Safety

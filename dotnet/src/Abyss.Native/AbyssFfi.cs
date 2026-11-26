@@ -946,7 +946,7 @@ public static unsafe partial class AbyssFfi
     /// ABI version this binding was written against. Checked once at world creation so that a
     /// mismatched native library is a clear startup error rather than memory corruption.
     /// </summary>
-    public const uint ExpectedAbiVersion = 203;
+    public const uint ExpectedAbiVersion = 204;
 
     /// <summary>Returns the native library's ABI version.</summary>
     [LibraryImport(Library)]
@@ -4002,6 +4002,11 @@ public static unsafe partial class AbyssFfi
         NativeFieldDescriptor* fields,
         uint fieldCount,
         uint* outComponentId);
+
+    /// <summary>Says which fields of a declared component are turns, each the name its four numbers are under, one to a line.</summary>
+    [LibraryImport(Library, StringMarshalling = StringMarshalling.Utf8)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int abyss_component_set_turns(nint world, uint component, string turns);
 
     /// <summary>Registers a list component: each entity's a list of items of this size and these fields.</summary>
     [LibraryImport(Library, StringMarshalling = StringMarshalling.Utf8)]

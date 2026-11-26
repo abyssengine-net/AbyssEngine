@@ -19,6 +19,14 @@
 //! quaternion: the clips an animator plays are mixed as rotations, each by how much of what is
 //! drawn it is ([`blend`]), so a fade from one turn to another takes the shortest way, however
 //! either was keyed. A key held — `constant` — is its rotation exactly until the next key.
+//!
+//! # A game's turn
+//!
+//! A C# component's `Quaternion` field is a turn as a transform's rotation is, where the game says
+//! it is one ([`super::CurveTargets`]): its angles are curves of its own `X`, `Y` and `Z`, in
+//! degrees, `Acme.Game.Gait.Aim.Y`, and never its four numbers one by one; its orientations are a
+//! track that says its field, `"field": "Acme.Game.Gait.Aim"`. An axis no curve keys is the turn's
+//! as the clip found it, and the turn is left as the clip leaves it, as a game's field is.
 
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -111,6 +119,8 @@ pub fn blend(rotations: &[(Quat, f32)]) -> Option<Quat> {
 pub struct ClipOrientation {
     /// What it turns: the names from the animator down to it; none for the animator itself.
     pub path: Vec<String>,
+    /// The turn it keys there: a game's, `Acme.Game.Gait.Aim`; none for a transform's rotation.
+    pub field: Option<String>,
     /// Whether it is smooth between its keys rather than the shortest way at an even pace, where a
     /// key says nothing itself.
     pub smooth: bool,
@@ -130,14 +140,19 @@ pub struct OrientationKey {
 }
 
 impl ClipOrientation {
-    /// `{"path": "Lid", "smooth": bool, "keys": [{"time": seconds, "rotation": [x, y, z, w], "ease":
-    /// name}]}`: at least one key, each a time of zero or more and a quaternion that is not nothing,
-    /// made of unit length, and how it goes on where it says, a [`KeyEase`]'s name; the path as a
-    /// curve's is said. Anything else none. The keys are put in the order of their times.
+    /// `{"path": "Lid", "field": "Acme.Game.Gait.Aim", "smooth": bool, "keys": [{"time": seconds,
+    /// "rotation": [x, y, z, w], "ease": name}]}`: at least one key, each a time of zero or more and a
+    /// quaternion that is not nothing, made of unit length, and how it goes on where it says, a
+    /// [`KeyEase`]'s name; the path as a curve's is said, and the field, a game's turn, where it says
+    /// one. Anything else none. The keys are put in the order of their times.
     pub(crate) fn parse(value: &serde_json::Value) -> Option<Self> {
         let smooth = match value.get("smooth") {
             None => false,
             Some(said) => said.as_bool()?,
+        };
+        let field = match value.get("field") {
+            None => None,
+            Some(said) => Some(said.as_str().filter(|named| !named.is_empty())?.to_owned()),
         };
         let path = crate::model::animation::parse_path(value.get("path"))?;
         let mut keys = value
@@ -167,7 +182,13 @@ impl ClipOrientation {
             })
             .collect::<Option<Vec<_>>>()?;
         keys.sort_by(|a, b| a.time.total_cmp(&b.time));
-        (!keys.is_empty()).then_some(Self { path, smooth, keys })
+        (!keys.is_empty()).then_some(Self { path, field, smooth, keys })
+    }
+
+    /// The turn it keys: its field, or a transform's rotation where it says none.
+    #[must_use]
+    pub fn turned(&self) -> &str {
+        self.field.as_deref().unwrap_or(ROTATION)
     }
 
     /// How it goes on from a key: as the key says, or, where it says nothing, as the track does.

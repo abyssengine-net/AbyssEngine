@@ -99,6 +99,7 @@
 //! frame beyond that, as Bevy would have moved them, before anything is drawn from them.
 
 use core::time::Duration;
+use std::borrow::Cow;
 use std::collections::VecDeque;
 use std::sync::Arc;
 
@@ -455,10 +456,67 @@ pub struct ClipCurves(
 /// **A game's component is named in full**, `Abyss.Orbit.Wobble`, so a path to its field has dots in
 /// its component's name as well as after it: a path is read as the longest name before a dot that
 /// names a component ([`split`](Self::split)).
+///
+/// **And which of its fields are turns** ([`rotation`]), by the component's name: a quaternion's four
+/// numbers are kept as any struct's are, `Aim.X` to `Aim.W`, and only the game knows they are one.
 #[derive(Resource, Debug, Default)]
-pub struct CurveTargets(pub(crate) HashMap<String, CurveTarget>);
+pub struct CurveTargets(pub(crate) HashMap<String, CurveTarget>, HashMap<String, Arc<[String]>>);
 
 impl CurveTargets {
+    /// Says which fields of the component `name` are turns: each the name its four numbers are under,
+    /// `Aim`; none, for one with no turn.
+    pub(crate) fn set_turns(&mut self, name: &str, turns: Arc<[String]>) {
+        if turns.is_empty() {
+            self.1.remove(name);
+        } else {
+            self.1.insert(name.to_owned(), turns);
+        }
+    }
+
+    /// The game's turn a curve's field is an angle of, and its axis: `Acme.Game.Gait.Aim.Y` is about Y
+    /// of `Acme.Game.Gait.Aim`, where `Aim` is one of the component's turns; none for any other field,
+    /// a turn's `W` among them.
+    pub(crate) fn angle_of(&self, field: &str) -> Option<(String, usize)> {
+        let (component, path) = self.split(field)?;
+        let (turn, axis) = path.rsplit_once('.')?;
+        let axis = match axis {
+            "X" => 0,
+            "Y" => 1,
+            "Z" => 2,
+            _ => return None,
+        };
+        self.1
+            .get(component)?
+            .iter()
+            .any(|named| named == turn)
+            .then(|| (format!("{component}.{turn}"), axis))
+    }
+
+    /// Where a game's turn, `Acme.Game.Gait.Aim`, is kept: its component, and where in it its four
+    /// numbers start, X, Y, Z and W, each a 32-bit float; none for a turn the game did not say.
+    pub(crate) fn turn_slots(
+        &self,
+        turn: &str,
+    ) -> Option<(bevy_ecs::component::ComponentId, [usize; 4])> {
+        let (component, name) = self.split(turn)?;
+        if !self.1.get(component)?.iter().any(|named| named == name) {
+            return None;
+        }
+        let (id, table) = self.get(component)?;
+        let at = |axis: &str| {
+            let wanted = format!("{name}.{axis}");
+            table
+                .iter()
+                .find(|described| {
+                    described.name.to_bytes() == wanted.as_bytes()
+                        && described.kind == crate::layout::FieldKind::F32
+                        && described.count == 1
+                })
+                .map(|described| described.offset as usize)
+        };
+        Some((*id, [at("X")?, at("Y")?, at("Z")?, at("W")?]))
+    }
+
     /// Says `name` is the component `target` is.
     pub(crate) fn insert(&mut self, name: String, target: CurveTarget) {
         self.0.insert(name, target);
@@ -483,9 +541,11 @@ impl CurveTargets {
         None
     }
 
-    /// Keeps the components `keep` says.
+    /// Keeps the components `keep` says, and the turns of those it keeps.
     pub(crate) fn retain(&mut self, keep: impl FnMut(&String, &mut CurveTarget) -> bool) {
         self.0.retain(keep);
+        let kept = &self.0;
+        self.1.retain(|name, _| kept.contains_key(name));
     }
 }
 
@@ -499,6 +559,9 @@ pub(crate) type CurveTarget =
 pub(crate) struct CurvesHeld {
     held: HashMap<(Entity, String), Underneath>,
     places: HashMap<String, values::Place>,
+    /// Each game's turn the clips write, by what it is on and the turn: as the clip first found it,
+    /// whose angles fill an axis no curve keys. Let go of, unwritten, as no clip writes it any more.
+    turns: HashMap<(Entity, String), bevy_math::Quat>,
 }
 
 impl CurvesHeld {
@@ -568,11 +631,17 @@ enum Applied {
 /// field, the unit of a length, and the value.
 type CurveWrite = (Entity, Vec<String>, String, crate::model::animation::LengthUnit, f32);
 
-/// One object's turns this frame: what it turns, as its animator and the path down from it, and
+/// A clip's angles of one turn this frame: what it turns, as the path down from the animator, which
+/// turn there — a transform's rotation or a game's — and each angle a curve keys, about X, Y and Z.
+type SaidAngles<'a> = (&'a [String], Cow<'static, str>, [Option<f32>; 3]);
+
+/// One object's turns this frame: what it turns, as its animator and the path down from it, the
+/// turn there — a transform's rotation, or a game's ([`rotation::ROTATION`], [`CurveTargets`]) — and
 /// each clip's turn with the clip's weight.
 struct TurnWrite {
     animator: Entity,
     path: Vec<String>,
+    field: String,
     turns: Vec<(rotation::Turn, f32)>,
 }
 
@@ -603,8 +672,18 @@ fn apply_curves(world: &mut World) {
             }
         }
         for turn in turns {
-            if let Some(target) = under(world, turn.animator, &turn.path)
-                && let Ok(place) = values::find(world, rotation::ROTATION)
+            let Some(target) = under(world, turn.animator, &turn.path) else {
+                continue;
+            };
+            if turn.field != rotation::ROTATION {
+                if let Some(now) = game_turn(world, target, &turn.field)
+                    && let Some(rotation) = turn.over(now)
+                {
+                    put_game_turn(world, target, &turn.field, rotation);
+                }
+                continue;
+            }
+            if let Ok(place) = values::find(world, rotation::ROTATION)
                 && let Some(values::Held::Turn(now)) = place.read(world, target)
                 && let Some(rotation) = turn.over(now)
             {
@@ -613,7 +692,7 @@ fn apply_curves(world: &mut World) {
         }
         return;
     };
-    if writes.is_empty() && turns.is_empty() && held.held.is_empty() {
+    if writes.is_empty() && turns.is_empty() && held.held.is_empty() && held.turns.is_empty() {
         world.insert_resource(held);
         return;
     }
@@ -661,11 +740,25 @@ fn apply_curves(world: &mut World) {
         }
     }
 
-    // Each object's turns, made over the rotation underneath: an axis no clip keys is its.
+    // Each object's turns, made over the rotation underneath: an axis no clip keys is its. A game's
+    // over its turn as the clip first found it, left as the clip leaves it.
+    let mut turned: HashSet<(Entity, String)> = HashSet::default();
     for turn in turns {
         let Some(target) = under(world, turn.animator, &turn.path) else {
             continue;
         };
+        if turn.field != rotation::ROTATION {
+            let Some(now) = game_turn(world, target, &turn.field) else {
+                continue;
+            };
+            let key = (target, turn.field.clone());
+            let beneath = *held.turns.entry(key.clone()).or_insert(now);
+            turned.insert(key);
+            if let Some(rotation) = turn.over(beneath) {
+                put_game_turn(world, target, &turn.field, rotation);
+            }
+            continue;
+        }
         let Some(place) = held.place(world, rotation::ROTATION) else {
             continue;
         };
@@ -702,7 +795,41 @@ fn apply_curves(world: &mut World) {
             kept.place.write(world, key.0, kept.under);
         }
     }
+    held.turns.retain(|key, _| turned.contains(key));
     world.insert_resource(held);
+}
+
+/// A game's turn, `Acme.Game.Gait.Aim`, as `entity` holds it: its four numbers, X, Y, Z and W; none
+/// where the game said no such turn, or the entity does not carry its component.
+fn game_turn(world: &World, entity: Entity, turn: &str) -> Option<bevy_math::Quat> {
+    let (id, slots) = world.get_resource::<CurveTargets>()?.turn_slots(turn)?;
+    let component = world.get_entity(entity).ok()?.get_by_id(id).ok()?;
+    // SAFETY: the field table was checked against the component's size when it was registered
+    // (`crate::layout::validate_fields`), and each slot is one of its 32-bit floats; a read
+    // unaligned is a read at any offset.
+    let part =
+        |at: usize| unsafe { component.byte_add(at).as_ptr().cast::<f32>().read_unaligned() };
+    Some(bevy_math::Quat::from_xyzw(part(slots[0]), part(slots[1]), part(slots[2]), part(slots[3])))
+}
+
+/// Writes `rotation` into a game's turn, `Acme.Game.Gait.Aim`, on `entity`: its four numbers.
+fn put_game_turn(world: &mut World, entity: Entity, turn: &str, rotation: bevy_math::Quat) {
+    let Some((id, slots)) =
+        world.get_resource::<CurveTargets>().and_then(|targets| targets.turn_slots(turn))
+    else {
+        return;
+    };
+    let Ok(mut held) = world.get_entity_mut(entity) else {
+        return;
+    };
+    let Ok(mut component) = held.get_mut_by_id(id) else {
+        return;
+    };
+    for (at, part) in slots.into_iter().zip(rotation.to_array()) {
+        // SAFETY: as in `game_turn`, each slot is one of the component's 32-bit floats; a write
+        // unaligned is a write at any offset.
+        unsafe { component.as_mut().byte_add(at).as_ptr().cast::<f32>().write_unaligned(part) };
+    }
 }
 
 /// Writes again what the frame's curves wrote into Bevy's values where something wrote over it since
@@ -744,6 +871,7 @@ fn curve_writes(world: &mut World) -> (Vec<CurveWrite>, Vec<TurnWrite>) {
     if curves.0.is_empty() && orientations.0.is_empty() {
         return (Vec::new(), Vec::new());
     }
+    let targets = world.get_resource::<CurveTargets>();
 
     let mut writes = Vec::new();
     let mut turns: Vec<TurnWrite> = Vec::new();
@@ -764,17 +892,27 @@ fn curve_writes(world: &mut World) -> (Vec<CurveWrite>, Vec<TurnWrite>) {
             }
             let time = playing.seek_time();
 
-            // A rotation's angles are gathered by what they turn, to be made one rotation.
-            let mut angles: Vec<(&[String], [Option<f32>; 3])> = Vec::new();
+            // A rotation's angles are gathered by what they turn and which turn there, to be made
+            // one rotation: a transform's, or a game's.
+            let mut angles: Vec<SaidAngles<'_>> = Vec::new();
             for curve in curves.0.get(&clip.id()).iter().flat_map(|on| on.iter()) {
                 let value = curve.sample(time);
-                if let Some(axis) = rotation::angle_axis(&curve.field) {
-                    match angles.iter_mut().find(|(path, _)| *path == curve.path.as_slice()) {
-                        Some((_, said)) => said[axis] = Some(value),
+                let angle = rotation::angle_axis(&curve.field)
+                    .map(|axis| (Cow::Borrowed(rotation::ROTATION), axis))
+                    .or_else(|| {
+                        let (turn, axis) = targets?.angle_of(&curve.field)?;
+                        Some((Cow::Owned(turn), axis))
+                    });
+                if let Some((turned, axis)) = angle {
+                    match angles
+                        .iter_mut()
+                        .find(|(path, field, _)| *path == curve.path.as_slice() && *field == turned)
+                    {
+                        Some((_, _, said)) => said[axis] = Some(value),
                         None => {
                             let mut said = [None; 3];
                             said[axis] = Some(value);
-                            angles.push((&curve.path, said));
+                            angles.push((&curve.path, turned, said));
                         }
                     }
                     continue;
@@ -794,24 +932,28 @@ fn curve_writes(world: &mut World) -> (Vec<CurveWrite>, Vec<TurnWrite>) {
             }
 
             let tracks = orientations.0.get(&clip.id());
-            let mut turn = |path: &[String], turn: rotation::Turn| match turns[its_turns..]
+            let mut turn = |path: &[String], field: &str, turn: rotation::Turn| match turns
+                [its_turns..]
                 .iter_mut()
-                .find(|write| write.path == path)
+                .find(|write| write.path == path && write.field == field)
             {
                 Some(write) => write.turns.push((turn, weight)),
                 None => turns.push(TurnWrite {
                     animator,
                     path: path.to_vec(),
+                    field: field.to_owned(),
                     turns: vec![(turn, weight)],
                 }),
             };
             for track in tracks.iter().flat_map(|tracks| tracks.iter()) {
-                turn(&track.path, rotation::Turn::Whole(track.sample(time)));
+                turn(&track.path, track.turned(), rotation::Turn::Whole(track.sample(time)));
             }
-            for (path, said) in angles {
-                // Where a clip has both for one object, its orientations are what it turns by.
-                if !tracks.is_some_and(|tracks| tracks.iter().any(|track| track.path == path)) {
-                    turn(path, rotation::Turn::Angles(said));
+            for (path, field, said) in angles {
+                // Where a clip has both for one turn, its orientations are what it turns by.
+                if !tracks.is_some_and(|tracks| {
+                    tracks.iter().any(|track| track.path == path && track.turned() == field)
+                }) {
+                    turn(path, &field, rotation::Turn::Angles(said));
                 }
             }
         }

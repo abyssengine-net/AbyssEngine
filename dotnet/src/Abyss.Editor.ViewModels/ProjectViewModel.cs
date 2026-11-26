@@ -4247,6 +4247,9 @@ public sealed class ProjectViewModel : ObservableObject
     /// <summary>The fields a clip's curve can write, as the world last listed them: <c>Component.Field</c>.</summary>
     public IReadOnlyList<string> CurveFields { get; set; } = [];
 
+    /// <summary>The game's turns, as the world last listed them: <c>Component.Field</c>, each keyed by the angles of <see cref="CurveFields"/>.</summary>
+    public IReadOnlyList<string> CurveTurns { get; set; } = [];
+
     private InspectedFileViewModel? Inspect(AssetEntryViewModel entry)
     {
         // Its settings left not applied are kept while it is picked again by something of its own — a

@@ -18,7 +18,8 @@ public readonly record struct OrientationKey(float Time, Quaternion Rotation)
 /// angles would wobble between. A turn keyed as angles is three of a clip's curves instead,
 /// <c>Transform.rotation.x</c>, <c>.y</c> and <c>.z</c> in degrees, the inspector's; where a clip has
 /// both for one object, the engine turns it by its orientations. Either way the engine plays a turn as
-/// a rotation, and mixes clips' turns the shortest way.
+/// a rotation, and mixes clips' turns the shortest way. A game's turn, a component's Quaternion field
+/// (<see cref="FieldHint.Turn"/>), is keyed so too, the track naming it by its <see cref="Field"/>.
 /// </summary>
 /// <param name="Smooth">Whether it is smooth between its keys rather than the shortest way at an even pace, where a key says nothing itself.</param>
 /// <param name="Keys">Its keys, in the order of their times.</param>
@@ -26,6 +27,9 @@ public sealed record ClipOrientation(bool Smooth, IReadOnlyList<OrientationKey> 
 {
     /// <summary>What it turns: the names from the animator down to it with a <c>/</c> between them; empty for the animator itself.</summary>
     public string Path { get; init; } = string.Empty;
+
+    /// <summary>The turn it keys there: a game's, <c>Acme.Game.Gait.Aim</c>; null for a transform's rotation.</summary>
+    public string? Field { get; init; }
 
     /// <summary>How it goes on from a key: as the key says, or, where it says nothing, as the track does.</summary>
     public KeyEase EaseOf(OrientationKey key) => key.Ease switch
@@ -106,17 +110,17 @@ public sealed record ClipOrientation(bool Smooth, IReadOnlyList<OrientationKey> 
         return Quaternion.Normalize(new Quaternion(cubic.X, cubic.Y, cubic.Z, cubic.W));
     }
 
-    /// <summary>Whether two say the same: the same path and smoothness, and the same keys.</summary>
+    /// <summary>Whether two say the same: the same path, field and smoothness, and the same keys.</summary>
     public bool Equals(ClipOrientation? other) =>
-        other is not null && Path == other.Path && Smooth == other.Smooth && Keys.SequenceEqual(other.Keys);
+        other is not null && Path == other.Path && Field == other.Field && Smooth == other.Smooth && Keys.SequenceEqual(other.Keys);
 
     /// <inheritdoc/>
-    public override int GetHashCode() => HashCode.Combine(Path, Smooth, Keys.Count);
+    public override int GetHashCode() => HashCode.Combine(Path, Field, Smooth, Keys.Count);
 
     /// <summary>
-    /// Writes it as <c>{"path": .., "smooth": .., "keys": [{"time": .., "rotation": [x, y, z, w]}, ..]}</c>:
-    /// the path only where it names something, smooth only when it is; each key, where the writer
-    /// indents, on a line of its own (<see cref="KeyText"/>).
+    /// Writes it as <c>{"path": .., "field": .., "smooth": .., "keys": [{"time": .., "rotation": [x, y, z, w]}, ..]}</c>:
+    /// the path only where it names something, the field only for a game's turn, smooth only when it
+    /// is; each key, where the writer indents, on a line of its own (<see cref="KeyText"/>).
     /// </summary>
     internal void Write(Utf8JsonWriter writer)
     {
@@ -124,6 +128,11 @@ public sealed record ClipOrientation(bool Smooth, IReadOnlyList<OrientationKey> 
         if (Path.Length > 0)
         {
             writer.WriteString("path", Path);
+        }
+
+        if (Field is { } field)
+        {
+            writer.WriteString("field", field);
         }
 
         if (Smooth)
@@ -179,6 +188,17 @@ public sealed record ClipOrientation(bool Smooth, IReadOnlyList<OrientationKey> 
             path = names;
         }
 
+        string? field = null;
+        if (written.TryGetProperty("field", out JsonElement turned))
+        {
+            if (turned.ValueKind != JsonValueKind.String || turned.GetString() is not { Length: > 0 } named)
+            {
+                return null;
+            }
+
+            field = named;
+        }
+
         bool smooth = false;
         if (written.TryGetProperty("smooth", out JsonElement said))
         {
@@ -201,7 +221,7 @@ public sealed record ClipOrientation(bool Smooth, IReadOnlyList<OrientationKey> 
             read.Add(one);
         }
 
-        return read.Count == 0 ? null : new ClipOrientation(smooth, [.. read.OrderBy(key => key.Time)]) { Path = path };
+        return read.Count == 0 ? null : new ClipOrientation(smooth, [.. read.OrderBy(key => key.Time)]) { Path = path, Field = field };
     }
 
     /// <summary>

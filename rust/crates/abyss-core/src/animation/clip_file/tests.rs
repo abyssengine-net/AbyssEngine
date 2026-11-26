@@ -213,7 +213,7 @@ fn a_packed_clip_reads_back_as_it_was_with_each_image_where_it_is_now() {
 }
 
 /// A turn keyed as angles is three curves of degrees, and one keyed as orientations a list of its
-/// own, each key a time and a quaternion: read as the file says them, as long as their last keys
+/// own, each key a time and a quaternion, a game's turn saying its field: read as the file says them, as long as their last keys
 /// reach, and packed, read back as they were, each key held or not as it was. Orientations that are
 /// not that are refused, saying why.
 #[test]
@@ -222,7 +222,7 @@ fn a_turn_is_keyed_as_angles_or_as_orientations() {
         "curves": [ { "path": "Door", "field": "Transform.rotation.y", "keys": [{ "time": 0, "value": 0 }, { "time": 1, "value": 720 }] } ],
         "orientations": [
             { "path": "Head", "keys": [{ "time": 0, "rotation": [0, 0, 0, 1] }, { "time": 2.5, "rotation": [0, 0.7071068, 0, 0.7071068], "ease": "constant" }, { "time": 3, "rotation": [0, 1, 0, 0] }] },
-            { "smooth": true, "keys": [{ "time": 0.5, "rotation": [0, 0, 2, 0] }] }
+            { "field": "Acme.Game.Gait.Aim", "smooth": true, "keys": [{ "time": 0.5, "rotation": [0, 0, 2, 0] }] }
         ] }"#;
     let file = ClipFile::parse("anims/door.anim", text).unwrap();
     assert_eq!(file.curves[0].field, "Transform.rotation.y");
@@ -230,6 +230,8 @@ fn a_turn_is_keyed_as_angles_or_as_orientations() {
     assert_eq!(file.orientations[0].path, ["Head"]);
     assert_eq!(file.orientations[0].keys[1].ease, KeyEase::Constant);
     assert_eq!(file.orientations[1].path, Vec::<String>::new(), "the animator itself");
+    assert_eq!(file.orientations[0].turned(), "Transform.rotation");
+    assert_eq!(file.orientations[1].turned(), "Acme.Game.Gait.Aim", "a game's turn");
     assert_eq!(
         file.orientations[1].keys[0].rotation,
         bevy_math::Quat::from_xyzw(0.0, 0.0, 1.0, 0.0),

@@ -37,7 +37,7 @@ A field's initializer is its starting value. `[AbyssComponent]` has two settings
 | `Name` | The name the engine knows the component by. The default is the type's full name. |
 | `Page` | The page that the **?** on the component's header opens. Use a whole address or a path in this manual. |
 
-A field can hold numbers, `bool`, vectors, enums, and structs of these. It can also hold fixed lists (`FixedList8<T>` to `FixedList128<T>`), fixed text (`FixedText32` to `FixedText256`), [`SharedText`](../scripting/texts.md), a [`LocalizedString`](../localization/strings.md#strings-in-components), a `LayerMask`, and [references](assets.md#references-in-components). For a list that grows, see [Lists](../scripting/lists.md). The Inspector doesn't show a field of another type, and the build warns with `ABYSS013`. The Inspector shows a `Quaternion` field as three angles in degrees, as it shows a transform's rotation.
+A field can hold numbers, `bool`, vectors, enums, and structs of these. It can also hold fixed lists (`FixedList8<T>` to `FixedList128<T>`), fixed text (`FixedText32` to `FixedText256`), [`SharedText`](../scripting/texts.md), a [`LocalizedString`](../localization/strings.md#strings-in-components), a `LayerMask`, and [references](assets.md#references-in-components). For a list that grows, see [Lists](../scripting/lists.md). The Inspector doesn't show a field of another type, and the build warns with `ABYSS013`. The Inspector shows a `Quaternion` field as three angles in degrees, as it shows a transform's rotation, and a clip animates it as a rotation.
 
 | Attribute | Description |
 | --- | --- |

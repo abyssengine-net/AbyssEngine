@@ -410,7 +410,10 @@ public sealed class EditorViewModel : ObservableObject
 
         // The Animation window: the picked entity's clips, a clip file's edits written and kept for
         // an undo as the Animator panel's are, and an Animator given where Create asks for one.
-        AnimationWindow = new AnimationWindowViewModel(engine, () => Project.Database, () => Project.EventTypes, () => Project.CurveFields, NewFilesFolder, () => Project.Rescan(), Animated);
+        AnimationWindow = new AnimationWindowViewModel(engine, () => Project.Database, () => Project.EventTypes, () => Project.CurveFields, NewFilesFolder, () => Project.Rescan(), Animated)
+        {
+            CurveTurns = () => Project.CurveTurns,
+        };
         AnimationWindow.Changed += change =>
         {
             Post(change, forward: true);
@@ -3189,7 +3192,7 @@ public sealed class EditorViewModel : ObservableObject
         _underClip.Clear();
         _underNumbers.Clear();
         HashSet<string> animated = new(StringComparer.Ordinal);
-        Dictionary<ComponentId, double[]> angles = [];
+        Dictionary<(ComponentId Component, string Field), double[]> angles = [];
         AnimationWindowViewModel window = AnimationWindow;
         if (window is { ShowsClip: true, Document: { } document } && snapshot.Selected != 0
             && window.Animated.FirstOrDefault(each => each.Entity == snapshot.Selected) is { } owner)
@@ -3204,8 +3207,8 @@ public sealed class EditorViewModel : ObservableObject
                         .ToDictionary(group => group.Key, group => (group.First().Sample(time), group.First().Unit), StringComparer.Ordinal))
                     : component.Name == TransformName
                         ? PosedTransform(snapshot.Selected, component, angles)
-                        : SceneAnimation.Shown(component, curves.GroupBy(curve => curve.Field, StringComparer.Ordinal)
-                            .ToDictionary(group => group.Key, group => group.First().Sample(time), StringComparer.Ordinal));
+                        : SceneShown(snapshot.Selected, component, curves.GroupBy(curve => curve.Field, StringComparer.Ordinal)
+                            .ToDictionary(group => group.Key, group => group.First().Sample(time), StringComparer.Ordinal), angles);
                 components.Add(shown);
                 animated.UnionWith(marked);
                 foreach (ChoiceSnapshot choice in component.Choices ?? [])
@@ -3244,7 +3247,7 @@ public sealed class EditorViewModel : ObservableObject
     /// what is seen; and the angles the clip keys of its turn, into <paramref name="angles"/>. The capture
     /// flattens a transform, a number a field: <c>rotation.x</c>.
     /// </summary>
-    private (ComponentSnapshot Shown, IReadOnlyList<string> Animated) PosedTransform(ulong entity, ComponentSnapshot transform, Dictionary<ComponentId, double[]> angles)
+    private (ComponentSnapshot Shown, IReadOnlyList<string> Animated) PosedTransform(ulong entity, ComponentSnapshot transform, Dictionary<(ComponentId Component, string Field), double[]> angles)
     {
         if (PlacedOf(entity, transform) is not { } own || AnimationWindow.Posed(own) is not { } posed)
         {
@@ -3275,11 +3278,57 @@ public sealed class EditorViewModel : ObservableObject
 
         if (turns && AnimationWindow.AnglesShown(entity, own.Rotation) is { } keyed)
         {
-            angles[transform.Id] = [keyed.X, keyed.Y, keyed.Z];
+            angles[(transform.Id, "rotation")] = [keyed.X, keyed.Y, keyed.Z];
         }
 
         string[] marked = [.. new[] { moves ? "translation" : null, turns ? "rotation" : null, sizes ? "scale" : null }.OfType<string>().Select(part => $"{TransformName}/{part}")];
         return (marked.Length == 0 ? transform : transform with { Fields = fields }, marked);
+    }
+
+    /// <summary>
+    /// A scene object's component as the Animation window's clip shows it at the playhead: each game's
+    /// turn it holds (<see cref="ClipTurn"/>) the rotation the clip keys, its four numbers, its angles as
+    /// the curves key them into <paramref name="angles"/>, and its row marked; then the rest the clip
+    /// writes of it (<see cref="SceneAnimation.Shown"/>). A turn's angle is never shown as a number of it.
+    /// </summary>
+    private (ComponentSnapshot Shown, IReadOnlyList<string> Animated) SceneShown(ulong entity, ComponentSnapshot component, Dictionary<string, float> values, Dictionary<(ComponentId Component, string Field), double[]> angles)
+    {
+        List<string> marked = [];
+        List<FieldSnapshot> fields = [.. component.Fields];
+        string prefix = component.Name + ".";
+        foreach (string game in Project.CurveTurns.Where(turn => turn.StartsWith(prefix, StringComparison.Ordinal)))
+        {
+            string name = game[prefix.Length..];
+            int[] at = [.. new[] { "X", "Y", "Z", "W" }.Select(axis => fields.FindIndex(field => field.Name == $"{name}.{axis}" && field.Values.Count == 1))];
+            var turn = ClipTurn.Of(game);
+            foreach (string angle in turn.Angles)
+            {
+                values.Remove(angle);
+            }
+
+            if (at.Any(index => index < 0))
+            {
+                continue;
+            }
+
+            float Part(int axis) => (float)fields[at[axis]].Values[0].Number;
+            if (AnimationWindow.TurnShown(entity, turn, new Quaternion(Part(0), Part(1), Part(2), Part(3))) is not { } shown)
+            {
+                continue;
+            }
+
+            float[] parts = [shown.Turn.X, shown.Turn.Y, shown.Turn.Z, shown.Turn.W];
+            for (int axis = 0; axis < 4; axis++)
+            {
+                fields[at[axis]] = fields[at[axis]] with { Values = [FieldValue.Of(parts[axis])] };
+            }
+
+            angles[(component.Id, name)] = [shown.Angles.X, shown.Angles.Y, shown.Angles.Z];
+            marked.Add($"{component.Name}/{name}");
+        }
+
+        (ComponentSnapshot rest, IReadOnlyList<string> also) = SceneAnimation.Shown(component with { Fields = fields }, values);
+        return (rest, [.. marked, .. also]);
     }
 
     /// <summary>
@@ -3511,6 +3560,7 @@ public sealed class EditorViewModel : ObservableObject
             ChoiceChange choice when NameOf(choice.Component) is { } component => KeyedChoice(choice, component),
             FieldChange field when TransformOf(field.After) is { } transform => KeyedTransform(change, transform, [field.After]),
             FieldsChange fields when fields.After.Count > 0 && TransformOf(fields.After[0]) is { } transform => KeyedTransform(change, transform, fields.After),
+            FieldsChange fields when GameTurnOf(fields.After) is ({ } component, { } row) => KeyedGameTurn(change, component, row, fields.After),
             FieldChange field => KeyedNumbers(change, [field.Before], [field.After]),
             FieldsChange fields => KeyedNumbers(change, fields.Before, fields.After),
             _ => change,
@@ -3529,6 +3579,73 @@ public sealed class EditorViewModel : ObservableObject
 
     /// <summary>Every field of a transform a clip's curve keys: its place's, its turn's angles and its size's.</summary>
     private static readonly string[] TransformFields = [.. SceneAnimation.All.Where(property => property.Component == TransformName).SelectMany(property => property.Fields)];
+
+    /// <summary>
+    /// The picked scene object's game turn an edit is of — a component's Quaternion field, whose angles
+    /// row wrote all four of its numbers — while the Animation window shows a clip on the scene; null
+    /// for any other edit.
+    /// </summary>
+    private (ComponentViewModel? Component, FieldViewModel? Row) GameTurnOf(IReadOnlyList<FieldEdit> edits)
+    {
+        if (edits.Count == 0 || !AnimationWindow.ShowsClip || AnimationWindow.IsElement || edits[0].Entity != Inspector.Entity || Inspector.Several != 0
+            || Inspector.Components.FirstOrDefault(component => component.Id == edits[0].Component) is not { } component
+            || component.Fields.FirstOrDefault(row => row.IsTurn && row.Values.Any(value => value.Offset == edits[0].Offset)) is not { } row
+            || !edits.All(edit => edit.Component == component.Id && row.Values.Any(value => value.Offset == edit.Offset))
+            || !Project.CurveTurns.Contains($"{component.Name}.{row.Name}", StringComparer.Ordinal))
+        {
+            return (null, null);
+        }
+
+        return (component, row);
+    }
+
+    /// <summary>
+    /// A game's turn edited in the Inspector while the Animation window shows its clip, keyed as a
+    /// transform's rotation is (<see cref="AnimationWindowViewModel.KeyTurn"/>): from what the Inspector
+    /// shows, the clip's, to that with <paramref name="edits"/>, at the angles typed. What of it nothing
+    /// keys is the entity's own, made on its turn under the clip.
+    /// </summary>
+    private Change? KeyedGameTurn(Change change, ComponentViewModel component, FieldViewModel row, IReadOnlyList<FieldEdit> edits)
+    {
+        FieldValueViewModel? Part(string axis) => row.Values.FirstOrDefault(value => string.Equals(value.Label, axis, StringComparison.OrdinalIgnoreCase));
+        if (Part("x") is not { } x || Part("y") is not { } y || Part("z") is not { } z || Part("w") is not { } w)
+        {
+            return change;
+        }
+
+        ulong entity = edits[0].Entity;
+        FieldValueViewModel[] values = [x, y, z, w];
+        float[] shown = [.. values.Select(value => (float)value.Value)];
+        float[] own = [.. values.Select(value => _underNumbers.TryGetValue((entity, component.Id, value.Offset), out FieldValue under) ? (float)under.Number : (float)value.Value)];
+        float[] edited = [.. shown];
+        foreach (FieldEdit edit in edits)
+        {
+            int at = Array.FindIndex(values, value => value.Offset == edit.Offset);
+            if (at >= 0)
+            {
+                edited[at] = (float)edit.Value.Number;
+            }
+        }
+
+        static Quaternion Of(float[] parts) => new(parts[0], parts[1], parts[2], parts[3]);
+        Vector3? typed = row.Angles is { } angles ? new Vector3((float)angles[0], (float)angles[1], (float)angles[2]) : null;
+        (Quaternion scene, bool keyed) = AnimationWindow.KeyTurn(entity, ClipTurn.Of($"{component.Name}.{row.Name}"), Of(own), Of(shown), Quaternion.Normalize(Of(edited)), typed);
+        if (!keyed && own.SequenceEqual(shown))
+        {
+            return change;
+        }
+
+        // What of the edit is the entity's own, from its own turn, never the clip's.
+        float[] made = [scene.X, scene.Y, scene.Z, scene.W];
+        List<int> moved = [.. Enumerable.Range(0, 4).Where(at => made[at] != own[at])];
+        if (moved.Count == 0)
+        {
+            return null;
+        }
+
+        FieldEdit Edit(int at, float number) => new(entity, component.Id, values[at].Offset, values[at].Kind, FieldValue.Of(number));
+        return new FieldsChange([.. moved.Select(at => Edit(at, own[at]))], [.. moved.Select(at => Edit(at, made[at]))], ((FieldsChange)change).Name);
+    }
 
     /// <summary>
     /// An enum's change keyed, a color whole where any channel changed: what of it no curve keys is the
@@ -4121,6 +4238,7 @@ public sealed class EditorViewModel : ObservableObject
         if (snapshot.CurveFields is { } fields)
         {
             Project.CurveFields = fields;
+            Project.CurveTurns = snapshot.CurveTurns ?? [];
         }
 
         Hierarchy.Apply(snapshot);

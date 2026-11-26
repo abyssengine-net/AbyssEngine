@@ -14,6 +14,40 @@ public enum RotationKeying
 }
 
 /// <summary>
+/// A turn a clip keys in 3D: a transform's Rotation, or a game's Quaternion field
+/// (<see cref="FieldHint.Turn"/>); its angles three curves in degrees, its orientations a track that
+/// names its <see cref="Field"/>.
+/// </summary>
+/// <param name="Name">What the dopesheet calls it: Rotation, or the field's own name, Aim.</param>
+/// <param name="Field">The turn its orientations name, <c>Acme.Game.Gait.Aim</c>; null for a transform's rotation.</param>
+/// <param name="Angles">The fields its angles are keyed in, about X, Y and Z.</param>
+public sealed record ClipTurn(string Name, string? Field, IReadOnlyList<string> Angles)
+{
+    /// <summary>A transform's rotation: <c>Transform.rotation.x</c>, <c>.y</c> and <c>.z</c>.</summary>
+    public static ClipTurn Rotation { get; } = new("Rotation", null, SceneAnimation.Rotation.Fields);
+
+    /// <summary>A game's turn, <c>Acme.Game.Gait.Aim</c>: its X, Y and Z, its angles.</summary>
+    public static ClipTurn Of(string field)
+    {
+        ArgumentNullException.ThrowIfNull(field);
+        return new(field[(field.LastIndexOf('.') + 1)..], field, [$"{field}.X", $"{field}.Y", $"{field}.Z"]);
+    }
+
+    /// <summary>Whether a track of orientations keys this turn.</summary>
+    public bool Keys(ClipOrientation track)
+    {
+        ArgumentNullException.ThrowIfNull(track);
+        return track.Field == Field;
+    }
+
+    /// <summary>Whether two are the same turn: by the field their orientations name.</summary>
+    public bool Equals(ClipTurn? other) => other is not null && other.Field == Field;
+
+    /// <inheritdoc/>
+    public override int GetHashCode() => Field?.GetHashCode(StringComparison.Ordinal) ?? 0;
+}
+
+/// <summary>
 /// A clip's keys of an object's turn in 3D, made one way from the other: three curves of its angles
 /// (<see cref="SceneAnimation.Rotation"/>), or one track of its orientations (<see cref="ClipOrientation"/>).
 /// </summary>
@@ -25,21 +59,24 @@ public enum RotationKeying
 /// </remarks>
 public static class RotationKeys
 {
-    /// <summary>The fields a turn's angles are keyed in: about X, Y and Z.</summary>
-    private static IReadOnlyList<string> Fields => SceneAnimation.Rotation.Fields;
-
-    /// <summary>How <paramref name="document"/> keys the turn of what <paramref name="path"/> names: as orientations where it has a track of them, which the engine plays over any angles; as angles otherwise.</summary>
-    public static RotationKeying Of(AnimationClipDocument document, string path)
+    /// <summary>
+    /// How <paramref name="document"/> keys <paramref name="turn"/> — a transform's rotation where none
+    /// is said — of what <paramref name="path"/> names: as orientations where it has a track of them,
+    /// which the engine plays over any angles; as angles otherwise.
+    /// </summary>
+    public static RotationKeying Of(AnimationClipDocument document, string path, ClipTurn? turn = null)
     {
         ArgumentNullException.ThrowIfNull(document);
-        return document.Orientations.Exists(track => track.Path == path) ? RotationKeying.Quaternion : RotationKeying.EulerAngles;
+        turn ??= ClipTurn.Rotation;
+        return document.Orientations.Exists(track => track.Path == path && turn.Keys(track)) ? RotationKeying.Quaternion : RotationKeying.EulerAngles;
     }
 
-    /// <summary>Whether <paramref name="document"/> keys each of the angles of <paramref name="path"/>'s turn, about X, Y and Z.</summary>
-    public static IReadOnlyList<bool> AnglesKeyed(AnimationClipDocument document, string path)
+    /// <summary>Whether <paramref name="document"/> keys each of the angles of <paramref name="path"/>'s <paramref name="turn"/>, about X, Y and Z.</summary>
+    public static IReadOnlyList<bool> AnglesKeyed(AnimationClipDocument document, string path, ClipTurn? turn = null)
     {
         ArgumentNullException.ThrowIfNull(document);
-        return [.. Fields.Select(field => document.Curves.Exists(curve => curve.Path == path && curve.Field == field))];
+        IReadOnlyList<string> fields = (turn ?? ClipTurn.Rotation).Angles;
+        return [.. fields.Select(field => document.Curves.Exists(curve => curve.Path == path && curve.Field == field))];
     }
 
     /// <summary>
@@ -51,10 +88,13 @@ public static class RotationKeys
     /// <param name="document">The clip.</param>
     /// <param name="path">What turns, as a curve names it.</param>
     /// <param name="under">The object's own angles about X, Y and Z, in degrees.</param>
-    public static int ToOrientations(AnimationClipDocument document, string path, Vector3 under)
+    /// <param name="turn">Which turn there; a transform's rotation where none is said.</param>
+    public static int ToOrientations(AnimationClipDocument document, string path, Vector3 under, ClipTurn? turn = null)
     {
         ArgumentNullException.ThrowIfNull(document);
-        int[] curves = [.. Fields.Select(field => document.Curves.FindIndex(curve => curve.Path == path && curve.Field == field))];
+        turn ??= ClipTurn.Rotation;
+        IReadOnlyList<string> fields = turn.Angles;
+        int[] curves = [.. fields.Select(field => document.Curves.FindIndex(curve => curve.Path == path && curve.Field == field))];
         if (curves.All(at => at < 0))
         {
             return -1;
@@ -93,8 +133,8 @@ public static class RotationKeys
             document.Curves.RemoveAt(at);
         }
 
-        document.Orientations.RemoveAll(track => track.Path == path);
-        document.Orientations.Add(new ClipOrientation(smooth, keys) { Path = path });
+        document.Orientations.RemoveAll(track => track.Path == path && turn.Keys(track));
+        document.Orientations.Add(new ClipOrientation(smooth, keys) { Path = path, Field = turn.Field });
         return document.Orientations.Count - 1;
     }
 
@@ -102,12 +142,14 @@ public static class RotationKeys
     /// Makes <paramref name="document"/>'s orientations of <paramref name="path"/>'s turn three curves
     /// of its angles in their place, keyed where the orientations were and going on as they did, each
     /// key's angles the set nearest the key before's (<see cref="Nearest"/>). False where it has no
-    /// orientations of it.
+    /// orientations of it. A transform's rotation where no <paramref name="turn"/> is said.
     /// </summary>
-    public static bool ToAngles(AnimationClipDocument document, string path)
+    public static bool ToAngles(AnimationClipDocument document, string path, ClipTurn? turn = null)
     {
         ArgumentNullException.ThrowIfNull(document);
-        if (document.Orientations.Find(each => each.Path == path) is not { } track)
+        turn ??= ClipTurn.Rotation;
+        IReadOnlyList<string> fields = turn.Angles;
+        if (document.Orientations.Find(each => each.Path == path && turn.Keys(each)) is not { } track)
         {
             return false;
         }
@@ -126,11 +168,11 @@ public static class RotationKeys
             axes[2].Add(new CurveKey(key.Time, (float)angles.Z) { Ease = said });
         }
 
-        document.Orientations.RemoveAll(each => each.Path == path);
-        document.Curves.RemoveAll(curve => curve.Path == path && Fields.Contains(curve.Field));
+        document.Orientations.RemoveAll(each => each.Path == path && turn.Keys(each));
+        document.Curves.RemoveAll(curve => curve.Path == path && fields.Contains(curve.Field));
         for (int axis = 0; axis < 3; axis++)
         {
-            document.Curves.Add(new ClipCurve(Fields[axis], track.Smooth, axes[axis]) { Path = path });
+            document.Curves.Add(new ClipCurve(fields[axis], track.Smooth, axes[axis]) { Path = path });
         }
 
         return true;

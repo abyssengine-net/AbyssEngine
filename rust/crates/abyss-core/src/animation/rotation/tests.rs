@@ -34,6 +34,7 @@ fn about_y(rotation: Quat) -> f32 {
 fn track(keys: &[(f32, Quat, KeyEase)], smooth: bool) -> ClipOrientation {
     ClipOrientation {
         path: Vec::new(),
+        field: None,
         smooth,
         keys: keys
             .iter()
@@ -300,4 +301,77 @@ fn clips_fade_from_turn_to_turn_the_shortest_way() {
     }
     assert!(seen.iter().any(|turned| about_y(*turned).abs() < 2.0), "through 0");
     assert!(apart(*seen.last().unwrap(), ten) < 1e-2, "its orientations, not its angle of 180");
+}
+
+/// A game's turn, a C# component's `Quaternion` field the game says is one, plays as a transform's
+/// rotation does: by its angles, an axis no curve keys as the clip found it, and by orientations of
+/// its field, the transform untouched; the editor reads its angle as the inspector shows one. A turn
+/// whose four numbers the table does not hold is refused.
+#[test]
+fn a_games_turn_plays_from_its_angles_and_its_orientations() {
+    let quarter = from_degrees([0.0, 90.0, 0.0]);
+    let angles = serde_json::json!({
+        "abyssClip": 1,
+        "curves": [ { "field": "Acme.Game.Gait.Aim.Y", "keys": [{ "time": 0, "value": 0 }, { "time": 1, "value": 720 }] } ],
+    });
+    let orientations = serde_json::json!({
+        "abyssClip": 1,
+        "orientations": [ { "field": "Acme.Game.Gait.Aim", "keys": [{ "time": 0, "rotation": [quarter.x, quarter.y, quarter.z, quarter.w] }] } ],
+    });
+    let (mut world, animator, _) =
+        project("game", &[("angles", angles), ("orientations", orientations)]);
+    let spec = crate::component::ComponentSpec::new("Acme.Game.Gait", 20, 4);
+    let field = |name: &str, offset: u32| crate::layout::DeclaredField {
+        name: name.into(),
+        offset,
+        kind: crate::layout::FieldKind::F32,
+        count: 1,
+    };
+    let fields = [
+        field("Speed", 0),
+        field("Aim.X", 4),
+        field("Aim.Y", 8),
+        field("Aim.Z", 12),
+        field("Aim.W", 16),
+    ];
+    let gait = world.register_component_described(&spec, &fields).unwrap();
+    assert!(world.set_component_turns(gait, &["Speed".into()]).is_err(), "no four numbers");
+    world.set_component_turns(gait, &["Aim".into()]).unwrap();
+    world.add_component(animator.to_bits(), gait).unwrap();
+
+    // Tilted 30 about X, as the game left it.
+    let tilted = from_degrees([30.0, 0.0, 0.0]);
+    let bytes: Vec<u8> = tilted.to_array().iter().flat_map(|part| part.to_le_bytes()).collect();
+    world.write_component(animator.to_bits(), gait, 4, &bytes).unwrap();
+    let aim = |world: &AbyssWorld| {
+        let mut held = [0u8; 20];
+        world.read_component(animator.to_bits(), gait, &mut held).unwrap();
+        let part = |at: usize| f32::from_le_bytes(held[at..at + 4].try_into().unwrap());
+        Quat::from_xyzw(part(4), part(8), part(12), part(16))
+    };
+    let (shown, _) =
+        world.curve_value(animator.to_bits(), "Acme.Game.Gait.Aim.X").unwrap().unwrap();
+    assert!((shown - 30.0).abs() < 1e-3, "{shown}");
+
+    let clip = world.load_clip("anims/angles.anim").unwrap();
+    world.play_clip(animator.to_bits(), clip, 0.0, None).unwrap();
+    for _ in 0..4 {
+        frame(&mut world);
+    }
+    let time = clip_time(&world, animator);
+    let want = from_degrees([30.0, 720.0 * time, 0.0]);
+    assert!(
+        apart(aim(&world), want) < 1e-2,
+        "at {time}: {:?} for {:?}",
+        to_degrees(aim(&world)),
+        to_degrees(want)
+    );
+
+    world.stop_clips(animator.to_bits()).unwrap();
+    let turned = world.load_clip("anims/orientations.anim").unwrap();
+    world.play_clip(animator.to_bits(), turned, 0.0, None).unwrap();
+    frame(&mut world);
+    frame(&mut world);
+    assert!(apart(aim(&world), quarter) < 1e-3, "{:?}", to_degrees(aim(&world)));
+    assert_eq!(world.bevy_world().get::<Transform>(animator).unwrap().rotation, Quat::IDENTITY);
 }

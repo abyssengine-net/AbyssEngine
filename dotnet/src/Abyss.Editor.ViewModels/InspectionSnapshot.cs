@@ -320,6 +320,7 @@ public sealed record ShaderValueSnapshot(ShaderValue Value, IReadOnlyList<double
 /// <param name="DropdownOptions">The words of each of the picked dropdown's options, in order, which its Picked is listed by; null for an entity that is no dropdown.</param>
 /// <param name="BlendShapeNames">The names of the blend shapes of the picked node's mesh, in the order its Blend Shapes list holds their weights; null for an entity carrying none.</param>
 /// <param name="BlendShapeRanges">The weights each of those shapes reaches from and to, in the same order: its row's slider's ends; null for an entity carrying none.</param>
+/// <param name="CurveTurns">The game's turns a clip's curves key by their angles, <c>Component.Field</c>, with <see cref="CurveFields"/>; null when they did not change.</param>
 public sealed record InspectionSnapshot(
     long Sequence,
     ulong Selected,
@@ -351,7 +352,8 @@ public sealed record InspectionSnapshot(
     IReadOnlyList<string>? Removed = null,
     IReadOnlyList<string>? DropdownOptions = null,
     IReadOnlyList<string>? BlendShapeNames = null,
-    IReadOnlyList<(float Low, float High)>? BlendShapeRanges = null)
+    IReadOnlyList<(float Low, float High)>? BlendShapeRanges = null,
+    IReadOnlyList<string>? CurveTurns = null)
 {
     /// <summary>A capture that has not happened yet.</summary>
     public static InspectionSnapshot Empty { get; } = new(0, 0, 0, 0, [], []);

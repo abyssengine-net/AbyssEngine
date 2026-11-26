@@ -252,6 +252,22 @@ pub(crate) fn shown(
             _ => None,
         });
     }
+
+    // A game's own field, by its field table, which reflection does not reach: one of a turn's
+    // angles, read out of its quaternion as a transform's are, or a number as it holds it.
+    if let Some(targets) = world.get_resource::<super::CurveTargets>()
+        && targets.split(field).is_some()
+    {
+        if let Some((turn, axis)) = targets.angle_of(field) {
+            return Ok(super::game_turn(world, entity, &turn)
+                .map(|rotation| (super::rotation::to_degrees(rotation)[axis], LengthUnit::Px)));
+        }
+        let slot = super::fields::find(world, field)?;
+        #[allow(clippy::cast_possible_truncation)]
+        return Ok(
+            super::fields::read(world, entity, slot).map(|value| (value as f32, LengthUnit::Px))
+        );
+    }
     let place = find(world, field)?;
     let canvas = world.get_resource::<crate::ui::canvas::Canvas>();
     let drawn = canvas.and_then(|canvas| canvas.drawn_for(entity)).unwrap_or(entity);

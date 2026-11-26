@@ -286,6 +286,9 @@ public sealed class AnimationWindowViewModel : ObservableObject, IClipLanes
     /// <inheritdoc/>
     public Func<IReadOnlyList<string>> CurveFields => Lanes.CurveFields;
 
+    /// <summary>The game's turns, <c>Component.Field</c>, each keyed by its angles or orientations as a transform's rotation is (<see cref="ClipTurn"/>).</summary>
+    public Func<IReadOnlyList<string>> CurveTurns { get; init; } = static () => [];
+
     /// <inheritdoc/>
     public ClipEventViewModel? PickedEvent => Lanes.PickedEvent;
 
@@ -485,7 +488,7 @@ public sealed class AnimationWindowViewModel : ObservableObject, IClipLanes
 
     /// <summary>The dopesheet's rows for the picked clip, folded as they were left; none for no clip file.</summary>
     public IReadOnlyList<SheetRow> Rows => Document is { } document
-        ? AnimationSheet.Rows(document, EntityName.Length > 0 ? EntityName : "Animator", ShowsSprite, _flipped)
+        ? AnimationSheet.Rows(document, EntityName.Length > 0 ? EntityName : "Animator", ShowsSprite, _flipped, IsElement ? [] : CurveTurns())
         : [];
 
     /// <summary>
@@ -998,13 +1001,14 @@ public sealed class AnimationWindowViewModel : ObservableObject, IClipLanes
     public RotationKeying? RotationOf(SheetRow row)
     {
         ArgumentNullException.ThrowIfNull(row);
-        if (row.Property != SceneAnimation.Rotation || row.Kind is not (SheetRowKind.Property or SheetRowKind.Part) || Document is not { } document || IsElement)
+        if (row.Turn is not { } turn || row.Kind is not (SheetRowKind.Property or SheetRowKind.Part) || Document is not { } document || IsElement)
         {
             return null;
         }
 
-        bool flat = Animated.FirstOrDefault(each => each.Path == row.Path) is { } owner && owner.Carries.Contains("Sprite", StringComparer.Ordinal);
-        return flat ? null : RotationKeys.Of(document, row.Path);
+        // A sprite's own rotation turns about Z alone; a game's turn on it is a turn in 3D as any.
+        bool flat = turn == ClipTurn.Rotation && Animated.FirstOrDefault(each => each.Path == row.Path) is { } owner && owner.Carries.Contains("Sprite", StringComparer.Ordinal);
+        return flat ? null : RotationKeys.Of(document, row.Path, turn);
     }
 
     /// <summary>
@@ -1015,27 +1019,28 @@ public sealed class AnimationWindowViewModel : ObservableObject, IClipLanes
     public void KeyRotationAs(SheetRow row, RotationKeying keying)
     {
         ArgumentNullException.ThrowIfNull(row);
-        if (RotationOf(row) is not { } now || now == keying || Document is not { } document)
+        if (RotationOf(row) is not { } now || now == keying || Document is not { } document || row.Turn is not { } turn)
         {
             return;
         }
 
         string path = row.Path;
+        string what = turn.Name.ToLowerInvariant();
         if (keying == RotationKeying.EulerAngles)
         {
-            Edit("rotation as Euler angles", copy => RotationKeys.ToAngles(copy, path), []);
+            Edit($"{what} as Euler angles", copy => RotationKeys.ToAngles(copy, path, turn), []);
             return;
         }
 
-        IReadOnlyList<bool> keyed = RotationKeys.AnglesKeyed(document, path);
+        IReadOnlyList<bool> keyed = RotationKeys.AnglesKeyed(document, path, turn);
         UiAnimated? owner = Animated.FirstOrDefault(each => each.Path == path);
         if (keyed.All(axis => axis) || owner is null)
         {
-            Edit("rotation as quaternion", copy => RotationKeys.ToOrientations(copy, path, Vector3.Zero), []);
+            Edit($"{what} as quaternion", copy => RotationKeys.ToOrientations(copy, path, Vector3.Zero, turn), []);
             return;
         }
 
-        IReadOnlyList<string> fields = SceneAnimation.Rotation.Fields;
+        IReadOnlyList<string> fields = turn.Angles;
         _engine.Post(world =>
         {
             Vector3 under = Vector3.Zero;
@@ -1059,7 +1064,7 @@ public sealed class AnimationWindowViewModel : ObservableObject, IClipLanes
                 }
             }
 
-            Edit("rotation as quaternion", copy => RotationKeys.ToOrientations(copy, path, under), []);
+            Edit($"{what} as quaternion", copy => RotationKeys.ToOrientations(copy, path, under, turn), []);
         });
     }
 
@@ -1104,7 +1109,7 @@ public sealed class AnimationWindowViewModel : ObservableObject, IClipLanes
         return own with
         {
             Translation = Three("translation", own.Translation),
-            Rotation = TurnAt(document, path, time, own.Rotation),
+            Rotation = TurnAt(document, path, ClipTurn.Rotation, time, own.Rotation),
             Scale = Three("scale", own.Scale),
         };
     }
@@ -1112,12 +1117,142 @@ public sealed class AnimationWindowViewModel : ObservableObject, IClipLanes
     /// <summary>
     /// The angles the picked clip turns a scene object to at the playhead, in degrees as its curves key
     /// them — 300 as 300, where its turn read back is -60 — an angle no curve keys taken from
-    /// <paramref name="own"/>; null where the clip keys no angle of it, or the window poses nothing.
+    /// <paramref name="own"/>; null where the clip keys nothing of its turn, or the window poses nothing.
     /// </summary>
     public Vector3? AnglesShown(ulong entity, Quaternion own) =>
-        PosesScene && Document is { } document && PathOf(entity) is { } path && !document.Orientations.Exists(track => track.Path == path)
-            ? AnglesAt(document, path, Timeline.Time, own)
-            : null;
+        PosesScene ? TurnShown(entity, ClipTurn.Rotation, own)?.Angles : null;
+
+    /// <summary>
+    /// A turn the picked clip keys of a scene object at the playhead, a transform's or a game's
+    /// (<see cref="ClipTurn"/>), as the window shows it: the rotation, and its angles in degrees as its
+    /// curves key them — 300 as 300, where the rotation read back is -60 — or as the rotation reads back
+    /// where orientations key it; an angle no curve keys taken from <paramref name="own"/>. Null where the
+    /// clip keys nothing of it, or the window shows no clip on a scene.
+    /// </summary>
+    public (Quaternion Turn, Vector3 Angles)? TurnShown(ulong entity, ClipTurn turn, Quaternion own)
+    {
+        ArgumentNullException.ThrowIfNull(turn);
+        if (!ShowsClip || IsElement || Document is not { } document || PathOf(entity) is not { } path)
+        {
+            return null;
+        }
+
+        float time = Timeline.Time;
+        if (document.Orientations.Find(track => track.Path == path && turn.Keys(track)) is { Keys.Count: > 0 } track)
+        {
+            Quaternion at = track.Sample(time);
+            return (at, Canonical(at));
+        }
+
+        return AnglesAt(document, path, turn, time, own) is { } angles ? (ToTurn(angles), angles) : null;
+    }
+
+    /// <summary>
+    /// Keys at the playhead what an edit did to a game's turn, a component's Quaternion field, of
+    /// <paramref name="entity"/>, one of <see cref="Animated"/>, while the window shows the clip: from
+    /// <paramref name="before"/>, as the Inspector showed it, to <paramref name="after"/>, as a
+    /// transform's rotation is keyed (<see cref="KeyTransform"/>), at <paramref name="angles"/> where
+    /// typed.
+    /// </summary>
+    /// <returns>
+    /// The turn the entity is left with: its own, <paramref name="own"/>, with each angle the edit changed
+    /// and nothing keyed; and whether anything was keyed.
+    /// </returns>
+    public (Quaternion Scene, bool Keyed) KeyTurn(ulong entity, ClipTurn turn, Quaternion own, Quaternion before, Quaternion after, Vector3? angles = null)
+    {
+        ArgumentNullException.ThrowIfNull(turn);
+        if (!(Recording || ShowsClip) || Clip is not { Editable: true } || Document is not { } document
+            || Animated.FirstOrDefault(each => each.Entity == entity) is not { } owner)
+        {
+            return (after, false);
+        }
+
+        string path = owner.Path;
+        (List<(string Field, float Before, float After)> keys, int track, Quaternion scene) = TurnKeys(document, path, turn, own, before, after, angles);
+        if (keys.Count == 0 && track < 0)
+        {
+            return (scene, false);
+        }
+
+        float time = Snapped(Timeline.Time);
+        Edit($"{owner.Name} {turn.Name} keyed", copy =>
+        {
+            foreach ((string field, float from, float to) in keys)
+            {
+                KeyField(copy, path, field, from, to, time, LengthUnit.Px);
+            }
+
+            if (track >= 0)
+            {
+                copy.Orientations[track] = AnimationSheet.WithTurn(copy.Orientations[track], time, Quaternion.Normalize(after), copy.Samples);
+            }
+        });
+        return (scene, true);
+    }
+
+    /// <summary>
+    /// What an edit of <paramref name="turn"/> of what <paramref name="path"/> names keys, from
+    /// <paramref name="before"/>, as the window showed it, to <paramref name="after"/>: its track of
+    /// orientations, whole, where the clip keys it so; else each angle the edit changed whose curve the
+    /// clip has — or, with Record on, any — at <paramref name="angles"/> where typed, else at the angles of
+    /// <paramref name="after"/> nearest the clip's there (<see cref="RotationKeys.Nearest"/>). And the turn
+    /// the entity is left with: its own, <paramref name="own"/>, with each angle the edit changed and
+    /// nothing keys; <paramref name="after"/> where the clip keys none of it.
+    /// </summary>
+    /// <returns>The angles' keys, each a field and its value before and after; the track to key, -1 for none; and the entity's own turn after.</returns>
+    private (List<(string Field, float Before, float After)> Keys, int Track, Quaternion Scene) TurnKeys(AnimationClipDocument document, string path, ClipTurn turn, Quaternion own, Quaternion before, Quaternion after, Vector3? angles)
+    {
+        List<(string Field, float Before, float After)> keys = [];
+        if (angles is null && EulerAngles.Same(Four(before), Four(after)))
+        {
+            return (keys, -1, own);
+        }
+
+        int track = document.Orientations.FindIndex(each => each.Path == path && turn.Keys(each));
+        if (track >= 0)
+        {
+            return (keys, track, own);
+        }
+
+        Vector3 was = AnglesAt(document, path, turn, Timeline.Time, before) ?? Canonical(before);
+        Vector3 next = angles ?? Nearest(after, was);
+        bool[] angled = new bool[3];
+        for (int axis = 0; axis < 3; axis++)
+        {
+            string field = turn.Angles[axis];
+            if (MathF.Abs(next[axis] - was[axis]) > 1e-4f && (Recording || Animates(document, path, field)))
+            {
+                angled[axis] = true;
+                keys.Add((field, was[axis], next[axis]));
+            }
+        }
+
+        if (keys.Count == 0 && !WritesTurn(document, path, turn))
+        {
+            return (keys, -1, after);
+        }
+
+        // An angle the clip keys stays the entity's own; one it does not, the edit's.
+        Vector3 under = Canonical(own);
+        bool changed = false;
+        for (int axis = 0; axis < 3; axis++)
+        {
+            if (!angled[axis] && MathF.Abs(next[axis] - was[axis]) > 1e-4f)
+            {
+                under[axis] = next[axis];
+                changed = true;
+            }
+        }
+
+        return (keys, -1, changed ? ToTurn(under) : own);
+    }
+
+    /// <summary>The rotation three angles make, in degrees about X, Y and Z, as the Inspector reads them.</summary>
+    private static Quaternion ToTurn(Vector3 angles)
+    {
+        (double x, double y, double z, double w) = EulerAngles.ToQuaternion([angles.X, angles.Y, angles.Z]);
+        return Quaternion.Normalize(new Quaternion((float)x, (float)y, (float)z, (float)w));
+    }
 
     /// <summary>
     /// Keys at the playhead what an edit did to a scene object's transform while the window poses the
@@ -1168,26 +1303,9 @@ public sealed class AnimationWindowViewModel : ObservableObject, IClipLanes
         }
 
         // A turn by its orientations, whole; else by its angles, an angle at a time.
-        bool turned = angles is not null || !EulerAngles.Same(Four(before.Rotation), Four(after.Rotation));
-        int track = document.Orientations.FindIndex(each => each.Path == path);
-        bool oriented = turned && track >= 0;
-        bool[] angled = new bool[3];
-        Vector3 was = default;
-        Vector3 next = default;
-        if (turned && !oriented)
-        {
-            was = AnglesAt(document, path, Timeline.Time, before.Rotation) ?? Canonical(before.Rotation);
-            next = angles ?? Nearest(after.Rotation, was);
-            for (int axis = 0; axis < 3; axis++)
-            {
-                string field = SceneAnimation.Rotation.Fields[axis];
-                if (MathF.Abs(next[axis] - was[axis]) > 1e-4f && Wanted(field))
-                {
-                    angled[axis] = true;
-                    keys.Add((field, was[axis], next[axis]));
-                }
-            }
-        }
+        (List<(string Field, float Before, float After)> turned, int track, Quaternion turn) = TurnKeys(document, path, ClipTurn.Rotation, own.Rotation, before.Rotation, after.Rotation, angles);
+        bool oriented = track >= 0;
+        keys.AddRange(turned);
 
         if (keys.Count > 0 || oriented)
         {
@@ -1195,7 +1313,7 @@ public sealed class AnimationWindowViewModel : ObservableObject, IClipLanes
             string what = string.Join(", ", new[]
             {
                 moved.Any(axis => axis) ? "position" : null,
-                oriented || angled.Any(axis => axis) ? "rotation" : null,
+                oriented || turned.Count > 0 ? "rotation" : null,
                 sized.Any(axis => axis) ? "scale" : null,
             }.OfType<string>());
             _keyedAs = path.Length == 0 ? $"{what} keyed" : $"{owner.Name} {what} keyed";
@@ -1226,32 +1344,6 @@ public sealed class AnimationWindowViewModel : ObservableObject, IClipLanes
             }
 
             return made;
-        }
-
-        Quaternion turn = own.Rotation;
-        if (turned && !oriented && !WritesTurn(document, path) && !angled.Any(axis => axis))
-        {
-            turn = after.Rotation;
-        }
-        else if (turned && !oriented)
-        {
-            // An angle the clip keys stays the scene's own; one it does not, the edit's.
-            Vector3 under = Canonical(own.Rotation);
-            bool changed = false;
-            for (int axis = 0; axis < 3; axis++)
-            {
-                if (!angled[axis] && MathF.Abs(next[axis] - was[axis]) > 1e-4f)
-                {
-                    under[axis] = next[axis];
-                    changed = true;
-                }
-            }
-
-            if (changed)
-            {
-                (double x, double y, double z, double w) = EulerAngles.ToQuaternion([under.X, under.Y, under.Z]);
-                turn = Quaternion.Normalize(new Quaternion((float)x, (float)y, (float)z, (float)w));
-            }
         }
 
         Placed scene = own with
@@ -1325,38 +1417,33 @@ public sealed class AnimationWindowViewModel : ObservableObject, IClipLanes
     /// <summary>Whether a clip animates a field of what <paramref name="path"/> names; see <see cref="Animates(ulong, string)"/>.</summary>
     private static bool Animates(AnimationClipDocument document, string path, string field) =>
         document.Curves.Exists(curve => curve.Path == path && curve.Field == field && curve.Keys.Count > 0)
-        || (SceneAnimation.Rotation.Fields.Contains(field) && document.Orientations.Exists(track => track.Path == path && track.Keys.Count > 0));
+        || document.Orientations.Exists(track => track.Path == path && track.Keys.Count > 0
+            && (track.Field is { } turn ? field.StartsWith(turn + ".", StringComparison.Ordinal) : SceneAnimation.Rotation.Fields.Contains(field)));
 
     /// <summary>Whether a clip writes anything of the transform of what <paramref name="path"/> names.</summary>
     private static bool WritesTransform(AnimationClipDocument document, string path) =>
         document.Curves.Exists(curve => curve.Path == path && curve.Keys.Count > 0 && curve.Field.StartsWith("Transform.", StringComparison.Ordinal))
-        || document.Orientations.Exists(track => track.Path == path && track.Keys.Count > 0);
+        || document.Orientations.Exists(track => track.Path == path && track.Field is null && track.Keys.Count > 0);
 
-    /// <summary>Whether a clip writes the turn of what <paramref name="path"/> names: an angle's curve, or orientations.</summary>
-    private static bool WritesTurn(AnimationClipDocument document, string path) =>
-        SceneAnimation.Rotation.Fields.Any(field => Animates(document, path, field));
+    /// <summary>Whether a clip writes <paramref name="turn"/> of what <paramref name="path"/> names: an angle's curve, or orientations.</summary>
+    private static bool WritesTurn(AnimationClipDocument document, string path, ClipTurn turn) =>
+        turn.Angles.Any(field => Animates(document, path, field));
 
     /// <summary>The turn a clip gives what <paramref name="path"/> names at a time: its orientations', or the angles its curves key, an angle no curve keys taken from <paramref name="own"/>.</summary>
-    private static Quaternion TurnAt(AnimationClipDocument document, string path, float time, Quaternion own)
+    private static Quaternion TurnAt(AnimationClipDocument document, string path, ClipTurn turn, float time, Quaternion own)
     {
-        if (document.Orientations.Find(track => track.Path == path) is { Keys.Count: > 0 } track)
+        if (document.Orientations.Find(track => track.Path == path && turn.Keys(track)) is { Keys.Count: > 0 } track)
         {
             return track.Sample(time);
         }
 
-        if (AnglesAt(document, path, time, own) is not { } angles)
-        {
-            return own;
-        }
-
-        (double x, double y, double z, double w) = EulerAngles.ToQuaternion([angles.X, angles.Y, angles.Z]);
-        return Quaternion.Normalize(new Quaternion((float)x, (float)y, (float)z, (float)w));
+        return AnglesAt(document, path, turn, time, own) is { } angles ? ToTurn(angles) : own;
     }
 
-    /// <summary>The angles a clip's curves key of what <paramref name="path"/> names at a time, an axis none keys taken from <paramref name="own"/>; null where none keys any.</summary>
-    private static Vector3? AnglesAt(AnimationClipDocument document, string path, float time, Quaternion own)
+    /// <summary>The angles a clip's curves key of <paramref name="turn"/> of what <paramref name="path"/> names at a time, an axis none keys taken from <paramref name="own"/>; null where none keys any.</summary>
+    private static Vector3? AnglesAt(AnimationClipDocument document, string path, ClipTurn turn, float time, Quaternion own)
     {
-        IReadOnlyList<string> fields = SceneAnimation.Rotation.Fields;
+        IReadOnlyList<string> fields = turn.Angles;
         ClipCurve?[] curves = [.. fields.Select(field => document.Curves.Find(curve => curve.Path == path && curve.Field == field && curve.Keys.Count > 0))];
         if (curves.All(curve => curve is null))
         {

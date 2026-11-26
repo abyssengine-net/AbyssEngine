@@ -139,8 +139,11 @@ pub(crate) fn show(world: &mut World) {
             }
         }
 
+        // A transform's rotation alone: a game's turn is the game's own field, which nothing draws.
         let mut turns: Vec<(Vec<String>, Turn)> = Vec::new();
-        for track in tracks.iter().flat_map(|tracks| tracks.iter()) {
+        for track in
+            tracks.iter().flat_map(|tracks| tracks.iter()).filter(|track| track.field.is_none())
+        {
             turns.push((track.path.clone(), Turn::Whole(track.sample(time))));
         }
         for (path, said) in angles {

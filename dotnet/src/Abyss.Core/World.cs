@@ -504,6 +504,12 @@ public sealed unsafe partial class World : IDisposable
                 nameof(AbyssFfi.abyss_component_register_described));
         }
 
+        // Which fields are turns, which the engine cannot tell from four numbers by the table: said
+        // each time, so a component built again with its turn taken away has none.
+        AbyssFfi.ThrowIfFailed(
+            AbyssFfi.abyss_component_set_turns(_handle, id, string.Join('\n', hints.ToArray().Where(hint => hint.Turn).Select(hint => hint.Field))),
+            nameof(AbyssFfi.abyss_component_set_turns));
+
         if (hints.Length > 0)
         {
             _hints[id] = [.. hints.ToArray().Select(Kept)];
@@ -583,12 +589,47 @@ public sealed unsafe partial class World : IDisposable
     /// The fields a clip's curve can write, each <c>Component.Field</c>: every number and flag of a
     /// component declared from C# with a field table — the newest registration of each name, an
     /// animation event's struct and a project's settings left out — in the order of their names. A
-    /// turn's four numbers are not among them (<see cref="FieldHint.Turn"/>): a number of a quaternion
-    /// keyed alone is no turn.
+    /// turn (<see cref="FieldHint.Turn"/>) is its X, Y and Z, its angles in degrees, and never its W: a
+    /// number of a quaternion keyed alone is no turn. See <see cref="CurveTurns"/>.
     /// </summary>
     public IReadOnlyList<string> CurveFields()
     {
         ThrowIfDisposed();
+        var fields = new List<string>();
+        foreach ((string name, ComponentId component) in CurveComponents())
+        {
+            if (LayoutOf(component) is not { } layout)
+            {
+                continue;
+            }
+
+            IReadOnlyList<FieldHint> hints = HintsOf(component);
+            fields.AddRange(layout.Fields
+                .Where(field => field.Count == 1 && field.Kind != FieldKind.Text
+                    && !hints.Any(hint => hint.Turn && field.Name == hint.Field + ".W"))
+                .Select(field => $"{name}.{field.Name}"));
+        }
+
+        return fields;
+    }
+
+    /// <summary>
+    /// The game's turns a clip's curves key, each <c>Component.Field</c> (<see cref="FieldHint.Turn"/>):
+    /// every Quaternion field of a component <see cref="CurveFields"/> lists, keyed by its X, Y and Z
+    /// there, its angles in degrees, or by orientations naming it; in the order of their names.
+    /// </summary>
+    public IReadOnlyList<string> CurveTurns()
+    {
+        ThrowIfDisposed();
+        return [.. CurveComponents().SelectMany(each => HintsOf(each.Value).Where(hint => hint.Turn).Select(hint => $"{each.Key}.{hint.Field}"))];
+    }
+
+    /// <summary>
+    /// The components a clip's curves can write, by name, the newest registration of each: those declared
+    /// from C#, but an animation event's struct, a project's settings, a data asset's and a window's state.
+    /// </summary>
+    private SortedDictionary<string, ComponentId> CurveComponents()
+    {
         var named = new SortedDictionary<string, ComponentId>(StringComparer.Ordinal);
         foreach (uint id in _registered.Values)
         {
@@ -600,22 +641,7 @@ public sealed unsafe partial class World : IDisposable
             }
         }
 
-        var fields = new List<string>();
-        foreach ((string name, ComponentId component) in named)
-        {
-            if (LayoutOf(component) is not { } layout)
-            {
-                continue;
-            }
-
-            IReadOnlyList<FieldHint> hints = HintsOf(component);
-            fields.AddRange(layout.Fields
-                .Where(field => field.Count == 1 && field.Kind != FieldKind.Text
-                    && !hints.Any(hint => hint.Turn && field.Name.StartsWith(hint.Field + ".", StringComparison.Ordinal)))
-                .Select(field => $"{name}.{field.Name}"));
-        }
-
-        return fields;
+        return named;
     }
 
     /// <summary>

@@ -353,6 +353,7 @@ public sealed class WorldInspector
         (IReadOnlySet<string>? changed, IReadOnlySet<string>? added, IReadOnlyList<string>? removed) = selected != 0 && Differences is { } differences
             ? ChangedOf(world, selected, components, differences)
             : (null, null, null);
+        IReadOnlyList<string>? fields = Fields(world);
         var snapshot = new InspectionSnapshot(
             sequence,
             selected,
@@ -368,7 +369,7 @@ public sealed class WorldInspector
             scenes,
             animator,
             Events(world),
-            Fields(world),
+            fields,
             mesh,
             spriteSize,
             hider.Entity,
@@ -384,7 +385,8 @@ public sealed class WorldInspector
             removed,
             options,
             shapes,
-            ranges);
+            ranges,
+            fields is null ? null : world.CurveTurns());
 
         Volatile.Write(ref _latest, snapshot);
         return snapshot;

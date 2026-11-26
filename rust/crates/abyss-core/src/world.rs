@@ -6727,6 +6727,52 @@ impl AbyssWorld {
         Ok(id)
     }
 
+    /// Says which fields of the declared component `component` are turns, each by the name its four
+    /// numbers are under — `Aim` for `Aim.X` to `Aim.W` — so a clip keys and plays each as one
+    /// ([`crate::animation::rotation`]); none, for a component with no turn. What a game's scripts
+    /// say of each `Quaternion` field as they register its component, which the field table alone
+    /// cannot tell from four numbers.
+    ///
+    /// # Errors
+    ///
+    /// [`AbyssError::ComponentNotRegistered`] for a component nothing declared by name, and
+    /// [`AbyssError::InvalidFieldTable`] for a turn whose four numbers its table does not hold as
+    /// 32-bit floats.
+    pub fn set_component_turns(&mut self, component: u32, turns: &[String]) -> AbyssResult<()> {
+        let Some(name) = self
+            .dynamic_names
+            .iter()
+            .find(|(_, id)| **id == component)
+            .map(|(name, _)| name.clone())
+        else {
+            return Err(AbyssError::ComponentNotRegistered(component));
+        };
+        let table = self.dynamic_fields.get(&component);
+        for turn in turns {
+            for axis in ["X", "Y", "Z", "W"] {
+                let wanted = format!("{turn}.{axis}");
+                let held = table.is_some_and(|table| {
+                    table.iter().any(|described| {
+                        described.name.to_bytes() == wanted.as_bytes()
+                            && described.kind == crate::layout::FieldKind::F32
+                            && described.count == 1
+                    })
+                });
+                if !held {
+                    return Err(AbyssError::InvalidFieldTable(format!(
+                        "{name} says {turn} is a turn, and its field table holds no 32-bit {wanted}"
+                    )));
+                }
+            }
+        }
+        if let Ok(world) = self.try_bevy_world_mut()
+            && let Some(mut targets) = world.get_resource_mut::<crate::animation::CurveTargets>()
+        {
+            targets.set_turns(&name, turns.into());
+        }
+        Ok(())
+    }
+
     /// Finds a component by the name it is registered under, whoever declared it.
     ///
     /// **The lookup a file needs:** inside the process everything holds ids, but a saved scene says
