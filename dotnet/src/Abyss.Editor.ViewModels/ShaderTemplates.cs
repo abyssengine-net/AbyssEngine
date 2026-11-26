@@ -39,17 +39,21 @@ public static class ShaderTemplates
             roughness: f32, // = 0.5
             metallic: f32, // = 0
             cutoff: f32, // = 0.5
+            tiling: vec2<f32>, // = 1, 1
+            offset: vec2<f32>, // = 0, 0
         }
 
         @group(constants::MATERIAL_BIND_GROUP) @binding(0) var<uniform> params: Params;
         @group(constants::MATERIAL_BIND_GROUP) @binding(1) var color_texture: texture_2d<f32>;
         @group(constants::MATERIAL_BIND_GROUP) @binding(2) var color_sampler: sampler;
 
-        // Its color where a pixel is, texture and all.
+        // Its color where a pixel is, texture and all: the texture repeated tiling times along U
+        // and V and moved by offset, as a Standard material lays its textures. Without the two
+        // values, read it at in.uv.
         fn surface_color(in: VertexOutput) -> vec4<f32> {
             var color = params.color;
             @if(VERTEX_UVS_A)
-            color *= textureSample(color_texture, color_sampler, in.uv);
+            color *= textureSample(color_texture, color_sampler, in.uv * params.tiling + params.offset);
             return color;
         }
 
@@ -190,6 +194,8 @@ public static class ShaderTemplates
 
         struct Params {
             color: vec4<f32>, // = 1, 1, 1, 1
+            tiling: vec2<f32>, // = 1, 1
+            offset: vec2<f32>, // = 0, 0
         }
 
         @group(constants::MATERIAL_BIND_GROUP) @binding(0) var<uniform> params: Params;
@@ -199,8 +205,10 @@ public static class ShaderTemplates
         @fragment
         fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
             var color = params.color;
+            // The texture repeated tiling times along U and V and moved by offset, as a Standard
+            // material lays its textures. Without the two values, read it at in.uv.
             @if(VERTEX_UVS_A)
-            color *= textureSample(color_texture, color_sampler, in.uv);
+            color *= textureSample(color_texture, color_sampler, in.uv * params.tiling + params.offset);
             return color;
         }
 

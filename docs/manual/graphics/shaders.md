@@ -63,6 +63,28 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
 
 A material running this shader has `color`, `speed` and `color_texture`. For the time or the camera, which change every frame, read Bevy's `globals.time` and `view` from `bevy_pbr::render::mesh_view_bindings` in the shader.
 
+### Tiling and Offset
+
+A Standard material's **Tiling** and **Offset** (see [Meshes and materials](meshes-and-materials.md#standard)) are part of Bevy's own shader. Your shader reads its textures where it decides, so a material running it has Tiling and Offset only if the shader declares them.
+
+The Lit Shader and Unlit Shader start with both, and read their texture where they lay it, as a Standard material does:
+
+```wgsl
+struct Params {
+    color: vec4<f32>,   // = 1, 1, 1, 1
+    tiling: vec2<f32>,  // = 1, 1
+    offset: vec2<f32>,  // = 0, 0
+}
+
+// in the fragment
+color *= textureSample(color_texture, color_sampler, in.uv * params.tiling + params.offset);
+```
+
+- **To remove them**, delete both fields and read the texture at `in.uv`.
+- **To add them** to another shader, such as a UI Shader, add both fields and read each texture at `in.uv * params.tiling + params.offset`. Keep `in.uv` for anything about the shape, such as a UI element's fill or corners.
+
+The Inspector shows a row for each. From code, `context.Assets.SetVector(material, "tiling", new Vector4(4f, 2f, 0f, 0f))` sets them; a `vec2` takes the first two numbers.
+
 ## Materials that run a shader
 
 ### In the editor
