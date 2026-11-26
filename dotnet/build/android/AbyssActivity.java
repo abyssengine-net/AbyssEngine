@@ -5,7 +5,10 @@ import android.content.pm.PackageManager;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.Display;
+import android.view.View;
 import android.view.WindowManager;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
@@ -13,18 +16,66 @@ import com.google.androidgamesdk.GameActivity;
 
 /**
  * A built game's activity: Google's GameActivity, which loads libmain.so and calls its android_main,
- * the game drawn full screen, under hidden system bars, where its Player says so; and the display's
- * refresh rates, which the engine reads and asks for through JNI (abyss-core's
- * src/display/android.rs). Written by a build from dotnet/build/android.
+ * the game drawn full screen, under hidden system bars, where its Player says so; the display's
+ * refresh rates, which the engine reads and asks for through JNI; and the safe area, which it tells
+ * the engine as it changes (abyss-core's src/display/android.rs). Written by a build from
+ * dotnet/build/android.
  */
 public class AbyssActivity extends GameActivity {
     private boolean fullscreen = true;
+
+    /**
+     * How far in from each edge of the game's view what covers it reaches, in the view's pixels:
+     * kept by the engine for its next frame. Called on the UI thread.
+     */
+    private static native void abyssSafeArea(int top, int right, int bottom, int left);
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         fullscreen = said("net.abyssengine.fullscreen", true);
         super.onCreate(savedInstanceState);
         showBars();
+        watchSafeArea();
+    }
+
+    /**
+     * Tells the engine the safe area whenever the window's insets or the game's view change: turned,
+     * the bars shown or hidden. Its listener on the decor view hands the insets on as the decor
+     * would, so the views under it are laid out as before.
+     */
+    private void watchSafeArea() {
+        View content = findViewById(android.R.id.content);
+        ViewCompat.setOnApplyWindowInsetsListener(getWindow().getDecorView(), (decor, insets) -> {
+            WindowInsetsCompat applied = ViewCompat.onApplyWindowInsets(decor, insets);
+            tellSafeArea(content, insets);
+            return applied;
+        });
+        content.addOnLayoutChangeListener((view, left, top, right, bottom, wasLeft, wasTop, wasRight, wasBottom) -> {
+            WindowInsetsCompat insets = ViewCompat.getRootWindowInsets(view);
+            if (insets != null) {
+                tellSafeArea(view, insets);
+            }
+        });
+    }
+
+    /**
+     * The part of the window's insets over the game's view: the camera's cutout, and where the bars
+     * are shown, the bars. Full screen, the bars are hidden and a swipe shows them over the game a
+     * while, which moves nothing, so they are left out there.
+     */
+    private void tellSafeArea(View content, WindowInsetsCompat insets) {
+        int types = fullscreen
+                ? WindowInsetsCompat.Type.displayCutout()
+                : WindowInsetsCompat.Type.displayCutout() | WindowInsetsCompat.Type.systemBars();
+        Insets covered = insets.getInsets(types);
+        View window = getWindow().getDecorView();
+        int[] at = new int[2];
+        content.getLocationInWindow(at);
+        int top = Math.max(0, covered.top - at[1]);
+        int left = Math.max(0, covered.left - at[0]);
+        int bottom = Math.max(0, covered.bottom - (window.getHeight() - at[1] - content.getHeight()));
+        int right = Math.max(0, covered.right - (window.getWidth() - at[0] - content.getWidth()));
+        abyssSafeArea(top, right, bottom, left);
     }
 
     @Override

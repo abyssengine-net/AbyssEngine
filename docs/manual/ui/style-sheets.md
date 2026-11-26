@@ -90,7 +90,7 @@ Declare a variable with `--accent: #f2c14e;` and use it with `var(--accent)`. Va
 
 ### The safe area
 
-On a phone, the notch, rounded corners and home bar cover parts of the screen. Keep text and buttons inside the **safe area** with `env(safe-area-inset-top)` and the other sides, or the variables `--safe-area-inset-top` and so on. They're in document pixels, and 0 on a desktop and on Android. Code reads the safe area from `World.Display.SafeArea`.
+On a phone, the notch, the camera cutout, rounded corners and the home bar cover parts of the screen. Keep text and buttons inside the **safe area** with `env(safe-area-inset-top)` and the other sides, or the variables `--safe-area-inset-top` and so on. They're in document pixels, and 0 on a desktop. On Android they cover the camera cutout, and the system bars when the game isn't fullscreen. In a browser they're what the page reports, which the page templates allow with `viewport-fit=cover`. Code reads the safe area from `World.Display.SafeArea`.
 
 ```css
 .hud { padding-top: env(safe-area-inset-top); }

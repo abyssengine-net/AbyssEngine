@@ -68,9 +68,13 @@
 //! it, and a game's window, which fills the whole screen, is drawn under them. winit says it on iOS
 //! alone, as its window's inner rectangle within its outer one (winit 0.30.13,
 //! `src/platform_impl/ios/window.rs:158-204`, the window's `safeAreaInsets`), read every frame, as
-//! it changes when the phone is turned and winit says nothing of it. Everywhere else it is none.
-//! A document's stylesheets read it as variables, in the document's own pixels as its reference
-//! resolution scales them ([`SafeArea::in_interface`], `crate::ui::style`).
+//! it changes when the phone is turned and winit says nothing of it. On Android the game's activity
+//! tells it, the camera's cutout over the game drawn round it, and the system bars where they are
+//! shown (`AbyssActivity.abyssSafeArea`, `android`); in a browser the page, as its CSS's
+//! `env(safe-area-inset-*)` says it over the game's canvas (`abyss-web.js`, `abyssSafeArea`).
+//! Everywhere else it is none. A document's stylesheets read it as variables, in the document's
+//! own pixels as its reference resolution scales them ([`SafeArea::in_interface`],
+//! `crate::ui::style`).
 
 use std::time::Duration;
 
@@ -287,6 +291,15 @@ impl SafeArea {
         }
     }
 
+    /// The safe area of insets in physical pixels, top, right, bottom and left, at `scale` physical
+    /// pixels to a logical one, as Android's activity says them. An inset below none, and a scale
+    /// of none, are taken as none and one.
+    pub fn of_physical(insets: [i32; 4], scale: f32) -> Self {
+        let scale = if scale > 0.0 { scale } else { 1.0 };
+        let [top, right, bottom, left] = insets.map(|inset| inset.max(0) as f32 / scale);
+        Self { top, right, bottom, left }
+    }
+
     /// The safe area in the pixels of an interface drawn `scale` of the screen's logical pixels to
     /// one of its own, as Bevy's `UiScale` draws a document laid out for a reference resolution
     /// (`crate::ui::UiReference`): what its stylesheet pads by. A scale of none is taken as one.
@@ -314,8 +327,67 @@ pub(crate) fn install(app: &mut App) {
     // paused game's step is started before it (`crate::game`'s `stepping`).
     app.add_systems(bevy_app::First, move_on.after(bevy_time::TimeSystems));
     app.add_systems(bevy_app::Last, pace);
-    #[cfg(target_os = "ios")]
+    #[cfg(any(target_os = "ios", target_os = "android", target_arch = "wasm32"))]
     app.add_systems(bevy_app::First, measure_safe_area);
+}
+
+/// The safe area of the main window, as the activity last told it in physical pixels, at the
+/// window's scale. Changed only where it moved, so what reads it hears a change alone.
+#[cfg(target_os = "android")]
+fn measure_safe_area(windows: Query<&Window, With<PrimaryWindow>>, mut safe: ResMut<SafeArea>) {
+    let Some(window) = windows.iter().next() else {
+        return;
+    };
+    let [top, right, bottom, left] = android::safe_area();
+    safe.set_if_neq(SafeArea::of_physical(
+        [top, right, bottom, left],
+        window.resolution.scale_factor(),
+    ));
+}
+
+/// The safe area of the game's canvas, as the page last measured it, in its CSS pixels, which are
+/// the window's logical ones: asked for again only where the page says it measured another, by a
+/// count of its measures, so a frame asks for one number alone.
+#[cfg(target_arch = "wasm32")]
+fn measure_safe_area(mut told: Local<u32>, mut safe: ResMut<SafeArea>) {
+    #[cfg(not(test))]
+    {
+        let Ok(now) = page::safe_area_told() else {
+            return;
+        };
+        if now == *told {
+            return;
+        }
+        *told = now;
+        if let Ok(sides) = page::safe_area()
+            && let [top, right, bottom, left] = sides[..]
+        {
+            safe.set_if_neq(SafeArea {
+                top: top.max(0.0) as f32,
+                right: right.max(0.0) as f32,
+                bottom: bottom.max(0.0) as f32,
+                left: left.max(0.0) as f32,
+            });
+        }
+    }
+    #[cfg(test)]
+    let _ = (&mut told, &mut safe);
+}
+
+/// The page's own answers, from `abyss-web.js`: how many times it has measured another safe area,
+/// and the last, top, right, bottom and left. A page older than the functions says nothing, and the
+/// safe area is none.
+#[cfg(all(not(test), target_arch = "wasm32"))]
+mod page {
+    use wasm_bindgen::prelude::{JsValue, wasm_bindgen};
+
+    #[wasm_bindgen]
+    extern "C" {
+        #[wasm_bindgen(catch, js_name = abyssSafeAreaTold)]
+        pub fn safe_area_told() -> Result<u32, JsValue>;
+        #[wasm_bindgen(catch, js_name = abyssSafeArea)]
+        pub fn safe_area() -> Result<Vec<f64>, JsValue>;
+    }
 }
 
 /// The safe area of the main window, from winit's window: on the main thread, as an exclusive system
@@ -941,6 +1013,24 @@ mod tests {
             SafeArea::between(((200, 100), (2560, 1440)), ((200, 100), (2560, 1440)), 2.0);
         assert_eq!(desktop, SafeArea::default());
         assert_eq!(safe_area(&World::new()), SafeArea::default());
+    }
+
+    /// The safe area from an Android activity's insets in physical pixels, in logical ones: an
+    /// SM-S166V upright, its camera's cutout 100 pixels at the top at a density of 2.8125, and on
+    /// its side, the cutout at its left; an inset below none is none, and a scale of none is one.
+    #[test]
+    fn an_android_safe_area_is_its_insets_at_the_windows_scale() {
+        let upright = SafeArea::of_physical([100, 0, 0, 0], 2.8125);
+        assert!((upright.top - 35.555_557).abs() < 1e-4, "{upright:?}");
+        assert_eq!((upright.right, upright.bottom, upright.left), (0.0, 0.0, 0.0));
+
+        let sideways = SafeArea::of_physical([0, 0, 0, 100], 2.8125);
+        assert!((sideways.left - 35.555_557).abs() < 1e-4 && sideways.top == 0.0, "{sideways:?}");
+
+        assert_eq!(
+            SafeArea::of_physical([-4, 30, 0, 0], 0.0),
+            SafeArea { top: 0.0, right: 30.0, bottom: 0.0, left: 0.0 }
+        );
     }
 
     /// Told, the main window is shown as it says — borderless across the screen it is on, or framed;

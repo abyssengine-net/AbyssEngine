@@ -1,10 +1,40 @@
 //! A phone's display, read and asked of through the game's activity, as winit reads no refresh
 //! rates on Android: `AbyssActivity`'s `abyssRefreshRates`, `abyssRefreshRate` and
 //! `abyssPreferRefreshRate` (`dotnet/build/android/AbyssActivity.java`), called through JNI on the
-//! thread that asks, which is attached to Java's VM for it.
+//! thread that asks, which is attached to Java's VM for it. And its safe area, which winit says
+//! nothing of there either: the activity tells it as it changes, on its UI thread, and it is kept
+//! for the game's next frame ([`safe_area`]).
+
+use std::sync::atomic::{AtomicI32, Ordering};
 
 use jni::objects::{JFloatArray, JObject};
 use jni::{Env, JValue, JavaVM, jni_sig, jni_str};
+
+/// The safe area the activity last told, in the game's view's pixels: top, right, bottom, left.
+static SAFE_AREA: [AtomicI32; 4] = [const { AtomicI32::new(0) }; 4];
+
+/// `AbyssActivity.abyssSafeArea`, its static native method: how far in from each edge of the game's
+/// view what covers it reaches, in its pixels. Each kept alone, so a frame that reads them as they
+/// are told may read two of one telling and two of the last, which the next frame puts right.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_net_abyssengine_AbyssActivity_abyssSafeArea(
+    _env: *mut std::ffi::c_void,
+    _class: *mut std::ffi::c_void,
+    top: i32,
+    right: i32,
+    bottom: i32,
+    left: i32,
+) {
+    for (side, inset) in SAFE_AREA.iter().zip([top, right, bottom, left]) {
+        side.store(inset.max(0), Ordering::Relaxed);
+    }
+}
+
+/// The safe area the activity last told, in physical pixels: top, right, bottom, left; none until it
+/// has.
+pub(super) fn safe_area() -> [i32; 4] {
+    SAFE_AREA.each_ref().map(|side| side.load(Ordering::Relaxed))
+}
 
 /// What `call` gives with the activity; None where there is no activity, or the call throws, the
 /// exception cleared so the thread can call Java again.

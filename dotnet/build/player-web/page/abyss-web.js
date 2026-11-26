@@ -65,6 +65,48 @@ globalThis.abyssOpenLink = (url) => {
 // (abyss_core::ui::style::UiTouch). The browser's own answer for its primary pointer, as CSS's
 // (pointer: coarse) is: a laptop with a touch screen still points with its mouse.
 globalThis.abyssTouchScreen = () => matchMedia("(pointer: coarse)").matches;
+
+// How far in from each edge of the game's canvas what covers the page reaches, a phone's notch or
+// its rounded corners: CSS's env(safe-area-inset-*) over the canvas, in the page's pixels, which are
+// the game's logical ones; measured as the page is resized or turned, and the engine told how many
+// times it measured another, which it asks each frame (abyss_core::display, the safe area). A
+// browser gives insets only to a page whose viewport covers the whole screen (viewport-fit=cover).
+let safeArea = [0, 0, 0, 0];
+let safeAreaTold = 0;
+let safeAreaProbe = null;
+function measureSafeArea() {
+  if (!document.body) return;
+  if (!safeAreaProbe) {
+    safeAreaProbe = document.createElement("div");
+    safeAreaProbe.style.cssText =
+      "position: fixed; left: 0; top: 0; width: 0; height: 0; visibility: hidden; pointer-events: none;" +
+      "padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)";
+    document.body.append(safeAreaProbe);
+  }
+  const padded = getComputedStyle(safeAreaProbe);
+  const inset = (side) => parseFloat(padded[`padding${side}`]) || 0;
+  const width = document.documentElement.clientWidth;
+  const height = document.documentElement.clientHeight;
+  const canvas = document.getElementById("abyss")?.getBoundingClientRect() ?? { top: 0, left: 0, right: width, bottom: height };
+  const measured = [
+    Math.max(0, inset("Top") - canvas.top),
+    Math.max(0, inset("Right") - (width - canvas.right)),
+    Math.max(0, inset("Bottom") - (height - canvas.bottom)),
+    Math.max(0, inset("Left") - canvas.left),
+  ];
+  if (measured.some((value, side) => value !== safeArea[side])) {
+    safeArea = measured;
+    safeAreaTold++;
+  }
+}
+addEventListener("resize", measureSafeArea);
+addEventListener("orientationchange", measureSafeArea);
+globalThis.abyssSafeAreaTold = () => {
+  if (!safeAreaProbe) measureSafeArea();
+  return safeAreaTold;
+};
+globalThis.abyssSafeArea = () => new Float64Array(safeArea);
+
 for (const type of ["pointerdown", "pointerup", "keydown", "touchend"]) {
   addEventListener(type, () => {
     if (waitingLink === null) return;

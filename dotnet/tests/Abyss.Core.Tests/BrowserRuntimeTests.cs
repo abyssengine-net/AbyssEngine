@@ -124,6 +124,45 @@ public sealed class BrowserRuntimeTests
         Assert.Contains("System.Threading.WasiEventLoop.RegisterWasiPollableHandle", reached);
     }
 
+    /// <summary>
+    /// Every function of the page's the engine's Rust calls in a browser — a link opened, a touch
+    /// screen asked about, the safe area read — the page puts on its global object, where an import
+    /// of wasm-bindgen's with no module of its own finds it, by the name the import gives.
+    /// </summary>
+    [Fact]
+    public void ThePageDefinesEveryFunctionTheEngineCallsOnIt()
+    {
+        string page = File.ReadAllText(Engine("build", "player-web", "page", "abyss-web.js"));
+        string source = Engine("..", "rust", "crates", "abyss-core", "src");
+        string[] called = [.. Directory.EnumerateFiles(source, "*.rs", SearchOption.AllDirectories)
+            .SelectMany(file => System.Text.RegularExpressions.Regex.Matches(
+                File.ReadAllText(file), @"^\s*#\[wasm_bindgen\((?:catch, )?js_name = (abyss\w+)\)\]", System.Text.RegularExpressions.RegexOptions.Multiline))
+            .Select(found => found.Groups[1].Value)
+            .Distinct()
+            .Order(StringComparer.Ordinal)];
+
+        Assert.Contains("abyssSafeArea", called);
+        Assert.Contains("abyssSafeAreaTold", called);
+        Assert.Contains("abyssTouchScreen", called);
+        Assert.All(called, name => Assert.True(
+            page.Contains($"globalThis.{name} = ", StringComparison.Ordinal),
+            $"abyss-web.js does not put {name} on its global object, where the engine's import of it looks"));
+    }
+
+    /// <summary>
+    /// Every page template the engine ships covers the whole screen (viewport-fit=cover), as a
+    /// browser gives a page the safe area's insets only then, and leaves it none otherwise.
+    /// </summary>
+    [Fact]
+    public void EveryPageTemplateCoversTheWholeScreen()
+    {
+        string[] templates = Directory.GetDirectories(Engine("build", "player-web", "templates"));
+        Assert.NotEmpty(templates);
+        Assert.All(templates, template => Assert.Matches(
+            "<meta name=\"viewport\" content=\"[^\"]*viewport-fit=cover[^\"]*\">",
+            File.ReadAllText(Path.Combine(template, "index.html"))));
+    }
+
     /// <summary>The value of the first attribute of a type of that name, or null for none.</summary>
     private static CustomAttributeValue<string>? Attribute(MetadataReader read, CustomAttributeHandleCollection attributes, string named)
     {

@@ -271,8 +271,10 @@ public sealed unsafe class GameDisplay
     /// <summary>
     /// The part of the screen nothing covers, as how far in from each edge it starts: on an iPhone
     /// its notch or camera, its rounded corners and its home bar are outside it, which the game's
-    /// window is drawn under; <see cref="SafeArea.None"/> on a desktop. Read as it is asked for, as
-    /// it changes when the phone is turned. In the screen's logical pixels, an iPhone's points. A UI
+    /// window is drawn under; on an Android phone its camera's cutout, and the system bars where
+    /// they are shown; in a browser what the page's CSS says of the game's canvas;
+    /// <see cref="SafeArea.None"/> on a desktop. Read as it is asked for, as it changes when the
+    /// phone is turned. In the screen's logical pixels, an iPhone's points. A UI
     /// document's stylesheet reads it too, as <c>var(--safe-area-inset-top)</c> or
     /// <c>env(safe-area-inset-top)</c> and the other three sides, in the document's own pixels, as
     /// its reference resolution scales them, so it pads by as much of the screen.
