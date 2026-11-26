@@ -21,6 +21,9 @@ public sealed class AbyssWriteRustWorkspace : Task
     /// <summary>The first line of a workspace this writes, by which one is known to be its own.</summary>
     public const string Header = "# The workspace of the game's Rust, written by the engine's build each time the game builds.";
 
+    /// <summary>The first line of a toolchain this names, by which one is known to be its own.</summary>
+    public const string ToolchainHeader = "# The Rust toolchain the game's Rust is built with, the engine's, named by the engine's build each time the game builds.";
+
     /// <summary>The game's folder: the one its rust and packages folders are in.</summary>
     [Required]
     public string Game { get; set; } = "";
@@ -32,6 +35,13 @@ public sealed class AbyssWriteRustWorkspace : Task
     /// <summary>The library's name, as cargo names its file: abyss_game_abyss_orbit.</summary>
     [Required]
     public string Library { get; set; } = "";
+
+    /// <summary>The folder the build writes its crates in, the player's among them: the game's obj.</summary>
+    [Required]
+    public string Generated { get; set; } = "";
+
+    /// <summary>The engine's toolchain, its rust-toolchain.toml's channel: stable; none named where empty.</summary>
+    public string Toolchain { get; set; } = "";
 
     /// <summary>Whether the game or one of its packages has Rust, and so a library of its own.</summary>
     [Output]
@@ -46,6 +56,15 @@ public sealed class AbyssWriteRustWorkspace : Task
         string game = Path.GetFullPath(Game).TrimEnd('\\', '/');
         string engine = Path.GetFullPath(Engine).TrimEnd('\\', '/');
         string root = Path.Combine(game, "Cargo.toml");
+        string toolchain = Path.Combine(game, "rust-toolchain.toml");
+
+        // rustup picks a toolchain by the folder cargo runs in, and for the crates the build writes
+        // there, the player's, its web module's and Android's, that is in this one.
+        if (Toolchain.Length > 0)
+        {
+            Directory.CreateDirectory(Generated);
+            Write(Path.Combine(Generated, "rust-toolchain.toml"), ToolchainText());
+        }
 
         var crates = new List<RustCrate>();
         string own = Path.Combine(game, "rust", "Cargo.toml");
@@ -98,6 +117,11 @@ public sealed class AbyssWriteRustWorkspace : Task
                 File.Delete(root);
             }
 
+            if (File.Exists(toolchain) && File.ReadLines(toolchain).FirstOrDefault() == ToolchainHeader)
+            {
+                File.Delete(toolchain);
+            }
+
             Rust = false;
             return true;
         }
@@ -120,6 +144,15 @@ public sealed class AbyssWriteRustWorkspace : Task
         string crateFolder = Path.Combine(game, "obj", "abyss", "rust");
         Directory.CreateDirectory(crateFolder);
         Write(root, Workspace(workspace, engine, crates));
+
+        // The game's own, or one in its old name, which rustup reads before this one, is the game's choice.
+        bool chosen = File.Exists(Path.Combine(game, "rust-toolchain"))
+            || (File.Exists(toolchain) && File.ReadLines(toolchain).FirstOrDefault() != ToolchainHeader);
+        if (Toolchain.Length > 0 && !chosen)
+        {
+            Write(toolchain, ToolchainText());
+        }
+
         Write(Path.Combine(crateFolder, "Cargo.toml"), Manifest(crates));
         Write(Path.Combine(crateFolder, "lib.rs"), Source(crates));
         Lock(Path.Combine(engine, "Cargo.lock"), Path.Combine(game, "Cargo.lock"), Path.Combine(game, "obj", "abyss", "engine.lock"));
@@ -243,6 +276,12 @@ public sealed class AbyssWriteRustWorkspace : Task
 
         return text.ToString().Replace("\n\n\n", "\n\n");
     }
+
+    /// <summary>
+    /// The engine's toolchain by its channel alone: its components, rustfmt and clippy, are the
+    /// engine's own checks, which a machine building a game need not download.
+    /// </summary>
+    private string ToolchainText() => ToolchainHeader + "\n[toolchain]\nchannel = \"" + Toolchain + "\"\n";
 
     /// <summary>The library's crate: the engine and every crate of the game's and its packages'.</summary>
     private string Manifest(List<RustCrate> crates)

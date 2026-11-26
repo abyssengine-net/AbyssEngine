@@ -31,9 +31,10 @@ artifacts/
 /packages/*/native/
 
 # The Cargo workspace a game's build writes at the game's root, naming where the engine is on the
-# machine, and its lock, started from the engine's
+# machine, its lock, started from the engine's, and the engine's toolchain it names beside them
 /dotnet/samples/*/Cargo.toml
 /dotnet/samples/*/Cargo.lock
+/dotnet/samples/*/rust-toolchain.toml
 
 # The solution a game's build writes beside it, naming its project and its packages'
 /dotnet/samples/*/*.slnx

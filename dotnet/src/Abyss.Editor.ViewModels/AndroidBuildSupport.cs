@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.IO.Compression;
+using System.Reflection;
 
 namespace Abyss.Editor.ViewModels;
 
@@ -335,11 +336,24 @@ public static partial class AndroidBuildSupport
         ? set
         : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".rustup");
 
-    /// <summary>Whether a toolchain of rustup's has <paramref name="target"/>'s standard library; Cargo says so itself where it is another than the one a build uses.</summary>
+    /// <summary>
+    /// The toolchain a game's Rust is built with, the engine's channel: what the build names beside
+    /// every workspace it writes, and what Rust's targets are added to, stable.
+    /// </summary>
+    internal static string RustToolchain { get; } = typeof(AndroidBuildSupport).Assembly
+        .GetCustomAttributes<AssemblyMetadataAttribute>()
+        .FirstOrDefault(said => said.Key == "RustToolchain")?.Value is { Length: > 0 } channel ? channel : "stable";
+
+    /// <summary>
+    /// Whether the toolchain a game's Rust is built with, <see cref="RustToolchain"/>'s, which rustup
+    /// keeps by its channel and the machine's triple, or by its name alone where it was linked, has
+    /// <paramref name="target"/>'s standard library; another toolchain's is not the one a build uses.
+    /// </summary>
     internal static bool RustTargetAdded(string rustup, string target)
     {
         string toolchains = Path.Combine(rustup, "toolchains");
         return Directory.Exists(toolchains) && Directory.GetDirectories(toolchains)
+            .Where(toolchain => Path.GetFileName(toolchain) is { } name && (name == RustToolchain || name.StartsWith(RustToolchain + "-", StringComparison.Ordinal)))
             .Any(toolchain => Directory.Exists(Path.Combine(toolchain, "lib", "rustlib", target)));
     }
 

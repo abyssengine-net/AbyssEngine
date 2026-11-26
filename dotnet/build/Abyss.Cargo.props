@@ -24,6 +24,12 @@
 
     <AbyssRustRoot Condition="'$(AbyssRustRoot)' == ''">$([MSBuild]::NormalizeDirectory('$(MSBuildThisFileDirectory)', '..', '..', 'rust'))</AbyssRustRoot>
     <AbyssTargetRoot Condition="'$(AbyssTargetRoot)' == ''">$([MSBuild]::NormalizeDirectory('$(AbyssRustRoot)', 'target'))</AbyssTargetRoot>
+    <!--
+      The toolchain the engine's Rust is built with, its rust-toolchain.toml's channel: what a game's
+      Rust is built with too (Abyss.Native.targets, AbyssRustToolchain), and what the editor adds
+      Rust's targets to. rustup otherwise picks the machine's default, which may be another.
+    -->
+    <AbyssRustToolchain Condition="'$(AbyssRustToolchain)' == '' AND Exists('$(AbyssRustRoot)rust-toolchain.toml')">$([System.Text.RegularExpressions.Regex]::Match($([System.IO.File]::ReadAllText('$(AbyssRustRoot)rust-toolchain.toml')), 'channel\s*=\s*"([^"]*)"').Groups[1].Value)</AbyssRustToolchain>
   </PropertyGroup>
 
 </Project>

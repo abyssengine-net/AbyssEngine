@@ -99,18 +99,31 @@ public sealed class AndroidBuildSupportTests : IDisposable
     private static string Repository([CallerFilePath] string here = "") =>
         Path.GetFullPath(Path.Combine(Path.GetDirectoryName(here)!, "..", "..", ".."));
 
-    /// <summary>Rust's Android targets, for 64-bit ARM and x86-64, are each added where a toolchain of rustup's has its standard library.</summary>
+    /// <summary>
+    /// Rust's Android targets, for 64-bit ARM and x86-64, are each added where the toolchain a game's
+    /// Rust is built with, the engine's channel, has its standard library; another toolchain's, the
+    /// machine's default nightly say, is not the one a build uses.
+    /// </summary>
     [Fact]
-    public void RustsTargetIsAddedWhereAToolchainHasIt()
+    public void RustsTargetIsAddedWhereTheEnginesToolchainHasIt()
     {
+        string channel = System.Text.RegularExpressions.Regex.Match(
+            File.ReadAllText(Path.Combine(Repository(), "rust", "rust-toolchain.toml")), "channel\\s*=\\s*\"([^\"]*)\"").Groups[1].Value;
+        Assert.Equal(channel, AndroidBuildSupport.RustToolchain);
+        // Compiled in by the build, not the fallback, which a channel of stable would hide.
+        Assert.Equal(channel, typeof(AndroidBuildSupport).Assembly.GetCustomAttributes(typeof(System.Reflection.AssemblyMetadataAttribute), false)
+            .Cast<System.Reflection.AssemblyMetadataAttribute>().Single(said => said.Key == "RustToolchain").Value);
+
         string rustup = Path.Combine(_folder, "rustup");
-        Directory.CreateDirectory(Path.Combine(rustup, "toolchains", "stable-x86_64-pc-windows-msvc", "lib", "rustlib", "x86_64-pc-windows-msvc"));
+        Directory.CreateDirectory(Path.Combine(rustup, "toolchains", $"{channel}-x86_64-pc-windows-msvc", "lib", "rustlib", "x86_64-pc-windows-msvc"));
+        Directory.CreateDirectory(Path.Combine(rustup, "toolchains", "nightly-x86_64-pc-windows-msvc", "lib", "rustlib", AndroidBuildSupport.RustTarget));
         Assert.False(AndroidBuildSupport.RustTargetAdded(rustup, AndroidBuildSupport.RustTarget));
 
-        Directory.CreateDirectory(Path.Combine(rustup, "toolchains", "stable-x86_64-pc-windows-msvc", "lib", "rustlib", AndroidBuildSupport.RustTarget));
+        Directory.CreateDirectory(Path.Combine(rustup, "toolchains", $"{channel}-x86_64-pc-windows-msvc", "lib", "rustlib", AndroidBuildSupport.RustTarget));
         Assert.True(AndroidBuildSupport.RustTargetAdded(rustup, AndroidBuildSupport.RustTarget));
         Assert.False(AndroidBuildSupport.RustTargetAdded(rustup, AndroidBuildSupport.RustTargetX64));
         Assert.Equal(["aarch64-linux-android", "x86_64-linux-android"], AndroidBuildSupport.RustTargets);
+        Assert.Equal(["target", "add", AndroidBuildSupport.RustTarget, "--toolchain", channel], WebBuildSupport.RustTargetAdd(AndroidBuildSupport.RustTarget));
     }
 
     /// <summary>
@@ -155,7 +168,7 @@ public sealed class AndroidBuildSupportTests : IDisposable
         File.WriteAllText(AndroidBuildSupport.GradleIn(_folder), string.Empty);
         foreach (string target in AndroidBuildSupport.RustTargets)
         {
-            Directory.CreateDirectory(Path.Combine(rustup, "toolchains", "stable", "lib", "rustlib", target));
+            Directory.CreateDirectory(Path.Combine(rustup, "toolchains", $"{AndroidBuildSupport.RustToolchain}-x86_64-pc-windows-msvc", "lib", "rustlib", target));
         }
 
         Assert.True(AndroidBuildSupport.Plan(Variables(), _folder, rustup).Nothing);

@@ -202,7 +202,11 @@ public static class WebBuildSupport
     /// <summary><c>rustup target add wasm32-unknown-unknown</c>, which the engine is built for in a browser; nothing where it is added already.</summary>
     public static Task AddRustTarget(CancellationToken stop) => AddRustTarget(RustTarget, stop);
 
-    /// <summary><c>rustup target add</c> a target the engine is built for; nothing where it is added already.</summary>
+    /// <summary>
+    /// <c>rustup target add</c> a target the engine is built for, to the toolchain a game's Rust is
+    /// built with (<see cref="AndroidBuildSupport.RustToolchain"/>), not the machine's default, which
+    /// may be another; nothing where it is added already.
+    /// </summary>
     /// <exception cref="IOException">rustup could not be started, or could not add it.</exception>
     internal static async Task AddRustTarget(string target, CancellationToken stop)
     {
@@ -217,9 +221,10 @@ public static class WebBuildSupport
             RedirectStandardOutput = true,
             RedirectStandardError = true,
         };
-        start.ArgumentList.Add("target");
-        start.ArgumentList.Add("add");
-        start.ArgumentList.Add(target);
+        foreach (string argument in RustTargetAdd(target))
+        {
+            start.ArgumentList.Add(argument);
+        }
 
         try
         {
@@ -237,6 +242,9 @@ public static class WebBuildSupport
             throw new IOException($"rustup, which adds Rust's {target} target, could not be started: {missing.Message}. Rust is installed from https://rustup.rs", missing);
         }
     }
+
+    /// <summary>What rustup is asked to add a target with.</summary>
+    internal static string[] RustTargetAdd(string target) => ["target", "add", target, "--toolchain", AndroidBuildSupport.RustToolchain];
 
     /// <summary>The three tools of a system, by the names their releases give it.</summary>
     private static WebTool[] For(string wasiSdk, string wasmBindgen, string binaryen, (string Sha256, long Size)[] archives) =>

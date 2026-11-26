@@ -61,6 +61,8 @@
       <Game ParameterType="System.String" Required="true" />
       <Engine ParameterType="System.String" Required="true" />
       <Library ParameterType="System.String" Required="true" />
+      <Generated ParameterType="System.String" Required="true" />
+      <Toolchain ParameterType="System.String" />
       <Rust ParameterType="System.Boolean" Output="true" />
       <Crate ParameterType="System.String" Output="true" />
     </ParameterGroup>
@@ -73,9 +75,12 @@
     The workspace and the library's crate, written before the game is built, for the editor, for
     `dotnet run` and for a built game's executable alike; and what the game is then said to have:
     AbyssGameRust, AbyssGameCrate (the library's crate) and AbyssGamePath (its library, built).
+    With the engine's toolchain named beside the workspace and over the crates the build writes in
+    obj, the player's among them, as rustup picks one by the folder cargo runs in.
   -->
   <Target Name="AbyssRustWorkspace" BeforeTargets="BeforeBuild" Condition="'$(AbyssGameRustFolder)' != ''">
-    <AbyssWriteRustWorkspace Game="$(AbyssGameRustFolder)" Engine="$(AbyssRustRoot)" Library="$(AbyssGameLibrary)">
+    <AbyssWriteRustWorkspace Game="$(AbyssGameRustFolder)" Engine="$(AbyssRustRoot)" Library="$(AbyssGameLibrary)"
+                             Generated="$([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)', '$(BaseIntermediateOutputPath)'))" Toolchain="$(AbyssRustToolchain)">
       <Output TaskParameter="Rust" PropertyName="AbyssGameRust" />
       <Output TaskParameter="Crate" PropertyName="AbyssGameCrate" />
     </AbyssWriteRustWorkspace>

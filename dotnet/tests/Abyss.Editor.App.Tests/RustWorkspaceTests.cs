@@ -6,8 +6,9 @@ namespace Abyss.Editor.App.Tests;
 /// <summary>
 /// The Cargo workspace a game's build writes for its Rust and its packages', before anything is
 /// built: its members, the engine's dependencies where the engine is, each package's crate offered
-/// by its name, the library's crate naming every crate, the engine's lock to start from; none for a
-/// game with no Rust, and a workspace that is not the build's left alone and said.
+/// by its name, the library's crate naming every crate, the engine's lock to start from, the engine's
+/// toolchain named beside it and over the build's own crates; none for a game with no Rust, and a
+/// workspace or a toolchain that is not the build's left alone.
 /// </summary>
 [Collection(CargoCollection.Name)]
 public sealed class RustWorkspaceTests : IDisposable
@@ -89,6 +90,39 @@ public sealed class RustWorkspaceTests : IDisposable
 
         // Lines ended as cargo ends them: a Windows checkout of the engine's may end them Windows' way.
         Assert.Equal(File.ReadAllText(Path.Combine(Repository(), "rust", "Cargo.lock")).ReplaceLineEndings("\n"), Read("Cargo.lock").ReplaceLineEndings("\n"));
+
+        // The engine's toolchain beside the workspace, and over the crates the build writes in obj.
+        Assert.Equal(Toolchain(), Read("rust-toolchain.toml"));
+        Assert.Equal(Toolchain(), Read("obj/rust-toolchain.toml"));
+    }
+
+    /// <summary>
+    /// A toolchain the game names itself, in rust-toolchain.toml or in its old name rust-toolchain,
+    /// is the game's choice: never written over, and kept once its Rust is gone; the build's own
+    /// goes with the workspace.
+    /// </summary>
+    [Fact]
+    public void AToolchainTheGameNamesIsItsOwn()
+    {
+        Crate("rust", "rusty-game");
+        Write("rust-toolchain.toml", "[toolchain]\nchannel = \"nightly\"\n");
+        Run();
+        Assert.Equal("[toolchain]\nchannel = \"nightly\"\n", Read("rust-toolchain.toml"));
+        Assert.Equal(Toolchain(), Read("obj/rust-toolchain.toml"));
+
+        File.Delete(Path.Combine(_game, "rust-toolchain.toml"));
+        Write("rust-toolchain", "1.85.0\n");
+        Run();
+        Assert.False(File.Exists(Path.Combine(_game, "rust-toolchain.toml")));
+
+        File.Delete(Path.Combine(_game, "rust-toolchain"));
+        Run();
+        Assert.Equal(Toolchain(), Read("rust-toolchain.toml"));
+
+        Write("rust-toolchain.toml", "[toolchain]\nchannel = \"nightly\"\n");
+        Directory.Delete(Path.Combine(_game, "rust"), recursive: true);
+        Run();
+        Assert.Equal("[toolchain]\nchannel = \"nightly\"\n", Read("rust-toolchain.toml"));
     }
 
     /// <summary>
@@ -118,6 +152,7 @@ public sealed class RustWorkspaceTests : IDisposable
         Directory.Delete(Path.Combine(_game, "packages", "acme.mini", "rust"), recursive: true);
         Assert.NotEqual("True", Run()["AbyssGameRust"], StringComparer.OrdinalIgnoreCase);
         Assert.False(File.Exists(Path.Combine(_game, "Cargo.toml")));
+        Assert.False(File.Exists(Path.Combine(_game, "rust-toolchain.toml")));
     }
 
     /// <summary>A game with no Rust and none in its packages has no workspace, and no library of its own.</summary>
@@ -131,6 +166,10 @@ public sealed class RustWorkspaceTests : IDisposable
         Assert.Equal(string.Empty, said["AbyssGamePath"]);
         Assert.False(File.Exists(Path.Combine(_game, "Cargo.toml")));
         Assert.False(Directory.Exists(Path.Combine(_game, "obj", "abyss")));
+
+        // Its executable's crate is still the build's, in obj, built with the engine's toolchain.
+        Assert.False(File.Exists(Path.Combine(_game, "rust-toolchain.toml")));
+        Assert.Equal(Toolchain(), Read("obj/rust-toolchain.toml"));
     }
 
     /// <summary>
@@ -157,6 +196,15 @@ public sealed class RustWorkspaceTests : IDisposable
 
     private void Crate(string folder, string name) =>
         Write(folder + "/Cargo.toml", $"[package]\nname = \"{name}\"\nversion = \"0.1.0\"\nedition.workspace = true\n\n[dependencies]\nabyss-ffi = {{ workspace = true }}\n");
+
+    /// <summary>The toolchain the build names, the engine's channel read here apart from the build.</summary>
+    private static string Toolchain()
+    {
+        string channel = System.Text.RegularExpressions.Regex.Match(
+            File.ReadAllText(Path.Combine(Repository(), "rust", "rust-toolchain.toml")), "channel\\s*=\\s*\"([^\"]*)\"").Groups[1].Value;
+        Assert.NotEmpty(channel);
+        return $"# The Rust toolchain the game's Rust is built with, the engine's, named by the engine's build each time the game builds.\n[toolchain]\nchannel = \"{channel}\"\n";
+    }
 
     private void Package(string id, string crate)
     {

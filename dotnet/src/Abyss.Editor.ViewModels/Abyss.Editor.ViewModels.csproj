@@ -56,6 +56,17 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!--
+      The toolchain the engine's Rust and a game's are built with (dotnet/build/Abyss.Cargo.props),
+      which Rust's targets for the web, Android and iOS are added to (AndroidBuildSupport.RustToolchain).
+    -->
+    <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
+      <_Parameter1>RustToolchain</_Parameter1>
+      <_Parameter2>$(AbyssRustToolchain)</_Parameter2>
+    </AssemblyAttribute>
+  </ItemGroup>
+
+  <ItemGroup>
     <!-- Tests fill in what an add brought, which only the engine thread does otherwise. -->
     <InternalsVisibleTo Include="Abyss.Editor.ViewModels.Tests" />
     <!-- And say what a world with no renderer would have drawn. -->
