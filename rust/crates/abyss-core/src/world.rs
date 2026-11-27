@@ -4449,6 +4449,8 @@ impl AbyssWorld {
                 }
             }
         }
+        // What it spawned, and what it gave them and the roots, moved rows a chunk may point at.
+        self.invalidate();
         begun
     }
 
@@ -4932,7 +4934,7 @@ impl AbyssWorld {
         ambient: Option<&crate::lighting::AmbientLighting>,
     ) -> AbyssResult<()> {
         let entity = entity_of(camera)?;
-        crate::lighting::set_ambient(self.try_bevy_world_mut()?, entity, ambient)
+        self.reshaping(entity, |world, _| crate::lighting::set_ambient(world, entity, ambient))
     }
 
     /// The ambient light a camera of the game's sees by as its own; see
@@ -4962,7 +4964,7 @@ impl AbyssWorld {
         fog: Option<&crate::render::CameraFog>,
     ) -> AbyssResult<()> {
         let entity = entity_of(camera)?;
-        crate::render::set_fog(self.try_bevy_world_mut()?, entity, fog)
+        self.reshaping(entity, |world, _| crate::render::set_fog(world, entity, fog))
     }
 
     /// How a camera of the game's is fogged; see [`crate::render::fog_of`].
@@ -4989,7 +4991,7 @@ impl AbyssWorld {
         fog: Option<&crate::volumetric::CameraVolumetricFog>,
     ) -> AbyssResult<()> {
         let entity = entity_of(camera)?;
-        crate::volumetric::set_volumetric_fog(self.try_bevy_world_mut()?, entity, fog)
+        self.reshaping(entity, |world, _| crate::volumetric::set_volumetric_fog(world, entity, fog))
     }
 
     /// A 3D camera's volumetric fog; see [`crate::volumetric::volumetric_fog_of`].
@@ -5019,7 +5021,7 @@ impl AbyssWorld {
         volume: Option<&crate::volumetric::FogVolumeSettings>,
     ) -> AbyssResult<()> {
         let entity = entity_of(entity)?;
-        self.with_registry(|world, registry| {
+        self.reshaping(entity, |world, registry| {
             crate::volumetric::set_fog_volume(world, registry, entity, volume)
         })
     }
@@ -5061,7 +5063,7 @@ impl AbyssWorld {
         sky: Option<&crate::sky::CameraSky>,
     ) -> AbyssResult<()> {
         let entity = entity_of(camera)?;
-        crate::sky::set_sky(self.try_bevy_world_mut()?, entity, sky)
+        self.reshaping(entity, |world, _| crate::sky::set_sky(world, entity, sky))
     }
 
     /// The sky a camera of the game's has; see [`crate::sky::sky_of`].
@@ -5088,7 +5090,7 @@ impl AbyssWorld {
         sky: Option<&crate::skybox::CameraSkybox>,
     ) -> AbyssResult<()> {
         let entity = entity_of(camera)?;
-        self.with_registry(|world, registry| {
+        self.reshaping(entity, |world, registry| {
             crate::skybox::set_skybox(world, registry, entity, sky)
         })
     }
@@ -5127,7 +5129,7 @@ impl AbyssWorld {
         bloom: Option<&crate::post::CameraBloom>,
     ) -> AbyssResult<()> {
         let entity = entity_of(camera)?;
-        crate::post::set_bloom(self.try_bevy_world_mut()?, entity, bloom)
+        self.reshaping(entity, |world, _| crate::post::set_bloom(world, entity, bloom))
     }
 
     /// A camera of the game's bloom; see [`crate::post::bloom_of`].
@@ -5154,7 +5156,7 @@ impl AbyssWorld {
         depth: Option<&crate::post::CameraDepthOfField>,
     ) -> AbyssResult<()> {
         let entity = entity_of(camera)?;
-        crate::post::set_depth_of_field(self.try_bevy_world_mut()?, entity, depth)
+        self.reshaping(entity, |world, _| crate::post::set_depth_of_field(world, entity, depth))
     }
 
     /// A camera of the game's depth of field; see [`crate::post::depth_of_field_of`].
@@ -6575,6 +6577,26 @@ impl AbyssWorld {
         work: impl FnOnce(&mut World, &mut crate::asset::AssetRegistry) -> AbyssResult<T>,
     ) -> AbyssResult<T> {
         work(hosted_world_mut(&mut self.hosted)?, &mut self.asset_registry)
+    }
+
+    /// Runs `change`, which may give `entity` a component or take one away, as
+    /// [`with_registry`](Self::with_registry) does; and marks chunk pointers stale where it did, as
+    /// every structural change does. A value written in place moves no row, so a system that sets
+    /// a camera's fog in its chunk loop every frame keeps its chunks.
+    fn reshaping<T>(
+        &mut self,
+        entity: Entity,
+        change: impl FnOnce(&mut World, &mut crate::asset::AssetRegistry) -> AbyssResult<T>,
+    ) -> AbyssResult<T> {
+        let world = hosted_world_mut(&mut self.hosted)?;
+        let at = |world: &World| world.get_entity(entity).ok().map(|found| found.location());
+        let before = at(world);
+        let done = change(world, &mut self.asset_registry);
+        let moved = at(world) != before;
+        if moved {
+            self.invalidate();
+        }
+        done
     }
 
     /// Runs `work` with the Bevy world and the paint runtime, each borrowed on its own; an

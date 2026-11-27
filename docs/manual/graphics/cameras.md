@@ -208,7 +208,7 @@ Brightens and darkens the picture as an eye adjusts. **Speed Brighten** and **Sp
 
 ## Cameras from code
 
-A system that reads Bevy's `Camera3d`, or `Camera2d` in a 2D game, finds a camera's entity. Set a sky, fog or effect from a flow, since it can add a component (see [Code that is not a system](../concepts/csharp.md#code-that-is-not-a-system)). You can call each setter every frame.
+A system that reads Bevy's `Camera3d`, or `Camera2d` in a 2D game, finds a camera's entity. Set a sky, fog or effect from a flow (see [Code that is not a system](../concepts/csharp.md#code-that-is-not-a-system)). Turning one on or off adds or removes a component, which would make a system's chunks stale; changing one that's already on doesn't. You can call each setter every frame.
 
 ```csharp
 // In your plugin's Build, with a field ulong _camera:

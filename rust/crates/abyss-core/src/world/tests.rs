@@ -233,6 +233,126 @@ fn naming_an_entity_stamps_the_version() {
     assert_ne!(world.version(), before, "inserting a component moves the entity's row");
 }
 
+/// Whether `change` stamped the version.
+fn stamps(world: &mut AbyssWorld, change: impl FnOnce(&mut AbyssWorld) -> AbyssResult<()>) -> bool {
+    let before = world.version();
+    change(world).unwrap();
+    world.version() != before
+}
+
+/// A camera's effects and a box of fog stamp the version as they come and go, which moves the
+/// entity's row, and not as they change in place, so a system that sets one every frame in its
+/// chunk loop keeps its chunks.
+#[test]
+fn a_camera_s_effects_stamp_the_version_only_as_they_come_and_go() {
+    use crate::asset::NO_ASSET;
+    use crate::post::{BLOOM_ADDITIVE, CameraBloom, CameraDepthOfField, DEPTH_OF_FIELD_BOKEH};
+
+    let mut world = AbyssWorld::with(&WorldSetup::assets(None)).unwrap();
+    let camera = world.bevy_world_mut().spawn(bevy_camera::Camera3d::default()).id().to_bits();
+    let held = world.bevy_world_mut().spawn_empty().id().to_bits();
+    let each = |world: &mut AbyssWorld, name: &str, set: &dyn Fn(&mut AbyssWorld, f32, bool)| {
+        let told = |how: f32, on: bool| {
+            move |world: &mut AbyssWorld| {
+                set(world, how, on);
+                Ok(())
+            }
+        };
+        assert!(stamps(world, told(1.0, true)), "{name} comes");
+        assert!(!stamps(world, told(2.0, true)), "{name} changes in place");
+        assert!(stamps(world, told(2.0, false)), "{name} goes");
+    };
+
+    each(&mut world, "bloom", &|world, how, on| {
+        let bloom = CameraBloom {
+            intensity: 0.1 * how,
+            low_frequency_boost: 0.7,
+            low_frequency_boost_curvature: 0.95,
+            high_pass_frequency: 1.0,
+            threshold: 1.0,
+            threshold_softness: 0.5,
+            composite: BLOOM_ADDITIVE,
+            max_mip_dimension: 512,
+            scale: [1.0, 1.0],
+        };
+        world.set_bloom_of(camera, on.then_some(&bloom)).unwrap();
+    });
+    each(&mut world, "depth of field", &|world, how, on| {
+        let depth = CameraDepthOfField {
+            mode: DEPTH_OF_FIELD_BOKEH,
+            focal_distance: 4.0 * how,
+            sensor_height: 0.01866,
+            aperture_f_stops: 2.8,
+            max_circle_of_confusion_diameter: 24.0,
+            max_depth: 300.0,
+        };
+        world.set_depth_of_field_of(camera, on.then_some(&depth)).unwrap();
+    });
+    each(&mut world, "fog", &|world, how, on| {
+        let fog = crate::render::CameraFog {
+            color: [0.5, 0.5, 0.6, 1.0],
+            sun_color: [0.0; 4],
+            sun_exponent: 8.0,
+            falloff: 0,
+            start: 5.0,
+            end: 50.0 * how,
+            density: 0.1,
+        };
+        world.set_fog_of(camera, on.then_some(&fog)).unwrap();
+    });
+    each(&mut world, "ambient light", &|world, how, on| {
+        let ambient = crate::lighting::AmbientLighting { color: [1.0; 3], brightness: 80.0 * how };
+        world.set_ambient_of(camera, on.then_some(&ambient)).unwrap();
+    });
+    each(&mut world, "sky", &|world, how, on| {
+        let sky = crate::sky::CameraSky {
+            top: [0.3, 0.5, 0.9],
+            horizon: [0.7, 0.8, 0.95],
+            bottom: [0.2, 0.25, 0.3],
+            sun_color: [1.0, 0.85, 0.6, 0.4],
+            sun_exponent: 12.0,
+            horizon_reach: 30.0 * how,
+        };
+        world.set_sky_of(camera, on.then_some(&sky)).unwrap();
+    });
+    each(&mut world, "volumetric fog", &|world, how, on| {
+        let fog = crate::volumetric::CameraVolumetricFog {
+            ambient_color: [0.6, 0.7, 0.8, 1.0],
+            ambient_intensity: 0.1 * how,
+            jitter: 0.5,
+            step_count: 96,
+        };
+        world.set_volumetric_fog_of(camera, on.then_some(&fog)).unwrap();
+    });
+    each(&mut world, "box of fog", &|world, how, on| {
+        let volume = crate::volumetric::FogVolumeSettings {
+            color: [0.9, 0.9, 1.0, 1.0],
+            density: 0.2 * how,
+            absorption: 0.2,
+            scattering: 0.6,
+            asymmetry: 0.7,
+            light_tint: [1.0, 0.9, 0.8, 1.0],
+            light_intensity: 2.0,
+            density_texture_offset: [0.0; 3],
+            density_texture: NO_ASSET,
+        };
+        world.set_fog_volume_of(held, on.then_some(&volume)).unwrap();
+    });
+
+    // A skybox's cubemap is an import's; one put there is taken away as the others are.
+    let id = Entity::from_bits(camera);
+    world.bevy_world_mut().entity_mut(id).insert(crate::skybox::Skybox::default());
+    assert!(stamps(&mut world, |world| world.set_skybox_of(camera, None)), "a skybox goes");
+    assert!(!stamps(&mut world, |world| world.set_skybox_of(camera, None)), "none to take");
+}
+
+/// Preparing what a game will draw spawns what it draws, which stamps the version.
+#[test]
+fn preparing_stamps_the_version() {
+    let mut world = AbyssWorld::with(&WorldSetup::assets(None)).unwrap();
+    assert!(stamps(&mut world, |world| world.prepare(&[], &[]).map(|_| ())));
+}
+
 /// Naming an entity that has died is skipped, not an error.
 #[test]
 fn naming_a_dead_entity_is_skipped() {
