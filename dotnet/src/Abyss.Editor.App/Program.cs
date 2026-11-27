@@ -1693,10 +1693,10 @@ internal static partial class Program
 
             if (onScreen)
             {
-                InputState input = world.ReadInput();
+                InputState input = world.ReadWindowInput();
                 long drawing = System.Diagnostics.Stopwatch.GetTimestamp();
                 EditorFonts.Follow(gui, editor.Localization.Languages);
-                gui.BeginFrame(delta, width, height, input, world.ReadText(), world.ReadKeys());
+                gui.BeginFrame(delta, width, height, input, world.ReadWindowText(), world.ReadWindowKeys());
                 request = panels.Draw(restored, new System.Numerics.Vector2(input.MotionX, input.MotionY));
                 gui.EndFrame();
                 interfaceMs = System.Diagnostics.Stopwatch.GetElapsedTime(drawing).TotalMilliseconds;

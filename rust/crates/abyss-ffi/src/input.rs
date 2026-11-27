@@ -3,7 +3,9 @@
 
 use super::*;
 
-/// Reports everything typed since the last call to this function.
+/// Reports everything typed for the game since the last call to this function: nothing in an editor
+/// while its Game panel does not have the keyboard; see `abyss_core::world::AbyssWorld::read_text`.
+/// [`abyss_input_text_window`] is what an editor's own fields are typed into.
 ///
 /// On success `out_characters` points at `out_count` Unicode scalar values owned by the world and
 /// valid until the next call to this function or the world's destruction.
@@ -39,7 +41,9 @@ pub unsafe extern "C" fn abyss_input_text(
     })
 }
 
-/// Points `out_events` at every key that went down or came up since the last call, in order.
+/// Points `out_events` at every key that went down or came up for the game since the last call, in
+/// order: none in an editor while its Game panel does not have the keyboard.
+/// [`abyss_input_keys_window`] is what an editor's shortcuts read.
 ///
 /// The memory is the world's and stays valid until the next call or until the world is destroyed.
 /// **Not the snapshot**: [`abyss_input_read`] says which keys moved during a frame, and this says
@@ -58,6 +62,58 @@ pub unsafe extern "C" fn abyss_input_keys(
         // SAFETY: forwarded to the caller's obligations.
         let handle = unsafe { world_mut(world) }?;
         let events = handle.world.read_keys();
+        let (pointer, count) = (events.as_ptr(), events.len() as u32);
+
+        // SAFETY: forwarded to the caller's obligations on the out pointers.
+        unsafe {
+            write_out(out_events, pointer, "out_events")?;
+            write_out(out_count, count, "out_count")
+        }
+    })
+}
+
+/// [`abyss_input_text`], of everything typed into the primary window, whoever it is for: what an
+/// editor's own fields read, with a position of its own.
+///
+/// # Safety
+///
+/// See [`abyss_world_create`]; both out pointers must be valid for writing their type.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn abyss_input_text_window(
+    world: *mut AbyssWorldHandle,
+    out_characters: *mut *const u32,
+    out_count: *mut u32,
+) -> i32 {
+    guard(|| {
+        // SAFETY: forwarded to the caller's obligations.
+        let handle = unsafe { world_mut(world) }?;
+        let typed = handle.world.read_window_text();
+        let (pointer, count) = (typed.as_ptr(), typed.len() as u32);
+
+        // SAFETY: forwarded to the caller's obligations on the out pointers.
+        unsafe {
+            write_out(out_characters, pointer, "out_characters")?;
+            write_out(out_count, count, "out_count")
+        }
+    })
+}
+
+/// [`abyss_input_keys`], of every key in the primary window, whoever it is for: what an editor's
+/// shortcuts read, with a position of its own.
+///
+/// # Safety
+///
+/// See [`abyss_world_create`]; both out pointers must be valid for writing their type.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn abyss_input_keys_window(
+    world: *mut AbyssWorldHandle,
+    out_events: *mut *const abyss_core::input::KeyEvent,
+    out_count: *mut u32,
+) -> i32 {
+    guard(|| {
+        // SAFETY: forwarded to the caller's obligations.
+        let handle = unsafe { world_mut(world) }?;
+        let events = handle.world.read_window_keys();
         let (pointer, count) = (events.as_ptr(), events.len() as u32);
 
         // SAFETY: forwarded to the caller's obligations on the out pointers.
@@ -105,7 +161,9 @@ pub unsafe extern "C" fn abyss_input_file_drops(
     })
 }
 
-/// Writes the current keyboard and mouse state into `out_state`.
+/// Writes the keyboard and mouse state, as the game has them, into `out_state`: in an editor, nothing
+/// of them while its Game panel does not have them, the cursor in the game's picture; see
+/// `abyss_core::input::capture_for_game`. [`abyss_input_read_window`] is the window's own.
 ///
 /// One crossing for every question a frame will ask: the snapshot is a `#[repr(C)]` struct of
 /// bitsets and floats that C# mirrors and reads as ordinary fields. See `abyss_core::input`.
@@ -130,6 +188,34 @@ pub unsafe extern "C" fn abyss_input_read(
         }
 
         let state = handle.world.input();
+
+        // SAFETY: forwarded to the caller's obligation on `out_state`, checked non-null above.
+        unsafe { out_state.write(state) };
+        Ok(())
+    })
+}
+
+/// [`abyss_input_read`], of the primary window's keyboard and mouse, whoever they are for: what an
+/// editor drawing its own interface reads.
+///
+/// # Safety
+///
+/// See [`abyss_world_create`]; `out_state` must be valid for writing an
+/// [`abyss_core::input::InputState`].
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn abyss_input_read_window(
+    world: *mut AbyssWorldHandle,
+    out_state: *mut abyss_core::input::InputState,
+) -> i32 {
+    guard(|| {
+        // SAFETY: forwarded to the caller's obligations.
+        let handle = unsafe { world_mut(world) }?;
+
+        if out_state.is_null() {
+            return Err(AbyssError::NullArgument("out_state"));
+        }
+
+        let state = handle.world.window_input();
 
         // SAFETY: forwarded to the caller's obligation on `out_state`, checked non-null above.
         unsafe { out_state.write(state) };

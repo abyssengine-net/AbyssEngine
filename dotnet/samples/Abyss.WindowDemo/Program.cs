@@ -183,7 +183,7 @@ internal static class Program
             stopwatch.Restart();
 
             // One crossing for every question this frame will ask about the keyboard and mouse.
-            InputState input = world.ReadInput();
+            InputState input = world.ReadWindowInput();
 
             // With one window, the interface has to arbitrate. `WantsKeyboard` is true while a
             // text field has focus, and a game that ignores it walks forward while somebody types
@@ -241,7 +241,7 @@ internal static class Program
 
                 // Two reads, because they answer different questions: the snapshot says
                 // what is held and the stream says what was typed.
-                gui.BeginFrame(delta, width, height, input, world.ReadText());
+                gui.BeginFrame(delta, width, height, input, world.ReadWindowText());
                 Interface.Draw(gui, ref readout);
                 gui.EndFrame();
 

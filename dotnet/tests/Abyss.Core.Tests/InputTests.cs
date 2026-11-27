@@ -35,6 +35,22 @@ public sealed class InputTests
         Assert.False(state.HasWindow);
     }
 
+    /// <summary>
+    /// The window's own reads, which an editor draws its interface from, are there beside the game's,
+    /// and as empty with no window.
+    /// </summary>
+    [Fact]
+    public void TheWindowsOwnReadsAreThereAndEmptyWithNoWindow()
+    {
+        using var world = World.Create();
+
+        Assert.False(world.ReadWindowInput().HasWindow);
+        Assert.True(world.ReadWindowText().IsEmpty);
+        Assert.True(world.ReadWindowKeys().IsEmpty);
+        Assert.True(world.ReadText().IsEmpty);
+        Assert.True(world.ReadKeys().IsEmpty);
+    }
+
     /// <summary>A headless world has no keyboard, and says so rather than failing.</summary>
     [Fact]
     public void AHeadlessWorldReportsNothingPressed()

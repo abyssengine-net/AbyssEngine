@@ -843,9 +843,16 @@ public sealed unsafe partial class World : IDisposable
     }
 
     /// <summary>
-    /// Reads the keyboard and mouse into one snapshot, once a frame: reading it twice in a frame gives
-    /// the same answer, as "pressed this frame" is Bevy's own bookkeeping. All zero with no window.
+    /// Reads the keyboard and mouse as the game has them into one snapshot, once a frame: reading it
+    /// twice in a frame gives the same answer, as "pressed this frame" is Bevy's own bookkeeping. All
+    /// zero with no window.
     /// </summary>
+    /// <remarks>
+    /// A game on its own has them all, its cursor in its window. A game the editor plays has them only
+    /// while the Game view has them — none of the keys typed into the editor's fields — and its cursor
+    /// where it is over the game's picture, in the game's logical pixels, as its input actions and
+    /// <see cref="PlayerInput.Pointer"/> do.
+    /// </remarks>
     public InputState ReadInput()
     {
         ThrowIfDisposed();
@@ -854,6 +861,22 @@ public sealed unsafe partial class World : IDisposable
         AbyssFfi.ThrowIfFailed(
             AbyssFfi.abyss_input_read(_handle, &state),
             nameof(AbyssFfi.abyss_input_read));
+
+        return state;
+    }
+
+    /// <summary>
+    /// <see cref="ReadInput"/>, of the primary window's keyboard and mouse whoever they are for: what
+    /// an editor drawing its own interface reads, its cursor in the window.
+    /// </summary>
+    public InputState ReadWindowInput()
+    {
+        ThrowIfDisposed();
+
+        InputState state;
+        AbyssFfi.ThrowIfFailed(
+            AbyssFfi.abyss_input_read_window(_handle, &state),
+            nameof(AbyssFfi.abyss_input_read_window));
 
         return state;
     }
@@ -976,11 +999,13 @@ public sealed unsafe partial class World : IDisposable
             nameof(AbyssFfi.abyss_render_set_viewport));
     }
 
-    /// <summary>Everything typed since the last call: Unicode scalar values in the order they were typed.</summary>
+    /// <summary>Everything typed for the game since the last call: Unicode scalar values in the order they were typed.</summary>
     /// <remarks>
     /// Each character is reported once: the engine keeps a position, so a skipped frame's characters
     /// come with the next call. Enter, Tab and Backspace are not here but in <see cref="ReadInput"/>,
-    /// where a text field handles them, so a confirmed name never gets a newline.
+    /// where a text field handles them, so a confirmed name never gets a newline. A game the editor
+    /// plays is typed nothing while the Game view does not have the keyboard, as <see cref="ReadInput"/>;
+    /// what was typed then is not kept for it.
     /// </remarks>
     /// <returns>
     /// The characters, over memory the engine owns, valid until the next call or until the world is
@@ -1001,9 +1026,29 @@ public sealed unsafe partial class World : IDisposable
     }
 
     /// <summary>
-    /// Every key that went down or came up since the last call, in order: what <see cref="ReadInput"/>'s
-    /// snapshot cannot say, as Ctrl+A then Shift+X in one frame reads there like Ctrl+Shift+A. Each
-    /// once; repeats and keys the engine does not name are left out.
+    /// <see cref="ReadText"/>, of everything typed into the primary window whoever it is for: what an
+    /// editor's own fields are typed into, read apart from the game's, so each has every character once.
+    /// </summary>
+    /// <returns>The characters, over memory the engine owns, valid until the next call or until the world is disposed.</returns>
+    public ReadOnlySpan<uint> ReadWindowText()
+    {
+        ThrowIfDisposed();
+
+        uint* characters;
+        uint count;
+
+        AbyssFfi.ThrowIfFailed(
+            AbyssFfi.abyss_input_text_window(_handle, &characters, &count),
+            nameof(AbyssFfi.abyss_input_text_window));
+
+        return new ReadOnlySpan<uint>(characters, (int)count);
+    }
+
+    /// <summary>
+    /// Every key that went down or came up for the game since the last call, in order: what
+    /// <see cref="ReadInput"/>'s snapshot cannot say, as Ctrl+A then Shift+X in one frame reads there like
+    /// Ctrl+Shift+A. Each once; repeats and keys the engine does not name are left out, and in a game the
+    /// editor plays, those while the Game view does not have the keyboard.
     /// </summary>
     /// <returns>The events, over memory the engine owns, valid until the next call or until the world is disposed.</returns>
     public ReadOnlySpan<KeyEvent> ReadKeys()
@@ -1016,6 +1061,25 @@ public sealed unsafe partial class World : IDisposable
         AbyssFfi.ThrowIfFailed(
             AbyssFfi.abyss_input_keys(_handle, &events, &count),
             nameof(AbyssFfi.abyss_input_keys));
+
+        return new ReadOnlySpan<KeyEvent>(events, (int)count);
+    }
+
+    /// <summary>
+    /// <see cref="ReadKeys"/>, of every key in the primary window whoever it is for: what an editor's
+    /// shortcuts read, apart from the game's.
+    /// </summary>
+    /// <returns>The events, over memory the engine owns, valid until the next call or until the world is disposed.</returns>
+    public ReadOnlySpan<KeyEvent> ReadWindowKeys()
+    {
+        ThrowIfDisposed();
+
+        void* events;
+        uint count;
+
+        AbyssFfi.ThrowIfFailed(
+            AbyssFfi.abyss_input_keys_window(_handle, &events, &count),
+            nameof(AbyssFfi.abyss_input_keys_window));
 
         return new ReadOnlySpan<KeyEvent>(events, (int)count);
     }

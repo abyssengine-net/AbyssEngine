@@ -139,6 +139,10 @@ pub struct AbyssWorld {
     /// The host's position in the keys that went down and came up, in order; see
     /// [`crate::input::KeyStream`].
     keys: crate::input::KeyStream,
+    /// The game's own positions in what is typed and in the keys, apart from the host's, so an
+    /// editor and the game it plays each read every character once; see [`Self::read_text`].
+    game_text: crate::input::TextStream,
+    game_keys: crate::input::KeyStream,
     /// The host's position in the files dragged in from the desktop; see
     /// [`crate::input::FileDropStream`].
     drops: crate::input::FileDropStream,
@@ -482,6 +486,8 @@ impl AbyssWorld {
             paint: crate::paint::PaintRuntime::default(),
             text: crate::input::TextStream::default(),
             keys: crate::input::KeyStream::default(),
+            game_text: crate::input::TextStream::default(),
+            game_keys: crate::input::KeyStream::default(),
             drops: crate::input::FileDropStream::default(),
             dynamic_components: HashSet::new(),
             dynamic_fields: HashMap::new(),
@@ -1548,12 +1554,23 @@ impl AbyssWorld {
         Ok(crate::computed::computed_fields(world, id))
     }
 
-    /// The keyboard and mouse, flattened into one snapshot.
+    /// The keyboard and mouse as the game has them, flattened into one snapshot: in an editor, only
+    /// while its Game panel has them, the cursor in the game's picture; see
+    /// [`crate::input::capture_for_game`].
     ///
     /// Read once per frame; see [`crate::input`] for why it is a snapshot. Everything is zero on a world
     /// with no window. Not cached: it reads Bevy's resources, and "pressed this frame" is Bevy's own
     /// bookkeeping, so two reads in a frame agree.
     pub fn input(&mut self) -> crate::input::InputState {
+        match self.try_bevy_world_mut() {
+            Ok(world) => crate::input::capture_for_game(world),
+            Err(_) => crate::input::InputState::default(),
+        }
+    }
+
+    /// The keyboard and mouse as the primary window has them, whoever they are for: what an editor
+    /// drawing its own interface reads; a game reads [`Self::input`].
+    pub fn window_input(&mut self) -> crate::input::InputState {
         match self.try_bevy_world_mut() {
             Ok(world) => crate::input::capture(world),
             Err(_) => crate::input::InputState::default(),
@@ -5187,7 +5204,9 @@ impl AbyssWorld {
         self.try_bevy_world_mut().and_then(|world| crate::render::set_viewport(world, camera, rect))
     }
 
-    /// Reads everything typed since the last call.
+    /// Reads everything typed for the game since the last call: nothing in an editor while its Game
+    /// panel does not have the keyboard, as [`Self::input`]; what was typed then is let go of, not
+    /// kept for later. Read apart from [`Self::read_window_text`], so each reads every character.
     ///
     /// Unicode scalar values in the order they were typed. See [`crate::input::TextStream`] for
     /// why typing needs its own mechanism rather than more fields on the snapshot, and for what
@@ -5195,6 +5214,22 @@ impl AbyssWorld {
     pub fn read_text(&mut self) -> &[u32] {
         // Taken out and put back for the same reason the asset registry and the paint runtime are:
         // the stream borrows itself mutably while the world is borrowed to read from.
+        let mut text = core::mem::take(&mut self.game_text);
+
+        if let Ok(world) = self.try_bevy_world() {
+            text.read(world);
+            if !crate::input::game_has_keyboard(world) {
+                text.forget();
+            }
+        }
+
+        self.game_text = text;
+        self.game_text.characters()
+    }
+
+    /// Reads everything typed into the primary window since the last call, whoever it is for: what
+    /// an editor's own fields are typed into; a game reads [`Self::read_text`].
+    pub fn read_window_text(&mut self) -> &[u32] {
         let mut text = core::mem::take(&mut self.text);
 
         if let Ok(world) = self.try_bevy_world() {
@@ -5205,11 +5240,28 @@ impl AbyssWorld {
         self.text.characters()
     }
 
-    /// Reads every key that went down or came up since the last call, in the order it did.
+    /// Reads every key that went down or came up for the game since the last call, in the order it
+    /// did: none in an editor while its Game panel does not have the keyboard, as [`Self::read_text`].
     ///
     /// See [`crate::input::KeyStream`] for why the snapshot's "these keys moved this frame" is not
     /// enough for a shortcut.
     pub fn read_keys(&mut self) -> &[crate::input::KeyEvent] {
+        let mut keys = core::mem::take(&mut self.game_keys);
+
+        if let Ok(world) = self.try_bevy_world() {
+            keys.read(world);
+            if !crate::input::game_has_keyboard(world) {
+                keys.forget();
+            }
+        }
+
+        self.game_keys = keys;
+        self.game_keys.events()
+    }
+
+    /// Reads every key that went down or came up in the primary window since the last call, whoever
+    /// it is for: what an editor's shortcuts read; a game reads [`Self::read_keys`].
+    pub fn read_window_keys(&mut self) -> &[crate::input::KeyEvent] {
         let mut keys = core::mem::take(&mut self.keys);
 
         if let Ok(world) = self.try_bevy_world() {

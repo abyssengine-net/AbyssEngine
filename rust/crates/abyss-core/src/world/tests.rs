@@ -3086,3 +3086,43 @@ fn clearing_after_a_count_keeps_the_systems_before_it() {
     assert!(world.system_by_name(engine::RESOLVE_TRANSFORMS).is_ok(), "the engine's stay");
     assert!(world.system_by_name("Always").is_err());
 }
+
+/// What is typed while an editor's Game panel does not have the keyboard reaches the editor's own
+/// fields and not the game, and is let go of rather than kept for the game; typed while the panel has
+/// it, it reaches both, each reading every character once. Keys the same.
+#[test]
+fn a_game_is_typed_nothing_while_its_editor_has_the_keyboard() {
+    use bevy_input::ButtonState;
+    use bevy_input::keyboard::{KeyCode, KeyboardInput};
+
+    let mut world = AbyssWorld::new();
+    let typed = |world: &mut AbyssWorld, text: &str, code: KeyCode| {
+        let bevy = world.bevy_world_mut();
+        if !bevy.contains_resource::<bevy_ecs::message::Messages<KeyboardInput>>() {
+            bevy.insert_resource(bevy_ecs::message::Messages::<KeyboardInput>::default());
+        }
+        let window = bevy.spawn_empty().id();
+        bevy.resource_mut::<bevy_ecs::message::Messages<KeyboardInput>>().write(KeyboardInput {
+            key_code: code,
+            logical_key: bevy_input::keyboard::Key::Character(text.into()),
+            state: ButtonState::Pressed,
+            text: Some(text.into()),
+            repeat: false,
+            window,
+        });
+    };
+
+    world.set_input_gate(false, true, false, None).unwrap();
+    typed(&mut world, "a", KeyCode::KeyA);
+    assert!(world.read_text().is_empty(), "the game is typed nothing");
+    assert!(world.read_keys().is_empty());
+    assert_eq!(world.read_window_text(), [u32::from('a')]);
+    assert_eq!(world.read_window_keys().len(), 1);
+
+    world.set_input_gate(true, true, false, None).unwrap();
+    typed(&mut world, "b", KeyCode::KeyB);
+    assert_eq!(world.read_text(), [u32::from('b')], "and what it was not typed is not kept for it");
+    assert_eq!(world.read_keys().len(), 1);
+    assert_eq!(world.read_window_text(), [u32::from('b')]);
+    assert_eq!(world.read_window_keys().len(), 1);
+}

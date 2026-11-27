@@ -24,7 +24,7 @@ if (input.WasPressed(Key.Escape)) { /* ... */ }
 | `ScrollX`, `ScrollY`, `ScrollUnit` | How far the wheel turned this frame, in lines or pixels. |
 | `HasWindow` | Whether there's a window. Without one, every field is zero. |
 
-The cursor position is the window's, which in the editor is the editor window. For the point over the game, read `world.Input.Pointer` (see [Read actions in code](actions.md#read-actions-in-code)). A mouse wheel scrolls in lines and a trackpad in pixels, so check `ScrollUnit`. Media keys, international keys and F13 and up aren't reported.
+While the game plays in the editor, these read what the Game view has, as input actions do: nothing while you work in the editor's panels, and the cursor over the game's picture, in the game's pixels. `ReadKeys` and `ReadText` are the same. A mouse wheel scrolls in lines and a trackpad in pixels, so check `ScrollUnit`. Media keys, international keys and F13 and up aren't reported.
 
 ### Keys in the order they went down
 

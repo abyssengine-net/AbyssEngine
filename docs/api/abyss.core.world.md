@@ -5183,7 +5183,17 @@ Finds a component by name and reads where its fields sit, as the Rust compiler l
 public InputState ReadInput()
 ```
 
-Reads the keyboard and mouse into one snapshot, once a frame: reading it twice in a frame gives the same answer, as "pressed this frame" is Bevy's own bookkeeping. All zero with no window.
+Reads the keyboard and mouse as the game has them into one snapshot, once a frame: reading it twice in a frame gives the same answer, as "pressed this frame" is Bevy's own bookkeeping. All zero with no window.
+
+A game on its own has them all, its cursor in its window. A game the editor plays has them only while the Game view has them — none of the keys typed into the editor's fields — and its cursor where it is over the game's picture, in the game's logical pixels, as its input actions and [`PlayerInput.Pointer`](abyss.core.playerinput.md#pointer) do.
+
+### ReadWindowInput
+
+```csharp
+public InputState ReadWindowInput()
+```
+
+[`World.ReadInput`](abyss.core.world.md#readinput), of the primary window's keyboard and mouse whoever they are for: what an editor drawing its own interface reads, its cursor in the window.
 
 ### RenderEntities
 
@@ -5268,11 +5278,21 @@ Confines the engine's camera to a rectangle of the window, or fills the window: 
 public ReadOnlySpan<uint> ReadText()
 ```
 
-Everything typed since the last call: Unicode scalar values in the order they were typed.
+Everything typed for the game since the last call: Unicode scalar values in the order they were typed.
 
 **Returns** The characters, over memory the engine owns, valid until the next call or until the world is disposed: copy what you keep.
 
-Each character is reported once: the engine keeps a position, so a skipped frame's characters come with the next call. Enter, Tab and Backspace are not here but in [`World.ReadInput`](abyss.core.world.md#readinput), where a text field handles them, so a confirmed name never gets a newline.
+Each character is reported once: the engine keeps a position, so a skipped frame's characters come with the next call. Enter, Tab and Backspace are not here but in [`World.ReadInput`](abyss.core.world.md#readinput), where a text field handles them, so a confirmed name never gets a newline. A game the editor plays is typed nothing while the Game view does not have the keyboard, as [`World.ReadInput`](abyss.core.world.md#readinput); what was typed then is not kept for it.
+
+### ReadWindowText
+
+```csharp
+public ReadOnlySpan<uint> ReadWindowText()
+```
+
+[`World.ReadText`](abyss.core.world.md#readtext), of everything typed into the primary window whoever it is for: what an editor's own fields are typed into, read apart from the game's, so each has every character once.
+
+**Returns** The characters, over memory the engine owns, valid until the next call or until the world is disposed.
 
 ### ReadKeys
 
@@ -5280,7 +5300,17 @@ Each character is reported once: the engine keeps a position, so a skipped frame
 public ReadOnlySpan<KeyEvent> ReadKeys()
 ```
 
-Every key that went down or came up since the last call, in order: what [`World.ReadInput`](abyss.core.world.md#readinput)'s snapshot cannot say, as Ctrl+A then Shift+X in one frame reads there like Ctrl+Shift+A. Each once; repeats and keys the engine does not name are left out.
+Every key that went down or came up for the game since the last call, in order: what [`World.ReadInput`](abyss.core.world.md#readinput)'s snapshot cannot say, as Ctrl+A then Shift+X in one frame reads there like Ctrl+Shift+A. Each once; repeats and keys the engine does not name are left out, and in a game the editor plays, those while the Game view does not have the keyboard.
+
+**Returns** The events, over memory the engine owns, valid until the next call or until the world is disposed.
+
+### ReadWindowKeys
+
+```csharp
+public ReadOnlySpan<KeyEvent> ReadWindowKeys()
+```
+
+[`World.ReadKeys`](abyss.core.world.md#readkeys), of every key in the primary window whoever it is for: what an editor's shortcuts read, apart from the game's.
 
 **Returns** The events, over memory the engine owns, valid until the next call or until the world is disposed.
 

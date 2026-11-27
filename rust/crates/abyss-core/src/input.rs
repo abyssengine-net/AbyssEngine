@@ -728,6 +728,55 @@ pub fn capture(world: &mut World) -> InputState {
     state
 }
 
+/// [`capture`], as the game has the keyboard and the mouse: a game on its own all of them, its
+/// cursor in its window, so the same; a game an editor plays in its Game panel only while that panel
+/// has them, as the [`actions::InputGate`] says, and nothing of them otherwise — not the keys typed
+/// into the editor's fields — its cursor where it is over the game's picture, in the game's logical
+/// pixels, read from the window the picture is in.
+pub fn capture_for_game(world: &mut World) -> InputState {
+    let gate = world
+        .get_resource::<actions::InputActions>()
+        .map(actions::InputActions::gate)
+        .unwrap_or_default();
+    let mut state = capture(world);
+    if !gate.keyboard_mouse {
+        return InputState { flags: state.flags & flags::WINDOWED, ..InputState::default() };
+    }
+
+    if let Some(picture) = gate.picture {
+        let mut windows = world.query::<(
+            bevy_ecs::entity::Entity,
+            &bevy_window::Window,
+            bevy_ecs::query::Has<bevy_window::PrimaryWindow>,
+        )>();
+        let cursor = windows
+            .iter(world)
+            .find(|(entity, _, primary)| picture.window.map_or(*primary, |shown| *entity == shown))
+            .and_then(|(_, window, _)| window.cursor_position())
+            .and_then(|cursor| picture.place(cursor));
+        match cursor {
+            Some(at) => {
+                state.flags |= flags::CURSOR_IN_WINDOW;
+                (state.cursor_x, state.cursor_y) = (at.x, at.y);
+            }
+            None => {
+                state.flags &= !flags::CURSOR_IN_WINDOW;
+                (state.cursor_x, state.cursor_y) = (0.0, 0.0);
+            }
+        }
+    }
+
+    state
+}
+
+/// Whether the game has the keyboard: a game on its own always, one an editor plays only while its
+/// Game panel has it; see [`capture_for_game`].
+pub fn game_has_keyboard(world: &World) -> bool {
+    world
+        .get_resource::<actions::InputActions>()
+        .is_none_or(|actions| actions.gate().keyboard_mouse)
+}
+
 fn mouse_bits<'a>(buttons: impl Iterator<Item = &'a bevy_input::mouse::MouseButton>) -> u32 {
     use bevy_input::mouse::MouseButton as B;
 
@@ -898,6 +947,12 @@ impl TextStream {
     pub fn characters(&self) -> &[u32] {
         &self.characters
     }
+
+    /// Lets go of what the last read gave, read for nobody: what a game that does not have the
+    /// keyboard is typed nothing of.
+    pub fn forget(&mut self) {
+        self.characters.clear();
+    }
 }
 
 /// One key going down or coming up. `#[repr(C)]`, 8 bytes, mirrored in C#.
@@ -969,6 +1024,11 @@ impl KeyStream {
     /// What the last [`read`](Self::read) returned, without advancing.
     pub fn events(&self) -> &[KeyEvent] {
         &self.events
+    }
+
+    /// Lets go of what the last read gave, read for nobody, as [`TextStream::forget`].
+    pub fn forget(&mut self) {
+        self.events.clear();
     }
 }
 
@@ -1402,6 +1462,67 @@ mod tests {
     /// Writes one key press carrying `text`.
     fn write(world: &mut World, text: &str, code: KeyCode) {
         press(world, text, code, ButtonState::Pressed, false);
+    }
+
+    /// A game on its own reads the keyboard and the mouse as its window has them. One an editor
+    /// plays is told nothing of them while its Game panel does not have them, but that there is a
+    /// window; with them, its cursor is where it is over the game's picture, in the game's pixels,
+    /// and nowhere off it. The window's own snapshot is the same throughout.
+    #[test]
+    fn a_game_has_the_keyboard_and_the_mouse_as_its_gate_says() {
+        use bevy_input::ButtonInput;
+        use bevy_math::Vec2;
+
+        let mut world = World::new();
+        let mut keys = ButtonInput::<KeyCode>::default();
+        keys.press(KeyCode::KeyW);
+        world.insert_resource(keys);
+        world.insert_resource(actions::InputActions::default());
+        let mut window = bevy_window::Window::default();
+        window.set_cursor_position(Some(Vec2::new(300.0, 200.0)));
+        let shown = world.spawn((window, bevy_window::PrimaryWindow)).id();
+        let gate = |world: &mut World, keyboard_mouse, picture| {
+            world.resource_mut::<actions::InputActions>().set_gate(actions::InputGate {
+                keyboard_mouse,
+                pads: true,
+                picture,
+                cursor: false,
+            });
+        };
+
+        let alone = capture_for_game(&mut world);
+        assert_eq!(alone, capture(&mut world));
+        assert!(bit(&alone.keys_held, Key::W));
+        assert_eq!((alone.cursor_x, alone.cursor_y), (300.0, 200.0));
+
+        gate(&mut world, false, None);
+        assert_eq!(
+            capture_for_game(&mut world),
+            InputState { flags: flags::WINDOWED, ..InputState::default() }
+        );
+        assert!(bit(&capture(&mut world).keys_held, Key::W), "the window still has them");
+
+        // A picture at (100, 50), 400 by 300, of a game 800 by 600.
+        let picture = actions::GamePicture {
+            window: None,
+            min: Vec2::new(100.0, 50.0),
+            size: Vec2::new(400.0, 300.0),
+            game: Vec2::new(800.0, 600.0),
+        };
+        gate(&mut world, true, Some(picture));
+        let open = capture_for_game(&mut world);
+        assert!(bit(&open.keys_held, Key::W));
+        assert_ne!(open.flags & flags::CURSOR_IN_WINDOW, 0);
+        assert_eq!((open.cursor_x, open.cursor_y), (400.0, 300.0));
+
+        world
+            .get_mut::<bevy_window::Window>(shown)
+            .unwrap()
+            .set_cursor_position(Some(Vec2::new(50.0, 50.0)));
+        let off = capture_for_game(&mut world);
+        assert_eq!(off.flags & flags::CURSOR_IN_WINDOW, 0);
+        assert_eq!((off.cursor_x, off.cursor_y), (0.0, 0.0));
+        assert_eq!((capture(&mut world).cursor_x, capture(&mut world).cursor_y), (50.0, 50.0));
     }
 
     fn press(world: &mut World, text: &str, code: KeyCode, state: ButtonState, repeat: bool) {

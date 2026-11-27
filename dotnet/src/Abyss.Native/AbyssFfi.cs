@@ -1103,10 +1103,15 @@ public static unsafe partial class AbyssFfi
         uint* outKeyCount,
         uint* outKeyWords);
 
-    /// <summary>Writes the current keyboard and mouse state.</summary>
+    /// <summary>Writes the keyboard and mouse state as the game has them.</summary>
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial int abyss_input_read(nint world, void* outState);
+
+    /// <summary>Writes the primary window's keyboard and mouse state, whoever it is for.</summary>
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int abyss_input_read_window(nint world, void* outState);
 
     /// <summary>Reports the size of an action's state and how many gamepad buttons and axes there are, so a mirror can be checked.</summary>
     [LibraryImport(Library)]
@@ -3553,15 +3558,25 @@ public static unsafe partial class AbyssFfi
         uint height,
         uint enabled);
 
-    /// <summary>Reports everything typed since the last call.</summary>
+    /// <summary>Reports everything typed for the game since the last call.</summary>
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial int abyss_input_text(nint world, uint** outCharacters, uint* outCount);
 
-    /// <summary>Reports every key that went down or came up since the last call, in order.</summary>
+    /// <summary>Reports everything typed into the primary window since the last call, whoever it is for.</summary>
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int abyss_input_text_window(nint world, uint** outCharacters, uint* outCount);
+
+    /// <summary>Reports every key that went down or came up for the game since the last call, in order.</summary>
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial int abyss_input_keys(nint world, void** outEvents, uint* outCount);
+
+    /// <summary>Reports every key that went down or came up in the primary window since the last call, in order.</summary>
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int abyss_input_keys_window(nint world, void** outEvents, uint* outCount);
 
     /// <summary>
     /// Reports every file dragged over a window or dropped on it since the last call, in order, and
