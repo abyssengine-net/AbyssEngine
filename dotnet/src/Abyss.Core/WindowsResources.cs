@@ -60,6 +60,12 @@ public sealed record WindowsDetails(
 /// image resource a size, and the group naming them all as resource 1 — the one Explorer shows the
 /// executable by, and the one the game's window is given (<see cref="World.SetWindowIconFromExecutable"/>).
 /// </para>
+/// <para>
+/// <b>No manifest</b>: a game shows no dialog of Windows' own, and its window's scale comes from
+/// winit as it runs, so it would change nothing. One that shows one — a crash box as the editor's —
+/// wants a manifest entry here asking for version 6 of the common controls, as the editor's
+/// <c>app.manifest</c> does, or the box is drawn in Windows' classic look.
+/// </para>
 /// </remarks>
 public static class WindowsResources
 {
