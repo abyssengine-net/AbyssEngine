@@ -565,6 +565,52 @@ fn a_map_switched_off_claims_nothing() {
     assert!(!actions.map_enabled(0, 1).unwrap());
 }
 
+/// While a text field has the keyboard, its keys reach the map that hears it alone, a key held
+/// coming up in the others, and the mouse reaches every map; taken back, a key still held stays
+/// from the others until it is let go of and pressed anew, and the map that heard it keeps it held.
+#[test]
+fn a_text_field_s_keys_reach_its_map_alone() {
+    let mut actions = using(vec![
+        map(
+            "Player",
+            0,
+            true,
+            vec![
+                action("Jump", "Button", vec![bind(json!({"key": "Space"}))]),
+                action("Fire", "Button", vec![bind(json!({"mouse": "Left"}))]),
+            ],
+        ),
+        map("UI", 10, true, vec![action("Submit", "Button", vec![bind(json!({"key": "Enter"}))])]),
+    ]);
+    let held = |pressed: &[Key], mouse: u32| Devices { mouse, ..keys(pressed) };
+    let both = held(&[Key::Space, Key::Enter], 0);
+    assert_eq!(step(&mut actions, &both)[0].flags, action_flags::HELD | action_flags::PRESSED);
+
+    actions.set_typing(true, Some(1));
+    let states = step(&mut actions, &held(&[Key::Space, Key::Enter], mouse_button::LEFT));
+    assert_eq!(states[0].flags, action_flags::RELEASED, "the game's key comes up");
+    assert_eq!(
+        states[1].flags,
+        action_flags::HELD | action_flags::PRESSED,
+        "the mouse is the game's"
+    );
+    assert_eq!(states[2].flags, action_flags::HELD, "the field's map keeps it");
+    assert_eq!(step(&mut actions, &both)[0].x, 0.0, "typed, not the game's");
+
+    actions.set_typing(false, Some(1));
+    let states = step(&mut actions, &both);
+    assert_eq!((states[0].flags, states[2].flags), (0, action_flags::HELD), "held back");
+    step(&mut actions, &keys(&[]));
+    let states = step(&mut actions, &both);
+    assert_eq!(states[0].flags, action_flags::HELD | action_flags::PRESSED, "pressed anew");
+
+    actions.set_typing(true, Some(1));
+    step(&mut actions, &keys(&[]));
+    actions.set_typing(false, Some(1));
+    let states = step(&mut actions, &keys(&[Key::Space]));
+    assert_eq!(states[0].flags, action_flags::HELD | action_flags::PRESSED, "pressed as it let go");
+}
+
 /// A composite gives up only the parts a map above claims, and a stick claimed claims its axes.
 #[test]
 fn a_composite_gives_up_only_the_parts_claimed() {

@@ -2907,6 +2907,48 @@ mod controls {
         assert_eq!(text_of(world.bevy_world(), menu.name).unwrap().as_deref(), Some("w"));
     }
 
+    /// What is typed into a text field of a document that is not modal is not the game's: Space
+    /// there types a space and is no Jump of the Player map, as it is again once the field lets
+    /// focus go.
+    #[test]
+    fn a_text_field_keeps_the_keyboard_from_the_game() {
+        use crate::input::actions::action_flags::{HELD, PRESSED};
+        use bevy_input::ButtonState;
+        use bevy_input::keyboard::{Key as Logical, KeyCode, KeyboardInput};
+        let (mut world, menu) = menu(false, false);
+        let jump = |world: &mut AbyssWorld| {
+            world.bevy_world_mut().resource_mut::<InputActions>().states(0).unwrap()[0].flags
+        };
+        let space = |world: &mut AbyssWorld, state: ButtonState| {
+            let bevy = world.bevy_world_mut();
+            let mut windows = bevy.query_filtered::<Entity, With<bevy_window::PrimaryWindow>>();
+            let window = windows.single(bevy).unwrap();
+            bevy.write_message(KeyboardInput {
+                key_code: KeyCode::Space,
+                logical_key: Logical::Space,
+                state,
+                text: (state == ButtonState::Pressed).then(|| " ".into()),
+                repeat: false,
+                window,
+            });
+            frames(world, 1);
+        };
+        crate::ui::focus(world.bevy_world_mut(), menu.name).unwrap();
+        frames(&mut world, 1);
+
+        space(&mut world, ButtonState::Pressed);
+        assert_eq!(jump(&mut world), 0, "no Jump");
+        space(&mut world, ButtonState::Released);
+        frames(&mut world, 1);
+        let typed = text_of(world.bevy_world(), menu.name).unwrap().unwrap_or_default();
+        assert!(typed.contains(' '), "typed into the field: {typed:?}");
+
+        crate::ui::focus(world.bevy_world_mut(), menu.play).unwrap();
+        frames(&mut world, 1);
+        space(&mut world, ButtonState::Pressed);
+        assert_eq!(jump(&mut world), HELD | PRESSED, "the game's again");
+    }
+
     /// A click simulated on a toggle turns it and is heard as turned, as a click from the mouse is;
     /// on a button, it is a click.
     #[test]

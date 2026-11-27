@@ -248,6 +248,10 @@ pub(crate) fn install(app: &mut App) {
             .after(crate::input::actions::InputActionSystems),
     );
     app.add_systems(
+        bevy_app::PreUpdate,
+        navigation::give_keys_to_field.before(crate::input::actions::InputActionSystems),
+    );
+    app.add_systems(
         bevy_app::PostUpdate,
         (
             document::adopt,

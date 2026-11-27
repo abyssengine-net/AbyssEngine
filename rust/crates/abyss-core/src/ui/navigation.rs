@@ -12,7 +12,9 @@
 //! focus, and Cancel is heard by a modal document. So a gamepad's stick and South button work a
 //! menu as the arrows and Enter do, and rebinding the map rebinds the menus. What a control hears
 //! of the keyboard itself it keeps: Enter on a button, the arrows on a slider and every key on a
-//! text field go to the control, not to Navigate and Submit too.
+//! text field go to the control, not to Navigate and Submit too. And while a text field has focus,
+//! the keyboard is the UI map's alone, so what is typed into it is none of the game's other maps'
+//! ([`give_keys_to_field`]).
 //!
 //! # Modal
 //!
@@ -446,6 +448,25 @@ pub(crate) fn hold_for_modal(
                 found.remove::<AutoDirectionalNavigation>();
             }
         }
+    }
+}
+
+/// Gives the keyboard to a text field while it has focus, so what is typed into it is not the
+/// game's too: its keys reach the UI map alone (`crate::input::actions`). Run before the actions
+/// are worked out, so they hear focus as the frame before left it, after whatever gave or took it
+/// then — a click, Tab, a direction, the game's code.
+pub(crate) fn give_keys_to_field(
+    focus: Option<Res<InputFocus>>,
+    fields: Query<(), With<UiTextField>>,
+    actions: Option<ResMut<InputActions>>,
+) {
+    let Some(mut actions) = actions else {
+        return;
+    };
+    let typing = focus.and_then(|focus| focus.get()).is_some_and(|at| fields.contains(at));
+    let map = actions.set().maps().iter().position(|map| map.name == UI_MAP).map(|at| at as u32);
+    if actions.typing() != (typing, map) {
+        actions.set_typing(typing, map);
     }
 }
 

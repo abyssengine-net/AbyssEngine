@@ -73,7 +73,7 @@ Pass `Pointer` to a camera's `ScreenRay` (see [What is under the pointer](../gra
 
 ### Maps and their priority
 
-`input.Enable(map)` and `input.Disable(map)` turn a map on and off from the next frame, such as `input.Enable(Actions.Maps.UI)`. A map that's off reads zero. When two maps that are on bind the same key, the one with higher priority gets it. A button held when its map turns on is ignored until it's released.
+`input.Enable(map)` and `input.Disable(map)` turn a map on and off from the next frame, such as `input.Enable(Actions.Maps.UI)`. A map that's off reads zero. When two maps that are on bind the same key, the one with higher priority gets it. A button held when its map turns on is ignored until it's released. While a [text field](../ui/documents.md#ui-text-field) has focus, only the UI map reads the keyboard.
 
 ### Players
 

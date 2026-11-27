@@ -116,6 +116,8 @@ A **Slider** holds a value in a range. Drag the thumb or press the track. The ar
 
 A **UI Text Field** takes typed text. **Value** is the starting text, and **Max Characters** limits it (0 for no limit).
 
+While a text field has focus, the keyboard reaches only the **UI** input map, so W types a letter instead of moving the player. The mouse and gamepads still reach your other maps. A key still held when the field loses focus, such as the Enter that sent a chat line, is ignored by them until it's released.
+
 ### UI Dropdown
 
 A **UI Dropdown** shows the selected option and opens a list to pick another. Its parts are **UI Dropdown Label**, **UI Dropdown List** and a **UI Dropdown Option** for each option.

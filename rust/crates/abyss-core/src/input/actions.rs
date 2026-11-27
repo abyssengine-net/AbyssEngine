@@ -27,6 +27,14 @@
 //! it, and nothing depends on which of the two was read first. Maps of one priority share. A
 //! composite gives up only the parts claimed: a menu that claims the arrow keys leaves WASD moving.
 //!
+//! # A text field's keys
+//!
+//! While a text field has focus, the keyboard reaches one map alone, the UI map, whose Up and Down
+//! leave the field and whose Submit and Cancel it hears; every other map reads no key, so W typed
+//! into a name is a letter, not a step. The mouse and gamepads reach every map as before. A key
+//! still held as the field lets go — the Enter that sent a line of chat — stays from the other maps
+//! until it is let go of and pressed anew. See [`InputActions::set_typing`].
+//!
 //! # Players
 //!
 //! Every state is a player's, numbered from zero. Player zero reads every keyboard, mouse and
@@ -1054,11 +1062,19 @@ impl PlayerState {
         player
     }
 
-    fn advance(&mut self, set: &ActionSet, devices: &Devices, delta: f32) {
+    /// Moves this player on by a frame: map `typing` reads `devices`, and every other map `others`,
+    /// which is `devices` but for the keys a text field keeps from them.
+    fn advance(
+        &mut self,
+        set: &ActionSet,
+        (devices, others, typing): (&Devices, &Devices, Option<usize>),
+        delta: f32,
+    ) {
         let mut claims = Claims::default();
         for level in &set.levels {
             for &map in level {
                 let on = self.enabled[map];
+                let devices = if typing == Some(map) { devices } else { others };
                 for index in set.maps[map].actions.clone() {
                     let action = &set.actions[index];
                     let value =
@@ -1269,6 +1285,17 @@ pub struct InputActions {
     gated: Devices,
     /// What the devices said the frame before, which a key going down is heard against.
     previous: Devices,
+    /// Whether a text field has the keyboard, and the map that hears it then; see
+    /// [`Self::set_typing`].
+    typing: (bool, Option<u32>),
+    /// Whether a text field had the keyboard the frame before.
+    was_typing: bool,
+    /// The keys held as a text field let go of the keyboard, which the maps it kept them from hear
+    /// only once they are let go of and pressed anew.
+    typed: [u64; KEY_WORDS],
+    /// What the maps a text field keeps keys from read: what the game has, but those keys; kept to
+    /// be filled again.
+    keyless: Devices,
     listen: Listen,
     cursor: GameCursor,
     /// What of the game's cursor was put on the window last, which is put again only as it
@@ -1320,6 +1347,20 @@ impl InputActions {
     /// What of the devices the game has.
     pub fn gate(&self) -> InputGate {
         self.gate
+    }
+
+    /// Gives the keyboard to a text field from the next frame, or takes it back: while `typing`,
+    /// its keys reach map `map` alone — the UI map, whose Navigate, Submit and Cancel a field still
+    /// hears — and every other map reads none, for player zero, who reads the keyboard. A key held
+    /// as it is taken back stays from those maps until it is let go of.
+    pub fn set_typing(&mut self, typing: bool, map: Option<u32>) {
+        self.typing = (typing, map);
+    }
+
+    /// Whether a text field has the keyboard, and the map that hears it, as
+    /// [`Self::set_typing`] said.
+    pub fn typing(&self) -> (bool, Option<u32>) {
+        self.typing
     }
 
     /// What of the devices the game had on the last frame, as the gate let it through: the keys and
@@ -1445,15 +1486,43 @@ impl InputActions {
 
         let mut gated = std::mem::take(&mut self.gated);
         self.gate_into(devices, &mut gated);
+        let kept = self.keep_typed(&gated);
+        let typing = self.typing.1.map(|map| map as usize);
         let nothing = Devices::default();
         for (index, player) in self.players.iter_mut().enumerate() {
             // Only the first player has devices until devices can be given to players.
-            let devices = if index == 0 { &gated } else { &nothing };
-            player.advance(&self.set, devices, delta);
+            let read = match index {
+                0 => (&gated, if kept { &self.keyless } else { &gated }, typing),
+                _ => (&nothing, &nothing, None),
+            };
+            player.advance(&self.set, read, delta);
         }
         self.gated = gated;
 
         self.previous.clone_from(devices);
+    }
+
+    /// Fills `keyless` from `gated` where a text field keeps keys from the maps but the one that
+    /// hears it — every key while it has the keyboard, and those held as it let go until they are
+    /// — and says whether it does.
+    fn keep_typed(&mut self, gated: &Devices) -> bool {
+        let typing = self.typing.0;
+        // Those held while the field had it, not one pressed as it let go.
+        if self.was_typing && !typing {
+            self.typed = self.previous.keys;
+        }
+        self.was_typing = typing;
+        for (typed, held) in self.typed.iter_mut().zip(gated.keys) {
+            *typed &= held;
+        }
+        if !typing && self.typed.iter().all(|&word| word == 0) {
+            return false;
+        }
+        self.keyless.clone_from(gated);
+        for (into, typed) in self.keyless.keys.iter_mut().zip(self.typed) {
+            *into = if typing { 0 } else { *into & !typed };
+        }
+        true
     }
 
     /// What of `devices` the game has, into `gated`.

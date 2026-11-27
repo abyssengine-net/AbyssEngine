@@ -88,7 +88,7 @@ public sealed class InputCheck : IPlugin
             foreach (Chunk chunk in context.Chunks)
             {
                 Span<Transform> transforms = chunk.GetSpan<Transform>(0);
-                Span<Pilot> pilots = chunk.GetSpan<Pilot>(1);
+                ReadOnlySpan<Pilot> pilots = chunk.GetReadOnlySpan<Pilot>(1);
                 for (int i = 0; i < transforms.Length; i++)
                 {
                     float speed = pilots[i].Speed > 0 ? pilots[i].Speed : 3f;
