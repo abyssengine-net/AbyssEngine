@@ -86,7 +86,8 @@ if (rust is null)
         writer.WriteEndArray();
         writer.WriteEndObject();
     }),
-    ("MacOSArm64", "osx-arm64", "AbyssEditor", writer =>
+    // The program in the editor's app, Abyss Engine.app (EditorBundle.Executable).
+    ("MacOSArm64", "osx-arm64", "Abyss Engine.app/Contents/MacOS/AbyssEditor", writer =>
     {
         writer.WriteString("tool", "xcode-clt");
         writer.WriteString("for", "builds");

@@ -10,7 +10,8 @@
 #                                          Box2D's library, Physics 3D with Jolt Physics' and
 #                                          Navigation with Recast & Detour's for every runtime
 #   editor-linux-x64.tar.gz                the same, in a tar that keeps the executable runnable
-#   editor-osx-arm64.tar.gz
+#   editor-osx-arm64.tar.gz                the same as a Mac app, Abyss Engine.app, signed with the
+#                                          company's Developer ID and notarized
 #   sdk                                    AbyssEngine.Sdk, and the engine's library for every
 #                                          runtime, AbyssEngine.Sdk.Native.<runtime>; the SDK with
 #                                          OpenSSL for Android, which a game built for it links
@@ -217,6 +218,52 @@ jobs:
       - name: Third-party notices
         run: dotnet run -c Release tools/editor-notices.cs -- ${{ env.EDITOR_OUTPUT }}
 
+      # The company's Developer ID in a keychain of the run's own, and the credentials notarytool sends to Apple
+      # stored in it as a profile: what tools/mac-editor.cs signs and notarizes with. Without the secrets, a fork's
+      # run say, the app is signed ad hoc.
+      - name: Signing (macOS)
+        if: runner.os == 'macOS'
+        env:
+          CERTIFICATES: ${{ secrets.APPLE_CERTIFICATES_P12 }}
+          CERTIFICATES_PASSWORD: ${{ secrets.APPLE_CERTIFICATES_PASSWORD }}
+          API_KEY: ${{ secrets.APPLE_API_KEY }}
+          API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          API_ISSUER_ID: ${{ secrets.APPLE_API_ISSUER_ID }}
+        run: |
+          if [ -z "$CERTIFICATES" ]; then echo "::warning::No Developer ID: the editor's app is signed ad hoc."; exit 0; fi
+          keychain="$RUNNER_TEMP/editor.keychain-db"
+          password=$(openssl rand -base64 24)
+          security create-keychain -p "$password" "$keychain"
+          security set-keychain-settings -lut 21600 "$keychain"
+          security unlock-keychain -p "$password" "$keychain"
+          echo "$CERTIFICATES" | base64 --decode > "$RUNNER_TEMP/certificates.p12"
+          security import "$RUNNER_TEMP/certificates.p12" -k "$keychain" -P "$CERTIFICATES_PASSWORD" -T /usr/bin/codesign
+          rm "$RUNNER_TEMP/certificates.p12"
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$password" "$keychain" > /dev/null
+          security list-keychains -d user -s "$keychain" $(security list-keychains -d user | tr -d '"')
+          security default-keychain -s "$keychain"
+
+          # Apple's Developer ID intermediates, which a runner may not have: without them an identity is not trusted.
+          for ca in DeveloperIDG2CA DeveloperIDCA; do
+            curl -fsSL "https://www.apple.com/certificateauthority/$ca.cer" -o "$RUNNER_TEMP/$ca.cer"
+            security import "$RUNNER_TEMP/$ca.cer" -k "$keychain" || true
+          done
+
+          application=$(security find-identity -v -p codesigning "$keychain" | sed -n 's/.*"\(Developer ID Application: .*\)"/\1/p' | head -n 1)
+          if [ -z "$application" ]; then echo "::error::The certificates hold no Developer ID Application identity."; exit 1; fi
+
+          echo "$API_KEY" > "$RUNNER_TEMP/AuthKey.p8"
+          xcrun notarytool store-credentials abyss-notary --key "$RUNNER_TEMP/AuthKey.p8" --key-id "$API_KEY_ID" --issuer "$API_ISSUER_ID"
+          rm "$RUNNER_TEMP/AuthKey.p8"
+
+          echo "ABYSS_SIGN_APP=$application" >> "$GITHUB_ENV"
+          echo "ABYSS_NOTARY_PROFILE=abyss-notary" >> "$GITHUB_ENV"
+
+      # The editor as a Mac app, Abyss Engine.app, signed and notarized: what the Hub installs on a Mac.
+      - name: The editor's app (macOS)
+        if: runner.os == 'macOS'
+        run: dotnet run -c Release tools/mac-editor.cs -- "$EDITOR_OUTPUT" editor-app
+
       - name: Editor (Windows)
         if: runner.os == 'Windows'
         uses: actions/upload-artifact@v7
@@ -227,8 +274,16 @@ jobs:
           if-no-files-found: error
 
       - name: Editor, in a tar
-        if: runner.os != 'Windows'
+        if: runner.os == 'Linux'
         run: tar -czf editor-${{ matrix.runtime }}.tar.gz -C "$EDITOR_OUTPUT" .
+
+      # The app in it, and no ._ file of a Mac's metadata beside each file, which unpacked elsewhere would be
+      # files in the app its seal does not know.
+      - name: Editor's app, in a tar
+        if: runner.os == 'macOS'
+        env:
+          COPYFILE_DISABLE: 1
+        run: tar -czf editor-${{ matrix.runtime }}.tar.gz -C editor-app .
 
       - name: Editor (Linux, macOS)
         if: runner.os != 'Windows'

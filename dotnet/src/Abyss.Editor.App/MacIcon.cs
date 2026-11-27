@@ -8,10 +8,11 @@ namespace Abyss.Editor.App;
 /// rounded square a Mac's application icons are, as macOS does an icon of an application's bundle.
 /// </summary>
 /// <remarks>
-/// An icon given the application while it runs is shown as it is, macOS rounding only a bundle's, and the editor is
-/// not one yet, so the square is cut here: Apple's grid, a plate of 824 in 1024 with a shadow under it, its corners
-/// the continuous curve of a superellipse rather than a rounded rectangle's arcs. Without the layers the logo is
-/// shown as it is, round.
+/// An icon given the application while it runs is shown as it is, macOS rounding only a bundle's, and an editor run
+/// as a lone program, as one built where it runs is, has no bundle (one run from its app has the app's icon, see
+/// <see cref="ViewModels.EditorBundle"/>), so the square is cut here: Apple's grid, a plate of 824 in 1024 with a
+/// shadow under it, its corners the continuous curve of a superellipse rather than a rounded rectangle's arcs. Without
+/// the layers the logo is shown as it is, round.
 /// </remarks>
 [SupportedOSPlatform("macos")]
 internal static unsafe partial class MacIcon

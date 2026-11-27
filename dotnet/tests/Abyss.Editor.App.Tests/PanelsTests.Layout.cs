@@ -181,6 +181,47 @@ public sealed partial class PanelsTests
         }
     }
 
+    /// <summary>
+    /// The layout is kept in a folder named in any script, as a person's own folder may be: Dear ImGui is
+    /// given its path in UTF-8, which it opens the file by on every system.
+    /// </summary>
+    [Fact]
+    public void TheLayoutIsKeptInAFolderNamedInAnyScript()
+    {
+        string folder = Path.Combine(Path.GetTempPath(), "abyss-レイアウト-Пользователь-" + Guid.NewGuid().ToString("N"));
+        string file = Path.Combine(folder, "layout.ini");
+
+        try
+        {
+            var first = new Panels(Editor());
+
+            using (World world = Painting())
+            using (GuiRuntime gui = Remembering(world, file, first))
+            {
+                Settle(gui, first);
+                first.Close(Panels.Project);
+                Settle(gui, first);
+            }
+
+            Assert.True(File.Exists(file));
+
+            var second = new Panels(Editor());
+
+            using (World world = Painting())
+            using (GuiRuntime gui = Remembering(world, file, second))
+            {
+                Assert.False(second.IsOpen(Panels.Project));
+            }
+        }
+        finally
+        {
+            if (Directory.Exists(folder))
+            {
+                Directory.Delete(folder, recursive: true);
+            }
+        }
+    }
+
     /// <summary>The splitter between two docked panels asks for the sideways arrow.</summary>
     /// <remarks>
     /// Asked for by somebody who could not tell where a panel could be resized. The library asks

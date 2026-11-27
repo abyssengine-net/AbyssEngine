@@ -366,7 +366,11 @@ internal sealed partial class Panels
             _nativeTried = true;
             try
             {
-                MacMenuBar.Install(NativeMenuBar(), Choose, Path.Combine(Host.EditorAssets, "icons", "logo", "abyss_256.png"));
+                // An editor run from its app has the app's icon from the start; a lone program is given one.
+                MacMenuBar.Install(
+                    NativeMenuBar(),
+                    Choose,
+                    EditorBundle.RunsFromApp(Environment.ProcessPath) ? null : Path.Combine(Host.EditorAssets, "icons", "logo", "abyss_256.png"));
                 MenusNative = true;
             }
             catch (Exception failed) when (failed is DllNotFoundException or EntryPointNotFoundException)

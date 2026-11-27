@@ -125,6 +125,34 @@ public static class MacBundle
 
         string product = player.ProductOr(name);
         string version = string.Join('.', player.FileVersion.Take(3));
+        string identifier = player.EffectiveMacBundleIdentifier is { Length: > 0 } effective
+            ? effective
+            : throw new InvalidOperationException(GameBuilder.NoBundleIdentifier);
+        return Plist(
+        [
+            ("CFBundleDevelopmentRegion", "en"),
+            ("CFBundleDisplayName", product),
+            ("CFBundleExecutable", name),
+            ("CFBundleIconFile", icon),
+            ("CFBundleIdentifier", identifier),
+            ("CFBundleInfoDictionaryVersion", "6.0"),
+            ("CFBundleName", product),
+            ("CFBundlePackageType", "APPL"),
+            ("CFBundleShortVersionString", version),
+            ("CFBundleVersion", version),
+            ("LSApplicationCategoryType", "public.app-category.games"),
+            ("LSMinimumSystemVersion", MinimumSystem),
+            ("NSHighResolutionCapable", true),
+            ("NSHumanReadableCopyright", player.CopyrightFor(DateTime.Now.Year) is { Length: > 0 } copyright ? copyright : null),
+        ]);
+    }
+
+    /// <summary>
+    /// An <c>Info.plist</c> of its entries in their order, each a text or a yes or no, escaped so XML
+    /// holds it; an entry with nothing is left out.
+    /// </summary>
+    internal static string Plist(IEnumerable<(string Key, object? Value)> entries)
+    {
         var plist = new StringBuilder();
         plist.Append("""
             <?xml version="1.0" encoding="UTF-8"?>
@@ -134,31 +162,17 @@ public static class MacBundle
 
             """);
 
-        void Entry(string key, string value) =>
-            plist.Append("\t<key>").Append(key).Append("</key>\n\t<string>").Append(SecurityElement.Escape(value)).Append("</string>\n");
-
-        Entry("CFBundleDevelopmentRegion", "en");
-        Entry("CFBundleDisplayName", product);
-        Entry("CFBundleExecutable", name);
-        if (icon is not null)
+        foreach ((string key, object? value) in entries)
         {
-            Entry("CFBundleIconFile", icon);
-        }
-
-        Entry("CFBundleIdentifier", player.EffectiveMacBundleIdentifier is { Length: > 0 } identifier
-            ? identifier
-            : throw new InvalidOperationException(GameBuilder.NoBundleIdentifier));
-        Entry("CFBundleInfoDictionaryVersion", "6.0");
-        Entry("CFBundleName", product);
-        Entry("CFBundlePackageType", "APPL");
-        Entry("CFBundleShortVersionString", version);
-        Entry("CFBundleVersion", version);
-        Entry("LSApplicationCategoryType", "public.app-category.games");
-        Entry("LSMinimumSystemVersion", MinimumSystem);
-        plist.Append("\t<key>NSHighResolutionCapable</key>\n\t<true/>\n");
-        if (player.CopyrightFor(DateTime.Now.Year) is { Length: > 0 } copyright)
-        {
-            Entry("NSHumanReadableCopyright", copyright);
+            switch (value)
+            {
+                case string text:
+                    plist.Append("\t<key>").Append(key).Append("</key>\n\t<string>").Append(SecurityElement.Escape(text)).Append("</string>\n");
+                    break;
+                case bool yes:
+                    plist.Append("\t<key>").Append(key).Append("</key>\n\t").Append(yes ? "<true/>" : "<false/>").Append('\n');
+                    break;
+            }
         }
 
         plist.Append("</dict>\n</plist>\n");

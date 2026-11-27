@@ -60,14 +60,16 @@ internal static unsafe partial class Layout
         io.NativePtr->IniFilename = (byte*)Remember(path);
     }
 
+    // UTF-8 on every system: Dear ImGui opens the file by a UTF-8 name, widened on Windows
+    // (imgui.cpp, ImFileOpen), where the ANSI code page would lose a user folder named in another script.
     private static IntPtr Remember(string path)
     {
         if (_path != IntPtr.Zero)
         {
-            Marshal.FreeHGlobal(_path);
+            Marshal.FreeCoTaskMem(_path);
         }
 
-        _path = Marshal.StringToHGlobalAnsi(path);
+        _path = Marshal.StringToCoTaskMemUTF8(path);
         return _path;
     }
 }

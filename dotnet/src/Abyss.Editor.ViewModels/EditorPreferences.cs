@@ -38,6 +38,12 @@ public sealed class EditorPreferences
     /// <summary>Where a person's own are kept: <c>%LOCALAPPDATA%\AbyssEngine\editor.json</c>, <c>~/.local/share/AbyssEngine/editor.json</c>.</summary>
     public static string DefaultFile { get; } = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AbyssEngine", "editor.json");
 
+    /// <summary>
+    /// Where the editor keeps its windows' layout, beside <see cref="DefaultFile"/>: never in the
+    /// editor's own folder, which a Mac's app seals (<see cref="EditorBundle"/>).
+    /// </summary>
+    public static string LayoutFile { get; } = Path.Combine(Path.GetDirectoryName(DefaultFile)!, "layout.ini");
+
     /// <summary>The file they are kept in, whole.</summary>
     public string File { get; }
 

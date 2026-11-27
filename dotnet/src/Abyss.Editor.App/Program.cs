@@ -185,7 +185,7 @@ internal static partial class Program
 
         // Where the window was when it was last open, from the layout file, which the interface reads
         // the rest of only once the window is there.
-        EditorWindowPlace? place = EditorWindowPlace.Read(Path.Combine(AppContext.BaseDirectory, "layout.ini"));
+        EditorWindowPlace? place = EditorWindowPlace.Read(EditorPreferences.LayoutFile);
         (int width, int height) = place?.Logical ?? (1440, 810);
         using World world = World.Create(new WorldSetup
         {
@@ -1261,7 +1261,7 @@ internal static partial class Program
             }
         };
 
-        string layout = Path.Combine(AppContext.BaseDirectory, "layout.ini");
+        string layout = EditorPreferences.LayoutFile;
         bool restored = File.Exists(layout);
 
         using GuiRuntime gui = GuiRuntime.Create(world, new GuiOptions

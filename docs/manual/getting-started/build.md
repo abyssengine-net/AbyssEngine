@@ -200,7 +200,7 @@ AbyssEditor --project path/to/SpaceRace --build --platform web
 | `--ios-upload` | Builds iOS for App Store Connect and uploads it. |
 | `--google-play-upload` | Builds an App Bundle and uploads it to internal testing, or to the track named after it: `alpha`, `beta` or `production`. |
 
-The exit code says whether the game built. The editor is `AbyssEditor` on Linux and macOS, and `AbyssEditor.exe` on Windows, where the Hub installs it in `%LOCALAPPDATA%\AbyssEngine\Editors\<version>`. In PowerShell, add `| Out-Host` so it waits for the editor.
+The exit code says whether the game built. The editor is `AbyssEditor` on Linux, `AbyssEditor.exe` on Windows, where the Hub installs it in `%LOCALAPPDATA%\AbyssEngine\Editors\<version>`, and on a Mac the program in its app, `Abyss Engine.app/Contents/MacOS/AbyssEditor`. In PowerShell, add `| Out-Host` so it waits for the editor.
 
 A command-line build needs no window, GPU or screen. If the project names another engine version, the build moves the project to its own, so build with the version the project names.
 
