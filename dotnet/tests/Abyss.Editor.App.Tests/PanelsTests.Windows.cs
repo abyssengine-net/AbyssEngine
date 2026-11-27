@@ -1,7 +1,9 @@
+using System.Numerics;
 using Abyss.Core;
 using Abyss.Editor.Gui;
 using Abyss.Editor.Gui.Tests;
 using Abyss.Editor.ViewModels;
+using ImGuiNET;
 
 namespace Abyss.Editor.App.Tests;
 
@@ -457,6 +459,52 @@ public sealed partial class PanelsTests
             Assert.False(editor.CrashReport.IsOpen);
             Assert.False(panels.CrashReportShown);
             Assert.Equal(CrashReportState.Asking, editor.CrashReport.State);
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
+        }
+    }
+
+    /// <summary>
+    /// Part of a crash report's log is picked out with the mouse, the pointer over it the text cursor, and
+    /// Control+C copies that part alone; Control+A picks all of it.
+    /// </summary>
+    [Fact]
+    public void PartOfACrashReportsLogIsPickedOutAndCopied()
+    {
+        using World world = Painting();
+        var copies = new Copies();
+        using GuiRuntime gui = GuiRuntime.Create(world, new GuiOptions { FontPath = FontPath, IconFontPath = IconFontPath, FontSize = 15f, Clipboard = copies });
+        var editor = new EditorViewModel(new Nowhere());
+        var panels = new Panels(editor);
+        string folder = Directory.CreateTempSubdirectory("abyss-crash-log-").FullName;
+        try
+        {
+            string log = Path.Combine(folder, "editor-2026-11-28-09-12-55.log");
+            File.WriteAllText(log, "AbyssEngine 0.7.1 on windows x86_64\nthe key is gone\n");
+            editor.CrashReport.Offer(new EndedSession(log, "AbyssEngine 0.7.1", DateTimeOffset.UtcNow, Froze: false));
+            Settle(gui, panels);
+            Assert.True(panels.CrashReportShown);
+
+            // "key", from just inside its k to just inside its y, on the log's second line.
+            SelectableText text = panels.CrashLogText;
+            int line = editor.CrashReport.Log.IndexOf("the key", StringComparison.Ordinal);
+            Vector2 from = text.PointOf(line + 4) + new Vector2(1f, 0f);
+            Vector2 to = text.PointOf(line + 7) - new Vector2(1f, 0f);
+            Frame(gui, panels, GuiInputProbe.At(from.X, from.Y));
+            Assert.Equal(ImGuiMouseCursor.TextInput, ImGui.GetMouseCursor());
+
+            DragRow(gui, panels, from, to);
+            Settle(gui, panels);
+            Assert.Equal("key", text.Selected);
+
+            Keys(gui, panels, GuiInputProbe.Shortcut, Key.C);
+            Assert.Equal(["key"], copies.Written);
+
+            Keys(gui, panels, GuiInputProbe.Shortcut, Key.A);
+            Assert.Equal(editor.CrashReport.Log, text.Selected);
+            Assert.True(editor.CrashReport.IsOpen);
         }
         finally
         {

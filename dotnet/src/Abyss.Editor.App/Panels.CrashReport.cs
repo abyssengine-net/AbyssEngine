@@ -20,6 +20,9 @@ internal sealed partial class Panels
     /// <summary>Whether the last frame drew the crash report; see <see cref="DrawCrashReport"/>.</summary>
     internal bool CrashReportShown { get; private set; }
 
+    /// <summary>The crash report's log, part of which can be picked out with the mouse and copied, as a log message's can.</summary>
+    internal SelectableText CrashLogText { get; } = new();
+
     /// <summary>
     /// Where a part of the crash report was during the last frame drawn, or null if it was not: <c>note</c>,
     /// <c>log</c>, <c>show-log</c>, <c>dont-send</c>, <c>send</c> and <c>close</c>.
@@ -115,21 +118,11 @@ internal sealed partial class Panels
 
         ImGui.Spacing();
         Said("Log");
-        if (ImGui.BeginChild("##crash-log", new Vector2(width, em * 11f), ImGuiChildFlags.Borders, ImGuiWindowFlags.HorizontalScrollbar))
+        if (ImGui.BeginChild("##crash-log", new Vector2(width, em * 11f), ImGuiChildFlags.Borders))
         {
-            IReadOnlyList<string> lines = report.Lines;
-            ImGuiListClipperPtr clipper = new(ImGuiNative.ImGuiListClipper_ImGuiListClipper());
-            clipper.Begin(lines.Count);
-            while (clipper.Step())
-            {
-                for (int row = clipper.DisplayStart; row < clipper.DisplayEnd; row++)
-                {
-                    ImGui.TextUnformatted(lines[row]);
-                }
-            }
-
-            clipper.End();
-            clipper.Destroy();
+            // Picked out with the mouse and copied: a line of it is what goes into an issue. Drawn a line at a time
+            // where the log can be seen, however long it is.
+            CrashLogText.Draw("##crash-log-text", report.Log);
 
             // At its end as it opens, where what went wrong is.
             if (_crashScrolled < 2)
