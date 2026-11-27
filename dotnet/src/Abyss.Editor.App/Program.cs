@@ -391,6 +391,10 @@ internal static partial class Program
         // what the open scene's instances of it are built of, as one written by the editor is.
         using var prefabFiles = new SaveWatcher(Host.AssetRoot, "*" + SceneFile.PrefabExtension);
 
+        // And the files the editor imports, so an image a paint program saves over in place, which the project's
+        // watcher does not hear, is imported again as it is saved; a model or a sound too.
+        using var imported = new SaveWatcher(Host.AssetRoot, SaveWatcher.ImportedFiles);
+
         // And the sidecars, so one written by anything else — a pull, a merge — gives its file the
         // identity, address and import settings it says now; see ProjectViewModel.Reread.
         using var sidecars = new SaveWatcher(Host.AssetRoot, "*" + AssetDatabase.Sidecar);
@@ -1409,6 +1413,7 @@ internal static partial class Program
             // whatever imports from its files after it.
             bool cameOrWent = watcher.Due();
             bool reread = editor.Project.Reread(sidecars.Due());
+            bool savedOver = imported.Due().Count > 0;
             if (cameOrWent || reread)
             {
                 if (!reread)
@@ -1419,9 +1424,12 @@ internal static partial class Program
                 // And a top-level folder come since, or gone, watched or waited for in turn: a game's
                 // rust folder made, say.
                 watcher.Follow(editor.Project.TopPaths);
+            }
 
-                // A texture or a model changed on the disk is imported again, whether or not files
-                // came or went.
+            if (cameOrWent || reread || savedOver)
+            {
+                // A texture, a sound or a model changed on the disk is imported again, whether or not
+                // files came or went.
                 editor.Textures.Sync();
                 editor.Clips.Sync();
                 editor.Models.Sync();

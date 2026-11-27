@@ -49,6 +49,8 @@ mod material_binary_tests;
 #[cfg(test)]
 mod material_file_tests;
 #[cfg(test)]
+mod rebind_tests;
+#[cfg(test)]
 mod unread_tests;
 
 use bevy_asset::{AssetServer, Assets, Handle, LoadState, RenderAssetUsages};
@@ -2182,9 +2184,44 @@ fn default_prepass(world: &World) -> Option<Handle<bevy_shader::Shader>> {
 }
 
 /// Marks every material drawn with `image` changed, so each is bound again to the texture the
-/// image is now; see [`AssetRegistry::use_imported`].
+/// image is now; see [`AssetRegistry::use_imported`]. A sliced or tiled sprite is drawn with a
+/// material of Bevy's own made from it (bevy_sprite_render 0.20.1,
+/// `src/sprite_mesh/sprite_mesh_material.rs`), and a 2D mesh with a color material, each holding
+/// the texture it was bound to as the 3D ones do.
 fn rebind_users(world: &mut World, image: bevy_asset::AssetId<Image>) {
     let uses = |texture: Option<&Handle<Image>>| texture.is_some_and(|held| held.id() == image);
+
+    if let Some(mut materials) =
+        world.get_resource_mut::<Assets<bevy_sprite_render::SpriteMeshMaterial>>()
+    {
+        let using: Vec<_> = materials
+            .iter()
+            .filter(|(_, material)| material.image.id() == image)
+            .map(|(id, _)| id)
+            .collect();
+
+        for id in using {
+            if let Some(mut touched) = materials.get_mut(id) {
+                let _: &mut bevy_sprite_render::SpriteMeshMaterial = &mut touched;
+            }
+        }
+    }
+
+    if let Some(mut materials) =
+        world.get_resource_mut::<Assets<bevy_sprite_render::ColorMaterial>>()
+    {
+        let using: Vec<_> = materials
+            .iter()
+            .filter(|(_, material)| uses(material.texture.as_ref()))
+            .map(|(id, _)| id)
+            .collect();
+
+        for id in using {
+            if let Some(mut touched) = materials.get_mut(id) {
+                let _: &mut bevy_sprite_render::ColorMaterial = &mut touched;
+            }
+        }
+    }
 
     if let Some(mut materials) = world.get_resource_mut::<Assets<StandardMaterial>>() {
         let using: Vec<_> = materials
