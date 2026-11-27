@@ -135,6 +135,12 @@ internal readonly record struct Frame2D(float Xx, float Xy, float Yx, float Yy, 
     /// <summary>Where <paramref name="point"/>, in this frame's units, is in the units it puts them in.</summary>
     public Vector2 Apply(Vector2 point) => new((Xx * point.X) + (Yx * point.Y) + X, (Xy * point.X) + (Yy * point.Y) + Y);
 
+    /// <summary>A way, <paramref name="direction"/> in this frame's units, in the units it puts them in: turned and scaled, not moved.</summary>
+    public Vector2 Direction(Vector2 direction) => new((Xx * direction.X) + (Yx * direction.Y), (Xy * direction.X) + (Yy * direction.Y));
+
+    /// <summary>Whether this frame mirrors what it puts in place: its axes the other way round.</summary>
+    public bool Flips => (Xx * Yy) - (Yx * Xy) < 0f;
+
     /// <summary>Where <paramref name="point"/>, in the units this frame puts its own in, is in its own; the point less the move where the frame flattens it to nothing.</summary>
     public Vector2 Unapply(Vector2 point)
     {
@@ -144,6 +150,39 @@ internal readonly record struct Frame2D(float Xx, float Xy, float Yx, float Yy, 
         return determinant == 0f
             ? new Vector2(x, y)
             : new Vector2(((Yy * x) - (Yx * y)) / determinant, ((-Xy * x) + (Xx * y)) / determinant);
+    }
+
+    /// <summary>
+    /// A pose in this frame's units, in the units it puts them in: its place put, and its turn the way
+    /// its X axis lands, so a parent's turn adds to it and a parent's flip turns it the other way. The
+    /// pose as it is where this frame moves nothing.
+    /// </summary>
+    public Pose2D Place(Pose2D pose)
+    {
+        if (this == Identity)
+        {
+            return pose;
+        }
+
+        Vector2 at = Apply(new Vector2(pose.X, pose.Y));
+        (float sine, float cosine) = MathF.SinCos(pose.Angle);
+        float x = (Xx * cosine) + (Yx * sine);
+        float y = (Xy * cosine) + (Yy * sine);
+        return new Pose2D(at.X, at.Y, x == 0f && y == 0f ? pose.Angle : MathF.Atan2(y, x));
+    }
+
+    /// <summary>A pose in the units this frame puts its own in, in its own: what <see cref="Place"/> undoes.</summary>
+    public Pose2D Unplace(Pose2D pose)
+    {
+        if (this == Identity)
+        {
+            return pose;
+        }
+
+        Vector2 at = Unapply(new Vector2(pose.X, pose.Y));
+        (float sine, float cosine) = MathF.SinCos(pose.Angle);
+        Vector2 along = Unapply(new Vector2(cosine + X, sine + Y));
+        return new Pose2D(at.X, at.Y, along == Vector2.Zero ? pose.Angle : MathF.Atan2(along.Y, along.X));
     }
 
     /// <summary>This, then <paramref name="outer"/>: a point in this frame's units in the units <paramref name="outer"/> puts its own in.</summary>
@@ -256,6 +295,9 @@ internal sealed partial class PhysicsWorld2D : IDisposable
     /// <summary>Each entity with a parent, the parent, and where its Transform puts it in the parent's units.</summary>
     internal Dictionary<ulong, (ulong Parent, Frame2D Local)> Parents { get; } = [];
 
+    /// <summary>Each entity with children, and where its Transform puts it: the top of a hierarchy, a body's parent's place reached from.</summary>
+    internal Dictionary<ulong, Frame2D> Holders { get; } = [];
+
     /// <summary>How many bodies there are: those with a Rigidbody 2D and ground.</summary>
     internal int BodyCount => _bodies.Count;
 
@@ -342,6 +384,7 @@ internal sealed partial class PhysicsWorld2D : IDisposable
         Layers.Clear();
         Bodies.Clear();
         Parents.Clear();
+        Holders.Clear();
         Characters.Clear();
         Joints.Clear();
         GroundScales.Clear();
@@ -530,6 +573,64 @@ internal sealed partial class PhysicsWorld2D : IDisposable
         return false;
     }
 
+    /// <summary>
+    /// Where <paramref name="entity"/>'s parent puts its own units in the world, as <see cref="Parents"/>
+    /// and <see cref="Holders"/> say this step: the Transforms above it put together, as Bevy makes a
+    /// GlobalTransform; nothing moved for an entity with no parent. From the Transforms, as the
+    /// parent's GlobalTransform is worked out only after the frame's steps, so a parent moved since is
+    /// where its Transform puts it.
+    /// </summary>
+    internal Frame2D ParentOf(ulong entity)
+    {
+        Frame2D frame = Frame2D.Identity;
+        if (!Parents.TryGetValue(entity, out (ulong Parent, Frame2D Local) above))
+        {
+            return frame;
+        }
+
+        // As far up as there are parents, so a loop in the hierarchy ends.
+        ulong at = above.Parent;
+        for (int up = 0; up <= Parents.Count; up++)
+        {
+            if (Parents.TryGetValue(at, out above))
+            {
+                frame = frame.Then(above.Local);
+                at = above.Parent;
+                continue;
+            }
+
+            if (Holders.TryGetValue(at, out Frame2D top))
+            {
+                frame = frame.Then(top);
+            }
+
+            break;
+        }
+
+        return frame;
+    }
+
+    /// <summary>
+    /// The scale <paramref name="entity"/>'s shapes are made at as a body: its Transform's, and under a
+    /// parent, each of its axes as long as the parent makes it in the world, as Bevy draws it; a
+    /// parent's flip put in its Y, as <see cref="Frame2D.Parts"/> puts one. Its Transform's alone with
+    /// no parent, a flip of its own kept where it is.
+    /// </summary>
+    internal Vector2 ScaleOf(ulong entity, in Transform transform)
+    {
+        var scale = new Vector2(transform.ScaleX, transform.ScaleY);
+        Frame2D parent = ParentOf(entity);
+        if (parent == Frame2D.Identity)
+        {
+            return scale;
+        }
+
+        Frame2D own = Frame2D.Of(transform);
+        float across = parent.Direction(new Vector2(own.Xx, own.Xy)).Length();
+        float up = parent.Direction(new Vector2(own.Yx, own.Yy)).Length();
+        return new Vector2(MathF.CopySign(across, scale.X), MathF.CopySign(up, scale.Y) * (parent.Flips ? -1f : 1f));
+    }
+
     /// <summary>The shapes found of <paramref name="body"/> this step, made a list where it has none.</summary>
     internal List<ShapeSpec> ShapesOf(ulong body)
     {
@@ -554,7 +655,7 @@ internal sealed partial class PhysicsWorld2D : IDisposable
             return false;
         }
 
-        Write(Pose2D.Lerp(body.Previous, body.Current, Math.Clamp(between, 0f, 1f)), ref transform);
+        Write(body.Parent.Unplace(Pose2D.Lerp(body.Previous, body.Current, Math.Clamp(between, 0f, 1f))), ref transform);
         body.Written = Raw(transform);
         return true;
     }
@@ -862,9 +963,16 @@ internal sealed partial class PhysicsWorld2D : IDisposable
     {
         _seen.Add(entity);
         RawTransform raw = Raw(transform);
-        Pose2D pose = PoseOf(transform);
+        Frame2D parent = ParentOf(entity);
+        Pose2D pose = parent.Place(PoseOf(transform));
         Body body = Made(entity, rigidbody.Type, pose);
         body.Interpolate = rigidbody.Interpolate == Interpolation2D.Interpolate;
+
+        // Its parent moved, turned or scaled since the last step: a Kinematic or Static body goes with
+        // it, as its Transform puts it; a Dynamic one stays where the world has it, as no parent
+        // carries one, its Transform written to say so after the step.
+        bool carried = parent != body.Parent && body.Type != BodyType2D.Dynamic;
+        body.Parent = parent;
 
         // A character is moved as a Kinematic body whatever its Type says; where it goes is its velocity,
         // which it is moved by below rather than Box2D, never turned.
@@ -904,7 +1012,7 @@ internal sealed partial class PhysicsWorld2D : IDisposable
 
         // Moved by the game's code since physics wrote it: there at once, and awake, as Box2D sets a
         // body somewhere without waking it; awake, it wakes what rests on it and what it now meets.
-        if (raw != body.Written)
+        if (raw != body.Written || carried)
         {
             Box2D.SetPose(body.Id, new Box2D.Vec2(pose.X, pose.Y), Box2D.Rot.Of(pose.Angle));
             Box2D.SetAwake(body.Id, true);
@@ -1166,7 +1274,7 @@ internal sealed partial class PhysicsWorld2D : IDisposable
     {
         Box2D.Pose pose = Box2D.GetPose(body.Id);
         body.Current = new Pose2D(pose.Position.X, pose.Position.Y, pose.Rotation.Angle);
-        Write(body.Current, ref transform);
+        Write(body.Parent.Unplace(body.Current), ref transform);
         body.Written = Raw(transform);
 
         // A character's velocity is its own, less what it met, not how fast Box2D took it there.
@@ -1186,13 +1294,33 @@ internal sealed partial class PhysicsWorld2D : IDisposable
     internal static Pose2D PoseOf(in Transform transform) =>
         new(transform.TranslationX, transform.TranslationY, 2f * MathF.Atan2(transform.RotationZ, transform.RotationW));
 
-    /// <summary>Puts a body's pose in a Transform: its X and Y, and a turn about Z alone; Z and scale as they are.</summary>
+    /// <summary>
+    /// Puts a body's pose, in its parent's units, in a Transform: its X and Y, and its turn about Z;
+    /// Z and scale as they are. A Transform turned about X or Y too, a sprite turned to face the
+    /// other way, keeps those turns: it is turned about Z by as much as the body turned, which
+    /// <see cref="PoseOf"/> reads back as the pose's angle.
+    /// </summary>
     private static void Write(Pose2D pose, ref Transform transform)
     {
         transform.TranslationX = pose.X;
         transform.TranslationY = pose.Y;
-        float half = pose.Angle * 0.5f;
-        transform.Rotation = Vector128.Create(0f, 0f, MathF.Sin(half), MathF.Cos(half));
+        float x = transform.RotationX;
+        float y = transform.RotationY;
+        if (x == 0f && y == 0f)
+        {
+            (float sine, float cosine) = MathF.SinCos(pose.Angle * 0.5f);
+            transform.Rotation = Vector128.Create(0f, 0f, sine, cosine);
+            return;
+        }
+
+        float z = transform.RotationZ;
+        float w = transform.RotationW;
+        (float s, float c) = MathF.SinCos((pose.Angle - PoseOf(transform).Angle) * 0.5f);
+
+        // The turn about Z by that much, then the Transform's own: (0, 0, s, c) * (x, y, z, w).
+        var turned = new Quaternion((c * x) - (s * y), (c * y) + (s * x), (c * z) + (s * w), (c * w) - (s * z));
+        turned = Quaternion.Normalize(turned);
+        transform.Rotation = Vector128.Create(turned.X, turned.Y, turned.Z, turned.W);
     }
 
     private static RawTransform Raw(in Transform transform) =>
@@ -1250,6 +1378,9 @@ internal sealed partial class PhysicsWorld2D : IDisposable
         public Pose2D Previous { get; set; }
 
         public Pose2D Current { get; set; }
+
+        /// <summary>Where its parent put its units in the world last step, which its poses, the world's, are written back through: nothing moved for a body with no parent.</summary>
+        public Frame2D Parent { get; set; } = Frame2D.Identity;
 
         public Pose2D Ground { get; set; }
 

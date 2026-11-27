@@ -85,7 +85,8 @@ internal sealed partial class PhysicsWorld3D
         }
 
         RawTransform raw = Raw(transform);
-        Pose3D pose = PoseOf(transform);
+        Frame3D parent = ParentOf(entity);
+        Pose3D pose = parent.Place(PoseOf(transform));
         Jolt.CharacterDef def = DefOf(capsule, controller, rigidbody, pose.Rotation);
         if (body is null)
         {
@@ -115,8 +116,9 @@ internal sealed partial class PhysicsWorld3D
                 ShapesMade++;
             }
 
-            // Moved by the game's code since physics wrote it: there at once.
-            if (raw != body.Written)
+            // Moved by the game's code since physics wrote it, or carried by its parent, as a character
+            // is a Kinematic body: there at once.
+            if (raw != body.Written || parent != body.Parent)
             {
                 Vector3 position = pose.Position;
                 Jolt.PlaceCharacter(_world, body.Character, &position);
@@ -133,6 +135,7 @@ internal sealed partial class PhysicsWorld3D
             }
         }
 
+        body.Parent = parent;
         body.Interpolate = rigidbody.Interpolate == Interpolation3D.Interpolate;
         body.Settings = new BodySettings(BodyType3D.Kinematic, rigidbody.Mass, rigidbody.GravityScale, 0f, 0f, Freeze3D.None, false, false);
         Sensed(body, triggers);

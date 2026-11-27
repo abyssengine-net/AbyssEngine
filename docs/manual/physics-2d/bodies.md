@@ -30,6 +30,8 @@ An entity with colliders and no Rigidbody 2D on it or above it is ground, and ph
 
 Set the velocities from a system to move a Kinematic body or change a Dynamic body's speed. Setting a body's `Transform` from code teleports it.
 
+A body under a parent is placed, turned and scaled by its parent, as it's drawn. When the parent moves, a Kinematic or Static body moves with it, and a Dynamic body stays where it is in the world. Its `Transform` is then written in its parent's units. A body turned about X or Y, such as a sprite turned to face the other way, keeps that turn.
+
 ### Move a body from code
 
 Ask the `Physics2D` service for forces, impulses and moves. It applies them at the next fixed step.

@@ -26,6 +26,8 @@ A Rigidbody 3D makes its entity a body that physics moves, made of the colliders
 
 Setting a body's `Transform` from code teleports it.
 
+A body under a parent is placed, turned and scaled by its parent, as it's drawn. When the parent moves, a Kinematic or Static body or a character moves with it, and a Dynamic body stays where it is in the world. Its `Transform` is then written in its parent's units.
+
 ### Move a body from code
 
 Set the velocities from a system, or ask the `Physics3D` service for forces, impulses and moves at the next fixed step.

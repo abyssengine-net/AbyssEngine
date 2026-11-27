@@ -124,6 +124,21 @@ internal readonly record struct Frame3D(Vector3 X, Vector3 Y, Vector3 Z, Vector3
     /// <summary>This, then <paramref name="outer"/>: a point in this frame's units in the units <paramref name="outer"/> puts its own in.</summary>
     public Frame3D Then(in Frame3D outer) => new(outer.Turn(X), outer.Turn(Y), outer.Turn(Z), outer.Apply(Origin));
 
+    /// <summary>Whether this frame mirrors what it puts in place: its axes the other way round.</summary>
+    public bool Flips => Vector3.Dot(Vector3.Cross(X, Y), Z) < 0f;
+
+    /// <summary>
+    /// A pose in this frame's units, in the units it puts them in: its place put, and its turn after
+    /// this frame's own (<see cref="Parts"/>), as Bevy turns a child by its parent. The pose as it is
+    /// where this frame moves nothing.
+    /// </summary>
+    public Pose3D Place(Pose3D pose) =>
+        this == Identity ? pose : new(Apply(pose.Position), Quaternion.Normalize(Parts().Rotation * pose.Rotation));
+
+    /// <summary>A pose in the units this frame puts its own in, in its own: what <see cref="Place"/> undoes.</summary>
+    public Pose3D Unplace(Pose3D pose) =>
+        this == Identity ? pose : new(Unapply(pose.Position), Quaternion.Normalize(Quaternion.Inverse(Parts().Rotation) * pose.Rotation));
+
     /// <summary>
     /// This as a scale along the entity's own axes, then a turn, then a move: what a shape is made
     /// with. The scale is each axis's length, so a flip is the same shape as none, every shape here
@@ -235,6 +250,9 @@ internal sealed partial class PhysicsWorld3D : IDisposable
     /// <summary>Each entity with a parent, the parent, and where its Transform puts it in the parent's units.</summary>
     internal Dictionary<ulong, (ulong Parent, Frame3D Local)> Parents { get; } = [];
 
+    /// <summary>Each entity with children, and where its Transform puts it: the top of a hierarchy, a body's parent's place reached from.</summary>
+    internal Dictionary<ulong, Frame3D> Holders { get; } = [];
+
     /// <summary>How many bodies there are: those with a Rigidbody 3D and ground.</summary>
     internal int BodyCount => _bodies.Count;
 
@@ -318,6 +336,7 @@ internal sealed partial class PhysicsWorld3D : IDisposable
         Bodies.Clear();
         Dynamic.Clear();
         Parents.Clear();
+        Holders.Clear();
         Characters.Clear();
         Joints.Clear();
         GroundScales.Clear();
@@ -500,6 +519,65 @@ internal sealed partial class PhysicsWorld3D : IDisposable
         return false;
     }
 
+    /// <summary>
+    /// Where <paramref name="entity"/>'s parent puts its own units in the world, as <see cref="Parents"/>
+    /// and <see cref="Holders"/> say this step: the Transforms above it put together, as Bevy makes a
+    /// GlobalTransform; nothing moved for an entity with no parent. From the Transforms, as the
+    /// parent's GlobalTransform is worked out only after the frame's steps, so a parent moved since is
+    /// where its Transform puts it.
+    /// </summary>
+    internal Frame3D ParentOf(ulong entity)
+    {
+        Frame3D frame = Frame3D.Identity;
+        if (!Parents.TryGetValue(entity, out (ulong Parent, Frame3D Local) above))
+        {
+            return frame;
+        }
+
+        // As far up as there are parents, so a loop in the hierarchy ends.
+        ulong at = above.Parent;
+        for (int up = 0; up <= Parents.Count; up++)
+        {
+            if (Parents.TryGetValue(at, out above))
+            {
+                frame = frame.Then(above.Local);
+                at = above.Parent;
+                continue;
+            }
+
+            if (Holders.TryGetValue(at, out Frame3D top))
+            {
+                frame = frame.Then(top);
+            }
+
+            break;
+        }
+
+        return frame;
+    }
+
+    /// <summary>
+    /// The scale <paramref name="entity"/>'s shapes are made at as a body: its Transform's, and under a
+    /// parent, each of its axes as long as the parent makes it in the world, as Bevy draws it; a
+    /// parent's flip put in its Z, as <see cref="Frame3D.SignedParts"/> puts one. Its Transform's alone
+    /// with no parent, a flip of its own kept where it is.
+    /// </summary>
+    internal Vector3 ScaleOf(ulong entity, in Transform transform)
+    {
+        var scale = new Vector3(transform.ScaleX, transform.ScaleY, transform.ScaleZ);
+        Frame3D parent = ParentOf(entity);
+        if (parent == Frame3D.Identity)
+        {
+            return scale;
+        }
+
+        Frame3D own = Frame3D.Of(transform);
+        return new Vector3(
+            MathF.CopySign(parent.Direction(own.X).Length(), scale.X),
+            MathF.CopySign(parent.Direction(own.Y).Length(), scale.Y),
+            MathF.CopySign(parent.Direction(own.Z).Length(), scale.Z) * (parent.Flips ? -1f : 1f));
+    }
+
     /// <summary>The shapes found of <paramref name="body"/> this step, made a list where it has none.</summary>
     internal List<ShapeSpec3D> ShapesOf(ulong body)
     {
@@ -524,7 +602,7 @@ internal sealed partial class PhysicsWorld3D : IDisposable
             return false;
         }
 
-        Write(Pose3D.Lerp(body.Previous, body.Current, Math.Clamp(between, 0f, 1f)), ref transform);
+        Write(body.Parent.Unplace(Pose3D.Lerp(body.Previous, body.Current, Math.Clamp(between, 0f, 1f))), ref transform);
         body.Written = Raw(transform);
         return true;
     }
@@ -588,7 +666,8 @@ internal sealed partial class PhysicsWorld3D : IDisposable
         }
 
         RawTransform raw = Raw(transform);
-        Pose3D pose = PoseOf(transform);
+        Frame3D parent = ParentOf(entity);
+        Pose3D pose = parent.Place(PoseOf(transform));
 
         // Frozen every way, it is moved by code alone, as a kinematic body is.
         bool frozen = ((int)rigidbody.Freeze & 0x3F) == 0x3F && rigidbody.Type == BodyType3D.Dynamic;
@@ -614,9 +693,15 @@ internal sealed partial class PhysicsWorld3D : IDisposable
             Changed(body, held, made);
         }
 
+        // Its parent moved, turned or scaled since the last step: a Kinematic or Static body goes with
+        // it, as its Transform puts it; a Dynamic one stays where the world has it, as no parent
+        // carries one, its Transform written to say so after the step.
+        bool carried = parent != body.Parent && body.Type != BodyType3D.Dynamic;
+        body.Parent = parent;
+
         // Moved by the game's code since physics wrote it: there at once, and awake; awake, it wakes
         // what rests on it and what it now meets.
-        if (fresh || raw != body.Written)
+        if (fresh || raw != body.Written || carried)
         {
             if (!fresh)
             {
@@ -995,7 +1080,7 @@ internal sealed partial class PhysicsWorld3D : IDisposable
     /// <summary>Where a step left a body, written to its Transform and its velocities to its Rigidbody 3D, and kept.</summary>
     private static void WriteBack(Body body, ref Transform transform, ref Rigidbody3D rigidbody)
     {
-        Write(body.Current, ref transform);
+        Write(body.Parent.Unplace(body.Current), ref transform);
         body.Written = Raw(transform);
         rigidbody.LinearVelocity = body.Linear;
         rigidbody.AngularVelocity = body.Angular * (180f / MathF.PI);
@@ -1070,6 +1155,9 @@ internal sealed partial class PhysicsWorld3D : IDisposable
         public Pose3D Previous { get; set; }
 
         public Pose3D Current { get; set; }
+
+        /// <summary>Where its parent put its units in the world last step, which its poses, the world's, are written back through: nothing moved for a body with no parent.</summary>
+        public Frame3D Parent { get; set; } = Frame3D.Identity;
 
         public Pose3D Ground { get; set; }
 

@@ -3,7 +3,7 @@
   "id": "abyss.physics3d",
   "displayName": "Physics 3D",
   "namespace": "Abyss.Physics3D",
-  "version": "0.18.0",
+  "version": "0.18.1",
   "description": "3D physics for the engine, on Jolt Physics.",
   "author": { "name": "Null Software", "url": "https://github.com/abyssengine-net/AbyssEngine" },
   "copyright": "© Null Software LLC, 2026",

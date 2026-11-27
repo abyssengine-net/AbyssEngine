@@ -232,6 +232,26 @@ public sealed class Physics2DPlugin : IPlugin
             }
         });
 
+        // Each entity with children, and where its Transform puts it: the top of a hierarchy, which a
+        // body's parent's place in the world is put together from.
+        target.Add("Physics 2D parents", [world.Children().Read(), transform.Read()], default, [turn.Write()], context =>
+        {
+            if (idle())
+            {
+                return;
+            }
+
+            foreach (Chunk chunk in context.Chunks)
+            {
+                ReadOnlySpan<Transform> transforms = chunk.GetReadOnlySpan<Transform>(1);
+                ReadOnlySpan<ulong> entities = chunk.Entities;
+                for (int row = 0; row < entities.Length; row++)
+                {
+                    physics.Holders[entities[row]] = Frame2D.Of(transforms[row]);
+                }
+            }
+        });
+
         // Each body, and its scale, which its shapes are made in.
         target.Add("Physics 2D bodies", [transform.Read(), rigidbody.Read()], default, [turn.Write()], context =>
         {
@@ -246,7 +266,7 @@ public sealed class Physics2DPlugin : IPlugin
                 ReadOnlySpan<ulong> entities = chunk.Entities;
                 for (int row = 0; row < entities.Length; row++)
                 {
-                    physics.Bodies[entities[row]] = new Vector2(transforms[row].ScaleX, transforms[row].ScaleY);
+                    physics.Bodies[entities[row]] = physics.ScaleOf(entities[row], transforms[row]);
                 }
             }
         });
