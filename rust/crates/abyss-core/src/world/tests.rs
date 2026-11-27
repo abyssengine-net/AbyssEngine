@@ -922,6 +922,7 @@ fn a_table_that_leaves_something_out_says_so() {
 
     assert!(partial(&mut world, "BoxShadow"), "a list of a shadow's styles, which nothing keeps");
     assert!(!partial(&mut world, "Node"), "its grid tracks kept whole, as its enums are");
+    assert!(!partial(&mut world, "TextFont"), "its font, features and variations its stylesheet's");
     assert!(!partial(&mut world, "ReflectProbe"), "a string and an enum, each kept whole");
     assert!(!partial(&mut world, "DirectionalLight"), "a color is an enum, kept whole");
     assert!(!partial(&mut world, "Thrust"), "a float and a bool");

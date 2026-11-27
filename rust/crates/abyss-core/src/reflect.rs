@@ -155,9 +155,17 @@ pub fn describe(value: &dyn PartialReflect) -> Vec<ReflectedField> {
 /// field marked `#[reflect(ignore)]` is invisible here and does not count: reflection never offers
 /// it.
 pub fn describe_all(value: &dyn PartialReflect) -> (Vec<ReflectedField>, bool) {
+    let (fields, left) = describe_leaving(value);
+    (fields, left.is_empty())
+}
+
+/// [`describe`], and the path of each part the table and the component's enums leave out, the
+/// outermost that was: a list's own, not its items'.
+fn describe_leaving(value: &dyn PartialReflect) -> (Vec<ReflectedField>, Vec<String>) {
     let mut fields = Vec::new();
-    let complete = walk(value, address_of(value), "", &mut fields);
-    (fields, complete)
+    let mut left = Vec::new();
+    walk(value, address_of(value), "", &mut fields, &mut left);
+    (fields, left)
 }
 
 /// The interned field table for a component type, built once per process.
@@ -231,11 +239,15 @@ fn registered_table(world: &World, component: ComponentId) -> Option<Table> {
     let registry = world.get_resource::<AppTypeRegistry>()?.read();
     let registration = registry.get(type_id)?;
 
-    let (fields, complete) = measured(world, component, registration)?;
+    let (fields, left) = measured(world, component, registration)?;
 
-    // The enums were not counted by the walk; one that is not kept as a choice — an asset handle,
-    // an entity inside a variant — is part of the component the table and the choices leave out.
-    let complete = complete && crate::choice::keeps_every_enum(registration.type_info(), &registry);
+    // What the walk left out is left out unless it is kept another way, as a sprite's image is
+    // (`crate::choice::represented`). The enums were not counted by the walk; one that is not kept
+    // as a choice — an asset handle, an entity inside a variant — is part of the component the
+    // table and the choices leave out.
+    let typed = registration.type_info();
+    let complete = left.iter().all(|path| crate::choice::represented(typed, path))
+        && crate::choice::keeps_every_enum(typed, &registry);
 
     Some(intern_table(type_id, fields, complete, info.layout().size()))
 }
@@ -246,13 +258,15 @@ fn measured(
     world: &World,
     component: ComponentId,
     registration: &TypeRegistration,
-) -> Option<(Vec<ReflectedField>, bool)> {
+) -> Option<(Vec<ReflectedField>, Vec<String>)> {
     Some(match stored_value(world, component, registration) {
-        Some(value) => describe_all(value.as_partial_reflect()),
+        Some(value) => describe_leaving(value.as_partial_reflect()),
         None if registration.type_id() == TypeId::of::<ChildOf>() => {
-            describe_all(&ChildOf(Entity::PLACEHOLDER))
+            describe_leaving(&ChildOf(Entity::PLACEHOLDER))
         }
-        None => describe_all(registration.data::<ReflectDefault>()?.default().as_partial_reflect()),
+        None => {
+            describe_leaving(registration.data::<ReflectDefault>()?.default().as_partial_reflect())
+        }
     })
 }
 
@@ -542,7 +556,7 @@ fn names() -> &'static Mutex<HashMap<String, &'static CStr>> {
 }
 
 /// Walks one value, appending everything describable beneath it, and reports whether that was
-/// everything.
+/// everything, each part it was not put in `left` by its path.
 ///
 /// `base` stays the address of the *component*, never of the nested value being walked, so every
 /// offset that comes out is relative to the start of the row C# will be indexing.
@@ -551,44 +565,52 @@ fn walk(
     base: usize,
     path: &str,
     out: &mut Vec<ReflectedField>,
+    left: &mut Vec<String>,
 ) -> bool {
-    match value.reflect_ref() {
+    // A struct or a tuple says what is left out of its fields, field by field; anything else is kept
+    // or left out whole, by its own path.
+    let kept = match value.reflect_ref() {
         ReflectRef::Struct(structure) => {
             let mut complete = true;
             for index in 0..structure.field_len() {
                 let (Some(name), Some(field)) =
                     (structure.name_at(index), structure.field_at(index))
                 else {
+                    left.push(join(path, &index.to_string()));
                     complete = false;
                     continue;
                 };
-                complete &= walk(field, base, &join(path, name), out);
+                complete &= walk(field, base, &join(path, name), out, left);
             }
-            complete
+            return complete;
         }
         ReflectRef::TupleStruct(tuple) => {
             let mut complete = true;
             for index in 0..tuple.field_len() {
+                let at = join(path, &index.to_string());
                 match tuple.field(index) {
-                    Some(field) => {
-                        complete &= walk(field, base, &join(path, &index.to_string()), out);
+                    Some(field) => complete &= walk(field, base, &at, out, left),
+                    None => {
+                        left.push(at);
+                        complete = false;
                     }
-                    None => complete = false,
                 }
             }
-            complete
+            return complete;
         }
         ReflectRef::Tuple(tuple) => {
             let mut complete = true;
             for index in 0..tuple.field_len() {
+                let at = join(path, &index.to_string());
                 match tuple.field(index) {
-                    Some(field) => {
-                        complete &= walk(field, base, &join(path, &index.to_string()), out);
+                    Some(field) => complete &= walk(field, base, &at, out, left),
+                    None => {
+                        left.push(at);
+                        complete = false;
                     }
-                    None => complete = false,
                 }
             }
-            complete
+            return complete;
         }
         ReflectRef::Array(array) => match array_field(array, base) {
             Some((offset, kind, count)) => {
@@ -622,7 +644,12 @@ fn walk(
                     )
             }
         }
+    };
+
+    if !kept {
+        left.push(path.to_string());
     }
+    kept
 }
 
 /// Describes an array as one field, if its elements are primitives packed the way C# will read
@@ -871,8 +898,11 @@ mod tests {
         let registration = registry.get(TypeId::of::<ChildOf>()).expect("registered");
         assert!(registration.data::<ReflectDefault>().is_none(), "Bevy's has no default");
 
-        let (fields, complete) = measured(bevy, component, registration).expect("measured");
-        assert_eq!((fields.len(), fields[0].kind, complete), (1, FieldKind::Entity, false));
+        let (fields, left) = measured(bevy, component, registration).expect("measured");
+        assert_eq!(
+            (fields.len(), fields[0].kind, left.as_slice()),
+            (1, FieldKind::Entity, ["0".to_string()].as_slice())
+        );
     }
 
     #[derive(Reflect, Debug, Clone, Copy, PartialEq)]

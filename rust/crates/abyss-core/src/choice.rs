@@ -944,19 +944,27 @@ pub fn keeps_every_enum(info: &'static TypeInfo, registry: &TypeRegistry) -> boo
     all.iter().all(|(path, found)| represented(info, path) || kept(found, registry))
 }
 
-/// Whether a field is kept another way than as a choice of its own: one the world keeps itself, by
-/// the path [`kept_choices`] gives it, as a sprite's image and a Skybox's cubemap are; a sprite's
-/// texture atlas, which waits for sprite sheets; and a UI element's material, kept as the file it
-/// is under another path. See `crate::sprite` and `crate::ui::material`.
-fn represented(info: &TypeInfo, path: &str) -> bool {
+/// Whether a field, or one inside it, is kept another way than as a choice of its own: one the world
+/// keeps itself, by the path [`kept_choices`] gives it, as a sprite's image and a Skybox's cubemap
+/// are; a sprite's texture atlas, which waits for sprite sheets; a UI element's material, kept as the
+/// file it is under another path; and a text's font, its features and its variations, which an
+/// element's stylesheet gives it (`font-family`, `font-feature-settings`, `font-variation-settings`)
+/// and a load gives again, and nothing in the editor sets otherwise. See `crate::sprite`,
+/// `crate::ui::material` and `crate::ui::style`.
+pub(crate) fn represented(info: &TypeInfo, path: &str) -> bool {
     let id = info.type_id();
-    kept_choices(id).iter().any(|choice| choice.path == path)
-        || (id == TypeId::of::<bevy_sprite::Sprite>() && path == "texture_atlas")
+    let under = |field: &str| {
+        path.strip_prefix(field).is_some_and(|rest| rest.is_empty() || rest.starts_with('.'))
+    };
+    kept_choices(id).iter().any(|choice| under(&choice.path))
+        || (id == TypeId::of::<bevy_sprite::Sprite>() && under("texture_atlas"))
         || (id
             == TypeId::of::<
                 bevy_ui_render::ui_material::MaterialNode<crate::shading::ShaderMaterial>,
             >()
-            && path == "0")
+            && under("0"))
+        || (id == TypeId::of::<bevy_text::TextFont>()
+            && ["font", "font_features", "font_variations"].into_iter().any(under))
 }
 
 /// Whether a choice is one the world keeps itself rather than reflection: a sprite's image, a UI

@@ -545,6 +545,30 @@ public sealed class UiDocumentTests : IDisposable
     }
 
     /// <summary>
+    /// A text's font, its features and its variations are its stylesheet's, which a load gives it
+    /// again: a save keeps its size and says nothing of what it brings, which is nothing lost.
+    /// </summary>
+    [Fact]
+    public void ATextsFontIsItsStylesheetsAndNothingIsSaidOfIt()
+    {
+        World world = Game();
+        SceneDocument scene = SceneJson.Parse("""
+            {
+              "abyssScene": 1,
+              "entities": [
+                { "id": 1, "name": "Title", "components": { "Node": {}, "Text": "My Game", "TextFont": { "font_size": { "Px": 64.0 } } } }
+              ]
+            }
+            """);
+        ulong title = SceneFile.Apply(world, scene).Entities[0];
+
+        SceneCapture captured = SceneFile.Capture(world, [title], world.SceneLoader.Database);
+        Assert.DoesNotContain(captured.Notes, note => note.Contains("TextFont", StringComparison.Ordinal));
+        SceneComponent font = captured.Document.Entities.Single().Components.Single(component => component.Name == "TextFont");
+        Assert.True(JsonNode.DeepEquals(JsonNode.Parse("""{"Px":64.0}"""), JsonNode.Parse(font.Fields.Single(field => field.Name == "font_size").Choice!)));
+    }
+
+    /// <summary>
     /// A document is shown by the engine in the frame its instance is built, not when the game's
     /// code next looks: it is never drawn as a tree no document named.
     /// </summary>
