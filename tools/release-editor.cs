@@ -1,16 +1,16 @@
 // Releases the editor to the website as an engine version, for the Hub to install, from what the Build workflow
 // left: its editor-win-x64 folder and its editor-linux-x64.tar.gz and editor-osx-arm64.tar.gz, in one folder:
 //
-//     dotnet run tools/release-editor.cs -- <version, 0.1.0> <folder> [--notes notes.md] [--channel Alpha] [--rust 1.98.1] [--draft]
+//     dotnet run tools/release-editor.cs -- <version, 0.1.0> <folder> [--notes notes.md] [--channel Alpha] [--draft]
 //
 // ABYSS_RELEASES_TOKEN is an access token with the Releases scope, which only a platform admin makes, on the
 // website's Access tokens page; where it is unset, the first line of ~/.abyss/releases-token. ABYSS_SITE is the
 // website, https://abyssengine.net when unset. The token is never written out.
 //
 // Each platform's editor is zipped with a requirements.json at its root, what a machine needs before the Hub
-// installs it: the .NET SDK a game's C# is compiled with, the Rust a game's own Rust and its player are built
-// with (--rust, the version the Build workflow's stable was, this computer's rustc where unsaid), and the
-// platform's own build tools. A version of the number is made on the website, or the one made already taken,
+// installs it: the .NET SDK a game's C# is compiled with, as global.json names it, the Rust a game's own Rust and
+// its player are built with, the release rust/rust-toolchain.toml pins, and the platform's own build tools. A
+// version of the number is made on the website, or the one made already taken,
 // each platform's build uploaded into it, and the version published, unless --draft.
 
 using System.Diagnostics;
@@ -37,11 +37,10 @@ string? Option(string name)
 string? notesFile = Option("--notes");
 // Alpha until 1.0: a version before it does not promise what Stable says.
 string channel = Option("--channel") ?? "Alpha";
-string? rust = Option("--rust");
 bool draft = rest.Remove("--draft");
 if (rest is not [string version, string from] || !Regex.IsMatch(version, @"^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$"))
 {
-    Console.Error.WriteLine("Usage: dotnet run tools/release-editor.cs -- <version, 0.1.0> <folder> [--notes notes.md] [--channel Alpha] [--rust 1.98.1] [--draft]");
+    Console.Error.WriteLine("Usage: dotnet run tools/release-editor.cs -- <version, 0.1.0> <folder> [--notes notes.md] [--channel Alpha] [--draft]");
     return 2;
 }
 
@@ -55,10 +54,23 @@ if (token.Length == 0)
     return Fail($"No token: set ABYSS_RELEASES_TOKEN, or put one in {kept}, an access token with the Releases scope from the website's Access tokens page.");
 }
 
-rust ??= Rustc();
-if (rust is null)
+// What a machine needs is what the engine is built with: the Rust release rust-toolchain.toml pins, and the .NET SDK
+// global.json names, with the newer ones it rolls forward to.
+string repository = Path.GetFullPath(Path.Combine(Here(), ".."));
+string toolchain = File.ReadAllText(Path.Combine(repository, "rust", "rust-toolchain.toml"));
+if (Regex.Match(toolchain, @"channel\s*=\s*""(\d+\.\d+\.\d+)""") is not { Success: true } pinned)
 {
-    return Fail("No Rust version: say --rust, the version the Build workflow's stable was.");
+    return Fail("rust/rust-toolchain.toml pins no Rust release, 1.100.0 say, so no editor says which Rust it needs.");
+}
+
+string rust = pinned.Groups[1].Value;
+string dotnetSdk;
+string rollForward;
+using (JsonDocument global = JsonDocument.Parse(File.ReadAllText(Path.Combine(repository, "global.json"))))
+{
+    JsonElement sdk = global.RootElement.GetProperty("sdk");
+    dotnetSdk = sdk.GetProperty("version").GetString()!;
+    rollForward = sdk.GetProperty("rollForward").GetString()!;
 }
 
 // Each platform: where its editor is, what it runs, and what its machine needs besides the .NET SDK and Rust.
@@ -74,16 +86,27 @@ if (rust is null)
     {
         writer.WriteString("tool", "linux-packages");
         writer.WriteString("for", "builds");
+        // Bevy's libraries — pkg-config, ALSA, udev, X11, xkbcommon — and the clang and zlib .NET's NativeAOT links a
+        // game with, which a GitHub runner has already and a fresh machine does not; by each package manager's names,
+        // each list installed in that system's container and its headers found.
         writer.WriteStartObject("packages");
-        writer.WriteStartArray("apt");
-        // Bevy's libraries, and the clang and zlib .NET's NativeAOT links a game with, which a GitHub runner has
-        // already and a fresh machine does not.
-        foreach (string package in new[] { "pkg-config", "libasound2-dev", "libudev-dev", "libx11-dev", "libxkbcommon-dev", "clang", "zlib1g-dev" })
+        foreach ((string manager, string[] packages) in (ReadOnlySpan<(string, string[])>)
+        [
+            ("apt", ["pkg-config", "libasound2-dev", "libudev-dev", "libx11-dev", "libxkbcommon-dev", "clang", "zlib1g-dev"]),
+            ("dnf", ["pkgconf-pkg-config", "alsa-lib-devel", "systemd-devel", "libX11-devel", "libxkbcommon-devel", "clang", "zlib-devel"]),
+            ("pacman", ["pkgconf", "alsa-lib", "systemd-libs", "libx11", "libxkbcommon", "clang", "zlib"]),
+            ("zypper", ["pkg-config", "alsa-devel", "libudev-devel", "libX11-devel", "libxkbcommon-devel", "clang", "zlib-devel"]),
+        ])
         {
-            writer.WriteStringValue(package);
+            writer.WriteStartArray(manager);
+            foreach (string package in packages)
+            {
+                writer.WriteStringValue(package);
+            }
+
+            writer.WriteEndArray();
         }
 
-        writer.WriteEndArray();
         writer.WriteEndObject();
     }),
     // The program in the editor's app, Abyss Engine.app (EditorBundle.Executable).
@@ -135,8 +158,8 @@ foreach ((string platform, string runtime, string executable, Action<Utf8JsonWri
         writer.WriteStartArray("requirements");
         writer.WriteStartObject();
         writer.WriteString("tool", "dotnet-sdk");
-        writer.WriteString("version", "10.0.100");
-        writer.WriteString("rollForward", "latestFeature");
+        writer.WriteString("version", dotnetSdk);
+        writer.WriteString("rollForward", rollForward);
         writer.WriteString("for", "scripts");
         writer.WriteEndObject();
         writer.WriteStartObject();
@@ -249,22 +272,7 @@ async Task<string?> Existing(string wanted)
     return null;
 }
 
-// This computer's Rust, which the Build workflow's stable was where both were the latest.
-static string? Rustc()
-{
-    try
-    {
-        var start = new ProcessStartInfo("rustc", "--version") { RedirectStandardOutput = true, UseShellExecute = false };
-        using Process process = Process.Start(start)!;
-        string said = process.StandardOutput.ReadToEnd();
-        process.WaitForExit();
-        return Regex.Match(said, @"\d+\.\d+\.\d+") is { Success: true } found ? found.Value : null;
-    }
-    catch (System.ComponentModel.Win32Exception)
-    {
-        return null;
-    }
-}
+static string Here([System.Runtime.CompilerServices.CallerFilePath] string path = "") => Path.GetDirectoryName(path)!;
 
 static int Run(string program, params string[] arguments)
 {

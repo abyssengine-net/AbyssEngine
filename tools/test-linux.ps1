@@ -21,7 +21,9 @@ param(
 $tools = Split-Path -Parent $MyInvocation.MyCommand.Path
 $repo = Split-Path -Parent $tools
 
-docker build -t abyss-linux-tests (Join-Path $tools 'linux')
+# The image carries the Rust release the engine pins, so a run does not fetch it.
+$rust = [regex]::Match((Get-Content -Raw (Join-Path $repo 'rust\rust-toolchain.toml')), 'channel\s*=\s*"([^"]+)"').Groups[1].Value
+docker build -t abyss-linux-tests --build-arg "RUST=$rust" (Join-Path $tools 'linux')
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
 # Crates are the same on every platform: the volume starts with this computer's.

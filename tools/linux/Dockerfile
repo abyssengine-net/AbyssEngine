@@ -17,9 +17,10 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         cmake clang git git-lfs ca-certificates curl \
     && rm -rf /var/lib/apt/lists/*
 
-# The toolchain rust/rust-toolchain.toml names, so a run does not fetch it.
-RUN rustup toolchain install stable --profile minimal --component rustfmt,clippy \
-    && rustup default stable
+# The toolchain rust/rust-toolchain.toml pins, given by test-linux.ps1, so a run does not fetch it.
+ARG RUST
+RUN rustup toolchain install "$RUST" --profile minimal --component rustfmt,clippy \
+    && rustup default "$RUST"
 
 RUN curl -sSL https://dot.net/v1/dotnet-install.sh -o /tmp/dotnet-install.sh \
     && bash /tmp/dotnet-install.sh --channel 10.0 --install-dir /usr/share/dotnet \

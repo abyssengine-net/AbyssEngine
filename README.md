@@ -82,7 +82,7 @@ No memory was allocated and no garbage collection ran during the measured frames
 
 ## Build from source
 
-You need **Rust 1.90+** and the **.NET 10 SDK**. On Windows, you also need the MSVC toolchain. The .NET build runs `cargo` for you:
+You need **rustup** and the **.NET 10 SDK**. The engine pins its Rust release in `rust/rust-toolchain.toml`, which rustup installs the first time it builds, and its .NET SDK in `global.json`. On Windows, you also need the MSVC toolchain. The .NET build runs `cargo` for you:
 
 ```sh
 cd dotnet

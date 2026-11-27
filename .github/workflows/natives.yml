@@ -132,6 +132,7 @@ jobs:
       # dotnet/build/Abyss.IOS.targets), which cc tells Xcode's clang.
       - name: iOS
         if: contains(matrix.target, '-apple-ios')
+        working-directory: rust
         env:
           TARGET: ${{ matrix.target }}
         run: |

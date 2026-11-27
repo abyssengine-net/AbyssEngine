@@ -27,12 +27,12 @@ The editor compiles your game, so your computer needs some developer tools. The 
 | Tool | Used for | Platform |
 | --- | --- | --- |
 | .NET SDK 10 | Building your C#. The editor needs it to open a project. | All |
-| Rust | Building the game's executable, and any Rust in your game or its packages | All |
+| Rust | Building the game's executable, and any Rust in your game or its packages. Each editor uses the Rust release it was built with, which rustup downloads the first time a game builds. | All |
 | Visual Studio C++ Build Tools (version 17, Visual Studio 2022) | Linking the executable | Windows |
 | Xcode Command Line Tools | Linking the executable | macOS |
 | `pkg-config`, `clang`, and the ALSA, udev, X11, xkbcommon and zlib development packages | Building for Linux | Linux |
 
-If a tool is missing or too old, the Hub lists it. **Install All** installs everything missing. On Linux, **Copy** copies the `sudo apt install` command for you to run. **Open Anyway** opens the editor without the tools.
+If a tool is missing or too old, the Hub lists it. **Install All** installs everything missing. On Linux, **Copy** copies the install command for your package manager, apt, dnf, pacman or zypper, for you to run. **Open Anyway** opens the editor without the tools.
 
 The editor installs the tools for web and Android builds itself, the first time you build for each. See [Build for the web](build.md#build-for-the-web) and [Build for Android](build.md#build-for-android).
 
