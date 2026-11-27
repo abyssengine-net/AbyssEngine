@@ -1,3 +1,4 @@
+using System.Text.Json.Nodes;
 using Abyss.Core.Scenes;
 
 namespace Abyss.Core.Tests;
@@ -514,6 +515,33 @@ public sealed class UiDocumentTests : IDisposable
         SceneField field = SceneJson.Parse(json).Entities.SelectMany(entity => entity.Components).Single(component => component.Name == "UiDocument").Fields.Single(each => each.Name == "document");
         Assert.Equal(new SceneReference(FieldAsset.Ui, MenuPath, id), field.Reference);
         Assert.Equal(json, SceneJson.ToJson(SceneJson.Parse(json)));
+    }
+
+    /// <summary>
+    /// An element's grid tracks are kept as the rest of it is: a load gives them, a save writes them
+    /// again, and it says nothing of its <c>Node</c>, nothing of which is left out.
+    /// </summary>
+    [Fact]
+    public void AnElementsGridTracksAreKeptAndNothingIsSaidOfThem()
+    {
+        World world = Game();
+        const string Columns = """[{"repetition":{"Count":3},"tracks":[{"min_sizing_function":"Auto","max_sizing_function":{"Fraction":1.0}}]}]""";
+        SceneDocument scene = SceneJson.Parse($$"""
+            {
+              "abyssScene": 1,
+              "entities": [
+                { "id": 1, "name": "Grid", "components": { "Node": { "display": "Grid", "grid_template_columns": {{Columns}} } } }
+              ]
+            }
+            """);
+        ulong grid = SceneFile.Apply(world, scene).Entities[0];
+        ComponentId node = world.ComponentByName("Node")!.Value;
+        Assert.True(JsonNode.DeepEquals(JsonNode.Parse(Columns), JsonNode.Parse(world.ChoicesIn(grid, node)["grid_template_columns"])));
+
+        SceneCapture captured = SceneFile.Capture(world, [grid], world.SceneLoader.Database);
+        Assert.DoesNotContain(captured.Notes, note => note.Contains("'Node'", StringComparison.Ordinal));
+        SceneField columns = captured.Document.Entities.Single().Components.Single(component => component.Name == "Node").Fields.Single(field => field.Name == "grid_template_columns");
+        Assert.True(JsonNode.DeepEquals(JsonNode.Parse(Columns), JsonNode.Parse(columns.Choice!)));
     }
 
     /// <summary>

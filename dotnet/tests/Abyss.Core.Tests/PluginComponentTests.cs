@@ -67,8 +67,11 @@ public sealed class PluginComponentTests
             ComponentTraits.Rust | ComponentTraits.CanBeAdded,
             world.TraitsOf(world.LayoutOf("ReflectProbe").Id));
         Assert.Equal(
-            ComponentTraits.Rust | ComponentTraits.CanBeAdded | ComponentTraits.Partial,
+            ComponentTraits.Rust | ComponentTraits.CanBeAdded,
             world.TraitsOf(world.LayoutOf("Node").Id));
+        Assert.Equal(
+            ComponentTraits.Rust | ComponentTraits.CanBeAdded | ComponentTraits.Partial,
+            world.TraitsOf(world.LayoutOf("BoxShadow").Id));
         Assert.Equal(
             ComponentTraits.Rust | ComponentTraits.CanBeAdded | ComponentTraits.Computed,
             world.TraitsOf(world.LayoutOf("ViewVisibility").Id));

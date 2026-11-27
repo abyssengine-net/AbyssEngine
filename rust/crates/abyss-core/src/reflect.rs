@@ -111,7 +111,9 @@ use bevy_ecs::reflect::{AppTypeRegistry, ReflectComponent, ReflectResource};
 use bevy_ecs::world::World;
 use bevy_reflect::array::Array;
 use bevy_reflect::std_traits::ReflectDefault;
-use bevy_reflect::{PartialReflect, Reflect, ReflectFromPtr, ReflectRef, TypeRegistration};
+use bevy_reflect::{
+    PartialReflect, Reflect, ReflectFromPtr, ReflectRef, TypeInfo, TypeRegistration,
+};
 
 use crate::layout::{FieldDescriptor, FieldKind};
 
@@ -610,8 +612,14 @@ fn walk(
                 out.push(ReflectedField { name: path.to_string(), offset, kind, count: 1 });
                 kept(kind)
             } else {
-                // Text is kept whole, as an enum is, through `crate::choice`.
+                // Text is kept whole, as an enum is, through `crate::choice`, and so is a list of
+                // enums, of points or of a grid's tracks; whether its items can be written down is
+                // asked of its type with the registry, as an enum's is.
                 value.try_downcast_ref::<String>().is_some()
+                    || matches!(
+                        value.get_represented_type_info(),
+                        Some(TypeInfo::List(list)) if crate::choice::kept_whole(list)
+                    )
             }
         }
     }

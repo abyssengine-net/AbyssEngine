@@ -29,7 +29,10 @@
 //! neither numbers at offsets nor one variant of anything. A choice with no variants, as text is,
 //! read and written as the list Bevy's reflection writes, given whole: a list written over a longer
 //! one is the shorter one. **So is a list of points** — a Line's (`crate::line`), each written
-//! `[x, y, z]`. A list of anything else (a grid's tracks, a shadow's styles) is not one.
+//! `[x, y, z]` — **and a grid's tracks**, a UI element's rows and columns (`Node`'s
+//! `grid_template_rows` and the rest, lists of `GridTrack` or `RepeatedGridTrack`, bevy_ui 0.20.1,
+//! `src/ui_node.rs`), which a document keeps as it keeps the rest of the element. A list of anything
+//! else (a shadow's styles) is not one.
 //!
 //! **Not one that can hold an entity.** An entity's id means nothing in another world, so a scene
 //! that kept `Some(Entity)` would point at whatever has that number after a load — Bevy's own
@@ -986,6 +989,15 @@ fn find(
     out.extend(all.into_iter().filter(|(_, found)| kept(found, registry)));
 }
 
+/// Whether a list is a choice of its own, kept whole: one of enums, of points, or of a grid's tracks;
+/// see the module docs. [`crate::reflect`] counts one as kept rather than left out.
+pub(crate) fn kept_whole(list: &bevy_reflect::list::ListInfo) -> bool {
+    matches!(list.item_info(), Some(TypeInfo::Enum(_)))
+        || list.item_ty().is::<bevy_math::Vec3>()
+        || list.item_ty().is::<bevy_ui::GridTrack>()
+        || list.item_ty().is::<bevy_ui::RepeatedGridTrack>()
+}
+
 /// Walks a type's structs and tuples for every enum in it.
 fn find_all(
     info: &'static TypeInfo,
@@ -1004,13 +1016,9 @@ fn find_all(
         TypeInfo::Opaque(opaque) if opaque.type_id() == TypeId::of::<String>() => {
             out.push((path.to_string(), info));
         }
-        // A list of enums, kept whole as one enum is, and a list of points; see the module docs.
-        TypeInfo::List(list)
-            if matches!(list.item_info(), Some(TypeInfo::Enum(_)))
-                || list.item_ty().is::<bevy_math::Vec3>() =>
-        {
-            out.push((path.to_string(), info));
-        }
+        // A list of enums, kept whole as one enum is, a list of points, and a grid's tracks; see
+        // the module docs.
+        TypeInfo::List(list) if kept_whole(list) => out.push((path.to_string(), info)),
         TypeInfo::Struct(structure) => {
             for field in structure.iter() {
                 if let Some(inner) = field.type_info() {
@@ -2001,6 +2009,56 @@ mod tests {
             write(&mut world, entity, coat, "ramps", r#"[{"Steps":{"values":"none"}}]"#).is_err()
         );
         assert_eq!(world.get::<Coat>(entity).unwrap().ramps, [Ramp::Steps { values: vec![1.0] }]);
+    }
+
+    /// A UI element's grid tracks are choices of their own, each kept whole as a list of enums is:
+    /// read as Bevy writes them and given back to another element, a shorter list written over a
+    /// longer one leaving the shorter one. So nothing of a `Node` is left out, and a document says
+    /// nothing of it as it is saved.
+    #[test]
+    fn a_grids_tracks_are_kept_whole() {
+        use bevy_ui::{GridTrack, Node, RepeatedGridTrack};
+
+        let mut world = world();
+        world.resource::<AppTypeRegistry>().write().register::<Node>();
+        let node = id::<Node>(&mut world);
+        let paths: Vec<String> =
+            choices_of(&world, node).iter().map(|choice| choice.path.clone()).collect();
+        for tracks in
+            ["grid_template_rows", "grid_template_columns", "grid_auto_rows", "grid_auto_columns"]
+        {
+            assert!(paths.iter().any(|path| path == tracks), "{tracks} is not among {paths:?}");
+        }
+
+        let laid = world
+            .spawn(Node {
+                grid_template_columns: vec![
+                    RepeatedGridTrack::flex(3, 1.0),
+                    RepeatedGridTrack::px(1, 120.0),
+                ],
+                grid_auto_rows: vec![GridTrack::auto(), GridTrack::min_content()],
+                ..Node::default()
+            })
+            .id();
+        let read = read(&world, laid, node).unwrap();
+        let given = |path: &str| read.iter().find(|(at, _)| at == path).unwrap().1.clone();
+
+        let other = world.spawn(Node::default()).id();
+        write(&mut world, other, node, "grid_template_columns", &given("grid_template_columns"))
+            .unwrap();
+        write(&mut world, other, node, "grid_auto_rows", &given("grid_auto_rows")).unwrap();
+        let (kept, from) = (world.get::<Node>(other).unwrap(), world.get::<Node>(laid).unwrap());
+        assert_eq!(kept.grid_template_columns, from.grid_template_columns);
+        assert_eq!(kept.grid_auto_rows, from.grid_auto_rows);
+
+        write(&mut world, other, node, "grid_auto_rows", &given("grid_auto_columns")).unwrap();
+        assert!(world.get::<Node>(other).unwrap().grid_auto_rows.is_empty());
+
+        assert_eq!(
+            crate::reflect::registered_is_complete(&world, node),
+            Some(true),
+            "nothing of a Node is left out"
+        );
     }
 
     /// An enum whose variant holds a list, written with fewer in it, holds fewer: the list given is
