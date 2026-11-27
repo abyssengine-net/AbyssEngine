@@ -9,6 +9,7 @@
     <AssemblyName>AbyssEditor</AssemblyName>
     <RootNamespace>Abyss.Editor.App</RootNamespace>
     <ApplicationIcon>..\..\..\assets\icons\logo\abyss.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
   </PropertyGroup>
 
   <!--

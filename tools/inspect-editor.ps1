@@ -989,6 +989,25 @@ function Get-EditorStack([int]$ProcessId) {
     return , $script:stack.ToArray()
 }
 
+# The message box the editor says why it stopped in, once its own windows are gone: titled with the
+# engine's name and version alone, where the editor's window says its scene and game before it.
+function Find-StoppedBox([int]$ProcessId) {
+    $script:box = [IntPtr]::Zero
+    $callback = [AbyssEditorWindow+EnumProc] {
+        param($handle, $lparam)
+        $owner = 0
+        [void][AbyssEditorWindow]::GetWindowThreadProcessId($handle, [ref]$owner)
+        if ($owner -eq $ProcessId -and [AbyssEditorWindow]::IsWindowVisible($handle)) {
+            $text = New-Object System.Text.StringBuilder 256
+            [void][AbyssEditorWindow]::GetWindowTextW($handle, $text, 256)
+            if ($text.ToString() -match '^AbyssEngine \d') { $script:box = $handle }
+        }
+        return $true
+    }
+    [void][AbyssEditorWindow]::EnumWindows($callback, [IntPtr]::Zero)
+    return $script:box
+}
+
 # How many windows of the editor's are showing, titled or not. A tooltip or popup the library gave a
 # window of its own has no title -- the library's name for it is all after '##', which it does not
 # show -- so the stack above, which lists windows by title, would never see one.
@@ -2720,6 +2739,20 @@ function Invoke-GameSteps([IntPtr]$Window) {
     Save-Shot $Window 'game-doomed-typed'
     $script:expectedExit = 70
     Send-Text '{ENTER}'
+
+    # Its window gone with the world, it says why in a message box, which waits for its OK: shot, and
+    # closed as its OK would close it.
+    $box = [IntPtr]::Zero
+    $waited = [Diagnostics.Stopwatch]::StartNew()
+    while ($box -eq [IntPtr]::Zero -and $waited.Elapsed.TotalSeconds -lt 20 -and -not $editor.Process.HasExited) {
+        Start-Sleep -Milliseconds 200
+        $box = Find-StoppedBox $editor.Process.Id
+    }
+    if ($box -eq [IntPtr]::Zero) { throw 'the editor said in no message box why it stopped' }
+    Start-Sleep -Milliseconds 300
+    Save-Shot $box 'game-stopped-box'
+    [void][AbyssEditorWindow]::PostMessageW($box, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero)
+    Write-Host '  a message box said why it stopped, and was closed'
 
     if (-not $editor.Process.WaitForExit(20000)) {
         throw 'the editor went on after a panic under its call poisoned the world'

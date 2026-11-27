@@ -76,16 +76,38 @@ internal static partial class Program
     private static readonly TimeSpan ViewsEvery = TimeSpan.FromSeconds(2);
 
     /// <summary>
-    /// Runs the editor.
+    /// Runs the editor, and says why where a panic in the engine stopped it.
     /// </summary>
     /// <remarks>
+    /// <para>
     /// Single-apartment because the window system wants it: winit calls <c>OleInitialize</c>, and
     /// a multi-threaded apartment makes it fail from inside the native library with a complaint
     /// about drag and drop. It is an attribute on an entry point now rather than a property of a
     /// thread somebody started, which is what makes it hard to lose.
+    /// </para>
+    /// <para>
+    /// <b>Said once the world is gone</b>, and its window with it: a message box runs a loop of
+    /// its own, which would hand the editor's window messages that winit's loop, ended, is no
+    /// longer there to take.
+    /// </para>
     /// </remarks>
     [STAThread]
     private static int Main(string[] args)
+    {
+        int exit = Open(args);
+        if (s_stopped is { } why)
+        {
+            ErrorDialog.Show(Title, why);
+        }
+
+        return exit;
+    }
+
+    /// <summary>Why a panic in the engine stopped the editor, said once its world is gone; null while none has.</summary>
+    private static string? s_stopped;
+
+    /// <summary>Opens the editor on the project <paramref name="args"/> name and runs it until it is quit or stopped.</summary>
+    private static int Open(string[] args)
     {
         Launch launch = Launch.Read(args);
 
@@ -1808,7 +1830,7 @@ internal static partial class Program
 
             Profile(gameMs, interfaceMs);
             return quitting;
-        }, play.Fixed));
+        }, play.Fixed), out s_stopped);
 
         // A game's executable still being built stops with the editor, its compilers and all, not
         // left compiling the engine for minutes with nobody to see it; and Web Build Support's
@@ -1858,9 +1880,16 @@ internal static partial class Program
     }
 
     /// <summary>What the editor exits with when a panic in the engine stopped it: sysexits.h's <c>EX_SOFTWARE</c>.</summary>
-    private const int Panicked = 70;
+    internal const int Panicked = 70;
 
-    /// <summary>Runs the editor's loop, and says why when a panic in the engine is what ended it.</summary>
+    /// <summary>What the editor says when a panic in the engine stopped it: that nothing was saved, and the panic.</summary>
+    internal static string WhyStopped(string panic) => string.Join(
+        Environment.NewLine,
+        "The editor stopped: the engine panicked, and a world a panic went through cannot be trusted with anything more, saving included. What was not saved is lost.",
+        string.Empty,
+        panic);
+
+    /// <summary>Runs the editor's loop, and gives why when a panic in the engine is what ended it.</summary>
     /// <remarks>
     /// <para>
     /// A panic inside the engine poisons the world: nothing may be read from it or written to it,
@@ -1875,18 +1904,18 @@ internal static partial class Program
     /// any editor crashes, and the message says so rather than leaving it to be found.
     /// </para>
     /// </remarks>
-    private static int UntilStopped(Func<int> loop)
+    /// <param name="loop">The editor's loop, giving the exit code when it is quit.</param>
+    /// <param name="stopped">Why it stopped, where a panic stopped it, to be said once the world is gone; null where it was quit.</param>
+    internal static int UntilStopped(Func<int> loop, out string? stopped)
     {
+        stopped = null;
         try
         {
             return loop();
         }
         catch (AbyssException panicked) when (panicked.Status is AbyssStatus.Poisoned or AbyssStatus.Panic)
         {
-            Console.Error.WriteLine(
-                "The editor stopped: the engine panicked, and a world a panic went through cannot be trusted " +
-                "with anything more, saving included. What was not saved is lost.");
-            Console.Error.WriteLine(panicked.Message);
+            stopped = WhyStopped(panicked.Message);
             return Panicked;
         }
     }
