@@ -55,6 +55,17 @@
 //! any world with assets makes it the first time it is asked for
 //! ([`crate::asset::AssetRegistry::shape_image`]), so a built game draws the same square the editor
 //! did.
+//!
+//! # Sliced and Tiled at the image's own size
+//!
+//! Bevy draws a Sliced or Tiled sprite through a material it makes from the sprite, which measures
+//! the corners and tiles against the image in pixels and the sprite in world units
+//! (bevy_sprite_render 0.20.1, `src/sprite_mesh/sprite_mesh_material.rs:239-290`), as though a pixel
+//! were a unit. So a sliced sprite's corners grew as it was stretched, up to a unit a pixel, and a
+//! tile was a hundred times the image. [`scale_slices`] gives each such material the sprite's
+//! values in world units, over its pixels per unit, where the sprite keeps them as given: Max Corner
+//! Scale 1 keeps the corners at most the size they are in the image, and a stretch of 1 tiles at the
+//! image's own size.
 
 use bevy_app::App;
 use bevy_camera::visibility::RenderLayers;
@@ -171,6 +182,77 @@ pub(crate) fn install_rendering(app: &mut App) {
     install(app);
     app.add_plugins(bevy_sprite_render::SpriteRenderPlugin);
     sorting::render::install(app);
+    // After Bevy has given each sprite its material in `PostUpdate`, and before the frame is
+    // extracted, which copies a material as it is then: so a sprite is drawn with its corners and
+    // tiles in units the frame its material is made.
+    app.add_systems(bevy_app::Last, scale_slices);
+}
+
+/// Gives the material of each Sliced or Tiled sprite the sprite's corner scale and stretches in
+/// world units, over its image's pixels per unit; see the module's notes. Worked out from the
+/// sprite's own values each time and written only where they differ, so a material is never scaled
+/// twice and one shared by sprites of one image is written once. A value of none or less counts as
+/// one: a new Tiled sprite's stretch is zero, which Bevy would divide by.
+pub(crate) fn scale_slices(
+    sprites: Query<(
+        &Sprite,
+        &bevy_sprite_render::MeshMaterial2d<bevy_sprite_render::SpriteMeshMaterial>,
+    )>,
+    images: Option<Res<bevy_asset::Assets<Image>>>,
+    sheets: Option<Res<sheet::SpriteSheets>>,
+    mut materials: ResMut<bevy_asset::Assets<bevy_sprite_render::SpriteMeshMaterial>>,
+) {
+    for (sprite, material) in &sprites {
+        if !sprite.image_mode.uses_slices() {
+            continue;
+        }
+        let Some(loaded) =
+            images.as_deref().and_then(|images| images.get(&sprite.image)).map(Image::size_f32)
+        else {
+            continue;
+        };
+        // One way: Bevy's corner scale and stretches are one number for both.
+        let per_pixel = sheets.as_deref().map_or(1.0 / PIXELS_PER_UNIT, |sheets| {
+            sheets.units_per_pixel(sprite.image.id(), loaded).x
+        });
+        let wanted = in_units(&sprite.image_mode, per_pixel);
+        if materials.get(&material.0).is_some_and(|made| made.image_mode != wanted)
+            && let Some(mut made) = materials.get_mut(&material.0)
+        {
+            made.image_mode = wanted;
+        }
+    }
+}
+
+/// A sprite's image mode with its corner scale and stretches multiplied by `per_pixel`, the world
+/// units one of its image's pixels is; each of none or less as one.
+pub(crate) fn in_units(
+    mode: &bevy_sprite::SpriteImageMode,
+    per_pixel: f32,
+) -> bevy_sprite::SpriteImageMode {
+    use bevy_sprite::{SliceScaleMode, SpriteImageMode, TextureSlicer};
+
+    let scaled = |value: f32| if value > 0.0 { value * per_pixel } else { per_pixel };
+    let tiles = |mode: SliceScaleMode| match mode {
+        SliceScaleMode::Tile { stretch_value } => {
+            SliceScaleMode::Tile { stretch_value: scaled(stretch_value) }
+        }
+        stretched => stretched,
+    };
+    match mode {
+        SpriteImageMode::Tiled { tile_x, tile_y, stretch_value } => SpriteImageMode::Tiled {
+            tile_x: *tile_x,
+            tile_y: *tile_y,
+            stretch_value: scaled(*stretch_value),
+        },
+        SpriteImageMode::Sliced(slicer) => SpriteImageMode::Sliced(TextureSlicer {
+            border: slicer.border,
+            center_scale_mode: tiles(slicer.center_scale_mode),
+            sides_scale_mode: tiles(slicer.sides_scale_mode),
+            max_corner_scale: scaled(slicer.max_corner_scale),
+        }),
+        other => other.clone(),
+    }
 }
 
 /// Spawns the Scene panel's 2D camera as the twin of the engine's 3D one, `twin`, where it is and

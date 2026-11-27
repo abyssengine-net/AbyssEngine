@@ -516,3 +516,75 @@ fn a_sprite_is_drawn_at_its_pixels_over_its_pixels_per_unit() {
     let sprite = app.world().component_id::<Sprite>().unwrap();
     assert_eq!(crate::computed::computed_fields(app.world(), sprite), ["custom_size"]);
 }
+
+/// A Sliced or Tiled sprite's material takes its corner scale and stretches in world units, over its
+/// image's pixels per unit, while the sprite keeps them as given: a tile of the image's own size, and
+/// corners at most theirs. A stretch of none is one; a material is scaled once however often it is
+/// looked at, and again as the image's pixels per unit change; a sprite drawn once is left as it is.
+#[test]
+fn a_sliced_or_tiled_sprites_material_measures_in_world_units() {
+    use bevy_ecs::system::RunSystemOnce;
+    use bevy_render::render_resource::{Extent3d, TextureDimension, TextureFormat};
+    use bevy_sprite::{BorderRect, SliceScaleMode, SpriteImageMode, TextureSlicer};
+    use bevy_sprite_render::{MeshMaterial2d, SpriteMeshMaterial};
+
+    let mut world = World::new();
+    world.init_resource::<Assets<Image>>();
+    world.init_resource::<Assets<SpriteMeshMaterial>>();
+    world.init_resource::<super::sheet::SpriteSheets>();
+    let image = world.resource_mut::<Assets<Image>>().add(Image::new_fill(
+        Extent3d { width: 64, height: 64, depth_or_array_layers: 1 },
+        TextureDimension::D2,
+        &[255, 255, 255, 255],
+        TextureFormat::Rgba8Unorm,
+        bevy_asset::RenderAssetUsages::default(),
+    ));
+
+    let tiled =
+        |stretch_value| SpriteImageMode::Tiled { tile_x: true, tile_y: false, stretch_value };
+    let sliced = |max_corner_scale, sides, center| {
+        SpriteImageMode::Sliced(TextureSlicer {
+            border: BorderRect::all(8.0),
+            center_scale_mode: SliceScaleMode::Tile { stretch_value: center },
+            sides_scale_mode: SliceScaleMode::Tile { stretch_value: sides },
+            max_corner_scale,
+        })
+    };
+    let spawn = |world: &mut World, image_mode: SpriteImageMode| {
+        let sprite = Sprite { image: image.clone(), image_mode, ..Sprite::default() };
+        let material = world
+            .resource_mut::<Assets<SpriteMeshMaterial>>()
+            .add(SpriteMeshMaterial::from_sprite(sprite.clone()));
+        world.spawn((sprite, MeshMaterial2d(material))).id()
+    };
+    let twice = spawn(&mut world, tiled(2.0));
+    let unsaid = spawn(&mut world, tiled(0.0));
+    let corners = spawn(&mut world, sliced(1.0, 0.5, 3.0));
+    let once = spawn(&mut world, SpriteImageMode::Auto);
+
+    let drawn = |world: &mut World, entity| {
+        let handle = world.get::<MeshMaterial2d<SpriteMeshMaterial>>(entity).unwrap().0.clone();
+        world.resource::<Assets<SpriteMeshMaterial>>().get(&handle).unwrap().image_mode.clone()
+    };
+    for _ in 0..2 {
+        world.run_system_once(super::scale_slices).unwrap();
+    }
+    assert_eq!(
+        drawn(&mut world, twice),
+        tiled(0.02),
+        "a hundred pixels a unit, where nothing says"
+    );
+    assert_eq!(drawn(&mut world, unsaid), tiled(0.01));
+    assert_eq!(drawn(&mut world, corners), sliced(0.01, 0.005, 0.03));
+    assert_eq!(drawn(&mut world, once), SpriteImageMode::Auto);
+    assert_eq!(
+        world.get::<Sprite>(twice).unwrap().image_mode,
+        tiled(2.0),
+        "the sprite keeps its own"
+    );
+
+    world.resource_mut::<super::sheet::SpriteSheets>().name_made(image.id(), 50.0);
+    world.run_system_once(super::scale_slices).unwrap();
+    assert_eq!(drawn(&mut world, twice), tiled(0.04));
+    assert_eq!(drawn(&mut world, corners), sliced(0.02, 0.01, 0.06));
+}

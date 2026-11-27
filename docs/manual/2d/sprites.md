@@ -28,7 +28,7 @@ For pixel art, set **Filter Mode** to **Point** and use the same Pixels Per Unit
 | **Image** | The image, slice or built-in shape it draws. |
 | **Color** | A tint multiplied over the image. |
 | **Flip** | **X** mirrors it left to right, **Y** top to bottom. |
-| **Draw Mode** | **Simple** stretches the image over the Size, **Scaled** keeps its proportions, **Sliced** keeps its corners at their size, and **Tiled** repeats it. |
+| **Draw Mode** | **Simple** stretches the image over the Size, **Scaled** keeps its proportions, **Sliced** keeps its corners at their size in the image, and **Tiled** repeats it at its own size. A Sliced sprite's corners grow up to **Max Corner Scale** times their size, and shrink when the sprite is smaller than its image. **Stretch Value** multiplies the size of a tile, and of a Sliced sprite's sides and center when they tile. |
 | **Size** | The drawn size in world units. Right-click it and choose **Use the Image's Size** to reset it. |
 | **Pivot** | The point the sprite turns about and is placed by. 0 is the middle and 0.5 an edge. |
 | **Sorting Layer** | The layer it's drawn on. See [Draw order](#draw-order). |

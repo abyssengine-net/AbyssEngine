@@ -57,8 +57,7 @@
               "border": {
                 "min_inset": [16.0, 16.0],
                 "max_inset": [16.0, 16.0]
-              },
-              "max_corner_scale": 0.01
+              }
             }
           },
           "image": {
@@ -99,8 +98,7 @@
               "border": {
                 "min_inset": [16.0, 16.0],
                 "max_inset": [16.0, 16.0]
-              },
-              "max_corner_scale": 0.01
+              }
             }
           },
           "image": {
@@ -134,8 +132,7 @@
               "border": {
                 "min_inset": [16.0, 16.0],
                 "max_inset": [16.0, 16.0]
-              },
-              "max_corner_scale": 0.01
+              }
             }
           },
           "image": {
