@@ -14,6 +14,8 @@ public static class WindowsResources
 
 **The icon a PNG at every size**, which an icon may hold at any size since Windows Vista: one image resource a size, and the group naming them all as resource 1 — the one Explorer shows the executable by, and the one the game's window is given ([`World.SetWindowIconFromExecutable`](abyss.core.world.md#setwindowiconfromexecutable)).
 
+**No manifest**: a game shows no dialog of Windows' own, and its window's scale comes from winit as it runs, so it would change nothing. One that shows one — a crash box as the editor's — wants a manifest entry here asking for version 6 of the common controls, as the editor's `app.manifest` does, or the box is drawn in Windows' classic look.
+
 ## Methods
 
 ### Write
