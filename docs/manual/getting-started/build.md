@@ -29,7 +29,7 @@ If a build fails, the **Logs** panel says why.
 
 ## What a build writes
 
-Beside the executable, a desktop build writes `game.abypack` with your project settings, the ticked scenes and what they use, the default Addressables group and every UI document. It also writes a pack for each other group, `THIRD-PARTY-NOTICES.txt` and your packages' native libraries.
+Beside the executable, a desktop build writes `game.abypack` with your project settings, the ticked scenes and what they use, the default Addressables group and every UI document. It also writes a pack for each other group, `THIRD-PARTY-NOTICES.txt`, and the native libraries of your packages and of the NuGet packages your code uses, such as SQLite's.
 
 An asset that nothing uses and that isn't addressable is left out (see [Assets, identities and addresses](../concepts/assets.md)). A group marked **Add-on** is built into a folder such as `builds/win64-addons`, for you to upload (see [Add-ons](../concepts/assets.md#add-ons)).
 

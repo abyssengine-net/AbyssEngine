@@ -90,6 +90,8 @@ A package's `[EditorOnly]` plugins can add to the editor (see [Plugins](../conce
 
 List the NuGet packages your code uses in `package.json`, each at one exact version, such as `"nuget": { "CommunityToolkit.HighPerformance": "8.4.0" }`. A range or a floating version, such as `8.*`, stops the build.
 
+A desktop build copies a NuGet package's native libraries for its platform beside the executable. Android, iOS and web builds don't, so a NuGet package that needs one works only on desktop.
+
 ## Its Rust and web scripts
 
 A package can have a Rust crate in its `rust` folder, compiled with the engine on the computer that builds the game (see [Rust in a game](../concepts/rust.md)). It can also carry scripts for a web game's page in its `web` folder, such as calls to an ad network (see [A package's scripts](../web/javascript.md#a-packages-scripts)). To add either, pick the package in the Project panel's switch and choose **Rust Crate** or **Web Script** in the **+** menu.

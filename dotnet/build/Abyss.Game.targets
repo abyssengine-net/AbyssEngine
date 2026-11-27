@@ -182,7 +182,19 @@
     </PropertyGroup>
   </Target>
 
-  <Target Name="AbyssPlayer" AfterTargets="Publish" Condition="'$(AbyssPlayer)' == 'true' AND '$(AbyssPlayerWeb)' != 'true' AND '$(AbyssPlayerAndroid)' != 'true'">
+  <!--
+    Its NuGet packages' native libraries for the runtime it is built for — each package's
+    runtimes/<runtime>/native, as NuGet resolves them for the runtime identifier
+    (NativeCopyLocalItems) — which NativeAOT links none of, and the package's C# loads by name from
+    beside the executable as its packages' own are. Libraries alone, as a package's are.
+  -->
+  <Target Name="AbyssNuGetNatives" DependsOnTargets="ResolvePackageAssets" Condition="'$(AbyssPlayer)' == 'true'">
+    <ItemGroup>
+      <AbyssNuGetNative Include="@(NativeCopyLocalItems)" Condition="'%(Extension)' == '.dll' OR '%(Extension)' == '.so' OR '%(Extension)' == '.dylib' OR $([System.String]::Copy('%(Filename)').EndsWith('.so')) OR $([System.String]::Copy('%(Filename)').Contains('.so.'))" />
+    </ItemGroup>
+  </Target>
+
+  <Target Name="AbyssPlayer" AfterTargets="Publish" DependsOnTargets="AbyssNuGetNatives" Condition="'$(AbyssPlayer)' == 'true' AND '$(AbyssPlayerWeb)' != 'true' AND '$(AbyssPlayerAndroid)' != 'true'">
     <PropertyGroup>
       <AbyssPlayerOutput Condition="'$(AbyssPlayerOutput)' == ''">$(PublishDir)player\</AbyssPlayerOutput>
       <AbyssPlayerOutput>$([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)', '$(AbyssPlayerOutput)'))</AbyssPlayerOutput>
@@ -287,8 +299,8 @@
           WorkingDirectory="$(AbyssPlayerCrate)" />
 
     <Copy SourceFiles="$(AbyssPlayerBuilt)" DestinationFiles="$(AbyssPlayerFile)" />
-    <!-- Its packages' native libraries for its runtime, beside it, where its C# calls them by name (see Abyss.Packages.targets). -->
-    <Copy SourceFiles="@(AbyssPackageNative)" DestinationFolder="$(AbyssPlayerOutput)" SkipUnchangedFiles="true" />
+    <!-- Its packages' and its NuGet packages' native libraries for its runtime, beside it, where its C# calls them by name (see Abyss.Packages.targets). -->
+    <Copy SourceFiles="@(AbyssPackageNative);@(AbyssNuGetNative)" DestinationFolder="$(AbyssPlayerOutput)" SkipUnchangedFiles="true" />
     <Message Importance="high" Text="abyss: built $(AbyssPlayerFile)" />
   </Target>
 

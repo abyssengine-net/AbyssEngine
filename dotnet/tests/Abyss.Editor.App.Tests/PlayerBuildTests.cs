@@ -12,6 +12,9 @@ namespace Abyss.Editor.App.Tests;
 [Collection(CargoCollection.Name)]
 public sealed class PlayerBuildTests : IDisposable
 {
+    /// <summary>A NuGet package of native libraries alone, made by a test in a feed of the game's own.</summary>
+    private const string NativeAssets = "Abyss.Tests.NativeAssets";
+
     private readonly string _game = Path.Combine(Path.GetTempPath(), "abyss-player-build-" + Guid.NewGuid().ToString("N"));
 
     public PlayerBuildTests()
@@ -142,6 +145,75 @@ public sealed class PlayerBuildTests : IDisposable
 
         // Found as the build runs, after the packages settings/packages.json lists are put back, not as the project is read.
         string[] Libraries(params string[] more) => [.. EvaluatedItems("AbyssPackageNative", ["-t:AbyssPackageNatives", .. more]).Select(item => item.Replace('\\', '/')).Order(StringComparer.Ordinal)];
+    }
+
+    /// <summary>
+    /// A NuGet package's native libraries go beside the executable too: those NuGet resolves for the
+    /// runtime built for, each a library, with its version after a shared object's; not a license or a
+    /// debugger's file beside them, and not another runtime's.
+    /// </summary>
+    [Fact]
+    public void ANuGetPackagesNativeLibrariesAreThoseOfTheRuntimeBuiltFor()
+    {
+        string own = System.Runtime.InteropServices.RuntimeInformation.RuntimeIdentifier;
+        string feed = Path.Combine(_game, "feed");
+        Directory.CreateDirectory(feed);
+        using (var archive = System.IO.Compression.ZipFile.Open(Path.Combine(feed, $"{NativeAssets}.1.0.0.nupkg"), System.IO.Compression.ZipArchiveMode.Create))
+        {
+            Write(archive, $"{NativeAssets}.nuspec", $"""
+                <?xml version="1.0" encoding="utf-8"?>
+                <package xmlns="http://schemas.microsoft.com/packaging/2013/05/nuspec.xsd">
+                  <metadata><id>{NativeAssets}</id><version>1.0.0</version><authors>Abyss</authors><description>Native libraries and nothing else.</description></metadata>
+                </package>
+                """);
+            foreach (string file in (string[])[$"{own}/native/rock.dll", $"{own}/native/librock.so", $"{own}/native/librock.so.3", $"{own}/native/librock.so.3.1", $"{own}/native/librock.dylib",
+                $"{own}/native/LICENSE.txt", $"{own}/native/rock.pdb", "linux-arm64/native/libpebble.so", "win-arm64/native/pebble.dll"])
+            {
+                Write(archive, "runtimes/" + file, file);
+            }
+        }
+
+        File.WriteAllText(Path.Combine(_game, "nuget.config"), """
+            <?xml version="1.0" encoding="utf-8"?>
+            <configuration><packageSources><add key="here" value="feed" /></packageSources></configuration>
+            """);
+        string project = Path.Combine(_game, "Built Game.csproj");
+        File.WriteAllText(project, File.ReadAllText(project).Replace("</Project>", $"""
+              <ItemGroup><PackageReference Include="{NativeAssets}" Version="1.0.0" /></ItemGroup>
+            </Project>
+            """, StringComparison.Ordinal));
+
+        // The package as this test makes it, not as a run before left it in NuGet's folder, and none left there after.
+        string extracted = Path.Combine(
+            Environment.GetEnvironmentVariable("NUGET_PACKAGES") is { Length: > 0 } packages ? packages : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".nuget", "packages"),
+            NativeAssets.ToLowerInvariant());
+        Forget();
+        try
+        {
+            Assert.Equal(["librock.dylib", "librock.so", "librock.so.3", "librock.so.3.1", "rock.dll"], Libraries($"-p:RuntimeIdentifier={own}"));
+            Assert.Equal(["libpebble.so"], Libraries("-p:RuntimeIdentifier=linux-arm64"));
+        }
+        finally
+        {
+            Forget();
+        }
+
+        string[] Libraries(string runtime) =>
+            [.. EvaluatedItems("AbyssNuGetNative", "-restore", "-t:AbyssNuGetNatives", "-p:AbyssPlayer=true", runtime).Select(Path.GetFileName).Order(StringComparer.Ordinal)!];
+
+        void Forget()
+        {
+            if (Directory.Exists(extracted))
+            {
+                Directory.Delete(extracted, recursive: true);
+            }
+        }
+
+        static void Write(System.IO.Compression.ZipArchive archive, string name, string text)
+        {
+            using var writer = new StreamWriter(archive.CreateEntry(name).Open());
+            writer.Write(text);
+        }
     }
 
     /// <summary>
