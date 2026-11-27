@@ -541,7 +541,7 @@ public static partial class SceneFile
                 $"nothing in this world declares '{component.Name}', so what the scene holds of it is kept on " +
                 "its entities, and is its again once something does");
 
-            return _world.KeepMissing(component.Name, [.. component.Fields.Select(static field => (field.Name, field.Count, field.Kind == FieldKind.Text))]);
+            return _world.KeepMissing(component.Name, [.. component.Fields.Select(static field => new MissingField(field.Name, field.Count) { Text = field.Kind == FieldKind.Text })]);
         }
 
         /// <summary>Spawns some of a group's members, each column of theirs copied into the spawn.</summary>

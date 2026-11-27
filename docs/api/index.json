@@ -1870,6 +1870,12 @@
           "summary": "A part of a model's mesh — what is drawn with one of its materials — as the model's sidecar keeps it for the key the build writes of it: Addresses.Models.Door.Meshes.Frame."
         },
         {
+          "page": "abyss.core.missingfield",
+          "title": "MissingField",
+          "kind": "Record",
+          "summary": "A field of a component no code declares, as a scene holds it; see KeepMissing."
+        },
+        {
           "page": "abyss.core.missingstrings",
           "title": "MissingStrings",
           "kind": "Enum",

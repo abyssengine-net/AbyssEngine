@@ -5,6 +5,25 @@ using Abyss.Native;
 
 namespace Abyss.Core;
 
+/// <summary>
+/// A field of a component no code declares, as a scene holds it; see
+/// <see cref="World.KeepMissing(string, IReadOnlyList{MissingField})"/>.
+/// </summary>
+/// <param name="Name">The field's name.</param>
+/// <param name="Count">How many values it holds.</param>
+public sealed record MissingField(string Name, int Count)
+{
+    /// <summary>Whether it is a text, kept as a <see cref="SharedText"/>.</summary>
+    public bool Text { get; init; }
+
+    /// <summary>
+    /// What it names, where the scene wrote it as a file (<see cref="FieldHint.Asset"/>), a string of
+    /// the game's (<see cref="FieldHint.Localized"/>) or an entity (<see cref="FieldHint.Entity"/>): kept
+    /// as whole numbers, every bit, and written as it was read. Null for a number or a text.
+    /// </summary>
+    public FieldHint? Hint { get; init; }
+}
+
 /// <summary>What moving a component's values onto another did; see <see cref="World.MoveComponent"/>.</summary>
 /// <remarks>
 /// Where each value went is kept too, as an editor's undo history holds writes by component and
@@ -246,32 +265,41 @@ public sealed unsafe partial class World
     /// <remarks>
     /// <para>
     /// Each field is made doubles, as many as the scene holds, exact for any value but a 64-bit whole
-    /// number past 2^53; or a <see cref="SharedText"/>, for a text. Once a component of the name is
-    /// declared, <see cref="MoveComponent"/> carries each field across by name, converted, and one the
-    /// scene did not name starts at zero, as it was when written.
+    /// number past 2^53; or a <see cref="SharedText"/>, for a text; or, for one naming a file, a string
+    /// of the game's or an entity, whole numbers with its <see cref="MissingField.Hint"/>, so an
+    /// identity is kept to its last bit and a scene writes it as the file, the string or the entity
+    /// again. Once a component of the name is declared, <see cref="MoveComponent"/> carries each field
+    /// across by name, converted, and one the scene did not name starts at zero, as it was when written.
     /// </para>
     /// <para>
     /// Only for numbers and texts: one holding an enum is not made; see <see cref="Scenes.SceneField.Choice"/>.
     /// </para>
     /// </remarks>
     /// <param name="name">What the scene calls it.</param>
-    /// <param name="fields">Each field the scene gives it, by name, with how many values it holds, or whether it is a text.</param>
+    /// <param name="fields">Each field the scene gives it.</param>
     /// <returns>The component, carried by nothing yet.</returns>
-    public ComponentId KeepMissing(string name, IReadOnlyList<(string Name, int Count, bool Text)> fields)
+    public ComponentId KeepMissing(string name, IReadOnlyList<MissingField> fields)
     {
         ThrowIfDisposed();
         ArgumentException.ThrowIfNullOrEmpty(name);
         ArgumentNullException.ThrowIfNull(fields);
 
-        // A text and a double are each eight bytes, so every field stays where the last ended.
+        // A text, a double and a whole number are each eight bytes, so every field stays where the last ended.
         var specs = new ComponentFieldSpec[fields.Count];
+        var hints = new List<FieldHint>();
         int offset = 0;
         for (int i = 0; i < fields.Count; i++)
         {
-            (string field, int count, bool text) = fields[i];
-            int values = text ? 1 : Math.Max(1, count);
-            specs[i] = new ComponentFieldSpec(field, offset, text ? FieldKind.Text : FieldKind.F64, values);
+            MissingField field = fields[i];
+            ArgumentNullException.ThrowIfNull(field, nameof(fields));
+            FieldKind kind = field.Text ? FieldKind.Text : field.Hint is null ? FieldKind.F64 : FieldKind.U64;
+            int values = field.Text ? 1 : Math.Max(1, field.Count);
+            specs[i] = new ComponentFieldSpec(field.Name, offset, kind, values);
             offset += values * sizeof(double);
+            if (kind == FieldKind.U64)
+            {
+                hints.Add(field.Hint! with { Field = field.Name });
+            }
         }
 
         // Every name in one buffer, as RegisterComponent passes them: the engine copies what it keeps.
@@ -295,6 +323,11 @@ public sealed unsafe partial class World
         }
 
         var id = new ComponentId(registered);
+        if (hints.Count > 0)
+        {
+            _hints[registered] = [.. hints];
+        }
+
         KeepMissing(id);
         return id;
     }

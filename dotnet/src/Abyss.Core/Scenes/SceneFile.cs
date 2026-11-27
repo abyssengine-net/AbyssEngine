@@ -2571,8 +2571,10 @@ public static partial class SceneFile
         ComponentId? kept = world.MissingNamed(component.Name);
         ComponentLayout? layout = kept is ComponentId have ? world.LayoutOf(have)?.WithoutEntities() : null;
 
+        // A field naming something wants whole numbers, which one kept as doubles cannot give it.
         bool holds = layout is not null && component.Fields.TrueForAll(field =>
-            layout.Fields.Any(held => string.Equals(held.Name, field.Name, StringComparison.Ordinal) && held.Count >= field.Values.Length));
+            layout.Fields.Any(held => string.Equals(held.Name, field.Name, StringComparison.Ordinal) && held.Count >= field.Values.Length
+                && (HintOf(field) is null || held.Kind == FieldKind.U64)));
 
         // A string is a text's: a component declared from C# holds no enum.
         if (holds || notes is null || component.Fields.Exists(field => (field.Choice is not null && Said(field) is null) || field.Name.Length == 0))
@@ -2580,24 +2582,36 @@ public static partial class SceneFile
             return kept;
         }
 
-        var fields = new List<(string Name, int Count, bool Text)>();
+        var fields = new List<MissingField>();
+        IReadOnlyList<FieldHint> hints = kept is ComponentId those ? world.HintsOf(those) : [];
 
         foreach (ComponentField held in layout?.Fields ?? [])
         {
-            fields.Add((held.Name, held.Count, held.Kind == FieldKind.Text));
+            fields.Add(new MissingField(held.Name, held.Count)
+            {
+                Text = held.Kind == FieldKind.Text,
+                Hint = held.Kind == FieldKind.U64 ? hints.FirstOrDefault(hint => hint.Field == held.Name) : null,
+            });
         }
 
         foreach (SceneField field in component.Fields)
         {
             bool text = field.Text is not null || field.Choice is not null;
+            FieldHint? hint = HintOf(field);
             int at = fields.FindIndex(known => string.Equals(known.Name, field.Name, StringComparison.Ordinal));
             if (at < 0)
             {
-                fields.Add((field.Name, field.Values.Length, text));
+                fields.Add(new MissingField(field.Name, field.Values.Length) { Text = text, Hint = hint });
             }
-            else if (fields[at].Count < field.Values.Length || (text && !fields[at].Text))
+            else
             {
-                fields[at] = (field.Name, Math.Max(fields[at].Count, field.Values.Length), text || fields[at].Text);
+                MissingField known = fields[at];
+                fields[at] = known with
+                {
+                    Count = Math.Max(known.Count, field.Values.Length),
+                    Text = text || known.Text,
+                    Hint = known.Hint ?? hint,
+                };
             }
         }
 
@@ -2607,6 +2621,16 @@ public static partial class SceneFile
 
         return world.KeepMissing(component.Name, fields);
     }
+
+    /// <summary>
+    /// What a field the scene wrote as a file, a string of the game's or an entity names, as the hint a
+    /// declared component would give it; null for a field written as numbers or a text.
+    /// </summary>
+    private static FieldHint? HintOf(SceneField field) =>
+        field.Reference is { } reference ? new FieldHint(field.Name) { Asset = reference.Kind }
+        : field.Localized is not null ? new FieldHint(field.Name) { Localized = true }
+        : field.Entity ? new FieldHint(field.Name) { Entity = true }
+        : null;
 
     /// <summary>One entity on its way into the world, between resolving and spawning.</summary>
     private sealed class Plan(SceneEntity source, ComponentId[] components, List<SceneComponent> valued)

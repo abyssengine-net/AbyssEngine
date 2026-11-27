@@ -3166,7 +3166,7 @@ Its name finds nothing afterwards ([`World.ComponentByName`](abyss.core.world.md
 ### KeepMissing
 
 ```csharp
-public ComponentId KeepMissing(string name, IReadOnlyList<(string Name, int Count, bool Text)> fields)
+public ComponentId KeepMissing(string name, IReadOnlyList<MissingField> fields)
 ```
 
 Makes a component to keep what a scene says of one that no code declares, and keeps it missing, as [`World.KeepMissing`](abyss.core.world.md#keepmissing) keeps one a rebuild left behind.
@@ -3174,11 +3174,11 @@ Makes a component to keep what a scene says of one that no code declares, and ke
 **Parameters**
 
 - `name`: What the scene calls it.
-- `fields`: Each field the scene gives it, by name, with how many values it holds, or whether it is a text.
+- `fields`: Each field the scene gives it.
 
 **Returns** The component, carried by nothing yet.
 
-Each field is made doubles, as many as the scene holds, exact for any value but a 64-bit whole number past 2^53; or a [`SharedText`](abyss.core.sharedtext.md), for a text. Once a component of the name is declared, [`World.MoveComponent`](abyss.core.world.md#movecomponent) carries each field across by name, converted, and one the scene did not name starts at zero, as it was when written.
+Each field is made doubles, as many as the scene holds, exact for any value but a 64-bit whole number past 2^53; or a [`SharedText`](abyss.core.sharedtext.md), for a text; or, for one naming a file, a string of the game's or an entity, whole numbers with its [`MissingField.Hint`](abyss.core.missingfield.md#hint), so an identity is kept to its last bit and a scene writes it as the file, the string or the entity again. Once a component of the name is declared, [`World.MoveComponent`](abyss.core.world.md#movecomponent) carries each field across by name, converted, and one the scene did not name starts at zero, as it was when written.
 
 Only for numbers and texts: one holding an enum is not made; see [`SceneField.Choice`](abyss.core.scenes.scenefield.md#choice).
 

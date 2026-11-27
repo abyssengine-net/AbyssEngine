@@ -14,6 +14,12 @@ namespace Abyss.Core.Tests;
 /// </remarks>
 public sealed class MissingComponentTests
 {
+    /// <summary>A prefab's identity, each half past 2^53, which a double would round.</summary>
+    private static readonly AssetGuid Loot = AssetGuid.FromHalves(0xF00D_CAFE_1234_5679UL, 0xDEAD_BEEF_0BAD_F00DUL);
+
+    /// <summary>A string table's identity, each half past 2^53 too.</summary>
+    private static readonly AssetGuid Table = AssetGuid.FromHalves(0x9E37_79B9_7F4A_7C15UL, 0xBF58_476D_1CE4_E5B9UL);
+
     /// <summary>
     /// A component kept missing stays on everything that carries it, switched off or not, holding
     /// what it held; its name finds nothing and it is not offered to be added; and it is still
@@ -213,6 +219,85 @@ public sealed class MissingComponentTests
             captured.Document.Entities.Select(entity => Said(Assert.Single(entity.Components, component => component.Name == "Bob"))));
     }
 
+    /// <summary>
+    /// A scene naming a component nothing declares, whose fields name a prefab, a string of the game's and
+    /// an entity, keeps each to its last bit, writes each back as the file, the string and the entity it
+    /// read, and gives each to the component declared by that name later.
+    /// </summary>
+    [Fact]
+    public void AKeptComponentsFilesStringsAndEntitiesAreKeptExactly()
+    {
+        using World world = World.Create();
+        world.Transform();
+        world.GlobalTransform();
+
+        SceneDocument document = new();
+        document.Entities.Add(new SceneEntity
+        {
+            Id = 1001,
+            Name = "Holder",
+            Components =
+            [
+                new SceneComponent
+                {
+                    Name = "Bob",
+                    Fields =
+                    [
+                        SceneField.Prefab("Loot", Loot, "prefabs/loot.prefab"),
+                        SceneField.Localizing("Title", Table, 7, "Menu.Play"),
+                        SceneField.Naming("Target", 1002),
+                    ],
+                },
+            ],
+        });
+        document.Entities.Add(new SceneEntity { Id = 1002, Name = "Target" });
+
+        SceneLoad load = SceneFile.Apply(world, document);
+        ComponentId kept = Assert.Single(world.Missing).Id;
+        ulong holder = Assert.Single(load.Entities, entity => world.ComponentsOf(entity).Contains(kept));
+        ulong target = Assert.Single(load.Entities, entity => entity != holder);
+
+        SceneCapture captured = SceneFile.Capture(world, [.. load.Entities]);
+        SceneComponent bob = Assert.Single(
+            Assert.Single(captured.Document.Entities, entity => entity.Name == "Holder").Components,
+            component => component.Name == "Bob");
+        Assert.Equal(Loot, Field(bob, "Loot").Reference?.Guid);
+        Assert.Equal((Table, 7u), Field(bob, "Title").Localized is { } said ? (said.Table, said.Entry) : default);
+        SceneField pointing = Field(bob, "Target");
+        Assert.True(pointing.Entity);
+        Assert.Equal(Assert.Single(captured.Document.Entities, entity => entity.Name == "Target").Id, pointing.Values[0].ToUInt64());
+
+        ComponentType<BobNaming> declared = BobNaming.Register(world);
+        world.MoveComponent(kept, declared.Id);
+        BobNaming given = Read<BobNaming>(world, declared.Id, holder);
+        Assert.Equal(Loot, given.Loot.Id);
+        Assert.Equal((Table, 7u), (given.Title.Table, given.Title.Entry));
+        Assert.Equal(target, given.Target.Entity);
+    }
+
+    /// <summary>
+    /// A field one entity wrote as numbers and another as a file is kept in one that names the file:
+    /// the first kept is no place for it, as its doubles would round the file's identity.
+    /// </summary>
+    [Fact]
+    public void AFieldNamingAFileAfterOneOfNumbersIsKeptExactly()
+    {
+        using World world = World.Create();
+        SceneDocument document = Scene(
+            [new SceneField("Loot", [3, 4])],
+            [SceneField.Prefab("Loot", Loot, "prefabs/loot.prefab")]);
+
+        SceneLoad load = SceneFile.Apply(world, document);
+        SceneCapture captured = SceneFile.Capture(world, [.. load.Entities]);
+
+        Assert.Equal(
+            [null, Loot],
+            captured.Document.Entities.Select(entity => Field(Assert.Single(entity.Components, component => component.Name == "Bob"), "Loot").Reference?.Guid));
+    }
+
+    private static SceneField Field(SceneComponent component, string name) =>
+        Assert.Single(component.Fields, field => field.Name == name);
+
     /// <summary>A scene of an entity a list of fields, each entity's <c>Bob</c> holding them.</summary>
     private static SceneDocument Scene(params SceneField[][] entities)
     {
@@ -386,6 +471,21 @@ public sealed class MissingComponentTests
             return id == Id ? prefab : null;
         }
     }
+}
+
+/// <summary><c>Bob</c> declared with what it names: a prefab, a string of the game's and an entity.</summary>
+[AbyssComponent(Name = "Bob")]
+[StructLayout(LayoutKind.Sequential)]
+public partial struct BobNaming
+{
+    /// <summary>What it drops.</summary>
+    public PrefabRef Loot;
+
+    /// <summary>What it is called on screen.</summary>
+    public LocalizedString Title;
+
+    /// <summary>What it follows.</summary>
+    public EntityRef Target;
 }
 
 /// <summary><c>Bob</c> declared with what a new one starts as: a speed and a phase of its own.</summary>
