@@ -71,6 +71,10 @@ A compressed texture's sides are rounded up to a multiple of four.
 
 Phones use ASTC. A larger block uses less memory and keeps less detail. **Low Quality** is ASTC 8x8 and **High Quality** is 4x4. **Normal Quality** is 6x6, or 4x4 for a normal map, a sprite or a Filter Mode of Point. A side must be a multiple of the block size, so at 6x6 a 1024 texture imports at 1026.
 
+### A GPU without the format
+
+When a GPU can't read a texture's compressed format, the game decodes the texture as it loads, so it still looks the same. A phone's browser can't read BC, which a web build uses, and a few Android phones can't read ASTC. A decoded texture takes 2 to 8 times the memory, and the log says so the first time it happens. Uncompressed textures and desktop browsers are unaffected.
+
 ## Settings for each platform
 
 The **Size and Compression** section has tabs for **Default**, **Desktop**, **Web**, **Android** and **iOS**. A platform uses the Default's settings until you turn on its **Override for** switch.

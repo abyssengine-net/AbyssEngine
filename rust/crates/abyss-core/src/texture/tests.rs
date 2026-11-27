@@ -11,7 +11,8 @@ use bevy_render::render_resource::{TextureDimension, TextureFormat, TextureUsage
 
 use super::resample::{Edges, Filter, Linear};
 use super::{
-    ImportedFormat, PreviewChannel, fit, import, import_bytes, import_for, mip_count, preview, read,
+    ImportedFormat, PreviewChannel, fit, import, import_bytes, import_for, mip_count, pixels_of,
+    preview, read,
 };
 use crate::asset::{AssetState, MaterialSpec};
 use crate::error::AbyssError;
@@ -679,8 +680,8 @@ fn a_texture_for_a_phone_takes_the_astc_block_its_settings_pick() {
 
 /// A phone's import is whole blocks of its own: each side grown to a multiple of its block, or cut
 /// to the one before where growing would pass its Max Size; every level a whole number of sixteen
-/// bytes blocks, the smallest one block; and read back as the GPU's ASTC, refused by a GPU without
-/// it, as a phone's game reads it.
+/// bytes blocks, the smallest one block; and read back as the GPU's ASTC, as a phone's game reads
+/// it, and decoded into texels for a GPU without it.
 #[test]
 fn a_texture_for_a_phone_is_whole_blocks_of_its_own() {
     let root = folder("astc-blocks");
@@ -719,10 +720,15 @@ fn a_texture_for_a_phone_is_whole_blocks_of_its_own() {
         }
     );
     assert_eq!(image.texture_descriptor.mip_level_count, 7);
-    assert!(
-        read(&artifact, true, wanted.sampler(), CompressedImageFormats::BC).is_err(),
-        "a GPU without ASTC cannot be given it"
-    );
+
+    // A GPU without ASTC is given its texels, every level, the first as the blocks decode.
+    let decoded = read(&artifact, true, wanted.sampler(), CompressedImageFormats::BC).unwrap();
+    assert_eq!(decoded.texture_descriptor.format, TextureFormat::Rgba8UnormSrgb);
+    assert_eq!(decoded.texture_descriptor.mip_level_count, 7);
+    assert_eq!((decoded.width(), decoded.height()), (66, 66));
+    let texels: usize = [66, 33, 16, 8, 4, 2, 1].iter().map(|side| side * side * 4).sum();
+    assert_eq!(decoded.data.as_ref().map(Vec::len), Some(texels));
+    assert_eq!(pixels_of(&decoded), pixels_of(&image));
 }
 
 /// What a phone's import is read back as — its preview, its pixels and its alpha, a game on a phone
@@ -907,12 +913,53 @@ fn a_compressed_texture_is_whole_blocks() {
     assert_eq!(image.texture_descriptor.mip_level_count, 6);
     assert_eq!((image.width(), image.height()), (32, 12));
 
-    let Err(AbyssError::InvalidImage(why)) =
-        read(&artifact, true, wanted.sampler(), CompressedImageFormats::NONE)
-    else {
-        panic!("a GPU without the format cannot be given it");
+    // A GPU without BC, a phone's browser's, is given the texels of every level.
+    let decoded = read(&artifact, true, wanted.sampler(), CompressedImageFormats::NONE).unwrap();
+    assert_eq!(decoded.texture_descriptor.format, TextureFormat::Rgba8UnormSrgb);
+    assert_eq!(decoded.texture_descriptor.mip_level_count, 6);
+    let levels = [(32, 12), (16, 6), (8, 3), (4, 1), (2, 1), (1, 1)];
+    let texels: usize = levels.iter().map(|(wide, tall)| wide * tall * 4).sum();
+    assert_eq!(decoded.data.as_ref().map(Vec::len), Some(texels));
+    assert_eq!(pixels_of(&decoded), pixels_of(&image));
+}
+
+/// A single channel's blocks and a normal map's, decoded for a GPU without BC, keep the channels
+/// they hold, one and two, so a shader reads them as it reads the blocks: the normal map's Z still
+/// made from its X and Y.
+#[test]
+fn a_single_channel_and_a_normal_map_decode_to_their_own_channels() {
+    let root = folder("decoded-channels");
+    let wanted = ImportSettings::default().image().unwrap();
+
+    let gray = root.join("gray.png");
+    png(&gray, 16, 16, |_, _| [200, 200, 200, 255]);
+    let single = ImportSettings {
+        texture_type: ImportTextureType::SingleChannel as u32,
+        ..ImportSettings::default()
     };
-    assert!(why.contains("odd.ktx2"), "{why}");
+    import(&gray, &single, &root.join("bc4.ktx2")).unwrap();
+    let blocks = read(&root.join("bc4.ktx2"), false, wanted.sampler(), EVERY_FORMAT).unwrap();
+    let one = read(&root.join("bc4.ktx2"), false, wanted.sampler(), CompressedImageFormats::NONE)
+        .unwrap();
+    assert_eq!(one.texture_descriptor.format, TextureFormat::R8Unorm);
+    let (_, _, decoded) = pixels_of(&blocks).unwrap();
+    assert_eq!(
+        one.data.as_ref().unwrap()[..16 * 16],
+        decoded.iter().step_by(4).copied().collect::<Vec<_>>()[..]
+    );
+
+    let leaning = root.join("normal.png");
+    png(&leaning, 16, 16, |_, _| [200, 60, 0, 255]);
+    let normal = ImportSettings {
+        texture_type: ImportTextureType::NormalMap as u32,
+        ..ImportSettings::default()
+    };
+    import(&leaning, &normal, &root.join("bc5.ktx2")).unwrap();
+    let two = read(&root.join("bc5.ktx2"), false, wanted.sampler(), CompressedImageFormats::NONE)
+        .unwrap();
+    assert_eq!(two.texture_descriptor.format, TextureFormat::Rg8Unorm);
+    let first = &two.data.as_ref().unwrap()[..2];
+    assert!(first[0].abs_diff(200) <= 1 && first[1].abs_diff(60) <= 1, "{first:?}");
 }
 
 /// A preview of a compressed texture is what the GPU decodes: a flat color near what it was —

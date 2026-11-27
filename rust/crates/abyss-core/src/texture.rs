@@ -286,6 +286,41 @@ impl ImportedFormat {
         .find(|known| known.ktx2() == format)
     }
 
+    /// The format an image the GPU is given is held in, or none for one no import makes.
+    fn held_as(format: bevy_render::render_resource::TextureFormat) -> Option<Self> {
+        use bevy_render::render_resource::{AstcBlock, AstcChannel, TextureFormat};
+
+        Some(match format {
+            TextureFormat::Rgba8UnormSrgb => Self::Rgba8Srgb,
+            TextureFormat::Rgba8Unorm => Self::Rgba8,
+            TextureFormat::R8Unorm => Self::R8,
+            TextureFormat::Bc1RgbaUnormSrgb => Self::Bc1Srgb,
+            TextureFormat::Bc1RgbaUnorm => Self::Bc1,
+            TextureFormat::Bc3RgbaUnormSrgb => Self::Bc3Srgb,
+            TextureFormat::Bc3RgbaUnorm => Self::Bc3,
+            TextureFormat::Bc4RUnorm => Self::Bc4,
+            TextureFormat::Bc5RgUnorm => Self::Bc5,
+            TextureFormat::Bc7RgbaUnormSrgb => Self::Bc7Srgb,
+            TextureFormat::Bc7RgbaUnorm => Self::Bc7,
+            TextureFormat::Astc { block, channel } => {
+                let srgb = match channel {
+                    AstcChannel::UnormSrgb => true,
+                    AstcChannel::Unorm => false,
+                    AstcChannel::Hdr => return None,
+                };
+                let pick = |numbers, encoded| if srgb { encoded } else { numbers };
+                match block {
+                    AstcBlock::B4x4 => pick(Self::Astc4x4, Self::Astc4x4Srgb),
+                    AstcBlock::B5x5 => pick(Self::Astc5x5, Self::Astc5x5Srgb),
+                    AstcBlock::B6x6 => pick(Self::Astc6x6, Self::Astc6x6Srgb),
+                    AstcBlock::B8x8 => pick(Self::Astc8x8, Self::Astc8x8Srgb),
+                    _ => return None,
+                }
+            }
+            _ => return None,
+        })
+    }
+
     /// The block it is kept in, as its width and its height in texels and its bytes, or none for a
     /// format of texels.
     fn block(self) -> Option<(u32, u32, usize)> {
@@ -958,7 +993,8 @@ pub fn light_maps_of(artifact: &Path) -> [PathBuf; 2] {
 pub const LIGHT_SUFFIXES: [&str; 2] = ["#diffuse", "#specular"];
 
 /// An imported file as an image, its colors read as `srgb` says and drawn with `sampler`; a
-/// compressed one only if `formats` holds its format, which a GPU without it could not sample.
+/// compressed one whose blocks `formats`, the GPU's, does not hold decoded into texels it can
+/// sample, in more memory ([`decode_blocks`]).
 ///
 /// **Uploaded afresh whenever it changes.** Bevy writes a changed image into the texture it
 /// already made when the two describe the same texture (bevy_render 0.19.1,
@@ -969,8 +1005,7 @@ pub const LIGHT_SUFFIXES: [&str; 2] = ["#diffuse", "#specular"];
 ///
 /// # Errors
 ///
-/// [`AbyssError::InvalidImage`] for a file that cannot be read, is not one this build wrote, or
-/// is in a format `formats` does not hold.
+/// [`AbyssError::InvalidImage`] for a file that cannot be read, or is not one this build wrote.
 pub fn read(
     artifact: &Path,
     srgb: bool,
@@ -1011,43 +1046,81 @@ pub fn pixels_of(image: &Image) -> Option<(u32, u32, Vec<u8>)> {
 /// that level; `None` for an image with no pixels in the main world, too few of them for its size,
 /// or in a format no import or decoded file makes.
 fn first_level(image: &Image) -> Option<(ImportedFormat, u32, u32, &[u8])> {
-    use bevy_render::render_resource::TextureFormat;
-
     let (width, height) = (image.width(), image.height());
     let data = image.data.as_ref()?;
-    let format = match image.texture_descriptor.format {
-        TextureFormat::Rgba8UnormSrgb => ImportedFormat::Rgba8Srgb,
-        TextureFormat::Rgba8Unorm => ImportedFormat::Rgba8,
-        TextureFormat::R8Unorm => ImportedFormat::R8,
-        TextureFormat::Bc1RgbaUnormSrgb => ImportedFormat::Bc1Srgb,
-        TextureFormat::Bc1RgbaUnorm => ImportedFormat::Bc1,
-        TextureFormat::Bc3RgbaUnormSrgb => ImportedFormat::Bc3Srgb,
-        TextureFormat::Bc3RgbaUnorm => ImportedFormat::Bc3,
-        TextureFormat::Bc4RUnorm => ImportedFormat::Bc4,
-        TextureFormat::Bc5RgUnorm => ImportedFormat::Bc5,
-        TextureFormat::Bc7RgbaUnormSrgb => ImportedFormat::Bc7Srgb,
-        TextureFormat::Bc7RgbaUnorm => ImportedFormat::Bc7,
-        TextureFormat::Astc { block, channel } => {
-            use bevy_render::render_resource::{AstcBlock, AstcChannel};
-            let srgb = match channel {
-                AstcChannel::UnormSrgb => true,
-                AstcChannel::Unorm => false,
-                AstcChannel::Hdr => return None,
-            };
-            let pick = |numbers, encoded| if srgb { encoded } else { numbers };
-            match block {
-                AstcBlock::B4x4 => pick(ImportedFormat::Astc4x4, ImportedFormat::Astc4x4Srgb),
-                AstcBlock::B5x5 => pick(ImportedFormat::Astc5x5, ImportedFormat::Astc5x5Srgb),
-                AstcBlock::B6x6 => pick(ImportedFormat::Astc6x6, ImportedFormat::Astc6x6Srgb),
-                AstcBlock::B8x8 => pick(ImportedFormat::Astc8x8, ImportedFormat::Astc8x8Srgb),
-                _ => return None,
-            }
-        }
-        _ => return None,
-    };
+    let format = ImportedFormat::held_as(image.texture_descriptor.format)?;
 
     // As many bytes as the first level holds, or it is no image of this size.
     Some((format, width, height, data.get(..format.level_bytes(width, height))?))
+}
+
+/// An image whose blocks the GPU cannot sample, decoded into texels it can, every level of every
+/// layer or slice: a single channel into R8, a normal map's two into RG8, the rest into RGBA8,
+/// sRGB kept, so it is drawn as it would have been. A phone's browser samples no BC, and a phone
+/// now and then no ASTC; the texture then takes two to eight times the memory its blocks did,
+/// which the first one a run decodes says.
+fn decode_blocks(image: &mut Image) -> Result<(), &'static str> {
+    use bevy_render::render_resource::TextureFormat;
+    use std::sync::atomic::{AtomicBool, Ordering};
+
+    static SAID: AtomicBool = AtomicBool::new(false);
+
+    let held = image.texture_descriptor.format;
+    let Some(format) = ImportedFormat::held_as(held).filter(|format| format.block().is_some())
+    else {
+        return Err("it is in a format this GPU cannot sample and this build cannot decode");
+    };
+    let (decoded, channels) = match format {
+        ImportedFormat::Bc4 => (TextureFormat::R8Unorm, 1),
+        ImportedFormat::Bc5 => (TextureFormat::Rg8Unorm, 2),
+        _ if held.is_srgb() => (TextureFormat::Rgba8UnormSrgb, 4),
+        _ => (TextureFormat::Rgba8Unorm, 4),
+    };
+
+    let size = image.texture_descriptor.size;
+    let volume = image.texture_descriptor.dimension == TextureDimension::D3;
+    let Some(data) = image.data.as_ref() else {
+        return Err("it has no texels to decode");
+    };
+
+    // Each level whole, its layers one after another, as a KTX2 file is read (bevy_image 0.20.1,
+    // `src/ktx2.rs:264`, mip-major); a 3D texture's slices halving with its levels as its sides do.
+    let mut read = 0;
+    let mut texels = Vec::new();
+    for level in 0..image.texture_descriptor.mip_level_count {
+        let (width, height) = ((size.width >> level).max(1), (size.height >> level).max(1));
+        let layers = if volume {
+            (size.depth_or_array_layers >> level).max(1)
+        } else {
+            size.depth_or_array_layers
+        };
+        let bytes = format.level_bytes(width, height);
+        for _ in 0..layers {
+            let Some(blocks) = data.get(read..read + bytes) else {
+                return Err("it holds fewer blocks than its size says");
+            };
+            read += bytes;
+            for texel in format.decode_rows(blocks, width, 0..height) {
+                texels.extend_from_slice(&texel[..channels]);
+            }
+        }
+    }
+
+    if !SAID.swap(true, Ordering::Relaxed) {
+        let family = if format.astc() { "ASTC" } else { "BC" };
+        bevy_log::warn!(
+            "This GPU cannot sample {family} blocks, so each texture imported as them is decoded \
+             as it loads: drawn as it would have been, in up to eight times the memory."
+        );
+    }
+    image.texture_descriptor.format = decoded;
+    if let Some(view) = image.texture_view_descriptor.as_mut()
+        && view.format.is_some()
+    {
+        view.format = Some(decoded);
+    }
+    image.data = Some(texels);
+    Ok(())
 }
 
 /// [`read`], of an import's bytes already in hand — an image a pack holds — `artifact` naming it in
@@ -1055,8 +1128,8 @@ fn first_level(image: &Image) -> Option<(ImportedFormat, u32, u32, &[u8])> {
 ///
 /// # Errors
 ///
-/// [`AbyssError::InvalidImage`] for bytes that are not an import this build wrote, are in a format
-/// `formats` does not hold, or are a cubemap's or a 3D texture's.
+/// [`AbyssError::InvalidImage`] for bytes that are not an import this build wrote, or are a
+/// cubemap's or a 3D texture's.
 pub fn read_bytes(
     artifact: &Path,
     bytes: &[u8],
@@ -1179,7 +1252,8 @@ pub fn is_cube(image: &Image) -> bool {
         .is_some_and(|view| view.dimension == Some(TextureViewDimension::Cube))
 }
 
-/// An import's bytes as an image, flat or a cube, as [`read_bytes`] reads them.
+/// An import's bytes as an image, flat or a cube, as [`read_bytes`] reads them: its blocks
+/// decoded where `formats`, the GPU's, does not hold them ([`decode_blocks`]).
 fn read_any(
     artifact: &Path,
     bytes: &[u8],
@@ -1190,12 +1264,16 @@ fn read_any(
     let mut image = Image::from_buffer(
         bytes,
         ImageType::Extension("ktx2"),
-        formats,
+        CompressedImageFormats::all(),
         srgb,
         ImageSampler::Descriptor(sampler),
         RenderAssetUsages::default(),
     )
     .map_err(|error| unreadable(artifact, &error.to_string()))?;
+
+    if !formats.supports(image.texture_descriptor.format) {
+        decode_blocks(&mut image).map_err(|why| unreadable(artifact, why))?;
+    }
 
     // A KTX2 file one texel tall is read as a 1D texture (bevy_image 0.19.1, src/ktx2.rs:280-286),
     // which nothing that draws an image binds: a sprite drawn with one stopped the renderer.
