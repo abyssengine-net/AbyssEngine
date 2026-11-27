@@ -215,6 +215,8 @@ public sealed class ThirdPartyNoticesTests : IDisposable
     [InlineData("BSL-1.0", "Boost Software License - Version 1.0")]
     [InlineData("MIT-0", "MIT No Attribution")]
     [InlineData("CC0-1.0", "Creative Commons Legal Code")]
+    [InlineData("BSD-3-Clause", "Copyright (c) the authors of lone.")]
+    [InlineData("MPL-2.0", "Mozilla Public License Version 2.0")]
     public void TheStandardTextsAreCarried(string license, string start)
     {
         Write("registry/lone-1.0.0/Cargo.toml");
@@ -418,5 +420,105 @@ public sealed class ThirdPartyNoticesTests : IDisposable
         Assert.Equal(("CC-BY-4.0", "https://example.net/rocks"), (found[1].License, found[1].Url));
         Assert.Equal(["CC-BY 4.0, the rocks' authors"], found[1].Texts);
         Assert.Contains("huge/LICENSE.txt", Assert.Single(unread), StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// The editor lists no crate of the engine's own, from no registry: it is them. A game lists them as
+    /// it lists anybody's.
+    /// </summary>
+    [Fact]
+    public void TheEditorListsNoCrateOfTheEnginesOwn()
+    {
+        Assert.Equal(["glam", "libm", "odd", "terms", "tinyvec"], ThirdPartyNotices.FromCargo(Metadata(), engine: false).Select(notice => notice.Name));
+    }
+
+    /// <summary>
+    /// A crate that ships no license of its own but vendors what does, a folder below it, ships that
+    /// license, and its own license's standard text for its own code — BSD-3-Clause's under its authors.
+    /// </summary>
+    [Fact]
+    public void ACrateThatVendorsShipsWhatItVendorsAndItsOwnLicense()
+    {
+        string manifest = Write("registry/ogg-sys-0.1.0/Cargo.toml");
+        Write("registry/ogg-sys-0.1.0/ogg_vendor/COPYING", "Copyright (c) 2002, Xiph.org Foundation");
+        Write("registry/ogg-sys-0.1.0/ogg_vendor/README.md", "not a license");
+        string json = JsonSerializer.Serialize(new
+        {
+            packages = new[] { Package("player", "0.1.0", Write("player/Cargo.toml"), null, local: true), Package("ogg-sys", "0.1.0", manifest, "BSD-3-Clause", authors: ["Alejandro González"]) },
+            resolve = new { root = "player", nodes = new[] { Node("player", ("ogg_sys", "ogg-sys", [null])), Node("ogg-sys") } },
+        });
+
+        IReadOnlyList<string> texts = Assert.Single(ThirdPartyNotices.FromCargo(json)).Texts;
+        Assert.Equal(2, texts.Count);
+        Assert.Equal("Copyright (c) 2002, Xiph.org Foundation", texts[0]);
+        Assert.StartsWith("Copyright (c) Alejandro González.", texts[1], StringComparison.Ordinal);
+        Assert.Contains("Redistributions in binary form must reproduce the above copyright notice", texts[1], StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// What a shipped editor carries: the .NET runtime it runs on, first; the crates linked into the
+    /// engine's library but the engine's own, and the ASTC encoder it vendors; its NuGet packages, with
+    /// the texts of ImGui.NET and NativeFileDialogNET, which ship none, and of the libraries in them —
+    /// Dear ImGui and cimgui at ImGui.NET's version, nativefiledialog-extended; OpenSSL; its fonts, each
+    /// Noto family by its name; and Unicode's data. Every piece with a text of its license.
+    /// </summary>
+    [Fact]
+    public void TheEditorCarriesItsRuntimeItsCratesItsPackagesAndItsFonts()
+    {
+        string packages = Path.Combine(_root, "nuget");
+        Write($"nuget/microsoft.netcore.app.runtime.{ThirdPartyNotices.Runtime}/10.0.11/LICENSE.TXT", "the runtime's MIT license");
+        Write($"nuget/microsoft.netcore.app.runtime.{ThirdPartyNotices.Runtime}/10.0.11/THIRD-PARTY-NOTICES.TXT", "what the runtime carries");
+        Write("nuget/imgui.net/1.91.6.1/imgui.net.nuspec", "<package><metadata><id>ImGui.NET</id><authors>Eric Mellino</authors></metadata></package>");
+        Write("nuget/nativefiledialognet/2.0.2/nativefiledialognet.nuspec", "<package><metadata><id>NativeFileDialogNET</id><licenseUrl>https://example.net/LICENSE</licenseUrl></metadata></package>");
+        Write("nuget/system.commandline/2.0.15/LICENSE.TXT", "System.CommandLine's license");
+        string editor = Path.Combine(_root, "editor");
+        Write("editor/assets/fonts/Noto/NotoSansThai/OFL.txt", "Noto Sans Thai's Open Font License");
+        Write("editor/assets/fonts/Phosphor/LICENSE", "Phosphor's MIT license");
+
+        IReadOnlyList<ThirdPartyNotice> notices = ThirdPartyNotices.ForEditor(
+            Metadata(),
+            [
+                new NuGetPackage("ImGui.NET", "1.91.6.1", Path.Combine(packages, "imgui.net", "1.91.6.1"), []),
+                new NuGetPackage("NativeFileDialogNET", "2.0.2", Path.Combine(packages, "nativefiledialognet", "2.0.2"), []),
+                new NuGetPackage("System.CommandLine", "2.0.15", Path.Combine(packages, "system.commandline", "2.0.15"), []),
+            ],
+            editor,
+            ThirdPartyNotices.DotNetRuntime(packages, ThirdPartyNotices.Runtime, "10.0.11"));
+
+        Assert.Equal(
+            [".NET runtime", "glam", "libm", "odd", "terms", "tinyvec", "Arm ASTC Encoder", "ImGui.NET", "Dear ImGui, in ImGui.NET", "cimgui, in ImGui.NET",
+                "NativeFileDialogNET", "nativefiledialog-extended, in NativeFileDialogNET", "System.CommandLine", "OpenSSL", "Roboto", "Noto Sans Thai", "Phosphor Icons",
+                "Unicode CLDR, plural rules and formats", "Unicode Character Database"],
+            notices.Select(notice => notice.Name));
+        ThirdPartyNotice Named(string name) => notices.Single(notice => notice.Name == name);
+        Assert.Equal(["the runtime's MIT license", "what the runtime carries"], Named(".NET runtime").Texts);
+        Assert.Equal(("1.91.6", "MIT"), (Named("Dear ImGui, in ImGui.NET").Version, Named("Dear ImGui, in ImGui.NET").License));
+        Assert.Contains("Eric Mellino", Assert.Single(Named("ImGui.NET").Texts), StringComparison.Ordinal);
+        Assert.Contains("Omar Cornut", Assert.Single(Named("Dear ImGui, in ImGui.NET").Texts), StringComparison.Ordinal);
+        Assert.Contains("Stephan Dilly", Assert.Single(Named("cimgui, in ImGui.NET").Texts), StringComparison.Ordinal);
+        Assert.Equal("Zlib", Named("NativeFileDialogNET").License);
+        Assert.All([Named("NativeFileDialogNET"), Named("nativefiledialog-extended, in NativeFileDialogNET")], notice => Assert.StartsWith("This software is provided 'as-is'", Assert.Single(notice.Texts), StringComparison.Ordinal));
+        Assert.Contains("Apache License", Assert.Single(Named("Arm ASTC Encoder").Texts), StringComparison.Ordinal);
+        Assert.Equal(["Noto Sans Thai's Open Font License"], Named("Noto Sans Thai").Texts);
+        Assert.Equal(["Phosphor's MIT license"], Named("Phosphor Icons").Texts);
+        Assert.Equal(Named("Unicode CLDR, plural rules and formats").Texts, Named("Unicode Character Database").Texts);
+        // But the made-up crate of a license the editor carries no text of.
+        Assert.DoesNotContain(notices.Where(notice => notice.Name != "odd"), notice => notice.Texts.Any(text => text.StartsWith("Its package ships no license text", StringComparison.Ordinal)));
+
+        Assert.Null(ThirdPartyNotices.DotNetRuntime(packages, ThirdPartyNotices.Runtime, "9.0.0"));
+    }
+
+    /// <summary>The editor's file says it is the editor's, and is written as a game's is.</summary>
+    [Fact]
+    public void TheEditorsFileSaysItIsTheEditors()
+    {
+        string file = ThirdPartyNotices.ComposeEditor([new ThirdPartyNotice("glam", "0.30.0", "MIT", null, ["glam's MIT license"])]);
+
+        Assert.StartsWith(
+            Native("Third-party notices\r\n\r\nThe AbyssEngine editor carries the software below, each used under the license named beside\r\n"
+            + "it. The text of each license follows the list, once for all that ship it word for word.\r\n\r\n  glam 0.30.0 — MIT\r\n"),
+            file,
+            StringComparison.Ordinal);
+        Assert.EndsWith(Native("glam 0.30.0\r\n================================================================================\r\n\r\nglam's MIT license\r\n"), file, StringComparison.Ordinal);
     }
 }

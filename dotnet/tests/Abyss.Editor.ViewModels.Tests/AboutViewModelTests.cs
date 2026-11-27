@@ -99,4 +99,20 @@ public sealed class AboutViewModelTests
         about.Visit(AboutViewModel.Components[0].Page);
         Assert.Equal([AboutViewModel.Website, new Uri("https://bevyengine.org")], asked);
     }
+
+    /// <summary>The editor's own notices are opened where it has them, and nothing is where it has none.</summary>
+    [Fact]
+    public void TheEditorsNoticesAreOpenedWhereItHasThem()
+    {
+        List<string> opened = [];
+        var shipped = new AboutViewModel { Notices = "/editor/THIRD-PARTY-NOTICES.txt" };
+        shipped.OpenFile += opened.Add;
+        shipped.OpenNotices();
+        Assert.Equal(["/editor/THIRD-PARTY-NOTICES.txt"], opened);
+
+        var built = new AboutViewModel { Notices = null };
+        built.OpenFile += opened.Add;
+        built.OpenNotices();
+        Assert.Single(opened);
+    }
 }

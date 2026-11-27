@@ -3,7 +3,8 @@
 AbyssEngine is dual-licensed under [MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE), at your option.
 
 A game built with the engine carries `THIRD-PARTY-NOTICES.txt` beside its executable: the full license
-texts of everything it ships, gathered as it is built.
+texts of everything it ships, gathered as it is built. The editor carries its own, written as the Build
+workflow builds it (`tools/editor-notices.cs`) and opened from **Help ▸ About**.
 
 ## Source in this repository that is not the project's own
 
@@ -57,6 +58,15 @@ Under the [Unicode License v3](https://www.unicode.org/license.txt), copyright U
   LLVM's libc++, libc++abi and compiler-rt, and dlmalloc (CC0 1.0). Their texts are in
   `dotnet/src/Abyss.Editor.ViewModels/Licenses/WasiSdk`.
 - Standard license texts for a dependency that ships none are in `dotnet/src/Abyss.Editor.ViewModels/Licenses`.
+
+## Shipped in the editor
+
+- **[ImGui.NET](https://github.com/ImGuiNET/ImGui.NET)** (MIT, Eric Mellino), with **[Dear ImGui](https://github.com/ocornut/imgui)**
+  (MIT, Omar Cornut) and **[cimgui](https://github.com/cimgui/cimgui)** (MIT, Stephan Dilly) in its native library;
+  and **[NativeFileDialogNET](https://github.com/byte-0x74/NativeFiledialogNET)** (zlib), with
+  **[nativefiledialog-extended](https://github.com/btzy/nativefiledialog-extended)** (zlib) in its. Their packages
+  ship no license texts, so the editor carries them, as published, in
+  `dotnet/src/Abyss.Editor.ViewModels/Licenses/Editor`.
 
 ## Rust dependencies
 

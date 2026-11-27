@@ -37,8 +37,9 @@ public sealed record AboutComponent(string Name, string License, Uri Page);
 /// </para>
 /// <para>
 /// <b>Not every crate and package</b>: the list is what a person would know the editor by, each
-/// link the project's page with its license in full, and the last line says so. A built game
-/// carries the notices of all of it in its <c>THIRD-PARTY-NOTICES.txt</c>.
+/// link the project's page with its license in full. Every one, with its license's text, is in the
+/// editor's own <c>THIRD-PARTY-NOTICES.txt</c>, which a shipped editor carries and the tab opens
+/// (<see cref="Notices"/>), as a built game carries its own.
 /// </para>
 /// </remarks>
 public sealed class AboutViewModel : ObservableObject
@@ -144,4 +145,27 @@ public sealed class AboutViewModel : ObservableObject
         ArgumentNullException.ThrowIfNull(page);
         Browse?.Invoke(page);
     }
+
+    /// <summary>
+    /// The editor's own notices beside it, of everything it carries that is other people's
+    /// (<see cref="ThirdPartyNotices.ComposeEditor"/>), which an editor shipped by the Hub has; null for
+    /// one built where it is run, which has none.
+    /// </summary>
+    public string? Notices { get; init; } = Beside(ThirdPartyNotices.FileName);
+
+    /// <summary>Raised with a file to open as the system opens one of its kind: the editor's notices.</summary>
+    public event Action<string>? OpenFile;
+
+    /// <summary>Opens the editor's notices, where it has them.</summary>
+    public void OpenNotices()
+    {
+        if (Notices is { } file)
+        {
+            OpenFile?.Invoke(file);
+        }
+    }
+
+    /// <summary>A file beside the editor, if it is there.</summary>
+    private static string? Beside(string name) =>
+        Path.Combine(AppContext.BaseDirectory, name) is { } path && File.Exists(path) ? path : null;
 }

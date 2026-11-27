@@ -74,8 +74,12 @@ public static class ThirdPartyNotices
     /// each with its license texts, in order of their names.
     /// </summary>
     /// <param name="json">What <c>cargo metadata</c> wrote.</param>
+    /// <param name="engine">
+    /// Whether the engine's own crates, from no registry, are listed: a game carries them as it carries
+    /// anybody's, and the editor is them.
+    /// </param>
     /// <exception cref="FormatException">It is not what <c>cargo metadata</c> writes.</exception>
-    public static IReadOnlyList<ThirdPartyNotice> FromCargo(string json)
+    public static IReadOnlyList<ThirdPartyNotice> FromCargo(string json, bool engine = true)
     {
         ArgumentNullException.ThrowIfNull(json);
 
@@ -129,18 +133,24 @@ public static class ThirdPartyNotices
                     continue;
                 }
 
+                bool local = package.GetProperty("source").ValueKind == JsonValueKind.Null;
+                if (local && !engine)
+                {
+                    continue;
+                }
+
                 string name = package.GetProperty("name").GetString()!;
                 string version = package.GetProperty("version").GetString()!;
                 string license = Text(package, "license") ?? (Text(package, "license_file") is null ? "unknown" : "its own license");
                 string manifest = package.GetProperty("manifest_path").GetString()!;
-                bool local = package.GetProperty("source").ValueKind == JsonValueKind.Null;
                 string? url = Text(package, "repository") ?? Text(package, "homepage");
 
                 List<string> texts = Licenses(Path.GetDirectoryName(manifest)!, Text(package, "license_file"), local ? Above : 0);
                 if (texts.Count == 0)
                 {
+                    // The license of what it vendors, and its own license's standard text for its own code.
                     string authors = string.Join(", ", package.TryGetProperty("authors", out JsonElement named) ? named.EnumerateArray().Select(author => author.GetString()) : []);
-                    texts = Standard(license, authors.Length > 0 ? authors : $"the authors of {name}");
+                    texts = [.. Vendored(Path.GetDirectoryName(manifest)!), .. Standard(license, authors.Length > 0 ? authors : $"the authors of {name}")];
                 }
 
                 notices.Add(new ThirdPartyNotice(name, version, license, url, texts));
@@ -400,6 +410,110 @@ public static class ThirdPartyNotices
         ];
     }
 
+    /// <summary>
+    /// What an editor carries of other people's, for its own file (<see cref="ComposeEditor"/>): the .NET
+    /// runtime it runs on, where it carries one; every crate linked into the engine's library but the
+    /// engine's own, whose vendored ASTC encoder is listed apart; its NuGet packages, the texts of those
+    /// whose packages ship none carried here, and the libraries in two of them — Dear ImGui and cimgui
+    /// in ImGui.NET's, nativefiledialog-extended in NativeFileDialogNET's; its packages' native
+    /// libraries; OpenSSL, which its SDK carries for a game built for Android; its fonts; and Unicode's
+    /// data.
+    /// </summary>
+    /// <param name="cargo">What <c>cargo metadata</c> says of the engine's library, <c>abyss-ffi</c>, with its default features, as the editor builds it.</param>
+    /// <param name="nuget">The editor's NuGet packages, as its restore keeps them (<see cref="NuGetAssets.Read"/>).</param>
+    /// <param name="editor">The editor's folder: its packages and its fonts.</param>
+    /// <param name="runtime">The .NET runtime it carries (<see cref="DotNetRuntime"/>), or null for an editor an installed .NET runs.</param>
+    /// <exception cref="FormatException"><paramref name="cargo"/> is not what <c>cargo metadata</c> writes.</exception>
+    public static IReadOnlyList<ThirdPartyNotice> ForEditor(string cargo, IReadOnlyList<NuGetPackage> nuget, string editor, ThirdPartyNotice? runtime)
+    {
+        ArgumentNullException.ThrowIfNull(cargo);
+        ArgumentNullException.ThrowIfNull(nuget);
+        ArgumentException.ThrowIfNullOrEmpty(editor);
+
+        List<ThirdPartyNotice> notices = runtime is null ? [] : [runtime];
+        notices.AddRange(FromCargo(cargo, engine: false));
+        notices.Add(AstcEncoder);
+
+        foreach (ThirdPartyNotice package in FromNuGet(nuget))
+        {
+            // Dear ImGui and cimgui are the library ImGui.NET's package carries for each platform, at
+            // the version its own is numbered by.
+            if (package.Name == "ImGui.NET")
+            {
+                string imgui = string.Join('.', package.Version.Split('.').Take(3));
+                notices.Add(package with { License = "MIT", Texts = [EditorText("ImGui.NET-LICENSE.txt")] });
+                notices.Add(new("Dear ImGui, in ImGui.NET", imgui, "MIT", "https://github.com/ocornut/imgui", [EditorText("DearImGui-LICENSE.txt")]));
+                notices.Add(new("cimgui, in ImGui.NET", imgui, "MIT", "https://github.com/cimgui/cimgui", [EditorText("cimgui-LICENSE.txt")]));
+            }
+            else if (package.Name == "NativeFileDialogNET")
+            {
+                notices.Add(package with { License = "Zlib", Texts = [EditorText("NativeFileDialogNET-LICENSE.txt")] });
+                notices.Add(new("nativefiledialog-extended, in NativeFileDialogNET", string.Empty, "Zlib", "https://github.com/btzy/nativefiledialog-extended", [EditorText("nativefiledialog-extended-LICENSE.txt")]));
+            }
+            else
+            {
+                notices.Add(package);
+            }
+        }
+
+        notices.AddRange(FromPackages(GamePackages.In(editor), Runtime));
+        notices.Add(OpenSsl);
+
+        string fonts = Path.Combine(editor, "assets", "fonts");
+        notices.Add(Roboto);
+        string noto = Path.Combine(fonts, "Noto");
+        foreach (string family in Directory.Exists(noto) ? Directory.EnumerateDirectories(noto).Order(StringComparer.Ordinal) : Enumerable.Empty<string>())
+        {
+            if (ReadFile(Path.Combine(family, "OFL.txt")) is { } license)
+            {
+                string name = System.Text.RegularExpressions.Regex.Replace(Path.GetFileName(family), "(?<=[a-z])(?=[A-Z])", " ");
+                notices.Add(new(name, string.Empty, "OFL-1.1", "https://notofonts.github.io", [license]));
+            }
+        }
+
+        if (ReadFile(Path.Combine(fonts, "Phosphor", "LICENSE")) is { } phosphor)
+        {
+            notices.Add(new("Phosphor Icons", "2.1.2", "MIT", "https://github.com/phosphor-icons/web", [phosphor]));
+        }
+
+        notices.Add(Cldr);
+        notices.Add(new("Unicode Character Database", "17.0.0", "Unicode-3.0", "https://www.unicode.org/ucd", Cldr.Texts));
+        return notices;
+    }
+
+    /// <summary>
+    /// The .NET runtime a self-contained editor carries: its license and the notices of what it carries,
+    /// as its runtime pack ships them; null where the pack is not there.
+    /// </summary>
+    /// <param name="packages">The NuGet packages folder.</param>
+    /// <param name="runtime">The runtime it was built for: <c>win-x64</c>.</param>
+    /// <param name="version">Its version, as the editor's <c>deps.json</c> names its runtime pack.</param>
+    public static ThirdPartyNotice? DotNetRuntime(string packages, string runtime, string version)
+    {
+        ArgumentNullException.ThrowIfNull(packages);
+        ArgumentException.ThrowIfNullOrEmpty(runtime);
+        ArgumentException.ThrowIfNullOrEmpty(version);
+
+        string folder = Path.Combine(packages, $"microsoft.netcore.app.runtime.{runtime}", version);
+        List<string> texts = [.. ((string[])["LICENSE.TXT", "THIRD-PARTY-NOTICES.TXT"]).Select(name => ReadFile(Path.Combine(folder, name))).OfType<string>()];
+        return texts.Count == 0 ? null : new ThirdPartyNotice(".NET runtime", version, "MIT", "https://github.com/dotnet/runtime", texts);
+    }
+
+    /// <summary>
+    /// Arm's ASTC encoder, which the engine vendors and the editor compresses textures with
+    /// (<c>rust/crates/abyss-astcenc/astcenc</c>): the Apache License 2.0, as it ships it.
+    /// </summary>
+    public static ThirdPartyNotice AstcEncoder { get; } = new(
+        "Arm ASTC Encoder",
+        "5.7.1",
+        "Apache-2.0",
+        "https://github.com/ARM-software/astc-encoder",
+        [EditorText("astcenc-LICENSE.txt")]);
+
+    /// <summary>One of the texts the editor carries for its own file, of what ships none of its own.</summary>
+    private static string EditorText(string file) =>
+        Resource($"Abyss.Editor.ViewModels.Licenses.Editor.{file}") ?? throw new InvalidOperationException($"{file}, of what the editor carries, is not in the editor.");
+
     /// <summary>One of the WASI SDK's texts the editor carries.</summary>
     private static string WasiSdk(string file) =>
         Resource($"Abyss.Editor.ViewModels.Licenses.WasiSdk.{file}") ?? throw new InvalidOperationException($"{file}, of what the WASI SDK links into a game for the web, is not in the editor.");
@@ -418,11 +532,37 @@ public static class ThirdPartyNotices
         ArgumentNullException.ThrowIfNull(notices);
         assets ??= [];
 
+        return Written(
+            $"{game} is built with AbyssEngine, and carries the software below, each used under the\n" +
+            $"license named beside it. The text of each license follows the {(assets.Count > 0 ? "lists" : "list")}, once for all that ship\n" +
+            "it word for word.\n\n",
+            notices,
+            assets);
+    }
+
+    /// <summary>
+    /// The editor's own file, which the release workflow writes beside it (<c>tools/editor-notices.cs</c>)
+    /// and Help ▸ About opens: as a game's is (<see cref="Compose"/>), of what the editor carries
+    /// (<see cref="ForEditor"/>).
+    /// </summary>
+    /// <param name="notices">What it carries.</param>
+    public static string ComposeEditor(IReadOnlyList<ThirdPartyNotice> notices)
+    {
+        ArgumentNullException.ThrowIfNull(notices);
+
+        return Written(
+            "The AbyssEngine editor carries the software below, each used under the license named beside\n" +
+            "it. The text of each license follows the list, once for all that ship it word for word.\n\n",
+            notices,
+            []);
+    }
+
+    /// <summary>The file, under <paramref name="opening"/>: see <see cref="Compose"/>.</summary>
+    private static string Written(string opening, IReadOnlyList<ThirdPartyNotice> notices, IReadOnlyList<ThirdPartyNotice> assets)
+    {
         var file = new StringBuilder();
         file.Append("Third-party notices\n\n");
-        file.Append($"{game} is built with AbyssEngine, and carries the software below, each used under the\n");
-        file.Append($"license named beside it. The text of each license follows the {(assets.Count > 0 ? "lists" : "list")}, once for all that ship\n");
-        file.Append("it word for word.\n\n");
+        file.Append(opening);
 
         foreach (ThirdPartyNotice notice in notices)
         {
@@ -525,7 +665,28 @@ public static class ThirdPartyNotices
         return new[] { "LICENSE", "LICENCE", "COPYING", "NOTICE", "UNLICENSE", "COPYRIGHT", "THIRD-PARTY", "THIRDPARTY" }.Any(start => name.StartsWith(start, StringComparison.OrdinalIgnoreCase));
     }
 
-    /// <summary>The standard texts of the licenses an expression names that the editor carries; MIT's under <paramref name="authors"/>.</summary>
+    /// <summary>
+    /// The license files of what a package carries of other people's, one folder below it — a crate
+    /// of bindings that builds a C library it vendors, Xiph's <c>ogg_vendor/COPYING</c> — for one
+    /// that ships none of its own.
+    /// </summary>
+    private static List<string> Vendored(string folder)
+    {
+        if (!Directory.Exists(folder))
+        {
+            return [];
+        }
+
+        return [.. Directory.EnumerateDirectories(folder).Order(StringComparer.OrdinalIgnoreCase)
+            .SelectMany(below => Directory.EnumerateFiles(below).Where(IsLicense).Order(StringComparer.OrdinalIgnoreCase))
+            .Select(ReadFile)
+            .OfType<string>()];
+    }
+
+    /// <summary>
+    /// The standard texts of the licenses an expression names that the editor carries; MIT's and
+    /// BSD-3-Clause's with <paramref name="authors"/> as the copyright holders.
+    /// </summary>
     private static List<string> Standard(string license, string authors)
     {
         List<string> texts = [];
@@ -533,7 +694,7 @@ public static class ThirdPartyNotices
         {
             if (Carried(id) is { } text)
             {
-                texts.Add(id == "MIT" ? text.Replace("{0}", authors, StringComparison.Ordinal) : text);
+                texts.Add(text.Replace("{0}", authors, StringComparison.Ordinal));
             }
         }
 

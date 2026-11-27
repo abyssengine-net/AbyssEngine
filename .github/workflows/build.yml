@@ -212,6 +212,11 @@ jobs:
       - name: Build
         run: dotnet build dotnet/src/Abyss.Editor.App -c Release -nologo -p:AbyssSelfContained=true
 
+      # The notices of everything the editor carries that is other people's, beside it, which Help ▸ About
+      # opens: from what this build fetched, Cargo's registry and NuGet's folder.
+      - name: Third-party notices
+        run: dotnet run -c Release tools/editor-notices.cs -- ${{ env.EDITOR_OUTPUT }}
+
       - name: Editor (Windows)
         if: runner.os == 'Windows'
         uses: actions/upload-artifact@v7

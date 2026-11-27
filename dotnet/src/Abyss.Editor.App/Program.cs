@@ -888,6 +888,7 @@ internal static partial class Program
         // Help ▸ About: what the engine says of itself, and its links in the browser.
         editor.About.AskEngine = world.About;
         editor.About.Browse += address => OpenInBrowser(notice, address);
+        editor.About.OpenFile += path => Program.Opened(notice, path, Path.GetFileName(path));
 
         // The last session that never ended, offered as a report; and Help ▸ Report a Bug and Show Log Folder.
         editor.CrashReport.AskEngine = world.About;

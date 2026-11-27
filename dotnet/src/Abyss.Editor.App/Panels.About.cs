@@ -264,7 +264,14 @@ internal sealed partial class Panels
 
         ImGui.EndTable();
         ImGui.Spacing();
-        Wrapped("And the crates and packages under them, whose notices a built game carries in its THIRD-PARTY-NOTICES.txt.");
+        if (about.Notices is null)
+        {
+            Wrapped("And the crates and packages under them, whose notices a built game carries in its THIRD-PARTY-NOTICES.txt.");
+            return;
+        }
+
+        Wrapped("And the crates and packages under them, each with its license, in");
+        Link(ThirdPartyNotices.FileName, "notices", about.OpenNotices);
     }
 
     /// <summary>The License tab: the engine's own, and what it means for a game made with it.</summary>
@@ -279,6 +286,12 @@ internal sealed partial class Panels
 
     /// <summary>A link: text in the links' color, the hand over it, its page opened by a click.</summary>
     private void Link(AboutViewModel about, string text, Uri page, string key)
+    {
+        Link(text, key, () => about.Visit(page));
+    }
+
+    /// <summary>A link: text in the links' color, the hand over it, <paramref name="clicked"/> done by a click.</summary>
+    private void Link(string text, string key, Action clicked)
     {
         ImGui.PushStyleColor(ImGuiCol.Text, LinkColor);
         ImGui.TextUnformatted(text);
@@ -295,7 +308,7 @@ internal sealed partial class Panels
 
         if (ImGui.IsItemClicked(ImGuiMouseButton.Left))
         {
-            about.Visit(page);
+            clicked();
         }
     }
 
