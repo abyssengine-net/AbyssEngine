@@ -1391,6 +1391,12 @@ internal static partial class Program
         // about first, over the editor, since it is this one that writes its files from now on.
         editor.Stamp(ask: true, Quit);
 
+        // And VS Code told that the engine's files are JSON, and which extensions the game wants.
+        if (editor.Project.Home.Length > 0)
+        {
+            CodeEditorSettings.Write(editor.Project.Home);
+        }
+
         int exit = UntilStopped(() => world.RunFrameLoop(delta =>
         {
             // The window does not exist until the loop has run once, so the icon goes on at the

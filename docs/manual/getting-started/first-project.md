@@ -33,9 +33,10 @@ For a game called SpaceRace:
 | `web/` | Files for the web build's page, if any. |
 | `settings/` | Project settings, as JSON files. |
 | `packages/` | Installed packages, one folder each. |
+| `.vscode/` | VS Code settings the editor adds to as it opens the project: the engine's own files open as JSON, and VS Code suggests the C# extension, and rust-analyzer for a game with Rust. Your own settings stay. |
 | `cache/`, `builds/`, `bin/`, `obj/` | Imported assets, build output and .NET build output. |
 
-Commit `assets/` with its `.abyss` files, `scripts/`, `shaders/`, `settings/` and your own packages. The project's `.gitignore` files leave out the rest. See [Assets, identities and addresses](../concepts/assets.md).
+Commit `assets/` with its `.abyss` files, `scripts/`, `shaders/`, `settings/`, `.vscode/settings.json`, `.vscode/extensions.json` and your own packages. The project's `.gitignore` files leave out the rest. See [Assets, identities and addresses](../concepts/assets.md).
 
 ## Open a project
 

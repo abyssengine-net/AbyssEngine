@@ -14,6 +14,8 @@ artifacts/
 *.userprefs
 .vs/
 .vscode/
+# But a template's VS Code settings, which a game made from it starts with.
+!templates/*/.vscode/
 *.nupkg
 *.snupkg
 

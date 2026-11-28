@@ -586,9 +586,13 @@ public sealed partial class VersionControlViewModel : ObservableObject
         /Cargo.toml
         /Cargo.lock
 
-        # Editors' own files
+        # Editors' own files, but VS Code's settings and the extensions it suggests, which the editor
+        # writes for everyone working on the game.
         .vs/
         .idea/
+        .vscode/*
+        !.vscode/settings.json
+        !.vscode/extensions.json
         *.user
 
         """.ReplaceLineEndings("\n");

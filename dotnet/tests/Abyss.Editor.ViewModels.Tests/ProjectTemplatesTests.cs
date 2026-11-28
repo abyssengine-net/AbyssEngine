@@ -37,8 +37,9 @@ public sealed class ProjectTemplatesTests
     /// <summary>
     /// A template has what the editor writes as it first opens a game made from it, so the game's
     /// first commit has nothing changed after: its packages/.gitignore as the editor writes it once
-    /// the packages it lists are restored, checked out as written; and its .gitignore the engine's
-    /// for a game, which leaves out the solution each build writes.
+    /// the packages it lists are restored, checked out as written; its .gitignore the engine's for a
+    /// game, which leaves out the solution each build writes; and VS Code's settings and suggested
+    /// extensions as the editor writes them.
     /// </summary>
     [Theory]
     [InlineData("3d")]
@@ -50,6 +51,29 @@ public sealed class ProjectTemplatesTests
         Assert.Equal(PackageIgnore.TextOf(engines), File.ReadAllText(PackageIgnore.FileIn(template)));
         Assert.Equal(VersionControlViewModel.GameIgnore, File.ReadAllText(Path.Combine(template, ".gitignore")).ReplaceLineEndings("\n"));
         Assert.Contains("/*.slnx", VersionControlViewModel.GameIgnore, StringComparison.Ordinal);
+
+        // VS Code's settings as the editor writes them, so a game's first commit has them and opening it changes nothing.
+        string written = Path.Combine(Path.GetTempPath(), $"abyss-template-vscode-{Guid.NewGuid():N}");
+        try
+        {
+            Directory.CreateDirectory(written);
+            if (Directory.Exists(Path.Combine(template, "rust")))
+            {
+                Directory.CreateDirectory(Path.Combine(written, "rust"));
+            }
+
+            CodeEditorSettings.Write(written);
+            foreach (string file in (string[])["settings.json", "extensions.json"])
+            {
+                Assert.Equal(
+                    File.ReadAllText(Path.Combine(written, CodeEditorSettings.Folder, file)),
+                    File.ReadAllText(Path.Combine(template, CodeEditorSettings.Folder, file)).ReplaceLineEndings("\n"));
+            }
+        }
+        finally
+        {
+            Directory.Delete(written, recursive: true);
+        }
     }
 
     [Theory]
