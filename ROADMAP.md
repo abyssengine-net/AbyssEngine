@@ -8,7 +8,6 @@ the plans. What the engine does today is in [the manual](https://abyssengine.net
 ### The editor
 
 - **Polish and bug fixes**: smoothing the editor's rough edges and fixing the bugs you report.
-- **Video recording on Linux**: the Game view records videos on Windows and macOS today.
 
 ### Packages
 
