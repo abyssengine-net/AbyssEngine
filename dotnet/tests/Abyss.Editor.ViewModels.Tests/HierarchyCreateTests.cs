@@ -119,6 +119,63 @@ public sealed class HierarchyCreateTests
     }
 
     /// <summary>
+    /// What a menu makes at the top is put where the editor says the Scene panel looks; under a
+    /// parent it is where its parent is, and dropped, where it was dropped.
+    /// </summary>
+    [Fact]
+    public void WhatAMenuMakesAtTheTopIsPutWhereTheSceneLooks()
+    {
+        HierarchyViewModel hierarchy = Scene();
+        hierarchy.MadeAt = () => new Vector3(1f, 2f, 3f);
+        var changes = new List<Change>();
+        hierarchy.Changed += changes.Add;
+
+        hierarchy.Create(NewEntity.Cube, null);
+        hierarchy.Create(NewEntity.Cube, Row(hierarchy, 2));
+        hierarchy.Create(NewEntity.Drawing("Sprites/hero.png"), null);
+
+        Assert.Equal(new Vector3?[] { new Vector3(1f, 2f, 3f), null, null }, changes.Cast<CreateChange>().Select(change => change.At));
+    }
+
+    /// <summary>
+    /// Against a world: what a menu makes at the top is made in the middle of the Scene panel's view,
+    /// to a step the zoom does not show, and made there again by a redo wherever the view has gone
+    /// since; in the 2D view on the XY plane; under a parent, where its parent is.
+    /// </summary>
+    [Fact]
+    public void WhatAMenuMakesAtTheTopIsMadeInTheMiddleOfTheSceneView()
+    {
+        using World world = World.Create(new WorldSetup { Assets = new AssetSetup() });
+        (EditorViewModel editor, _) = Editor(world);
+        FlyCamera camera = editor.Scene.Camera;
+        camera.LookAt(new Vector3(4.2f, 0.5f, -3f), FlyCamera.FromFrontRight, 10f, instant: true);
+
+        Assert.True(editor.Hierarchy.Create(NewEntity.Cube, null));
+        ulong cube = Picked(editor);
+        Assert.Equal(new Vector3(4.2f, 0.5f, -3f), Moved(world, cube));
+
+        Assert.True(editor.Hierarchy.Create(NewEntity.Sphere, Row(editor.Hierarchy, cube)));
+        ulong sphere = Picked(editor);
+        Assert.Equal((cube, Vector3.Zero), (world.ParentOf(sphere)!.Value, Moved(world, sphere)));
+
+        editor.History.Undo.Execute(null);
+        editor.History.Undo.Execute(null);
+        camera.LookAt(new Vector3(-8f, 1f, 2f), FlyCamera.FromFrontRight, 10f, instant: true);
+        editor.History.Redo.Execute(null);
+        Assert.Equal(new Vector3(4.2f, 0.5f, -3f), Moved(world, Picked(editor)));
+
+        // A view a thousand units across: to the whole unit.
+        camera.LookAt(new Vector3(123.4f, 5.6f, -7.8f), FlyCamera.FromFrontRight, 1000f, instant: true);
+        Assert.True(editor.Hierarchy.Create(NewEntity.PointLight, null));
+        Assert.Equal(new Vector3(123f, 6f, -8f), Moved(world, Picked(editor)));
+
+        camera.LookAt(new Vector3(-8f, 1f, 2f), FlyCamera.FromFrontRight, 10f, instant: true);
+        camera.SetTwoD(true, instant: true);
+        Assert.True(editor.Hierarchy.Create(NewEntity.Sprites[1], null));
+        Assert.Equal(new Vector3(-8f, 1f, 0f), Moved(world, Picked(editor)));
+    }
+
+    /// <summary>
     /// What is made is what a file would say of it: a transform, turned at the top and not under a
     /// parent, a light casting shadows for the directional one, and the engine's Audio Source as it
     /// starts, which the Audio menu lists alone.
@@ -418,6 +475,12 @@ public sealed class HierarchyCreateTests
             transform.Rotation.GetElement(1),
             transform.Rotation.GetElement(2),
             transform.Rotation.GetElement(3));
+    }
+
+    private static Vector3 Moved(World world, ulong entity)
+    {
+        Transform transform = world.ReadTransform(entity)!.Value;
+        return new Vector3(transform.TranslationX, transform.TranslationY, transform.TranslationZ);
     }
 
     private static Quaternion Rotation(SceneEntity entity)

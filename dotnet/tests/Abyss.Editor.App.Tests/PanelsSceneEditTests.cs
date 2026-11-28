@@ -65,6 +65,8 @@ public sealed partial class PanelsTests
             Maker = (into, document) => SceneFile.Apply(into, document, scene).Entities[0],
         };
 
+        // Made where the Scene view looks: the origin.
+        editor.Scene.Camera.LookAt(Vector3.Zero, Quaternion.Identity, FlyCamera.DefaultSize, instant: true);
         ulong made = Made(editor);
         editor.Select(made);
         world.AddComponent(made, rod.Id);
@@ -243,6 +245,8 @@ public sealed partial class PanelsTests
             Maker = (into, document) => SceneFile.Apply(into, document, scene).Entities[0],
         };
 
+        // Made where the Scene view looks: the origin.
+        editor.Scene.Camera.LookAt(Vector3.Zero, Quaternion.Identity, FlyCamera.DefaultSize, instant: true);
         ulong made = Made(editor);
         ulong other = Made(editor);
         editor.Select(made);

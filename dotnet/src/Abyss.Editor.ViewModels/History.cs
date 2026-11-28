@@ -1,3 +1,4 @@
+using System.Numerics;
 using Abyss.Core;
 
 namespace Abyss.Editor.ViewModels;
@@ -464,7 +465,11 @@ public sealed class MovedFrom
 /// <param name="Called">What it was called, unique among the entities beside it.</param>
 /// <param name="To">Where: its parent, zero for none, and the sibling it goes before, zero for last.</param>
 /// <param name="Made">The entity it made, learned when it is done; see <see cref="MadeEntity"/>.</param>
-public sealed record CreateChange(NewEntity What, string Called, Placement To, MadeEntity Made) : Change
+/// <param name="At">
+/// Where it is made at the top, in place of <see cref="NewEntity.Position"/>: the middle of the Scene
+/// panel's view as it was made, so a redo makes it there again; null for its own place.
+/// </param>
+public sealed record CreateChange(NewEntity What, string Called, Placement To, MadeEntity Made, Vector3? At = null) : Change
 {
     /// <inheritdoc/>
     public override string Name => $"create {Called}";

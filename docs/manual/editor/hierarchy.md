@@ -40,6 +40,8 @@ Drag, cut, copy, paste, duplicate and delete act on the whole selection, and chi
 | **UI** | A UI Document or a UI Panel. See [UI documents](../ui/documents.md). |
 | **Camera** | A camera, a 2D camera or Camera Bounds 2D. See [Cameras](../graphics/cameras.md). |
 
+An entity made at the top of the scene goes to the middle of the **Scene** view, at the point the view orbits around. In the 2D view its Z is 0. A child goes where its parent is.
+
 Items your code and packages add come after these. See [Plugins](../concepts/csharp.md#plugins). The same items are in the **Entity** menu.
 
 ## Rename, copy and delete

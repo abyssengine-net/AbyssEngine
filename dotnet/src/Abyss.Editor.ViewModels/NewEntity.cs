@@ -405,7 +405,11 @@ public sealed class NewEntity
     /// <summary>The image its sprite draws, as the sprite keeps it among its choices, or null for none.</summary>
     public string? Image { get; }
 
-    /// <summary>Where it is made when it is made at the top: the origin, but for an image dropped somewhere.</summary>
+    /// <summary>
+    /// Where it is made when it is made at the top and nothing else says: the origin, but for what is
+    /// dropped somewhere. What a menu makes at the top is put where the Scene panel looks instead
+    /// (<see cref="HierarchyViewModel.MadeAt"/>).
+    /// </summary>
     public Vector3 Position { get; }
 
     /// <summary>The controller its Animator runs, for one that plays frames dropped together; null for no Animator.</summary>
@@ -437,11 +441,12 @@ public sealed class NewEntity
     /// <summary>What a scene file would say of it, called <paramref name="called"/>.</summary>
     /// <param name="called">What it is called.</param>
     /// <param name="atTop">Whether it has no parent, which is the only place it is turned.</param>
-    public SceneEntity Written(string called, bool atTop)
+    /// <param name="at">Where it is made at the top, in place of <see cref="Position"/>; null for there.</param>
+    public SceneEntity Written(string called, bool atTop, Vector3? at = null)
     {
         ArgumentException.ThrowIfNullOrEmpty(called);
 
-        List<SceneComponent> components = [new() { Name = "Transform", Fields = atTop ? [.. Turned(), .. Sized()] : Sized() }];
+        List<SceneComponent> components = [new() { Name = "Transform", Fields = atTop ? [.. Turned(at ?? Position), .. Sized()] : Sized() }];
 
         if (Component is string component)
         {
@@ -483,7 +488,8 @@ public sealed class NewEntity
     /// </summary>
     /// <param name="called">What it is called.</param>
     /// <param name="atTop">Whether it has no parent, which is the only place it is turned.</param>
-    public SceneDocument Document(string called, bool atTop)
+    /// <param name="at">Where it is made at the top, in place of <see cref="Position"/>; null for there.</param>
+    public SceneDocument Document(string called, bool atTop, Vector3? at = null)
     {
         // A control of a UI document is its elements, laid out as it works, with no transform.
         if (_template is { } template)
@@ -499,9 +505,10 @@ public sealed class NewEntity
             instance.Assets.Add(new SceneAsset { Name = "prefab", Kind = SceneAssetKind.Prefab, Path = prefab, Guid = guid });
             var root = new SceneEntity { Name = called, Prefab = "prefab" };
             List<SceneField> placed = [];
-            if (Position != Vector3.Zero)
+            Vector3 position = at ?? Position;
+            if (position != Vector3.Zero)
             {
-                placed.AddRange([new SceneField("translation.x", [Position.X]), new SceneField("translation.y", [Position.Y]), new SceneField("translation.z", [Position.Z])]);
+                placed.AddRange([new SceneField("translation.x", [position.X]), new SceneField("translation.y", [position.Y]), new SceneField("translation.z", [position.Z])]);
             }
 
             if (Rotation != Quaternion.Identity)
@@ -524,7 +531,7 @@ public sealed class NewEntity
         }
 
         var document = new SceneDocument();
-        document.Entities.Add(Written(called, atTop));
+        document.Entities.Add(Written(called, atTop, at));
 
         if (Mesh is string mesh)
         {
@@ -600,15 +607,15 @@ public sealed class NewEntity
     /// <summary>One of the 3D objects, drawn with the engine's mesh of its name.</summary>
     private static NewEntity Object(string name) => new(name, Quaternion.Identity, null, false, name);
 
-    /// <summary>The fields of a transform that differ from where a load starts one: where it is and how it is turned.</summary>
-    private List<SceneField> Turned()
+    /// <summary>The fields of a transform that differ from where a load starts one: where it is, at <paramref name="position"/>, and how it is turned.</summary>
+    private List<SceneField> Turned(Vector3 position)
     {
         List<SceneField> fields = [];
-        if (Position != Vector3.Zero)
+        if (position != Vector3.Zero)
         {
-            fields.Add(new SceneField("translation.x", [Position.X]));
-            fields.Add(new SceneField("translation.y", [Position.Y]));
-            fields.Add(new SceneField("translation.z", [Position.Z]));
+            fields.Add(new SceneField("translation.x", [position.X]));
+            fields.Add(new SceneField("translation.y", [position.Y]));
+            fields.Add(new SceneField("translation.z", [position.Z]));
         }
 
         if (Rotation != Quaternion.Identity)

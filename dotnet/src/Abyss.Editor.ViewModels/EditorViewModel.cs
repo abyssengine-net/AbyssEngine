@@ -264,7 +264,8 @@ public sealed class EditorViewModel : ObservableObject
         };
 
         // An entity dragged somewhere else in the hierarchy, made, renamed, duplicated or deleted
-        // there, the same way.
+        // there, the same way; made at the top, where the Scene panel looks.
+        Hierarchy.MadeAt = MadeAt;
         Hierarchy.Changed += change =>
         {
             if (Refused())
@@ -2987,6 +2988,27 @@ public sealed class EditorViewModel : ObservableObject
     }
 
     /// <summary>
+    /// Where what a menu makes at the top of the hierarchy is put, so it is where it is looked at: the
+    /// middle of the Scene panel's view - the point its camera turns about in the 3D view, and that
+    /// point on the XY plane in the 2D one.
+    /// </summary>
+    /// <remarks>
+    /// Rounded to a power of ten no more than a thousandth of the view's size: the camera's pivot is
+    /// found from where it stands, so it is 2.4E-07 where 0 was meant, and a step that small is not
+    /// seen at the zoom it was made at.
+    /// </remarks>
+    internal Vector3 MadeAt()
+    {
+        FlyCamera camera = Scene.Camera;
+        Vector3 middle = camera.TwoD ? camera.TargetPivot with { Z = 0f } : camera.TargetPivot;
+        double step = Math.Pow(10d, Math.Floor(Math.Log10(camera.TargetSize / 1000d)));
+
+        // Worked in doubles, so 420 steps of 0.01 is the float nearest 4.2; and + 0 so -0 is 0.
+        float Rounded(float value) => (float)((Math.Round(value / step) * step) + 0d);
+        return new Vector3(Rounded(middle.X), Rounded(middle.Y), Rounded(middle.Z));
+    }
+
+    /// <summary>
     /// Gives the nearest thing drawn under a point of the Scene panel a material file's material,
     /// as dropping the file there does: found by the engine, and given it - remembered, as
     /// <see cref="Assign(IReadOnlyList{ulong}, string)"/> does - once <see cref="Show"/> runs next. Nothing drawn there, nothing
@@ -5034,7 +5056,7 @@ public sealed class EditorViewModel : ObservableObject
         }
 
         ulong parent = Now(created.To.Parent);
-        ulong entity = make(world, created.What.Document(created.Called, parent == 0));
+        ulong entity = make(world, created.What.Document(created.Called, parent == 0, created.At));
         if (entity == 0)
         {
             return false;

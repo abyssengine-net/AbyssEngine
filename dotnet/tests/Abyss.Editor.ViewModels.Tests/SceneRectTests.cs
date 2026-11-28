@@ -781,6 +781,9 @@ public sealed class SceneRectTests : IDisposable
         editor.Maker = (into, document) => sprite = SceneFile.Apply(into, document).Entities[0];
         editor.Refresh();
         editor.Show();
+
+        // Made where the Scene view looks: the origin.
+        editor.Scene.Camera.LookAt(Vector3.Zero, Quaternion.Identity, FlyCamera.DefaultSize, instant: true);
         Assert.True(editor.Hierarchy.Create(NewEntity.Sprites[1], null));
         editor.Refresh();
         editor.Show();
@@ -850,6 +853,9 @@ public sealed class SceneRectTests : IDisposable
         editor.Maker = (into, document) => sprite = SceneFile.Apply(into, document).Entities[0];
         editor.Refresh();
         editor.Show();
+
+        // Made where the Scene view looks: the origin.
+        editor.Scene.Camera.LookAt(Vector3.Zero, Quaternion.Identity, FlyCamera.DefaultSize, instant: true);
         Assert.True(editor.Hierarchy.Create(NewEntity.Sprites[1], null));
         editor.Refresh();
         editor.Show();

@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.Collections.ObjectModel;
 using System.Globalization;
+using System.Numerics;
 using Abyss.Core;
 
 namespace Abyss.Editor.ViewModels;
@@ -2489,7 +2490,8 @@ public sealed class HierarchyViewModel : ObservableObject
     /// <b>Where it goes is where the menu was opened.</b> A menu opened on a row makes it that row's
     /// child; one opened on empty space, or the + button, makes it at the top. Made under a parent it
     /// is where its parent is, turned as it is, at its scale - a light's own turn included; at the
-    /// top it is at the origin, which is where the Scene panel looks.
+    /// top it is where the Scene panel looks (<see cref="MadeAt"/>), but for what was dropped, which
+    /// says where itself.
     /// </para>
     /// <para>
     /// <b>Its name is its own among the entities beside it.</b> A name one of them has already gets
@@ -2546,10 +2548,18 @@ public sealed class HierarchyViewModel : ObservableObject
             under.IsExpanded = true;
         }
 
+        // A UI document's element is laid out by its document, not put anywhere in the world.
+        Vector3? at = parent == 0 && !what.Dropped && !what.IsUi ? MadeAt() : null;
         string called = Unique(what.Name, parent);
-        Changed?.Invoke(new CreateChange(what, called, new Placement(parent, 0), new MadeEntity()));
+        Changed?.Invoke(new CreateChange(what, called, new Placement(parent, 0), new MadeEntity(), at));
         return true;
     }
+
+    /// <summary>
+    /// Where what a menu makes at the top is put: the editor's to say, as the middle of the Scene
+    /// panel's view; the origin until it does.
+    /// </summary>
+    public Func<Vector3> MadeAt { get; set; } = static () => Vector3.Zero;
 
     /// <summary>
     /// Makes <paramref name="what"/> under the entity that is picked, or at the top when none is; of
