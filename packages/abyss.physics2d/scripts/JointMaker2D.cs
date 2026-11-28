@@ -1,4 +1,5 @@
 using System.Numerics;
+using Abyss.Core;
 
 namespace Abyss.Physics2D;
 
@@ -76,6 +77,12 @@ internal sealed partial class PhysicsWorld2D
     /// <summary>The joints that broke, whose components are to be taken off their entities.</summary>
     internal HashSet<(ulong Entity, Joint2DKind Kind)> Unjoined { get; } = [];
 
+    /// <summary>The joints found this step holding nothing that were not said to before, and why: what the step says.</summary>
+    internal List<((ulong Entity, Joint2DKind Kind) Key, string Why)> Unheld { get; } = [];
+
+    /// <summary>Each joint said to hold nothing, so it is said once until it holds something or is gone.</summary>
+    private readonly HashSet<(ulong Entity, Joint2DKind Kind)> _unheldSaid = [];
+
     /// <summary>How many joints there are in Box2D.</summary>
     internal int JointCount => _joints.Count;
 
@@ -88,13 +95,22 @@ internal sealed partial class PhysicsWorld2D
         // What the last step's components were given, or were to be taken off, is theirs by now.
         Configured.Clear();
         Unjoined.Clear();
+        Unheld.Clear();
+        _unheldSaid.RemoveWhere(key => !Joints.ContainsKey(key));
         foreach (((ulong Entity, Joint2DKind Kind) key, JointSpec spec) in Joints)
         {
-            if (!Ends(key.Entity, spec, out Body? own, out Vector2 here, out Body? other, out Frame2D there))
+            if (!Ends(key.Entity, spec, out Body? own, out Vector2 here, out Body? other, out Frame2D there, out string? why))
             {
                 Unjoin(key);
+                if (_unheldSaid.Add(key))
+                {
+                    Unheld.Add((key, why));
+                }
+
                 continue;
             }
+
+            _unheldSaid.Remove(key);
 
             Box2D.BodyId otherId = other?.Id ?? Middle();
             Vector2 held = other is null ? spec.ConnectedAnchor : there.Apply(spec.ConnectedAnchor);
@@ -118,16 +134,26 @@ internal sealed partial class PhysicsWorld2D
 
     /// <summary>
     /// The two bodies a joint holds and where on each, in Box2D's units of each — its own and, where
-    /// it names one, the other's; false where it is on no body, the other is on none, or both are one.
+    /// it names one, the other's; false where it is on no body, the other is on none, or both are one,
+    /// with <paramref name="why"/> saying which (<see cref="JointNotes2D"/>).
     /// </summary>
-    private bool Ends(ulong entity, in JointSpec spec, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out Body? own, out Vector2 here, out Body? other, out Frame2D there)
+    private bool Ends(
+        ulong entity,
+        in JointSpec spec,
+        [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out Body? own,
+        out Vector2 here,
+        out Body? other,
+        out Frame2D there,
+        [System.Diagnostics.CodeAnalysis.NotNullWhen(false)] out string? why)
     {
         other = null;
         there = Frame2D.Identity;
         here = default;
+        why = null;
         if (!BodyOf(entity, out ulong ownBody, out Frame2D frame) || !_bodies.TryGetValue(ownBody, out own))
         {
             own = null;
+            why = JointNotes2D.NoBody;
             return false;
         }
 
@@ -137,20 +163,35 @@ internal sealed partial class PhysicsWorld2D
             return true;
         }
 
-        if (BodyOf(spec.Connected, out ulong otherBody, out there) && _bodies.TryGetValue(otherBody, out other))
+        // Its own body, or else ground: an entity with colliders and no Rigidbody 2D at or above it, a body of its own.
+        if (!BodyOf(spec.Connected, out ulong otherBody, out there) || !_bodies.TryGetValue(otherBody, out other))
         {
-            return other != own;
-        }
+            if (!_bodies.TryGetValue(spec.Connected, out other) || !GroundScales.TryGetValue(spec.Connected, out Vector2 scale))
+            {
+                other = null;
+                why = JointNotes2D.NoConnectedBody;
+                return false;
+            }
 
-        // Ground: an entity with colliders and no Rigidbody 2D at or above it, a body of its own.
-        if (_bodies.TryGetValue(spec.Connected, out other) && GroundScales.TryGetValue(spec.Connected, out Vector2 scale))
-        {
             there = Frame2D.Scaled(scale);
-            return other != own;
         }
 
-        other = null;
-        return false;
+        if (other == own)
+        {
+            why = JointNotes2D.SameBody;
+            return false;
+        }
+
+        return true;
+    }
+
+    /// <summary>Says in the log, once each, the joints this step found holding nothing.</summary>
+    private void SayUnheld(World world)
+    {
+        foreach (((ulong entity, Joint2DKind kind), string why) in Unheld)
+        {
+            Log.Warning($"Physics 2D: the {JointNotes2D.Title(kind)} on {world.EntityName(entity) ?? "an entity with no name"} holds nothing: {why}.");
+        }
     }
 
     /// <summary>Makes a joint in Box2D, what it says to work out worked out from where its bodies are now.</summary>
@@ -434,4 +475,23 @@ internal sealed partial class PhysicsWorld2D
         /// <summary>The speed its motor was last set to, in Box2D's units: its own, or none at a limit it drives into; see <see cref="Drive"/>.</summary>
         public float Driven { get; set; }
     }
+}
+
+/// <summary>Why a joint holds nothing, as the log and the Inspector say it.</summary>
+internal static class JointNotes2D
+{
+    /// <summary>Its own entity has no body.</summary>
+    internal const string NoBody = "it is on no body, with no Rigidbody 2D on its entity or above it";
+
+    /// <summary>What its Connected Body names has no body and is no ground.</summary>
+    internal const string NoConnectedBody = "its Connected Body has no Rigidbody 2D at or above it and no collider";
+
+    /// <summary>Both its ends are one body.</summary>
+    internal const string SameBody = "its Connected Body is on its own body";
+
+    /// <summary>A joint as the Inspector heads it: <c>Hinge Joint 2D</c>.</summary>
+    internal static string Title(Joint2DKind kind) => $"{kind} Joint 2D";
+
+    /// <summary>What the Inspector says under a joint holding nothing.</summary>
+    internal static string Note(string why) => $"It holds nothing: {why}.";
 }

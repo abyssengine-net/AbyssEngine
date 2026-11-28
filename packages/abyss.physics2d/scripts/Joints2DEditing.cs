@@ -52,6 +52,13 @@ public sealed class Joints2DEditing : IPlugin
         schedule.WhenAddedInEditor(static (World world, ulong entity, ref SpringJoint2D _) => Bodied(world, entity));
         schedule.WhenAddedInEditor(static (World world, ulong entity, ref FixedJoint2D _) => Bodied(world, entity));
 
+        schedule.NoteInEditor(static (World world, ulong entity, in HingeJoint2D j) => Unheld(world, entity, j.ConnectedBody.Entity));
+        schedule.NoteInEditor(static (World world, ulong entity, in SliderJoint2D j) => Unheld(world, entity, j.ConnectedBody.Entity));
+        schedule.NoteInEditor(static (World world, ulong entity, in WheelJoint2D j) => Unheld(world, entity, j.ConnectedBody.Entity));
+        schedule.NoteInEditor(static (World world, ulong entity, in DistanceJoint2D j) => Unheld(world, entity, j.ConnectedBody.Entity));
+        schedule.NoteInEditor(static (World world, ulong entity, in SpringJoint2D j) => Unheld(world, entity, j.ConnectedBody.Entity));
+        schedule.NoteInEditor(static (World world, ulong entity, in FixedJoint2D j) => Unheld(world, entity, j.ConnectedBody.Entity));
+
         schedule.EditInScene(
             Button,
             static (World world, ulong entity, in HingeJoint2D j, SceneEditHandles handles) => Dots(world, entity, j.Anchor, j.ConnectedAnchor, j.AutoConfigureConnectedAnchor, j.ConnectedBody.Entity, handles),
@@ -103,6 +110,65 @@ public sealed class Joints2DEditing : IPlugin
         {
             world.FillAddedInEditor(entity, rigidbody);
         }
+    }
+
+    /// <summary>
+    /// What the Inspector says under a joint that holds nothing, as the step finds it: one on no body,
+    /// one whose Connected Body names an entity with no body above it and no collider, and one whose ends
+    /// are one body; null for one that holds, and for one naming an entity that is gone, which its slot says.
+    /// </summary>
+    internal static string? Unheld(World world, ulong entity, ulong connected)
+    {
+        try
+        {
+            ulong? own = BodyAt(world, entity);
+            if (own is null)
+            {
+                return JointNotes2D.Note(JointNotes2D.NoBody);
+            }
+
+            if (connected == 0)
+            {
+                return null;
+            }
+
+            ulong? other = BodyAt(world, connected) ?? (Collides(world, connected) ? connected : null);
+            return other is null ? JointNotes2D.Note(JointNotes2D.NoConnectedBody)
+                : other == own ? JointNotes2D.Note(JointNotes2D.SameBody)
+                : null;
+        }
+        catch (Native.AbyssException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>The nearest entity with a Rigidbody 2D at or above <paramref name="entity"/>; null for none.</summary>
+    private static ulong? BodyAt(World world, ulong entity)
+    {
+        ComponentId rigidbody = world.Component<Rigidbody2D>().Id;
+        ulong? at = entity;
+        for (int up = 0; up < 256 && at is ulong walk; up++, at = world.ParentOf(walk))
+        {
+            if (world.ComponentsOf(walk).Contains(rigidbody))
+            {
+                return walk;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>Whether <paramref name="entity"/> carries a collider of its own, which makes it ground where no body is above it.</summary>
+    private static bool Collides(World world, ulong entity)
+    {
+        IReadOnlyList<ComponentId> carried = world.ComponentsOf(entity);
+        return carried.Contains(world.Component<BoxCollider2D>().Id)
+            || carried.Contains(world.Component<CircleCollider2D>().Id)
+            || carried.Contains(world.Component<CapsuleCollider2D>().Id)
+            || carried.Contains(world.Component<PolygonCollider2D>().Id)
+            || carried.Contains(world.Component<EdgeCollider2D>().Id)
+            || carried.Contains(world.Component<TilemapCollider2D>().Id);
     }
 
     /// <summary>A dot on the anchor, and one on the connected anchor where it is not worked out: in the entity's own units.</summary>

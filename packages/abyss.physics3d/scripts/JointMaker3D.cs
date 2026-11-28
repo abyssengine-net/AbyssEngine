@@ -1,5 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Numerics;
+using Abyss.Core;
 
 namespace Abyss.Physics3D;
 
@@ -61,7 +62,9 @@ internal readonly record struct JointSpec3D(Joint3DKind Kind, ulong Connected, b
 /// names none: a fixed joint Jolt's fixed constraint, a ball joint its point constraint, a hinge its
 /// hinge, a slider its slider, a distance and a spring joint its distance constraint, rigid, a rope or
 /// a spring, and a ragdoll joint its swing-twist constraint, in a cone. The other body is Jolt's first
-/// and this one its second. A character is held by none.
+/// and this one its second. A character is held by its inner body, which it moves through each step, so
+/// what is joined to it is dragged or carried and never pulls it back; joined to nothing that moves, it
+/// holds nothing.
 /// </para>
 /// <para>
 /// <b>Made again</b> only where the bodies or where it holds them change — or its axis — which a joint
@@ -97,6 +100,12 @@ internal sealed partial class PhysicsWorld3D
     /// <summary>The joints that broke, whose components are to be taken off their entities.</summary>
     internal HashSet<(ulong Entity, Joint3DKind Kind)> Unjoined { get; } = [];
 
+    /// <summary>The joints found this step holding nothing that were not said to before, and why: what the step says.</summary>
+    internal List<((ulong Entity, Joint3DKind Kind) Key, string Why)> Unheld { get; } = [];
+
+    /// <summary>Each joint said to hold nothing, so it is said once until it holds something or is gone.</summary>
+    private readonly HashSet<(ulong Entity, Joint3DKind Kind)> _unheldSaid = [];
+
     /// <summary>How many joints there are in Jolt.</summary>
     internal int JointCount => _joints.Count;
 
@@ -125,13 +134,22 @@ internal sealed partial class PhysicsWorld3D
         // What the last step's components were given, or were to be taken off, is theirs by now.
         Configured.Clear();
         Unjoined.Clear();
+        Unheld.Clear();
+        _unheldSaid.RemoveWhere(key => !Joints.ContainsKey(key));
         foreach (((ulong Entity, Joint3DKind Kind) key, JointSpec3D spec) in Joints)
         {
-            if (!Ends(key.Entity, spec, out Body? own, out Frame3D here, out Body? other, out Frame3D there))
+            if (!Ends(key.Entity, spec, out Body? own, out Frame3D here, out Body? other, out Frame3D there, out string? why))
             {
                 Unjoin(key);
+                if (_unheldSaid.Add(key))
+                {
+                    Unheld.Add((key, why));
+                }
+
                 continue;
             }
+
+            _unheldSaid.Remove(key);
 
             JointShape3D shape = ShapeOf(spec, own, here, other, there, spec.ConnectedAnchor);
             if (_joints.TryGetValue(key, out Joint? joint) && joint.Shape == shape && Alive(joint))
@@ -153,38 +171,71 @@ internal sealed partial class PhysicsWorld3D
 
     /// <summary>
     /// The two bodies a joint holds and where each entity's own units are in its body's — its own and,
-    /// where it names one, the other's; false where it is on no body, the other is on none, either is a
-    /// character, or both are one.
+    /// where it names one, the other's; false where it is on no body, the other is on none, both are
+    /// one, or a character is held to what does not move, with <paramref name="why"/> saying which
+    /// (<see cref="JointNotes3D"/>).
     /// </summary>
-    private bool Ends(ulong entity, in JointSpec3D spec, [NotNullWhen(true)] out Body? own, out Frame3D here, out Body? other, out Frame3D there)
+    private bool Ends(
+        ulong entity,
+        in JointSpec3D spec,
+        [NotNullWhen(true)] out Body? own,
+        out Frame3D here,
+        out Body? other,
+        out Frame3D there,
+        [NotNullWhen(false)] out string? why)
     {
         other = null;
         there = Frame3D.Identity;
-        if (!BodyOf(entity, out ulong ownBody, out here) || !_bodies.TryGetValue(ownBody, out own) || own.Character != 0)
+        why = null;
+        if (!BodyOf(entity, out ulong ownBody, out here) || !_bodies.TryGetValue(ownBody, out own))
         {
             own = null;
+            why = JointNotes3D.NoBody;
             return false;
         }
 
-        if (spec.Connected == 0)
+        if (spec.Connected != 0)
         {
-            return true;
+            // Its own body, or else ground: an entity with colliders and no Rigidbody 3D at or above it, a body of its own.
+            if (!BodyOf(spec.Connected, out ulong otherBody, out there) || !_bodies.TryGetValue(otherBody, out other))
+            {
+                if (!_bodies.TryGetValue(spec.Connected, out other) || !GroundScales.TryGetValue(spec.Connected, out Vector3 scale))
+                {
+                    other = null;
+                    why = JointNotes3D.NoConnectedBody;
+                    return false;
+                }
+
+                there = Frame3D.Scaled(scale);
+            }
+
+            if (other == own)
+            {
+                why = JointNotes3D.SameBody;
+                return false;
+            }
         }
 
-        if (BodyOf(spec.Connected, out ulong otherBody, out there) && _bodies.TryGetValue(otherBody, out other))
+        // A character is moved by its own moves alone, so a joint holding one holds it to a Dynamic body or to nothing.
+        if ((own.Character != 0 && !Moved(other)) || (other is { Character: not 0 } && !Moved(own)))
         {
-            return other != own && other.Character == 0;
+            why = JointNotes3D.CharacterHeldStill;
+            return false;
         }
 
-        // Ground: an entity with colliders and no Rigidbody 3D at or above it, a body of its own.
-        if (_bodies.TryGetValue(spec.Connected, out other) && GroundScales.TryGetValue(spec.Connected, out Vector3 scale))
-        {
-            there = Frame3D.Scaled(scale);
-            return other != own;
-        }
+        return true;
+    }
 
-        other = null;
-        return false;
+    /// <summary>Whether a joint moves <paramref name="body"/>: a Dynamic body's, and no character's.</summary>
+    private static bool Moved(Body? body) => body is { Character: 0, Type: BodyType3D.Dynamic };
+
+    /// <summary>Says in the log, once each, the joints this step found holding nothing.</summary>
+    private void SayUnheld(World world)
+    {
+        foreach (((ulong entity, Joint3DKind kind), string why) in Unheld)
+        {
+            Log.Warning($"Physics 3D: the {JointNotes3D.Title(kind)} on {world.EntityName(entity) ?? "an entity with no name"} holds nothing: {why}.");
+        }
     }
 
     /// <summary>What a joint is made of, the connected anchor <paramref name="connected"/>: what makes it again where it changes.</summary>
@@ -362,4 +413,26 @@ internal sealed partial class PhysicsWorld3D
         /// <summary>What it was last set to; null before it is set.</summary>
         public (bool Collide, float Distance, bool MaxOnly, JointMotor3D Motor, float Speed, float Target, float MaxMotor, float MotorFrequency, float MotorDamping, bool Limits, float Lower, float Upper, float Swing, float SwingAcross, float Frequency, float Damping)? Tuned { get; set; }
     }
+}
+
+/// <summary>Why a joint holds nothing, as the log and the Inspector say it.</summary>
+internal static class JointNotes3D
+{
+    /// <summary>Its own entity has no body.</summary>
+    internal const string NoBody = "it is on no body, with no Rigidbody 3D on its entity or above it";
+
+    /// <summary>What its Connected Body names has no body and is no ground.</summary>
+    internal const string NoConnectedBody = "its Connected Body has no Rigidbody 3D at or above it and no collider";
+
+    /// <summary>Both its ends are one body.</summary>
+    internal const string SameBody = "its Connected Body is on its own body";
+
+    /// <summary>A character at one end, and nothing a joint moves at the other.</summary>
+    internal const string CharacterHeldStill = "a character is moved by its own moves alone, so a joint holds it only to a Dynamic body, and its other end is not one";
+
+    /// <summary>A joint as the Inspector heads it: <c>Hinge Joint 3D</c>.</summary>
+    internal static string Title(Joint3DKind kind) => $"{kind} Joint 3D";
+
+    /// <summary>What the Inspector says under a joint holding nothing.</summary>
+    internal static string Note(string why) => $"It holds nothing: {why}.";
 }

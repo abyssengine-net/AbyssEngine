@@ -449,6 +449,7 @@ internal sealed partial class PhysicsWorld2D : IDisposable
         // The joints between them, now that every body there is this step is there; and the one-way
         // platforms and the pairs that do not meet, as the shim asks them of each contact.
         Join();
+        SayUnheld(world);
         Tell();
 
         foreach (Physics2D.Command command in asked.Take())

@@ -2592,6 +2592,13 @@ ABYSS_JOLT_API void abyss_jolt_place_character(AbyssWorld *world, AbyssCharacter
 {
     CharacterVirtual &moved = *character->character;
     moved.SetPosition(RVec3(abyss_vec3(*position)));
+
+    // There at once, so its inner body is too, and not still moving as the last step left it.
+    if (!moved.GetInnerBodyID().IsInvalid())
+    {
+        world->system.GetBodyInterfaceNoLock().SetLinearAndAngularVelocity(moved.GetInnerBodyID(), Vec3::sZero(), Vec3::sZero());
+    }
+
     AbyssCharacterLayers layers(*world, character->layer);
     AbyssCharacterBodies bodies(*world, *character);
     AbyssCharacterShapes shapes(*world, *character);
@@ -2791,6 +2798,16 @@ ABYSS_JOLT_API void abyss_jolt_move_character(AbyssWorld *world, AbyssCharacter 
         moved.SetUp(-pull.Normalized());
     }
 
+    // Where its inner body starts the step, which Jolt puts where the character goes at once and still.
+    BodyInterface &innerBodies = world->system.GetBodyInterfaceNoLock();
+    BodyID inner = moved.GetInnerBodyID();
+    RVec3 from = RVec3::sZero();
+    Quat fromTurn = Quat::sIdentity();
+    if (!inner.IsInvalid())
+    {
+        innerBodies.GetPositionAndRotation(inner, from, fromTurn);
+    }
+
     Vec3 up = moved.GetUp();
     Vec3 moving = abyss_vec3(*velocity);
     moved.SetLinearVelocity(moving);
@@ -2825,6 +2842,19 @@ ABYSS_JOLT_API void abyss_jolt_move_character(AbyssWorld *world, AbyssCharacter 
             moved.WalkStairs(step, up * character->stepUp, ahead * max(across.Length() * step, settings.mWalkStairsMinStepForward), ahead * settings.mWalkStairsStepForwardTest,
                              Vec3::sZero(), BroadPhaseLayerFilter(), layers, bodies, shapes, world->temp);
         }
+    }
+
+    // Jolt put the inner body where the character went at once, standing still
+    // (CharacterVirtual.cpp:172-176, UpdateInnerBodyTransform). It goes back to where it started and is
+    // moved there through the coming step instead, at the velocity that takes it there, so a body a joint
+    // holds to it, or one it runs into, meets it moving rather than jumping.
+    if (!inner.IsInvalid())
+    {
+        RVec3 to;
+        Quat toTurn;
+        innerBodies.GetPositionAndRotation(inner, to, toTurn);
+        innerBodies.SetPositionAndRotation(inner, from, fromTurn, EActivation::DontActivate);
+        innerBodies.MoveKinematic(inner, to, toTurn, step);
     }
 
     abyss_character_state(*world, *character, moving, layers, shapes, *state);

@@ -8,7 +8,7 @@ A joint connects two bodies, or one body to a point in the world, such as a door
 2. Drag the other body from the **Hierarchy** into **Connected Body**. Leave it empty to hold the body to a point in the world.
 3. Click **Edit Joint** at the top of the joint's section, and drag the anchor dots in the Scene view. The **Connected Anchor** dot shows when **Auto Configure Connected Anchor** is off.
 
-The joint is created when Play starts.
+The joint is created when Play starts. A joint that can hold nothing, such as one whose **Connected Body** is an entity with no Rigidbody 2D above it and no collider, says why in the Inspector, under the joint, and in the **Logs** panel when the game runs.
 
 ## Properties every joint has
 

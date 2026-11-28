@@ -65,7 +65,7 @@ schedule.Fixed.Add("Walk", [rigidbody.Write(), character.Read()], context =>
 
 ## Forces and moves
 
-[Forces and impulses](bodies.md#move-a-body-from-code) change a character's velocity by its mass, and torques do nothing. `MovePosition` and `MoveRotation` act as setting its `Transform` does. A [joint](joints.md) doesn't hold a character.
+[Forces and impulses](bodies.md#move-a-body-from-code) change a character's velocity by its mass, and torques do nothing. `MovePosition` and `MoveRotation` act as setting its `Transform` does. A [joint](joints.md) holds a character only to a Dynamic body, which the character drags along.
 
 ## Root motion
 

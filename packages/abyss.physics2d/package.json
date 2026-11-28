@@ -3,7 +3,7 @@
   "id": "abyss.physics2d",
   "displayName": "Physics 2D",
   "namespace": "Abyss.Physics2D",
-  "version": "0.22.1",
+  "version": "0.22.2",
   "description": "2D physics for the engine, on Box2D.",
   "author": { "name": "Null Software", "url": "https://github.com/abyssengine-net/AbyssEngine" },
   "copyright": "© Null Software LLC, 2026",

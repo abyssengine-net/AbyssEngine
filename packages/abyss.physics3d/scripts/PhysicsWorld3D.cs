@@ -298,6 +298,7 @@ internal sealed partial class PhysicsWorld3D : IDisposable
 
         Placing(world, settings);
         Stepping(settings, chunks, step, asked);
+        SayUnheld(world);
         Forget();
     }
 

@@ -60,6 +60,14 @@ public sealed class Joints3DEditing : IPlugin
         schedule.WhenAddedInEditor(static (World world, ulong entity, ref SpringJoint3D _) => Bodied(world, entity));
         schedule.WhenAddedInEditor(static (World world, ulong entity, ref RagdollJoint3D _) => Bodied(world, entity));
 
+        schedule.NoteInEditor(static (World world, ulong entity, in FixedJoint3D j) => Unheld(world, entity, j.ConnectedBody.Entity));
+        schedule.NoteInEditor(static (World world, ulong entity, in BallJoint3D j) => Unheld(world, entity, j.ConnectedBody.Entity));
+        schedule.NoteInEditor(static (World world, ulong entity, in HingeJoint3D j) => Unheld(world, entity, j.ConnectedBody.Entity));
+        schedule.NoteInEditor(static (World world, ulong entity, in SliderJoint3D j) => Unheld(world, entity, j.ConnectedBody.Entity));
+        schedule.NoteInEditor(static (World world, ulong entity, in DistanceJoint3D j) => Unheld(world, entity, j.ConnectedBody.Entity));
+        schedule.NoteInEditor(static (World world, ulong entity, in SpringJoint3D j) => Unheld(world, entity, j.ConnectedBody.Entity));
+        schedule.NoteInEditor(static (World world, ulong entity, in RagdollJoint3D j) => Unheld(world, entity, j.ConnectedBody.Entity));
+
         schedule.EditInScene(
             Button,
             static (World world, ulong entity, in FixedJoint3D j, SceneEditHandles handles) => Points(world, entity, j.Anchor, j.ConnectedAnchor, j.AutoConfigureConnectedAnchor, j.ConnectedBody.Entity, handles),
@@ -120,6 +128,95 @@ public sealed class Joints3DEditing : IPlugin
                 Swing = j.SwingAngle,
                 SwingAcross = j.SwingAngleAcross,
             });
+    }
+
+    /// <summary>
+    /// What the Inspector says under a joint that holds nothing, as the step finds it: one on no body,
+    /// one whose Connected Body names an entity with no body above it and no collider, one whose ends are
+    /// one body, and one holding a character to anything but a Dynamic body; null for one that holds, and
+    /// for one naming an entity that is gone, which its slot says.
+    /// </summary>
+    internal static string? Unheld(World world, ulong entity, ulong connected)
+    {
+        try
+        {
+            ulong? own = BodyAt(world, entity);
+            if (own is not { } ownBody)
+            {
+                return JointNotes3D.Note(JointNotes3D.NoBody);
+            }
+
+            ulong? other = null;
+            if (connected != 0)
+            {
+                other = BodyAt(world, connected) ?? (Collides(world, connected) ? connected : null);
+                if (other is null)
+                {
+                    return JointNotes3D.Note(JointNotes3D.NoConnectedBody);
+                }
+
+                if (other == own)
+                {
+                    return JointNotes3D.Note(JointNotes3D.SameBody);
+                }
+            }
+
+            ComponentId character = world.Component<CharacterController3D>().Id;
+            bool ownCharacter = world.ComponentsOf(ownBody).Contains(character);
+            bool otherCharacter = other is { } otherBody && world.ComponentsOf(otherBody).Contains(character);
+            return (ownCharacter && !Moved(world, other)) || (otherCharacter && !Moved(world, own))
+                ? JointNotes3D.Note(JointNotes3D.CharacterHeldStill)
+                : null;
+        }
+        catch (Native.AbyssException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>The nearest entity with a Rigidbody 3D at or above <paramref name="entity"/>; null for none.</summary>
+    private static ulong? BodyAt(World world, ulong entity)
+    {
+        ComponentId rigidbody = world.Component<Rigidbody3D>().Id;
+        ulong? at = entity;
+        for (int up = 0; up < 256 && at is ulong walk; up++, at = world.ParentOf(walk))
+        {
+            if (world.ComponentsOf(walk).Contains(rigidbody))
+            {
+                return walk;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>Whether <paramref name="entity"/> carries a collider of its own, which makes it ground where no body is above it.</summary>
+    private static bool Collides(World world, ulong entity)
+    {
+        ComponentId[] carried = world.ComponentsOf(entity);
+        return carried.Contains(world.Component<BoxCollider3D>().Id)
+            || carried.Contains(world.Component<SphereCollider3D>().Id)
+            || carried.Contains(world.Component<CapsuleCollider3D>().Id)
+            || carried.Contains(world.Component<MeshCollider3D>().Id);
+    }
+
+    /// <summary>Whether a joint moves the body of <paramref name="body"/>: a Dynamic one that is no character; none for the world, which nothing moves.</summary>
+    private static bool Moved(World world, ulong? body)
+    {
+        if (body is not { } at || world.ComponentsOf(at).Contains(world.Component<CharacterController3D>().Id))
+        {
+            return false;
+        }
+
+        ComponentId rigidbody = world.Component<Rigidbody3D>().Id;
+        if (!world.ComponentsOf(at).Contains(rigidbody))
+        {
+            return false;
+        }
+
+        Span<byte> bytes = stackalloc byte[Marshal.SizeOf<Rigidbody3D>()];
+        world.ReadComponent(at, rigidbody, bytes);
+        return MemoryMarshal.Read<Rigidbody3D>(bytes).Type == BodyType3D.Dynamic;
     }
 
     /// <summary>A Rigidbody 3D on <paramref name="entity"/>, filled as the editor fills one, where neither it nor anything above it has one.</summary>

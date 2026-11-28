@@ -9,7 +9,9 @@ A joint is a component on one of its two bodies. Its own body is the nearest [Ri
 1. Add a joint to a body with **Add Component**.
 2. Drag the other body from the Hierarchy into **Connected Body**, or leave it empty to hold the body to the world.
 
-The joint is created when Play starts, and its angles and distances count from there. A joint doesn't hold a [character](characters.md).
+The joint is created when Play starts, and its angles and distances count from there. A joint that can hold nothing, such as one whose **Connected Body** is an entity with no Rigidbody 3D above it and no collider, says why in the Inspector, under the joint, and in the **Logs** panel when the game runs.
+
+A joint can hold a [character](characters.md) to a Dynamic body, such as a cart it pulls or a lantern it carries. The character drags what is joined to it at its own speed, and the joint never pulls the character back. A character joined to the world, to a Static or Kinematic body, or to another character holds nothing.
 
 ## Properties every joint has
 

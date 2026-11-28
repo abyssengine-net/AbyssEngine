@@ -580,12 +580,9 @@ public sealed partial class Physics3DTests
         Assert.Equal(new Vector3(-6f, 0f, 0f), moved.ConnectedAnchor, new Vector3Within(1e-4f));
     }
 
-    /// <summary>
-    /// A joint taken off its entity lets go of what it held, which falls; a joint on a character, or
-    /// naming one, holds nothing.
-    /// </summary>
+    /// <summary>A joint taken off its entity lets go of what it held, which falls.</summary>
     [Fact]
-    public void AJointTakenOffLetsGoAndNoneHoldsACharacter()
+    public void AJointTakenOffLetsGo()
     {
         ComponentType<HingeJoint3D> hinge = _world.Component<HingeJoint3D>();
         ulong door = HingedDoor(new HingeJoint3D());
@@ -597,14 +594,61 @@ public sealed partial class Physics3DTests
         Run(30);
         Assert.Equal(0, _physics.Bodies.JointCount);
         Assert.True(Y(door) < 0.5f, $"fell to {Y(door)}");
+    }
 
-        ulong person = Spawn(new Vector3(10f, 1f, 0f), (_rigidbody, new Rigidbody3D { Type = BodyType3D.Kinematic }), (_capsule, Person));
+    /// <summary>
+    /// A crate joined to a character is dragged at the character's speed, which it carries on at once
+    /// let go, and never pulls the character back; a character joined to the world, or to another
+    /// character, holds nothing, which the log says once and the Inspector says under the joint.
+    /// </summary>
+    [Fact]
+    public void ACharacterDragsWhatIsJoinedToItAtItsSpeed()
+    {
+        const string Why = "a character is moved by its own moves alone, so a joint holds it only to a Dynamic body, and its other end is not one";
+        _world.Settings<Physics3DSettings>().Gravity = Vector3.Zero;
+        ComponentType<BallJoint3D> ball = _world.Component<BallJoint3D>();
+        ulong person = Spawn(new Vector3(0f, 1f, 0f), (_rigidbody, new Rigidbody3D { Type = BodyType3D.Kinematic }), (_capsule, Person));
         _world.AddComponent(person, _character.Id);
         Put(person, _character.Id, new CharacterController3D());
-        Join(person, hinge, new HingeJoint3D());
-        ulong crate = Crate(new Vector3(12f, 1f, 0f));
-        Join(crate, hinge, new HingeJoint3D { ConnectedBody = new EntityRef(person) });
+        _world.SetEntityName(person, "Hero");
+        ulong crate = Crate(new Vector3(-1.5f, 1f, 0f));
+        Join(crate, ball, new BallJoint3D { ConnectedBody = new EntityRef(person) });
         Run(5);
+        Assert.Equal(1, _physics.Bodies.JointCount);
+
+        Write(person, Body(person) with { LinearVelocity = new Vector3(2f, 0f, 0f) });
+        Run(60);
+        Assert.InRange(X(person), 1.95f, 2.05f);
+        Assert.InRange(X(person) - X(crate), 1.45f, 1.55f);
+        Assert.Equal(new Vector3(2f, 0f, 0f), Body(crate).LinearVelocity, new Vector3Within(0.05f));
+
+        _world.RemoveComponent(crate, ball.Id);
+        _world.RunBevyFrame();
+        Write(person, Body(person) with { LinearVelocity = Vector3.Zero });
+        float was = X(crate);
+        Run(10);
+        Assert.Equal(2f, Body(crate).LinearVelocity.X, 0.05f);
+        Assert.InRange(X(crate) - was, 0.30f, 0.37f);
+
+        LogReader log = LogReader.FromNow();
+        ulong other = Spawn(new Vector3(0f, 1f, 5f), (_rigidbody, new Rigidbody3D { Type = BodyType3D.Kinematic }), (_capsule, Person));
+        _world.AddComponent(other, _character.Id);
+        Put(other, _character.Id, new CharacterController3D());
+        Join(person, ball, new BallJoint3D());
+        Join(other, ball, new BallJoint3D { ConnectedBody = new EntityRef(person) });
+        Run(3);
         Assert.Equal(0, _physics.Bodies.JointCount);
+        List<LogEntry> entries = [];
+        log.Read(entries);
+        Assert.Contains(entries, entry => entry.Message == $"Physics 3D: the Ball Joint 3D on Hero holds nothing: {Why}.");
+        Assert.Equal(2, entries.Count(entry => entry.Message.StartsWith("Physics 3D: the Ball Joint 3D on ", StringComparison.Ordinal)));
+
+        using var editing = new Schedule(_world);
+        editing.AddPlugin(new Joints3DEditing());
+        const string Held = $"It holds nothing: {Why}.";
+        Assert.Equal(Held, _world.NoteInEditor(person, ball.Id));
+        Assert.Equal(Held, _world.NoteInEditor(other, ball.Id));
+        Join(crate, ball, new BallJoint3D { ConnectedBody = new EntityRef(person) });
+        Assert.Equal("", _world.NoteInEditor(crate, ball.Id));
     }
 }

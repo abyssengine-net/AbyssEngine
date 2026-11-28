@@ -450,6 +450,55 @@ public sealed partial class Physics2DTests
         where T : unmanaged =>
         world.WriteComponent(entity, component, 0, MemoryMarshal.AsBytes(new ReadOnlySpan<T>(in value)));
 
+    /// <summary>
+    /// A joint holding nothing — naming an entity with no body above it and no collider, or its own
+    /// body — is said in the log once, by its entity's name, and said again only after it held; the
+    /// Inspector says why under it, and that it is on no body where it is.
+    /// </summary>
+    [Fact]
+    public void AJointHoldingNothingIsSaidOnceAndNotedInTheInspector()
+    {
+        ulong crate = Crate(new Vector2(0f, 3f));
+        _world.SetEntityName(crate, "Crate");
+        ulong bare = Placed(new Vector2(2f, 3f));
+        LogReader log = LogReader.FromNow();
+
+        Join(crate, _hinge, new HingeJoint2D { ConnectedBody = new EntityRef(bare) });
+        Run(3);
+        Assert.Equal(0, _physics.Bodies.JointCount);
+        Assert.Equal(["Physics 2D: the Hinge Joint 2D on Crate holds nothing: its Connected Body has no Rigidbody 2D at or above it and no collider."], Said(log));
+
+        // Given a collider it is ground, which the joint holds; named to its own body, it holds nothing again, said again.
+        _world.AddComponent(bare, _box.Id);
+        Put(bare, _box.Id, new BoxCollider2D { Size = Vector2.One });
+        Run(2);
+        Assert.Equal(1, _physics.Bodies.JointCount);
+        Join(crate, _hinge, Joint(crate, _hinge) with { ConnectedBody = new EntityRef(crate) });
+        Run(2);
+        Assert.Equal(0, _physics.Bodies.JointCount);
+        Assert.Equal(["Physics 2D: the Hinge Joint 2D on Crate holds nothing: its Connected Body is on its own body."], Said(log));
+
+        using var editing = new Schedule(_world);
+        editing.AddPlugin(new Joints2DEditing());
+        Assert.Equal("It holds nothing: its Connected Body is on its own body.", _world.NoteInEditor(crate, _hinge.Id));
+        Join(crate, _hinge, Joint(crate, _hinge) with { ConnectedBody = new EntityRef(bare) });
+        Assert.Equal("", _world.NoteInEditor(crate, _hinge.Id));
+        Join(crate, _hinge, Joint(crate, _hinge) with { ConnectedBody = new EntityRef(Placed(Vector2.Zero)) });
+        Assert.Equal("It holds nothing: its Connected Body has no Rigidbody 2D at or above it and no collider.", _world.NoteInEditor(crate, _hinge.Id));
+
+        ulong loose = Placed(Vector2.Zero);
+        Join(loose, _spring, new SpringJoint2D());
+        Assert.Equal("It holds nothing: it is on no body, with no Rigidbody 2D on its entity or above it.", _world.NoteInEditor(loose, _spring.Id));
+    }
+
+    /// <summary>What the joints said in the log since <paramref name="log"/> last read it.</summary>
+    private static List<string> Said(LogReader log)
+    {
+        List<LogEntry> entries = [];
+        log.Read(entries);
+        return [.. entries.Select(entry => entry.Message).Where(message => message.StartsWith("Physics 2D: the ", StringComparison.Ordinal))];
+    }
+
     /// <summary>A joint put on <paramref name="entity"/>, or changed there.</summary>
     private void Join<T>(ulong entity, ComponentType<T> joint, T value)
         where T : unmanaged
