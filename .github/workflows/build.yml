@@ -130,7 +130,8 @@ jobs:
           - os: windows-latest
             runtime: win-x64
           # Not ubuntu-latest: what is built here asks for the versions of glibc's calls the runner's
-          # glibc has, and a newer runner's would ask for a newer glibc. On 24.04 the editor needs 2.35.
+          # glibc has, and a newer runner's may give some a newer one than the engine pins down to glibc
+          # 2.34 (rust/crates/abyss-core/native/glibc_floor.h).
           - os: ubuntu-24.04
             runtime: linux-x64
           - os: macos-latest

@@ -211,3 +211,8 @@ bevy_world_serialization = { workspace = true }
 [target.'cfg(target_os = "macos")'.dev-dependencies]
 objc2-av-foundation = { workspace = true, features = ["AVAsset", "AVAssetReader", "AVAssetReaderOutput", "AVAssetTrack"] }
 objc2-core-media = { workspace = true, features = ["objc2-core-video"] }
+
+# The math calls of Rust's standard library defined to call glibc's first versions of them on Linux,
+# built by build.rs from native/glibc_floor.c.
+[build-dependencies]
+cc = "1.4"

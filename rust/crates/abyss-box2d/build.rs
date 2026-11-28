@@ -44,6 +44,14 @@ fn main() {
         build.define("NDEBUG", None);
     }
 
+    // On Linux, built to load with the oldest glibc and C++ library the engine runs with (glibc 2.34,
+    // GCC 11's), whatever glibc and GCC build it: see abyss-core/native/glibc_floor.h.
+    let floor = manifest.join("..").join("abyss-core").join("native").join("glibc_floor.h");
+    if target.contains("linux-gnu") {
+        build.flag("-include").flag(floor.to_str().expect("a path cargo gives is text"));
+    }
+    println!("cargo:rerun-if-changed={}", floor.display());
+
     // OUT_DIR is under target/<profile>/build: build/abyss-box2d-<hash>/out, or
     // build/abyss-box2d/<hash>/out as cargo 1.100 lays it out. The profile's folder holds `build`.
     let profile = out

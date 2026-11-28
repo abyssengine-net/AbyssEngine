@@ -8,7 +8,7 @@ Abyss Hub installs engine versions, creates and opens your projects, and signs y
 2. Download the installer for your platform and run it.
 3. Start **Abyss Hub**.
 
-The Hub runs on 64-bit Windows 10 and later, on Macs with Apple silicon, and on 64-bit (x64) Linux. On Linux, the editor needs glibc 2.35 or later, as in Ubuntu 22.04 and Debian 12, and the Physics 3D and Navigation packages need 2.38, as in Ubuntu 24.04. The Windows installer isn't code-signed, so Windows may warn that it comes from an unknown publisher.
+The Hub runs on 64-bit Windows 10 and later, on Macs with Apple silicon, and on 64-bit (x64) Linux. On Linux, the editor needs glibc 2.34 or later, as in Ubuntu 22.04, Debian 12 and RHEL 9. The Windows installer isn't code-signed, so Windows may warn that it comes from an unknown publisher.
 
 ## Install an engine version
 

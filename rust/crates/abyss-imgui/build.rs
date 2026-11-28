@@ -19,8 +19,9 @@
 //! (cimgui/cimgui.h:10-22): Dear ImGui's own C++ is hidden.
 //!
 //! **On Linux**, with glibc's `scanf` and `strtol` bound to their C99 versions and `fmodf` to its
-//! first (shim/glibc_c99.h), so the library loads with glibc older than the one it was built with:
-//! the versions glibc 2.38 and later bind them to otherwise are the newest it would ask for.
+//! first (abyss-core/native/glibc_floor.h), so the library loads with glibc older than the one it was
+//! built with: the versions glibc 2.38 and later bind them to otherwise are the newest it would ask
+//! for.
 //!
 //! The library goes beside cargo's own output for the profile, `target/release/cimgui.dll`, where the
 //! binding's build takes it from.
@@ -57,7 +58,6 @@ fn main() {
         .expect("OUT_DIR is under cargo's output for the profile");
 
     println!("cargo:rerun-if-changed=cimgui");
-    println!("cargo:rerun-if-changed=shim");
     println!("cargo:rerun-if-changed=layout");
     println!("cargo:rerun-if-changed=build.rs");
 
@@ -100,10 +100,13 @@ fn configured(manifest: &Path, target: &str) -> cc::Build {
             .flag("-fno-threadsafe-statics")
             .pic(true);
     }
+    // On Linux, built to load with the oldest glibc the engine runs with: see
+    // abyss-core/native/glibc_floor.h.
+    let floor = manifest.join("..").join("abyss-core").join("native").join("glibc_floor.h");
     if target.contains("linux-gnu") {
-        let shim = manifest.join("shim").join("glibc_c99.h");
-        build.flag("-include").flag(shim.to_str().expect("a path cargo gives is text"));
+        build.flag("-include").flag(floor.to_str().expect("a path cargo gives is text"));
     }
+    println!("cargo:rerun-if-changed={}", floor.display());
 
     build
 }

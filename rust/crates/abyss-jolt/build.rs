@@ -21,8 +21,11 @@
 //!   off with `NDEBUG` in a release one.
 //!
 //! **What it depends on**: on Windows, MSVC's C++ runtime linked in (`/MT`), so a player needs no
-//! redistributable of it; on Linux, libstdc++ linked in for the same reason. Only the shim's entry
-//! points are exported: Jolt's own C++ is hidden.
+//! redistributable of it; on Linux, the system's libstdc++ and GCC's runtime, which every Linux with a
+//! desktop has: of GCC 11's at the newest (`__throw_bad_array_new_length`). Linked in, their copies
+//! asked for glibc 2.38 (C23's `strtoul`, from libstdc++'s random device, which its exceptions'
+//! strings bring) and 2.35 (`_dl_find_object`, GCC's unwinder). Only the shim's entry points are
+//! exported: Jolt's own C++ is hidden.
 //!
 //! The library goes beside cargo's own output for the profile, `target/release/jolt.dll`, where
 //! the build that fills the Physics 3D package takes it from.
@@ -103,6 +106,14 @@ fn main() {
         }
     }
 
+    // On Linux, built to load with the oldest glibc and C++ library the engine runs with (glibc 2.34,
+    // GCC 11's), whatever glibc and GCC build it: see abyss-core/native/glibc_floor.h.
+    let floor = manifest.join("..").join("abyss-core").join("native").join("glibc_floor.h");
+    if target.contains("linux-gnu") {
+        build.flag("-include").flag(floor.to_str().expect("a path cargo gives is text"));
+    }
+    println!("cargo:rerun-if-changed={}", floor.display());
+
     // OUT_DIR is under target/<profile>/build: build/abyss-jolt-<hash>/out, or
     // build/abyss-jolt/<hash>/out as cargo 1.100 lays it out. The profile's folder holds `build`.
     let profile = out
@@ -137,7 +148,7 @@ fn main() {
         if target.contains("apple") {
             link.arg("-dynamiclib").arg("-install_name").arg(format!("@rpath/{name}"));
         } else {
-            link.arg("-shared").arg("-static-libstdc++").arg("-static-libgcc").arg("-lm");
+            link.arg("-shared").arg("-lm");
         }
         link
     };

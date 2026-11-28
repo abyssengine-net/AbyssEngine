@@ -3,7 +3,7 @@
   "id": "abyss.navigation",
   "displayName": "Navigation",
   "namespace": "Abyss.Navigation",
-  "version": "0.7.0",
+  "version": "0.7.1",
   "description": "Navigation meshes for the engine, on Recast & Detour: baked from a scene in 3D or from its Tilemaps in 2D, and walked by agents.",
   "author": { "name": "Null Software", "url": "https://github.com/abyssengine-net/AbyssEngine" },
   "copyright": "© Null Software LLC, 2026",

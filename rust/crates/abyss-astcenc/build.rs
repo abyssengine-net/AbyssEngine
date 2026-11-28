@@ -19,6 +19,7 @@ fn main() {
     );
     let architecture =
         std::env::var("CARGO_CFG_TARGET_ARCH").expect("cargo says the target's architecture");
+    let target = std::env::var("TARGET").expect("cargo says the target");
     let source = manifest.join("astcenc").join("Source");
 
     let mut sources: Vec<PathBuf> = std::fs::read_dir(&source)
@@ -56,6 +57,14 @@ fn main() {
     if std::env::var("DEBUG").as_deref() != Ok("true") {
         build.define("NDEBUG", None);
     }
+
+    // On Linux, built to load with the oldest glibc and C++ library the engine runs with (glibc 2.34,
+    // GCC 11's), whatever glibc and GCC build it: see abyss-core/native/glibc_floor.h.
+    let floor = manifest.join("..").join("abyss-core").join("native").join("glibc_floor.h");
+    if target.contains("linux-gnu") {
+        build.flag("-include").flag(floor.to_str().expect("a path cargo gives is text"));
+    }
+    println!("cargo:rerun-if-changed={}", floor.display());
 
     println!("cargo:rerun-if-changed=astcenc");
     println!("cargo:rerun-if-changed=shim");

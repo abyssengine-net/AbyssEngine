@@ -98,7 +98,7 @@ To check formatting, run clippy and run all tests in one command:
 ./tools/build.ps1 -Bench     # also a release build and the full benchmark
 ```
 
-- **Linux tests on another OS**: `./tools/test-linux.ps1` builds the engine and runs its tests in a Linux Docker container. Use `-Project` and `-Filter` to run fewer tests. The editor on Linux needs glibc 2.35 or later, and the Physics 3D and Navigation packages 2.38.
+- **Linux tests on another OS**: `./tools/test-linux.ps1` builds the engine and runs its tests in a Linux Docker container. Use `-Project` and `-Filter` to run fewer tests. The editor on Linux needs glibc 2.34 or later.
 - **Benchmarks**: in `rust/`, `cargo run --release -p abyss-bench` runs the native baselines. In `dotnet/`, `dotnet run --project bench/Abyss.Bench -c Release` runs the C# side and fails if it allocates or gets a wrong result.
 - **NativeAOT**: in `dotnet/`, run `dotnet publish bench/Abyss.Bench -c Release -r win-x64`. On Windows, `vswhere.exe` must be on `PATH`. A Developer Command Prompt has it.
 - **The SDK**: a Release build of the editor also packs the engine as an MSBuild SDK, `AbyssEngine.Sdk`. Games reference it in their project file. See [The engine's SDK](docs/manual/getting-started/build.md#the-engines-sdk).

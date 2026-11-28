@@ -25,7 +25,7 @@ public sealed partial class LibraryTests
     /// <summary>
     /// On Linux, the library asks for no glibc newer than 2.34, RHEL 9's and older than Ubuntu
     /// 22.04's, whatever glibc it was built with: built with 2.38 or later, its <c>sscanf</c> is C23's
-    /// otherwise, which no older glibc has (rust/crates/abyss-imgui/shim/glibc_c99.h).
+    /// otherwise, which no older glibc has (rust/crates/abyss-core/native/glibc_floor.h).
     /// </summary>
     [Fact]
     public void OnLinuxTheLibraryLoadsWithGlibcAsOldAs234()
