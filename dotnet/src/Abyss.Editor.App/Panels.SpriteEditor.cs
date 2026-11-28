@@ -297,7 +297,7 @@ internal sealed partial class Panels
                 LetGoOfSheet(sheet, drag, pointer, io.MousePos);
                 _sheetDrag = null;
             }
-            else if (ImGui.IsKeyPressed(ImGuiKey.Escape, false))
+            else if (Popups.Escaped())
             {
                 // Put back as it was, and nothing left to take back.
                 if (drag.Grip is not (SheetGrip.Pan or SheetGrip.Draw) && drag.Moving)

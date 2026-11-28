@@ -343,7 +343,7 @@ internal sealed partial class Panels
             }
         }
 
-        if (!ImGui.IsItemActive() || ImGui.IsKeyPressed(ImGuiKey.Escape, false))
+        if (!ImGui.IsItemActive() || Popups.Escaped())
         {
             camera.End();
             _viewMove = ViewMove.None;
@@ -423,7 +423,7 @@ internal sealed partial class Panels
         }
 
         // Escape with no dot held stops editing in the Scene view; with one held, it puts the dot back.
-        if (editing.Editing is not null && !editing.Dragging && ImGui.IsWindowFocused() && ImGui.IsKeyPressed(ImGuiKey.Escape, false))
+        if (editing.Editing is not null && !editing.Dragging && ImGui.IsWindowFocused() && Popups.Escaped())
         {
             editing.Stop();
         }
@@ -754,7 +754,7 @@ internal sealed partial class Panels
             return;
         }
 
-        if (ImGui.IsKeyPressed(ImGuiKey.Escape, false))
+        if (Popups.Escaped())
         {
             if (_handled is not null)
             {
@@ -800,7 +800,7 @@ internal sealed partial class Panels
     private void DragRect(ISceneOverlay overlay, Vector2 size, Vector2 at)
     {
         SceneHandles handles = _editor.Scene.Handles;
-        if (ImGui.IsKeyPressed(ImGuiKey.Escape, false))
+        if (Popups.Escaped())
         {
             if (_rectHandled is not null)
             {
@@ -891,7 +891,7 @@ internal sealed partial class Panels
             return;
         }
 
-        if (ImGui.IsKeyPressed(ImGuiKey.Escape, false))
+        if (Popups.Escaped())
         {
             if (shapes.Before is { } undo && !SameChange(_shapedLast, undo))
             {
@@ -940,7 +940,7 @@ internal sealed partial class Panels
             return;
         }
 
-        if (ImGui.IsKeyPressed(ImGuiKey.Escape, false))
+        if (Popups.Escaped())
         {
             if (editing.Before is { } undo && _editedLast is { } last && !SameChange(last, undo))
             {
@@ -1768,7 +1768,7 @@ internal sealed partial class Panels
     /// </remarks>
     private void Box((Vector2 At, bool Shift, bool Ctrl) press, Vector2 to, Vector2 size)
     {
-        if (ImGui.IsKeyPressed(ImGuiKey.Escape, false))
+        if (Popups.Escaped())
         {
             _editor.CancelBox(_viewBefore);
             _viewBox = null;

@@ -42,10 +42,15 @@ public sealed partial class ButtonsAreTheEditorsOwnTests
     [GeneratedRegex(@"CalcTextSize\(Icons\.\w+\)[^;]*/\s*2|AddText\([^;]*/\s*2f?[^;]*,\s*Icons\.\w+\)")]
     private static partial Regex IconByAdvance();
 
+    /// <summary>Escape heard straight from the library, past a menu or list open on top that it closes first.</summary>
+    [GeneratedRegex(@"\bImGui\.IsKey(Pressed|Down|Released)\(ImGuiKey\.Escape\b")]
+    private static partial Regex EscapePastPopups();
+
     /// <summary>
     /// No source of the editor's makes a button with the library itself, but the one place that is
-    /// the editor's way of making one; no selectable is an icon alone; and no icon is centered by its
-    /// advance - each found says where, and how to write it instead.
+    /// the editor's way of making one; no selectable is an icon alone; no icon is centered by its
+    /// advance; and nothing reads Escape past the popup on top - each found says where, and how to
+    /// write it instead.
     /// </summary>
     [Fact]
     public void EveryButtonGoesThroughTheEditorsOwn()
@@ -77,6 +82,11 @@ public sealed partial class ButtonsAreTheEditorsOwnTests
                 if (name != "Buttons.cs" && SquareHighlight().IsMatch(line))
                 {
                     found.Add($"{name}:{at + 1}: a row of the library's own, its highlight square; use Buttons.Selectable, Buttons.MenuItem, Buttons.BeginMenu or Buttons.TreeNode");
+                }
+
+                if (name != "Popups.cs" && EscapePastPopups().IsMatch(line))
+                {
+                    found.Add($"{name}:{at + 1}: Escape read past the popup on top, which it closes first; use Popups.Escaped");
                 }
 
                 if (IconByAdvance().IsMatch(line))

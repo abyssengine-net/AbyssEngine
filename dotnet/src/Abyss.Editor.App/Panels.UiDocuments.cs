@@ -561,7 +561,7 @@ internal sealed partial class Panels
             Said(problem, WarningColor);
         }
 
-        if (ImGui.IsKeyPressed(ImGuiKey.Escape))
+        if (Popups.Escaped(repeat: true))
         {
             _renamingRule = null;
             return;

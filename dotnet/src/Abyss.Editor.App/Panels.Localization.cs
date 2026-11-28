@@ -425,7 +425,7 @@ internal sealed partial class Panels
             LocalizationPlace($"key:{entry.Key}");
             if (done || ImGui.IsItemDeactivated())
             {
-                if (!ImGui.IsKeyPressed(ImGuiKey.Escape))
+                if (!Popups.Escaped(repeat: true))
                 {
                     _localizationRefused = localization.Rename(entry.Id, name);
                 }

@@ -290,7 +290,7 @@ internal sealed partial class Panels
 
         HeldControl.KeepHolding(box.Id);
 
-        if (ImGui.IsKeyPressed(ImGuiKey.Escape, false))
+        if (Popups.Escaped())
         {
             project.PickInBox(box.Before, [], BoxPick.Add);
             HeldControl.LetGo();
@@ -1111,7 +1111,7 @@ internal sealed partial class Panels
         {
             project.PickAll();
         }
-        else if (ImGui.IsKeyPressed(ImGuiKey.Escape, false) && !boxEscaped)
+        else if (Popups.Escaped() && !boxEscaped)
         {
             project.Forget();
         }
@@ -1173,7 +1173,7 @@ internal sealed partial class Panels
             // The library has already put the name back on Escape (imgui_widgets.cpp:4864-4867 and
             // :4944-4952 at v1.91.6-docking), so giving it would change nothing; said anyway, so the
             // rename does not rest on that.
-            bool escaped = ImGui.IsKeyPressed(ImGuiKey.Escape, false);
+            bool escaped = Popups.Escaped();
             Later(() => project.EndRename(!escaped));
         }
         else if (!starting && ClickedAway())
@@ -1253,7 +1253,7 @@ internal sealed partial class Panels
         ImGui.SameLine();
         bool no = Buttons.Text("Cancel", button);
         Placed("delete:no");
-        no = no || ImGui.IsKeyPressed(ImGuiKey.Escape, false) || !open;
+        no = no || Popups.Escaped() || !open;
 
         if (yes || no)
         {

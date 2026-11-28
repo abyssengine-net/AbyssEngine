@@ -182,7 +182,7 @@ internal sealed partial class Panels
             Placed(_crashPlaces, "send");
         }
 
-        closing |= !typing && ImGui.IsKeyPressed(ImGuiKey.Escape, false);
+        closing |= !typing && Popups.Escaped();
         if (closing)
         {
             ImGui.CloseCurrentPopup();

@@ -204,10 +204,10 @@ internal sealed partial class Panels
         float top = below + height <= bottom ? below : MathF.Max(viewport.WorkPos.Y, swatch.Min.Y - 2f - height);
         float left = MathF.Max(viewport.WorkPos.X, MathF.Min(swatch.Min.X, right - PickerWidth));
 
-        // Read before the popup: Escape and Enter are the popup's, and the library closes it itself
-        // only for a click somewhere else, which keeps what was picked.
+        // Escape and Enter are the popup's, and the library closes it itself only for a click somewhere
+        // else, which keeps what was picked. Enter is read before it; Escape inside it, as the popup on
+        // top hears it first (Popups.Escaped).
         bool typing = ImGui.GetIO().WantTextInput;
-        bool cancel = !typing && ImGui.IsKeyPressed(ImGuiKey.Escape, false);
         bool done = !typing && (ImGui.IsKeyPressed(ImGuiKey.Enter, false) || ImGui.IsKeyPressed(ImGuiKey.KeypadEnter, false));
 
         ImGui.SetNextWindowPos(new Vector2(left, top), ImGuiCond.Appearing);
@@ -221,6 +221,7 @@ internal sealed partial class Panels
 
         _pickerDrawn = true;
 
+        bool cancel = !typing && Popups.Escaped();
         if (!picker.Open || cancel || done)
         {
             picker.Close(keep: !cancel);

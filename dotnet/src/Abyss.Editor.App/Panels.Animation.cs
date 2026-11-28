@@ -935,7 +935,7 @@ internal sealed partial class Panels
                     easeMenu = true;
                 }
 
-                if (ImGui.IsItemActive() && _curveDrag is { Escaped: false } held && ImGui.IsKeyPressed(ImGuiKey.Escape, false))
+                if (ImGui.IsItemActive() && _curveDrag is { Escaped: false } held && Popups.Escaped())
                 {
                     _curveDrag = held with { Escaped = true };
                 }
@@ -1024,7 +1024,7 @@ internal sealed partial class Panels
                         _slopeDrag = new SlopeDrag(io.MousePos, mark, coming, false);
                     }
 
-                    if (ImGui.IsItemActive() && _slopeDrag is { Escaped: false } going && ImGui.IsKeyPressed(ImGuiKey.Escape, false))
+                    if (ImGui.IsItemActive() && _slopeDrag is { Escaped: false } going && Popups.Escaped())
                     {
                         _slopeDrag = going with { Escaped = true };
                     }
@@ -1573,7 +1573,7 @@ internal sealed partial class Panels
             _dopeDrag = new DopeDrag(io.MousePos.X, io.KeyAlt, marks, io.KeyCtrl || io.KeyShift, false);
         }
 
-        if (ImGui.IsItemActive() && _dopeDrag is { Escaped: false } held && ImGui.IsKeyPressed(ImGuiKey.Escape, false))
+        if (ImGui.IsItemActive() && _dopeDrag is { Escaped: false } held && Popups.Escaped())
         {
             _dopeDrag = held with { Escaped = true };
         }
@@ -1758,7 +1758,7 @@ internal sealed partial class Panels
         {
             window.FitPicked();
         }
-        else if (_dopeDrag is null && _dopeBox is null && _curveDrag is null && _curveBox is null && _slopeDrag is null && ImGui.IsKeyPressed(ImGuiKey.Escape, false))
+        else if (_dopeDrag is null && _dopeBox is null && _curveDrag is null && _curveBox is null && _slopeDrag is null && Popups.Escaped())
         {
             window.PickNone();
         }

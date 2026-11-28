@@ -10,7 +10,7 @@ Drag a panel's tab to dock it somewhere else, or out of the editor into its own 
 
 ## The menus
 
-**File ▸ Refresh** (Ctrl+R) rebuilds your scripts. **Tools** holds commands your code and packages add, and packages add windows under their name in the **Window** menu. The Play controls are in the middle of the menu bar, and **Sign In** is at its right end. See [Sign in](install.md#sign-in).
+**File ▸ Refresh** (Ctrl+R) rebuilds your scripts. **Tools** holds commands your code and packages add, and packages add windows under their name in the **Window** menu. The Play controls are in the middle of the menu bar, and **Sign In** is at its right end. See [Sign in](install.md#sign-in). Escape closes an open menu, a right-click menu or a list, before anything under it hears the key.
 
 ## The manual from the editor
 

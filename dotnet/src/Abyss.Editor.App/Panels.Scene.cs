@@ -475,7 +475,7 @@ internal sealed partial class Panels
             }
             else if (active && !_canvasEscaped && overlay is not null)
             {
-                if (ImGui.IsKeyPressed(ImGuiKey.Escape, false))
+                if (Popups.Escaped())
                 {
                     // Put back as it was, and nothing more done until it is let go of.
                     if (_canvasDrag?.Back() is { } back)
@@ -748,7 +748,7 @@ internal sealed partial class Panels
         {
             // The library has put the text back on Escape already; see RenameBox.
             done = true;
-            kept = !ImGui.IsKeyPressed(ImGuiKey.Escape, false);
+            kept = !Popups.Escaped();
         }
         else if (!enter && !starting && ClickedAway())
         {

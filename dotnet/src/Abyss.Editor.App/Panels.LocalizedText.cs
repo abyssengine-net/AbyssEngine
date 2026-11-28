@@ -318,7 +318,7 @@ internal sealed partial class Panels
         }
 
         var button = new Vector2(em * 7f, 0f);
-        bool close = ImGui.IsKeyPressed(ImGuiKey.Escape, false);
+        bool close = Popups.Escaped();
         if (row.Held)
         {
             if (Buttons.Text(row.Stopping, new Vector2(MathF.Max(em * 7f, ImGui.CalcTextSize(row.Stopping).X + (ImGui.GetStyle().FramePadding.X * 2f)), 0f)))

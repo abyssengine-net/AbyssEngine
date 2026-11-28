@@ -97,7 +97,7 @@ internal sealed partial class Panels
         bool send = Buttons.Text("Send", button);
         SettingsPlaced("cloud-key-send");
         ImGui.SameLine();
-        bool cancel = Buttons.Text("Cancel", button) || ImGui.IsKeyPressed(ImGuiKey.Escape, false) || closed;
+        bool cancel = Buttons.Text("Cancel", button) || Popups.Escaped() || closed;
         SettingsPlaced("cloud-key-cancel");
 
         if (send || cancel)
@@ -143,7 +143,7 @@ internal sealed partial class Panels
         bool player = Buttons.Text("Open Player", button);
         BuildPlaced("cloud-key-player");
         ImGui.SameLine();
-        bool close = Buttons.Text("Close", button) || ImGui.IsKeyPressed(ImGuiKey.Escape, false) || closed;
+        bool close = Buttons.Text("Close", button) || Popups.Escaped() || closed;
         BuildPlaced("cloud-key-close");
 
         if (player || close)

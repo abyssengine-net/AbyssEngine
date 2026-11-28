@@ -243,7 +243,7 @@ internal sealed partial class Panels
                 _renamingGroup = null;
                 later = () => addressables.Rename(name, text);
             }
-            else if (ImGui.IsKeyPressed(ImGuiKey.Escape))
+            else if (Popups.Escaped(repeat: true))
             {
                 _renamingGroup = null;
             }

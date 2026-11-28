@@ -245,7 +245,7 @@ internal sealed partial class Panels
             return SelectAllTiles;
         }
 
-        return painting.HasSelection && ImGui.IsKeyPressed(ImGuiKey.Escape, false) ? () => painting.ClearSelection() : null;
+        return painting.HasSelection && Popups.Escaped() ? () => painting.ClearSelection() : null;
     }
 
     /// <summary>
@@ -336,7 +336,7 @@ internal sealed partial class Panels
             return;
         }
 
-        if (ImGui.IsKeyPressed(ImGuiKey.Escape, false))
+        if (Popups.Escaped())
         {
             painting.Cancel(surface);
         }
@@ -749,7 +749,7 @@ internal sealed partial class Panels
 
                 _palettePress = null;
             }
-            else if (ImGui.IsKeyPressed(ImGuiKey.Escape, false))
+            else if (Popups.Escaped())
             {
                 _palettePress = null;
             }

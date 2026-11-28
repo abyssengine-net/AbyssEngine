@@ -395,7 +395,7 @@ internal sealed partial class Panels
         GitPlaced("git:branch-make");
 
         ImGui.SameLine();
-        bool cancel = Buttons.Text("Cancel", button) || ImGui.IsKeyPressed(ImGuiKey.Escape, false) || closed;
+        bool cancel = Buttons.Text("Cancel", button) || Popups.Escaped() || closed;
         GitPlaced("git:branch-cancel");
 
         if (make || cancel)
@@ -444,7 +444,7 @@ internal sealed partial class Panels
         ImGui.SameLine();
         bool no = Buttons.Text("Cancel", button);
         GitPlaced("git:switch-keep");
-        no = no || ImGui.IsKeyPressed(ImGuiKey.Escape, false) || closed;
+        no = no || Popups.Escaped() || closed;
 
         if (yes || no)
         {
@@ -761,7 +761,7 @@ internal sealed partial class Panels
         ImGui.SameLine();
         bool no = Buttons.Text("Cancel", button);
         Place("discard:no");
-        no = no || ImGui.IsKeyPressed(ImGuiKey.Escape, false) || closed;
+        no = no || Popups.Escaped() || closed;
 
         if (yes || no)
         {

@@ -164,7 +164,7 @@ internal sealed partial class Panels
         ImGui.PopStyleColor();
         Placed(_aboutPlaces, "close");
 
-        closing |= ImGui.IsKeyPressed(ImGuiKey.Escape, false) || ImGui.IsKeyPressed(ImGuiKey.Enter, false) || ImGui.IsKeyPressed(ImGuiKey.KeypadEnter, false);
+        closing |= Popups.Escaped() || ImGui.IsKeyPressed(ImGuiKey.Enter, false) || ImGui.IsKeyPressed(ImGuiKey.KeypadEnter, false);
         if (closing)
         {
             ImGui.CloseCurrentPopup();

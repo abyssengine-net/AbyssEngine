@@ -726,6 +726,7 @@ public sealed unsafe partial class GuiRuntime : IDisposable
 
         TakeWanted();
         ImGui.NewFrame();
+        Popups.FrameBegun();
         _inFrame = true;
 
         // The library asked the platform about focus and position while starting the frame, and
@@ -750,6 +751,8 @@ public sealed unsafe partial class GuiRuntime : IDisposable
 
         _inFrame = false;
 
+        // Escape closes the popups on top once all that is drawn has had its chance to hear it.
+        Popups.CloseOnEscape();
         ImGui.Render();
         Flatten(ImGui.GetDrawData());
 

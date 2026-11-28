@@ -1169,7 +1169,7 @@ internal sealed partial class Panels
         Tooltips.ForItem(problem);
         typed = _clipName.Trim();
         problem = typed == row.Name ? null : import.ClipNameProblem(typed, row.Name);
-        if (ImGui.IsKeyPressed(ImGuiKey.Escape))
+        if (Popups.Escaped(repeat: true))
         {
             _renamingClip = null;
         }
@@ -3294,7 +3294,7 @@ internal sealed partial class Panels
         ImGui.SameLine();
         bool no = Buttons.Text("Cancel", button);
         Placed(_inspectorPlaces, "apply-first:no");
-        no = no || ImGui.IsKeyPressed(ImGuiKey.Escape, false) || !open;
+        no = no || Popups.Escaped() || !open;
 
         if (yes || no)
         {

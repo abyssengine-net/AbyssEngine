@@ -1138,7 +1138,7 @@ internal sealed partial class Panels
         {
             _hierarchyLater += edit;
         }
-        else if (ImGui.IsKeyPressed(ImGuiKey.Escape, false))
+        else if (Popups.Escaped())
         {
             _hierarchyLater += () => tree.ForgetCut();
         }
@@ -1218,7 +1218,7 @@ internal sealed partial class Panels
         {
             // The library has put the name back on Escape already, as it does in the Project
             // panel's box; it is kept anyway, rather than resting on that.
-            bool escaped = ImGui.IsKeyPressed(ImGuiKey.Escape, false);
+            bool escaped = Popups.Escaped();
             _hierarchyLater += () => tree.EndRename(!escaped);
         }
         else if (!starting && ClickedAway())

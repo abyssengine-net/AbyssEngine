@@ -113,7 +113,7 @@ internal sealed partial class Panels
                 }
             }
 
-            if (GameFocused && ImGui.IsKeyPressed(ImGuiKey.Escape, false))
+            if (GameFocused && Popups.Escaped())
             {
                 CursorLetGo = true;
             }

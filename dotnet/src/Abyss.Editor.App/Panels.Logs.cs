@@ -148,7 +148,7 @@ internal sealed partial class Panels
             logs.Step(1);
         }
 
-        if (ImGui.IsKeyPressed(ImGuiKey.Escape, false))
+        if (Popups.Escaped())
         {
             logs.Deselect();
         }

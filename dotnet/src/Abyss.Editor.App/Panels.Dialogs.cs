@@ -91,7 +91,7 @@ internal sealed partial class Panels
 
         answer ??= ImGui.IsKeyPressed(ImGuiKey.Enter, false) || ImGui.IsKeyPressed(ImGuiKey.KeypadEnter, false) ? SaveAnswer.Save
             : ImGui.IsKeyPressed(ImGuiKey.N, false) ? SaveAnswer.DontSave
-            : ImGui.IsKeyPressed(ImGuiKey.Escape, false) || !open ? SaveAnswer.Cancel
+            : Popups.Escaped() || !open ? SaveAnswer.Cancel
             : null;
 
         if (answer is not null)
@@ -174,7 +174,7 @@ internal sealed partial class Panels
         Placed(_inspectorPlaces, "localized:only");
 
         use ??= ImGui.IsKeyPressed(ImGuiKey.Enter, false) || ImGui.IsKeyPressed(ImGuiKey.KeypadEnter, false) ? true
-            : ImGui.IsKeyPressed(ImGuiKey.Escape, false) || !open ? false
+            : Popups.Escaped() || !open ? false
             : null;
 
         if (use is not null)
@@ -271,7 +271,7 @@ internal sealed partial class Panels
         Placed(_applyPlaces, "cancel");
 
         answer ??= ImGui.IsKeyPressed(ImGuiKey.Enter, false) || ImGui.IsKeyPressed(ImGuiKey.KeypadEnter, false) ? ApplyAnswer.Apply
-            : ImGui.IsKeyPressed(ImGuiKey.Escape, false) || !open ? ApplyAnswer.Cancel
+            : Popups.Escaped() || !open ? ApplyAnswer.Cancel
             : null;
 
         if (answer is not null)
@@ -375,7 +375,7 @@ internal sealed partial class Panels
         }
 
         create = create || ImGui.IsKeyPressed(ImGuiKey.Enter, false) || ImGui.IsKeyPressed(ImGuiKey.KeypadEnter, false);
-        cancel = !create && (cancel || ImGui.IsKeyPressed(ImGuiKey.Escape, false) || !open);
+        cancel = !create && (cancel || Popups.Escaped() || !open);
 
         if (create || cancel)
         {
@@ -629,7 +629,7 @@ internal sealed partial class Panels
         Placed(places, lit.Key);
 
         answer ??= ImGui.IsKeyPressed(ImGuiKey.Enter, false) || ImGui.IsKeyPressed(ImGuiKey.KeypadEnter, false) ? enter
-            : ImGui.IsKeyPressed(ImGuiKey.Escape, false) ? escape
+            : Popups.Escaped() ? escape
             : null;
 
         if (answer is not null)
@@ -724,7 +724,7 @@ internal sealed partial class Panels
         {
             (kind, answered) = (PrefabKind.Variant, true);
         }
-        else if (!answered && (ImGui.IsKeyPressed(ImGuiKey.Escape, false) || !open))
+        else if (!answered && (Popups.Escaped() || !open))
         {
             answered = true;
         }

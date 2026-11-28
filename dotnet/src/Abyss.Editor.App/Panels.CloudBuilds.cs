@@ -47,7 +47,7 @@ internal sealed partial class Panels
         bool plans = Buttons.Text("See Plans", button);
         placed($"{id}-plans");
         ImGui.SameLine();
-        bool close = Buttons.Text("Close", button) || ImGui.IsKeyPressed(ImGuiKey.Escape, false) || closed;
+        bool close = Buttons.Text("Close", button) || Popups.Escaped() || closed;
         placed($"{id}-close");
 
         if (buy || plans || close)

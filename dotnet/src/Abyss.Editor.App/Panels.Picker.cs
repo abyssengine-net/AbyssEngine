@@ -145,7 +145,7 @@ internal sealed partial class Panels
                 ImGui.CloseCurrentPopup();
             }
         }
-        else if (ImGui.IsKeyPressed(ImGuiKey.Escape))
+        else if (Popups.Escaped(repeat: true))
         {
             ImGui.CloseCurrentPopup();
         }
