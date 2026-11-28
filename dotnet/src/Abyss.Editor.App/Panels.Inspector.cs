@@ -1523,6 +1523,15 @@ internal sealed partial class Panels
         ImGui.EndPopup();
     }
 
+    /// <summary>How far from a framed header's left its name ends, where the library puts it: after its arrow and three paddings.</summary>
+    private static float NameEnd(string name) => ImGui.GetFontSize() + (ImGui.GetStyle().FramePadding.X * 3f) + ImGui.CalcTextSize(name).X;
+
+    /// <summary>What each section's header says on its right, as cut to fit, by the code's name: none where it said nothing.</summary>
+    private readonly Dictionary<string, string> _sectionDetails = new(StringComparer.Ordinal);
+
+    /// <summary>What the header of the section <paramref name="title"/> said on its right, as cut to fit; null for nothing.</summary>
+    internal string? DetailOf(string title) => _sectionDetails.GetValueOrDefault(title);
+
     /// <summary>What an open section with nothing in it says.</summary>
     internal const string NothingToShow = "This component has nothing to show.";
 
@@ -1535,7 +1544,8 @@ internal sealed partial class Panels
     {
         ComponentViewModel lead = section.Lead;
         ImGui.PushID(unchecked((int)lead.Id.Value));
-        float end = ImGui.GetCursorPosX() + ImGui.GetContentRegionAvail().X;
+        float start = ImGui.GetCursorPosX();
+        float end = start + ImGui.GetContentRegionAvail().X;
         float screenEnd = ImGui.GetCursorScreenPos().X + ImGui.GetContentRegionAvail().X;
         Uri? page = _editor.Manual.PageOf(section);
 
@@ -1591,12 +1601,25 @@ internal sealed partial class Panels
             right = end - size.X - (ImGui.GetStyle().ItemInnerSpacing.X * 0.5f);
         }
 
-        // What the editor says on the header's right of what the entity carries: which kind of material.
+        // What the editor says on the header's right of what the entity carries — which kind of material, a
+        // game's component's namespace — in the room the name leaves: cut from its start where it does not fit,
+        // its last words saying the most, the whole of it on the pointer; left out where not a word fits.
+        _sectionDetails.Remove(section.Title);
         if (section.Detail is { Length: > 0 } detail)
         {
-            ImGui.SameLine(right - ImGui.CalcTextSize(detail).X);
-            Said(detail);
+            float named = start + NameEnd(room + section.Header) + ImGui.GetStyle().ItemSpacing.X;
+            string shown = FitFromStart(detail, right - named);
+            if (shown != NameLines.Ellipsis && ImGui.CalcTextSize(shown).X <= right - named)
+            {
+                ImGui.SameLine(right - ImGui.CalcTextSize(shown).X);
+                Said(shown);
+                Tooltips.ForItem(shown == detail ? null : detail);
+                _sectionDetails[section.Title] = shown;
+                _inspectorPlaces[$"detail:{section.Title}"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            }
         }
+
+        _inspectorPlaces[$"named:{section.Title}"] = (headed, headed + new Vector2(NameEnd(room + section.Header), ImGui.GetFrameHeight()));
 
         // A component a plugin edits in the Scene view: its button first, Edit Collider.
         if (open && _editables.FirstOrDefault(editable => editable.Component == lead.Id) is { Button: not null } editable)

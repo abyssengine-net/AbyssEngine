@@ -46,6 +46,54 @@ public sealed partial class PanelsTests
         return editor;
     }
 
+    /// <summary>
+    /// A game's component's header says its namespace on its right, whole where there is room; where its
+    /// name is long, the namespace is cut from its start, or left out, and never reaches into the name.
+    /// </summary>
+    [Fact]
+    public void AComponentsNamespaceKeepsOutOfItsName()
+    {
+        using World world = Painting();
+        using GuiRuntime gui = Start(world);
+        EditorViewModel editor = Editor();
+        editor.Inspector.Declared = name => name.StartsWith("Abyss.", StringComparison.Ordinal);
+        const string Short = "Abyss.Orbit.Spin";
+        const string Long = "Abyss.Physics3D.CharacterControllerWithAVeryLongNameIndeedThatGoesOn";
+        editor.Inspector.Inspect(2);
+        editor.Apply(new InspectionSnapshot(
+            2,
+            2,
+            1,
+            0,
+            [new EntitySnapshot(2, 2, 0, "Root 1")],
+            [
+                new(new ComponentId(7), Short, 4, true, true, [new FieldSnapshot("rate", 0, FieldKind.F32, [1])]),
+                new(new ComponentId(8), Long, 4, true, true, [new FieldSnapshot("speed", 0, FieldKind.F32, [1])]),
+            ],
+            null,
+            "Root 1"));
+        var panels = new Panels(editor);
+        Settle(gui, panels);
+
+        Assert.Equal("Abyss.Orbit", panels.DetailOf(Short));
+        AssertClear(Short);
+
+        Assert.NotEqual("Abyss.Physics3D", panels.DetailOf(Long));
+        if (panels.DetailOf(Long) is { } cut)
+        {
+            Assert.StartsWith(NameLines.Ellipsis, cut, StringComparison.Ordinal);
+            Assert.EndsWith("3D", cut, StringComparison.Ordinal);
+            AssertClear(Long);
+        }
+
+        void AssertClear(string title)
+        {
+            (_, Vector2 named) = Assert.NotNull(panels.PlaceOfInspectorItem($"named:{title}"));
+            (Vector2 detail, _) = Assert.NotNull(panels.PlaceOfInspectorItem($"detail:{title}"));
+            Assert.True(detail.X > named.X, $"{title}'s namespace begins at {detail.X}, inside its name, which ends at {named.X}");
+        }
+    }
+
     /// <summary>F1 pressed and let go with the pointer at a point it rested at, and the frames after.</summary>
     private static void PressAt(GuiRuntime gui, Panels panels, Vector2 at, Key key)
     {
