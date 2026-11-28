@@ -41,7 +41,7 @@ The editor installs the tools for web and Android builds itself, the first time 
 1. Click **Sign in** at the bottom of the Hub's sidebar. Your browser opens abyssengine.net.
 2. Sign in on the website if you need to, and allow the Hub.
 
-The Hub and every editor share the sign-in. It lasts a year, and you can revoke it on the website's **Access tokens** page. You need it for templates and packages from the website, and for your My Assets. Installing editors, the built-in templates and the engine's own packages work without it.
+The Hub and every editor share the sign-in. It lasts a year, and you can revoke it on the website's **Access tokens** page. To have the website ask for a code from an authenticator app on your phone after your password, turn on **Two-step sign-in** on your Profile there. You need it for templates and packages from the website, and for your My Assets. Installing editors, the built-in templates and the engine's own packages work without it.
 
 ## Where the Hub keeps things
 
