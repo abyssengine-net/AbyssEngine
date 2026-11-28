@@ -8,7 +8,7 @@ Plugin hooks run code as the game starts or stops, and flows run code that waits
 2. It calls each plugin's `BeforeFirstScene` in build order, awaiting each before the next.
 3. It opens the first scene ticked in **File ▸ Build Settings...**, or the one a plugin picks.
 4. Once that scene is shown, or has failed to load, it calls each plugin's `Started` and starts the flows.
-5. When the game quits, by `world.Application.Quit()` or by closing the window, it calls each plugin's `Stopping`, ends its async code and closes.
+5. When the game quits, by `world.Application.Quit()` or by closing the window, it calls each plugin's `Stopping`, ends its async code and closes. A game can ask before closing the window ends it (see [Asking before the game ends](../graphics/display.md#asking-before-the-game-ends)).
 
 In the editor, **Play** runs steps 1 to 4 on the open scene and ignores the first scene a plugin picks. **Stop** runs step 5. Plugins marked `[ExecuteAlways]` or `[EditorOnly]` also run while you edit. `world.GameMode` says whether the game is being edited, playing or paused.
 

@@ -428,15 +428,28 @@ public static class Player
         // Its systems run on Bevy's frames, which the window's loop drives, on the game's time: its
         // fixed systems once for each step of its fixed clock, before the frame's.
         bool stopped = false;
+        bool macQuitAsks = false;
         int exit = world.RunFrameLoop(delta =>
         {
-            // Its end asked for, by its code or its window's close: told to its plugins now, while the
-            // world is there, and the loop ended after this frame.
+            // Its end asked for by its window's close, or on a Mac by its Quit, which the game answers
+            // itself while it holds its quit; the Mac's asked of it once AppKit's delegate is there.
             if (world.WindowStateOf(WindowId.Primary) is { CloseRequested: true })
             {
-                world.Application.Quit();
+                world.Application.AskToQuit();
             }
 
+            if (OperatingSystem.IsMacOS())
+            {
+                macQuitAsks = macQuitAsks || MacQuit.Install();
+                MacQuit.Held = world.Application.HoldQuit;
+                if (MacQuit.TakeAsked())
+                {
+                    world.Application.AskToQuit();
+                }
+            }
+
+            // Its end asked for, by its code or by what was asked: told to its plugins now, while the
+            // world is there, and the loop ended after this frame.
             if (world.Application.Quitting)
             {
                 schedule.Stop();

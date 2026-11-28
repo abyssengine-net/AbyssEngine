@@ -15,7 +15,8 @@
 // calls by that name, there as soon as this file is. A browser opens a tab for a page only in answer
 // to a click or a key, which a link the game opens a frame after one still is; one it refuses
 // anyway waits for the player's next click or key, inside which it is opened. And whether the player
-// points with a finger (abyssTouchScreen), which the engine asks as the game starts.
+// points with a finger (abyssTouchScreen), which the engine asks as the game starts. And whether the
+// browser asks before the page is left (abyssHoldLeave), while the game holds its quit.
 //
 // And the game's own scripts, its web/ folder, and the calls between them and its code
 // (abyss_core::page): a [JSImport] method calls a function of the script named after its class
@@ -58,6 +59,18 @@ const openTab = (url) => {
 };
 globalThis.abyssOpenLink = (url) => {
   if (!openTab(url)) waitingLink = url;
+};
+
+// Whether the browser asks before the game's page is left (abyss_core::leave): its own question,
+// "Leave site?", the only one a page may have asked as its tab closes or reloads, held while the
+// game says it has something to lose.
+const askBeforeLeaving = (event) => {
+  event.preventDefault();
+  event.returnValue = "";
+};
+globalThis.abyssHoldLeave = (held) => {
+  if (held) addEventListener("beforeunload", askBeforeLeaving);
+  else removeEventListener("beforeunload", askBeforeLeaving);
 };
 
 // Whether the player points with a finger, as a phone or a tablet has them do: what gives a game's

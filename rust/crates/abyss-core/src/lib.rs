@@ -80,6 +80,7 @@ pub mod inspect;
 pub mod kin;
 pub mod layer;
 pub mod layout;
+pub mod leave;
 pub mod light2d;
 pub mod lighting;
 pub mod line;

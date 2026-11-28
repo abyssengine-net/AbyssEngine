@@ -12,6 +12,8 @@ public sealed class GameApplication
 
 **Quit** ends a game on its own after the frame it is asked in: its plugins told they are stopping, with the world still there, so what they save is saved, and then the window closed. Its window's close button and Alt+F4 end it the same way. In the editor it stops Play, as the Stop button does.
 
+**Asking first.** While [`GameApplication.HoldQuit`](abyss.core.gameapplication.md#holdquit) is set, the player's own ways to quit — the window's close button, Alt+F4, and on a Mac Cmd+Q and the Dock's Quit — end nothing: they set [`GameApplication.QuitAsked`](abyss.core.gameapplication.md#quitasked), for the game to ask in its own words ("Save before quitting?") and answer with [`GameApplication.Quit`](abyss.core.gameapplication.md#quit) or [`GameApplication.KeepPlaying`](abyss.core.gameapplication.md#keepplaying). A game's own Exit asks the same with [`GameApplication.AskToQuit`](abyss.core.gameapplication.md#asktoquit). In a browser, which lets no page ask in its own words, the browser asks its own question before the tab is closed or reloaded. The editor's Stop asks nothing.
+
 **What it is called** is what the build was given: Product, or the game's assembly's name where Player names none, as its window's title is; in the editor, read from Player as Play starts.
 
 ## Properties
@@ -54,7 +56,23 @@ Whether it is played in the editor, rather than on its own.
 public bool Quitting { get; private set; }
 ```
 
-Whether its end has been asked for, by [`GameApplication.Quit`](abyss.core.gameapplication.md#quit) or its window's close: what ends it after this frame.
+Whether its end has been asked for, by [`GameApplication.Quit`](abyss.core.gameapplication.md#quit), or by its window's close while it holds no quit: what ends it after this frame.
+
+### HoldQuit
+
+```csharp
+public bool HoldQuit { get; set; }
+```
+
+Whether the player's own ways to quit ask the game first, setting [`GameApplication.QuitAsked`](abyss.core.gameapplication.md#quitasked), rather than end it: set while there is something to lose, such as progress not saved. In a browser, the browser asks before its tab is closed or reloaded. False as the game starts.
+
+### QuitAsked
+
+```csharp
+public bool QuitAsked { get; private set; }
+```
+
+Whether the player asked to quit while [`GameApplication.HoldQuit`](abyss.core.gameapplication.md#holdquit) was set, and the game has not answered: [`GameApplication.Quit`](abyss.core.gameapplication.md#quit) ends it, [`GameApplication.KeepPlaying`](abyss.core.gameapplication.md#keepplaying) plays on.
 
 ### CanQuit
 
@@ -81,6 +99,22 @@ public void Quit()
 ```
 
 Ends the game after this frame: a game on its own closes, its plugins told first; the editor stops Play.
+
+### AskToQuit
+
+```csharp
+public void AskToQuit()
+```
+
+Asks to quit as the window's close button does: sets [`GameApplication.QuitAsked`](abyss.core.gameapplication.md#quitasked) while [`GameApplication.HoldQuit`](abyss.core.gameapplication.md#holdquit) is set, and otherwise quits.
+
+### KeepPlaying
+
+```csharp
+public void KeepPlaying()
+```
+
+Answers [`GameApplication.QuitAsked`](abyss.core.gameapplication.md#quitasked) with no: the game plays on.
 
 ### OpenLink
 

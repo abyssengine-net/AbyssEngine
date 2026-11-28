@@ -31,6 +31,10 @@ SpaceRace.exe --pack path/to/game.abypack
 | `InEditor` | Whether the game is playing in the editor. |
 | `Quit()` | Ends the game after this frame. In the editor, it stops Play. |
 | `Quitting` | Whether something asked the game to quit, by `Quit` or the window's close button. |
+| `HoldQuit` | Whether closing the window asks the game first instead of quitting. False when the game starts. |
+| `QuitAsked` | Whether the player asked to quit while `HoldQuit` was on, and the game hasn't answered yet. |
+| `AskToQuit()` | Asks to quit as the close button does: sets `QuitAsked` while `HoldQuit` is on, and otherwise quits. |
+| `KeepPlaying()` | Answers `QuitAsked` with no. |
 | `CanQuit` | Whether `Quit` closes anything. False in a browser, where a game can't close its tab. |
 | `IsWeb` | Whether the game plays in a browser. |
 | `OpenLink(url)` | Opens an `https://` or `http://` address in the system's browser, or in a new browser tab. |
@@ -46,6 +50,35 @@ if (exitClicked)
 ### How a game ends
 
 After `Quit()` or the close button, each plugin's `Stopping` runs while the world still exists, so you can save there (see [Code that is not a system](../concepts/csharp.md#code-that-is-not-a-system)). Then the window closes.
+
+### Asking before the game ends
+
+To ask "Save before quitting?", turn on `HoldQuit` while there's progress to lose. Closing the window, Alt+F4, and Cmd+Q or the Dock's **Quit** on a Mac then don't end the game. They set `QuitAsked`, and the game shows its own question and answers it:
+
+```csharp
+world.Application.HoldQuit = true;   // after the player changes something; false once it's saved
+
+schedule.AddFlow("Ask before quitting", async flow =>
+{
+    while (true)
+    {
+        await flow.Until(() => flow.World.Application.QuitAsked);
+        // Show the question, and wait for its answer.
+        if (stay)
+        {
+            flow.World.Application.KeepPlaying();
+        }
+        else
+        {
+            flow.World.Application.Quit();   // Stopping still runs, and can save
+        }
+    }
+});
+```
+
+Call `AskToQuit()` from the game's own Exit button so it asks too. That's also how you try the question in the editor, whose **Stop** never asks. On a Mac, while `HoldQuit` is on, logging out is canceled when the game asks.
+
+In a browser, a page can't ask in its own words. While `HoldQuit` is on, the browser asks its own "Leave site?" before the tab is closed or reloaded.
 
 ## Display settings
 

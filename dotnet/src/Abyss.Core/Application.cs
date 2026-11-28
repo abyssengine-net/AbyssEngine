@@ -16,12 +16,22 @@ namespace Abyss.Core;
 /// button does.
 /// </para>
 /// <para>
+/// <b>Asking first.</b> While <see cref="HoldQuit"/> is set, the player's own ways to quit — the
+/// window's close button, Alt+F4, and on a Mac Cmd+Q and the Dock's Quit — end nothing: they set
+/// <see cref="QuitAsked"/>, for the game to ask in its own words ("Save before quitting?") and answer
+/// with <see cref="Quit"/> or <see cref="KeepPlaying"/>. A game's own Exit asks the same with
+/// <see cref="AskToQuit"/>. In a browser, which lets no page ask in its own words, the browser asks
+/// its own question before the tab is closed or reloaded. The editor's Stop asks nothing.
+/// </para>
+/// <para>
 /// <b>What it is called</b> is what the build was given: Product, or the game's assembly's name where
 /// Player names none, as its window's title is; in the editor, read from Player as Play starts.
 /// </para>
 /// </remarks>
 public sealed class GameApplication
 {
+    private bool _holdQuit;
+
     internal GameApplication()
     {
     }
@@ -38,11 +48,60 @@ public sealed class GameApplication
     /// <summary>Whether it is played in the editor, rather than on its own.</summary>
     public bool InEditor { get; private set; }
 
-    /// <summary>Whether its end has been asked for, by <see cref="Quit"/> or its window's close: what ends it after this frame.</summary>
+    /// <summary>Whether its end has been asked for, by <see cref="Quit"/>, or by its window's close while it holds no quit: what ends it after this frame.</summary>
     public bool Quitting { get; private set; }
 
     /// <summary>Ends the game after this frame: a game on its own closes, its plugins told first; the editor stops Play.</summary>
-    public void Quit() => Quitting = true;
+    public void Quit()
+    {
+        Quitting = true;
+        QuitAsked = false;
+    }
+
+    /// <summary>
+    /// Whether the player's own ways to quit ask the game first, setting <see cref="QuitAsked"/>,
+    /// rather than end it: set while there is something to lose, such as progress not saved. In a
+    /// browser, the browser asks before its tab is closed or reloaded. False as the game starts.
+    /// </summary>
+    public bool HoldQuit
+    {
+        get => _holdQuit;
+        set
+        {
+            if (value == _holdQuit)
+            {
+                return;
+            }
+
+            _holdQuit = value;
+            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_hold_leave(value ? 1u : 0u), nameof(AbyssFfi.abyss_hold_leave));
+        }
+    }
+
+    /// <summary>
+    /// Whether the player asked to quit while <see cref="HoldQuit"/> was set, and the game has not
+    /// answered: <see cref="Quit"/> ends it, <see cref="KeepPlaying"/> plays on.
+    /// </summary>
+    public bool QuitAsked { get; private set; }
+
+    /// <summary>
+    /// Asks to quit as the window's close button does: sets <see cref="QuitAsked"/> while
+    /// <see cref="HoldQuit"/> is set, and otherwise quits.
+    /// </summary>
+    public void AskToQuit()
+    {
+        if (HoldQuit)
+        {
+            QuitAsked = true;
+        }
+        else
+        {
+            Quit();
+        }
+    }
+
+    /// <summary>Answers <see cref="QuitAsked"/> with no: the game plays on.</summary>
+    public void KeepPlaying() => QuitAsked = false;
 
     /// <summary>
     /// Whether <see cref="Quit"/> ends anything a player sees: false in a browser, where a game
@@ -79,6 +138,8 @@ public sealed class GameApplication
         Version = player.Version;
         InEditor = inEditor;
         Quitting = false;
+        QuitAsked = false;
+        HoldQuit = false;
     }
 
     /// <summary>Whether its end was asked for since this was last asked: once a quit. The editor's, which stops Play for it.</summary>

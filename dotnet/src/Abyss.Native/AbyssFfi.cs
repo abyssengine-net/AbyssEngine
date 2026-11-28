@@ -1003,6 +1003,11 @@ public static unsafe partial class AbyssFfi
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial int abyss_open_link(string url);
 
+    /// <summary>Says whether the browser asks before the game's page is left, nonzero for yes; nothing outside a browser.</summary>
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int abyss_hold_leave(uint held);
+
     /// <summary>
     /// Calls <paramref name="function"/> of the game's <c>web/&lt;script&gt;.js</c> with <paramref name="args"/>,
     /// UTF-8 holding a JSON array, as call <paramref name="call"/>. <paramref name="outKind"/> gets what the

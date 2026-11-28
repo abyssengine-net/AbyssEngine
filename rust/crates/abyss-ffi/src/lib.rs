@@ -492,6 +492,16 @@ pub unsafe extern "C" fn abyss_open_link(url: *const c_char) -> i32 {
     })
 }
 
+/// Says whether the browser asks before the game's page is left, `held` nonzero: its tab closed or
+/// reloaded. Does nothing outside a browser. Needs no world. See `abyss_core::leave`.
+#[unsafe(no_mangle)]
+pub extern "C" fn abyss_hold_leave(held: u32) -> i32 {
+    guard(|| {
+        abyss_core::leave::hold(held != 0);
+        Ok(())
+    })
+}
+
 thread_local! {
     /// What the page last said, for [`abyss_page_text`] to hand out: a call's answer or a settled
     /// call's text in the first, and in a call from the page its arguments, class and method.

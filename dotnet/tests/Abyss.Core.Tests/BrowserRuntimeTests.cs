@@ -126,8 +126,9 @@ public sealed class BrowserRuntimeTests
 
     /// <summary>
     /// Every function of the page's the engine's Rust calls in a browser — a link opened, a touch
-    /// screen asked about, the safe area read — the page puts on its global object, where an import
-    /// of wasm-bindgen's with no module of its own finds it, by the name the import gives.
+    /// screen asked about, the safe area read, the page held before it is left — the page puts on
+    /// its global object, where an import of wasm-bindgen's with no module of its own finds it, by
+    /// the name the import gives.
     /// </summary>
     [Fact]
     public void ThePageDefinesEveryFunctionTheEngineCallsOnIt()
@@ -144,6 +145,7 @@ public sealed class BrowserRuntimeTests
         Assert.Contains("abyssSafeArea", called);
         Assert.Contains("abyssSafeAreaTold", called);
         Assert.Contains("abyssTouchScreen", called);
+        Assert.Contains("abyssHoldLeave", called);
         Assert.All(called, name => Assert.True(
             page.Contains($"globalThis.{name} = ", StringComparison.Ordinal),
             $"abyss-web.js does not put {name} on its global object, where the engine's import of it looks"));

@@ -105,6 +105,47 @@ public sealed class DisplayTests
     }
 
     /// <summary>
+    /// A game that holds no quit ends when asked, as its window's close does; one that holds it is
+    /// asked instead, and answers by playing on or quitting; a new start holds nothing.
+    /// </summary>
+    [Fact]
+    public void AGameThatHoldsItsQuitIsAskedFirst()
+    {
+        using World world = World.Create();
+        var player = new PlayerSettings { Product = "AbyssCraft" };
+        GameApplication application = world.Application;
+        application.Start(player, "AbyssCraft", inEditor: false);
+
+        Assert.False(application.HoldQuit);
+        application.AskToQuit();
+        Assert.True(application.Quitting, "nothing held, asking quits");
+        Assert.False(application.QuitAsked);
+        Assert.True(application.TakeQuit());
+
+        application.HoldQuit = true;
+        application.AskToQuit();
+        Assert.True(application.QuitAsked);
+        Assert.False(application.Quitting, "held, asking only asks");
+        application.AskToQuit();
+        Assert.True(application.QuitAsked);
+
+        application.KeepPlaying();
+        Assert.False(application.QuitAsked);
+        Assert.False(application.Quitting);
+
+        application.AskToQuit();
+        application.Quit();
+        Assert.True(application.Quitting);
+        Assert.False(application.QuitAsked, "answered");
+
+        application.AskToQuit();
+        application.Start(player, "AbyssCraft", inEditor: true);
+        Assert.False(application.HoldQuit, "a new start holds nothing");
+        Assert.False(application.QuitAsked);
+        Assert.False(application.Quitting);
+    }
+
+    /// <summary>
     /// A link that is no web page's is refused, saying why, and nothing is opened — the opening of one
     /// that is, which would start the browser of whoever runs the tests, is the engine's own test's
     /// (<c>abyss_core::link</c>); and a game on its own can quit, which one in a browser cannot.
