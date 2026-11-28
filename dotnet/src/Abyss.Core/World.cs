@@ -44,7 +44,7 @@ public sealed unsafe partial class World : IDisposable
     /// <summary>
     /// A hint as the world keeps it: its lists copied into arrays of the engine's own. A list a
     /// collection expression made is a type the compiler wrote into the assembly with the
-    /// expression — a game's, for what its generator wrote — and kept here it would hold that
+    /// expression - a game's, for what its generator wrote - and kept here it would hold that
     /// assembly loaded after the game is rebuilt.
     /// </summary>
     private static FieldHint Kept(FieldHint hint) =>
@@ -587,8 +587,8 @@ public sealed unsafe partial class World : IDisposable
 
     /// <summary>
     /// The fields a clip's curve can write, each <c>Component.Field</c>: every number and flag of a
-    /// component declared from C# with a field table — the newest registration of each name, an
-    /// animation event's struct and a project's settings left out — in the order of their names. A
+    /// component declared from C# with a field table - the newest registration of each name, an
+    /// animation event's struct and a project's settings left out - in the order of their names. A
     /// turn (<see cref="FieldHint.Turn"/>) is its X, Y and Z, its angles in degrees, and never its W: a
     /// number of a quaternion keyed alone is no turn. See <see cref="CurveTurns"/>.
     /// </summary>
@@ -849,7 +849,7 @@ public sealed unsafe partial class World : IDisposable
     /// </summary>
     /// <remarks>
     /// A game on its own has them all, its cursor in its window. A game the editor plays has them only
-    /// while the Game view has them — none of the keys typed into the editor's fields — and its cursor
+    /// while the Game view has them - none of the keys typed into the editor's fields - and its cursor
     /// where it is over the game's picture, in the game's logical pixels, as its input actions and
     /// <see cref="PlayerInput.Pointer"/> do.
     /// </remarks>
@@ -937,8 +937,8 @@ public sealed unsafe partial class World : IDisposable
     }
 
     /// <summary>
-    /// Has a camera of the game's — a scene's camera, an entity with a <c>Camera3d</c> or
-    /// <c>Camera2d</c> — project as <paramref name="projection"/> says: its field of view, where it
+    /// Has a camera of the game's - a scene's camera, an entity with a <c>Camera3d</c> or
+    /// <c>Camera2d</c> - project as <paramref name="projection"/> says: its field of view, where it
     /// stops drawing near and far, or orthographic for a field of view of zero.
     /// <c>world.SetProjection(camera, SceneProjection.Perspective(70f, 0.05f, 600f))</c>. Writes
     /// nothing where it projects so already, so it may be asked every frame.
@@ -1166,7 +1166,7 @@ public sealed unsafe partial class World : IDisposable
     }
 
     /// <summary>
-    /// Puts the executable's own icon on the window — the one a build writes into a built game —
+    /// Puts the executable's own icon on the window - the one a build writes into a built game -
     /// at the title bar's size and the taskbar's. Returns whether it was set: false before the
     /// window exists, so it is asked again on a later frame; elsewhere than Windows there is nothing
     /// to set, and it is true.
@@ -1882,9 +1882,9 @@ public sealed unsafe partial class World : IDisposable
     /// <param name="keepWorld">Whether it keeps its position, rotation and scale in the world; otherwise its transform is kept as it is.</param>
     /// <returns>Where it was, which is what puts it back.</returns>
     /// <exception cref="AbyssException">
-    /// <see cref="AbyssStatus.InvalidPlacement"/> for a place it cannot go — under itself or
+    /// <see cref="AbyssStatus.InvalidPlacement"/> for a place it cannot go - under itself or
     /// anything under it, before itself or an entity that is not a sibling there, or the engine's
-    /// own — and <see cref="AbyssStatus.EntityNotFound"/> for an entity that is not there. Nothing
+    /// own - and <see cref="AbyssStatus.EntityNotFound"/> for an entity that is not there. Nothing
     /// moves then.
     /// </exception>
     public Placement Place(ulong entity, ulong parent, ulong before, bool keepWorld)
@@ -2104,7 +2104,7 @@ public sealed unsafe partial class World : IDisposable
     public ImageId LoadImage(string path) => LoadImage(path, ImportSettings.NothingSaid);
 
     /// <summary>
-    /// Starts loading an image by its key — <c>Addresses.Icons.Coin</c> — found by its identity
+    /// Starts loading an image by its key - <c>Addresses.Icons.Coin</c> - found by its identity
     /// wherever it is, then by its address, and read as its file says: a sprite's pixels per unit and
     /// filtering, as a scene that names it has them.
     /// </summary>
@@ -2161,8 +2161,8 @@ public sealed unsafe partial class World : IDisposable
     public MeshId LoadMesh(string path) => LoadMesh(path, ImportSettings.NothingSaid);
 
     /// <summary>
-    /// Starts loading a part of a model's mesh by its key — <c>Addresses.Models.Door.Meshes.Frame</c>
-    /// — its model found by its identity wherever it is, then by its address; see <see cref="LoadMesh(string)"/>.
+    /// Starts loading a part of a model's mesh by its key - <c>Addresses.Models.Door.Meshes.Frame</c> -
+    /// its model found by its identity wherever it is, then by its address; see <see cref="LoadMesh(string)"/>.
     /// </summary>
     /// <param name="mesh">The key the build wrote for a mesh of an addressable model.</param>
     public MeshId LoadMesh(MeshAddress mesh)
@@ -2211,8 +2211,8 @@ public sealed unsafe partial class World : IDisposable
         LoadMaterial(path, ImportSettings.NothingSaid);
 
     /// <summary>
-    /// Starts loading a material by its key — a material file's, <c>Addresses.Materials.Stone</c>, or
-    /// a model's, <c>Addresses.Models.Door.Materials.Wood</c> — found by its identity wherever it is,
+    /// Starts loading a material by its key - a material file's, <c>Addresses.Materials.Stone</c>, or
+    /// a model's, <c>Addresses.Models.Door.Materials.Wood</c> - found by its identity wherever it is,
     /// then by its address. A model's is what its prefab draws it as: the material file its Materials
     /// section gives it, where it gives one, which a built game's pack holds in its place.
     /// </summary>
@@ -2493,7 +2493,7 @@ public sealed unsafe partial class World : IDisposable
     /// <summary>
     /// How many times <paramref name="mesh"/>'s data has been replaced (<see cref="UpdateMesh"/>)
     /// since it was made: 0 for one never replaced, and for an id that names no mesh. Something made of
-    /// a mesh at one revision — a collider's shape — is of another mesh at the next. Any thread.
+    /// a mesh at one revision - a collider's shape - is of another mesh at the next. Any thread.
     /// </summary>
     public uint MeshRevision(MeshId mesh)
     {
@@ -2627,7 +2627,7 @@ public sealed unsafe partial class World : IDisposable
 
     /// <summary>
     /// What mesh an entity carries, material or no material, or <c>null</c> if it carries no
-    /// <c>Mesh3d</c>: <c>default</c>, 0, for one holding a mesh the engine did not make, or none —
+    /// <c>Mesh3d</c>: <c>default</c>, 0, for one holding a mesh the engine did not make, or none -
     /// as one added from Add Component holds.
     /// </summary>
     public MeshId? MeshCarried(ulong entity)
@@ -2780,7 +2780,7 @@ public sealed unsafe partial class World : IDisposable
 
     /// <summary>
     /// Tells an image made from pixels how to be drawn: its filter and wrap, and mipmaps made of its
-    /// pixels — each the average of the two by two above it, in light, weighted by how much shows,
+    /// pixels - each the average of the two by two above it, in light, weighted by how much shows,
     /// so a cut-out's clear texels do not darken its edges. Kept for every pixels
     /// <see cref="UpdateImage"/> gives it after, its mipmaps made of them again; an image made from
     /// pixels starts blended, tiled and with no mipmaps.
@@ -2812,11 +2812,11 @@ public sealed unsafe partial class World : IDisposable
     /// <summary>
     /// An image's pixels, its first level, four bytes a texel: a texture a game composes into
     /// another, or reads a map out of. A compressed import is decoded from its blocks, so what is
-    /// read is what is drawn, in the editor and in a built game alike — import a texture
+    /// read is what is drawn, in the editor and in a built game alike - import a texture
     /// Uncompressed to read the very pixels it was painted with. One channel reads as its red.
     /// </summary>
     /// <exception cref="AbyssException">
-    /// No image has that id, or it is still being read — await
+    /// No image has that id, or it is still being read - await
     /// <see cref="GameCode.Loaded(ImageId)"/> first.
     /// </exception>
     public ImagePixels PixelsOf(ImageId image)
@@ -2880,8 +2880,8 @@ public sealed unsafe partial class World : IDisposable
     /// is in no file and its id means nothing elsewhere, so whoever assembles the world supplies it by name.
     /// </summary>
     /// <exception cref="AbyssException">
-    /// No mesh has that id, or the name is empty, or it is one of the engine's own primitives' names —
-    /// <c>Cube</c>, <c>Sphere</c>, <c>Capsule</c>, <c>Cylinder</c>, <c>Plane</c>, <c>Quad</c> — which a
+    /// No mesh has that id, or the name is empty, or it is one of the engine's own primitives' names -
+    /// <c>Cube</c>, <c>Sphere</c>, <c>Capsule</c>, <c>Cylinder</c>, <c>Plane</c>, <c>Quad</c> - which a
     /// scene finds the engine's by (<see cref="MeshByName"/>).
     /// </exception>
     public void NameMesh(string name, MeshId mesh)
@@ -2972,7 +2972,7 @@ public sealed unsafe partial class World : IDisposable
         return found == 0 ? null : new ImageId(image);
     }
 
-    /// <summary>What an image is called — the name of the engine's shape it is — or <c>null</c>.</summary>
+    /// <summary>What an image is called - the name of the engine's shape it is - or <c>null</c>.</summary>
     public string? NameOfImage(ImageId image)
     {
         ThrowIfDisposed();
@@ -3025,9 +3025,9 @@ public sealed unsafe partial class World : IDisposable
     }
 
     /// <summary>
-    /// The size an entity's sprite takes from its image, in world units, whatever size it is given —
+    /// The size an entity's sprite takes from its image, in world units, whatever size it is given -
     /// the pixels of its rectangle of the image, its cell of an atlas, or the whole image, over the
-    /// image's Pixels Per Unit; zero for an image not read yet — or <c>null</c> if it carries no
+    /// image's Pixels Per Unit; zero for an image not read yet - or <c>null</c> if it carries no
     /// <c>Sprite</c>.
     /// </summary>
     public System.Numerics.Vector2? SpriteSize(ulong entity)
@@ -3173,7 +3173,7 @@ public sealed unsafe partial class World : IDisposable
     }
 
     /// <summary>
-    /// What the editor's Help ▸ About says of the engine this world runs: the Bevy it is built on,
+    /// What the editor's Help > About says of the engine this world runs: the Bevy it is built on,
     /// and the graphics adapter its renderer chose and the API it draws through, none for a world
     /// that draws nothing.
     /// </summary>
@@ -3257,8 +3257,8 @@ public sealed unsafe partial class World : IDisposable
     }
 
     /// <summary>
-    /// Whether a field of a component — a path its layout or its enums name, or one inside an
-    /// enum's variant — is one Bevy works out for itself; see <see cref="ComputedFieldsOf"/>.
+    /// Whether a field of a component - a path its layout or its enums name, or one inside an
+    /// enum's variant - is one Bevy works out for itself; see <see cref="ComputedFieldsOf"/>.
     /// </summary>
     /// <param name="component">Which component.</param>
     /// <param name="path">The field's path, dotted through any nesting.</param>
@@ -3335,7 +3335,7 @@ public sealed unsafe partial class World : IDisposable
     /// <summary>A call that writes text or bytes into a buffer and always says how many bytes it needs.</summary>
     internal delegate int TextCall(byte* output, uint capacity, uint* written);
 
-    /// <summary>Makes a <see cref="TextCall"/> that writes null-terminated text twice — once to ask how much, once to read it.</summary>
+    /// <summary>Makes a <see cref="TextCall"/> that writes null-terminated text twice - once to ask how much, once to read it.</summary>
     internal static string CallForText(TextCall call, string name)
     {
         byte[] bytes = CallForBytes(call, name);
@@ -3388,7 +3388,7 @@ public sealed unsafe partial class World : IDisposable
 
     /// <summary>
     /// Puts back on an entity what <see cref="TakeComponents"/> kept under
-    /// <paramref name="token"/>, as it was — and keeps it, so an undo can be redone and undone again.
+    /// <paramref name="token"/>, as it was - and keeps it, so an undo can be redone and undone again.
     /// </summary>
     /// <returns>How many it put back: none for a token nothing is kept under.</returns>
     /// <exception cref="AbyssException">The entity is gone.</exception>
@@ -3809,8 +3809,8 @@ public sealed unsafe partial class World : IDisposable
 
     /// <summary>
     /// Fills a spawn's or an add's payload, <paramref name="count"/> entities of
-    /// <paramref name="archetype"/>, with what each component's new value starts as — a C# struct's
-    /// field initializers — where it starts as anything but zero, as the payload is otherwise.
+    /// <paramref name="archetype"/>, with what each component's new value starts as - a C# struct's
+    /// field initializers - where it starts as anything but zero, as the payload is otherwise.
     /// </summary>
     internal void FillStarts(Archetype archetype, Span<byte> payload, ReadOnlySpan<uint> offsets, int count)
     {
@@ -4153,7 +4153,7 @@ public sealed unsafe partial class World : IDisposable
         ThrowIfDisposed();
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
 
-        // A system touching only resources is legitimate — a clock advancing, say — but one
+        // A system touching only resources is legitimate - a clock advancing, say - but one
         // touching neither components nor resources does nothing at all.
         if (terms.IsEmpty && resources.IsEmpty)
         {
@@ -4381,8 +4381,8 @@ public sealed unsafe partial class World : IDisposable
 
     /// <summary>
     /// Whether <see cref="RunFrameLoop"/> ran and ended, taking the world with it: every call on it
-    /// fails with <see cref="AbyssStatus.AppExited"/> from then on, so what is let go of afterwards —
-    /// a game stopped as the editor closes — asks nothing of it.
+    /// fails with <see cref="AbyssStatus.AppExited"/> from then on, so what is let go of afterwards -
+    /// a game stopped as the editor closes - asks nothing of it.
     /// </summary>
     public bool LoopEnded { get; private set; }
 
@@ -4402,14 +4402,14 @@ public sealed unsafe partial class World : IDisposable
     /// </summary>
     /// <param name="frame">
     /// The game's frame, receiving the seconds that really passed since the previous one; the
-    /// game's own — paused, scaled — are <see cref="GameTime.DeltaTime"/> of <see cref="Time"/>,
-    /// read as the frame starts. Everything a host-driven loop did per frame goes in here —
+    /// game's own - paused, scaled - are <see cref="GameTime.DeltaTime"/> of <see cref="Time"/>,
+    /// read as the frame starts. Everything a host-driven loop did per frame goes in here -
     /// <see cref="Schedule.Run"/>, command application, the lot. Return <c>true</c> to ask the loop
     /// to stop.
     /// </param>
     /// <param name="fixedStep">
     /// The game's fixed systems, if it has any: called once for each step of the game's fixed clock,
-    /// from Bevy's <c>FixedUpdate</c>, before the frame's <paramref name="frame"/>, with the step —
+    /// from Bevy's <c>FixedUpdate</c>, before the frame's <paramref name="frame"/>, with the step -
     /// <see cref="Schedule.RunFixed"/>. An exception thrown by it stops the loop as one thrown by
     /// <paramref name="frame"/> does.
     /// </param>
@@ -4473,7 +4473,7 @@ public sealed unsafe partial class World : IDisposable
             AbyssFfi.ThrowIfFailed(status, nameof(AbyssFfi.abyss_app_run));
 
             // Deliberately no RefreshVersion(): there is no version left to read. The world went
-            // with the runner, so asking for one fails with AppExited — which is how this was
+            // with the runner, so asking for one fails with AppExited - which is how this was
             // found, by a test that expected AppExited from a later call and got it from here.
             return exitCode;
         }

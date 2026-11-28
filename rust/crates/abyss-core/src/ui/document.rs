@@ -5,7 +5,7 @@
 //!
 //! A document's elements are entities, built from its file as a prefab is, but they are not the
 //! scene's: a root a game's code shows is taken out from under whatever it was built beneath, every
-//! entity of it marked a [`DocumentPart`] — which the hierarchy leaves out — and it goes when the
+//! entity of it marked a [`DocumentPart`] - which the hierarchy leaves out - and it goes when the
 //! entity that shows it does. A root with a parent is no root to Bevy's interface, which lays out
 //! only a `Node` with none (bevy_ui 0.19.1, `src/experimental/ghost_hierarchy.rs:39-40`).
 //!
@@ -16,7 +16,7 @@
 //! the camera Dear ImGui is painted with, so a game's menu would be drawn over the whole editor; in a
 //! game on its own it is the engine's 2D camera, which is off while the game has a camera of its own,
 //! so the menu would not be drawn at all. So the engine always names one: the camera the document's
-//! [`UiDocument`] is on, where that is a camera, and otherwise the game's last — the active camera of
+//! [`UiDocument`] is on, where that is a camera, and otherwise the game's last - the active camera of
 //! the highest order the engine did not spawn, which draws over the others. With none, the root is
 //! pointed at the entity that shows it, which draws nothing, rather than left to Bevy's choice. A
 //! Pixel Perfect Camera's document is drawn by the camera showing its picture, at the screen's own
@@ -168,13 +168,13 @@ pub fn hide(world: &mut World, root: Entity) -> bool {
     true
 }
 
-/// Instances of documents asked for and not built yet — each top's entity, reserved as it was
-/// asked for, and the entity whose [`UiDocument`] shows it — shown by [`adopt`] in the frame each
+/// Instances of documents asked for and not built yet - each top's entity, reserved as it was
+/// asked for, and the entity whose [`UiDocument`] shows it - shown by [`adopt`] in the frame each
 /// is built.
 ///
 /// An instance is built when its prefab has loaded, part way through a frame. Shown only when the
 /// game's code next looked, it would be drawn for that frame as a root no document named, in the
-/// camera Bevy picks for one — over the whole editor, at the wrong scale.
+/// camera Bevy picks for one - over the whole editor, at the wrong scale.
 #[derive(Resource, Default, Debug)]
 pub struct Expected(Vec<(Entity, Entity)>);
 
@@ -377,7 +377,7 @@ pub(crate) fn heard_press(
 }
 
 /// Gives an element the interface's focus, as the keyboard and the gamepad move it: what a key
-/// pressed is heard by — Enter presses a button that has it.
+/// pressed is heard by - Enter presses a button that has it.
 ///
 /// # Errors
 ///
@@ -464,7 +464,7 @@ pub fn set_text(world: &mut World, entity: Entity, text: &str) -> AbyssResult<()
 }
 
 /// Puts an element at `at` from its parent's top-left, in its document's units, the reference
-/// resolution's: its `left` and `top`, which place it where its sheet places it absolutely — a
+/// resolution's: its `left` and `top`, which place it where its sheet places it absolutely - a
 /// stack carried under the pointer, a tooltip by what it tells of. Where it is already is no
 /// change. On an element shown, held over its sheets' rules ([`super::style::hold`]), so its
 /// document's place is not put back.
@@ -497,7 +497,7 @@ pub fn move_to(world: &mut World, entity: Entity, at: bevy_math::Vec2) -> AbyssR
     Ok(())
 }
 
-/// Shows the document of identity `document` — its file's first eight bytes and its last — on an
+/// Shows the document of identity `document` - its file's first eight bytes and its last - on an
 /// entity of its own, as a [`UiDocument`] in a scene does: drawn by the game's last camera, above
 /// the documents of a lower `sort_order`, holding the game while it is shown where `modal`. The
 /// entity is what is returned, and despawning it takes the document away; the document is shown

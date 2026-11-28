@@ -50,7 +50,7 @@ public partial struct Padded
 /// <para>
 /// The engine has always been able to <i>store</i> these. What it could not do was say anything
 /// about them: an inspector saw a size and an alignment, so a game's own components were the one
-/// thing its editor could not show. These check the other half — that the table crosses, that the
+/// thing its editor could not show. These check the other half - that the table crosses, that the
 /// engine keeps it, and that it is good enough to read and write a field through.
 /// </para>
 /// <para>

@@ -42,7 +42,7 @@ public readonly record struct AmbientLighting(Vector3 Color, float Brightness);
 public sealed unsafe partial class World
 {
     /// <summary>
-    /// Gives a light of the game's — a scene's directional, point or spot light — the
+    /// Gives a light of the game's - a scene's directional, point or spot light - the
     /// <paramref name="color"/> (sRGB) and <paramref name="intensity"/> asked. Writes nothing where it
     /// is so already, so it may be asked every frame: a sun going down, say.
     /// </summary>

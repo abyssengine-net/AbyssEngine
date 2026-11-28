@@ -23,7 +23,7 @@ One value a shader takes, as its WGSL declares it.
 - `Name`: What the shader calls it, and what a script sets it by.
 - `Offset`: Bytes from the start of the shader's values.
 - `Kind`: What each of its numbers is: a 32-bit float or integer.
-- `Count`: How many numbers: one, a vector's two to four, or a 4×4 matrix's sixteen.
+- `Count`: How many numbers: one, a vector's two to four, or a 4x4 matrix's sixteen.
 - `IsColor`: Whether it is a color (a vector of three or four floats whose name says `color`), which starts white, not black, and which an editor shows as a swatch.
 
 ## Properties
@@ -58,7 +58,7 @@ What each of its numbers is: a 32-bit float or integer.
 public int Count { get; init; }
 ```
 
-How many numbers: one, a vector's two to four, or a 4×4 matrix's sixteen.
+How many numbers: one, a vector's two to four, or a 4x4 matrix's sixteen.
 
 ### IsColor
 

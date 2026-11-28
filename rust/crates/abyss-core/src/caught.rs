@@ -2,19 +2,19 @@
 //!
 //! # Why a hook
 //!
-//! What `catch_unwind` hands back is the panic's payload — the message, as a `&str` or a `String`
-//! — and nothing about where it came from. Only the panic hook is told that (`PanicHookInfo::
+//! What `catch_unwind` hands back is the panic's payload - the message, as a `&str` or a `String` -
+//! and nothing about where it came from. Only the panic hook is told that (`PanicHookInfo::
 //! location`), and it is told on the thread that panicked, which for a system run by Bevy's
 //! multi-threaded executor is one of the task pool's, not the one that catches it. So [`install`]
 //! adds a hook that writes down where each panic was raised, beside what it said, and hands on to
-//! whichever hook was there before — the standard one prints the line a Rust program always
-//! prints — and [`Caught::of`] finds the place again by the message.
+//! whichever hook was there before - the standard one prints the line a Rust program always
+//! prints - and [`Caught::of`] finds the place again by the message.
 //!
 //! By the message, because there is nothing else the two ends share: the payload the hook sees is
 //! not the one `catch_unwind` returns (the standard library formats a message lazily and boxes it
 //! afresh to unwind with). Two panics saying the same thing at once on two threads could be given
-//! each other's place; nothing else can be given a wrong one, and a panic the hook never saw — a
-//! game's own hook put in ours' place — is caught with no place rather than a wrong one.
+//! each other's place; nothing else can be given a wrong one, and a panic the hook never saw - a
+//! game's own hook put in ours' place - is caught with no place rather than a wrong one.
 
 use std::any::Any;
 use std::collections::VecDeque;

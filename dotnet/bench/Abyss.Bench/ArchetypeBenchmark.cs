@@ -20,7 +20,7 @@ namespace Abyss.Bench;
 /// <para>
 /// The answer turns out to be that the engine is fine and the <i>JIT</i> is the thing that
 /// notices. Both the cold and warm columns are reported because the gap between them is the
-/// finding — see <see cref="MeasureBoth{TTag}"/>.
+/// finding - see <see cref="MeasureBoth{TTag}"/>.
 /// </para>
 /// </remarks>
 internal static class ArchetypeBenchmark
@@ -29,7 +29,7 @@ internal static class ArchetypeBenchmark
     private const int MeasuredFrames = 50;
     private const float DeltaTime = 1f / 60f;
 
-    /// <summary>Frames before the cold measurement — what a game's first moments look like.</summary>
+    /// <summary>Frames before the cold measurement - what a game's first moments look like.</summary>
     private const int ColdFrames = 10;
 
     /// <summary>Frames before the warm one, enough for tiered compilation to have finished.</summary>
@@ -90,7 +90,7 @@ internal static class ArchetypeBenchmark
     /// </summary>
     /// <remarks>
     /// <para>
-    /// The cold figure is not an artifact to be warmed away — it is what the first second of a
+    /// The cold figure is not an artifact to be warmed away - it is what the first second of a
     /// game actually costs, and it depends sharply on archetype spread. A chunk of half a million
     /// rows makes the JIT replace the running loop with optimized code part way through, which is
     /// on-stack replacement; a chunk of a thousand rows never runs long enough to trigger that, so
@@ -154,7 +154,7 @@ internal static class ArchetypeBenchmark
     /// them.
     /// </summary>
     /// <remarks>
-    /// The work is fixed — one table, the same rows — so anything the resolve figure does as the
+    /// The work is fixed - one table, the same rows - so anything the resolve figure does as the
     /// world widens is the cost of looking at tables that cannot match. Resolution walks every
     /// table in the world rather than an index of matching ones, so this is where that would show.
     /// </remarks>
@@ -251,7 +251,7 @@ internal static class ArchetypeBenchmark
     /// </summary>
     /// <remarks>
     /// <typeparamref name="TTag"/> is never used. It is a value type, so the runtime compiles a
-    /// separate instantiation for each one and each warms up independently — which is the only way
+    /// separate instantiation for each one and each warms up independently - which is the only way
     /// to measure a cold loop four times in one process.
     /// </remarks>
     private static void IntegrateChunk<TTag>(Chunk chunk)

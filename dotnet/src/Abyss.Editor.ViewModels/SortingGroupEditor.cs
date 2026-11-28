@@ -6,7 +6,7 @@ namespace Abyss.Editor.ViewModels;
 /// </summary>
 /// <remarks>
 /// <para>
-/// Everything under the entity carrying it — its own sprite too — is drawn together: sorted among the
+/// Everything under the entity carrying it - its own sprite too - is drawn together: sorted among the
 /// rest as one, by its <b>Sorting Layer</b> and <b>Order in Layer</b> at the entity's place along the
 /// project's Sort Axis, and among themselves by their own. Groups inside groups nest.
 /// </para>

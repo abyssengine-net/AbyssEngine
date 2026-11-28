@@ -499,7 +499,7 @@ internal sealed partial class Panels
     /// <summary>
     /// What the Scene panel's view shows nearest its middle: what is drawn over the rest under its
     /// middle; or, where nothing is, of what is seen across the middle four fifths of the view, the
-    /// one whose middle is seen nearest the view's, where its surface is under that — so something
+    /// one whose middle is seen nearest the view's, where its surface is under that - so something
     /// small that flying has left beside the middle is found, however small. What its camera
     /// focuses on going orthographic; nothing where nothing is seen, or no world is asked.
     /// </summary>
@@ -999,7 +999,7 @@ internal sealed partial class Panels
             }
 
             // And each point that slides along its line, drawn as a dot is; and each point picked one at
-            // a time but the one picked, which has its handle — every one, red, with Ctrl held.
+            // a time but the one picked, which has its handle - every one, red, with Ctrl held.
             for (int point = 0; point < handles.Points.Count; point++)
             {
                 bool slides = point < handles.Ways.Count && handles.Ways[point] != Vector3.Zero;
@@ -1617,8 +1617,8 @@ internal sealed partial class Panels
 
     /// <summary>
     /// The icon the Scene panel marks one of <paramref name="kind"/> with: the sun, lightbulb and
-    /// flashlight its Light menu makes each light with — a Point Light 2D the lightbulb, a Global
-    /// Light 2D the globe — a video camera for a camera, the speaker
+    /// flashlight its Light menu makes each light with - a Point Light 2D the lightbulb, a Global
+    /// Light 2D the globe - a video camera for a camera, the speaker
     /// its Audio menu makes an Audio Source with, and the rectangle, the sparkle, the shooting star and
     /// the line segments its Effects menu makes a Particle Plane, a Particle Emitter, a Trail and a Line
     /// with, and a bounding box for a Camera Bounds 2D.

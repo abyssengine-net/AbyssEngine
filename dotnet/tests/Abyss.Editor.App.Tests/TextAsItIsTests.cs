@@ -3,9 +3,9 @@ using System.Text.RegularExpressions;
 namespace Abyss.Editor.App.Tests;
 
 /// <summary>
-/// The editor draws text as it is: none of Dear ImGui's calls that read their text as a format —
+/// The editor draws text as it is: none of Dear ImGui's calls that read their text as a format -
 /// a % in a name, a path or a note taken for a directive, "about 8% slower" drawn as
-/// "about 8(null)lower", and a name with %n in it able to stop the editor — but in the two
+/// "about 8(null)lower", and a name with %n in it able to stop the editor - but in the two
 /// helpers that draw it safely, <c>Panels.Said</c> and <c>Panels.SaidWrapped</c>.
 /// </summary>
 public sealed partial class TextAsItIsTests

@@ -5,8 +5,8 @@ namespace Abyss.Navigation;
 
 /// <summary>
 /// Recast &amp; Detour, Mikko Mononen's navigation meshes (zlib), as the package's native folder carries
-/// them for each platform — <c>native/win-x64/recast.dll</c>, <c>native/linux-x64/librecast.so</c>,
-/// <c>native/osx-arm64/librecast.dylib</c> — which the game's build puts beside the game. Their own API
+/// them for each platform - <c>native/win-x64/recast.dll</c>, <c>native/linux-x64/librecast.so</c>,
+/// <c>native/osx-arm64/librecast.dylib</c> - which the game's build puts beside the game. Their own API
 /// is C++, so what is called here is the engine's entry points built into the same library
 /// (<c>abyss_recast_*</c>, <c>rust/crates/abyss-recast/shim/abyss_recast.cpp</c>), shaped for the
 /// package: a bake one call from triangles to a navmesh's data, and each thing asked of a navmesh one.

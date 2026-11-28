@@ -92,7 +92,7 @@ How the color it holds is shown, from a Rust field's `@ColorUsage`; null where i
 public bool Turn { get; init; }
 ```
 
-Whether the field is a turn — a `System.Numerics.Quaternion`, its four numbers X, Y, Z and W — shown as its angles in degrees and animated as a turn, never a number of it alone.
+Whether the field is a turn - a `System.Numerics.Quaternion`, its four numbers X, Y, Z and W - shown as its angles in degrees and animated as a turn, never a number of it alone.
 
 ### Asset
 
@@ -100,7 +100,7 @@ Whether the field is a turn — a `System.Numerics.Quaternion`, its four numbers
 public FieldAsset Asset { get; init; }
 ```
 
-What kind of asset the field names, for a reference to one — a [`PrefabRef`](abyss.core.prefabref.md), or a Rust field of two numbers that says `@AssetRef("audio")` — shown as a slot a file is dropped on; [`FieldAsset.None`](abyss.core.fieldasset.md) for a field that is no reference.
+What kind of asset the field names, for a reference to one - a [`PrefabRef`](abyss.core.prefabref.md), or a Rust field of two numbers that says `@AssetRef("audio")` - shown as a slot a file is dropped on; [`FieldAsset.None`](abyss.core.fieldasset.md) for a field that is no reference.
 
 ### Entity
 
@@ -108,7 +108,7 @@ What kind of asset the field names, for a reference to one — a [`PrefabRef`](a
 public bool Entity { get; init; }
 ```
 
-Whether the field names an entity — an [`EntityRef`](abyss.core.entityref.md), one whole number, 0 for none — shown as a slot an entity is dropped on, saved by the entity's scene id and given the entity back on a load.
+Whether the field names an entity - an [`EntityRef`](abyss.core.entityref.md), one whole number, 0 for none - shown as a slot an entity is dropped on, saved by the entity's scene id and given the entity back on a load.
 
 ### Bus
 
@@ -116,7 +116,7 @@ Whether the field names an entity — an [`EntityRef`](abyss.core.entityref.md),
 public bool Bus { get; init; }
 ```
 
-Whether the field names a bus of the game's mix by its identity — a Rust field of one number that says `@AudioBusRef`, an Audio Source's Output — shown as a list of the buses by their names.
+Whether the field names a bus of the game's mix by its identity - a Rust field of one number that says `@AudioBusRef`, an Audio Source's Output - shown as a list of the buses by their names.
 
 ### SortingLayer
 
@@ -124,7 +124,7 @@ Whether the field names a bus of the game's mix by its identity — a Rust field
 public bool SortingLayer { get; init; }
 ```
 
-Whether the field names a sorting layer of the game's by its identity — a Rust field of one number that says `@SortingLayerRef`, a sprite's Sorting Layer — shown as a list of the layers by their names.
+Whether the field names a sorting layer of the game's by its identity - a Rust field of one number that says `@SortingLayerRef`, a sprite's Sorting Layer - shown as a list of the layers by their names.
 
 ### LayerMask
 
@@ -132,7 +132,7 @@ Whether the field names a sorting layer of the game's by its identity — a Rust
 public bool LayerMask { get; init; }
 ```
 
-Whether the field is a mask of the project's layers, a bit each — a Rust field of one number that says `@LayerMaskRef`, a camera's Culling Mask — shown as a list of the layers by their names to tick, under Nothing and Everything.
+Whether the field is a mask of the project's layers, a bit each - a Rust field of one number that says `@LayerMaskRef`, a camera's Culling Mask - shown as a list of the layers by their names to tick, under Nothing and Everything.
 
 ### LayerMatrix
 
@@ -148,7 +148,7 @@ Whether the field is a [`LayerMatrix`](abyss.core.layermatrix.md), which layers 
 public bool Text { get; init; }
 ```
 
-Whether the field is a fixed text — a [`FixedText64`](abyss.core.fixedtext64.md) and the other sizes — its bytes the UTF-8 of what it holds and zeros after: shown as a box to type in, and written as its text.
+Whether the field is a fixed text - a [`FixedText64`](abyss.core.fixedtext64.md) and the other sizes - its bytes the UTF-8 of what it holds and zeros after: shown as a box to type in, and written as its text.
 
 ### Localized
 
@@ -156,7 +156,7 @@ Whether the field is a fixed text — a [`FixedText64`](abyss.core.fixedtext64.m
 public bool Localized { get; init; }
 ```
 
-Whether the field names a string of the game's — a [`LocalizedString`](abyss.core.localizedstring.md), three whole numbers: its table's identity's halves and its entry's — shown as a slot the string is picked in, and written as its table, its entry and its name.
+Whether the field names a string of the game's - a [`LocalizedString`](abyss.core.localizedstring.md), three whole numbers: its table's identity's halves and its entry's - shown as a slot the string is picked in, and written as its table, its entry and its name.
 
 ### DataType
 
@@ -164,7 +164,7 @@ Whether the field names a string of the game's — a [`LocalizedString`](abyss.c
 public string? DataType { get; init; }
 ```
 
-For a field naming a data asset — an [`AssetRef<T>`](abyss.core.assetref-1.md), its [`FieldHint.Asset`](abyss.core.fieldhint.md#asset) [`FieldAsset.Data`](abyss.core.fieldasset.md) — the full name of the kind it names, which its slot takes only files of; null for any other field.
+For a field naming a data asset - an [`AssetRef<T>`](abyss.core.assetref-1.md), its [`FieldHint.Asset`](abyss.core.fieldhint.md#asset) [`FieldAsset.Data`](abyss.core.fieldasset.md) - the full name of the kind it names, which its slot takes only files of; null for any other field.
 
 ### FileKind
 
@@ -172,7 +172,7 @@ For a field naming a data asset — an [`AssetRef<T>`](abyss.core.assetref-1.md)
 public string? FileKind { get; init; }
 ```
 
-For a field naming a file of a package's own kind — a [`FileRef`](abyss.core.fileref.md), its [`FieldHint.Asset`](abyss.core.fieldhint.md#asset) [`FieldAsset.File`](abyss.core.fieldasset.md) — the ending of the files its slot takes, its dot included, as [`FileKindAttribute`](abyss.core.filekindattribute.md) says it; null for any file, and for any other field.
+For a field naming a file of a package's own kind - a [`FileRef`](abyss.core.fileref.md), its [`FieldHint.Asset`](abyss.core.fieldhint.md#asset) [`FieldAsset.File`](abyss.core.fieldasset.md) - the ending of the files its slot takes, its dot included, as [`FileKindAttribute`](abyss.core.filekindattribute.md) says it; null for any file, and for any other field.
 
 ### Choices
 
@@ -180,7 +180,7 @@ For a field naming a file of a package's own kind — a [`FileRef`](abyss.core.f
 public IReadOnlyList<FieldChoice> Choices { get; init; }
 ```
 
-For a field that holds a C\# enum, its values by name, in the order the enum declares them — shown as a list to pick from rather than as a number; empty for any other field. The field holds the enum's number, as the enum's underlying type is stored, and a scene writes that.
+For a field that holds a C\# enum, its values by name, in the order the enum declares them - shown as a list to pick from rather than as a number; empty for any other field. The field holds the enum's number, as the enum's underlying type is stored, and a scene writes that.
 
 ### Flags
 
@@ -196,7 +196,7 @@ Whether the enum is `[Flags]`: its values are bits, any of them together, shown 
 public int List { get; init; }
 ```
 
-For a field that is a fixed list — a [`FixedList8<T>`](abyss.core.fixedlist8-1.md) and the sizes above — how many items it has room for; zero for any other. Its fields are `Points.Count` and each item, `Points[0]`, or `Points[0].X` and `Points[0].Y` for an item that is a struct; the inspector shows them as one list with its size, and the items it holds.
+For a field that is a fixed list - a [`FixedList8<T>`](abyss.core.fixedlist8-1.md) and the sizes above - how many items it has room for; zero for any other. Its fields are `Points.Count` and each item, `Points[0]`, or `Points[0].X` and `Points[0].Y` for an item that is a struct; the inspector shows them as one list with its size, and the items it holds.
 
 ## Methods
 
@@ -243,7 +243,7 @@ Whether this hint is about `name`: the same field, or a part of it.
 public static string? Renamed(IReadOnlyList<FieldHint> hints, string name)
 ```
 
-What a field that had `name` is called now, by what the component's fields say they were called before — or null if none of them says it had that name.
+What a field that had `name` is called now, by what the component's fields say they were called before - or null if none of them says it had that name.
 
 **Parameters**
 
@@ -252,4 +252,4 @@ What a field that had `name` is called now, by what the component's fields say t
 
 Outermost first, so a struct renamed carries what is inside it and a field inside it renamed too is found under the struct's new name: `Velocity.Y`, with `Velocity` now `Linear` and `Y` now `X`, is `Linear.Y` and then `Linear.X`.
 
-Only what the old names say. Whether the component still has a field by that name — which comes first — is the caller's to ask; see [`FormerlySerializedAsAttribute`](abyss.core.formerlyserializedasattribute.md).
+Only what the old names say. Whether the component still has a field by that name - which comes first - is the caller's to ask; see [`FormerlySerializedAsAttribute`](abyss.core.formerlyserializedasattribute.md).

@@ -3,7 +3,7 @@
 //! **macOS** shows an app's icon as the picture its bundle holds, and from macOS 26 puts one that is
 //! not its rounded plate on a gray plate of its own. So the build puts the layers on Apple's grid
 //! itself, as the editor's own Dock icon does (`dotnet/src/Abyss.Editor.App/MacIcon.cs`): a plate of
-//! 824 pixels in a canvas of 1024, its sides the superellipse |x|⁵ + |y|⁵ = 1, a shadow under it, the
+//! 824 pixels in a canvas of 1024, its sides the superellipse |x|^5 + |y|^5 = 1, a shadow under it, the
 //! background filling it and the foreground over it, both cut by its curve ([`mac`]).
 //!
 //! **Android** cuts an adaptive icon to the launcher's own shape itself, of two layers of 108 dp
@@ -37,7 +37,7 @@ const CANVAS: u32 = 1024;
 /// The plate on it: a square of this side in its middle, cut by the curve.
 const PLATE: u32 = 824;
 
-/// The curve of the plate's sides: |x|ⁿ + |y|ⁿ = 1.
+/// The curve of the plate's sides: |x|^n + |y|^n = 1.
 const SQUARENESS: f32 = 5.0;
 
 /// The layers of an adaptive icon, in dp, and the part of them a launcher shows.
@@ -59,7 +59,7 @@ pub fn mac(
     encode(&mac_pixels(background, foreground, size)?, Path::new("icon"))
 }
 
-/// The same icon as [`mac`], as its pixels: `size` by `size`, four bytes each — what the editor
+/// The same icon as [`mac`], as its pixels: `size` by `size`, four bytes each - what the editor
 /// shows it with.
 ///
 /// # Errors
@@ -160,7 +160,7 @@ fn ios_square(
     Ok(square)
 }
 
-/// One layer of an Android app's adaptive icon, `size` pixels square — its 108 dp at a density — as
+/// One layer of an Android app's adaptive icon, `size` pixels square - its 108 dp at a density - as
 /// a PNG: the image at `source` filling it; or, `inset`, shrunk to the 72 dp a launcher shows, its
 /// edges carried out to the layer's, as a game's own square icon is put there before it is given
 /// layers of its own.
@@ -176,7 +176,7 @@ pub fn android_layer(source: &Path, size: u32, inset: bool) -> AbyssResult<Vec<u
 }
 
 /// An adaptive icon as a launcher shows it, cut by a circle, `size` pixels square: the middle
-/// 72 dp of `background` — `inset` as [`android_layer`] puts a game's own icon there — with
+/// 72 dp of `background` - `inset` as [`android_layer`] puts a game's own icon there - with
 /// `foreground` over it.
 ///
 /// # Errors

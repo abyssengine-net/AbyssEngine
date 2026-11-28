@@ -27,7 +27,7 @@ namespace Abyss.Core;
 /// <b>On a component's struct, it is what the component was called.</b> A scene names a component
 /// by what it is called, so the old name has to be said. It is read in the same two places: a
 /// rebuild moves the values of the component by the old name onto this one, and a scene or a
-/// prefab naming the old one reads it into this one — only once nothing is called that now, and
+/// prefab naming the old one reads it into this one - only once nothing is called that now, and
 /// only where no other component says it had the name too. The name is the component's as a scene
 /// held it: its type's name, or the <see cref="AbyssComponentAttribute.Name"/> it had.
 /// </para>

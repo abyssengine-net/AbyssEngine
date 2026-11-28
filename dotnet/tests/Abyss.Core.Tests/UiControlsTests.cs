@@ -302,8 +302,8 @@ public sealed class UiControlsTests : IDisposable
     }
 
     /// <summary>
-    /// A game's documents let go of once its world's frame loop has ended — the editor closed as
-    /// the game played, which took the world with it — each gone from what is shown, and nothing
+    /// A game's documents let go of once its world's frame loop has ended - the editor closed as
+    /// the game played, which took the world with it - each gone from what is shown, and nothing
     /// asked of the world, which would throw.
     /// </summary>
     [Fact]

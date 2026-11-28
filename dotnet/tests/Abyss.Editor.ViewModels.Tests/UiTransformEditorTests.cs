@@ -4,7 +4,7 @@ namespace Abyss.Editor.ViewModels.Tests;
 
 /// <summary>
 /// A UI element's transform as the inspector shows it: Translation, Rotation as one angle in degrees
-/// and Scale — the angle written as the cosine and sine Bevy keeps, both at once.
+/// and Scale - the angle written as the cosine and sine Bevy keeps, both at once.
 /// </summary>
 public sealed class UiTransformEditorTests
 {
@@ -50,7 +50,7 @@ public sealed class UiTransformEditorTests
 
     /// <summary>
     /// The section is Translation, Rotation and Scale: the translation and the scale as the generic
-    /// editor shows them, each alone, and the rotation one angle — what a cosine and a sine set apart
+    /// editor shows them, each alone, and the rotation one angle - what a cosine and a sine set apart
     /// make, 8.5 degrees for a sine of 0.15 beside a cosine of 1.
     /// </summary>
     [Fact]
@@ -95,7 +95,7 @@ public sealed class UiTransformEditorTests
     }
 
     /// <summary>
-    /// Type 190 and it stays 190 once the world has it — its cosine and sine read back as −170 —
+    /// Type 190 and it stays 190 once the world has it - its cosine and sine read back as -170 -
     /// until something else turns it; and nothing a capture says moves it while it is dragged.
     /// </summary>
     [Fact]

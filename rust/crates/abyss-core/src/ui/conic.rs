@@ -2,7 +2,7 @@
 //!
 //! bevy_flair reads each angle of a `conic-gradient()` as a turn and keeps the turn's angle
 //! (bevy_flair_css_parser 0.8.1, `src/reflect/gradient.rs:210-223`, `:334-343`, `:532-537`), which
-//! is never more than half a turn either way: a stop at `270deg` was at -90°, before where the
+//! is never more than half a turn either way: a stop at `270deg` was at -90 degrees, before where the
 //! gradient starts, and one at `360deg` at 0, so a ring filled three quarters round was filled a
 //! quarter. So the engine has flair read each gradient a sheet writes, then reads a conic one's
 //! angles again from what the sheet wrote, `from` and each stop's, and puts them in it as written

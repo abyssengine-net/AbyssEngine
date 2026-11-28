@@ -21,7 +21,7 @@ public enum ColorSliders
 /// <b>What the picker shows</b>: the color it opened with beside the color now, the first putting
 /// it back when clicked; a square of saturation and value with the hue beside it; sliders in one of
 /// three ways (<see cref="ColorSliders"/>); the color in hexadecimal; and for an HDR color its
-/// intensity in stops from −10 to +10, with swatches a stop or two either side. Escape puts back
+/// intensity in stops from -10 to +10, with swatches a stop or two either side. Escape puts back
 /// the color it opened with, and Enter closes it.
 /// </para>
 /// <para>
@@ -248,7 +248,7 @@ public sealed class ColorPickerViewModel : ObservableObject
 
     /// <summary>Sets how many stops past the ordinary color it is; for an HDR color only.</summary>
     /// <remarks>
-    /// Anything from −32 to 32 can be typed, and the slider grows to reach it.
+    /// Anything from -32 to 32 can be typed, and the slider grows to reach it.
     /// </remarks>
     public void SetIntensity(double stops)
     {
@@ -264,7 +264,7 @@ public sealed class ColorPickerViewModel : ObservableObject
 
     /// <summary>
     /// What the color would be that many stops brighter, or darker: what one of the swatches under
-    /// the intensity shows, five from −2 to +2.
+    /// the intensity shows, five from -2 to +2.
     /// </summary>
     public LinearColor Stop(int stops) => ColorSpace.Join(_r, _g, _b, 1, _intensity + stops);
 

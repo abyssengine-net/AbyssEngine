@@ -41,7 +41,7 @@ public sealed class ActiveTests
     }
 
     /// <summary>
-    /// A child switched off itself stays off when its parent comes back —
+    /// A child switched off itself stays off when its parent comes back -
     /// <see cref="World.IsActiveSelf"/> against <see cref="World.IsActiveInHierarchy"/>.
     /// </summary>
     [Fact]

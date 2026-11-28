@@ -8,11 +8,11 @@ using ImGuiNET;
 namespace Abyss.Editor.App;
 
 /// <summary>
-/// File ▸ Build Settings: the scenes a build holds, the platform it is for, and the build itself.
+/// File > Build Settings: the scenes a build holds, the platform it is for, and the build itself.
 /// </summary>
 internal sealed partial class Panels
 {
-    /// <summary>File ▸ Build Settings, as Dear ImGui knows its window.</summary>
+    /// <summary>File > Build Settings, as Dear ImGui knows its window.</summary>
     internal const string BuildTitle = "Build Settings";
 
     /// <summary>A scene in the build's list, dragged to another place in it.</summary>
@@ -43,10 +43,10 @@ internal sealed partial class Panels
     /// <summary>Whether the Build Settings window was drawn this frame.</summary>
     internal bool BuildShown { get; private set; }
 
-    /// <summary>Where the Build Settings window's controls were drawn this frame: <c>build</c>, <c>run</c>, <c>add-open</c>, <c>reveal</c>, <c>row:0</c>, <c>check:0</c>…</summary>
+    /// <summary>Where the Build Settings window's controls were drawn this frame: <c>build</c>, <c>run</c>, <c>add-open</c>, <c>reveal</c>, <c>row:0</c>, <c>check:0</c>...</summary>
     internal IReadOnlyDictionary<string, (Vector2 Min, Vector2 Max)> BuildPlaces => _buildPlaces;
 
-    /// <summary>Opens File ▸ Build Settings, or brings it forward, with the build's settings read again.</summary>
+    /// <summary>Opens File > Build Settings, or brings it forward, with the build's settings read again.</summary>
     internal void OpenBuildSettings()
     {
         _buildOpen = true;
@@ -55,13 +55,13 @@ internal sealed partial class Panels
     }
 
     /// <summary>
-    /// File ▸ Build Settings: the platforms on the left, Windows the one that builds; the scenes in the
+    /// File > Build Settings: the platforms on the left, Windows the one that builds; the scenes in the
     /// build, ticked, dragged into order and dropped in from the Project panel; where a build goes; and
     /// Build and Build And Run, with how far along a build is beside them.
     /// </summary>
     /// <remarks>
     /// A window of its own, centered over the editor the first time and wherever it was
-    /// left after, docked or not — the library keeps that in the layout file. What a click asks for is
+    /// left after, docked or not - the library keeps that in the layout file. What a click asks for is
     /// done once the window is drawn, so the rows drawn are the rows clicked.
     /// </remarks>
     private void DrawBuildSettings()
@@ -586,7 +586,7 @@ internal sealed partial class Panels
         ImGui.EndDragDropTarget();
     }
 
-    /// <summary>Player Settings…, how far a build is along or how the last one ended, and Build and Build And Run.</summary>
+    /// <summary>Player Settings..., how far a build is along or how the last one ended, and Build and Build And Run.</summary>
     private void DrawBuildFooter(BuildSettingsViewModel build, float em)
     {
         ImGuiStylePtr style = ImGui.GetStyle();

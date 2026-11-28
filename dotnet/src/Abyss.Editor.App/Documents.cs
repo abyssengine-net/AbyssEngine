@@ -5,7 +5,7 @@ using Abyss.Editor.ViewModels;
 namespace Abyss.Editor.App;
 
 /// <summary>
-/// The file open on its own, for the editor — a UI document, a prefab, or a model's prefab: opened in
+/// The file open on its own, for the editor - a UI document, a prefab, or a model's prefab: opened in
 /// place of the open scene, which is set aside, written to its file, and closed, the scene given back.
 /// What asks about changes first, and says what came of each, is the editor's; see <see cref="Program"/>.
 /// </summary>
@@ -31,8 +31,8 @@ internal sealed class Documents(EditorViewModel editor, Scene scene, World world
     }
 
     /// <summary>
-    /// Opens the prefab at <paramref name="path"/> under the asset root on its own — a <c>.prefab</c>,
-    /// to be edited, or a model, whose prefab is looked at — its entities built into a scene of their
+    /// Opens the prefab at <paramref name="path"/> under the asset root on its own - a <c>.prefab</c>,
+    /// to be edited, or a model, whose prefab is looked at - its entities built into a scene of their
     /// own, which the hierarchy lists alone and the Scene panel draws, framed; the open scene set aside
     /// with its changes and its history, a draft meanwhile.
     /// </summary>
@@ -54,7 +54,7 @@ internal sealed class Documents(EditorViewModel editor, Scene scene, World world
 
     /// <summary>
     /// Writes the file open on its own to its file: a UI document, its class kept, with what shows it
-    /// built again from what was written — the previews of it, or, while the game plays, the game's
+    /// built again from what was written - the previews of it, or, while the game plays, the game's
     /// own; a prefab, which the scene's instances of it follow once its file is heard of.
     /// </summary>
     /// <exception cref="InvalidOperationException">No file is open, or what is open is a model's prefab, which is never written.</exception>
@@ -86,7 +86,7 @@ internal sealed class Documents(EditorViewModel editor, Scene scene, World world
 
     /// <summary>
     /// Has what shows the document at <paramref name="path"/> under the assets built again from its
-    /// file as it is now — read again, from a source that has not kept it — while the game plays or
+    /// file as it is now - read again, from a source that has not kept it - while the game plays or
     /// not; the others left as they are.
     /// </summary>
     public void ShowAgain(string path)

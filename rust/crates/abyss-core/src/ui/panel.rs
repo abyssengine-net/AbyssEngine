@@ -4,12 +4,12 @@
 //!
 //! # Drawn into a picture
 //!
-//! A panel's document is drawn by a camera of its own, the engine's, into a picture — as Bevy draws
-//! an interface onto a texture (bevy 0.19.1, `examples/ui/render_ui_to_texture.rs`) — and the picture
+//! A panel's document is drawn by a camera of its own, the engine's, into a picture - as Bevy draws
+//! an interface onto a texture (bevy 0.19.1, `examples/ui/render_ui_to_texture.rs`) - and the picture
 //! is what the quad shows. The camera draws nothing of the world: it looks at a render layer
 //! nothing else is on ([`PANEL_RENDER_LAYER`]), and an interface is drawn by the camera its root
 //! names whatever its layers. The document is laid out for the reference resolution, as one on the
-//! screen is, over a picture `size × pixels_per_unit` pixels big: Pixels Per Unit sets how sharp it
+//! screen is, over a picture `size x pixels_per_unit` pixels big: Pixels Per Unit sets how sharp it
 //! is up close, not how big its elements are on it.
 //!
 //! # With mipmaps
@@ -18,7 +18,7 @@
 //! frame it is drawn. A camera cannot draw into a texture of more than one level (a render
 //! attachment is one mip of one layer), so it draws into one of its own, which is copied into the
 //! picture's first level once it is drawn, and Bevy's downsampler makes the rest from it (bevy_core
-//! _pipeline 0.19.1, `src/mip_generation/mod.rs:133-160`) — each panel in a phase of its own, in its
+//! _pipeline 0.19.1, `src/mip_generation/mod.rs:133-160`) - each panel in a phase of its own, in its
 //! own camera's turn, after the camera has drawn and before any later camera draws the world.
 //! Where the device cannot run the downsampler, the picture keeps its first level alone.
 //!
@@ -30,8 +30,8 @@
 //!
 //! # The pointer
 //!
-//! Where the cursor's ray, from the camera drawing the screen, meets a panel's front — the nearest
-//! panel, and before anything drawn in front of it unless it is Always On Top — and no element of
+//! Where the cursor's ray, from the camera drawing the screen, meets a panel's front - the nearest
+//! panel, and before anything drawn in front of it unless it is Always On Top - and no element of
 //! a document on the screen that shows anything is under the cursor, the engine's pointer is put on
 //! the panel's picture instead of the screen ([`route`]): so it is hovered, clicked, dragged and
 //! scrolled on as anything on the screen is, by Bevy's own picking, with the same pointer, whose
@@ -41,7 +41,7 @@
 //! # Keys and a gamepad
 //!
 //! Nothing on a panel is given focus as it is shown, nor by a direction from nothing, nor by Tab:
-//! a player engages the panel in front — by Submit, or by the game's code — and keys and a gamepad
+//! a player engages the panel in front - by Submit, or by the game's code - and keys and a gamepad
 //! move round it, the game held, until Cancel lets go of it ([`engage`]).
 
 use bevy_asset::{Asset, Assets, Handle, RenderAssetUsages};
@@ -145,7 +145,7 @@ impl UiPanel {
     }
 
     /// Where on its picture a point of its own plane is, in the picture's share of its width and
-    /// height from its top left — the plane's middle half way across — or none for a size of nothing.
+    /// height from its top left - the plane's middle half way across - or none for a size of nothing.
     fn share(&self, local: Vec3) -> Option<Vec2> {
         (self.size.x > 0.0 && self.size.y > 0.0)
             .then(|| Vec2::new(local.x / self.size.x + 0.5, 0.5 - local.y / self.size.y))
@@ -649,7 +649,7 @@ fn blocked(world: &mut World, origin: Vec3, direction: Vec3, distance: f32) -> b
     crate::pick::cast_ray(world, origin, direction).iter().any(|hit| hit.distance < distance - 1e-3)
 }
 
-/// The camera drawing the screen — the game's last, as a document on the screen is drawn by — and
+/// The camera drawing the screen - the game's last, as a document on the screen is drawn by - and
 /// where it is.
 fn screen_camera(world: &mut World) -> Option<(Camera, GlobalTransform)> {
     let mut cameras =

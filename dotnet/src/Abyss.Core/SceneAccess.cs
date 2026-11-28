@@ -65,7 +65,7 @@ public enum SceneState
 /// <remarks>
 /// <para>
 /// <b>Asked now, done between frames.</b> A scene is loaded and unloaded a slice at a time, by the
-/// world's <see cref="SceneLoader"/>, on the thread that runs the frame — so asking is safe from
+/// world's <see cref="SceneLoader"/>, on the thread that runs the frame - so asking is safe from
 /// systems running in parallel, and a scene asked for is told back at once, before any of it is
 /// read:
 /// </para>
@@ -88,7 +88,7 @@ public readonly struct SceneAccess
 
     internal SceneAccess(World world) => _world = world;
 
-    /// <summary>Starts loading a scene by its key — <c>Addresses.Scenes.Level</c> — found by its identity wherever it is, then by its address, and says which it is; see <see cref="SceneLoader.Load(SceneAddress, SceneMode, bool, ScenePace)"/>.</summary>
+    /// <summary>Starts loading a scene by its key - <c>Addresses.Scenes.Level</c> - found by its identity wherever it is, then by its address, and says which it is; see <see cref="SceneLoader.Load(SceneAddress, SceneMode, bool, ScenePace)"/>.</summary>
     /// <param name="scene">The key the build wrote for an addressable scene.</param>
     /// <param name="mode">Whether the other scenes go once it is shown, or stay.</param>
     /// <param name="hold">Whether to hold it, built, until <see cref="Activate"/>.</param>
@@ -100,7 +100,7 @@ public readonly struct SceneAccess
         ScenePace pace = ScenePace.AtOnce) =>
         _world.SceneLoader.Load(scene, mode, hold, pace);
 
-    /// <summary>Starts loading the scene a component names — a door's next level — found by its identity wherever it is, and says which it is; see <see cref="SceneLoader.Load(SceneRef, SceneMode, bool, ScenePace)"/>.</summary>
+    /// <summary>Starts loading the scene a component names - a door's next level - found by its identity wherever it is, and says which it is; see <see cref="SceneLoader.Load(SceneRef, SceneMode, bool, ScenePace)"/>.</summary>
     /// <param name="scene">What the component holds: a scene's identity.</param>
     /// <param name="mode">Whether the other scenes go once it is shown, or stay.</param>
     /// <param name="hold">Whether to hold it, built, until <see cref="Activate"/>.</param>

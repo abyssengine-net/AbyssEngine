@@ -17,8 +17,8 @@ public enum EditorMenuPlace
 }
 
 /// <summary>
-/// An item a plugin put in one of the editor's menus: where, by the path it gave — folders and its
-/// name, between slashes — the plugin that put it there, and what it does. The editor puts it under
+/// An item a plugin put in one of the editor's menus: where, by the path it gave - folders and its
+/// name, between slashes - the plugin that put it there, and what it does. The editor puts it under
 /// the plugin's package's name, and the game's own items first; see <see cref="Schedule.ToolsMenu"/>.
 /// </summary>
 /// <param name="Place">The menu it is in.</param>
@@ -52,8 +52,8 @@ public sealed partial class Schedule
     private readonly List<EditorMenuItem> _menuItems = [];
 
     /// <summary>
-    /// Puts a command in the editor's Tools menu, under the plugin's package's name — the game's own
-    /// first, outside any — at <paramref name="path"/>, its folders and its name between slashes;
+    /// Puts a command in the editor's Tools menu, under the plugin's package's name - the game's own
+    /// first, outside any - at <paramref name="path"/>, its folders and its name between slashes;
     /// picked, the editor runs it. For an <see cref="EditorOnlyAttribute"/> plugin's
     /// <see cref="IPlugin.Build"/>; let go of with this schedule.
     /// </summary>
@@ -73,7 +73,7 @@ public sealed partial class Schedule
     /// Puts a kind of entity in the editor's Entity menu and the Hierarchy's Create menu, under the
     /// plugin's package's name, at <paramref name="path"/>: picked, the editor makes an entity named
     /// as the item is, where the menu makes one, and has <paramref name="fill"/> give it what it is
-    /// made of — its components, what is under it — in the same step of the undo; made again by a
+    /// made of - its components, what is under it - in the same step of the undo; made again by a
     /// redo, it is filled again. For an <see cref="EditorOnlyAttribute"/> plugin's
     /// <see cref="IPlugin.Build"/>; let go of with this schedule.
     /// </summary>
@@ -186,7 +186,7 @@ public sealed partial class World
     }
 
     /// <summary>
-    /// Runs a plugin's command called <paramref name="name"/> — a Tools item's, or a window's
+    /// Runs a plugin's command called <paramref name="name"/> - a Tools item's, or a window's
     /// (<see cref="EditorUi.Command"/>); one that throws is said in the logs. Engine thread.
     /// </summary>
     /// <returns>Whether it ran through.</returns>

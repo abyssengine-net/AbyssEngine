@@ -58,7 +58,7 @@ public sealed class AddressViewModel : ObservableObject
     public string? Through => _database.FolderOf(Path);
 
     /// <summary>
-    /// Whether a game can load it by its address — through its folder, or on its own; ticking gives
+    /// Whether a game can load it by its address - through its folder, or on its own; ticking gives
     /// it its path as one. Nothing changes for one addressable through its folder.
     /// </summary>
     public bool Addressable
@@ -125,7 +125,7 @@ public sealed class AddressViewModel : ObservableObject
     /// <summary>The files a folder makes addressable, by path and address, in order; none for a file, or a folder unticked.</summary>
     public IReadOnlyList<(string Path, AssetAddress Address)> Inside => IsFolder ? _database.Inside(Path) : [];
 
-    /// <summary>Why the last change was not made — an address with <c>#</c> in it — or null.</summary>
+    /// <summary>Why the last change was not made - an address with <c>#</c> in it - or null.</summary>
     public string? Problem
     {
         get => _problem;
@@ -140,7 +140,7 @@ public sealed class AddressViewModel : ObservableObject
 
     /// <summary>
     /// The other files with the same address, which a load does not find while this one, the first by
-    /// path, is there — or which find this one first; empty while the address is the file's alone, and
+    /// path, is there - or which find this one first; empty while the address is the file's alone, and
     /// for a folder, which is not loaded.
     /// </summary>
     public IReadOnlyList<string> SharedWith =>

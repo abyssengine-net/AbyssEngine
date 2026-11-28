@@ -1,8 +1,8 @@
 //! ARM's ASTC encoder, astcenc: levels of four bytes a texel compressed into ASTC's blocks, and
 //! blocks decoded back into texels as a GPU decodes them.
 //!
-//! ASTC keeps every block in sixteen bytes, whatever its size — four by four texels, eight bits a
-//! texel, up to eight by eight, two — so a block's size is how much of the picture is kept. Each
+//! ASTC keeps every block in sixteen bytes, whatever its size - four by four texels, eight bits a
+//! texel, up to eight by eight, two - so a block's size is how much of the picture is kept. Each
 //! block is whole: a level whose sides are not multiples of its block's is encoded with the
 //! texels its last blocks lack made from its edges, and the GPU samples only the ones it has.
 //!

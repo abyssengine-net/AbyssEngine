@@ -158,7 +158,7 @@ public sealed class ModelImporterTests : IDisposable
     }
 
     /// <summary>
-    /// A model's file that moves its base color texture — glTF's KHR_texture_transform — has its
+    /// A model's file that moves its base color texture - glTF's KHR_texture_transform - has its
     /// material's Tiling and Offset say so, the world's and the description a prefab and an Extract
     /// Materials read; one that moves none lays it once.
     /// </summary>

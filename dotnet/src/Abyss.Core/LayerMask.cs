@@ -2,7 +2,7 @@ namespace Abyss.Core;
 
 /// <summary>
 /// Some of a project's 32 layers, a bit each: what a camera draws, and what physics and rays will
-/// meet. Made from the layers' numbers, as the game's code names them —
+/// meet. Made from the layers' numbers, as the game's code names them -
 /// <c>LayerMask.Of(Layers.Player, Layers.Enemy)</c>.
 /// </summary>
 /// <param name="Bits">A bit for each layer it has: bit 0 Default, bit 31 the last.</param>

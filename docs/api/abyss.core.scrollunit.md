@@ -16,5 +16,5 @@ Worth branching on rather than ignoring: a mouse wheel reports lines and a track
 
 | Name | Value | Description |
 | --- | --- | --- |
-| `Lines` | 0 | Deltas are in lines of text — a mouse wheel. |
-| `Pixels` | 1 | Deltas are in pixels — a trackpad. |
+| `Lines` | 0 | Deltas are in lines of text - a mouse wheel. |
+| `Pixels` | 1 | Deltas are in pixels - a trackpad. |

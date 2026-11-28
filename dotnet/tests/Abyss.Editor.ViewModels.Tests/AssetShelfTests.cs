@@ -10,7 +10,7 @@ namespace Abyss.Editor.ViewModels.Tests;
 /// <remarks>
 /// The same shape as <see cref="WorldInspectorTests"/>, against the boundary that has time in it.
 /// What is worth guarding here is that <b>nothing on this path throws</b>: a missing file, a path
-/// that tried to leave the asset root, a project full of things the engine cannot read — all of
+/// that tried to leave the asset root, a project full of things the engine cannot read - all of
 /// them have to end up as something a panel can say, because an editor that threw on a bad file
 /// would be an editor that could not open a folder containing one.
 /// </remarks>
@@ -98,8 +98,8 @@ public sealed class AssetShelfTests
     /// A path the engine refuses becomes a complaint on the row, not an exception.
     /// </summary>
     /// <remarks>
-    /// The refusal is the engine's and the right one — the asset root is the only boundary between
-    /// a load and the disk — and this is the layer that has to turn it into something readable.
+    /// The refusal is the engine's and the right one - the asset root is the only boundary between
+    /// a load and the disk - and this is the layer that has to turn it into something readable.
     /// </remarks>
     [Fact]
     public void ARefusedPathBecomesAComplaint()

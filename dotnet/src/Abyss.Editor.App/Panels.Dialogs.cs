@@ -289,7 +289,7 @@ internal sealed partial class Panels
     }
 
     /// <summary>
-    /// File ▸ New Scene's window: the templates a new scene is made from, one a row with what it holds
+    /// File > New Scene's window: the templates a new scene is made from, one a row with what it holds
     /// beside its name, the picked one lit, and Create and Cancel. A click picks a row and a
     /// double-click makes a scene from it; Up and Down move the pick, Enter is Create, and Escape and
     /// the close button are Cancel. See <see cref="EditorViewModel.AskNewScene"/>.
@@ -473,7 +473,7 @@ internal sealed partial class Panels
 
     /// <summary>
     /// The question asked as a scene opens with a backup its file is older than: Restore, lit, which
-    /// Enter gives, or Open Saved — Discard for a scene no file holds. See
+    /// Enter gives, or Open Saved - Discard for a scene no file holds. See
     /// <see cref="EditorViewModel.AskBackup"/>.
     /// </summary>
     /// <remarks>
@@ -553,7 +553,7 @@ internal sealed partial class Panels
     /// neither: its text wrapped at 30 em, then the two buttons on the right, the second lit; each button's
     /// place written under its key. Whether it was drawn, and what was answered, null while nothing was.
     /// </summary>
-    /// <param name="popup">The popup's id, <c>###…</c>, which its title ends with.</param>
+    /// <param name="popup">The popup's id, <c>###...</c>, which its title ends with.</param>
     /// <param name="title">What its title bar says, its icon first.</param>
     /// <param name="text">What it asks.</param>
     /// <param name="where">A line under it; null for none.</param>

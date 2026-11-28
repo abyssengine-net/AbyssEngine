@@ -6,8 +6,8 @@ namespace Abyss.Editor.ViewModels;
 /// <summary>
 /// Keeps a game's <c>packages/.gitignore</c> as its packages are (<see cref="PackageIgnore"/>), as the
 /// editor opens the game and whenever a package's files change: each engine package as installed
-/// left out, and one changed kept. A package newly left out that git still tracks — committed when it
-/// was changed, and put back since, or a game from before the file — is untracked, its files left on
+/// left out, and one changed kept. A package newly left out that git still tracks - committed when it
+/// was changed, and put back since, or a game from before the file - is untracked, its files left on
 /// disk, so the next commit takes it out of the repository.
 /// </summary>
 /// <remarks>
@@ -36,7 +36,7 @@ public sealed class PackageIgnoring
 
     /// <summary>
     /// Writes the file as the game's packages are now, where that changes it, and untracks each package
-    /// newly left out that git tracks — at the first update, each left out — saying what it did and
+    /// newly left out that git tracks - at the first update, each left out - saying what it did and
     /// what it could not do, a line each.
     /// </summary>
     public IReadOnlyList<(LogSeverity Severity, string Text)> Update()

@@ -51,7 +51,7 @@ public sealed class GameRandomTests
             Assert.InRange(faces[face], 9_500, 10_500);
         }
 
-        // A range of three takes the step that keeps it even; 2³² is no multiple of 3.
+        // A range of three takes the step that keeps it even; 2^32 is no multiple of 3.
         int[] thirds = new int[3];
         for (int i = 0; i < 30_000; i++)
         {
@@ -203,7 +203,7 @@ public sealed class GameRandomTests
     }
 
     /// <summary>
-    /// A hash is a function of its seed and place: no two places of a block of 32³ hash alike, nor two
+    /// A hash is a function of its seed and place: no two places of a block of 32^3 hash alike, nor two
     /// seeds at a place, and a hash as a float is from 0 up to 1.
     /// </summary>
     [Fact]

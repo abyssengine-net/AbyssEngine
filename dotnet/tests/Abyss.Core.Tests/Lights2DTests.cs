@@ -5,9 +5,9 @@ using Abyss.Native;
 namespace Abyss.Core.Tests;
 
 /// <summary>
-/// 2D lights from C#: how lit a point is through <c>world.Lights2D</c> — a scene's Global Light 2D
+/// 2D lights from C#: how lit a point is through <c>world.Lights2D</c> - a scene's Global Light 2D
 /// everywhere, its Point Light 2D falling off to its radius, a Tilemap casting a shadow and lit
-/// itself, a light hidden lighting nothing — and a point that is not one refused.
+/// itself, a light hidden lighting nothing - and a point that is not one refused.
 /// </summary>
 public sealed class Lights2DTests : IDisposable
 {
@@ -35,7 +35,7 @@ public sealed class Lights2DTests : IDisposable
 
     /// <summary>
     /// A point is lit by the Global Light 2D wherever it is, and by the torch falling off evenly to
-    /// its radius; behind the wall — a Tilemap casting — only by the Global Light, the wall itself lit;
+    /// its radius; behind the wall - a Tilemap casting - only by the Global Light, the wall itself lit;
     /// brightness weighing the three alike for white light.
     /// </summary>
     [Fact]

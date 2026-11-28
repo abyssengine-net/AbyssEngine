@@ -12,7 +12,7 @@ namespace Abyss.SourceGenerators;
 
 /// <summary>
 /// Writes half of each UI document's class into a game or a package: its elements by name and a
-/// <c>partial void</c> for each thing each can do — <c>partial void OnPlayClicked();</c> — which the
+/// <c>partial void</c> for each thing each can do - <c>partial void OnPlayClicked();</c> - which the
 /// game's half implements where it wants to hear it, and the line that has the engine make the class
 /// as the document is shown.
 /// </summary>
@@ -28,7 +28,7 @@ namespace Abyss.SourceGenerators;
 /// input action is (<see cref="InputCodeNames"/>).
 /// </para>
 /// <para>
-/// A template placed in a document is the template's class there — <c>public LevelButton Level1</c> —
+/// A template placed in a document is the template's class there - <c>public LevelButton Level1</c> -
 /// which hears what it does; one whose document is none of the game's is an element as any is.
 /// </para>
 /// </remarks>
@@ -332,7 +332,7 @@ public sealed class UiGenerator : IIncrementalGenerator
         writer.Line("/// <summary>The document goes: its UI Document named another, or went, or the game stopped.</summary>");
         writer.Line("partial void OnHidden();");
         writer.Blank();
-        writer.Line("/// <summary>The UI map's Cancel — Escape, a gamepad's East — while the document is modal and the topmost.</summary>");
+        writer.Line("/// <summary>The UI map's Cancel - Escape, a gamepad's East - while the document is modal and the topmost.</summary>");
         writer.Line("partial void OnCancel();");
         writer.Blank();
         writer.Line("/// <inheritdoc/>");

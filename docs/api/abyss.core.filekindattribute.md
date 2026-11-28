@@ -2,7 +2,7 @@
 
 Class in `Abyss.Core`, from `Abyss.Core`.
 
-Says which files a [`FileRef`](abyss.core.fileref.md) field's slot takes: those ending in [`FileKindAttribute.Extension`](abyss.core.filekindattribute.md#extension), which a package's own kind of file is known by — `.abynav`.
+Says which files a [`FileRef`](abyss.core.fileref.md) field's slot takes: those ending in [`FileKindAttribute.Extension`](abyss.core.filekindattribute.md#extension), which a package's own kind of file is known by - `.abynav`.
 
 ```csharp
 public sealed class FileKindAttribute : Attribute

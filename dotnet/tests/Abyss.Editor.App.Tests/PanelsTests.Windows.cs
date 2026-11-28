@@ -9,7 +9,7 @@ namespace Abyss.Editor.App.Tests;
 
 /// <summary>
 /// The windows of their own and the questions: Build Settings, Project Settings, the version and
-/// restart questions, Help ▸ About, and the report of a session that never ended.
+/// restart questions, Help > About, and the report of a session that never ended.
 /// </summary>
 public sealed partial class PanelsTests
 {
@@ -88,7 +88,7 @@ public sealed partial class PanelsTests
     }
 
     /// <summary>
-    /// Edit ▸ Project Settings opens at Player, and so does Build Settings' Player Settings…: a field
+    /// Edit > Project Settings opens at Player, and so does Build Settings' Player Settings...: a field
     /// typed into is written to the game's <c>player.json</c> as it is let go of, and what follows it
     /// follows; Override for Windows ticked shows a slot for each size the executable carries; the
     /// icon is shown as the build makes it, large and at each size; and what Windows will show is
@@ -193,7 +193,7 @@ public sealed partial class PanelsTests
 
     /// <summary>
     /// A project last opened with another engine is asked about over the editor: Escape does not
-    /// answer it, Quit quits and leaves its stamp, and Enter — or Open Anyway, for a newer one —
+    /// answer it, Quit quits and leaves its stamp, and Enter - or Open Anyway, for a newer one -
     /// opens it, stamped with this engine.
     /// </summary>
     [Fact]
@@ -238,7 +238,7 @@ public sealed partial class PanelsTests
     }
 
     /// <summary>
-    /// Help ▸ About opens over the editor on its Version tab, the engine asked what it is; its tabs
+    /// Help > About opens over the editor on its Version tab, the engine asked what it is; its tabs
     /// are clicked; a Third-Party row and the website ask the browser for their
     /// pages; Copy Version Info copies what the Version tab says; Escape closes it, and opened again,
     /// it is on its first tab whichever was shown; Close closes it.
@@ -291,7 +291,7 @@ public sealed partial class PanelsTests
     }
 
     /// <summary>
-    /// Edit ▸ Player Data ▸ Clear Preferences asks over the editor: Escape clears nothing, and Clear deletes the game's
+    /// Edit > Player Data > Clear Preferences asks over the editor: Escape clears nothing, and Clear deletes the game's
     /// preferences, its save left; Show Folder asks for the folder.
     /// </summary>
     [Fact]

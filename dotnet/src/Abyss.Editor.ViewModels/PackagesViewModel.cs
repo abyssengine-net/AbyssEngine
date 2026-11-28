@@ -2,7 +2,7 @@ using Abyss.Core;
 
 namespace Abyss.Editor.ViewModels;
 
-/// <summary>A package as Window ▸ Package Manager lists it.</summary>
+/// <summary>A package as Window > Package Manager lists it.</summary>
 /// <param name="Id">Its id.</param>
 /// <param name="Name">What a person reads it as.</param>
 /// <param name="Version">Its version: the game's, or the registry's newest.</param>
@@ -13,7 +13,7 @@ namespace Abyss.Editor.ViewModels;
 /// <param name="Online">Whether the registry has none of it yet, and it is the website's, the account's own: got from there.</param>
 public sealed record PackageRow(string Id, string Name, string Version, string? Newer, bool Installed, bool Changed = false, string? Has = null, bool Online = false);
 
-/// <summary>Where Window ▸ Package Manager lists packages from: its column of sources.</summary>
+/// <summary>Where Window > Package Manager lists packages from: its column of sources.</summary>
 public enum PackageView
 {
     /// <summary>The game's packages, by where each came from, and those its list names that it is missing.</summary>
@@ -45,7 +45,7 @@ public sealed record PackageGroup(string Heading, IReadOnlyList<PackageRow> Rows
 public sealed record PackageNeed(string Id, string Range, string? Installed, bool Fits);
 
 /// <summary>
-/// Window ▸ Package Manager: the game's packages and the registry's, a package picked shown with what its
+/// Window > Package Manager: the game's packages and the registry's, a package picked shown with what its
 /// manifest says; a registry's package installed, with what it needs; a game's package exported into
 /// the registry as a version, or removed, with what uses it said first; a new package made; and a
 /// package's file added to the registry.
@@ -83,7 +83,7 @@ public sealed class PackagesViewModel
             id => Installed.FirstOrDefault(row => row.Id == id)?.Version);
     }
 
-    /// <summary>Window ▸ Package Manager's Store: the website's packages; see <see cref="StoreViewModel"/>.</summary>
+    /// <summary>Window > Package Manager's Store: the website's packages; see <see cref="StoreViewModel"/>.</summary>
     public StoreViewModel Store { get; }
 
     /// <summary>The game's packages, by id.</summary>
@@ -251,7 +251,7 @@ public sealed class PackagesViewModel
 
     /// <summary>
     /// What the game's copy of the picked package has changed of what it was installed as; null where
-    /// it is not the game's, or keeps no original — one made here. Read as it is picked, and again
+    /// it is not the game's, or keeps no original - one made here. Read as it is picked, and again
     /// with <see cref="RefreshChanges"/>.
     /// </summary>
     public PackageChanges? PickedChanges { get; private set; }
@@ -491,8 +491,8 @@ public sealed class PackagesViewModel
 
     /// <summary>
     /// Why <see cref="NewId"/> cannot be made a package; null where it can. One word alone is told
-    /// what it lacks — its maker's name before it, so two makers' packages of one name never meet in
-    /// a registry or a namespace — with the word it has.
+    /// what it lacks - its maker's name before it, so two makers' packages of one name never meet in
+    /// a registry or a namespace - with the word it has.
     /// </summary>
     public string? NewProblem =>
         !PackagePath.IsId(NewId)
@@ -570,8 +570,8 @@ public sealed class PackagesViewModel
     public Func<string, IReadOnlyList<string>>? Holders { get; set; }
 
     /// <summary>
-    /// Said once a package has come into the project, gone from it or changed in it — installed,
-    /// made, updated, put back or removed — and not when that was refused: the game's code, which
+    /// Said once a package has come into the project, gone from it or changed in it - installed,
+    /// made, updated, put back or removed - and not when that was refused: the game's code, which
     /// its packages are part of, has changed, so the editor builds it at once, as it does when it
     /// is come back to, rather than the next time it is.
     /// </summary>
@@ -585,7 +585,7 @@ public sealed class PackagesViewModel
 
     /// <summary>
     /// Starts removing the picked package: what uses it, and whether the registry has it as it is
-    /// here — not where it was made here and never exported, or changed since it was installed.
+    /// here - not where it was made here and never exported, or changed since it was installed.
     /// </summary>
     public void BeginRemove()
     {

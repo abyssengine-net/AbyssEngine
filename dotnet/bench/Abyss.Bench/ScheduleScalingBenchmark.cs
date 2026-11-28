@@ -14,13 +14,13 @@ namespace Abyss.Bench;
 /// at four.
 /// </para>
 /// <para>
-/// <b>The native lock.</b> <c>RunSystem</c> enters it twice per run — once to resolve the query and
-/// fetch resources, once to mark and release — and that section is serial however many cores are
+/// <b>The native lock.</b> <c>RunSystem</c> enters it twice per run - once to resolve the query and
+/// fetch resources, once to mark and release - and that section is serial however many cores are
 /// available. As systems get smaller and more numerous, a fixed serial cost per system eventually
 /// exceeds the parallel work it guards.
 /// </para>
 /// <para>
-/// <b>Planning.</b> Conflict analysis is pairwise, so it is O(n²) in systems, and the schedule then
+/// <b>Planning.</b> Conflict analysis is pairwise, so it is O(n^2) in systems, and the schedule then
 /// resolves each conflicting id to an index by linear scan. Once per schedule change rather than
 /// once per frame, but "once" still has to be fast enough to hot-reload.
 /// </para>
@@ -33,7 +33,7 @@ namespace Abyss.Bench;
 /// is the point.
 /// </para>
 /// <para>
-/// Systems here are fully independent — each owns its own component and its own entities, so the
+/// Systems here are fully independent - each owns its own component and its own entities, so the
 /// critical path is one and nothing in the result is the workload's dependency structure.
 /// </para>
 /// </remarks>
@@ -50,7 +50,7 @@ internal static class ScheduleScalingBenchmark
     private const int FatRows = 10_000;
 
     /// <summary>
-    /// Rows per system when the bodies are tiny — the case that exposes per-run overhead.
+    /// Rows per system when the bodies are tiny - the case that exposes per-run overhead.
     /// </summary>
     /// <remarks>
     /// A game's schedule is mostly small systems, not a handful of enormous ones. If splitting work
@@ -61,7 +61,7 @@ internal static class ScheduleScalingBenchmark
     /// <summary>How much arithmetic a body does per element.</summary>
     /// <remarks>
     /// A type parameter rather than a field so the round count is a compile-time constant in each
-    /// instantiation — a mutable static would leave the inner loop bound unfoldable and change the
+    /// instantiation - a mutable static would leave the inner loop bound unfoldable and change the
     /// generated code, which is the thing being compared. Each instantiation also warms up
     /// independently, which keeps one intensity from tiering the other's loop.
     /// </remarks>
@@ -137,7 +137,7 @@ internal static class ScheduleScalingBenchmark
 
         // Both modes warmed before either is timed, then each timed twice in alternating order and
         // reduced with min. The first timed pass in a process otherwise pays for tiering the
-        // bodies and hands the second mode a free win — a mistake made here once already.
+        // bodies and hands the second mode a free win - a mistake made here once already.
         Warm(schedule, parallel: false);
         Warm(schedule, parallel: true);
 
@@ -264,7 +264,7 @@ internal static class ScheduleScalingBenchmark
 
     /// <summary>
     /// The per-chunk loop, in its own method so it sits outside the try/finally that scopes the
-    /// borrow — the same constraint every other benchmark here observes.
+    /// borrow - the same constraint every other benchmark here observes.
     /// </summary>
     [MethodImpl(MethodImplOptions.NoInlining)]
     private static void WorkChunk<TIntensity>(Chunk chunk)

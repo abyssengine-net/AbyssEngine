@@ -1,8 +1,8 @@
 namespace Abyss.Core.Tests;
 
 /// <summary>
-/// A player's own bindings in place of the game's — bound in code or by what they press next, kept
-/// in their folder and read back as the game starts again — the device they last used, and what a
+/// A player's own bindings in place of the game's - bound in code or by what they press next, kept
+/// in their folder and read back as the game starts again - the device they last used, and what a
 /// prompt calls a key or a button for it.
 /// </summary>
 public sealed class InputRebindingTests : IDisposable
@@ -296,7 +296,7 @@ public sealed class InputRebindingTests : IDisposable
     /// <summary>
     /// The device a player last used is what did something last, said changed on the frame it does;
     /// a gamepad's maker says whose; and a prompt names an action's binding on that device, the
-    /// player's own where they have one — a key, a composite's keys, a pad's button by its label.
+    /// player's own where they have one - a key, a composite's keys, a pad's button by its label.
     /// </summary>
     [Fact]
     public void APromptNamesWhatToPressOnTheDeviceInHand()

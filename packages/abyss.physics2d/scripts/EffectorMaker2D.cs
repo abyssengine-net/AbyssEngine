@@ -3,8 +3,8 @@ using System.Numerics;
 namespace Abyss.Physics2D;
 
 /// <summary>
-/// A one-way platform as the shim is told it: its up in the world, the cosine of half its arc — below
-/// -1 for one met from every way — and whether it is one-way now.
+/// A one-way platform as the shim is told it: its up in the world, the cosine of half its arc - below
+/// -1 for one met from every way - and whether it is one-way now.
 /// </summary>
 internal readonly record struct OneWaySpec(float UpX, float UpY, float Least, bool Used)
 {
@@ -61,7 +61,7 @@ internal sealed partial class PhysicsWorld2D
         return slot + 1;
     }
 
-    /// <summary>Has two entities — bodies or colliders — not meet, or meet again, from the next step. Any thread.</summary>
+    /// <summary>Has two entities - bodies or colliders - not meet, or meet again, from the next step. Any thread.</summary>
     internal void Ignore(ulong a, ulong b, bool ignore)
     {
         if (a == 0 || b == 0 || a == b)
@@ -79,7 +79,7 @@ internal sealed partial class PhysicsWorld2D
         }
     }
 
-    /// <summary>Whether two entities — bodies or colliders — are asked not to meet. Any thread.</summary>
+    /// <summary>Whether two entities - bodies or colliders - are asked not to meet. Any thread.</summary>
     internal bool IsIgnored(ulong a, ulong b)
     {
         lock (_ignoring)
@@ -101,7 +101,7 @@ internal sealed partial class PhysicsWorld2D
 
     /// <summary>
     /// Tells the shim what changed of the one-way platforms and of the pairs that do not meet since the
-    /// last step — what was asked before the world was made among them — and lets go of the slots of
+    /// last step - what was asked before the world was made among them - and lets go of the slots of
     /// effectors gone, whose shapes are made again with none first.
     /// </summary>
     private void Tell()

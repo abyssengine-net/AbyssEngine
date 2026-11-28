@@ -23,7 +23,7 @@
 //! `RenderSystems::PhaseSort` (bevy_core_pipeline 0.19.1, `src/core_2d/mod.rs:77`) and batches its
 //! sprites by their order after it (bevy_sprite_render 0.19.1, `src/lib.rs:117`). Between the two,
 //! the engine sorts the phase again by each item's [`DrawKey`], kept for each sprite as the render
-//! world takes its copy of the frame; what is not a sprite — a 2D mesh, 2D text — keeps Default,
+//! world takes its copy of the frame; what is not a sprite - a 2D mesh, 2D text - keeps Default,
 //! zero and its own Z. Of one layer, one order and one place along the axis, a flat particle
 //! emitter's trails are drawn over a sprite, and its particles over its trails ([`DrawKey::lift`]),
 //! the same every frame rather than as Bevy's order happens to have them. What the editor draws in
@@ -109,7 +109,7 @@ pub struct SortingLayer {
     pub name: String,
 }
 
-/// The project's sorting layers, in the order they are drawn — the first under the rest — and what
+/// The project's sorting layers, in the order they are drawn - the first under the rest - and what
 /// decides between two sprites of one layer and order, as `settings/sorting.json` says them.
 #[derive(Resource, Clone, Debug, PartialEq)]
 pub struct SortingLayers {
@@ -212,8 +212,8 @@ impl SortingLayers {
         self.ranks.get(&id).copied()
     }
 
-    /// The key a sprite is drawn by, with `order` on `transform`: its layer's place in the list —
-    /// Default's for a layer it does not have — its order, and where it is along the axis.
+    /// The key a sprite is drawn by, with `order` on `transform`: its layer's place in the list -
+    /// Default's for a layer it does not have - its order, and where it is along the axis.
     pub fn key(&self, order: SortingOrder, transform: &GlobalTransform) -> DrawKey {
         let at = transform.translation();
         DrawKey {
@@ -229,7 +229,7 @@ impl SortingLayers {
 }
 
 /// Where something comes in the order sprites are drawn: its layer's place in the project's list,
-/// its order in it, and where it is along the axis — compared in that order, and the greater drawn
+/// its order in it, and where it is along the axis - compared in that order, and the greater drawn
 /// later, over the lesser.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct DrawKey {
@@ -283,8 +283,8 @@ impl DrawKey {
     }
 }
 
-/// The key `entity` is drawn by among sprites — a sprite, or a square of a Tilemap's tiles, which
-/// carries its Tilemap's layer and order — by the world's list of layers, Default alone where it has
+/// The key `entity` is drawn by among sprites - a sprite, or a square of a Tilemap's tiles, which
+/// carries its Tilemap's layer and order - by the world's list of layers, Default alone where it has
 /// none; or `None` for an entity that is neither, or has no world transform.
 pub fn draw_key(world: &World, entity: Entity) -> Option<DrawKey> {
     if world.get::<Sprite>(entity).is_none()

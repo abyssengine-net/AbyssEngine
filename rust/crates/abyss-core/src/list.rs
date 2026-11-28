@@ -5,7 +5,7 @@
 //! A component declared from C# is plain data: Bevy keeps its bytes in its tables, and a spawn, a
 //! command buffer, a scene and a snapshot copy them as they are (see [`crate::component`]). A list
 //! cannot be a field of one. Its items live somewhere else, and a field pointing at them would be
-//! copied with the rest — into a second entity by a plain assignment in C#, which is all it takes —
+//! copied with the rest - into a second entity by a plain assignment in C#, which is all it takes -
 //! and freed twice when both go.
 //!
 //! So a list is the whole component. Bevy keeps a [`ListHeader`] in the entity's row, and the
@@ -25,8 +25,8 @@
 //! # Which components are lists
 //!
 //! [`Lists`], a resource, says, and what an item of each is: its size, its alignment, its fields
-//! and what a new one starts as. A resource, so that what is given only a Bevy world — a snapshot,
-//! [`crate::snapshot`] — can ask.
+//! and what a new one starts as. A resource, so that what is given only a Bevy world - a snapshot,
+//! [`crate::snapshot`] - can ask.
 
 use core::alloc::Layout;
 use core::ptr::NonNull;

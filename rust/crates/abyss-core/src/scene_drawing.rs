@@ -1,12 +1,12 @@
 //! What a plugin draws in the editor's Scene panel itself: triangles in one color and lines in
-//! another — a navmesh's floor and its edges — kept by a name the plugin gives it.
+//! another - a navmesh's floor and its edges - kept by a name the plugin gives it.
 //!
 //! # In the world, seen by the Scene panel's camera alone
 //!
 //! Drawn over the panel's picture, as the lines of a game's gizmos are, a floor would show through
 //! the walls in front of it. So a drawing is in the world, as the grid is ([`crate::scene_grid`]):
 //! depth-tested as anything is, unlit, blended, on the grid's render layer ([`SCENE_GRID_LAYER`]),
-//! which the engine's camera — the Scene panel's — sees and no game's camera does. Its triangles
+//! which the engine's camera - the Scene panel's - sees and no game's camera does. Its triangles
 //! are one mesh and its lines another, a `LineList`, each with its color in its corners; the
 //! triangles are drawn a little toward the camera ([`DEPTH_BIAS`]), so a floor drawn where the
 //! scene's floor is shows over it rather than through it in stripes. Lines are not: the GPU refuses
@@ -64,7 +64,7 @@ pub struct SceneDrawings {
 #[derive(Component, Debug, Clone, Copy, Default)]
 pub struct SceneDrawing;
 
-/// Draws `triangles` — three corners each — in `fill`, and `lines` — two corners each — in
+/// Draws `triangles` - three corners each - in `fill`, and `lines` - two corners each - in
 /// `line_color`, both sRGB red, green, blue and alpha, under `name`, replacing what was drawn under
 /// it. Nothing in a world with no renderer; corners past the last whole triangle or line are left
 /// out.

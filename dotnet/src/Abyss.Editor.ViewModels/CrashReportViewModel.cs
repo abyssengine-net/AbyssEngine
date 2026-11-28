@@ -24,8 +24,8 @@ public enum CrashReportState
 }
 
 /// <summary>
-/// The dialog the editor opens with when its last session never ended — it crashed, froze, or was killed — which
-/// sends the website a report of it or nothing; and Help ▸ Report a Bug and Show Log Folder.
+/// The dialog the editor opens with when its last session never ended - it crashed, froze, or was killed - which
+/// sends the website a report of it or nothing; and Help > Report a Bug and Show Log Folder.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -55,7 +55,7 @@ public sealed class CrashReportViewModel : ObservableObject
     /// <summary>What the file remembering a report not yet answered is called in <see cref="LogFolder"/>.</summary>
     public const string UnansweredName = "unanswered-report";
 
-    /// <summary>Where the editor's issues are filed: Help ▸ Report a Bug.</summary>
+    /// <summary>Where the editor's issues are filed: Help > Report a Bug.</summary>
     public static readonly Uri Issues = new("https://github.com/abyssengine-net/AbyssEngine/issues/new");
 
     private const string Source = "editor";
@@ -352,7 +352,7 @@ public sealed class CrashReportViewModel : ObservableObject
         }
     }
 
-    /// <summary>Help ▸ Show Log Folder: <see cref="LogFolder"/> in the file manager, made where it is not there.</summary>
+    /// <summary>Help > Show Log Folder: <see cref="LogFolder"/> in the file manager, made where it is not there.</summary>
     public void ShowLogFolder()
     {
         try
@@ -367,7 +367,7 @@ public sealed class CrashReportViewModel : ObservableObject
         OpenFolderRequested?.Invoke(LogFolder);
     }
 
-    /// <summary>Help ▸ Report a Bug: a new issue in the browser, its version and platform filled in.</summary>
+    /// <summary>Help > Report a Bug: a new issue in the browser, its version and platform filled in.</summary>
     public void ReportBug() => Browse?.Invoke(BugPage(EngineVersion.Current));
 
     /// <summary>Takes in what the website said since the last time.</summary>

@@ -32,7 +32,7 @@ What it reads, or null for a composite.
 public IReadOnlyList<CompositePart> Parts { get; init; }
 ```
 
-A composite's parts — `negative` and `positive`, or `up`, `down`, `left` and `right` — or none.
+A composite's parts - `negative` and `positive`, or `up`, `down`, `left` and `right` - or none.
 
 ### Deadzone
 

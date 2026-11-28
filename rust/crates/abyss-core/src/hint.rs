@@ -3,7 +3,7 @@
 //!
 //! # The C# attributes, the Bevy way
 //!
-//! A component declared from C# says it with attributes — `[Range]`, `[Tooltip]`,
+//! A component declared from C# says it with attributes - `[Range]`, `[Tooltip]`,
 //! `[HideInInspector]` and `[FormerlySerializedAs]` (`Abyss.Core.FieldHint`). A Rust component says
 //! it with attributes of the same names, written as Bevy's custom attributes, which reflection keeps
 //! with the field they are on (bevy_reflect 0.19.1, `src/attributes.rs:11-35`):
@@ -74,7 +74,7 @@
 //!   shown in Debug.
 //! - **A scene.** A game's Rust is loaded once, when the editor starts, so no build of a Rust
 //!   component meets another inside one editor: the only place an old name turns up is a scene or a
-//!   prefab written before the rename, and it is read there by the rule a C# field's old name is — a
+//!   prefab written before the rename, and it is read there by the rule a C# field's old name is - a
 //!   name the component still has comes first, and an old one counts only where the file does not
 //!   name the field it became as well.
 //!
@@ -83,7 +83,7 @@
 //! A struct inside a component is flattened into dotted names (`crate::reflect`), and an attribute
 //! can be on either level. Hidden on the component's `center` hides everything inside it; a tooltip
 //! there is the row's. An old name on `center` renames everything inside, and one on the struct's
-//! `x` renames that one part, under the struct's name as it is now — `center.left` is now
+//! `x` renames that one part, under the struct's name as it is now - `center.left` is now
 //! `center.x`. That is the shape a C# component's hints have, so one rule reads both. A field
 //! holding an enum can have a tooltip, be hidden and have had another name; its path is where
 //! `crate::choice` finds the enum.
@@ -94,7 +94,7 @@
 //! refused there. A Rust type's attributes are only read here, at run time, so one that cannot be
 //! right is said in the log and left out, for the same reasons: a range on anything but a number,
 //! one whose ends are not two numbers with the smaller first, or one on a whole-number field with no
-//! whole number inside it; and an old name that is no name — empty, or beginning or ending with a
+//! whole number inside it; and an old name that is no name - empty, or beginning or ending with a
 //! dot.
 //!
 //! # A component renamed
@@ -307,8 +307,8 @@ pub fn hints_of(world: &World, component: ComponentId) -> Arc<[FieldHint]> {
     cache().lock().expect("hint cache").entry(type_id).or_insert(found.into()).clone()
 }
 
-/// [`hints_of`]' answer as JSON — `[{"field": "speed", "range": [0.0, 10.0], "tooltip": "…"}]`,
-/// with `"hidden": true` and `"was": "…"` where a field says them — which is how it crosses the
+/// [`hints_of`]' answer as JSON - `[{"field": "speed", "range": [0.0, 10.0], "tooltip": "..."}]`,
+/// with `"hidden": true` and `"was": "..."` where a field says them - which is how it crosses the
 /// boundary.
 pub fn hints_json(hints: &[FieldHint]) -> String {
     let entries: Vec<serde_json::Value> = hints
@@ -917,7 +917,7 @@ mod tests {
         );
     }
 
-    /// Outermost first, and a field inside a struct under the struct's name as it is now — the
+    /// Outermost first, and a field inside a struct under the struct's name as it is now - the
     /// shape a C# component's hints have, which the scene and the inspector read by one rule.
     #[test]
     fn a_field_inside_a_struct_is_named_under_the_struct_as_it_is_now() {

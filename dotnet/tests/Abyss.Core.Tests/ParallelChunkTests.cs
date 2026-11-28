@@ -49,7 +49,7 @@ public sealed class ParallelChunkTests
         Assert.Equal(12_501, seen.Count);
         Assert.All(seen.Values, count => Assert.Equal(1, count));
 
-        // At a thousand rows at least, 10,001 rows are eleven slices and 2,500 three — unless the
+        // At a thousand rows at least, 10,001 rows are eleven slices and 2,500 three - unless the
         // machine's cores ask for bigger ones, which the counts below allow for.
         int size = Math.Max(1_000, (12_501 + (Environment.ProcessorCount * 4) - 1) / (Environment.ProcessorCount * 4));
         int expected = ((10_001 + size - 1) / size) + ((2_500 + size - 1) / size);
@@ -300,7 +300,7 @@ public sealed class ParallelChunkTests
     }
 
     /// <summary>
-    /// A slice that throws fails the system with its own exception — not one wrapped round it — and
+    /// A slice that throws fails the system with its own exception - not one wrapped round it - and
     /// the thread that asked is left as it was: the world answers it again after the frame.
     /// </summary>
     [Fact]

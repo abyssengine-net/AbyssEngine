@@ -5,7 +5,7 @@
 //! # Drawn small
 //!
 //! A camera with a [`PixelPerfectCamera`] draws into a picture of its own as many pixels across as
-//! the art's pixels it shows — its Reference Resolution — and one more each way, which the gliding
+//! the art's pixels it shows - its Reference Resolution - and one more each way, which the gliding
 //! below takes from ([`PixelCameras`]). Where a camera draws is its `RenderTarget`, which a scene
 //! does not keep (`crate::computed`), so nothing the person set is written; where it drew before is
 //! kept, and given back as the component goes. It draws with one sample, whatever its MSAA says,
@@ -21,8 +21,8 @@
 //!
 //! # Shown large
 //!
-//! An engine camera of its own ([`PixelPresenter`]) draws the picture where the camera drew — the
-//! window, or the editor's Game view — clearing it dark, on a quad of its own render layer
+//! An engine camera of its own ([`PixelPresenter`]) draws the picture where the camera drew - the
+//! window, or the editor's Game view - clearing it dark, on a quad of its own render layer
 //! ([`PIXEL_RENDER_LAYER`]) over the rectangle the shown art pixels fill ([`fitted`]). Enlarged by
 //! the largest whole number that fits ([`PixelFit::Bars`]); or by that, with more of the level shown
 //! in the room left ([`PixelFit::MoreOfTheLevel`]); or as large as fits at any size
@@ -594,7 +594,7 @@ fn snap(
 }
 
 /// The point of the world on the XY plane under `at`, in logical pixels from the top left of where
-/// `camera` draws — its window, or for a Pixel Perfect Camera where its picture is shown — or
+/// `camera` draws - its window, or for a Pixel Perfect Camera where its picture is shown - or
 /// `None` for a camera that is not one, or a point it cannot see through.
 pub fn screen_to_world(world: &World, camera: Entity, at: Vec2) -> Option<Vec2> {
     let drawn = world.get::<Camera>(camera)?;
@@ -627,7 +627,7 @@ fn drawn_at(world: &World, camera: Entity, at: Vec2) -> Vec2 {
 }
 
 /// Where `point` of the world is drawn, in logical pixels from the top left of where `camera`
-/// draws — its window, or for a Pixel Perfect Camera where its picture is shown — or `None` for a
+/// draws - its window, or for a Pixel Perfect Camera where its picture is shown - or `None` for a
 /// camera that is not one, or a point it cannot see.
 pub fn world_to_screen(world: &World, camera: Entity, point: Vec3) -> Option<Vec2> {
     let drawn = world.get::<Camera>(camera)?;

@@ -6,7 +6,7 @@ namespace Abyss.Editor.ViewModels;
 /// <summary>
 /// Where the editor's main window was when it was last open, kept in the layout file so that it
 /// opens there again: its client area's corner and size in physical pixels, the scale it was drawn
-/// at, and whether it was maximized — its corner and size then the ones it goes back to when it is
+/// at, and whether it was maximized - its corner and size then the ones it goes back to when it is
 /// restored.
 /// </summary>
 /// <param name="X">The client area's left edge on the desktop.</param>
@@ -95,7 +95,7 @@ public sealed record EditorWindowPlace(int X, int Y, int Width, int Height, floa
     /// <summary>
     /// Where the window is now, from what the engine says of it: its client area while it is a window
     /// of its own size; the place it had before, maximized, while it fills its monitor; and what was
-    /// kept while it is minimized, full screen, or not made yet — closed full screen, it opens as the
+    /// kept while it is minimized, full screen, or not made yet - closed full screen, it opens as the
     /// window it was before.
     /// </summary>
     /// <param name="was">The place kept until now, if any.</param>

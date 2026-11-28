@@ -10,9 +10,9 @@ public sealed class GameTime
 
 ## Remarks
 
-**The game's time, not the time that passed.** It stands still while the game is paused, runs at [`GameTime.Scale`](abyss.core.gametime.md#scale), and moves on by no more than the project's Maximum Allowed Timestep in one frame. [`GameTime.UnscaledDeltaTime`](abyss.core.gametime.md#unscaleddeltatime) is the time that really passed, for what goes on at its own pace whatever the game's time does — a pause menu's animation.
+**The game's time, not the time that passed.** It stands still while the game is paused, runs at [`GameTime.Scale`](abyss.core.gametime.md#scale), and moves on by no more than the project's Maximum Allowed Timestep in one frame. [`GameTime.UnscaledDeltaTime`](abyss.core.gametime.md#unscaleddeltatime) is the time that really passed, for what goes on at its own pace whatever the game's time does - a pause menu's animation.
 
-**Read once a frame**, from the engine as the frame starts, so every system of one frame reads the same numbers, from any thread. Inside a fixed step — while the game's fixed systems run — [`GameTime.DeltaTime`](abyss.core.gametime.md#deltatime) is the step and [`GameTime.ElapsedTime`](abyss.core.gametime.md#elapsedtime) the fixed clock's, as each fixed system's [`SystemContext.DeltaTime`](abyss.core.systemcontext.md#deltatime) is.
+**Read once a frame**, from the engine as the frame starts, so every system of one frame reads the same numbers, from any thread. Inside a fixed step - while the game's fixed systems run - [`GameTime.DeltaTime`](abyss.core.gametime.md#deltatime) is the step and [`GameTime.ElapsedTime`](abyss.core.gametime.md#elapsedtime) the fixed clock's, as each fixed system's [`SystemContext.DeltaTime`](abyss.core.systemcontext.md#deltatime) is.
 
 A world whose frames are not run by the engine ([`RunFrameLoop`](abyss.core.world.md#runframeloop)) has no clock to read: [`GameTime.HasClock`](abyss.core.gametime.md#hasclock) is false, and whatever runs it says how much time passed.
 

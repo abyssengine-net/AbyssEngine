@@ -6,8 +6,8 @@ using Abyss.Core.Scenes;
 namespace Abyss.Physics2D.Tests;
 
 /// <summary>
-/// A Tilemap Collider 2D: its Tilemap's outline met as ground — solid tiles rested on, one-way tiles
-/// jumped up through and landed on, tiles met by nothing fallen through — each tile met as its slice
+/// A Tilemap Collider 2D: its Tilemap's outline met as ground - solid tiles rested on, one-way tiles
+/// jumped up through and landed on, tiles met by nothing fallen through - each tile met as its slice
 /// says in the image's sidecar, and made again as the tiles change while the game plays.
 /// </summary>
 public sealed class TilemapColliderTests : IDisposable

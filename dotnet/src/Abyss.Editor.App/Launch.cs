@@ -22,10 +22,10 @@ namespace Abyss.Editor.App;
 /// shortcut or a script starts an editor with.
 /// </para>
 /// <para>
-/// <c>--build</c> is a folder the game is built into — its pack and its executable — after which the
+/// <c>--build</c> is a folder the game is built into - its pack and its executable - after which the
 /// editor quits, saying in its exit code whether it was: what a script or a build machine runs. On
 /// its own, it builds into the game's own <c>builds/&lt;platform&gt;</c>, as Build Settings does. <c>--platform</c>
-/// says what for, as Build Settings' platforms are called — <c>web</c> for a page a browser plays.
+/// says what for, as Build Settings' platforms are called - <c>web</c> for a page a browser plays.
 /// </para>
 /// <para>
 /// Read by .NET's own parser, System.CommandLine, each switch declared once with what it takes, so
@@ -35,7 +35,7 @@ namespace Abyss.Editor.App;
 /// </para>
 /// <para>
 /// <b>Nothing here throws.</b> The editor is a windowed program with no console to print to, and
-/// it cannot write to its log until it has chosen which engine to load — so a problem is kept, and
+/// it cannot write to its log until it has chosen which engine to load - so a problem is kept, and
 /// said in the Logs panel when there is one.
 /// </para>
 /// </remarks>
@@ -123,7 +123,7 @@ internal sealed record Launch(string? Project, string? Scene, IReadOnlyList<stri
 
     /// <summary>
     /// How to start the editor again on <paramref name="project"/> and <paramref name="scene"/>, as a
-    /// restart does: <paramref name="program"/> — the process's own — with what <see cref="Read"/>
+    /// restart does: <paramref name="program"/> - the process's own - with what <see cref="Read"/>
     /// reads as them, and before them <paramref name="assembly"/>, the editor's own, where the
     /// program is the .NET host that runs it (<c>dotnet</c>) and not the editor's executable.
     /// </summary>

@@ -12,7 +12,7 @@ namespace Abyss.WindowDemo;
 /// <para>
 /// This is what the editor is being rebuilt on, shown at the smallest size worth looking at. There
 /// is one window: the game fills it and the interface is drawn over the top, which is the whole
-/// point — nothing is reparented, nothing is composited twice, and the viewport is a rectangle
+/// point - nothing is reparented, nothing is composited twice, and the viewport is a rectangle
 /// rather than a second operating-system window.
 /// </para>
 /// <para>
@@ -112,8 +112,8 @@ internal static class Interface
 /// <summary>What the sample's interface reads and writes.</summary>
 /// <remarks>
 /// A plain struct passed by reference, so a control writes straight into what the frame loop is
-/// already using. That is the immediate-mode bargain and the reason there is no binding layer here
-/// — the value on screen and the value the camera uses are the same variable.
+/// already using. That is the immediate-mode bargain and the reason there is no binding layer here -
+/// the value on screen and the value the camera uses are the same variable.
 /// </remarks>
 internal struct SceneReadout
 {

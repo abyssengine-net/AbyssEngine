@@ -85,8 +85,8 @@ public sealed partial class NavigationEditing
 
     /// <summary>
     /// What <paramref name="surface"/> on <paramref name="entity"/> is baked from, in Recast's space: the
-    /// floor's triangles, three corners' indices each — the cells painted on the Tilemaps it collects,
-    /// or the rectangle of its Size where it collects none — what is cut out of it, and the ways across
+    /// floor's triangles, three corners' indices each - the cells painted on the Tilemaps it collects,
+    /// or the rectangle of its Size where it collects none - what is cut out of it, and the ways across
     /// of its <see cref="NavMeshLink2D"/>s.
     /// </summary>
     internal static Gathered2D Gather2D(World world, ulong entity, in NavMeshSurface2D surface)

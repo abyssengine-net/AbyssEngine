@@ -9,8 +9,8 @@ namespace Abyss.Editor.App.Tests;
 public sealed class SceneSaveTests
 {
     /// <summary>
-    /// A grid of cubes, saved as a project that says nothing writes them — nothing of a transform
-    /// a load starts as it is — and as one that forces every field writes them: all ten numbers.
+    /// A grid of cubes, saved as a project that says nothing writes them - nothing of a transform
+    /// a load starts as it is - and as one that forces every field writes them: all ten numbers.
     /// </summary>
     [Fact]
     public void TheSceneIsSavedAsTheProjectSays()
@@ -262,8 +262,8 @@ public sealed class SceneSaveTests
     }
 
     /// <summary>
-    /// The open scene's file goes where the Project panel puts it — renamed, or moved with a folder
-    /// it is in — so Save writes the file that was opened; deleted, it is nowhere, and Save asks.
+    /// The open scene's file goes where the Project panel puts it - renamed, or moved with a folder
+    /// it is in - so Save writes the file that was opened; deleted, it is nowhere, and Save asks.
     /// A change to something else, one that was not made, or a scene outside the project, leaves it.
     /// </summary>
     [Fact]

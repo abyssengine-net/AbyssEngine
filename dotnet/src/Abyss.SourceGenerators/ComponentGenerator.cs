@@ -15,8 +15,8 @@ namespace Abyss.SourceGenerators;
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>It does not write any offsets.</b> It emits code that measures them — the address of each
-/// field inside a real value of the struct, subtracted from the address of the value — so the
+/// <b>It does not write any offsets.</b> It emits code that measures them - the address of each
+/// field inside a real value of the struct, subtracted from the address of the value - so the
 /// table is whatever the CLR actually chose for this build. That is not fussiness: the engine
 /// cannot check where a field is, only that it fits, so an offset anybody typed out would be
 /// believed, and would go on being believed after somebody added a field above it.
@@ -29,8 +29,8 @@ namespace Abyss.SourceGenerators;
 /// <para>
 /// <b>Nested structs are flattened with dotted names</b>, so a field of type <c>Vector3</c>
 /// becomes <c>Velocity.X</c>, <c>Velocity.Y</c> and <c>Velocity.Z</c>. That matches what
-/// reflection produces for Bevy's own types — a <c>Transform</c> describes <c>translation.x</c>,
-/// not a translation of three floats — so an inspector has one rule rather than two, and the
+/// reflection produces for Bevy's own types - a <c>Transform</c> describes <c>translation.x</c>,
+/// not a translation of three floats - so an inspector has one rule rather than two, and the
 /// panel groups them back into a row on the way out.
 /// </para>
 /// </remarks>
@@ -300,8 +300,8 @@ public sealed class ComponentGenerator : IIncrementalGenerator
     }
 
     /// <summary>
-    /// Whether a field or property of the struct's own is given a value where it is declared —
-    /// <c>public float GravityScale = 1f;</c> — which C# runs only in a constructor the struct
+    /// Whether a field or property of the struct's own is given a value where it is declared -
+    /// <c>public float GravityScale = 1f;</c> - which C# runs only in a constructor the struct
     /// declares, so the generated part declares one where the struct has none.
     /// </summary>
     private static bool Initialized(INamedTypeSymbol type) =>
@@ -329,7 +329,7 @@ public sealed class ComponentGenerator : IIncrementalGenerator
     /// <para>
     /// A field's <c>[Range]</c>, <c>[Tooltip]</c>, <c>[HideInInspector]</c> and <c>[FormerlySerializedAs]</c>
     /// are read on the way past, on a struct's own fields as well as the component's, and kept under the field's dotted
-    /// name — only for a field that made it into the table, since a hint about one that did not
+    /// name - only for a field that made it into the table, since a hint about one that did not
     /// would name nothing.
     /// </para>
     /// </remarks>
@@ -436,7 +436,7 @@ public sealed class ComponentGenerator : IIncrementalGenerator
             }
 
             // A fixed list is its count and each item of its room, Points.Count and Points[0], an item
-            // that is a struct flattened as any struct is — Points[0].X — and a hint saying how many
+            // that is a struct flattened as any struct is - Points[0].X - and a hint saying how many
             // it has room for, so the inspector shows one list.
             if (ListOf(field.Type) is { } list && depth < MaximumDepth)
             {
@@ -567,7 +567,7 @@ public sealed class ComponentGenerator : IIncrementalGenerator
         }
     }
 
-    /// <summary>How many bytes a fixed text has room for — <c>FixedText64</c> is 64 — or null for any other type.</summary>
+    /// <summary>How many bytes a fixed text has room for - <c>FixedText64</c> is 64 - or null for any other type.</summary>
     private static int? TextRoomOf(ITypeSymbol type) => type.ToDisplayString() switch
     {
         "Abyss.Core.FixedText32" => 32,
@@ -578,8 +578,8 @@ public sealed class ComponentGenerator : IIncrementalGenerator
     };
 
     /// <summary>
-    /// A fixed list's room and what it holds — <c>FixedList64&lt;Vector2&gt;</c> is 64 and
-    /// <c>Vector2</c> — or null for any other type. Known by its name, as the attributes are.
+    /// A fixed list's room and what it holds - <c>FixedList64&lt;Vector2&gt;</c> is 64 and
+    /// <c>Vector2</c> - or null for any other type. Known by its name, as the attributes are.
     /// </summary>
     private static (int Capacity, ITypeSymbol Item)? ListOf(ITypeSymbol type) =>
         type is INamedTypeSymbol { IsGenericType: true, TypeArguments.Length: 1 } named
@@ -788,7 +788,7 @@ public sealed class ComponentGenerator : IIncrementalGenerator
     /// Known by its name, as the attributes are: the generator cannot reference the engine, and a
     /// struct of the same name elsewhere is not the engine's.
     /// </remarks>
-    /// <summary>The kind of data asset an <c>AssetRef&lt;T&gt;</c> names — <c>T</c> — or null for any other type.</summary>
+    /// <summary>The kind of data asset an <c>AssetRef&lt;T&gt;</c> names - <c>T</c> - or null for any other type.</summary>
     /// <summary>Whether a field's type is the engine's <c>EntityRef</c>, known by its full name as a prefab reference is.</summary>
     private static bool IsEntityRef(ITypeSymbol type) => type.ToDisplayString() == EntityRefName;
 

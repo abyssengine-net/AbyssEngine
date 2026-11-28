@@ -5,7 +5,7 @@ namespace Abyss.Orbit;
 /// <summary>
 /// The inventory: a panel of cards bound to a list of items as the game plays, a card for each.
 /// Three items as it is shown, one more as Add is clicked, and none after Clear; a card picked by a
-/// click on it, and its item taken out of the list by the card's own ×. Each card is an instance of
+/// click on it, and its item taken out of the list by the card's own x. Each card is an instance of
 /// <c>item-card.ui</c>, its class <see cref="ItemCard"/>.
 /// </summary>
 partial class Inventory

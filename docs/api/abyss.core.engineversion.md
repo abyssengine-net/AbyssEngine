@@ -26,7 +26,7 @@ This engine's version, `0.1.0`: what a project it opens is stamped with.
 public static int Compare(string a, string b)
 ```
 
-Compares two versions part by part — major, minor, patch, as whole numbers — so `0.10.0` is after `0.9.0`; a part missing or not a number counts as nothing.
+Compares two versions part by part - major, minor, patch, as whole numbers - so `0.10.0` is after `0.9.0`; a part missing or not a number counts as nothing.
 
 **Parameters**
 

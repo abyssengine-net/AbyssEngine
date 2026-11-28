@@ -14,7 +14,7 @@ public readonly record struct OrientationKey(float Time, Quaternion Rotation)
 
 /// <summary>
 /// A track of orientations on a clip: what under the animator it turns, by its <see cref="Path"/>, and
-/// keys that are each a whole rotation, gone between the shortest way — a pose a free turn made, which
+/// keys that are each a whole rotation, gone between the shortest way - a pose a free turn made, which
 /// angles would wobble between. A turn keyed as angles is three of a clip's curves instead,
 /// <c>Transform.rotation.x</c>, <c>.y</c> and <c>.z</c> in degrees, the inspector's; where a clip has
 /// both for one object, the engine turns it by its orientations. Either way the engine plays a turn as

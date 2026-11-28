@@ -83,15 +83,15 @@ public sealed record RectState(IReadOnlyList<Placed> Placed, IReadOnlyList<RectS
 /// picked last decides it for all that is picked.
 /// </para>
 /// <para>
-/// <b>Its size</b> is the box round what each picked draws itself, in that plane — a sprite's
-/// rectangle, a mesh's box — or round what is under it where it draws nothing itself, or where it is
+/// <b>Its size</b> is the box round what each picked draws itself, in that plane - a sprite's
+/// rectangle, a mesh's box - or round what is under it where it draws nothing itself, or where it is
 /// where nothing is drawn; together, one rectangle round them all.
 /// </para>
 /// <para>
 /// <b>A resize</b> moves the side or the corner held, the opposite one staying, or the pivot with
 /// Alt; Shift keeps the proportions. Each entity moves within the rectangle as its sides do, and is
 /// stretched: a sprite by its size, whatever it is drawn as, its scale left as it is and what
-/// follows its size on it — a 2D collider — following; everything else by its scale, and with Space
+/// follows its size on it - a 2D collider - following; everything else by its scale, and with Space
 /// held a sprite too, its size left as the drag found it. <b>A turn</b>,
 /// just outside a corner, turns about the pivot in the plane, Shift in steps of fifteen degrees.
 /// <b>The inside</b> moves everything in the plane.

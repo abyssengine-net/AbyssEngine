@@ -52,7 +52,7 @@ public sealed class HierarchyQueryTests
 
     /// <summary>A search finds what an entity carries, and shows where it lives.</summary>
     /// <remarks>
-    /// Including the nameless one — which a search by name could only have found by its number,
+    /// Including the nameless one - which a search by name could only have found by its number,
     /// and only if somebody already knew the number.
     /// </remarks>
     [Fact]
@@ -90,7 +90,7 @@ public sealed class HierarchyQueryTests
     /// <summary>A name in any script is found, whatever case it is typed in.</summary>
     /// <remarks>
     /// The person using this editor types Russian. The comparison ignores case ordinally, which
-    /// folds Cyrillic and Greek as it folds Latin — including <c>ё</c>, which a comparison that only
+    /// folds Cyrillic and Greek as it folds Latin - including <c>ё</c>, which a comparison that only
     /// knew the basic alphabet would miss.
     /// </remarks>
     [Fact]
@@ -120,7 +120,7 @@ public sealed class HierarchyQueryTests
 
     /// <summary><c>t:</c> is part of a name and <c>t=</c> is all of it.</summary>
     /// <remarks>
-    /// Part of a name is what somebody typing wants — results arrive with the first few letters —
+    /// Part of a name is what somebody typing wants - results arrive with the first few letters -
     /// and all of it is what somebody who knows exactly what they mean wants, because
     /// <c>t:transform</c> also finds every <c>GlobalTransform</c>.
     /// </remarks>
@@ -207,7 +207,7 @@ public sealed class HierarchyQueryTests
     /// <summary>A colon in a name is still a name.</summary>
     /// <remarks>
     /// A term with a prefix the search does not know is looked for in the row, because
-    /// <c>Door:Left</c> is a name somebody can give an entity — and a mistyped prefix then finds
+    /// <c>Door:Left</c> is a name somebody can give an entity - and a mistyped prefix then finds
     /// nothing, which the panel says.
     /// </remarks>
     [Fact]
@@ -227,7 +227,7 @@ public sealed class HierarchyQueryTests
 
     /// <summary>An entity that gains a component joins the result on the next capture.</summary>
     /// <remarks>
-    /// The answer comes from the world, so it moves when the world does — and the search stays
+    /// The answer comes from the world, so it moves when the world does - and the search stays
     /// where it is, the rule every refresh already follows.
     /// </remarks>
     [Fact]
@@ -248,7 +248,7 @@ public sealed class HierarchyQueryTests
     /// <remarks>
     /// <b>This is the one that keeps the panel usable on a big scene.</b> A capture hands every
     /// entity carrying the same components the same list, so four hundred cubes in one archetype
-    /// are one question — and the rebuild behind a search runs ten times a second.
+    /// are one question - and the rebuild behind a search runs ten times a second.
     /// </remarks>
     [Fact]
     public void WhatAnEntityCarriesIsAskedOncePerList()

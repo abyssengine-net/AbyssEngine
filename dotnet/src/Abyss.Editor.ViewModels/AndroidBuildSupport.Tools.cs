@@ -122,7 +122,7 @@ public static partial class AndroidBuildSupport
 
     /// <summary>
     /// Installs what <see cref="Plan()"/> finds missing, once for this computer: Java, the SDK with
-    /// its NDK — only once its license has been accepted — Gradle, and Rust's Android targets; saying
+    /// its NDK - only once its license has been accepted - Gradle, and Rust's Android targets; saying
     /// how far it has come as it goes.
     /// </summary>
     /// <param name="licenseAccepted">Whether the person installing read and accepted Google's SDK license.</param>
@@ -303,7 +303,7 @@ public static partial class AndroidBuildSupport
         string? asked = null;
         string? refused = null;
         List<string> lines = [];
-        // Its steps — a package's download, its address then dots as it comes, and its unzipping —
+        // Its steps - a package's download, its address then dots as it comes, and its unzipping -
         // are said as the first dots come, as a line ends only once its step has.
         int started = 0;
         bool told = false;

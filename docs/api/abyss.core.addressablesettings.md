@@ -10,9 +10,9 @@ public sealed class AddressableSettings
 
 ## Remarks
 
-**What is in a group is said by the asset**, in its sidecar or its folder's, as its address is ([`AssetAddress.Group`](abyss.core.assetaddress.md#group)), so moving the file keeps it in its group. This file holds the groups themselves, in the order Window ▸ Addressables lists them, so one with nothing in it yet is kept. [`AssetAddress.DefaultGroup`](abyss.core.assetaddress.md#defaultgroup) is always there and is never listed: what is in it goes into the game's main pack, [`Pack.Main`](abyss.core.pack.md#main), with the build's scenes.
+**What is in a group is said by the asset**, in its sidecar or its folder's, as its address is ([`AssetAddress.Group`](abyss.core.assetaddress.md#group)), so moving the file keeps it in its group. This file holds the groups themselves, in the order Window \> Addressables lists them, so one with nothing in it yet is kept. [`AssetAddress.DefaultGroup`](abyss.core.assetaddress.md#defaultgroup) is always there and is never listed: what is in it goes into the game's main pack, [`Pack.Main`](abyss.core.pack.md#main), with the build's scenes.
 
-**Each other group is a pack beside the main one**, named after it — `Level 2` is `level2.abypack` ([`PackNames`](abyss.core.addressablesettings.md#packnames)) — which a built game mounts as it starts; or, for one of [`AddressableSettings.AddOns`](abyss.core.addressablesettings.md#addons), a pack that does not ship with the game, built into a folder of its own for the game to attach later ([`AddOnList`](abyss.core.addonlist.md)).
+**Each other group is a pack beside the main one**, named after it - `Level 2` is `level2.abypack` ([`PackNames`](abyss.core.addressablesettings.md#packnames)) - which a built game mounts as it starts; or, for one of [`AddressableSettings.AddOns`](abyss.core.addressablesettings.md#addons), a pack that does not ship with the game, built into a folder of its own for the game to attach later ([`AddOnList`](abyss.core.addonlist.md)).
 
 ## Properties
 
@@ -30,7 +30,7 @@ The groups besides [`AssetAddress.DefaultGroup`](abyss.core.assetaddress.md#defa
 public HashSet<string> AddOns { get; }
 ```
 
-The groups built into add-ons: packs that do not ship with the game, which it attaches once it has them — downloaded, put beside it by a store, or given — each among [`AddressableSettings.Groups`](abyss.core.addressablesettings.md#groups).
+The groups built into add-ons: packs that do not ship with the game, which it attaches once it has them - downloaded, put beside it by a store, or given - each among [`AddressableSettings.Groups`](abyss.core.addressablesettings.md#groups).
 
 ## Methods
 
@@ -85,7 +85,7 @@ Groups from their text.
 public static IReadOnlyList<string> GroupsOf(string game, AssetDatabase database)
 ```
 
-Every group of a game, in the order Window ▸ Addressables lists them: [`AssetAddress.DefaultGroup`](abyss.core.assetaddress.md#defaultgroup) first, then those its file lists, then any a file or folder names that it does not, by name.
+Every group of a game, in the order Window \> Addressables lists them: [`AssetAddress.DefaultGroup`](abyss.core.assetaddress.md#defaultgroup) first, then those its file lists, then any a file or folder names that it does not, by name.
 
 **Parameters**
 
@@ -140,7 +140,7 @@ Writes them into a game's folder, making its settings folder if it has none.
 public static IReadOnlyDictionary<string, string> PackNames(IEnumerable<string> groups)
 ```
 
-What pack each group is built into: [`AssetAddress.DefaultGroup`](abyss.core.assetaddress.md#defaultgroup) the main pack, [`Pack.Main`](abyss.core.pack.md#main), and each other its name in lower case, its letters and digits alone — `Level 2` is `level2.abypack` — numbered where two would be one, or one would be the main pack's.
+What pack each group is built into: [`AssetAddress.DefaultGroup`](abyss.core.assetaddress.md#defaultgroup) the main pack, [`Pack.Main`](abyss.core.pack.md#main), and each other its name in lower case, its letters and digits alone - `Level 2` is `level2.abypack` - numbered where two would be one, or one would be the main pack's.
 
 **Parameters**
 

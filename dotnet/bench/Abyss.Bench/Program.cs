@@ -164,7 +164,7 @@ internal static class Program
     /// <remarks>
     /// <para>
     /// <c>using</c> compiles to try/finally, and the JIT optimizes less aggressively inside an
-    /// exception-handling region — measured at roughly 7% on this loop when the body sat directly
+    /// exception-handling region - measured at roughly 7% on this loop when the body sat directly
     /// inside the <c>using</c> scope. Keeping the hot loop in a separate, non-inlined method puts
     /// it outside the EH region, so borrow scoping costs one call per chunk per frame instead of
     /// a slower loop over every entity.

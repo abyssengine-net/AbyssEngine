@@ -7,8 +7,8 @@ namespace Abyss.Editor.ViewModels;
 
 /// <summary>One row of the hierarchy.</summary>
 /// <remarks>
-/// A row is labeled by the entity's name when it has one — Bevy's <c>Name</c>, which this engine
-/// adopted — and by its index when it does not. The generation is shown only when the slot has
+/// A row is labeled by the entity's name when it has one - Bevy's <c>Name</c>, which this engine
+/// adopted - and by its index when it does not. The generation is shown only when the slot has
 /// been reused, because a row reading <c>#412</c> is easier to scan than one reading
 /// <c>#412 v0</c> four hundred times over.
 /// </remarks>
@@ -58,7 +58,7 @@ public sealed class EntityViewModel : ObservableObject
 
     /// <summary>
     /// Whether it is an instance of a prefab or what a prefab supplied in one: drawn in the
-    /// prefab's teal, so what came from a prefab is told apart from what the scene made — what the
+    /// prefab's teal, so what came from a prefab is told apart from what the scene made - what the
     /// scene added inside an instance included.
     /// </summary>
     /// <remarks>
@@ -109,7 +109,7 @@ public sealed class EntityViewModel : ObservableObject
 
     /// <summary>The names of the components this entity carries, as of the last capture.</summary>
     /// <remarks>
-    /// Not drawn — the inspector is where a person reads what an entity carries — but searched, so
+    /// Not drawn - the inspector is where a person reads what an entity carries - but searched, so
     /// that <c>t:spin</c> finds every entity with a spin on it. It changes under a row that is
     /// already there when the entity gains or loses a component, which is an ordinary edit.
     /// </remarks>
@@ -120,7 +120,7 @@ public sealed class EntityViewModel : ObservableObject
     /// for.
     /// </summary>
     /// <remarks>
-    /// Worked out when it is asked for — which is when the row is drawn — and kept until the row
+    /// Worked out when it is asked for - which is when the row is drawn - and kept until the row
     /// carries a different list, rather than at every capture: a capture hands every entity of an
     /// archetype the same list, and asking it once per row ten times a second is the cost
     /// <c>HierarchyQueryTests.WhatAnEntityCarriesIsAskedOncePerList</c> exists to keep out.
@@ -141,7 +141,7 @@ public sealed class EntityViewModel : ObservableObject
 
     /// <summary>What the row reads.</summary>
     /// <remarks>
-    /// An entity's name when it has one and its number when it does not — and it can change under
+    /// An entity's name when it has one and its number when it does not - and it can change under
     /// a row that is already there, because naming is an ordinary edit, so this is a notifying
     /// property.
     /// </remarks>
@@ -304,7 +304,7 @@ public sealed class EntityViewModel : ObservableObject
 /// a second would be simpler to write and unusable to hold: the selection is lost, the scroll
 /// position jumps to the top, and a list a person is reading rearranges itself under them. So a
 /// refresh walks the wanted sequence against the rows already there and inserts, moves or removes
-/// only where they differ — which on a world that is not spawning anything is no change at all.
+/// only where they differ - which on a world that is not spawning anything is no change at all.
 /// </para>
 /// <para>
 /// <b>A row object outlives its position.</b> The same <see cref="EntityViewModel"/> is reused for
@@ -314,14 +314,14 @@ public sealed class EntityViewModel : ObservableObject
 /// </para>
 /// <para>
 /// <b>The engine's own entities are hidden by default, and the header says how many.</b> A Bevy
-/// world holds a resource per entity and a good deal else besides — four hundred cubes arrive in a
-/// world of five hundred and eighty — so a panel listing everything buries the scene. Which ones
+/// world holds a resource per entity and a good deal else besides - four hundred cubes arrive in a
+/// world of five hundred and eighty - so a panel listing everything buries the scene. Which ones
 /// those are is the engine's answer, from upstream's own markers, and not a rule invented here;
 /// nothing is removed from the count, so a person can see what is being left out and ask for it.
 /// </para>
 /// <para>
-/// <b>A capture never overrules a person.</b> Captures lag — a click lands between one and the
-/// next — so the snapshot's idea of what is selected is a frame or two old and taking it literally
+/// <b>A capture never overrules a person.</b> Captures lag - a click lands between one and the
+/// next - so the snapshot's idea of what is selected is a frame or two old and taking it literally
 /// would undo the click that had just been made. The only thing a refresh may do to the selection
 /// is drop it when the row it points at has left the list, which is what despawning looks like
 /// from here.
@@ -329,14 +329,14 @@ public sealed class EntityViewModel : ObservableObject
 /// <para>
 /// <b>A search filters the tree without changing it.</b> Rows that match are shown along with the
 /// ancestors that lead to them, and every one of those ancestors is descended into whether or not
-/// it was open — otherwise a match inside a closed subtree would be a match nobody can see, which
+/// it was open - otherwise a match inside a closed subtree would be a match nobody can see, which
 /// is the opposite of searching. Nothing writes to <see cref="EntityViewModel.IsExpanded"/> while
 /// this is happening, so clearing the box puts back exactly the tree that was there.
 /// </para>
 /// <para>
 /// <b>A search asks what an entity carries as well as what it is called.</b> The question somebody
 /// has in front of four hundred cubes is rarely "which one reads <i>Cube 212</i>" and usually
-/// "which of these has a <c>Spin</c> on it", and <c>t:spin</c> answers it — see
+/// "which of these has a <c>Spin</c> on it", and <c>t:spin</c> answers it - see
 /// <see cref="EntityQuery"/> for the syntax. The answer comes from the world rather than from
 /// anything a person wrote on the entity, and it is live: an entity that gains a spin joins the
 /// result on the next capture.
@@ -396,7 +396,7 @@ public sealed class HierarchyViewModel : ObservableObject
     /// <summary>Whether a list of components satisfies the search, worked out once per list.</summary>
     /// <remarks>
     /// Keyed by the list object rather than by what is in it, because a capture hands every entity
-    /// carrying the same components the <i>same</i> list — so four thousand rows in a dozen
+    /// carrying the same components the <i>same</i> list - so four thousand rows in a dozen
     /// archetypes are a dozen questions rather than four thousand. A capture that did not share
     /// them would still be answered correctly, only without the saving.
     /// </remarks>
@@ -507,7 +507,7 @@ public sealed class HierarchyViewModel : ObservableObject
     /// <b>The one thing this layer cannot do for itself.</b> Which rows exist and which one is
     /// selected are decided here and tested here; where the viewport happens to be is a fact about
     /// a scrolling control, and this project has no toolkit in it to ask. So it says which row and
-    /// the panel does the scrolling, in four lines of code-behind — the same split the inspector
+    /// the panel does the scrolling, in four lines of code-behind - the same split the inspector
     /// uses for focus.
     /// </remarks>
     public event Action<EntityViewModel>? ScrollTo;
@@ -546,7 +546,7 @@ public sealed class HierarchyViewModel : ObservableObject
     /// </remarks>
     public IReadOnlyList<SceneHeadingViewModel> Headings => _shownHeadings;
 
-    /// <summary>A scene's heading, shown or not — a search may hide it — or null for a scene the last capture did not list.</summary>
+    /// <summary>A scene's heading, shown or not - a search may hide it - or null for a scene the last capture did not list.</summary>
     public SceneHeadingViewModel? HeadingOf(SceneId scene) => _headings.GetValueOrDefault(scene.Value);
 
     /// <summary>Shows or hides the entities under a heading.</summary>
@@ -571,7 +571,7 @@ public sealed class HierarchyViewModel : ObservableObject
     /// <remarks>
     /// <para>
     /// This is the row the list shows as the one looked at. <see cref="SelectedId"/> is the entity,
-    /// and the two differ exactly while its row is filtered out of the list — see the note on the
+    /// and the two differ exactly while its row is filtered out of the list - see the note on the
     /// field behind it. Every picked row is highlighted; see <see cref="EntityViewModel.IsPicked"/>.
     /// </para>
     /// <para>
@@ -603,7 +603,7 @@ public sealed class HierarchyViewModel : ObservableObject
 
     /// <summary>
     /// What a slot naming an entity offers to pick: every entity of the last capture, as the tree has
-    /// them, a child after its parent and how deep it is — folded or searched away or not — the
+    /// them, a child after its parent and how deep it is - folded or searched away or not - the
     /// engine's own and the game's interface left out.
     /// </summary>
     public IReadOnlyList<(EntityViewModel Row, int Depth)> Pickable()
@@ -667,8 +667,8 @@ public sealed class HierarchyViewModel : ObservableObject
 
     /// <summary>
     /// Picks what a click on <paramref name="row"/> picks: that row alone; with
-    /// <paramref name="toggle"/> — Ctrl, or Cmd on a Mac — it added to what is picked, or taken away
-    /// when it is picked; with <paramref name="range"/> — Shift — the rows between it and what is
+    /// <paramref name="toggle"/> - Ctrl, or Cmd on a Mac - it added to what is picked, or taken away
+    /// when it is picked; with <paramref name="range"/> - Shift - the rows between it and what is
     /// picked.
     /// </summary>
     /// <remarks>
@@ -743,8 +743,8 @@ public sealed class HierarchyViewModel : ObservableObject
     public void PickAll() => Pick([.. _rows.Select(row => row.Id)], _anchor);
 
     /// <summary>
-    /// Picks the row above the one clicked last; with <paramref name="range"/> — Shift or Ctrl, or
-    /// Cmd on a Mac — the rows from what is picked to it, as one run.
+    /// Picks the row above the one clicked last; with <paramref name="range"/> - Shift or Ctrl, or
+    /// Cmd on a Mac - the rows from what is picked to it, as one run.
     /// </summary>
     /// <remarks>
     /// <para>
@@ -814,7 +814,7 @@ public sealed class HierarchyViewModel : ObservableObject
 
     /// <summary>
     /// Closes what is picked: one row picked is closed, and every row under it with
-    /// <paramref name="under"/> — Alt; or, when it is closed already or has nothing under it, the row
+    /// <paramref name="under"/> - Alt; or, when it is closed already or has nothing under it, the row
     /// it is under is picked, or from a row with nothing above it, the nearest above it with rows
     /// under it. Several picked are closed, those that are open, and nothing is picked instead.
     /// </summary>
@@ -829,7 +829,7 @@ public sealed class HierarchyViewModel : ObservableObject
 
     /// <summary>
     /// Opens what is picked: one row picked is opened, and every row under it with
-    /// <paramref name="under"/> — Alt; or, when it is open already or has nothing under it, the next
+    /// <paramref name="under"/> - Alt; or, when it is open already or has nothing under it, the next
     /// row below it with rows under it is picked. Several picked are opened, those that are closed,
     /// and nothing is picked instead. See <see cref="Left"/>.
     /// </summary>
@@ -874,13 +874,13 @@ public sealed class HierarchyViewModel : ObservableObject
     /// <summary>
     /// Picks what a click in the Scene panel picks, from what is under the pointer,
     /// <paramref name="under"/>: the topmost, on a first click; and clicked again at the same spot,
-    /// each below it in turn. With <paramref name="add"/> — Shift — it is added, or taken away when
-    /// it is what is looked at; with <paramref name="toggle"/> — Ctrl, or Cmd on a Mac — taken away
+    /// each below it in turn. With <paramref name="add"/> - Shift - it is added, or taken away when
+    /// it is what is looked at; with <paramref name="toggle"/> - Ctrl, or Cmd on a Mac - taken away
     /// when it or what it is part of is picked, and added otherwise.
     /// </summary>
     /// <remarks>
     /// <para>
-    /// An entity in an instance of a prefab is picked as the instance first — its outermost root —
+    /// An entity in an instance of a prefab is picked as the instance first - its outermost root -
     /// and as itself on the next click there; each after that picks the next entity below what is
     /// picked, past the root, and the bottom goes back to the top. A click on nothing lets go of what
     /// is picked, and one with Shift or Ctrl on nothing leaves it. Shift or Ctrl adds the instance
@@ -930,8 +930,8 @@ public sealed class HierarchyViewModel : ObservableObject
     /// <summary>
     /// Picks what a click on a bone the Scene panel draws picks: its joint,
     /// <paramref name="joint"/>, itself rather than the instance it is part of, since the bone is the
-    /// joint's alone. With <paramref name="add"/> — Shift — it is added, or taken away when it is
-    /// what is looked at; with <paramref name="toggle"/> — Ctrl, or Cmd on a Mac — taken away when it
+    /// joint's alone. With <paramref name="add"/> - Shift - it is added, or taken away when it is
+    /// what is looked at; with <paramref name="toggle"/> - Ctrl, or Cmd on a Mac - taken away when it
     /// is picked, and added otherwise. What is picked is uncovered and scrolled to in the hierarchy.
     /// A joint the hierarchy does not hold is not picked.
     /// </summary>
@@ -959,7 +959,7 @@ public sealed class HierarchyViewModel : ObservableObject
     /// <summary>
     /// Picks what a rectangle dragged out in the Scene panel picks: what is seen in it,
     /// <paramref name="seen"/>, with what was picked as it was pressed, <paramref name="before"/>, as
-    /// <paramref name="how"/> says — alone, or added with Shift, or taken away with Ctrl, or Cmd on a
+    /// <paramref name="how"/> says - alone, or added with Shift, or taken away with Ctrl, or Cmd on a
     /// Mac. What was looked at as it was pressed is looked at still, while it is picked.
     /// </summary>
     /// <remarks>
@@ -1426,8 +1426,8 @@ public sealed class HierarchyViewModel : ObservableObject
     /// <summary>What a person has typed to find something, or empty.</summary>
     /// <remarks>
     /// <para>
-    /// A plain word is matched against what the row reads — a name, or <c>#412</c> for an entity
-    /// nothing named — so the same box finds <c>Player</c> and finds entity 412. <c>t:camera</c>
+    /// A plain word is matched against what the row reads - a name, or <c>#412</c> for an entity
+    /// nothing named - so the same box finds <c>Player</c> and finds entity 412. <c>t:camera</c>
     /// is matched against what the entity carries. Words are separated by spaces and every one has
     /// to hold. <see cref="EntityQuery"/> has the whole syntax and where it comes from.
     /// </para>
@@ -1541,7 +1541,7 @@ public sealed class HierarchyViewModel : ObservableObject
     /// <remarks>
     /// <para>
     /// <b>This is what "selected from somewhere other than the list" means.</b> Picking an entity
-    /// in the viewport, following a reference, jumping to a search result — each of those names an
+    /// in the viewport, following a reference, jumping to a search result - each of those names an
     /// entity whose row may be inside a closed subtree, filtered out by a search, or a hundred
     /// rows below the fold, and in every one of those cases setting the selection alone leaves a
     /// panel that looks like nothing happened.
@@ -1549,19 +1549,19 @@ public sealed class HierarchyViewModel : ObservableObject
     /// <para>
     /// <b>So it clears whatever is hiding the row rather than failing quietly.</b> Ancestors are
     /// opened, a search is emptied, and the engine's own entities are switched on if the row is
-    /// one of them. Each of those is a visible change to a control a person can see and put back —
+    /// one of them. Each of those is a visible change to a control a person can see and put back -
     /// which is strictly better than a call that silently did not reveal anything.
     /// </para>
     /// <para>
-    /// <b>Only what is hiding it.</b> A search the row is listed under — matched, or the way to
-    /// something that matched — is left alone, so undoing a rename, which reveals the entity
+    /// <b>Only what is hiding it.</b> A search the row is listed under - matched, or the way to
+    /// something that matched - is left alone, so undoing a rename, which reveals the entity
     /// renamed, keeps a search that was showing it.
     /// </para>
     /// </remarks>
     /// <param name="entity">The packed identity to show.</param>
     /// <returns>
     /// <see langword="false"/> if no row is held for that entity, which means it was not in the
-    /// last capture — despawned, or beyond the page the list is showing.
+    /// last capture - despawned, or beyond the page the list is showing.
     /// </returns>
     public bool Reveal(ulong entity) => Reveal([entity]);
 
@@ -1600,8 +1600,8 @@ public sealed class HierarchyViewModel : ObservableObject
     }
 
     /// <summary>
-    /// Clears what hides each of <paramref name="rows"/> — its parents closed, a search it does not
-    /// answer, or the engine's entities left out — in one rebuild.
+    /// Clears what hides each of <paramref name="rows"/> - its parents closed, a search it does not
+    /// answer, or the engine's entities left out - in one rebuild.
     /// </summary>
     private void Uncover(IReadOnlyList<EntityViewModel> rows)
     {
@@ -1689,8 +1689,8 @@ public sealed class HierarchyViewModel : ObservableObject
     }
 
     /// <summary>
-    /// Says that entities were made again as others — a prefab's instance built again of it,
-    /// what Stop brought back — so that what was picked of them, and whether their rows were open,
+    /// Says that entities were made again as others - a prefab's instance built again of it,
+    /// what Stop brought back - so that what was picked of them, and whether their rows were open,
     /// follows them. Any thread; taken in with the first capture that has them.
     /// </summary>
     /// <param name="remade">Each as the entity it was and the one it is now.</param>
@@ -1827,8 +1827,8 @@ public sealed class HierarchyViewModel : ObservableObject
         _roots.Clear();
         _wanted.Clear();
 
-        // In the order the engine keeps them among their siblings — a parent's children in Bevy's
-        // own order, and the entities with no parent in the one the engine keeps for them — and by
+        // In the order the engine keeps them among their siblings - a parent's children in Bevy's
+        // own order, and the entities with no parent in the one the engine keeps for them - and by
         // index for what has none, which is the order they were made in: the newest at the bottom,
         // until they are dragged up or down.
         List<EntityViewModel> ordered = [.. _known.Values.OrderBy(static row => row.Order).ThenBy(static row => row.Index)];
@@ -1852,8 +1852,8 @@ public sealed class HierarchyViewModel : ObservableObject
                 continue;
             }
 
-            // An entity whose parent is not being shown — filtered out, or simply not in this page
-            // — is a root here. Hiding it along with its parent would hide a game's entity because
+            // An entity whose parent is not being shown - filtered out, or simply not in this page -
+            // is a root here. Hiding it along with its parent would hide a game's entity because
             // of something the engine owns, which is the opposite of the point.
             if (row.Parent != 0
                 && _known.TryGetValue(row.Parent, out EntityViewModel? parent)
@@ -1975,7 +1975,7 @@ public sealed class HierarchyViewModel : ObservableObject
             _listed.Add(row.Id);
 
             // Up the chain until something is already listed, at which point everything above it
-            // is listed too — which is what keeps this linear rather than one walk per match.
+            // is listed too - which is what keeps this linear rather than one walk per match.
             EntityViewModel walk = row;
             for (int step = 0; step < _known.Count && walk.Parent != 0; step++)
             {
@@ -2119,7 +2119,7 @@ public sealed class HierarchyViewModel : ObservableObject
 
     /// <summary>
     /// Which heading a row with no parent is listed under: its scene's, or zero for the entities in
-    /// none — and for one in a scene the capture did not list.
+    /// none - and for one in a scene the capture did not list.
     /// </summary>
     private ulong GroupOf(EntityViewModel row) =>
         row.IsInterface ? SceneHeadingViewModel.InterfaceScene.Value
@@ -2161,7 +2161,7 @@ public sealed class HierarchyViewModel : ObservableObject
 
         // While a search is running every listed row is descended into, whatever it was left open
         // or closed at. A match inside a closed subtree would otherwise be a match nobody can see,
-        // and nothing here writes to `IsExpanded` — so clearing the box restores the tree exactly.
+        // and nothing here writes to `IsExpanded` - so clearing the box restores the tree exactly.
         if ((!row.IsExpanded && !Searching)
             || !_children.TryGetValue(row.Id, out List<EntityViewModel>? children))
         {
@@ -2177,7 +2177,7 @@ public sealed class HierarchyViewModel : ObservableObject
     /// <summary>Walks <see cref="_wanted"/> against <see cref="_rows"/> and moves only what differs.</summary>
     /// <remarks>
     /// A row that is wanted but sitting further down is taken out of where it is and put where it
-    /// goes, so the object — and therefore the selection and the scroll anchor — survives. That
+    /// goes, so the object - and therefore the selection and the scroll anchor - survives. That
     /// scan is what makes a wholesale reordering quadratic, and a wholesale reordering is what
     /// reparenting a subtree looks like; everything else is a run of inserts or removals.
     /// </remarks>
@@ -2304,7 +2304,7 @@ public sealed class HierarchyViewModel : ObservableObject
     }
 
     /// <summary>
-    /// Something a person did to the world from here — a row dragged, an entity made, renamed or
+    /// Something a person did to the world from here - a row dragged, an entity made, renamed or
     /// deleted: a change to post and to remember.
     /// </summary>
     public event Action<Change>? Changed;
@@ -2340,7 +2340,7 @@ public sealed class HierarchyViewModel : ObservableObject
 
     /// <summary>
     /// What letting go of <paramref name="dragged"/> over <paramref name="target"/> would do: above
-    /// it or below it among its siblings, or onto it as its last child — or why it cannot go there.
+    /// it or below it among its siblings, or onto it as its last child - or why it cannot go there.
     /// Null where it would change nothing.
     /// </summary>
     /// <remarks>
@@ -2352,7 +2352,7 @@ public sealed class HierarchyViewModel : ObservableObject
 
     /// <summary>
     /// What letting go of the rows <paramref name="dragged"/> over <paramref name="target"/> would do:
-    /// put them, in their order, where one row would go — or why they cannot go there. Null where it
+    /// put them, in their order, where one row would go - or why they cannot go there. Null where it
     /// would change nothing, and over any of them.
     /// </summary>
     /// <remarks>
@@ -2488,7 +2488,7 @@ public sealed class HierarchyViewModel : ObservableObject
     /// <para>
     /// <b>Where it goes is where the menu was opened.</b> A menu opened on a row makes it that row's
     /// child; one opened on empty space, or the + button, makes it at the top. Made under a parent it
-    /// is where its parent is, turned as it is, at its scale — a light's own turn included; at the
+    /// is where its parent is, turned as it is, at its scale - a light's own turn included; at the
     /// top it is at the origin, which is where the Scene panel looks.
     /// </para>
     /// <para>
@@ -2558,7 +2558,7 @@ public sealed class HierarchyViewModel : ObservableObject
     /// <returns>Whether anything was asked of the world: not under the engine's own.</returns>
     public bool CreateChild(NewEntity what) => Create(what, Picked());
 
-    /// <summary>The first entity with nothing over it in the last capture — a prefab's open on its own, its top one — or null where none is.</summary>
+    /// <summary>The first entity with nothing over it in the last capture - a prefab's open on its own, its top one - or null where none is.</summary>
     public EntityViewModel? FirstRoot => _roots.FirstOrDefault();
 
     /// <summary>The row of the entity <paramref name="id"/> in the last capture, listed or not; null for none.</summary>
@@ -2637,8 +2637,8 @@ public sealed class HierarchyViewModel : ObservableObject
         : "Nothing picked is on screen";
 
     /// <summary>
-    /// Ends a rename: <paramref name="give"/> renames the entity to what was typed — Enter, or a
-    /// click elsewhere — and otherwise it keeps its name — Escape.
+    /// Ends a rename: <paramref name="give"/> renames the entity to what was typed - Enter, or a
+    /// click elsewhere - and otherwise it keeps its name - Escape.
     /// </summary>
     /// <remarks>
     /// What was typed is taken without the spaces around it, so a name holds no space typed by
@@ -2691,8 +2691,8 @@ public sealed class HierarchyViewModel : ObservableObject
     }
 
     /// <summary>
-    /// Why <paramref name="row"/>'s entity cannot have another put in its place — as an entity made a
-    /// prefab has an instance of it — or null where it can: not the engine's own, an interface's, or
+    /// Why <paramref name="row"/>'s entity cannot have another put in its place - as an entity made a
+    /// prefab has an instance of it - or null where it can: not the engine's own, an interface's, or
     /// what a prefab supplied in an instance of it.
     /// </summary>
     public string? WhyNotReplaced(EntityViewModel row)
@@ -2706,7 +2706,7 @@ public sealed class HierarchyViewModel : ObservableObject
 
     /// <summary>
     /// Puts <paramref name="with"/> in <paramref name="row"/>'s entity's place: made under its parent,
-    /// just before it, and the entity taken out with everything under it — one change, called
+    /// just before it, and the entity taken out with everything under it - one change, called
     /// <paramref name="title"/>, which one Ctrl+Z takes back whole.
     /// </summary>
     /// <returns>Whether anything was asked of the world: not where <see cref="WhyNotReplaced"/> says why not.</returns>
@@ -2814,7 +2814,7 @@ public sealed class HierarchyViewModel : ObservableObject
     public string? WhyNotUnpacked() => WhyNotPicked(WhyNotUnpacked);
 
     /// <summary>
-    /// Unpacks the instance <paramref name="row"/> is, or is in — or each the picked rows are —
+    /// Unpacks the instance <paramref name="row"/> is, or is in - or each the picked rows are -
     /// making its entities the scene's own: each instance it held is left an instance of its own
     /// prefab, unless <paramref name="completely"/>. One Ctrl+Z packs them all again.
     /// </summary>
@@ -2886,7 +2886,7 @@ public sealed class HierarchyViewModel : ObservableObject
     /// editor's to see to once it is there.
     /// </para>
     /// <para>
-    /// <b>Its name is numbered</b>, counting on from the number in brackets it has — see
+    /// <b>Its name is numbered</b>, counting on from the number in brackets it has - see
     /// <see cref="CopyName(string, ulong)"/>. What is under it keeps its names; an entity with no name
     /// has a copy with none.
     /// </para>
@@ -3002,8 +3002,8 @@ public sealed class HierarchyViewModel : ObservableObject
     public bool Copy(EntityViewModel? row = null) => Keep(row, cut: false);
 
     /// <summary>
-    /// What <see cref="Copy"/> and <see cref="Cut"/> share: what they keep — a copy in the order shown,
-    /// a cut in the order picked — and why they keep nothing.
+    /// What <see cref="Copy"/> and <see cref="Cut"/> share: what they keep - a copy in the order shown,
+    /// a cut in the order picked - and why they keep nothing.
     /// </summary>
     private bool Keep(EntityViewModel? row, bool cut)
     {
@@ -3025,8 +3025,8 @@ public sealed class HierarchyViewModel : ObservableObject
     }
 
     /// <summary>
-    /// Why <paramref name="row"/> cannot be cut, or null when it can: nothing that cannot be moved —
-    /// the engine's own, and what a prefab put in an instance — since a paste moves what was cut.
+    /// Why <paramref name="row"/> cannot be cut, or null when it can: nothing that cannot be moved -
+    /// the engine's own, and what a prefab put in an instance - since a paste moves what was cut.
     /// </summary>
     public string? WhyNotCut(EntityViewModel row)
     {
@@ -3064,7 +3064,7 @@ public sealed class HierarchyViewModel : ObservableObject
     public bool Cut(EntityViewModel? row = null) => Keep(row, cut: true);
 
     /// <summary>
-    /// What was copied or cut last, to paste, in the order it is pasted — a copy's as shown, a cut's
+    /// What was copied or cut last, to paste, in the order it is pasted - a copy's as shown, a cut's
     /// as picked; empty for nothing.
     /// </summary>
     public IReadOnlyList<Clipboard> Clipboard => _clipboard;
@@ -3101,8 +3101,8 @@ public sealed class HierarchyViewModel : ObservableObject
     private bool IsCut => _clipboard.Count > 0 && _clipboard[0].IsCut;
 
     /// <summary>
-    /// Why nothing is pasted where Paste puts it — after the picked entity's siblings, or last at the
-    /// top when nothing is picked — or, with <paramref name="asChild"/>, last under the picked entity;
+    /// Why nothing is pasted where Paste puts it - after the picked entity's siblings, or last at the
+    /// top when nothing is picked - or, with <paramref name="asChild"/>, last under the picked entity;
     /// null when it can be.
     /// </summary>
     /// <remarks>
@@ -3347,8 +3347,8 @@ public sealed class HierarchyViewModel : ObservableObject
     }
 
     /// <summary>
-    /// Why what is picked on screen cannot have done to it what <paramref name="why"/> says of each —
-    /// the first that cannot, or that nothing is picked — or null when all of it can.
+    /// Why what is picked on screen cannot have done to it what <paramref name="why"/> says of each -
+    /// the first that cannot, or that nothing is picked - or null when all of it can.
     /// </summary>
     private string? WhyNotPicked(Func<EntityViewModel, string?> why)
     {
@@ -3599,7 +3599,7 @@ public enum DropSide
 
 /// <summary>
 /// What letting go of dragged rows would do: where their entities go, and at what depth the line
-/// that shows it is drawn — or why they cannot go there.
+/// that shows it is drawn - or why they cannot go there.
 /// </summary>
 /// <param name="Dragged">The rows being dragged, in the order they go there.</param>
 /// <param name="To">Their new parent, zero for none, and the sibling they go before, zero for last.</param>

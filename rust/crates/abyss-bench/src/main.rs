@@ -4,10 +4,10 @@
 //! logic in C# over Bevy's storage costs about the same as running it in Rust.
 //! So this binary measures the identical workload two ways:
 //!
-//! 1. **Native Bevy** — an ordinary `Query<(&mut Position, &Velocity)>` system over statically
+//! 1. **Native Bevy** - an ordinary `Query<(&mut Position, &Velocity)>` system over statically
 //!    typed Rust components. This is the ceiling: what the engine would cost with no scripting
 //!    layer at all.
-//! 2. **Rust via chunks** — the same arithmetic, but reached through `abyss-core`'s dynamically
+//! 2. **Rust via chunks** - the same arithmetic, but reached through `abyss-core`'s dynamically
 //!    registered components and chunk resolution. Comparing this against (1) isolates the cost of
 //!    the chunk abstraction itself, separately from the cost of crossing into another language.
 //!
@@ -299,7 +299,7 @@ fn bench_field_tables() {
 ///
 /// A game calls this every frame once a renderer exists, so the floor matters: it is what a frame
 /// pays for the app being an app, before any plugin has done any work. Measured against the
-/// managed schedule's own dispatch cost, which is the only useful comparison — both are per-frame
+/// managed schedule's own dispatch cost, which is the only useful comparison - both are per-frame
 /// overhead on the same frame.
 fn bench_bevy_frame() {
     const ITERATIONS: u32 = 20_000;
@@ -325,8 +325,8 @@ fn bench_bevy_frame() {
 /// Everything in a loading scene carries the loader's marker, kept in the tables as `Disabled` is,
 /// so showing it moves each of its entities to another table once: a row copied for every entity,
 /// in one frame. This says how long that frame is for scenes of a size a game might load, the rows
-/// about as wide as a real scene's — a transform, a world transform, and two of a game's own
-/// components — so a game knows when a scene is big enough to show over several frames instead.
+/// about as wide as a real scene's - a transform, a world transform, and two of a game's own
+/// components - so a game knows when a scene is big enough to show over several frames instead.
 fn bench_scene_shown() {
     use abyss_core::{GlobalTransform, Transform};
 
@@ -377,7 +377,7 @@ Showing a loaded scene (all at once), and hiding it"
 /// What unloading a scene costs: its list put in tree order, once, as an unload starts, and then
 /// everything in it despawned from the end, 64 at a time, a piece a frame.
 ///
-/// The scene is a level's shape — a tenth of it with no parent, nine children under each — and
+/// The scene is a level's shape - a tenth of it with no parent, nine children under each - and
 /// "joined ms" is the same scene despawned in the order its entities joined it, from the front, as
 /// unloading did before it sorted: every despawn took the entity out of the middle of its scene's
 /// list, moving all of the list behind it, so the whole cost rose as the square of the scene.

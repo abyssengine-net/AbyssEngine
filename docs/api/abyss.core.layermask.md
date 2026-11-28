@@ -2,7 +2,7 @@
 
 Record struct in `Abyss.Core`, from `Abyss.Core`.
 
-Some of a project's 32 layers, a bit each: what a camera draws, and what physics and rays will meet. Made from the layers' numbers, as the game's code names them — `LayerMask.Of(Layers.Player, Layers.Enemy)`.
+Some of a project's 32 layers, a bit each: what a camera draws, and what physics and rays will meet. Made from the layers' numbers, as the game's code names them - `LayerMask.Of(Layers.Player, Layers.Enemy)`.
 
 ```csharp
 public readonly record struct LayerMask
@@ -16,7 +16,7 @@ public readonly record struct LayerMask
 public LayerMask(uint Bits)
 ```
 
-Some of a project's 32 layers, a bit each: what a camera draws, and what physics and rays will meet. Made from the layers' numbers, as the game's code names them — `LayerMask.Of(Layers.Player, Layers.Enemy)`.
+Some of a project's 32 layers, a bit each: what a camera draws, and what physics and rays will meet. Made from the layers' numbers, as the game's code names them - `LayerMask.Of(Layers.Player, Layers.Enemy)`.
 
 **Parameters**
 

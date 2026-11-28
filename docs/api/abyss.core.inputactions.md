@@ -12,7 +12,7 @@ public sealed class InputActions
 
 A game asks whether Jump was pressed rather than whether Space or a gamepad's South button was. Each action is a [`ActionType.Button`](abyss.core.actiontype.md), [`ActionType.Axis`](abyss.core.actiontype.md) or [`ActionType.Vector2`](abyss.core.actiontype.md), bound to keys, mouse, gamepad buttons and sticks, the strongest binding winning each frame. Maps are switched on and off as a whole for each player; where two that are on bind one key, the one of higher [`InputMap.Priority`](abyss.core.inputmap.md#priority) claims it, so a menu's Cancel on Escape keeps a game's Pause on Escape from firing behind it.
 
-A game with no `input.json` has [`InputActions.Default`](abyss.core.inputactions.md#default): Player — Move, Look, Jump, Interact — on, and UI — Navigate, Submit, Cancel, Point, Click, Scroll — off, above it. Every map, action and binding keeps an identity of sixteen hexadecimal digits, which stays with it as it is renamed. The engine checks a file as this does (`abyss_core::input::actions::ActionSet`).
+A game with no `input.json` has [`InputActions.Default`](abyss.core.inputactions.md#default): Player - Move, Look, Jump, Interact - on, and UI - Navigate, Submit, Cancel, Point, Click, Scroll - off, above it. Every map, action and binding keeps an identity of sixteen hexadecimal digits, which stays with it as it is renamed. The engine checks a file as this does (`abyss_core::input::actions::ActionSet`).
 
 ## Constructors
 
@@ -50,7 +50,7 @@ Every map's actions, one map's after another's: the order the engine reads them 
 public static InputActions Default()
 ```
 
-What a game that has said nothing has: Player on — Move on W A S D, the arrows and the left stick; Look on the mouse and the right stick; Jump on Space and South; Interact on E and West — and UI off, above it — Navigate on the arrows, the left stick and the pad's arrows; Submit on Enter and South; Cancel on Escape and East; Point, Click and Scroll on the mouse. Its identities are the same every time, worked out from its names, so what a player rebinds of a game that says nothing is theirs again as the game starts again.
+What a game that has said nothing has: Player on - Move on W A S D, the arrows and the left stick; Look on the mouse and the right stick; Jump on Space and South; Interact on E and West - and UI off, above it - Navigate on the arrows, the left stick and the pad's arrows; Submit on Enter and South; Cancel on Escape and East; Point, Click and Scroll on the mouse. Its identities are the same every time, worked out from its names, so what a player rebinds of a game that says nothing is theirs again as the game starts again.
 
 ### FileIn
 
@@ -241,7 +241,7 @@ A copy of `map` after it, its actions and bindings copied, every identity its ow
 public InputAction? Find(string path)
 ```
 
-The action `path` names — `Player/Jump`, or `Jump` where one map alone has an action so called — or null for none.
+The action `path` names - `Player/Jump`, or `Jump` where one map alone has an action so called - or null for none.
 
 **Parameters**
 

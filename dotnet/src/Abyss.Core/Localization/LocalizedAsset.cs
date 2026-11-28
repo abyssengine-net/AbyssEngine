@@ -38,7 +38,7 @@ public readonly record struct LocalizedFile(string Path, AssetGuid Id);
 ///   "abyssLocalized": 1,
 ///   "default": "ui/flag.png",
 ///   "languages": { "ru": "ui/flag-ru.png" },
-///   "ids": { "default": "…", "ru": "…" }
+///   "ids": { "default": "...", "ru": "..." }
 /// }
 /// </code>
 /// </para>
@@ -121,7 +121,7 @@ public sealed class LocalizedAsset
 
     /// <summary>
     /// The languages a string or a file is looked for in for a player using <paramref name="language"/>:
-    /// it, each shorter code of it — <c>pt-BR</c>, then <c>pt</c> — then the game's default.
+    /// it, each shorter code of it - <c>pt-BR</c>, then <c>pt</c> - then the game's default.
     /// </summary>
     public static IEnumerable<string> Chain(string language, string? @default)
     {

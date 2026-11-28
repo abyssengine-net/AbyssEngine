@@ -19,7 +19,7 @@ public sealed record AnimationWindowClip(string Path, string Name, AssetGuid Id)
 
 /// <summary>
 /// One value the Animation window's Add Property lists: what it is of, what it is called, the
-/// component it is of, and what adding it puts on the clip — a property's curves, a game's own field,
+/// component it is of, and what adding it puts on the clip - a property's curves, a game's own field,
 /// or a blend shape's weight, one of the three.
 /// </summary>
 /// <param name="Of">The element or object it is of.</param>
@@ -43,7 +43,7 @@ public sealed record AnimateRequest(ulong Entity, string Controller, AssetGuid I
 
 /// <summary>
 /// The Animation window: the clips of the picked entity's Animator, or a clip file opened on its own,
-/// and the picked one's timeline — its frames, events, sync markers and curves — edited, played, and
+/// and the picked one's timeline - its frames, events, sync markers and curves - edited, played, and
 /// shown on the entity's sprite at the playhead.
 /// </summary>
 /// <remarks>
@@ -134,7 +134,7 @@ public sealed class AnimationWindowViewModel : ObservableObject, IClipLanes
         _animated = animated ?? (_ => []);
         Lanes = new ClipLanes(Timeline, Settings, EditSettings, eventTypes, curveFields, ShapesUnder);
 
-        // An event, a marker or a key picked by what edits it under the rows — put on, or moved —
+        // An event, a marker or a key picked by what edits it under the rows - put on, or moved -
         // picked along the rows alone, once the clip it changed is read: see Picks.
         Timeline.Picked += () =>
         {
@@ -181,7 +181,7 @@ public sealed class AnimationWindowViewModel : ObservableObject, IClipLanes
 
     /// <summary>
     /// What its Animator moves, the one with it first, each by the names down to it from the Animator:
-    /// what Add Property lists — a UI document's elements, or a scene's objects.
+    /// what Add Property lists - a UI document's elements, or a scene's objects.
     /// </summary>
     public IReadOnlyList<UiAnimated> Animated => HasAnimator && Entity != 0 ? _animated(Entity) : [];
 
@@ -544,7 +544,7 @@ public sealed class AnimationWindowViewModel : ObservableObject, IClipLanes
     public int PickedCount => Picks.Count(mark => mark.Kind == MarkKind.Frame);
 
     /// <summary>
-    /// Picks <paramref name="marks"/>: in place of what is picked, row names and all — but those
+    /// Picks <paramref name="marks"/>: in place of what is picked, row names and all - but those
     /// where <paramref name="keepRows"/>, as the Curves view picks, whose curves are those of the
     /// rows picked; added to it where <paramref name="add"/>; or, where <paramref name="toggle"/>,
     /// taken out of it where each is picked already, and added otherwise.
@@ -1089,9 +1089,9 @@ public sealed class AnimationWindowViewModel : ObservableObject, IClipLanes
 
     /// <summary>
     /// The transform the Scene view draws an object at while the window poses the scene: its own,
-    /// <paramref name="own"/>, with what the picked clip writes of it at the playhead in its place —
+    /// <paramref name="own"/>, with what the picked clip writes of it at the playhead in its place -
     /// each axis of its place and size a curve keys, its turn by its orientations or by the angles
-    /// keyed, an angle no curve keys its own — as the engine samples the clip. Null where the clip
+    /// keyed, an angle no curve keys its own - as the engine samples the clip. Null where the clip
     /// writes nothing of its transform, or the window poses nothing.
     /// </summary>
     public Placed? Posed(Placed own)
@@ -1114,7 +1114,7 @@ public sealed class AnimationWindowViewModel : ObservableObject, IClipLanes
 
     /// <summary>
     /// The angles the picked clip turns a scene object to at the playhead, in degrees as its curves key
-    /// them — 300 as 300, where its turn read back is -60 — an angle no curve keys taken from
+    /// them - 300 as 300, where its turn read back is -60 - an angle no curve keys taken from
     /// <paramref name="own"/>; null where the clip keys nothing of its turn, or the window poses nothing.
     /// </summary>
     public Vector3? AnglesShown(ulong entity, Quaternion own) =>
@@ -1123,7 +1123,7 @@ public sealed class AnimationWindowViewModel : ObservableObject, IClipLanes
     /// <summary>
     /// A turn the picked clip keys of a scene object at the playhead, a transform's or a game's
     /// (<see cref="ClipTurn"/>), as the window shows it: the rotation, and its angles in degrees as its
-    /// curves key them — 300 as 300, where the rotation read back is -60 — or as the rotation reads back
+    /// curves key them - 300 as 300, where the rotation read back is -60 - or as the rotation reads back
     /// where orientations key it; an angle no curve keys taken from <paramref name="own"/>. Null where the
     /// clip keys nothing of it, or the window shows no clip on a scene.
     /// </summary>
@@ -1192,7 +1192,7 @@ public sealed class AnimationWindowViewModel : ObservableObject, IClipLanes
     /// What an edit of <paramref name="turn"/> of what <paramref name="path"/> names keys, from
     /// <paramref name="before"/>, as the window showed it, to <paramref name="after"/>: its track of
     /// orientations, whole, where the clip keys it so; else each angle the edit changed whose curve the
-    /// clip has — or, with Record on, any — at <paramref name="angles"/> where typed, else at the angles of
+    /// clip has - or, with Record on, any - at <paramref name="angles"/> where typed, else at the angles of
     /// <paramref name="after"/> nearest the clip's there (<see cref="RotationKeys.Nearest"/>). And the turn
     /// the entity is left with: its own, <paramref name="own"/>, with each angle the edit changed and
     /// nothing keys; <paramref name="after"/> where the clip keys none of it.
@@ -1256,8 +1256,8 @@ public sealed class AnimationWindowViewModel : ObservableObject, IClipLanes
     /// Keys at the playhead what an edit did to a scene object's transform while the window poses the
     /// scene, from <paramref name="before"/>, as the window drew it, to <paramref name="after"/>: each
     /// axis of its place and size, and each angle of its turn, that the edit changed and the picked
-    /// clip has a curve of — or, with Record on, any it changed, a curve made for it from its value
-    /// before at the clip's start — and its orientations, where the clip turns it so. A key already
+    /// clip has a curve of - or, with Record on, any it changed, a curve made for it from its value
+    /// before at the clip's start - and its orientations, where the clip turns it so. A key already
     /// there is given the value, and goes on as it did. Angles are keyed at <paramref name="angles"/>
     /// where given, as the Inspector typed them; else at those of <paramref name="after"/> nearest the
     /// clip's there (<see cref="RotationKeys.Nearest"/>).
@@ -1356,8 +1356,8 @@ public sealed class AnimationWindowViewModel : ObservableObject, IClipLanes
     /// <summary>
     /// Keys at the playhead each of <paramref name="keys"/>, values an edit changed of
     /// <paramref name="entity"/>, one of <see cref="Animated"/>, whose field the picked clip animates
-    /// while the window shows it — or, with Record on, any, a curve made for one with none from its
-    /// value before at the clip's start — as one change: the clip would draw over the edit otherwise. A
+    /// while the window shows it - or, with Record on, any, a curve made for one with none from its
+    /// value before at the clip's start - as one change: the clip would draw over the edit otherwise. A
     /// key already there is given the value, and goes on as it did.
     /// </summary>
     /// <returns>The fields keyed: the edit is the element's or the object's own for the rest.</returns>
@@ -1778,7 +1778,7 @@ public sealed class AnimationWindowViewModel : ObservableObject, IClipLanes
 
     /// <summary>
     /// Shows the weights the picked clip's curves give the blend shapes under the Animator followed,
-    /// at the playhead, in what is drawn alone — the scene saves its weights as they are — each
+    /// at the playhead, in what is drawn alone - the scene saves its weights as they are - each
     /// frame the window is shown; lets go where it is not, or the clip sets no shape.
     /// </summary>
     private void PoseShapes(bool shown)
@@ -1822,7 +1822,7 @@ public sealed class AnimationWindowViewModel : ObservableObject, IClipLanes
 
     /// <summary>
     /// Shows the scene's objects under the Animator followed as the picked clip has them at the
-    /// playhead — what its curves write and how it turns them — in what is drawn alone, each frame the
+    /// playhead - what its curves write and how it turns them - in what is drawn alone, each frame the
     /// window is shown: the scene the editor reads and saves stays as it is
     /// (<see cref="World.PoseScene"/>). Lets go where it is not shown, or follows no Animator.
     /// </summary>
@@ -2253,8 +2253,8 @@ public sealed class AnimationWindowViewModel : ObservableObject, IClipLanes
     }
 
     /// <summary>
-    /// What is picked told to the timeline, so what is picked of one kind alone — an event, a marker,
-    /// a curve's key or keys — is shown under the rows to edit; and told about.
+    /// What is picked told to the timeline, so what is picked of one kind alone - an event, a marker,
+    /// a curve's key or keys - is shown under the rows to edit; and told about.
     /// </summary>
     private void Picked()
     {

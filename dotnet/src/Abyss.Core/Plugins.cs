@@ -55,7 +55,7 @@ public interface IPlugin
     }
 
     /// <summary>
-    /// Runs as the game stops — Stop in the editor, quitting, the game's scripts built again — before
+    /// Runs as the game stops - Stop in the editor, quitting, the game's scripts built again - before
     /// its async code is stopped: to save, to sign out, to close what it opened.
     /// </summary>
     /// <param name="world">The world, as the game left it.</param>

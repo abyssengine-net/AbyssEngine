@@ -3,7 +3,7 @@
 //! # One stream, kept for whoever reads it
 //!
 //! Three kinds of thing speak in an engine process, through two libraries. Bevy speaks through
-//! `tracing` — a shader that failed, an asset that could not be found, the adapter the renderer
+//! `tracing` - a shader that failed, an asset that could not be found, the adapter the renderer
 //! picked. The graphics libraries underneath it (wgpu, naga) speak through the `log` crate. And a
 //! script or the editor speaks through [`write`]. All of it arrives here, in the order it was
 //! said, and is kept in a ring of [`CAPACITY`] entries that any number of readers walk at their
@@ -19,12 +19,12 @@
 //! `LogPlugin` installs a process-wide subscriber and "should not be added multiple times in the
 //! same process" (bevy_log 0.19.1, `src/lib.rs:201-203`); the engine makes a Bevy `App` for every
 //! world, and a test run makes hundreds. So the subscriber is installed here, once per process,
-//! the first time a world is made or something is written — out of the same parts the plugin
+//! the first time a world is made or something is written - out of the same parts the plugin
 //! uses, at the versions `bevy_log` re-exports:
 //!
 //! - **Bevy's default filter** (`bevy_log::DEFAULT_FILTER`, `src/lib.rs:270`) at `info`, with
 //!   `RUST_LOG` read the way the plugin reads it (`src/lib.rs:406-431`): wgpu only when it is an
-//!   error, naga from warnings up — and `bevy_winit`'s warnings about windows already closed left
+//!   error, naga from warnings up - and `bevy_winit`'s warnings about windows already closed left
 //!   out, which is the engine's one addition ([`QUIET_WINDOWS`]).
 //! - **The same line on standard error** the plugin prints, so a game run from a terminal says
 //!   what a Bevy game says.
@@ -38,15 +38,15 @@
 //! "`game`" for one caller and "`editor`" for another. A `log` record's can: it is a string. So
 //! [`write`] builds a `log` record, and the bridge carries its target in a field that
 //! `tracing-log`'s `NormalizeEvent` reads back (tracing-log 0.2.0, `src/lib.rs:166-192` and
-//! `:455-461`) — the same way wgpu's messages keep theirs, and the way the terminal line prints
+//! `:455-461`) - the same way wgpu's messages keep theirs, and the way the terminal line prints
 //! both. Written to, a script's message is filtered by `RUST_LOG` like everything else:
 //! `RUST_LOG=game=warn` quietens a chatty one.
 //!
 //! # When something else got there first
 //!
 //! A process has one subscriber and one `log` logger, and whoever sets them first keeps them. If
-//! that was not this module — a game's own Rust that installs a subscriber before the first world
-//! is made — Bevy's messages go wherever that sends them, and this says so once, in the ring.
+//! that was not this module - a game's own Rust that installs a subscriber before the first world
+//! is made - Bevy's messages go wherever that sends them, and this says so once, in the ring.
 //! What is written through [`write`] is still kept, directly, so the editor's own messages and a
 //! script's are never lost to the arrangement.
 
@@ -140,7 +140,7 @@ pub struct Entry {
     pub severity: Severity,
     /// When it was said, in milliseconds since the Unix epoch.
     pub unix_ms: i64,
-    /// Who said it: the module path of Bevy's and a library's messages — `bevy_asset::server` —
+    /// Who said it: the module path of Bevy's and a library's messages - `bevy_asset::server` -
     /// and whatever name a writer gave for one written through [`write`].
     pub target: String,
     /// What was said, with any fields the message carried after it as `name=value`.
@@ -149,8 +149,8 @@ pub struct Entry {
 
 /// The entries kept, oldest first, and the number the next one will get.
 ///
-/// A type of its own rather than only the process's, so that what it promises — the oldest go
-/// first, and a reader is told how many it missed — is tested with a ring of four rather than by
+/// A type of its own rather than only the process's, so that what it promises - the oldest go
+/// first, and a reader is told how many it missed - is tested with a ring of four rather than by
 /// flooding the one every other test in the process is reading.
 #[derive(Debug)]
 pub struct Ring {
@@ -239,7 +239,7 @@ static RING: Mutex<Ring> = Mutex::new(Ring::new(CAPACITY));
 
 /// The ring, whatever a panic elsewhere did to the lock.
 ///
-/// Nothing that holds it can leave it half-changed — a push is one `VecDeque` operation — so a
+/// Nothing that holds it can leave it half-changed - a push is one `VecDeque` operation - so a
 /// poisoned lock says nothing about the ring, and a log that stopped working because something
 /// unrelated panicked would be a log that stopped at the moment it was needed.
 fn ring() -> MutexGuard<'static, Ring> {
@@ -358,7 +358,7 @@ fn filter() -> EnvFilter {
 /// warnings up, and not their notes.
 ///
 /// - **The event handler** warns about an event for a window it no longer knows (bevy_winit 0.19.1,
-///   `src/state.rs:221-230`), and the platform sends one — `Destroyed` — for every window the
+///   `src/state.rs:221-230`), and the platform sends one - `Destroyed` - for every window the
 ///   engine closes, after Bevy has let go of it. Those two are the only warnings the module has.
 /// - **The window systems** note each window they make and close and each screen taken away
 ///   (bevy_winit 0.20.1, `src/system.rs:67`, `:239`, `:270`), `Creating new window (675v0)`.
@@ -437,7 +437,7 @@ pub fn latest() -> u64 {
 
 /// Hands the first entry after `after`, and how many before it the ring let go of, to `read`.
 ///
-/// A callback rather than a copy, so that a caller copying into a buffer of its own — the ABI —
+/// A callback rather than a copy, so that a caller copying into a buffer of its own - the ABI -
 /// copies once. The ring is locked while `read` runs, so it should not write to the log.
 pub fn read_after<R>(after: u64, read: impl FnOnce(&Entry, u64) -> R) -> Option<R> {
     let ring = ring();

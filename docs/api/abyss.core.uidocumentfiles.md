@@ -2,7 +2,7 @@
 
 Class in `Abyss.Core`, from `Abyss.Core`.
 
-A UI document's file: `.ui`, in the format scenes and prefabs are written in, its elements the entities in it and their components Bevy's own UI's — `Node`, `Text`, `Button` — and, beside them, the name of the class the build makes of it.
+A UI document's file: `.ui`, in the format scenes and prefabs are written in, its elements the entities in it and their components Bevy's own UI's - `Node`, `Text`, `Button` - and, beside them, the name of the class the build makes of it.
 
 ```csharp
 public static class UiDocumentFiles
@@ -32,7 +32,7 @@ Whether a path names a UI document, by its extension.
 public static string ClassFor(string path)
 ```
 
-The class a document at `path` is named for: its file's name made an identifier word by word and starting in capitals — `main menu.ui` is `MainMenu`.
+The class a document at `path` is named for: its file's name made an identifier word by word and starting in capitals - `main menu.ui` is `MainMenu`.
 
 **Parameters**
 
@@ -70,7 +70,7 @@ What a new document at `path` says: a screen-filling column, its title and a Pla
 public static string New(string path, string? sheet)
 ```
 
-What a new document at `path` says, styled by the sheet at `sheet`: its elements and their layout the same as [`UiDocumentFiles.New`](abyss.core.uidocumentfiles.md#new)'s, each given a class — `screen`, `title`, `button`, `button-label` — and their look in the sheet [`StyleSheetFiles.Starter`](abyss.core.stylesheetfiles.md#starter) writes, which the document names.
+What a new document at `path` says, styled by the sheet at `sheet`: its elements and their layout the same as [`UiDocumentFiles.New`](abyss.core.uidocumentfiles.md#new)'s, each given a class - `screen`, `title`, `button`, `button-label` - and their look in the sheet [`StyleSheetFiles.Starter`](abyss.core.stylesheetfiles.md#starter) writes, which the document names.
 
 **Parameters**
 
@@ -159,7 +159,7 @@ public static string? WithClasses(string text, int index, string classes)
 public static IReadOnlyList<UiElementNavigation> NavigationIn(string text)
 ```
 
-The elements of `text`, a document, that can have focus — its buttons, toggles, sliders and text fields — in its order: each with whether it is ticked to have focus first and, for each direction, the name of the element that direction goes to from it, empty where the guess from where elements are drawn decides.
+The elements of `text`, a document, that can have focus - its buttons, toggles, sliders and text fields - in its order: each with whether it is ticked to have focus first and, for each direction, the name of the element that direction goes to from it, empty where the guess from where elements are drawn decides.
 
 **Parameters**
 
@@ -200,7 +200,7 @@ public static string? WithDirection(string text, int index, UiDirection directio
 public static UiDocumentCode CodeOf(SceneDocument document, string path)
 ```
 
-What the build writes of `document`'s class, the document at `path`: its name, each named element's member in the document's order, and the handlers the game's half can implement — each control's, then `OnShown()`, `OnHidden()` and `OnCancel()` — as the source generator writes them, by the same rules.
+What the build writes of `document`'s class, the document at `path`: its name, each named element's member in the document's order, and the handlers the game's half can implement - each control's, then `OnShown()`, `OnHidden()` and `OnCancel()` - as the source generator writes them, by the same rules.
 
 **Parameters**
 

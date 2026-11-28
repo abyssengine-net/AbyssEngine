@@ -2,7 +2,7 @@
 
 Class in `Abyss.Core`, from `Abyss.Core`.
 
-A font's file: `.ttf` or `.otf`, TrueType or OpenType, as bevy\_text reads it. A stylesheet draws text in it by naming it in an `@font-face` rule — by its path from the sheet's folder, or from the asset root after a slash, as a web page's sheet names one; see [`StyleSheetFiles.Resolved`](abyss.core.stylesheetfiles.md#resolved) — and then the family that rule calls it in `font-family`:
+A font's file: `.ttf` or `.otf`, TrueType or OpenType, as bevy\_text reads it. A stylesheet draws text in it by naming it in an `@font-face` rule - by its path from the sheet's folder, or from the asset root after a slash, as a web page's sheet names one; see [`StyleSheetFiles.Resolved`](abyss.core.stylesheetfiles.md#resolved) - and then the family that rule calls it in `font-family`:
 
 ```csharp
 @font-face { font-family: "Pixel"; src: url("/fonts/Pixel.ttf"); }

@@ -111,8 +111,8 @@ public sealed class ParticleCollidersTests : IDisposable
     }
 
     /// <summary>
-    /// A particle that begins its move a little into the ground — nearly two centimeters, as one that
-    /// crept in would — meets it there, put back on it at once, within a frame or two, rather than
+    /// A particle that begins its move a little into the ground - nearly two centimeters, as one that
+    /// crept in would - meets it there, put back on it at once, within a frame or two, rather than
     /// going on through it or climbing out of it over many.
     /// </summary>
     [Fact]
@@ -302,8 +302,8 @@ public sealed class ParticleCollidersTests : IDisposable
     }
 
     /// <summary>
-    /// The editor's plugin stopping — the editor building its plugins again for a rebuilt game, or
-    /// closing it — takes the provider away with its world, so the package's code is held by nothing
+    /// The editor's plugin stopping - the editor building its plugins again for a rebuilt game, or
+    /// closing it - takes the provider away with its world, so the package's code is held by nothing
     /// the engine keeps and the plugins built next register again.
     /// </summary>
     [Fact]

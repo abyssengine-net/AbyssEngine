@@ -80,7 +80,7 @@ public readonly record struct TextureOverride(uint MaxSize, ImportCompression Co
 /// <remarks>
 /// Kept in the texture's sidecar with its other settings, in its <c>import</c> block, only where a
 /// platform overrides: <c>"platforms": { "android": { "maxSize": 1024, "compression":
-/// "highquality", "format": "astc6x6" }, "ios": { … } }</c>, each of the three left out where it
+/// "highquality", "format": "astc6x6" }, "ios": { ... } }</c>, each of the three left out where it
 /// says what nothing said would.
 /// </remarks>
 /// <param name="Desktop">Windows', Linux's and macOS's, or null for the Default's.</param>

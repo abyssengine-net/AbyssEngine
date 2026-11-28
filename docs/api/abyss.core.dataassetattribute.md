@@ -10,7 +10,7 @@ public sealed class DataAssetAttribute : Attribute
 
 ## Remarks
 
-**Plain values**, as a component's are — numbers, enums, fixed lists, fixed text, masks of the layers, and references to other assets — what its fields' initializers say where a file says nothing of a field; a field renamed is found by [`FormerlySerializedAsAttribute`](abyss.core.formerlyserializedasattribute.md).
+**Plain values**, as a component's are - numbers, enums, fixed lists, fixed text, masks of the layers, and references to other assets - what its fields' initializers say where a file says nothing of a field; a field renamed is found by [`FormerlySerializedAsAttribute`](abyss.core.formerlyserializedasattribute.md).
 
 ## Constructors
 
@@ -42,4 +42,4 @@ Its name, which Create offers and the Inspector heads one with.
 public string? Menu { get; init; }
 ```
 
-Where Create offers it, its parts joined by `/` — `Physics 2D` — or nothing for Create itself.
+Where Create offers it, its parts joined by `/` - `Physics 2D` - or nothing for Create itself.

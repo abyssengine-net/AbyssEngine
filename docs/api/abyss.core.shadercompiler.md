@@ -10,7 +10,7 @@ public sealed class ShaderCompiler : IDisposable
 
 ## Remarks
 
-**Made where the world is, used anywhere** — on a thread of its own, say, while the editor draws — but by one thread at a time. See [`World.ShaderCompiler`](abyss.core.world.md#shadercompiler).
+**Made where the world is, used anywhere** - on a thread of its own, say, while the editor draws - but by one thread at a time. See [`World.ShaderCompiler`](abyss.core.world.md#shadercompiler).
 
 ## Methods
 
@@ -63,7 +63,7 @@ Compiles one variant of a shader into a SPIR-V file, and says how big it is.
 
 **Exceptions**
 
-- `AbyssException`: The shader is not in the folder, has a mistake — said with its file, line and column — or the file cannot be written.
+- `AbyssException`: The shader is not in the folder, has a mistake - said with its file, line and column - or the file cannot be written.
 
 ### Dispose
 

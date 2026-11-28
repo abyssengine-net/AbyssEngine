@@ -11,7 +11,7 @@ namespace Abyss.Core.Tests;
 /// This is the answer to the one thing blocking every Bevy plugin. Their components are
 /// <c>#[repr(Rust)]</c>: the compiler may reorder fields and pad them however it likes, so a
 /// managed struct that looks like the Rust one is relying on an accident. The engine reports where
-/// the fields actually are — every offset taken from the compiler rather than written down — and
+/// the fields actually are - every offset taken from the compiler rather than written down - and
 /// C# reads them there.
 /// </para>
 /// <para>
@@ -243,7 +243,7 @@ public sealed class ComponentLayoutTests
 
     /// <summary>
     /// Reading a field as the wrong type would reinterpret native memory, so the kind is checked
-    /// rather than trusted — the same rule whole-component access already follows.
+    /// rather than trusted - the same rule whole-component access already follows.
     /// </summary>
     [Fact]
     public void ReadingAFieldAsTheWrongTypeIsRejected()

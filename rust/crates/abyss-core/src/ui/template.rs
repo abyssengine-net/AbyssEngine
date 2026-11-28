@@ -1,5 +1,5 @@
 //! A UI document made from code under an element of another as the game plays: a template's
-//! instance — a card in a panel of cards, made and taken away as the game's list changes.
+//! instance - a card in a panel of cards, made and taken away as the game's list changes.
 //!
 //! # Part of the document it is in
 //!
@@ -14,7 +14,7 @@
 //! # Styled by both
 //!
 //! Its sheet is made of the theme, the sheets of what it was made in and then its own, so the
-//! document it is in can say where it goes — `.cards > .card` — and what its own sheets say reaches
+//! document it is in can say where it goes - `.cards > .card` - and what its own sheets say reaches
 //! nothing outside it: bevy_flair styles an element by the sheet of the nearest above it that has
 //! one (bevy_flair_style 0.8.1, `src/systems.rs:147-163`), which for anything inside the instance is
 //! the instance's own.

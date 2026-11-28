@@ -10,7 +10,7 @@ public abstract class EditorUi
 
 ## Remarks
 
-**The world is read as the window draws** — the same thread, between the editor's panels — and changed with [`Command`](abyss.core.editorui.md#command), whose work runs once the frame's panels are drawn and is one step of the undo, as a Tools command's is. A change written in the middle of drawing would show in the panels after this one and not those before, and could not be undone.
+**The world is read as the window draws** - the same thread, between the editor's panels - and changed with [`Command`](abyss.core.editorui.md#command), whose work runs once the frame's panels are drawn and is one step of the undo, as a Tools command's is. A change written in the middle of drawing would show in the panels after this one and not those before, and could not be undone.
 
 **A row's label** is its identity within the window, as a Dear ImGui label is: two rows of the same label in one window are told apart by `##` and something after it, which is not shown.
 
@@ -22,7 +22,7 @@ public abstract class EditorUi
 public abstract bool Fields<T>(ref T state) where T : unmanaged
 ```
 
-Every field of `state`, each a row as the Inspector shows a component's — a number typed or dragged, a toggle, a color, a slot for an asset — with its tooltip and range: a struct whose fields the world has described, as a [`WindowStateAttribute`](abyss.core.windowstateattribute.md)'s are.
+Every field of `state`, each a row as the Inspector shows a component's - a number typed or dragged, a toggle, a color, a slot for an asset - with its tooltip and range: a struct whose fields the world has described, as a [`WindowStateAttribute`](abyss.core.windowstateattribute.md)'s are.
 
 **Type parameters**
 

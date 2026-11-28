@@ -576,8 +576,8 @@ public sealed class AudioClipTests : IDisposable
     }
 
     /// <summary>
-    /// Played and stopped as the editor runs them — each frame's poll posted before a click's work,
-    /// all of it run after — Stop stops at the first click, its playhead at the start, and Play plays
+    /// Played and stopped as the editor runs them - each frame's poll posted before a click's work,
+    /// all of it run after - Stop stops at the first click, its playhead at the start, and Play plays
     /// again at the first: a poll posted before a click says nothing after it.
     /// </summary>
     [Fact]

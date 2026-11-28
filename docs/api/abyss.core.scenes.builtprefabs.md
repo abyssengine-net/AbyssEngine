@@ -10,7 +10,7 @@ public sealed class BuiltPrefabs
 
 ## Remarks
 
-**Kept because the file is not.** When a prefab changes — a model imported again, a `.prefab` written — its file says what it is now, and what the instances in the world were built of is gone from the disk. Telling what a scene changed inside an instance from what the prefab changed needs the prefab as the instance was built of it; so every document a build reads is kept the first time, and replaced only when the instances have been brought up to date with another ([`BuiltPrefabs.Settle`](abyss.core.scenes.builtprefabs.md#settle)).
+**Kept because the file is not.** When a prefab changes - a model imported again, a `.prefab` written - its file says what it is now, and what the instances in the world were built of is gone from the disk. Telling what a scene changed inside an instance from what the prefab changed needs the prefab as the instance was built of it; so every document a build reads is kept the first time, and replaced only when the instances have been brought up to date with another ([`BuiltPrefabs.Settle`](abyss.core.scenes.builtprefabs.md#settle)).
 
 Any thread.
 
@@ -62,7 +62,7 @@ The prefabs kept that `current` says otherwise of now.
 
 - `current`
 
-A prefab `current` cannot read — deleted, or moved out of the project — is not among them: its instances keep what they were built of, as a scene opened now would keep nothing.
+A prefab `current` cannot read - deleted, or moved out of the project - is not among them: its instances keep what they were built of, as a scene opened now would keep nothing.
 
 ### Changed
 

@@ -81,7 +81,7 @@ public static class CopiedText
     private static string Whole(double value) =>
         value >= 0 ? ((ulong)value).ToString(CultureInfo.InvariantCulture) : ((long)value).ToString(CultureInfo.InvariantCulture);
 
-    /// <summary>Zero without a sign: an angle read out of a quaternion is often −0, which is 0 to a person.</summary>
+    /// <summary>Zero without a sign: an angle read out of a quaternion is often -0, which is 0 to a person.</summary>
     private static double Unsigned(double value) => value == 0 ? 0 : value;
 
     /// <summary>
@@ -238,7 +238,7 @@ public static class CopiedText
         kind is FieldKind.I8 or FieldKind.U8 or FieldKind.I16 or FieldKind.U16 or FieldKind.I32 or FieldKind.U32 or FieldKind.I64 or FieldKind.U64;
 
     /// <summary>
-    /// Reads <c>Prefix(a,b,…)</c> of <paramref name="count"/> numbers: the prefix at the start, each
+    /// Reads <c>Prefix(a,b,...)</c> of <paramref name="count"/> numbers: the prefix at the start, each
     /// number anything a float reads, and whatever comes after the bracket let be.
     /// </summary>
     private static bool TryTuple(string? text, string prefix, int count, out double[] numbers)

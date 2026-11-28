@@ -181,7 +181,7 @@ Installs `version` of the package `id` into the game `home`, as its folder in th
 public PackageUpdate PlanUpdate(string id, string version, string home)
 ```
 
-What changing the game's copy of its package `id` to `version` would do: each file compared three ways — what it was installed as, what it is now, what the version has — the version's taken where only it changed a file, and a file both changed a conflict, the person's to settle; with what the version needs and what needs it.
+What changing the game's copy of its package `id` to `version` would do: each file compared three ways - what it was installed as, what it is now, what the version has - the version's taken where only it changed a file, and a file both changed a conflict, the person's to settle; with what the version needs and what needs it.
 
 **Parameters**
 
@@ -201,7 +201,7 @@ A copy made here keeps no original, so each file it and the version both have, d
 public UpdateDone Update(string id, string version, string home, IReadOnlySet<string> take, Action<string> putInTrash)
 ```
 
-Changes the game's copy of its package `id` to `version`: each file of [`PackageRegistry.PlanUpdate`](abyss.core.packageregistry.md#planupdate) in `take` written as the version has it, or taken out where it has none — the manifest always — and every other left as it is; the person's versions of those taken over their own changes put in the platform's trash first, by `putInTrash`; and the version's hashes kept as the copy's original, so what the person kept shows as their change of it.
+Changes the game's copy of its package `id` to `version`: each file of [`PackageRegistry.PlanUpdate`](abyss.core.packageregistry.md#planupdate) in `take` written as the version has it, or taken out where it has none - the manifest always - and every other left as it is; the person's versions of those taken over their own changes put in the platform's trash first, by `putInTrash`; and the version's hashes kept as the copy's original, so what the person kept shows as their change of it.
 
 **Parameters**
 

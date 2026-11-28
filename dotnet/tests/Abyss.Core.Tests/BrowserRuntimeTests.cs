@@ -125,8 +125,8 @@ public sealed class BrowserRuntimeTests
     }
 
     /// <summary>
-    /// Every function of the page's the engine's Rust calls in a browser — a link opened, a touch
-    /// screen asked about, the safe area read, the page held before it is left — the page puts on
+    /// Every function of the page's the engine's Rust calls in a browser - a link opened, a touch
+    /// screen asked about, the safe area read, the page held before it is left - the page puts on
     /// its global object, where an import of wasm-bindgen's with no module of its own finds it, by
     /// the name the import gives.
     /// </summary>
@@ -271,8 +271,8 @@ public sealed class BrowserRuntimeTests
     }
 
     /// <summary>
-    /// Every call the runtime's own code and its HttpClient make of WASI's second version — a timer's
-    /// clock, a poll, a request, a stream — and the engine's WebSockets make of the page, is answered
+    /// Every call the runtime's own code and its HttpClient make of WASI's second version - a timer's
+    /// clock, a poll, a request, a stream - and the engine's WebSockets make of the page, is answered
     /// by the page, by the name the call gives, on the object the build points that interface's import
     /// at (AbyssWriteWebPage.Interfaces).
     /// </summary>

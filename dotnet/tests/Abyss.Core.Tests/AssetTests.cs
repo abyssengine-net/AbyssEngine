@@ -8,7 +8,7 @@ namespace Abyss.Core.Tests;
 /// <remarks>
 /// <para>
 /// Everything else this engine carries is a number at a byte offset. A Bevy asset handle is
-/// reference-counted and has a destructor, so it cannot be one — the engine holds the handle and
+/// reference-counted and has a destructor, so it cannot be one - the engine holds the handle and
 /// hands back an id. These tests are mostly asking whether that indirection actually connects: a
 /// number goes across, and an entity ends up carrying a real handle to the thing the number named.
 /// </para>
@@ -56,7 +56,7 @@ public sealed class AssetTests
         MaterialId material = world.CreateMaterial(MaterialSpec.Default);
 
         // Each kind says itself in its top byte, so an id of one kind can never be mistaken for an
-        // id of the other — and zero, an empty slot, is neither.
+        // id of the other - and zero, an empty slot, is neither.
         Assert.Equal(1UL << 56, mesh.Value);
         Assert.NotEqual(Assets.None, mesh.Value);
         Assert.NotEqual(mesh.Value, material.Value);
@@ -262,7 +262,7 @@ public sealed class AssetTests
     }
 
     /// <summary>
-    /// An id naming no asset is an error, unlike an entity that died — the caller chose the number.
+    /// An id naming no asset is an error, unlike an entity that died - the caller chose the number.
     /// </summary>
     [Fact]
     public void AnUnknownAssetIdIsAnErrorRatherThanASilentlyUndrawnEntity()

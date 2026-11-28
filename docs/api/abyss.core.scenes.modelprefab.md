@@ -95,7 +95,7 @@ What a model's material is known by to what is given in its place ([`MaterialRem
 public static string? BesideOf(string model, string file)
 ```
 
-A file a model names relative to itself — a texture's image in a file of its own — by its path under the asset root, or null for one outside it.
+A file a model names relative to itself - a texture's image in a file of its own - by its path under the asset root, or null for one outside it.
 
 **Parameters**
 

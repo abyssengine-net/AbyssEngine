@@ -9,7 +9,7 @@ namespace Abyss.Editor.ViewModels.Tests;
 /// <remarks>
 /// <b>This is the point of the view models being a project with no toolkit in it.</b> A capture is
 /// a plain value, so a test can write one describing a world that does not exist, feed it to a
-/// panel and read what the panel would show — no engine, no window, no frame, no dispatcher. What
+/// panel and read what the panel would show - no engine, no window, no frame, no dispatcher. What
 /// is left untested is XAML, which a test could not have checked meaningfully anyway.
 /// </remarks>
 internal static class Snapshots
@@ -33,7 +33,7 @@ internal static class Snapshots
     /// <summary>An entity that carries these components, hanging off another one or not.</summary>
     /// <remarks>
     /// Pass the same list object for entities carrying the same things, which is what a real
-    /// capture does — one list per archetype.
+    /// capture does - one list per archetype.
     /// </remarks>
     internal static EntitySnapshot Carrying(
         uint index,

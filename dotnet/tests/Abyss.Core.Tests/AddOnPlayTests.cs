@@ -54,7 +54,7 @@ public sealed class AddOnPlayTests : IDisposable
 
     /// <summary>
     /// Played as a new player, the add-on is listed, not attached, and the list read at once: what it
-    /// holds is found by no address — one that is its path included — identity or label, a load of it
+    /// holds is found by no address - one that is its path included - identity or label, a load of it
     /// says which add-on, and a scene of it loaded by its path fails, naming it, while the main
     /// group's is found. Downloaded, it takes as long as its size at the speed, and once attached is
     /// found, a second download ending at once; removed, it is not found again.

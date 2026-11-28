@@ -10,7 +10,7 @@ namespace Abyss.Physics3D;
 /// <summary>
 /// Joints in the editor: put on an entity, a joint brings a Rigidbody 3D where there is none on the
 /// entity or above it; Edit Joint moves its anchors in the Scene view by handles of the Move tool's;
-/// and the joints of what is picked are drawn there — where each holds its own body and the other, the
+/// and the joints of what is picked are drawn there - where each holds its own body and the other, the
 /// line between, a hinge's axis and how far it may turn, a slider's line and how far it may slide, and
 /// a ragdoll joint's cone and its twist.
 /// </summary>
@@ -422,7 +422,7 @@ public sealed class Joints3DEditing : IPlugin
 
     /// <summary>
     /// What a joint is drawn as: which it is, its anchors, whether the connected one is worked out as it
-    /// is made, the body it names, and what its kind has — an axis, limits, a swing axis and its swings,
+    /// is made, the body it names, and what its kind has - an axis, limits, a swing axis and its swings,
     /// angles in degrees.
     /// </summary>
     private readonly record struct Drawing(Joint3DKind Kind, Vector3 Anchor, Vector3 ConnectedAnchor, bool Worked, ulong Body)

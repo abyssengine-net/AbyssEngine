@@ -10,7 +10,7 @@ public readonly record struct ClipId
 
 ## Remarks
 
-A clip is a piece of its model, named after the model's path, as a mesh is: `models/fox.gltf#Walk`. It is played on an entity with an animator — a model's prefab has one at its root wherever the model has clips or a skin — by [`World.Play`](abyss.core.world.md#play) or [`CommandBuffer.Play`](abyss.core.commandbuffer.md#play).
+A clip is a piece of its model, named after the model's path, as a mesh is: `models/fox.gltf#Walk`. It is played on an entity with an animator - a model's prefab has one at its root wherever the model has clips or a skin - by [`World.Play`](abyss.core.world.md#play) or [`CommandBuffer.Play`](abyss.core.commandbuffer.md#play).
 
 ## Constructors
 
@@ -26,7 +26,7 @@ The id of a model's clip the engine loaded. See [`MeshId`](abyss.core.meshid.md)
 
 - `Value`: The engine's id.
 
-A clip is a piece of its model, named after the model's path, as a mesh is: `models/fox.gltf#Walk`. It is played on an entity with an animator — a model's prefab has one at its root wherever the model has clips or a skin — by [`World.Play`](abyss.core.world.md#play) or [`CommandBuffer.Play`](abyss.core.commandbuffer.md#play).
+A clip is a piece of its model, named after the model's path, as a mesh is: `models/fox.gltf#Walk`. It is played on an entity with an animator - a model's prefab has one at its root wherever the model has clips or a skin - by [`World.Play`](abyss.core.world.md#play) or [`CommandBuffer.Play`](abyss.core.commandbuffer.md#play).
 
 ## Properties
 

@@ -21,7 +21,7 @@ A player's own binding, in place of the game's: what [`PlayerInput.Rebind`](abys
 **Parameters**
 
 - `Binding`: The identity of the game's binding it is in place of.
-- `Part`: Which part of a composite — `up`, `negative` — or null for the whole binding.
+- `Part`: Which part of a composite - `up`, `negative` - or null for the whole binding.
 - `Source`: What it reads.
 
 ## Properties
@@ -40,7 +40,7 @@ The identity of the game's binding it is in place of.
 public string? Part { get; init; }
 ```
 
-Which part of a composite — `up`, `negative` — or null for the whole binding.
+Which part of a composite - `up`, `negative` - or null for the whole binding.
 
 ### Source
 

@@ -4,8 +4,8 @@ using Abyss.Editor.ViewModels;
 namespace Abyss.Editor.ViewModels.Tests;
 
 /// <summary>
-/// The Addressable row under an asset's header — the tick, the address, Simplify and the labels,
-/// each written to the sidecar at once — Window ▸ Addressables listing every address, and a field
+/// The Addressable row under an asset's header - the tick, the address, Simplify and the labels,
+/// each written to the sidecar at once - Window > Addressables listing every address, and a field
 /// naming a prefab as the inspector's slot holds it.
 /// </summary>
 public sealed class AddressViewModelTests : IDisposable
@@ -39,8 +39,8 @@ public sealed class AddressViewModelTests : IDisposable
     }
 
     /// <summary>
-    /// Ticked, a file's address is its path, which can be typed over — trimmed, nothing typed putting
-    /// the path back — or Simplified to its name; unticked, it has none. Each is in the sidecar at once.
+    /// Ticked, a file's address is its path, which can be typed over - trimmed, nothing typed putting
+    /// the path back - or Simplified to its name; unticked, it has none. Each is in the sidecar at once.
     /// </summary>
     [Fact]
     public void TickedAnAddressIsThePathTypedOverOrSimplified()
@@ -179,8 +179,8 @@ public sealed class AddressViewModelTests : IDisposable
     }
 
     /// <summary>
-    /// What a pack holds is inspected with its Addressable row — an image, a model, a material, a
-    /// prefab, a scene and a string table — and a script, a shader and a file of no kind are not.
+    /// What a pack holds is inspected with its Addressable row - an image, a model, a material, a
+    /// prefab, a scene and a string table - and a script, a shader and a file of no kind are not.
     /// </summary>
     [Fact]
     public void WhatAPackHoldsHasAnAddressRow()
@@ -208,7 +208,7 @@ public sealed class AddressViewModelTests : IDisposable
     }
 
     /// <summary>
-    /// Window ▸ Addressables lists every addressable file by address and then path, an address two
+    /// Window > Addressables lists every addressable file by address and then path, an address two
     /// have marked; searched by address, file or label, case aside; and listed again when an address
     /// changes, wherever it changed.
     /// </summary>

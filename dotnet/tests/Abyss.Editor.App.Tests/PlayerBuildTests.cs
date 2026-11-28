@@ -49,8 +49,8 @@ public sealed class PlayerBuildTests : IDisposable
 
     /// <summary>
     /// Speed unless the game's Player says Size, and what the command line says over either: opt-level
-    /// 3 or "s", each built in a target folder of its own; and the paths that would name the machine —
-    /// cargo's registry, the engine's Rust, the game — each given a short name, the debug file its name
+    /// 3 or "s", each built in a target folder of its own; and the paths that would name the machine -
+    /// cargo's registry, the engine's Rust, the game - each given a short name, the debug file its name
     /// alone.
     /// </summary>
     [Fact]

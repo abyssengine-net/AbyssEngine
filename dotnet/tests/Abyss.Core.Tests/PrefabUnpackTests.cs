@@ -104,7 +104,7 @@ public sealed class PrefabUnpackTests : IDisposable
 
     /// <summary>
     /// Unpacked, an instance is the scene's: no mark on its root, written down entity by entity with
-    /// nothing named a prefab's — but the lamp it held is still an instance of the lamp, its bulb
+    /// nothing named a prefab's - but the lamp it held is still an instance of the lamp, its bulb
     /// under it the lamp's, and the scene's change to the bulb written as the lamp's instance's.
     /// </summary>
     [Fact]

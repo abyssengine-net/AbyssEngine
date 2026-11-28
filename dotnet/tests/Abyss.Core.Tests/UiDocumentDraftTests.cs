@@ -116,8 +116,8 @@ public sealed class UiDocumentDraftTests : IDisposable
     }
 
     /// <summary>
-    /// A document opened and written again is what it was — its elements, their names, their
-    /// components and their values — and keeps its class, or takes the one it is given.
+    /// A document opened and written again is what it was - its elements, their names, their
+    /// components and their values - and keeps its class, or takes the one it is given.
     /// </summary>
     [Fact]
     public void ADocumentWrittenAgainIsWhatItWas()
@@ -140,7 +140,7 @@ public sealed class UiDocumentDraftTests : IDisposable
 
     /// <summary>
     /// A template placed in a document is written as its instance, with what the document changed in
-    /// it and nothing else — not what is the template's, nor the marks a load gives it — and is what
+    /// it and nothing else - not what is the template's, nor the marks a load gives it - and is what
     /// its file is now as the document is opened again, keeping what the document changed.
     /// </summary>
     [Fact]

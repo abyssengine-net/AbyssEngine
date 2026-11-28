@@ -9,7 +9,7 @@ public readonly record struct RemappedMaterial(AssetGuid Guid, string Path);
 
 /// <summary>
 /// The material files a model's own materials are drawn as, instead of as its import describes them:
-/// each by the name the material has in the file, or by its label — <c>Material0</c> — for one it
+/// each by the name the material has in the file, or by its label - <c>Material0</c> - for one it
 /// names nothing. What the model's inspector's Materials section sets, and what its prefab is made
 /// with.
 /// </summary>
@@ -19,7 +19,7 @@ public readonly record struct RemappedMaterial(AssetGuid Guid, string Path);
 /// </para>
 /// <para>
 /// <b>Kept in the model's sidecar</b>, in its <c>import</c> block:
-/// <c>"materials": { "Body": { "guid": "…", "path": "materials/body.mat" } }</c>, only where a material
+/// <c>"materials": { "Body": { "guid": "...", "path": "materials/body.mat" } }</c>, only where a material
 /// is given another. Only the editor reads it: the engine's import makes the same meshes either way.
 /// </para>
 /// </remarks>

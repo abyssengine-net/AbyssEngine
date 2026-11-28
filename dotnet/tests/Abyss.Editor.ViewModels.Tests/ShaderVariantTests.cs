@@ -96,7 +96,7 @@ public sealed class ShaderVariantTests : IDisposable
     /// <summary>
     /// A variant drawn is kept in the cache beside the textures and compiled in the background: the
     /// status bar says so meanwhile, and it lands as a SPIR-V file under the cache, with what it was
-    /// compiled from and how big it is — and said in the log.
+    /// compiled from and how big it is - and said in the log.
     /// </summary>
     [Fact]
     public void AVariantDrawnIsCompiledIntoTheCache()
@@ -267,8 +267,8 @@ public sealed class ShaderVariantTests : IDisposable
 
     /// <summary>
     /// A shader picked in the Project panel shows its variants: how many, how big, what every one
-    /// shares folded into one line, and a row each with only its own switches and its size — an
-    /// unsigned number without WGSL's <c>u</c> — and its text under them.
+    /// shares folded into one line, and a row each with only its own switches and its size - an
+    /// unsigned number without WGSL's <c>u</c> - and its text under them.
     /// </summary>
     [Fact]
     public void AShadersInspectorListsWhatMakesEachVariantAnotherProgram()
@@ -406,7 +406,7 @@ public sealed class ShaderVariantTests : IDisposable
     }
 
     /// <summary>
-    /// A list that cannot be read — a merge that left both sides in it — is left as it is and said
+    /// A list that cannot be read - a merge that left both sides in it - is left as it is and said
     /// once; the variants drawn meanwhile are kept, and not written over it.
     /// </summary>
     [Fact]

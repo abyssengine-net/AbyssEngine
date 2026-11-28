@@ -7,7 +7,7 @@ namespace Abyss.Editor.ViewModels.Tests;
 /// <summary>
 /// An element's gradients as their rows read and write them: Bevy's list, each gradient's kind,
 /// angle, center, shape and color space, and its stops placed along it, added, moved, taken away
-/// and given a color — each one change of every element picked.
+/// and given a color - each one change of every element picked.
 /// </summary>
 public sealed class GradientRowsTests
 {
@@ -138,7 +138,7 @@ public sealed class GradientRowsTests
     }
 
     /// <summary>
-    /// A gradient's kind changed keeps its stops — positions turned into angles round a conic one —
+    /// A gradient's kind changed keeps its stops - positions turned into angles round a conic one -
     /// and its color space; its angle is written in radians, its center as Bevy's anchor, its shape
     /// and space by Bevy's names; a gradient added is drawn over the rest, and one taken away goes,
     /// the last staying.

@@ -10,7 +10,7 @@ namespace Abyss.Physics2D;
 /// Every 2D collider edited in the Scene view with Edit Collider: a box's and a capsule's dot in
 /// the middle of each side, which moves that side, the far one staying, a circle's four on its edge,
 /// which set its radius, and a polygon's and an edge's at each point, dragged, added on a line
-/// between two and deleted with Ctrl — a polygon three to 64, an edge two to 32.
+/// between two and deleted with Ctrl - a polygon three to 64, an edge two to 32.
 /// </summary>
 /// <remarks>
 /// By the Rect tool's rule a side is dragged with Shift to keep the shape, the other side growing
@@ -110,8 +110,8 @@ public sealed class Colliders2DEditing : IPlugin
     }
 
     /// <summary>
-    /// A box's size and middle with the side of dot <see cref="SceneEdit.Index"/> — right, top, left,
-    /// bottom — where it is dragged to: the far side staying, or with Alt the middle; with Shift the
+    /// A box's size and middle with the side of dot <see cref="SceneEdit.Index"/> - right, top, left,
+    /// bottom - where it is dragged to: the far side staying, or with Alt the middle; with Shift the
     /// other way grown as much, about its middle.
     /// </summary>
     private static (Vector2 Size, Vector2 Middle) Side(Vector2 size, Vector2 middle, in SceneEdit edit)

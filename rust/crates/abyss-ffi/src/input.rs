@@ -12,7 +12,7 @@ use super::*;
 ///
 /// **This is not the snapshot and does not overlap with it.** A shortcut asks
 /// [`abyss_input_read`] whether Control and S are down; a text field asks this what was typed.
-/// Neither can answer the other's question — see `abyss_core::input::TextStream` for why typing
+/// Neither can answer the other's question - see `abyss_core::input::TextStream` for why typing
 /// needs an order and what is deliberately left out of it.
 ///
 /// **Every character is reported exactly once.** The stream keeps a position rather than a buffer,
@@ -47,7 +47,7 @@ pub unsafe extern "C" fn abyss_input_text(
 ///
 /// The memory is the world's and stays valid until the next call or until the world is destroyed.
 /// **Not the snapshot**: [`abyss_input_read`] says which keys moved during a frame, and this says
-/// in what order — which a shortcut needs; see `abyss_core::input::KeyStream`.
+/// in what order - which a shortcut needs; see `abyss_core::input::KeyStream`.
 ///
 /// # Safety
 ///
@@ -246,7 +246,7 @@ pub unsafe extern "C" fn abyss_input_action_layout(
     })
 }
 
-/// Uses the game's input actions `json` says — the text of `settings/input.json` — from the next
+/// Uses the game's input actions `json` says - the text of `settings/input.json` - from the next
 /// frame, and writes how many actions there are into `out_count`. With `keep` zero every player
 /// starts again; otherwise each keeps its maps and what it holds, as a game playing in an editor
 /// whose actions are changed does. See `abyss_core::input::actions`.
@@ -278,7 +278,7 @@ pub unsafe extern "C" fn abyss_input_use_actions(
 }
 
 /// Copies `player`'s actions this frame into `out_states`, as many as `capacity` holds, in the
-/// order the actions are written — every map's one after another's — writes how many there are
+/// order the actions are written - every map's one after another's - writes how many there are
 /// into `out_count`, and the device the player last used into `out_device`. One crossing for every
 /// action a frame asks about.
 ///
@@ -408,11 +408,11 @@ pub unsafe extern "C" fn abyss_input_set_overrides(
     })
 }
 
-/// Says what of the devices the game has — the keyboard and mouse, gamepads — whether the engine
+/// Says what of the devices the game has - the keyboard and mouse, gamepads - whether the engine
 /// puts the game's cursor on the primary window itself (`cursor`), and, with `has_picture` not
 /// zero, where the game's picture is: `window` (zero for the primary), the rectangle `x`, `y`,
 /// `width`, `height` of it in its logical pixels, and the size of the game it shows,
-/// `game_width` by `game_height`, which a cursor over it is measured in — the picture's own where
+/// `game_width` by `game_height`, which a cursor over it is measured in - the picture's own where
 /// either is not above zero, and another where the game is drawn at a size of its own and scaled to
 /// fit. See `abyss_core::input::actions::InputGate`.
 ///
@@ -617,8 +617,8 @@ pub unsafe extern "C" fn abyss_input_inject_scroll(
     })
 }
 
-/// Connects a gamepad that is not there, a pad from the next frame made by `vendor` — its maker's
-/// number as USB numbers them, zero for none — and writes its entity's bits into `out_pad`.
+/// Connects a gamepad that is not there, a pad from the next frame made by `vendor` - its maker's
+/// number as USB numbers them, zero for none - and writes its entity's bits into `out_pad`.
 ///
 /// # Safety
 ///

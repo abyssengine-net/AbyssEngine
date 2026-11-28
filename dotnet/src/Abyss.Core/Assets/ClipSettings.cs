@@ -40,8 +40,8 @@ public sealed record ClipSettings(bool Import, IReadOnlyList<string> Looped)
         new Dictionary<string, IReadOnlyList<ClipMarker>>(StringComparer.Ordinal);
 
     /// <summary>
-    /// The model whose skeleton these clips are for, by its identity, where they are another's — an
-    /// animation exported on its own beside its model — or none for the file's own: what the clips'
+    /// The model whose skeleton these clips are for, by its identity, where they are another's - an
+    /// animation exported on its own beside its model - or none for the file's own: what the clips'
     /// picture plays them on, and whose bones the Inspector lists theirs against. The editor's alone,
     /// kept in the sidecar as <c>"skeleton"</c>: the import never reads it, and an animator plays a
     /// clip on whatever skeleton it is over, its bones found by their names.
@@ -118,8 +118,8 @@ public sealed record ClipSettings(bool Import, IReadOnlyList<string> Looped)
     }
 
     /// <summary>
-    /// These settings with a clip cut as <paramref name="cut"/> says — its take, its start and its
-    /// end — in place of <paramref name="clip"/>'s cut, or of the whole take it was; a clip added
+    /// These settings with a clip cut as <paramref name="cut"/> says - its take, its start and its
+    /// end - in place of <paramref name="clip"/>'s cut, or of the whole take it was; a clip added
     /// where <paramref name="clip"/> is null, after its take's whole clip where the take had no cut.
     /// </summary>
     /// <param name="clip">The clip, by its name now; null for a new one.</param>
@@ -229,7 +229,7 @@ public sealed record ClipSettings(bool Import, IReadOnlyList<string> Looped)
     /// <summary>
     /// A clip's curves in the order an editor lists them, as a clip file keeps its own
     /// (<see cref="AnimationClipDocument.Ordered"/>): by path, then a game's fields before blend shapes'
-    /// weights, then by name — what a model's clip's curves can write.
+    /// weights, then by name - what a model's clip's curves can write.
     /// </summary>
     private static IEnumerable<ClipCurve> Listed(IEnumerable<ClipCurve> curves) =>
         AnimationClipDocument.Ordered(curves, field => BlendShapes.ShapeOf(field) is null ? 0 : 1);
@@ -425,8 +425,8 @@ public sealed record ClipSettings(bool Import, IReadOnlyList<string> Looped)
     }
 
     /// <summary>
-    /// Writes <c>"events"</c>, each clip's by its name in the order of the names — each event its
-    /// <c>time</c>, its <c>type</c> and its <c>fields</c> — or nothing where there are none.
+    /// Writes <c>"events"</c>, each clip's by its name in the order of the names - each event its
+    /// <c>time</c>, its <c>type</c> and its <c>fields</c> - or nothing where there are none.
     /// </summary>
     internal void WriteEvents(Utf8JsonWriter writer)
     {
@@ -773,7 +773,7 @@ public sealed record ClipSettings(bool Import, IReadOnlyList<string> Looped)
 }
 
 /// <summary>
-/// A clip cut from one of a model's takes — the animations its file holds — by its name, the take,
+/// A clip cut from one of a model's takes - the animations its file holds - by its name, the take,
 /// and where in the take it starts and ends.
 /// </summary>
 /// <param name="Name">What the clip is called: what code and a controller's state name it by.</param>

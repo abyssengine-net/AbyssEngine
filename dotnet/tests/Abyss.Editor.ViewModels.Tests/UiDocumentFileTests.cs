@@ -5,7 +5,7 @@ namespace Abyss.Editor.ViewModels.Tests;
 
 /// <summary>
 /// A UI document in the Project panel: made in the assets from the Create menu, its class named for
-/// it and following it as it is named, renamed and copied — unless somebody chose it — and opened in
+/// it and following it as it is named, renamed and copied - unless somebody chose it - and opened in
 /// the code editor; and what a UI Document's slot offers.
 /// </summary>
 public sealed class UiDocumentFileTests : IDisposable

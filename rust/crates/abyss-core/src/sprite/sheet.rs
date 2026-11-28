@@ -30,7 +30,7 @@
 //! # In the image's pixels, fitted to its import
 //!
 //! A slice is kept in the source image's pixels, from its top left corner. An import can be smaller
-//! than its source — its Max Size, or a compressed image grown to a multiple of four — so the layout
+//! than its source - its Max Size, or a compressed image grown to a multiple of four - so the layout
 //! is fitted to the image as it is loaded, each rectangle and border scaled by as much as the image
 //! was, as soon as a sprite drawing it shows it is loaded.
 //!
@@ -57,8 +57,8 @@ mod tests;
 pub const PACKED: &str = "#slices";
 
 /// One slice of an image: its identity, its name, its rectangle of the source image in pixels from
-/// its top left corner, its pivot — as Bevy's `Anchor` says one, zero at its middle and a half at
-/// an edge, up being up — and its border in pixels, left, top, right and bottom.
+/// its top left corner, its pivot - as Bevy's `Anchor` says one, zero at its middle and a half at
+/// an edge, up being up - and its border in pixels, left, top, right and bottom.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Slice {
     /// What finds it, whatever it is called and wherever it is in the list.
@@ -119,7 +119,7 @@ struct SliceFile {
 }
 
 /// A slice's shape as its sidecar keeps it: `"full"`, `{"traced": {"smoothing": 1}}` or
-/// `{"drawn": [[[x, y], …], …]}`, its corners in the slice's pixels from its top left corner.
+/// `{"drawn": [[[x, y], ...], ...]}`, its corners in the slice's pixels from its top left corner.
 #[derive(Default, Deserialize)]
 #[serde(rename_all = "camelCase")]
 enum ShapeFile {
@@ -138,11 +138,11 @@ fn default_smoothing() -> f32 {
 
 impl Sheet {
     /// The slices `json` describes, as the editor writes them into an image's sidecar:
-    /// `{"size": [w, h], "slices": [{"id": "…", "name": "…", "rect": [x, y, w, h], "pivot": [x, y],
+    /// `{"size": [w, h], "slices": [{"id": "...", "name": "...", "rect": [x, y, w, h], "pivot": [x, y],
     /// "border": [l, t, r, b], "collision": "oneWay", "shape": {"traced": {"smoothing": 1}}}],
-    /// "pixelsPerUnit": 100}` — a slice's collision `"solid"`, `"none"` or `"oneWay"`, solid where
+    /// "pixelsPerUnit": 100}` - a slice's collision `"solid"`, `"none"` or `"oneWay"`, solid where
     /// it says none, and its shape `"full"`, traced or drawn ([`ShapeFile`]), full where it says
-    /// none, a drawn corner past the slice taken to its side — an image of the Sprite type not cut its
+    /// none, a drawn corner past the slice taken to its side - an image of the Sprite type not cut its
     /// Pixels Per Unit alone, and its size where that is known; a part left out says what is left
     /// out, but slices with no size.
     ///
@@ -269,7 +269,7 @@ impl Sheet {
 
     /// How many world units one pixel of the image is, each way, as it is loaded at `loaded` pixels:
     /// a pixel of the source is one over its Pixels Per Unit, and an import made smaller than its
-    /// source — its Max Size — counts each of its pixels as the source's it stands for, so the
+    /// source - its Max Size - counts each of its pixels as the source's it stands for, so the
     /// sprite is drawn at the size it would be anyway.
     pub fn units_per_pixel(&self, loaded: Vec2) -> Vec2 {
         let shrunk = if self.size == UVec2::ZERO || loaded.cmple(Vec2::ZERO).any() {
@@ -393,8 +393,8 @@ impl SpriteSheets {
         self.by_path.get(path).map(|kept| &kept.sheet)
     }
 
-    /// What a sprite showing the slice of identity `id` of the image at `path` draws through — the
-    /// image's layout and the slice's place in it — and the slice's pivot; none where the image has
+    /// What a sprite showing the slice of identity `id` of the image at `path` draws through - the
+    /// image's layout and the slice's place in it - and the slice's pivot; none where the image has
     /// no such slice, or its slices are not known yet.
     pub fn atlas_of(&self, path: &str, id: u64) -> Option<(TextureAtlas, Vec2)> {
         let kept = self.by_path.get(path)?;

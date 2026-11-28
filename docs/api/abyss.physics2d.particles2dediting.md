@@ -2,7 +2,7 @@
 
 Class in `Abyss.Physics2D`, from `Abyss.Physics2D`.
 
-While the game is edited, a Box2D world of the editor's own kept in step with the entities — bodies and ground made, moved and taken away as they are, never stepped and nothing written back — so particles meet the scene's 2D colliders in the Scene panel as they will as the game plays. While it plays, the game's world is the one they meet; see `ParticleColliders2D`.
+While the game is edited, a Box2D world of the editor's own kept in step with the entities - bodies and ground made, moved and taken away as they are, never stepped and nothing written back - so particles meet the scene's 2D colliders in the Scene panel as they will as the game plays. While it plays, the game's world is the one they meet; see `ParticleColliders2D`.
 
 ```csharp
 public sealed class Particles2DEditing : IPlugin

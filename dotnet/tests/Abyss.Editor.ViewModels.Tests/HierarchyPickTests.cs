@@ -47,7 +47,7 @@ public sealed class HierarchyPickTests
         [.. tree.Entities.Where(row => row.IsPicked).Select(row => row.Id)];
 
     /// <summary>
-    /// Entities made again as others — an instance built again of its prefab — stay picked, in the
+    /// Entities made again as others - an instance built again of its prefab - stay picked, in the
     /// place they were picked, and a row that was shut stays shut, once a capture has them; a
     /// capture taken before they were made again changes neither.
     /// </summary>
@@ -182,7 +182,7 @@ public sealed class HierarchyPickTests
     /// <summary>
     /// A right-click on a picked row keeps what is picked, for its menu; a drag begun on one carries
     /// all of it, in the order shown, and nothing under another of it; a release with no drag picks
-    /// that row alone. On a row not picked, both take it alone — or, with Ctrl, with the rest — and a
+    /// that row alone. On a row not picked, both take it alone - or, with Ctrl, with the rest - and a
     /// drag changes nothing picked until it is let go of.
     /// </summary>
     [Fact]
@@ -295,8 +295,8 @@ public sealed class HierarchyPickTests
     }
 
     /// <summary>
-    /// What is picked is deleted as one change, the top of it only — what is under a picked entity
-    /// goes with it — and let go of; nothing of it is deleted when one of it cannot be, which says
+    /// What is picked is deleted as one change, the top of it only - what is under a picked entity
+    /// goes with it - and let go of; nothing of it is deleted when one of it cannot be, which says
     /// why.
     /// </summary>
     [Fact]
@@ -343,7 +343,7 @@ public sealed class HierarchyPickTests
 
     /// <summary>
     /// The instance a row is, or is in, is unpacked, or unpacked completely, as one change of all
-    /// that are picked — each instance once, however many of its rows are picked — and a row in
+    /// that are picked - each instance once, however many of its rows are picked - and a row in
     /// no instance says why it is not.
     /// </summary>
     [Fact]

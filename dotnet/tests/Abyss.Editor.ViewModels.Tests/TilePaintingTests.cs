@@ -563,7 +563,7 @@ public sealed class TilePaintingTests : IDisposable
         Assert.Equal(TileCollision.None, AssetDatabase.Open(database.Root).SpritesOf("sprites/tiles.png").Slice(4)!.Value.Collision);
 
         // Their shape too: written, a dash where it differs, Drawn starting from what of the art
-        // shows — all of this one — and Full again written as nothing, e left Traced.
+        // shows - all of this one - and Full again written as nothing, e left Traced.
         string? written = null;
         palette.Written += image => written = image;
         Assert.Equal(TileShapeKind.Full, palette.ShapeKind);

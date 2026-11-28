@@ -37,7 +37,7 @@ use crate::error::{AbyssError, AbyssResult};
 /// # Errors
 ///
 /// [`AbyssError::NotTrashed`], saying why, when `path` is not a whole path, when nothing is there,
-/// or when the platform refused — a file another program has open, a drive with no trash whose
+/// or when the platform refused - a file another program has open, a drive with no trash whose
 /// warning was answered no. Nothing is deleted then.
 pub fn put_in_trash(path: &Path) -> AbyssResult<()> {
     if !path.is_absolute() {

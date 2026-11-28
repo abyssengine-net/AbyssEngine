@@ -567,7 +567,7 @@ public sealed class AssetDatabase
     public bool Set(string path, ImportSettings settings) => Set(path, settings, ClipsOf(path));
 
     /// <summary>
-    /// How a model's clips are imported — whether at all, and which loop — or
+    /// How a model's clips are imported - whether at all, and which loop - or
     /// <see cref="ClipSettings.Default"/>. The label is ignored, as it is for <see cref="SettingsOf"/>.
     /// </summary>
     /// <param name="path">A path relative to the root, with or without a sub-asset label.</param>
@@ -824,7 +824,7 @@ public sealed class AssetDatabase
         Set(path, settings, clips, materials, audio, SpritesOf(path));
 
     /// <summary>
-    /// How an image is drawn as sprites — its Sprite Mode — and the slices it is cut into, or
+    /// How an image is drawn as sprites - its Sprite Mode - and the slices it is cut into, or
     /// <see cref="SpriteSheet.None"/>. The label is ignored, as it is for <see cref="SettingsOf"/>.
     /// </summary>
     /// <param name="path">A path relative to the root, with or without a sub-asset label.</param>
@@ -1071,8 +1071,8 @@ public sealed class AssetDatabase
     }
 
     /// <summary>
-    /// The addressable folder <paramref name="path"/> is inside, and addressable through — the outermost,
-    /// where one is inside another — or null for none.
+    /// The addressable folder <paramref name="path"/> is inside, and addressable through - the outermost,
+    /// where one is inside another - or null for none.
     /// </summary>
     /// <param name="path">A file's or a folder's path relative to the root.</param>
     public string? FolderOf(string path)
@@ -1210,8 +1210,8 @@ public sealed class AssetDatabase
 
     /// <summary>
     /// What a game's code loads an addressable file by, as its build writes it from the sidecars:
-    /// <c>Addresses.Scenes.Moons</c>. Null for a file that is not addressable, of a kind no key loads —
-    /// a stylesheet, a UI document — or whose address another file has before it by path.
+    /// <c>Addresses.Scenes.Moons</c>. Null for a file that is not addressable, of a kind no key loads -
+    /// a stylesheet, a UI document - or whose address another file has before it by path.
     /// </summary>
     /// <param name="path">A path relative to the root, with or without a sub-asset label.</param>
     public string? KeyOf(string path)
@@ -1315,7 +1315,7 @@ public sealed class AssetDatabase
         [.. _addresses.Values.Concat(_folders.Values).Select(held => held.Group).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)];
 
     /// <summary>
-    /// Every addressable file — on its own, or through its folder — by its path and what it is loaded
+    /// Every addressable file - on its own, or through its folder - by its path and what it is loaded
     /// by, in order of their paths: what a game finds by address.
     /// </summary>
     public IReadOnlyList<(string Path, AssetAddress Address)> Addresses
@@ -1343,7 +1343,7 @@ public sealed class AssetDatabase
 
     /// <summary>
     /// Every addressable entry, in order of their paths: a file addressable on its own, and a folder,
-    /// which makes what is inside it addressable — not what is inside one (<see cref="Inside"/>).
+    /// which makes what is inside it addressable - not what is inside one (<see cref="Inside"/>).
     /// </summary>
     public IReadOnlyList<(string Path, AssetAddress Address, bool Folder)> Entries =>
         [.. _addresses.Select(held => (held.Key, held.Value, false))
@@ -1400,7 +1400,7 @@ public sealed class AssetDatabase
     }
 
     /// <summary>
-    /// Writes a folder's sidecar — its identity, kept from the one it has, and what it is loaded by — or,
+    /// Writes a folder's sidecar - its identity, kept from the one it has, and what it is loaded by - or,
     /// for null, takes it away.
     /// </summary>
     private bool WriteFolder(string folder, string relative, AssetAddress? address, out string complaint)
@@ -1525,7 +1525,7 @@ public sealed class AssetDatabase
 
     /// <summary>
     /// Whether the sidecar of <paramref name="path"/> says what this database holds of it, word for
-    /// word as it would write it: false for one something else wrote since — a merge, a tool, a person —
+    /// word as it would write it: false for one something else wrote since - a merge, a tool, a person -
     /// which <see cref="Refresh"/> reads, and for a file or a folder this does not know.
     /// </summary>
     /// <param name="path">The file's or folder's path relative to the root, with forward slashes.</param>
@@ -1574,7 +1574,7 @@ public sealed class AssetDatabase
     /// <param name="from">The absolute path of the original.</param>
     /// <param name="to">The absolute path of its copy.</param>
     /// <returns>
-    /// Why the copy was given none, or null when it was given one — or when the original has none to
+    /// Why the copy was given none, or null when it was given one - or when the original has none to
     /// give, and the copy is given an identity when the project is next read, as any new file is.
     /// </returns>
     public static string? CopySidecar(string from, string to)
@@ -2013,7 +2013,7 @@ public sealed class AssetDatabase
         return fallback;
     }
 
-    /// <summary>A count a sidecar gives, or zero — nothing said — for none, or for one out of its range, said in the notes.</summary>
+    /// <summary>A count a sidecar gives, or zero - nothing said - for none, or for one out of its range, said in the notes.</summary>
     private static uint Number(
         JsonElement import,
         string name,

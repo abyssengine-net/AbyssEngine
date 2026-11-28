@@ -8,8 +8,8 @@ namespace Abyss.Orbit;
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>A flow</b>: one async method, which says the whole of it in order — wait, load the moons and
-/// wait for them, wait, unload them and wait for them to go — where a system would keep a clock and
+/// <b>A flow</b>: one async method, which says the whole of it in order - wait, load the moons and
+/// wait for them, wait, unload them and wait for them to go - where a system would keep a clock and
 /// a scene in a resource and ask every frame how far it had got. What follows each await comes back
 /// between frames, on the engine thread, where the world is the flow's own; Stop ends it wherever it
 /// is waiting, and nothing of it runs after.

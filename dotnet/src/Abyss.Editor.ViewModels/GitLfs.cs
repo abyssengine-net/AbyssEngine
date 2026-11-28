@@ -2,7 +2,7 @@ using System.Globalization;
 
 namespace Abyss.Editor.ViewModels;
 
-/// <summary>A kind of file a game keeps in Git LFS, as Project Settings ▸ Version Control ticks it.</summary>
+/// <summary>A kind of file a game keeps in Git LFS, as Project Settings > Version Control ticks it.</summary>
 public enum LfsKind
 {
     /// <summary>Textures and pictures.</summary>

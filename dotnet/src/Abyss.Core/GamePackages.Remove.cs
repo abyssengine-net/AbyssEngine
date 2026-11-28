@@ -5,8 +5,8 @@ namespace Abyss.Core;
 
 /// <summary>What in a game uses one of its packages, as removing it lists them.</summary>
 /// <param name="Files">
-/// The game's files, and its other packages', that name one of its files or components — a scene,
-/// a prefab, a material — by path from the game's folder, with forward slashes.
+/// The game's files, and its other packages', that name one of its files or components - a scene,
+/// a prefab, a material - by path from the game's folder, with forward slashes.
 /// </param>
 /// <param name="Packages">The game's other packages that need it, by id.</param>
 /// <param name="Scripts">The game's scripts, and its other packages', that name its namespace, by path from the game's folder.</param>
@@ -23,7 +23,7 @@ public sealed record PackageUsers(IReadOnlyList<string> Files, IReadOnlyList<str
 }
 
 /// <summary>
-/// A file or folder of a package that would not be let go of — another program has it open — so
+/// A file or folder of a package that would not be let go of - another program has it open - so
 /// the package was not removed: it is as it was.
 /// </summary>
 public sealed class PackageHeldException : IOException
@@ -238,7 +238,7 @@ public static partial class GamePackages
 
     /// <summary>
     /// Whether another program holds anything inside <paramref name="folder"/> open, so it cannot be
-    /// moved — what the trash does with it — rather than the trash refusing it for a reason of its
+    /// moved - what the trash does with it - rather than the trash refusing it for a reason of its
     /// own: tried by moving it beside itself, and back.
     /// </summary>
     private static bool Held(string folder)

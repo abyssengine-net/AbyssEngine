@@ -6,14 +6,14 @@ using Abyss.Native;
 namespace Abyss.Core;
 
 /// <summary>
-/// A clip as a file of its own: an <c>.anim</c> in a game's assets, which holds one clip — a sprite's
+/// A clip as a file of its own: an <c>.anim</c> in a game's assets, which holds one clip - a sprite's
 /// frames, and the events, curves and sync markers a model's clip has.
 /// </summary>
 /// <remarks>
 /// <para>
 /// <b>Played as a model's clip is</b>: loaded by its path with <see cref="World.LoadClip(string)"/>, played
 /// on an animator, named by a controller's state. Its frames are written into the animator's own
-/// sprite as it plays — the image, and the slice of it — each shown until the next, the last for
+/// sprite as it plays - the image, and the slice of it - each shown until the next, the last for
 /// one sample. It is JSON:
 /// </para>
 /// <code>
@@ -59,8 +59,8 @@ namespace Abyss.Core;
 /// the keys either side (<see cref="ClipCurve.AutoSlope"/>).
 /// </para>
 /// <para>
-/// A turn is keyed as angles — curves of <c>Transform.rotation.x</c>, <c>.y</c> and <c>.z</c> in
-/// degrees, the inspector's, which spin as far as their numbers say — or as orientations, each key a
+/// A turn is keyed as angles - curves of <c>Transform.rotation.x</c>, <c>.y</c> and <c>.z</c> in
+/// degrees, the inspector's, which spin as far as their numbers say - or as orientations, each key a
 /// whole rotation (<see cref="ClipOrientation"/>). The engine plays either as a rotation.
 /// </para>
 /// </remarks>
@@ -129,8 +129,8 @@ public sealed class AnimationClipDocument
     public List<ClipMarker> Markers { get; } = [];
 
     /// <summary>
-    /// How long it is, in seconds, as the engine plays it: as far as what is on it reaches — its last
-    /// frame and a sample, its curves' and orientations' last keys, its events and its markers — and a
+    /// How long it is, in seconds, as the engine plays it: as far as what is on it reaches - its last
+    /// frame and a sample, its curves' and orientations' last keys, its events and its markers - and a
     /// sample at least.
     /// </summary>
     public float Length
@@ -265,8 +265,8 @@ public sealed class AnimationClipDocument
 
     /// <summary>
     /// Puts its frames, events and markers in the order of their times, and its curves and orientations
-    /// in the order an editor lists them: by what each animates, its path — the Animator's own first, an
-    /// object before what is under it — then on one path by <paramref name="rank"/> of a curve's field,
+    /// in the order an editor lists them: by what each animates, its path - the Animator's own first, an
+    /// object before what is under it - then on one path by <paramref name="rank"/> of a curve's field,
     /// then by the field's name; a track of orientations of a transform's rotation before a game's turn's.
     /// So a curve added goes where it is listed, not at the end of the file.
     /// </summary>
@@ -524,8 +524,8 @@ public sealed unsafe partial class World
     /// one picked in the inspector.
     /// </remarks>
     /// <exception cref="AbyssException">
-    /// The image is no file's, is not cut into slices, or has no slice of that name — the message
-    /// lists the ones it has — or the id names no image.
+    /// The image is no file's, is not cut into slices, or has no slice of that name - the message
+    /// lists the ones it has - or the id names no image.
     /// </exception>
     public bool SetSpriteImage(ulong entity, ImageId image, string slice)
     {
@@ -544,8 +544,8 @@ public sealed unsafe partial class World
     }
 
     /// <summary>
-    /// Has an entity's sprite drawn at another frame — the image at <paramref name="image"/>, and its
-    /// slice of identity <paramref name="slice"/> or the whole of it — by a stand-in the engine owns,
+    /// Has an entity's sprite drawn at another frame - the image at <paramref name="image"/>, and its
+    /// slice of identity <paramref name="slice"/> or the whole of it - by a stand-in the engine owns,
     /// which copies the sprite's place, size and sorting and is never saved; the sprite itself is left
     /// as it is, only not drawn. What the editor previews a clip's playhead with. False where the
     /// entity is gone.

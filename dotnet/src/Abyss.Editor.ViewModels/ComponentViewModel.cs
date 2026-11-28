@@ -9,7 +9,7 @@ namespace Abyss.Editor.ViewModels;
 /// <remarks>
 /// <para>
 /// <b>A component that cannot be described is still listed.</b> Most of what an entity carries is
-/// Bevy's own and is not a set of numbers at byte offsets — <c>Mesh3d</c> holds an asset handle —
+/// Bevy's own and is not a set of numbers at byte offsets - <c>Mesh3d</c> holds an asset handle -
 /// and an inspector that hid those would be hiding what is actually on the entity. They appear with their size and a note saying why there is
 /// nothing to edit, which is the useful answer rather than an empty one.
 /// </para>
@@ -63,7 +63,7 @@ public sealed class ComponentViewModel : ObservableObject, IFieldOwner
     public ReadOnlyObservableCollection<FieldViewModel> Fields { get; }
 
     /// <summary>
-    /// The enums it holds — <c>Visibility</c> is one, a light's color is one — which no field can
+    /// The enums it holds - <c>Visibility</c> is one, a light's color is one - which no field can
     /// describe, each chosen by name; see <see cref="ChoiceViewModel"/>.
     /// </summary>
     public ReadOnlyObservableCollection<ChoiceViewModel> Choices { get; }
@@ -100,7 +100,7 @@ public sealed class ComponentViewModel : ObservableObject, IFieldOwner
     public bool Computed { get; }
 
     /// <summary>
-    /// Whether a field inside it — a path its layout or its enums name — is one Bevy works out for
+    /// Whether a field inside it - a path its layout or its enums name - is one Bevy works out for
     /// itself, as a camera's <c>computed</c> values are; see <see cref="World.ComputedFieldsOf"/>.
     /// </summary>
     internal bool IsComputedField(string path)
@@ -166,7 +166,7 @@ public sealed class ComponentViewModel : ObservableObject, IFieldOwner
     /// <remarks>
     /// <para>
     /// Fields are matched by name and updated in place. A component's layout cannot change while
-    /// the world lives, so the collection is rebuilt only the first time — which is what keeps a
+    /// the world lives, so the collection is rebuilt only the first time - which is what keeps a
     /// half-typed number, an expanded group and the keyboard focus where they were.
     /// </para>
     /// <para>
@@ -407,7 +407,7 @@ public sealed class ComponentViewModel : ObservableObject, IFieldOwner
     /// <remarks>
     /// <c>translation.x</c> becomes the row <c>translation</c> and the label <c>x</c>;
     /// <c>enabled</c> is a row of its own. A name that ends in a dot, or begins with one, is left
-    /// alone rather than split into an empty half — neither can come out of reflection, and
+    /// alone rather than split into an empty half - neither can come out of reflection, and
     /// guessing at one would be worse than showing the name as it is.
     /// </remarks>
     /// <summary>
@@ -441,7 +441,7 @@ public sealed class ComponentViewModel : ObservableObject, IFieldOwner
 
     /// <summary>What a field's own hint and the hints of the structs it is inside say about it.</summary>
     /// <remarks>
-    /// Hidden is inherited — hiding a struct hides what is in it — and the rest is the field's own:
+    /// Hidden is inherited - hiding a struct hides what is in it - and the rest is the field's own:
     /// a tooltip on a struct is its row's, and a range is only ever on a number.
     /// </remarks>
     /// <summary>

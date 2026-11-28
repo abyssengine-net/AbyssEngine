@@ -6,7 +6,7 @@
 //! default for gameplay: the script author knows what a `Health` is and the engine does not need
 //! to.
 //!
-//! It breaks down the moment the engine has something to say. A transform is not gameplay data —
+//! It breaks down the moment the engine has something to say. A transform is not gameplay data -
 //! rendering, physics and culling all need it, they need it in a shape they agree on, and the
 //! propagation that keeps it correct is engine work. If C# declared `Transform`, every one of
 //! those subsystems would be reading a layout it had to take on trust.
@@ -23,7 +23,7 @@
 //!
 //! The twins had to go because the renderer positions cameras and meshes with *Bevy's* types.
 //! Gameplay that wrote the engine's transform moved nothing anything could draw, which is not a
-//! shortcoming that more code fixes — it is two sources of truth for the same thing.
+//! shortcoming that more code fixes - it is two sources of truth for the same thing.
 //!
 //! What made the swap possible is [`crate::reflect`]: a component's field offsets can be
 //! recovered from a real value rather than assumed, so C# reads Bevy's transform at the offsets
@@ -33,8 +33,8 @@
 //! # The accident was real, and it was in the obvious place
 //!
 //! `bevy_transform::Transform` declares `translation`, then `rotation`, then `scale`, and that is
-//! not the order it is stored in. `glam::Quat` is sixteen bytes aligned to sixteen — it is a SIMD
-//! register — so rustc hoists `rotation` to offset 0 and the struct is **48 bytes aligned to 16**,
+//! not the order it is stored in. `glam::Quat` is sixteen bytes aligned to sixteen - it is a SIMD
+//! register - so rustc hoists `rotation` to offset 0 and the struct is **48 bytes aligned to 16**,
 //! not the 40 aligned to 4 that reading the declaration suggests:
 //!
 //! | Field | Declared | Actual offset |
@@ -50,8 +50,8 @@
 //!
 //! # `GlobalTransform` is not a transform
 //!
-//! Bevy stores it as an affine matrix — `Affine3A`, three basis vectors and a translation, 64
-//! bytes aligned to 16 — rather than as translation, rotation and scale. Composing a hierarchy
+//! Bevy stores it as an affine matrix - `Affine3A`, three basis vectors and a translation, 64
+//! bytes aligned to 16 - rather than as translation, rotation and scale. Composing a hierarchy
 //! that way is cheaper and it is the shape the renderer wants, but it means **a world-space
 //! rotation is not a field anybody can read**: recovering one is a matrix decomposition. World
 //! position is still a field, and is the part gameplay usually wants.
@@ -59,7 +59,7 @@
 //! # The zero value is not the identity
 //!
 //! A component in this engine is plain data and spawns zeroed. For most components zero is a
-//! sensible starting value; for a transform it is not — zero scale collapses the entity and a zero
+//! sensible starting value; for a transform it is not - zero scale collapses the entity and a zero
 //! quaternion is not a rotation at all. `Transform::IDENTITY` exists for that reason and the
 //! managed API exposes the same constant. An entity given a zeroed transform renders at the origin
 //! with no size, which is wrong in a way that is immediately visible rather than subtle.
@@ -81,15 +81,15 @@ use crate::layout::FieldKind;
 /// discovered in Rust, carried across the FFI, and used by C# to read values it could not have
 /// located otherwise.
 ///
-/// The fields are declared in an order Rust will not keep — a byte, then an eight-byte float, then
+/// The fields are declared in an order Rust will not keep - a byte, then an eight-byte float, then
 /// another byte, then a four-byte float. Rust sorts by alignment to avoid padding, so a C# mirror
 /// written in declaration order would read `scale` from an unaligned offset and get nonsense. That
 /// is precisely the failure that makes `#[repr(Rust)]` components unmirrorable, and the only way
 /// to know the field-table path prevents it is to have something shaped like this to try it on.
 ///
 /// It also derives `Reflect`, which is what makes it the pivot of the whole mechanism: the same
-/// type then has two independently produced field tables — one from `offset_of!`, one recovered
-/// from addresses by [`crate::reflect`] — describing the same bytes. Anything but agreement means
+/// type then has two independently produced field tables - one from `offset_of!`, one recovered
+/// from addresses by [`crate::reflect`] - describing the same bytes. Anything but agreement means
 /// one of them is wrong, and that is a test no pair of different types could give.
 ///
 /// Nothing carries it unless a test asks. It costs one component id per world.
@@ -127,7 +127,7 @@ crate::describe_layout!(LayoutProbe {
 /// So the engine marks what it made, the way Bevy marks a resource's entity with `IsResource`, and
 /// [`crate::inspect::ENTITY_IS_ENGINE`] reports the mark. The camera the renderer spawns carries
 /// it too, since the Game view came: an editor's Scene view looks through it, which is the
-/// editor's and not the scene's, and a game's own cameras are its scene's — a *Main Camera* —
+/// editor's and not the scene's, and a game's own cameras are its scene's - a *Main Camera* -
 /// which is what marks every other camera as the game's (see `crate::render::GameView`). So does
 /// the light the renderer spawns, since *An entity made in the hierarchy*: it lights a scene that
 /// has no light of its own and stands aside for one that has (see `crate::render::EngineLight`),
@@ -141,7 +141,7 @@ pub struct EngineOwned;
 ///
 /// Exists only to give [`ReflectProbe`] a nested struct to contain. `glam::Vec3` would have been
 /// the honest article, and pulling `glam` in for a test type is not worth a dependency when the
-/// property being tested — that a struct inside a struct is walked to real offsets — does not
+/// property being tested - that a struct inside a struct is walked to real offsets - does not
 /// depend on which struct it is.
 #[derive(Reflect, Debug, Clone, Copy, Default, PartialEq)]
 pub struct ProbeVector {
@@ -160,7 +160,7 @@ pub struct ProbeVector {
 /// [`LayoutProbe`] proves the boundary carries a field table correctly. It cannot prove the thing
 /// that actually matters for Bevy's ecosystem, because it was described by hand in this
 /// repository, and a plugin's components never will be. This one carries **only** what a plugin
-/// author already writes — `#[derive(Component, Reflect)]` and `#[reflect(Component, Default)]` —
+/// author already writes - `#[derive(Component, Reflect)]` and `#[reflect(Component, Default)]` -
 /// and is on no list the engine keeps: C# finds it by name through Bevy's type registry, its table
 /// is recovered by [`crate::reflect`], and an entity gets one from its own `Default`. It is the
 /// stand-in for every component the engine will meet and cannot edit, and it is reached exactly
@@ -170,7 +170,7 @@ pub struct ProbeVector {
 /// components actually contain: a nested struct, laid out like a `Vec3`; an array; an enum, which
 /// is not a number at a byte offset and so must be *absent* from the table rather than described
 /// wrongly; and a `String`, which owns memory. **The `String` is the proof the engine does not
-/// treat this as plain data.** Copying bytes into one — which is how a spawn fills a row — would be
+/// treat this as plain data.** Copying bytes into one - which is how a spawn fills a row - would be
 /// a heap pointer made up out of nothing, so a spawn or an add that carries values refuses it, and
 /// the only way onto an entity is its own default.
 ///
@@ -194,7 +194,7 @@ pub struct ReflectProbe {
 
 impl Default for ReflectProbe {
     /// A weight of one and a label, so a probe that arrived through its default is told apart from
-    /// one that arrived as zeroes — which is the difference the engine is being tested on.
+    /// one that arrived as zeroes - which is the difference the engine is being tested on.
     fn default() -> Self {
         Self {
             enabled: false,
@@ -229,7 +229,7 @@ impl Default for AimProbe {
 /// number.
 ///
 /// How Rust encodes a discriminant is Rust's business, so there is no offset and kind that would
-/// describe this honestly — which is the point of including it.
+/// describe this honestly - which is the point of including it.
 #[derive(Reflect, Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub enum ProbeMode {
     /// The default variant.
@@ -242,13 +242,13 @@ pub enum ProbeMode {
 ///
 /// Bevy's own, re-exported: see the module docs for why the engine stopped declaring a twin of it
 /// and what that cost. Its layout is not the order it is written in, and nothing in this
-/// repository assumes otherwise — the field table C# reads comes from [`crate::reflect`].
+/// repository assumes otherwise - the field table C# reads comes from [`crate::reflect`].
 pub use bevy_transform::components::Transform;
 
 /// An entity's position, rotation and scale in world space, as an affine matrix.
 ///
 /// Bevy's own, re-exported. Written by [`bevy_transform`]'s propagation; nothing else should write
-/// it. Unlike [`Transform`] it is not stored as translation, rotation and scale — see the module
+/// it. Unlike [`Transform`] it is not stored as translation, rotation and scale - see the module
 /// docs.
 pub use bevy_transform::components::GlobalTransform;
 
@@ -282,7 +282,7 @@ pub use bevy_transform::components::GlobalTransform;
 /// `src/systems.rs:323` gates the whole serial module, and `TransformTreeChanged` appears only
 /// inside the parallel one at `src/systems.rs:486`). Measured here, the serial build cost 1.92 ms
 /// on a hierarchy of 100,000 entities that all moved against 1.09 ms for the hand-rolled system it
-/// replaced — a regression, paid for a dirty bit nobody read.
+/// replaced - a regression, paid for a dirty bit nobody read.
 ///
 /// So the `multi_threaded` feature is on, and it needs a `ComputeTaskPool`: `mark_dirty_trees`
 /// reaches for one with `ComputeTaskPool::get()`, which **panics** rather than creating one. The
@@ -292,12 +292,12 @@ pub use bevy_transform::components::GlobalTransform;
 /// # A place in the world can be hidden
 ///
 /// **An entity with a `Transform` has a `Visibility`**, `Inherited` unless something says
-/// otherwise: Bevy keeps the two apart, and an entity with a transform and nothing drawn — an empty
-/// made to group others — had none, so what was drawn under it was seen as what was under nothing,
+/// otherwise: Bevy keeps the two apart, and an entity with a transform and nothing drawn - an empty
+/// made to group others - had none, so what was drawn under it was seen as what was under nothing,
 /// hidden with it never, and Bevy warned of it (B0004). As Bevy's glTF loader gives every node one
 /// (bevy_gltf 0.19.1, `src/loader/mod.rs:1539`), so the engine gives every place one: an empty made
-/// in the editor, one a scene or a prefab builds — a scene written before this included, which
-/// builds as it was — and one a game spawns. Registered before anything is spawned, which is the
+/// in the editor, one a scene or a prefab builds - a scene written before this included, which
+/// builds as it was - and one a game spawns. Registered before anything is spawned, which is the
 /// only time Bevy takes a requirement.
 pub fn install_transforms(app: &mut bevy_app::App) {
     // The renderer installs this too, and adding a plugin twice panics.
@@ -311,7 +311,7 @@ pub fn install_transforms(app: &mut bevy_app::App) {
 
 /// The name the optional in-schedule transform resolve is registered under.
 ///
-/// Its predecessor was called `PropagateTransforms` and did something different — the renaming is
+/// Its predecessor was called `PropagateTransforms` and did something different - the renaming is
 /// deliberate, so that nobody inherits the change in cost without noticing. See
 /// [`resolve_transforms`].
 pub const RESOLVE_TRANSFORMS: &str = "ResolveTransforms";
@@ -326,8 +326,8 @@ pub const RESOLVE_TRANSFORMS: &str = "ResolveTransforms";
 /// position in the same frame another system wrote the local one. This is the answer to that: add
 /// it to the schedule between the two and the reader sees current values.
 ///
-/// It is also what a game with no Bevy frame at all — a dedicated server driving only the managed
-/// schedule — uses to get world transforms resolved.
+/// It is also what a game with no Bevy frame at all - a dedicated server driving only the managed
+/// schedule - uses to get world transforms resolved.
 ///
 /// # It is the thorough form, not the cheap one
 ///
@@ -392,8 +392,8 @@ mod tests {
 
     /// The finding that justifies the whole field-table mechanism, pinned as a test.
     ///
-    /// If this ever passes trivially — because a Bevy or glam upgrade made the layout match the
-    /// declaration after all — the mechanism is still correct and this test has simply stopped
+    /// If this ever passes trivially - because a Bevy or glam upgrade made the layout match the
+    /// declaration after all - the mechanism is still correct and this test has simply stopped
     /// being interesting. If it *fails*, something has started assuming a layout again.
     #[test]
     fn bevys_transform_is_not_stored_in_the_order_it_is_declared() {
@@ -417,7 +417,7 @@ mod tests {
     /// The other half of the same point: the size and alignment are not what the fields suggest.
     ///
     /// Ten floats is 40 bytes aligned to 4. `glam::Quat` is a SIMD register, so the real answer is
-    /// 48 aligned to 16 — including eight bytes of tail padding that hold nothing at all.
+    /// 48 aligned to 16 - including eight bytes of tail padding that hold nothing at all.
     #[test]
     fn bevys_transform_is_larger_and_more_aligned_than_its_fields() {
         assert_eq!(size_of::<Transform>(), 48);
@@ -430,7 +430,7 @@ mod tests {
     /// and no two fields on top of each other.
     ///
     /// This is the property C# relies on when it reads at a reported offset, and it is worth
-    /// asserting on a type nobody here wrote — the padding inside `Vec3A` makes `GlobalTransform`
+    /// asserting on a type nobody here wrote - the padding inside `Vec3A` makes `GlobalTransform`
     /// the kind of shape that would catch an off-by-one in the recovery.
     #[test]
     fn a_recovered_table_lies_inside_the_component_and_does_not_overlap() {

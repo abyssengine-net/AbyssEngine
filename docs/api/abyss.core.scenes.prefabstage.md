@@ -22,7 +22,7 @@ public static class PrefabStage
 public static SceneId Open(World world, string path, AssetDatabase database, IPrefabSource prefabs, SceneId setAside)
 ```
 
-Builds the prefab at `path` under the asset root — a `.prefab`, or a model, whose prefab its import made — into a new scene named as its file, and makes `setAside` a draft.
+Builds the prefab at `path` under the asset root - a `.prefab`, or a model, whose prefab its import made - into a new scene named as its file, and makes `setAside` a draft.
 
 **Parameters**
 

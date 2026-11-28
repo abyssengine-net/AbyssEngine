@@ -20,11 +20,11 @@
 //!
 //! The copy is the draft's elements cloned (bevy_ecs 0.19.1, `src/entity/clone_entities.rs:444-500`),
 //! an element at a time so each knows the one it is drawn for ([`CanvasPart`]), and shown as a game
-//! shows a document — its controls readied and its sheets composed — but drawn by the canvas's own
+//! shows a document - its controls readied and its sheets composed - but drawn by the canvas's own
 //! camera and owned by nobody, so `super::document::place` neither moves nor takes it away.
 //!
-//! **Made again whole, and kept until the new one is styled.** Each change to the draft — any of its
-//! components written, an element added, taken away or moved — makes a new copy, which stays hidden
+//! **Made again whole, and kept until the new one is styled.** Each change to the draft - any of its
+//! components written, an element added, taken away or moved - makes a new copy, which stays hidden
 //! until its sheet is composed, as every styled document starts (`super::style::prepare`); the copy
 //! drawn until then is taken away as it shows, so an edit never shows the document unstyled for a
 //! frame, nor two of it.
@@ -471,8 +471,8 @@ fn settle(world: &mut World, count: bool) {
     }
 }
 
-/// Whether the copy under `root` is styled: its sheet made, where it hid it until it was — or it was
-/// hidden by the canvas itself, given back `kept` as it is shown — and every template placed in it
+/// Whether the copy under `root` is styled: its sheet made, where it hid it until it was - or it was
+/// hidden by the canvas itself, given back `kept` as it is shown - and every template placed in it
 /// styled too.
 pub(super) fn styled(world: &World, root: Entity, kept: Option<Visibility>) -> bool {
     (kept.is_some() || world.get::<Visibility>(root) != Some(&Visibility::Hidden))
@@ -598,7 +598,7 @@ pub fn pick(world: &mut World, at: Vec2) -> Vec<Entity> {
     };
     let drawn: Vec<Entity> = canvas.drawn.clone();
     let at = at * canvas.picture;
-    // By where it is stacked, and where that is not worked out yet — a copy made this frame — by
+    // By where it is stacked, and where that is not worked out yet - a copy made this frame - by
     // the order Bevy draws its tree in: an element, then what is under it, then what comes after it
     // (bevy_ui 0.19.1, `src/stack.rs`).
     let mut hits: Vec<(u32, usize, Entity)> = Vec::new();

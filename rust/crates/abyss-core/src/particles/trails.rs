@@ -4,8 +4,8 @@
 //!
 //! With a Trails module ([`ParticleTrails`]) an emitter's particles are drawn with ribbons too:
 //!
-//! - **Particle**: each particle, as many as Ratio says, leaves a trail of where it has been — a
-//!   point every Minimum Vertex Distance it goes, each lasting Lifetime of its particle's life — that
+//! - **Particle**: each particle, as many as Ratio says, leaves a trail of where it has been - a
+//!   point every Minimum Vertex Distance it goes, each lasting Lifetime of its particle's life - that
 //!   goes with it as it dies, or, without Die with Particles, fades out as its points do.
 //! - **Ribbon**: one ribbon through the emitter's particles from the newest to the oldest, or as many
 //!   as Ribbon Count says, each particle on one of them in turn.
@@ -673,7 +673,7 @@ pub const LYING_RIBBON_DRAWING: f32 = 6.0;
 
 /// What a point of a rounded corner is in the drawing the particle shader reads, its ribbon facing
 /// the camera: its outer side turned, in the plane facing the camera, from across the way of the
-/// piece before it — the way it goes — toward across the way of the piece after, the drawing's other
+/// piece before it - the way it goes - toward across the way of the piece after, the drawing's other
 /// three numbers, as far round as its corner's y says; its inner side as [`inner_corner`] says, each
 /// way as long as its piece has to give. So the corner is round however it is looked at, which no
 /// way turned in 3D between the two makes it (seen edge on, such a turn is all in one step), and
@@ -836,8 +836,8 @@ struct Ribboning {
 }
 
 impl Ribboning {
-    /// A point of the mesh at `point`, said apart from it by `corner` — right of the way it goes, and
-    /// along it toward its head — for the shader to place in 3D as `drawing` says, or placed so flat;
+    /// A point of the mesh at `point`, said apart from it by `corner` - right of the way it goes, and
+    /// along it toward its head - for the shader to place in 3D as `drawing` says, or placed so flat;
     /// its index.
     fn vertex(
         &mut self,
@@ -956,8 +956,8 @@ impl Ribboning {
 /// it or in the plane it lies in; flat, laid in the XY plane across it.
 ///
 /// A corner rounded has more pairs where it is, their outer sides turning from across the piece
-/// before it to across the piece after, in the plane they turn in — facing the camera, the shader
-/// turns them — which fill the gap between the two pieces' outer sides; their inner sides, and the
+/// before it to across the piece after, in the plane they turn in - facing the camera, the shader
+/// turns them - which fill the gap between the two pieces' outer sides; their inner sides, and the
 /// pieces', all where the pieces' inner edges meet, so nothing of it is drawn twice, which a ribbon
 /// seen through would show. There both ways round, as which side is outer is the camera's to say. An
 /// end rounded is a half disc of points said apart along the way it goes too. A ribbon closed has its

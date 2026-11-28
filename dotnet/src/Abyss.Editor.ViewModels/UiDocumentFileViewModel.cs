@@ -6,10 +6,10 @@ namespace Abyss.Editor.ViewModels;
 
 /// <summary>
 /// A UI document picked in the Project panel, as the Inspector shows it: the class the build makes of
-/// it, what that class has — its elements by name and the handlers its game's half can implement —
+/// it, what that class has - its elements by name and the handlers its game's half can implement -
 /// and the script that half is written in, opened or made from here; the stylesheets it is styled
 /// by, and each element's classes, which those sheets select it by; and how focus moves between the
-/// elements that can have it — the one that has it first, and where a direction goes from each.
+/// elements that can have it - the one that has it first, and where a direction goes from each.
 /// </summary>
 /// <remarks>
 /// <para>

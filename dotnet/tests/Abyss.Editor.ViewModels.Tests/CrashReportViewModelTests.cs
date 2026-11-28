@@ -10,7 +10,7 @@ namespace Abyss.Editor.ViewModels.Tests;
 /// <summary>
 /// The report the editor offers after a session that never ended: its log read with the home folder written <c>~</c>,
 /// a long one shortened to its beginning and its end, what is sent shown as it is sent, and sent to the website as
-/// the account or as no one; and Help ▸ Report a Bug and Show Log Folder.
+/// the account or as no one; and Help > Report a Bug and Show Log Folder.
 /// </summary>
 public sealed class CrashReportViewModelTests : IDisposable
 {

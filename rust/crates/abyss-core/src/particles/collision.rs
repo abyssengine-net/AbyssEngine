@@ -11,8 +11,8 @@
 //!
 //! A [`ParticlePlane`] on an entity is a surface every emitter whose Collision module is in Planes
 //! mode meets: its
-//! entity's XZ plane, facing its +Y, as big as its size says along its X and Z — its entity's scale
-//! with it — or going on for ever. A particle meets one from either side. An emitter names none;
+//! entity's XZ plane, facing its +Y, as big as its size says along its X and Z - its entity's scale
+//! with it - or going on for ever. A particle meets one from either side. An emitter names none;
 //! each one in the world is met, as a light lights whatever it reaches, and an entity switched off
 //! is met by none. Turned on its edge in the XY plane, a plane is a line flat particles meet.
 //!

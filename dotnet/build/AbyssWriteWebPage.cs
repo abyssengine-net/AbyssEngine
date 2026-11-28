@@ -1,8 +1,8 @@
 #nullable enable
 
 // What Abyss.Web.targets runs once wasm-bindgen has written a game's modules and their scripts: the page
-// a browser plays it on — one of the engine's templates, dotnet/build/player-web/templates/<name>, or
-// the game's own web/index.html, its title, colors, icon and badge filled in — and abyss-web.js, from
+// a browser plays it on - one of the engine's templates, dotnet/build/player-web/templates/<name>, or
+// the game's own web/index.html, its title, colors, icon and badge filled in - and abyss-web.js, from
 // dotnet/build/player-web/page, which answers what a module asks of the page and plays the game, told
 // what the build knows of it; each script pointed at it for the calls of WASI its module makes; each
 // of the game's packages' web folders in packages/<id> beside the page, their scripts named for the
@@ -30,7 +30,7 @@ public sealed class AbyssWriteWebPage : Task
 
     /// <summary>
     /// A module's script with each interface it imports, of WASI's second version or the engine's
-    /// own — <c>import * as import5 from "wasi:http/types@0.2.0"</c>, as wasm-bindgen writes one —
+    /// own - <c>import * as import5 from "wasi:http/types@0.2.0"</c>, as wasm-bindgen writes one -
     /// taken from the object abyss-web.js answers it with, named for it: <c>wasiHttpTypes</c>, and
     /// <c>abyssWebWebSocket</c> for the engine's <c>abyss:web/web-socket</c>. Its calls are named as
     /// WASI names them, <c>[method]fields.entries</c>, which a script can name only as an object's keys.

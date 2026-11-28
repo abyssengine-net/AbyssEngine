@@ -15,8 +15,8 @@ public sealed partial class World
     /// project's folders; null for an address nothing has.
     /// </summary>
     /// <remarks>
-    /// An address is a file's while it is ticked Addressable in the editor — its path, unless it was
-    /// given another — and a built game's pack keeps it in its <see cref="AssetCatalog"/>. Where two
+    /// An address is a file's while it is ticked Addressable in the editor - its path, unless it was
+    /// given another - and a built game's pack keeps it in its <see cref="AssetCatalog"/>. Where two
     /// files have one address, the first by path.
     /// </remarks>
     /// <param name="address">The address, matched exactly.</param>
@@ -76,7 +76,7 @@ public sealed partial class World
 
     /// <summary>
     /// What a name a game loads by is the path of: the file at an address, with a piece of it after
-    /// <c>#</c> as a path has — <c>pyramid#Mesh0/Primitive0</c> — or the file an add-on not attached
+    /// <c>#</c> as a path has - <c>pyramid#Mesh0/Primitive0</c> - or the file an add-on not attached
     /// lists for it or for <paramref name="id"/>, which is said; or, where nothing has the address,
     /// the name as a path.
     /// </summary>
@@ -96,7 +96,7 @@ public sealed partial class World
 
     /// <summary>
     /// What a key loads the path of: the file of its identity, wherever it is now, with the piece
-    /// after <c>#</c> its address names — <c>models/fox.glb#Walk</c> — or, where no file has its
+    /// after <c>#</c> its address names - <c>models/fox.glb#Walk</c> - or, where no file has its
     /// identity, what its address is the path of, as <see cref="PathByAddress"/> says.
     /// </summary>
     internal string PathOf(AssetKey key)

@@ -233,7 +233,7 @@ public sealed class SortingLayers
         return added;
     }
 
-    /// <summary>Takes a layer away — never Default; a sprite on it is drawn on Default.</summary>
+    /// <summary>Takes a layer away - never Default; a sprite on it is drawn on Default.</summary>
     /// <returns>Whether there was such a layer to take away.</returns>
     public bool Remove(uint id)
     {

@@ -46,8 +46,8 @@ public enum JointMotor3D
 }
 
 /// <summary>
-/// Two bodies held together as they were as it was made, as if welded: the body this is on — the
-/// nearest Rigidbody 3D at or above its entity — and <see cref="ConnectedBody"/>, or the world where
+/// Two bodies held together as they were as it was made, as if welded: the body this is on - the
+/// nearest Rigidbody 3D at or above its entity - and <see cref="ConnectedBody"/>, or the world where
 /// that is none.
 /// </summary>
 /// <remarks>
@@ -58,7 +58,7 @@ public enum JointMotor3D
 /// where the anchor is, and says where that was.
 /// </para>
 /// <para>
-/// It breaks — taken off its entity, and said in <see cref="Physics3D.JointsBroken"/> — when it holds
+/// It breaks - taken off its entity, and said in <see cref="Physics3D.JointsBroken"/> - when it holds
 /// harder than <see cref="BreakForce"/> or <see cref="BreakTorque"/>.
 /// </para>
 /// </remarks>

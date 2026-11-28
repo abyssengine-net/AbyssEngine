@@ -1,13 +1,13 @@
-//! A player's own data: what a game keeps for whoever plays it — their settings, the keys they
-//! rebound, later their saves — in a folder of theirs, and the one place in the engine that knows
+//! A player's own data: what a game keeps for whoever plays it - their settings, the keys they
+//! rebound, later their saves - in a folder of theirs, and the one place in the engine that knows
 //! where that folder is and how a file is put there.
 //!
 //! # One place, for every platform
 //!
-//! A game asks for a file by its name — `input.json`, `graphics.json`, `replays/level1.bin` — and
+//! A game asks for a file by its name - `input.json`, `graphics.json`, `replays/level1.bin` - and
 //! [`PlayerFolder`] says where that is: on Windows `%LOCALAPPDATA%\Company\Product`, on macOS
 //! `~/Library/Application Support/Company/Product`, elsewhere `$XDG_DATA_HOME/Company/Product`
-//! (`~/.local/share` where that says nothing) — see [`folder_for`]. A platform that keeps a
+//! (`~/.local/share` where that says nothing) - see [`folder_for`]. A platform that keeps a
 //! player's data some other way, a browser's storage or a console's, is one more way of being this,
 //! and nothing that keeps a file changes.
 //!
@@ -177,8 +177,8 @@ fn checked(name: &str) -> AbyssResult<PathBuf> {
     Ok(path)
 }
 
-/// Where a game called `product`, made by `company`, keeps its players' data on this platform —
-/// the company's folder left out where it says none — or `None` where the platform says nowhere.
+/// Where a game called `product`, made by `company`, keeps its players' data on this platform -
+/// the company's folder left out where it says none - or `None` where the platform says nowhere.
 /// A character a folder's name cannot have is written `_`.
 pub fn folder_for(company: &str, product: &str) -> Option<PathBuf> {
     let base = base_folder()?;

@@ -2,7 +2,7 @@
 
 Class in `Abyss.Core`, from `Abyss.Core`.
 
-Random numbers for a game: a stream of them from a seed, the same stream for the same seed on every system — `new GameRandom(seed).Range(0, 6)` — and, without one, [`GameRandom.Shared`](abyss.core.gamerandom.md#shared). And numbers that are not a stream at all but a function of where: [`GameRandom.Hash`](abyss.core.gamerandom.md#hash-2) gives the same number for the same seed and place every time it is asked, which is what lets a world made from a seed be made again, a piece at a time, in any order.
+Random numbers for a game: a stream of them from a seed, the same stream for the same seed on every system - `new GameRandom(seed).Range(0, 6)` - and, without one, [`GameRandom.Shared`](abyss.core.gamerandom.md#shared). And numbers that are not a stream at all but a function of where: [`GameRandom.Hash`](abyss.core.gamerandom.md#hash-2) gives the same number for the same seed and place every time it is asked, which is what lets a world made from a seed be made again, a piece at a time, in any order.
 
 ```csharp
 public sealed class GameRandom
@@ -10,7 +10,7 @@ public sealed class GameRandom
 
 ## Remarks
 
-A stream is PCG32 (Melissa O'Neill, pcg-random.org): small, fast, and good enough for anything but cryptography — `System.Security.Cryptography.RandomNumberGenerator` is for that. One instance is for one thread; [`GameRandom.Shared`](abyss.core.gamerandom.md#shared) is one per thread. The numbers a seed gives, and every hash, are kept the same from one engine version to the next, since a saved world depends on them.
+A stream is PCG32 (Melissa O'Neill, pcg-random.org): small, fast, and good enough for anything but cryptography - `System.Security.Cryptography.RandomNumberGenerator` is for that. One instance is for one thread; [`GameRandom.Shared`](abyss.core.gamerandom.md#shared) is one per thread. The numbers a seed gives, and every hash, are kept the same from one engine version to the next, since a saved world depends on them.
 
 ## Constructors
 
@@ -54,7 +54,7 @@ A stream for this thread, seeded by nobody: for numbers that need not come again
 public uint NextUInt()
 ```
 
-The next number, any of the 2³² there are.
+The next number, any of the 2^32 there are.
 
 ### NextFloat
 
@@ -70,7 +70,7 @@ The next number from 0 up to but not 1.
 public int Range(int min, int maxExclusive)
 ```
 
-A whole number from `min` up to but not `maxExclusive`, each as likely as the next — `Range(1, 7)` is a die.
+A whole number from `min` up to but not `maxExclusive`, each as likely as the next - `Range(1, 7)` is a die.
 
 **Parameters**
 
@@ -235,7 +235,7 @@ A number made of `seed` and a place on a grid, the same every time.
 public static uint Hash(int seed, int x, int y, int z)
 ```
 
-A number made of `seed` and a place in a grid, the same every time — whether a tree stands at a column, which ore a block is — so a world made from a seed comes out the same whichever part of it is made first.
+A number made of `seed` and a place in a grid, the same every time - whether a tree stands at a column, which ore a block is - so a world made from a seed comes out the same whichever part of it is made first.
 
 **Parameters**
 

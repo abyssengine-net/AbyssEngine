@@ -93,7 +93,7 @@ Starts loading a scene, and says which it is: at once, before any of it is read.
 public SceneId Load(SceneAddress scene, SceneMode mode = Single, bool hold = false, ScenePace pace = AtOnce)
 ```
 
-Starts loading a scene by its key — `Addresses.Scenes.Level` — found by its identity wherever it is, then by its address; see [`SceneLoader.Load`](abyss.core.scenes.sceneloader.md#load).
+Starts loading a scene by its key - `Addresses.Scenes.Level` - found by its identity wherever it is, then by its address; see [`SceneLoader.Load`](abyss.core.scenes.sceneloader.md#load).
 
 **Parameters**
 
@@ -152,13 +152,13 @@ Starts unloading a scene: at the next step everything in it is hidden at once, a
 public SceneState StateOf(SceneId scene)
 ```
 
-Where a scene is: loading, held ready, shown, unloading — or none, for one gone or never there.
+Where a scene is: loading, held ready, shown, unloading - or none, for one gone or never there.
 
 **Parameters**
 
 - `scene`
 
-A scene made some other way — opened in the editor, applied with [`SceneFile`](abyss.core.scenes.scenefile.md) — is [`SceneState.Active`](abyss.core.scenestate.md) from the first step after it is made.
+A scene made some other way - opened in the editor, applied with [`SceneFile`](abyss.core.scenes.scenefile.md) - is [`SceneState.Active`](abyss.core.scenestate.md) from the first step after it is made.
 
 ### ProgressOf
 
@@ -188,7 +188,7 @@ Does this frame's loading and unloading, within [`SceneLoader.Budget`](abyss.cor
 public void Forget()
 ```
 
-Drops every load and unload, as they are: what Stop does, before it puts the world back as it was when Play was pressed — which takes away whatever they had made.
+Drops every load and unload, as they are: what Stop does, before it puts the world back as it was when Play was pressed - which takes away whatever they had made.
 
 ## Constants
 

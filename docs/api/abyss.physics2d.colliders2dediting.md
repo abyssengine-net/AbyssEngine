@@ -2,7 +2,7 @@
 
 Class in `Abyss.Physics2D`, from `Abyss.Physics2D`.
 
-Every 2D collider edited in the Scene view with Edit Collider: a box's and a capsule's dot in the middle of each side, which moves that side, the far one staying, a circle's four on its edge, which set its radius, and a polygon's and an edge's at each point, dragged, added on a line between two and deleted with Ctrl — a polygon three to 64, an edge two to 32.
+Every 2D collider edited in the Scene view with Edit Collider: a box's and a capsule's dot in the middle of each side, which moves that side, the far one staying, a circle's four on its edge, which set its radius, and a polygon's and an edge's at each point, dragged, added on a line between two and deleted with Ctrl - a polygon three to 64, an edge two to 32.
 
 ```csharp
 public sealed class Colliders2DEditing : IPlugin

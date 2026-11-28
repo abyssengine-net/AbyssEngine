@@ -36,8 +36,8 @@ public sealed partial class Schedule
 
     /// <summary>
     /// Has the editor change a <typeparamref name="T"/> on an entity as it resizes the entity's
-    /// sprite — its Size changed by the Rect tool, typed in the Inspector, given back to the image's,
-    /// or any of those undone — inside the same step of the undo: how a collider stays fitted to its
+    /// sprite - its Size changed by the Rect tool, typed in the Inspector, given back to the image's,
+    /// or any of those undone - inside the same step of the undo: how a collider stays fitted to its
     /// sprite as the sprite is stretched. For an <see cref="EditorOnlyAttribute"/> plugin's
     /// <see cref="IPlugin.Build"/>; let go of with this schedule.
     /// </summary>

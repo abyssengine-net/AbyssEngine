@@ -1,7 +1,7 @@
 namespace Abyss.Core;
 
 /// <summary>
-/// An addressable asset as the build names it in a game's code — <c>Addresses.Scenes.Moons</c> —
+/// An addressable asset as the build names it in a game's code - <c>Addresses.Scenes.Moons</c> -
 /// its address and its identity: of one kind of asset each, so a clip given where a prefab goes is a
 /// build error, and a key whose asset went is one where it is used.
 /// </summary>
@@ -20,7 +20,7 @@ namespace Abyss.Core;
 /// by keys alone: a string load is a build error (ABYSS026).
 /// </para>
 /// <para>
-/// <b>Kept as its identity.</b> What a game saves of an asset — the hat a player bought — is its key's
+/// <b>Kept as its identity.</b> What a game saves of an asset - the hat a player bought - is its key's
 /// <see cref="Id"/>, which a key of its kind is made from again: <c>PrefabAddress.FromId(id)</c>. It is
 /// the file's for good, wherever the file moves and whatever it is renamed.
 /// </para>
@@ -92,7 +92,7 @@ public sealed class ClipAddress : AssetKey
 }
 
 /// <summary>
-/// The key of a part of a model's mesh — what is drawn with one of its materials — on the model's
+/// The key of a part of a model's mesh - what is drawn with one of its materials - on the model's
 /// key, <c>Addresses.Models.Door.Meshes.Frame</c>, which <see cref="AssetAccess.LoadMesh(MeshAddress)"/> takes.
 /// </summary>
 public sealed class MeshAddress : AssetKey
@@ -169,7 +169,7 @@ public sealed class SceneAddress : AssetKey
 }
 
 /// <summary>
-/// A shader's key — every one of a game's shaders, and of its packages', has one, as each is packed —
+/// A shader's key - every one of a game's shaders, and of its packages', has one, as each is packed -
 /// which <see cref="AssetAccess.LoadShader(ShaderAddress)"/> takes: <c>Shaders.Glow</c>, by its path
 /// in the shaders folder, a package's after its id.
 /// </summary>
@@ -187,7 +187,7 @@ public sealed class ShaderAddress : AssetKey
 }
 
 /// <summary>
-/// A label addressable assets carry, as the build names it in a game's code — <c>Labels.Animals</c> —
+/// A label addressable assets carry, as the build names it in a game's code - <c>Labels.Animals</c> -
 /// which <see cref="AssetAccess.LoadPrefabs(LabelName)"/> takes: a label no asset carries any more is a
 /// build error where it is used.
 /// </summary>

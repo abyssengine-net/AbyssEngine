@@ -11,8 +11,8 @@ use super::*;
 ///
 /// Position and size are the desktop's physical pixels; `flags` are
 /// `abyss_core::window::window_flags`; `background` is what the window is cleared to, packed as a
-/// painted vertex's color is. **The platform's window appears a frame later** — `bevy_winit`
-/// creates it when it next runs — and until then `abyss_window_state` reports what was asked for.
+/// painted vertex's color is. **The platform's window appears a frame later** - `bevy_winit`
+/// creates it when it next runs - and until then `abyss_window_state` reports what was asked for.
 ///
 /// # Safety
 ///
@@ -359,7 +359,7 @@ pub unsafe extern "C" fn abyss_monitors(
 /// Draws one frame of triangles into a secondary window, laid out across `width` by `height`.
 ///
 /// The same frame [`abyss_paint_submit`] takes, plus the window and the size its positions are
-/// measured against — the caller's, not the window's; see `abyss_core::paint::submit_to`.
+/// measured against - the caller's, not the window's; see `abyss_core::paint::submit_to`.
 ///
 /// # Safety
 ///

@@ -39,7 +39,7 @@ public sealed partial class GuiIconTests
     }
 
     /// <summary>
-    /// A row down a pane with no padding — Project Settings' pages, Build Settings' platforms — is highlighted
+    /// A row down a pane with no padding - Project Settings' pages, Build Settings' platforms - is highlighted
     /// within the pane, its corner rounded where the library's widening would put it past the pane's edge and
     /// cut it off square; and a row a frame tall has its words in its middle, as far below where a line-tall
     /// row has them as half what it is taller.
@@ -197,7 +197,7 @@ public sealed partial class GuiIconTests
     }
 
     /// <summary>
-    /// A tree's row — the hierarchy's, the Project panel's folders — is highlighted square, picked and
+    /// A tree's row - the hierarchy's, the Project panel's folders - is highlighted square, picked and
     /// under the pointer, where every other row has a frame's corners.
     /// </summary>
     [Fact]
@@ -217,7 +217,7 @@ public sealed partial class GuiIconTests
 
     /// <summary>
     /// A row across a table's columns, picked, is highlighted rounded across the whole row, under every
-    /// column: drawn before the second column's text, and clipped to no less than reaches it — though the
+    /// column: drawn before the second column's text, and clipped to no less than reaches it - though the
     /// first column draws something clipped of its own, which keeps the table from merging its draw
     /// calls with the others' and puts them after the others' (<c>imgui_tables.cpp:2558-2563</c>).
     /// </summary>

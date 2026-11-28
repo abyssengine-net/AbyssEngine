@@ -3,7 +3,7 @@ using Abyss.Core;
 namespace Abyss.Editor.ViewModels;
 
 /// <summary>
-/// Watches the project's top-level folders — the assets, and a game's scripts — for files and
+/// Watches the project's top-level folders - the assets, and a game's scripts - for files and
 /// folders coming, going and being renamed, so the project browser is read again when something
 /// else changes it.
 /// </summary>
@@ -51,7 +51,7 @@ public sealed class ProjectWatcher : IDisposable
     private int _changes;
 
     /// <summary>Starts watching a folder and everything in it.</summary>
-    /// <param name="root">The asset root. One that cannot be watched — missing, say — is watched by nothing.</param>
+    /// <param name="root">The asset root. One that cannot be watched - missing, say - is watched by nothing.</param>
     /// <param name="clock">The clock <see cref="Quiet"/> is measured by; the system's for none.</param>
     public ProjectWatcher(string root, TimeProvider? clock = null)
         : this([root], clock)
@@ -59,7 +59,7 @@ public sealed class ProjectWatcher : IDisposable
     }
 
     /// <summary>Starts watching folders and everything in them: the project's top-level folders.</summary>
-    /// <param name="folders">Whole paths. One that cannot be watched — missing, say — is watched by nothing, and waited for; see <see cref="Follow"/>.</param>
+    /// <param name="folders">Whole paths. One that cannot be watched - missing, say - is watched by nothing, and waited for; see <see cref="Follow"/>.</param>
     /// <param name="clock">The clock <see cref="Quiet"/> is measured by; the system's for none.</param>
     public ProjectWatcher(IEnumerable<string> folders, TimeProvider? clock = null)
     {

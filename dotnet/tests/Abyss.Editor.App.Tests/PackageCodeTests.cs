@@ -147,7 +147,7 @@ public sealed class PackageCodeTests : IDisposable
 
     /// <summary>
     /// Each package's C# is built by a project the engine writes into the game's obj from its
-    /// manifest — its namespace, its own or its id's, and the packages it needs — into an assembly
+    /// manifest - its namespace, its own or its id's, and the packages it needs - into an assembly
     /// of its own beside the game's, and the game's .slnx lists every project. Loaded as the editor
     /// loads a game, the packages come as the game names them, each after the packages it needs,
     /// their components registered in full before the game's and their plugins found; and nothing

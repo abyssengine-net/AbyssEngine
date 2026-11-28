@@ -4,8 +4,8 @@
 //! desktop prints on standard error, goes to Android's log instead ([`Logcat`]): each line at the
 //! priority of its level, so `adb logcat` and Android Studio show an error as one, without the
 //! time, which the log keeps itself. And the standard streams themselves are taken there
-//! ([`take_standard_streams`]) — what a game's C# writes to its console, what .NET says of an
-//! exception nothing caught, a panic's message — standard output as information and standard error
+//! ([`take_standard_streams`]) - what a game's C# writes to its console, what .NET says of an
+//! exception nothing caught, a panic's message - standard output as information and standard error
 //! as errors.
 //!
 //! Everything is tagged [`TAG`], which is what Build And Run reads back.

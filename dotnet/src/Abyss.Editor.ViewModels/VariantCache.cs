@@ -31,13 +31,13 @@ public sealed record CachedVariant(string Switches, string Stamp, CompiledShader
 /// </para>
 /// <para>
 /// <b>What was compiled is the cache's</b> (<see cref="TextureCache"/>), and as disposable: delete it
-/// and the variants are compiled again. One file a variant, <c>shaders/9c/9c41….spv</c>, named by a
+/// and the variants are compiled again. One file a variant, <c>shaders/9c/9c41....spv</c>, named by a
 /// hash of the shader's path and its switches; and <c>shaders.json</c> beside the textures' record,
 /// saying what each was compiled from.
 /// </para>
 /// <para>
-/// <b>A file that cannot be read is left as it is</b> — a merge that left it half one side's and
-/// half the other's, say — and said; the variants drawn meanwhile are kept until the editor closes,
+/// <b>A file that cannot be read is left as it is</b> - a merge that left it half one side's and
+/// half the other's, say - and said; the variants drawn meanwhile are kept until the editor closes,
 /// and not written over it.
 /// </para>
 /// <para>Interface thread.</para>

@@ -5,7 +5,7 @@ namespace Abyss.Core;
 
 /// <summary>
 /// 2D lights, as a game asks them: how lit a point is by its Global Light 2Ds and the Point Light
-/// 2Ds that reach it, through the shadows they are drawn with — what hides a character in darkness
+/// 2Ds that reach it, through the shadows they are drawn with - what hides a character in darkness
 /// and shows it in light.
 /// </summary>
 /// <remarks>

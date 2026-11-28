@@ -22,8 +22,8 @@ internal sealed record PlayedPlugin(string Name, Func<IPlugin> Create, bool Alwa
 /// <remarks>
 /// <para>
 /// <b>In the editor's world rather than a process of its own.</b> Played here, a game starts with
-/// nothing to build or launch, and everything the editor shows — the hierarchy, the inspector, the
-/// Logs panel — shows the game as it runs, and can change it. A game as it ships is still one built
+/// nothing to build or launch, and everything the editor shows - the hierarchy, the inspector, the
+/// Logs panel - shows the game as it runs, and can change it. A game as it ships is still one built
 /// and run on its own, which is where it is tried for real.
 /// </para>
 /// <para>
@@ -34,8 +34,8 @@ internal sealed record PlayedPlugin(string Name, Func<IPlugin> Create, bool Alwa
 /// <b>Step</b> lets them have one frame.
 /// </para>
 /// <para>
-/// <b>What always runs</b> — the plugins marked <see cref="ExecuteAlwaysAttribute"/>, and the Rust ones
-/// named <c>#[execute_always]</c> — is built once, here, and runs on every frame the game is not
+/// <b>What always runs</b> - the plugins marked <see cref="ExecuteAlwaysAttribute"/>, and the Rust ones
+/// named <c>#[execute_always]</c> - is built once, here, and runs on every frame the game is not
 /// paused, before the rest of the game's. <b>The editor's own</b>, the plugins marked
 /// <see cref="EditorOnlyAttribute"/>, are built once too, and run on every frame, paused or not,
 /// after the rest. Each is a schedule of its own, registered before anything Play registers, so Stop
@@ -159,8 +159,8 @@ internal sealed class PlayMode : IDisposable
 
         _world.GameMode = GameMode.Editing;
 
-        // The game's own stop first — its plugins' Stopping, its async code ended, nothing of it to
-        // come back — and then what it added beside the world taken away, as the world is put back.
+        // The game's own stop first - its plugins' Stopping, its async code ended, nothing of it to
+        // come back - and then what it added beside the world taken away, as the world is put back.
         _schedule?.Stop();
         _starting.RemoveAll(start => start.Schedule == _schedule);
         _schedule?.Dispose();
@@ -196,7 +196,7 @@ internal sealed class PlayMode : IDisposable
     }
 
     /// <summary>
-    /// Lets the game have one frame and holds it again — playing it first, held, if it was not.
+    /// Lets the game have one frame and holds it again - playing it first, held, if it was not.
     /// </summary>
     /// <remarks>
     /// The frame is the next whole one, which the engine starts before Bevy moves the game's clock
@@ -235,7 +235,7 @@ internal sealed class PlayMode : IDisposable
     {
         GameMode mode = _world.GameMode;
 
-        // The game's own time — held while paused, scaled, no more than the largest step — where the
+        // The game's own time - held while paused, scaled, no more than the largest step - where the
         // engine runs the world's frames and so keeps its clock; the editor's own runs on the real.
         float played = _world.Time.HasClock ? _world.Time.DeltaTime : delta;
 
@@ -296,8 +296,8 @@ internal sealed class PlayMode : IDisposable
     /// runs and the editor's own again from them.
     /// </summary>
     /// <remarks>
-    /// Every system the world has is let go of first — the editor runs none of its own, and the
-    /// ones there are the old build's — so nothing is left holding the assembly the old plugins came
+    /// Every system the world has is let go of first - the editor runs none of its own, and the
+    /// ones there are the old build's - so nothing is left holding the assembly the old plugins came
     /// from. Only while the game is edited: a rebuilt game is loaded when it is not playing.
     /// </remarks>
     /// <param name="plugins">What playing builds from now on.</param>
@@ -343,7 +343,7 @@ internal sealed class PlayMode : IDisposable
         return (always, editor);
     }
 
-    /// <summary>Starts a schedule's plugins — each one's BeforeFirstScene — to be Started once they are over; in the editor, the scene open is what plays.</summary>
+    /// <summary>Starts a schedule's plugins - each one's BeforeFirstScene - to be Started once they are over; in the editor, the scene open is what plays.</summary>
     private void Begin(Schedule schedule) => _starting.Add((schedule, schedule.Begin(null, inEditor: true, out _)));
 
     /// <summary>Each schedule whose plugins' starts are over: Started, and its flows with it.</summary>

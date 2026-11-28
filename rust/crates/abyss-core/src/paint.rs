@@ -19,7 +19,7 @@
 //! A scissor rectangle per batch would mean a custom render node inside `bevy_render`, owned
 //! against every Bevy release. Clipping the geometry is exact for axis-aligned rectangles, costs a
 //! few microseconds a frame, and needs no render-graph code. So [`plan`] clips each triangle against
-//! its batch's rectangle with Sutherland–Hodgman, interpolating texture coordinates and color, and
+//! its batch's rectangle with Sutherland-Hodgman, interpolating texture coordinates and color, and
 //! a render node could replace it later without changing what crosses.
 //!
 //! # Order is submission order
@@ -66,7 +66,7 @@ const NOMINAL_SURFACE: (f32, f32) = (1280.0, 720.0);
 /// The texture id that always exists: a single white pixel.
 ///
 /// Created by [`enable`] so that a caller drawing untextured triangles has something to name.
-/// Every batch names a texture — an unknown id is refused rather than guessed at — and this is
+/// Every batch names a texture - an unknown id is refused rather than guessed at - and this is
 /// what makes that rule cost nothing.
 pub const WHITE_TEXTURE: u32 = 0;
 
@@ -107,7 +107,7 @@ pub struct PaintVertex {
     pub y: f32,
     /// Horizontal texture coordinate, zero at the left of the texture.
     pub u: f32,
-    /// Vertical texture coordinate, zero at the top of the texture — which is the way round Bevy
+    /// Vertical texture coordinate, zero at the top of the texture - which is the way round Bevy
     /// reads a UV map as well, so nothing needs flipping.
     pub v: f32,
     /// Red, green, blue and alpha, one byte each, least significant byte first.
@@ -222,7 +222,7 @@ impl Corner {
 
 /// Clips `input` to one half-plane, writing the result into `output`.
 ///
-/// Sutherland–Hodgman: walk the edges, keep the corners that are inside, and add a corner wherever
+/// Sutherland-Hodgman: walk the edges, keep the corners that are inside, and add a corner wherever
 /// an edge crosses the boundary. A convex polygon stays convex and stays a single polygon, which
 /// is why four passes of this clip a triangle to a rectangle exactly.
 fn clip_half_plane(
@@ -252,7 +252,7 @@ fn clip_half_plane(
             let span = coordinate(current) - from;
 
             // A zero span means both ends sit exactly on the boundary, and then they cannot be on
-            // opposite sides of it — but floating point is floating point, and dividing by it here
+            // opposite sides of it - but floating point is floating point, and dividing by it here
             // would put a NaN in a vertex buffer.
             let fraction = if span == 0.0 { 0.0 } else { (limit - from) / span };
             output.push(previous.towards(current, fraction));
@@ -267,7 +267,7 @@ fn clip_half_plane(
 /// Turns a frame of drawing into the runs of geometry that will be handed to meshes.
 ///
 /// Pure: no world, no device, no window. Everything interesting about this module is in here, and
-/// that is deliberate — see the module docs.
+/// that is deliberate - see the module docs.
 ///
 /// # Errors
 ///
@@ -295,7 +295,7 @@ pub fn plan(
         check(batch, position, vertices.len(), indices)?;
 
         // An empty or inverted rectangle means "nothing of this is visible", which is a thing an
-        // interface says all the time — a collapsed panel, a row scrolled out of its list. It is
+        // interface says all the time - a collapsed panel, a row scrolled out of its list. It is
         // not a malformed frame.
         if batch.clip_max_x <= batch.clip_min_x || batch.clip_max_y <= batch.clip_min_y {
             continue;
@@ -399,8 +399,8 @@ fn check(batch: &PaintBatch, position: usize, vertices: usize, indices: &[u32]) 
 /// The first render layer a window besides the primary gets for its interface.
 ///
 /// Each window's interface has to be on a layer no other window's camera looks at, or every window
-/// would draw every other window's panels. Sixteen leaves the three the engine already uses — the
-/// scene's default, the in-game interface's and the primary's painted one — and room for a game to
+/// would draw every other window's panels. Sixteen leaves the three the engine already uses - the
+/// scene's default, the in-game interface's and the primary's painted one - and room for a game to
 /// claim a few of its own below it.
 pub const FIRST_WINDOW_LAYER: usize = 16;
 
@@ -413,7 +413,7 @@ pub const FIRST_WINDOW_LAYER: usize = 16;
 /// # One surface per window, and one set of textures for all of them
 ///
 /// A frame is drawn into a window by that window's camera from that window's pool of meshes, on a
-/// render layer only that camera looks at — see [`attach`]. Textures and materials are shared: an
+/// render layer only that camera looks at - see [`attach`]. Textures and materials are shared: an
 /// interface uses one font atlas whichever window a panel has been dragged into, and uploading it
 /// once per window would be a copy of the same megabyte for every window somebody opens.
 #[derive(Default)]
@@ -492,7 +492,7 @@ impl PaintRuntime {
         !self.scene_hidden
     }
 
-    /// Whether the game is drawn into a window — `None` for the primary — so that its interface
+    /// Whether the game is drawn into a window - `None` for the primary - so that its interface
     /// must not clear it.
     fn hosts(&self, window: Option<Entity>) -> bool {
         !self.scene_hidden && self.scene == window
@@ -576,8 +576,8 @@ fn spawn_camera(
 /// into it with [`submit_to`].
 ///
 /// `background` is what the window is cleared to, packed the way a [`PaintVertex`] color is. An
-/// interface covers its whole window as a rule, but not always — a rounded corner, a panel still
-/// being laid out — and what shows through should be the interface's own background rather than
+/// interface covers its whole window as a rule, but not always - a rounded corner, a panel still
+/// being laid out - and what shows through should be the interface's own background rather than
 /// whatever the swap chain held last.
 ///
 /// Safe to call twice for the same window.
@@ -649,15 +649,15 @@ pub fn detach(world: &mut World, runtime: &mut PaintRuntime, window: Entity) {
 /// # The rule, and why it is one rule
 ///
 /// **A window's interface camera clears the window, unless the game is drawn in it.** In a window
-/// the game is drawn in, the engine's camera renders first and the interface composites over it —
+/// the game is drawn in, the engine's camera renders first and the interface composites over it -
 /// clearing there would erase the scene. Everywhere else nothing renders before the interface, so
 /// it has to clear, or what is under a panel's rounded corner is the previous frame.
 ///
 /// That includes the primary window, which never needed to clear while it always held the game. A
 /// Scene panel dragged into a window of its own takes the engine's camera with it and leaves the
-/// primary with nothing that clears it, so its interface camera takes over — to the world's own
+/// primary with nothing that clears it, so its interface camera takes over - to the world's own
 /// color, since it is the world's window. And it includes a game that is not drawn anywhere,
-/// because its camera has been switched off: then every window's interface clears — see
+/// because its camera has been switched off: then every window's interface clears - see
 /// [`show_scene`].
 pub fn host_scene(world: &mut World, runtime: &mut PaintRuntime, window: Option<Entity>) {
     runtime.scene = window;
@@ -666,8 +666,8 @@ pub fn host_scene(world: &mut World, runtime: &mut PaintRuntime, window: Option<
 
 /// Says whether the engine's camera is drawing at all.
 ///
-/// A game that is not drawn — an editor whose Scene panel is closed, or hidden behind another tab
-/// — leaves every window with nothing underneath its interface, the one it was drawing into
+/// A game that is not drawn - an editor whose Scene panel is closed, or hidden behind another tab -
+/// leaves every window with nothing underneath its interface, the one it was drawing into
 /// included, so every interface camera clears; see [`host_scene`] for the rule. Where the camera
 /// is pointed is kept, so switching it back on puts it back where it was.
 pub fn show_scene(world: &mut World, runtime: &mut PaintRuntime, shown: bool) {
@@ -704,7 +704,7 @@ fn apply_clears(world: &mut World, runtime: &PaintRuntime) {
 /// Puts an RGBA image where batches naming `id` will find it.
 ///
 /// Replacing an id that already exists keeps the handle, so the material and every mesh already
-/// drawn with it stay valid — which is what lets a font atlas be rebuilt at a different size
+/// drawn with it stay valid - which is what lets a font atlas be rebuilt at a different size
 /// without anything else noticing.
 ///
 /// # Errors
@@ -722,7 +722,7 @@ pub fn set_texture(
     set_texture_sampled(world, runtime, id, width, height, pixels, false)
 }
 
-/// [`set_texture`], its pixels sampled as they are — each a square however large it is drawn — where
+/// [`set_texture`], its pixels sampled as they are - each a square however large it is drawn - where
 /// `nearest` says so, rather than smoothed: an image whose Filter Mode is Point, drawn larger in the
 /// Sprite Editor.
 ///
@@ -763,7 +763,7 @@ pub fn set_texture_sampled(
         TextureDimension::D2,
         pixels.to_vec(),
         // sRGB, because a font atlas and an icon are authored in the colors they should appear
-        // in — the same argument the vertex colors make, and the reason the two agree on screen.
+        // in - the same argument the vertex colors make, and the reason the two agree on screen.
         TextureFormat::Rgba8UnormSrgb,
         RenderAssetUsages::default(),
     );
@@ -843,9 +843,9 @@ fn alpha_of(image: &Image) -> AlphaMode {
 /// [`alpha_of`].
 ///
 /// Asking again at the same size changes nothing, so a caller that says its size at every frame
-/// costs nothing until the size changes. A new size is the same image resized — Bevy makes the GPU
+/// costs nothing until the size changes. A new size is the same image resized - Bevy makes the GPU
 /// texture again, and every camera drawing into it works out its size again, from the change
-/// (bevy_render 0.19.1, `src/camera.rs:373-390`) — and the material painting it is touched, so it
+/// (bevy_render 0.19.1, `src/camera.rs:373-390`) - and the material painting it is touched, so it
 /// samples the new texture rather than the one that was let go.
 ///
 /// Nothing is uploaded: a camera writes every pixel before the texture is sampled, so the image
@@ -1064,7 +1064,7 @@ fn draw(
 /// Takes down every pooled entity from `first` onwards.
 ///
 /// Hidden rather than despawned, because an interface's draw-call count moves by one or two
-/// between frames and respawning an entity is a structural change — which would invalidate every
+/// between frames and respawning an entity is a structural change - which would invalidate every
 /// chunk pointer a system is holding, every frame, for nothing.
 fn hide_layers_from(world: &mut World, surface: &mut Surface, first: usize) {
     for layer in surface.layers.iter_mut().skip(first) {
@@ -1092,7 +1092,7 @@ fn spawn_layer(world: &mut World, render_layer: usize) -> AbyssResult<PaintLayer
             Visibility::Hidden,
             RenderLayers::layer(render_layer),
             // The mesh is rebuilt every frame and its bounding box is computed once, so frustum
-            // culling would be deciding with last frame's answer — and an interface that vanishes
+            // culling would be deciding with last frame's answer - and an interface that vanishes
             // when a panel grows is a memorable bug to chase.
             NoFrustumCulling,
             PaintSurface,

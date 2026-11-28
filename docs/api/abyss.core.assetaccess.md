@@ -22,7 +22,7 @@ Giving an asset to an entity changes the entity, so it is a command: [`CommandBu
 public ImageId LoadImage(ImageAddress image)
 ```
 
-Starts loading an image by its key — `Addresses.Icons.Coin` — found by its identity wherever it is, then by its address.
+Starts loading an image by its key - `Addresses.Icons.Coin` - found by its identity wherever it is, then by its address.
 
 **Parameters**
 
@@ -34,7 +34,7 @@ Starts loading an image by its key — `Addresses.Icons.Coin` — found by its i
 public ImageId LoadCubemap(ImageAddress image)
 ```
 
-Starts loading the cubemap an image is imported as, by its key — `Addresses.Skies.Day` — and returns the id it will be known by, for a camera's [`CameraSkybox`](abyss.core.cameraskybox.md): its own, apart from the flat image the same file is, which a material draws.
+Starts loading the cubemap an image is imported as, by its key - `Addresses.Skies.Day` - and returns the id it will be known by, for a camera's [`CameraSkybox`](abyss.core.cameraskybox.md): its own, apart from the flat image the same file is, which a material draws.
 
 **Parameters**
 
@@ -46,7 +46,7 @@ Starts loading the cubemap an image is imported as, by its key — `Addresses.Sk
 public ImageId LoadVolume(ImageAddress image)
 ```
 
-Starts loading the 3D texture an image is imported as, by its key — `Addresses.Volumes.Smoke` — and returns the id it will be known by, for a [`FogVolume`](abyss.core.fogvolume.md)'s density: its own, apart from the flat image the same file is.
+Starts loading the 3D texture an image is imported as, by its key - `Addresses.Volumes.Smoke` - and returns the id it will be known by, for a [`FogVolume`](abyss.core.fogvolume.md)'s density: its own, apart from the flat image the same file is.
 
 **Parameters**
 
@@ -58,7 +58,7 @@ Starts loading the 3D texture an image is imported as, by its key — `Addresses
 public MeshId LoadMesh(MeshAddress mesh)
 ```
 
-Starts loading a part of a model's mesh by its key — `Addresses.Models.Door.Meshes.Frame` — its model found by its identity wherever it is, then by its address.
+Starts loading a part of a model's mesh by its key - `Addresses.Models.Door.Meshes.Frame` - its model found by its identity wherever it is, then by its address.
 
 **Parameters**
 
@@ -70,7 +70,7 @@ Starts loading a part of a model's mesh by its key — `Addresses.Models.Door.Me
 public MaterialId LoadMaterial(MaterialAddress material)
 ```
 
-Starts loading a material by its key — `Addresses.Materials.Test` — found by its identity wherever it is, then by its address.
+Starts loading a material by its key - `Addresses.Materials.Test` - found by its identity wherever it is, then by its address.
 
 **Parameters**
 
@@ -151,7 +151,7 @@ Replaces a mesh made by code with other vertex data, whole, under the same [`Mes
 public uint MeshRevision(MeshId mesh)
 ```
 
-How many times `mesh`'s data has been replaced ([`World.UpdateMesh`](abyss.core.world.md#updatemesh)) since it was made: 0 for one never replaced, and for an id that names no mesh. Something made of a mesh at one revision — a collider's shape — is of another mesh at the next. Any thread.
+How many times `mesh`'s data has been replaced ([`World.UpdateMesh`](abyss.core.world.md#updatemesh)) since it was made: 0 for one never replaced, and for an id that names no mesh. Something made of a mesh at one revision - a collider's shape - is of another mesh at the next. Any thread.
 
 **Parameters**
 
@@ -175,7 +175,7 @@ The mesh a name refers to, or `null`, which a scene's load reports. The engine's
 public MeshId? MeshCarried(ulong entity)
 ```
 
-What mesh an entity carries, material or no material, or `null` if it carries no `Mesh3d`: `default`, 0, for one holding a mesh the engine did not make, or none — as one added from Add Component holds.
+What mesh an entity carries, material or no material, or `null` if it carries no `Mesh3d`: `default`, 0, for one holding a mesh the engine did not make, or none - as one added from Add Component holds.
 
 **Parameters**
 
@@ -203,7 +203,7 @@ A mesh's corners and its triangles, three indices into them each, as the engine 
 public byte[]? Baked(MeshId mesh, string baker)
 ```
 
-What `baker` baked of `mesh` as the editor imported its model — from the packs mounted, in a built game, or from beside the model's import — as the baker gave it; null for a mesh of no model's, or one not baked.
+What `baker` baked of `mesh` as the editor imported its model - from the packs mounted, in a built game, or from beside the model's import - as the baker gave it; null for a mesh of no model's, or one not baked.
 
 **Parameters**
 
@@ -230,7 +230,7 @@ Start from [`MaterialSpec.Default`](abyss.core.materialspec.md#default), not `de
 public ShaderId LoadShader(ShaderAddress shader)
 ```
 
-Reads a shader by its key — `Shaders.Glow` — found by its identity wherever it is, then by its path in the shaders folder; see [`World.LoadShader`](abyss.core.world.md#loadshader).
+Reads a shader by its key - `Shaders.Glow` - found by its identity wherever it is, then by its path in the shaders folder; see [`World.LoadShader`](abyss.core.world.md#loadshader).
 
 **Parameters**
 
@@ -252,7 +252,7 @@ Makes a material that runs a shader, its values what the shader says they start 
 
 - `AbyssException`: No shader has that id, or it was released and has gone.
 
-An ordinary [`MaterialId`](abyss.core.materialid.md): given to an entity by [`CommandBuffer.SetMaterial`](abyss.core.commandbuffer.md#setmaterial) or [`CommandBuffer.SetMesh`](abyss.core.commandbuffer.md#setmesh), copied by [`World.CopyMaterial`](abyss.core.world.md#copymaterial) and let go of by [`World.Release`](abyss.core.world.md#release-5). Its values are set by the names the shader gives them — [`World.SetFloat`](abyss.core.world.md#setfloat), [`World.SetVector`](abyss.core.world.md#setvector), [`World.SetColor`](abyss.core.world.md#setcolor), [`World.SetTexture`](abyss.core.world.md#settexture) — rather than by a [`MaterialSpec`](abyss.core.materialspec.md), which only Bevy's own surface has.
+An ordinary [`MaterialId`](abyss.core.materialid.md): given to an entity by [`CommandBuffer.SetMaterial`](abyss.core.commandbuffer.md#setmaterial) or [`CommandBuffer.SetMesh`](abyss.core.commandbuffer.md#setmesh), copied by [`World.CopyMaterial`](abyss.core.world.md#copymaterial) and let go of by [`World.Release`](abyss.core.world.md#release-5). Its values are set by the names the shader gives them - [`World.SetFloat`](abyss.core.world.md#setfloat), [`World.SetVector`](abyss.core.world.md#setvector), [`World.SetColor`](abyss.core.world.md#setcolor), [`World.SetTexture`](abyss.core.world.md#settexture) - rather than by a [`MaterialSpec`](abyss.core.materialspec.md), which only Bevy's own surface has.
 
 ### ShaderOf
 
@@ -370,7 +370,7 @@ Linear, as every color a material holds is.
 public void SetMatrix(MaterialId material, string name, Matrix4x4 value)
 ```
 
-Sets a material's 4×4 matrix value, by name, row by row as .NET writes a matrix.
+Sets a material's 4x4 matrix value, by name, row by row as .NET writes a matrix.
 
 **Parameters**
 
@@ -380,7 +380,7 @@ Sets a material's 4×4 matrix value, by name, row by row as .NET writes a matrix
 
 **Exceptions**
 
-- `AbyssException`: As [`World.SetFloat`](abyss.core.world.md#setfloat), or a value that is not a 4×4 matrix.
+- `AbyssException`: As [`World.SetFloat`](abyss.core.world.md#setfloat), or a value that is not a 4x4 matrix.
 
 WGSL's matrices are columns, so this crosses the transpose: what a shader multiplies a column vector by is what `Vector4.Transform` does here.
 
@@ -625,7 +625,7 @@ public void UpdateImage(ImageId image, int width, int height, ReadOnlySpan<byte>
 public void SetImageSampling(ImageId image, ImageSampling sampling)
 ```
 
-Tells an image made from pixels how to be drawn: its filter and wrap, and mipmaps made of its pixels — each the average of the two by two above it, in light, weighted by how much shows, so a cut-out's clear texels do not darken its edges. Kept for every pixels [`UpdateImage`](abyss.core.world.md#updateimage) gives it after, its mipmaps made of them again; an image made from pixels starts blended, tiled and with no mipmaps.
+Tells an image made from pixels how to be drawn: its filter and wrap, and mipmaps made of its pixels - each the average of the two by two above it, in light, weighted by how much shows, so a cut-out's clear texels do not darken its edges. Kept for every pixels [`UpdateImage`](abyss.core.world.md#updateimage) gives it after, its mipmaps made of them again; an image made from pixels starts blended, tiled and with no mipmaps.
 
 **Parameters**
 
@@ -642,7 +642,7 @@ Tells an image made from pixels how to be drawn: its filter and wrap, and mipmap
 public ImagePixels PixelsOf(ImageId image)
 ```
 
-An image's pixels, its first level, four bytes a texel: a texture a game composes into another, or reads a map out of. A compressed import is decoded from its blocks, so what is read is what is drawn, in the editor and in a built game alike — import a texture Uncompressed to read the very pixels it was painted with. One channel reads as its red.
+An image's pixels, its first level, four bytes a texel: a texture a game composes into another, or reads a map out of. A compressed import is decoded from its blocks, so what is read is what is drawn, in the editor and in a built game alike - import a texture Uncompressed to read the very pixels it was painted with. One channel reads as its red.
 
 **Parameters**
 
@@ -650,7 +650,7 @@ An image's pixels, its first level, four bytes a texel: a texture a game compose
 
 **Exceptions**
 
-- `AbyssException`: No image has that id, or it is still being read — await [`GameCode.Loaded`](abyss.core.gamecode.md#loaded-3) first.
+- `AbyssException`: No image has that id, or it is still being read - await [`GameCode.Loaded`](abyss.core.gamecode.md#loaded-3) first.
 
 ### Release
 
@@ -722,7 +722,7 @@ Lets go of a shader: it stays while a material runs it. See [`World.Release`](ab
 public PrefabId LoadPrefab(PrefabAddress prefab)
 ```
 
-Starts loading a prefab or a model by its key — `Addresses.Pyramid` — found by its identity wherever it is, then by its address.
+Starts loading a prefab or a model by its key - `Addresses.Pyramid` - found by its identity wherever it is, then by its address.
 
 **Parameters**
 
@@ -750,7 +750,7 @@ Starts loading the prefab a component names. See [`World.LoadPrefab`](abyss.core
 public T Data<T>(AssetRef<T> asset) where T : unmanaged
 ```
 
-The data asset `asset` names, read the first time it is asked for — from the pack the game plays from, or its file — and kept: a copy of its struct.
+The data asset `asset` names, read the first time it is asked for - from the pack the game plays from, or its file - and kept: a copy of its struct.
 
 **Type parameters**
 
@@ -789,7 +789,7 @@ The data asset `asset` names, as [`World.Data`](abyss.core.world.md#datat) reads
 public IReadOnlyList<PrefabId> LoadPrefabs(LabelName label)
 ```
 
-Starts loading every addressable prefab and model carrying a label, by the label's name the build wrote — `Labels.Animals`; see [`World.LoadPrefabs`](abyss.core.world.md#loadprefabs-1).
+Starts loading every addressable prefab and model carrying a label, by the label's name the build wrote - `Labels.Animals`; see [`World.LoadPrefabs`](abyss.core.world.md#loadprefabs-1).
 
 **Parameters**
 
@@ -813,7 +813,7 @@ Starts loading a prefab by its identity, which finds it wherever it has been mov
 public AssetState StateOf(PrefabId prefab)
 ```
 
-How far a prefab's load is: [`AssetState.Loading`](abyss.core.assetstate.md) until it and what it is drawn with are here, [`AssetState.Loaded`](abyss.core.assetstate.md), [`AssetState.Failed`](abyss.core.assetstate.md) when it cannot be read — the log says why — and [`AssetState.Unloaded`](abyss.core.assetstate.md) once every load of it is given back.
+How far a prefab's load is: [`AssetState.Loading`](abyss.core.assetstate.md) until it and what it is drawn with are here, [`AssetState.Loaded`](abyss.core.assetstate.md), [`AssetState.Failed`](abyss.core.assetstate.md) when it cannot be read - the log says why - and [`AssetState.Unloaded`](abyss.core.assetstate.md) once every load of it is given back.
 
 **Parameters**
 
@@ -825,7 +825,7 @@ How far a prefab's load is: [`AssetState.Loading`](abyss.core.assetstate.md) unt
 public void Release(PrefabId prefab)
 ```
 
-Gives back one load of a prefab. With the last — and once every instance waiting for it is built — the prefab goes, and what it is drawn with goes as the instances made of it do.
+Gives back one load of a prefab. With the last - and once every instance waiting for it is built - the prefab goes, and what it is drawn with goes as the instances made of it do.
 
 **Parameters**
 
@@ -841,7 +841,7 @@ Gives back one load of a prefab. With the last — and once every instance waiti
 public ClipId LoadClip(ClipAddress clip)
 ```
 
-Starts loading a clip by its key — a model's, `Addresses.Fox.Walk`, or a clip file's — found by its identity wherever it is, then by its address.
+Starts loading a clip by its key - a model's, `Addresses.Fox.Walk`, or a clip file's - found by its identity wherever it is, then by its address.
 
 **Parameters**
 
@@ -877,7 +877,7 @@ Lets go of one load of a clip; what plays it plays it on, and it goes once nothi
 public AudioClipId LoadAudioClip(AudioAddress clip)
 ```
 
-Starts loading a sound clip by its key — `Addresses.Audio.Hit` — found by its identity wherever it is, then by its address.
+Starts loading a sound clip by its key - `Addresses.Audio.Hit` - found by its identity wherever it is, then by its address.
 
 **Parameters**
 

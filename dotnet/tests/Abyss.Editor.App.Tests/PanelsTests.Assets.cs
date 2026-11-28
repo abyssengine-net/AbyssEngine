@@ -169,9 +169,9 @@ public sealed partial class PanelsTests
 
     /// <summary>
     /// A sound clip's tile is drawn in coral; picked, the inspector shows Force To Mono, its Load Type,
-    /// its Compression Format, Sample Rate Setting and its sizes — Quality under the format only for
+    /// its Compression Format, Sample Rate Setting and its sizes - Quality under the format only for
     /// Vorbis, and Sample Rate under the setting only while it is overridden, their values in the
-    /// column the others' are — and Apply writes what is chosen into its sidecar.
+    /// column the others' are - and Apply writes what is chosen into its sidecar.
     /// </summary>
     [Fact]
     public void ASoundClipPickedShowsItsLoadTypeAndApplies()
@@ -1035,8 +1035,8 @@ public sealed partial class PanelsTests
     }
 
     /// <summary>
-    /// The Mesh 3D section's slot names the mesh an entity is drawn as; one picked from its list —
-    /// the built-in ones under a heading of their own — is given as one change, and a model dropped
+    /// The Mesh 3D section's slot names the mesh an entity is drawn as; one picked from its list -
+    /// the built-in ones under a heading of their own - is given as one change, and a model dropped
     /// on it gives its first mesh. Under the slot, Cast Shadows and Receive Shadows, the S of each
     /// Shadows the only two in the Inspector.
     /// </summary>
@@ -1073,7 +1073,7 @@ public sealed partial class PanelsTests
     }
 
     /// <summary>
-    /// A camera's section leaves out what Bevy works out for itself — its matrices — which Debug
+    /// A camera's section leaves out what Bevy works out for itself - its matrices - which Debug
     /// shows, and has its Exposure under its clipping planes.
     /// </summary>
     /// <remarks>
@@ -1216,12 +1216,12 @@ public sealed partial class PanelsTests
     }
 
     /// <summary>
-    /// A struct's numbers that are not a vector's — Color Grading's global exposure, hue and the
-    /// rest — fold under its name, closed, and open a row each; a vector's stay side by side.
+    /// A struct's numbers that are not a vector's - Color Grading's global exposure, hue and the
+    /// rest - fold under its name, closed, and open a row each; a vector's stay side by side.
     /// </summary>
     /// <remarks>
-    /// Told apart by letters only one row has: the E of Exposure, the H of Hue, the b of Global —
-    /// below the b of the Debug switch — and the X, Y and Z of the offset's axes.
+    /// Told apart by letters only one row has: the E of Exposure, the H of Hue, the b of Global -
+    /// below the b of the Debug switch - and the X, Y and Z of the offset's axes.
     /// </remarks>
     [Fact]
     public void AStructsNumbersFoldOutARowEach()
@@ -1281,7 +1281,7 @@ public sealed partial class PanelsTests
     }
 
     /// <summary>
-    /// A name being typed whose box goes out of sight — a search that no longer shows the file — is
+    /// A name being typed whose box goes out of sight - a search that no longer shows the file - is
     /// given as typed, as a click elsewhere gives it.
     /// </summary>
     [Fact]

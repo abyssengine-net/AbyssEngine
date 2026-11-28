@@ -10,8 +10,8 @@ namespace Abyss.Editor.ViewModels;
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>What the game plays.</b> The waveform is read from the file the world plays the clip from —
-/// its import where it is imported, its own file where it is As Encoded — and read again as its
+/// <b>What the game plays.</b> The waveform is read from the file the world plays the clip from -
+/// its import where it is imported, its own file where it is As Encoded - and read again as its
 /// import changes; the sound is the clip the world loads by its path, so it is the import too. Read
 /// in the background, a long clip taking as long as it takes to decode.
 /// </para>

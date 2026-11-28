@@ -37,7 +37,7 @@ fn furthest(a: &[f32], b: &[f32]) -> f32 {
     a.iter().zip(b).map(|(a, b)| (a - b).abs()).fold(0.0, f32::max)
 }
 
-/// A file says what it holds — its frames, rate, channels and what it is encoded as — and its
+/// A file says what it holds - its frames, rate, channels and what it is encoded as - and its
 /// waveform: for each channel in turn, each column the lowest and highest of its share; a clip of
 /// fewer frames than columns has each frame across several.
 #[test]
@@ -102,7 +102,7 @@ fn a_files_waveform_and_what_it_holds() {
     assert!(super::peaks(b"no sound at all", 8).is_err());
 }
 
-/// A file read whole is its rate and each channel's samples from −1 to 1.
+/// A file read whole is its rate and each channel's samples from -1 to 1.
 #[test]
 fn a_file_is_read_whole() {
     let clip = tone(0.5, 22_050, 2);

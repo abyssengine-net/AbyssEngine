@@ -10,7 +10,7 @@ public static class PrefabUnpack
 
 ## Remarks
 
-**Nothing is built again**: the entities stay the entities they were, drawn and placed as they are, with what the scene changed in them. What goes is what made them an instance's — the mark on the root saying of what, the mark on each part saying whose, and the names the prefab gave its parts. Those names are the prefab's, the same in every instance of it, so a scene with two instances unpacked would hold two entities of each name; taken, each part is given a name of its own the next time the scene is written, as a copy is ([`Copied`](abyss.core.scenes.scenefile.md#copied)).
+**Nothing is built again**: the entities stay the entities they were, drawn and placed as they are, with what the scene changed in them. What goes is what made them an instance's - the mark on the root saying of what, the mark on each part saying whose, and the names the prefab gave its parts. Those names are the prefab's, the same in every instance of it, so a scene with two instances unpacked would hold two entities of each name; taken, each part is given a name of its own the next time the scene is written, as a copy is ([`Copied`](abyss.core.scenes.scenefile.md#copied)).
 
 **An instance it held stays one, unless completely.** Its root is marked with its own prefab, as an instance in the scene is, and given a name of its own; what is under it keeps the names its prefab gave, which is how a scene says what it changed in it. So does an instance the scene added inside it, which was one of its own already; unpacked completely, that one is too.
 

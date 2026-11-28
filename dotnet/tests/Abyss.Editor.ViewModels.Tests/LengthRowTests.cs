@@ -137,7 +137,7 @@ public sealed class LengthRowTests
         Assert.True(ratio.SetNumber(1.78));
         Assert.Equal(["1.78"], written);
 
-        // What no length can hold — the library's text box reads "nan" as a number — asks nothing.
+        // What no length can hold - the library's text box reads "nan" as a number - asks nothing.
         Assert.False(ratio.SetNumber(double.NaN));
         Assert.False(ratio.SetNumber(double.PositiveInfinity));
         Assert.Equal(["1.78"], written);

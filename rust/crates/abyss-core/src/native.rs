@@ -2,15 +2,15 @@
 //!
 //! # Why the engine needs these at all
 //!
-//! Not everything a frame does belongs in a script. Transform propagation, physics, culling —
+//! Not everything a frame does belongs in a script. Transform propagation, physics, culling -
 //! these are engine work: they run every frame for every game, they are performance-critical, and
 //! nobody wants to write them in gameplay code. They should be Rust.
 //!
 //! But they cannot be a *separate* schedule that runs before or after the C# one. A game's frame
 //! is one dependency graph, not two: a script that reads a transform has to be ordered against
 //! whatever computed it, and a script that writes velocity has to be ordered against whatever
-//! integrates it. Two schedules would either serialize against each other wholesale — losing the
-//! parallelism the conflict analysis exists to find — or need a second, separate rule for deciding
+//! integrates it. Two schedules would either serialize against each other wholesale - losing the
+//! parallelism the conflict analysis exists to find - or need a second, separate rule for deciding
 //! what may overlap, which is the thing this engine most wanted to avoid.
 //!
 //! So a native system is an ordinary member of the same schedule. It declares access the same way,
@@ -20,8 +20,8 @@
 //!
 //! # A body is a pure function over chunks
 //!
-//! A native body receives exactly what a C# system receives — the chunks its query resolved to,
-//! the frame's delta time — and nothing else. It gets no world handle, and that restriction is
+//! A native body receives exactly what a C# system receives - the chunks its query resolved to,
+//! the frame's delta time - and nothing else. It gets no world handle, and that restriction is
 //! doing real work:
 //!
 //! - **It makes native bodies trivially parallel.** The scheduler serializes entry into the native
@@ -32,15 +32,15 @@
 //! - **It keeps one rule for aliasing.** A body writing through a chunk pointer is doing exactly
 //!   what a C# body does, so the conflict graph's guarantee covers both without a second argument.
 //!
-//! Hosting a real `bevy_ecs` system — one with `Query`/`Res` parameters, which does need the
-//! world — is [`AbyssWorld::register_bevy_system`](crate::AbyssWorld::register_bevy_system).
+//! Hosting a real `bevy_ecs` system - one with `Query`/`Res` parameters, which does need the
+//! world - is [`AbyssWorld::register_bevy_system`](crate::AbyssWorld::register_bevy_system).
 //! That path exists for future Bevy plugins and takes its access declaration from Bevy itself.
 //!
 //! # Why the registry is global
 //!
 //! Bodies are code, not world state: the same `integrate` serves every world in the process. A
 //! per-world registry would also have to be read while a body runs, and a body runs concurrently
-//! with other systems mutating that world — a shared borrow aliasing an exclusive one, which is
+//! with other systems mutating that world - a shared borrow aliasing an exclusive one, which is
 //! unsound however carefully it is written. A process-global registry sidesteps that: the body
 //! pointer is copied out under a read lock and the lock is dropped before the body is called.
 
@@ -53,7 +53,7 @@ use crate::error::{AbyssError, AbyssResult};
 ///
 /// Declared so a system can be checked against its body at registration. A chunk carries base
 /// pointers and a row count but not element sizes, so nothing downstream could catch a body being
-/// handed the wrong columns — it would simply reinterpret whatever memory it was given.
+/// handed the wrong columns - it would simply reinterpret whatever memory it was given.
 #[repr(C)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct NativeColumn {
@@ -183,8 +183,8 @@ pub fn body_columns(id: u32) -> AbyssResult<Vec<NativeColumn>> {
 ///
 /// # Safety
 ///
-/// Every chunk's columns must match the body's [`NativeColumn`] declaration — same count, same
-/// element sizes, and writable where the body writes — and must be valid for the chunk's row
+/// Every chunk's columns must match the body's [`NativeColumn`] declaration - same count, same
+/// element sizes, and writable where the body writes - and must be valid for the chunk's row
 /// count. The scheduler establishes this by checking the system's terms against
 /// [`body_columns`] when the system is added, which is the only place the two can be compared.
 pub unsafe fn run_body(id: u32, context: &NativeContext<'_>) -> AbyssResult<()> {
@@ -207,7 +207,7 @@ pub unsafe fn run_body(id: u32, context: &NativeContext<'_>) -> AbyssResult<()> 
 ///
 /// The engine's reference body. It is kept deliberately: it is the workload every benchmark in
 /// this repository uses, so it is the only way to compare the native and managed paths under
-/// conditions that are otherwise identical — same chunks, same schedule, same frame.
+/// conditions that are otherwise identical - same chunks, same schedule, same frame.
 fn integrate(context: &NativeContext<'_>) {
     let dt = context.delta_time();
 

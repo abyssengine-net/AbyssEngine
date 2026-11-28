@@ -61,7 +61,7 @@ public sealed class AssetEntryViewModel : ProjectItemViewModel
     public bool IsLocalized => Flavor == AssetFlavor.Localized;
 
     /// <summary>
-    /// What a localized asset is, as its default's kind says — a localized image, sound or font — read
+    /// What a localized asset is, as its default's kind says - a localized image, sound or font - read
     /// from the file as the project is scanned, and again only once it has been written since; null
     /// for any other file, and one whose default is no image, sound or font.
     /// </summary>
@@ -215,8 +215,8 @@ public sealed class AssetEntryViewModel : ProjectItemViewModel
     public bool OpensOutside => AssetPath is not null && Flavor is AssetFlavor.Image or AssetFlavor.Audio or AssetFlavor.Text;
 
     /// <summary>
-    /// Whether this file is a prefab that can be built inside the scene that is open — a prefab, or a
-    /// model, whose prefab its import makes — by Instance in Scene or by dragging it there; its row's
+    /// Whether this file is a prefab that can be built inside the scene that is open - a prefab, or a
+    /// model, whose prefab its import makes - by Instance in Scene or by dragging it there; its row's
     /// action opens it on its own.
     /// </summary>
     public bool Instanceable => Loadable && Flavor is AssetFlavor.Prefab or AssetFlavor.Model;
@@ -371,7 +371,7 @@ public sealed class ProjectViewModel : ObservableObject
     /// </summary>
     /// <remarks>
     /// <b>The panel announces the selection rather than drawing what comes of it.</b> A file's
-    /// import settings belong in the inspector, which shows whatever is picked — so this browser's
+    /// import settings belong in the inspector, which shows whatever is picked - so this browser's
     /// job ends at saying which file, and <see cref="EditorViewModel"/> decides what is inspected.
     /// Null is a file being deselected, which happens both when somebody clicks away and when an
     /// entity is picked instead.
@@ -458,7 +458,7 @@ public sealed class ProjectViewModel : ObservableObject
     public event Action<string>? ControllerOpened;
 
     /// <summary>
-    /// Raised when a slice is opened — double-clicked — with its image's path under the asset root
+    /// Raised when a slice is opened - double-clicked - with its image's path under the asset root
     /// and the slice's identity, for the Sprite Editor to show it.
     /// </summary>
     public event Action<string, ulong>? SliceOpened;
@@ -516,7 +516,7 @@ public sealed class ProjectViewModel : ObservableObject
 
     /// <summary>
     /// What Copy Relative Path copies of <paramref name="items"/>: the path of each from the project's
-    /// folder, as the browser has it — <c>assets/models/door.fbx</c> — a line each; a slice's is its
+    /// folder, as the browser has it - <c>assets/models/door.fbx</c> - a line each; a slice's is its
     /// image's, a model's part's its model's.
     /// </summary>
     /// <param name="items">What is copied, in the order given.</param>
@@ -556,8 +556,8 @@ public sealed class ProjectViewModel : ObservableObject
     public IReadOnlyList<InstalledPackage> Packages => _packages;
 
     /// <summary>
-    /// The package whose folders the panel shows as it shows the project's — its <c>assets</c>,
-    /// <c>shaders</c> and <c>scripts</c> — by id; null while it shows the project's own.
+    /// The package whose folders the panel shows as it shows the project's - its <c>assets</c>,
+    /// <c>shaders</c> and <c>scripts</c> - by id; null while it shows the project's own.
     /// </summary>
     public string? Showing => _showing;
 
@@ -571,8 +571,8 @@ public sealed class ProjectViewModel : ObservableObject
         : Path.GetFileName(_home);
 
     /// <summary>
-    /// Shows the folders of the package <paramref name="id"/> as the panel's own — or the project's,
-    /// for null — picking nothing; a package the game has not is not shown.
+    /// Shows the folders of the package <paramref name="id"/> as the panel's own - or the project's,
+    /// for null - picking nothing; a package the game has not is not shown.
     /// </summary>
     public void Show(string? id)
     {
@@ -632,7 +632,7 @@ public sealed class ProjectViewModel : ObservableObject
 
     /// <summary>
     /// The picture of an image or a slice of one, as its tile shows it: at once, or null while it is
-    /// read — its icon shown meanwhile — and for anything that is not an image. Read again once the
+    /// read - its icon shown meanwhile - and for anything that is not an image. Read again once the
     /// image is imported again (<see cref="TextureImports.VersionOf"/>), as after its file changes.
     /// </summary>
     public Thumbnail? ThumbnailOf(ProjectItemViewModel item)
@@ -761,7 +761,7 @@ public sealed class ProjectViewModel : ObservableObject
     /// </summary>
     /// <remarks>
     /// Setting it picks that alone, as a plain click does; null picks nothing. A folder is picked to
-    /// be opened, and has nothing for the inspector, so picking one alone deselects the file — and
+    /// be opened, and has nothing for the inspector, so picking one alone deselects the file - and
     /// says so to the inspector, as clicking away does.
     /// </remarks>
     public ProjectItemViewModel? Picked
@@ -785,8 +785,8 @@ public sealed class ProjectViewModel : ObservableObject
 
     /// <summary>
     /// Picks what a click on <paramref name="item"/> picks: that alone; with
-    /// <paramref name="toggle"/> — Ctrl, or Cmd on a Mac — it added to what is picked, or taken away
-    /// when it is picked; with <paramref name="range"/> — Shift — what is shown between it and what
+    /// <paramref name="toggle"/> - Ctrl, or Cmd on a Mac - it added to what is picked, or taken away
+    /// when it is picked; with <paramref name="range"/> - Shift - what is shown between it and what
     /// is picked.
     /// </summary>
     /// <remarks>
@@ -841,7 +841,7 @@ public sealed class ProjectViewModel : ObservableObject
     /// <summary>
     /// Picks what a rectangle dragged out over the items picks: what it touches,
     /// <paramref name="covered"/>, with what was picked as it was pressed, <paramref name="before"/>,
-    /// as <paramref name="how"/> says — alone; added, with Shift; or with Ctrl, or Cmd on a Mac, each
+    /// as <paramref name="how"/> says - alone; added, with Shift; or with Ctrl, or Cmd on a Mac, each
     /// added or taken away, as a Ctrl+click adds one or takes it away. What was looked at as it was
     /// pressed is looked at still, while it is picked; and a Shift+click after picks from the last.
     /// </summary>
@@ -885,7 +885,7 @@ public sealed class ProjectViewModel : ObservableObject
 
     /// <summary>
     /// Picks <paramref name="picks"/>, in that order, the last looked at, with <paramref name="anchor"/>
-    /// what a Shift+click picks from; and says so, once, if anything changed — to the inspector too,
+    /// what a Shift+click picks from; and says so, once, if anything changed - to the inspector too,
     /// when what it shows has.
     /// </summary>
     private void Pick(IReadOnlyList<ProjectItemViewModel> picks, string anchor)
@@ -1137,7 +1137,7 @@ public sealed class ProjectViewModel : ObservableObject
     }
 
     /// <summary>
-    /// What a click on a slot naming it last showed — a file, or a slice of an image — which the panel
+    /// What a click on a slot naming it last showed - a file, or a slice of an image - which the panel
     /// marks for a moment where it is; null for none. See <see cref="Ping"/>.
     /// </summary>
     public ProjectItemViewModel? Pinged { get; private set; }
@@ -1146,8 +1146,8 @@ public sealed class ProjectViewModel : ObservableObject
     public int Pings { get; private set; }
 
     /// <summary>
-    /// Shows where a file, or a slice of an image, is — the folder it is in opened, an image unfolded
-    /// for its slice — and marks it for a moment, picking nothing, so the inspector shows what it
+    /// Shows where a file, or a slice of an image, is - the folder it is in opened, an image unfolded
+    /// for its slice - and marks it for a moment, picking nothing, so the inspector shows what it
     /// showed: what a click on a slot naming it asks.
     /// </summary>
     /// <param name="path">Where the file is under the asset root; a part of a model, after a <c>#</c>, shows the model.</param>
@@ -1216,7 +1216,7 @@ public sealed class ProjectViewModel : ObservableObject
     }
 
     /// <summary>
-    /// A file this panel lists, by its path under the asset root — a part of a model, after a <c>#</c>, the model —
+    /// A file this panel lists, by its path under the asset root - a part of a model, after a <c>#</c>, the model -
     /// and the folder it is in; null for one it does not.
     /// </summary>
     private (AssetEntryViewModel File, FolderViewModel Folder)? Listed(string path)
@@ -1277,7 +1277,7 @@ public sealed class ProjectViewModel : ObservableObject
             .Distinct(StringComparer.Ordinal)];
     }
 
-    /// <summary>Where an item of the panel is under the asset root — a file's or a folder's — or null for one outside it, or the root itself.</summary>
+    /// <summary>Where an item of the panel is under the asset root - a file's or a folder's - or null for one outside it, or the root itself.</summary>
     public string? AssetPathOf(ProjectItemViewModel item)
     {
         ArgumentNullException.ThrowIfNull(item);
@@ -1370,12 +1370,12 @@ public sealed class ProjectViewModel : ObservableObject
     /// <remarks>
     /// <para>
     /// Read again, the tree keeps which folders were open and which one was being looked at, by
-    /// path — the Refresh that re-reads it is somebody wanting to see what changed, not to be sent
+    /// path - the Refresh that re-reads it is somebody wanting to see what changed, not to be sent
     /// back to the top.
     /// </para>
     /// <para>
     /// <b>And what was picked stays picked</b>, while it is still there: a file keeps its row, the
-    /// same one, so the inspector showing its import settings — and anything half-edited in them —
+    /// same one, so the inspector showing its import settings - and anything half-edited in them -
     /// is not replaced because another file arrived in the folder. A different root or database is
     /// a different project, and lets go of it.
     /// </para>
@@ -1486,8 +1486,8 @@ public sealed class ProjectViewModel : ObservableObject
     /// <returns>Whether anything had, and the browser was read again.</returns>
     /// <remarks>
     /// <b>Nothing changed is nothing done</b>, not even the asset database's read of every sidecar:
-    /// the watcher that calls this hears the editor's own writes too — the sidecar a new file is
-    /// given, a copy the browser has just made — and reading again for each would be work for
+    /// the watcher that calls this hears the editor's own writes too - the sidecar a new file is
+    /// given, a copy the browser has just made - and reading again for each would be work for
     /// nothing.
     /// </remarks>
     public bool Rescan()
@@ -1515,8 +1515,8 @@ public sealed class ProjectViewModel : ObservableObject
 
     /// <summary>
     /// Reads every sidecar again where one of <paramref name="sidecars"/>, written since, says what the
-    /// asset database does not hold — a merge, a tool or a person changed an identity, an address or
-    /// import settings — and the browser with them; what imports from the files then sees what they say.
+    /// asset database does not hold - a merge, a tool or a person changed an identity, an address or
+    /// import settings - and the browser with them; what imports from the files then sees what they say.
     /// </summary>
     /// <param name="sidecars">The sidecars written, relative to the asset root with <c>/</c> between names.</param>
     /// <returns>Whether one did, and everything was read again.</returns>
@@ -1613,8 +1613,8 @@ public sealed class ProjectViewModel : ObservableObject
     }
 
     /// <summary>
-    /// The folder at a path from the project's folder — <c>assets/models</c>, or a package's,
-    /// <c>packages/acme.demo/scripts</c> — or null if the tree has none there. The tree is the
+    /// The folder at a path from the project's folder - <c>assets/models</c>, or a package's,
+    /// <c>packages/acme.demo/scripts</c> - or null if the tree has none there. The tree is the
     /// project's folders or the package's shown (<see cref="Showing"/>), so a path in the other is in none.
     /// </summary>
     public FolderViewModel? FolderAt(string path)
@@ -1708,7 +1708,7 @@ public sealed class ProjectViewModel : ObservableObject
 
     /// <summary>
     /// The identity of a file as a material file names it: by its path under the asset root, or a
-    /// game's shader by its path under <c>shaders/</c> — a package's either way after its id; see
+    /// game's shader by its path under <c>shaders/</c> - a package's either way after its id; see
     /// <see cref="PackagePath.ShaderNamed"/>. <see cref="AssetGuid.None"/> for one with none.
     /// </summary>
     public AssetGuid IdentityOf(string named)
@@ -1976,7 +1976,7 @@ public sealed class ProjectViewModel : ObservableObject
 
     /// <summary>
     /// Makes a prefab in <paramref name="into"/> holding <paramref name="text"/>, called
-    /// <paramref name="name"/> — numbered where that is taken — and picks it: what an entity dragged
+    /// <paramref name="name"/> - numbered where that is taken - and picks it: what an entity dragged
     /// from the hierarchy onto a folder makes.
     /// </summary>
     /// <returns>
@@ -2186,7 +2186,7 @@ public sealed class ProjectViewModel : ObservableObject
     private (InspectedFileViewModel File, List<ProjectItemViewModel> Picks)? _left;
 
     /// <summary>
-    /// Shows <paramref name="file"/> again, as it was left — its settings not applied as they were —
+    /// Shows <paramref name="file"/> again, as it was left - its settings not applied as they were -
     /// with what was picked to show it picked again: what the question about those settings does on
     /// Cancel, whatever was picked since, an entity or another file.
     /// </summary>
@@ -2244,7 +2244,7 @@ public sealed class ProjectViewModel : ObservableObject
         DataAssetFile.TypeOf(text) is { } named ? DataAssetTypes.FirstOrDefault(type => type.Name == named) : null;
 
     /// <summary>
-    /// Every file under the assets ending in <paramref name="ending"/>, by its path there, in order —
+    /// Every file under the assets ending in <paramref name="ending"/>, by its path there, in order -
     /// or, for none, every file the engine has no kind of its own for: what a <see cref="FileRef"/>'s
     /// slot offers.
     /// </summary>
@@ -2255,7 +2255,7 @@ public sealed class ProjectViewModel : ObservableObject
             .Order(GameFirst)];
 
     /// <summary>
-    /// Every data asset of the kind <paramref name="type"/> names — its struct's full name — under the
+    /// Every data asset of the kind <paramref name="type"/> names - its struct's full name - under the
     /// assets, by its path there, in order: what a slot of that kind offers.
     /// </summary>
     public IReadOnlyList<string> DataAssets(string type)
@@ -2309,7 +2309,7 @@ public sealed class ProjectViewModel : ObservableObject
 
     /// <summary>
     /// Makes a data asset of <paramref name="type"/> in the open folder, what one starts as, called
-    /// after its kind — <c>NewPhysicsMaterial2D</c> — numbered where that is taken, and renames it at
+    /// after its kind - <c>NewPhysicsMaterial2D</c> - numbered where that is taken, and renames it at
     /// once, as Create's other files are.
     /// </summary>
     public FileChange? NewDataAsset(DataAssetType type)
@@ -2379,8 +2379,8 @@ public sealed class ProjectViewModel : ObservableObject
     }
 
     /// <summary>
-    /// Raised when the browser has changed the project's files — moved, renamed, made or deleted
-    /// one — or was asked to and could not, with what happened in words.
+    /// Raised when the browser has changed the project's files - moved, renamed, made or deleted
+    /// one - or was asked to and could not, with what happened in words.
     /// </summary>
     /// <remarks>
     /// After the browser has read the project again, so what the change names is what it shows.
@@ -3165,7 +3165,7 @@ public sealed class ProjectViewModel : ObservableObject
 
     /// <summary>Whether <paramref name="item"/> is some of what was cut, which is drawn faintly until it is pasted.</summary>
     /// <remarks>
-    /// What is cut is drawn at half its strength — that alone, and not what is in a folder cut.
+    /// What is cut is drawn at half its strength - that alone, and not what is in a folder cut.
     /// </remarks>
     public bool IsCut(ProjectItemViewModel item)
     {
@@ -3183,7 +3183,7 @@ public sealed class ProjectViewModel : ObservableObject
     public string? WhyNotCut(ProjectItemViewModel? item = null) => WhyNotHeld(Them(item), "cut");
 
     /// <summary>
-    /// Copies everything picked into the folder each is in, as Ctrl+D does — Cmd+D on a Mac — and
+    /// Copies everything picked into the folder each is in, as Ctrl+D does - Cmd+D on a Mac - and
     /// picks the copies.
     /// </summary>
     /// <returns>What happened to each, or nothing when there was nothing to duplicate; see <see cref="WhyNotDuplicated"/>.</returns>
@@ -3235,7 +3235,7 @@ public sealed class ProjectViewModel : ObservableObject
 
     /// <summary>
     /// Holds <paramref name="item"/>, or everything picked if none is said, for a paste to copy, as
-    /// Ctrl+C does — Cmd+C on a Mac.
+    /// Ctrl+C does - Cmd+C on a Mac.
     /// </summary>
     /// <returns>Whether anything is held; see <see cref="WhyNotCopied"/>.</returns>
     /// <remarks>
@@ -3250,7 +3250,7 @@ public sealed class ProjectViewModel : ObservableObject
 
     /// <summary>
     /// Holds <paramref name="item"/>, or everything picked if none is said, for a paste to move, and
-    /// draws it faintly until then, as Ctrl+X does — Cmd+X on a Mac.
+    /// draws it faintly until then, as Ctrl+X does - Cmd+X on a Mac.
     /// </summary>
     /// <returns>Whether anything is held; see <see cref="WhyNotCut"/>.</returns>
     /// <remarks>
@@ -3331,7 +3331,7 @@ public sealed class ProjectViewModel : ObservableObject
     }
 
     /// <summary>
-    /// Puts what is held into the open folder, as Ctrl+V does — Cmd+V on a Mac — and picks it: a copy
+    /// Puts what is held into the open folder, as Ctrl+V does - Cmd+V on a Mac - and picks it: a copy
     /// of each of what was copied, or what was cut itself, which is pasted once.
     /// </summary>
     /// <returns>What happened to each, or nothing when there was nothing to paste; see <see cref="WhyNotPasted(FolderViewModel)"/>.</returns>
@@ -3592,8 +3592,8 @@ public sealed class ProjectViewModel : ObservableObject
     private static string KindOf(string path) => Path.GetFileName(TopOf(path));
 
     /// <summary>
-    /// Where a path is under the asset root as the engine names it — under a package's <c>assets</c>
-    /// after its id, <c>acme.demo://models/rock.glb</c> — or null for one in another top-level folder.
+    /// Where a path is under the asset root as the engine names it - under a package's <c>assets</c>
+    /// after its id, <c>acme.demo://models/rock.glb</c> - or null for one in another top-level folder.
     /// </summary>
     /// <param name="path">Where it is from the project's folder, as a <see cref="FileChange"/> says: <c>assets/models/rock.glb</c>.</param>
     public string? AssetPathOf(string path)
@@ -3688,7 +3688,7 @@ public sealed class ProjectViewModel : ObservableObject
 
     /// <summary>
     /// The sheet beside a UI document renamed, of its old name, renamed with it where the document
-    /// names it — the sheet it was made with — and named where it is now.
+    /// names it - the sheet it was made with - and named where it is now.
     /// </summary>
     private void FollowSheet(FileChange change)
     {
@@ -3840,7 +3840,7 @@ public sealed class ProjectViewModel : ObservableObject
                 foreach (string file in Directory.EnumerateFiles(root, "*", SearchOption.AllDirectories))
                 {
                     // A sidecar is not an asset. It is what an asset is *called*, which is the asset
-                    // database's business — listing them would double the length of every folder with
+                    // database's business - listing them would double the length of every folder with
                     // rows nobody can do anything with.
                     if (Path.GetExtension(file).Equals(AssetDatabase.Sidecar, StringComparison.OrdinalIgnoreCase))
                     {
@@ -4002,7 +4002,7 @@ public sealed class ProjectViewModel : ObservableObject
         Notify(nameof(Tops));
 
         // A folder that has gone is left for the nearest one above it that is still there, and
-        // for the assets when that is none — those shown, for a folder of the project's or of a
+        // for the assets when that is none - those shown, for a folder of the project's or of a
         // package's not shown now.
         while (open.Length > 0 && !byPath.ContainsKey(open))
         {
@@ -4260,8 +4260,8 @@ public sealed class ProjectViewModel : ObservableObject
 
     private InspectedFileViewModel? Inspect(AssetEntryViewModel entry)
     {
-        // Its settings left not applied are kept while it is picked again by something of its own — a
-        // slice, a part — or by itself, as it is the file they are of still.
+        // Its settings left not applied are kept while it is picked again by something of its own - a
+        // slice, a part - or by itself, as it is the file they are of still.
         if (_inspected is ImportViewModel { Changed: true } shown && entry.AssetPath is { } again && string.Equals(shown.Path, again, StringComparison.Ordinal))
         {
             shown.Unfocus();
@@ -4322,8 +4322,8 @@ public sealed class ProjectViewModel : ObservableObject
     }
 
     /// <summary>
-    /// A shader's path in its <c>shaders</c> folder, as the engine knows it — a package's after its
-    /// id, <c>acme.demo://noise.wesl</c> — from its path in the game's folder.
+    /// A shader's path in its <c>shaders</c> folder, as the engine knows it - a package's after its
+    /// id, <c>acme.demo://noise.wesl</c> - from its path in the game's folder.
     /// </summary>
     /// <param name="path">The file, as the Project panel names it: from the game's folder.</param>
     public string InShaders(string path)

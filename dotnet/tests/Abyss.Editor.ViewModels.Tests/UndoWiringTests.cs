@@ -8,7 +8,7 @@ namespace Abyss.Editor.ViewModels.Tests;
 /// </summary>
 /// <remarks>
 /// <b>The failure this guards against is silent.</b> An undo that put back the wrong number would
-/// look exactly like an undo working — the box changes, the world changes, and only the person who
+/// look exactly like an undo working - the box changes, the world changes, and only the person who
 /// remembers what the value used to be would know. So most of these read the recorded entry rather
 /// than watching the panel move.
 /// </remarks>
@@ -64,7 +64,7 @@ public sealed class UndoWiringTests
 
     /// <summary>The entry is named after the component, the row and the box.</summary>
     /// <remarks>
-    /// Built on the way up, because each of the three is known in exactly one place — and it is
+    /// Built on the way up, because each of the three is known in exactly one place - and it is
     /// what lets the menu read "Undo Transform.translation.x" rather than "Undo".
     /// </remarks>
     [Fact]
@@ -150,7 +150,7 @@ public sealed class UndoWiringTests
     /// <b>The test that decides whether the history is usable at all.</b> A spinning cube rewrites
     /// its transform sixty times a second and the panel re-reads it ten times a second, so a
     /// capture that recorded what it found would bury everything a person did under a thousand
-    /// entries a minute — and Ctrl+Z would walk back through a cube's rotation instead. Nothing
+    /// entries a minute - and Ctrl+Z would walk back through a cube's rotation instead. Nothing
     /// here is a decision: a capture pushes values in by a different path from the one a person
     /// types through, and this pins that they stay different.
     /// </remarks>
@@ -193,7 +193,7 @@ public sealed class UndoWiringTests
     /// <remarks>
     /// <b>Without this the panel argues with the undo for three seconds.</b> A committed value is
     /// held until the world reports it back, and an undo means the world is about to report
-    /// something different on purpose — so the hold would refuse that correction until its
+    /// something different on purpose - so the hold would refuse that correction until its
     /// patience ran out, showing a number that was deliberately taken away.
     /// </remarks>
     [Fact]

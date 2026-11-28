@@ -174,8 +174,8 @@ public sealed class ProjectShadersTests : IDisposable
     }
 
     /// <summary>
-    /// A file or a folder is asked to be shown in the platform's file manager by its whole path —
-    /// what a shader needs the first time, to choose a program for it — and the open folder when
+    /// A file or a folder is asked to be shown in the platform's file manager by its whole path -
+    /// what a shader needs the first time, to choose a program for it - and the open folder when
     /// nothing is said; with no project there is nothing to show.
     /// </summary>
     [Fact]

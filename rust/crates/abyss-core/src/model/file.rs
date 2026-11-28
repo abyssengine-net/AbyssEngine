@@ -27,13 +27,13 @@
 //! A stream's row: which of Bevy's attributes it is ([`Stream`]), its vertex format
 //! ([`Format`]), where its values are and how long they are.
 //!
-//! **A stream is an attribute's values as Bevy keeps them**, one array each — positions three
-//! `f32`s a vertex, then normals, and so on — rather than a vertex at a time: Bevy holds a mesh
+//! **A stream is an attribute's values as Bevy keeps them**, one array each - positions three
+//! `f32`s a vertex, then normals, and so on - rather than a vertex at a time: Bevy holds a mesh
 //! that way and interleaves it itself as it uploads it (bevy_mesh 0.19.1, `src/mesh.rs:948-975`),
 //! so reading one is one read, from the file into the array Bevy keeps. A mesh is read without
 //! the rest of the file: its row says where each of its streams is. **A stream says its format** although
-//! every attribute has only Bevy's own today, so that a smaller one — a normal in two bytes a
-//! number — can come without a new layout.
+//! every attribute has only Bevy's own today, so that a smaller one - a normal in two bytes a
+//! number - can come without a new layout.
 
 use std::io::{Read, Seek, SeekFrom};
 

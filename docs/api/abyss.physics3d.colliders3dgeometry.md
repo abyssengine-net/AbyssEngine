@@ -10,7 +10,7 @@ public sealed class Colliders3DGeometry : IPlugin, IStaticGeometry3D
 
 ## Remarks
 
-**Standing still** is ground — a collider with no Rigidbody 3D on its entity or above it — or a collider whose nearest Rigidbody 3D is Static. A trigger meets nothing, and is left out.
+**Standing still** is ground - a collider with no Rigidbody 3D on its entity or above it - or a collider whose nearest Rigidbody 3D is Static. A trigger meets nothing, and is left out.
 
 **Each shape as Physics 3D makes it**: a box its six faces, scaled with its entity; a sphere and a capsule faces close to their round, the radius scaled by the larger of the scales across, as their shapes are; a mesh collider its entity's mesh's triangles, convex or not.
 

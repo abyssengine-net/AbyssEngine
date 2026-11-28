@@ -5,8 +5,8 @@ using Abyss.Native;
 namespace Abyss.Core.Tests;
 
 /// <summary>
-/// A game's input actions — kept in <c>settings/input.json</c> and in its pack, made and changed from
-/// code — and a world's players asking about them each frame, driven by keys, the mouse and gamepads
+/// A game's input actions - kept in <c>settings/input.json</c> and in its pack, made and changed from
+/// code - and a world's players asking about them each frame, driven by keys, the mouse and gamepads
 /// written into it as the devices would write them.
 /// </summary>
 public sealed class InputActionsTests : IDisposable
@@ -270,7 +270,7 @@ public sealed class InputActionsTests : IDisposable
 
     /// <summary>
     /// The UI's map is off until a game switches it on; on, it claims the arrows and Escape it binds
-    /// from the Player's map below it, which keeps W A S D — its arrows reading at once, and Enter,
+    /// from the Player's map below it, which keeps W A S D - its arrows reading at once, and Enter,
     /// held as it came on, no Submit until it is let go and pressed again; off again, it gives them
     /// back.
     /// </summary>
@@ -542,8 +542,8 @@ public sealed class InputActionsTests : IDisposable
     }
 
     /// <summary>
-    /// Actions changed while the game plays keep what each player has — a map switched on stays on,
-    /// an action held stays held with no second press — and a new action is there; used again, as
+    /// Actions changed while the game plays keep what each player has - a map switched on stays on,
+    /// an action held stays held with no second press - and a new action is there; used again, as
     /// Play does, every player starts afresh.
     /// </summary>
     [Fact]
@@ -615,8 +615,8 @@ public sealed class InputActionsTests : IDisposable
     }
 
     /// <summary>
-    /// Listening hears the next key, gamepad button or stick pushed past halfway — not what was held
-    /// as it began — whatever the game has of the devices; the mouse only where it is asked to.
+    /// Listening hears the next key, gamepad button or stick pushed past halfway - not what was held
+    /// as it began - whatever the game has of the devices; the mouse only where it is asked to.
     /// What is heard is the source a binding reads: a stick for a vector, its one axis otherwise.
     /// </summary>
     [Fact]

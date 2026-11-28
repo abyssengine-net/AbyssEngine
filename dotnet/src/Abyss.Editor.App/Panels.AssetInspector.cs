@@ -8,8 +8,8 @@ using ImGuiNET;
 namespace Abyss.Editor.App;
 
 /// <summary>
-/// A file of the project in the Inspector: its address and labels, how it is imported — a model's
-/// clips, events and curves, a texture, a sound — and its preview.
+/// A file of the project in the Inspector: its address and labels, how it is imported - a model's
+/// clips, events and curves, a texture, a sound - and its preview.
 /// </summary>
 internal sealed partial class Panels
 {
@@ -129,8 +129,8 @@ internal sealed partial class Panels
     private string _newLabel = string.Empty;
 
     /// <summary>
-    /// The row under a file's header: the Addressable tick, the address a game loads it by — its path
-    /// when ticked, typed over or made its name by Simplify — and, ticked, its labels, each a chip with
+    /// The row under a file's header: the Addressable tick, the address a game loads it by - its path
+    /// when ticked, typed over or made its name by Simplify - and, ticked, its labels, each a chip with
     /// a cross that takes it away, and + Label listing the project's to tick, with a field for a new one;
     /// and the key the game's code loads it by, to copy.
     /// </summary>
@@ -267,7 +267,7 @@ internal sealed partial class Panels
 
     /// <summary>
     /// A folder the inspector shows, under its Addressable row: how many files are inside it, and each
-    /// by its path inside — and its address, where ticking the folder made it addressable.
+    /// by its path inside - and its address, where ticking the folder made it addressable.
     /// </summary>
     private static void DrawFolder(FolderInspectionViewModel folder)
     {
@@ -531,8 +531,8 @@ internal sealed partial class Panels
         ImGui.GetFrameHeightWithSpacing() + ImGui.GetStyle().ItemSpacing.Y;
 
     /// <summary>
-    /// A model's import: its name, then its settings in three tabs — Model (Scene, Geometry, Baking
-    /// and the meshes the import made), Animation and Materials — scrolling between the tabs and Apply
+    /// A model's import: its name, then its settings in three tabs - Model (Scene, Geometry, Baking
+    /// and the meshes the import made), Animation and Materials - scrolling between the tabs and Apply
     /// and Revert, which stay in sight under them, over the model's picture.
     /// </summary>
     /// <remarks>
@@ -622,8 +622,8 @@ internal sealed partial class Panels
 
     /// <summary>
     /// Several models' import settings, edited at once: how many and which, then in the tabs one
-    /// model has the settings it has — Model's Scene, Geometry and Baking; Animation's Import
-    /// Animation, the Skeleton and a Loop for every clip; Materials' Extract Materials for each — a
+    /// model has the settings it has - Model's Scene, Geometry and Baking; Animation's Import
+    /// Animation, the Skeleton and a Loop for every clip; Materials' Extract Materials for each - a
     /// dash where they differ, and Apply and Revert for all of them under them, in sight; see
     /// <see cref="ModelImportsViewModel"/>.
     /// </summary>
@@ -974,7 +974,7 @@ internal sealed partial class Panels
 
     /// <summary>
     /// A model's Animation section: Import Animation, its rig, and a row for each clip its import
-    /// made — its name, its length and its Loop, and under its name its keys, its curves and the path
+    /// made - its name, its length and its Loop, and under its name its keys, its curves and the path
     /// a game loads it by.
     /// </summary>
     /// <remarks>
@@ -1722,8 +1722,8 @@ internal sealed partial class Panels
     }
 
     /// <summary>
-    /// "+ Curve", and the list it opens of the fields a curve can write — every number of a
-    /// component the game's scripts declare — each <c>Component.Field</c>: one picked is put on the
+    /// "+ Curve", and the list it opens of the fields a curve can write - every number of a
+    /// component the game's scripts declare - each <c>Component.Field</c>: one picked is put on the
     /// clip, a key at the playhead, and picked.
     /// </summary>
     private void DrawAddCurve(IClipLanes import, Dictionary<string, (Vector2 Min, Vector2 Max)> places)
@@ -1787,7 +1787,7 @@ internal sealed partial class Panels
     /// <summary>
     /// The clip's curves under its events, a lane each: its field's name, its line from the clip's
     /// start to its end, between the lowest and highest it reaches, and a diamond for each key, which
-    /// a click picks and a drag moves — along the clip and up and down — landing where it is let go.
+    /// a click picks and a drag moves - along the clip and up and down - landing where it is let go.
     /// Its field's name is left out where a column beside the lanes says it (<paramref name="named"/> false).
     /// </summary>
     private void DrawCurveLanes(IClipLanes import, float width, TimeAxis axis, Dictionary<string, (Vector2 Min, Vector2 Max)> places, bool named = true)
@@ -2305,8 +2305,8 @@ internal sealed partial class Panels
     };
 
     /// <summary>
-    /// A texture's import: its name, then its settings in four sections —
-    /// Texture, Mipmaps, Sampling, Size and Compression — Apply and Revert, and under them what
+    /// A texture's import: its name, then its settings in four sections -
+    /// Texture, Mipmaps, Sampling, Size and Compression - Apply and Revert, and under them what
     /// the GPU is given, shown: a mipmap at a time, a channel or its color.
     /// </summary>
     /// <remarks>
@@ -2352,8 +2352,8 @@ internal sealed partial class Panels
     }
 
     /// <summary>
-    /// A noise texture's own settings, above its import settings: what it is made of, its size — deep
-    /// as well where it is a 3D texture — and how it is shaped, held until Apply as the import settings
+    /// A noise texture's own settings, above its import settings: what it is made of, its size - deep
+    /// as well where it is a 3D texture - and how it is shaped, held until Apply as the import settings
     /// below them are.
     /// </summary>
     private void DrawNoise(NoiseViewModel noise, bool deep)
@@ -2457,8 +2457,8 @@ internal sealed partial class Panels
     }
 
     /// <summary>
-    /// A texture's import settings in their sections — Texture, Mipmaps, Sampling, Size and
-    /// Compression — one image's or several images' (<paramref name="alone"/> null), a dash where those
+    /// A texture's import settings in their sections - Texture, Mipmaps, Sampling, Size and
+    /// Compression - one image's or several images' (<paramref name="alone"/> null), a dash where those
     /// differ. What one image alone has, its Sprite Editor and the format it was imported in, is drawn
     /// only for <paramref name="alone"/>.
     /// </summary>
@@ -3091,7 +3091,7 @@ internal sealed partial class Panels
 
     /// <summary>
     /// A sound clip heard in its inspector, under its settings: a line of what
-    /// its file holds; a row of Play — Stop while it plays — and Loop, lit while it is on, and where
+    /// its file holds; a row of Play - Stop while it plays - and Loop, lit while it is on, and where
     /// it is and how long it is at the row's right end; and its waveform, a row a channel, the
     /// playhead a white line, a click on it playing from there. See <see cref="SoundPreview"/>.
     /// </summary>

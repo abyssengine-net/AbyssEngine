@@ -3,8 +3,8 @@
 //! [`ParticleEmitter::material`] holds a handle, which reflection cannot write out. So, as for its
 //! texture ([`super::texture`]), the engine keeps it among the emitter's choices, at
 //! [`MATERIAL_CHOICE`], in the form a UI element's material takes ([`crate::ui::material`]): `null`
-//! for none — the emitter's texture and blending then say how its particles look — and
-//! `{"material":"effects/smoke.mat","guid":"…"}` for a material file, found by its identity where the
+//! for none - the emitter's texture and blending then say how its particles look - and
+//! `{"material":"effects/smoke.mat","guid":"..."}` for a material file, found by its identity where the
 //! asset index knows it. A material of Bevy's own surface draws them as it draws a mesh, lit or not,
 //! by its alpha mode; one running a game's shader draws them by its shader, blended premultiplied.
 
@@ -36,7 +36,7 @@ pub(crate) fn material_choice(
     material_written(registry, &emitter.material)
 }
 
-/// `material` as a scene keeps it among a component's choices — an emitter's, its trails', a
+/// `material` as a scene keeps it among a component's choices - an emitter's, its trails', a
 /// Trail's: `null` for none, and a file by its path and identity. `None` for a material no file was
 /// read for.
 pub(crate) fn material_written(

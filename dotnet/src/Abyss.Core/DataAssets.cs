@@ -14,8 +14,8 @@ namespace Abyss.Core;
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>Plain values</b>, as a component's are — numbers, enums, fixed lists, fixed text, masks of the
-/// layers, and references to other assets — what its fields' initializers say where a file says
+/// <b>Plain values</b>, as a component's are - numbers, enums, fixed lists, fixed text, masks of the
+/// layers, and references to other assets - what its fields' initializers say where a file says
 /// nothing of a field; a field renamed is found by <see cref="FormerlySerializedAsAttribute"/>.
 /// </para>
 /// </remarks>
@@ -37,7 +37,7 @@ public sealed class DataAssetAttribute : Attribute
     /// <summary>Its name, which Create offers and the Inspector heads one with.</summary>
     public string Title { get; }
 
-    /// <summary>Where Create offers it, its parts joined by <c>/</c> — <c>Physics 2D</c> — or nothing for Create itself.</summary>
+    /// <summary>Where Create offers it, its parts joined by <c>/</c> - <c>Physics 2D</c> - or nothing for Create itself.</summary>
     public string? Menu { get; init; }
 }
 
@@ -219,8 +219,8 @@ public static class DataAssetFile
 
 /// <summary>
 /// A data asset as a built game's pack carries it: its struct's bytes and the field table they were
-/// written by — <c>ABDA</c>, a version, the kind's name, each field's name, offset, kind and count, and
-/// the bytes — so a game reads it without parsing text, and one whose struct has changed since maps
+/// written by - <c>ABDA</c>, a version, the kind's name, each field's name, offset, kind and count, and
+/// the bytes - so a game reads it without parsing text, and one whose struct has changed since maps
 /// each field it still has by name.
 /// </summary>
 public static class DataAssetBinary
@@ -256,8 +256,8 @@ public static class DataAssetBinary
 
     /// <summary>
     /// An asset of <paramref name="type"/>, from its packed form: its bytes as they are where its
-    /// fields are laid out as the struct's are now, and otherwise each field the struct still has —
-    /// by its name, or one it was called — over what one starts as; null and why for what is not one.
+    /// fields are laid out as the struct's are now, and otherwise each field the struct still has -
+    /// by its name, or one it was called - over what one starts as; null and why for what is not one.
     /// </summary>
     public static (byte[]? Bytes, string? Problem) Read(DataAssetType type, ReadOnlySpan<byte> packed)
     {
@@ -428,8 +428,8 @@ public sealed unsafe partial class World
     }
 
     /// <summary>
-    /// The data asset <paramref name="asset"/> names, read the first time it is asked for — from the
-    /// pack the game plays from, or its file — and kept: a copy of its struct.
+    /// The data asset <paramref name="asset"/> names, read the first time it is asked for - from the
+    /// pack the game plays from, or its file - and kept: a copy of its struct.
     /// </summary>
     /// <remarks>
     /// Safe from any system, parallel ones included: a read is made once, under the world's assets.

@@ -29,7 +29,7 @@ public sealed record AudioBus(ulong Id, string Name)
     /// <summary>
     /// Whether its sounds, and those of every bus that sends to it, follow the game's time scale:
     /// played at their pitch times the scale, held while it is zero. Off, they play at their own
-    /// speed whatever the game's time does — music, and an interface's sounds.
+    /// speed whatever the game's time does - music, and an interface's sounds.
     /// </summary>
     public bool FollowsTimeScale { get; init; }
 
@@ -44,7 +44,7 @@ public sealed record AudioBus(ulong Id, string Name)
 }
 
 /// <summary>
-/// A game's mix: its buses, as the Audio tab lays them out — <c>settings/audio.json</c> beside the
+/// A game's mix: its buses, as the Audio tab lays them out - <c>settings/audio.json</c> beside the
 /// game's assets.
 /// </summary>
 /// <remarks>
@@ -169,8 +169,8 @@ public sealed class AudioMix
     }
 
     /// <summary>
-    /// An effect as the file holds it — <c>{"kind": "lowPass", "on": false, "cutoff": 2400}</c>,
-    /// a setting it leaves out where it starts and one out of its range kept to it — refused as the
+    /// An effect as the file holds it - <c>{"kind": "lowPass", "on": false, "cutoff": 2400}</c>,
+    /// a setting it leaves out where it starts and one out of its range kept to it - refused as the
     /// engine refuses it: no kind or one there is not, a setting its kind has not, or no number or
     /// no choice of its.
     /// </summary>
@@ -378,7 +378,7 @@ public sealed class AudioMix
         return added;
     }
 
-    /// <summary>Takes a bus away — never Master — each bus that sent to it sending to Master.</summary>
+    /// <summary>Takes a bus away - never Master - each bus that sent to it sending to Master.</summary>
     /// <returns>Whether there was such a bus to take away.</returns>
     public bool Remove(ulong id)
     {

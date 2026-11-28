@@ -5,8 +5,8 @@
 //!
 //! Drawn over the panel's picture, as its handles and markers are, it would show through what
 //! stands on it. So it is a mesh of lines, a `LineList`, in the world: depth-tested as anything is,
-//! unlit, blended, on a render layer of its own ([`SCENE_GRID_LAYER`]) that the engine's camera — the
-//! Scene panel's — is given to see beside the scene's, and no game's camera does. It is made the
+//! unlit, blended, on a render layer of its own ([`SCENE_GRID_LAYER`]) that the engine's camera - the
+//! Scene panel's - is given to see beside the scene's, and no game's camera does. It is made the
 //! first time an editor asks for it ([`set_scene_grid`]), so a game never has one; it casts no shadow
 //! and draws no wireframe, and picking and a rectangle dragged out pass it by, as a mesh of no
 //! triangles.

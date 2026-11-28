@@ -1,7 +1,7 @@
 //! What a video the editor records hears of the game: its track's sound, copied as Kira mixes it.
 //!
 //! An effect, the last on the game's track ([`TapBuilder`]): Kira runs a track's effects on all it
-//! has mixed — every sound of the game's and every bus under it — before the track's own volume
+//! has mixed - every sound of the game's and every bus under it - before the track's own volume
 //! (kira 0.12.5, `src/track/sub.rs:203-241`), so the copy is the game's sound whatever the editor's
 //! Mute Audio does to what is heard, and none of the editor's own. It copies only while a video
 //! is recorded ([`Tap::listen`]), into a queue the audio thread writes and the engine reads
@@ -83,7 +83,7 @@ pub(crate) struct Tap {
 }
 
 impl Tap {
-    /// Starts copying the game's sound, from nothing — or stops, forgetting what it had.
+    /// Starts copying the game's sound, from nothing - or stops, forgetting what it had.
     pub(crate) fn listen(&mut self, on: bool) {
         self.shared.listening.store(false, Ordering::Release);
         while self.consumer.pop().is_ok() {}

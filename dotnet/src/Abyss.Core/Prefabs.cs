@@ -49,8 +49,8 @@ public sealed partial class World
     }
 
     /// <summary>
-    /// Starts loading a prefab to make instances of: a <c>.prefab</c> under the assets, or a model —
-    /// <c>models/pyramid.gltf</c> — whose prefab its import made. Read off the frame, with the meshes,
+    /// Starts loading a prefab to make instances of: a <c>.prefab</c> under the assets, or a model -
+    /// <c>models/pyramid.gltf</c> - whose prefab its import made. Read off the frame, with the meshes,
     /// materials and images it is drawn with, so an instance made of it is drawn whole from its first
     /// frame.
     /// </summary>
@@ -63,7 +63,7 @@ public sealed partial class World
     /// </para>
     /// <para>
     /// <b>From the pack a built game plays from</b> when one holds it, and from the folders beside it
-    /// otherwise — a model's prefab from the editor's cache.
+    /// otherwise - a model's prefab from the editor's cache.
     /// </para>
     /// </remarks>
     /// <param name="path">The prefab or the model, under the assets.</param>
@@ -99,13 +99,13 @@ public sealed partial class World
     }
 
     /// <summary>
-    /// Starts loading every addressable prefab and model with a label — in order of their paths — each
+    /// Starts loading every addressable prefab and model with a label - in order of their paths - each
     /// held as <see cref="LoadPrefab(string)"/> holds one, and each given back with
     /// <see cref="Release(PrefabId)"/>.
     /// </summary>
     /// <remarks>
-    /// A label is given in a file's inspector, under its address; what else has the label — a texture,
-    /// a material — is not a prefab, and is left out.
+    /// A label is given in a file's inspector, under its address; what else has the label - a texture,
+    /// a material - is not a prefab, and is left out.
     /// </remarks>
     /// <param name="label">The label, matched exactly.</param>
     /// <returns>The prefabs, none for a label no prefab has.</returns>
@@ -118,7 +118,7 @@ public sealed partial class World
             .Select(path => Prefabs.Load(path, AssetGuid.None))];
     }
 
-    /// <summary>Starts loading every addressable prefab and model carrying a label, by the name the build wrote for it — <c>Labels.Enemies</c>; see <see cref="LoadPrefabs(string)"/>.</summary>
+    /// <summary>Starts loading every addressable prefab and model carrying a label, by the name the build wrote for it - <c>Labels.Enemies</c>; see <see cref="LoadPrefabs(string)"/>.</summary>
     /// <param name="label">The label.</param>
     public IReadOnlyList<PrefabId> LoadPrefabs(LabelName label)
     {
@@ -126,29 +126,29 @@ public sealed partial class World
         return LoadPrefabs(label.Name);
     }
 
-    /// <summary>Starts loading a prefab or a model by its key — <c>Addresses.Pyramid</c> — found by its identity wherever it is, then by its address; see <see cref="LoadPrefab(string)"/>.</summary>
+    /// <summary>Starts loading a prefab or a model by its key - <c>Addresses.Pyramid</c> - found by its identity wherever it is, then by its address; see <see cref="LoadPrefab(string)"/>.</summary>
     /// <param name="prefab">The key the build wrote for an addressable prefab or model.</param>
     public PrefabId LoadPrefab(PrefabAddress prefab) => LoadPrefab(PathOf(prefab));
 
     /// <summary>
     /// How far a prefab's load is: <see cref="AssetState.Loading"/> until it and what it is drawn
     /// with are here, <see cref="AssetState.Loaded"/>, <see cref="AssetState.Failed"/> when it
-    /// cannot be read — the log says why — and <see cref="AssetState.Unloaded"/> once every load of
+    /// cannot be read - the log says why - and <see cref="AssetState.Unloaded"/> once every load of
     /// it is given back.
     /// </summary>
     public AssetState StateOf(PrefabId prefab) => Prefabs.StateOf(prefab);
 
     /// <summary>
-    /// Gives back one load of a prefab. With the last — and once every instance waiting for it is
-    /// built — the prefab goes, and what it is drawn with goes as the instances made of it do.
+    /// Gives back one load of a prefab. With the last - and once every instance waiting for it is
+    /// built - the prefab goes, and what it is drawn with goes as the instances made of it do.
     /// </summary>
     /// <exception cref="InvalidOperationException">Every load of it was given back already, or it was never loaded.</exception>
     public void Release(PrefabId prefab) => Prefabs.Release(prefab);
 
     /// <summary>
     /// Makes an instance of a prefab now, between frames, and gives the entity at its top: at
-    /// <paramref name="position"/> and turned by <paramref name="rotation"/> — under
-    /// <paramref name="parent"/>, relative to it, when one is given — its scale the prefab's. A
+    /// <paramref name="position"/> and turned by <paramref name="rotation"/> - under
+    /// <paramref name="parent"/>, relative to it, when one is given - its scale the prefab's. A
     /// prefab still loading is made once it has loaded, and the entity is there from then.
     /// </summary>
     /// <remarks>
@@ -180,20 +180,20 @@ internal readonly record struct InstanceAsk(ulong Root, PrefabId Prefab, Vector3
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>Read as a scene's file is read</b>: out of the pack a built game plays from when one holds it
-/// — a hand-made prefab by its path, a model's beside the model's mesh, <c>models/pyramid.gltf#Prefab</c>
-/// — and otherwise from the folders, through a <see cref="PrefabFolder"/> of its own, every prefab it
+/// <b>Read as a scene's file is read</b>: out of the pack a built game plays from when one holds it -
+/// a hand-made prefab by its path, a model's beside the model's mesh, <c>models/pyramid.gltf#Prefab</c>
+/// - and otherwise from the folders, through a <see cref="PrefabFolder"/> of its own, every prefab it
 /// instances read with it. What it is drawn with is loaded next, and held while the prefab is.
 /// </para>
 /// <para>
 /// <b>An instance is built the way a scene is</b>, all at once: of the pack's image, or of a
-/// one-entity document naming the prefab, as the editor makes one — its top at the entity reserved
+/// one-entity document naming the prefab, as the editor makes one - its top at the entity reserved
 /// when it was asked for, then put under its parent and placed. A build lets go of what it loaded
 /// once the instance holds it; the prefab's own load keeps it for the next.
 /// </para>
 /// <para>
-/// Loads, states and releases are safe from systems running in parallel; what builds — asking for
-/// an instance, <see cref="Step"/> — is the engine thread's, between frames.
+/// Loads, states and releases are safe from systems running in parallel; what builds - asking for
+/// an instance, <see cref="Step"/> - is the engine thread's, between frames.
 /// </para>
 /// </remarks>
 internal sealed class PrefabLoads
@@ -335,7 +335,7 @@ internal sealed class PrefabLoads
         }
     }
 
-    /// <summary>Takes back an instance that will not be built — its buffer was cleared — and its hold of the prefab.</summary>
+    /// <summary>Takes back an instance that will not be built - its buffer was cleared - and its hold of the prefab.</summary>
     public void Abandon(InstanceAsk ask)
     {
         _world.ReleaseEntities([ask.Root]);
@@ -374,8 +374,8 @@ internal sealed class PrefabLoads
     }
 
     /// <summary>
-    /// Moves every load along — what was read taken in and what it is drawn with loaded, what has
-    /// arrived said to have — and builds the instances waiting for a prefab that has. The engine
+    /// Moves every load along - what was read taken in and what it is drawn with loaded, what has
+    /// arrived said to have - and builds the instances waiting for a prefab that has. The engine
     /// thread's, between frames.
     /// </summary>
     public void Step()
@@ -453,7 +453,7 @@ internal sealed class PrefabLoads
     }
 
     /// <summary>
-    /// Forgets every load and every instance waiting, as the world is put back as it was — Stop — and
+    /// Forgets every load and every instance waiting, as the world is put back as it was - Stop - and
     /// what the loads held is given back by that.
     /// </summary>
     public void Forget()
@@ -521,7 +521,7 @@ internal sealed class PrefabLoads
         return _world.Packed(model) is ({ } beside, PackEntryKind.Prefab) ? (beside, model) : null;
     }
 
-    /// <summary>Loads what a prefab is drawn with — what a build of it loads — and holds it while the prefab is.</summary>
+    /// <summary>Loads what a prefab is drawn with - what a build of it loads - and holds it while the prefab is.</summary>
     private void Preload(Entry entry)
     {
         AssetDatabase database = _world.SceneLoader.Database;

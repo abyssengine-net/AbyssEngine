@@ -2,7 +2,7 @@
 
 Class in `Abyss.Core`, from `Abyss.Core`.
 
-A stylesheet's file: `.css`, CSS as a web page's is, read by bevy\_flair. A UI document names the sheets it is styled by, and the project names a theme beneath them all in [`UiSettings`](abyss.core.uisettings.md); a rule selects an element by its type — `button`, `text` — its classes, its name, and its state — `:hover`, `:active`, `:focus` — and sets what it looks like and how it is laid out, with transitions and `@keyframes`.
+A stylesheet's file: `.css`, CSS as a web page's is, read by bevy\_flair. A UI document names the sheets it is styled by, and the project names a theme beneath them all in [`UiSettings`](abyss.core.uisettings.md); a rule selects an element by its type - `button`, `text` - its classes, its name, and its state - `:hover`, `:active`, `:focus` - and sets what it looks like and how it is laid out, with transitions and `@keyframes`.
 
 ```csharp
 public static class StyleSheetFiles
@@ -83,7 +83,7 @@ The sheet a document at `document` is made with beside it: the same name, `.css`
 public static string New()
 ```
 
-What Create's Style Sheet makes: a rule for each kind of thing a sheet says, written out as an example to change — a class, a button's states with a transition between them, and text.
+What Create's Style Sheet makes: a rule for each kind of thing a sheet says, written out as an example to change - a class, a button's states with a transition between them, and text.
 
 ### Starter
 
@@ -91,7 +91,7 @@ What Create's Style Sheet makes: a rule for each kind of thing a sheet says, wri
 public static string Starter()
 ```
 
-The look of a document [`UiDocumentFiles.New`](abyss.core.uidocumentfiles.md#new-1) makes, as the sheet beside it holds it — its title, and a button lit as the pointer is over it and darker as it is pressed — where the document keeps its layout.
+The look of a document [`UiDocumentFiles.New`](abyss.core.uidocumentfiles.md#new-1) makes, as the sheet beside it holds it - its title, and a button lit as the pointer is over it and darker as it is pressed - where the document keeps its layout.
 
 ## Constants
 

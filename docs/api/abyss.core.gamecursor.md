@@ -2,7 +2,7 @@
 
 Class in `Abyss.Core`, from `Abyss.Core`.
 
-The cursor as a game asks for it: [`GameCursor.Lock`](abyss.core.gamecursor.md#lock) holds it still for a camera turned by the mouse — whose motion still arrives — and [`GameCursor.Hide`](abyss.core.gamecursor.md#hide) hides it.
+The cursor as a game asks for it: [`GameCursor.Lock`](abyss.core.gamecursor.md#lock) holds it still for a camera turned by the mouse - whose motion still arrives - and [`GameCursor.Hide`](abyss.core.gamecursor.md#hide) hides it.
 
 ```csharp
 public sealed class GameCursor

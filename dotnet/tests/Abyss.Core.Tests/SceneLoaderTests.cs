@@ -4,8 +4,8 @@ namespace Abyss.Core.Tests;
 
 /// <summary>
 /// A scene loaded while a game plays: told back at once, read off the frame, built a slice at a
-/// time with nothing of it seen until all of it is there, shown at once or a few entities at a time
-/// — or held until the game lets it be — and unloaded hidden at once and despawned over frames, or
+/// time with nothing of it seen until all of it is there, shown at once or a few entities at a time -
+/// or held until the game lets it be - and unloaded hidden at once and despawned over frames, or
 /// only despawned over frames.
 /// </summary>
 public sealed class SceneLoaderTests : IDisposable
@@ -175,7 +175,7 @@ public sealed class SceneLoaderTests : IDisposable
 
     /// <summary>
     /// Writes <c>scenes/{name}.scene</c>: an environment with <paramref name="rocks"/> rocks under it
-    /// and a moss under each rock — the moss another kind of entity, which a load spawns after every
+    /// and a moss under each rock - the moss another kind of entity, which a load spawns after every
     /// rock, so that the order the scene is spawned in is not its file's.
     /// </summary>
     private void WriteEnvironment(string name, int rocks)
@@ -231,8 +231,8 @@ public sealed class SceneLoaderTests : IDisposable
 
     /// <summary>
     /// A scene shown gradually comes in <see cref="SceneLoader.ShownAtOnce"/> entities a step at a
-    /// budget of zero, after a step that takes its list — one big tree too, a few of its branches at
-    /// a time — in the order its file has it rather than the order it was spawned in, and never a
+    /// budget of zero, after a step that takes its list - one big tree too, a few of its branches at
+    /// a time - in the order its file has it rather than the order it was spawned in, and never a
     /// child before its parent; it is loading until all of it is shown, its progress going up all the
     /// way to all of it.
     /// </summary>
@@ -349,7 +349,7 @@ public sealed class SceneLoaderTests : IDisposable
     /// <summary>
     /// A scene unloaded gradually is never hidden: it is despawned
     /// <see cref="SceneLoader.DespawnedAtOnce"/> a step at a budget of zero, everything under an
-    /// entity before it — so no despawn takes a branch with it — what is left seen until it goes; and
+    /// entity before it - so no despawn takes a branch with it - what is left seen until it goes; and
     /// asked again at once, it keeps the pace it was asked first.
     /// </summary>
     [Fact]
@@ -389,7 +389,7 @@ public sealed class SceneLoaderTests : IDisposable
     }
 
     /// <summary>
-    /// What a build's fill asks for — a parent, a mesh — lands every
+    /// What a build's fill asks for - a parent, a mesh - lands every
     /// <see cref="SceneFile.SpawnedAtOnce"/> entities, inside the budget, rather than all of a step's
     /// at its end: watched after every piece of a step that is never told to stop.
     /// </summary>
@@ -563,8 +563,8 @@ public sealed class SceneLoaderTests : IDisposable
     }
 
     /// <summary>
-    /// A single scene unloads every other once it is shown — hidden in the frame it is shown and
-    /// despawned over the frames after — and what is in no scene stays.
+    /// A single scene unloads every other once it is shown - hidden in the frame it is shown and
+    /// despawned over the frames after - and what is in no scene stays.
     /// </summary>
     [Fact]
     public void ASingleSceneUnloadsTheOthersWhenItIsShown()

@@ -5,13 +5,13 @@ namespace Abyss.Editor.ViewModels;
 
 /// <summary>
 /// The Layers page's Sorting Layers: the game's sorting layers, top to bottom in the order they are
-/// drawn — Default first, each other drawn over those above it — added, renamed, dragged into place
+/// drawn - Default first, each other drawn over those above it - added, renamed, dragged into place
 /// and taken away, and the axis that decides between two sprites of one layer and one order.
 /// </summary>
 /// <remarks>
 /// <para>
 /// <b>The list is <c>settings/sorting.json</c></b> (<see cref="SortingLayers"/>), read as a game opens,
-/// written as each change is finished — a name typed, a row let go of, a button pressed — and told to
+/// written as each change is finished - a name typed, a row let go of, a button pressed - and told to
 /// the world as it changes, so the Scene and Game panels draw by it at once, a game playing or not.
 /// A file that cannot be read is left as it is, and the page says why and changes nothing.
 /// </para>
@@ -39,7 +39,7 @@ public sealed class SortingLayersViewModel
     /// <summary>Whether a game is open, whose layers these are; the editor's own scene has Default alone, and nothing to change it in.</summary>
     public bool HasGame => _home.Length > 0;
 
-    /// <summary>Why the layers cannot be changed now — no game open, or its file could not be read — or null when they can.</summary>
+    /// <summary>Why the layers cannot be changed now - no game open, or its file could not be read - or null when they can.</summary>
     public string? WhyNot => !HasGame ? "There is no game open, whose sorting layers these would be" : Problem;
 
     /// <summary>Why the game's layers could not be read, said in amber on the page; null when they could.</summary>
@@ -116,7 +116,7 @@ public sealed class SortingLayersViewModel
     }
 
     /// <summary>
-    /// Takes a layer away — never Default — the one after it picked in its place, or the one before
+    /// Takes a layer away - never Default - the one after it picked in its place, or the one before
     /// where it was last; a sprite on it is drawn on Default.
     /// </summary>
     public bool Remove(uint id)

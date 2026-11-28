@@ -4,7 +4,7 @@ namespace Abyss.Core.Tests;
 
 /// <summary>
 /// The enums a component holds, through the ABI: found, read and set by name, as JSON as Bevy's
-/// reflection writes it — <c>Visibility</c> and a light's color among them.
+/// reflection writes it - <c>Visibility</c> and a light's color among them.
 /// </summary>
 public sealed class ChoiceTests
 {

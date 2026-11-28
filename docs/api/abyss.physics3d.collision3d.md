@@ -91,7 +91,7 @@ How fast [`Collision3D.B`](abyss.physics3d.collision3d.md#b) went against [`Coll
 public Vector3 Impulse { get; init; }
 ```
 
-How hard they hit, as the impulse [`Collision3D.B`](abyss.physics3d.collision3d.md#b) was given, in newton-seconds: along the normal and, where they slid, across it — A was given as much the other way. Unlike the relative velocity it counts their masses, so a crate hitting hard counts for more than a pebble as fast: an impact sound's loudness, a fall's damage. Worked out as they began touching, from their velocities and their contact, before anything else touching either; zero where they parted, and for a pair in [`Physics3D.CollisionsStaying`](abyss.physics3d.physics3d.md#collisionsstaying).
+How hard they hit, as the impulse [`Collision3D.B`](abyss.physics3d.collision3d.md#b) was given, in newton-seconds: along the normal and, where they slid, across it - A was given as much the other way. Unlike the relative velocity it counts their masses, so a crate hitting hard counts for more than a pebble as fast: an impact sound's loudness, a fall's damage. Worked out as they began touching, from their velocities and their contact, before anything else touching either; zero where they parted, and for a pair in [`Physics3D.CollisionsStaying`](abyss.physics3d.physics3d.md#collisionsstaying).
 
 ## Methods
 
@@ -113,7 +113,7 @@ Whether `entity` is one of the two bodies, or one of the two colliders.
 public ulong Other(ulong entity)
 ```
 
-What `entity` — a body, or its collider — touched: the other body.
+What `entity` - a body, or its collider - touched: the other body.
 
 **Parameters**
 
@@ -125,7 +125,7 @@ What `entity` — a body, or its collider — touched: the other body.
 public ulong OtherCollider(ulong entity)
 ```
 
-The collider of the other body that `entity` — a body, or its collider — touched.
+The collider of the other body that `entity` - a body, or its collider - touched.
 
 **Parameters**
 
@@ -137,7 +137,7 @@ The collider of the other body that `entity` — a body, or its collider — tou
 public Vector3 NormalToward(ulong entity)
 ```
 
-The normal of the surface `entity` — a body, or its collider — met, pointing out of the other into it: up, for something landing on the ground.
+The normal of the surface `entity` - a body, or its collider - met, pointing out of the other into it: up, for something landing on the ground.
 
 **Parameters**
 

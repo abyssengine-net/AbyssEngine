@@ -12,11 +12,11 @@ namespace Abyss.Core;
 /// <b>The game's time, not the time that passed.</b> It stands still while the game is paused,
 /// runs at <see cref="Scale"/>, and moves on by no more than the project's Maximum Allowed Timestep
 /// in one frame. <see cref="UnscaledDeltaTime"/> is the time that really passed, for what goes on
-/// at its own pace whatever the game's time does — a pause menu's animation.
+/// at its own pace whatever the game's time does - a pause menu's animation.
 /// </para>
 /// <para>
 /// <b>Read once a frame</b>, from the engine as the frame starts, so every system of one frame reads
-/// the same numbers, from any thread. Inside a fixed step — while the game's fixed systems run —
+/// the same numbers, from any thread. Inside a fixed step - while the game's fixed systems run -
 /// <see cref="DeltaTime"/> is the step and <see cref="ElapsedTime"/> the fixed clock's, as each
 /// fixed system's <see cref="SystemContext.DeltaTime"/> is.
 /// </para>
@@ -103,8 +103,8 @@ public sealed class GameTime
     }
 
     /// <summary>
-    /// A fixed step of <paramref name="step"/> seconds, run by no engine's clock — a world with no frame
-    /// loop, a test's — for as long as it runs: its fixed clock moved on by it, at the frame's scale.
+    /// A fixed step of <paramref name="step"/> seconds, run by no engine's clock - a world with no frame
+    /// loop, a test's - for as long as it runs: its fixed clock moved on by it, at the frame's scale.
     /// </summary>
     /// <returns>Whether it was begun here; false inside a step the engine began, which is the engine's to end.</returns>
     internal bool BeginUnclockedStep(float step)

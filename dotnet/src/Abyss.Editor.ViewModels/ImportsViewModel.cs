@@ -11,11 +11,11 @@ namespace Abyss.Editor.ViewModels;
 /// <b>A file's view model each</b> (<see cref="ImportViewModel"/>), the first read and every one
 /// written: a setting shows the first file's value, and a dash where any other differs
 /// (<see cref="Differs"/>); changed, it is changed in every file, each taking what its own setter
-/// takes with it — a Texture Type its mipmaps and wrap. Apply writes down every file whose settings
+/// takes with it - a Texture Type its mipmaps and wrap. Apply writes down every file whose settings
 /// changed, each imported again or drawn anew as one alone would be, and Revert puts every one back.
 /// </para>
 /// <para>
-/// What one file alone has — its preview, its format as imported, its Sprite Editor and slices — is
+/// What one file alone has - its preview, its format as imported, its Sprite Editor and slices - is
 /// not shown for several.
 /// </para>
 /// </remarks>

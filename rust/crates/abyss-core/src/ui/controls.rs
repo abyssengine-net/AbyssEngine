@@ -1,5 +1,5 @@
-//! A document's controls besides its buttons: a toggle, a slider, a scroll view and a text field —
-//! Bevy's own, from `bevy_ui_widgets` and `bevy_text` — each heard by the document's class as it
+//! A document's controls besides its buttons: a toggle, a slider, a scroll view and a text field -
+//! Bevy's own, from `bevy_ui_widgets` and `bevy_text` - each heard by the document's class as it
 //! changes.
 //!
 //! # Bevy's, changing themselves
@@ -10,16 +10,16 @@
 //! (`src/checkbox.rs:274-280`, `src/slider.rs:717-721`), which the engine adds, so a toggle toggles
 //! and a slider slides; and it hears the same changes, for the document's class:
 //!
-//! - a toggle — Bevy's `Checkbox`, `Checked` while it is on — says [`ui_event_kind::TOGGLED`] with
+//! - a toggle - Bevy's `Checkbox`, `Checked` while it is on - says [`ui_event_kind::TOGGLED`] with
 //!   one or zero;
-//! - a slider — `Slider`, its `SliderValue`, `SliderRange` and `SliderStep`, a `SliderThumb` under
-//!   it — says [`ui_event_kind::CHANGED`] with its value at every step as it is dragged, and
+//! - a slider - `Slider`, its `SliderValue`, `SliderRange` and `SliderStep`, a `SliderThumb` under
+//!   it - says [`ui_event_kind::CHANGED`] with its value at every step as it is dragged, and
 //!   [`ui_event_kind::CHANGE_ENDED`] once more as it is let go of, or for a key. A press on its
 //!   track puts the thumb where it was pressed, and a drag goes on from there: the engine starts a
 //!   slider's `track_click` at `Snap`, where Bevy's starts at `Drag`, which moves the thumb by how
 //!   far the pointer goes from wherever it was pressed (`src/slider.rs:60-71`);
-//! - a text field — a [`UiTextField`], which the engine gives Bevy's `EditableText` as the document
-//!   is shown — says [`ui_event_kind::TEXT_CHANGED`] as its text changes, and is submitted by the
+//! - a text field - a [`UiTextField`], which the engine gives Bevy's `EditableText` as the document
+//!   is shown - says [`ui_event_kind::TEXT_CHANGED`] as its text changes, and is submitted by the
 //!   UI map's Submit (`crate::ui::navigation`). Its caret is drawn in its text's color, which Bevy
 //!   draws only for a field given a `TextCursorStyle` (bevy_text 0.19.1, `src/cursor.rs:8-37`), and
 //!   in a dark gray of its own; and its text is all picked as a key or a gamepad gives it focus, or
@@ -31,7 +31,7 @@
 //!
 //! Bevy's slider leaves where its thumb is drawn to the program (`src/slider.rs:85-91`): the
 //! engine puts it at the value's place along what holds it, `left` from zero to a hundred per
-//! cent — or `bottom`, for a slider that stands up — so a thumb in a rail as long as the track less
+//! cent - or `bottom`, for a slider that stands up - so a thumb in a rail as long as the track less
 //! the thumb's own width moves with the value, as Bevy's own example has it.
 //!
 //! [`ui_event_kind::TOGGLED`]: super::document::ui_event_kind::TOGGLED
@@ -191,8 +191,8 @@ pub enum ValueKind {
     Dropdown = 3,
 }
 
-/// The value `entity` holds — a toggle's, one or zero, a slider's, or a dropdown's picked option's
-/// place — and what holds it.
+/// The value `entity` holds - a toggle's, one or zero, a slider's, or a dropdown's picked option's
+/// place - and what holds it.
 ///
 /// # Errors
 ///
@@ -283,7 +283,7 @@ fn heard_slide(
     }
 }
 
-/// Hears a document's text field changed: its text, not what else Bevy says the same of — its
+/// Hears a document's text field changed: its text, not what else Bevy says the same of - its
 /// text all picked as focus comes to it, say (bevy_text 0.19.1, `src/editing.rs:321-333`).
 fn heard_text(
     change: On<TextEditChange>,
@@ -307,7 +307,7 @@ fn heard_text(
 
 /// Puts each slider's thumb where its value is along what holds it, held over its sheets as a place
 /// the game's code gives an element is (`super::style::hold`): its document's sheet, made after it
-/// was first placed — once the fonts it names are read — would put back the `left` it was made
+/// was first placed - once the fonts it names are read - would put back the `left` it was made
 /// with, and the thumb would sit at the start whatever the value.
 #[allow(clippy::type_complexity, reason = "a slider, read as it changes or is first shown")]
 pub(crate) fn place_thumbs(

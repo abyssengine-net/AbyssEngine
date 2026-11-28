@@ -7,7 +7,7 @@ namespace Abyss.Editor.ViewModels.Tests;
 /// is running.
 /// </summary>
 /// <remarks>
-/// Every test here is about the same thing from a different side — that a capture arriving ten
+/// Every test here is about the same thing from a different side - that a capture arriving ten
 /// times a second must not disturb what the person in front of it is doing. A list that rebuilt
 /// itself would pass a test asking whether it shows the right entities and still be unusable.
 /// </remarks>
@@ -120,7 +120,7 @@ public sealed class HierarchyViewModelTests
     /// <remarks>
     /// This is why a row is keyed on the packed id rather than on the index. Bevy hands an index
     /// back out after a despawn with the generation stepped on, and a list keyed on the index
-    /// would quietly leave the old row selected — so an inspector would show one entity's
+    /// would quietly leave the old row selected - so an inspector would show one entity's
     /// components under another entity's identity.
     /// </remarks>
     [Fact]
@@ -157,7 +157,7 @@ public sealed class HierarchyViewModelTests
     /// A capture taken before a click does not undo the click.
     /// </summary>
     /// <remarks>
-    /// The capture is always a little behind — a click lands between one and the next — so its
+    /// The capture is always a little behind - a click lands between one and the next - so its
     /// idea of what is selected is stale by construction. Taking it literally would make the
     /// selection snap back to the previous row a tenth of a second after every click, which is the
     /// kind of bug that is obvious in use and invisible in a screenshot.
@@ -299,7 +299,7 @@ public sealed class HierarchyViewModelTests
     /// <summary>Opening a row rebuilds the list, so nothing may open one while walking it.</summary>
     /// <remarks>
     /// <b>A constraint on views, written down where the constraint comes from.</b> A row folding is
-    /// a change of shape — its children appear or disappear — so the collection a panel is drawing
+    /// a change of shape - its children appear or disappear - so the collection a panel is drawing
     /// from is rewritten underneath it, and an immediate-mode panel that folds a row where it is
     /// clicked ends the frame in an exception rather than in a fold.
     /// <para>
@@ -453,7 +453,7 @@ public sealed class HierarchyViewModelTests
     /// <summary>A game's entity under a hidden one is still shown, as a root.</summary>
     /// <remarks>
     /// Hiding a game's entity because of something the engine owns would be the opposite of the
-    /// point. It cannot happen today — nothing parents a scene entity to a resource — and the rule
+    /// point. It cannot happen today - nothing parents a scene entity to a resource - and the rule
     /// is worth pinning before something does.
     /// </remarks>
     [Fact]

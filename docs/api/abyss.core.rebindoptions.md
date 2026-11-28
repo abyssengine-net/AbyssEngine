@@ -32,7 +32,7 @@ What cancels it, leaving the binding as it was: Escape and a gamepad's Start.
 public bool AnyDevice { get; init; }
 ```
 
-Whether whatever device is used is bound: false hears the device the binding reads now alone — the keyboard and mouse for a key, a gamepad for a button — so a menu with a column for each keeps them apart.
+Whether whatever device is used is bound: false hears the device the binding reads now alone - the keyboard and mouse for a key, a gamepad for a button - so a menu with a column for each keeps them apart.
 
 ### Mouse
 

@@ -4,8 +4,8 @@ using Abyss.Editor.ViewModels;
 namespace Abyss.Editor.ViewModels.Tests;
 
 /// <summary>
-/// Edit ▸ Project Settings: Player, read from <c>settings/player.json</c> — or the build's settings
-/// before it has one — and written back as each change is finished; what follows other fields until
+/// Edit > Project Settings: Player, read from <c>settings/player.json</c> - or the build's settings
+/// before it has one - and written back as each change is finished; what follows other fields until
 /// typed; the icon, and each Windows size's own; what Windows will show; and the search.
 /// </summary>
 public sealed class ProjectSettingsViewModelTests : IDisposable
@@ -349,7 +349,7 @@ public sealed class ProjectSettingsViewModelTests : IDisposable
     }
 
     /// <summary>
-    /// The icon is an image under the assets — a PNG, a JPEG, a BMP or a TGA — dropped by its path
+    /// The icon is an image under the assets - a PNG, a JPEG, a BMP or a TGA - dropped by its path
     /// under them or its whole path, saved with its identity; what is no image, or is outside the
     /// assets, is not taken; none empties it.
     /// </summary>

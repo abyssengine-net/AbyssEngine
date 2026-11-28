@@ -9,7 +9,7 @@ namespace Abyss.Editor.ViewModels.Tests;
 /// <summary>
 /// The projects a new game starts as, in the repository's <c>templates</c>, which the editor carries
 /// and the Hub makes a game from: each a game of this engine version with a <c>template.json</c> the
-/// website takes, opening on a first scene made as File ▸ New Scene makes one.
+/// website takes, opening on a first scene made as File > New Scene makes one.
 /// </summary>
 public sealed class ProjectTemplatesTests
 {
@@ -117,7 +117,7 @@ public sealed class ProjectTemplatesTests
         BuildScene listed = BuildSettings.Read(template).FirstScene!;
         Assert.Equal((first, AssetDatabase.Open(assets, mint: false).IdOf(first)), (listed.Path, listed.Guid));
 
-        // What File ▸ New Scene's template of the same kind makes, each entity with an id of its own.
+        // What File > New Scene's template of the same kind makes, each entity with an id of its own.
         using FileStream stream = File.OpenRead(Path.Combine(assets, first));
         SceneDocument document = SceneJson.Read(stream);
         Assert.All(document.Entities, entity => Assert.NotNull(entity.Id));

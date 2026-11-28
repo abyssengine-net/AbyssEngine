@@ -10,7 +10,7 @@ namespace Abyss.Core.Tests;
 /// <para>
 /// <b>What is worth testing here is how little is new.</b> A loaded mesh lands in the same list as
 /// one built from vertex data, takes an id from the same range, and is attached to an entity by
-/// the same command — so these check that it really is indistinguishable downstream, and that the
+/// the same command - so these check that it really is indistinguishable downstream, and that the
 /// one thing which <i>is</i> different, the path it came from, is readable.
 /// </para>
 /// <para>
@@ -53,7 +53,7 @@ public sealed class MeshLoadTests
 
     /// <summary>
     /// A mesh comes out of a glTF file's import and is usable before it has: on its way, with
-    /// nothing drawn, until the import is told of — a model is never read from its source.
+    /// nothing drawn, until the import is told of - a model is never read from its source.
     /// </summary>
     [Fact]
     public void AMeshLoadsOutOfAGltfFile()

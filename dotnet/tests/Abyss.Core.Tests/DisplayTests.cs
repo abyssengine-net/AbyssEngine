@@ -11,8 +11,8 @@ namespace Abyss.Core.Tests;
 public sealed class DisplayTests
 {
     /// <summary>
-    /// Applied, a cap is the engine's, read back, and holds the frames to it — ten frames at fifty a
-    /// second take most of a fifth of a second — and the frames are counted; a cap of none is taken
+    /// Applied, a cap is the engine's, read back, and holds the frames to it - ten frames at fifty a
+    /// second take most of a fifth of a second - and the frames are counted; a cap of none is taken
     /// off; and a cap below none or above the most is refused, the cap left as it was.
     /// </summary>
     [Fact]
@@ -146,7 +146,7 @@ public sealed class DisplayTests
     }
 
     /// <summary>
-    /// A link that is no web page's is refused, saying why, and nothing is opened — the opening of one
+    /// A link that is no web page's is refused, saying why, and nothing is opened - the opening of one
     /// that is, which would start the browser of whoever runs the tests, is the engine's own test's
     /// (<c>abyss_core::link</c>); and a game on its own can quit, which one in a browser cannot.
     /// </summary>

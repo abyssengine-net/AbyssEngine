@@ -2,7 +2,7 @@
 
 Enum in `Abyss.Core`, from `Abyss.Core`.
 
-How an action — a clip played from code — is getting on, or how it ended.
+How an action - a clip played from code - is getting on, or how it ended.
 
 ```csharp
 public enum ActionState

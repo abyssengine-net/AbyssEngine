@@ -56,8 +56,8 @@ public sealed partial class PanelsTests
         };
 
     /// <summary>
-    /// A sprite's section is drawn in its rows — Image as a slot, Color, Flip as two ticks, Draw Mode
-    /// by a sprite's names, Size and Pivot — and each does what it says: a shape picked into the slot
+    /// A sprite's section is drawn in its rows - Image as a slot, Color, Flip as two ticks, Draw Mode
+    /// by a sprite's names, Size and Pivot - and each does what it says: a shape picked into the slot
     /// and an image dropped on it, a tick switched, a place picked from Pivot's list, and the image's
     /// size given back from Size's menu.
     /// </summary>

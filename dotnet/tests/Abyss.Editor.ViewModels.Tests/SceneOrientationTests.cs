@@ -38,8 +38,8 @@ public sealed class SceneOrientationTests
         Assert.True(Math.Abs(Quaternion.Dot(expected, actual)) > 0.99999f, $"{actual} is not {expected}");
 
     /// <summary>
-    /// Each side's view looks at the pivot from that side: from the right along −X, from the top
-    /// down with −Z up, from the front along −Z, and so on; the front's is the camera unturned.
+    /// Each side's view looks at the pivot from that side: from the right along -X, from the top
+    /// down with -Z up, from the front along -Z, and so on; the front's is the camera unturned.
     /// </summary>
     [Fact]
     public void EachSidesViewLooksFromIt()
@@ -78,7 +78,7 @@ public sealed class SceneOrientationTests
 
     /// <summary>
     /// Seen from the front, the red cone of X is right of the cube, lettered x, the green of Y
-    /// above it, and the gray of −X left of it; the two of Z, which the view looks along, show
+    /// above it, and the gray of -X left of it; the two of Z, which the view looks along, show
     /// nothing once settled, and the cube shows only its front face. From askew, every cone shows
     /// and three faces.
     /// </summary>

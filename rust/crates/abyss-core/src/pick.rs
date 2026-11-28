@@ -19,8 +19,8 @@
 //! with nothing above it is shown (bevy_camera 0.19.1, `src/visibility/mod.rs:70-96`). Not read from
 //! [`bevy_camera::visibility::InheritedVisibility`], which says the same once the renderer has
 //! worked it out: a world without a renderer never does, and a click in the frame something was
-//! hidden in would find it not yet worked out. A mesh is tested in the entity's own space, first against its bounding box — Bevy's
-//! [`Aabb`], or one worked out from the mesh in a world without a renderer to fill it in — and then
+//! hidden in would find it not yet worked out. A mesh is tested in the entity's own space, first against its bounding box - Bevy's
+//! [`Aabb`], or one worked out from the mesh in a world without a renderer to fill it in - and then
 //! triangle by triangle.
 //!
 //! **A sprite is hit where it shows**: where the ray meets its plane, if its image shows there,
@@ -30,9 +30,9 @@
 //! **What is drawn over the rest comes first.** Sprites are drawn after everything 3D, by a camera
 //! of their own that clears nothing and keeps a depth of its own (see [`crate::sprite`]), so a
 //! sprite shows over a mesh nearer the camera than it, and comes before every mesh. Among sprites,
-//! the one drawn over the others comes first — by the sorting groups it is in, its sorting layer,
+//! the one drawn over the others comes first - by the sorting groups it is in, its sorting layer,
 //! its order in it, and the project's axis, as the engine puts Bevy's order (see
-//! [`crate::sprite::draw_order`]) — and the nearer of two drawn in one place. Meshes come nearest
+//! [`crate::sprite::draw_order`]) - and the nearer of two drawn in one place. Meshes come nearest
 //! first.
 //!
 //! **A Tilemap is hit where it has a tile** (`crate::tilemap`): each square of its tiles is a mesh on
@@ -41,7 +41,7 @@
 //! layer and order, as it is drawn; shown or not as the Tilemap is.
 //!
 //! **A panel in the world is hit as itself** (`crate::ui::panel`): the engine's surface showing its
-//! picture, which the hierarchy leaves out, is reported as the panel it shows — a quad from the front
+//! picture, which the hierarchy leaves out, is reported as the panel it shows - a quad from the front
 //! alone, which is all it draws, and a flat one, drawn among the sprites through a 2D camera, where
 //! the ray meets its rectangle, by its Z. So a click picks the panel, and a game's ray meets it.
 //!
@@ -131,7 +131,7 @@ impl Sides {
 /// The entities whose drawn meshes and shown sprites a ray passes through, each once, where it
 /// meets the nearest of its faces: what is drawn over the rest first, which is every sprite, the
 /// one drawn over the others first, and then every mesh, nearest first; see the module's notes. A
-/// ray going nowhere — a direction with no length, or anything not a finite number — hits nothing.
+/// ray going nowhere - a direction with no length, or anything not a finite number - hits nothing.
 pub fn cast_ray(world: &mut World, origin: Vec3, direction: Vec3) -> Vec<RayHit> {
     let Ok(direction) = Dir3::new(direction) else {
         return Vec::new();
@@ -726,8 +726,8 @@ mod tests {
     }
 
     /// Nothing is hit that is not drawn: hidden, itself or by what it is under and inherits from,
-    /// disabled, or on a layer the engine's camera does not see — the editor's own interface's, say
-    /// — though a mesh on that layer and the scene's is, and so is one shown whatever is above it.
+    /// disabled, or on a layer the engine's camera does not see - the editor's own interface's, say -
+    /// though a mesh on that layer and the scene's is, and so is one shown whatever is above it.
     #[test]
     fn what_is_not_drawn_is_not_hit() {
         let mut world = world();

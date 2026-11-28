@@ -260,7 +260,7 @@ public sealed class PlayModeTests
 
     /// <summary>
     /// A reload builds what always runs again from the plugins it is given and lets go of every
-    /// system the old ones had — and is refused while the game plays.
+    /// system the old ones had - and is refused while the game plays.
     /// </summary>
     [Fact]
     public void AReloadBuildsWhatAlwaysRunsAgainFromTheNewPlugins()
@@ -305,8 +305,8 @@ public sealed class PlayModeTests
     }
 
     /// <summary>
-    /// The editor's own is built once, when the game is opened, and runs on every frame — while the
-    /// game is edited, played and paused, and after Stop — and Stop leaves its systems; a plugin of
+    /// The editor's own is built once, when the game is opened, and runs on every frame - while the
+    /// game is edited, played and paused, and after Stop - and Stop leaves its systems; a plugin of
     /// its that does not build is said then, as not running.
     /// </summary>
     [Fact]
@@ -357,7 +357,7 @@ public sealed class PlayModeTests
 
     /// <summary>
     /// What the game's C# draws is handed on: what always runs, then what Play built, then the
-    /// editor's own, each as it last ran — so what the game drew is kept while it is paused, while the
+    /// editor's own, each as it last ran - so what the game drew is kept while it is paused, while the
     /// editor's own goes on drawing, and what Play built draws nothing after Stop.
     /// </summary>
     [Fact]
@@ -396,7 +396,7 @@ public sealed class PlayModeTests
 
     /// <summary>
     /// A fixed step runs the fixed systems of what always runs unless the game is paused, of what Play
-    /// built only while it plays, and of the editor's own whatever it does — each given the step, and
+    /// built only while it plays, and of the editor's own whatever it does - each given the step, and
     /// each only once its schedule has run a frame.
     /// </summary>
     [Fact]
@@ -560,7 +560,7 @@ public sealed class PlayModeTests
 
     /// <summary>
     /// A scene the game loads in place of the open one unloads that one; Stop takes away what the
-    /// game loaded — shown or still loading — and puts the open scene back, as a new entity the
+    /// game loaded - shown or still loading - and puts the open scene back, as a new entity the
     /// editor follows, with everything that was in it, seen again. Whether the unload had finished
     /// or was halfway through.
     /// </summary>
@@ -702,8 +702,8 @@ public sealed class PlayModeTests
     }
 
     /// <summary>
-    /// A game's async code runs while it plays — its start, its flow going on over frames, its
-    /// service found — and Stop ends it: its stop said, its flow going no further however many frames
+    /// A game's async code runs while it plays - its start, its flow going on over frames, its
+    /// service found - and Stop ends it: its stop said, its flow going no further however many frames
     /// follow, and what it added beside the world taken away and disposed. Played again, it starts afresh.
     /// </summary>
     [Fact]

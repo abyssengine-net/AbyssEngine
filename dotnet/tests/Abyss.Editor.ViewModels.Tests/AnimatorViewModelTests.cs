@@ -18,7 +18,7 @@ public struct Stride
 
 /// <summary>
 /// The Animator panel's view model: a controller followed from a file or an entity, its states and
-/// its layer edited — each edit the file before and after, written and shown — rows a state that
+/// its layer edited - each edit the file before and after, written and shown - rows a state that
 /// always holds hides, a file changed elsewhere read again, conditions checked by the world and
 /// fields suggested, blend spaces made, placed and given points, and what the animator followed
 /// plays shown only while the game plays.
@@ -137,7 +137,7 @@ public sealed class AnimatorViewModelTests : IDisposable
 
     /// <summary>
     /// An edit raises the file's text before and after, named for what it did, and shows the copy at
-    /// once; writing a change's text — done or undone — writes the file and shows it.
+    /// once; writing a change's text - done or undone - writes the file and shows it.
     /// </summary>
     [Fact]
     public void AnEditIsTheFileBeforeAndAfterAndWritingOneShowsIt()
@@ -213,7 +213,7 @@ public sealed class AnimatorViewModelTests : IDisposable
         Assert.DoesNotContain(animator.Shown.States, state => state.Name == "Fall");
     }
 
-    /// <summary>A state under one that always holds — no condition, or <c>true</c> — is never reached.</summary>
+    /// <summary>A state under one that always holds - no condition, or <c>true</c> - is never reached.</summary>
     [Fact]
     public void AStateUnderOneThatAlwaysHoldsIsNeverReached()
     {
@@ -230,7 +230,7 @@ public sealed class AnimatorViewModelTests : IDisposable
         Assert.True(animator.Reached(1));
     }
 
-    /// <summary>A state's clip — and its model's identity — speed and leaving are set; a speed or a time out of range is held to it, and one that is no number refused.</summary>
+    /// <summary>A state's clip - and its model's identity - speed and leaving are set; a speed or a time out of range is held to it, and one that is no number refused.</summary>
     [Fact]
     public void AStatesClipSpeedAndLeavingAreSet()
     {
@@ -522,8 +522,8 @@ public sealed class AnimatorViewModelTests : IDisposable
     }
 
     /// <summary>
-    /// A blend space's points are added — on a line one on from the last, on a plane at the middle,
-    /// then round it — given clips, placed and taken away; and its fields set.
+    /// A blend space's points are added - on a line one on from the last, on a plane at the middle,
+    /// then round it - given clips, placed and taken away; and its fields set.
     /// </summary>
     [Fact]
     public void ABlendSpacesPointsAreAddedPlacedAndTakenAway()
@@ -577,7 +577,7 @@ public sealed class AnimatorViewModelTests : IDisposable
         Assert.False(animator.AddPoint(2), "no more than the engine reads");
     }
 
-    /// <summary>A blend space's field is checked against what the world has — a number — and only numbers are suggested for it.</summary>
+    /// <summary>A blend space's field is checked against what the world has - a number - and only numbers are suggested for it.</summary>
     [Fact]
     public void ABlendSpacesFieldIsCheckedAndOnlyNumbersAreSuggested()
     {

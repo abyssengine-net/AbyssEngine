@@ -10,7 +10,7 @@ namespace Abyss.SourceGenerators.Tests;
 /// <remarks>
 /// The property worth guarding is what the generated code <i>does not</i> contain: a number. Every
 /// offset it emits is an expression that measures one at runtime, because the engine has no way to
-/// check where a field really is — it can only check that a field fits — so a constant in this
+/// check where a field really is - it can only check that a field fits - so a constant in this
 /// output would be believed forever, including after somebody inserted a field above it.
 /// </remarks>
 public sealed class ComponentGeneratorTests
@@ -413,8 +413,8 @@ public sealed class ComponentGeneratorTests
     }
 
     /// <summary>
-    /// A range that cannot bound its field is reported and left out — on a switch, on a struct,
-    /// the wrong way round, and on a whole number with no whole number inside it — rather than
+    /// A range that cannot bound its field is reported and left out - on a switch, on a struct,
+    /// the wrong way round, and on a whole number with no whole number inside it - rather than
     /// refusing the script.
     /// </summary>
     [Fact]
@@ -443,8 +443,8 @@ public sealed class ComponentGeneratorTests
     }
 
     /// <summary>
-    /// A <c>[ColorUsage]</c> vector's hint says it is a color — a Vector4's alpha shown unless said
-    /// not, a Vector3 never — and one on a field that is no Vector3 or Vector4 is reported and left out.
+    /// A <c>[ColorUsage]</c> vector's hint says it is a color - a Vector4's alpha shown unless said
+    /// not, a Vector3 never - and one on a field that is no Vector3 or Vector4 is reported and left out.
     /// </summary>
     [Fact]
     public void AColorUsageVectorIsHintedAColor()

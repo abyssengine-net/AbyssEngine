@@ -5,7 +5,7 @@ namespace Abyss.Core;
 
 /// <summary>
 /// How a path names a file of a package's: its id, <c>://</c>, and its path under the package's own
-/// <c>assets</c> — <c>acme.physics://models/rock.glb</c> — or, for a shader, under its own
+/// <c>assets</c> - <c>acme.physics://models/rock.glb</c> - or, for a shader, under its own
 /// <c>shaders</c>. A path with no id is the game's own.
 /// </summary>
 public static class PackagePath
@@ -14,8 +14,8 @@ public static class PackagePath
     public const string Separator = "://";
 
     /// <summary>
-    /// Whether <paramref name="id"/> is a package's id: two or more words joined by dots — a
-    /// publisher's, then the package's own, <c>acme.physics</c> — each of lowercase letters, digits
+    /// Whether <paramref name="id"/> is a package's id: two or more words joined by dots - a
+    /// publisher's, then the package's own, <c>acme.physics</c> - each of lowercase letters, digits
     /// and <c>-</c>, starting with a letter. The engine refuses any other.
     /// </summary>
     public static bool IsId(string? id)
@@ -50,7 +50,7 @@ public static class PackagePath
     /// <summary>
     /// What a shader is named by beside the assets, from its path in its <c>shaders</c> folder:
     /// <c>shaders/glow.wesl</c> for the game's <c>glow.wesl</c>, <c>acme.physics://shaders/noise.wesl</c>
-    /// for a package's <c>acme.physics://noise.wesl</c> — as a material file and a pack name it.
+    /// for a package's <c>acme.physics://noise.wesl</c> - as a material file and a pack name it.
     /// </summary>
     public static string ShaderNamed(string shader)
     {
@@ -58,7 +58,7 @@ public static class PackagePath
         return Join(package, $"{Shaders}/{inside}");
     }
 
-    /// <summary>The path in its <c>shaders</c> folder of the shader <paramref name="name"/> names beside the assets — the other way from <see cref="ShaderNamed"/> — or null where it names no file of a <c>shaders</c> folder.</summary>
+    /// <summary>The path in its <c>shaders</c> folder of the shader <paramref name="name"/> names beside the assets - the other way from <see cref="ShaderNamed"/> - or null where it names no file of a <c>shaders</c> folder.</summary>
     public static string? ShaderIn(string name)
     {
         ArgumentNullException.ThrowIfNull(name);
@@ -130,7 +130,7 @@ public sealed class PackageManifest
     /// <summary>Whose it is: <c>© 2026 Acme Games</c>.</summary>
     public string? Copyright { get; init; }
 
-    /// <summary>What may be done with it: an SPDX name — <c>MIT</c>, <c>Apache-2.0</c> — or <c>Proprietary</c>.</summary>
+    /// <summary>What may be done with it: an SPDX name - <c>MIT</c>, <c>Apache-2.0</c> - or <c>Proprietary</c>.</summary>
     public string? License { get; init; }
 
     /// <summary>The engine versions it is made for, as a range: <c>^0.1</c>.</summary>
@@ -352,8 +352,8 @@ public sealed class PackageManifest
 
     /// <summary>
     /// Whether <paramref name="version"/> is one exact version as NuGet writes it: two to four numbers,
-    /// then a pre-release after <c>-</c> and build metadata after <c>+</c>, if any — <c>13.0.3</c>,
-    /// <c>2.0.0-beta.1</c> — and no range, <c>[1.0,2.0)</c>, nor a floating one, <c>13.*</c>.
+    /// then a pre-release after <c>-</c> and build metadata after <c>+</c>, if any - <c>13.0.3</c>,
+    /// <c>2.0.0-beta.1</c> - and no range, <c>[1.0,2.0)</c>, nor a floating one, <c>13.*</c>.
     /// </summary>
     public static bool IsNuGetVersion(string? version)
     {
@@ -462,8 +462,8 @@ public static partial class GamePackages
     public const string FolderName = "packages";
 
     /// <summary>
-    /// Every package in the game <paramref name="home"/>, by id; a folder that is not one —
-    /// no manifest, one that cannot be read, or one whose id is not the folder's name — is told
+    /// Every package in the game <paramref name="home"/>, by id; a folder that is not one -
+    /// no manifest, one that cannot be read, or one whose id is not the folder's name - is told
     /// to <paramref name="refused"/>, saying why, and left out.
     /// </summary>
     /// <param name="home">The game's folder, the one its <c>assets</c> are in.</param>
@@ -531,7 +531,7 @@ public sealed unsafe partial class World
 
     /// <summary>
     /// Says the package <paramref name="id"/> is <paramref name="folder"/>, which holds its own
-    /// <c>assets</c> and <c>shaders</c>, so a path in it — <c>acme.physics://models/rock.glb</c> — is
+    /// <c>assets</c> and <c>shaders</c>, so a path in it - <c>acme.physics://models/rock.glb</c> - is
     /// read from there from now on, in place of any folder it was.
     /// </summary>
     /// <exception cref="AbyssException">The id is not a package's; see <see cref="PackagePath.IsId"/>.</exception>

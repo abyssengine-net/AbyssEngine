@@ -5,7 +5,7 @@ namespace Abyss.Editor.App.Tests;
 
 /// <summary>
 /// A game's UI document in the editor, from editing through Play and Stop: a preview while the game
-/// is edited, the game's as it plays, and a preview again after Stop — never in what Play keeps.
+/// is edited, the game's as it plays, and a preview again after Stop - never in what Play keeps.
 /// </summary>
 public sealed class UiDocumentPlayTests : IDisposable
 {

@@ -12,8 +12,8 @@
 //! # What a project says
 //!
 //! [`TimeSettings`]: the fixed step, how far one frame may move the game's clock, and how fast it
-//! runs. Kept as a resource, so a world given them before its clock exists — a game's, before its
-//! loop starts — has them put on its clocks when it gets them ([`apply`]).
+//! runs. Kept as a resource, so a world given them before its clock exists - a game's, before its
+//! loop starts - has them put on its clocks when it gets them ([`apply`]).
 
 use std::time::Duration;
 

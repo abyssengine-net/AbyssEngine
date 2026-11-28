@@ -1,8 +1,8 @@
-//! What a world's entities hold, kept to be put back — which is what Stop does after Play.
+//! What a world's entities hold, kept to be put back - which is what Stop does after Play.
 //!
 //! # What a person sees after Stop
 //!
-//! What a game changes while it plays is temporary. After Stop a person sees the scene as it was —
+//! What a game changes while it plays is temporary. After Stop a person sees the scene as it was -
 //! the same entities, still selected, with their edits still undoable, because the entities are
 //! the same entities.
 //!
@@ -16,16 +16,16 @@
 //!
 //! # How a value is kept
 //!
-//! Three ways, by what the component is — the first two are how the engine already keeps one
+//! Three ways, by what the component is - the first two are how the engine already keeps one
 //! component for the undo of Remove Component (`AbyssWorld::take_components`), for a whole world:
 //!
-//! - **Through Bevy's reflection**, for every component registered with `ReflectComponent` —
+//! - **Through Bevy's reflection**, for every component registered with `ReflectComponent` -
 //!   Bevy's own and a plugin's. The value is copied by its own type where reflection can clone it,
 //!   and kept in reflection's dynamic form where it cannot; either is applied back the way Bevy's
 //!   scene writer applies a value (bevy_world_serialization 0.19.1,
 //!   `src/dynamic_world.rs:100-156`), so an asset handle is a handle and an entity inside a value
 //!   is mapped.
-//! - **As bytes**, for a component with nothing to drop and no reflection — every component
+//! - **As bytes**, for a component with nothing to drop and no reflection - every component
 //!   declared from C#, which is plain data by the boundary's own rule, and the engine's own
 //!   `#[repr(C)]` ones. A component with nothing to drop owns nothing a copy could
 //!   duplicate.
@@ -40,12 +40,12 @@
 //! # What Stop puts back
 //!
 //! Every entity that was there is there again, with every value it had and nothing it gained;
-//! every entity that appeared since is gone; and one that went is back — with a new id, since Bevy
+//! every entity that appeared since is gone; and one that went is back - with a new id, since Bevy
 //! gives an id out once, which [`Restored::respawned`] reports. Nothing the engine made for itself
 //! is touched either way: a window opened while playing stays open. Nor is a game's interface,
 //! whose documents it shows and takes away itself. And **the hierarchy is put
 //! back as it was, sibling order included**, by taking the kept entities out of it and putting
-//! each back under its parent in order — but only if something moved. `Children` cannot simply be
+//! each back under its parent in order - but only if something moved. `Children` cannot simply be
 //! applied: Bevy's reflection applies a list element by element and never shortens it, so a
 //! parent that gained a child would keep it.
 //!
@@ -64,7 +64,7 @@
 //! where a resource's type was declared:
 //! - a resource declared from C# has no Rust type, and only a game declares one;
 //! - a Rust resource is the game's when its type comes from a crate that names one of the game's
-//!   plugins — `abyss_sample_orbit::Turns` — which [`crate::game::crates`] lists.
+//!   plugins - `abyss_sample_orbit::Turns` - which [`crate::game::crates`] lists.
 //!
 //! So a resource of one of Bevy's types is Bevy's even when a game's plugin brought it: the
 //! messages it sends (`Messages<T>`), a clock of its own (`Time<T>`). So is one declared in
@@ -79,8 +79,8 @@
 //! away, and one that lets go of the scene's own has let go of something Stop has to give back. So
 //! the snapshot keeps which asset ids the world held, with a handle to each so none can go while
 //! the game plays, and putting it back holds exactly those again: what the game made and still
-//! held is let go of, and goes once nothing holds it — the entities it was on are back as they
-//! were — and what it let go of is held again. See `crate::asset::held`.
+//! held is let go of, and goes once nothing holds it - the entities it was on are back as they
+//! were - and what it let go of is held again. See `crate::asset::held`.
 //!
 //! # What a delete keeps
 //!
@@ -177,12 +177,12 @@ pub struct Restored {
 impl Snapshot {
     /// Keeps what every entity in a world holds, except the engine's own and the ones named.
     ///
-    /// `except` is for what a caller drives itself — an editor's camera, which it moves every
+    /// `except` is for what a caller drives itself - an editor's camera, which it moves every
     /// frame and points at whichever window its Scene panel is in. Putting that back would put it
     /// back pointing at a window the panel has since left.
     ///
-    /// `games` names the modules whose types are the game's, by path — a game's crates, which
-    /// [`crate::game::crates`] lists — and so which resources it keeps; see the module's *A game's
+    /// `games` names the modules whose types are the game's, by path - a game's crates, which
+    /// [`crate::game::crates`] lists - and so which resources it keeps; see the module's *A game's
     /// resources*.
     pub fn take(world: &World, except: &[Entity], games: &[&str]) -> Self {
         let except: EntityHashSet = except.iter().copied().collect();
@@ -303,7 +303,7 @@ impl Snapshot {
         let newcomers: EntityHashSet = newcomers.into_iter().collect();
 
         // Out from under anything about to be despawned first, since despawning takes an entity's
-        // children with it — and a kept entity somebody put under a new one is still a kept one.
+        // children with it - and a kept entity somebody put under a new one is still a kept one.
         for kept in &self.entities {
             let parent = world.get::<ChildOf>(kept.entity).map(ChildOf::parent);
             if parent.is_some_and(|parent| newcomers.contains(&parent)) {
@@ -763,7 +763,7 @@ fn value_of(
 }
 
 /// A copy of a reflected value: of its own type where reflection can clone it, and otherwise in
-/// the dynamic form reflection describes any value with — a type with a field reflection is told
+/// the dynamic form reflection describes any value with - a type with a field reflection is told
 /// to ignore has no clone. Both are what putting a value back takes: applying one writes it field
 /// by field, and inserting one makes a value of the type from it first
 /// (`from_reflect_with_fallback`, bevy_ecs 0.19.1, `src/reflect/mod.rs:92-108`). None where neither
@@ -795,7 +795,7 @@ fn forget_gains(world: &mut World, kept: &Kept, hierarchy: Hierarchy) {
     }
 }
 
-/// Maps an entity that went and came back to its new id, and every other to itself — the engine's
+/// Maps an entity that went and came back to its new id, and every other to itself - the engine's
 /// own included, which a camera's target window is.
 struct Respawned<'a>(&'a EntityHashMap<Entity>);
 
@@ -1392,8 +1392,8 @@ mod tests {
         assert_eq!(bevy.get::<Transform>(parent).unwrap().translation.x, 99.0);
     }
 
-    /// A game's interface is its own: a document's entities are neither kept — so what one holds
-    /// that could not be is not said — nor despawned as newcomers.
+    /// A game's interface is its own: a document's entities are neither kept - so what one holds
+    /// that could not be is not said - nor despawned as newcomers.
     #[test]
     fn a_document_s_entities_are_the_interface_s() {
         #[derive(bevy_ecs::component::Component)]

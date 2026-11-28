@@ -11,7 +11,7 @@ namespace Abyss.Editor.Gui;
 /// <remarks>
 /// Every copy and paste the interface makes goes through the one it is given
 /// (<see cref="GuiOptions.Clipboard"/>): Control+C in a box being typed in, and whatever the editor
-/// copies itself — a field's value, a line of the log.
+/// copies itself - a field's value, a line of the log.
 /// </remarks>
 public interface ITextClipboard
 {
@@ -36,7 +36,7 @@ public sealed class OwnClipboard : ITextClipboard
 /// any of them, and what they copied pastes here. See <see cref="SystemClipboard"/>.
 /// </summary>
 /// <remarks>
-/// A clipboard the platform would not let be read or written — another program holding it open — is
+/// A clipboard the platform would not let be read or written - another program holding it open - is
 /// said in the log and taken as none, rather than failing the frame a person pressed Control+V in.
 /// </remarks>
 public sealed class PlatformClipboard : ITextClipboard

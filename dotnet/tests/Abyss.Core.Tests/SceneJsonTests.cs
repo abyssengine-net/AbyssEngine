@@ -6,7 +6,7 @@ namespace Abyss.Core.Tests;
 /// The file half of a scene, with no world anywhere near it.
 /// </summary>
 /// <remarks>
-/// A document holds no entity, component or asset ids — only names — which is what lets it be
+/// A document holds no entity, component or asset ids - only names - which is what lets it be
 /// built, written, read and compared without an engine. These check the format itself: that it
 /// round-trips, that it refuses what it cannot honestly read, and that the numbers in it come
 /// back as the same numbers.
@@ -193,7 +193,7 @@ public sealed class SceneJsonTests
 
     /// <summary>
     /// A component of one field with no name, as Bevy's Text and the engine's UiClasses are, is written as that
-    /// field's value — <c>"Text": "Play"</c> — and read back as the field, as is an instance's override of one. A value
+    /// field's value - <c>"Text": "Play"</c> - and read back as the field, as is an instance's override of one. A value
     /// written as an object, a color or an entity, keeps its field, as a reader tells a component's fields from its value
     /// by whether it is an object; a named field is written as before.
     /// </summary>
@@ -271,8 +271,8 @@ public sealed class SceneJsonTests
     }
 
     /// <summary>
-    /// An enum's value is written as Bevy's reflection writes it — a name, or an object with the
-    /// name as its key — beside the numbers, and comes back as it went, fields in their order.
+    /// An enum's value is written as Bevy's reflection writes it - a name, or an object with the
+    /// name as its key - beside the numbers, and comes back as it went, fields in their order.
     /// </summary>
     [Fact]
     public void AnEnumsValueSurvivesTheText()
@@ -312,7 +312,7 @@ public sealed class SceneJsonTests
     }
 
     /// <summary>
-    /// A list of numbers is written on one line — a field's, a material's and one inside an enum's value —
+    /// A list of numbers is written on one line - a field's, a material's and one inside an enum's value -
     /// and a color as Bevy's reflection writes it, in the space it was kept in, read back as it went.
     /// </summary>
     [Fact]
@@ -588,8 +588,8 @@ public sealed class SceneJsonTests
 
     /// <summary>A file written before names existed reads as a file with none.</summary>
     /// <remarks>
-    /// Every field of this is optional on the way in, so a document a test built by hand — or one
-    /// an older tool wrote — is read rather than refused. What it cannot do is be overridden, and
+    /// Every field of this is optional on the way in, so a document a test built by hand - or one
+    /// an older tool wrote - is read rather than refused. What it cannot do is be overridden, and
     /// the capture says so in a note rather than guessing.
     /// </remarks>
     [Fact]
@@ -614,7 +614,7 @@ public sealed class SceneJsonTests
     /// </summary>
     /// <remarks>
     /// Propagation walks from a root downwards and a circle has no root, so a file hand-edited
-    /// into one would not be a wrong scene — it would be an editor that stopped responding.
+    /// into one would not be a wrong scene - it would be an editor that stopped responding.
     /// </remarks>
     [Fact]
     public void AParentChainThatLoopsIsRefused()

@@ -10,7 +10,7 @@ namespace Abyss.Core.Tests;
 /// <para>
 /// Everything the asset boundary carried before this was already in memory: a mesh is vertex data
 /// the caller had, a material is six numbers. A file is different in one way that changes the
-/// shape of the API — <b>it is not there yet</b> — so an id has to mean something before the bytes
+/// shape of the API - <b>it is not there yet</b> - so an id has to mean something before the bytes
 /// arrive, and the caller needs a way to ask whether they have.
 /// </para>
 /// <para>
@@ -108,7 +108,7 @@ public sealed class AssetLoadTests
     /// </summary>
     /// <remarks>
     /// The root is the only boundary between a load and the disk. A game that loads a name a
-    /// player typed — a mod, a save slot, a level from a server — would otherwise be handing the
+    /// player typed - a mod, a save slot, a level from a server - would otherwise be handing the
     /// filesystem out, and that is a thing to stop at the boundary rather than to document.
     /// </remarks>
     [Theory]

@@ -26,8 +26,8 @@ public sealed record MadePrefab(SceneDocument Document, Transform Placed, IReadO
 /// place to be put there.
 /// </para>
 /// <para>
-/// <b>An instance is made a prefab of what it is now</b>: unpacked while it is read, as Unpack does —
-/// each instance its prefab holds left one, and what the scene changed in it kept — and packed again
+/// <b>An instance is made a prefab of what it is now</b>: unpacked while it is read, as Unpack does -
+/// each instance its prefab holds left one, and what the scene changed in it kept - and packed again
 /// at once, so the world is as it was. What is under it that is an instance of its own stays one, a
 /// reference in the new prefab as in a scene. An instance of a variant is unpacked to its base and
 /// on, so the top of an original is an instance of nothing.
@@ -134,7 +134,7 @@ public static class PrefabMaking
     }
 
     /// <summary>
-    /// The prefab <paramref name="prefab"/> is a variant of — what its top entity is an instance of —
+    /// The prefab <paramref name="prefab"/> is a variant of - what its top entity is an instance of -
     /// or null for one that is no variant.
     /// </summary>
     public static AssetGuid? BaseOf(SceneDocument prefab)

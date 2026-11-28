@@ -28,7 +28,7 @@ namespace Abyss.Editor.Gui;
 /// </para>
 /// <para>
 /// <b>Why owned.</b> An owned window stays above its owner and is minimized with it. Without it,
-/// clicking the main window buries every torn-off panel behind it — the one thing nobody who tears
+/// clicking the main window buries every torn-off panel behind it - the one thing nobody who tears
 /// a panel off wants.
 /// </para>
 /// </remarks>
@@ -50,8 +50,8 @@ internal static unsafe partial class Desktop
         SetWindowLongPtrW((nint)owned, OwnerField, (nint)owner);
 
     /// <summary>
-    /// The top-level window at a point on the desktop, in physical pixels, whoever's it is — the
-    /// topmost one there that takes the pointer — or zero for none.
+    /// The top-level window at a point on the desktop, in physical pixels, whoever's it is - the
+    /// topmost one there that takes the pointer - or zero for none.
     /// </summary>
     public static ulong WindowAt(int x, int y)
     {

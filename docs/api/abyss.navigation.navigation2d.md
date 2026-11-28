@@ -10,7 +10,7 @@ public sealed class Navigation2D : IDisposable
 
 ## Remarks
 
-**Of an agent type**, as Project Settings ▸ Navigation lists them, the first by default. Where several surfaces are baked for it, a question is asked of the first whose navmesh the start is on.
+**Of an agent type**, as Project Settings \> Navigation lists them, the first by default. Where several surfaces are baked for it, a question is asked of the first whose navmesh the start is on.
 
 **Safe from systems running in parallel**: each navmesh is asked one question at a time.
 
@@ -119,7 +119,7 @@ Walks straight on the navmesh of `agentType` from `from` toward `to`: where a wa
 public bool With(ulong surface, Action<NavMesh3D> use)
 ```
 
-Has `use` read the navmesh `surface` was baked as, with it held so nothing lets go of it meanwhile. It is in Recast's space: a point's X along X and its Y along −Z.
+Has `use` read the navmesh `surface` was baked as, with it held so nothing lets go of it meanwhile. It is in Recast's space: a point's X along X and its Y along -Z.
 
 **Parameters**
 

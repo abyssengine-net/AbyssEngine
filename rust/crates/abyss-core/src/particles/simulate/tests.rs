@@ -1247,8 +1247,8 @@ fn a_sub_emitter_plays_where_its_parents_particles_meet_something() {
     assert!(made.iter().all(|drop| drop.position.y.abs() < 1e-3), "on the plane");
 }
 
-/// A sub-emitter at birth plays a cycle for each of its parent's particles, going where it goes —
-/// its trail left along its way — and ending as it does; stopped, it sends no more.
+/// A sub-emitter at birth plays a cycle for each of its parent's particles, going where it goes -
+/// its trail left along its way - and ending as it does; stopped, it sends no more.
 #[test]
 fn a_sub_emitter_at_birth_follows_each_particle_while_it_lives() {
     use crate::particles::subemitter::SubEmitterTrigger;

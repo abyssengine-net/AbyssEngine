@@ -1,7 +1,7 @@
 namespace Abyss.Editor.ViewModels;
 
 /// <summary>
-/// Project Settings ▸ Version Control's Large Files: where the game's Git LFS files are kept and which kinds, and
+/// Project Settings > Version Control's Large Files: where the game's Git LFS files are kept and which kinds, and
 /// how much the website keeps of them.
 /// </summary>
 /// <remarks>

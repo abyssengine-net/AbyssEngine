@@ -27,7 +27,7 @@ public enum MissingStrings
 
 /// <summary>
 /// A game's languages: <c>settings/localization.json</c> beside the game's assets, which Project
-/// Settings' Localization page lays out — whether the game is localized, its languages, the one it
+/// Settings' Localization page lays out - whether the game is localized, its languages, the one it
 /// is written in, which it starts in, and what a missing string shows.
 /// </summary>
 /// <remarks>

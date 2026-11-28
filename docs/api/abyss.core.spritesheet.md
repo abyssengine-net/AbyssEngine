@@ -79,7 +79,7 @@ Whole, and no slices: what an image nobody cut has.
 public float PixelsPerUnit { get; init; }
 ```
 
-How many of the source image's pixels make one world unit as a sprite draws it — its Pixels Per Unit: at 100, a 64-pixel sprite is 0.64 units across, and a unit is a meter to Physics 2D.
+How many of the source image's pixels make one world unit as a sprite draws it - its Pixels Per Unit: at 100, a 64-pixel sprite is 0.64 units across, and a unit is a meter to Physics 2D.
 
 ### SaysNothing
 
@@ -133,7 +133,7 @@ public override int GetHashCode()
 public string EngineJson(int width, int height)
 ```
 
-What the world is told of an image of the Sprite type, for a source now `width` by `height` — or of a size not known, at zero, which the engine takes as the size it loads — as the engine reads it (`abyss_core::sprite::sheet::Sheet::parse`): its Pixels Per Unit, and where it is cut the slices that still fit in it.
+What the world is told of an image of the Sprite type, for a source now `width` by `height` - or of a size not known, at zero, which the engine takes as the size it loads - as the engine reads it (`abyss_core::sprite::sheet::Sheet::parse`): its Pixels Per Unit, and where it is cut the slices that still fit in it.
 
 **Parameters**
 
@@ -159,7 +159,7 @@ Tells `world` the Pixels Per Unit of every image of the Sprite type, and the sli
 public static IReadOnlyList<IReadOnlyList<Vector2>> Trace(SourcePicture picture, SpriteSlice slice, float smoothing)
 ```
 
-The loops round what shows of `slice` of `picture` — its pixels whose alpha is above a tenth — as a tile of it Traced is met, straightened by `smoothing` pixels: each loop's corners in the slice's pixels from its top left corner down, anticlockwise round what shows as the picture is seen and clockwise round a hole. Takes no world.
+The loops round what shows of `slice` of `picture` - its pixels whose alpha is above a tenth - as a tile of it Traced is met, straightened by `smoothing` pixels: each loop's corners in the slice's pixels from its top left corner down, anticlockwise round what shows as the picture is seen and clockwise round a hole. Takes no world.
 
 **Parameters**
 
@@ -178,7 +178,7 @@ The loops round what shows of `slice` of `picture` — its pixels whose alpha is
 public static (IReadOnlyList<(int X, int Y, int Width, int Height)> Islands, int Width, int Height) Islands(string source, int least)
 ```
 
-The rectangles round each island of the image file `source` that is not clear, none narrower and shorter than `least` pixels, in rows from the top, each from the left — what Automatic cuts an image into — and the image's size. Takes no world.
+The rectangles round each island of the image file `source` that is not clear, none narrower and shorter than `least` pixels, in rows from the top, each from the left - what Automatic cuts an image into - and the image's size. Takes no world.
 
 **Parameters**
 

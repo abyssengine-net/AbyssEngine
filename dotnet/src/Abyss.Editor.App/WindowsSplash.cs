@@ -27,8 +27,8 @@ namespace Abyss.Editor.App;
 /// <para>
 /// <b>It hands the front to the editor's window</b> as it closes (<see cref="Close"/>), while it
 /// still has it: a program in front may bring any window of its own to the front, and one that is
-/// not may not. Closed first, the platform would give the front to whatever window was under it —
-/// the Hub's, that started the editor — and the editor's window would come up behind. Where the
+/// not may not. Closed first, the platform would give the front to whatever window was under it -
+/// the Hub's, that started the editor - and the editor's window would come up behind. Where the
 /// person went to another program meanwhile, it has not the front to give, and the editor's window
 /// comes up where the platform puts it.
 /// </para>
@@ -106,7 +106,7 @@ internal sealed unsafe partial class WindowsSplash : IDisposable
     public int Size => _look?.Size ?? 0;
 
     /// <summary>
-    /// Makes the window on a thread of its own and shows it — or not, for a test — and waits until
+    /// Makes the window on a thread of its own and shows it - or not, for a test - and waits until
     /// it is up; null where it could not be made, which leaves the editor opening as it did before.
     /// </summary>
     /// <param name="status">What the editor is doing.</param>
@@ -152,8 +152,8 @@ internal sealed unsafe partial class WindowsSplash : IDisposable
     public void Dispose() => Close(0);
 
     /// <summary>
-    /// Closes it, giving the front to <paramref name="successor"/> first where it has it — the
-    /// editor's window, come up — and waits for its thread to end.
+    /// Closes it, giving the front to <paramref name="successor"/> first where it has it - the
+    /// editor's window, come up - and waits for its thread to end.
     /// </summary>
     /// <param name="successor">The window that takes its place, or nought for none.</param>
     public void Close(ulong successor)

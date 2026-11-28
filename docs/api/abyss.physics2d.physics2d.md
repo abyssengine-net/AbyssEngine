@@ -2,7 +2,7 @@
 
 Class in `Abyss.Physics2D`, from `Abyss.Physics2D`.
 
-Physics 2D, as a game's code reaches it: `context.Services.Get<Physics2D>()`. What it is asked to do to a body — a force, an impulse, a move to a place — is done at the next fixed step, before Box2D steps; a body's velocities are its [`Rigidbody2D`](abyss.physics2d.rigidbody2d.md)'s fields, set directly. What touched and what went into triggers, and what a ray, a swept shape or an overlap finds, it says of the world as the last step left it.
+Physics 2D, as a game's code reaches it: `context.Services.Get<Physics2D>()`. What it is asked to do to a body - a force, an impulse, a move to a place - is done at the next fixed step, before Box2D steps; a body's velocities are its [`Rigidbody2D`](abyss.physics2d.rigidbody2d.md)'s fields, set directly. What touched and what went into triggers, and what a ray, a swept shape or an overlap finds, it says of the world as the last step left it.
 
 ```csharp
 public sealed class Physics2D
@@ -14,7 +14,7 @@ Safe from any system, parallel ones included: what is asked is queued, under a l
 
 **Which contacts a system sees.** The step runs alone, before the game's own fixed systems: a fixed system sees what touched in that step. A system of the frame sees what touched in every step since the frame before, which is none, one or several as the frame was long. Either way each is seen once, and every system sees the same.
 
-**Queries** find colliders where the last step left them: an entity made or moved since is found where the next step puts it. A layer mask left out asks of every layer; the matrix of which layers meet has no say. [`Physics2DSettings.QueriesHitTriggers`](abyss.physics2d.physics2dsettings.md#querieshittriggers) says whether triggers are found. A ray or a shape that starts inside a collider hits it where it starts, at no distance, its normal back along the way it was going — unless [`Physics2DSettings.QueriesStartInColliders`](abyss.physics2d.physics2dsettings.md#queriesstartincolliders) is off, and it passes over it to what is beyond, so a ray down from a body's middle finds what is under it. A swept shape stops within half a centimeter of touching what it meets: a box just short of it, a round shape just into it, as Box2D sweeps them.
+**Queries** find colliders where the last step left them: an entity made or moved since is found where the next step puts it. A layer mask left out asks of every layer; the matrix of which layers meet has no say. [`Physics2DSettings.QueriesHitTriggers`](abyss.physics2d.physics2dsettings.md#querieshittriggers) says whether triggers are found. A ray or a shape that starts inside a collider hits it where it starts, at no distance, its normal back along the way it was going - unless [`Physics2DSettings.QueriesStartInColliders`](abyss.physics2d.physics2dsettings.md#queriesstartincolliders) is off, and it passes over it to what is beyond, so a ray down from a body's middle finds what is under it. A swept shape stops within half a centimeter of touching what it meets: a box just short of it, a round shape just into it, as Box2D sweeps them.
 
 ## Properties
 
@@ -24,7 +24,7 @@ Safe from any system, parallel ones included: what is asked is queued, under a l
 public IReadOnlyList<Collision2D> CollisionsEntered { get; }
 ```
 
-The bodies whose colliders began touching, each pair once however many colliders of theirs did, with the colliders that touched first, where and along which normal. A body is an entity with a Rigidbody 2D, of its own colliders and those under it on no body nearer, or ground: a collider with no Rigidbody 2D at or above it. A trigger touches nothing; two bodies that are both ground — no Rigidbody 2D, or a static one — never do.
+The bodies whose colliders began touching, each pair once however many colliders of theirs did, with the colliders that touched first, where and along which normal. A body is an entity with a Rigidbody 2D, of its own colliders and those under it on no body nearer, or ground: a collider with no Rigidbody 2D at or above it. A trigger touches nothing; two bodies that are both ground - no Rigidbody 2D, or a static one - never do.
 
 ### CollisionsExited
 
@@ -40,7 +40,7 @@ The bodies whose colliders stopped touching, the last pair of colliders of their
 public IReadOnlyList<Trigger2D> TriggersEntered { get; }
 ```
 
-The bodies that went into a trigger — a collider with Is Trigger ticked, named by its own entity whether it is a body's own or under one — each once however many colliders of theirs did, with the collider that went in first. A trigger finds what moves and what does not, but ground in ground is nothing, and a body's trigger never finds that body.
+The bodies that went into a trigger - a collider with Is Trigger ticked, named by its own entity whether it is a body's own or under one - each once however many colliders of theirs did, with the collider that went in first. A trigger finds what moves and what does not, but ground in ground is nothing, and a body's trigger never finds that body.
 
 ### TriggersExited
 
@@ -64,7 +64,7 @@ The joints that broke, each held harder than its Break Force or Break Torque in 
 public IReadOnlyList<Collision2D> CollisionsStaying { get; }
 ```
 
-The pairs of bodies whose colliders touch as the last step left them — those that began in it among them — each pair once, with a collider of each, a point, the normal and how fast they go against each other there: what is still touching, every step it is.
+The pairs of bodies whose colliders touch as the last step left them - those that began in it among them - each pair once, with a collider of each, a point, the normal and how fast they go against each other there: what is still touching, every step it is.
 
 ### TriggersStaying
 
@@ -94,7 +94,7 @@ The bodies `entity` touches as the last step left it: for a body, or ground, tho
 public void IgnoreCollision(ulong a, ulong b, bool ignore = true)
 ```
 
-Has two entities — each a body, or one collider of one — not meet from the next step, or meet again: no touch between them, nor a push, nor a trigger's going in, and a character's move passes through. How a character drops down through a one-way platform, and a sword thrown misses its thrower. Queries still find both. Kept until the game stops.
+Has two entities - each a body, or one collider of one - not meet from the next step, or meet again: no touch between them, nor a push, nor a trigger's going in, and a character's move passes through. How a character drops down through a one-way platform, and a sword thrown misses its thrower. Queries still find both. Kept until the game stops.
 
 **Parameters**
 
@@ -108,7 +108,7 @@ Has two entities — each a body, or one collider of one — not meet from the n
 public bool GetIgnoreCollision(ulong a, ulong b)
 ```
 
-Whether two entities — bodies or colliders — are asked not to meet; see [`Physics2D.IgnoreCollision`](abyss.physics2d.physics2d.md#ignorecollision).
+Whether two entities - bodies or colliders - are asked not to meet; see [`Physics2D.IgnoreCollision`](abyss.physics2d.physics2d.md#ignorecollision).
 
 **Parameters**
 

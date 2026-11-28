@@ -67,8 +67,8 @@ public sealed unsafe partial class World
     }
 
     /// <summary>
-    /// Draws <paramref name="triangles"/> — three corners each — in <paramref name="fill"/>, and
-    /// <paramref name="lines"/> — two corners each — in <paramref name="lineColor"/>, in the Scene
+    /// Draws <paramref name="triangles"/> - three corners each - in <paramref name="fill"/>, and
+    /// <paramref name="lines"/> - two corners each - in <paramref name="lineColor"/>, in the Scene
     /// panel under <paramref name="name"/>, replacing what was drawn under it: what a plugin shows of
     /// what it works out, a navmesh's floor and its edges.
     /// </summary>
@@ -108,7 +108,7 @@ public sealed unsafe partial class World
     /// <summary>
     /// Draws as <see cref="DrawInScene"/> does, but flat, for a game in 2D: <paramref name="triangles"/>
     /// and <paramref name="lines"/> on the XY plane at <paramref name="depth"/> along Z, over what the
-    /// scene draws in 2D — its sprites and Tilemaps — and under its gizmos: a navmesh in 2D over the
+    /// scene draws in 2D - its sprites and Tilemaps - and under its gizmos: a navmesh in 2D over the
     /// floor it was baked from.
     /// </summary>
     /// <remarks>
@@ -180,8 +180,8 @@ public sealed unsafe partial class World
     }
 
     /// <summary>
-    /// Has the Scene panel draw the sky the game's camera draws behind the scene — its Sky or its
-    /// Skybox, of the camera drawn first — or its clear color. An orthographic view leaves a Skybox
+    /// Has the Scene panel draw the sky the game's camera draws behind the scene - its Sky or its
+    /// Skybox, of the camera drawn first - or its clear color. An orthographic view leaves a Skybox
     /// out, which only a perspective shows.
     /// </summary>
     /// <remarks>Asked again the same, the world writes nothing, so the editor asks at every frame. See <c>abyss_core::scene_sky</c>.</remarks>

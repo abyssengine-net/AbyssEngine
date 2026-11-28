@@ -43,7 +43,7 @@ public sealed class SceneDocument
     public int Version { get; init; } = CurrentVersion;
 
     /// <summary>
-    /// For a UI document, the name of the class the build makes of it — <c>MainMenu</c> — kept in the
+    /// For a UI document, the name of the class the build makes of it - <c>MainMenu</c> - kept in the
     /// file so the class keeps its name as the file is renamed; null for a scene or a prefab.
     /// </summary>
     public string? UiClass { get; set; }
@@ -400,7 +400,7 @@ public sealed class SceneComponent
 
 /// <summary>One field of one component, with as many values as the field holds.</summary>
 /// <param name="Name">
-/// The field's name as the engine describes it, which for a flattened vector is dotted —
+/// The field's name as the engine describes it, which for a flattened vector is dotted -
 /// <c>translation.x</c>.
 /// </param>
 /// <param name="Values">
@@ -408,8 +408,8 @@ public sealed class SceneComponent
 /// fraction as a double; see <see cref="FieldValue"/>. Empty for an enum.
 /// </param>
 /// <param name="Choice">
-/// For an enum the component holds, its value as JSON as Bevy's reflection writes it —
-/// <c>"Hidden"</c>, or <c>{"Srgba":{"red":1.0,...}}</c> — with <see cref="Name"/> its path, which
+/// For an enum the component holds, its value as JSON as Bevy's reflection writes it -
+/// <c>"Hidden"</c>, or <c>{"Srgba":{"red":1.0,...}}</c> - with <see cref="Name"/> its path, which
 /// is empty for a component that is an enum itself. Null for a number. A scene may leave fields of
 /// its variant out, as it leaves out a field a load gives as it is:
 /// <c>{"Perspective":{"fov":0.5}}</c>; see <see cref="World.SetChoice"/>. See
@@ -470,7 +470,7 @@ public sealed record SceneField(string Name, FieldValue[] Values, string? Choice
 
     /// <summary>
     /// For a field that names a string of the game's, a <see cref="LocalizedString"/>, the string, written as
-    /// <c>{"string": "Menu.Play", "table": "…", "entry": 3}</c> or <c>{"string": null}</c>; null for any
+    /// <c>{"string": "Menu.Play", "table": "...", "entry": 3}</c> or <c>{"string": null}</c>; null for any
     /// other field. <see cref="Values"/> are still its three numbers, which a load goes by; the name is for
     /// whoever reads the file.
     /// </summary>

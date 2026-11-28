@@ -9,7 +9,7 @@ namespace Abyss.Editor.App;
 
 /// <summary>
 /// The Particle Emitter's Inspector: its modules' headings with their boxes, and its numbers and
-/// colors as their kinds draw them — a field, two, a curve or two, a color, two, a gradient or two —
+/// colors as their kinds draw them - a field, two, a curve or two, a color, two, a gradient or two -
 /// the curves and gradients edited in a window of their own under the row. See
 /// <see cref="ParticleEmitterEditor"/>.
 /// </summary>
@@ -330,7 +330,7 @@ internal sealed partial class Panels
         ImGui.PopID();
     }
 
-    /// <summary>The emitter's bursts, a line each — when, how many, how many times, how far apart — with an × and a + to add one.</summary>
+    /// <summary>The emitter's bursts, a line each - when, how many, how many times, how far apart - with an x and a + to add one.</summary>
     private void DrawParticleBursts(ParticleBurstsRow row)
     {
         ImGui.PushID("bursts");
@@ -584,7 +584,7 @@ internal sealed partial class Panels
     }
 
     /// <summary>
-    /// The emitter's sub-emitters, a line each — what fires it, then its name, which picks it — and
+    /// The emitter's sub-emitters, a line each - what fires it, then its name, which picks it - and
     /// Add Sub Emitter, a menu of the three triggers, which makes one under the emitter as such a one
     /// usually starts. Nothing while several are picked: the list is one emitter's.
     /// </summary>
@@ -684,7 +684,7 @@ internal sealed partial class Panels
     /// <summary>How fast a drag changes a number: a hundredth of it, and never less than a hundredth.</summary>
     private static float Speed(float value) => MathF.Max(0.01f, MathF.Abs(value) * 0.01f);
 
-    /// <summary>The ▾ at a row's right choosing which kind it is, as a menu of them.</summary>
+    /// <summary>The arrow at a row's right choosing which kind it is, as a menu of them.</summary>
     private void DrawKindButton(string code, string mode, IReadOnlyList<(string Mode, string Label)> modes, Action<string> choose)
     {
         float size = ImGui.GetFrameHeight();
@@ -753,7 +753,7 @@ internal sealed partial class Panels
     /// The curve editor, every line of it drawn whether a key is picked or not so it never changes size
     /// under the pointer: the grid's top, which of two curves is edited, and Fit; the curve, or two, over
     /// a grid whose lines say what they are; the grid's bottom and shapes to start from; and the key
-    /// picked — its time, its value, how its handles are worked out, and Delete. A key pressed is picked,
+    /// picked - its time, its value, how its handles are worked out, and Delete. A key pressed is picked,
     /// and moves with the pointer once it is dragged a few pixels, kept between the keys either side and
     /// within the grid; the key picked shows its handles, each dragged to tilt the curve as it leaves or
     /// reaches the key and to say how far it keeps to that; Ctrl keeps a key to the grid. A double click
@@ -1233,8 +1233,8 @@ internal sealed partial class Panels
         value.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture);
 
     /// <summary>
-    /// How far apart the lines across a grid <paramref name="height"/> tall are: a round number — one,
-    /// two or five of a power of ten — about a quarter of it.
+    /// How far apart the lines across a grid <paramref name="height"/> tall are: a round number - one,
+    /// two or five of a power of ten - about a quarter of it.
     /// </summary>
     internal static float CurveStep(float height)
     {
@@ -1252,8 +1252,8 @@ internal sealed partial class Panels
     };
 
     /// <summary>
-    /// The modes a curve's key <paramref name="at"/> can be — Auto, Free Smooth, Flat, Broken, Linear,
-    /// Constant — each as the key would be made, from the slopes it has now, and whether it is that now.
+    /// The modes a curve's key <paramref name="at"/> can be - Auto, Free Smooth, Flat, Broken, Linear,
+    /// Constant - each as the key would be made, from the slopes it has now, and whether it is that now.
     /// </summary>
     private static IEnumerable<(string Label, ParticleKey Made, bool On)> KeyModes(IReadOnlyList<ParticleKey> editing, int at)
     {
@@ -1308,7 +1308,7 @@ internal sealed partial class Panels
     }
 
     /// <summary>
-    /// The curve's keys with key <paramref name="at"/>'s handle — out, or in — dragged to <paramref name="to"/>:
+    /// The curve's keys with key <paramref name="at"/>'s handle - out, or in - dragged to <paramref name="to"/>:
     /// its slope the way to there, and its weight how far toward the key that side it is; the other
     /// handle tilted with it, unless the key is Broken.
     /// </summary>

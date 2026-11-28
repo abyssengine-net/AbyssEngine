@@ -2,7 +2,7 @@
 
 Class in `Abyss.Core`, from `Abyss.Core`.
 
-A shader's key — every one of a game's shaders, and of its packages', has one, as each is packed — which [`AssetAccess.LoadShader`](abyss.core.assetaccess.md#loadshader) takes: `Shaders.Glow`, by its path in the shaders folder, a package's after its id.
+A shader's key - every one of a game's shaders, and of its packages', has one, as each is packed - which [`AssetAccess.LoadShader`](abyss.core.assetaccess.md#loadshader) takes: `Shaders.Glow`, by its path in the shaders folder, a package's after its id.
 
 ```csharp
 public sealed class ShaderAddress : AssetKey

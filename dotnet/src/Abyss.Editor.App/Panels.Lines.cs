@@ -8,7 +8,7 @@ namespace Abyss.Editor.App;
 /// <summary>A Line's points in its Inspector section, a line each, as an emitter's bursts are.</summary>
 internal sealed partial class Panels
 {
-    /// <summary>A Line's points, a line each — its X, its Y and its Z — with an × to take one away, two staying, and a + to add one after the last.</summary>
+    /// <summary>A Line's points, a line each - its X, its Y and its Z - with an x to take one away, two staying, and a + to add one after the last.</summary>
     private void DrawLinePoints(LinePointsRow row)
     {
         ImGui.PushID("points");

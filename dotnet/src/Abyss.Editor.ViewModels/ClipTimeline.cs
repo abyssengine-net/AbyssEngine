@@ -168,7 +168,7 @@ public sealed class ClipTimeline
     }
 
     /// <summary>
-    /// The step between the ruler's marks: the finest of 0.01, 0.02, 0.05, 0.1 … seconds that leaves
+    /// The step between the ruler's marks: the finest of 0.01, 0.02, 0.05, 0.1 ... seconds that leaves
     /// <paramref name="apart"/> pixels between two marks on a ruler <paramref name="width"/> pixels
     /// wide.
     /// </summary>

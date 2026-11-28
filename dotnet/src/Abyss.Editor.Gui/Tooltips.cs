@@ -10,16 +10,16 @@ namespace Abyss.Editor.Gui;
 /// <para>
 /// <b>Left to itself the library puts a tooltip wherever the monitor has room</b>, beside the
 /// pointer, and with panels as windows of their own (<see cref="GuiOptions.Viewports"/>) one that
-/// is not wholly inside the window under the pointer is given a window of its own — an OS window,
+/// is not wholly inside the window under the pointer is given a window of its own - an OS window,
 /// opened by the engine, every time it appears (<c>imgui.cpp</c> at <c>v1.91.6-docking</c>, lines
-/// 7802–7808, the host being the window under the pointer at lines 16117–16120): at the Inspector's
+/// 7802-7808, the host being the window under the pointer at lines 16117-16120): at the Inspector's
 /// right-hand edge, which is the editor's, every tooltip would be one.
 /// </para>
 /// <para>
 /// So a tooltip here is measured first, wrapped to a width the window has room for, and put where
 /// the whole of it is inside the window: beside the pointer where there is room, pulled back where
 /// there is not, and above the pointer when there is no room below. The library places a tooltip
-/// itself only when it was given no position (lines 7799–7800).
+/// itself only when it was given no position (lines 7799-7800).
 /// </para>
 /// </remarks>
 public static class Tooltips
@@ -39,7 +39,7 @@ public static class Tooltips
 
     /// <summary>Shows <paramref name="text"/> while the pointer rests on the item just drawn.</summary>
     /// <remarks>
-    /// "Rests" is the library's own rule for tooltips — still for a moment, and a short delay —
+    /// "Rests" is the library's own rule for tooltips - still for a moment, and a short delay -
     /// so one does not flash up under a pointer passing over a row.
     /// </remarks>
     /// <param name="text">The words; nothing is shown for none.</param>

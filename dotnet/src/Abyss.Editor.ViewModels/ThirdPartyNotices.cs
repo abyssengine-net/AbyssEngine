@@ -20,8 +20,8 @@ public sealed record ThirdPartyNotice(string Name, string Version, string Licens
 /// <remarks>
 /// <para>
 /// <b>Every crate Cargo links into the player</b> (<see cref="FromCargo"/>): what <c>cargo metadata</c>
-/// says the player's crate depends on as code for the game's target — not a build script's or a test's
-/// dependencies, and not a procedural macro, which run as it is compiled and are not in it — less the
+/// says the player's crate depends on as code for the game's target - not a build script's or a test's
+/// dependencies, and not a procedural macro, which run as it is compiled and are not in it - less the
 /// player's own crate and the game's, which are the game's code. Each with the license files its package
 /// ships; the engine's own crates, whose packages ship none, with the engine's, found above them; and
 /// a crate that ships none with the standard text of its license, which the editor carries.
@@ -166,8 +166,8 @@ public static class ThirdPartyNotices
 
     /// <summary>
     /// The NuGet packages a game's build put into it (<see cref="NuGetAssets.Read"/>), each with the
-    /// license its nuspec names and the license files it ships — the file its nuspec names, and a
-    /// LICENSE or a THIRD-PARTY-NOTICES beside it — or the standard text of its license where it ships
+    /// license its nuspec names and the license files it ships - the file its nuspec names, and a
+    /// LICENSE or a THIRD-PARTY-NOTICES beside it - or the standard text of its license where it ships
     /// none, in order of their ids.
     /// </summary>
     /// <param name="packages">What the build restored, each where NuGet keeps it.</param>
@@ -194,7 +194,7 @@ public static class ThirdPartyNotices
     /// <summary>
     /// What a game's packages' native libraries are built from, as their manifests name it
     /// (<see cref="PackageManifest.Native"/>), for each package with a library for
-    /// <paramref name="runtime"/> — the one a built game's are — which the build puts beside it:
+    /// <paramref name="runtime"/> - the one a built game's are - which the build puts beside it:
     /// each with the license file the package carries for it, or its license's standard text, in
     /// order of their names.
     /// </summary>
@@ -385,8 +385,8 @@ public static class ThirdPartyNotices
     }
 
     /// <summary>
-    /// What the WASI SDK links into a game's module for the web beside its C# — WASI's C library and
-    /// LLVM's C++ libraries and builtins — whose release ships none of their texts: each with the
+    /// What the WASI SDK links into a game's module for the web beside its C# - WASI's C library and
+    /// LLVM's C++ libraries and builtins - whose release ships none of their texts: each with the
     /// texts the editor carries, from the commits WASI SDK <see cref="WebBuildSupport.WasiSdkVersion"/>
     /// names (wasi-libc ac020b8, LLVM 21.1.4, 222fc11). wasi-libc as a whole is used under MIT, one
     /// of the three licenses it is offered under; musl, cloudlibc, musl-fts and dlmalloc are the works
@@ -414,7 +414,7 @@ public static class ThirdPartyNotices
     /// What an editor carries of other people's, for its own file (<see cref="ComposeEditor"/>): the .NET
     /// runtime it runs on, where it carries one; every crate linked into the engine's library but the
     /// engine's own, whose vendored ASTC encoder is listed apart; its NuGet packages, the texts of those
-    /// whose packages ship none carried here, and the libraries in two of them — Dear ImGui and cimgui
+    /// whose packages ship none carried here, and the libraries in two of them - Dear ImGui and cimgui
     /// in ImGui.NET's, nativefiledialog-extended in NativeFileDialogNET's; its packages' native
     /// libraries; OpenSSL, which its SDK carries for a game built for Android; its fonts; and Unicode's
     /// data.
@@ -542,7 +542,7 @@ public static class ThirdPartyNotices
 
     /// <summary>
     /// The editor's own file, which the release workflow writes beside it (<c>tools/editor-notices.cs</c>)
-    /// and Help ▸ About opens: as a game's is (<see cref="Compose"/>), of what the editor carries
+    /// and Help > About opens: as a game's is (<see cref="Compose"/>), of what the editor carries
     /// (<see cref="ForEditor"/>).
     /// </summary>
     /// <param name="notices">What it carries.</param>
@@ -621,8 +621,8 @@ public static class ThirdPartyNotices
         $"  {Named(notice)}{(notice.License.Length > 0 ? $" — {notice.License}" : string.Empty)}{(notice.Url is null ? string.Empty : $" — {notice.Url}")}\n";
 
     /// <summary>
-    /// The license files a crate ships: the one its manifest names, and the others in its folder — a
-    /// NOTICE beside it, say — and, for one of the engine's own, which ships none, those in the
+    /// The license files a crate ships: the one its manifest names, and the others in its folder - a
+    /// NOTICE beside it, say - and, for one of the engine's own, which ships none, those in the
     /// nearest folder above it that has any.
     /// </summary>
     private static List<string> Licenses(string folder, string? named, int above)
@@ -666,8 +666,8 @@ public static class ThirdPartyNotices
     }
 
     /// <summary>
-    /// The license files of what a package carries of other people's, one folder below it — a crate
-    /// of bindings that builds a C library it vendors, Xiph's <c>ogg_vendor/COPYING</c> — for one
+    /// The license files of what a package carries of other people's, one folder below it - a crate
+    /// of bindings that builds a C library it vendors, Xiph's <c>ogg_vendor/COPYING</c> - for one
     /// that ships none of its own.
     /// </summary>
     private static List<string> Vendored(string folder)

@@ -196,10 +196,10 @@ internal sealed class AddOnDownloads
 
     /// <summary>
     /// Goes by a game's settings, its version and its player's folder: the list kept from its
-    /// content address gone by where it is newer than its main pack's, and read again there — its
-    /// version's own, where the settings say so — where they say to check as it starts. An address
-    /// the game was told, <paramref name="told"/>, stands in for its settings' — the editor's add-on
-    /// server, as Build And Run starts it — and is read whether the settings check on start or not.
+    /// content address gone by where it is newer than its main pack's, and read again there - its
+    /// version's own, where the settings say so - where they say to check as it starts. An address
+    /// the game was told, <paramref name="told"/>, stands in for its settings' - the editor's add-on
+    /// server, as Build And Run starts it - and is read whether the settings check on start or not.
     /// </summary>
     public void Start(AddOnSettings settings, string version, string? folder, string? told = null)
     {
@@ -743,7 +743,7 @@ internal sealed class AddOnDownloads
         }
     }
 
-    /// <summary>Puts a download checked in its file's place — the build attached from there let go of first — and attaches it.</summary>
+    /// <summary>Puts a download checked in its file's place - the build attached from there let go of first - and attaches it.</summary>
     private void Install(AddOnDownload download, string part, string file)
     {
         string whole = Path.GetFullPath(file);

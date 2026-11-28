@@ -253,7 +253,7 @@ internal sealed partial class Panels
     /// </summary>
     /// <summary>
     /// A model's materials, a row for each by its name in the file: the material file it is drawn as
-    /// instead of its own — dropped on its slot or picked with the button, written with Apply — and
+    /// instead of its own - dropped on its slot or picked with the button, written with Apply - and
     /// Extract Materials under them, which writes each as a file and gives it to it at once.
     /// </summary>
     /// <remarks>
@@ -444,12 +444,12 @@ internal sealed partial class Panels
     /// <param name="empty">What the list calls holding nothing, or null where it cannot be emptied.</param>
     /// <param name="named">What the list calls each choice, or null for its path without its extension.</param>
     /// <param name="held">
-    /// What it holds, as its choices name it — a file's path under the asset root, a model's part
-    /// after a <c>#</c>, an image's slice after <see cref="SpriteImageRow.SliceMark"/> — which a click on
+    /// What it holds, as its choices name it - a file's path under the asset root, a model's part
+    /// after a <c>#</c>, an image's slice after <see cref="SpriteImageRow.SliceMark"/> - which a click on
     /// the box shows in the Project panel and a double-click picks there; null for nothing to show.
     /// </param>
     /// <param name="nested">
-    /// Whether the choices are paths of names joined by <c>/</c> — a skeleton's bones — which its list
+    /// Whether the choices are paths of names joined by <c>/</c> - a skeleton's bones - which its list
     /// shows as a tree; what it holds is then no file to show in the Project panel.
     /// </param>
     /// <returns>The path dropped or picked, empty for <paramref name="empty"/>, or null when nothing was.</returns>
@@ -515,8 +515,8 @@ internal sealed partial class Panels
     }
 
     /// <summary>
-    /// Shows a file a slot holds, or a slice of an image, in the Project panel — brought in front
-    /// where it is a tab behind another — marked for a moment; and with <paramref name="pick"/> picks
+    /// Shows a file a slot holds, or a slice of an image, in the Project panel - brought in front
+    /// where it is a tab behind another - marked for a moment; and with <paramref name="pick"/> picks
     /// it there, so the inspector shows it.
     /// </summary>
     private void ShowHeld(string file, ulong? slice, bool pick)
@@ -618,7 +618,7 @@ internal sealed partial class Panels
     }
 
     /// <summary>
-    /// A field naming an entity — an <see cref="EntityRef"/>, a joint's Connected Body. A slot showing
+    /// A field naming an entity - an <see cref="EntityRef"/>, a joint's Connected Body. A slot showing
     /// the entity it names as the Hierarchy calls it, which takes one dragged onto it from the
     /// Hierarchy, shows where it is there when clicked, and whose button lists the scene's entities as
     /// the tree has them, None first, with a search. Set on every entity picked, as one change.
@@ -732,8 +732,8 @@ internal sealed partial class Panels
 
     /// <summary>
     /// A fixed list a component holds: its name, which folds it away, its size to type and Enter, +
-    /// to add a copy of the last and − to take out the last; and
-    /// under it each item it holds, Element 0, Element 1, a row each — or by their names, where they
+    /// to add a copy of the last and - to take out the last; and
+    /// under it each item it holds, Element 0, Element 1, a row each - or by their names, where they
     /// have them: a node's blend shapes, with a search over them where there are many.
     /// </summary>
     private void DrawFieldList(FieldListViewModel list)
@@ -845,8 +845,8 @@ internal sealed partial class Panels
             : null;
 
     /// <summary>
-    /// An item of a list that is a struct holding more than numbers — a fixed text, a color, a struct
-    /// of its own — folded under its name, and opened its rows each as a component's are: its
+    /// An item of a list that is a struct holding more than numbers - a fixed text, a color, a struct
+    /// of its own - folded under its name, and opened its rows each as a component's are: its
     /// numbers a row each, its text a box to type in, its color a swatch.
     /// </summary>
     private void DrawListStruct(FieldListViewModel list, int index, string label, IReadOnlyList<FieldViewModel> parts)
@@ -970,7 +970,7 @@ internal sealed partial class Panels
     }
 
     /// <summary>
-    /// A field naming a bus of the game's mix by its identity — an Audio Source's Output — as a list of
+    /// A field naming a bus of the game's mix by its identity - an Audio Source's Output - as a list of
     /// the buses by their names, the one it names picked. One the mix has not any more is said in
     /// amber, and plays on Master.
     /// </summary>
@@ -1074,7 +1074,7 @@ internal sealed partial class Panels
     }
 
     /// <summary>
-    /// A field naming a sorting layer of the game's by its identity — a sprite's Sorting Layer — as a
+    /// A field naming a sorting layer of the game's by its identity - a sprite's Sorting Layer - as a
     /// list of the layers by their names, the one it names picked, and Add Sorting Layer... under
     /// them, which opens Project Settings at them. One the list has not any more is said in amber, and
     /// is drawn on Default.

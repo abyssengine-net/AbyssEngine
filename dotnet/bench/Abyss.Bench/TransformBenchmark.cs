@@ -10,7 +10,7 @@ namespace Abyss.Bench;
 /// <para>
 /// Three separate questions. The first is how fast the traversal is: it is the one place the
 /// per-entity random access this architecture avoids everywhere else actually happens, and it is
-/// now Bevy's own code rather than this repository's — so the number says what adopting upstream
+/// now Bevy's own code rather than this repository's - so the number says what adopting upstream
 /// bought or cost.
 /// </para>
 /// <para>
@@ -65,13 +65,13 @@ internal static class TransformBenchmark
     /// <remarks>
     /// <para>
     /// The gap between the two is what change detection buys. A game's scene is mostly static
-    /// from frame to frame — the walls do not move — so the still case is the one that decides
+    /// from frame to frame - the walls do not move - so the still case is the one that decides
     /// whether having a transform hierarchy costs anything at all.
     /// </para>
     /// <para>
     /// The frame here is the managed schedule <i>and</i> a Bevy frame, because that is what a
     /// frame is now: propagation lives in Bevy's <c>PostUpdate</c>. An empty Bevy frame costs
-    /// about 0.6 µs, so what this measures is propagation and the mover.
+    /// about 0.6 microseconds, so what this measures is propagation and the mover.
     /// </para>
     /// </remarks>
     private static double MeasurePropagation(bool moving)
@@ -99,7 +99,7 @@ internal static class TransformBenchmark
     /// <remarks>
     /// There is no change detection in it: it walks every matching entity's ancestors and
     /// recomputes, so the still and moving figures should land on top of each other. That is the
-    /// point of measuring both — a difference would mean it was skipping something.
+    /// point of measuring both - a difference would mean it was skipping something.
     /// </remarks>
     private static double MeasureResolve(bool moving)
     {

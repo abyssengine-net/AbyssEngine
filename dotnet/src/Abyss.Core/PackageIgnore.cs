@@ -25,7 +25,7 @@ public static class PackageIgnore
 
     /// <summary>
     /// The packages the game may leave out of git, by id, in order: each <c>settings/packages.json</c>
-    /// lists as the engine's whose copy is as it was installed — every file it carries as its hashes
+    /// lists as the engine's whose copy is as it was installed - every file it carries as its hashes
     /// say, none added or gone. A copy keeping no hashes is not known to be unchanged, and is kept. None
     /// where the list cannot be read.
     /// </summary>

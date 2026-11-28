@@ -2,7 +2,7 @@
 
 Class in `Abyss.Core`, from `Abyss.Core`.
 
-A game's mix: its buses, as the Audio tab lays them out — `settings/audio.json` beside the game's assets.
+A game's mix: its buses, as the Audio tab lays them out - `settings/audio.json` beside the game's assets.
 
 ```csharp
 public sealed class AudioMix
@@ -151,7 +151,7 @@ Adds a bus after the others, sending to Master: [`AudioMix.NewBusName`](abyss.co
 public bool Remove(ulong id)
 ```
 
-Takes a bus away — never Master — each bus that sent to it sending to Master.
+Takes a bus away - never Master - each bus that sent to it sending to Master.
 
 **Parameters**
 

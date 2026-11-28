@@ -1,13 +1,13 @@
 //! A model's file as a reader hands it to the import, whatever kind of file it was.
 //!
-//! **In glTF's own terms**: meters, +Y up, a right-handed space, and everything as the file has it
-//! — its nodes' transforms, its meshes' positions and normals, its skins' inverse bind matrices and
-//! its clips' keys — before the import's settings touch any of it. A reader of another kind of file
+//! **In glTF's own terms**: meters, +Y up, a right-handed space, and everything as the file has it -
+//! its nodes' transforms, its meshes' positions and normals, its skins' inverse bind matrices and
+//! its clips' keys - before the import's settings touch any of it. A reader of another kind of file
 //! brings what it read into those terms; [`super::import`] then turns and scales it as the settings
 //! say, works out normals and tangents, and writes what the cache keeps, the same for every reader.
 //!
-//! **Labeled as Bevy's glTF loader labels a glTF's parts** — `Mesh0/Primitive0`, `Material0`,
-//! `Texture0`, a clip `Animation0` where the file names none — so what an import writes, a prefab
+//! **Labeled as Bevy's glTF loader labels a glTF's parts** - `Mesh0/Primitive0`, `Material0`,
+//! `Texture0`, a clip `Animation0` where the file names none - so what an import writes, a prefab
 //! names and a pack holds is the same whichever file it came from.
 
 use bevy_math::Mat4;

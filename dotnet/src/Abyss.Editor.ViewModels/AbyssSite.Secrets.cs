@@ -26,7 +26,7 @@ public sealed partial class AbyssSite
     /// Sets the online project's secret <paramref name="name"/>, new or in place of the one it had: a build is given the
     /// path of a file of <paramref name="value"/> where <paramref name="file"/>, else the value as text.
     /// </summary>
-    /// <exception cref="SiteException">The website refused it — <c>403</c> with the code <c>secrets-need-pro</c> on Free — or could not be reached.</exception>
+    /// <exception cref="SiteException">The website refused it - <c>403</c> with the code <c>secrets-need-pro</c> on Free - or could not be reached.</exception>
     public async Task SetSecretAsync(Guid project, string name, ReadOnlyMemory<byte> value, bool file, string token, CancellationToken cancellationToken)
     {
         ArgumentException.ThrowIfNullOrEmpty(name);

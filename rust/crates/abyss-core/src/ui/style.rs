@@ -6,9 +6,9 @@
 //! bevy_flair reads a sheet as CSS, with Servo's parsers, and writes what its rules say into the
 //! components of the elements under the entity whose `Styled` names it (bevy_flair_style 0.8.1,
 //! `src/components.rs:262-277`): layout into `Node`, colors into `BackgroundColor`, a font's size
-//! into `TextFont`, and so on. An element's state is read from what Bevy already keeps — hovered
+//! into `TextFont`, and so on. An element's state is read from what Bevy already keeps - hovered
 //! from picking's `Hovered`, pressed from bevy_ui's `Pressed`, focused from the input focus,
-//! disabled and checked from their markers (`src/lib.rs:410-431`) — so a document's elements are
+//! disabled and checked from their markers (`src/lib.rs:410-431`) - so a document's elements are
 //! given a `Hovered` as they are shown, and the engine's pointer does the rest. Its classes are an
 //! element's [`UiClasses`], a document keeps as text.
 //!
@@ -32,7 +32,7 @@
 //! selects it (bevy_flair_style 0.8.1, `src/systems/calculate_styles.rs:197-198`), as a browser
 //! applies a style attribute. What the editor's inspector sets on an element where a rule sets it.
 //!
-//! What the game's code sets on an element shown — an image, a place ([`hold`]) — is in its inline
+//! What the game's code sets on an element shown - an image, a place ([`hold`]) - is in its inline
 //! style too, as a browser's script setting an element's style is: its own values were kept as it
 //! was shown, and flair's first styling of it, or any rule after, would put back the document's.
 //!
@@ -90,8 +90,8 @@ pub struct UiClasses(
     pub  String,
 );
 
-/// What an element sets over the rules of its sheets, by the properties' CSS names apart by spaces
-/// — `background-color width` — as a style attribute does: its own values of those are drawn above
+/// What an element sets over the rules of its sheets, by the properties' CSS names apart by spaces -
+/// `background-color width` - as a style attribute does: its own values of those are drawn above
 /// every rule that selects it, where the rest of its own values are beneath them all. What the
 /// editor's inspector names as a value is set on an element a rule sets it on too; see the module's
 /// notes. A name flair does not know is passed over.
@@ -103,7 +103,7 @@ pub struct UiInline(
 );
 
 /// The stylesheets a document's top element names, in order, under which the document is styled
-/// above the project's theme; on an element inside a document — a template's top, placed in it —
+/// above the project's theme; on an element inside a document - a template's top, placed in it -
 /// what that element and what is under it are styled by after the document's. Kept by the world as
 /// a document's choice, by each file's path and identity; see [`SHEETS_CHOICE`].
 #[derive(Component, Reflect, Clone, Debug, Default, PartialEq, Eq)]
@@ -121,7 +121,7 @@ pub struct UiTheme(pub Option<String>);
 
 /// An element's own values, as its document gave them as it was shown, by flair's properties; its
 /// number among the document's elements, which the rule of them selects it by; and the top of what
-/// it was readied with — a document, or a template's instance in one — whose sheet holds that rule;
+/// it was readied with - a document, or a template's instance in one - whose sheet holds that rule;
 /// what its [`UiInline`] names, as its document gave it, held over every rule; and what the game's
 /// code set on it since, held over every rule too ([`hold`]).
 #[derive(Component, Clone)]
@@ -207,8 +207,8 @@ fn mirrored(value: &ReflectValue) -> ReflectValue {
     }
 }
 
-/// The class every shown document's top has on a phone or a tablet — Android, iOS, or a browser whose
-/// pointer is a finger — so a sheet can make what a finger presses bigger,
+/// The class every shown document's top has on a phone or a tablet - Android, iOS, or a browser whose
+/// pointer is a finger - so a sheet can make what a finger presses bigger,
 /// `.touch .button { padding: 16px; }`. [`UiTouch`] says whether the game is on one.
 pub const TOUCH_CLASS: &str = "touch";
 
@@ -346,12 +346,12 @@ fn right_to_left(localization: Option<&crate::localization::Localization>) -> bo
 
 /// Readies a document shown under `root` to be styled: each element given a `Hovered`, so picking
 /// says when the pointer is over it, and its own values kept, with an attribute telling it apart;
-/// and the document hidden until its sheet is made, where it has sheets to be made of — seen as it
+/// and the document hidden until its sheet is made, where it has sheets to be made of - seen as it
 /// was as that sheet is applied, its own visibility among the values kept beneath every rule.
 /// `parts` are the document's elements, `root` first and each before what is under it.
 ///
-/// Once: a document shown again — as its instance is built, and as the game's code makes its class
-/// — is ready already, and read again it would keep itself hidden as it was seen, and the values
+/// Once: a document shown again - as its instance is built, and as the game's code makes its class -
+/// is ready already, and read again it would keep itself hidden as it was seen, and the values
 /// its sheets gave it as its own.
 ///
 /// A template's instance made in a document is readied so too, with `host` the top of what it was
@@ -398,8 +398,8 @@ pub(crate) fn prepare(world: &mut World, root: Entity, parts: &[Entity], host: O
     top.insert(style);
 }
 
-/// Readies each element of the document readied under `root` that names stylesheets of its own —
-/// the top of a template placed in it, as its file has it — as a template's instance is readied:
+/// Readies each element of the document readied under `root` that names stylesheets of its own -
+/// the top of a template placed in it, as its file has it - as a template's instance is readied:
 /// styled by the sheets of the nearest above it that has any, then its own, which reach nothing
 /// outside it. `parts` as [`prepare`] has them, so one inside another is readied after it.
 ///
@@ -443,19 +443,19 @@ pub(crate) fn waiting_within(world: &World, root: Entity) -> bool {
 /// components as they are now: `parts` in order, `root` first and each before what is under it.
 ///
 /// What an element holds of what is not inherited, it keeps all of, as it starts or not: no rule
-/// beneath it would put it back. What text inherits — its color, font, line height and spacing
-/// (bevy_flair_core 0.8.1, `src/impls.rs:270-277`) — the root keeps all of that any element of the
+/// beneath it would put it back. What text inherits - its color, font, line height and spacing
+/// (bevy_flair_core 0.8.1, `src/impls.rs:270-277`) - the root keeps all of that any element of the
 /// document holds, as it holds it or as it starts, so what is under it has it to inherit as a rule
 /// on the root stops; and an element under it keeps only what it holds other than as it would
 /// inherit it, so a sheet's `color` on what text is in reaches text its document left as it is in,
 /// and not text its document colored.
 ///
 /// What no element holds is none of the document's: given to the root, flair would give it the
-/// component — its own `TextDecoration` among them, which asks as it goes for what it brings to be
+/// component - its own `TextDecoration` among them, which asks as it goes for what it brings to be
 /// taken away, from an entity being despawned (`src/helper_components/text.rs:79-86`), and the log
 /// would say so of each element as the document went.
 ///
-/// But for what draws nothing where an element has none of it — an outline, a shadow, a gradient —
+/// But for what draws nothing where an element has none of it - an outline, a shadow, a gradient -
 /// which an element without one keeps as one drawing nothing: a rule that gave it one, a ring for
 /// `:focus-visible` say, takes it away again as it stops. With nothing beneath, flair would leave
 /// the ring drawn, saying in the log it could not set it to nothing
@@ -823,7 +823,7 @@ pub(crate) fn compose(
         }
 
         // Waits for what is still being read, and for what it reads in turn: the fonts its
-        // `@font-face` rules name, and its images. A document is so first seen in its own fonts —
+        // `@font-face` rules name, and its images. A document is so first seen in its own fonts -
         // made before its font was read, its text was drawn a frame in the default one at the
         // default size, a font's size waiting with its face. Leaves out what cannot be read.
         if sources.iter().any(|sheet| {
@@ -965,7 +965,7 @@ pub(crate) fn sheet_named(
 }
 
 /// The sheets a document's top element names, as a document keeps them: a list of files in order,
-/// each as [`sheet_written`] writes it, and `null` for none — a list of nothing would read as a
+/// each as [`sheet_written`] writes it, and `null` for none - a list of nothing would read as a
 /// list of no numbers. `None` for an entity with no [`UiStyleSheets`].
 pub(crate) fn sheets_choice(
     world: &World,
@@ -1133,7 +1133,7 @@ pub fn change_class(
 /// Writes a transition's end value as it finishes. Flair lets go of a transition in the frame it
 /// finishes, before the frame's values are written (bevy_flair_style 0.8.1, `src/systems.rs:637-648`,
 /// `:560-584`; `src/components/properties.rs:625-631`), so what moved would be left where the frame
-/// before put it — a button's hover color nine-tenths of the way there, for good.
+/// before put it - a button's hover color nine-tenths of the way there, for good.
 pub(crate) fn finish_transition(
     finished: On<bevy_flair::style::TransitionEvent>,
     mut commands: Commands,

@@ -30,8 +30,8 @@ public sealed record MadeAnimation(string Clip, string Controller, AssetGuid Con
 /// <c>walk_2</c> before <c>walk_10</c>, whatever order they were picked in.
 /// </para>
 /// <para>
-/// <b>Named after the first image</b>, a number at the end of its name left off — <c>walk.anim</c>
-/// for <c>walk_0.png</c> to <c>walk_7.png</c> — and numbered where a file of that name is there, as
+/// <b>Named after the first image</b>, a number at the end of its name left off - <c>walk.anim</c>
+/// for <c>walk_0.png</c> to <c>walk_7.png</c> - and numbered where a file of that name is there, as
 /// a file made in the Project panel is.
 /// </para>
 /// </remarks>

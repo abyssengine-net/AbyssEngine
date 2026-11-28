@@ -2,7 +2,7 @@
 
 Record in `Abyss.Core`, from `Abyss.Core`.
 
-One curve on a clip: a field of a component on the animator — `Footing.Plant` — or on what is under it that its [`ClipCurve.Path`](abyss.core.clipcurve.md#path) names — a UI element's `BackgroundColor.a` — that the engine writes with the curve's value at the clip's time at every frame the clip plays, and, while clips fade, with their curves for it weighed by how much of each is drawn.
+One curve on a clip: a field of a component on the animator - `Footing.Plant` - or on what is under it that its [`ClipCurve.Path`](abyss.core.clipcurve.md#path) names - a UI element's `BackgroundColor.a` - that the engine writes with the curve's value at the clip's time at every frame the clip plays, and, while clips fade, with their curves for it weighed by how much of each is drawn.
 
 ```csharp
 public record ClipCurve
@@ -16,11 +16,11 @@ public record ClipCurve
 public ClipCurve(string Field, bool Smooth, IReadOnlyList<CurveKey> Keys)
 ```
 
-One curve on a clip: a field of a component on the animator — `Footing.Plant` — or on what is under it that its [`ClipCurve.Path`](abyss.core.clipcurve.md#path) names — a UI element's `BackgroundColor.a` — that the engine writes with the curve's value at the clip's time at every frame the clip plays, and, while clips fade, with their curves for it weighed by how much of each is drawn.
+One curve on a clip: a field of a component on the animator - `Footing.Plant` - or on what is under it that its [`ClipCurve.Path`](abyss.core.clipcurve.md#path) names - a UI element's `BackgroundColor.a` - that the engine writes with the curve's value at the clip's time at every frame the clip plays, and, while clips fade, with their curves for it weighed by how much of each is drawn.
 
 **Parameters**
 
-- `Field`: The field: the component's name, a dot, and where in it — a field's name, or the names down to a number, a color's part (`r`, `g`, `b`, `a`), a length or an angle in degrees.
+- `Field`: The field: the component's name, a dot, and where in it - a field's name, or the names down to a number, a color's part (`r`, `g`, `b`, `a`), a length or an angle in degrees.
 - `Smooth`: Whether it is smooth between its keys rather than straight.
 - `Keys`: Its keys, in the order of their times.
 
@@ -32,7 +32,7 @@ One curve on a clip: a field of a component on the animator — `Footing.Plant` 
 public string Field { get; init; }
 ```
 
-The field: the component's name, a dot, and where in it — a field's name, or the names down to a number, a color's part (`r`, `g`, `b`, `a`), a length or an angle in degrees.
+The field: the component's name, a dot, and where in it - a field's name, or the names down to a number, a color's part (`r`, `g`, `b`, `a`), a length or an angle in degrees.
 
 ### Smooth
 
@@ -56,7 +56,7 @@ Its keys, in the order of their times.
 public string Path { get; init; }
 ```
 
-What it writes on: the names from the animator down to it with a `/` between them — `Panel/Title` — as a model's clips name its nodes; empty for the animator itself.
+What it writes on: the names from the animator down to it with a `/` between them - `Panel/Title` - as a model's clips name its nodes; empty for the animator itself.
 
 ### Unit
 
@@ -86,7 +86,7 @@ How the curve goes on from a key: as the key says, or, where it says nothing, as
 public float AutoSlope(int at)
 ```
 
-The slope the curve has at key `at` where none is set, as the engine works it out: the slope between the keys either side of it — at an end, the slope to its one neighbor; nothing for a curve of one key.
+The slope the curve has at key `at` where none is set, as the engine works it out: the slope between the keys either side of it - at an end, the slope to its one neighbor; nothing for a curve of one key.
 
 **Parameters**
 

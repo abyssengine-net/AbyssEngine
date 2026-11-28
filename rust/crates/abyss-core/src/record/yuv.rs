@@ -3,8 +3,8 @@
 
 use super::Matrix;
 
-/// Each weight times what a byte of brightness is in video's range — 219 steps of the 255, black
-/// at 16 — in sixty-five-thousand-five-hundred-and-thirty-sixths: the brightness of red, green and
+/// Each weight times what a byte of brightness is in video's range - 219 steps of the 255, black
+/// at 16 - in sixty-five-thousand-five-hundred-and-thirty-sixths: the brightness of red, green and
 /// blue, adding up to 219/255 of 65536: BT.709's 0.2126, 0.7152 and 0.0722 (ITU-R BT.709-6), or
 /// BT.601's 0.299, 0.587 and 0.114 (ITU-R BT.601-7).
 const fn brightness(matrix: Matrix) -> [i32; 3] {
@@ -14,8 +14,8 @@ const fn brightness(matrix: Matrix) -> [i32; 3] {
     }
 }
 
-/// Blue less the brightness, over twice blue's distance from it at full blue — 1.8556 for BT.709,
-/// 1.772 for BT.601 — times 224/255 of 65536, as each standard quantizes it, for red, green and
+/// Blue less the brightness, over twice blue's distance from it at full blue - 1.8556 for BT.709,
+/// 1.772 for BT.601 - times 224/255 of 65536, as each standard quantizes it, for red, green and
 /// blue: adding up to nothing, so a gray has no color.
 const fn blue(matrix: Matrix) -> [i32; 3] {
     match matrix {
@@ -35,7 +35,7 @@ const fn red(matrix: Matrix) -> [i32; 3] {
 /// `rgba`, `width` by `height` pixels from the top left, `stride` bytes a row, written into `out` as
 /// NV12 in `matrix`'s numbers: a byte of brightness a pixel, row by row, and then for each two by
 /// two of pixels its color as two bytes, blue's difference and red's, row by row. Its bytes are read
-/// as the R'G'B' of video, which an sRGB picture's are near enough to — what every recorder of a
+/// as the R'G'B' of video, which an sRGB picture's are near enough to - what every recorder of a
 /// game does. Each side even.
 pub fn nv12(
     rgba: &[u8],

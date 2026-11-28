@@ -2,7 +2,7 @@
 
 Record struct in `Abyss.Core`, from `Abyss.Core`.
 
-How an image made from pixels is drawn, which a file's import settings say for it: its filter, its wrap and how many mipmaps it has, made of its pixels — what an atlas of pixel art needs, `new ImageSampling { Filter = ImportFilter.Point, MipLevels = 5 }`. See [`World.SetImageSampling`](abyss.core.world.md#setimagesampling).
+How an image made from pixels is drawn, which a file's import settings say for it: its filter, its wrap and how many mipmaps it has, made of its pixels - what an atlas of pixel art needs, `new ImageSampling { Filter = ImportFilter.Point, MipLevels = 5 }`. See [`World.SetImageSampling`](abyss.core.world.md#setimagesampling).
 
 ```csharp
 public readonly record struct ImageSampling

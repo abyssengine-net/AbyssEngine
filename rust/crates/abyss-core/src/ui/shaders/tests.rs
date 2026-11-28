@@ -135,7 +135,7 @@ fn bevys_shaders_are_replaced_once_loaded() {
     }
 }
 
-/// With no renderer's world — no GPU — only the boxes' shader is put in place, which a game's
+/// With no renderer's world - no GPU - only the boxes' shader is put in place, which a game's
 /// interface shaders import; the box shadows', which Bevy adds only with one, is not asked for.
 #[test]
 fn with_no_renderer_s_world_only_the_boxes_are_replaced() {

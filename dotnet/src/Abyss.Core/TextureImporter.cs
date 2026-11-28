@@ -287,7 +287,7 @@ public static unsafe class TextureImporter
         return new TexturePreview(width, height, pixels[..(int)(width * height * 4)]);
     }
 
-    /// <summary>The image file <paramref name="source"/> as it is — not its import — no wider or taller than <paramref name="largest"/>, made smaller evenly where it is larger.</summary>
+    /// <summary>The image file <paramref name="source"/> as it is - not its import - no wider or taller than <paramref name="largest"/>, made smaller evenly where it is larger.</summary>
     /// <exception cref="AbyssException">The file cannot be read or decoded.</exception>
     /// <exception cref="AbyssException">In a game's executable, which is built without what only the editor does (<see cref="AbyssStatus.NotInBuiltGame"/>).</exception>
     public static SourcePicture Source(string source, uint largest)
@@ -339,8 +339,8 @@ public sealed unsafe partial class World
 
     /// <summary>
     /// Says how the project's image at <paramref name="path"/> is read, as its import settings say:
-    /// every load of it from its source from now on reads it so, whoever asks for it — a sprite a
-    /// scene names, a frame of a clip, a material file's slot — with its own filter and wrap and its
+    /// every load of it from its source from now on reads it so, whoever asks for it - a sprite a
+    /// scene names, a frame of a clip, a material file's slot - with its own filter and wrap and its
     /// colors read as it says. What a game played from its folders tells its world of each image
     /// before anything is loaded: an image read from its source already keeps how it was read.
     /// </summary>

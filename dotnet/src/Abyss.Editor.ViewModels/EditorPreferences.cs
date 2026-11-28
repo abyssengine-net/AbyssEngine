@@ -4,7 +4,7 @@ using Abyss.Core;
 namespace Abyss.Editor.ViewModels;
 
 /// <summary>
-/// What a person sets of the editor itself, whatever project it opens — Edit ▸ Preferences — kept in
+/// What a person sets of the editor itself, whatever project it opens - Edit > Preferences - kept in
 /// a file of theirs, <see cref="DefaultFile"/>: where the package registry is, where screenshots and videos go,
 /// and when the open scene is backed up.
 /// </summary>
@@ -53,7 +53,7 @@ public sealed class EditorPreferences
     /// <summary>The folder the package registry is in: the one chosen, or the default.</summary>
     public string Registry => RegistryFolder ?? PackageRegistry.DefaultFolder;
 
-    /// <summary>Says where the package registry is from now on — a folder a team shares, say — or, for null, the default; written at once.</summary>
+    /// <summary>Says where the package registry is from now on - a folder a team shares, say - or, for null, the default; written at once.</summary>
     /// <exception cref="IOException">The preferences could not be written.</exception>
     public void SetRegistryFolder(string? folder)
     {

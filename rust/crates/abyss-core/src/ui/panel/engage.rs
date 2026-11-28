@@ -3,7 +3,7 @@
 //! # The panel in front
 //!
 //! The panel the middle of the screen looks at, from the camera drawing the screen; or, where it
-//! looks at none, the panel seen whose middle is drawn nearest the middle of the screen — facing the
+//! looks at none, the panel seen whose middle is drawn nearest the middle of the screen - facing the
 //! camera, and not behind something drawn in front of it unless it is on top of all. So in a game
 //! seen through the player's eyes it is the one looked at, and in one seen over the player's
 //! shoulder the one before them.
@@ -11,13 +11,13 @@
 //! # Engaged
 //!
 //! Submit with nothing focused engages the panel in front, and a game engages one from its code, as
-//! a player uses a terminal they walked up to: its first element is given focus — the one ticked
-//! Focus First, or else its first that can have it — the UI map is on and the game's others off, so
+//! a player uses a terminal they walked up to: its first element is given focus - the one ticked
+//! Focus First, or else its first that can have it - the UI map is on and the game's others off, so
 //! the player stands still while they use it, and a direction or Tab moves focus round that panel
 //! alone, as a modal document holds a menu on the screen. Cancel lets go of it, its document hearing
 //! Cancel as its own, focus given back to what had it before, and the maps put back. A modal
 //! document shown, the panel or its document going or hidden, or focus given to an element of
-//! another document — a click on the screen, or the game's code — lets go of it too.
+//! another document - a click on the screen, or the game's code - lets go of it too.
 //!
 //! The mouse needs none of it: a click on a panel's element gives that element focus as a click on
 //! the screen's does, and the game's maps are left as they are.
@@ -205,7 +205,7 @@ pub(crate) fn let_go(world: &mut World) {
         return;
     }
 
-    // The game's actions put in use again while it is engaged — a game adding a map — every map
+    // The game's actions put in use again while it is engaged - a game adding a map - every map
     // as the file says: held again, and that what is given back as it is let go of.
     let held = world.get_resource_mut::<InputActions>().and_then(|mut actions| {
         (actions.uses() != engagement.uses)

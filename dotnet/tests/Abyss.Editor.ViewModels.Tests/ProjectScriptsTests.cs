@@ -72,7 +72,7 @@ public sealed class ProjectScriptsTests : IDisposable
 
     /// <summary>
     /// The scripts are a top-level folder after the assets, both open; the browser starts in the
-    /// assets; and nothing of the game's own folder — its project file, its build — is shown.
+    /// assets; and nothing of the game's own folder - its project file, its build - is shown.
     /// </summary>
     [Fact]
     public void TheScriptsAreATopLevelFolderAfterTheAssets()

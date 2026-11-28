@@ -201,7 +201,7 @@ public sealed partial class PanelsTests
     /// </summary>
     /// <remarks>
     /// The button is found by clicking up the middle of the inspector from well below it, which
-    /// meets the button before the section header above it — a click on the header would fold the
+    /// meets the button before the section header above it - a click on the header would fold the
     /// section and move the button up past where the scan is.
     /// </remarks>
     [Fact]
@@ -266,8 +266,8 @@ public sealed partial class PanelsTests
     }
 
     /// <summary>
-    /// A line of Add Component that says why it cannot be added — a Sky on an entity that is no
-    /// camera — is drawn grayed: Enter with it first adds nothing, nor does a click on it, the list
+    /// A line of Add Component that says why it cannot be added - a Sky on an entity that is no
+    /// camera - is drawn grayed: Enter with it first adds nothing, nor does a click on it, the list
     /// staying open; the pointer resting on it says why; and a click on the line after it adds that.
     /// </summary>
     [Fact]
@@ -801,8 +801,8 @@ public sealed partial class PanelsTests
     /// after the one it holds chooses that.
     /// </summary>
     /// <remarks>
-    /// Found as the slider is, by clicking down the inspector — the list is open when the model
-    /// says so — and then clicking down under the box, opening it again whenever a click let it go
+    /// Found as the slider is, by clicking down the inspector - the list is open when the model
+    /// says so - and then clicking down under the box, opening it again whenever a click let it go
     /// without choosing: the first line is the variant already held, which asks for nothing.
     /// </remarks>
     [Fact]
@@ -1113,7 +1113,7 @@ public sealed partial class PanelsTests
     }
 
     /// <summary>
-    /// A picker whose color is no longer drawn — the entity has lost the component — closes, and
+    /// A picker whose color is no longer drawn - the entity has lost the component - closes, and
     /// lets go of the color, rather than holding it against the world with nothing on screen.
     /// </summary>
     [Fact]
@@ -1248,7 +1248,7 @@ public sealed partial class PanelsTests
 
     /// <summary>
     /// Every name in the inspector is written as words: a row's, a box's, a color's, an enum's and
-    /// each of its variants' — and in Debug, as the code writes it.
+    /// each of its variants' - and in Debug, as the code writes it.
     /// </summary>
     /// <remarks>
     /// Told apart by the underscores of the code's names: none in the normal view, and each of them

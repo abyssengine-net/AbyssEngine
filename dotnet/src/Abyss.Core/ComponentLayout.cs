@@ -31,8 +31,8 @@ public enum FieldKind
 
     /// <summary>
     /// An entity, as the number C# knows one by: what <c>Entity::to_bits</c> gives, read as a
-    /// <see cref="ulong"/>. <b>Read, never written</b> — a parent is the engine's to set, through
-    /// commands that keep the hierarchy whole — so <see cref="FieldKinds.Encode"/> refuses one and
+    /// <see cref="ulong"/>. <b>Read, never written</b> - a parent is the engine's to set, through
+    /// commands that keep the hierarchy whole - so <see cref="FieldKinds.Encode"/> refuses one and
     /// no view of one is writable. Only the engine's own components hold one: Bevy's
     /// <c>ChildOf</c>, whose <c>0</c> is the parent.
     /// </summary>

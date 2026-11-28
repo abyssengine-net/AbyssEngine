@@ -10,8 +10,8 @@
 //!
 //! # Its import in its place
 //!
-//! A clip the editor imported — compressed as Vorbis, ADPCM or PCM, its sample rate lowered, mixed
-//! to mono; see [`crate::audio::import`] — is read from its import, in the project's cache, in
+//! A clip the editor imported - compressed as Vorbis, ADPCM or PCM, its sample rate lowered, mixed
+//! to mono; see [`crate::audio::import`] - is read from its import, in the project's cache, in
 //! place of its file: what the editor says of it ([`AssetRegistry::use_imported_audio`]), which a
 //! game played from its folders says too. A clip loaded already is read again from it, into the
 //! same id.

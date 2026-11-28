@@ -2,14 +2,14 @@
 //!
 //! # Why a snapshot rather than an API
 //!
-//! Bevy holds input as `ButtonInput<KeyCode>` — a pair of `HashSet`s — plus a handful of
+//! Bevy holds input as `ButtonInput<KeyCode>` - a pair of `HashSet`s - plus a handful of
 //! resources and the primary window. None of that can cross a C ABI, and asking across the
 //! boundary per question would put an FFI call on `if (input.IsDown(Key.W))`, which is the
 //! per-item cost this engine exists to avoid.
 //!
 //! So the engine flattens all of it into [`InputState`]: a `#[repr(C)]` struct of bitsets and
 //! floats, filled once and read by C# as ordinary fields. A frame pays **one** crossing for
-//! every question it will ask, which is the same shape as everything else here — cross once,
+//! every question it will ask, which is the same shape as everything else here - cross once,
 //! then work in your own language.
 //!
 //! # Why the engine declares its own key enum
@@ -25,7 +25,7 @@
 //! # Text is a stream, and it is next door
 //!
 //! Typing is not a state snapshot. It has an order, it repeats, and a dead key or an input method
-//! can produce a character with no key press at all — so "which keys are down" loses exactly the
+//! can produce a character with no key press at all - so "which keys are down" loses exactly the
 //! part a text field needs. [`TextStream`] is the other mechanism: the characters that were typed,
 //! in the order they were typed, read once and advanced past.
 //!
@@ -40,7 +40,7 @@
 //!
 //! # Actions are next door too
 //!
-//! What a game reads is mostly not a key but an action — Jump, Move — bound to keys, buttons and
+//! What a game reads is mostly not a key but an action - Jump, Move - bound to keys, buttons and
 //! gamepads alike: see [`actions`]. Gamepads are read there and only there.
 //!
 //! # What it does not carry
@@ -288,7 +288,7 @@ impl Key {
         Key::Pause,
     ];
 
-    /// The key `name` names as this enum writes it — `Space`, `W`, `ArrowUp` — or `None`.
+    /// The key `name` names as this enum writes it - `Space`, `W`, `ArrowUp` - or `None`.
     pub fn named(name: &str) -> Option<Self> {
         Self::ALL.iter().copied().find(|key| format!("{key:?}") == name)
     }
@@ -318,7 +318,7 @@ impl Key {
     ///
     /// `KeyCode` has around 190 variants, most of them media keys, international layout keys and
     /// F13 upwards. Naming all of them would be a larger ABI to keep stable for the sake of keys
-    /// no caller has asked for. A key that is not named is simply not reported — which is the
+    /// no caller has asked for. A key that is not named is simply not reported - which is the
     /// same outcome as a keyboard that does not have it.
     pub fn from_bevy(code: bevy_input::keyboard::KeyCode) -> Option<Self> {
         use bevy_input::keyboard::KeyCode as B;
@@ -730,8 +730,8 @@ pub fn capture(world: &mut World) -> InputState {
 
 /// [`capture`], as the game has the keyboard and the mouse: a game on its own all of them, its
 /// cursor in its window, so the same; a game an editor plays in its Game panel only while that panel
-/// has them, as the [`actions::InputGate`] says, and nothing of them otherwise — not the keys typed
-/// into the editor's fields — its cursor where it is over the game's picture, in the game's logical
+/// has them, as the [`actions::InputGate`] says, and nothing of them otherwise - not the keys typed
+/// into the editor's fields - its cursor where it is over the game's picture, in the game's logical
 /// pixels, read from the window the picture is in.
 pub fn capture_for_game(world: &mut World) -> InputState {
     let gate = world
@@ -814,14 +814,14 @@ fn mouse_bits<'a>(buttons: impl Iterator<Item = &'a bevy_input::mouse::MouseButt
 /// a frame therefore gets both frames' characters on the next call rather than losing one.
 ///
 /// **That is not unlimited.** Bevy double-buffers messages and drops what nobody read within two
-/// frames, so a reader that stops for three frames loses characters. Reading once a frame — which
-/// is what a frame loop does — never sees that edge.
+/// frames, so a reader that stops for three frames loses characters. Reading once a frame - which
+/// is what a frame loop does - never sees that edge.
 ///
 /// # Control characters are left out, deliberately
 ///
 /// Enter, Tab and Backspace arrive through the key path in [`InputState`], where a text field has
 /// to handle them anyway: they move a cursor and delete things rather than inserting anything. A
-/// platform that also reports them as text — Windows reports Enter as `\r` — would then have a
+/// platform that also reports them as text - Windows reports Enter as `\r` - would then have a
 /// field insert a newline into a name every time somebody pressed Enter to confirm it.
 ///
 /// So this carries what can be *inserted*, and the key path carries what can be *done*. Nothing is
@@ -830,8 +830,8 @@ fn mouse_bits<'a>(buttons: impl Iterator<Item = &'a bevy_input::mouse::MouseButt
 ///
 /// # A shortcut's letter is left out, for the same reason
 ///
-/// Windows reports a character for Ctrl+A as well as the keys — the layout's letter, `ф` on a
-/// Russian keyboard — and a shortcut is something to *do*. Reported as text, it went into
+/// Windows reports a character for Ctrl+A as well as the keys - the layout's letter, `ф` on a
+/// Russian keyboard - and a shortcut is something to *do*. Reported as text, it went into
 /// whatever field had focus: Ctrl+A selected a search box's contents and its own letter replaced
 /// them.
 ///
@@ -841,10 +841,10 @@ fn mouse_bits<'a>(buttons: impl Iterator<Item = &'a bevy_input::mouse::MouseButt
 ///
 /// **What was held is judged from the messages, in order, rather than from the snapshot**, which
 /// is the whole reason it is decided here. The snapshot says what is held at the end of a frame,
-/// and a shortcut typed quickly enough — or by a machine — goes down and comes up inside one; the
+/// and a shortcut typed quickly enough - or by a machine - goes down and comes up inside one; the
 /// only record of whether Ctrl was down when the letter was typed is the order of the messages.
-/// Anything that could leave that record wrong across frames — focus going elsewhere with Ctrl
-/// held, whose release is then never seen — is corrected at the end of every read from what Bevy
+/// Anything that could leave that record wrong across frames - focus going elsewhere with Ctrl
+/// held, whose release is then never seen - is corrected at the end of every read from what Bevy
 /// says is held, which it clears when focus is lost (bevy_input 0.19.1, `src/keyboard.rs:199`).
 #[derive(Default)]
 pub struct TextStream {
@@ -907,7 +907,7 @@ impl TextStream {
                 continue;
             }
 
-            // A key coming up produces no text. Only a press does, and a repeat is a press —
+            // A key coming up produces no text. Only a press does, and a repeat is a press -
             // holding a key down to repeat a character is what everybody expects it to do.
             if event.state != ButtonState::Pressed {
                 continue;
@@ -980,8 +980,8 @@ pub struct KeyEvent {
 /// # What is left out
 ///
 /// A key the engine does not name (see [`Key::from_bevy`]), and a repeat. A held key repeating is
-/// not a key going down again, and every reader that wants repeats — a text field, a list being
-/// scrolled — times them itself from how long the key has been down.
+/// not a key going down again, and every reader that wants repeats - a text field, a list being
+/// scrolled - times them itself from how long the key has been down.
 #[derive(Default)]
 pub struct KeyStream {
     cursor: bevy_ecs::message::MessageCursor<bevy_input::keyboard::KeyboardInput>,
@@ -1150,7 +1150,7 @@ impl FileDropStream {
 
 /// Whether a character is one the key path already reports rather than one to insert.
 ///
-/// The C0 range and delete. Everything above is text, including the ones that are invisible —
+/// The C0 range and delete. Everything above is text, including the ones that are invisible -
 /// a non-breaking space is a space somebody meant to type.
 fn is_control(character: char) -> bool {
     let code = character as u32;

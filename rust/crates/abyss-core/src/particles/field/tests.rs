@@ -39,7 +39,7 @@ fn pulling(shape: ForceFieldShape, gravity: f32) -> ParticleForceField {
 }
 
 /// Each shape pulls what is within it, between its Start Range and its End Range, toward its
-/// middle — a cylinder toward its axis, as long as its Length — and nothing out of its reach: a
+/// middle - a cylinder toward its axis, as long as its Length - and nothing out of its reach: a
 /// hemisphere nothing below its middle, a box what is at its corners as well.
 #[test]
 fn each_shape_pulls_what_is_within_its_reach() {
@@ -236,7 +236,7 @@ fn layers_multiplier_and_flat() {
 }
 
 /// An emitter with External Forces has its particles moved by a field in the world; one without, or
-/// one in its own space with it, as it does — its particles' ways in its space.
+/// one in its own space with it, as it does - its particles' ways in its space.
 #[test]
 fn an_emitter_with_external_forces_feels_the_fields() {
     let mut world = AbyssWorld::with(&WorldSetup::assets(None)).unwrap();

@@ -67,7 +67,7 @@ public sealed class ChoiceViewModelTests
     }
 
     /// <summary>
-    /// Text alone — a choice with no variants holding a string, an element's <c>Text</c> — is text,
+    /// Text alone - a choice with no variants holding a string, an element's <c>Text</c> - is text,
     /// given as one change written as JSON, quotes and letters beyond ASCII as they are; given again,
     /// nothing. An enum, though a variant with nothing in it is written as a string, is not text, and
     /// neither is what the engine keeps of an image.
@@ -112,7 +112,7 @@ public sealed class ChoiceViewModelTests
     }
 
     /// <summary>
-    /// A component that is an enum has a section of its own with a choice in it — but Visibility,
+    /// A component that is an enum has a section of its own with a choice in it - but Visibility,
     /// which the header's eye shows.
     /// </summary>
     [Fact]
@@ -175,7 +175,7 @@ public sealed class ChoiceViewModelTests
 
     /// <summary>
     /// The numbers a variant holds are rows under the choice, and changing one asks for the whole
-    /// value with that one number changed — the others as they were, in their order.
+    /// value with that one number changed - the others as they were, in their order.
     /// </summary>
     [Fact]
     public void ANumberInAVariantIsARowAndChangingItWritesTheWholeValue()
@@ -198,7 +198,7 @@ public sealed class ChoiceViewModelTests
     }
 
     /// <summary>
-    /// What Bevy works out inside a variant — a projection's aspect ratio — is a row shown and not
+    /// What Bevy works out inside a variant - a projection's aspect ratio - is a row shown and not
     /// edited, as a computed number beside it is, and the rest of the variant is edited as ever.
     /// Only while the enum holds that variant: the engine names it with the variant's name.
     /// </summary>

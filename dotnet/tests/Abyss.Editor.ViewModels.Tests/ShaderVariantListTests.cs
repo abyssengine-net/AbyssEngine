@@ -10,8 +10,8 @@ namespace Abyss.Editor.ViewModels.Tests;
 public sealed class ShaderVariantListTests
 {
     /// <summary>
-    /// Written in order whatever order they were added in — shaders by path, a shader's variants by
-    /// their switches — a variant with no switches an empty line of them, and read back the same.
+    /// Written in order whatever order they were added in - shaders by path, a shader's variants by
+    /// their switches - a variant with no switches an empty line of them, and read back the same.
     /// </summary>
     [Fact]
     public void VariantsAreWrittenALineEachInOrderAndReadBack()

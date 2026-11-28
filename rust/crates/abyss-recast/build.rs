@@ -1,5 +1,5 @@
 //! Recast's, Detour's, DetourCrowd's and DetourTileCache's C++, compiled with the platform's
-//! C++ compiler as `cc` finds it — MSVC's on Windows, which no shell has on its path — with the
+//! C++ compiler as `cc` finds it - MSVC's on Windows, which no shell has on its path - with the
 //! engine's entry points into them (shim/abyss_recast.cpp), and linked into a shared library of its
 //! own: `recast.dll` with MSVC's linker, `librecast.so` and `librecast.dylib` with the compiler.
 //!

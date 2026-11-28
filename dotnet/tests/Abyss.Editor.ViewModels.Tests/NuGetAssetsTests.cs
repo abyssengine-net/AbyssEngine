@@ -81,8 +81,8 @@ public sealed class NuGetAssetsTests : IDisposable
     }
 
     /// <summary>
-    /// The packages that give the game code for the runtime it was built for — an assembly or a
-    /// native library — each with its assemblies and NuGet's folder of it, in order of their ids; not
+    /// The packages that give the game code for the runtime it was built for - an assembly or a
+    /// native library - each with its assemblies and NuGet's folder of it, in order of their ids; not
     /// one that gives nothing, one that only builds it, NativeAOT's own compiler, or a project.
     /// </summary>
     [Fact]
@@ -135,8 +135,8 @@ public sealed class NuGetAssetsTests : IDisposable
     }
 
     /// <summary>
-    /// Each package's notice is its license as its nuspec says it — an expression, a file of its own, or
-    /// a URL — and the license files it ships, the one it names among them; the standard text of its
+    /// Each package's notice is its license as its nuspec says it - an expression, a file of its own, or
+    /// a URL - and the license files it ships, the one it names among them; the standard text of its
     /// license, under its authors, where it ships none; and where it comes from.
     /// </summary>
     [Fact]

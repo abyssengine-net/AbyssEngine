@@ -10,7 +10,7 @@ public static class BakedModel
 
 ## Remarks
 
-Little-endian: `ABKD`, the version, how many meshes, then each mesh's label — its length in bytes and its UTF-8 — and its bytes, their length first.
+Little-endian: `ABKD`, the version, how many meshes, then each mesh's label - its length in bytes and its UTF-8 - and its bytes, their length first.
 
 ## Methods
 

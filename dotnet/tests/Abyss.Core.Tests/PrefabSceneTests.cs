@@ -11,7 +11,7 @@ namespace Abyss.Core.Tests;
 /// </summary>
 /// <remarks>
 /// <b>What the document tests cannot check is that the world agrees.</b> Expanding an instance is
-/// arithmetic on a document and is tested as such; these are about the two ends of it — that the
+/// arithmetic on a document and is tested as such; these are about the two ends of it - that the
 /// entities really get spawned and parented, that the root is marked with where it came from, and
 /// that a capture afterwards writes one line rather than the subtree it is looking at.
 /// </remarks>
@@ -190,7 +190,7 @@ public sealed class PrefabSceneTests : IDisposable
     /// <summary>Saving an instanced scene writes one entry, not the subtree.</summary>
     /// <remarks>
     /// <b>This is the whole feature in one assertion.</b> Three entities went into the world and
-    /// one line comes back out, pointing at the prefab — so editing the lamp afterwards reaches
+    /// one line comes back out, pointing at the prefab - so editing the lamp afterwards reaches
     /// every scene that used it.
     /// </remarks>
     [Fact]
@@ -283,7 +283,7 @@ public sealed class PrefabSceneTests : IDisposable
     /// <remarks>
     /// <b>The comparison has to survive the trip through an <c>f32</c>.</b> A prefab saying
     /// <c>1</c> comes back from the world as a float widened to a double, and comparing the file's
-    /// text against that naively reports every field as overridden — which is a scene that has
+    /// text against that naively reports every field as overridden - which is a scene that has
     /// quietly stopped following its prefab.
     /// </remarks>
     [Fact]
@@ -337,8 +337,8 @@ public sealed class PrefabSceneTests : IDisposable
     /// something else: a prefab's hidden light, shown again in one instance, stays shown.
     /// </summary>
     /// <remarks>
-    /// A light requires a <c>Visibility</c>, and shown is what it brings, so a scene leaves one out
-    /// — except here, where leaving it out would let the prefab's hide the light again.
+    /// A light requires a <c>Visibility</c>, and shown is what it brings, so a scene leaves one out -
+    /// except here, where leaving it out would let the prefab's hide the light again.
     /// </remarks>
     [Fact]
     public void AnInstanceSaysWhatALoadWouldBringWhereThePrefabSaysOtherwise()
@@ -757,7 +757,7 @@ public sealed class PrefabSceneTests : IDisposable
     /// <summary>Moving something inside an instance writes one override, not a copy.</summary>
     /// <remarks>
     /// <b>Both halves matter and the second is the point.</b> Writing the change is easy; writing
-    /// <i>only</i> the change is what keeps the instance an instance — a capture that fell back to
+    /// <i>only</i> the change is what keeps the instance an instance - a capture that fell back to
     /// copying the subtree would produce a scene that no longer follows the prefab, and would do
     /// it silently.
     /// </remarks>
@@ -925,7 +925,7 @@ public sealed class PrefabSceneTests : IDisposable
     /// <remarks>
     /// <b>The room's change to its lamp is the room's, not the scene's.</b> A load that dropped it
     /// left the world disagreeing with the room, and the save wrote the disagreement down as the
-    /// scene's own override — undoing the room's change in that scene for good.
+    /// scene's own override - undoing the room's change in that scene for good.
     /// </remarks>
     [Fact]
     public void ARoomPlacedAndSavedUntouchedWritesNothingBelowIt()
@@ -1065,7 +1065,7 @@ public sealed class PrefabSceneTests : IDisposable
     /// <remarks>
     /// <b>A name minted and forgotten would break the one property a scene in a repository has to
     /// have.</b> Every entity that has no name gets one while the file is being written, and it is
-    /// put on the entity — because otherwise the second save would invent different names for the
+    /// put on the entity - because otherwise the second save would invent different names for the
     /// same entities and the file would differ from itself when nothing had changed.
     /// </remarks>
     [Fact]
@@ -1095,7 +1095,7 @@ public sealed class PrefabSceneTests : IDisposable
 
     /// <summary>
     /// An instance built by one load is still an instance, under its name, after another builds
-    /// one beside it — a prefab instanced into a scene that was opened — and both are written as
+    /// one beside it - a prefab instanced into a scene that was opened - and both are written as
     /// what they are.
     /// </summary>
     [Fact]
@@ -1139,7 +1139,7 @@ public sealed class PrefabSceneTests : IDisposable
     /// <summary>A prefab whose entities have no names says so instead of duplicating them.</summary>
     /// <remarks>
     /// <b>The failure this prevents is silent and permanent.</b> Without a name there is no way to
-    /// tell an entity the prefab supplied from one the scene added — so writing the subtree anyway
+    /// tell an entity the prefab supplied from one the scene added - so writing the subtree anyway
     /// would record every one of the prefab's entities as an addition, and the next load would
     /// build them twice, for ever.
     /// </remarks>
@@ -1181,7 +1181,7 @@ public sealed class PrefabSceneTests : IDisposable
     /// <para>
     /// <b>What is compared is what the two files say, not the order they say it in.</b> A capture
     /// writes entities in the order the engine reports them, which is stable within a world and is
-    /// not the order they were spawned — so a scene that has been through a world may list its
+    /// not the order they were spawned - so a scene that has been through a world may list its
     /// entities differently, which this document records as a gap of its own.
     /// </para>
     /// </remarks>
@@ -1282,7 +1282,7 @@ public sealed class PrefabSceneTests : IDisposable
     /// A copy, as the hierarchy's Duplicate makes one, of an entity of the scene and of an instance:
     /// each copy of the scene's entities has a name of its own when it is written, and the copy of
     /// the instance is another instance, whose entities keep the prefab's names however far down
-    /// they are — so what was changed inside it is written as a change, not as something added —
+    /// they are - so what was changed inside it is written as a change, not as something added -
     /// and both come back.
     /// </summary>
     [Fact]
@@ -1410,7 +1410,7 @@ public sealed class PrefabSceneTests : IDisposable
 
     /// <summary>
     /// A lamp put inside another lamp's shade is written as an instance the scene added there, with
-    /// what was changed inside it — and comes back an instance of the lamp where it
+    /// what was changed inside it - and comes back an instance of the lamp where it
     /// was put, changed as it was, its parts the lamp's; and is written again the same.
     /// </summary>
     [Fact]

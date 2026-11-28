@@ -4,27 +4,27 @@ namespace Abyss.Editor.ViewModels;
 
 /// <summary>
 /// Bevy's <c>Node</c>, a UI element's layout, as foldable groups in the order a layout is thought
-/// through — Display, Position, Flex, Align, Size, Margin &amp; Padding, Border, Grid — rather than
+/// through - Display, Position, Flex, Align, Size, Margin &amp; Padding, Border, Grid - rather than
 /// forty-odd rows in the order Bevy declares them.
 /// </summary>
 /// <remarks>
 /// <para>
 /// <b>Two of a kind side by side</b>: Width and Height under their names on one row, Min and Max
 /// folded below them in the same two columns, Grow beside Shrink, a row gap beside a column gap.
-/// <b>A rectangle's four sides as one length</b> — Margin, Padding, the border's width and the
-/// corners' radius — with a dash where they differ and a fold opening each; see
+/// <b>A rectangle's four sides as one length</b> - Margin, Padding, the border's width and the
+/// corners' radius - with a dash where they differ and a fold opening each; see
 /// <see cref="SidesRow"/>. <b>Direction, Wrap and the alignments as pictures</b> of what each value
 /// does, drawn along the element's own direction; see <see cref="IconsRow"/>.
 /// </para>
 /// <para>
-/// <b>Nothing of Node's is left out</b>: what no group names — a field a later Bevy adds — is shown
+/// <b>Nothing of Node's is left out</b>: what no group names - a field a later Bevy adds - is shown
 /// after them as the generic editor shows it. Position opens on its own for an element placed
 /// absolutely and Grid for one laid out as a grid; every other group starts open.
 /// </para>
 /// <para>
 /// <b>What fills and edges the element is in it too</b>: a Background group of its color, its
-/// gradients and its image — Bevy's <c>BackgroundColor</c>, <c>BackgroundGradient</c> and
-/// <c>ImageNode</c>, drawn in that order — and the border's color and gradients in Border, each a
+/// gradients and its image - Bevy's <c>BackgroundColor</c>, <c>BackgroundGradient</c> and
+/// <c>ImageNode</c>, drawn in that order - and the border's color and gradients in Border, each a
 /// layer the element carries or not; see <see cref="LayerRow"/> and <see cref="GradientsRow"/>. They stay
 /// the components they are, so a script and a stylesheet see no change, and are no sections of their
 /// own, nor offered by Add Component, as they come with Node.
@@ -256,7 +256,7 @@ public sealed class NodeEditor : ComponentEditor
     }
 
     /// <summary>
-    /// A layer that is a component of the element's or not — its image — its rows while the element
+    /// A layer that is a component of the element's or not - its image - its rows while the element
     /// carries it: put on starting as <paramref name="starting"/> says, and taken off with what Bevy
     /// worked out for it alone.
     /// </summary>
@@ -273,9 +273,9 @@ public sealed class NodeEditor : ComponentEditor
     }
 
     /// <summary>
-    /// A layer that is colors of a component every element carries — Bevy's <c>Node</c> requires its
+    /// A layer that is colors of a component every element carries - Bevy's <c>Node</c> requires its
     /// background's and its border's (bevy_ui 0.19.1, <c>src/ui_node.rs</c>, <c>Node</c>'s
-    /// <c>#[require]</c>) — there while any of them shows, as none does while it is clear: put on as
+    /// <c>#[require]</c>) - there while any of them shows, as none does while it is clear: put on as
     /// white where none shows, and taken away by making each clear, each one change.
     /// </summary>
     private static LayerRow Colors(string label, string component, IReadOnlyList<ChoiceViewModel> colors, InspectorRow? within) =>
@@ -291,8 +291,8 @@ public sealed class NodeEditor : ComponentEditor
     private static bool Shows(ChoiceViewModel color) => color.Color is { Value.A: > 0d };
 
     /// <summary>
-    /// Gives <paramref name="colors"/> <paramref name="to"/> on every element picked — or, unless
-    /// <paramref name="all"/>, on those whose colors all are clear — as one change.
+    /// Gives <paramref name="colors"/> <paramref name="to"/> on every element picked - or, unless
+    /// <paramref name="all"/>, on those whose colors all are clear - as one change.
     /// </summary>
     private static void Paint(InspectorViewModel? inspector, string component, IReadOnlyList<ChoiceViewModel> colors, LinearColor to, bool all)
     {
@@ -396,7 +396,7 @@ public sealed class NodeEditor : ComponentEditor
 
 /// <summary>
 /// A heading that folds the rows after it away, <see cref="Count"/> of them: one of
-/// <see cref="NodeEditor"/>'s groups, or a fold inside one — Size's Min - Max.
+/// <see cref="NodeEditor"/>'s groups, or a fold inside one - Size's Min - Max.
 /// </summary>
 /// <remarks>
 /// The rows it folds stay rows of the section's own, after it, so each does what it does to every
@@ -424,9 +424,9 @@ public sealed class GroupRow : InspectorRow
 }
 
 /// <summary>
-/// One of what an element is filled or edged with — its color, its image, its border's color — a
+/// One of what an element is filled or edged with - its color, its image, its border's color - a
 /// component of its own the element carries or not: its rows while it does, put on by its group's
-/// + and taken off by its ×.
+/// + and taken off by its x.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -503,7 +503,7 @@ public sealed class LayerRow : InspectorRow
 }
 
 /// <summary>
-/// A rectangle's four sides' colors as one swatch — a border's — the color all four hold, or a
+/// A rectangle's four sides' colors as one swatch - a border's - the color all four hold, or a
 /// dash where they differ; picked, given to all four as one change; and a fold opening each.
 /// </summary>
 public sealed class ColorSidesRow : InspectorRow
@@ -570,7 +570,7 @@ public sealed class ColorSidesRow : InspectorRow
 
 /// <summary>
 /// An enum as words side by side in an order of the editor's, each called as the editor says, the
-/// one held lit, and the numbers of the variant held under them: an image's Mode — Stretch, Tile,
+/// one held lit, and the numbers of the variant held under them: an image's Mode - Stretch, Tile,
 /// 9-Slice, Natural. A variant the editor gives a value to start from starts as that, where the
 /// engine's would be no use or the engine has none.
 /// </summary>
@@ -628,27 +628,27 @@ public enum IconKind
 }
 
 /// <summary>
-/// One of Node's layout lists — Direction, Wrap, Align Items, Justify Content, Align Self, Align
-/// Content — as a row of buttons, each a small picture of what its value does to the element, the
-/// one it holds lit; the values seldom used behind a ⋯ at the row's end, lit while one of them is.
+/// One of Node's layout lists - Direction, Wrap, Align Items, Justify Content, Align Self, Align
+/// Content - as a row of buttons, each a small picture of what its value does to the element, the
+/// one it holds lit; the values seldom used behind three dots at the row's end, lit while one of them is.
 /// </summary>
 /// <remarks>
 /// <para>
 /// <b>The pictures follow the element's direction</b>: drawn for a row, a column's are turned across
 /// their diagonal, so a column's Justify Content packs boxes from the top; a reversed direction runs
 /// Justify Content's the other way, and wrapping reversed runs Align Items' and Align Content's the
-/// other way — what each value does to this element, not to a row in general. Align Self's are drawn
+/// other way - what each value does to this element, not to a row in general. Align Self's are drawn
 /// for a row: it is the parent's direction that turns them.
 /// </para>
 /// <para>
 /// The enum is the component's own, so it is chosen, held, copied and undone as any is, and with
 /// several picked, given to each. Shown here are Bevy's Flex Start and Flex End, as Start and End;
-/// its Start and End, which follow the writing direction instead, are behind the ⋯.
+/// its Start and End, which follow the writing direction instead, are behind the three dots.
 /// </para>
 /// </remarks>
 public sealed class IconsRow : InspectorRow
 {
-    /// <summary>The values a layout is made of, each a button, in the order they are shown; the rest of the enum's are behind the ⋯.</summary>
+    /// <summary>The values a layout is made of, each a button, in the order they are shown; the rest of the enum's are behind the three dots.</summary>
     private static readonly Dictionary<IconKind, string[]> Common = new()
     {
         [IconKind.Direction] = ["Row", "RowReverse", "Column", "ColumnReverse"],
@@ -684,16 +684,16 @@ public sealed class IconsRow : InspectorRow
     /// <summary>The values shown as buttons, in order.</summary>
     public IReadOnlyList<string> Shown { get; }
 
-    /// <summary>The values behind the ⋯, in the order the enum declares them.</summary>
+    /// <summary>The values behind the three dots, in the order the enum declares them.</summary>
     public IReadOnlyList<string> Rare { get; }
 
-    /// <summary>The value written as a word rather than drawn — Default, or Align Self's Auto — or null for none.</summary>
+    /// <summary>The value written as a word rather than drawn - Default, or Align Self's Auto - or null for none.</summary>
     public string? Auto { get; }
 
     /// <summary>The value it holds, or null where those picked hold different ones.</summary>
     public string? Held => Choice.Mixed ? null : Choice.Variant;
 
-    /// <summary>Whether it holds one of the values behind the ⋯.</summary>
+    /// <summary>Whether it holds one of the values behind the three dots.</summary>
     public bool RareHeld => Held is { } held && Rare.Contains(held);
 
     /// <summary>
@@ -716,7 +716,7 @@ public sealed class IconsRow : InspectorRow
 
 /// <summary>One of a <see cref="PairRow"/>'s two: an enum or a number, under a heading of its own or none.</summary>
 /// <param name="Heading">What is written above it, or null for nothing: <c>Width</c>.</param>
-/// <param name="Choice">The enum it is — a length, words or a list — or null for a number.</param>
+/// <param name="Choice">The enum it is - a length, words or a list - or null for a number.</param>
 /// <param name="Field">The number it is, or null for an enum.</param>
 public sealed record PairSide(string? Heading, ChoiceViewModel? Choice, FieldViewModel? Field)
 {
@@ -754,13 +754,13 @@ public sealed class PairRow : InspectorRow
 }
 
 /// <summary>
-/// A rectangle's four sides as one length — Margin, Padding, a border's width, the corners' radius —
+/// A rectangle's four sides as one length - Margin, Padding, a border's width, the corners' radius -
 /// with a dash where they differ, and a fold opening each as a length of its own.
 /// </summary>
 /// <remarks>
 /// <para>
 /// <b>A number typed is given to every side</b>, each in its own unit, and a unit chosen to every
-/// side, each keeping its number — as one change, and on every entity picked. A side holding
+/// side, each keeping its number - as one change, and on every entity picked. A side holding
 /// another length than the rest shows the dash, as several picked holding different ones do.
 /// </para>
 /// <para>

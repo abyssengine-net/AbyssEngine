@@ -5,8 +5,8 @@ namespace Abyss.Core;
 /// <summary>
 /// A stylesheet's file: <c>.css</c>, CSS as a web page's is, read by bevy_flair. A UI document names
 /// the sheets it is styled by, and the project names a theme beneath them all in
-/// <see cref="UiSettings"/>; a rule selects an element by its type — <c>button</c>, <c>text</c> —
-/// its classes, its name, and its state — <c>:hover</c>, <c>:active</c>, <c>:focus</c> — and sets
+/// <see cref="UiSettings"/>; a rule selects an element by its type - <c>button</c>, <c>text</c> -
+/// its classes, its name, and its state - <c>:hover</c>, <c>:active</c>, <c>:focus</c> - and sets
 /// what it looks like and how it is laid out, with transitions and <c>@keyframes</c>.
 /// </summary>
 /// <remarks>
@@ -172,7 +172,7 @@ public static partial class StyleSheetFiles
 
     /// <summary>
     /// What Create's Style Sheet makes: a rule for each kind of thing a sheet says, written out as an
-    /// example to change — a class, a button's states with a transition between them, and text.
+    /// example to change - a class, a button's states with a transition between them, and text.
     /// </summary>
     public static string New() => """
         /* A stylesheet: what a UI document that names it in its Inspector looks like. A rule selects
@@ -209,8 +209,8 @@ public static partial class StyleSheetFiles
 
     /// <summary>
     /// The look of a document <see cref="UiDocumentFiles.New(string, string?)"/> makes, as the sheet
-    /// beside it holds it — its title, and a button lit as the pointer is over it and darker as it is
-    /// pressed — where the document keeps its layout.
+    /// beside it holds it - its title, and a button lit as the pointer is over it and darker as it is
+    /// pressed - where the document keeps its layout.
     /// </summary>
     public static string Starter() => """
         /* The look of the UI document beside this sheet, by its elements' classes: the document keeps

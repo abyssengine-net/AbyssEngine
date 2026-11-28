@@ -4,7 +4,7 @@ using Abyss.Native;
 namespace Abyss.Core;
 
 /// <summary>
-/// Code of a game's that runs between frames on the engine thread — a flow, a plugin's start — and
+/// Code of a game's that runs between frames on the engine thread - a flow, a plugin's start - and
 /// what it can wait for there: the next frame, seconds of the game's time, a load.
 /// </summary>
 /// <remarks>
@@ -15,8 +15,8 @@ namespace Abyss.Core;
 /// comes back, once a frame, before the systems run.
 /// </para>
 /// <para>
-/// <b>It stops with the game.</b> <see cref="Stopping"/> is canceled when the game stops — Stop in
-/// the editor, quitting, the game's scripts built again — and what it was waiting for then never
+/// <b>It stops with the game.</b> <see cref="Stopping"/> is canceled when the game stops - Stop in
+/// the editor, quitting, the game's scripts built again - and what it was waiting for then never
 /// comes back: no line after an <c>await</c> runs against a world that has moved on. Pass the token
 /// to what takes one, as <see cref="System.Net.Http.HttpClient"/> does, so the wait ends too.
 /// </para>
@@ -124,7 +124,7 @@ public abstract partial class GameCode
     /// <summary>
     /// Plays a clip on an animator, as <see cref="World.Play"/> does, and waits for it to end: true
     /// once it has played to its end, false once it was stopped, replaced, or refused for one of a
-    /// higher priority playing on its layer — <c>if (await Play(fox, attack, layer: "Upper", priority: 5))</c>.
+    /// higher priority playing on its layer - <c>if (await Play(fox, attack, layer: "Upper", priority: 5))</c>.
     /// One that loops ends only as it is stopped or replaced.
     /// </summary>
     /// <param name="animator">The animator.</param>
@@ -169,8 +169,8 @@ public abstract partial class GameCode
 }
 
 /// <summary>
-/// A sequence of a game's that goes on over frames — waves of enemies, a level coming in, a door
-/// opening — written as one async method: what <see cref="Schedule.AddFlow"/> runs once the game has
+/// A sequence of a game's that goes on over frames - waves of enemies, a level coming in, a door
+/// opening - written as one async method: what <see cref="Schedule.AddFlow"/> runs once the game has
 /// started. See <see cref="GameCode"/>.
 /// </summary>
 public sealed class Flow : GameCode
@@ -187,7 +187,7 @@ public sealed class Flow : GameCode
 
 /// <summary>
 /// The game starting: what a plugin's <see cref="IPlugin.BeforeFirstScene"/> is given, before any
-/// scene is read — to read a save, sign in, fetch what the game is set up with, and choose the
+/// scene is read - to read a save, sign in, fetch what the game is set up with, and choose the
 /// scene it opens. See <see cref="GameCode"/>.
 /// </summary>
 public sealed class GameStart : GameCode
@@ -200,9 +200,9 @@ public sealed class GameStart : GameCode
     }
 
     /// <summary>
-    /// The scene the game opens, by its key: its build's first, until a plugin says another — a scene's
+    /// The scene the game opens, by its key: its build's first, until a plugin says another - a scene's
     /// key the build wrote, <c>Addresses.Scenes.Title</c>, or one made from its identity,
-    /// <c>SceneAddress.FromId(id)</c> — or null for none. In the editor, which plays the scene that is open,
+    /// <c>SceneAddress.FromId(id)</c> - or null for none. In the editor, which plays the scene that is open,
     /// it is null, and what is set here is passed over.
     /// </summary>
     public SceneAddress? FirstScene { get; set; }
@@ -212,7 +212,7 @@ public sealed class GameStart : GameCode
 }
 
 /// <summary>
-/// One run of a game's code — a schedule's, from its first flow or start until it is stopped — and
+/// One run of a game's code - a schedule's, from its first flow or start until it is stopped - and
 /// what its awaits come back to: a <see cref="SynchronizationContext"/> of its own, run on the
 /// engine thread once a frame, and the waits its code asked for.
 /// </summary>
@@ -305,7 +305,7 @@ internal sealed class GameSession
 
     /// <summary>
     /// One frame: the game's time moved on unless it is paused, every wait that is over let go of,
-    /// and what was posted since the last step run — on the engine thread, between frames.
+    /// and what was posted since the last step run - on the engine thread, between frames.
     /// </summary>
     public void Step(float delta, bool paused)
     {
@@ -495,7 +495,7 @@ public sealed partial class World
 {
     private readonly GameSessions _sessions = new();
 
-    /// <summary>The objects a game keeps that are no data of the ECS's — a web client, a save system — found by their type. See <see cref="Abyss.Core.Services"/>.</summary>
+    /// <summary>The objects a game keeps that are no data of the ECS's - a web client, a save system - found by their type. See <see cref="Abyss.Core.Services"/>.</summary>
     public Services Services { get; } = new();
 
     internal GameSessions Sessions => _sessions;
@@ -560,8 +560,8 @@ public sealed partial class Schedule
     internal GameSession Session => _session ??= _world.Sessions.Begin();
 
     /// <summary>
-    /// Adds a flow: an async method of the game's, run once the game has started — after every
-    /// plugin's <see cref="IPlugin.BeforeFirstScene"/>, the first scene active — on the engine thread,
+    /// Adds a flow: an async method of the game's, run once the game has started - after every
+    /// plugin's <see cref="IPlugin.BeforeFirstScene"/>, the first scene active - on the engine thread,
     /// awaiting frames, seconds and loads, and stopped with the game. See <see cref="Abyss.Core.Flow"/>.
     /// </summary>
     /// <param name="name">What it is called.</param>
@@ -587,7 +587,7 @@ public sealed partial class Schedule
     /// Starts the game: every plugin's <see cref="IPlugin.BeforeFirstScene"/>, one after another in
     /// the order they were built, each awaited before the next. What it gives back is over when
     /// they all are; what one throws is said in the log, and the next goes on. What runs a game
-    /// calls it — the engine's player, and the editor at Play — and loads the first scene after.
+    /// calls it - the engine's player, and the editor at Play - and loads the first scene after.
     /// </summary>
     /// <param name="firstScene">The scene the build opens, which a plugin may change; null for none.</param>
     /// <param name="inEditor">Whether the editor plays it, from the scene open there.</param>
@@ -645,7 +645,7 @@ public sealed partial class Schedule
     }
 
     /// <summary>
-    /// Stops the game: every plugin's <see cref="IPlugin.Stopping"/>, then its async code — its token
+    /// Stops the game: every plugin's <see cref="IPlugin.Stopping"/>, then its async code - its token
     /// canceled, and nothing it was waiting for come back. Once; disposing does it too.
     /// </summary>
     public void Stop()

@@ -12,7 +12,7 @@ namespace Abyss.Core.Tests;
 /// This is the one boundary in the engine shaped for a person rather than for a frame. Everything
 /// else crosses in bulk because the alternative is an FFI call per entity; an inspector asks about
 /// one entity, a handful of components and a few dozen fields, once a frame, and the questions it
-/// asks — what is this called, where are its fields — are ones no query has any way to answer.
+/// asks - what is this called, where are its fields - are ones no query has any way to answer.
 /// </para>
 /// <para>
 /// The tests worth reading are the last few: a component's bytes come back, a field is decoded at
@@ -41,8 +41,8 @@ public sealed class InspectionTests
     /// <summary>The row that carries an entity list is the size the ABI names.</summary>
     /// <remarks>
     /// Forty bytes: an opaque id, the parent's opaque id, the index and generation the engine
-    /// unpacks — because Bevy promises no structure for the bits and an editor unpacking them
-    /// itself would be guessing — the flags that say what kind of entity it is, the archetype that
+    /// unpacks - because Bevy promises no structure for the bits and an editor unpacking them
+    /// itself would be guessing - the flags that say what kind of entity it is, the archetype that
     /// says what it carries, where it comes among its siblings, and which scene it is in. The
     /// archetype fit in what used to be tail padding; the order did not, nor did the scene, and the
     /// last four bytes are padding again.
@@ -140,8 +140,8 @@ public sealed class InspectionTests
 
     /// <summary>A row names what its entity carries, and one question per archetype answers it.</summary>
     /// <remarks>
-    /// <b>The second assertion is the point.</b> The number is free — it sits in what used to be
-    /// the row's padding — and it is only worth carrying because asking the archetype gives the
+    /// <b>The second assertion is the point.</b> The number is free - it sits in what used to be
+    /// the row's padding - and it is only worth carrying because asking the archetype gives the
     /// same answer as asking the entity. That is what turns "what does every row in this list
     /// carry" from a crossing per entity into a crossing per archetype.
     /// </remarks>
@@ -175,7 +175,7 @@ public sealed class InspectionTests
 
     /// <summary>A number no archetype has is refused rather than answered with nothing.</summary>
     /// <remarks>
-    /// "Carries nothing" is a real answer — the empty archetype exists in every world — so an
+    /// "Carries nothing" is a real answer - the empty archetype exists in every world - so an
     /// unknown number returning it would be a wrong answer that looks like a right one.
     /// </remarks>
     [Fact]
@@ -195,7 +195,7 @@ public sealed class InspectionTests
     /// </summary>
     /// <remarks>
     /// Without <c>bevy_ecs</c>'s <c>debug</c> feature every component is named
-    /// <c>&lt;Enable the debug feature to see the name&gt;</c> — not an error, just an inspector
+    /// <c>&lt;Enable the debug feature to see the name&gt;</c> - not an error, just an inspector
     /// full of identical rows. Pinning the name here makes a dropped feature a test failure.
     /// </remarks>
     [Fact]
@@ -227,7 +227,7 @@ public sealed class InspectionTests
     /// <remarks>
     /// The whole reason the by-id lookup exists: an inspector finds an id on an entity, not a name
     /// in its source. What comes back for <c>Transform</c> is the table the engine recovered by
-    /// reflection — including the fact that <c>translation</c> is not at offset zero.
+    /// reflection - including the fact that <c>translation</c> is not at offset zero.
     /// </remarks>
     [Fact]
     public void AComponentCanBeDescribedByIdRatherThanByName()
@@ -248,7 +248,7 @@ public sealed class InspectionTests
     /// </summary>
     /// <remarks>
     /// Most of what an entity carries is in this state, and an inspector listing it with "not
-    /// described" beside it is right — one that refused to list it would be hiding what is on the
+    /// described" beside it is right - one that refused to list it would be hiding what is on the
     /// entity.
     /// </remarks>
     [Fact]
@@ -290,7 +290,7 @@ public sealed class InspectionTests
     /// </summary>
     /// <remarks>
     /// Propagation is the half that matters. Bevy's is driven by change ticks, so a write that did
-    /// not publish one would move nothing and say nothing — the same failure that made the
+    /// not publish one would move nothing and say nothing - the same failure that made the
     /// sample's camera refuse to move. Going through Bevy's own accessor makes it automatic.
     /// </remarks>
     [Fact]
@@ -339,7 +339,7 @@ public sealed class InspectionTests
         ulong child = batch.Entities[1];
         world.Apply(commands);
 
-        // Parenting is what puts a component holding an `Entity` on the child — and an entity id
+        // Parenting is what puts a component holding an `Entity` on the child - and an entity id
         // is a niche-optimized integer, so not every bit pattern in it is a valid value.
         commands.SetParent(child, parent);
         world.Apply(commands);

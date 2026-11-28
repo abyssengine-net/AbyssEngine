@@ -5,12 +5,12 @@
 //! A BC1 block is two colors, five bits of red, six of green and five of blue each, and a two-bit
 //! index a texel choosing one of them or one of the two between (The Khronos Group, *Data Format
 //! Specification* 1.3, "S3TC compressed texture image formats"). An encoder finds the line through
-//! a block's colors they lie nearest — its principal axis — and puts the two colors at its ends.
+//! a block's colors they lie nearest - its principal axis - and puts the two colors at its ends.
 //!
 //! Both encoders tried find that line by power iteration started from gray, (1, 1, 1): Intel's ISPC
 //! Texture Compressor, through `intel_tex_2`, and libsquish's port, `texpresso`. A block whose
-//! colors differ along a line square to gray — red beside blue, red beside green, any two colors
-//! of one brightness — has nothing along gray to grow, and both made it one flat color, the
+//! colors differ along a line square to gray - red beside blue, red beside green, any two colors
+//! of one brightness - has nothing along gray to grow, and both made it one flat color, the
 //! block's average: a red and blue edge came out purple. NVIDIA Texture Tools starts the iteration
 //! from the row of the block's covariance that is longest instead, which always has some of the
 //! line in it (`castano/nvidia-texture-tools` at `aeddd65`, `src/nvmath/Fitting.cpp:19-58`, public

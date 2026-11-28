@@ -137,7 +137,7 @@ public sealed class StringEntry
     public string? Plural { get; set; }
 
     /// <summary>
-    /// What a translator is told of it — "Main menu button, 12 letters at most" — kept in the table
+    /// What a translator is told of it - "Main menu button, 12 letters at most" - kept in the table
     /// and its spreadsheets, never in a build; null for none.
     /// </summary>
     public string? Note { get; set; }
@@ -475,7 +475,7 @@ public sealed class StringTable
     }
 
     /// <summary>
-    /// One language's strings packed apart — the main pack's and an add-on's — as one: their entries
+    /// One language's strings packed apart - the main pack's and an add-on's - as one: their entries
     /// together, as <see cref="Pack"/> would have packed their tables together.
     /// </summary>
     /// <exception cref="FormatException">One is too short to be packed strings.</exception>

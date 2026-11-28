@@ -10,4 +10,4 @@ public sealed class HideInInspectorAttribute : Attribute
 
 ## Remarks
 
-The field is still stored, saved in a scene and read by systems, and the Debug view still lists it — Debug is everything the entity carries. On a field holding a struct it hides everything inside it.
+The field is still stored, saved in a scene and read by systems, and the Debug view still lists it - Debug is everything the entity carries. On a field holding a struct it hides everything inside it.

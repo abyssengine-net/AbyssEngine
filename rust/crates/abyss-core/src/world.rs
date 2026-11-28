@@ -40,8 +40,8 @@ pub(crate) enum Hosted {
     /// # Safety
     ///
     /// The pointer is derived from the `&mut World` held by the exclusive system that set it, and
-    /// is cleared before that system returns. It is used only while that reference is dormant —
-    /// the system does nothing between parking the pointer and clearing it except call the host —
+    /// is cleared before that system returns. It is used only while that reference is dormant -
+    /// the system does nothing between parking the pointer and clearing it except call the host -
     /// so the two never alias in use.
     Lent(NonNull<World>),
     /// The runner returned and took the app with it. Terminal.
@@ -167,7 +167,7 @@ pub struct AbyssWorld {
     /// Declared components by the name they were registered under.
     ///
     /// Bevy holds the name too, inside a `ComponentDescriptor`, and has no public way to search
-    /// by it — `Components::get_id` wants a `TypeId`, which a component declared at runtime does
+    /// by it - `Components::get_id` wants a `TypeId`, which a component declared at runtime does
     /// not have. So the one direction nothing upstream answers is kept here, and it is the
     /// direction a scene file needs: a file names `Spin`, and something has to turn that into
     /// the id this world gave it.
@@ -312,7 +312,7 @@ pub struct EngineComponent {
     /// safely mirror.
     pub fields: &'static [crate::layout::FieldDescriptor],
     /// Writes what a new value starts as into a buffer of `size` bytes, given `fields`: the type's
-    /// own default where it has one — the transform is the identity — and zero where it has not.
+    /// own default where it has one - the transform is the identity - and zero where it has not.
     /// See [`AbyssWorld::start_value`].
     pub start: fn(&[crate::layout::FieldDescriptor], &mut [u8]),
 }
@@ -322,8 +322,8 @@ pub struct EngineComponent {
 /// # Why a world is set up when it is made
 ///
 /// Because a game's plugins are installed last, and they find what is there. A Bevy app adds
-/// Bevy's plugins first and the game's after them — `App::new().add_plugins(DefaultPlugins)`, then
-/// the game — and a plugin's `build` runs the moment it is added (bevy_app 0.19.1,
+/// Bevy's plugins first and the game's after them - `App::new().add_plugins(DefaultPlugins)`, then
+/// the game - and a plugin's `build` runs the moment it is added (bevy_app 0.19.1,
 /// `src/app.rs:558`), so what it asks of the app is answered by what came before it. Three things
 /// a plugin commonly does depend on that answer:
 ///
@@ -405,7 +405,7 @@ impl AbyssWorld {
     }
 
     /// Builds a world with what `setup` names, then hands it to `game`, which is what installs the
-    /// game's plugins — a parameter so a test can install plugins of its own in their place.
+    /// game's plugins - a parameter so a test can install plugins of its own in their place.
     pub(crate) fn built(setup: &WorldSetup, game: impl FnOnce(&mut App)) -> Self {
         // Before the app, so that whatever Bevy says while building it is kept; see `crate::log`.
         // Once per process: every world after the first finds it already there.
@@ -413,12 +413,12 @@ impl AbyssWorld {
 
         // `App::new()` is the minimal one: the `Main` schedule and the `AppExit` message, and no
         // window, renderer or runner. Bevy's own plugins are added on top of this when something
-        // asks for them, so a headless world — every test, every benchmark, a dedicated server —
+        // asks for them, so a headless world - every test, every benchmark, a dedicated server -
         // pays for none of them.
         let mut app = App::new();
 
         // Transform propagation. Installed for every world rather than on demand, because a
-        // transform that is not propagated is not a transform — it is a local offset nothing
+        // transform that is not propagated is not a transform - it is a local offset nothing
         // resolves. It costs three systems in `PostUpdate` and a resource; a world whose entities
         // carry no transform runs them over an empty query.
         engine::install_transforms(&mut app);
@@ -544,9 +544,9 @@ impl AbyssWorld {
                 crate::scene_draw::enable(app);
             }
 
-            // Counted again, since a resource is an entity: what the setup and the game made — the
+            // Counted again, since a resource is an entity: what the setup and the game made - the
             // asset server, the window, the renderer's camera, the game's `GamePlay` and whatever
-            // resources its plugins insert — is where a world starts, as what `App` made is,
+            // resources its plugins insert - is where a world starts, as what `App` made is,
             // rather than somebody's entities.
             this.internal_entities = app.world().entities().count_spawned();
         }
@@ -579,7 +579,7 @@ impl AbyssWorld {
 
     /// Finds a registered system by its display name.
     ///
-    /// Names are not unique in general — two C# systems may share one — so this finds the first,
+    /// Names are not unique in general - two C# systems may share one - so this finds the first,
     /// which is what makes it useful only for the engine's own systems, registered before any
     /// caller's.
     pub fn system_by_name(&self, name: &str) -> AbyssResult<u32> {
@@ -629,7 +629,7 @@ impl AbyssWorld {
     /// Removes every system registered after the first `count`, and keeps those.
     ///
     /// What an editor does when the game stops: what the game registered at Play goes, and what
-    /// was registered before it — the engine's own, and what always runs — keeps its ids, so a
+    /// was registered before it - the engine's own, and what always runs - keeps its ids, so a
     /// schedule built over those still names them. A `count` below the engine's own systems keeps
     /// them anyway.
     pub fn clear_systems_after(&mut self, count: u32) {
@@ -688,7 +688,7 @@ impl AbyssWorld {
     ///
     /// # Errors
     ///
-    /// A system whose parameters cannot be satisfied — a missing resource, say — reports
+    /// A system whose parameters cannot be satisfied - a missing resource, say - reports
     /// [`AbyssError::NativeSystemFailed`] rather than panicking.
     pub fn run_bevy_system(&mut self, id: u32) -> AbyssResult<()> {
         // Taken out for the duration because running it needs `&mut World`, which cannot be held
@@ -740,8 +740,8 @@ impl AbyssWorld {
 
         app.update();
 
-        // A Bevy frame can spawn, despawn and move entities between tables — a plugin's systems
-        // are not something this engine can reason about — so every outstanding chunk pointer is
+        // A Bevy frame can spawn, despawn and move entities between tables - a plugin's systems
+        // are not something this engine can reason about - so every outstanding chunk pointer is
         // stale afterwards. The same rule, and the same reason, as `run_bevy_system`.
         self.invalidate();
         Ok(true)
@@ -807,8 +807,8 @@ impl AbyssWorld {
     ///
     /// Position and size are the desktop's physical pixels; see
     /// [`crate::window::spawn_secondary`] for why. When painting is enabled the window also gets a
-    /// camera and a pool of its own, cleared to `background` — packed as a painted vertex's color
-    /// is — so a frame can be painted into it straight away with
+    /// camera and a pool of its own, cleared to `background` - packed as a painted vertex's color
+    /// is - so a frame can be painted into it straight away with
     /// [`paint_window`](Self::paint_window).
     ///
     /// # Errors
@@ -843,7 +843,7 @@ impl AbyssWorld {
     /// into it.
     ///
     /// **The engine's camera goes back to the primary first** if it was in this window, because a
-    /// camera aimed at a window that has gone draws nowhere — and the frame after a Scene panel was
+    /// camera aimed at a window that has gone draws nowhere - and the frame after a Scene panel was
     /// docked back into the main window would show a hole where the scene had been.
     ///
     /// # Errors
@@ -1064,7 +1064,7 @@ impl AbyssWorld {
     /// Switches the engine's camera on or off.
     ///
     /// Off, the scene costs nothing to draw, and every window's interface clears what is under it,
-    /// the window the camera was drawing into included — see [`crate::paint::show_scene`]. Which
+    /// the window the camera was drawing into included - see [`crate::paint::show_scene`]. Which
     /// window it is pointed at and the rectangle it is confined to are kept, so switching it back
     /// on puts the game back where it was. An editor switches it off while nothing shows the
     /// game: its Scene panel closed, or behind another tab.
@@ -1577,7 +1577,7 @@ impl AbyssWorld {
         }
     }
 
-    /// Uses the game's input actions `json` says — the text of `settings/input.json` — from the
+    /// Uses the game's input actions `json` says - the text of `settings/input.json` - from the
     /// next frame, every player starting again; see [`crate::input::actions`]. Returns how many
     /// actions there are, every map's one after another's.
     ///
@@ -1608,7 +1608,7 @@ impl AbyssWorld {
 
     /// Says what of the devices the game has, and where its picture is: `window` (zero for the
     /// primary), the rectangle `x`, `y`, `width`, `height` of it in its logical pixels, and the
-    /// size of the game it shows, `game_width` by `game_height` — its own where either is not
+    /// size of the game it shows, `game_width` by `game_height` - its own where either is not
     /// above zero. See [`crate::input::actions::InputGate`].
     ///
     /// # Errors
@@ -2006,7 +2006,7 @@ impl AbyssWorld {
         Ok(serde_json::to_string(&crate::ui::sheet::values(world, text, rule)).unwrap_or_default())
     }
 
-    /// A sheet's `text` with the edit `edit` says, as JSON, done to it — or why it cannot be; see
+    /// A sheet's `text` with the edit `edit` says, as JSON, done to it - or why it cannot be; see
     /// [`crate::ui::sheet::edit_in`].
     ///
     /// # Errors
@@ -2240,7 +2240,7 @@ impl AbyssWorld {
         Ok(opened.to_bits())
     }
 
-    /// The value an element holds — a toggle's, one or zero, or a slider's — and what holds it;
+    /// The value an element holds - a toggle's, one or zero, or a slider's - and what holds it;
     /// see [`crate::ui::controls::value_of`].
     ///
     /// # Errors
@@ -2597,7 +2597,7 @@ impl AbyssWorld {
 
     /// Starts loading a mesh from a file and returns the id it will be known by.
     ///
-    /// The path names a primitive inside a container — `models/pyramid.gltf#Mesh0/Primitive0` —
+    /// The path names a primitive inside a container - `models/pyramid.gltf#Mesh0/Primitive0` -
     /// because a glTF file does not contain *a* mesh. See
     /// [`crate::asset::AssetRegistry::load_mesh`].
     pub fn load_mesh(&mut self, path: &str) -> AbyssResult<u64> {
@@ -2615,7 +2615,7 @@ impl AbyssWorld {
         self.with_registry(|world, registry| registry.load_mesh_with(world, path, settings))
     }
 
-    /// Starts loading a model's clip — `models/fox.gltf#Walk` — and gives the id it is known by. See
+    /// Starts loading a model's clip - `models/fox.gltf#Walk` - and gives the id it is known by. See
     /// [`crate::asset::AssetRegistry::load_clip`].
     pub fn load_clip(&mut self, path: &str) -> AbyssResult<u64> {
         self.with_registry(|world, registry| registry.load_clip(world, path))
@@ -3323,7 +3323,7 @@ impl AbyssWorld {
     }
 
     /// The sub-emitters of the emitter on `entity`, as JSON: an array of `{"entity", "trigger"}`,
-    /// in the order they are under it — each emitter under it with a Sub Emitter module whose
+    /// in the order they are under it - each emitter under it with a Sub Emitter module whose
     /// nearest emitter above is it, as the engine fires them. Empty where it carries none.
     ///
     /// # Errors
@@ -3360,7 +3360,7 @@ impl AbyssWorld {
         Ok(serde_json::Value::Array(found).to_string())
     }
 
-    /// What the editor's Help ▸ About says of the engine, as JSON; see [`crate::render::about`].
+    /// What the editor's Help > About says of the engine, as JSON; see [`crate::render::about`].
     pub fn about_json(&self) -> String {
         crate::render::about(self.bevy_world())
     }
@@ -3386,7 +3386,7 @@ impl AbyssWorld {
             .is_some_and(crate::audio::AudioRequests::muted)
     }
 
-    /// Sorts sprites by the project's sorting layers `json` says — `settings/sorting.json` — from
+    /// Sorts sprites by the project's sorting layers `json` says - `settings/sorting.json` - from
     /// the next frame drawn; see [`crate::sprite::SortingLayers`]. Kept in a world with no sprites,
     /// for a game's code to find a layer in by its name.
     ///
@@ -3400,7 +3400,7 @@ impl AbyssWorld {
         Ok(())
     }
 
-    /// Gives the world the slices of the image at `path` — a sprite sheet, as its sidecar keeps it —
+    /// Gives the world the slices of the image at `path` - a sprite sheet, as its sidecar keeps it -
     /// or takes them away with none: every sprite drawing one moved to where its slice now is; see
     /// [`crate::sprite::sheet::use_sheet`].
     ///
@@ -3421,7 +3421,7 @@ impl AbyssWorld {
             .and_then(|layers| layers.named(name))
     }
 
-    /// Plays the project's mix `json` says — `settings/audio.json` — from the next frame, what a
+    /// Plays the project's mix `json` says - `settings/audio.json` - from the next frame, what a
     /// game's code changed in it forgotten; see [`crate::audio::bus`]. Nothing in a world with no
     /// sound.
     ///
@@ -3493,7 +3493,7 @@ impl AbyssWorld {
             .map_or_else(Default::default, |requests| requests.state(sound))
     }
 
-    /// Plays clip `clip` on the animator `entity`, faded in over `fade` seconds — at once for zero —
+    /// Plays clip `clip` on the animator `entity`, faded in over `fade` seconds - at once for zero -
     /// looping or once as `looped` says, or as the clip's own setting says for none. See
     /// [`crate::animation::play`].
     ///
@@ -3513,8 +3513,8 @@ impl AbyssWorld {
     }
 
     /// Plays clip `clip` on the animator `entity` as [`play_clip`](Self::play_clip) does, as an
-    /// action: on the layer `layer` names — by [`crate::animation::layer_key`] of its name, 0 for
-    /// the first — of an animator a controller runs, at `priority`; and gives the action's id. On a
+    /// action: on the layer `layer` names - by [`crate::animation::layer_key`] of its name, 0 for
+    /// the first - of an animator a controller runs, at `priority`; and gives the action's id. On a
     /// layer that adds, the clip relative to its first frame plays. See
     /// [`crate::animation::play_action`].
     ///
@@ -3570,7 +3570,7 @@ impl AbyssWorld {
         crate::animation::action_state(self.try_bevy_world()?, target, action)
     }
 
-    /// Has the layer `layer` names — by [`crate::animation::layer_key`] of its name — of the
+    /// Has the layer `layer` names - by [`crate::animation::layer_key`] of its name - of the
     /// animator `entity` weigh `weight`, going there over `fade` seconds. See
     /// [`crate::animation::set_layer_weight`].
     ///
@@ -3636,7 +3636,7 @@ impl AbyssWorld {
         crate::animation::pose(self.try_bevy_world_mut()?, target, clip, &handle, time)
     }
 
-    /// What a curve writing `field` — `BackgroundColor.a`, `Node.width` — would start from on
+    /// What a curve writing `field` - `BackgroundColor.a`, `Node.width` - would start from on
     /// `entity`, and the unit of a length: what is shown, the copy a UI document's canvas draws for
     /// an element of the draft among it. None where it carries no such component. See
     /// [`crate::animation::values`].
@@ -3942,7 +3942,7 @@ impl AbyssWorld {
 
     /// Starts loading a material from a file and returns the id it will be known by.
     ///
-    /// The path names a material inside a container — `models/pyramid.gltf#Material0` — for the
+    /// The path names a material inside a container - `models/pyramid.gltf#Material0` - for the
     /// same reason a mesh's does. See [`crate::asset::AssetRegistry::load_material`].
     pub fn load_material(&mut self, path: &str) -> AbyssResult<u64> {
         self.load_material_with(path, crate::import::ImportSettings::NOTHING_SAID)
@@ -4231,7 +4231,7 @@ impl AbyssWorld {
     }
 
     /// Says the package `id` is the folder `folder`, which holds its `assets` and `shaders`, so a
-    /// path in it — `acme.physics://models/rock.glb` — is read from there from now on, in place of
+    /// path in it - `acme.physics://models/rock.glb` - is read from there from now on, in place of
     /// any folder it was. See [`crate::packages`].
     ///
     /// # Errors
@@ -4257,12 +4257,12 @@ impl AbyssWorld {
         self.asset_registry.name_mesh(name, id)
     }
 
-    /// The mesh a name refers to, if anything named one — or, for one of the engine's primitives,
+    /// The mesh a name refers to, if anything named one - or, for one of the engine's primitives,
     /// the engine's, made the first time it is asked for in a world with assets; see
     /// [`crate::primitive`].
     pub fn mesh_by_name(&mut self, name: &str) -> Option<u64> {
         // A primitive goes through the registry's own path even when it has been made, which keeps
-        // one the engine let go of — Stop does, to one first asked for while a game played — for
+        // one the engine let go of - Stop does, to one first asked for while a game played - for
         // good again.
         let Some(primitive) = crate::primitive::Primitive::named(name) else {
             return self.asset_registry.mesh_by_name(name);
@@ -4361,8 +4361,8 @@ impl AbyssWorld {
         set
     }
 
-    /// Has an entity's sprite drawn at another frame — the image at `path`, and the slice of it of
-    /// identity `slice` or the whole of it — by a stand-in that is never saved; see
+    /// Has an entity's sprite drawn at another frame - the image at `path`, and the slice of it of
+    /// identity `slice` or the whole of it - by a stand-in that is never saved; see
     /// [`crate::sprite::preview`]. False where the entity is gone.
     ///
     /// # Errors
@@ -4408,7 +4408,7 @@ impl AbyssWorld {
     /// The same shape as [`register_system`](Self::register_system)'s treatment of the system
     /// registry, and for the same reason: two disjoint borrows the borrow checker cannot see
     /// through `self`. Every caller must put it back with
-    /// [`restore_asset_registry`](Self::restore_asset_registry), including on an error path —
+    /// [`restore_asset_registry`](Self::restore_asset_registry), including on an error path -
     /// a world whose registry was left empty would have lost every asset id the caller holds.
     pub(crate) fn take_asset_registry(&mut self) -> crate::asset::AssetRegistry {
         core::mem::take(&mut self.asset_registry)
@@ -4758,7 +4758,7 @@ impl AbyssWorld {
     /// # Why this is not read as a component
     ///
     /// `ChildOf` holds an `Entity`, and an entity id is a niche-optimized integer where not every
-    /// bit pattern is a valid value — so its one field is `FieldKind::Entity`, which C# reads and
+    /// bit pattern is a valid value - so its one field is `FieldKind::Entity`, which C# reads and
     /// the write gate never lets through. This answers without a component lookup, for whoever
     /// wants one entity's parent rather than a column of them.
     ///
@@ -4795,8 +4795,8 @@ impl AbyssWorld {
 
     /// [`mesh_of`](Self::mesh_of), for a caller holding a packed id rather than an `Entity`.
     ///
-    /// The FFI crate deliberately does not depend on `bevy_ecs` — everything it carries is plain
-    /// data, and an `Entity` crosses as the `u64` it packs into — so the unpacking belongs here.
+    /// The FFI crate deliberately does not depend on `bevy_ecs` - everything it carries is plain
+    /// data, and an `Entity` crosses as the `u64` it packs into - so the unpacking belongs here.
     pub fn mesh_of_bits(&self, entity: u64) -> Option<(u64, u64)> {
         self.mesh_of(Entity::try_from_bits(entity)?)
     }
@@ -4878,7 +4878,7 @@ impl AbyssWorld {
             .and_then(|world| crate::render::set_projection(world, camera, projection))
     }
 
-    /// Has a camera of the game's — an entity with a projection, a scene's camera — project as
+    /// Has a camera of the game's - an entity with a projection, a scene's camera - project as
     /// `projection` says; see [`crate::render::set_projection`].
     ///
     /// # Errors
@@ -5429,7 +5429,7 @@ impl AbyssWorld {
     /// strip do, since no code declares it any more. A name registered again since finds the new
     /// registration, and is left alone.
     ///
-    /// The registration itself stays — a world cannot take one back — and so does what it is called
+    /// The registration itself stays - a world cannot take one back - and so does what it is called
     /// ([`component_name`](Self::component_name)), which is how anything still holding its id says
     /// what it was.
     pub(crate) fn forget_declared_name(&mut self, component: u32) {
@@ -5523,7 +5523,7 @@ impl AbyssWorld {
     }
 
     /// Writes into `out` what a new value of a component made from bytes starts as: its own
-    /// default where the engine declares it with one — a transform is the identity — and for one
+    /// default where the engine declares it with one - a transform is the identity - and for one
     /// declared from C# what its declaration said (its field initializers; see
     /// [`set_component_start`](Self::set_component_start)), or zero. The same value Add Component
     /// gives it.
@@ -5569,8 +5569,8 @@ impl AbyssWorld {
 
     /// Says what a new value of a component a scripting language declared starts as: `start`, one
     /// value's bytes, which a C# struct's constructor made from its field initializers. What
-    /// [`start_value`](Self::start_value) gives from then on — Add Component, and a scene load
-    /// before it writes what the file says — and what [`spawn_batch`](Self::spawn_batch) and an
+    /// [`start_value`](Self::start_value) gives from then on - Add Component, and a scene load
+    /// before it writes what the file says - and what [`spawn_batch`](Self::spawn_batch) and an
     /// insert give a new one. All zero is the same as saying nothing.
     ///
     /// # Errors
@@ -5622,7 +5622,7 @@ impl AbyssWorld {
 
     /// What a component is called: the shortest name that finds it again.
     ///
-    /// Bevy's short name — `DirectionalLight` — unless that name finds something else, which
+    /// Bevy's short name - `DirectionalLight` - unless that name finds something else, which
     /// happens two ways: a game declared a component of the same name, which
     /// [`component_by_name`](Self::component_by_name) finds first, or two Rust types share it and
     /// the registry will not guess. Then it is the full type path, which is what a scene file has
@@ -5699,12 +5699,12 @@ impl AbyssWorld {
         Some(traits)
     }
 
-    /// Whether a value of the component may be made from bytes — zeroed at a spawn, or copied in
+    /// Whether a value of the component may be made from bytes - zeroed at a spawn, or copied in
     /// from a command buffer.
     ///
     /// Everything declared from C#, whose contract is plain data, and the engine's own components,
     /// which it declares plain. Never Bevy's or a plugin's: those hold handles, enums and entities,
-    /// and a byte pattern is not a value of them — a zeroed `Mesh3d` is a reference count at
+    /// and a byte pattern is not a value of them - a zeroed `Mesh3d` is a reference count at
     /// address zero.
     pub fn is_made_from_bytes(&self, component: u32) -> bool {
         self.dynamic_components.contains(&component) || self.is_engine_component(component)
@@ -5723,8 +5723,8 @@ impl AbyssWorld {
     /// Puts a component on an entity with a starting value, and reports whether it did.
     ///
     /// The starting value is the type's own default where it has a Rust type Bevy's registry can
-    /// make — a light arrives lit and a transform arrives as the identity, with whatever the type
-    /// requires alongside — and zero where it was declared from C#, whose values are plain data
+    /// make - a light arrives lit and a transform arrives as the identity, with whatever the type
+    /// requires alongside - and zero where it was declared from C#, whose values are plain data
     /// and have no constructor to call. That is what the inspector's *Add Component* puts on: the
     /// component, as its author said a new one should be.
     ///
@@ -5744,8 +5744,8 @@ impl AbyssWorld {
 
         let added = if rust.is_some() {
             match crate::reflect::insert_default(self.try_bevy_world_mut()?, entity, id) {
-                // The engine's own plain components do not all register a default — `LayoutProbe`
-                // is reflected as no component at all — and zero is what the engine already says
+                // The engine's own plain components do not all register a default - `LayoutProbe`
+                // is reflected as no component at all - and zero is what the engine already says
                 // they start as.
                 Err(AbyssError::ComponentHasNoDefault(_))
                     if self.is_engine_component(component) =>
@@ -5760,7 +5760,7 @@ impl AbyssWorld {
 
         if added {
             // A component added moves the entity to another table, so every chunk pointer resolved
-            // before this is stale — the same rule every structural change follows.
+            // before this is stale - the same rule every structural change follows.
             self.invalidate();
         }
 
@@ -5813,7 +5813,7 @@ impl AbyssWorld {
     }
 
     /// Every component that could be put on an entity with [`add_component`](Self::add_component),
-    /// by the name that finds it again and the crate it comes from — what the inspector's Add
+    /// by the name that finds it again and the crate it comes from - what the inspector's Add
     /// Component list offers.
     ///
     /// Bevy's and every plugin's component types the registry can make a value of, whether or not
@@ -5873,7 +5873,7 @@ impl AbyssWorld {
         Ok(crate::choice::choices_of(world, id))
     }
 
-    /// What a component's fields say about themselves — how they are shown and what they were
+    /// What a component's fields say about themselves - how they are shown and what they were
     /// called before; see [`crate::hint`].
     ///
     /// Empty for a component declared from C#, which says all of it on its own side, and for one
@@ -6192,7 +6192,7 @@ impl AbyssWorld {
     }
 
     /// Gives the project's interface a theme, the stylesheet every document is styled by beneath its
-    /// own: the file `json` names, `{"css":"ui/theme.css","guid":"…"}`, or none for `null`. See
+    /// own: the file `json` names, `{"css":"ui/theme.css","guid":"..."}`, or none for `null`. See
     /// [`crate::ui::style`].
     ///
     /// # Errors
@@ -6236,8 +6236,8 @@ impl AbyssWorld {
     /// Takes components off an entity and keeps them, under `token`, so that
     /// [`restore_components`](Self::restore_components) can put them back as they were.
     ///
-    /// What an undo of *Remove Component* needs: a component is not only numbers — a
-    /// `Mesh3d` is an asset handle — so putting it back from what the inspector showed would put
+    /// What an undo of *Remove Component* needs: a component is not only numbers - a
+    /// `Mesh3d` is an asset handle - so putting it back from what the inspector showed would put
     /// back a default. A value with a Rust type is kept through reflection: cloned if the type can
     /// clone itself (`PartialReflect::reflect_clone`), and otherwise as the dynamic value every
     /// reflected type can make (`to_dynamic`), which inserting rebuilds it from (bevy_reflect
@@ -6433,8 +6433,8 @@ impl AbyssWorld {
         Ok(restored)
     }
 
-    /// Inserts a new value of a plain-data component — what its declaration says it starts as, or
-    /// zero — unless the entity already has one.
+    /// Inserts a new value of a plain-data component - what its declaration says it starts as, or
+    /// zero - unless the entity already has one.
     fn insert_started(&mut self, entity: Entity, id: ComponentId) -> AbyssResult<bool> {
         if self.is_list(id.index() as u32) {
             return crate::list::insert_empty(self.try_bevy_world_mut()?, entity, id);
@@ -6460,8 +6460,8 @@ impl AbyssWorld {
         // SAFETY: `insert_by_id` requires the pointer to reference a valid, owned value of `id`'s
         // component type. The value was allocated with exactly that layout and holds zeroes or a
         // start of one value's bytes, and the caller only reaches here for a component whose
-        // values are made from bytes — declared from C# as plain data, or one of the engine's own
-        // plain components — for which every such pattern is a value.
+        // values are made from bytes - declared from C# as plain data, or one of the engine's own
+        // plain components - for which every such pattern is a value.
         unsafe {
             target.insert_by_id(id, value.owning_ptr());
         }
@@ -6578,7 +6578,7 @@ impl AbyssWorld {
     ///
     /// A narrower `add_plugin` would have to be generic over Bevy's `Plugins` trait and would buy
     /// nothing: a plugin is installed with `app_mut().add_plugins(..)` either way, and everything
-    /// else a caller might want — a system in `Update`, a resource, a schedule — is the same `App`
+    /// else a caller might want - a system in `Update`, a resource, a schedule - is the same `App`
     /// method it would be in any Bevy program. Handing back the `App` keeps one vocabulary instead
     /// of a shadow of it.
     ///
@@ -6777,8 +6777,8 @@ impl AbyssWorld {
 
         // And by name, which is the only handle a file has on a component. Bevy gives every
         // registration a new id, the same name or not (bevy_ecs 0.19.1,
-        // `src/component/register.rs:291`), so a name registered again — a game's scripts built
-        // again — names the newest: the component as it is declared now.
+        // `src/component/register.rs:291`), so a name registered again - a game's scripts built
+        // again - names the newest: the component as it is declared now.
         self.dynamic_names.insert(spec.name.clone(), id);
 
         // And for a clip's curves, which name a field by its component's name and its own; see
@@ -6802,7 +6802,7 @@ impl AbyssWorld {
     }
 
     /// Says which fields of the declared component `component` are turns, each by the name its four
-    /// numbers are under — `Aim` for `Aim.X` to `Aim.W` — so a clip keys and plays each as one
+    /// numbers are under - `Aim` for `Aim.X` to `Aim.W` - so a clip keys and plays each as one
     /// ([`crate::animation::rotation`]); none, for a component with no turn. What a game's scripts
     /// say of each `Quaternion` field as they register its component, which the field table alone
     /// cannot tell from four numbers.
@@ -6955,7 +6955,7 @@ impl AbyssWorld {
     /// Checks that `component_id` is registered, table-stored, and not a resource.
     pub fn validate_table_component(&self, component_id: u32) -> AbyssResult<()> {
         // Resources are components on hidden entities in Bevy 0.19, so the id spaces overlap and
-        // nothing upstream would stop a query from selecting a resource — it would match the
+        // nothing upstream would stop a query from selecting a resource - it would match the
         // entity holding it. Rejecting the crossover here is the only place it can be caught.
         if self.resources.contains(&component_id) {
             return Err(AbyssError::NotAComponent(component_id));
@@ -7042,7 +7042,7 @@ impl AbyssWorld {
         // `get_resource_by_id` reads. Upstream documents that a custom resource must add
         // `IsResource` as a *required component* (bevy_ecs 0.19.1,
         // `src/component/register.rs:280`), but the only API for that is typed and needs
-        // `R: Default`, which `IsResource` is not — it carries the resource's own id.
+        // `R: Default`, which `IsResource` is not - it carries the resource's own id.
         //
         // So the marker is inserted by hand. Skipping it is not a cosmetic omission: without it
         // the value lands on an anonymous entity, the map is never updated, and every later read
@@ -7060,8 +7060,8 @@ impl AbyssWorld {
         }
 
         // Only on an entity not marked already. One that held the value before keeps the marker
-        // when the value is taken away — Stop takes away what a game gave a resource, and the next
-        // Play gives it one again — and marking it again replaces the marker, whose hook takes the
+        // when the value is taken away - Stop takes away what a game gave a resource, and the next
+        // Play gives it one again - and marking it again replaces the marker, whose hook takes the
         // value off as the marker it replaces goes (bevy_ecs 0.19.1, `src/resource.rs:184-206`):
         // the value just written would be gone at the next flush.
         if existing.is_none() {
@@ -7121,7 +7121,7 @@ impl AbyssWorld {
     /// A raw pointer to the resource's value.
     ///
     /// Valid until the world changes shape, the same rule chunk pointers follow. Inserting a
-    /// *different* resource is safe — each lands on its own entity — but removing and re-inserting
+    /// *different* resource is safe - each lands on its own entity - but removing and re-inserting
     /// this one is not, which is why the version counter covers resources too.
     pub fn resource_ptr(&self, resource_id: u32) -> AbyssResult<*mut u8> {
         self.validate_resource(resource_id)?;
@@ -7166,14 +7166,14 @@ impl AbyssWorld {
 
     /// Gives back the borrows [`resource_pointers`](Self::resource_pointers) took.
     ///
-    /// A no-op when borrow checking is off, and harmless when the borrows were never taken — the
+    /// A no-op when borrow checking is off, and harmless when the borrows were never taken - the
     /// ledger is a diagnostic and must not become a second source of failure.
     pub fn release_resources(&mut self, terms: &[ResourceTerm]) {
         self.borrows.release_resources(terms);
     }
 
     /// Spawns `count` entities, each carrying every component in `component_ids`, each as its
-    /// declaration says it starts — a C# struct's field initializers — or zero.
+    /// declaration says it starts - a C# struct's field initializers - or zero.
     ///
     /// Zero where nothing says otherwise, as a C#-declared component has no Rust type and no `Default`;
     /// see [`set_component_start`](Self::set_component_start). C# then writes the values through the
@@ -7299,7 +7299,7 @@ impl ZeroedValue {
         let length = bytes.len().min(layout.size());
 
         // SAFETY: `value.ptr` is valid for `layout.size()` bytes, or dangling and aligned when that
-        // is zero — which a copy of zero bytes allows — and `bytes` cannot overlap a fresh
+        // is zero - which a copy of zero bytes allows - and `bytes` cannot overlap a fresh
         // allocation.
         unsafe { core::ptr::copy_nonoverlapping(bytes.as_ptr(), value.ptr.as_ptr(), length) };
         value

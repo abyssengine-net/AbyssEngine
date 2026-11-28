@@ -8,7 +8,7 @@ namespace Abyss.Editor.ViewModels.Tests;
 /// </summary>
 /// <remarks>
 /// Scanning a folder is this panel's own work and the engine knows nothing about it, which is what
-/// lets these run against a directory a test made — no world, no window, no disk beyond a temp
+/// lets these run against a directory a test made - no world, no window, no disk beyond a temp
 /// folder.
 /// </remarks>
 public sealed class ProjectViewModelTests : IDisposable

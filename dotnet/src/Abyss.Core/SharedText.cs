@@ -16,7 +16,7 @@ namespace Abyss.Core;
 /// </para>
 /// <para>
 /// <b>A text lives while a component or a list's item holds it</b>, and through the frame it
-/// was made in. A handle kept anywhere else — a field of a class, a static, a resource — is not
+/// was made in. A handle kept anywhere else - a field of a class, a static, a resource - is not
 /// held, and reads as gone once its text is let go of: keep the <see cref="string"/> there, and
 /// make the text when it goes in a component. The build refuses a resource, an animation event,
 /// a project's settings, a data asset or a window's state holding one (<c>ABYSS041</c>). For a

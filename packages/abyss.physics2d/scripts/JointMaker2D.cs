@@ -36,16 +36,16 @@ internal readonly record struct JointSpec(
 
 /// <remarks>
 /// <para>
-/// <b>Joints</b>: each joint component a Box2D joint between the body it is on — the nearest Rigidbody
-/// 2D at or above its entity — and the one its Connected Body is on, or a static body at the world's
+/// <b>Joints</b>: each joint component a Box2D joint between the body it is on - the nearest Rigidbody
+/// 2D at or above its entity - and the one its Connected Body is on, or a static body at the world's
 /// middle where it names none: a hinge Box2D's revolute joint, a slider its prismatic, a wheel its
 /// wheel, a distance and a spring joint its distance joint, rigid, a rope or a spring, and a fixed
 /// joint its weld. The other body is Box2D's first and this one its second, but for a wheel, whose
 /// first is the car it is on, so its suspension's line turns with the car.
 /// </para>
 /// <para>
-/// <b>Made again</b> only where the bodies or where it holds them change — or which way a slider or a
-/// suspension moves — which a joint is made with and keeps: the angle the two were at, and, where it
+/// <b>Made again</b> only where the bodies or where it holds them change - or which way a slider or a
+/// suspension moves - which a joint is made with and keeps: the angle the two were at, and, where it
 /// says so, the connected anchor where the anchor was and the distance between them, which the step
 /// works out once and the component is given after (<see cref="Configured"/>). Its motor, limits,
 /// spring and length are set on it as they change, and the bodies woken.
@@ -69,8 +69,8 @@ internal sealed partial class PhysicsWorld2D
     internal Dictionary<ulong, Vector2> GroundScales { get; } = [];
 
     /// <summary>
-    /// What the joints made in the last step were made with — the connected anchor, in its entity's own
-    /// units or the world's, and the distance — for each component that says to work them out to say.
+    /// What the joints made in the last step were made with - the connected anchor, in its entity's own
+    /// units or the world's, and the distance - for each component that says to work them out to say.
     /// </summary>
     internal Dictionary<(ulong Entity, Joint2DKind Kind), (Vector2 ConnectedAnchor, float Distance)> Configured { get; } = [];
 
@@ -133,7 +133,7 @@ internal sealed partial class PhysicsWorld2D
     }
 
     /// <summary>
-    /// The two bodies a joint holds and where on each, in Box2D's units of each — its own and, where
+    /// The two bodies a joint holds and where on each, in Box2D's units of each - its own and, where
     /// it names one, the other's; false where it is on no body, the other is on none, or both are one,
     /// with <paramref name="why"/> saying which (<see cref="JointNotes2D"/>).
     /// </summary>
@@ -312,8 +312,8 @@ internal sealed partial class PhysicsWorld2D
 
     /// <summary>
     /// Each hinge's and slider's motor stopped while it drives into a limit it is at, and set going
-    /// again as it drives away: Box2D's limits give a little, and a motor stronger than they hold —
-    /// ten thousand newton meters on a door of a kilogram — would push on through one a little every step.
+    /// again as it drives away: Box2D's limits give a little, and a motor stronger than they hold -
+    /// ten thousand newton meters on a door of a kilogram - would push on through one a little every step.
     /// </summary>
     private void Drive()
     {

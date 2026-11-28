@@ -4,7 +4,7 @@ namespace Abyss.Core.Tests;
 
 /// <summary>
 /// What a running game can do with assets: copy a material so one entity looks different, make an
-/// image from pixels, and let go of what it no longer needs — from inside its systems.
+/// image from pixels, and let go of what it no longer needs - from inside its systems.
 /// </summary>
 /// <remarks>
 /// The rule under all of it: letting go of an asset is the world letting go, and the asset stays
@@ -52,7 +52,7 @@ public sealed class AssetLifetimeTests
 
     /// <summary>
     /// The example the whole of this is for: one cube of several gets a color of its own, from a
-    /// system, while the game runs — and its copy goes when the cube does.
+    /// system, while the game runs - and its copy goes when the cube does.
     /// </summary>
     [Fact]
     public void ASystemGivesOneCubeAColorOfItsOwn()
@@ -263,7 +263,7 @@ public sealed class AssetLifetimeTests
 
     /// <summary>
     /// Giving an entity a material is a structural change and has to be declared, as giving it a
-    /// mesh does — and the refusal says what to declare.
+    /// mesh does - and the refusal says what to declare.
     /// </summary>
     [Fact]
     public void ASystemThatDidNotDeclareSetMaterialCannotRecordOne()

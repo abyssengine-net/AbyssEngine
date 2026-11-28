@@ -36,7 +36,7 @@ public sealed class LogViewModelTests
     /// </summary>
     /// <remarks>
     /// What arrives while a severity is hidden is counted too, and appears in its place when the
-    /// filter is turned back on — not at the end, where it would look newer than it is.
+    /// filter is turned back on - not at the end, where it would look newer than it is.
     /// </remarks>
     [Fact]
     public void AFilterHidesASeverityAndItsCountStays()
@@ -240,7 +240,7 @@ public sealed class LogViewModelTests
     /// Pulling reads the engine's log, from where the reader is, into the panel.
     /// </summary>
     /// <remarks>
-    /// Through the real log, so what reaches the panel is what the engine said — including a
+    /// Through the real log, so what reaches the panel is what the engine said - including a
     /// message from the editor, under the name it was written with.
     /// </remarks>
     [Fact]

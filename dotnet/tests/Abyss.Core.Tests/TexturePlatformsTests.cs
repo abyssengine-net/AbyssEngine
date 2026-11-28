@@ -109,8 +109,8 @@ public sealed class TexturePlatformsTests : IDisposable
     }
 
     /// <summary>
-    /// What picks a phone's ASTC block is one of its pixel settings for a phone — its compression at
-    /// every quality, a sprite's type, a normal map's and a nearest-texel filter — and none for a
+    /// What picks a phone's ASTC block is one of its pixel settings for a phone - its compression at
+    /// every quality, a sprite's type, a normal map's and a nearest-texel filter - and none for a
     /// desktop, whose formats it does not change.
     /// </summary>
     [Fact]

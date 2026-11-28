@@ -7,7 +7,7 @@ namespace Abyss.Editor.ViewModels.Tests;
 
 /// <summary>
 /// The camera as the inspector shows it: one section, its projection as a list, Field of View in
-/// degrees or Size in world units, and the clipping planes — over Bevy's three components and its
+/// degrees or Size in world units, and the clipping planes - over Bevy's three components and its
 /// radians and scaling modes.
 /// </summary>
 public sealed class CameraEditorTests
@@ -167,7 +167,7 @@ public sealed class CameraEditorTests
 
     /// <summary>
     /// Field of View set in degrees is written as radians, in the engine's 32-bit number, into the
-    /// whole projection — its aspect ratio as it was — and named as the code names it. It is held
+    /// whole projection - its aspect ratio as it was - and named as the code names it. It is held
     /// between 0.00001 and 179 degrees.
     /// </summary>
     [Fact]
@@ -195,7 +195,7 @@ public sealed class CameraEditorTests
     }
 
     /// <summary>
-    /// Made orthographic, a camera starts at a Size of 5 — Bevy's height of 10 — rather than Bevy's
+    /// Made orthographic, a camera starts at a Size of 5 - Bevy's height of 10 - rather than Bevy's
     /// one world unit to a pixel, with the clipping planes it had.
     /// </summary>
     [Fact]

@@ -2,7 +2,7 @@
 
 Record in `Abyss.Core.Scenes`, from `Abyss.Core`.
 
-One of a model's takes — the animations its file holds — which its clips are cut from.
+One of a model's takes - the animations its file holds - which its clips are cut from.
 
 ```csharp
 public record ModelTake
@@ -16,7 +16,7 @@ public record ModelTake
 public ModelTake(string Name, float Duration, float Rate)
 ```
 
-One of a model's takes — the animations its file holds — which its clips are cut from.
+One of a model's takes - the animations its file holds - which its clips are cut from.
 
 **Parameters**
 

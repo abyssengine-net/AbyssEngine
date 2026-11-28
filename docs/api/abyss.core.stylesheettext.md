@@ -28,7 +28,7 @@ The rules of a sheet whose text is `text`, in the order they are written.
 public static string? SelectorProblem(string selector, bool nested = false)
 ```
 
-Why `selector` is no selector bevy\_flair reads — at a sheet's top, or nested in a rule — or null where it is one.
+Why `selector` is no selector bevy\_flair reads - at a sheet's top, or nested in a rule - or null where it is one.
 
 **Parameters**
 

@@ -38,23 +38,23 @@ public enum IconLayer
 }
 
 /// <summary>
-/// Edit ▸ Project Settings: a game's settings by category, Player the one there is — what the game
+/// Edit > Project Settings: a game's settings by category, Player the one there is - what the game
 /// is called and who makes it, its version, its icon, its window, and what its Windows executable
 /// says of itself.
 /// </summary>
 /// <remarks>
 /// <para>
 /// <b>Player is <c>settings/player.json</c></b>, read as the window opens and written as each change
-/// is finished — a field let go of, a box ticked, an icon dropped — as Build Settings writes its
-/// list. What follows from other fields until somebody types their own — the description, after the
-/// product's name; the copyright, after the year and the company — is shown as it will be built,
+/// is finished - a field let go of, a box ticked, an icon dropped - as Build Settings writes its
+/// list. What follows from other fields until somebody types their own - the description, after the
+/// product's name; the copyright, after the year and the company - is shown as it will be built,
 /// grayed, and emptying the field goes back to it.
 /// </para>
 /// <para>
-/// <b>An icon is an image from the assets</b> — a PNG, a JPEG, a BMP or a TGA, as a texture may be —
+/// <b>An icon is an image from the assets</b> - a PNG, a JPEG, a BMP or a TGA, as a texture may be -
 /// named by its path and its identity, so one moved is the one it was. Each size a Windows
 /// executable carries is made from it, unless Override for Windows gives that size an image of its
-/// own — one drawn a pixel at a time for 16, say.
+/// own - one drawn a pixel at a time for 16, say.
 /// </para>
 /// <para>Interface thread.</para>
 /// </remarks>
@@ -897,7 +897,7 @@ public sealed class ProjectSettingsViewModel
     public void SetIOSBundleIdentifier(string text) => _player.IOSBundleIdentifier = string.IsNullOrEmpty(text) ? null : text;
 
     /// <summary>
-    /// Makes an image the icon — a path under the assets, or a whole path inside them — and saves;
+    /// Makes an image the icon - a path under the assets, or a whole path inside them - and saves;
     /// null or empty for none. Only an image is an icon.
     /// </summary>
     /// <returns>Whether it was taken.</returns>
@@ -925,8 +925,8 @@ public sealed class ProjectSettingsViewModel
     public bool BackgroundIsColor(LayeredPlatform platform) => LayersOf(platform) is { Background: null, BackgroundColor: not null };
 
     /// <summary>
-    /// Gives one of a platform's icon layers an image — a path under the assets, or a whole path
-    /// inside them — and saves; null or empty for none. An image as the background takes the place
+    /// Gives one of a platform's icon layers an image - a path under the assets, or a whole path
+    /// inside them - and saves; null or empty for none. An image as the background takes the place
     /// of its color.
     /// </summary>
     /// <returns>Whether it was taken.</returns>

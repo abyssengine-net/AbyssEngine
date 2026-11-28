@@ -1,5 +1,5 @@
 //! A camera's sky: told and read back as a game gives it, nothing written where it is so already,
-//! refused where it cannot be drawn; and what its shader is given — its colors in linear light, the
+//! refused where it cannot be drawn; and what its shader is given - its colors in linear light, the
 //! glow times its alpha, and the lights its camera sees.
 
 use bevy_camera::Camera3d;

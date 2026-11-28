@@ -24,7 +24,7 @@ public sealed class ViewSizesTests
     }
 
     /// <summary>
-    /// A ratio is said as people call it — 16:10, not 8:5 — exact where it is, with ≈ where it is
+    /// A ratio is said as people call it - 16:10, not 8:5 - exact where it is, with an approximately-equal sign where it is
     /// within 2.5% of a common one, reduced where that is short, and as a width over a height where not.
     /// </summary>
     [Theory]

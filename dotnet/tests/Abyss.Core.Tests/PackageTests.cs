@@ -162,8 +162,8 @@ public sealed class PackageTests : IDisposable
         Assert.Equal(one, PackageManifest.IsVersion(version));
 
     /// <summary>
-    /// A NuGet package's version is one exact version as NuGet writes it — two to four numbers, a
-    /// pre-release and build metadata if any — never a range or a floating one; its id is letters,
+    /// A NuGet package's version is one exact version as NuGet writes it - two to four numbers, a
+    /// pre-release and build metadata if any - never a range or a floating one; its id is letters,
     /// digits, dots, hyphens and underscores.
     /// </summary>
     [Theory]

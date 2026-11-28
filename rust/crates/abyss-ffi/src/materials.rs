@@ -2,7 +2,7 @@
 
 use super::*;
 
-/// Reads a shader file out of the world's `shaders` folder — the one beside its asset root — and
+/// Reads a shader file out of the world's `shaders` folder - the one beside its asset root - and
 /// writes its id to `out_shader`. See `abyss_core::shading`.
 ///
 /// # Safety
@@ -53,7 +53,7 @@ pub unsafe extern "C" fn abyss_shader_reload(
     })
 }
 
-/// Writes what a shader takes — or the shader a material runs — into `out` as JSON; see
+/// Writes what a shader takes - or the shader a material runs - into `out` as JSON; see
 /// `abyss_core::shading::ShaderLayout::to_json`. Two calls, as for [`abyss_asset_path`].
 ///
 /// # Safety
@@ -78,7 +78,7 @@ pub unsafe extern "C" fn abyss_shader_layout(
 }
 
 /// Writes every variant drawing has asked a shader for since they were last read into `out`, a line
-/// each — the shader's path, a tab, its switches — and marks them read once they fit. Two calls, as
+/// each - the shader's path, a tab, its switches - and marks them read once they fit. Two calls, as
 /// for [`abyss_asset_path`]: one that does not fit keeps them for the next. See
 /// `abyss_core::asset::AssetRegistry::drawn_variants`.
 ///
@@ -189,10 +189,10 @@ pub unsafe extern "C" fn abyss_shader_compiled_variants(
 }
 
 /// Makes a compiler of the game's shaders as their files are now, against Bevy's shader library as
-/// the world holds it, for `target` — 0 a desktop's GPU, 1 WebGL2 and 2 WebGPU, as a game built for
-/// the web is drawn, 3 a phone's GPU (`abyss_core::shading::variants::Target`) — and writes a
+/// the world holds it, for `target` - 0 a desktop's GPU, 1 WebGL2 and 2 WebGPU, as a game built for
+/// the web is drawn, 3 a phone's GPU (`abyss_core::shading::variants::Target`) - and writes a
 /// handle to it to `out_compiler`; see `abyss_core::shading::variants::Compiler`. Made on the
-/// world's thread, used on any — one at a time — and destroyed with
+/// world's thread, used on any - one at a time - and destroyed with
 /// [`abyss_shader_compiler_destroy`].
 ///
 /// # Safety
@@ -511,8 +511,8 @@ pub unsafe extern "C" fn abyss_material_set_texture(
     })
 }
 
-/// Writes the shader a material runs to `out_shader`, and whether it runs one — rather than being
-/// Bevy's own surface — to `out_found`.
+/// Writes the shader a material runs to `out_shader`, and whether it runs one - rather than being
+/// Bevy's own surface - to `out_found`.
 ///
 /// # Safety
 ///
@@ -539,7 +539,7 @@ pub unsafe extern "C" fn abyss_material_shader(
 }
 
 /// Reads a material file again if it has been read, and writes the id its material is known by
-/// now to `out_material` — [`abyss_core::asset::NO_ASSET`] for a file not read. See
+/// now to `out_material` - [`abyss_core::asset::NO_ASSET`] for a file not read. See
 /// `abyss_core::asset::AssetRegistry::reload_material`.
 ///
 /// # Safety
@@ -611,8 +611,8 @@ pub unsafe extern "C" fn abyss_texture_importer_version(out_version: *mut u32) -
 ///
 /// # Safety
 ///
-/// `source` and `artifact` must be null-terminated UTF-8 strings, `settings` null — nothing said —
-/// or valid for reading an `ImportSettings`, `target` null — a desktop's — or valid for reading an
+/// `source` and `artifact` must be null-terminated UTF-8 strings, `settings` null - nothing said -
+/// or valid for reading an `ImportSettings`, `target` null - a desktop's - or valid for reading an
 /// `ImportTarget`, and `out` valid for writing an `ImportedTexture`.
 #[editor_only]
 #[unsafe(no_mangle)]
@@ -644,8 +644,8 @@ pub unsafe extern "C" fn abyss_texture_import(
     })
 }
 
-/// Writes mipmap `level` of the imported texture `artifact` — slice `slice` of a 3D texture's, 0
-/// of any other — as `channel`, 0 for its color, 1 to 4 for red, green, blue and alpha as gray,
+/// Writes mipmap `level` of the imported texture `artifact` - slice `slice` of a 3D texture's, 0
+/// of any other - as `channel`, 0 for its color, 1 to 4 for red, green, blue and alpha as gray,
 /// and no wider or taller than `largest`, to `pixels` as four bytes a pixel, its size to
 /// `out_width` and `out_height`. Takes no world. See `abyss_core::texture::preview`.
 ///
@@ -759,7 +759,7 @@ pub unsafe extern "C" fn abyss_texture_preview_volume(
     })
 }
 
-/// Writes the image file `source` as it is — not its import — no wider or taller than `largest`, to
+/// Writes the image file `source` as it is - not its import - no wider or taller than `largest`, to
 /// `pixels` as four bytes a pixel, its alpha not multiplied in; the size drawn to `out_width` and
 /// `out_height`, and the source's own to `out_source_width` and `out_source_height`. Takes no
 /// world. See `abyss_core::texture::source`.

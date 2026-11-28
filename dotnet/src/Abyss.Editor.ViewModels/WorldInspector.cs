@@ -11,7 +11,7 @@ namespace Abyss.Editor.ViewModels;
 /// <para>
 /// <b>Everything here runs on the engine thread.</b> <see cref="Capture"/> and both
 /// <see cref="Apply(World, FieldEdit)"/> overloads touch a <see cref="World"/> and must be called
-/// from inside the frame callback — in practice by posting them. What the interface touches is <see cref="Latest"/>, <see cref="Selected"/> and
+/// from inside the frame callback - in practice by posting them. What the interface touches is <see cref="Latest"/>, <see cref="Selected"/> and
 /// the paging properties, which are read and written under <see cref="Volatile"/> so that a
 /// capture published on one thread is visible on the other.
 /// </para>
@@ -129,7 +129,7 @@ public sealed class WorldInspector
     /// <remarks>
     /// <para>
     /// <b>A capture runs inside a frame.</b> Four hundred entities picked with Ctrl+A, each read
-    /// whole ten times a second, would make every sixth frame late by however long that takes —
+    /// whole ten times a second, would make every sixth frame late by however long that takes -
     /// milliseconds, for entities that carry what a drawn cube does. So a capture reads on from
     /// where the last one stopped until this is spent, every one of them is read within a few
     /// captures, and the panel keeps what it last had of one a capture left out.
@@ -632,8 +632,8 @@ public sealed class WorldInspector
     /// <summary>Writes one edited value back into the world. Engine thread only.</summary>
     /// <remarks>
     /// <b>A refusal is an outcome, not a failure.</b> The engine accepts a write only into a
-    /// component it can vouch for — one registered as plain data, or a byte range lying entirely
-    /// inside a described field — and refuses everything else, padding included. When it refuses,
+    /// component it can vouch for - one registered as plain data, or a byte range lying entirely
+    /// inside a described field - and refuses everything else, padding included. When it refuses,
     /// the edit is dropped and the next capture reads the old value back, so the panel corrects
     /// itself without anything having to be undone.
     /// </remarks>
@@ -946,7 +946,7 @@ public sealed class WorldInspector
         var components = new List<ComponentSnapshot>(ids.Length);
 
         // What the entity's own components brought with them, so the panel can tell a marker that
-        // came along with something from one somebody put there — and which of them would be left
+        // came along with something from one somebody put there - and which of them would be left
         // without one that was taken off.
         _required.Clear();
         foreach (ComponentId id in ids)
@@ -1134,7 +1134,7 @@ public sealed class WorldInspector
         catch (AbyssException)
         {
             // The number came out of this world a moment ago, so this cannot happen short of the
-            // engine contradicting itself — in which case a row that carries nothing is a better
+            // engine contradicting itself - in which case a row that carries nothing is a better
             // outcome than a capture that fails, and it is not kept, so the next capture asks again.
             return [];
         }

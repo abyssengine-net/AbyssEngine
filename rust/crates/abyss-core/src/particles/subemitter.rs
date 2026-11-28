@@ -9,10 +9,10 @@
 //! start, its shape where the particle is, turned and sized as its own entity is:
 //!
 //! - **Birth**: as a particle is sent out, a cycle that goes where it goes for as long as it lives,
-//!   sending out as the sub-emitter's Emission says over time and over distance — a firework's trail.
+//!   sending out as the sub-emitter's Emission says over time and over distance - a firework's trail.
 //!   It loops as the sub-emitter's Looping says, and ends as the particle goes.
-//! - **Collision**: as a particle meets something, one cycle where it met it — a splash.
-//! - **Death**: as a particle's life ends, one cycle where it ended — a burst of sparks.
+//! - **Collision**: as a particle meets something, one cycle where it met it - a splash.
+//! - **Death**: as a particle's life ends, one cycle where it ended - a burst of sparks.
 //!
 //! A cycle at a collision or a death plays once whatever Looping says; most are a burst at its start.
 //!
@@ -20,7 +20,7 @@
 //!
 //! Its velocity, times Inherit Velocity, added to their own; and where ticked, its color and its size
 //! multiplying theirs as they start, its lifetime multiplying theirs, its turn added to theirs. Each
-//! as the particle was as it fired them — for Birth, as it is as each is sent out.
+//! as the particle was as it fired them - for Birth, as it is as each is sent out.
 //!
 //! # In step with its parent
 //!

@@ -1,5 +1,5 @@
 //! Particles: a Particle Emitter on an entity sends out particles, each living a while, moving and
-//! drawn as a small picture facing whoever looks at it — fire, smoke, sparks, dust.
+//! drawn as a small picture facing whoever looks at it - fire, smoke, sparks, dust.
 //!
 //! # Simulated here, on the CPU
 //!
@@ -11,7 +11,7 @@
 //!
 //! [`ParticleEmitter`] is what a person sets and a scene saves: how long it emits and whether it
 //! loops, what each particle starts as, how many come out and from where, and how they are drawn. A
-//! number a particle starts with is a [`ParticleNumber`] — one, or one picked between two — and a
+//! number a particle starts with is a [`ParticleNumber`] - one, or one picked between two - and a
 //! color a [`ParticleColor`].
 //!
 //! What it does lives elsewhere: the particles and how far through its cycle it is are kept on an
@@ -35,8 +35,8 @@
 //!
 //! # Sub-emitters
 //!
-//! An emitter with a Sub Emitter module, under another, plays at what the other's particles do —
-//! as each is sent out, meets something or dies — and never of its own accord ([`subemitter`]).
+//! An emitter with a Sub Emitter module, under another, plays at what the other's particles do -
+//! as each is sent out, meets something or dies - and never of its own accord ([`subemitter`]).
 //!
 //! # Trails
 //!
@@ -53,8 +53,8 @@
 //! Its particles are one mesh, made again each frame they move ([`draw`]): in 3D a square each,
 //! turned to face the camera drawing it by the engine's particle shader, so the Scene panel and the
 //! Game view each see them face on; flat, among sprites, by a 2D camera, by its sorting layer and
-//! order as a sprite is. Each square shows the emitter's texture ([`texture`]) — a soft white dot
-//! until it is given one — or one tile of it at a time ([`ParticleSheet`]), and is drawn as its
+//! order as a sprite is. Each square shows the emitter's texture ([`texture`]) - a soft white dot
+//! until it is given one - or one tile of it at a time ([`ParticleSheet`]), and is drawn as its
 //! [`ParticleRenderMode`] says: facing the camera, drawn out along the way it goes, lying flat, or
 //! standing upright. In 3D a material file may say how they look instead ([`material`]): lit or not
 //! as Bevy's own surface draws a mesh, or by a game's shader.
@@ -87,8 +87,8 @@ pub mod trails;
 pub use curve::{ParticleCurve, ParticleKey, ParticleKeyMode};
 
 /// A number a particle is given: one for them all, or each one picked between two; or one that
-/// changes along a curve — over an emitter's cycle as particles are sent out, or over a particle's
-/// life as it lives — or one picked between two curves.
+/// changes along a curve - over an emitter's cycle as particles are sent out, or over a particle's
+/// life as it lives - or one picked between two curves.
 #[derive(Debug, Clone, PartialEq, Reflect)]
 #[reflect(Default, Clone)]
 pub enum ParticleNumber {
@@ -119,7 +119,7 @@ impl Default for ParticleNumber {
 }
 
 impl ParticleNumber {
-    /// The number `t` of the way along — through a cycle, or a particle's life, from zero to one —
+    /// The number `t` of the way along - through a cycle, or a particle's life, from zero to one -
     /// for a particle whose `roll`, from zero to one, says where between two it is.
     pub fn at(&self, t: f32, roll: f32) -> f32 {
         match self {
@@ -145,7 +145,7 @@ impl ParticleNumber {
 }
 
 /// A color a particle is given: one for them all, or each one picked between two; or one that
-/// changes along a gradient — over an emitter's cycle, or over a particle's life — or one picked
+/// changes along a gradient - over an emitter's cycle, or over a particle's life - or one picked
 /// between two gradients.
 #[derive(Debug, Clone, PartialEq, Reflect)]
 #[reflect(Default, Clone)]
@@ -177,7 +177,7 @@ impl Default for ParticleColor {
 }
 
 impl ParticleColor {
-    /// The color `t` of the way along — through a cycle, or a particle's life, from zero to one —
+    /// The color `t` of the way along - through a cycle, or a particle's life, from zero to one -
     /// in linear light, for a particle whose `roll`, from zero to one, says where between two it is.
     pub fn at(&self, t: f32, roll: f32) -> bevy_color::LinearRgba {
         use bevy_color::Mix;
@@ -190,7 +190,7 @@ impl ParticleColor {
     }
 }
 
-/// A color along a span from 0 to 1 — an emitter's cycle, a particle's life — by keys it passes
+/// A color along a span from 0 to 1 - an emitter's cycle, a particle's life - by keys it passes
 /// through, mixed in linear light between them.
 #[derive(Debug, Clone, PartialEq, Reflect)]
 #[reflect(Default, Clone)]
@@ -385,8 +385,8 @@ pub enum ParticleBlending {
     Alpha = 0,
     /// Added to it, so they glow and brighten where they overlap: fire, sparks, magic.
     Additive = 1,
-    /// Solid, hiding what is behind them, the nearest drawn wherever they cross — each other, a
-    /// ribbon itself, anything else — where their texture is at least half opaque, and cut away
+    /// Solid, hiding what is behind them, the nearest drawn wherever they cross - each other, a
+    /// ribbon itself, anything else - where their texture is at least half opaque, and cut away
     /// where it is less: debris, a laser's core, a rope. Flat, solid among sprites by their order.
     Opaque = 2,
 }
@@ -483,7 +483,7 @@ pub enum ParticleSheetAnimation {
 }
 
 /// Texture Sheet Animation: the emitter's texture cut into a grid of tiles, a particle showing one
-/// tile at a time — flames, smoke and explosions drawn frame by frame, or a different picture for
+/// tile at a time - flames, smoke and explosions drawn frame by frame, or a different picture for
 /// each particle.
 #[derive(Debug, Clone, PartialEq, Reflect)]
 #[reflect(Default, Clone)]
@@ -714,8 +714,8 @@ pub struct ParticleEmitter {
     /// Which layers' Particle Force Fields move its particles, one bit a layer.
     #[reflect(@Tooltip("Which layers' Particle Force Fields move its particles."), @LayerMaskRef)]
     pub influenced_by: u32,
-    /// Sub Emitter: it plays at what the particles of the nearest emitter above it do — their
-    /// births, collisions or deaths — and never of its own accord. See [`subemitter`].
+    /// Sub Emitter: it plays at what the particles of the nearest emitter above it do - their
+    /// births, collisions or deaths - and never of its own accord. See [`subemitter`].
     #[reflect(@Tooltip("Plays at what the particles of the nearest emitter above it do — as each is sent out, meets something or dies — and never of its own accord."))]
     pub sub_emitter: Option<subemitter::ParticleSubEmitter>,
     /// Trails: ribbons drawn behind its particles, or through them. See [`trails`].

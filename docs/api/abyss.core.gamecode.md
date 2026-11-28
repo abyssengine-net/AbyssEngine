@@ -2,7 +2,7 @@
 
 Class in `Abyss.Core`, from `Abyss.Core`.
 
-Code of a game's that runs between frames on the engine thread — a flow, a plugin's start — and what it can wait for there: the next frame, seconds of the game's time, a load.
+Code of a game's that runs between frames on the engine thread - a flow, a plugin's start - and what it can wait for there: the next frame, seconds of the game's time, a load.
 
 ```csharp
 public abstract class GameCode
@@ -12,7 +12,7 @@ public abstract class GameCode
 
 **Whatever it awaits, it comes back to the engine thread**, between frames, where the world is its own: after `await http.GetStringAsync(url)` it may spawn, load and write as freely as before it. The request itself goes on wherever .NET runs it; only what follows the `await` comes back, once a frame, before the systems run.
 
-**It stops with the game.** [`GameCode.Stopping`](abyss.core.gamecode.md#stopping) is canceled when the game stops — Stop in the editor, quitting, the game's scripts built again — and what it was waiting for then never comes back: no line after an `await` runs against a world that has moved on. Pass the token to what takes one, as `HttpClient` does, so the wait ends too.
+**It stops with the game.** [`GameCode.Stopping`](abyss.core.gamecode.md#stopping) is canceled when the game stops - Stop in the editor, quitting, the game's scripts built again - and what it was waiting for then never comes back: no line after an `await` runs against a world that has moved on. Pass the token to what takes one, as `HttpClient` does, so the wait ends too.
 
 ## Properties
 
@@ -196,7 +196,7 @@ The next event of type `T` a clip fires on `animator`: awaited, it is the event,
 public Task<bool> Play(ulong animator, ClipId clip, float fade = 0, bool? loop = null, string? layer = null, int priority = 0)
 ```
 
-Plays a clip on an animator, as [`World.Play`](abyss.core.world.md#play) does, and waits for it to end: true once it has played to its end, false once it was stopped, replaced, or refused for one of a higher priority playing on its layer — `if (await Play(fox, attack, layer: "Upper", priority: 5))`. One that loops ends only as it is stopped or replaced.
+Plays a clip on an animator, as [`World.Play`](abyss.core.world.md#play) does, and waits for it to end: true once it has played to its end, false once it was stopped, replaced, or refused for one of a higher priority playing on its layer - `if (await Play(fox, attack, layer: "Upper", priority: 5))`. One that loops ends only as it is stopped or replaced.
 
 **Parameters**
 
@@ -229,7 +229,7 @@ Waits for an action to end: true once it has played to its end, false once it wa
 public Task<RebindResult?> Rebind(PlayerInput input, ActionName action, int binding = 0, string? part = null, RebindOptions? options = null)
 ```
 
-Listens for what the player presses next and binds the `binding`th binding of `action` to it, as [`PlayerInput.Rebind`](abyss.core.playerinput.md#rebind) does; null where it was canceled, by Escape or Start unless `options` say otherwise — `RebindResult? done = await flow.Rebind(input, Actions.Player.Jump);`.
+Listens for what the player presses next and binds the `binding`th binding of `action` to it, as [`PlayerInput.Rebind`](abyss.core.playerinput.md#rebind) does; null where it was canceled, by Escape or Start unless `options` say otherwise - `RebindResult? done = await flow.Rebind(input, Actions.Player.Jump);`.
 
 **Parameters**
 
@@ -244,7 +244,7 @@ Listens for what the player presses next and binds the `binding`th binding of `a
 - `ArgumentException`: As [`PlayerInput.Rebind`](abyss.core.playerinput.md#rebind).
 - `ArgumentOutOfRangeException`: As [`PlayerInput.Rebind`](abyss.core.playerinput.md#rebind).
 
-Heard is what goes down after it begins — not the click that began it — on the device the binding reads now, and what fits it: a key or button for a button or a composite's part, a stick for a vector. Anything else is passed over, and it listens on. There is one ear: the editor's Input page listening as well hears the same.
+Heard is what goes down after it begins - not the click that began it - on the device the binding reads now, and what fits it: a key or button for a button or a composite's part, a stick for a vector. Anything else is passed over, and it listens on. There is one ear: the editor's Input page listening as well hears the same.
 
 ### Prepare
 

@@ -69,12 +69,12 @@ public struct FoxClips
 /// </summary>
 /// <remarks>
 /// <b>Its clips are its controller's to play</b>: the fox's Animator names
-/// <c>animators/fox.controller</c>, whose Move state plays while <c>Fox.Pace &gt; 0.1</c> — a blend
-/// space along <c>Fox.Pace</c>, Walk at 1 and Run at 2, in step — and Survey otherwise, each faded
+/// <c>animators/fox.controller</c>, whose Move state plays while <c>Fox.Pace &gt; 0.1</c> - a blend
+/// space along <c>Fox.Pace</c>, Walk at 1 and Run at 2, in step - and Survey otherwise, each faded
 /// into over 0.4 seconds; and whose Look layer, masked to the neck and head, turns them with Survey
 /// while <c>Fox.Looks</c>. This system says how fast the fox goes and when it looks round; and,
-/// a second into each walk, it plays Survey itself over the Base layer's list — an action, at
-/// priority 1, which holds the list until Survey is done — and fades the Look layer out meanwhile,
+/// a second into each walk, it plays Survey itself over the Base layer's list - an action, at
+/// priority 1, which holds the list until Survey is done - and fades the Look layer out meanwhile,
 /// back in as the next gait starts.
 /// </remarks>
 public static class Foxes

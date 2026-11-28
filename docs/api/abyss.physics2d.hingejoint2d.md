@@ -2,7 +2,7 @@
 
 Struct in `Abyss.Physics2D`, from `Abyss.Physics2D`.
 
-Two bodies held turning about one point, as a door on its hinge or a wheel on its axle: the body this is on — the nearest Rigidbody 2D at or above its entity — and [`HingeJoint2D.ConnectedBody`](abyss.physics2d.hingejoint2d.md#connectedbody), or a point in the world where that is none. Its motor turns it; its limits stop it turning past two angles.
+Two bodies held turning about one point, as a door on its hinge or a wheel on its axle: the body this is on - the nearest Rigidbody 2D at or above its entity - and [`HingeJoint2D.ConnectedBody`](abyss.physics2d.hingejoint2d.md#connectedbody), or a point in the world where that is none. Its motor turns it; its limits stop it turning past two angles.
 
 ```csharp
 public struct HingeJoint2D
@@ -12,7 +12,7 @@ public struct HingeJoint2D
 
 **Where the two are held** is [`HingeJoint2D.Anchor`](abyss.physics2d.hingejoint2d.md#anchor) on this body, in its entity's own units, and [`HingeJoint2D.ConnectedAnchor`](abyss.physics2d.hingejoint2d.md#connectedanchor) on the other, in that entity's, or in the world's where there is none; with [`HingeJoint2D.AutoConfigureConnectedAnchor`](abyss.physics2d.hingejoint2d.md#autoconfigureconnectedanchor) the joint is made with the connected anchor where the anchor is, and says where that was.
 
-Its angle is this body's turn from the connected one's, from the angle they were at as it was made; [`HingeJoint2D.LowerAngle`](abyss.physics2d.hingejoint2d.md#lowerangle) and [`HingeJoint2D.UpperAngle`](abyss.physics2d.hingejoint2d.md#upperangle) are from there, in degrees, each within 178 either way, as Box2D measures a hinge's angle no further than a half turn. It breaks — taken off its entity, and said in [`Physics2D.JointsBroken`](abyss.physics2d.physics2d.md#jointsbroken) — when it holds harder than [`HingeJoint2D.BreakForce`](abyss.physics2d.hingejoint2d.md#breakforce) or [`HingeJoint2D.BreakTorque`](abyss.physics2d.hingejoint2d.md#breaktorque).
+Its angle is this body's turn from the connected one's, from the angle they were at as it was made; [`HingeJoint2D.LowerAngle`](abyss.physics2d.hingejoint2d.md#lowerangle) and [`HingeJoint2D.UpperAngle`](abyss.physics2d.hingejoint2d.md#upperangle) are from there, in degrees, each within 178 either way, as Box2D measures a hinge's angle no further than a half turn. It breaks - taken off its entity, and said in [`Physics2D.JointsBroken`](abyss.physics2d.physics2d.md#jointsbroken) - when it holds harder than [`HingeJoint2D.BreakForce`](abyss.physics2d.hingejoint2d.md#breakforce) or [`HingeJoint2D.BreakTorque`](abyss.physics2d.hingejoint2d.md#breaktorque).
 
 ## Fields
 

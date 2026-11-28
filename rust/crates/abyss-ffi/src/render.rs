@@ -1,5 +1,5 @@
 //! Rendering: which window draws, the adapter, the clear color, viewports and projections, cameras'
-//! settings — fog, sky, ambient light, bloom and depth of field — and lights.
+//! settings - fog, sky, ambient light, bloom and depth of field - and lights.
 
 use super::*;
 
@@ -103,7 +103,7 @@ pub unsafe extern "C" fn abyss_render_set_clear_color(
 ///
 /// The snapshot crosses by value, so a managed mirror that has drifted misreads every field
 /// rather than failing. The ABI version would catch a deliberate change; this catches a careless
-/// one, and it also pins the key count — the enum's length is part of the ABI, and appending a
+/// one, and it also pins the key count - the enum's length is part of the ABI, and appending a
 /// key on one side only is exactly the mistake worth finding at startup.
 ///
 /// Needs no world: it is four constants.
@@ -180,7 +180,7 @@ pub unsafe extern "C" fn abyss_render_set_projection(
     })
 }
 
-/// Has a camera of the game's — `camera` an entity with a projection, a scene's camera — project as
+/// Has a camera of the game's - `camera` an entity with a projection, a scene's camera - project as
 /// `projection` says; see `abyss_core::world::AbyssWorld::set_projection_of`.
 ///
 /// # Safety
@@ -204,7 +204,7 @@ pub unsafe extern "C" fn abyss_camera_set_projection(
     })
 }
 
-/// Fogs a camera of the game's as `fog` says — `camera` an entity with a projection — or clears it of
+/// Fogs a camera of the game's as `fog` says - `camera` an entity with a projection - or clears it of
 /// fog where `fog` is null; see `abyss_core::render::set_fog`.
 ///
 /// # Safety
@@ -451,7 +451,7 @@ pub unsafe extern "C" fn abyss_fog_volume(
     })
 }
 
-/// Gives a camera of the game's the sky `sky` says — `camera` an entity with a projection — or
+/// Gives a camera of the game's the sky `sky` says - `camera` an entity with a projection - or
 /// takes its sky away where `sky` is null; see `abyss_core::sky::set_sky`.
 ///
 /// # Safety
@@ -501,8 +501,8 @@ pub unsafe extern "C" fn abyss_camera_sky(
     })
 }
 
-/// Gives a camera of the game's the skybox `sky` says — `camera` an entity with a projection, `sky`'s
-/// image a cubemap `abyss_asset_load_cubemap` gave — or takes its skybox away where `sky` is null;
+/// Gives a camera of the game's the skybox `sky` says - `camera` an entity with a projection, `sky`'s
+/// image a cubemap `abyss_asset_load_cubemap` gave - or takes its skybox away where `sky` is null;
 /// see `abyss_core::skybox::set_skybox`.
 ///
 /// # Safety
@@ -678,7 +678,7 @@ pub unsafe extern "C" fn abyss_camera_projection(
 /// Writes the ids of the camera and the light the renderer spawned.
 ///
 /// `out_found` receives zero when rendering is not enabled. They are ordinary entities with
-/// ordinary transforms, so a game moves its camera the same way it moves anything else — nothing
+/// ordinary transforms, so a game moves its camera the same way it moves anything else - nothing
 /// new crosses the boundary for it.
 ///
 /// # Safety
@@ -767,8 +767,8 @@ pub unsafe extern "C" fn abyss_preview_hide(world: *mut AbyssWorldHandle) -> i32
     })
 }
 
-/// Makes the entity `root`, and everything under it, the model the preview shows — the engine's,
-/// and on the preview's layer, so nothing else lists, keeps or draws it — or none for `0`. See
+/// Makes the entity `root`, and everything under it, the model the preview shows - the engine's,
+/// and on the preview's layer, so nothing else lists, keeps or draws it - or none for `0`. See
 /// `abyss_core::preview::adopt`.
 ///
 /// # Safety

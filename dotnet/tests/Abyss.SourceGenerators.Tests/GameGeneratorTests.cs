@@ -63,7 +63,7 @@ public sealed class GameGeneratorTests
     /// <summary>
     /// A game gets AbyssGame: each component, animation event, project's settings, kind of data asset and editor
     /// window's state it can reach and the component generator registers, in the order of their names, and none twice;
-    /// <c>Run</c> for its <c>Main</c>; and the native entry a built game's executable starts it through — and the whole
+    /// <c>Run</c> for its <c>Main</c>; and the native entry a built game's executable starts it through - and the whole
     /// compiles, its <c>Main</c> calling it.
     /// </summary>
     [Fact]
@@ -85,7 +85,7 @@ public sealed class GameGeneratorTests
         Assert.Empty(output.GetDiagnostics().Where(diagnostic => diagnostic.Severity >= DiagnosticSeverity.Warning));
     }
 
-    /// <summary>A project that does not say it is a game — a library of components, a test — gets nothing.</summary>
+    /// <summary>A project that does not say it is a game - a library of components, a test - gets nothing.</summary>
     [Fact]
     public void WhatIsNotAGameIsWrittenNothing()
     {
@@ -96,8 +96,8 @@ public sealed class GameGeneratorTests
 
     /// <summary>Runs both generators over the source, as a project does, saying it is a game or not.</summary>
     /// <summary>
-    /// A game's component is registered by its full name — its namespace and the types it is in
-    /// before its own — and one its attribute names by that name; outside a game, by its own name.
+    /// A game's component is registered by its full name - its namespace and the types it is in
+    /// before its own - and one its attribute names by that name; outside a game, by its own name.
     /// </summary>
     [Fact]
     public void AGamesComponentIsNamedInFull()
@@ -163,8 +163,8 @@ public sealed class GameGeneratorTests
     }
 
     /// <summary>
-    /// A package's code gets an <c>AbyssPackage</c> in its namespace — its components, named in full,
-    /// registered in one call — and its assembly marked as the package's, naming it; and no
+    /// A package's code gets an <c>AbyssPackage</c> in its namespace - its components, named in full,
+    /// registered in one call - and its assembly marked as the package's, naming it; and no
     /// <c>AbyssGame</c>, which is a game's alone.
     /// </summary>
     [Fact]

@@ -40,7 +40,7 @@ The argument its plural forms are picked by, `count` unless it says another; nul
 public string? Note { get; set; }
 ```
 
-What a translator is told of it — "Main menu button, 12 letters at most" — kept in the table and its spreadsheets, never in a build; null for none.
+What a translator is told of it - "Main menu button, 12 letters at most" - kept in the table and its spreadsheets, never in a build; null for none.
 
 ### Texts
 

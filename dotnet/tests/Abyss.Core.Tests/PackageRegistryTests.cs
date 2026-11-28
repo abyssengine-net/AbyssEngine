@@ -301,8 +301,8 @@ public sealed class PackageRegistryTests : IDisposable
     }
 
     /// <summary>
-    /// Export writes a package into the registry as the version given — its manifest given it, the rest of
-    /// it as it was, its hashes kept beside it as its original's — and refuses a version the registry has,
+    /// Export writes a package into the registry as the version given - its manifest given it, the rest of
+    /// it as it was, its hashes kept beside it as its original's - and refuses a version the registry has,
     /// or one that is none.
     /// </summary>
     [Fact]

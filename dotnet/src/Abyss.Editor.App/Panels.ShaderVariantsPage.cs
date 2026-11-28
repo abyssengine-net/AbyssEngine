@@ -308,7 +308,7 @@ internal sealed partial class Panels
     }
 
     /// <summary>
-    /// Switches as chips, wrapped as the room allows, each a button: one kept with × after it, one
+    /// Switches as chips, wrapped as the room allows, each a button: one kept with x after it, one
     /// dropped struck through.
     /// </summary>
     /// <returns>The switch whose chip was clicked this frame, or null.</returns>

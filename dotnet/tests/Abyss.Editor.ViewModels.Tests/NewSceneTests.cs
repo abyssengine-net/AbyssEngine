@@ -4,7 +4,7 @@ using Abyss.Editor.ViewModels;
 
 namespace Abyss.Editor.ViewModels.Tests;
 
-/// <summary>File ▸ New Scene: the templates, the window's pick, and what Create asks before it makes one.</summary>
+/// <summary>File > New Scene: the templates, the window's pick, and what Create asks before it makes one.</summary>
 public sealed class NewSceneTests
 {
     /// <summary>
@@ -85,8 +85,8 @@ public sealed class NewSceneTests
     }
 
     /// <summary>
-    /// With the open scene's changes unsaved, Create asks about them first — before making a new
-    /// scene — and makes it on Don't Save, and on Save once saved, never on Cancel; and no window
+    /// With the open scene's changes unsaved, Create asks about them first - before making a new
+    /// scene - and makes it on Don't Save, and on Save once saved, never on Cancel; and no window
     /// goes up while that question is up.
     /// </summary>
     [Fact]

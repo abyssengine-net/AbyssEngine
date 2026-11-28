@@ -610,7 +610,7 @@ fn a_buses_effect_is_heard_and_changed_from_code() {
 }
 
 /// An effect off, or its bus bypassed, in the project's mix is dry from the start, and on again it
-/// is heard; a setting the editor changes is heard with what plays going on — for a Low Pass, and
+/// is heard; a setting the editor changes is heard with what plays going on - for a Low Pass, and
 /// for an EQ whose low shelf takes the tone away.
 #[test]
 fn the_projects_mix_says_its_effects_off_and_their_settings() {
@@ -1168,7 +1168,7 @@ fn a_bus_that_follows_the_time_scale_plays_its_sounds_at_it() {
 
 /// A video hears the game's sound while it listens, and only then: stepped, the sound is made a
 /// pass at a time and nothing between, every frame of it heard and the game's tone in it, muted or
-/// not — Mute Audio is what the editor plays, not what the game makes.
+/// not - Mute Audio is what the editor plays, not what the game makes.
 #[cfg(feature = "editor")]
 #[test]
 fn a_video_hears_the_games_sound_a_pass_at_a_time() {
@@ -1247,8 +1247,8 @@ fn the_editors_output_makes_its_sound_when_stepped() {
 }
 
 /// What the editor's output plays while a steady video steps it: nothing until a twentieth of a
-/// second is queued, then each frame in order — both channels made one for one channel, the rest of
-/// six silent — silence and waiting for a twentieth again where it runs dry, and, more than a
+/// second is queued, then each frame in order - both channels made one for one channel, the rest of
+/// six silent - silence and waiting for a twentieth again where it runs dry, and, more than a
 /// quarter of a second queued, only the newest twentieth kept.
 #[cfg(all(feature = "editor", not(target_arch = "wasm32")))]
 #[test]

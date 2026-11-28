@@ -12,8 +12,8 @@ public sealed partial class PanelsTests
     /// <summary>
     /// Project Settings' Input page lists the game's maps, the picked map's actions with their
     /// bindings under each and a composite's parts under it: + adds a map, a map's On at Start is
-    /// ticked, an action renamed as its name is let go of and Ctrl+Z puts it back — each written to
-    /// <c>settings/input.json</c> — and a binding's path opens Listen, which a click on the path stops.
+    /// ticked, an action renamed as its name is let go of and Ctrl+Z puts it back - each written to
+    /// <c>settings/input.json</c> - and a binding's path opens Listen, which a click on the path stops.
     /// </summary>
     [Fact]
     public void ProjectSettingsEditsTheGamesInputActions()

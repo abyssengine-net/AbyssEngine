@@ -3,7 +3,7 @@
 //! # What it says
 //!
 //! [`Tilemap`] is what a person sets and a scene saves: how big a tile is in units, the image its
-//! tiles are slices of — its tile set — its tint, its sorting layer and order among sprites, and its
+//! tiles are slices of - its tile set - its tint, its sorting layer and order among sprites, and its
 //! tiles. A layer of a level is an entity with a Tilemap; a level's background, ground and
 //! foreground are three, drawn in order by their layers and orders as sprites are.
 //!
@@ -11,8 +11,8 @@
 //!
 //! A cell is where a whole number of tiles along X and up Y from its entity is, the tile at `(0, 0)`
 //! filling the square from the entity's origin to one tile along each. Each holds a slice of the tile
-//! set — by the slice's identity, so the image cut again or its slices put in another order leaves
-//! every tile on its slice — flipped across or up, or nothing. They are kept in
+//! set - by the slice's identity, so the image cut again or its slices put in another order leaves
+//! every tile on its slice - flipped across or up, or nothing. They are kept in
 //! [`Tilemap::tiles`] as a line of text a scene writes as any text ([`Tiles`]): the slices used, then
 //! each square of [`CHUNK`] by [`CHUNK`] cells holding any. The inspector does not show it; the
 //! editor paints it, and a game's code sets and reads tiles by where they are ([`set_tiles`],
@@ -40,7 +40,7 @@
 //!
 //! [`Tilemap::tileset`] is a handle, which reflection cannot write out. So, as a sprite's image is
 //! ([`crate::sprite`]), the engine keeps it among the Tilemap's choices, at [`TILESET_CHOICE`]:
-//! `null` for none, and `{"image":"sprites/tiles.png","guid":"…"}` for a file.
+//! `null` for none, and `{"image":"sprites/tiles.png","guid":"..."}` for a file.
 
 use bevy_app::{App, PostUpdate};
 use bevy_asset::{Asset, AssetServer, Assets, Handle, RenderAssetUsages};
@@ -216,9 +216,9 @@ impl TileCell {
 ///
 /// Written as text ([`Tiles::write`], [`Tiles::parse`]): nothing for none; otherwise `1`, the slices
 /// used as sixteen hexadecimal digits each, and each square as where it is, in squares, and its
-/// cells — a cell two bytes, little-endian, row by row from the bottom left: its top bit flipping its
+/// cells - a cell two bytes, little-endian, row by row from the bottom left: its top bit flipping its
 /// tile across, the next flipping it up, the rest one past the slice's place among those used, zero
-/// for none — in base64, all parted by `|`: `1|014707d082460a1c,97e3ac76c99fa05f|0,0:AQACAA…|-1,0:…`.
+/// for none - in base64, all parted by `|`: `1|014707d082460a1c,97e3ac76c99fa05f|0,0:AQACAA...|-1,0:...`.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Tiles {
     slices: Vec<u64>,
@@ -532,7 +532,7 @@ impl bevy_app::Plugin for TileShaders {
 }
 
 /// What the engine keeps of each Tilemap it draws, by its entity: beside the entities rather than
-/// on them, so a Tilemap carries nothing the person did not give it — nothing the inspector cannot
+/// on them, so a Tilemap carries nothing the person did not give it - nothing the inspector cannot
 /// describe, and no move to another table as it is first drawn.
 #[derive(Resource, Default)]
 pub(crate) struct DrawnTilemaps(HashMap<Entity, TilemapDrawn>);
@@ -608,8 +608,8 @@ fn drawing(app: &mut App) {
     );
 }
 
-/// Lets go of what the engine kept of each Tilemap it no longer finds — gone, its Tilemap taken off,
-/// or left out of the world's queries as it is turned off or its scene unloads — and takes away
+/// Lets go of what the engine kept of each Tilemap it no longer finds - gone, its Tilemap taken off,
+/// or left out of the world's queries as it is turned off or its scene unloads - and takes away
 /// each square no Tilemap keeps.
 fn forget_chunks(
     mut commands: Commands,
@@ -824,7 +824,7 @@ fn keep_material(drawing: &mut Drawing, drawn: &mut TilemapDrawn, tilemap: &Tile
 
 /// How wide and tall a tile is, in units, of a Tilemap whose Tile Size is `tile_size` and whose tile
 /// set's slices are `sheet`: its Tile Size each way it says one; its tile set's own each way it says
-/// zero — the size most of its slices are, in the source's pixels, over its Pixels Per Unit, as a
+/// zero - the size most of its slices are, in the source's pixels, over its Pixels Per Unit, as a
 /// sprite of one would be drawn, the smallest of those as many; and a unit while the tile set's
 /// slices are not known.
 pub fn cell_size(tile_size: Vec2, sheet: Option<&Sheet>) -> Vec2 {
@@ -1084,8 +1084,8 @@ impl MetSlices {
 }
 
 /// The outline of the Tilemap on `entity` as Physics 2D meets it, and its version, which changes
-/// only as the outline is made again: as its tiles, its tile set's slices — their collisions and
-/// shapes, and for one traced, the image — or its tile size change. A tile of a slice its tile set
+/// only as the outline is made again: as its tiles, its tile set's slices - their collisions and
+/// shapes, and for one traced, the image - or its tile size change. A tile of a slice its tile set
 /// has not is met by nothing; while the world knows none of the tile set's slices, every tile is
 /// solid and fills its cell.
 ///

@@ -337,8 +337,8 @@ public static class Player
                 world.UseAudioSettings(path, database.AudioOf(path).Settings);
             }
 
-            // Each image read from its source as its import settings say, whoever asks for it — a
-            // sprite a scene names, a frame of a clip, a material file's slot — with its own filter
+            // Each image read from its source as its import settings say, whoever asks for it - a
+            // sprite a scene names, a frame of a clip, a material file's slot - with its own filter
             // and wrap: pixel art in blocks and clamped, not smoothed into the clear pixels about it.
             foreach ((string path, _) in database.Files.Where(file => TextureImporter.IsImage(file.Path)))
             {

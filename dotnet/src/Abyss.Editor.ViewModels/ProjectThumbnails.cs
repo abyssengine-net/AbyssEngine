@@ -8,8 +8,8 @@ namespace Abyss.Editor.ViewModels;
 /// <param name="Height">How tall.</param>
 /// <param name="Pixels">Four bytes a pixel, a row at a time from the top, its alpha not multiplied in.</param>
 /// <param name="Exact">
-/// Whether it is the image's own pixels one for one — no wider or taller than
-/// <see cref="ProjectThumbnails.Largest"/> — so it is enlarged by whole pixels and drawn crisp, as pixel
+/// Whether it is the image's own pixels one for one - no wider or taller than
+/// <see cref="ProjectThumbnails.Largest"/> - so it is enlarged by whole pixels and drawn crisp, as pixel
 /// art is; otherwise it was made smaller, and is drawn smooth.
 /// </param>
 /// <param name="Version">What tells it apart from the picture it replaces, for a texture it is uploaded to.</param>
@@ -22,7 +22,7 @@ public sealed record Thumbnail(int Width, int Height, byte[] Pixels, bool Exact,
 /// <remarks>
 /// <para>
 /// <b>Read where the tile is drawn, made elsewhere.</b> <see cref="Of"/> answers at once: the
-/// picture made, or null while it is being made — the tile shows its icon meanwhile — and the
+/// picture made, or null while it is being made - the tile shows its icon meanwhile - and the
 /// last picture while a newer one is. The file is read on a pool thread, two at a time, by the
 /// engine's own reader (<see cref="TextureImporter.Source"/>), which needs no world.
 /// </para>
@@ -54,7 +54,7 @@ public sealed class ProjectThumbnails
     private int _version;
 
     /// <summary>
-    /// The picture of <paramref name="id"/> — an image, or a slice of one — read from the image file
+    /// The picture of <paramref name="id"/> - an image, or a slice of one - read from the image file
     /// <paramref name="file"/>, and of its <paramref name="region"/> alone for a slice: at once, the
     /// one made from that file as <paramref name="version"/> of it, or null while it is being made;
     /// the last one made while one of a new version is, as after the image is imported again, or of a

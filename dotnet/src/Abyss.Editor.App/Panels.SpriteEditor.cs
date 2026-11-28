@@ -172,7 +172,7 @@ internal sealed partial class Panels
     }
 
     /// <summary>
-    /// The Slice menu: how the image is cut — Grid by Cell Size, Grid by Cell Count or Automatic — a
+    /// The Slice menu: how the image is cut - Grid by Cell Size, Grid by Cell Count or Automatic - a
     /// grid's cells, offset and padding and whether an empty cell is kept, the pivot the slices are
     /// given, and Slice, which cuts it.
     /// </summary>
@@ -561,8 +561,8 @@ internal sealed partial class Panels
     }
 
     /// <summary>
-    /// The Shape mode's canvas: every slice faint, what of its cell each fills in green — the
-    /// picked one's brighter, its rectangle in the accent and, drawn, its corners — the one under the
+    /// The Shape mode's canvas: every slice faint, what of its cell each fills in green - the
+    /// picked one's brighter, its rectangle in the accent and, drawn, its corners - the one under the
     /// pointer lit.
     /// </summary>
     private void DrawSheetShapes(SpriteEditorViewModel sheet, ImDrawListPtr draw, Func<Vector2, Vector2> screen, bool hovered)

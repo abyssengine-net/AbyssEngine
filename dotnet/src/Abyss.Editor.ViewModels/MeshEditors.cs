@@ -6,8 +6,8 @@ namespace Abyss.Editor.ViewModels;
 public sealed record MeshChoice(string Key, string Shown);
 
 /// <summary>
-/// Bevy's <c>Mesh3d</c> as a slot, Mesh, holding the mesh an entity carries — a built-in one, or
-/// one of a model's — and whether it casts and receives shadows, as two switches.
+/// Bevy's <c>Mesh3d</c> as a slot, Mesh, holding the mesh an entity carries - a built-in one, or
+/// one of a model's - and whether it casts and receives shadows, as two switches.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -58,8 +58,8 @@ public sealed class MeshEditor : ComponentEditor
 /// </summary>
 /// <remarks>
 /// <para>
-/// One section for either of the engine's two kinds — an entity carries one or the other, since
-/// giving it either takes the other away — headed in words without the type it is of, which the
+/// One section for either of the engine's two kinds - an entity carries one or the other, since
+/// giving it either takes the other away - headed in words without the type it is of, which the
 /// header says on its right.
 /// </para>
 /// <para>

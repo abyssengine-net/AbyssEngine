@@ -27,8 +27,8 @@ public enum LogSeverity
 /// <param name="Severity">How serious it is.</param>
 /// <param name="Time">When it was said.</param>
 /// <param name="Source">
-/// Who said it: the Rust module a message of Bevy's or a library's came from —
-/// <c>bevy_asset::server</c> — or the name a writer gave, which is <see cref="Log.Game"/> for a
+/// Who said it: the Rust module a message of Bevy's or a library's came from -
+/// <c>bevy_asset::server</c> - or the name a writer gave, which is <see cref="Log.Game"/> for a
 /// script's.
 /// </param>
 /// <param name="Message">What was said, with any fields it carried after it as <c>name=value</c>.</param>
@@ -69,7 +69,7 @@ public static class Log
     /// <summary>Says something as <paramref name="source"/>.</summary>
     /// <param name="severity">How serious it is.</param>
     /// <param name="source">
-    /// Who is speaking — <c>editor</c>, <c>schedule</c>, a subsystem of a game's. Kept with the
+    /// Who is speaking - <c>editor</c>, <c>schedule</c>, a subsystem of a game's. Kept with the
     /// message, and matched by <c>RUST_LOG</c> the way a Rust module path is.
     /// </param>
     /// <param name="message">What to say. Anything a string can hold, lines and all.</param>
@@ -137,7 +137,7 @@ public static class Log
 /// <remarks>
 /// <para>
 /// <b>Reading takes nothing away.</b> Any number of readers walk the same log, each at its own
-/// pace — the editor's Logs panel is one, a test is another — so none of them can miss a message
+/// pace - the editor's Logs panel is one, a test is another - so none of them can miss a message
 /// because another read it first.
 /// </para>
 /// <para>

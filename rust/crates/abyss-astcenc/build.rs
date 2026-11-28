@@ -1,5 +1,5 @@
 //! astcenc's C++ and the engine's shim into it, compiled with the platform's C++ compiler as `cc`
-//! finds it — MSVC's on Windows — into a static library cargo links into whatever depends on this
+//! finds it - MSVC's on Windows - into a static library cargo links into whatever depends on this
 //! crate, the editor's library, with the C++ runtime it needs.
 //!
 //! **The instructions astcenc is built for** are the ones its own build names for each processor

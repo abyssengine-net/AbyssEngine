@@ -19,8 +19,8 @@ internal sealed partial class PhysicsWorld3D
     private readonly Dictionary<ulong, RootMotionStep> _rooted = [];
 
     /// <summary>
-    /// Root motion taken for <paramref name="entity"/>'s character — its animators', on it or under
-    /// it — added to what it has yet to move by.
+    /// Root motion taken for <paramref name="entity"/>'s character - its animators', on it or under
+    /// it - added to what it has yet to move by.
     /// </summary>
     internal void Rooted(ulong entity, RootMotionStep step)
     {
@@ -52,8 +52,8 @@ internal sealed partial class PhysicsWorld3D
     }
 
     /// <summary>
-    /// An entity with a Rigidbody 3D as it is now, where it is a character — a Character Controller 3D
-    /// and a Capsule or Box Collider 3D of its own — its character made, set again or put where code moved it,
+    /// An entity with a Rigidbody 3D as it is now, where it is a character - a Character Controller 3D
+    /// and a Capsule or Box Collider 3D of its own - its character made, set again or put where code moved it,
     /// and its velocity taken as code set it; false where it is no character, its character let go of
     /// if it was one, for a body to be made of it as of any other.
     /// </summary>

@@ -14,7 +14,7 @@ namespace Abyss.Editor.Gui.Tests;
 /// in the drawing tests would notice.
 /// </para>
 /// <para>
-/// A snapshot is not a stream, which is the awkward part — see <c>GuiInput</c>. What is checked
+/// A snapshot is not a stream, which is the awkward part - see <c>GuiInput</c>. What is checked
 /// here is that the translation between them produces the behavior a person expects: hovering
 /// lights a control, and pressing and releasing over one activates it.
 /// </para>
@@ -159,8 +159,8 @@ public sealed class GuiInputTests
     /// <summary>A shortcut pressed and let go inside one frame is still a shortcut.</summary>
     /// <remarks>
     /// <para>
-    /// A script types Ctrl+S the way a machine types — both keys down and both up again within a
-    /// millisecond — so all four land in one frame. A snapshot records which keys moved but not in
+    /// A script types Ctrl+S the way a machine types - both keys down and both up again within a
+    /// millisecond - so all four land in one frame. A snapshot records which keys moved but not in
     /// what order, and a bridge working from one could send the letter before the modifier: Dear
     /// ImGui would see an S with nothing held and save nothing.
     /// </para>
@@ -239,7 +239,7 @@ public sealed class GuiInputTests
     /// part of the shortcut, and the box would read <i>irectional</i>.
     /// </para>
     /// <para>
-    /// The shortcut's own letter — Windows reports one, <c>ф</c> for Ctrl+A on a Russian layout —
+    /// The shortcut's own letter - Windows reports one, <c>ф</c> for Ctrl+A on a Russian layout -
     /// is the engine's to leave out, because only its messages know which side of the release a
     /// character fell on. See <c>TextStream</c> in the engine's input module.
     /// </para>
@@ -296,7 +296,7 @@ public sealed class GuiInputTests
     /// <summary>A key whose release went to another window is let go of anyway.</summary>
     /// <remarks>
     /// Focus leaving with Ctrl held sends the release somewhere else, and the stream never sees it.
-    /// The engine's held set does — Bevy lets go of everything when focus is lost — so a key the
+    /// The engine's held set does - Bevy lets go of everything when focus is lost - so a key the
     /// interface still thinks is down and the engine says is not is let go. Without it, the next S
     /// after coming back would be a Ctrl+S.
     /// </remarks>
@@ -406,8 +406,8 @@ public sealed class GuiInputTests
     /// A character the engine never reports cannot be typed, which is the point of the two paths.
     /// </summary>
     /// <remarks>
-    /// The engine leaves control characters out of the text stream on purpose — Enter moves on
-    /// rather than inserting — and this is the managed half of that claim: nothing here invents a
+    /// The engine leaves control characters out of the text stream on purpose - Enter moves on
+    /// rather than inserting - and this is the managed half of that claim: nothing here invents a
     /// character out of a key being down.
     /// </remarks>
     [Fact]

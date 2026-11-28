@@ -277,8 +277,8 @@ public sealed partial class PanelsTests
 
     /// <summary>
     /// The 2D button in the Scene panel's row, after Local and before how it draws, takes its
-    /// camera into its 2D view, looking along −Z, orthographic, the gizmo hidden — a right-click
-    /// where it was opens no menu — the right button panning and the wheel zooming toward the
+    /// camera into its 2D view, looking along -Z, orthographic, the gizmo hidden - a right-click
+    /// where it was opens no menu - the right button panning and the wheel zooming toward the
     /// pointer; 2 brings it back out and in again; and the layout keeps it, a new editor opening
     /// in it.
     /// </summary>
@@ -870,7 +870,7 @@ public sealed partial class PanelsTests
 
     /// <summary>
     /// The right button held down in the view flies the camera: W moves it forward, faster the
-    /// longer it is held, the mouse turns it, and letting go stops it — after which W and the mouse
+    /// longer it is held, the mouse turns it, and letting go stops it - after which W and the mouse
     /// do nothing. A right button pressed anywhere else does not fly it.
     /// </summary>
     [Fact]

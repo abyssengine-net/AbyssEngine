@@ -106,8 +106,8 @@ public sealed partial class PanelsTests
 
     /// <summary>
     /// A control made from the hierarchy's menu in a document is its elements, under the document's
-    /// top element, given a class the theme styles — a theme sheet made for it and named in Project
-    /// Settings, its rules added once — and taken back by Ctrl+Z. Nothing of a scene's is made in one.
+    /// top element, given a class the theme styles - a theme sheet made for it and named in Project
+    /// Settings, its rules added once - and taken back by Ctrl+Z. Nothing of a scene's is made in one.
     /// </summary>
     [Fact]
     public void AControlIsMadeInADocumentAndStyledByTheTheme()
@@ -292,8 +292,8 @@ public sealed partial class PanelsTests
     }
 
     /// <summary>
-    /// A UI element's rotation is one box of degrees in its inspector — a cosine of 1 beside a sine
-    /// of 0.15 shown as the 8.5 degrees they make — and dragged, it turns the element as one change,
+    /// A UI element's rotation is one box of degrees in its inspector - a cosine of 1 beside a sine
+    /// of 0.15 shown as the 8.5 degrees they make - and dragged, it turns the element as one change,
     /// its cosine and sine one long again.
     /// </summary>
     [Fact]
@@ -494,7 +494,7 @@ public sealed partial class PanelsTests
         Assert.Null(panels.PlaceOfInspectorItem("length:width"));
         Assert.NotNull(panels.PlaceOfInspectorItem("sides:padding"));
 
-        // Justify Content's pictures, one clicked; and Align Items' Baseline, behind its ⋯.
+        // Justify Content's pictures, one clicked; and Align Items' Baseline, behind its three dots.
         (min, max) = InspectorPlace(gui, panels, "icon:justify_content.SpaceBetween");
         (Vector2 start, _) = Assert.NotNull(panels.PlaceOfInspectorItem("icon:justify_content.FlexStart"));
         Assert.Equal(start.Y, min.Y, 1);
@@ -696,8 +696,8 @@ public sealed partial class PanelsTests
     /// <summary>
     /// A UI element's gradients, put on from the Background group's +, are held by the engine as
     /// Bevy's list: a stop added where the bar is clicked, dragged along it, and dragged down off it
-    /// taken away; one taken away by Delete with the bar last clicked, one by the × by its color, and
-    /// one lifted up off the bar; the last two kept, dragged off or by their ×; the gradient made
+    /// taken away; one taken away by Delete with the bar last clicked, one by the x by its color, and
+    /// one lifted up off the bar; the last two kept, dragged off or by their x; the gradient made
     /// radial; another added and taken away again.
     /// </summary>
     [Fact]
@@ -753,7 +753,7 @@ public sealed partial class PanelsTests
         Shown(editor, gui, panels);
         Assert.Equal(2, Stops().Count);
 
-        // The last two kept: one dragged off stays, and the × by its color does nothing.
+        // The last two kept: one dragged off stays, and the x by its color does nothing.
         (handle, handleEnd) = Assert.NotNull(panels.PlaceOfInspectorItem("gradient:BackgroundGradient.0.stop.0"));
         middle = (handle + handleEnd) / 2f;
         CanvasDrag(gui, panels, middle, middle + new Vector2(0f, 80f));
@@ -781,7 +781,7 @@ public sealed partial class PanelsTests
         Shown(editor, gui, panels);
         Assert.Equal([75f, 100f], Percents());
 
-        // Another added before them, and the last, its handle clicked, taken away by the × by its color.
+        // Another added before them, and the last, its handle clicked, taken away by the x by its color.
         ClickAt(gui, panels, new Vector2(bar.X + ((barEnd.X - bar.X) * 0.25f), (bar.Y + barEnd.Y) / 2f));
         Shown(editor, gui, panels);
         (handle, handleEnd) = Assert.NotNull(panels.PlaceOfInspectorItem("gradient:BackgroundGradient.0.stop.2"));
@@ -1118,7 +1118,7 @@ public sealed partial class PanelsTests
 
     /// <summary>
     /// An element in its parent's flow, dragged on the canvas, goes where it is let go of among what
-    /// is in it — after the last, last — one step of Ctrl+Z; dragged over the middle of text it goes
+    /// is in it - after the last, last - one step of Ctrl+Z; dragged over the middle of text it goes
     /// beside it, as text holds nothing but its text.
     /// </summary>
     [Fact]
@@ -1513,7 +1513,7 @@ public sealed partial class PanelsTests
 
     /// <summary>
     /// Presses the left button on the canvas at <paramref name="from"/>, moves to <paramref name="to"/>
-    /// in eight steps — pressing Escape halfway, if asked — and lets go.
+    /// in eight steps - pressing Escape halfway, if asked - and lets go.
     /// </summary>
     private static void CanvasDrag(GuiRuntime gui, Panels panels, Vector2 from, Vector2 to, bool escape = false)
     {
@@ -1573,7 +1573,7 @@ public sealed partial class PanelsTests
     /// What the Inspector sets on an element where a rule of its sheets sets it is set over the rule,
     /// as an inline style is, in the one change the value is; a rule the element sets over is marked
     /// by a ring, whose menu reverts it to the rule; and a background's color put on where a rule
-    /// colors it is set over the rule, and its ×, making it clear, gives the rule back.
+    /// colors it is set over the rule, and its x, making it clear, gives the rule back.
     /// </summary>
     [Fact]
     public void WhatTheInspectorSetsWhereARuleSetsItIsSetOverTheRule()
@@ -1652,7 +1652,7 @@ public sealed partial class PanelsTests
         Shown(editor, gui, panels);
         overlay.Rules = [width, height, color];
 
-        // A background's color put on, over the rule; its × gives the rule back.
+        // A background's color put on, over the rule; its x gives the rule back.
         Layer("BackgroundColor").Add();
         Shown(editor, gui, panels);
         Assert.Equal("\"background-color\"", Inline());

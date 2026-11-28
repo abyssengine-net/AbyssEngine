@@ -364,7 +364,7 @@ public sealed class AddressTests : IDisposable
 
     /// <summary>
     /// An address that cannot be used is a note and the file is not addressable; a label that is not
-    /// a word is left out, and labels that are not a list are none — each said.
+    /// a word is left out, and labels that are not a list are none - each said.
     /// </summary>
     [Fact]
     public void AnAddressThatCannotBeUsedIsANote()

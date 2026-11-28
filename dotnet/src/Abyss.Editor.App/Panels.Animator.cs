@@ -31,7 +31,7 @@ internal sealed partial class Panels
 
     /// <summary>
     /// The Animator panel: the controller it follows, its layers along the top, and the layer shown's
-    /// states in order, the first whose condition holds playing — each a row of its grip, a dot lit
+    /// states in order, the first whose condition holds playing - each a row of its grip, a dot lit
     /// while its condition holds, its name, the clip it plays, its condition, and how much of what is
     /// drawn it is while the game plays. A row is picked for the Inspector, dragged to another place,
     /// and offers Duplicate, Move Up, Move Down and Delete from a right click; + State adds one at the
@@ -244,8 +244,8 @@ internal sealed partial class Panels
         axis < blend.Along.Count && blend.Along[axis].Length > 0 ? blend.Along[axis] : "no field yet";
 
     /// <summary>
-    /// The clips a picker offers, by their paths, under the model each is for — its file's Skeleton,
-    /// or its own file, by its name — each model's together, and clip files of their own last: and
+    /// The clips a picker offers, by their paths, under the model each is for - its file's Skeleton,
+    /// or its own file, by its name - each model's together, and clip files of their own last: and
     /// the heading each path is under.
     /// </summary>
     private static (string[] Paths, Func<string, string> Group) ClipGroups(IReadOnlyList<ClipChoice> clips)
@@ -472,8 +472,8 @@ internal sealed partial class Panels
     private (string Key, string Why)? _uiClassRefused;
 
     /// <summary>
-    /// A field's name as it is typed in the Inspector — a state's condition, or a field a blend space
-    /// is placed along — by the box it is in, until it is given. One box is typed in at a time.
+    /// A field's name as it is typed in the Inspector - a state's condition, or a field a blend space
+    /// is placed along - by the box it is in, until it is given. One box is typed in at a time.
     /// </summary>
     private (string Key, string Text)? _fieldDraft;
 

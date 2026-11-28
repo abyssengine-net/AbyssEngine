@@ -41,7 +41,7 @@ public enum EntityKind : uint
 [Flags]
 public enum ComponentTraits : uint
 {
-    /// <summary>None of the below — or the id names nothing.</summary>
+    /// <summary>None of the below - or the id names nothing.</summary>
     None = 0,
 
     /// <summary>
@@ -100,7 +100,7 @@ public enum ComponentTraits : uint
 /// </param>
 /// <param name="Differences">
 /// Of the enums that differ, by path, what a scene writes of each: its variant, with only the
-/// fields that load does not give as they are — <c>{"Perspective":{"fov":0.5}}</c>. One not
+/// fields that load does not give as they are - <c>{"Perspective":{"fov":0.5}}</c>. One not
 /// here is written whole.
 /// </param>
 public sealed record ComponentGiven(
@@ -168,7 +168,7 @@ public enum WindowHandleKind : uint
 
 /// <summary>A component that could be added to an entity, as the Add Component list shows it.</summary>
 /// <param name="Name">The name that finds it again, which is what <see cref="World.ComponentByName"/> takes.</param>
-/// <param name="Module">The crate it comes from — <c>bevy_light</c> — or <c>game</c> for one declared from C#.</param>
+/// <param name="Module">The crate it comes from - <c>bevy_light</c> - or <c>game</c> for one declared from C#.</param>
 public readonly record struct AddableComponent(string Name, string Module);
 
 /// <summary>One enum a component holds: where it is, and what it can be.</summary>

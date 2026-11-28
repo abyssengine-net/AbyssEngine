@@ -19,8 +19,8 @@ public sealed partial class PanelsTests
 
     /// <summary>
     /// A page code declares is a category of its own after the engine's: picked, it draws its fields,
-    /// and which layers meet which as a tick for each pair of the named layers — the last first along
-    /// the top — a tick taken off written to the file and told to the world, both ways.
+    /// and which layers meet which as a tick for each pair of the named layers - the last first along
+    /// the top - a tick taken off written to the file and told to the world, both ways.
     /// </summary>
     [Fact]
     public void APageCodeDeclaresIsDrawnAndItsLayersTicked()

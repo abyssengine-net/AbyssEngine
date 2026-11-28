@@ -6,7 +6,7 @@
 //! A clip file is a Bevy clip with no curves of Bevy's, which Bevy's player moves on, loops, fades
 //! and fires the events of as it does a model's. What it shows is written here once Bevy's
 //! animation has run, as a clip's curves are ([`super::apply_curves`]): the frame at the clip's time
-//! into the animator's own `Sprite` — its image, and the slice of it through the image's sheet
+//! into the animator's own `Sprite` - its image, and the slice of it through the image's sheet
 //! ([`crate::sprite::sheet::show`]), which places it by the slice's pivot.
 //!
 //! **A frame is not blended.** While clips fade, the one drawn most that has frames shows its

@@ -2,8 +2,8 @@
 //!
 //! # How a game brings one
 //!
-//! A game that needs Rust — a system too hot for C#, a crate from Bevy's ecosystem, a component
-//! with a handle in it — writes a Bevy [`Plugin`](bevy_app::Plugin) in a crate of its own. That
+//! A game that needs Rust - a system too hot for C#, a crate from Bevy's ecosystem, a component
+//! with a handle in it - writes a Bevy [`Plugin`](bevy_app::Plugin) in a crate of its own. That
 //! crate is a library that depends on `abyss-ffi`, linked by the game's build into the engine's own
 //! library, and names its plugin once:
 //!
@@ -13,7 +13,7 @@
 //!
 //! The library it builds is the engine *and* the game: every `abyss_*` entry point comes along
 //! from `abyss-ffi`, so C# loads it in place of the engine's own library and nothing else about
-//! the boundary changes. Every world the engine makes then has the plugin installed — last, after
+//! the boundary changes. Every world the engine makes then has the plugin installed - last, after
 //! the window, assets and renderer the world was made with, as a Bevy game's plugins come after
 //! `DefaultPlugins` (see [`WorldSetup`](crate::WorldSetup)). What it registers is reached as any of
 //! Bevy's components are: by name, described, added, written and kept in a scene.
@@ -51,7 +51,7 @@
 //! startup ones) are taken out of the world, what the plugins add lands in fresh ones of the same
 //! names, and those are the game's. The engine's go back where they were.
 //!
-//! The game's startup schedules run once, before the first of its frames — at the first frame for
+//! The game's startup schedules run once, before the first of its frames - at the first frame for
 //! a game on its own, and at every Play in an editor, since [`restart`] makes the next frame the
 //! game runs its first again. Bevy runs its own startup schedules the same way, once, before the
 //! first frame's (bevy_app 0.19.1, `src/main_schedule.rs:290-305`).
@@ -66,7 +66,7 @@
 //!
 //! # What always runs
 //!
-//! Some of a game is for the editor as much as for playing — something placed from numbers the
+//! Some of a game is for the editor as much as for playing - something placed from numbers the
 //! inspector edits, a trajectory drawn for whoever lays out a level. A plugin named
 //! `plugin!(#[execute_always] Placing)` runs while the game is edited as well as while it plays,
 //! on every frame the editor draws.
@@ -101,9 +101,9 @@
 //! opening in the editor at all.
 //!
 //! **How much of that schedule it takes with it is the executor's to say.** The engine's Bevy runs
-//! a schedule's systems several at once — its `bevy_ecs` is built with `multi_threaded`, so the
+//! a schedule's systems several at once - its `bevy_ecs` is built with `multi_threaded`, so the
 //! default executor is the multi-threaded one (bevy_ecs 0.19.1, `src/schedule/executor/mod.rs:
-//! 45-66`) — and that one goes on starting the schedule's other systems and hands the panic on
+//! 45-66`) - and that one goes on starting the schedule's other systems and hands the panic on
 //! once they are done (`multi_threaded.rs:323-349` and `:305-309`), so only the system that
 //! panicked misses the frame, as only a C# system that throws does. The single-threaded executor,
 //! which a game can choose for a schedule, stops at a panic, so the systems after it in the
@@ -207,7 +207,7 @@ pub fn plugins() -> impl Iterator<Item = &'static GamePlugin> {
 /// The crates the game's plugins were named in, once each: whose types are the game's.
 ///
 /// What Stop puts back of a world's resources is the game's, and a resource's type says where it
-/// was declared — `abyss_sample_orbit::Turns` — so a resource of a type from one of these crates
+/// was declared - `abyss_sample_orbit::Turns` - so a resource of a type from one of these crates
 /// is the game's; see `crate::snapshot`.
 pub fn crates() -> Vec<&'static str> {
     let mut crates: Vec<&'static str> =
@@ -350,7 +350,7 @@ impl Part {
         };
 
         // `AssertUnwindSafe`, because what a panicking system leaves is the world as far as the
-        // system got — which is what an exception in a C# system leaves, and which Rust promises
+        // system got - which is what an exception in a C# system leaves, and which Rust promises
         // is still sound to use. What Bevy leaves wrong is its executor's bookkeeping, put right
         // below.
         let Err(payload) = catch_unwind(AssertUnwindSafe(|| kept.schedule.run(world))) else {
@@ -358,8 +358,8 @@ impl Part {
             return;
         };
 
-        // Bevy's executors clear what they noted during a run — which systems completed, were
-        // skipped, had their conditions evaluated — at the end of it, and a panic skips the end
+        // Bevy's executors clear what they noted during a run - which systems completed, were
+        // skipped, had their conditions evaluated - at the end of it, and a panic skips the end
         // (bevy_ecs 0.19.1, `src/schedule/executor/single_threaded.rs:151-154` and
         // `multi_threaded.rs:305-315`): run again as it is, the schedule would pass over systems
         // it thinks it has already run. Its executor is set up afresh when the schedule is next
@@ -407,7 +407,7 @@ struct GameStep(InternedScheduleLabel);
 /// Called for every world, after the engine's own setup and what the world was made with, so a
 /// plugin finds the transform, everything else a world always has, and the window, assets and
 /// renderer this one has. What the game installed is said once per process in the log, rather
-/// than once per world — a test suite makes hundreds.
+/// than once per world - a test suite makes hundreds.
 pub(crate) fn install(app: &mut App) {
     static SAID: Once = Once::new();
 
@@ -529,9 +529,9 @@ fn install_plugins<'a>(
 /// Installs one of the game's plugins, and reports a panic in it rather than letting it end the
 /// world being made.
 ///
-/// Bevy keeps an app whole through a plugin that panics while it is built — it takes back its
+/// Bevy keeps an app whole through a plugin that panics while it is built - it takes back its
 /// count of plugins being built and leaves a placeholder where the plugin would have been, and
-/// only then hands the panic on (bevy_app 0.19.1, `src/app.rs:548-576`) — so the app is caught in
+/// only then hands the panic on (bevy_app 0.19.1, `src/app.rs:548-576`) - so the app is caught in
 /// the state the plugin left it: what it added before the panic is there, and nothing after.
 fn install_one(app: &mut App, plugin: &GamePlugin) {
     if let Err(payload) = catch_unwind(AssertUnwindSafe(|| (plugin.install)(app))) {
@@ -558,10 +558,10 @@ fn after(order: &mut Vec<InternedScheduleLabel>, label: InternedScheduleLabel) {
 }
 
 /// Runs the game's schedules with this label: what always runs unless the game is paused, and the
-/// rest only while it plays — each one's startup first, if this is its first frame.
+/// rest only while it plays - each one's startup first, if this is its first frame.
 ///
 /// What always runs goes first, startup and frame alike, so the rest of the game sees what it did
-/// that frame — the same order in an editor, where it has been running since the game was opened,
+/// that frame - the same order in an editor, where it has been running since the game was opened,
 /// and in a game on its own.
 fn step(world: &mut World, label: InternedScheduleLabel) {
     let mode = world.resource::<GamePlay>().mode;

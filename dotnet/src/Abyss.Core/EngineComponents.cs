@@ -109,8 +109,8 @@ public struct Transform
 
         int rotation = EngineMirror.OffsetOf(ref origin, ref Unsafe.As<Vector128<float>, byte>(ref probe.Rotation));
 
-        // The lane has to be x, y, z, w in that order — which is glam's choice, not something the
-        // shape of a quaternion decides — so all four are checked, not just where it starts.
+        // The lane has to be x, y, z, w in that order - which is glam's choice, not something the
+        // shape of a quaternion decides - so all four are checked, not just where it starts.
         EngineMirror.Require(layout, "rotation.x", rotation);
         EngineMirror.Require(layout, "rotation.y", rotation + 4);
         EngineMirror.Require(layout, "rotation.z", rotation + 8);

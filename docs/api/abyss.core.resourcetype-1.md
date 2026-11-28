@@ -2,7 +2,7 @@
 
 Struct in `Abyss.Core`, from `Abyss.Core`.
 
-A resource type registered with a [`World`](abyss.core.world.md) — singleton data with no entity attached.
+A resource type registered with a [`World`](abyss.core.world.md) - singleton data with no entity attached.
 
 ```csharp
 public readonly struct ResourceType<T> where T : unmanaged

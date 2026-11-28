@@ -11,13 +11,13 @@ namespace Abyss.Editor.Gui;
 /// <b>The default layout is a file rather than code, and that is forced.</b> Dear ImGui can build
 /// a dock tree programmatically, but only through its internal <c>DockBuilder</c> API, which the
 /// binding does not expose. What it does expose is loading and saving the ini document the library
-/// writes for itself — so a default arrangement ships as the file the library would have written
+/// writes for itself - so a default arrangement ships as the file the library would have written
 /// if somebody had arranged it by hand. That is a smaller surface to depend on than an internal
 /// API, and it has the pleasant property that a layout can be captured from a running editor.
 /// </para>
 /// <para>
 /// <b>The path is handed to the library rather than used here.</b> Dear ImGui saves on its own
-/// schedule — a few seconds after something moves, not on a frame boundary — so taking that over
+/// schedule - a few seconds after something moves, not on a frame boundary - so taking that over
 /// would mean reimplementing it badly. What this does is own the string, because the library keeps
 /// a pointer to it rather than a copy.
 /// </para>

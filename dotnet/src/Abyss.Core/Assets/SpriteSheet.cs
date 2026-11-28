@@ -5,7 +5,7 @@ using Abyss.Native;
 
 namespace Abyss.Core;
 
-/// <summary>How an image of the Sprite type is drawn: whole, or cut into slices — its Sprite Mode.</summary>
+/// <summary>How an image of the Sprite type is drawn: whole, or cut into slices - its Sprite Mode.</summary>
 public enum SpriteMode
 {
     /// <summary>Whole: a sprite drawing it draws all of it.</summary>
@@ -46,8 +46,8 @@ public enum TileShapeKind
 
 /// <summary>
 /// What of its cell a tile of a slice fills, as Physics 2D's Tilemap Collider 2D meets it and a
-/// Shadow Caster 2D casts from it: the whole cell, what of the slice's art shows — its stair steps
-/// straightened up to <see cref="Smoothing"/> pixels — or shapes drawn on it, their corners in the
+/// Shadow Caster 2D casts from it: the whole cell, what of the slice's art shows - its stair steps
+/// straightened up to <see cref="Smoothing"/> pixels - or shapes drawn on it, their corners in the
 /// slice's pixels from its top left corner down. Kept with the slice in its image's sidecar, only
 /// where it is not Full.
 /// </summary>
@@ -168,7 +168,7 @@ public sealed record SpriteSheet(SpriteMode Mode, int Width, int Height, IReadOn
     public static SpriteSheet None { get; } = new(SpriteMode.Single, 0, 0, []);
 
     /// <summary>
-    /// How many of the source image's pixels make one world unit as a sprite draws it — its Pixels Per
+    /// How many of the source image's pixels make one world unit as a sprite draws it - its Pixels Per
     /// Unit: at 100, a 64-pixel sprite is 0.64 units across, and a unit is a meter to Physics 2D.
     /// </summary>
     public float PixelsPerUnit { get; init; } = DefaultPixelsPerUnit;
@@ -203,8 +203,8 @@ public sealed record SpriteSheet(SpriteMode Mode, int Width, int Height, IReadOn
 
     /// <summary>
     /// What the world is told of an image of the Sprite type, for a source now <paramref name="width"/>
-    /// by <paramref name="height"/> — or of a size not known, at zero, which the engine takes as the
-    /// size it loads — as the engine reads it (<c>abyss_core::sprite::sheet::Sheet::parse</c>): its
+    /// by <paramref name="height"/> - or of a size not known, at zero, which the engine takes as the
+    /// size it loads - as the engine reads it (<c>abyss_core::sprite::sheet::Sheet::parse</c>): its
     /// Pixels Per Unit, and where it is cut the slices that still fit in it.
     /// </summary>
     public string EngineJson(int width, int height)
@@ -317,7 +317,7 @@ public sealed record SpriteSheet(SpriteMode Mode, int Width, int Height, IReadOn
 
     /// <summary>
     /// A slice's shape, as the engine reads it: nothing for Full, <c>{"traced": {"smoothing": 1}}</c>,
-    /// or <c>{"drawn": [[[x, y], …], …]}</c>.
+    /// or <c>{"drawn": [[[x, y], ...], ...]}</c>.
     /// </summary>
     private static void WriteShape(Utf8JsonWriter writer, TileShape shape)
     {
@@ -574,8 +574,8 @@ public sealed record SpriteSheet(SpriteMode Mode, int Width, int Height, IReadOn
     }
 
     /// <summary>
-    /// The loops round what shows of <paramref name="slice"/> of <paramref name="picture"/> — its
-    /// pixels whose alpha is above a tenth — as a tile of it Traced is met, straightened by
+    /// The loops round what shows of <paramref name="slice"/> of <paramref name="picture"/> - its
+    /// pixels whose alpha is above a tenth - as a tile of it Traced is met, straightened by
     /// <paramref name="smoothing"/> pixels: each loop's corners in the slice's pixels from its top
     /// left corner down, anticlockwise round what shows as the picture is seen and clockwise round a
     /// hole. Takes no world.
@@ -626,7 +626,7 @@ public sealed record SpriteSheet(SpriteMode Mode, int Width, int Height, IReadOn
     /// <summary>
     /// The rectangles round each island of the image file <paramref name="source"/> that is not
     /// clear, none narrower and shorter than <paramref name="least"/> pixels, in rows from the top,
-    /// each from the left — what Automatic cuts an image into — and the image's size. Takes no world.
+    /// each from the left - what Automatic cuts an image into - and the image's size. Takes no world.
     /// </summary>
     /// <exception cref="AbyssException">The file cannot be read or decoded.</exception>
     /// <exception cref="AbyssException">In a game's executable, which is built without what only the editor does (<see cref="AbyssStatus.NotInBuiltGame"/>).</exception>

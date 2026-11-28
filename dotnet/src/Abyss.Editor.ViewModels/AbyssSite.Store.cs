@@ -38,7 +38,7 @@ public sealed partial class AbyssSite
     }
 
     /// <summary>One of the store's packages, with the versions it lists and what its newest needs.</summary>
-    /// <exception cref="SiteException">The website refused it — none of that id is to be seen — or could not be reached.</exception>
+    /// <exception cref="SiteException">The website refused it - none of that id is to be seen - or could not be reached.</exception>
     public async Task<StoreItem> PackageAsync(string id, string? token, CancellationToken cancellationToken)
     {
         using HttpRequestMessage request = Asking(HttpMethod.Get, $"/api/v1/packages/{Uri.EscapeDataString(id)}", token);
@@ -73,7 +73,7 @@ public sealed partial class AbyssSite
     }
 
     /// <summary>Adds a free Public package to the account's My Assets; one it has already stays as it was.</summary>
-    /// <exception cref="SiteException">The website refused it — a paid one, say — or could not be reached.</exception>
+    /// <exception cref="SiteException">The website refused it - a paid one, say - or could not be reached.</exception>
     public async Task AcquireAsync(string id, string token, CancellationToken cancellationToken)
     {
         using HttpRequestMessage request = Asking(HttpMethod.Post, $"/api/v1/packages/{Uri.EscapeDataString(id)}/acquire", token);
@@ -303,6 +303,6 @@ public sealed record DownloadTicket(Uri Url, string FileName, long SizeBytes, st
 /// <param name="Id">The package asked for.</param>
 /// <param name="Version">The version chosen; null where it is refused.</param>
 /// <param name="Download">Its file's link; null where it is refused.</param>
-/// <param name="Refusal">Why it is refused, as the website names it: <c>NotOwned</c>, <c>SignInNeeded</c>, <c>Blocked</c>…</param>
+/// <param name="Refusal">Why it is refused, as the website names it: <c>NotOwned</c>, <c>SignInNeeded</c>, <c>Blocked</c>...</param>
 /// <param name="Why">Why, in words.</param>
 public sealed record ResolvedDownload(string Id, string? Version, DownloadTicket? Download, string? Refusal, string? Why);

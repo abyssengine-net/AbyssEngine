@@ -10,7 +10,7 @@ public static class NavMeshFile
 
 ## Remarks
 
-**Little-endian**: `ABYNAV`, the file's version (16 bits), Recast's version as its length (16 bits) and text, the agent it was baked for — radius, height, step and slope (4 floats) — and the bake for the rest, as [`Bake`](abyss.navigation.navmesh3d.md#bake) made it: its tiles' layers of floor, which Detour's tile cache builds into a navmesh and obstacles cut into as the game plays.
+**Little-endian**: `ABYNAV`, the file's version (16 bits), Recast's version as its length (16 bits) and text, the agent it was baked for - radius, height, step and slope (4 floats) - and the bake for the rest, as [`Bake`](abyss.navigation.navmesh3d.md#bake) made it: its tiles' layers of floor, which Detour's tile cache builds into a navmesh and obstacles cut into as the game plays.
 
 **Detour's layers are Detour's**, its own version in each: a navmesh baked by another version that cannot read them is said as one to bake again, as is one of version 1, a navmesh of one tile.
 

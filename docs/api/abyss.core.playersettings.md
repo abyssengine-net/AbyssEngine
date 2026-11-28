@@ -126,7 +126,7 @@ What every platform that knows an app by a name of its own knows the game by, un
 public string? MacBundleIdentifier { get; set; }
 ```
 
-The Mac app's bundle identifier, which macOS knows it by — its settings, its place in the Dock, its permissions: a domain its maker owns, reversed, and the game, `net.example.game`, letters, digits and hyphens between dots. Null to follow [`PlayerSettings.Identifier`](abyss.core.playersettings.md#identifier), and a macOS build asks for one where neither is typed.
+The Mac app's bundle identifier, which macOS knows it by - its settings, its place in the Dock, its permissions: a domain its maker owns, reversed, and the game, `net.example.game`, letters, digits and hyphens between dots. Null to follow [`PlayerSettings.Identifier`](abyss.core.playersettings.md#identifier), and a macOS build asks for one where neither is typed.
 
 ### MacIcon
 
@@ -158,7 +158,7 @@ The Android app's package name, which Android and Google Play know it by (its da
 public string? IOSBundleIdentifier { get; set; }
 ```
 
-The iOS app's bundle identifier, which iOS and the App Store know it by — its data, its updates, its store page: a reversed domain and the game, `net.example.game`, letters, digits and hyphens between dots. Null to follow [`PlayerSettings.Identifier`](abyss.core.playersettings.md#identifier), and an iOS build asks for one where neither is typed.
+The iOS app's bundle identifier, which iOS and the App Store know it by - its data, its updates, its store page: a reversed domain and the game, `net.example.game`, letters, digits and hyphens between dots. Null to follow [`PlayerSettings.Identifier`](abyss.core.playersettings.md#identifier), and an iOS build asks for one where neither is typed.
 
 ### EffectiveIOSBundleIdentifier
 
@@ -649,7 +649,7 @@ Writes Player into a game's folder, making its settings folder if it has none.
 public PlayerSettings Resolved(AssetDatabase database)
 ```
 
-The settings with each image named by the path it is at now — found by its identity where it was moved — and given the identity of the file at its path where it had none.
+The settings with each image named by the path it is at now - found by its identity where it was moved - and given the identity of the file at its path where it had none.
 
 **Parameters**
 

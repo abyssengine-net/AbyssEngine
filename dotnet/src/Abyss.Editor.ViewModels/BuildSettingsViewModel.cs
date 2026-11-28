@@ -3,7 +3,7 @@ using Abyss.Core;
 namespace Abyss.Editor.ViewModels;
 
 /// <summary>A row of the Build Settings window's scene list.</summary>
-/// <param name="Path">The scene, by its path under the assets now — where it was moved to, if it was.</param>
+/// <param name="Path">The scene, by its path under the assets now - where it was moved to, if it was.</param>
 /// <param name="Guid">Its identity.</param>
 /// <param name="Enabled">Whether it is ticked: in the build.</param>
 /// <param name="Index">Its place among the ticked scenes, which a game loads it by; null for one unticked.</param>
@@ -11,8 +11,8 @@ namespace Abyss.Editor.ViewModels;
 public sealed record BuildSceneRow(string Path, AssetGuid Guid, bool Enabled, int? Index, bool Missing);
 
 /// <summary>
-/// File ▸ Build Settings: the scenes in a game's build, which it opens the first of, and Build and
-/// Build And Run — the game built into its own <c>builds/win64</c>, or the folder of the platform the
+/// File > Build Settings: the scenes in a game's build, which it opens the first of, and Build and
+/// Build And Run - the game built into its own <c>builds/win64</c>, or the folder of the platform the
 /// editor runs on, as <see cref="GameBuilder"/> builds it.
 /// </summary>
 /// <remarks>
@@ -79,8 +79,8 @@ public sealed class BuildSettingsViewModel
 
     /// <summary>
     /// Whether Build and Build And Run can start one: a game open, nothing being built, and the
-    /// platform shown one the editor builds for — the builder's, or another this system builds, the
-    /// web on Windows and Linux — with what it needs installed.
+    /// platform shown one the editor builds for - the builder's, or another this system builds, the
+    /// web on Windows and Linux - with what it needs installed.
     /// </summary>
     public bool CanBuild => HasGame && !_builder.Busy && !_pack.Busy && (Platform == _builder.Platform || Platform.Builds) && !NeedsWebBuildSupport && AndroidMissing.Count == 0 && IOSMissing.Count == 0;
 
@@ -103,8 +103,8 @@ public sealed class BuildSettingsViewModel
     public string? WebBuildSupportProblem { get; private set; }
 
     /// <summary>
-    /// What building for Android lacks on this computer, each as a sentence's end says it — <c>the
-    /// Android NDK 27 or newer, which Install Android Build Support installs</c> — while the platform
+    /// What building for Android lacks on this computer, each as a sentence's end says it - <c>the
+    /// Android NDK 27 or newer, which Install Android Build Support installs</c> - while the platform
     /// shown is Android; empty where nothing is, or another platform is shown. Asked as the window
     /// opens and once Install ends.
     /// </summary>
@@ -120,8 +120,8 @@ public sealed class BuildSettingsViewModel
     public bool NeedsAndroidBuildSupport => Platform == GamePlatform.Android && !AndroidPlan.Nothing;
 
     /// <summary>
-    /// What building for iOS lacks on this Mac, each as a sentence's end says it — <c>Xcode, from the
-    /// App Store, with its iOS platform</c> — while the platform shown is iOS on a Mac; empty where
+    /// What building for iOS lacks on this Mac, each as a sentence's end says it - <c>Xcode, from the
+    /// App Store, with its iOS platform</c> - while the platform shown is iOS on a Mac; empty where
     /// nothing is, or another platform is shown, or the editor is not on a Mac, which
     /// <see cref="GamePlatform.WhyNot"/> says. Asked as the window opens.
     /// </summary>
@@ -174,8 +174,8 @@ public sealed class BuildSettingsViewModel
     public GamePlatform Platform { get; set; } = GamePlatform.Host;
 
     /// <summary>
-    /// What the build under way is doing — <c>Building pack 9 of 14 · scenes/orbit.scene</c>, then
-    /// <c>Building Orbit · the player · 0:42</c> — and null while none is.
+    /// What the build under way is doing - <c>Building pack 9 of 14 · scenes/orbit.scene</c>, then
+    /// <c>Building Orbit · the player · 0:42</c> - and null while none is.
     /// </summary>
     public string? Working
     {
@@ -199,7 +199,7 @@ public sealed class BuildSettingsViewModel
     /// <summary>How far along the pack is, from nothing to all of it; null while the executable is built, which has no count.</summary>
     public float? Fraction => _builder.Publishing ? null : _pack.Progress;
 
-    /// <summary>How the last build this window started ended — <c>Built builds/win64/Orbit.exe in 1:31</c> — or null before one has.</summary>
+    /// <summary>How the last build this window started ended - <c>Built builds/win64/Orbit.exe in 1:31</c> - or null before one has.</summary>
     public string? Outcome
     {
         get

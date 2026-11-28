@@ -170,8 +170,8 @@ const EDGE_OVER: f32 = 0.3;
 const THICKNESS: f32 = 4.0;
 
 /// A 3D texture's import seen as a cube of smoke, `largest` pixels square: from `yaw` degrees round
-/// its up axis and `pitch` degrees above it, its `channel` how thick it is at each point — and for
-/// [`PreviewChannel::Rgb`] its color as well, how thick it is its brightest channel — with the
+/// its up axis and `pitch` degrees above it, its `channel` how thick it is at each point - and for
+/// [`PreviewChannel::Rgb`] its color as well, how thick it is its brightest channel - with the
 /// cube's edges behind it, and faintly over it. Up is the top of its slices, and at a yaw of 0 its
 /// last slice is the face nearest, seen as its image holds it.
 ///
@@ -345,7 +345,7 @@ impl Volume<'_> {
 }
 
 /// An orthographic view of the cube, centered on it and wide enough that it fits however it is
-/// turned: its corners are √3 / 2 of a side from its middle.
+/// turned: its corners are sqrt(3) / 2 of a side from its middle.
 struct Camera {
     /// From the cube's middle toward the camera.
     toward: [f32; 3],

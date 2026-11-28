@@ -3,19 +3,19 @@
 
 use super::*;
 
-/// Imports the meshes of the model's file `source` — glTF, FBX or OBJ — as `settings` say into the
+/// Imports the meshes of the model's file `source` - glTF, FBX or OBJ - as `settings` say into the
 /// `.abymesh` file `artifact`, and writes what it made to `out`; beside it, what the file says of
 /// its nodes, materials and textures as JSON (`<id>.json`), each texture it carries inside it as
 /// KTX2 (`<id>.Texture0.ktx2`), and its skins and clips as `clips` say (`<id>.abyanim`). Takes no
 /// world, so it may be called from any thread, as many at once as there are threads. See
 /// `abyss_core::model::import`.
 ///
-/// `clips` is JSON — `{"import": false}` to leave its clips out, `"loop": [names]` for the clips
-/// that loop — or null for the defaults. See `abyss_core::model::animation::AnimationImport`.
+/// `clips` is JSON - `{"import": false}` to leave its clips out, `"loop": [names]` for the clips
+/// that loop - or null for the defaults. See `abyss_core::model::animation::AnimationImport`.
 ///
 /// # Safety
 ///
-/// `source` and `artifact` must be null-terminated UTF-8 strings, `settings` null — nothing said —
+/// `source` and `artifact` must be null-terminated UTF-8 strings, `settings` null - nothing said -
 /// or valid for reading an `ImportSettings`, `clips` null or a null-terminated UTF-8 string, and
 /// `out` valid for writing an `ImportedModel`.
 #[editor_only]
@@ -51,14 +51,14 @@ pub unsafe extern "C" fn abyss_model_import(
 }
 
 /// Imports each texture the model's file `source` carries inside it again, for the GPUs `target`
-/// names, beside `artifact` as its own import puts them — `<id>.Texture0.ktx2` — and writes how
+/// names, beside `artifact` as its own import puts them - `<id>.Texture0.ktx2` - and writes how
 /// many were imported to `out_made` and how many could not be to `out_refused`: a model's textures
 /// as a game built for a phone ships them. Takes no world. See
 /// `abyss_core::model::import_textures_for`.
 ///
 /// # Safety
 ///
-/// `source` and `artifact` must be null-terminated UTF-8 strings, `target` null — a desktop's — or
+/// `source` and `artifact` must be null-terminated UTF-8 strings, `target` null - a desktop's - or
 /// valid for reading an `ImportTarget`, and the outs valid for writing a `u32` each.
 #[editor_only]
 #[unsafe(no_mangle)]
@@ -91,7 +91,7 @@ pub unsafe extern "C" fn abyss_model_import_textures(
 }
 
 /// Writes each image the model's file `source` carries inside it into the folder `folder`, as it
-/// carries it, named by its texture's label — `Texture0.png` — and how many it wrote to `out`: what
+/// carries it, named by its texture's label - `Texture0.png` - and how many it wrote to `out`: what
 /// the editor's Extract Materials writes out. Takes no world. See
 /// `abyss_core::model::extract_images`.
 ///
@@ -207,7 +207,7 @@ pub unsafe extern "C" fn abyss_model_geometry(
 
 /// Says where every file the engine may be asked for by its identity is now, replacing what it
 /// was told before: `index` holds a line for each, its identity's thirty-two hexadecimal digits, a
-/// tab, and its path — under the asset root, or under `shaders/` for a game's shader. A material
+/// tab, and its path - under the asset root, or under `shaders/` for a game's shader. A material
 /// file's references by identity are found through it. See `abyss_core::asset::index`.
 ///
 /// # Safety
@@ -306,7 +306,7 @@ pub unsafe extern "C" fn abyss_pack_unmount(
 }
 
 /// Says the package `id` is the folder `folder`, holding its `assets` and `shaders`, so a path in
-/// it — `acme.physics://models/rock.glb` — is read from there from now on. See
+/// it - `acme.physics://models/rock.glb` - is read from there from now on. See
 /// `abyss_core::packages`.
 ///
 /// # Safety
@@ -377,8 +377,8 @@ pub unsafe extern "C" fn abyss_pack_open(
     })
 }
 
-/// Writes what the pack holds under the path `name` — its kind, or zero for nothing, and how many
-/// bytes it holds — to `out_kind` and `out_length`.
+/// Writes what the pack holds under the path `name` - its kind, or zero for nothing, and how many
+/// bytes it holds - to `out_kind` and `out_length`.
 ///
 /// # Safety
 ///
@@ -715,8 +715,8 @@ pub unsafe extern "C" fn abyss_material_pack(
     })
 }
 
-/// Writes what a pack holds of the shader `shader` as its part 0 — its layout, what each value
-/// starts as included — to `out`. Two calls, as for [`abyss_material_pack`]. See
+/// Writes what a pack holds of the shader `shader` as its part 0 - its layout, what each value
+/// starts as included - to `out`. Two calls, as for [`abyss_material_pack`]. See
 /// `abyss_core::pack::layout_entry`.
 ///
 /// # Safety
@@ -776,8 +776,8 @@ unsafe fn identity_arg(id: *const u8, name: &'static str) -> AbyssResult<FileId>
 /// Gives a mesh a name, so something written to a file can refer to it.
 ///
 /// See `abyss_core::asset::AssetRegistry::name_mesh` for why this exists for meshes and not for
-/// the other two kinds of asset. The names of the engine's primitives — `Cube`, `Sphere`,
-/// `Capsule`, `Cylinder`, `Plane`, `Quad` — are refused with [`AbyssError::InvalidAssetName`]; see
+/// the other two kinds of asset. The names of the engine's primitives - `Cube`, `Sphere`,
+/// `Capsule`, `Cylinder`, `Plane`, `Quad` - are refused with [`AbyssError::InvalidAssetName`]; see
 /// `abyss_core::primitive`.
 ///
 /// # Safety
@@ -862,8 +862,8 @@ pub unsafe extern "C" fn abyss_mesh_name(
     })
 }
 
-/// Writes the image of one of the engine's shapes a name is the type of — Square, Circle, Capsule,
-/// Triangle or Hexagon — to `out_image`, made the first time it is asked for, and zero to
+/// Writes the image of one of the engine's shapes a name is the type of - Square, Circle, Capsule,
+/// Triangle or Hexagon - to `out_image`, made the first time it is asked for, and zero to
 /// `out_found` for any other name or a world with no assets. See `abyss_core::sprite::Shape`.
 ///
 /// # Safety

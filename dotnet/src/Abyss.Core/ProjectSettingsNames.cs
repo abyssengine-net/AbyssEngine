@@ -5,7 +5,7 @@ namespace Abyss.Core;
 /// here once, for the source generator that checks them and for the world that registers them.
 /// </summary>
 /// <remarks>
-/// A struct's title is its page's — <c>Physics 2D</c> — and its file is the title in small letters,
+/// A struct's title is its page's - <c>Physics 2D</c> - and its file is the title in small letters,
 /// each run of anything but a letter or a digit one hyphen: <c>settings/physics-2d.json</c>. The
 /// engine's own pages and files are not to be had.
 /// </remarks>

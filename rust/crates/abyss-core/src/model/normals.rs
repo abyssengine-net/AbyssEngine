@@ -6,7 +6,7 @@
 //! Bevy calculates a normal for each vertex as the file shares it: averaged over the faces that
 //! share it, or one face's own where nothing does (bevy_mesh 0.19.1, `src/mesh.rs:1286-1400`).
 //! Whether two faces are smoothed together is then the exporter's choice, made by whether it
-//! shared a vertex between them — and a cube exported with its corners shared comes out round.
+//! shared a vertex between them - and a cube exported with its corners shared comes out round.
 //! Decided by the angle instead, an edge is smooth where
 //! its faces meet flatter than the angle, however the file shared its vertices. CREDITS.md cites
 //! where the rule and its weighting come from.
@@ -31,7 +31,7 @@
 //! same places, smoothed across the same edges, as the mesh's own were decided, so that a seam the
 //! mesh is smooth across stays smooth as the shape moves it, and a sharp edge sharp. Only each face's
 //! own normal and how much its corners count follow the shape. Taken as a change, it is added to
-//! whatever normal the mesh has — the file's, or calculated here.
+//! whatever normal the mesh has - the file's, or calculated here.
 
 use bevy_math::Vec3;
 use bevy_mesh::{Indices, Mesh, VertexAttributeValues};
@@ -151,8 +151,8 @@ fn faces_of(positions: &[Vec3], corners: &[u32]) -> (Vec<Vec3>, Vec<f32>) {
     (faces, weights)
 }
 
-/// The corners each corner is smoothed with: those at its place — whichever vertex the file gave
-/// each — whose face's normal is within `angle` degrees of its own's, itself among them.
+/// The corners each corner is smoothed with: those at its place - whichever vertex the file gave
+/// each - whose face's normal is within `angle` degrees of its own's, itself among them.
 fn smoothed(positions: &[Vec3], corners: &[u32], faces: &[Vec3], angle: u32) -> Vec<Vec<u32>> {
     // Corners by where they are. Adding zero makes a negative zero positive, so that the two zeros
     // IEEE has are one place.
@@ -162,7 +162,7 @@ fn smoothed(positions: &[Vec3], corners: &[u32], faces: &[Vec3], angle: u32) -> 
         places.entry(place).or_default().push(at as u32);
     }
 
-    // A hair of tolerance so that faces exactly at the angle, or coplanar at 0°, are smoothed.
+    // A hair of tolerance so that faces exactly at the angle, or coplanar at 0 degrees, are smoothed.
     let flattest = (angle as f32).to_radians().cos() - 1e-5;
     let mut smoothed = vec![Vec::new(); corners.len()];
     for at_place in places.values() {

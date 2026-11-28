@@ -64,8 +64,8 @@ public readonly record struct PackStamp(AssetGuid Game, AssetGuid Pack, string G
 }
 
 /// <summary>
-/// A pack that does not ship with its game — an Addressables group built as an add-on, or one
-/// language's strings of the string tables in such a group — as the game's build lists it: its
+/// A pack that does not ship with its game - an Addressables group built as an add-on, or one
+/// language's strings of the string tables in such a group - as the game's build lists it: its
 /// file, the length and SHA-256 a file downloaded or given is checked against before it is
 /// attached, and what it holds.
 /// </summary>
@@ -78,7 +78,7 @@ public sealed record AddOn(string Name, string File, long Size, string Sha256)
     /// <summary>The identity its stamp gives the pack: the one build of it the list names.</summary>
     public AssetGuid Pack { get; init; }
 
-    /// <summary>Its file's name where it is hosted, with its hash — <c>level2_3f9a1c2bd4e5f607.abypack</c> — or null where it is <see cref="File"/>.</summary>
+    /// <summary>Its file's name where it is hosted, with its hash - <c>level2_3f9a1c2bd4e5f607.abypack</c> - or null where it is <see cref="File"/>.</summary>
     public string? Hosted { get; init; }
 
     /// <summary>What it is downloaded as: <see cref="Hosted"/>, or <see cref="File"/>.</summary>
@@ -306,7 +306,7 @@ public sealed partial class World
     private HashSet<(AssetGuid Table, string Language)> _hiddenStrings = [];
 
     /// <summary>
-    /// The add-ons the game's main pack lists — the first pack mounted — which its build made apart,
+    /// The add-ons the game's main pack lists - the first pack mounted - which its build made apart,
     /// for it to attach once it has them; the project's, while the editor plays the game
     /// (<see cref="SimulateAddOns"/>); none for a game playing from its folders otherwise.
     /// </summary>
@@ -320,7 +320,7 @@ public sealed partial class World
     /// the project's add-on groups, each with its files' catalog, every one attached, as the Game
     /// panel's Add-ons at Attached has them, or none, as a new player has them at To Download, so a
     /// load of what only one holds finds nothing and says which add-on. A download takes as long as the
-    /// add-on's size at <paramref name="bytesPerSecond"/> — at once for 0 — and attaches it from the
+    /// add-on's size at <paramref name="bytesPerSecond"/> - at once for 0 - and attaches it from the
     /// project. Null stops, the game's folders read as they are.
     /// </summary>
     public void SimulateAddOns(AddOnList? list, bool attached, long bytesPerSecond)
@@ -413,7 +413,7 @@ public sealed partial class World
         return Within(addOn, path);
     }
 
-    /// <summary>A file of an add-on as a path in the add-on's file — <c>levels.abypack/levels/Gallery.scene</c> — which no load finds in the project.</summary>
+    /// <summary>A file of an add-on as a path in the add-on's file - <c>levels.abypack/levels/Gallery.scene</c> - which no load finds in the project.</summary>
     private static string Within(AddOn addOn, string path) => $"{addOn.File}/{path}";
 
     /// <summary>Whether a build of an add-on is attached: a pack mounted whose stamp says it is the game's, of the add-on's group; as the editor plays the game, one of the project's attached.</summary>
@@ -426,7 +426,7 @@ public sealed partial class World
             : _stamps.Exists(stamp => stamp is { } held && held.Group == addOn.Name && held.Game == GameIdentity);
     }
 
-    /// <summary>The game's identity, as its main pack — the first mounted — is stamped; none for a game playing from its folders, or a pack with no stamp.</summary>
+    /// <summary>The game's identity, as its main pack - the first mounted - is stamped; none for a game playing from its folders, or a pack with no stamp.</summary>
     internal AssetGuid GameIdentity => _stamps.Count > 0 && _stamps[0] is { } main ? main.Game : AssetGuid.None;
 
     /// <summary>Whether the build of an add-on its list names is attached: a pack mounted whose stamp is that build's.</summary>
@@ -480,7 +480,7 @@ public sealed partial class World
         };
     }
 
-    /// <summary>The add-on listed as holding an asset — by its identity, else its address — that is not attached; null for none.</summary>
+    /// <summary>The add-on listed as holding an asset - by its identity, else its address - that is not attached; null for none.</summary>
     public AddOn? Unattached(AssetGuid id, string address)
     {
         ArgumentNullException.ThrowIfNull(address);

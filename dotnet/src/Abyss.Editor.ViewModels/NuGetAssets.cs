@@ -11,12 +11,12 @@ namespace Abyss.Editor.ViewModels;
 public sealed record NuGetPackage(string Id, string Version, string? Folder, IReadOnlyList<string> Assemblies);
 
 /// <summary>
-/// The NuGet packages a game's build put into it — its packages' and its own — read from what the
+/// The NuGet packages a game's build put into it - its packages' and its own - read from what the
 /// last restore wrote, <c>obj/project.assets.json</c>: what the notices beside a built game list,
 /// and what NativeAOT's warning of an assembly is said of.
 /// </summary>
 /// <remarks>
-/// A package counts that gives the game code as it runs — an assembly, or a native library — for the
+/// A package counts that gives the game code as it runs - an assembly, or a native library - for the
 /// runtime the build was for, which a game's executable is built for; not one that only builds it,
 /// an analyzer or a build task, and not NativeAOT's own compiler, whose runtime is the .NET
 /// runtime's, which the notices list on their own.
@@ -82,7 +82,7 @@ public static partial class NuGetAssets
 
     /// <summary>
     /// What NativeAOT warned of in <paramref name="output"/>, a game's publish, of an assembly it cannot
-    /// vouch for — <c>IL2104</c>, trimming it, <c>IL3053</c>, compiling it ahead of time — a note each,
+    /// vouch for - <c>IL2104</c>, trimming it, <c>IL3053</c>, compiling it ahead of time - a note each,
     /// naming the NuGet package of <paramref name="packages"/> it is of.
     /// </summary>
     public static IReadOnlyList<string> Warned(string output, IReadOnlyList<NuGetPackage> packages)

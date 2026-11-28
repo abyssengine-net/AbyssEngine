@@ -1,7 +1,7 @@
 namespace Abyss.Core.Tests;
 
 /// <summary>
-/// What can be put on an entity, and taking components off in a way that can be put back — the
+/// What can be put on an entity, and taking components off in a way that can be put back - the
 /// engine's half of the inspector's Add Component and Remove Component.
 /// </summary>
 public sealed class AddableComponentTests
@@ -26,7 +26,7 @@ public sealed class AddableComponentTests
 
     /// <summary>
     /// A light taken off comes back with what it was set to, and comes back again after being
-    /// taken a second time — an undo, a redo, and an undo.
+    /// taken a second time - an undo, a redo, and an undo.
     /// </summary>
     [Fact]
     public void AComponentTakenOffComesBackAsItWas()

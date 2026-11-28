@@ -327,7 +327,7 @@ fn a_shader_s_material_packs_how_it_blends() {
     }
 }
 
-/// A shader changed since its material was packed — every value somewhere else in its block —
+/// A shader changed since its material was packed - every value somewhere else in its block -
 /// takes each value it still has by name, and starts the one it gained as it says.
 #[test]
 fn a_shader_changed_since_the_pack_takes_its_values_by_name() {

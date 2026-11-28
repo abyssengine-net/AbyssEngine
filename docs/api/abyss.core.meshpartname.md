@@ -2,7 +2,7 @@
 
 Record in `Abyss.Core`, from `Abyss.Core`.
 
-A part of a model's mesh — what is drawn with one of its materials — as the model's sidecar keeps it for the key the build writes of it: `Addresses.Models.Door.Meshes.Frame`.
+A part of a model's mesh - what is drawn with one of its materials - as the model's sidecar keeps it for the key the build writes of it: `Addresses.Models.Door.Meshes.Frame`.
 
 ```csharp
 public record MeshPartName
@@ -16,7 +16,7 @@ public record MeshPartName
 public MeshPartName(string Label, string Mesh, string? Material)
 ```
 
-A part of a model's mesh — what is drawn with one of its materials — as the model's sidecar keeps it for the key the build writes of it: `Addresses.Models.Door.Meshes.Frame`.
+A part of a model's mesh - what is drawn with one of its materials - as the model's sidecar keeps it for the key the build writes of it: `Addresses.Models.Door.Meshes.Frame`.
 
 **Parameters**
 

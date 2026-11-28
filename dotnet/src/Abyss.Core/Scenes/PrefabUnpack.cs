@@ -20,7 +20,7 @@ public sealed record Unpacked(
 /// <remarks>
 /// <para>
 /// <b>Nothing is built again</b>: the entities stay the entities they were, drawn and placed as they
-/// are, with what the scene changed in them. What goes is what made them an instance's — the mark
+/// are, with what the scene changed in them. What goes is what made them an instance's - the mark
 /// on the root saying of what, the mark on each part saying whose, and the names the prefab gave its
 /// parts. Those names are the prefab's, the same in every instance of it, so a scene with two
 /// instances unpacked would hold two entities of each name; taken, each part is given a name of its

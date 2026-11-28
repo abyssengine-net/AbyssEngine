@@ -136,7 +136,7 @@ public sealed class JSGeneratorTests
 
     /// <summary>
     /// The page's call to a <c>[JSExport]</c> method runs it with the arguments the page gave, read
-    /// from their JSON array, and answers with what it gives — at once for a value, once it finishes
+    /// from their JSON array, and answers with what it gives - at once for a value, once it finishes
     /// for a task; arguments the page left out are their defaults.
     /// </summary>
     [Fact]

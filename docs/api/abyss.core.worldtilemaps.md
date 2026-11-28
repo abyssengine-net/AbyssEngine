@@ -10,7 +10,7 @@ public readonly struct WorldTilemaps
 
 ## Remarks
 
-A cell is a whole number of tiles along X and up Y from its Tilemap's entity, the cell at 0, 0 filling the square from its origin to one tile along each; [`WorldTilemaps.CellAt`](abyss.core.worldtilemaps.md#cellat) says which cell a point of the world is over. Many tiles set at once — a level built from code — write the Tilemap's tiles once, and each square of 16 by 16 cells changed is made again once, at the next frame.
+A cell is a whole number of tiles along X and up Y from its Tilemap's entity, the cell at 0, 0 filling the square from its origin to one tile along each; [`WorldTilemaps.CellAt`](abyss.core.worldtilemaps.md#cellat) says which cell a point of the world is over. Many tiles set at once - a level built from code - write the Tilemap's tiles once, and each square of 16 by 16 cells changed is made again once, at the next frame.
 
 ## Constructors
 
@@ -26,7 +26,7 @@ Tilemaps, as a game drives them from its code: an entity's `Tilemap` given its t
 
 - `world`: The world they are in.
 
-A cell is a whole number of tiles along X and up Y from its Tilemap's entity, the cell at 0, 0 filling the square from its origin to one tile along each; [`WorldTilemaps.CellAt`](abyss.core.worldtilemaps.md#cellat) says which cell a point of the world is over. Many tiles set at once — a level built from code — write the Tilemap's tiles once, and each square of 16 by 16 cells changed is made again once, at the next frame.
+A cell is a whole number of tiles along X and up Y from its Tilemap's entity, the cell at 0, 0 filling the square from its origin to one tile along each; [`WorldTilemaps.CellAt`](abyss.core.worldtilemaps.md#cellat) says which cell a point of the world is over. Many tiles set at once - a level built from code - write the Tilemap's tiles once, and each square of 16 by 16 cells changed is made again once, at the next frame.
 
 ## Methods
 
@@ -106,7 +106,7 @@ Every cell of the Tilemap on an entity holding a tile, and its tile.
 public int Fill(ulong entity, int x, int y, Tile tile)
 ```
 
-Fills the cells of the Tilemap on an entity joined by their sides to the cell at `x`, `y`, holding what it holds, with `tile` — [`Tile.None`](abyss.core.tile.md#none) empties them — writing its tiles once: how many changed.
+Fills the cells of the Tilemap on an entity joined by their sides to the cell at `x`, `y`, holding what it holds, with `tile` - [`Tile.None`](abyss.core.tile.md#none) empties them - writing its tiles once: how many changed.
 
 **Parameters**
 
@@ -143,7 +143,7 @@ Takes every tile off the Tilemap on an entity.
 public Vector2 TileSize(ulong entity)
 ```
 
-How wide and tall a tile of the Tilemap on an entity is, in units: its Tile Size each way that says one, and its tile set's own where it says zero — a tile's pixels over its Pixels Per Unit, as a sprite of the slice would be drawn — or a unit while its tile set's slices are not known.
+How wide and tall a tile of the Tilemap on an entity is, in units: its Tile Size each way that says one, and its tile set's own where it says zero - a tile's pixels over its Pixels Per Unit, as a sprite of the slice would be drawn - or a unit while its tile set's slices are not known.
 
 **Parameters**
 

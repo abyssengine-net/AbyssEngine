@@ -11,13 +11,13 @@ namespace Abyss.Editor.Gui;
 /// <remarks>
 /// <para>
 /// <b>This is the only type in the repository that knows what Dear ImGui is.</b> What reaches the
-/// engine is <see cref="World.Paint"/>'s vocabulary — vertices, indices, and draw commands with a
-/// texture and a clip rectangle — which is what every immediate-mode library produces because it
+/// engine is <see cref="World.Paint"/>'s vocabulary - vertices, indices, and draw commands with a
+/// texture and a clip rectangle - which is what every immediate-mode library produces because it
 /// is what a graphics API takes. Replacing the library is replacing this assembly.
 /// </para>
 /// <para>
 /// <b>A frame is three calls.</b> <see cref="BeginFrame"/>, then whatever the editor draws, then
-/// <see cref="EndFrame"/>. In between, ordinary <c>ImGui.*</c> calls — the library is not wrapped,
+/// <see cref="EndFrame"/>. In between, ordinary <c>ImGui.*</c> calls - the library is not wrapped,
 /// because wrapping an immediate-mode API in another immediate-mode API buys nothing and costs
 /// every control anybody ever wants.
 /// </para>
@@ -35,7 +35,7 @@ public sealed unsafe partial class GuiRuntime : IDisposable
     /// </summary>
     /// <remarks>
     /// One, because zero is the engine's built-in white pixel and is therefore already taken.
-    /// Everything an interface draws — panels, borders, the solid parts of a slider — is drawn
+    /// Everything an interface draws - panels, borders, the solid parts of a slider - is drawn
     /// with the atlas's own white texel, so in practice this is the only texture a frame names and
     /// the whole interface is one draw call.
     /// </remarks>
@@ -230,7 +230,7 @@ public sealed unsafe partial class GuiRuntime : IDisposable
     /// </para>
     /// <para>
     /// <b>All of it but the Private Use Area</b>, U+E000 to U+F8FF, which is where an icon font
-    /// puts its glyphs — Phosphor's among them; see <see cref="Icons"/>. The library keeps the
+    /// puts its glyphs - Phosphor's among them; see <see cref="Icons"/>. The library keeps the
     /// first glyph a character is given and skips the rest (Dear ImGui 1.91.6,
     /// <c>imgui_draw.cpp:2910</c>), so a text font with anything there would be drawn instead of
     /// the icon at the same place. Roboto has three there, U+EE01, U+EE02 and U+F6C3, none of them a
@@ -329,7 +329,7 @@ public sealed unsafe partial class GuiRuntime : IDisposable
         config.Destroy();
     }
 
-    /// <summary>The character the engine's words write a menu's path with: <c>Project Settings ▸ Navigation</c>.</summary>
+    /// <summary>The character the engine's words write a menu's path with: <c>Project Settings > Navigation</c>.</summary>
     internal const char PathArrow = '▸';
 
     /// <summary>
@@ -450,7 +450,7 @@ public sealed unsafe partial class GuiRuntime : IDisposable
     /// material the interface is drawn with takes its texture coordinate with no interpolation
     /// attribute (bevy_pbr 0.19.1, <c>src/render/forward_io.wgsl:39</c>), which WGSL takes as
     /// <c>@interpolate(perspective, center)</c>: "Interpolation is performed at the center of the
-    /// pixel" (WGSL, § 13.3.1.4 <i>Interpolation</i>). A pixel is drawn if any of its samples is
+    /// pixel" (WGSL, section 13.3.1.4 <i>Interpolation</i>). A pixel is drawn if any of its samples is
     /// inside the quad, so its center can be up to half a pixel outside it, and the coordinate there
     /// is past the glyph's box.
     /// </para>
@@ -659,7 +659,7 @@ public sealed unsafe partial class GuiRuntime : IDisposable
     /// <param name="height">The surface's height in logical pixels.</param>
     /// <param name="input">
     /// What the engine saw this frame. The whole snapshot rather than a cursor position, because
-    /// an interface needs buttons, the wheel and the modifier keys as well — and because reading
+    /// an interface needs buttons, the wheel and the modifier keys as well - and because reading
     /// it once is the arrangement the rest of the engine already uses.
     /// </param>
     /// <param name="typed">
@@ -671,7 +671,7 @@ public sealed unsafe partial class GuiRuntime : IDisposable
     /// <param name="keys">
     /// The keys that went down and came up this frame, in order, from <see cref="World.ReadKeys"/>.
     /// Passed in for the same reason <paramref name="typed"/> is. Leaving it out means no key reaches
-    /// the interface — no shortcuts, no arrows, no Backspace.
+    /// the interface - no shortcuts, no arrows, no Backspace.
     /// </param>
     public void BeginFrame(
         float deltaSeconds,
@@ -729,7 +729,7 @@ public sealed unsafe partial class GuiRuntime : IDisposable
         _inFrame = true;
 
         // The library asked the platform about focus and position while starting the frame, and
-        // it read or saved the layout file then too — the first frame's is where a section's
+        // it read or saved the layout file then too - the first frame's is where a section's
         // failure to read surfaces.
         Rethrow();
         _sections?.Rethrow();
@@ -808,13 +808,13 @@ public sealed unsafe partial class GuiRuntime : IDisposable
     /// <para>
     /// The library keeps one vertex and index buffer per draw list and numbers its indices within
     /// a list; the engine takes one of each for the frame. So the lists are concatenated and every
-    /// index has its list's base added to it — which is also where a command's own vertex offset
+    /// index has its list's base added to it - which is also where a command's own vertex offset
     /// is applied, the one the renderer flag above said this side would handle.
     /// </para>
     /// <para>
     /// <b>Vertices are copied rather than converted.</b> <see cref="PaintVertex"/> is laid out as
     /// the library's own vertex is, so a list's buffer is a block of memory that already has the
-    /// right shape — the copy is one memory move per list rather than a conversion per vertex.
+    /// right shape - the copy is one memory move per list rather than a conversion per vertex.
     /// </para>
     /// <para>
     /// <b>Indices are converted</b>, because the library's are sixteen bits and the engine's are
@@ -838,7 +838,7 @@ public sealed unsafe partial class GuiRuntime : IDisposable
         // Where this viewport's corner is in the interface's coordinates. Zero for a single window,
         // where everything is already the window's own. With panels in windows of their own the
         // library measures from the desktop's corner instead, and every position and every clip
-        // rectangle has to be moved by this — both, because moving only the rectangles clips every
+        // rectangle has to be moved by this - both, because moving only the rectangles clips every
         // triangle away.
         Vector2 origin = data.DisplayPos;
         bool moved = origin != Vector2.Zero;
@@ -871,7 +871,7 @@ public sealed unsafe partial class GuiRuntime : IDisposable
 
                 // A draw callback is the library's escape hatch for changing render state in the
                 // middle of a list. Nothing here uses one, and honoring it would mean the engine
-                // learning what render state is — so it is skipped rather than half-supported.
+                // learning what render state is - so it is skipped rather than half-supported.
                 if (command.UserCallback != IntPtr.Zero || command.ElemCount == 0)
                 {
                     continue;

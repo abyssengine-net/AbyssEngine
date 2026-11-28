@@ -51,7 +51,7 @@ public sealed class LogLineViewModel
     /// <summary>How many lines it has after the first.</summary>
     public int MoreLines { get; }
 
-    /// <summary>What a row says of those lines — "+40 lines" — or nothing when there are none.</summary>
+    /// <summary>What a row says of those lines - "+40 lines" - or nothing when there are none.</summary>
     public string More { get; }
 }
 
@@ -73,8 +73,8 @@ public sealed class LogLineViewModel
 /// </para>
 /// <para>
 /// <b>A line can be picked</b>, and the details under the list show all of it. Picking it again
-/// lets go, and so does anything that takes it off the list — its filter, Clear, or its being the
-/// oldest past the capacity — because details of a line nobody can see on the list would be
+/// lets go, and so does anything that takes it off the list - its filter, Clear, or its being the
+/// oldest past the capacity - because details of a line nobody can see on the list would be
 /// details of nothing that is there.
 /// </para>
 /// </remarks>
@@ -168,8 +168,8 @@ public sealed class LogViewModel : ObservableObject
     public string? Copied => _selected is { } line ? line.Message + Environment.NewLine : null;
 
     /// <summary>
-    /// Picks the line <paramref name="by"/> lines on from the picked one — down the list for a
-    /// positive number, up it for a negative — stopping at either end, as the arrow keys do.
+    /// Picks the line <paramref name="by"/> lines on from the picked one - down the list for a
+    /// positive number, up it for a negative - stopping at either end, as the arrow keys do.
     /// </summary>
     /// <returns>Whether a different line is picked now. Nothing picked, nothing moves.</returns>
     public bool Step(int by)
@@ -251,7 +251,7 @@ public sealed class LogViewModel : ObservableObject
 
     /// <summary>Reads whatever the engine has said since the last pull, and keeps it.</summary>
     /// <returns>How many lines arrived.</returns>
-    /// <remarks>Cheap when there is nothing new — one call that finds nothing — so it can run every frame.</remarks>
+    /// <remarks>Cheap when there is nothing new - one call that finds nothing - so it can run every frame.</remarks>
     public int Pull(LogReader reader)
     {
         ArgumentNullException.ThrowIfNull(reader);

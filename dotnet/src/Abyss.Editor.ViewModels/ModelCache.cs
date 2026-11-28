@@ -4,7 +4,7 @@ using Abyss.Core;
 
 namespace Abyss.Editor.ViewModels;
 
-/// <summary>A file a model reads beside it — a glTF's buffer in a <c>.bin</c> of its own — as it was when the model was imported.</summary>
+/// <summary>A file a model reads beside it - a glTF's buffer in a <c>.bin</c> of its own - as it was when the model was imported.</summary>
 /// <param name="Path">The file, by its path under the asset root.</param>
 /// <param name="Length">Its length then, in bytes.</param>
 /// <param name="Written">When it was last written then.</param>
@@ -57,7 +57,7 @@ public sealed record CachedModel(
 {
     /// <summary>
     /// Whether its import is what <paramref name="settings"/> and <paramref name="clips"/> would make:
-    /// its meshes, and its clips — which, for a model with skins or clips, also name what they move
+    /// its meshes, and its clips - which, for a model with skins or clips, also name what they move
     /// from the root its prefab has, so they are made again as Preserve Hierarchy changes.
     /// </summary>
     /// <param name="settings">Its settings now.</param>
@@ -71,18 +71,18 @@ public sealed record CachedModel(
 
 /// <summary>
 /// The models of the project's <c>cache</c> folder: each model's meshes as Bevy keeps them, made
-/// from its source by the engine's importer, and a record of what each was made from — the
+/// from its source by the engine's importer, and a record of what each was made from - the
 /// textures' cache's, <see cref="TextureCache"/>, for a model.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>One file a model, by its identity</b>, <c>models/b6/b612….abymesh</c>, so a model renamed or
-/// moved keeps its import — and beside it the engine's description of its nodes, materials and
+/// <b>One file a model, by its identity</b>, <c>models/b6/b612....abymesh</c>, so a model renamed or
+/// moved keeps its import - and beside it the engine's description of its nodes, materials and
 /// textures, each texture it carries, and the prefab the editor makes of them; see
-/// <see cref="ModelImporter"/> — and <c>models.json</c> beside the textures' record, saying what
+/// <see cref="ModelImporter"/> - and <c>models.json</c> beside the textures' record, saying what
 /// each was made from. A model is <b>current</b> when its import was made by this importer, with
-/// the settings it has, from the source and the files beside it as they are — told by each one's
-/// length and when it was written, and by their hash when those differ — and its prefab by this
+/// the settings it has, from the source and the files beside it as they are - told by each one's
+/// length and when it was written, and by their hash when those differ - and its prefab by this
 /// build, as its settings say.
 /// </para>
 /// <para>Interface thread.</para>
@@ -207,8 +207,8 @@ public sealed class ModelCache
 
     /// <summary>
     /// The files a model reads beside it, by their paths under the asset root: a glTF's buffers
-    /// held in files of their own rather than in it, as Bevy's loader finds them — relative to the
-    /// glTF, their URIs percent-decoded — and an OBJ's <c>.mtl</c> (<see cref="LibraryOf"/>).
+    /// held in files of their own rather than in it, as Bevy's loader finds them - relative to the
+    /// glTF, their URIs percent-decoded - and an OBJ's <c>.mtl</c> (<see cref="LibraryOf"/>).
     /// None for a <c>.glb</c>, whose buffers are inside it, nor an FBX, which carries its
     /// materials; and none that would be outside the asset root. Any thread.
     /// </summary>

@@ -167,8 +167,8 @@ public sealed class ProjectPackagesTests : IDisposable
     }
 
     /// <summary>
-    /// A script made in a package's <c>scripts</c> is written in the package's namespace — its
-    /// manifest's, or its id spelled — and named past the package's own scripts alone; one made in the
+    /// A script made in a package's <c>scripts</c> is written in the package's namespace - its
+    /// manifest's, or its id spelled - and named past the package's own scripts alone; one made in the
     /// game's, in the game's. A package's script names its package's assembly, once the game has built.
     /// </summary>
     [Fact]

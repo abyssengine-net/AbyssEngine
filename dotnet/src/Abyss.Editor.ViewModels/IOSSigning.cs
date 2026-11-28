@@ -101,7 +101,7 @@ public static class IOSSigning
 
     /// <summary>
     /// The identities <c>security find-identity -v -p codesigning</c> says are valid, each a line
-    /// <c>  1) 0123…CDEF "Apple Development: Jane Doe (A1B2C3D4E5)"</c>.
+    /// <c>  1) 0123...CDEF "Apple Development: Jane Doe (A1B2C3D4E5)"</c>.
     /// </summary>
     internal static IReadOnlyList<(string Sha1, string Name)> ValidIdentities(string said)
     {

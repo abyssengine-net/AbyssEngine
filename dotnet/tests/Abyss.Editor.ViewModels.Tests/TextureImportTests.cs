@@ -145,8 +145,8 @@ public sealed class TextureImportTests : IDisposable
 
     /// <summary>
     /// The inspector shows a texture's import: its format and size, a preview of a mipmap and a
-    /// channel, and what it is in words; Apply imports a change of its pixels again — its size, its
-    /// compression — and draws a change of its filter anew without importing.
+    /// channel, and what it is in words; Apply imports a change of its pixels again - its size, its
+    /// compression - and draws a change of its filter anew without importing.
     /// </summary>
     [Fact]
     public void TheInspectorShowsTheImportAndAppliesASettingToIt()

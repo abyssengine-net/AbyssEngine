@@ -162,8 +162,8 @@ public readonly unsafe ref struct Chunk
     /// </typeparam>
     /// <param name="column">Index of the column, matching the order the query's terms were given.</param>
     /// <exception cref="InvalidOperationException">
-    /// The column was declared read-only, holds a component whose values are not plain data —
-    /// Bevy's or a plugin's, which <see cref="GetFieldView{T}"/> writes a field at a time — or the
+    /// The column was declared read-only, holds a component whose values are not plain data -
+    /// Bevy's or a plugin's, which <see cref="GetFieldView{T}"/> writes a field at a time - or the
     /// chunk's pointers have gone stale.
     /// </exception>
     public Span<T> GetSpan<T>(int column)
@@ -312,8 +312,8 @@ public readonly unsafe ref struct Chunk
         }
 
         // Checked by identity rather than by whether the offset happens to fit. A field from
-        // another component can easily land inside this one's bytes — the probe's 8-byte double
-        // sits comfortably inside a 12-byte Position — and a size check would wave that through
+        // another component can easily land inside this one's bytes - the probe's 8-byte double
+        // sits comfortably inside a 12-byte Position - and a size check would wave that through
         // and reinterpret unrelated memory.
         ComponentId owner = _query.ComponentOf(column);
         if (field.Component != owner)

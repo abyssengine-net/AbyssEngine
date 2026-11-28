@@ -4,8 +4,8 @@ namespace Abyss.Core;
 
 /// <summary>
 /// The game as an application: what it is called, who makes it and its version, as its Player
-/// settings say; whether it is played in the editor; its end, asked for from its code — a main
-/// menu's Exit — and whether there is one; and a web page opened from it, an About screen's link.
+/// settings say; whether it is played in the editor; its end, asked for from its code - a main
+/// menu's Exit - and whether there is one; and a web page opened from it, an About screen's link.
 /// <see cref="World.Application"/>.
 /// </summary>
 /// <remarks>
@@ -16,8 +16,8 @@ namespace Abyss.Core;
 /// button does.
 /// </para>
 /// <para>
-/// <b>Asking first.</b> While <see cref="HoldQuit"/> is set, the player's own ways to quit — the
-/// window's close button, Alt+F4, and on a Mac Cmd+Q and the Dock's Quit — end nothing: they set
+/// <b>Asking first.</b> While <see cref="HoldQuit"/> is set, the player's own ways to quit - the
+/// window's close button, Alt+F4, and on a Mac Cmd+Q and the Dock's Quit - end nothing: they set
 /// <see cref="QuitAsked"/>, for the game to ask in its own words ("Save before quitting?") and answer
 /// with <see cref="Quit"/> or <see cref="KeepPlaying"/>. A game's own Exit asks the same with
 /// <see cref="AskToQuit"/>. In a browser, which lets no page ask in its own words, the browser asks
@@ -113,15 +113,15 @@ public sealed class GameApplication
     public bool IsWeb => Browser.IsHost;
 
     /// <summary>
-    /// Opens a web page: in the system's browser, or in a new tab where the game plays in a browser —
+    /// Opens a web page: in the system's browser, or in a new tab where the game plays in a browser -
     /// where the browser refuses a tab no click or key asked for, on the player's next click or key.
     /// Nothing waits for it.
     /// </summary>
     /// <param name="url">The page's link: <c>https://</c> or <c>http://</c> and a site, as <c>https://abyssengine.net</c>.</param>
     /// <exception cref="ArgumentNullException"><paramref name="url"/> is null.</exception>
     /// <exception cref="AbyssException">
-    /// <see cref="AbyssStatus.InvalidLink"/> for what is not a web page's link — another scheme, no
-    /// site, a space — which is never opened, so a game cannot start another program through one.
+    /// <see cref="AbyssStatus.InvalidLink"/> for what is not a web page's link - another scheme, no
+    /// site, a space - which is never opened, so a game cannot start another program through one.
     /// </exception>
     public void OpenLink(string url)
     {

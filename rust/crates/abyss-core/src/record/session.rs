@@ -13,8 +13,8 @@
 //!
 //! # Steady, or as it plays
 //!
-//! **At a steady rate** the game's clock moves on a picture's time each frame — Bevy's own
-//! `TimeUpdateStrategy::ManualDuration`, as tests drive it — so each frame is the next picture,
+//! **At a steady rate** the game's clock moves on a picture's time each frame - Bevy's own
+//! `TimeUpdateStrategy::ManualDuration`, as tests drive it - so each frame is the next picture,
 //! however long encoding it makes the frame; the frame is held to the video's rate besides, so a
 //! game is played at its own speed where the machine keeps up, and slower where it does not. Its
 //! sound is made by the engine a pass at a time, as much as the pictures so far last
@@ -537,8 +537,8 @@ fn hold(world: &mut World) {
     recording.due = Some(if now > due + every { now + every } else { due + every });
 }
 
-/// The thread: opens the file, writes what it is handed — pictures in their order, a picture
-/// repeated where it is told, sound as it comes — and finishes it once the engine lets go.
+/// The thread: opens the file, writes what it is handed - pictures in their order, a picture
+/// repeated where it is told, sound as it comes - and finishes it once the engine lets go.
 #[allow(clippy::too_many_arguments, reason = "what the thread is given, once")]
 fn encode(
     id: u32,

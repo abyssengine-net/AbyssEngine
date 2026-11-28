@@ -10,15 +10,15 @@ namespace Abyss.Editor.ViewModels;
 /// <remarks>
 /// <para>
 /// <b>They are <c>settings/time.json</c></b> (<see cref="TimeSettings"/>), read as a game opens,
-/// written as each field is let go of, and told to the world as they change — so what always runs
-/// goes by them at once — and again at every Play and Stop, so a game that changed its time scale as
+/// written as each field is let go of, and told to the world as they change - so what always runs
+/// goes by them at once - and again at every Play and Stop, so a game that changed its time scale as
 /// it played starts and ends at the project's. A file that cannot be read is left as it is, and the
 /// page says why and changes nothing.
 /// </para>
 /// <para>
 /// <b>Each number is held to what a clock can be given</b>: a fixed timestep from a ten-thousandth of
-/// a second to a second, a largest frame no shorter than a step and no longer than a second — made
-/// as long as a new step where it was shorter — and a scale from 0 to 100.
+/// a second to a second, a largest frame no shorter than a step and no longer than a second - made
+/// as long as a new step where it was shorter - and a scale from 0 to 100.
 /// </para>
 /// <para>Interface thread, but for the work it posts to the engine.</para>
 /// </remarks>
@@ -41,7 +41,7 @@ public sealed class TimeSettingsViewModel
     /// <summary>Whether a game is open, whose settings these are.</summary>
     public bool HasGame => _home.Length > 0;
 
-    /// <summary>Why they cannot be changed now — no game open, or its file could not be read — or null when they can.</summary>
+    /// <summary>Why they cannot be changed now - no game open, or its file could not be read - or null when they can.</summary>
     public string? WhyNot => !HasGame ? "There is no game open, whose clock this would be" : Problem;
 
     /// <summary>Why the game's settings could not be read, said in amber on the page; null when they could.</summary>

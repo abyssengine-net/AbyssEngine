@@ -258,7 +258,7 @@ public sealed partial class IOSRunner : IDisposable
 
     /// <summary>
     /// A line the engine's log wrote on standard error as the Console says it: its level made a
-    /// severity — an error for <c>ERROR</c>, a warning for <c>WARN</c> — and its text after the level,
+    /// severity - an error for <c>ERROR</c>, a warning for <c>WARN</c> - and its text after the level,
     /// the terminal's colors taken out; a line with no level, a stack trace's say, as information;
     /// null for an empty one.
     /// </summary>

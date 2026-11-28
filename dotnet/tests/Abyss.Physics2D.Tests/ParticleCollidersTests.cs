@@ -129,8 +129,8 @@ public sealed class ParticleCollidersTests : IDisposable
     }
 
     /// <summary>
-    /// A particle that begins its move as near the ground as Box2D's cast stops — a slop into its
-    /// reach, which the cast counts as starting over it and gives no way out of — meets it there, put
+    /// A particle that begins its move as near the ground as Box2D's cast stops - a slop into its
+    /// reach, which the cast counts as starting over it and gives no way out of - meets it there, put
     /// back on it, rather than going on through it.
     /// </summary>
     [Fact]
@@ -203,8 +203,8 @@ public sealed class ParticleCollidersTests : IDisposable
     }
 
     /// <summary>
-    /// The editor's plugin stopping — the editor building its plugins again for a rebuilt game, or
-    /// closing it — takes the provider away with its world, so the package's code is held by nothing
+    /// The editor's plugin stopping - the editor building its plugins again for a rebuilt game, or
+    /// closing it - takes the provider away with its world, so the package's code is held by nothing
     /// the engine keeps and the plugins built next register again.
     /// </summary>
     [Fact]

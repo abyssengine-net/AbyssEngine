@@ -6,7 +6,7 @@ namespace Abyss.Core;
 
 /// <summary>
 /// A game's clock: <c>settings/time.json</c> beside the game's assets, which Project Settings' Time
-/// page lays out — how often its fixed systems run, how far one frame may move the game's time on,
+/// page lays out - how often its fixed systems run, how far one frame may move the game's time on,
 /// and how fast that time runs.
 /// </summary>
 /// <remarks>
@@ -19,7 +19,7 @@ namespace Abyss.Core;
 /// </para>
 /// <para>
 /// <b>The maximum allowed timestep</b> is the most one frame may move the game's time on: a frame
-/// that took longer — a load, a breakpoint — moves it on by this much, and is followed by as many
+/// that took longer - a load, a breakpoint - moves it on by this much, and is followed by as many
 /// fixed steps as fit in it rather than in the whole frame.
 /// </para>
 /// <para>

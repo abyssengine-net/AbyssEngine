@@ -4,7 +4,7 @@ using Abyss.Editor.ViewModels;
 namespace Abyss.Editor.ViewModels.Tests;
 
 /// <summary>
-/// Edit ▸ Player Data: the player's data the game keeps as it plays in the editor, its preferences told from the rest
+/// Edit > Player Data: the player's data the game keeps as it plays in the editor, its preferences told from the rest
 /// by what each file says it is, cleared after a question, and its folder shown.
 /// </summary>
 public sealed class PlayerDataTests : IDisposable

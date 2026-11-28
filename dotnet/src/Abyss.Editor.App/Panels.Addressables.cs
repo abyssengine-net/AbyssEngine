@@ -7,11 +7,11 @@ using ImGuiNET;
 namespace Abyss.Editor.App;
 
 /// <summary>
-/// Window ▸ Addressables: the groups of the game's addressable files and what each holds.
+/// Window > Addressables: the groups of the game's addressable files and what each holds.
 /// </summary>
 internal sealed partial class Panels
 {
-    /// <summary>Window ▸ Addressables, as Dear ImGui knows its window.</summary>
+    /// <summary>Window > Addressables, as Dear ImGui knows its window.</summary>
     internal const string AddressablesTitle = "Addressables";
 
     /// <summary>Where each of the Addressables window's controls was drawn this frame, for a test to find.</summary>
@@ -23,10 +23,10 @@ internal sealed partial class Panels
     /// <summary>Whether the Addressables window was drawn this frame.</summary>
     internal bool AddressablesShown { get; private set; }
 
-    /// <summary>Where the Addressables window's controls were drawn this frame: <c>search</c>, <c>row:0</c>…</summary>
+    /// <summary>Where the Addressables window's controls were drawn this frame: <c>search</c>, <c>row:0</c>...</summary>
     internal IReadOnlyDictionary<string, (Vector2 Min, Vector2 Max)> AddressablePlaces => _addressablePlaces;
 
-    /// <summary>Opens Window ▸ Addressables, or brings it forward.</summary>
+    /// <summary>Opens Window > Addressables, or brings it forward.</summary>
     internal void OpenAddressables()
     {
         _addressablesOpen = true;
@@ -34,7 +34,7 @@ internal sealed partial class Panels
     }
 
     /// <summary>
-    /// Window ▸ Addressables: every addressable file, by its address, with its file and its labels,
+    /// Window > Addressables: every addressable file, by its address, with its file and its labels,
     /// searched by any of them; an address two files have in amber. Clicking a row shows its file in
     /// the Project panel, where its inspector changes it.
     /// </summary>
@@ -84,7 +84,7 @@ internal sealed partial class Panels
     /// <summary>What a drag of an addressable row is called to the library: the path dragged is <see cref="_draggingAddress"/>.</summary>
     private const string AddressPayload = "abyss-address-row";
 
-    /// <summary>The groups folded away in Window ▸ Addressables, by name.</summary>
+    /// <summary>The groups folded away in Window > Addressables, by name.</summary>
     private readonly HashSet<string> _groupsFolded = new(StringComparer.Ordinal);
 
     /// <summary>The addressable folders whose files are folded away there, by path.</summary>
@@ -97,8 +97,8 @@ internal sealed partial class Panels
     private (string Group, string Text)? _renamingGroup;
 
     /// <summary>
-    /// The groups: New Group and the search along the top, and each group a band — its name, its pack
-    /// on the right, an add-on's said — folding what is in it away, which takes a row or a Project
+    /// The groups: New Group and the search along the top, and each group a band - its name, its pack
+    /// on the right, an add-on's said - folding what is in it away, which takes a row or a Project
     /// file dropped on it, and whose right-click renames it where its name is, makes it an add-on or
     /// deletes it. A row is dragged by its address; a folder's files are under it, grayed, as they go
     /// where it goes.
@@ -213,7 +213,7 @@ internal sealed partial class Panels
     }
 
     /// <summary>
-    /// A group's band: its fold arrow, its name — or the box it is renamed in — and its pack, a drop
+    /// A group's band: its fold arrow, its name - or the box it is renamed in - and its pack, a drop
     /// target for a row or Project files, and its menu. What a click asks for is given back to be done
     /// once everything is drawn.
     /// </summary>
@@ -347,8 +347,8 @@ internal sealed partial class Panels
     }
 
     /// <summary>
-    /// One addressable row — its address, an amber one where another file has it, its file and its
-    /// labels — dragged onto a group to move it there; a folder's with its files under it, grayed.
+    /// One addressable row - its address, an amber one where another file has it, its file and its
+    /// labels - dragged onto a group to move it there; a folder's with its files under it, grayed.
     /// </summary>
     /// <returns>The file or folder a click on it shows, and whether it is a folder; null for none.</returns>
     private (string? Shown, bool Folder) AddressRowDrawn(AddressRow row, int depth)

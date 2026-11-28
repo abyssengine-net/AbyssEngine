@@ -4,7 +4,7 @@ using Abyss.Editor.ViewModels;
 namespace Abyss.Editor.ViewModels.Tests;
 
 /// <summary>
-/// A game built into a folder: its pack first, then the executable beside it, named after the game —
+/// A game built into a folder: its pack first, then the executable beside it, named after the game -
 /// stopped where the pack was not made, said where the executable was not, and nothing built with no
 /// game open.
 /// </summary>
@@ -220,7 +220,7 @@ public sealed class GameBuilderTests : IDisposable
     }
 
     /// <summary>
-    /// Built, the game has its third-party notices beside its executable — what the game's project says
+    /// Built, the game has its third-party notices beside its executable - what the game's project says
     /// it carries, as a file of text, which leaves the executable as it was made.
     /// </summary>
     [Fact]
@@ -319,8 +319,8 @@ public sealed class GameBuilderTests : IDisposable
     }
 
     /// <summary>
-    /// What the executable's build says beside the game it built — a NuGet package NativeAOT cannot
-    /// vouch for — is a note of the build with the notices', each in the log as a warning.
+    /// What the executable's build says beside the game it built - a NuGet package NativeAOT cannot
+    /// vouch for - is a note of the build with the notices', each in the log as a warning.
     /// </summary>
     [Fact]
     public void WhatTheExecutablesBuildSaysIsANoteBesideTheNotices()
@@ -392,8 +392,8 @@ public sealed class GameBuilderTests : IDisposable
     }
 
     /// <summary>
-    /// What the executable carries on Windows is made before it — its details from Player, and its
-    /// icon at every size, the one Override for Windows gives 16 kept as it is — written into the
+    /// What the executable carries on Windows is made before it - its details from Player, and its
+    /// icon at every size, the one Override for Windows gives 16 kept as it is - written into the
     /// editor's cache and handed to the game's project to link in.
     /// </summary>
     [Fact]
@@ -556,9 +556,9 @@ public sealed class GameBuilderTests : IDisposable
     }
 
     /// <summary>
-    /// Built for a Mac, into <c>builds/macos</c>: an app of what was built — the executable and the
+    /// Built for a Mac, into <c>builds/macos</c>: an app of what was built - the executable and the
     /// packages' libraries in <c>Contents/MacOS</c>, the pack and the notices in
-    /// <c>Contents/Resources</c> with the icon, and its <c>Info.plist</c> — signed, and said as what
+    /// <c>Contents/Resources</c> with the icon, and its <c>Info.plist</c> - signed, and said as what
     /// was built; built again, the app made again in place of the one before.
     /// </summary>
     [Fact]
@@ -748,7 +748,7 @@ public sealed class GameBuilderTests : IDisposable
 
     /// <summary>
     /// For an iPhone or an iPad, as Build Settings says: signed for Player's team with what was found
-    /// for it before anything was compiled — the identity, and the profile, which the app carries —
+    /// for it before anything was compiled - the identity, and the profile, which the app carries -
     /// with the profile's entitlements for the app, and not ad hoc; its runtime a device's. With no
     /// team in Player, or one Apple gives none of, it is not built.
     /// </summary>
@@ -1025,8 +1025,8 @@ public sealed class GameBuilderTests : IDisposable
     }
 
     /// <summary>
-    /// For Android, the app is built with Player's Android and the tools found — its package name,
-    /// its version, its orientation as its manifest says it — its pack in the folder for the build to
+    /// For Android, the app is built with Player's Android and the tools found - its package name,
+    /// its version, its orientation as its manifest says it - its pack in the folder for the build to
     /// put inside it, and the APK is what was built.
     /// </summary>
     [Fact]

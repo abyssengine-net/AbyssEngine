@@ -326,7 +326,7 @@ public sealed partial class Schedule : IDisposable
         }
 
         // Inside a step the world's clock says so, as the engine's does: here where the engine is not
-        // what runs the step — a world of no frame loop's, a test's.
+        // what runs the step - a world of no frame loop's, a test's.
         bool marked = _world.Time.BeginUnclockedStep(step);
         try
         {
@@ -421,7 +421,7 @@ public sealed partial class Schedule : IDisposable
     /// watching (an unpublished <see cref="Transform"/> write never moves the entity), off otherwise.
     /// </param>
     /// <param name="structural">
-    /// What the system may change about the shape of the world — which archetypes it may spawn,
+    /// What the system may change about the shape of the world - which archetypes it may spawn,
     /// add or remove, and whether it may despawn or reparent. Defaults to
     /// <see cref="StructuralAccess.None"/>: a system that declares nothing may record nothing.
     /// </param>
@@ -643,7 +643,7 @@ public sealed partial class Schedule : IDisposable
         int count = _systems.Count;
         var edges = new HashSet<(int From, int To)>(_explicitEdges);
 
-        // Built once, as the conflict list is O(n²) in systems and a linear lookup inside it O(n³).
+        // Built once, as the conflict list is O(n^2) in systems and a linear lookup inside it O(n^3).
         var indices = new Dictionary<SystemId, int>(count);
         for (int i = 0; i < count; i++)
         {

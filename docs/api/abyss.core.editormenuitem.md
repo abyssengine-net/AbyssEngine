@@ -2,7 +2,7 @@
 
 Record in `Abyss.Core`, from `Abyss.Core`.
 
-An item a plugin put in one of the editor's menus: where, by the path it gave — folders and its name, between slashes — the plugin that put it there, and what it does. The editor puts it under the plugin's package's name, and the game's own items first; see [`ToolsMenu`](abyss.core.schedule.md#toolsmenu).
+An item a plugin put in one of the editor's menus: where, by the path it gave - folders and its name, between slashes - the plugin that put it there, and what it does. The editor puts it under the plugin's package's name, and the game's own items first; see [`ToolsMenu`](abyss.core.schedule.md#toolsmenu).
 
 ```csharp
 public record EditorMenuItem
@@ -16,7 +16,7 @@ public record EditorMenuItem
 public EditorMenuItem(EditorMenuPlace Place, string Path, Type? Plugin, ComponentId Component, Action<World, ulong> Run)
 ```
 
-An item a plugin put in one of the editor's menus: where, by the path it gave — folders and its name, between slashes — the plugin that put it there, and what it does. The editor puts it under the plugin's package's name, and the game's own items first; see [`ToolsMenu`](abyss.core.schedule.md#toolsmenu).
+An item a plugin put in one of the editor's menus: where, by the path it gave - folders and its name, between slashes - the plugin that put it there, and what it does. The editor puts it under the plugin's package's name, and the game's own items first; see [`ToolsMenu`](abyss.core.schedule.md#toolsmenu).
 
 **Parameters**
 

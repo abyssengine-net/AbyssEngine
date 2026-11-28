@@ -80,8 +80,8 @@ public sealed class SdkFeedTests : IDisposable
     }
 
     /// <summary>
-    /// The person's own settings keep everything they say — their sources, a comment, a source they
-    /// disabled — the feed added among them, or moved where a source of its name was elsewhere.
+    /// The person's own settings keep everything they say - their sources, a comment, a source they
+    /// disabled - the feed added among them, or moved where a source of its name was elsewhere.
     /// </summary>
     [Fact]
     public void ThePersonsOwnSettingsAreKept()
@@ -110,7 +110,7 @@ public sealed class SdkFeedTests : IDisposable
         Assert.Contains("<disabledPackageSources>", text, StringComparison.Ordinal);
     }
 
-    /// <summary>An editor carrying no package — one built for Debug — offers nothing, and writes no settings.</summary>
+    /// <summary>An editor carrying no package - one built for Debug - offers nothing, and writes no settings.</summary>
     [Fact]
     public void AnEditorCarryingNoPackageOffersNothing()
     {
@@ -153,8 +153,8 @@ public sealed class SdkFeedTests : IDisposable
         Assert.Equal(id is null ? null : (id, version!), SdkFeed.PackageOf(file));
 
     /// <summary>
-    /// A game's SDK version is moved wherever its files name it — its project's Sdk attribute, among
-    /// others too, an Sdk element, an Import, global.json — in the encoding each was read in and
+    /// A game's SDK version is moved wherever its files name it - its project's Sdk attribute, among
+    /// others too, an Sdk element, an Import, global.json - in the encoding each was read in and
     /// nothing else of them changed; a project naming .NET's own SDK alone is left as it is.
     /// </summary>
     [Fact]

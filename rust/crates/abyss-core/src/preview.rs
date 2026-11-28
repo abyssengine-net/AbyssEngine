@@ -91,10 +91,10 @@ impl Preview {
 /// `pitch` degrees above it, and `zoom` times as far away as it takes to see all of it.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Orbit {
-    /// Degrees round the model, from in front of it (its −Z side, the way a model faces once its
+    /// Degrees round the model, from in front of it (its -Z side, the way a model faces once its
     /// axes are converted), towards its right.
     pub yaw: f32,
-    /// Degrees above it; from −89 to 89.
+    /// Degrees above it; from -89 to 89.
     pub pitch: f32,
     /// How many times as far as it takes to see all of it: from 0.2 to 5.
     pub zoom: f32,
@@ -108,7 +108,7 @@ impl Default for Orbit {
 }
 
 impl Orbit {
-    /// The orbit, or why not: every number finite, the pitch from −89 to 89 degrees and the zoom
+    /// The orbit, or why not: every number finite, the pitch from -89 to 89 degrees and the zoom
     /// from 0.2 to 5.
     ///
     /// # Errors
@@ -217,8 +217,8 @@ pub fn hide(world: &mut World) {
     }
 }
 
-/// Makes `root`, and everything under it, the model the preview shows — the engine's, and on the
-/// preview's layer — or, for none, shows none. The camera frames it afresh.
+/// Makes `root`, and everything under it, the model the preview shows - the engine's, and on the
+/// preview's layer - or, for none, shows none. The camera frames it afresh.
 ///
 /// # Errors
 ///

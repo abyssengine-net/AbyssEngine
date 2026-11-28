@@ -4,8 +4,8 @@
 //!
 //! # The game's camera
 //!
-//! Of the game's 3D cameras drawing a sky or fog — switched on, and not one of the engine's
-//! ([`EngineOwned`]) — the one drawn first: the lowest `order`, as Bevy draws them, then the one
+//! Of the game's 3D cameras drawing a sky or fog - switched on, and not one of the engine's
+//! ([`EngineOwned`]) - the one drawn first: the lowest `order`, as Bevy draws them, then the one
 //! made first. Its sky is the one behind the rest.
 //!
 //! # Copied onto the engine's camera

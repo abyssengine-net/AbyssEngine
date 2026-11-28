@@ -10,7 +10,7 @@ namespace Abyss.Editor.ViewModels;
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>Bevy's perspective, as the engine's camera is made</b>: a field of view of π/4 from top to
+/// <b>Bevy's perspective, as the engine's camera is made</b>: a field of view of pi/4 from top to
 /// bottom (bevy_camera 0.19.1, <c>src/projection.rs:284-287</c>), across the view's own width and
 /// height. <see cref="FlyCamera"/> says where it is, which way it looks and how far it has gone
 /// toward orthographic, and this says the rest, so the editor works out a ray without asking and
@@ -19,7 +19,7 @@ namespace Abyss.Editor.ViewModels;
 /// <para>
 /// <b>Its near and far planes go with its size</b>: the far plane two thousand times the size out
 /// and never nearer than a thousand units, and the near plane five millionths of that, never nearer
-/// than a hundred-thousandth of a unit — a tenth of a unit at the size a camera starts at. So a
+/// than a hundred-thousandth of a unit - a tenth of a unit at the size a camera starts at. So a
 /// camera zoomed out over a large world culls none of it, and one zoomed in on something small
 /// draws it whole.
 /// </para>

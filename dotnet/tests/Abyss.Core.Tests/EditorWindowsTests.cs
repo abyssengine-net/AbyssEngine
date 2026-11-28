@@ -140,8 +140,8 @@ public sealed class EditorWindowsTests
     }
 
     /// <summary>
-    /// A window's state is described as settings are — its fields by name, what it starts as its
-    /// initializers — and Add Component never offers it.
+    /// A window's state is described as settings are - its fields by name, what it starts as its
+    /// initializers - and Add Component never offers it.
     /// </summary>
     [Fact]
     public void AStatesStructIsDescribedAndNeverAdded()

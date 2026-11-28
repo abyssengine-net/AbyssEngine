@@ -16,7 +16,7 @@ public enum BloomComposite : uint
 
 /// <summary>
 /// A camera's bloom: what is bright spreads a glow round it, as light does in an eye or a lens. It
-/// draws in HDR, so what is brighter than white — a sun drawn ten times white, a torch's flame —
+/// draws in HDR, so what is brighter than white - a sun drawn ten times white, a torch's flame -
 /// glows, and with a <see cref="Threshold"/> of 1 only that does. Bevy's <c>Bloom</c>, field for field;
 /// <see cref="Natural"/> is its default.
 /// </summary>
@@ -67,7 +67,7 @@ public enum DepthOfFieldMode : uint
 
 /// <summary>
 /// A camera's depth of field: what is <see cref="FocalDistance"/> away is sharp, and nearer and
-/// farther blurs, as through a lens — the more, the lower its <see cref="ApertureFStops"/>. Bevy's
+/// farther blurs, as through a lens - the more, the lower its <see cref="ApertureFStops"/>. Bevy's
 /// <c>DepthOfField</c>, field for field. A perspective camera's alone, and not drawn in WebGL2.
 /// </summary>
 /// <remarks>Laid out as <c>abyss_core::post::CameraDepthOfField</c> is, 24 bytes.</remarks>

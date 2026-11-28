@@ -12,8 +12,8 @@ public readonly record struct PackId(string Path);
 /// <remarks>
 /// <para>
 /// <b>Every pack beside a built game is mounted as it starts</b>, the main one first, and every
-/// add-on it lists that is on the computer — in <c>addons</c> beside it, where a store installs what
-/// the player has, or in the player's own folder — so a game only attaches what it is given after.
+/// add-on it lists that is on the computer - in <c>addons</c> beside it, where a store installs what
+/// the player has, or in the player's own folder - so a game only attaches what it is given after.
 /// Attached, a pack's addresses and identities are found as the others' are, and its catalog read.
 /// </para>
 /// <para>
@@ -56,7 +56,7 @@ public readonly struct PackAccess
     public bool IsAttached(AddOn addOn) => _world.IsAttached(addOn);
 
     /// <summary>
-    /// Whether a file is the add-on its build made — as long, and of the same SHA-256 — read whole to
+    /// Whether a file is the add-on its build made - as long, and of the same SHA-256 - read whole to
     /// say it: what a file downloaded or given is checked by before it is attached.
     /// </summary>
     /// <param name="addOn">The add-on, one of <see cref="AddOns"/>.</param>
@@ -71,8 +71,8 @@ public readonly struct PackAccess
 
     /// <summary>
     /// The list at the content address, read in the background as the game starts, or by the last
-    /// <see cref="CheckList"/>: true once the game goes by it, false where it could not be read — offline,
-    /// another game's — or the game has no content address, and goes by the list it has.
+    /// <see cref="CheckList"/>: true once the game goes by it, false where it could not be read - offline,
+    /// another game's - or the game has no content address, and goes by the list it has.
     /// </summary>
     public Task<bool> Checked => _world.Downloads.Checked;
 

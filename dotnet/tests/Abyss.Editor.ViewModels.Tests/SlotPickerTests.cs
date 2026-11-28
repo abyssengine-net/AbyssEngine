@@ -193,7 +193,7 @@ public sealed class SlotPickerTests
     }
 
     /// <summary>
-    /// A scene's entities, given as they are shown — each by its id, its name and its parent's id —
+    /// A scene's entities, given as they are shown - each by its id, its name and its parent's id -
     /// are a tree too, and are found by their names; a rename is taken, the same again changes nothing.
     /// </summary>
     [Fact]

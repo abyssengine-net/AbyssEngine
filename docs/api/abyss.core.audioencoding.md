@@ -81,7 +81,7 @@ Whether it is imported: a format other than As Encoded.
 public bool AsksInVain { get; }
 ```
 
-Whether it asks for what only an import makes — mono, a lower sample rate — and is As Encoded, so it makes none of it.
+Whether it asks for what only an import makes - mono, a lower sample rate - and is As Encoded, so it makes none of it.
 
 ## Methods
 

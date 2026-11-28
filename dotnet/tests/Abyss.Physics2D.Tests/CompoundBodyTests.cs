@@ -27,7 +27,7 @@ public sealed class CompoundBodyTests
 
     /// <summary>
     /// A point a meter along a child turned a quarter turn and a meter across, under a parent scaled
-    /// two by three and moved to (5, 5), is at (7, 8) — and the other way round it is somewhere else.
+    /// two by three and moved to (5, 5), is at (7, 8) - and the other way round it is somewhere else.
     /// </summary>
     [Fact]
     public void TwoFramesAreOneAfterTheOther()

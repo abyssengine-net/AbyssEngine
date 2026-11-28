@@ -9,8 +9,8 @@ namespace Abyss.Editor.Gui;
 /// <remarks>
 /// <para>
 /// The palette is the one the engine's own panels already use, so the two interfaces in this
-/// repository agree with each other. Colors are written the way a person writes them — as sRGB
-/// bytes would be read off a design — and the library carries them through to vertex colors,
+/// repository agree with each other. Colors are written the way a person writes them - as sRGB
+/// bytes would be read off a design - and the library carries them through to vertex colors,
 /// where the engine converts them.
 /// </para>
 /// <para>

@@ -118,7 +118,7 @@ internal sealed class DropdownBinding(UiElement element, Func<int> read, Action<
 }
 
 /// <summary>
-/// Text bound: a label's, or a text field's both ways — what the player types written, a letter at a
+/// Text bound: a label's, or a text field's both ways - what the player types written, a letter at a
 /// time.
 /// </summary>
 internal sealed class TextBinding(UiElement element, Func<string> read, Action<string>? write) : UiBinding(element)
@@ -158,7 +158,7 @@ internal sealed class TextBinding(UiElement element, Func<string> read, Action<s
 /// <remarks>
 /// <para>
 /// <b>An item is its card</b> for as long as it is in the list: told apart as the list's own type
-/// tells two apart — a class by which it is, a record by what it holds — and two alike by their
+/// tells two apart - a class by which it is, a record by what it holds - and two alike by their
 /// order. An item added has a card made for it, one taken out has its card taken away, and the
 /// cards are put in the list's order where it changed. A card taken away from code while its item
 /// is still in the list is made again.

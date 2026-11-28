@@ -24,8 +24,8 @@ fn every(tiles: &Tiles) -> Vec<(IVec2, Tile)> {
     all
 }
 
-/// A Tilemap's tiles are kept as text and read back as they were — flipped or not, on either side
-/// of its origin, in squares of their own — the slices named only those a cell still holds, a
+/// A Tilemap's tiles are kept as text and read back as they were - flipped or not, on either side
+/// of its origin, in squares of their own - the slices named only those a cell still holds, a
 /// square holding none not written, and no tiles nothing at all.
 #[test]
 fn its_tiles_are_kept_as_text_and_read_back() {
@@ -517,8 +517,8 @@ fn a_games_systems_set_tiles() {
     let _ = std::fs::remove_dir_all(root);
 }
 
-/// A fill takes the cells joined by their sides holding what the one filled holds — a room's floor
-/// inside its walls and not past them — and empty ones no further than the rectangle round the
+/// A fill takes the cells joined by their sides holding what the one filled holds - a room's floor
+/// inside its walls and not past them - and empty ones no further than the rectangle round the
 /// tiles and the cell; a fill with what is there changes nothing, and one with nothing empties.
 #[test]
 fn a_fill_takes_what_is_joined_and_no_more() {
@@ -1011,7 +1011,7 @@ fn an_outline_follows_its_slices_shapes_and_their_art() {
 }
 
 /// A tile is its tile set's own size where its Tile Size says zero, as a sprite of one of its slices
-/// would be drawn — the size most of them are over its Pixels Per Unit — and its Tile Size each way
+/// would be drawn - the size most of them are over its Pixels Per Unit - and its Tile Size each way
 /// that says one; a unit while the tile set is not known. The cell a point is over follows it.
 #[test]
 fn a_tile_is_its_tile_sets_own_size_unless_set() {

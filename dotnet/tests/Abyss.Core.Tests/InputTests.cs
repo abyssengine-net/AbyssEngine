@@ -6,7 +6,7 @@ namespace Abyss.Core.Tests;
 /// <remarks>
 /// <para>
 /// No test here can press a key: the state comes from a window's event loop, and a test harness
-/// does not have one. What can be tested is everything around that — the mirror agreeing with the
+/// does not have one. What can be tested is everything around that - the mirror agreeing with the
 /// engine, the key numbering being the same on both sides, and a headless world reporting nothing
 /// rather than failing.
 /// </para>
@@ -92,7 +92,7 @@ public sealed class InputTests
     /// </summary>
     /// <remarks>
     /// The indexing is <c>word = k / 64</c>, done by pointer arithmetic over adjacent fields, and
-    /// getting it wrong would make every key past 63 read the wrong bit — which on a world with no
+    /// getting it wrong would make every key past 63 read the wrong bit - which on a world with no
     /// input looks exactly like a world with no input.
     /// </remarks>
     [Fact]

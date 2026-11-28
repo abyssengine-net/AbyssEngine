@@ -4,7 +4,7 @@ using System.Runtime.InteropServices;
 namespace Abyss.Editor.App;
 
 /// <summary>
-/// What the editor says when it cannot go on — given no project, or stopped by a panic in the engine —
+/// What the editor says when it cannot go on - given no project, or stopped by a panic in the engine -
 /// where none of its own windows can say it.
 /// </summary>
 /// <remarks>

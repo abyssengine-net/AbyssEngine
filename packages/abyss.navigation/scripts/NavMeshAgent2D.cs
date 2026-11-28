@@ -31,7 +31,7 @@ public enum NavMeshAvoidance2D
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>Of an agent type</b>, as Project Settings ▸ Navigation lists them: its radius is the agent's,
+/// <b>Of an agent type</b>, as Project Settings > Navigation lists them: its radius is the agent's,
 /// and it walks the navmesh of a <see cref="NavMeshSurface2D"/> baked for that type.
 /// </para>
 /// <para>
@@ -42,7 +42,7 @@ public enum NavMeshAvoidance2D
 [StructLayout(LayoutKind.Sequential)]
 public partial struct NavMeshAgent2D
 {
-    /// <summary>Which agent type it is: its place in Project Settings ▸ Navigation.</summary>
+    /// <summary>Which agent type it is: its place in Project Settings > Navigation.</summary>
     [Tooltip("Which agent type it is: its size, and the navmesh it walks. Project Settings ▸ Navigation lists them.")]
     public int AgentType;
 
@@ -99,7 +99,7 @@ public partial struct NavMeshAgent2D
     [Tooltip("Whether it stands where it is, though it is sent somewhere.")]
     public bool Stopped;
 
-    /// <summary>The areas it walks, a bit each by their place in Project Settings ▸ Navigation: every one to begin with.</summary>
+    /// <summary>The areas it walks, a bit each by their place in Project Settings > Navigation: every one to begin with.</summary>
     [Tooltip("The areas it walks: its path goes only across these.")]
     public int AreaMask = -1;
 

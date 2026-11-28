@@ -10,7 +10,7 @@ public readonly struct PackAccess
 
 ## Remarks
 
-**Every pack beside a built game is mounted as it starts**, the main one first, and every add-on it lists that is on the computer — in `addons` beside it, where a store installs what the player has, or in the player's own folder — so a game only attaches what it is given after. Attached, a pack's addresses and identities are found as the others' are, and its catalog read.
+**Every pack beside a built game is mounted as it starts**, the main one first, and every add-on it lists that is on the computer - in `addons` beside it, where a store installs what the player has, or in the player's own folder - so a game only attaches what it is given after. Attached, a pack's addresses and identities are found as the others' are, and its catalog read.
 
 **An add-on is a group built apart** ([`PackAccess.AddOns`](abyss.core.packaccess.md#addons)): its pack does not ship with the game, and the main pack lists it, with its length and SHA-256, which a file is checked against ([`PackAccess.Check`](abyss.core.packaccess.md#check)). Loading what only an add-on not attached holds says which in the log.
 
@@ -50,7 +50,7 @@ The folder a pack named by a relative path is looked for in: the main pack's, or
 public Task<bool> Checked { get; }
 ```
 
-The list at the content address, read in the background as the game starts, or by the last [`PackAccess.CheckList`](abyss.core.packaccess.md#checklist): true once the game goes by it, false where it could not be read — offline, another game's — or the game has no content address, and goes by the list it has.
+The list at the content address, read in the background as the game starts, or by the last [`PackAccess.CheckList`](abyss.core.packaccess.md#checklist): true once the game goes by it, false where it could not be read - offline, another game's - or the game has no content address, and goes by the list it has.
 
 ### Updates
 
@@ -80,7 +80,7 @@ Whether a build of an add-on is attached, as the game started or since.
 public bool Check(AddOn addOn, string path)
 ```
 
-Whether a file is the add-on its build made — as long, and of the same SHA-256 — read whole to say it: what a file downloaded or given is checked by before it is attached.
+Whether a file is the add-on its build made - as long, and of the same SHA-256 - read whole to say it: what a file downloaded or given is checked by before it is attached.
 
 **Parameters**
 

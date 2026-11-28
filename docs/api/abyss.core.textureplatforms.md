@@ -10,7 +10,7 @@ public record TexturePlatforms
 
 ## Remarks
 
-Kept in the texture's sidecar with its other settings, in its `import` block, only where a platform overrides: `"platforms": { "android": { "maxSize": 1024, "compression": "highquality", "format": "astc6x6" }, "ios": { … } }`, each of the three left out where it says what nothing said would.
+Kept in the texture's sidecar with its other settings, in its `import` block, only where a platform overrides: `"platforms": { "android": { "maxSize": 1024, "compression": "highquality", "format": "astc6x6" }, "ios": { ... } }`, each of the three left out where it says what nothing said would.
 
 ## Constructors
 
@@ -29,7 +29,7 @@ A texture's overrides for the platforms it is built for: in place of its Default
 - `Android`: An Android phone's, or null for the Default's.
 - `IOS`: An iPhone's, or null for the Default's.
 
-Kept in the texture's sidecar with its other settings, in its `import` block, only where a platform overrides: `"platforms": { "android": { "maxSize": 1024, "compression": "highquality", "format": "astc6x6" }, "ios": { … } }`, each of the three left out where it says what nothing said would.
+Kept in the texture's sidecar with its other settings, in its `import` block, only where a platform overrides: `"platforms": { "android": { "maxSize": 1024, "compression": "highquality", "format": "astc6x6" }, "ios": { ... } }`, each of the three left out where it says what nothing said would.
 
 ## Properties
 

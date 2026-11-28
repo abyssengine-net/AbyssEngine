@@ -5,7 +5,7 @@ namespace Abyss.Editor.Gui;
 /// </summary>
 /// <remarks>
 /// Everything here is a decision somebody could reasonably want to make differently. What is not
-/// here is anything the engine would have to agree with — the interface's arrangement, its
+/// here is anything the engine would have to agree with - the interface's arrangement, its
 /// styling and its font are the editor's business and reach the engine as triangles either way.
 /// </remarks>
 public sealed record GuiOptions
@@ -17,7 +17,7 @@ public sealed record GuiOptions
     /// <para>
     /// <b>Required, and deliberately not defaulted.</b> Dear ImGui falls back to a built-in bitmap
     /// font when none is given, and that fallback is the single most recognizable thing about an
-    /// interface that has not been finished — it would render perfectly, look like a debug
+    /// interface that has not been finished - it would render perfectly, look like a debug
     /// overlay, and produce no error anywhere. A missing file is a startup failure instead.
     /// </para>
     /// <para>
@@ -37,8 +37,8 @@ public sealed record GuiOptions
     /// <para>
     /// <b>Merged into the text font rather than loaded beside it</b>, as Dear ImGui's own advice
     /// for icon fonts has it (Dear ImGui 1.91.6, <c>docs/FONTS.md</c>, "Using Icon Fonts"). An icon
-    /// is then a character: it goes in any label, takes the color the text is drawn in — a
-    /// warning's yellow, a disabled button's gray — and is sharp at any scale, because it is
+    /// is then a character: it goes in any label, takes the color the text is drawn in - a
+    /// warning's yellow, a disabled button's gray - and is sharp at any scale, because it is
     /// rasterized at the physical size the text is.
     /// </para>
     /// <para>
@@ -69,7 +69,7 @@ public sealed record GuiOptions
     /// <remarks>
     /// <para>
     /// The font atlas is rasterized at <see cref="FontSize"/> times this, and the interface is
-    /// then laid out in logical pixels as though it were not — so text is sharp on a display that
+    /// then laid out in logical pixels as though it were not - so text is sharp on a display that
     /// scales without every panel in the editor being measured in a different unit.
     /// </para>
     /// <para>
@@ -100,15 +100,15 @@ public sealed record GuiOptions
     public bool Viewports { get; init; }
 
     /// <summary>
-    /// Whether every floating panel is a window of its own — even one wholly inside the main
-    /// window — rather than only one that hangs off its edge. Only with <see cref="Viewports"/>.
+    /// Whether every floating panel is a window of its own - even one wholly inside the main
+    /// window - rather than only one that hangs off its edge. Only with <see cref="Viewports"/>.
     /// </summary>
     /// <remarks>
     /// <para>
     /// <b>Why an editor wants it.</b> Left off, Dear ImGui <i>merges</i> a floating panel that
     /// fits inside the main window into it (<c>ConfigViewportsNoAutoMerge</c>, <c>imgui.h</c> at
     /// <c>v1.91.6-docking</c>, line 2324): it is drawn as part of the main window and is not a
-    /// window at all. A panel that hangs off the edge is one, and is owned by the main window — so
+    /// window at all. A panel that hangs off the edge is one, and is owned by the main window - so
     /// it is always above the main window, and so above every panel merged into it, whichever was
     /// clicked last. Two panels floating over the editor then stack by where they happen to be
     /// rather than by which was used last.
@@ -146,8 +146,8 @@ public sealed record GuiOptions
     /// </summary>
     /// <remarks>
     /// An ini document in Dear ImGui's own format. It is a string rather than code because the
-    /// API that builds a dock tree programmatically is internal and is not exposed by the binding
-    /// — so the honest way to ship a default layout is to ship the file the library would have
+    /// API that builds a dock tree programmatically is internal and is not exposed by the binding -
+    /// so the honest way to ship a default layout is to ship the file the library would have
     /// written.
     /// </remarks>
     public string? DefaultLayout { get; init; }

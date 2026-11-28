@@ -1,10 +1,10 @@
 //! What Bevy's asset server reads through: the packs mounted, then the project's folder.
 //!
 //! The engine reads most of what a pack holds itself, by its path ([`super::Packs::read`]): an
-//! image, a model's meshes, a material. What one of Bevy's own loaders reads — a stylesheet, which
+//! image, a model's meshes, a material. What one of Bevy's own loaders reads - a stylesheet, which
 //! bevy_flair reads through the asset server (bevy_flair_css_parser 0.8.1, `src/loader.rs`), and the
 //! font its `@font-face` names, which flair asks the server for by its path (bevy_flair_style 0.8.1,
-//! `src/builder.rs:652-661`) and bevy_text reads — is read
+//! `src/builder.rs:652-661`) and bevy_text reads - is read
 //! through the server's default source, which Bevy makes a reader of a folder (bevy_asset 0.19.1,
 //! `src/io/source.rs:303-323`). So the engine gives that source a reader of its own: an entry a pack
 //! mounted holds as the file's own bytes ([`RAW`]) is read from the pack, and anything else from the

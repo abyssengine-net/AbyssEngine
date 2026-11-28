@@ -52,7 +52,7 @@ What `now` has that these files, its original's, have not.
 public static PackageChanges? ChangesOf(string folder)
 ```
 
-What the game's copy of a package in `folder` has changed of the original its [`PackageFiles.FileName`](abyss.core.packagefiles.md#filename) keeps the hashes of; null where it keeps none — a package made here, never installed — so has no original to differ from.
+What the game's copy of a package in `folder` has changed of the original its [`PackageFiles.FileName`](abyss.core.packagefiles.md#filename) keeps the hashes of; null where it keeps none - a package made here, never installed - so has no original to differ from.
 
 **Parameters**
 
@@ -210,4 +210,4 @@ The folder of a package's Rust, a crate, which the game's build links into the g
 public const string Native = "native"
 ```
 
-The folder of a package's native libraries, a folder each by the runtime they are built for — `native/win-x64/box2d.dll`, `native/linux-x64/libbox2d.so` — which the game's build puts beside the game for the machine's own, and its C\# calls by name; with the licenses of what they are built from, anywhere in it, which a built game's notices carry.
+The folder of a package's native libraries, a folder each by the runtime they are built for - `native/win-x64/box2d.dll`, `native/linux-x64/libbox2d.so` - which the game's build puts beside the game for the machine's own, and its C\# calls by name; with the licenses of what they are built from, anywhere in it, which a built game's notices carry.

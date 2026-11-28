@@ -1,5 +1,5 @@
 //! What a document's stylesheets set on an element: each of its fields a rule sets, with the rule
-//! that sets it — its sheet, its selector and the line it begins on — and the value it gives, for
+//! that sets it - its sheet, its selector and the line it begins on - and the value it gives, for
 //! the editor's inspector to mark.
 //!
 //! # Asked of flair, then of the sheet's text
@@ -19,7 +19,7 @@
 //! so is named only where it declares the property: one counted otherwise names its sheet alone,
 //! never another rule.
 //!
-//! What has no file — the element's own values, kept beneath every rule (`super::style`) — is no
+//! What has no file - the element's own values, kept beneath every rule (`super::style`) - is no
 //! rule, and is left out.
 
 use std::collections::HashMap;
@@ -87,7 +87,7 @@ pub fn of(world: &World, element: Entity, text_of: &dyn Fn(&str) -> Option<Strin
     let vars = Vars { world, element };
 
     // The last block of a file's setting a property is the rule that sets it; one of no file's after
-    // it — the element's inline style, the last flair applies — sets it over that rule.
+    // it - the element's inline style, the last flair applies - sets it over that rule.
     let mut setting = properties.create_property_map(None::<(AssetId<StyleBlock>, PropertyValue)>);
     let mut over = properties.create_property_map(false);
     for block in active {
@@ -174,8 +174,8 @@ pub struct Matched {
     pub elements: Vec<Entity>,
 }
 
-/// Every rule applying to each of `elements` — a pair each, what it is told as and the element
-/// flair styles — as flair applies it now: its states, held or not, and the screen it is laid out
+/// Every rule applying to each of `elements` - a pair each, what it is told as and the element
+/// flair styles - as flair applies it now: its states, held or not, and the screen it is laid out
 /// for as they are. Ordered by sheet and line. A rule that sets nothing applies to nothing, as
 /// flair keeps no block of it. `text_of` gives a sheet's text by its path under the assets.
 pub fn matched(
@@ -297,8 +297,8 @@ pub fn json(ruled: &[Ruled]) -> String {
     .to_string()
 }
 
-/// Where flair read a block from: the sheet, by its path as the engine names it — under the assets,
-/// or a package's after its id — and its place among the sheet's blocks, from the label flair gives
+/// Where flair read a block from: the sheet, by its path as the engine names it - under the assets,
+/// or a package's after its id - and its place among the sheet's blocks, from the label flair gives
 /// it, `ui/theme.css#[3]` (bevy_flair_style 0.8.1, `src/builder.rs:681-695`). None for a block of no
 /// file's, or of a sheet it imports.
 fn placed(server: &AssetServer, block: AssetId<StyleBlock>) -> Option<(String, usize)> {
@@ -400,7 +400,7 @@ pub(crate) fn written_reflect(value: &dyn PartialReflect) -> String {
         return written;
     }
     match value.reflect_ref() {
-        // A size in a unit of the variant's name — `Px(20.0)` as `20px`, `Rem(1.5)` as `1.5rem` —
+        // A size in a unit of the variant's name - `Px(20.0)` as `20px`, `Rem(1.5)` as `1.5rem` -
         // and a multiple of the font's size as the number alone.
         ReflectRef::Enum(variant) if variant.field_len() == 1 => {
             let field = variant.field_at(0);
@@ -459,8 +459,8 @@ fn written_origin(origin: &bevy_ui::UiPosition) -> String {
     if across == "center" && down == "center" { across } else { format!("{across} {down}") }
 }
 
-/// Bevy's interface and text types as a sheet writes them, where flair reads them so — `0 0`, `0deg`,
-/// `padding-box 0`, `400`, `normal`, `2 / span 3` — and as CSS says them where it does not: `none`
+/// Bevy's interface and text types as a sheet writes them, where flair reads them so - `0 0`, `0deg`,
+/// `padding-box 0`, `400`, `normal`, `2 / span 3` - and as CSS says them where it does not: `none`
 /// for no shadow, gradient, image or tracks, `auto` for a grid item placed by the grid, the font
 /// compiled into the engine by its name. None for any other.
 fn written_bevy(value: &dyn PartialReflect) -> Option<String> {
@@ -643,8 +643,8 @@ enum Item {
     Nothing,
 }
 
-/// A rule as its text is read: its selector as written — none for `@media` or `@layer` in a rule,
-/// which selects what the rule does — where it begins, whether flair reads its selector, and what
+/// A rule as its text is read: its selector as written - none for `@media` or `@layer` in a rule,
+/// which selects what the rule does - where it begins, whether flair reads its selector, and what
 /// is in it.
 struct Rule {
     selector: Option<String>,

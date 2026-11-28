@@ -13,7 +13,7 @@ public sealed record ClipChoice(string Path, AssetGuid Model, string Name)
     public string ModelPath => Path.IndexOf('#', StringComparison.Ordinal) is var at and >= 0 ? Path[..at] : Path;
 
     /// <summary>
-    /// The model it is for, by its path: the one its file names as its Skeleton, or its file's own —
+    /// The model it is for, by its path: the one its file names as its Skeleton, or its file's own -
     /// what a picker groups it under, so a model's clips exported on their own are offered beside its own.
     /// </summary>
     public string For { get; init; } = string.Empty;
@@ -52,7 +52,7 @@ public enum StateMotion
 /// <b>What it follows.</b> The controller an entity picked in the hierarchy names in its Animator's
 /// Controller slot, and that entity, whose animator it shows live; or a controller file picked in
 /// the Project panel. An entity or a file with no controller leaves it where it was, and a row or a
-/// layer picked in it — which the Inspector shows, one selection with entities and files — leaves
+/// layer picked in it - which the Inspector shows, one selection with entities and files - leaves
 /// it following what it did.
 /// </para>
 /// <para>
@@ -115,8 +115,8 @@ public sealed class AnimatorViewModel : ObservableObject
     public event Action<Change>? Changed;
 
     /// <summary>
-    /// Raised as a state or a layer is picked — with <see cref="StateInspection"/> or
-    /// <see cref="LayerInspection"/> — or let go of, with null.
+    /// Raised as a state or a layer is picked - with <see cref="StateInspection"/> or
+    /// <see cref="LayerInspection"/> - or let go of, with null.
     /// </summary>
     public event Action<InspectedFileViewModel?>? PickedChanged;
 
@@ -305,8 +305,8 @@ public sealed class AnimatorViewModel : ObservableObject
     public string? WhyNot => Path is null ? "Nothing is followed." : Problem;
 
     /// <summary>
-    /// Whether a state can be reached: false for one under a state that always holds — no condition,
-    /// or one with no mistake that says <c>true</c> — which the list never gets past.
+    /// Whether a state can be reached: false for one under a state that always holds - no condition,
+    /// or one with no mistake that says <c>true</c> - which the list never gets past.
     /// </summary>
     public bool Reached(int index)
     {
@@ -425,7 +425,7 @@ public sealed class AnimatorViewModel : ObservableObject
         return done;
     }
 
-    /// <summary>Why a state cannot be called <paramref name="name"/> — nothing, or another's name — or null where it can.</summary>
+    /// <summary>Why a state cannot be called <paramref name="name"/> - nothing, or another's name - or null where it can.</summary>
     public string? WhyNotName(int index, string name)
     {
         string trimmed = name.Trim();

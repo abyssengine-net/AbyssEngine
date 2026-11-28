@@ -8,15 +8,15 @@ using ImGuiNET;
 namespace Abyss.Editor.App;
 
 /// <summary>
-/// Edit ▸ Preferences, the editor's own settings — where the package registry is — and Window ▸
+/// Edit > Preferences, the editor's own settings - where the package registry is - and Window >
 /// Package Manager, where a game's packages come from the registry, go into it and are removed.
 /// </summary>
 internal sealed partial class Panels
 {
-    /// <summary>Edit ▸ Preferences, as Dear ImGui knows its window.</summary>
+    /// <summary>Edit > Preferences, as Dear ImGui knows its window.</summary>
     internal const string PreferencesTitle = "Preferences";
 
-    /// <summary>Window ▸ Package Manager, as Dear ImGui knows its window.</summary>
+    /// <summary>Window > Package Manager, as Dear ImGui knows its window.</summary>
     internal const string PackagesTitle = "Package Manager";
 
     private const string ExportPopup = "Export Package";
@@ -60,20 +60,20 @@ internal sealed partial class Panels
     /// <summary>Where Preferences' controls were drawn this frame: <c>backups</c>, and <c>backups:1</c> for a choice while its list is open.</summary>
     internal IReadOnlyDictionary<string, (Vector2 Min, Vector2 Max)> PreferencesPlaces => _preferencesPlaces;
 
-    /// <summary>Whether Window ▸ Package Manager was drawn this frame.</summary>
+    /// <summary>Whether Window > Package Manager was drawn this frame.</summary>
     internal bool PackagesShown { get; private set; }
 
-    /// <summary>Where the Package Manager's controls were drawn this frame: <c>row:acme.demo</c>, <c>install</c>, <c>remove</c>…</summary>
+    /// <summary>Where the Package Manager's controls were drawn this frame: <c>row:acme.demo</c>, <c>install</c>, <c>remove</c>...</summary>
     internal IReadOnlyDictionary<string, (Vector2 Min, Vector2 Max)> PackagePlaces => _packagePlaces;
 
-    /// <summary>Opens Edit ▸ Preferences, or brings it forward.</summary>
+    /// <summary>Opens Edit > Preferences, or brings it forward.</summary>
     internal void OpenPreferences()
     {
         _preferencesOpen = true;
         _preferencesFocus = true;
     }
 
-    /// <summary>Opens Window ▸ Package Manager, or brings it forward, the packages read afresh.</summary>
+    /// <summary>Opens Window > Package Manager, or brings it forward, the packages read afresh.</summary>
     internal void OpenPackages()
     {
         _packagesOpen = true;
@@ -85,7 +85,7 @@ internal sealed partial class Panels
     /// <summary>
     /// Text drawn as it is, dimmed or in <paramref name="color"/>: never read as a format, as Dear
     /// ImGui's Text, TextDisabled and TextColored read theirs, where a % in a path, a note or a
-    /// measurement — "about 8% slower" — is taken for a directive and drawn as "(null)".
+    /// measurement - "about 8% slower" - is taken for a directive and drawn as "(null)".
     /// </summary>
     internal static void Said(string text, Vector4? color = null)
     {
@@ -143,7 +143,7 @@ internal sealed partial class Panels
     }
 
     /// <summary>
-    /// Edit ▸ Preferences: where the package registry is, where the Game panel's screenshots and videos
+    /// Edit > Preferences: where the package registry is, where the Game panel's screenshots and videos
     /// go, each chosen with a folder dialog or set back to the person's own, and when scenes are backed up.
     /// </summary>
     private void DrawPreferences()
@@ -354,9 +354,9 @@ internal sealed partial class Panels
     }
 
     /// <summary>
-    /// Window ▸ Package Manager: the game's packages and the registry's beside each other, the one
-    /// picked shown on the right — what its manifest says, what it needs and whether the game has
-    /// it — with Install for one of the registry's, Export and Remove for one of the game's, and New
+    /// Window > Package Manager: the game's packages and the registry's beside each other, the one
+    /// picked shown on the right - what its manifest says, what it needs and whether the game has
+    /// it - with Install for one of the registry's, Export and Remove for one of the game's, and New
     /// Package and Add from File under the list.
     /// </summary>
     private void DrawPackages()
@@ -1237,7 +1237,7 @@ internal sealed partial class Panels
 
     /// <summary>
     /// Remove's question: what uses the package, which will miss it, and what the registry cannot
-    /// give back, answered Remove — Remove Anyway, where something uses it — or Cancel.
+    /// give back, answered Remove - Remove Anyway, where something uses it - or Cancel.
     /// </summary>
     private void DrawRemovePopup(PackagesViewModel packages)
     {
@@ -1325,7 +1325,7 @@ internal sealed partial class Panels
 
     /// <summary>
     /// Revert to Original's question: each file the package has changed, as putting it back does to
-    /// it — written as it was, taken out, written again — and where the person's versions go,
+    /// it - written as it was, taken out, written again - and where the person's versions go,
     /// answered Revert or Cancel.
     /// </summary>
     private void DrawRevertPopup(PackagesViewModel packages)
@@ -1390,8 +1390,8 @@ internal sealed partial class Panels
 
     /// <summary>
     /// Update's question: what changing the picked package to another version does to each file, as
-    /// a tree of its folders, each file ticked to take the version's or not to keep the game's — one
-    /// the person changed too starting unticked, the manifest always taken — with what the version
+    /// a tree of its folders, each file ticked to take the version's or not to keep the game's - one
+    /// the person changed too starting unticked, the manifest always taken - with what the version
     /// needs that the game has not, what it would break, and the person's files it leaves alone.
     /// </summary>
     private void DrawUpdatePopup(PackagesViewModel packages)

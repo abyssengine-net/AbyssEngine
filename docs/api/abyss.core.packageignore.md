@@ -32,7 +32,7 @@ The file in the game `game`.
 public static IReadOnlyList<string> Ignorable(string game)
 ```
 
-The packages the game may leave out of git, by id, in order: each `settings/packages.json` lists as the engine's whose copy is as it was installed — every file it carries as its hashes say, none added or gone. A copy keeping no hashes is not known to be unchanged, and is kept. None where the list cannot be read.
+The packages the game may leave out of git, by id, in order: each `settings/packages.json` lists as the engine's whose copy is as it was installed - every file it carries as its hashes say, none added or gone. A copy keeping no hashes is not known to be unchanged, and is kept. None where the list cannot be read.
 
 **Parameters**
 

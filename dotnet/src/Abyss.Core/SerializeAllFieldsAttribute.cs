@@ -12,8 +12,8 @@ namespace Abyss.Core;
 /// changes with it. A field written down keeps its value.
 /// </para>
 /// <para>
-/// So a component whose values must not move when its author changes their mind — balance data, a
-/// level's tuning — says so here, and every field of it is written wherever it is saved, and so is
+/// So a component whose values must not move when its author changes their mind - balance data, a
+/// level's tuning - says so here, and every field of it is written wherever it is saved, and so is
 /// the component itself where another component would bring it back. A whole project says the
 /// same of every component with <c>&lt;AbyssForceSerializeAllFields&gt;</c> in its project file;
 /// see <see cref="Scenes.SceneWriting.ForceSerializeAllFields"/>. A Rust component says it with

@@ -129,7 +129,7 @@ public enum ImportShape : uint
 
 /// <summary>Whether an imported texture is block-compressed, and how well.</summary>
 /// <remarks>
-/// Kept on the GPU in 4×4 texel blocks of fixed size, decoded as sampled: a quarter or an eighth of the
+/// Kept on the GPU in 4x4 texel blocks of fixed size, decoded as sampled: a quarter or an eighth of the
 /// memory, at some detail. The format follows from its type and whether it has alpha.
 /// </remarks>
 public enum ImportCompression : uint
@@ -223,7 +223,7 @@ public enum ImportTangents : uint
 /// <para>
 /// <b>Zero means nothing was said</b>, in every field; <see cref="NothingSaid"/> is a file nobody
 /// configured. For a model: the file's scale, the index size each mesh needs, its own normals and
-/// tangents, made where missing, and 60° for calculated normals. For an image: mipmaps by a box filter,
+/// tangents, made where missing, and 60 degrees for calculated normals. For an image: mipmaps by a box filter,
 /// no larger than <see cref="DefaultMaxSize"/>, bilinear, tiling, compressed at normal quality. The
 /// engine fills these in, so a sidecar holds only what was chosen.
 /// </para>
@@ -246,7 +246,7 @@ public enum ImportTangents : uint
 /// <param name="Scale">The Scale Factor a model's positions are multiplied by, as the bits of a <c>float</c> greater than zero, or zero for one; see <see cref="ScaleFactor"/>. Models only.</param>
 /// <param name="IndexFormat">How big each number of an imported mesh's index buffer is. Models only.</param>
 /// <param name="Normals">Where an imported mesh's normals come from. Models only.</param>
-/// <param name="SmoothingAngle">The Smoothing Angle normals are calculated with, one more than its whole degrees so that zero can mean 60°; see <see cref="SmoothingDegrees"/>. Models only.</param>
+/// <param name="SmoothingAngle">The Smoothing Angle normals are calculated with, one more than its whole degrees so that zero can mean 60 degrees; see <see cref="SmoothingDegrees"/>. Models only.</param>
 /// <param name="Tangents">Where an imported mesh's tangents come from. Models only.</param>
 /// <param name="PreserveHierarchy">Whether a model's prefab keeps a root of its own, named after its file, above the one node at the top of the file (one) or makes that node its root (zero); see <see cref="KeepsHierarchy"/>. Models only, read by the prefab, not the mesh import.</param>
 /// <param name="BlendShapes">Whether a model's blend shapes, glTF's morph targets, are imported (zero or one) or left out (two); see <see cref="ImportsBlendShapes"/>. Models only.</param>
@@ -308,7 +308,7 @@ public readonly record struct ImportSettings(
     /// <summary>A Scale Factor as <see cref="Scale"/> holds it: one is nothing said.</summary>
     public static uint ScaleOf(float factor) => factor == 1f ? 0 : BitConverter.SingleToUInt32Bits(factor);
 
-    /// <summary>A Smoothing Angle in whole degrees as <see cref="SmoothingAngle"/> holds it: 60° is nothing said.</summary>
+    /// <summary>A Smoothing Angle in whole degrees as <see cref="SmoothingAngle"/> holds it: 60 degrees is nothing said.</summary>
     public static uint SmoothingOf(uint degrees) => degrees == DefaultSmoothingDegrees ? 0 : degrees + 1;
 
     /// <summary>The Max Sizes a texture can be imported at, smallest first.</summary>
@@ -409,7 +409,7 @@ public readonly record struct ImportSettings(
     /// </para>
     /// <para>
     /// A normal map is one once compressed, two channels where color as numbers is three; and the
-    /// compression only where it chooses another format — low quality is normal quality for now,
+    /// compression only where it chooses another format - low quality is normal quality for now,
     /// and high quality is BC7 for color alone.
     /// </para>
     /// <para>
@@ -468,7 +468,7 @@ public readonly record struct ImportSettings(
     /// <summary>
     /// The settings that change an imported image's pixels on the GPUs <paramref name="target"/> names:
     /// a desktop's as <see cref="PixelSettings()"/> says; on a phone's those, and what picks the ASTC
-    /// block it takes besides — its compression at every quality, and whether it is a sprite or a
+    /// block it takes besides - its compression at every quality, and whether it is a sprite or a
     /// normal map, or is drawn by its nearest texel, each of which keeps its size at normal quality.
     /// </summary>
     /// <param name="target">What it is imported for.</param>

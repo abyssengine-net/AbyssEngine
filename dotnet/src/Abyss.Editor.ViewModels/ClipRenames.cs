@@ -9,8 +9,8 @@ namespace Abyss.Editor.ViewModels;
 /// <remarks>
 /// A controller names a model's clip by the model's path, <c>#</c> and the clip's name, beside the
 /// model's identity (<see cref="ControllerState.Model"/>); the model is found by its identity where
-/// the controller has it, and by its path where it has none. What else names a clip by its name —
-/// a game's code by its generated address, a string in a script — is the game's to change: it no
+/// the controller has it, and by its path where it has none. What else names a clip by its name -
+/// a game's code by its generated address, a string in a script - is the game's to change: it no
 /// longer builds, or finds nothing, which says where.
 /// </remarks>
 public static class ClipRenames

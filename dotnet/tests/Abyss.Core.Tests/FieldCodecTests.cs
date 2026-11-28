@@ -11,7 +11,7 @@ namespace Abyss.Core.Tests;
 /// of them as a double needs no case per
 /// component, no generated editor and no mirror of anybody's struct. What it costs is the
 /// rounding, which is why the round trip is part of the contract rather than an implementation
-/// detail — anything comparing what it wrote against what the world reports has to compare against
+/// detail - anything comparing what it wrote against what the world reports has to compare against
 /// what the kind can actually hold.
 /// </remarks>
 public sealed class FieldCodecTests
@@ -76,7 +76,7 @@ public sealed class FieldCodecTests
     /// <remarks>
     /// A drag that went one pixel too far and wrapped a counter to its minimum would be a
     /// memorable bug, and casting a double past an integer's range is undefined in C and
-    /// saturating in .NET — neither of which is a decision a person editing a value made.
+    /// saturating in .NET - neither of which is a decision a person editing a value made.
     /// </remarks>
     [Fact]
     public void AnIntegerClampsRatherThanWrapping()

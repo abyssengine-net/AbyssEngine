@@ -12,7 +12,7 @@ namespace Abyss.Bench;
 /// <remarks>
 /// <para>
 /// Four systems over the same 500,000 entities. Three write a component nothing else touches;
-/// the fourth, <c>Drift</c>, writes <c>Velocity</c> — which <c>Integrate</c> reads. That pair
+/// the fourth, <c>Drift</c>, writes <c>Velocity</c> - which <c>Integrate</c> reads. That pair
 /// conflicts, so the schedule's critical path is two rather than one.
 /// </para>
 /// <para>

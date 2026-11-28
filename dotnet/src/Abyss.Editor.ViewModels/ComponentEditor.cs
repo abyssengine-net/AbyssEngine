@@ -6,8 +6,8 @@ namespace Abyss.Editor.ViewModels;
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>A custom editor.</b> Every component is shown by the generic editor — its fields, in
-/// the order the engine describes them — until one of these is registered for it, which takes it
+/// <b>A custom editor.</b> Every component is shown by the generic editor - its fields, in
+/// the order the engine describes them - until one of these is registered for it, which takes it
 /// on instead. The generic one is not a class per component: a component from Bevy or a plugin has
 /// no C# type for a generator to write one from, and an editor written in editor-only code is out
 /// of a game's generator's sight. So the choice between them is made here, when the inspector is
@@ -17,9 +17,9 @@ namespace Abyss.Editor.ViewModels;
 /// <b>What it is for and what comes with it are both named</b>, by the names the engine gives
 /// them. The first is the one it is for: what Add Component will put on an entity, under the
 /// editor's title. The rest are shown in its section rather than on their own, and Add Component
-/// does not offer them, since they come with the first — a camera's <c>Camera</c> and
-/// <c>Projection</c> with its <c>Camera3d</c> — so only what the first brings belongs there. What
-/// Bevy puts on an entity alongside, and works out for itself, needs no naming here — the
+/// does not offer them, since they come with the first - a camera's <c>Camera</c> and
+/// <c>Projection</c> with its <c>Camera3d</c> - so only what the first brings belongs there. What
+/// Bevy puts on an entity alongside, and works out for itself, needs no naming here - the
 /// inspector leaves that out of its normal view whichever editor shows the rest.
 /// </para>
 /// <para>
@@ -40,7 +40,7 @@ public abstract class ComponentEditor
     public abstract IReadOnlyList<string> Components { get; }
 
     /// <summary>
-    /// The rows its section shows for one entity, in place of the fields — or null to show the
+    /// The rows its section shows for one entity, in place of the fields - or null to show the
     /// fields as the generic editor does.
     /// </summary>
     /// <remarks>
@@ -58,8 +58,8 @@ public abstract class ComponentEditor
     protected internal virtual string TitleOf(string component) => Title;
 
     /// <summary>
-    /// Whether a component it takes on is one of its rows stands for being there or not — a marker a
-    /// switch puts on and takes off — so that entities picked together share its section whether
+    /// Whether a component it takes on is one of its rows stands for being there or not - a marker a
+    /// switch puts on and takes off - so that entities picked together share its section whether
     /// they carry it or not, the switch saying where they differ.
     /// </summary>
     /// <param name="component">The component, by the engine's name.</param>

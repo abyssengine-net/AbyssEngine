@@ -5,7 +5,7 @@ namespace Abyss.Editor.ViewModels;
 /// <summary>One line of the Add Component list.</summary>
 /// <param name="Title">What the line reads: an editor's title, or the component's name in words.</param>
 /// <param name="Component">The component adding it puts on, by the name that finds it again.</param>
-/// <param name="Module">Where it comes from — <c>bevy_light</c>, or <c>game</c>.</param>
+/// <param name="Module">Where it comes from - <c>bevy_light</c>, or <c>game</c>.</param>
 /// <param name="Editor">The editor that shows it, or null for the generic one.</param>
 /// <param name="WhyNot">Why it cannot be put on the entity, which the line then says grayed; null where it can.</param>
 public sealed record AddableEntry(string Title, string Component, string Module, ComponentEditor? Editor, string? WhyNot = null);
@@ -15,8 +15,8 @@ public sealed record AddableEntry(string Title, string Component, string Module,
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>What is on it</b> is what the engine can make a value of — Bevy's components, a plugin's, a
-/// game's own — less what the entity already carries, what Bevy works out for itself, and the
+/// <b>What is on it</b> is what the engine can make a value of - Bevy's components, a plugin's, a
+/// game's own - less what the entity already carries, what Bevy works out for itself, and the
 /// entity's own parts, which the header and the hierarchy set. A component an editor is for is
 /// listed under the editor's title.
 /// </para>

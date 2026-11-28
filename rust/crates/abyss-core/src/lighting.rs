@@ -7,7 +7,7 @@
 //! ambient light a camera sees by is its own `AmbientLight`, in candela per square meter, or, with
 //! none, the world's `GlobalAmbientLight` (`src/ambient_light.rs:12-80`). Colors are sRGB, as a
 //! person picks them. What a game asks for is written only where it differs from what is there, so
-//! a game may ask every frame — a sun going down, the sky darkening with it.
+//! a game may ask every frame - a sun going down, the sky darkening with it.
 
 use bevy_color::{Color, ColorToComponents};
 use bevy_ecs::entity::Entity;

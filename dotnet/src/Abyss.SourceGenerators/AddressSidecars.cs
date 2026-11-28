@@ -14,7 +14,7 @@ internal sealed record AddressProject(List<AddressEntry> Entries, List<string> L
 
 /// <summary>
 /// Reads a game's assets' sidecars for their addresses: a file's own, or, inside a folder ticked
-/// Addressable, the folder's and its path inside it, with the folder's labels — the outermost such
+/// Addressable, the folder's and its path inside it, with the folder's labels - the outermost such
 /// folder, as the editor has it.
 /// </summary>
 internal static class AddressSidecars

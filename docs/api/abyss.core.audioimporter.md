@@ -10,7 +10,7 @@ public static class AudioImporter
 
 ## Remarks
 
-**Into the project's cache**, beside its textures and models: `cache/audio/2c/2c41….ogg`, or `.wav`, named by the clip's identity, so a clip renamed or moved keeps its import. The editor imports in the background and tells the world ([`World.UseImportedAudio`](abyss.core.world.md#useimportedaudio)), and a game played from its folders reads the imports it made ([`AudioImporter.UseCache`](abyss.core.audioimporter.md#usecache)).
+**Into the project's cache**, beside its textures and models: `cache/audio/2c/2c41....ogg`, or `.wav`, named by the clip's identity, so a clip renamed or moved keeps its import. The editor imports in the background and tells the world ([`World.UseImportedAudio`](abyss.core.world.md#useimportedaudio)), and a game played from its folders reads the imports it made ([`AudioImporter.UseCache`](abyss.core.audioimporter.md#usecache)).
 
 A clip As Encoded is not imported: it is played and packed as its file is.
 

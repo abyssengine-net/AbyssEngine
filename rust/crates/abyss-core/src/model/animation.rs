@@ -2,8 +2,8 @@
 //!
 //! # Read as Bevy's glTF loader reads them
 //!
-//! Each animation of the file a clip, named as the file names it — `Animation0` where it names
-//! none, as the loader labels one (bevy_gltf 0.19.1, `src/label.rs:43-44`) — each channel a curve
+//! Each animation of the file a clip, named as the file names it - `Animation0` where it names
+//! none, as the loader labels one (bevy_gltf 0.19.1, `src/label.rs:43-44`) - each channel a curve
 //! of its node's translation, rotation or scale, interpolated as the channel says: the curves the
 //! loader makes of them (`src/loader/mod.rs:311-552`). And each skin its joints and their inverse
 //! bind matrices, an identity for each where the file gives none (`src/loader/mod.rs:900-922`).
@@ -15,11 +15,11 @@
 //! scaled as one: a translation `(-x, y, -z)` times the scale, a rotation `(-x, y, -z, w)`, a
 //! cubic curve's tangents with the values they belong to. An inverse bind matrix takes a vertex
 //! from the mesh's space into its joint's, and both are turned and scaled, so it becomes
-//! `S C M C S⁻¹`: the half turn about Y on both sides, the scale on the left and its inverse on the
+//! `S C M C S^-1`: the half turn about Y on both sides, the scale on the left and its inverse on the
 //! right.
 //!
-//! **A channel of a mesh's blend shapes' weights** — glTF's morph target weights, an FBX blend
-//! channel's Deform Percent — is a curve of the node's weights, every shape's a key, played as
+//! **A channel of a mesh's blend shapes' weights** - glTF's morph target weights, an FBX blend
+//! channel's Deform Percent - is a curve of the node's weights, every shape's a key, played as
 //! Bevy's loader plays one (`src/loader/mod.rs:508-546`): into the node's `MorphWeights`, which
 //! the engine keeps to its list of them ([`crate::shapes`]). Neither turned nor scaled; and left
 //! out, counted, where Import Blend Shapes is off.
@@ -30,7 +30,7 @@
 //! skin its joints the same way, as Bevy's loader does (`src/loader/mod.rs:276-286` and
 //! `:1544-1560`). The root is the entity its prefab's `Animator` is on ([`crate::animation`]), so a
 //! path starts below it: below the file's one node at its top, where the prefab makes that node
-//! its root, and with that node's name where it keeps a root of its own above the file's — as
+//! its root, and with that node's name where it keeps a root of its own above the file's - as
 //! Preserve Hierarchy says. So a clip in one file plays on a model in another whose nodes are
 //! named alike: a rig, and the clips exported beside it a file each.
 //!
@@ -43,7 +43,7 @@
 //! | :-- | :-- |
 //! | `ABYANIM\0`, this layout's version and the importer's | `u32` each |
 //! | Whether a node at the file's top was folded into the model's root (`u32`), then its name where one was | |
-//! | How many skins, then each: its joints' paths, their inverse bind matrices — sixteen `f32`s each, by column — and the labels of the meshes drawn with it | |
+//! | How many skins, then each: its joints' paths, their inverse bind matrices - sixteen `f32`s each, by column - and the labels of the meshes drawn with it | |
 //! | How many clips, then each: its name, its length in seconds, whether it loops (`u32`), its channels, its events, its curves and its sync markers | |
 //! | A channel: its target's path, what it moves (`u8`: 0 translation, 1 rotation, 2 scale, 3 blend shapes' weights), how it is interpolated (`u8`: 0 step, 1 linear, 2 cubic spline), how many weights a key holds (`u16`, nothing but for weights), how many keys, each key's time, and its values | |
 //! | An event: its time in seconds, its type's name, and its fields as the editor wrote them, JSON | |
@@ -167,14 +167,14 @@ impl ClipMarker {
 }
 
 /// One curve on a clip: a field of a component on the animator, `Footing.Plant`, or on something
-/// under it its path names — a UI element's `BackgroundColor.a` — written with its value at the
+/// under it its path names - a UI element's `BackgroundColor.a` - written with its value at the
 /// clip's time at every frame the clip plays ([`crate::animation`]).
 #[derive(Debug, Clone, PartialEq)]
 pub struct ClipCurve {
     /// What it writes on: the names from the animator down to it, as a channel names its node; none
     /// for the animator itself.
     pub path: Vec<String>,
-    /// The field: the component's name, a dot, and where in it — a field's name in its field table,
+    /// The field: the component's name, a dot, and where in it - a field's name in its field table,
     /// or the names down to a number, a color's part, a length or an angle.
     pub field: String,
     /// The unit a length it writes is in.
@@ -321,7 +321,7 @@ pub(crate) fn parse_path(said: Option<&serde_json::Value>) -> Option<Vec<String>
     (!names.iter().any(String::is_empty)).then_some(names)
 }
 
-/// The unit a curve writing a length of Bevy's UI — a `Val` — writes it in: pixels unless it says
+/// The unit a curve writing a length of Bevy's UI - a `Val` - writes it in: pixels unless it says
 /// otherwise, named as CSS names them.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum LengthUnit {
@@ -420,7 +420,7 @@ impl ClipCurve {
     }
 
     /// The slope the curve has at key `at` where none is set: the slope between the keys either side
-    /// of it — at an end, the slope to its one neighbor; nothing for a curve of one key.
+    /// of it - at an end, the slope to its one neighbor; nothing for a curve of one key.
     #[must_use]
     pub fn auto_slope(&self, at: usize) -> f32 {
         let keys = &self.keys;
@@ -434,7 +434,7 @@ impl ClipCurve {
     /// The curve's value at `time`: its first key's before it and its last's after it, and between
     /// two keys as the first of them goes on ([`Self::ease_of`]): its value held, a straight line,
     /// or a cubic through them, leaving the first at its slope out and coming into the second at its
-    /// slope in — each where it is set, its [`Self::auto_slope`] where not.
+    /// slope in - each where it is set, its [`Self::auto_slope`] where not.
     #[must_use]
     pub fn sample(&self, time: f32) -> f32 {
         let keys = &self.keys;
@@ -811,7 +811,7 @@ pub struct Imported {
 
 /// The skins and clips a reader handed over, as `wanted` and `settings` say: each node they move
 /// named by its path from the model's root ([`paths`]), turned and scaled with the model, and each
-/// clip given its settings — whether it loops, its events, curves and sync markers — by its name.
+/// clip given its settings - whether it loops, its events, curves and sync markers - by its name.
 #[cfg(feature = "editor")]
 pub(crate) fn assemble(
     described: &Description,
@@ -830,7 +830,7 @@ pub(crate) fn assemble(
         imported.file.top = Some(described.nodes[described.roots[0]].name.clone());
     }
 
-    // `S C M C S⁻¹`; see the module's notes.
+    // `S C M C S^-1`; see the module's notes.
     let turn = if convert { Mat4::from_scale(Vec3::new(-1.0, 1.0, -1.0)) } else { Mat4::IDENTITY };
     let (scaled, unscaled) =
         (Mat4::from_scale(Vec3::splat(scale)), Mat4::from_scale(Vec3::splat(1.0 / scale)));
@@ -1164,7 +1164,7 @@ pub fn target_id(path: &[String]) -> AnimationTargetId {
 /// found by its bones' names. The model's root, a path of no names, lands on a root of none.
 ///
 /// Returns, for each of `paths`, the bone it lands on by its place in `rig`; none where it lands
-/// nowhere — no bone of its name, or none decided: two bones named alike whose paths are not the
+/// nowhere - no bone of its name, or none decided: two bones named alike whose paths are not the
 /// channel's, the right foot for a skeleton's one left foot.
 pub fn fit(paths: &[Vec<String>], rig: &[Vec<String>]) -> Vec<Option<usize>> {
     let mut held: HashMap<&[String], usize> = HashMap::default();
@@ -1230,8 +1230,8 @@ impl Clip {
     }
 
     /// The clip as an additive layer lays it on: each channel's movement away from its own first
-    /// key — a translation's and a scale's less the first's, a rotation turned back by the first's
-    /// from the side Bevy adds one on (bevy_animation 0.19.1, `src/animatable.rs:182-195`) — so that
+    /// key - a translation's and a scale's less the first's, a rotation turned back by the first's
+    /// from the side Bevy adds one on (bevy_animation 0.19.1, `src/animatable.rs:182-195`) - so that
     /// laid over its own first frame it is itself. Its events, curves and markers are as they were.
     pub fn relative(&self) -> Clip {
         let mut relative = self.clone();
@@ -1560,14 +1560,14 @@ pub fn read_bytes(named: &str, bytes: &[u8]) -> AbyssResult<AnimationFile> {
     Ok(file)
 }
 
-/// Where the skins and clips of the import `artifact` — `<id>.abymesh` — are: `<id>.abyanim`.
+/// Where the skins and clips of the import `artifact` - `<id>.abymesh` - are: `<id>.abyanim`.
 #[must_use]
 pub fn animation_of(artifact: &std::path::Path) -> std::path::PathBuf {
     artifact.with_extension(EXTENSION)
 }
 
 /// A clip's root motion: whether it has any (`u32`), then how many samples, their times, how
-/// far the root has travelled at each — three `f32`s — and how far it has turned, one.
+/// far the root has travelled at each - three `f32`s - and how far it has turned, one.
 fn put_root(out: &mut Vec<u8>, root: Option<&crate::animation::root::RootCurve>) {
     let Some(root) = root else {
         put_u32(out, 0);

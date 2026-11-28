@@ -4,7 +4,7 @@ namespace Abyss.Editor.ViewModels;
 
 /// <summary>
 /// A shader a material's Shader list offers: what <see cref="MaterialFileViewModel.PickShader"/>
-/// takes, its file's name as words, and what it is under — its folders in the game's shaders, or its
+/// takes, its file's name as words, and what it is under - its folders in the game's shaders, or its
 /// package's name and its folders there.
 /// </summary>
 /// <param name="Shader">
@@ -46,8 +46,8 @@ public sealed record ShaderTree(ShaderChoice Standard, ShaderFolder Game, IReadO
 public static class ShaderChoices
 {
     /// <summary>
-    /// <paramref name="shaders"/> — the game's by their paths in its shaders, a package's after its
-    /// id — as the list offers them, in the order it draws them, Bevy's own surface first.
+    /// <paramref name="shaders"/> - the game's by their paths in its shaders, a package's after its
+    /// id - as the list offers them, in the order it draws them, Bevy's own surface first.
     /// </summary>
     /// <param name="shaders">The shaders, as <see cref="ProjectViewModel.Shaders"/> lists them.</param>
     /// <param name="packageName">A package's name, by its id.</param>

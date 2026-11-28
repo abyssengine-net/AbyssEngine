@@ -8,7 +8,7 @@ using Abyss.Editor.ViewModels;
 namespace Abyss.Editor.ViewModels.Tests;
 
 /// <summary>
-/// Project Settings ▸ Version Control's Large Files, with the computer's own <c>git</c> and git-lfs in folders of the
+/// Project Settings > Version Control's Large Files, with the computer's own <c>git</c> and git-lfs in folders of the
 /// test's: Git LFS turned on moves the game's files of the ticked kinds into it for the next commit, a kind unticked
 /// and Off move them back; the website's storage offered to a linked game where it is open, kept on the project's
 /// address, with what it keeps said and the sign-in handed to Git's credential store and taken back; and a server of

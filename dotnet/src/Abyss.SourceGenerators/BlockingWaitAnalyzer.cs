@@ -15,7 +15,7 @@ namespace Abyss.SourceGenerators;
 /// context, which runs it as the session is stepped, once a frame (<c>GameAsync.cs</c>'s <c>Context</c>, in
 /// Abyss.Core). A task blocked on there that awaits anything waits for a step the thread it holds never gets
 /// to: the game freezes, which the engine's watchdog then says. A lambda handed to
-/// another thread — <c>Task.Run</c>, <c>TaskFactory.StartNew</c>, the thread pool, a <c>Thread</c> of its own —
+/// another thread - <c>Task.Run</c>, <c>TaskFactory.StartNew</c>, the thread pool, a <c>Thread</c> of its own -
 /// is not run on the engine thread, so may block.
 /// </remarks>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]

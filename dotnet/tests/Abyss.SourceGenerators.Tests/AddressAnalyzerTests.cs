@@ -9,7 +9,7 @@ namespace Abyss.SourceGenerators.Tests;
 
 /// <summary>
 /// A game's code, and a package's, refused where it loads an asset by a string rather than by the key
-/// the build writes for it, or makes a key from a string — an error as the game is built, with the key
+/// the build writes for it, or makes a key from a string - an error as the game is built, with the key
 /// a string written as it is most likely meant; a key, and one made from a saved identity, said nothing of.
 /// </summary>
 public sealed class AddressAnalyzerTests

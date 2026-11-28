@@ -19,7 +19,7 @@ namespace Abyss.Editor.ViewModels;
 /// <para>
 /// <b>A plain socket, not <c>HttpListener</c></b>: on Windows that goes through http.sys, which takes an address
 /// from a user who is not an administrator only once it is reserved for them. The browser's one request is read as
-/// far as its first line, which says everything: <c>GET /signed-in?code=…&amp;state=… HTTP/1.1</c>.
+/// far as its first line, which says everything: <c>GET /signed-in?code=...&amp;state=... HTTP/1.1</c>.
 /// </para>
 /// <para>
 /// <b>Whatever else reaches the port is answered and waited past</b>: the browser asking for an icon, a request
@@ -119,7 +119,7 @@ internal sealed class LoopbackSignIn : IDisposable
 
     public void Dispose() => _listener.Stop();
 
-    /// <summary>The target of a request's first line, <c>GET /signed-in?… HTTP/1.1</c>; null for one that is not a GET.</summary>
+    /// <summary>The target of a request's first line, <c>GET /signed-in?... HTTP/1.1</c>; null for one that is not a GET.</summary>
     private static async Task<string?> TargetAsync(NetworkStream stream, CancellationToken cancellationToken)
     {
         byte[] buffer = new byte[Most];

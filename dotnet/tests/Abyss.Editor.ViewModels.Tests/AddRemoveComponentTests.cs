@@ -5,7 +5,7 @@ namespace Abyss.Editor.ViewModels.Tests;
 
 /// <summary>
 /// Add Component and Remove Component, as a model: what can be added, found by typing, and
-/// what taking a section off takes with it — or why it cannot.
+/// what taking a section off takes with it - or why it cannot.
 /// </summary>
 public sealed class AddRemoveComponentTests
 {
@@ -82,7 +82,7 @@ public sealed class AddRemoveComponentTests
     }
 
     /// <summary>
-    /// A component that comes back — an undo of a removal — takes its place in the engine's order,
+    /// A component that comes back - an undo of a removal - takes its place in the engine's order,
     /// not the end.
     /// </summary>
     [Fact]
@@ -203,7 +203,7 @@ public sealed class AddRemoveComponentTests
     }
 
     /// <summary>
-    /// Taking a component off takes what Bevy works out for it that nothing staying needs — and
+    /// Taking a component off takes what Bevy works out for it that nothing staying needs - and
     /// leaves what somebody can see, and the markers that came along, which Bevy wants kept.
     /// </summary>
     [Fact]

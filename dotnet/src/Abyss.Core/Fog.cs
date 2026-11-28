@@ -19,7 +19,7 @@ public enum FogFalloff : uint
 
 /// <summary>
 /// How far a camera sees through the air: what it fogs to, how fast, and the glow it takes toward the
-/// sun — <c>CameraFog.Linear(sky, 96f, 128f)</c> hides the edge of a world drawn to 128 meters in the
+/// sun - <c>CameraFog.Linear(sky, 96f, 128f)</c> hides the edge of a world drawn to 128 meters in the
 /// sky's color. Colors are sRGB with alpha, alpha how much fog there is at its thickest. Materials
 /// are fogged; the sky behind them is not, so a fog the sky's color makes the two one. A camera's
 /// <see cref="CameraSky"/> is mapped as its materials are, so a fog of its horizon's color is the sky
@@ -49,7 +49,7 @@ public readonly record struct CameraFog(Vector4 Color, Vector4 SunColor, float S
 public sealed unsafe partial class World
 {
     /// <summary>
-    /// Fogs a camera of the game's — a scene's camera — as <paramref name="fog"/> says, or clears it
+    /// Fogs a camera of the game's - a scene's camera - as <paramref name="fog"/> says, or clears it
     /// of fog for null. Writes nothing where it is fogged so already, so it may be asked every frame:
     /// a fog that turns blue as the camera goes under water, say.
     /// </summary>

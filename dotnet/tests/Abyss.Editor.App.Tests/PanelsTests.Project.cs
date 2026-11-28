@@ -81,8 +81,8 @@ public sealed partial class PanelsTests
     }
 
     /// <summary>
-    /// An item in the project browser is drawn as a big icon of what it is — a folder in amber, a
-    /// file in the color of its name, faint when the engine cannot read it — and in a list, at the
+    /// An item in the project browser is drawn as a big icon of what it is - a folder in amber, a
+    /// file in the color of its name, faint when the engine cannot read it - and in a list, at the
     /// slider's left end, as a small one in the same colors. The tree's folders are amber too.
     /// </summary>
     [Fact]
@@ -418,8 +418,8 @@ public sealed partial class PanelsTests
     }
 
     /// <summary>
-    /// A name box of the Project panel that never had the keyboard — begun as a file was being
-    /// dragged, which the library gives no keyboard during — is closed by a click elsewhere all the
+    /// A name box of the Project panel that never had the keyboard - begun as a file was being
+    /// dragged, which the library gives no keyboard during - is closed by a click elsewhere all the
     /// same, as the hierarchy's is.
     /// </summary>
     [Fact]
@@ -1035,7 +1035,7 @@ public sealed partial class PanelsTests
 
     /// <summary>
     /// In the Project panel's list, Ctrl+click adds a file to what is picked and Shift+click the
-    /// files between, which the inspector shows — images, their import settings together; one Delete
+    /// files between, which the inspector shows - images, their import settings together; one Delete
     /// asks about all of them, and one yes puts each in the trash.
     /// </summary>
     [Fact]
@@ -1383,8 +1383,8 @@ public sealed partial class PanelsTests
     }
 
     /// <summary>
-    /// Something dragged lights up, in the accent, the folder it would go into; where it cannot go
-    /// — the folder it is already in, itself — nothing lights up. Let go of there, nothing moves,
+    /// Something dragged lights up, in the accent, the folder it would go into; where it cannot go -
+    /// the folder it is already in, itself - nothing lights up. Let go of there, nothing moves,
     /// and nothing is being dragged any more.
     /// </summary>
     [Fact]

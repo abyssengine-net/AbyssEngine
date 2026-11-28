@@ -85,7 +85,7 @@ public readonly record struct AssetStatus(ulong Id, AssetState State, string? Co
 /// <para>
 /// The same shape as <see cref="WorldInspector"/> one door along: <see cref="Pump"/> touches a
 /// <see cref="World"/> and runs on the engine thread, everything else is a queue in and a snapshot
-/// out. What is different is that this boundary has <b>time</b> in it — a load takes frames, so
+/// out. What is different is that this boundary has <b>time</b> in it - a load takes frames, so
 /// the snapshot is not just values but progress, and a panel has something to show while nothing
 /// has happened yet.
 /// </para>
@@ -254,7 +254,7 @@ public sealed class AssetShelf
     /// <summary>The label this panel asks for when somebody loads a model.</summary>
     /// <remarks>
     /// <b>A glTF file does not contain a mesh; it contains meshes.</b> Loading one means naming a
-    /// primitive, and knowing which primitives a file has means reading it — so a browser with no
+    /// primitive, and knowing which primitives a file has means reading it - so a browser with no
     /// outline of the file has to pick, and this picks the first. That is right for the
     /// overwhelmingly common single-mesh model and visible when it is wrong, because the label it
     /// asked for is what the row reports.

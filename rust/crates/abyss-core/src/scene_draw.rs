@@ -4,7 +4,7 @@
 //! # The lines are Bevy's
 //!
 //! The wireframe is Bevy's own, `bevy_pbr::wireframe`: every edge of every triangle a mesh draws,
-//! about a pixel wide (see [`LINE_WIDTH`]), drawn after the scene, here in white — at 30% over the
+//! about a pixel wide (see [`LINE_WIDTH`]), drawn after the scene, here in white - at 30% over the
 //! shading and 75% alone. Bevy's plugin for it is added by [`enable`] after a game's plugins, and
 //! only where a game has not added it already, as Bevy's own examples do: a plugin added twice is a
 //! panic. It needs a GPU that draws
@@ -28,7 +28,7 @@
 //!
 //! Bevy's switch is for every camera (`WireframeConfig::global`); this one is for the Scene panel's,
 //! the engine's camera, alone. While it is on, [`keep_scene_wireframes`] takes away what every other
-//! camera — the Game view's among them — has of the wireframe to draw, as each frame begins: Bevy
+//! camera - the Game view's among them - has of the wireframe to draw, as each frame begins: Bevy
 //! works out how to draw a wireframe only for a camera it has something to draw for, and draws none
 //! for one it has not (`src/wireframe.rs:1380`, `:1545` and `:811`).
 //!
@@ -37,8 +37,8 @@
 //! Wireframe draws only the lines: [`clear_shading`] clears what the Scene panel's camera drew of
 //! the scene, its picture and its depth, after its main pass and before the wireframe's, so every
 //! edge shows over the background and none hides another. The engine's camera is the first to draw
-//! into its window — the interface draws after it, and the game's cameras into an image of their own
-//! (see [`crate::render::GameView`]) — so clearing the whole picture clears nothing of anyone else's.
+//! into its window - the interface draws after it, and the game's cameras into an image of their own
+//! (see [`crate::render::GameView`]) - so clearing the whole picture clears nothing of anyone else's.
 
 use bevy_app::{App, Plugin, PostUpdate};
 use bevy_asset::io::embedded::EmbeddedAssetRegistry;

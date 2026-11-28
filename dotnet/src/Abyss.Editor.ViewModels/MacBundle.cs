@@ -13,7 +13,7 @@ namespace Abyss.Editor.ViewModels;
 /// <para>
 /// <b>Inside it</b>, as Apple lays an app out: in <c>Contents/MacOS</c> the executable and the
 /// packages' libraries, the code; in <c>Contents/Resources</c> the packs, the notices and the icon;
-/// and <c>Contents/Info.plist</c>, which says what it is — its name and its version from Player, its
+/// and <c>Contents/Info.plist</c>, which says what it is - its name and its version from Player, its
 /// bundle identifier, its icon, that it is a game, and the oldest macOS it runs on. The executable
 /// finds its packs there (<see cref="Player.HomeOf"/>).
 /// </para>
@@ -47,9 +47,9 @@ public static class MacBundle
     ];
 
     /// <summary>
-    /// Makes <c>name.app</c> in <paramref name="folder"/> of what a build put there — the executable
+    /// Makes <c>name.app</c> in <paramref name="folder"/> of what a build put there - the executable
     /// called <paramref name="name"/>, the packages' libraries, the packs and the notices, each moved
-    /// into it — with its <c>Info.plist</c> and its icon; an app made there before goes first.
+    /// into it - with its <c>Info.plist</c> and its icon; an app made there before goes first.
     /// </summary>
     /// <param name="folder">Where the build put the game, and where the app goes.</param>
     /// <param name="name">What the executable is called, and the app.</param>
@@ -181,7 +181,7 @@ public static class MacBundle
 
     /// <summary>
     /// An <c>.icns</c> file of PNGs by their size: the icon at each size it has, at every entry that
-    /// size is — a size and twice another's, for a Retina screen — each its type, its length and its
+    /// size is - a size and twice another's, for a Retina screen - each its type, its length and its
     /// PNG, after the file's own type and length; a size it lacks is left out.
     /// </summary>
     /// <param name="pngs">Each size's PNG, by its size in pixels.</param>

@@ -12,14 +12,14 @@ public sealed record SceneWriting
 
     /// <summary>
     /// Whether every field of every component is written, even one a load would give the same
-    /// value — what <see cref="SerializeAllFieldsAttribute"/> says of one component, said of all of
+    /// value - what <see cref="SerializeAllFieldsAttribute"/> says of one component, said of all of
     /// them.
     /// </summary>
     /// <remarks>
     /// <para>
     /// <b>Off, a scene writes what somebody chose</b>: a field holding what a load would give it is
     /// not stored. A file is short and a change to it is the change somebody made; but a default
-    /// changed in a later build — the game's, or Bevy's in an upgrade — changes every scene that left
+    /// changed in a later build - the game's, or Bevy's in an upgrade - changes every scene that left
     /// that field out.
     /// </para>
     /// <para>

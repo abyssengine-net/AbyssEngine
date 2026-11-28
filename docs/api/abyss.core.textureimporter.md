@@ -155,7 +155,7 @@ An imported 3D texture seen as a cube of smoke, `largest` pixels square: from `y
 public static SourcePicture Source(string source, uint largest)
 ```
 
-The image file `source` as it is — not its import — no wider or taller than `largest`, made smaller evenly where it is larger.
+The image file `source` as it is - not its import - no wider or taller than `largest`, made smaller evenly where it is larger.
 
 **Parameters**
 

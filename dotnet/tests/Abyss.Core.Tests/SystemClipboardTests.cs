@@ -15,8 +15,8 @@ public sealed class SystemClipboardTests
     public void NullIsNotAText() => Assert.Throws<ArgumentNullException>(() => SystemClipboard.Text = null);
 
     /// <summary>
-    /// Read, the clipboard is a text, or none, or refused — another program holding it, or no
-    /// clipboard to reach — and never anything else.
+    /// Read, the clipboard is a text, or none, or refused - another program holding it, or no
+    /// clipboard to reach - and never anything else.
     /// </summary>
     [Fact]
     public void TheClipboardIsReadAcrossTheBoundary()

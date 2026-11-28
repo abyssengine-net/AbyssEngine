@@ -8,7 +8,7 @@ namespace Abyss.Editor.ViewModels.Tests;
 /// <remarks>
 /// The inspector raises one event carrying a <see cref="Change"/>, which holds both the write a
 /// person asked for and the write that puts it back. Most tests are about the first of those, so
-/// these unwrap it — the alternative is a pattern match in every test that has nothing to do with
+/// these unwrap it - the alternative is a pattern match in every test that has nothing to do with
 /// undo.
 /// </remarks>
 internal static class Changes

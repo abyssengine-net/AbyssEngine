@@ -2,7 +2,7 @@
 
 Class in `Abyss.Physics3D`, from `Abyss.Physics3D`.
 
-While the game is edited, a Jolt world of the editor's own kept in step with the entities — bodies and ground made, moved and taken away as they are, never stepped and nothing written back — so particles meet the scene's 3D colliders in the Scene panel as they will as the game plays. While it plays, the game's world is the one they meet; see `ParticleColliders3D`.
+While the game is edited, a Jolt world of the editor's own kept in step with the entities - bodies and ground made, moved and taken away as they are, never stepped and nothing written back - so particles meet the scene's 3D colliders in the Scene panel as they will as the game plays. While it plays, the game's world is the one they meet; see `ParticleColliders3D`.
 
 ```csharp
 public sealed class Particles3DEditing : IPlugin

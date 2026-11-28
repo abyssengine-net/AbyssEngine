@@ -174,8 +174,8 @@ public sealed class LocalizedAssetEditorTests : IDisposable
     }
 
     /// <summary>
-    /// Asked after it is made, what uses the image — a sprite of the open scene, a prefab, a material
-    /// and a stylesheet — uses the localized asset instead, as one step of the undo, each file written
+    /// Asked after it is made, what uses the image - a sprite of the open scene, a prefab, a material
+    /// and a stylesheet - uses the localized asset instead, as one step of the undo, each file written
     /// and the sprite drawing it; undone, each is as it was. Only Create It changes nothing.
     /// </summary>
     [Fact]
@@ -285,7 +285,7 @@ public sealed class LocalizedAssetEditorTests : IDisposable
 
     /// <summary>
     /// One in an add-on group is in the group's pack of each language, with the file that language
-    /// shows — its own, else the default — beside the language's strings, each an add-on listing it;
+    /// shows - its own, else the default - beside the language's strings, each an add-on listing it;
     /// the group has no pack of its own, and the main pack holds none of it.
     /// </summary>
     [Fact]

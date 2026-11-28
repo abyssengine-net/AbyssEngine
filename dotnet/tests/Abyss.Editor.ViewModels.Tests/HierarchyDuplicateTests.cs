@@ -43,7 +43,7 @@ public sealed class HierarchyDuplicateTests
 
     /// <summary>
     /// A copy is called what it copies with the first number in brackets after it that nothing
-    /// beside it — under the same parent — is called, counting on from the number the name ends
+    /// beside it - under the same parent - is called, counting on from the number the name ends
     /// with; a name that does not end with one in brackets is taken whole.
     /// </summary>
     [Fact]
@@ -112,7 +112,7 @@ public sealed class HierarchyDuplicateTests
     }
 
     /// <summary>
-    /// Duplicate copies the picked row on screen — not one a search hides — and gives a name being
+    /// Duplicate copies the picked row on screen - not one a search hides - and gives a name being
     /// typed first, which the copy of that row is numbered from.
     /// </summary>
     [Fact]

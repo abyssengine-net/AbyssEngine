@@ -1,5 +1,5 @@
-//! The game's mix: its buses, as the project's `settings/audio.json` lays them out — Master, and
-//! each other a bus that sends to Master or to a bus before it — each a track of Kira's that the
+//! The game's mix: its buses, as the project's `settings/audio.json` lays them out - Master, and
+//! each other a bus that sends to Master or to a bus before it - each a track of Kira's that the
 //! sounds played on it, and the buses that send to it, are mixed through.
 //!
 //! # Buses by their identity
@@ -11,7 +11,7 @@
 //!
 //! # Volume, mute and solo
 //!
-//! A bus's fader is decibels, from −80 to +6; Kira hears anything at or below −60 as silence. A bus
+//! A bus's fader is decibels, from -80 to +6; Kira hears anything at or below -60 as silence. A bus
 //! muted is silent, and while any bus is soloed, every bus that is not soloed, not on the way from
 //! a soloed one to Master, and not sending to a soloed one is silent too.
 //!
@@ -58,8 +58,8 @@ pub const LEAST_VOLUME: f32 = -80.0;
 /// The loudest a fader goes, in decibels.
 pub const MOST_VOLUME: f32 = 6.0;
 
-/// A share of the whole — one as loud as it is, a half half as loud — in decibels: 20 log10 of it,
-/// so a half is about −6. Zero, or less, is [`LEAST_VOLUME`], the quietest a fader goes, which is
+/// A share of the whole - one as loud as it is, a half half as loud - in decibels: 20 log10 of it,
+/// so a half is about -6. Zero, or less, is [`LEAST_VOLUME`], the quietest a fader goes, which is
 /// silent, rather than minus infinity, so it can be given to a bus as it is.
 pub fn linear_to_decibels(linear: f32) -> f32 {
     if linear > 0.0 { (20.0 * linear.log10()).max(LEAST_VOLUME) } else { LEAST_VOLUME }
@@ -296,7 +296,7 @@ impl BusLayout {
         })
     }
 
-    /// What the bus `id`'s track is turned to: its fader, kept from −80 to +6, or silence where it is
+    /// What the bus `id`'s track is turned to: its fader, kept from -80 to +6, or silence where it is
     /// not heard.
     pub fn volume(&self, id: u64) -> f32 {
         match self.buses.iter().find(|bus| bus.id == id) {
@@ -305,7 +305,7 @@ impl BusLayout {
         }
     }
 
-    /// Changes the bus `id`'s volume, in decibels, as a game's code asks, kept from −80 to +6, so
+    /// Changes the bus `id`'s volume, in decibels, as a game's code asks, kept from -80 to +6, so
     /// minus infinity silences it; nothing for a bus there is not, or for a volume that is no number.
     pub fn set_volume(&mut self, id: u64, volume: f32) {
         if let Some(bus) = self.buses.iter_mut().find(|bus| bus.id == id)

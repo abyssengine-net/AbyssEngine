@@ -1,8 +1,8 @@
 namespace Abyss.Editor.ViewModels;
 
 /// <summary>
-/// The question asked as the open scene's file is written by something else — a pull, a merge,
-/// another program — while the scene has unsaved changes: open the file again, or keep what is open.
+/// The question asked as the open scene's file is written by something else - a pull, a merge,
+/// another program - while the scene has unsaved changes: open the file again, or keep what is open.
 /// </summary>
 /// <remarks>
 /// <para>

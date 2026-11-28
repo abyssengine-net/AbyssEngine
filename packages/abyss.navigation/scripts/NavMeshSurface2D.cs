@@ -18,7 +18,7 @@ public enum NavMeshCollect2D
 /// Where agents of one type walk in a game seen from above, in 2D: a navmesh baked from the Tilemaps
 /// under it, or of its whole scene, for the agent type it names; the bake kept in a file beside its scene
 /// (<see cref="Baked"/>), which the game loads as the surface appears. Baked in the editor by
-/// Window ▸ Navigation ▸ Navigation, or by Bake on its menu in the Inspector.
+/// Window > Navigation > Navigation, or by Bake on its menu in the Inspector.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -35,7 +35,7 @@ public enum NavMeshCollect2D
 [StructLayout(LayoutKind.Sequential)]
 public partial struct NavMeshSurface2D
 {
-    /// <summary>Which agent type it is baked for: its place in Project Settings ▸ Navigation.</summary>
+    /// <summary>Which agent type it is baked for: its place in Project Settings > Navigation.</summary>
     [Tooltip("Which agent type it is baked for: Project Settings ▸ Navigation lists them.")]
     public int AgentType;
 

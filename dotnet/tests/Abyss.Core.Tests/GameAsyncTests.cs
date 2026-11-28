@@ -211,7 +211,7 @@ public sealed class GameAsyncTests
         Assert.False(late);
     }
 
-    /// <summary>A schedule disposed without being stopped stops its game: its plugins told, its token canceled — what the editor's own schedules are when a game is built again.</summary>
+    /// <summary>A schedule disposed without being stopped stops its game: its plugins told, its token canceled - what the editor's own schedules are when a game is built again.</summary>
     [Fact]
     public void DisposingAScheduleStopsItsGame()
     {

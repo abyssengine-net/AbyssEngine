@@ -10,14 +10,14 @@ namespace Abyss.Physics3D;
 
 /// <summary>
 /// Physics 3D, as a plugin: a Jolt world for the game playing, stepped on the engine's fixed clock and
-/// kept in step with the entities — each Rigidbody 3D made a body and moved, with the colliders on its
+/// kept in step with the entities - each Rigidbody 3D made a body and moved, with the colliders on its
 /// entity and under it that are on no body nearer, and ground made of each collider with no
-/// Rigidbody 3D at or above it, where its GlobalTransform puts it — and drawn between steps where a
+/// Rigidbody 3D at or above it, where its GlobalTransform puts it - and drawn between steps where a
 /// body asks. What code asks of a body is <see cref="Physics3D"/>, a service of the world's.
 /// </summary>
 /// <remarks>
 /// <para>
-/// Made afresh each time the game plays — Play in the editor, a built game starting — and its Jolt
+/// Made afresh each time the game plays - Play in the editor, a built game starting - and its Jolt
 /// world let go of as it stops. Every system here writes <see cref="Turn"/>, so they run one at a
 /// time, in the order they are added: the hierarchy and the bodies, what the colliders and layers
 /// are, then the step, which runs alone, the game's fixed systems after it.
@@ -148,7 +148,7 @@ public sealed class Physics3DPlugin : IPlugin
             _physics.Step(world, context.Resource<Physics3DSettings>(0).Value, context.Chunks, context.DeltaTime, asked));
         fixedRate.RunAlone(stepping);
 
-        // What the step left of each character — what it stands on, what it touches — for the game's
+        // What the step left of each character - what it stands on, what it touches - for the game's
         // fixed systems, after it, to read.
         fixedRate.Add("Physics 3D characters stood", [character.Write()], default, [turn.Write()], context =>
         {
@@ -250,7 +250,7 @@ public sealed class Physics3DPlugin : IPlugin
     /// <summary>
     /// The systems telling <paramref name="physics"/> what the entities are, added to
     /// <paramref name="target"/>: the hierarchy, each body's scale and which are Dynamic, what each
-    /// collider is and where, and each entity's layer — what <see cref="PhysicsWorld3D.Step"/> and
+    /// collider is and where, and each entity's layer - what <see cref="PhysicsWorld3D.Step"/> and
     /// <see cref="PhysicsWorld3D.Sync"/> make bodies and ground of. Each does nothing while
     /// <paramref name="idle"/> says.
     /// </summary>
@@ -327,7 +327,7 @@ public sealed class Physics3DPlugin : IPlugin
             }
         });
 
-        // What each collider is, and the body it is on — its own, or the nearest above it — or where
+        // What each collider is, and the body it is on - its own, or the nearest above it - or where
         // it is as ground of its own.
         Gather<BoxCollider3D>(target, physics, idle, global, world.Component<BoxCollider3D>(), turn, static (in BoxCollider3D box, Vector3 scale) =>
             new ShapeSpec3D(ShapeKind3D.Box, Vector3.Abs(box.Size * scale) / 2f, box.Offset * scale, Quaternion.Identity, box.IsTrigger, box.Material.Id) { Density = box.Density });
@@ -477,8 +477,8 @@ public sealed class Physics3DPlugin : IPlugin
     }
 
     /// <summary>
-    /// A system giving each joint of <typeparamref name="T"/> made in the step what it was made with —
-    /// its connected anchor, its distance — and taking off its entity each that broke.
+    /// A system giving each joint of <typeparamref name="T"/> made in the step what it was made with -
+    /// its connected anchor, its distance - and taking off its entity each that broke.
     /// </summary>
     private void Configure<T>(Schedule fixedRate, World world, ComponentType<T> joint, Joint3DKind kind, ResourceType<Turn> turn, Configurer<T> configure)
         where T : unmanaged

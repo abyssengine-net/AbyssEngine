@@ -4,21 +4,21 @@ namespace Abyss.Editor.ViewModels;
 
 /// <summary>
 /// Several models' import settings, edited at once: what the inspector shows with more than one
-/// model picked in the Project panel and nothing else — an FBX, a glTF, a GLB or an OBJ, in any mix.
+/// model picked in the Project panel and nothing else - an FBX, a glTF, a GLB or an OBJ, in any mix.
 /// </summary>
 /// <remarks>
 /// <para>
 /// <b>A file's view model each</b> (<see cref="ImportViewModel"/>), as several images are edited
 /// (<see cref="ImportsViewModel"/>): a setting shows the first file's value, and a dash where any
 /// other differs (<see cref="Differs"/>); changed, it is changed in every file. Apply writes down
-/// every file whose settings changed, each imported again as one alone would be — or not, where only
-/// its Skeleton changed — and Revert puts every one back.
+/// every file whose settings changed, each imported again as one alone would be - or not, where only
+/// its Skeleton changed - and Revert puts every one back.
 /// </para>
 /// <para>
 /// Besides one model's Scene, Geometry and Baking: Import Animation, the Skeleton, which a model
 /// named for itself takes as its own, so a model and the files of its clips are given it together,
-/// and Loop for every clip of each (<see cref="ClipsLoop"/>). What one model alone has — its picture,
-/// its meshes, its clips' rows and timeline, its materials' slots — is not shown for several; Extract
+/// and Loop for every clip of each (<see cref="ClipsLoop"/>). What one model alone has - its picture,
+/// its meshes, its clips' rows and timeline, its materials' slots - is not shown for several; Extract
 /// Materials extracts each one's (<see cref="ExtractAll"/>).
 /// </para>
 /// </remarks>

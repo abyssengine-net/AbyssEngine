@@ -1,6 +1,6 @@
 //! Links what the game's C# needs into the module: the objects NativeAOT made of it, the .NET
 //! runtime's libraries, its packages' native libraries and WASI's C library they are all built
-//! against — every line of `link.txt`, which the build writes beside this file. Written from
+//! against - every line of `link.txt`, which the build writes beside this file. Written from
 //! `dotnet/build/player-web/build.rs`.
 
 fn main() {

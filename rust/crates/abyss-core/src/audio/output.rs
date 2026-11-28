@@ -7,7 +7,7 @@
 //! Kira's own cpal backend hands its renderer to the stream it opens and keeps it there (kira
 //! 0.12.5, `src/backend/cpal/desktop.rs:140-158`): nothing else can fill it. A video recorded at a
 //! steady rate steps the game's clock by a picture's time each frame, however long the frame takes,
-//! and its sound has to be made at the same pace — a frame's time of it at every frame — or the
+//! and its sound has to be made at the same pace - a frame's time of it at every frame - or the
 //! two part. So the editor plays to this instead, which keeps the renderer where both can reach it
 //! ([`DeviceOutput::render`]) and, while it is stepped, plays what the engine made, a little behind.
 //! Kira's
@@ -19,15 +19,15 @@
 //! Opened on the platform's default output, in the format and at the rate it says, on a thread of
 //! its own that keeps it, since a stream is not to be moved between threads on every platform.
 //! Every half second the thread looks again: a stream that failed, or a default output that is
-//! another device now — headphones plugged in — is opened again there, the renderer told of a new
+//! another device now - headphones plugged in - is opened again there, the renderer told of a new
 //! rate. With no output at all, it waits for one, playing nothing.
 //!
 //! # Stepped, and heard
 //!
 //! What the engine makes while it steps the renderer is queued for the stream to play
 //! ([`play_ahead`]): it starts once a twentieth of a second is queued, so the engine making a frame's
-//! worth at each frame keeps it fed, and where it runs dry — the machine behind, the game played
-//! slower than its clock — it plays silence and waits for a twentieth again rather than crackling.
+//! worth at each frame keeps it fed, and where it runs dry - the machine behind, the game played
+//! slower than its clock - it plays silence and waits for a twentieth again rather than crackling.
 //! Where more than a quarter of a second is queued, the engine having run ahead, what is older than a
 //! twentieth is let go of, so what is heard stays that near to what is drawn.
 

@@ -1,8 +1,8 @@
 #nullable enable
 
 // What Abyss.Packages.targets runs first, before a game's project does anything else: puts back each
-// package settings/packages.json lists that the game's packages folder is missing — git leaves out an
-// engine package nobody changed — and moves an engine package nobody changed to the version the list
+// package settings/packages.json lists that the game's packages folder is missing - git leaves out an
+// engine package nobody changed - and moves an engine package nobody changed to the version the list
 // says, which a teammate's update changed, both from the package registry. Compiled by MSBuild's
 // RoslynCodeTaskFactory as the build starts, against .NET Standard, so it reads JSON with the few
 // lines below rather than a library a build may not have, and runs in Visual Studio's MSBuild as in
@@ -329,7 +329,7 @@ public static class AbyssPackageRestore
             string staging = Stage(game, archive);
             if (Directory.Exists(folder))
             {
-                // A folder without its manifest — what a build left in one — written into, as it may be held open.
+                // A folder without its manifest - what a build left in one - written into, as it may be held open.
                 Replace(folder, staging);
                 Directory.Delete(staging, true);
             }
@@ -954,8 +954,8 @@ public static class AbyssPackageRestore
         && version.All(c => (c >= '0' && c <= '9') || (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || c == '.' || c == '-' || c == '+');
 
     /// <summary>
-    /// JSON read into objects — a Dictionary for an object, a List for an array, a string, a double,
-    /// a bool, null — enough for a manifest; a FormatException saying where it is not JSON.
+    /// JSON read into objects - a Dictionary for an object, a List for an array, a string, a double,
+    /// a bool, null - enough for a manifest; a FormatException saying where it is not JSON.
     /// </summary>
     private sealed class Json
     {

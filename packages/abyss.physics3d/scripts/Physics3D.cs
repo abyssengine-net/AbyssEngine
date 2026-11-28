@@ -5,7 +5,7 @@ namespace Abyss.Physics3D;
 
 /// <summary>
 /// Physics 3D, as a game's code reaches it: <c>context.Services.Get&lt;Physics3D&gt;()</c>. What it is
-/// asked to do to a body — a force, an impulse, a move to a place — is done at the next fixed step,
+/// asked to do to a body - a force, an impulse, a move to a place - is done at the next fixed step,
 /// before Jolt steps; a body's velocities are its <see cref="Rigidbody3D"/>'s fields, set directly.
 /// What touched and what went into triggers, and what a ray, a swept shape or an overlap finds, it
 /// says of the world as the last step left it.
@@ -28,7 +28,7 @@ namespace Abyss.Physics3D;
 /// found where the next step puts it. A layer mask left out asks of every layer; the matrix of which
 /// layers meet has no say, nor do pairs asked not to meet. <see cref="Physics3DSettings.QueriesHitTriggers"/>
 /// says whether triggers are found. A ray or a shape that starts inside a collider hits it where it
-/// starts, at no distance, its normal back along the way it was going — unless
+/// starts, at no distance, its normal back along the way it was going - unless
 /// <see cref="Physics3DSettings.QueriesStartInColliders"/> is off, and it passes over it to what is
 /// beyond, so a ray down from a body's middle finds what is under it.
 /// </para>
@@ -58,7 +58,7 @@ public sealed class Physics3D
     /// <summary>
     /// The bodies whose colliders began touching, each pair once however many colliders of theirs did,
     /// with the colliders that touched first, where, along which normal, how fast and how hard. A
-    /// trigger touches nothing; two bodies that do not move — ground, a static or a kinematic body —
+    /// trigger touches nothing; two bodies that do not move - ground, a static or a kinematic body -
     /// never do.
     /// </summary>
     public IReadOnlyList<Collision3D> CollisionsEntered => Seen().CollisionsEntered;
@@ -70,8 +70,8 @@ public sealed class Physics3D
     public IReadOnlyList<Collision3D> CollisionsExited => Seen().CollisionsExited;
 
     /// <summary>
-    /// The bodies that went into a trigger — a collider with Is Trigger ticked, named by its own entity
-    /// whether it is a body's own or under one — each once however many colliders of theirs did, with
+    /// The bodies that went into a trigger - a collider with Is Trigger ticked, named by its own entity
+    /// whether it is a body's own or under one - each once however many colliders of theirs did, with
     /// the collider that went in first. A trigger finds what moves and what does not, but ground's
     /// finds no ground, and a body's trigger never finds that body.
     /// </summary>
@@ -87,8 +87,8 @@ public sealed class Physics3D
     public IReadOnlyList<JointBroken3D> JointsBroken => Seen().JointsBroken;
 
     /// <summary>
-    /// The pairs of bodies whose colliders touch as the last step left them — those that began in it
-    /// among them, and those asleep where they rest — each pair once, with a collider of each, a point,
+    /// The pairs of bodies whose colliders touch as the last step left them - those that began in it
+    /// among them, and those asleep where they rest - each pair once, with a collider of each, a point,
     /// the normal and how fast they go against each other there: what is still touching, every step
     /// it is.
     /// </summary>
@@ -111,7 +111,7 @@ public sealed class Physics3D
     public bool IsTouching(ulong a, ulong b) => _physics.IsTouching(a, b);
 
     /// <summary>
-    /// Has two entities — each a body, or one collider of one — not meet from the next step, or meet
+    /// Has two entities - each a body, or one collider of one - not meet from the next step, or meet
     /// again: no touch between them, nor a push, nor a trigger's going in. How a thrown sword misses its
     /// thrower. Queries still find both. Kept until the game stops.
     /// </summary>
@@ -162,7 +162,7 @@ public sealed class Physics3D
         }
     }
 
-    /// <summary>Whether two entities — bodies or colliders — are asked not to meet; see <see cref="IgnoreCollision"/>.</summary>
+    /// <summary>Whether two entities - bodies or colliders - are asked not to meet; see <see cref="IgnoreCollision"/>.</summary>
     public bool GetIgnoreCollision(ulong a, ulong b) => _physics.IsIgnored(a, b);
 
     /// <summary>Pushes a body with <paramref name="force"/>, in newtons, through its center of mass, for the next step: what a jet or wind does.</summary>

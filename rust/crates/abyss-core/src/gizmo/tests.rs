@@ -209,8 +209,8 @@ fn a_cube_drawn_from_both_sides_is_outlined_round_its_shape() {
 }
 
 /// Two cubes picked together, one partly in front of the other on the screen, are outlined as one
-/// shape: neither's sides where the other covers them. Picked apart — the far one under the near
-/// one, and not picked itself — each is outlined whole, the far one as what is under.
+/// shape: neither's sides where the other covers them. Picked apart - the far one under the near
+/// one, and not picked itself - each is outlined whole, the far one as what is under.
 #[test]
 fn what_is_picked_together_is_outlined_as_one_shape() {
     let mut world = world();

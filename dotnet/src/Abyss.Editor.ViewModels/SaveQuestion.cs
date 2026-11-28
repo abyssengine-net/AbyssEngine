@@ -14,7 +14,7 @@ public enum SaveAnswer
 }
 
 /// <summary>
-/// The question asked before something that would lose the open scene's changes — opening another
+/// The question asked before something that would lose the open scene's changes - opening another
 /// scene, quitting: save them first, lose them, or do neither.
 /// </summary>
 /// <remarks>
@@ -24,8 +24,8 @@ public enum SaveAnswer
 /// does not throw anything away.
 /// </para>
 /// <para>
-/// <b>Answered once.</b> The panel may hear the same answer twice — a click and a key in one frame,
-/// or a close button and the Escape it is taken as — and an answer acted on twice is a save written
+/// <b>Answered once.</b> The panel may hear the same answer twice - a click and a key in one frame,
+/// or a close button and the Escape it is taken as - and an answer acted on twice is a save written
 /// twice or a quit after a cancel.
 /// </para>
 /// </remarks>

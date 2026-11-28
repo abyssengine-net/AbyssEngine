@@ -94,7 +94,7 @@ public sealed class GitClient(string folder, string program = "git")
         RunCoreAsync(arguments, input, null, cancellationToken);
 
     /// <summary>
-    /// Runs git with <paramref name="arguments"/> — a push, a pull or a fetch asked for <c>--progress</c> — telling
+    /// Runs git with <paramref name="arguments"/> - a push, a pull or a fetch asked for <c>--progress</c> - telling
     /// <paramref name="progress"/> how far it is as Git and git-lfs say it, a few times a second, on a thread of its
     /// own. Git's progress lines are left out of what the run says it wrote, so a failure reads as Git said it.
     /// </summary>
@@ -302,7 +302,7 @@ public sealed class GitClient(string folder, string program = "git")
 
     /// <summary>
     /// What <c>git status --porcelain=v2 --branch -z</c> said, read: each file's path from the game's
-    /// folder, <paramref name="prefix"/> — the game's folder from the repository's — taken off, and
+    /// folder, <paramref name="prefix"/> - the game's folder from the repository's - taken off, and
     /// a file outside it left out.
     /// </summary>
     /// <param name="porcelain">What git wrote, each record ended by a NUL.</param>
@@ -421,7 +421,7 @@ public sealed class GitClient(string folder, string program = "git")
         return new GitStatus(branch, upstream, ahead, behind, once);
     }
 
-    /// <summary>What an ordinary entry's two letters — the index's, then the folder's — make it.</summary>
+    /// <summary>What an ordinary entry's two letters - the index's, then the folder's - make it.</summary>
     private static GitState Ordinary(string xy) =>
         xy.Length < 2 ? GitState.Modified
         : xy[0] == 'A' ? GitState.Added

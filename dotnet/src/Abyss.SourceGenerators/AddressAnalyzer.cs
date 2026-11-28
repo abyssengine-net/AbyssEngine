@@ -12,7 +12,7 @@ namespace Abyss.SourceGenerators;
 /// <summary>
 /// Refuses a game's code, and a package's, that loads an asset by a string rather than by the key
 /// the build writes for it (<see cref="Diagnostics.LoadedByAString"/>): every load that takes a path,
-/// an address or a label — the world's, its scene loader's, a scene file opened, a shader read — and
+/// an address or a label - the world's, its scene loader's, a scene file opened, a shader read - and
 /// a key made from a string. What it most likely meant is said where the string is written as it is:
 /// the key that loads it, or why the file has none. And a blend shape of a model of the project's named
 /// by a string written as it is, where the build writes the shape's key
@@ -22,7 +22,7 @@ namespace Abyss.SourceGenerators;
 /// <para>
 /// <b>Keys alone</b>, since a string names a file only while nobody moves, renames or forgets to tick
 /// it, and a built game packs only what is addressable and what its scenes reach: a key is a build
-/// error where it no longer loads anything. What a game keeps of an asset in its own data — a save —
+/// error where it no longer loads anything. What a game keeps of an asset in its own data - a save -
 /// is a key's identity, which <c>PrefabAddress.FromId(id)</c> makes a key of again.
 /// </para>
 /// <para>
@@ -280,7 +280,7 @@ public sealed class AddressAnalyzer : DiagnosticAnalyzer
             || (method.Name == "Open" && type == "Abyss.Core.Scenes.SceneFile");
     }
 
-    /// <summary>Whether a type is a key's — one of the engine's, or a model's own the build writes — or a label's name.</summary>
+    /// <summary>Whether a type is a key's - one of the engine's, or a model's own the build writes - or a label's name.</summary>
     private static bool IsKey(INamedTypeSymbol type)
     {
         if (type.ToDisplayString() == LabelType)

@@ -8,7 +8,7 @@ namespace Abyss.Core.Tests;
 /// </summary>
 /// <remarks>
 /// <b>This is the whole of why identities exist</b>, and the failure it prevents is the quiet
-/// kind: a scene names its files by path, so moving a model empties every scene that used it —
+/// kind: a scene names its files by path, so moving a model empties every scene that used it -
 /// the entities load, the meshes do not, and nothing reports it. So the shape of these tests is
 /// always the same. Write a scene, move the file, open the scene, and look at what it is drawn
 /// with.
@@ -107,8 +107,8 @@ public sealed class SceneIdentityTests : IDisposable
 
     /// <summary>A scene opens after its model has been moved.</summary>
     /// <remarks>
-    /// <b>The test this whole increment is for.</b> The document still names the old path — it was
-    /// written before the move and nothing rewrites scenes — and the identity is what finds the
+    /// <b>The test this whole increment is for.</b> The document still names the old path - it was
+    /// written before the move and nothing rewrites scenes - and the identity is what finds the
     /// file where it is now.
     /// </remarks>
     [Fact]
@@ -158,7 +158,7 @@ public sealed class SceneIdentityTests : IDisposable
     /// <summary>A scene from before identities existed still opens, by its paths.</summary>
     /// <remarks>
     /// Which is every scene anybody has written so far. A reference with no identity is not an
-    /// error and never becomes one — it is the fallback, and it is what the format always did.
+    /// error and never becomes one - it is the fallback, and it is what the format always did.
     /// </remarks>
     [Fact]
     public void ASceneWithNoIdentitiesStillOpens()
@@ -279,7 +279,7 @@ public sealed class SceneIdentityTests : IDisposable
 
     /// <summary>A scene's own file is an asset too, and gets an identity like any other.</summary>
     /// <remarks>
-    /// Nothing refers to a scene by identity yet — there are no nested scenes — but the database
+    /// Nothing refers to a scene by identity yet - there are no nested scenes - but the database
     /// does not know or care what kind of file anything is, which is what will make prefabs
     /// referring to each other a format change rather than a mechanism.
     /// </remarks>

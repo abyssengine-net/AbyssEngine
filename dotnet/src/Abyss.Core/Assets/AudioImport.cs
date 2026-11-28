@@ -161,7 +161,7 @@ public readonly record struct AudioEncoding(AudioCompression Compression, int Qu
     public bool Imports => Compression != AudioCompression.AsEncoded;
 
     /// <summary>
-    /// Whether it asks for what only an import makes — mono, a lower sample rate — and is As
+    /// Whether it asks for what only an import makes - mono, a lower sample rate - and is As
     /// Encoded, so it makes none of it.
     /// </summary>
     public bool AsksInVain => !Imports && (ForceToMono || SampleRate != 0);

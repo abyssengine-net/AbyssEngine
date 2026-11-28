@@ -74,7 +74,7 @@ Whether to wait for vertical blank when presenting. On unless turned off.
 public bool Embedded { get; init; }
 ```
 
-Whether this window is going to be docked inside another application's. Turns off decorations, starts it hidden, and lets the engine's event loop run off the main thread so the host can keep it — see [`World.WindowHandle`](abyss.core.world.md#windowhandle) for the other half.
+Whether this window is going to be docked inside another application's. Turns off decorations, starts it hidden, and lets the engine's event loop run off the main thread so the host can keep it - see [`World.WindowHandle`](abyss.core.world.md#windowhandle) for the other half.
 
 **Windows and Linux only:** on macOS neither the engine nor a host toolkit can give up the main thread, so the flag is ignored and the window opens as its own.
 
@@ -100,7 +100,7 @@ Whether the window can be resized. On unless turned off.
 public (int X, int Y)? Place { get; init; }
 ```
 
-Where the window's client area's top left corner goes on the desktop, in physical pixels — where it was when it was last open, say — or null for where the platform puts a new window. A place on no monitor any more is not kept: the window opens in the middle of the primary one.
+Where the window's client area's top left corner goes on the desktop, in physical pixels - where it was when it was last open, say - or null for where the platform puts a new window. A place on no monitor any more is not kept: the window opens in the middle of the primary one.
 
 ### Maximized
 

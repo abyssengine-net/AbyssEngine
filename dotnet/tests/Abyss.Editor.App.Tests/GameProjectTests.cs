@@ -13,7 +13,7 @@ namespace Abyss.Editor.App.Tests;
 /// <para>
 /// The game is <c>dotnet/samples/Abyss.Orbit</c>, built for real by the SDK, the way the editor
 /// builds one. What these tests cannot do is load its native library: this process already has the
-/// engine's, and a process loads one engine for its life — which is why the editor chooses before
+/// engine's, and a process loads one engine for its life - which is why the editor chooses before
 /// its first call, and why <c>Abyss.Game.Tests</c> is a process of its own. The game's C# needs no
 /// Rust, so its components are registered here in a world of the engine's own library.
 /// </para>
@@ -69,7 +69,7 @@ public sealed class GameProjectTests
     /// <summary>
     /// The command line is read as .NET's parser reads one: a switch joined to its value by = or :,
     /// a path that starts with @ kept as a path rather than read as a file of switches, and neither
-    /// help nor a --version of the parser's own — --help is a switch the editor does not know, and
+    /// help nor a --version of the parser's own - --help is a switch the editor does not know, and
     /// --version is the build's, which needs a version after it.
     /// </summary>
     [Fact]
@@ -152,8 +152,8 @@ public sealed class GameProjectTests
     }
 
     /// <summary>
-    /// A build asked for on a command line the editor did not wholly understand — a version that is not
-    /// one, a code Google Play does not take, a switch it does not know — builds nothing and fails, saying
+    /// A build asked for on a command line the editor did not wholly understand - a version that is not
+    /// one, a code Google Play does not take, a switch it does not know - builds nothing and fails, saying
     /// why, before it looks for the game: a build machine would otherwise get the build Player says, and
     /// an exit code saying it got the one it asked for.
     /// </summary>
@@ -604,7 +604,7 @@ public sealed class GameProjectTests
 
     /// <summary>
     /// The sample's <c>Shimmer</c>, played on its own scene, gives Pyramid 2 a copy of the material
-    /// every pyramid shares and changes only the copy — and its first frame, before the model's
+    /// every pyramid shares and changes only the copy - and its first frame, before the model's
     /// file has arrived, fails nothing; and its <c>Glow</c> draws Pyramid 3 with the game's own shader.
     /// </summary>
     [Fact]
@@ -1121,8 +1121,8 @@ public sealed class GameProjectTests
             scripts.Touched(null, Said(WatcherChangeTypes.Created, Path.Combine(Path.GetDirectoryName(manifest)!, "scripts", "Tools.csproj")));
             Assert.True(scripts.Stale, "one deeper in it is no project the build writes");
 
-            // A sidecar changed in what the keys are written from — ticked Addressable, unticked,
-            // a model's meshes named — and not in how its file is imported.
+            // A sidecar changed in what the keys are written from - ticked Addressable, unticked,
+            // a model's meshes named - and not in how its file is imported.
             string door = Path.Combine(scratch, "assets", "models", "door.gltf.abyss");
             Directory.CreateDirectory(Path.GetDirectoryName(door)!);
             File.WriteAllText(door, """{ "version": 1, "guid": "3084d1ecb0014ab4ab11b19318e7eda1" }""");
@@ -1214,7 +1214,7 @@ public sealed class GameProjectTests
     /// build writes, with the sample's library's crate as the game's: the .NET runtime first; the
     /// engine's crates with the repository's licenses; Bevy's with their own; and not the player's
     /// crate, the game's two, a procedural macro, what only another platform links, or what only the
-    /// editor does — the importers' readers and encoders, the trash — which the player is built
+    /// editor does - the importers' readers and encoders, the trash - which the player is built
     /// without.
     /// </summary>
     [Fact]

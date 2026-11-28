@@ -55,9 +55,9 @@ public partial struct Drifting
 }
 
 /// <summary>
-/// A scene's image: written from its file, read back, and built into the world its file builds —
+/// A scene's image: written from its file, read back, and built into the world its file builds -
 /// its prefab instances in it, its components copied a column at a time, one laid out otherwise
-/// since carried field by field by name, one nothing declares kept — and refused where its bytes
+/// since carried field by field by name, one nothing declares kept - and refused where its bytes
 /// are not an image this build reads.
 /// </summary>
 public sealed class SceneImageTests : IDisposable
@@ -167,8 +167,8 @@ public sealed class SceneImageTests : IDisposable
 
     /// <summary>
     /// An image builds the world its file builds: written down again, the two are the same, value
-    /// for value — the pyramids under their root, drawn, drifting, and the sun switched off and as
-    /// bright as it was — with nothing said of either.
+    /// for value - the pyramids under their root, drawn, drifting, and the sun switched off and as
+    /// bright as it was - with nothing said of either.
     /// </summary>
     [Fact]
     public void AnImageBuildsTheWorldItsFileBuilds()
@@ -202,7 +202,7 @@ public sealed class SceneImageTests : IDisposable
     }
 
     /// <summary>
-    /// An optional number — a UI element's aspect ratio — which a file holds bare, as Bevy writes one,
+    /// An optional number - a UI element's aspect ratio - which a file holds bare, as Bevy writes one,
     /// is set as the enum it is from the file and from its image, with nothing said of either.
     /// </summary>
     [Fact]
@@ -234,8 +234,8 @@ public sealed class SceneImageTests : IDisposable
     }
 
     /// <summary>
-    /// A number written bare where an enum that is no optional one is — a width of 320, not 320
-    /// pixels — is refused by the file and its image alike, said as a load says it.
+    /// A number written bare where an enum that is no optional one is - a width of 320, not 320
+    /// pixels - is refused by the file and its image alike, said as a load says it.
     /// </summary>
     [Fact]
     public void ABareNumberWhereAnEnumIsIsRefusedByTheFileAndItsImageAlike()

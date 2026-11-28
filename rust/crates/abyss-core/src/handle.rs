@@ -19,7 +19,7 @@
 //! Bevy works out where everything is in the world after the frame's own work, in `PostUpdate`, and
 //! draws the frame from that. [`place`] writes a transform and works out where it and what is under
 //! it are straight away, as Bevy's propagation will, so what the editor draws over the scene in the
-//! same frame — the outline of what is picked, a light's shape — is where the scene itself is drawn,
+//! same frame - the outline of what is picked, a light's shape - is where the scene itself is drawn,
 //! and does not trail it while a handle is dragged.
 
 use std::collections::HashSet;
@@ -224,7 +224,7 @@ fn shows_slice(world: &World, sprite: &bevy_sprite::Sprite) -> bool {
 }
 
 /// The box round what `entity` draws itself, in its own space, as its middle and half its size: its
-/// mesh's box, or its sprite's rectangle, where the outline would draw it — shown, switched on and on
+/// mesh's box, or its sprite's rectangle, where the outline would draw it - shown, switched on and on
 /// a layer the engine's camera sees. None where it draws nothing itself.
 fn drawn_by(world: &World, entity: Entity) -> Option<(Vec3, Vec3)> {
     let seen = crate::pick::seen(world);
@@ -247,7 +247,7 @@ fn drawn_by(world: &World, entity: Entity) -> Option<(Vec3, Vec3)> {
 }
 
 /// The box, in the world, round what `entity` and what is under it draw, by the rules the outline
-/// draws by — a mesh's box, and a sprite's rectangle — none where nothing is drawn.
+/// draws by - a mesh's box, and a sprite's rectangle - none where nothing is drawn.
 fn bounds(world: &World, entity: Entity) -> Option<(Vec3, Vec3)> {
     let mut low = Vec3::splat(f32::INFINITY);
     let mut high = Vec3::splat(f32::NEG_INFINITY);

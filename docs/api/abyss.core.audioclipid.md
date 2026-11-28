@@ -10,7 +10,7 @@ public readonly record struct AudioClipId
 
 ## Remarks
 
-A clip is a file of the project's — WAV, OGG Vorbis, MP3 or FLAC — or its entry in a pack, played by [`WorldAudio.Play`](abyss.core.worldaudio.md#play) and its kin, as often as asked and all at once if asked.
+A clip is a file of the project's - WAV, OGG Vorbis, MP3 or FLAC - or its entry in a pack, played by [`WorldAudio.Play`](abyss.core.worldaudio.md#play) and its kin, as often as asked and all at once if asked.
 
 ## Constructors
 
@@ -26,7 +26,7 @@ The id of a sound clip the engine loaded. See [`MeshId`](abyss.core.meshid.md).
 
 - `Value`: The engine's id.
 
-A clip is a file of the project's — WAV, OGG Vorbis, MP3 or FLAC — or its entry in a pack, played by [`WorldAudio.Play`](abyss.core.worldaudio.md#play) and its kin, as often as asked and all at once if asked.
+A clip is a file of the project's - WAV, OGG Vorbis, MP3 or FLAC - or its entry in a pack, played by [`WorldAudio.Play`](abyss.core.worldaudio.md#play) and its kin, as often as asked and all at once if asked.
 
 ## Properties
 

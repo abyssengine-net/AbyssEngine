@@ -14,7 +14,7 @@ namespace Abyss.Physics3D;
 /// </summary>
 /// <remarks>
 /// <para>
-/// Each dot slides along its own line alone — out of its face, the way its radius goes — and is
+/// Each dot slides along its own line alone - out of its face, the way its radius goes - and is
 /// snapped to the Move tool's step along it, with Ctrl or the magnet. By the Rect tool's rule a dot
 /// is dragged with Alt about the middle, the far side moving with it; and with Shift to keep the
 /// shape, the other sizes growing with it about their middles.
@@ -61,7 +61,7 @@ public sealed class Colliders3DEditing : IPlugin
             static (World _, ulong _, ref CapsuleCollider3D capsule, in SceneEdit edit) => Moved(ref capsule, edit));
     }
 
-    /// <summary>A dot in the middle of each face of a box this size about this middle: +X, +Y, +Z, −X, −Y, −Z, each sliding out of its face.</summary>
+    /// <summary>A dot in the middle of each face of a box this size about this middle: +X, +Y, +Z, -X, -Y, -Z, each sliding out of its face.</summary>
     private static void Faces(SceneEditHandles handles, Vector3 size, Vector3 middle)
     {
         Vector3 half = Vector3.Abs(size) / 2f;
@@ -128,8 +128,8 @@ public sealed class Colliders3DEditing : IPlugin
     }
 
     /// <summary>
-    /// A capsule's dots: four round its middle, square to the way it lies, which set its radius —
-    /// one way, the other, then each the other way round — and one at each end, which set its height.
+    /// A capsule's dots: four round its middle, square to the way it lies, which set its radius -
+    /// one way, the other, then each the other way round - and one at each end, which set its height.
     /// </summary>
     private static void Ends(SceneEditHandles handles, in CapsuleCollider3D capsule)
     {

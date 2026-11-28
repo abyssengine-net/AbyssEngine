@@ -137,10 +137,10 @@ pub fn enable_assets(app: &mut App, root: Option<&str>) {
     // And the component that puts one on an entity, described to reflection as `MaterialPlugin`
     // describes it (bevy_pbr 0.19.1, `src/material.rs:377`). Bevy registers types for reflection by
     // itself only when they are not generic, and this one is, so without it a headless world holds
-    // the component and cannot copy it — which a snapshot has to (see `crate::snapshot`).
+    // the component and cannot copy it - which a snapshot has to (see `crate::snapshot`).
     app.register_type::<bevy_pbr::MeshMaterial3d<bevy_pbr::StandardMaterial>>();
 
-    // And the material a game's own shaders run as, with the shader asset type it needs — which a
+    // And the material a game's own shaders run as, with the shader asset type it needs - which a
     // world with no renderer does not otherwise have. See `crate::shading`.
     app.add_plugins(crate::shading::ShadingPlugin);
 
@@ -211,8 +211,8 @@ pub struct RenderSpec {
     /// The MSAA a 2D or 3D camera draws with where it says none of its own; none for Bevy's,
     /// four samples. See [`camera_msaa`].
     pub camera_msaa: Option<Msaa>,
-    /// Whether there is a GPU to draw on. Without one, Bevy's renderer is built as it is with one —
-    /// its shader library loaded, its assets' types registered — and nothing is drawn, as Bevy's
+    /// Whether there is a GPU to draw on. Without one, Bevy's renderer is built as it is with one -
+    /// its shader library loaded, its assets' types registered - and nothing is drawn, as Bevy's
     /// renderer runs with no backend (bevy_render 0.20.1, `src/settings.rs:269-272`, `src/lib.rs:393-404`);
     /// and it needs no window. For a game built on a computer with no GPU, whose shaders are
     /// compiled against that library.
@@ -279,7 +279,7 @@ pub struct RenderEntities {
 /// surface, and with no window there is nothing for it to present to.
 pub fn enable_rendering(app: &mut App, spec: &RenderSpec) -> RenderEntities {
     // Order matters and is not arbitrary. `RenderPlugin` reads the `AssetServer` out of the world
-    // while it builds, so assets come first — and `enable_assets` is also where `ImagePlugin`
+    // while it builds, so assets come first - and `enable_assets` is also where `ImagePlugin`
     // lives now, because an image is an asset before it is a texture and a headless world needs
     // it too. `TimePlugin` is next because the render world receives time through a channel
     // `RenderPlugin` opens as it builds.
@@ -327,8 +327,8 @@ pub fn enable_rendering(app: &mut App, spec: &RenderSpec) -> RenderEntities {
         }
     });
     // What wgpu said, when it refuses a frame, in the log. Bevy's own handler quits with the
-    // error's kind and nothing else — "Quitting the application due to Validation RenderError"
-    // (bevy_render 0.19.1, `src/error_handler.rs:76-81`) — and the line it logs as the error is
+    // error's kind and nothing else - "Quitting the application due to Validation RenderError"
+    // (bevy_render 0.19.1, `src/error_handler.rs:76-81`) - and the line it logs as the error is
     // caught is wgpu's `Display`, which is the words "Validation Error" (`:132`). The description
     // that says which texture and which pass is in the error it hands the handler, and nowhere
     // else; see [`say_and_quit`]. What it does is still Bevy's: it quits.
@@ -336,7 +336,7 @@ pub fn enable_rendering(app: &mut App, spec: &RenderSpec) -> RenderEntities {
     // `bevy_camera::CameraPlugin` and `bevy_render::camera::CameraPlugin` are two different
     // plugins with the same name, and `RenderPlugin` installs only the second. The first is what
     // brings `VisibilityPlugin`, and without it `ViewVisibility` is never set: every mesh is in
-    // the world, correctly positioned, and never submitted. Nothing errors — the frame is simply
+    // the world, correctly positioned, and never submitted. Nothing errors - the frame is simply
     // empty, which is the failure `visible_count` exists to make visible.
     app.add_plugins(bevy_camera::CameraPlugin);
     app.add_plugins(bevy_core_pipeline::CorePipelinePlugin);
@@ -417,7 +417,7 @@ pub fn enable_rendering(app: &mut App, spec: &RenderSpec) -> RenderEntities {
 
     // One camera, because a render graph with no camera driving it produces nothing and looks
     // exactly like a renderer that is broken. Backed off along +z and looking at the origin, which
-    // is where a game with no opinion about cameras will have put its first mesh — and a game with
+    // is where a game with no opinion about cameras will have put its first mesh - and a game with
     // an opinion moves it, through the transform every other entity uses, or brings a camera of
     // its own, which this one then stands aside for; see [`EngineCamera`].
     //
@@ -556,7 +556,7 @@ pub fn adapter_description(world: &bevy_ecs::world::World) -> Option<String> {
 /// # Errors
 ///
 /// [`AbyssError::NoRenderer`] if rendering was never enabled, and
-/// [`AbyssError::InvalidPaintFrame`] for a rectangle with no pixels in it — a zero-sized viewport
+/// [`AbyssError::InvalidPaintFrame`] for a rectangle with no pixels in it - a zero-sized viewport
 /// makes `wgpu` refuse the render pass, which surfaces as a panic from inside the driver rather
 /// than as anything a caller could act on.
 pub fn set_viewport(
@@ -591,7 +591,7 @@ pub fn set_viewport(
 /// # Why the projection is marked changed
 ///
 /// **Bevy does not notice a camera's target changing.** `camera_system` recomputes what it knows
-/// about the target — its size, its scale — when a window is created or resized, when the viewport
+/// about the target - its size, its scale - when a window is created or resized, when the viewport
 /// changes size, or when the projection changes (bevy_render 0.19.1, `src/camera.rs:351`), and a
 /// changed `RenderTarget` is none of those. A camera moved to a window of a different size would go
 /// on clamping its viewport to the old one, and a Scene panel dragged to a smaller monitor would
@@ -1003,8 +1003,8 @@ fn shadows_near_in_a_browser(
 /// # It stands aside for a game's own
 ///
 /// A game with no opinion about cameras is drawn through this one, which is why the engine spawns
-/// it (see [`enable_rendering`]). A game with an opinion brings a camera of its own — in its scene,
-/// such as a *Main Camera* — and then two cameras draw into one window, in an order Bevy can only
+/// it (see [`enable_rendering`]). A game with an opinion brings a camera of its own - in its scene,
+/// such as a *Main Camera* - and then two cameras draw into one window, in an order Bevy can only
 /// guess at. So **this one draws only where no camera of the game's does**: [`stand_aside`]
 /// switches it off while a camera that is not the engine's is active and pointed at the same place,
 /// and back on when none is. A game never has to know it was there.
@@ -1287,9 +1287,9 @@ pub fn visible_count(world: &mut bevy_ecs::world::World) -> u32 {
 /// holds the two to each other, so an upgrade that forgets this is a failing test.
 pub const BEVY_VERSION: &str = "0.20.1";
 
-/// What the editor's Help ▸ About says of the engine a world runs, as JSON: the Bevy it is built
-/// on, and the graphics adapter its renderer chose and the API it draws through —
-/// `{"bevy": "0.20.1", "adapter": "NVIDIA GeForce RTX 5080", "backend": "Vulkan"}` — the last two
+/// What the editor's Help > About says of the engine a world runs, as JSON: the Bevy it is built
+/// on, and the graphics adapter its renderer chose and the API it draws through -
+/// `{"bevy": "0.20.1", "adapter": "NVIDIA GeForce RTX 5080", "backend": "Vulkan"}` - the last two
 /// null for a world that draws nothing.
 ///
 /// The adapter is the one Bevy keeps in the main world as well as the render world once it has
@@ -1495,7 +1495,7 @@ mod tests {
     /// A viewport with no pixels in it is refused rather than handed to the driver.
     ///
     /// It is the shape an interface produces the moment a panel is dragged shut, and what `wgpu`
-    /// does with it is refuse the render pass from inside the driver — which surfaces as a panic
+    /// does with it is refuse the render pass from inside the driver - which surfaces as a panic
     /// with no mention of a viewport in it.
     #[test]
     fn a_viewport_with_no_pixels_is_refused() {
@@ -1572,7 +1572,7 @@ mod tests {
     }
 
     /// Every camera of the game's is pointed at the Game view, and the engine's own is left where
-    /// it was — once, since pointing one where it already is would recompute it at every frame.
+    /// it was - once, since pointing one where it already is would recompute it at every frame.
     #[test]
     fn the_game_s_cameras_draw_into_the_game_view_and_the_engine_s_does_not() {
         use bevy_camera::RenderTarget;

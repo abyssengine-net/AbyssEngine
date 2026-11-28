@@ -39,8 +39,8 @@ pub unsafe extern "C" fn abyss_component_mapping(
     })
 }
 
-/// Moves every entity's `from` onto `to` by field name — or by the name a field had before, from
-/// `renamed`, as [`abyss_component_mapping`] takes it — and takes `from` off, writing how many
+/// Moves every entity's `from` onto `to` by field name - or by the name a field had before, from
+/// `renamed`, as [`abyss_component_mapping`] takes it - and takes `from` off, writing how many
 /// carried it to `out_moved`. See `abyss_core::reload`.
 ///
 /// # Safety
@@ -327,8 +327,8 @@ pub unsafe extern "C" fn abyss_snapshot_report(
 /// Destroys a snapshot. Null is a no-op.
 ///
 /// From any thread, the world's or not: C# lets go of one an undo history dropped from its
-/// finalizer's thread. Nothing it holds needs its world to go — values copied out of it and asset
-/// handles, whose drop is a message to the asset server — which its type being `Send` proves.
+/// finalizer's thread. Nothing it holds needs its world to go - values copied out of it and asset
+/// handles, whose drop is a message to the asset server - which its type being `Send` proves.
 ///
 /// # Safety
 ///

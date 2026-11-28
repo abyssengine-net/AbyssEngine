@@ -30,7 +30,7 @@ public readonly record struct CameraSky(Vector3 Top, Vector3 Horizon, Vector3 Bo
 public sealed unsafe partial class World
 {
     /// <summary>
-    /// Gives a camera of the game's — a scene's camera — the sky <paramref name="sky"/> says, or
+    /// Gives a camera of the game's - a scene's camera - the sky <paramref name="sky"/> says, or
     /// takes its sky away for null, its clear color showing again. Writes nothing where it has that
     /// sky already, so it may be asked every frame: a sky going from day to dusk, say.
     /// </summary>

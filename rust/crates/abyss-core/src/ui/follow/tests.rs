@@ -11,7 +11,7 @@ use super::UiFollow;
 use crate::ui::show;
 use crate::world::{AbyssWorld, WorldSetup};
 
-/// A camera at the origin looking down −Z, 800 by 600, and an entity five units in front of it with
+/// A camera at the origin looking down -Z, 800 by 600, and an entity five units in front of it with
 /// a document following the point a unit over it: its top element 100 by 20 pixels.
 fn stage() -> (AbyssWorld, Entity, Entity, Entity) {
     let mut world = AbyssWorld::with(&WorldSetup::assets(None)).unwrap();
@@ -57,7 +57,7 @@ fn seen(world: &AbyssWorld, camera: Entity, at: Vec3) -> Vec2 {
     camera.world_to_viewport(&GlobalTransform::IDENTITY, at).unwrap()
 }
 
-/// A followed document's top element is drawn with its pivot — its bottom middle to start — on
+/// A followed document's top element is drawn with its pivot - its bottom middle to start - on
 /// where the camera draws the point followed, on a whole pixel, and follows it as it moves, the
 /// entity's place as it is this frame; behind the camera, or hidden, it is moved off the screen;
 /// followed no more, it is where its layout puts it again.

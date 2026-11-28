@@ -21,7 +21,7 @@ A component that could be added to an entity, as the Add Component list shows it
 **Parameters**
 
 - `Name`: The name that finds it again, which is what [`World.ComponentByName`](abyss.core.world.md#componentbyname) takes.
-- `Module`: The crate it comes from — `bevy_light` — or `game` for one declared from C\#.
+- `Module`: The crate it comes from - `bevy_light` - or `game` for one declared from C\#.
 
 ## Properties
 
@@ -39,4 +39,4 @@ The name that finds it again, which is what [`World.ComponentByName`](abyss.core
 public string Module { get; init; }
 ```
 
-The crate it comes from — `bevy_light` — or `game` for one declared from C\#.
+The crate it comes from - `bevy_light` - or `game` for one declared from C\#.

@@ -3,8 +3,8 @@ using Abyss.Core;
 namespace Abyss.Editor.ViewModels;
 
 /// <summary>
-/// The pages of Project Settings that a game's and its packages' code declare — a struct marked
-/// <see cref="ProjectSettingsAttribute"/>, Physics 2D's — a page each, its fields edited with the
+/// The pages of Project Settings that a game's and its packages' code declare - a struct marked
+/// <see cref="ProjectSettingsAttribute"/>, Physics 2D's - a page each, its fields edited with the
 /// Inspector's own rows, each edit a step of the undo, written to its file at once and told to the
 /// world.
 /// </summary>
@@ -17,8 +17,8 @@ namespace Abyss.Editor.ViewModels;
 /// nothing.
 /// </para>
 /// <para>
-/// <b>What pages there are</b> is what the world registered, told with a capture as it changes —
-/// the game's scripts built, or built again — each kept by its file, so a struct whose fields
+/// <b>What pages there are</b> is what the world registered, told with a capture as it changes -
+/// the game's scripts built, or built again - each kept by its file, so a struct whose fields
 /// changed keeps its page and what its file says.
 /// </para>
 /// <para>Interface thread, but for the work it posts to the engine.</para>
@@ -229,7 +229,7 @@ public sealed class SettingsPageViewModel : ObservableObject, IComponentHost
 
     /// <summary>
     /// The same settings, as the world registered them again: their fields may be others now, so
-    /// its rows are made again — a field gone, as a package updated took one away, goes with its row,
+    /// its rows are made again - a field gone, as a package updated took one away, goes with its row,
     /// where a row kept would be shown and written as it was.
     /// </summary>
     internal SettingsPageViewModel Retyped(SettingsType type)

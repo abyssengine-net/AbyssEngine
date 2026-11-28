@@ -4,7 +4,7 @@
 //!
 //! # Drawn, never saved
 //!
-//! The editor's frame — its panels, a save, an undo, the inspector reading what an object holds — is
+//! The editor's frame - its panels, a save, an undo, the inspector reading what an object holds - is
 //! the host's, in `Update` ([`crate::app::HostFrame`]). A pose is written after it, in `PostUpdate`
 //! before where everything is is worked out ([`show`]), so the frame is drawn posed; and what was
 //! there is put back in `First`, before the next host's frame ([`release`]). Everything the editor
@@ -33,7 +33,7 @@ use super::rotation::{self, ClipOrientations, Turn};
 use super::{ClipCurves, under, values};
 use crate::error::{AbyssError, AbyssResult};
 
-/// The poses asked for, by the animator each is of — the clip and the time — and what the frame's
+/// The poses asked for, by the animator each is of - the clip and the time - and what the frame's
 /// poses wrote over, to put back.
 #[derive(Resource, Default)]
 pub(crate) struct ScenePoses {

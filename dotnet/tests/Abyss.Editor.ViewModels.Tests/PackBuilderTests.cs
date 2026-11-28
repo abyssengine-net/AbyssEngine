@@ -246,9 +246,9 @@ public sealed class PackBuilderTests : IDisposable
 
     /// <summary>
     /// Building the packs waits for the project's imports, saying so, then writes every asset in the engine's
-    /// own forms — an image as its import, a model's meshes and the image it carries, a material
-    /// packed, a shader's layout and the variant drawn, a scene as its column image — and says what it
-    /// left out: a file no pack holds, a scene that could not be read, an address it cannot keep —
+    /// own forms - an image as its import, a model's meshes and the image it carries, a material
+    /// packed, a shader's layout and the variant drawn, a scene as its column image - and says what it
+    /// left out: a file no pack holds, a scene that could not be read, an address it cannot keep -
     /// and its catalog: each asset by path and identity, and its address and labels if it has them.
     /// </summary>
     [Fact]
@@ -348,7 +348,7 @@ public sealed class PackBuilderTests : IDisposable
 
     /// <summary>
     /// A world whose folder holds nothing, the pack mounted, plays the scene as it was in the editor:
-    /// the model's instance written out, and every pyramid drawn with the pack's mesh — the one
+    /// the model's instance written out, and every pyramid drawn with the pack's mesh - the one
     /// with the model's own material too, which the pack made the scene's own.
     /// </summary>
     [Fact]
@@ -429,7 +429,7 @@ public sealed class PackBuilderTests : IDisposable
     /// <summary>
     /// The image a scene's sprite draws goes into the pack, named where it was before it moved and
     /// found by its identity; and a world with nothing but the pack draws each sprite with what it
-    /// drew — that image, and one of the engine's shapes, which no pack holds.
+    /// drew - that image, and one of the engine's shapes, which no pack holds.
     /// </summary>
     [Fact]
     public void ASpritesImageGoesIntoThePackAndIsDrawnFromIt()
@@ -1353,7 +1353,7 @@ public sealed class PackBuilderTests : IDisposable
 
     /// <summary>
     /// An animator controller goes into the pack of its group, as the engine reads it, with the model
-    /// each of its states' clips — or each of a blend space's points' — is of, which nothing else of
+    /// each of its states' clips - or each of a blend space's points' - is of, which nothing else of
     /// the group names.
     /// </summary>
     [Theory]
@@ -1435,8 +1435,8 @@ public sealed class PackBuilderTests : IDisposable
     }
 
     /// <summary>
-    /// A build waits for every kind of import the project has under way — its images, its models and
-    /// its shaders' variants — and starts once the last of them lands, whichever it is.
+    /// A build waits for every kind of import the project has under way - its images, its models and
+    /// its shaders' variants - and starts once the last of them lands, whichever it is.
     /// </summary>
     /// <param name="last">The kind of import that lands last.</param>
     [Theory]
@@ -1555,7 +1555,7 @@ public sealed class PackBuilderTests : IDisposable
     }
 
     /// <summary>
-    /// A build that fails partway — here a model's import broken under it — leaves the pack built
+    /// A build that fails partway - here a model's import broken under it - leaves the pack built
     /// there before as it was and nothing half-written beside it, and the log says it was not made.
     /// </summary>
     [Fact]
@@ -1681,7 +1681,7 @@ public sealed class PackBuilderTests : IDisposable
 
     /// <summary>
     /// A variant the game lists is compiled as the pack is written, with nothing in a cache and
-    /// nothing drawn — a fresh copy of the game, or a build machine with no GPU — for a desktop: the
+    /// nothing drawn - a fresh copy of the game, or a build machine with no GPU - for a desktop: the
     /// variant, and its twin for a GPU with no binding arrays where it has anything that needs them.
     /// </summary>
     [Fact]
@@ -1793,9 +1793,9 @@ public sealed class PackBuilderTests : IDisposable
     }
 
     /// <summary>
-    /// A package's files a scene of the game's draws go into the pack by their names after its id —
+    /// A package's files a scene of the game's draws go into the pack by their names after its id -
     /// its model, its material and the shader that runs, with the variant drawn, and the image its
-    /// other material shows — in the catalog too; and a world with nothing but the pack, no package
+    /// other material shows - in the catalog too; and a world with nothing but the pack, no package
     /// put into it, plays the scene drawn as the editor drew it.
     /// </summary>
     [Fact]

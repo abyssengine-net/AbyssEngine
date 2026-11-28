@@ -4,8 +4,8 @@ namespace Abyss.Physics2D;
 
 /// <summary>
 /// Box2D, Erin Catto's 2D physics engine (MIT), as the package's native folder carries it for each
-/// platform — <c>native/win-x64/box2d.dll</c>, <c>native/linux-x64/libbox2d.so</c>,
-/// <c>native/osx-arm64/libbox2d.dylib</c> — which the game's build puts beside the game: its C API,
+/// platform - <c>native/win-x64/box2d.dll</c>, <c>native/linux-x64/libbox2d.so</c>,
+/// <c>native/osx-arm64/libbox2d.dylib</c> - which the game's build puts beside the game: its C API,
 /// called directly, as <c>box2d/include/box2d/box2d.h</c> of 3.1.1 declares it, and the engine's own
 /// entry points built into the same library (<c>abyss_b2_*</c>,
 /// <c>rust/crates/abyss-box2d/shim/abyss_box2d.c</c>), which fill Box2D's definitions from its own

@@ -46,7 +46,7 @@ The format version this document was written at.
 public string? UiClass { get; set; }
 ```
 
-For a UI document, the name of the class the build makes of it — `MainMenu` — kept in the file so the class keeps its name as the file is renamed; null for a scene or a prefab.
+For a UI document, the name of the class the build makes of it - `MainMenu` - kept in the file so the class keeps its name as the file is renamed; null for a scene or a prefab.
 
 ### Assets
 

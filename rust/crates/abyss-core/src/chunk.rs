@@ -22,8 +22,8 @@
 //!
 //! # Leaving out what is switched off
 //!
-//! A Bevy query leaves out an entity carrying a disabling component — `Disabled`, or the engine's
-//! `DisabledByParent` — unless it mentions that component itself (bevy_ecs 0.19.1,
+//! A Bevy query leaves out an entity carrying a disabling component - `Disabled`, or the engine's
+//! `DisabledByParent` - unless it mentions that component itself (bevy_ecs 0.19.1,
 //! `src/entity_disabling.rs:36-44`). Resolution does the same, from the same list
 //! (`DefaultQueryFilters::disabling_ids`, `:221`), so a C# system and a Bevy one agree on what is
 //! switched off: a table carrying one is passed over unless a term or a filter names it. The
@@ -71,7 +71,7 @@ pub(crate) fn access_of(
     // Resource access is added to the *set* rather than the inner `Access`, which is the API
     // Bevy now directs callers to. It lives in its own bitsets, which is what keeps a
     // `ComponentId` used as a resource by one system and as a component by another from
-    // conflicting spuriously — the two share an id space but not an access space.
+    // conflicting spuriously - the two share an id space but not an access space.
     let mut set = FilteredAccessSet::from(access);
 
     for resource in resources {
@@ -133,7 +133,7 @@ impl FilterKind {
 ///
 /// Filters exist for more than convenience. Two systems that both write `Position` but over
 /// provably disjoint sets of entities do not actually conflict, and Bevy's
-/// [`FilteredAccess::is_compatible`] can prove that — but only if the disjointness is expressed as
+/// [`FilteredAccess::is_compatible`] can prove that - but only if the disjointness is expressed as
 /// `With`/`Without` filters. Without them, every writer of a component conflicts with every other
 /// writer, and the scheduler serializes work that could have run in parallel.
 ///
@@ -362,7 +362,7 @@ impl Query {
 
         if checking && self.borrowed {
             // Released against the tables it was taken against, which `resolve_chunks` is about
-            // to overwrite — so this has to happen first.
+            // to overwrite - so this has to happen first.
             world.borrows_mut().release(&self.tables, &self.terms);
             self.borrowed = false;
         }
@@ -418,7 +418,7 @@ impl Query {
         // Chunks are pushed with a null `columns` field here and fixed up in pass 2. That
         // sequencing is load-bearing: `self.columns` may reallocate on any push, so no pointer
         // into it can be stored until it has stopped growing.
-        // Enumerated because the index is the `TableId` — `Tables::iter` is documented as
+        // Enumerated because the index is the `TableId` - `Tables::iter` is documented as
         // yielding "all of the tables stored within in `TableId` order" and is a plain slice
         // iterator over the backing `Vec` (bevy_ecs 0.19.1, `src/storage/table/mod.rs:706`).
         // That index is the other half of the borrow ledger's key.
@@ -725,8 +725,8 @@ mod tests {
         assert_eq!(matched, 10);
     }
 
-    /// A C# query leaves out what is switched off, as a Bevy query does — the entity switched off
-    /// and what is under it — and sees it when it names the marker.
+    /// A C# query leaves out what is switched off, as a Bevy query does - the entity switched off
+    /// and what is under it - and sees it when it names the marker.
     #[test]
     fn a_query_leaves_out_what_is_switched_off() {
         use bevy_ecs::entity_disabling::Disabled;

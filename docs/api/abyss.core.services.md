@@ -2,7 +2,7 @@
 
 Class in `Abyss.Core`, from `Abyss.Core`.
 
-The objects a game keeps that are no data of the ECS's — a web client, a save system, a store's SDK — one of each type, found by the type: [`World.Services`](abyss.core.world.md#services).
+The objects a game keeps that are no data of the ECS's - a web client, a save system, a store's SDK - one of each type, found by the type: [`World.Services`](abyss.core.world.md#services).
 
 ```csharp
 public sealed class Services
@@ -10,7 +10,7 @@ public sealed class Services
 
 ## Remarks
 
-**Beside the ECS, not in it.** A component or a resource is plain data the engine keeps in its own memory; an `HttpClient` is an object .NET keeps, with a lifetime and threads of its own. A plugin adds what it makes as it is built, and any code finds it after — another plugin's, a flow, a system through [`SystemContext.Services`](abyss.core.systemcontext.md#services).
+**Beside the ECS, not in it.** A component or a resource is plain data the engine keeps in its own memory; an `HttpClient` is an object .NET keeps, with a lifetime and threads of its own. A plugin adds what it makes as it is built, and any code finds it after - another plugin's, a flow, a system through [`SystemContext.Services`](abyss.core.systemcontext.md#services).
 
 **A system may run beside others**, so what systems use from here has to be safe to use from several threads at once, as an `HttpClient` is. Adding and finding are.
 

@@ -17,7 +17,7 @@ public sealed record NavPath2D(IReadOnlyList<Vector2> Corners, bool Partial)
 
 /// <summary>
 /// The plane a game seen from above walks, as Recast has it: a navmesh's floor is level, at height 0,
-/// a point's X along X and its Y along −Z, so what turns counter-clockwise in 2D still does seen from
+/// a point's X along X and its Y along -Z, so what turns counter-clockwise in 2D still does seen from
 /// Recast's up.
 /// </summary>
 internal static class Plane2D
@@ -36,7 +36,7 @@ internal static class Plane2D
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>Of an agent type</b>, as Project Settings ▸ Navigation lists them, the first by default. Where
+/// <b>Of an agent type</b>, as Project Settings > Navigation lists them, the first by default. Where
 /// several surfaces are baked for it, a question is asked of the first whose navmesh the start is on.
 /// </para>
 /// <para>
@@ -90,7 +90,7 @@ public sealed partial class Navigation2D : IDisposable
 
     /// <summary>
     /// Has <paramref name="use"/> read the navmesh <paramref name="surface"/> was baked as, with it held
-    /// so nothing lets go of it meanwhile. It is in Recast's space: a point's X along X and its Y along −Z.
+    /// so nothing lets go of it meanwhile. It is in Recast's space: a point's X along X and its Y along -Z.
     /// </summary>
     /// <returns>Whether one is loaded for it.</returns>
     public bool With(ulong surface, Action<NavMesh3D> use)

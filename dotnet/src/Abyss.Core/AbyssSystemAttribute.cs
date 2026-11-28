@@ -84,8 +84,8 @@ public sealed class AbyssSystemAttribute : Attribute
     /// <summary>
     /// Whether the system runs at the game's fixed rate rather than once a frame: its generated
     /// <c>Add</c> puts it in the schedule's <see cref="Schedule.Fixed"/> systems, run once for each
-    /// step of the game's fixed clock, with the step — a sixtieth of a second unless the project's
-    /// Time settings say otherwise — as its <see cref="SystemContext.DeltaTime"/>.
+    /// step of the game's fixed clock, with the step - a sixtieth of a second unless the project's
+    /// Time settings say otherwise - as its <see cref="SystemContext.DeltaTime"/>.
     /// </summary>
     /// <remarks>
     /// For what must move the same however fast the game draws: forces, velocities, and anything a

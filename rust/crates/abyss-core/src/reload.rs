@@ -12,8 +12,8 @@
 //! # How a value moves
 //!
 //! Field by field, by name. A field of the same kind is copied, as many elements as both have. One
-//! whose kind changed is converted through a double — an integer keeping the whole part, or the
-//! largest or smallest it can hold past those, and a flag being on for anything but zero — which
+//! whose kind changed is converted through a double - an integer keeping the whole part, or the
+//! largest or smallest it can hold past those, and a flag being on for anything but zero - which
 //! is what writing that number into the field from an inspector would do. A field the new component
 //! does not have, by its name or by a name one of its fields had before, is dropped, and named; one
 //! only the new component has starts at zero, which is where a C# component's every field starts.
@@ -736,7 +736,7 @@ mod tests {
     }
 
     /// The sample's `Wobble`, listed above `Orbit` before its scripts were built again, and there
-    /// still after two rebuilds — rather than after everything registered since.
+    /// still after two rebuilds - rather than after everything registered since.
     #[test]
     fn a_component_loaded_again_is_listed_where_the_one_it_replaced_was() {
         let mut world = AbyssWorld::new();
@@ -829,7 +829,7 @@ mod tests {
     }
 
     /// A field still there by its own name keeps its own value, and an old name fills only a field
-    /// nothing else went into — so moving from the renamed component to itself, as a second build
+    /// nothing else went into - so moving from the renamed component to itself, as a second build
     /// with nothing changed does, changes nothing.
     #[test]
     fn a_name_that_is_still_there_is_its_own_field_first() {

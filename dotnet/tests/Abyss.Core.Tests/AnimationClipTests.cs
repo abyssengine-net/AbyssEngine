@@ -112,8 +112,8 @@ public sealed class AnimationClipTests : IDisposable
     }
 
     /// <summary>
-    /// A turn keyed as orientations is written and read back as it was — its path, its keys in the
-    /// order of their times, each rotation of unit length, a key held as it was — copied with the
+    /// A turn keyed as orientations is written and read back as it was - its path, its keys in the
+    /// order of their times, each rotation of unit length, a key held as it was - copied with the
     /// clip, and as long as its last key reaches; one keyed as angles is three curves of degrees.
     /// </summary>
     [Fact]

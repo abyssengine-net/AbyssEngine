@@ -106,13 +106,13 @@ public static class LengthUnits
 }
 
 /// <summary>
-/// One curve on a clip: a field of a component on the animator — <c>Footing.Plant</c> — or on what
-/// is under it that its <see cref="Path"/> names — a UI element's <c>BackgroundColor.a</c> — that the
+/// One curve on a clip: a field of a component on the animator - <c>Footing.Plant</c> - or on what
+/// is under it that its <see cref="Path"/> names - a UI element's <c>BackgroundColor.a</c> - that the
 /// engine writes with the curve's value at the clip's time at every frame the clip plays, and, while
 /// clips fade, with their curves for it weighed by how much of each is drawn.
 /// </summary>
 /// <param name="Field">
-/// The field: the component's name, a dot, and where in it — a field's name, or the names down to a
+/// The field: the component's name, a dot, and where in it - a field's name, or the names down to a
 /// number, a color's part (<c>r</c>, <c>g</c>, <c>b</c>, <c>a</c>), a length or an angle in degrees.
 /// </param>
 /// <param name="Smooth">Whether it is smooth between its keys rather than straight.</param>
@@ -120,8 +120,8 @@ public static class LengthUnits
 public sealed record ClipCurve(string Field, bool Smooth, IReadOnlyList<CurveKey> Keys)
 {
     /// <summary>
-    /// What it writes on: the names from the animator down to it with a <c>/</c> between them —
-    /// <c>Panel/Title</c> — as a model's clips name its nodes; empty for the animator itself.
+    /// What it writes on: the names from the animator down to it with a <c>/</c> between them -
+    /// <c>Panel/Title</c> - as a model's clips name its nodes; empty for the animator itself.
     /// </summary>
     public string Path { get; init; } = string.Empty;
 
@@ -137,7 +137,7 @@ public sealed record ClipCurve(string Field, bool Smooth, IReadOnlyList<CurveKey
 
     /// <summary>
     /// The slope the curve has at key <paramref name="at"/> where none is set, as the engine works it
-    /// out: the slope between the keys either side of it — at an end, the slope to its one neighbor;
+    /// out: the slope between the keys either side of it - at an end, the slope to its one neighbor;
     /// nothing for a curve of one key.
     /// </summary>
     public float AutoSlope(int at)

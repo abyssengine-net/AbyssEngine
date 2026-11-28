@@ -8,8 +8,8 @@ namespace Abyss.Orbit;
 /// <para>
 /// Every pyramid in the scene is drawn with the one material the model file gives them, so
 /// changing that material would change them all. The first time <see cref="Shimmering"/> sees an
-/// entity with this, it copies the entity's material and gives the copy to that entity alone —
-/// the others keep the file's — and from then on changes only the copy.
+/// entity with this, it copies the entity's material and gives the copy to that entity alone -
+/// the others keep the file's - and from then on changes only the copy.
 /// </para>
 /// <para>
 /// The copy is let go of as soon as it is given: the entity holds it, so it lasts exactly as long

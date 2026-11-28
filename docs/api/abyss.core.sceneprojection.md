@@ -2,7 +2,7 @@
 
 Record struct in `Abyss.Core`, from `Abyss.Core`.
 
-How a camera projects: the editor's Scene panel's, and a game's own through [`World.SetProjection`](abyss.core.world.md#setprojection) — `SceneProjection.Perspective(70f, 0.05f, 600f)`.
+How a camera projects: the editor's Scene panel's, and a game's own through [`World.SetProjection`](abyss.core.world.md#setprojection) - `SceneProjection.Perspective(70f, 0.05f, 600f)`.
 
 ```csharp
 public readonly record struct SceneProjection
@@ -20,7 +20,7 @@ Laid out as `abyss_core::render::SceneProjection` is, 16 bytes.
 public SceneProjection(float FieldOfView, float Near, float Far, float Across)
 ```
 
-How a camera projects: the editor's Scene panel's, and a game's own through [`World.SetProjection`](abyss.core.world.md#setprojection) — `SceneProjection.Perspective(70f, 0.05f, 600f)`.
+How a camera projects: the editor's Scene panel's, and a game's own through [`World.SetProjection`](abyss.core.world.md#setprojection) - `SceneProjection.Perspective(70f, 0.05f, 600f)`.
 
 **Parameters**
 

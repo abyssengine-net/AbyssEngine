@@ -38,14 +38,14 @@ public sealed record VersionControlRow(GitChange Change, bool Ticked, IReadOnlyL
 }
 
 /// <summary>
-/// Window ▸ Version Control: Git in the editor — the files changed since the last commit, a tick each
+/// Window > Version Control: Git in the editor - the files changed since the last commit, a tick each
 /// for what the next commit takes, its message and Commit; the branch, switched or made; Fetch, Pull
 /// and Push; and each file's state for the Project panel to show on it.
 /// </summary>
 /// <remarks>
 /// <para>
 /// <b>The computer's own Git</b> (<see cref="GitClient"/>), so its identity, remotes and sign-ins are
-/// the person's. A game in a larger repository — a sample in the engine's — shows its own files
+/// the person's. A game in a larger repository - a sample in the engine's - shows its own files
 /// alone, by their paths from its folder.
 /// </para>
 /// <para>
@@ -55,7 +55,7 @@ public sealed record VersionControlRow(GitChange Change, bool Ticked, IReadOnlyL
 /// <para>
 /// <b>A sidecar goes with its file</b>: it has no row of its own, and is ticked, committed and
 /// discarded with the file it names, so another computer never has the one without the other; a
-/// file whose sidecar alone changed — its import settings, its identity — is listed as changed.
+/// file whose sidecar alone changed - its import settings, its identity - is listed as changed.
 /// </para>
 /// <para>
 /// <b>Read again</b> as the project's files change (<see cref="Changed"/>), every few seconds, and
@@ -125,7 +125,7 @@ public sealed partial class VersionControlViewModel : ObservableObject
     /// <summary>Whether the repository has a remote to fetch from and push to.</summary>
     public bool HasRemote { get; private set; }
 
-    /// <summary>What Git is doing now — <c>Pushing…</c> — or null while it is doing nothing it says.</summary>
+    /// <summary>What Git is doing now - <c>Pushing...</c> - or null while it is doing nothing it says.</summary>
     public string? Doing { get; private set; }
 
     /// <summary>How far a fetch, pull or push is, as Git and git-lfs say; null while none runs, or before they said.</summary>
@@ -221,8 +221,8 @@ public sealed partial class VersionControlViewModel : ObservableObject
     }
 
     /// <summary>
-    /// Says in <c>settings/project.json</c> what keeps the game's history — <see cref="ProjectStamp.Git"/>
-    /// or <see cref="ProjectStamp.NoVersionControl"/> — and opens the game again with it.
+    /// Says in <c>settings/project.json</c> what keeps the game's history - <see cref="ProjectStamp.Git"/>
+    /// or <see cref="ProjectStamp.NoVersionControl"/> - and opens the game again with it.
     /// </summary>
     public void Use(string mode)
     {
@@ -431,7 +431,7 @@ public sealed partial class VersionControlViewModel : ObservableObject
         }
 
         // Each row's own change and its sidecar's; not the file a sidecar alone changed, which is as
-        // the last commit has it — a folder, say, which restored would take back all that is in it.
+        // the last commit has it - a folder, say, which restored would take back all that is in it.
         HashSet<GitChange> real = [.. Status?.Changes ?? []];
         List<GitChange> changes = [.. Rows.Where(row => paths.Contains(row.Change.Path, StringComparer.Ordinal))
             .SelectMany(row => new[] { row.Change }.Concat(row.With))

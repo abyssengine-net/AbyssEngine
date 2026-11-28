@@ -1,5 +1,5 @@
-//! Blend shapes: the shapes a model's mesh can be drawn as besides its own — glTF's morph targets,
-//! Blender's shape keys — and how much of each it is drawn with, its weight, 0 none and 1 whole.
+//! Blend shapes: the shapes a model's mesh can be drawn as besides its own - glTF's morph targets,
+//! Blender's shape keys - and how much of each it is drawn with, its weight, 0 none and 1 whole.
 //!
 //! # A list, and Bevy's weights after it
 //!
@@ -10,10 +10,10 @@
 //! drawing its mesh a `MeshMorphWeights` naming the node (bevy_mesh 0.20.1, `src/morph.rs:81-130`),
 //! as its glTF loader gives them (bevy_gltf 0.20.1, `src/loader/mod.rs:1702` and `:1896`). So:
 //!
-//! - [`link`] gives a node carrying the list Bevy's weights, and every entity drawing its mesh — the
-//!   node itself, and each child drawing a part of it — the reference to them;
-//! - [`push`], before Bevy's animation, copies a list changed since it last ran — by a script, the
-//!   Inspector, an undo — into the weights;
+//! - [`link`] gives a node carrying the list Bevy's weights, and every entity drawing its mesh - the
+//!   node itself, and each child drawing a part of it - the reference to them;
+//! - [`push`], before Bevy's animation, copies a list changed since it last ran - by a script, the
+//!   Inspector, an undo - into the weights;
 //! - and [`pull`], after it, copies the weights a clip played back into the list, unmarked, so that
 //!   what a script and the Inspector read is what is drawn.
 //!
@@ -34,8 +34,8 @@
 //! weights of their own, -1 among them, the mesh itself at 0. Its weight goes straight from each
 //! frame to the next, and on past the last, as ufbx works it out (ufbx 0.11.5,
 //! `ufbx/ufbx.c:23302-23345`). Bevy adds its targets, each by its weight, and nothing more, so
-//! such a shape is drawn by a target for each step from one frame to the next — out from 0 on
-//! each side — each the change between the two; and the list still holds one weight for it,
+//! such a shape is drawn by a target for each step from one frame to the next - out from 0 on
+//! each side - each the change between the two; and the list still holds one weight for it,
 //! which [`Targets::spread`] makes the targets' and [`Targets::gather`] makes again of them. Each
 //! such target is named by its shape, [`FRAME`] and the weight of the frame it reaches:
 //! `Smile\u{1f}-1`. A shape of one frame at 1, any other, is named by its name alone.
@@ -332,7 +332,7 @@ fn names_drawn(world: &World, entity: Entity) -> Option<Targets<'_>> {
 }
 
 /// The entities drawing the mesh of a node carrying the list: itself, where it draws one, and each
-/// child drawing one that carries no list of its own — a part of the node's mesh.
+/// child drawing one that carries no list of its own - a part of the node's mesh.
 fn drawing(world: &World, node: Entity, list: ComponentId) -> Vec<Entity> {
     let mut found = Vec::new();
     if world.get::<Mesh3d>(node).is_some() {
@@ -369,7 +369,7 @@ fn fitted(world: &World, node: Entity, wanted: Vec<f32>) -> Vec<f32> {
 
 /// Gives each node carrying the list and not yet linked Bevy's weights, from the list, and the
 /// entities drawing its mesh the reference to them; and an entity drawing a mesh that came, or
-/// moved, under such a node since, or onto one, the reference — looked for only while some entity
+/// moved, under such a node since, or onto one, the reference - looked for only while some entity
 /// carries the list, so a world of many meshes and no shapes is not walked each frame. See the
 /// module's notes.
 #[allow(clippy::type_complexity)]
@@ -431,9 +431,9 @@ pub(crate) fn link(
     }
 }
 
-/// Copies each linked node's list into Bevy's weights where the list changed since they did — by a
+/// Copies each linked node's list into Bevy's weights where the list changed since they did - by a
 /// script, the Inspector, an undo or a clip's curve, none of which a clip Bevy played this frame
-/// wrote over — or the weights are not as many as its mesh's shapes, a mesh that was not there to
+/// wrote over - or the weights are not as many as its mesh's shapes, a mesh that was not there to
 /// count when the node was linked. A node whose list has gone loses the weights and the mark.
 #[allow(clippy::type_complexity)]
 pub(crate) fn push(
@@ -479,7 +479,7 @@ pub(crate) fn push(
     }
 }
 
-/// Copies Bevy's weights, where they changed since this last ran — a clip played them — back into
+/// Copies Bevy's weights, where they changed since this last ran - a clip played them - back into
 /// each linked node's list, as many as it holds, without marking it changed: what [`push`] copies
 /// is what a script or the Inspector wrote, and these are the clip's. Not a node the Animation
 /// window shows a clip's weights on ([`pose`]), whose list is what a scene saves.
@@ -627,7 +627,7 @@ pub fn end_pose(world: &mut World, animator: Entity) {
 }
 
 /// Where a shape is: each node at or under `entity` carrying the list whose mesh has a shape
-/// `name`, with its place there — `hint` where the mesh's shape there is called `name`, and
+/// `name`, with its place there - `hint` where the mesh's shape there is called `name`, and
 /// otherwise wherever it is. None where no mesh there has one.
 ///
 /// # Errors

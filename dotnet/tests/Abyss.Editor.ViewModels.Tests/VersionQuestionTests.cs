@@ -6,7 +6,7 @@ namespace Abyss.Editor.ViewModels.Tests;
 /// <summary>
 /// A project opened is stamped with the engine that opened it, <c>settings/project.json</c>: one
 /// never stamped at once, one stamped by this engine left as it is, and one stamped by another asked
-/// about first — Open, which stamps it, or Quit, which leaves it — or, from a script, only said.
+/// about first - Open, which stamps it, or Quit, which leaves it - or, from a script, only said.
 /// </summary>
 public sealed class VersionQuestionTests : IDisposable
 {

@@ -68,7 +68,7 @@ public sealed class AddOnSettingsViewModel : IDisposable
     /// <summary>Whether a game is open, whose settings these are.</summary>
     public bool HasGame => _home.Length > 0;
 
-    /// <summary>Why they cannot be changed now — no game open, or its file could not be read — or null when they can.</summary>
+    /// <summary>Why they cannot be changed now - no game open, or its file could not be read - or null when they can.</summary>
     public string? WhyNot => !HasGame ? "There is no game open, whose add-ons these would be" : Problem;
 
     /// <summary>Why the game's settings could not be read, said in amber on the page; null when they could.</summary>
@@ -115,7 +115,7 @@ public sealed class AddOnSettingsViewModel : IDisposable
     /// <summary>What is wrong with the settings, said in amber under the address; null for nothing.</summary>
     public string? AddressProblem => _settings.WhyNot(Version);
 
-    /// <summary>The address as a build for <paramref name="platform"/> reads it — its folder in place of <c>{platform}</c>, the game's version of <c>{version}</c> — or null where there is none, or it is not one.</summary>
+    /// <summary>The address as a build for <paramref name="platform"/> reads it - its folder in place of <c>{platform}</c>, the game's version of <c>{version}</c> - or null where there is none, or it is not one.</summary>
     /// <param name="platform">The platform's build folder: <c>win64</c>.</param>
     public Uri? AddressFor(string platform) => _settings.AddressFor(platform, Version);
 
@@ -148,10 +148,10 @@ public sealed class AddOnSettingsViewModel : IDisposable
         Served();
     }
 
-    /// <summary>Whether the game has add-on groups, as Window ▸ Addressables says; read again as its file changes.</summary>
+    /// <summary>Whether the game has add-on groups, as Window > Addressables says; read again as its file changes.</summary>
     public bool HasAddOns => AddOnGroups.Count > 0;
 
-    /// <summary>The game's add-on groups, by name, as Window ▸ Addressables says; read again as its file changes.</summary>
+    /// <summary>The game's add-on groups, by name, as Window > Addressables says; read again as its file changes.</summary>
     public IReadOnlySet<string> AddOnGroups
     {
         get
@@ -167,7 +167,7 @@ public sealed class AddOnSettingsViewModel : IDisposable
                 }
                 catch (Exception refused) when (refused is FormatException or IOException)
                 {
-                    // Window ▸ Addressables says why; the game has none.
+                    // Window > Addressables says why; the game has none.
                 }
 
                 _groups = (written, groups);
@@ -283,7 +283,7 @@ public sealed class AddOnSettingsViewModel : IDisposable
     }
 
     /// <summary>
-    /// The game's add-ons as Play has them: each add-on group of the project, in Window ▸
+    /// The game's add-ons as Play has them: each add-on group of the project, in Window >
     /// Addressables' order, with the files it holds as its catalog, none built, so none named by a
     /// pack or a hash. Its size is what a player downloads, as the last build for this computer's
     /// platform listed it; for one not built yet, its files' length and that of what they name.

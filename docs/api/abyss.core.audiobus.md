@@ -95,7 +95,7 @@ Its effects, in the order they run before its fader.
 public bool FollowsTimeScale { get; init; }
 ```
 
-Whether its sounds, and those of every bus that sends to it, follow the game's time scale: played at their pitch times the scale, held while it is zero. Off, they play at their own speed whatever the game's time does — music, and an interface's sounds.
+Whether its sounds, and those of every bus that sends to it, follow the game's time scale: played at their pitch times the scale, held while it is zero. Off, they play at their own speed whatever the game's time does - music, and an interface's sounds.
 
 ## Methods
 

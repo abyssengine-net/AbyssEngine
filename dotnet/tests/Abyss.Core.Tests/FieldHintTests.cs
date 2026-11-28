@@ -26,8 +26,8 @@ public partial struct Gauge
 }
 
 /// <summary>
-/// What a component says about showing its fields — <c>[Range]</c>, <c>[Tooltip]</c>,
-/// <c>[HideInInspector]</c> — from the attribute, through the generator, to where an inspector
+/// What a component says about showing its fields - <c>[Range]</c>, <c>[Tooltip]</c>,
+/// <c>[HideInInspector]</c> - from the attribute, through the generator, to where an inspector
 /// asks for it.
 /// </summary>
 public sealed class FieldHintTests
@@ -112,7 +112,7 @@ public sealed class FieldHintTests
 
     /// <summary>
     /// A range is refused on what is not a number, and on a whole-number field with no whole number
-    /// in it — the generator's three complaints, made of a table written by hand.
+    /// in it - the generator's three complaints, made of a table written by hand.
     /// </summary>
     [Fact]
     public void ARangeThatCannotBoundItsFieldIsRefused()

@@ -4,7 +4,7 @@ namespace Abyss.Core.Tests;
 /// Puts <c>ReflectProbe</c>s on entities the only way one can get there: through its own default.
 /// </summary>
 /// <remarks>
-/// The probe owns a Rust <c>String</c>, so a spawn that would make one out of zeroes is refused —
+/// The probe owns a Rust <c>String</c>, so a spawn that would make one out of zeroes is refused -
 /// which is a rule tested on its own. These entities are spawned carrying a plain marker and given
 /// the probe afterwards with <see cref="World.AddComponent"/>, which is how a Bevy or plugin
 /// component reaches an entity from C#. They all end up in one table, so a query over the probe

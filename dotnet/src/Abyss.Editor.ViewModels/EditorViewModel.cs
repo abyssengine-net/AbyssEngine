@@ -28,7 +28,7 @@ public interface IEngineGateway
 /// <b>The whole arrangement is two one-way trips.</b> A capture is taken on the engine thread and
 /// read here; an edit is made here and posted back. Nothing holds a <see cref="World"/> across the
 /// boundary and nothing waits on the other side, so a stalled frame makes the panels stale rather
-/// than making the interface hang — which is the behavior an editor wants when the thing it is
+/// than making the interface hang - which is the behavior an editor wants when the thing it is
 /// inspecting is a game that can hitch.
 /// </para>
 /// <para>
@@ -58,8 +58,8 @@ public sealed class EditorViewModel : ObservableObject
     private readonly Dictionary<(ulong Entity, ComponentId Component, int Offset), FieldValue> _underNumbers = [];
 
     /// <summary>
-    /// Every entity that has been made again as another — a creation done again, a delete undone, a
-    /// copy put back, what Stop brought back — and the one it was made again as; see
+    /// Every entity that has been made again as another - a creation done again, a delete undone, a
+    /// copy put back, what Stop brought back - and the one it was made again as; see
     /// <see cref="MadeEntity"/>.
     /// Written on the engine thread, read on both.
     /// </summary>
@@ -664,8 +664,8 @@ public sealed class EditorViewModel : ObservableObject
 
     /// <summary>
     /// Imports each of <paramref name="paths"/> again from its file, whatever its import holds:
-    /// Reimport. For a file changed in a way the editor cannot see — written over at the same size
-    /// and time — or an import that went wrong; a file changed while the editor was closed is
+    /// Reimport. For a file changed in a way the editor cannot see - written over at the same size
+    /// and time - or an import that went wrong; a file changed while the editor was closed is
     /// imported again as it opens, and one changed while it is open as it changes.
     /// </summary>
     /// <param name="paths">Models, images and sounds, by their paths under the asset root; anything else is left alone.</param>
@@ -846,7 +846,7 @@ public sealed class EditorViewModel : ObservableObject
 
     /// <summary>
     /// Where the Animation window's Create makes a clip and a controller, under the assets: the folder
-    /// open in the Project panel, where the person is looking — empty for the assets' own — or, while
+    /// open in the Project panel, where the person is looking - empty for the assets' own - or, while
     /// it is outside them or a package's, the folder the open scene's file is in; null where neither is.
     /// </summary>
     private string? NewFilesFolder()
@@ -928,13 +928,13 @@ public sealed class EditorViewModel : ObservableObject
     /// <summary>Project Settings' Shader Variants: the game's list of them, to look through, take from and add to.</summary>
     public ShaderVariantsPageViewModel VariantsPage { get; }
 
-    /// <summary>Window ▸ Version Control: Git in the editor, and each file's state for the Project panel; see <see cref="VersionControlViewModel"/>.</summary>
+    /// <summary>Window > Version Control: Git in the editor, and each file's state for the Project panel; see <see cref="VersionControlViewModel"/>.</summary>
     public VersionControlViewModel VersionControl { get; }
 
     /// <summary>Project Settings' Services: the online project the game is linked to; see <see cref="OnlineProjectViewModel"/>.</summary>
     public OnlineProjectViewModel Services { get; }
 
-    /// <summary>Project Settings ▸ Version Control's Large Files: the game's Git LFS; see <see cref="LargeFilesViewModel"/>.</summary>
+    /// <summary>Project Settings > Version Control's Large Files: the game's Git LFS; see <see cref="LargeFilesViewModel"/>.</summary>
     public LargeFilesViewModel LargeFiles { get; }
 
     /// <summary>Build Settings' Cloud Build: the game built on abyssengine.net's machines; see <see cref="CloudBuildViewModel"/>.</summary>
@@ -961,8 +961,8 @@ public sealed class EditorViewModel : ObservableObject
         : null;
 
     /// <summary>
-    /// Window ▸ Addressables' Build Packs: every pack built again into the game's own builds folder,
-    /// beside its executable, which is not built again — what changing a group's content or a scene
+    /// Window > Addressables' Build Packs: every pack built again into the game's own builds folder,
+    /// beside its executable, which is not built again - what changing a group's content or a scene
     /// needs, at a pack build's pace rather than a whole build's. A pack an earlier build left there is
     /// taken away, as a build there takes it.
     /// </summary>
@@ -982,7 +982,7 @@ public sealed class EditorViewModel : ObservableObject
     /// <summary>The game built into a folder, its pack and its executable, in the background; see <see cref="GameBuilder"/>.</summary>
     public GameBuilder Build { get; }
 
-    /// <summary>File ▸ Build Settings: the scenes in the build, and Build and Build And Run; see <see cref="BuildSettingsViewModel"/>.</summary>
+    /// <summary>File > Build Settings: the scenes in the build, and Build and Build And Run; see <see cref="BuildSettingsViewModel"/>.</summary>
     public BuildSettingsViewModel BuildSettings { get; }
 
     /// <summary>The Game panel's screenshots, by its camera button and F12; see <see cref="ScreenshotViewModel"/>.</summary>
@@ -1001,23 +1001,23 @@ public sealed class EditorViewModel : ObservableObject
     /// <summary>The sizes the person typed under Custom, the Game panel's and the screenshots' alike; kept with the layout.</summary>
     public CustomSizes CustomSizes { get; } = new();
 
-    /// <summary>Window ▸ Addressables: every addressable file, by address, with its labels.</summary>
+    /// <summary>Window > Addressables: every addressable file, by address, with its labels.</summary>
     public AddressablesViewModel Addressables { get; }
 
-    /// <summary>Window ▸ Package Manager: the game's packages and the registry's, installed, exported, removed and made.</summary>
+    /// <summary>Window > Package Manager: the game's packages and the registry's, installed, exported, removed and made.</summary>
     public PackagesViewModel Packages { get; }
 
-    /// <summary>Help ▸ About: the editor's version and copyright, what it runs on and what it is built on.</summary>
+    /// <summary>Help > About: the editor's version and copyright, what it runs on and what it is built on.</summary>
     public AboutViewModel About { get; } = new();
 
-    /// <summary>The manual at this editor's version: Help ▸ Manual and Scripting API, a component's <b>?</b>, and F1.</summary>
+    /// <summary>The manual at this editor's version: Help > Manual and Scripting API, a component's <b>?</b>, and F1.</summary>
     public ManualViewModel Manual { get; } = new();
 
-    /// <summary>The report offered as the editor opens after a session that never ended, and Help ▸ Report a Bug and Show Log Folder.</summary>
+    /// <summary>The report offered as the editor opens after a session that never ended, and Help > Report a Bug and Show Log Folder.</summary>
     public CrashReportViewModel CrashReport { get; }
 
     /// <summary>
-    /// What a person sets of the editor itself, Edit ▸ Preferences: where the package registry is.
+    /// What a person sets of the editor itself, Edit > Preferences: where the package registry is.
     /// Their own file's, <see cref="EditorPreferences.DefaultFile"/>, unless given another, as a test is.
     /// </summary>
     public EditorPreferences Preferences { get; set; } = new(EditorPreferences.DefaultFile);
@@ -1029,7 +1029,7 @@ public sealed class EditorViewModel : ObservableObject
     /// </summary>
     public AccountViewModel Account { get; set; } = new(AbyssSite.FromEnvironment(), SecretStores.ForThisComputer(), AccountViewModel.DeviceName(Environment.MachineName));
 
-    /// <summary>Edit ▸ Project Settings: Player, the game's name, version, icon and window; see <see cref="ProjectSettingsViewModel"/>.</summary>
+    /// <summary>Edit > Project Settings: Player, the game's name, version, icon and window; see <see cref="ProjectSettingsViewModel"/>.</summary>
     public ProjectSettingsViewModel ProjectSettings { get; }
 
     /// <summary>What is in the world.</summary>
@@ -1075,7 +1075,7 @@ public sealed class EditorViewModel : ObservableObject
     public SceneId OpenScene { get; set; }
 
     /// <summary>
-    /// The scene what the hierarchy makes goes into — the open scene, or what is open on its own — as
+    /// The scene what the hierarchy makes goes into - the open scene, or what is open on its own - as
     /// <see cref="Maker"/> makes it; what a copy pasted at the top with nothing picked goes into.
     /// Null for none said, which leaves a copy in the scene of what was copied.
     /// </summary>
@@ -1140,8 +1140,8 @@ public sealed class EditorViewModel : ObservableObject
     }
 
     /// <summary>
-    /// Opens a UI document on its own, as a prefab is opened: the open scene set aside — still
-    /// loaded, its changes and its history kept — the hierarchy listing the document's elements and
+    /// Opens a UI document on its own, as a prefab is opened: the open scene set aside - still
+    /// loaded, its changes and its history kept - the hierarchy listing the document's elements and
     /// nothing else, and a history of its own, which <see cref="Leave"/> asks about and Ctrl+S saves.
     /// </summary>
     /// <remarks>The editor's to call once the document is built; see <see cref="DocumentStage"/>.</remarks>
@@ -1179,8 +1179,8 @@ public sealed class EditorViewModel : ObservableObject
     public bool FrameWanted { get; set; }
 
     /// <summary>
-    /// Why what is picked is not moved, turned or sized — by its handle in the Scene panel, or its
-    /// Transform in the Inspector — or null where it is: nothing in a model's prefab, which is looked
+    /// Why what is picked is not moved, turned or sized - by its handle in the Scene panel, or its
+    /// Transform in the Inspector - or null where it is: nothing in a model's prefab, which is looked
     /// at, and not a prefab's top entity, which each instance of it puts where the instance is.
     /// </summary>
     public string? WhyNotTransformed => Stage switch
@@ -1317,7 +1317,7 @@ public sealed class EditorViewModel : ObservableObject
 
     /// <summary>
     /// Goes on with something that would lose the import settings the Inspector shows changed and not
-    /// applied — quitting — asking first whether to apply them, when there are any: Apply writes them
+    /// applied - quitting - asking first whether to apply them, when there are any: Apply writes them
     /// and goes on once they are written; Revert goes on; Cancel does nothing, and they stay as they are.
     /// </summary>
     /// <param name="before">What it is, as the question ends: <c>before quitting</c>.</param>
@@ -1420,7 +1420,7 @@ public sealed class EditorViewModel : ObservableObject
     public Action<SceneTemplate>? MakeScene { get; set; }
 
     /// <summary>
-    /// Puts up the New Scene window, File ▸ New Scene's: the templates, Basic picked. Create asks
+    /// Puts up the New Scene window, File > New Scene's: the templates, Basic picked. Create asks
     /// about the open scene's changes, as opening another does, and then makes the new scene from
     /// the template through <see cref="MakeScene"/>; Cancel does nothing.
     /// </summary>
@@ -1473,7 +1473,7 @@ public sealed class EditorViewModel : ObservableObject
     public Action<Action>? SaveThen { get; set; }
 
     /// <summary>
-    /// Goes on with something that would lose the open scene's changes — opening another, quitting —
+    /// Goes on with something that would lose the open scene's changes - opening another, quitting -
     /// asking first whether to save them, when there are any.
     /// </summary>
     /// <remarks>
@@ -1483,8 +1483,8 @@ public sealed class EditorViewModel : ObservableObject
     /// on; Cancel does nothing, and the scene stays open as it is.
     /// </para>
     /// <para>
-    /// <b>One question at a time.</b> Asked again while one is up — the window's close button
-    /// clicked twice — it is the question already up that is answered, and the second ask does
+    /// <b>One question at a time.</b> Asked again while one is up - the window's close button
+    /// clicked twice - it is the question already up that is answered, and the second ask does
     /// nothing.
     /// </para>
     /// </remarks>
@@ -1533,7 +1533,7 @@ public sealed class EditorViewModel : ObservableObject
     }
 
     /// <summary>
-    /// Stamps the open project with this engine's version — <c>settings/project.json</c> — asking
+    /// Stamps the open project with this engine's version - <c>settings/project.json</c> - asking
     /// first when it was last opened with another: <see cref="VersionQuestion"/>, whose Open writes
     /// the stamp and whose Quit calls <paramref name="quit"/>.
     /// </summary>
@@ -1544,7 +1544,7 @@ public sealed class EditorViewModel : ObservableObject
     /// (<see cref="ProjectStamp.Game"/>), which it keeps.
     /// </para>
     /// <para>
-    /// <b>Not asked</b> where nobody is there to answer — a build run from a script — and said in the
+    /// <b>Not asked</b> where nobody is there to answer - a build run from a script - and said in the
     /// log instead, as a warning, before it is stamped.
     /// </para>
     /// </remarks>
@@ -1661,7 +1661,7 @@ public sealed class EditorViewModel : ObservableObject
         return true;
     }
 
-    /// <summary>The question asked before Edit ▸ Player Data clears, or null when none is; see <see cref="AskClearPlayerData"/>.</summary>
+    /// <summary>The question asked before Edit > Player Data clears, or null when none is; see <see cref="AskClearPlayerData"/>.</summary>
     public PlayerDataQuestion? PlayerDataQuestion
     {
         get => _playerDataQuestion;
@@ -1672,15 +1672,15 @@ public sealed class EditorViewModel : ObservableObject
     public string? PlayerDataFolder => Project.Home.Length > 0 ? Abyss.Core.Preferences.InProject(Project.Home) : null;
 
     /// <summary>
-    /// Whether Edit ▸ Player Data can clear now: a project open, and its game not playing, which would write what it
+    /// Whether Edit > Player Data can clear now: a project open, and its game not playing, which would write what it
     /// holds back as it stops.
     /// </summary>
     public bool CanClearPlayerData => PlayerDataFolder is not null && !Play.IsPlaying;
 
-    /// <summary>Raised with the folder of the player's data to open in the file manager: Edit ▸ Player Data ▸ Show Folder.</summary>
+    /// <summary>Raised with the folder of the player's data to open in the file manager: Edit > Player Data > Show Folder.</summary>
     public event Action<string>? PlayerDataFolderRequested;
 
-    /// <summary>Edit ▸ Player Data ▸ Show Folder: the folder in the file manager, made where it is not there.</summary>
+    /// <summary>Edit > Player Data > Show Folder: the folder in the file manager, made where it is not there.</summary>
     public void ShowPlayerData()
     {
         if (PlayerDataFolder is not { } folder)
@@ -1702,7 +1702,7 @@ public sealed class EditorViewModel : ObservableObject
     }
 
     /// <summary>
-    /// Asks before clearing <paramref name="what"/> of the player's data, Edit ▸ Player Data ▸ Clear Preferences or
+    /// Asks before clearing <paramref name="what"/> of the player's data, Edit > Player Data > Clear Preferences or
     /// Clear All, and on Clear clears it, saying how much went; not asked while it cannot be (see
     /// <see cref="CanClearPlayerData"/>), nor while it is up.
     /// </summary>
@@ -1833,7 +1833,7 @@ public sealed class EditorViewModel : ObservableObject
     }
 
     /// <summary>
-    /// Has a project opened with this engine name its SDK — <c>AbyssEngine.Sdk/0.2.0</c> — where it
+    /// Has a project opened with this engine name its SDK - <c>AbyssEngine.Sdk/0.2.0</c> - where it
     /// named another's, saying so in the log, and when it cannot; its files changed are built again as any
     /// change to its project is.
     /// </summary>
@@ -1926,8 +1926,8 @@ public sealed class EditorViewModel : ObservableObject
     }
 
     /// <summary>
-    /// Runs a plugin's command called <paramref name="name"/> on the engine — a Tools item's, or a
-    /// window's (<see cref="EditorUi.Command"/>) — and makes whatever it did to the world one step of
+    /// Runs a plugin's command called <paramref name="name"/> on the engine - a Tools item's, or a
+    /// window's (<see cref="EditorUi.Command"/>) - and makes whatever it did to the world one step of
     /// the undo (<see cref="ToolChange"/>); a command that changed nothing is no step, and the scene
     /// is as it was saved. While the game plays it only runs, as what it does Stop puts back.
     /// </summary>
@@ -2059,7 +2059,7 @@ public sealed class EditorViewModel : ObservableObject
     /// <b>Cheap enough to call every frame, which is the point.</b> A capture that has already
     /// been shown is recognized by its sequence number and costs a comparison; the asset statuses
     /// are a handful of rows. Separating this from <see cref="Refresh"/> is what lets an editor
-    /// take captures on a slow cadence and still put one on screen the frame it arrives — which
+    /// take captures on a slow cadence and still put one on screen the frame it arrives - which
     /// is the difference between a selection that fills in immediately and one that fills in a
     /// tenth of a second later.
     /// </remarks>
@@ -2238,7 +2238,7 @@ public sealed class EditorViewModel : ObservableObject
 
     /// <summary>
     /// Instances the prefab or model at <paramref name="path"/> under the assets where things are made
-    /// now — under <paramref name="under"/>'s entity, or at the top — named after its file, at
+    /// now - under <paramref name="under"/>'s entity, or at the top - named after its file, at
     /// <paramref name="at"/>: one change, picked as it arrives. Whether it was: not where
     /// <see cref="WhyNotInstanced"/> says why not, said in the status line. Interface thread.
     /// </summary>
@@ -2314,7 +2314,7 @@ public sealed class EditorViewModel : ObservableObject
     /// <summary>
     /// Makes <paramref name="row"/>'s entity and everything under it a prefab in
     /// <paramref name="into"/>, named after it: read by the engine, written there, and an instance of
-    /// it put in the entity's place, where it was, once <see cref="Show"/> runs next — one change,
+    /// it put in the entity's place, where it was, once <see cref="Show"/> runs next - one change,
     /// which Ctrl+Z takes back, the file staying. Interface thread.
     /// </summary>
     /// <remarks>
@@ -2331,7 +2331,7 @@ public sealed class EditorViewModel : ObservableObject
     /// Makes each of <paramref name="rows"/>' entities, with everything under it, a prefab of its
     /// own in <paramref name="into"/>, named after it, a number after a name a file has already: read
     /// by the engine, written there, and an instance of each put in its entity's place once
-    /// <see cref="Show"/> runs next — one change for all of them, which Ctrl+Z takes back, the files
+    /// <see cref="Show"/> runs next - one change for all of them, which Ctrl+Z takes back, the files
     /// staying. Several dragged from the hierarchy at once are what is picked there, none under
     /// another (<see cref="HierarchyViewModel.Dragged"/>). Interface thread.
     /// </summary>
@@ -2563,7 +2563,7 @@ public sealed class EditorViewModel : ObservableObject
     /// <summary>
     /// Applies <paramref name="item"/> of what the instance <paramref name="instance"/> is the top of did,
     /// or all of it for null, to <paramref name="into"/>, one of <see cref="ApplyTargetsOf"/>: the prefab's
-    /// file written with it, and every instance of it brought up to date — one change, which Ctrl+Z
+    /// file written with it, and every instance of it brought up to date - one change, which Ctrl+Z
     /// takes back, the file and the instance as they were. Interface thread.
     /// </summary>
     /// <param name="instance">The instance's top.</param>
@@ -2605,7 +2605,7 @@ public sealed class EditorViewModel : ObservableObject
     /// <summary>
     /// Takes back what the entity the Inspector shows changed of its prefab in
     /// <paramref name="component"/>'s <paramref name="field"/>, as the teal mark on its row offers: the
-    /// instance built again with the prefab's value there and every other change it made — one
+    /// instance built again with the prefab's value there and every other change it made - one
     /// change, which Ctrl+Z puts back. Interface thread.
     /// </summary>
     /// <param name="component">The component's name.</param>
@@ -2985,8 +2985,8 @@ public sealed class EditorViewModel : ObservableObject
 
     /// <summary>
     /// Gives the nearest thing drawn under a point of the Scene panel a material file's material,
-    /// as dropping the file there does: found by the engine, and given it — remembered, as
-    /// <see cref="Assign(IReadOnlyList{ulong}, string)"/> does — once <see cref="Show"/> runs next. Nothing drawn there, nothing
+    /// as dropping the file there does: found by the engine, and given it - remembered, as
+    /// <see cref="Assign(IReadOnlyList{ulong}, string)"/> does - once <see cref="Show"/> runs next. Nothing drawn there, nothing
     /// given. Interface thread.
     /// </summary>
     /// <param name="at">Where it was dropped, from the view's top-left corner.</param>
@@ -3104,7 +3104,7 @@ public sealed class EditorViewModel : ObservableObject
     }
 
     /// <summary>
-    /// Has a field that names a string of the game's — a <see cref="LocalizedString"/> — name the entry
+    /// Has a field that names a string of the game's - a <see cref="LocalizedString"/> - name the entry
     /// <paramref name="name"/> of the table at <paramref name="table"/>, made at its end where it has
     /// none, saying nothing yet: what the field's slot does. On every entity picked, one change, undone
     /// whole. Why not, where it cannot be.
@@ -3359,10 +3359,10 @@ public sealed class EditorViewModel : ObservableObject
 
     /// <summary>
     /// A change of the one element of a UI document picked that sets a field a rule of its sheets
-    /// sets, given with its setting that over the rule — its <c>UiInline</c> naming the property — as
+    /// sets, given with its setting that over the rule - its <c>UiInline</c> naming the property - as
     /// one change, so what is set is what is drawn, as UI Toolkit's inline styles and a browser's style
     /// attribute are, and Ctrl+Z takes both back. A color made clear gives the rule back instead: no
-    /// color of its own, which is what a background's × does.
+    /// color of its own, which is what a background's x does.
     /// </summary>
     private Change Overriding(Change change)
     {
@@ -3444,7 +3444,7 @@ public sealed class EditorViewModel : ObservableObject
 
     /// <summary>
     /// The change that has <paramref name="element"/> set <paramref name="css"/> over its sheets'
-    /// rules — or no longer, where not <paramref name="set"/> — or null where that changes nothing.
+    /// rules - or no longer, where not <paramref name="set"/> - or null where that changes nothing.
     /// </summary>
     private Change? Inline(ulong element, IReadOnlyList<string> css, bool set)
     {
@@ -3490,7 +3490,7 @@ public sealed class EditorViewModel : ObservableObject
     private static bool Covers(string rule, string path) =>
         rule == path || rule.StartsWith(path + ".", StringComparison.Ordinal) || path.StartsWith(rule + ".", StringComparison.Ordinal);
 
-    /// <summary>Whether a value written as JSON is a color holding no alpha: <c>{"Srgba":{…,"alpha":0.0}}</c>.</summary>
+    /// <summary>Whether a value written as JSON is a color holding no alpha: <c>{"Srgba":{...,"alpha":0.0}}</c>.</summary>
     private static bool Clear(string value)
     {
         try
@@ -3541,8 +3541,8 @@ public sealed class EditorViewModel : ObservableObject
 
     /// <summary>
     /// Keys at the playhead what <paramref name="change"/> changes of an element or a scene object the
-    /// Animation window's Animator moves, where the window shows its clip and the clip animates it — or
-    /// with Record on, any of it — in place of the change, which the clip would draw over: a length, a
+    /// Animation window's Animator moves, where the window shows its clip and the clip animates it - or
+    /// with Record on, any of it - in place of the change, which the clip would draw over: a length, a
     /// color, a number, a move, a scale and a turn (<see cref="AnimationWindowViewModel.Key"/>,
     /// <see cref="AnimationWindowViewModel.KeyTransform"/>).
     /// </summary>
@@ -3581,8 +3581,8 @@ public sealed class EditorViewModel : ObservableObject
     private static readonly string[] TransformFields = [.. SceneAnimation.All.Where(property => property.Component == TransformName).SelectMany(property => property.Fields)];
 
     /// <summary>
-    /// The picked scene object's game turn an edit is of — a component's Quaternion field, whose angles
-    /// row wrote all four of its numbers — while the Animation window shows a clip on the scene; null
+    /// The picked scene object's game turn an edit is of - a component's Quaternion field, whose angles
+    /// row wrote all four of its numbers - while the Animation window shows a clip on the scene; null
     /// for any other edit.
     /// </summary>
     private (ComponentViewModel? Component, FieldViewModel? Row) GameTurnOf(IReadOnlyList<FieldEdit> edits)
@@ -4224,7 +4224,7 @@ public sealed class EditorViewModel : ObservableObject
             Models.Bakers = bakers;
         }
 
-        // A model a plugin asked to be baked — a Mesh Collider 3D added of one of its meshes — ticked
+        // A model a plugin asked to be baked - a Mesh Collider 3D added of one of its meshes - ticked
         // for it, and baked.
         foreach (BakeWanted wanted in snapshot.BakesWanted ?? [])
         {
@@ -4328,7 +4328,7 @@ public sealed class EditorViewModel : ObservableObject
     /// <para>
     /// <b>Through the hierarchy, not around it.</b> Revealing the row there opens whatever subtree
     /// it is inside, clears a search that was hiding it, scrolls it into view, and raises the same
-    /// <c>SelectionChanged</c> a click raises — which is what reaches the inspector. Setting the
+    /// <c>SelectionChanged</c> a click raises - which is what reaches the inspector. Setting the
     /// inspector's selection directly would leave the list highlighting one row while the panel
     /// beside it described another.
     /// </para>
@@ -4551,7 +4551,7 @@ public sealed class EditorViewModel : ObservableObject
                     ulong entity = Now(added.Entity);
 
                     // What the add put on, in the order it did, and then what Bevy has worked out
-                    // since that was not there before — see AddedComponents.
+                    // since that was not there before - see AddedComponents.
                     foreach (ComponentId brought in added.Brought.Ids)
                     {
                         world.RemoveComponent(entity, brought);
@@ -4939,8 +4939,8 @@ public sealed class EditorViewModel : ObservableObject
     /// </remarks>
     private void Replay(Change change, bool forward)
     {
-        // What was set over a rule and no capture has shown yet is forgotten, whichever history —
-        // the scene's or a document's — takes a change back or does it again.
+        // What was set over a rule and no capture has shown yet is forgotten, whichever history -
+        // the scene's or a document's - takes a change back or does it again.
         _overriding.Clear();
         Inspector.Release();
         Post(change, forward);
@@ -4979,8 +4979,8 @@ public sealed class EditorViewModel : ObservableObject
     };
 
     /// <summary>
-    /// Tells the editor which entities were made again as others — what Stop brought back, an
-    /// instance built again of its prefab — so that what was done to them, and is undone after,
+    /// Tells the editor which entities were made again as others - what Stop brought back, an
+    /// instance built again of its prefab - so that what was done to them, and is undone after,
     /// finds them, and what was picked of them stays picked. Any thread.
     /// </summary>
     /// <param name="back">Each as its old id and its new one; see <see cref="SnapshotRestore.Respawned"/>.</param>
@@ -5062,8 +5062,8 @@ public sealed class EditorViewModel : ObservableObject
             }
         }
 
-        // What it was made as before, or what that has been made again as since — brought back by
-        // an undone delete — is this now.
+        // What it was made as before, or what that has been made again as since - brought back by
+        // an undone delete - is this now.
         if (created.Made.Record(entity) is not 0 and ulong was && Now(was) is ulong last && last != entity)
         {
             _remade[last] = entity;
@@ -5413,8 +5413,8 @@ public sealed class EditorViewModel : ObservableObject
         world.Placements([entity]) is [var placed] ? placed.SpriteSize : default;
 
     /// <summary>
-    /// Puts a component on, and records what the entity gained — the component, and whatever Bevy
-    /// brought with it — so that undoing takes off exactly that. Engine thread.
+    /// Puts a component on, and records what the entity gained - the component, and whatever Bevy
+    /// brought with it - so that undoing takes off exactly that. Engine thread.
     /// </summary>
     private static bool Add(World world, AddComponentChange added)
     {
@@ -5451,8 +5451,8 @@ public sealed class EditorViewModel : ObservableObject
 
     /// <summary>Does a move, undoes it, or does it again; see <see cref="MovedFrom"/>. Engine thread.</summary>
     /// <remarks>
-    /// A place the world no longer lets it go — something under it moved, or went, since the drop
-    /// was decided — is refused and kept quiet, as a despawn is: the capture after it shows where
+    /// A place the world no longer lets it go - something under it moved, or went, since the drop
+    /// was decided - is refused and kept quiet, as a despawn is: the capture after it shows where
     /// everything is.
     /// </remarks>
     private bool Move(World world, MoveChange moved, bool forward)
@@ -5773,7 +5773,7 @@ public sealed class EditorViewModel : ObservableObject
     }
 
     /// <summary>
-    /// A data asset's file written, by its path under the assets — in its inspector or outside the
+    /// A data asset's file written, by its path under the assets - in its inspector or outside the
     /// editor: the world reads it again the next time a game asks for it, and its inspector, where it
     /// is shown, shows what it says now. Interface thread.
     /// </summary>
@@ -5849,8 +5849,8 @@ public sealed class EditorViewModel : ObservableObject
     }
 
     /// <summary>
-    /// Reads a material file again after something other than the editor saved it — a code editor,
-    /// a version-control checkout — and says so in the log. Interface thread.
+    /// Reads a material file again after something other than the editor saved it - a code editor,
+    /// a version-control checkout - and says so in the log. Interface thread.
     /// </summary>
     /// <remarks>
     /// One the editor saved itself says what is already in the world, and is not read again.
@@ -5986,7 +5986,7 @@ public sealed class EditorViewModel : ObservableObject
         [.. Project.ModelFiles.Select(model => new ModelChoice(model, Project.Database.IdOf(model)))];
 
     /// <summary>
-    /// A model's bones — every node of it — in its tree's order, each followed by those under it, as
+    /// A model's bones - every node of it - in its tree's order, each followed by those under it, as
     /// its import found them; none for a model not imported yet. Read again only when its import is.
     /// </summary>
     private IReadOnlyList<MaskBone> ModelBones(string model)
@@ -6100,8 +6100,8 @@ public sealed class EditorViewModel : ObservableObject
             List<Drawn> before = [];
             foreach (ulong entity in assigned.Entities)
             {
-                // Drawn with something, or carrying a mesh or a material component to be — a Mesh
-                // Material 3D from Add Component holds a material the engine did not make — or a UI
+                // Drawn with something, or carrying a mesh or a material component to be - a Mesh
+                // Material 3D from Add Component holds a material the engine did not make - or a UI
                 // element, which only a material running a game's shader draws.
                 ulong now = Now(entity);
                 MaterialId had = world.MaterialOf(now) ?? default;

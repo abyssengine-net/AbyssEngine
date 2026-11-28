@@ -111,7 +111,7 @@ pub fn open_window(app: &mut App, spec: &WindowSpec) {
     app.add_plugins(WindowPlugin {
         primary_window: Some(primary),
         // Both upstream defaults assume every window is the game's (bevy_window 0.19.1,
-        // `src/lib.rs:57`). With windows opened beside the primary — see `spawn_secondary` — the
+        // `src/lib.rs:57`). With windows opened beside the primary - see `spawn_secondary` - the
         // first keeps the app running after its main window has gone, and the second despawns a
         // window whenever the platform asks, from under whoever is drawing into it. The primary
         // still closes the way it always did; see `close_when_requested` below.
@@ -236,7 +236,7 @@ pub mod handle_kind {
 /// window when it first runs, not when the plugin is added.
 pub fn window_handle(world: &bevy_ecs::world::World) -> Option<(u32, u64)> {
     // Takes the world rather than the `App`, because the one caller that matters asks from inside
-    // the frame callback — where Bevy has lent the world out and the app is nobody's to borrow.
+    // the frame callback - where Bevy has lent the world out and the app is nobody's to borrow.
     let mut windows = world
         .try_query_filtered::<&bevy_window::RawHandleWrapper, bevy_ecs::prelude::With<bevy_window::PrimaryWindow>>()
         ?;
@@ -343,7 +343,7 @@ fn give_icon(
 /// resource 1, which Explorer shows the executable by too.
 pub const EXECUTABLE_ICON: u16 = 1;
 
-/// The icon a built game's executable carries where its platform keeps none in an executable — on
+/// The icon a built game's executable carries where its platform keeps none in an executable - on
 /// Linux, a PNG linked into it, which its `main` gives here before the game starts.
 static CARRIED_ICON: std::sync::OnceLock<&'static [u8]> = std::sync::OnceLock::new();
 
@@ -355,7 +355,7 @@ pub fn carry_icon(image: &'static [u8]) {
 }
 
 /// Sets the window's icon from the executable's own, [`EXECUTABLE_ICON`]: at the title bar's size
-/// and the taskbar's, each the image the executable carries for it. Returns whether it was set —
+/// and the taskbar's, each the image the executable carries for it. Returns whether it was set -
 /// false before the window exists, as [`set_icon`] says.
 ///
 /// Elsewhere than Windows an executable carries no icon its window can read: the window is given
@@ -434,14 +434,14 @@ fn primary_window(world: &bevy_ecs::world::World) -> Option<bevy_ecs::entity::En
 /// Marks a window the engine opened beside the primary one.
 ///
 /// Every call that moves, sizes, shows or closes a window checks for this, so a caller holding a
-/// number reaches the windows it asked for and no others — not the primary, which belongs to the
+/// number reaches the windows it asked for and no others - not the primary, which belongs to the
 /// frame loop, and not a window some plugin opened for reasons of its own.
 #[derive(bevy_ecs::prelude::Component, Debug, Clone, Copy, Default)]
 pub struct SecondaryWindow;
 
 /// The platform asked for this window to close, and nobody has answered yet.
 ///
-/// A secondary window is not closed when the platform asks — see [`close_when_requested`] — so
+/// A secondary window is not closed when the platform asks - see [`close_when_requested`] - so
 /// the request is kept here until [`state`] reports it, once.
 #[derive(bevy_ecs::prelude::Component, Debug, Clone, Copy, Default)]
 pub struct CloseRequested;
@@ -457,8 +457,8 @@ pub struct HoldClose(pub bool);
 
 /// How a secondary window should behave. Bits, and part of the ABI.
 pub mod window_flags {
-    /// Take the keyboard when it appears. Without it the window opens behind whatever has focus
-    /// — which is what a tooltip wants and a panel does not.
+    /// Take the keyboard when it appears. Without it the window opens behind whatever has focus -
+    /// which is what a tooltip wants and a panel does not.
     pub const FOCUS_ON_APPEAR: u32 = 1 << 0;
     /// Appear in the taskbar. Windows only; ignored elsewhere, as upstream ignores it.
     pub const TASKBAR: u32 = 1 << 1;
@@ -474,8 +474,8 @@ pub mod window_flags {
 
 /// What a window is doing, in the desktop's physical pixels.
 ///
-/// `#[repr(C)]`, 24 bytes, mirrored in C#. The position and size are the **client area's** — where
-/// drawing lands — not the frame's, because that is what somebody mapping a cursor onto a panel
+/// `#[repr(C)]`, 24 bytes, mirrored in C#. The position and size are the **client area's** - where
+/// drawing lands - not the frame's, because that is what somebody mapping a cursor onto a panel
 /// needs; for an undecorated window the two are the same.
 #[repr(C)]
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
@@ -509,7 +509,7 @@ pub mod state_flags {
     pub const CLOSE_REQUESTED: u32 = 1 << 4;
     /// It is maximized: its place and size are the monitor's, and not the ones it goes back to.
     pub const MAXIMIZED: u32 = 1 << 5;
-    /// It is full screen — a Mac's, its green button's — or going into it or coming out: its place
+    /// It is full screen - a Mac's, its green button's - or going into it or coming out: its place
     /// and size are its screen's, or on their way, and not the ones it goes back to.
     pub const FULL_SCREEN: u32 = 1 << 6;
 }
@@ -850,7 +850,7 @@ fn is_maximized(platform: &winit::window::Window) -> bool {
 }
 
 /// How many physical pixels apart the places are that the platform puts a window at: one, and on a
-/// Mac a point, as AppKit puts a window's frame at whole points — asked for half a point down, the
+/// Mac a point, as AppKit puts a window's frame at whole points - asked for half a point down, the
 /// window was put a whole one, and waited for at the half [`PLACING_FRAMES`] long, hidden.
 fn grain(platform: &winit::window::Window) -> i32 {
     if cfg!(target_os = "macos") { platform.scale_factor().round().max(1.0) as i32 } else { 1 }
@@ -908,8 +908,8 @@ pub fn secondary(world: &bevy_ecs::world::World, id: u64) -> AbyssResult<bevy_ec
 /// Changes a secondary window, if what is asked for differs from what it already is.
 ///
 /// Compared first because `bevy_winit` acts on `Changed<Window>` (bevy_winit 0.19.1,
-/// `src/system.rs:305`), and a caller that says where a window is every frame — which is exactly
-/// what an interface dragging one around does — should not have every other field re-checked
+/// `src/system.rs:305`), and a caller that says where a window is every frame - which is exactly
+/// what an interface dragging one around does - should not have every other field re-checked
 /// against the platform every frame for nothing.
 fn change(
     world: &mut bevy_ecs::world::World,
@@ -1010,7 +1010,7 @@ pub fn focus(world: &mut bevy_ecs::world::World, id: u64) -> AbyssResult<()> {
     change(world, id, |window| !core::mem::replace(&mut window.focused, true))
 }
 
-/// Changes what a window's title bar — and the taskbar, and Alt+Tab — call it: zero for the
+/// Changes what a window's title bar - and the taskbar, and Alt+Tab - call it: zero for the
 /// primary, or a secondary window's id.
 ///
 /// The primary's too, unlike what moves or closes a window: what it is called is the frame
@@ -1060,7 +1060,7 @@ pub fn despawn_secondary(world: &mut bevy_ecs::world::World, id: u64) -> AbyssRe
 /// # Why the platform's window is asked directly
 ///
 /// Two things Bevy's `Window` does not hold. Its position is the *frame's* top left, from the
-/// platform's move event (bevy_winit 0.19.1, `src/state.rs:381`) — for a decorated window that is
+/// platform's move event (bevy_winit 0.19.1, `src/state.rs:381`) - for a decorated window that is
 /// the title bar's corner, not where drawing starts, and a cursor mapped with it lands a title bar
 /// too high. And it has no field for being minimized. Both come from winit, through the same
 /// thread-local [`set_icon`] reads; before the platform's window exists, what was asked for is
@@ -1172,7 +1172,7 @@ pub fn secondary_handle(
 /// The shapes the pointer can be asked to take over a window. Part of the ABI.
 ///
 /// Named the way CSS and `bevy_window::SystemCursorIcon` name them, and exactly the set an
-/// immediate-mode interface asks for — Dear ImGui's nine — rather than all thirty-odd of Bevy's: a
+/// immediate-mode interface asks for - Dear ImGui's nine - rather than all thirty-odd of Bevy's: a
 /// shape nobody asks for is a number somebody has to keep stable for nothing. Adding one is adding
 /// a constant and a line to [`system_cursor`].
 pub mod cursor_shape {
@@ -1227,7 +1227,7 @@ fn any_window(world: &bevy_ecs::world::World, id: u64) -> AbyssResult<bevy_ecs::
 ///
 /// `id` is zero for the primary or a secondary window's. The shape is the window's rather than the
 /// application's: each window keeps its own, and the platform shows whichever belongs to the
-/// window under the pointer — so an interface spread over several windows says the same shape to
+/// window under the pointer - so an interface spread over several windows says the same shape to
 /// every one and lets the platform pick.
 ///
 /// Bevy carries it as a `CursorIcon` component on the window's entity, which `bevy_winit` hands to
@@ -1239,7 +1239,7 @@ fn any_window(world: &bevy_ecs::world::World, id: u64) -> AbyssResult<bevy_ecs::
 /// # Errors
 ///
 /// [`AbyssError::InvalidWindowRequest`] for a number that is not one of [`cursor_shape`]'s, and
-/// [`AbyssError::WindowNotFound`] for an id that names no window — including zero on a world with
+/// [`AbyssError::WindowNotFound`] for an id that names no window - including zero on a world with
 /// no primary window, which is every headless one.
 pub fn set_cursor(world: &mut bevy_ecs::world::World, id: u64, shape: u32) -> AbyssResult<()> {
     let icon = system_cursor(shape).ok_or_else(|| {
@@ -1290,7 +1290,7 @@ struct CapturedCursor(Option<bevy_math::DVec2>);
 /// Wayland hides it only inside the window, and grabbed as `Locked`, which holds it inside
 /// (bevy_window 0.19.1, `src/window.rs:753-770`). On Windows the platform holds it to the one
 /// pixel it is at (winit 0.30.13, `src/platform_impl/windows/window_state.rs:486-496`); where
-/// the platform cannot lock it — X11 (`src/platform_impl/linux/x11/window.rs:1495-1497`) —
+/// the platform cannot lock it - X11 (`src/platform_impl/linux/x11/window.rs:1495-1497`) -
 /// `bevy_winit` confines it to the window instead (bevy_winit 0.19.1,
 /// `src/winit_windows.rs:429-431`), where it is still hidden. Letting go sets the position it
 /// was taken at, which `bevy_winit` hands to the platform (`src/system.rs:420-424`).
@@ -1387,7 +1387,7 @@ pub fn cursor_captured(world: &bevy_ecs::world::World, id: u64) -> AbyssResult<b
 /// Every monitor `bevy_winit` knows about, the primary first.
 ///
 /// Primary first because that is the order an interface laying windows out across monitors
-/// expects — Dear ImGui's own platform backends put it at the front — and because it is the one a
+/// expects - Dear ImGui's own platform backends put it at the front - and because it is the one a
 /// window with nowhere better to go should end up on. Empty on a world with no windowing, which
 /// is every headless one; a caller that needs at least one monitor supplies it.
 pub fn monitors(world: &mut bevy_ecs::world::World) -> Vec<MonitorRow> {
@@ -1419,8 +1419,8 @@ pub fn monitors(world: &mut bevy_ecs::world::World) -> Vec<MonitorRow> {
 /// Upstream's own version (bevy_window 0.19.1, `src/system.rs:50`) closes whatever is asked, and
 /// is turned off in [`open_window`]. Alt+F4 on a torn-off panel would otherwise destroy a window
 /// something else is still drawing into and will go on asking about. What the platform's request
-/// means for one of those is for whatever opened it to decide, so it is kept — see
-/// [`CloseRequested`] — and the primary goes through the same two frames upstream takes, one to
+/// means for one of those is for whatever opened it to decide, so it is kept - see
+/// [`CloseRequested`] - and the primary goes through the same two frames upstream takes, one to
 /// mark it and one to despawn it, so that a second request arriving for a window already gone is
 /// harmless.
 ///
@@ -1463,10 +1463,10 @@ fn off_monitor(
 
 /// Reads an icon file and hands back its pixels as eight-bit RGBA.
 ///
-/// An image a texture may be — a PNG, a JPEG, a BMP, a TGA or a WebP, read as its extension says, a
-/// PNG for none — because that is what a window icon is: a rectangle of pixels at one size. A
+/// An image a texture may be - a PNG, a JPEG, a BMP, a TGA or a WebP, read as its extension says, a
+/// PNG for none - because that is what a window icon is: a rectangle of pixels at one size. A
 /// `.ico` holds several sizes and a directory over them, which is the shell's arrangement rather
-/// than a window's — the platform picks out of it, and nothing here would know which.
+/// than a window's - the platform picks out of it, and nothing here would know which.
 fn read_icon(path: &str) -> AbyssResult<(Vec<u8>, u32, u32)> {
     let bytes = std::fs::read(path)
         .map_err(|why| AbyssError::InvalidWindowIcon(format!("{path}: {why}")))?;
@@ -1642,7 +1642,7 @@ mod tests {
         assert_eq!(window.internal.take_maximize_request(), Some(true));
     }
 
-    /// A torn-off panel's window, opened hidden, is shown when it is asked to be — on Windows and
+    /// A torn-off panel's window, opened hidden, is shown when it is asked to be - on Windows and
     /// macOS once it is where it was asked to be, as `place_clients` shows it then, and on X11 at
     /// once; one without a title bar, put where it was asked as it is made, at once.
     #[test]
@@ -1675,8 +1675,8 @@ mod tests {
 
     /// An embedded window is a different window, and the flag is what says so.
     ///
-    /// Nothing here opens one — `winit` builds its event loop on a thread a test harness does not
-    /// control — so what is pinned is the description: a docked viewport must not have its own
+    /// Nothing here opens one - `winit` builds its event loop on a thread a test harness does not
+    /// control - so what is pinned is the description: a docked viewport must not have its own
     /// decorations, must not appear before the host has reparented it, and needs an event loop
     /// the host is not already using. See [`WindowSpec::embedded`].
     #[test]
@@ -1691,7 +1691,7 @@ mod tests {
     ///
     /// The answer is `None` for every frame before the first, because `bevy_winit` creates the
     /// real window when its runner first runs. An interface that took a zero or a default instead
-    /// would lay its first frame out against a surface that does not exist — and would then be
+    /// would lay its first frame out against a surface that does not exist - and would then be
     /// laid out correctly ever after, so nothing would point at the one frame that was wrong.
     #[test]
     fn a_world_with_no_window_reports_no_size() {
@@ -1755,7 +1755,7 @@ mod tests {
 
     /// A real PNG decodes to four bytes a pixel, which is what the window system takes.
     ///
-    /// The engine's own icon, read the way the editor reads it — so this is the decode, the
+    /// The engine's own icon, read the way the editor reads it - so this is the decode, the
     /// conversion and the size report at once, and a file replaced by one this cannot read fails
     /// here rather than in front of somebody.
     #[test]
@@ -1860,7 +1860,7 @@ mod tests {
     /// Its size is physical pixels whatever monitor it lands on, which takes a scale of one.
     ///
     /// `bevy_winit` hands a new window's size to the platform as a logical one, and the platform
-    /// scales that by the monitor — so without the override, a window asked for at 640 pixels on
+    /// scales that by the monitor - so without the override, a window asked for at 640 pixels on
     /// a monitor at 150% would open at 960 and every panel in it would be laid out wrongly.
     #[test]
     fn a_secondary_window_is_measured_in_physical_pixels() {
@@ -2002,7 +2002,7 @@ mod tests {
     }
 
     /// Each window keeps the pointer shape it was given, the primary included, and saying the
-    /// same shape again is not a change — an interface says it every frame.
+    /// same shape again is not a change - an interface says it every frame.
     #[test]
     fn a_window_keeps_the_pointer_shape_it_was_given() {
         use bevy_ecs::change_detection::DetectChanges;
@@ -2056,7 +2056,7 @@ mod tests {
     }
 
     /// The pointer held over a window is hidden and held inside it, and let go it is shown, free,
-    /// and put back where it was taken — the first time it was taken, however far it wandered and
+    /// and put back where it was taken - the first time it was taken, however far it wandered and
     /// however often it was held; the window's other cursor options stay its own; and there is no
     /// pointer to hold over a primary a headless world does not have.
     #[test]
@@ -2221,7 +2221,7 @@ mod tests {
     /// closes it, over two frames, as upstream does.
     ///
     /// Upstream's own handler closes whatever is asked, which would destroy a torn-off panel's
-    /// window from under the interface that is drawing into it — and that interface would go on
+    /// window from under the interface that is drawing into it - and that interface would go on
     /// asking about a window that no longer exists.
     #[test]
     fn a_close_request_closes_the_primary_and_only_marks_the_others() {

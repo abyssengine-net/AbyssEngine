@@ -7,7 +7,7 @@ namespace Abyss.Core.Tests;
 /// </summary>
 /// <remarks>
 /// <b>The bug this exists to prevent is a silent one.</b> A scene names its files by path, so
-/// moving a model into a subfolder empties every scene that used it — the entities load, the
+/// moving a model into a subfolder empties every scene that used it - the entities load, the
 /// meshes do not, and nothing says so. Most of these tests therefore move a file and check that
 /// something still finds it.
 /// </remarks>
@@ -61,8 +61,8 @@ public sealed class AssetDatabaseTests : IDisposable
 
     /// <summary>The sidecar is not called <c>.meta</c>, and that is load-bearing.</summary>
     /// <remarks>
-    /// Bevy reads <c>&lt;asset&gt;.meta</c> next to every asset it loads — meta checking is on by
-    /// default — and treats one it cannot parse as a hard load failure. A sidecar of ours at that
+    /// Bevy reads <c>&lt;asset&gt;.meta</c> next to every asset it loads - meta checking is on by
+    /// default - and treats one it cannot parse as a hard load failure. A sidecar of ours at that
     /// name would mean the asset does not exist.
     /// </remarks>
     [Fact]
@@ -226,7 +226,7 @@ public sealed class AssetDatabaseTests : IDisposable
     /// <summary>A label belongs to the path and the identity belongs to the file.</summary>
     /// <remarks>
     /// <c>models/x.gltf#Mesh0/Primitive0</c> is one file and one label, and only the file can be
-    /// moved — so the identity is minted for the file and the label rides along.
+    /// moved - so the identity is minted for the file and the label rides along.
     /// </remarks>
     [Fact]
     public void ALabelBelongsToThePathAndTheIdentityToTheFile()
@@ -250,7 +250,7 @@ public sealed class AssetDatabaseTests : IDisposable
     /// <remarks>
     /// Which is what copying a file and its sidecar together produces, and is the one way a scan
     /// can find something genuinely wrong. The first keeps the identity, the second is given a new
-    /// one, and the note says so — because the alternative is one of them silently shadowing the
+    /// one, and the note says so - because the alternative is one of them silently shadowing the
     /// other for ever.
     /// </remarks>
     [Fact]

@@ -4,8 +4,8 @@
 //! # Why a cache
 //!
 //! A PNG is what somebody painted, and it stays what they painted: the editor never writes it.
-//! What the GPU is handed — no larger than the texture's Max Size, with every mipmap down to one
-//! texel, made in linear light — is made from it and kept in the project's `cache` folder, which
+//! What the GPU is handed - no larger than the texture's Max Size, with every mipmap down to one
+//! texel, made in linear light - is made from it and kept in the project's `cache` folder, which
 //! the editor manages, the Project panel does not show, and anybody may delete: it is made again.
 //! Bevy's own asset processor writes the same thing to `imported_assets` (bevy_asset 0.19.1, `src/lib.rs:347`). The engine's
 //! is its own because the processor would make Bevy's `.meta` files the sidecars, which
@@ -13,8 +13,8 @@
 //!
 //! # What is here
 //!
-//! - [`import`]: a source file and its settings in, a KTX2 file out. A function of files alone —
-//!   no world, no registry — so the editor runs it on as many threads as it likes, and a game
+//! - [`import`]: a source file and its settings in, a KTX2 file out. A function of files alone -
+//!   no world, no registry - so the editor runs it on as many threads as it likes, and a game
 //!   built from the project never runs it at all.
 //! - [`read`]: an imported file back as an image, for the registry to draw with; see
 //!   `AssetRegistry::use_imported`.
@@ -35,7 +35,7 @@
 //! # Compression
 //!
 //! A texture nobody configured is block-compressed: four by four texels a block of eight or
-//! sixteen bytes, which the GPU keeps as they are and decodes as it samples — an eighth of the
+//! sixteen bytes, which the GPU keeps as they are and decodes as it samples - an eighth of the
 //! memory of four bytes a texel for opaque color, a quarter with alpha. [`ImportedFormat`] says
 //! which format each kind of texture takes. BC1's color is the engine's own encoder's ([`bc1`]
 //! says why); Intel's ISPC Texture Compressor encodes the rest, through `intel_tex_2`; `bcdec_rs`
@@ -97,7 +97,7 @@ use resample::{Filter, Linear};
 
 // `intel_tex_2`'s ASTC encoder ships as a prebuilt C++ object, which needs C++'s runtime
 // (`__gxx_personality_v0`). MSVC and Apple's linkers bring theirs; a Linux link has to be told, or
-// an executable with the editor in it — a test's — is not linked, and the editor's library loads
+// an executable with the editor in it - a test's - is not linked, and the editor's library loads
 // only where something else brought the runtime, .NET does.
 #[cfg(all(feature = "editor", target_os = "linux"))]
 #[link(name = "stdc++")]
@@ -194,7 +194,7 @@ impl ImportedFormat {
     }
 
     /// The side of the ASTC block a texture imported for a phone takes: the one its Format names,
-    /// or else its Compression's — eight at low quality, four at high, and at normal quality six,
+    /// or else its Compression's - eight at low quality, four at high, and at normal quality six,
     /// or four for a normal map, a sprite and a texture drawn by its nearest texel. A side of six
     /// divides no power of two, so a texture of 1024 is made 1026 for it (see [`whole`]), which a
     /// surface in a scene never shows; a sprite's, a pixel's art and a normal map's sizes are kept,
@@ -363,8 +363,8 @@ impl ImportedFormat {
     }
 
     /// The encoder every level of a texture imported as ASTC is made with, one for all of them:
-    /// searching as long as its Compression asks — astcenc's fast preset at low quality, its medium
-    /// at normal, its thorough at high — and weighing color by alpha for color some of which shows
+    /// searching as long as its Compression asks - astcenc's fast preset at low quality, its medium
+    /// at normal, its thorough at high - and weighing color by alpha for color some of which shows
     /// through, so a block spends its precision where it shows. None for any other format.
     ///
     /// # Errors
@@ -717,10 +717,10 @@ pub struct ImportedTexture {
 ///    float, and **made linear** if it is color: a mipmap is an average of light, and an average
 ///    of sRGB numbers is darker than the light they stand for. **A cut-out**, color some of which
 ///    shows through, has its clear texels given the color of what shows beside them, which a
-///    filter blends into its edges — never the white or black they were saved with — and each
+///    filter blends into its edges - never the white or black they were saved with - and each
 ///    smaller copy of it below weighs color by how much of each texel shows.
 /// 2. **No larger than its Max Size**: its longest side brought down to it, its shape kept, with
-///    a Mitchell–Netravali filter. **Compressed, whole blocks**: each side then brought to a
+///    a Mitchell-Netravali filter. **Compressed, whole blocks**: each side then brought to a
 ///    multiple of its block's, four for BC, ASTC's own for a phone, which wgpu refuses a compressed
 ///    texture's own size not to be; see [`whole`].
 /// 3. **Its mipmaps**, each made from the one above it with the box or Kaiser filter its settings
@@ -774,8 +774,8 @@ pub fn import_for(
     made(decoded, &wanted, target, artifact)
 }
 
-/// [`import`], of an image held in memory rather than a file of its own — one a model carries
-/// inside it — named `source` in what an error says.
+/// [`import`], of an image held in memory rather than a file of its own - one a model carries
+/// inside it - named `source` in what an error says.
 ///
 /// # Errors
 ///
@@ -998,7 +998,7 @@ pub const LIGHT_SUFFIXES: [&str; 2] = ["#diffuse", "#specular"];
 ///
 /// **Uploaded afresh whenever it changes.** Bevy writes a changed image into the texture it
 /// already made when the two describe the same texture (bevy_render 0.19.1,
-/// `src/texture/gpu_image.rs:70-100`) — and writes only the top mipmap when it does, so a texture
+/// `src/texture/gpu_image.rs:70-100`) - and writes only the top mipmap when it does, so a texture
 /// imported again at the same size would keep the old mipmaps under the new one. An image whose
 /// texture cannot be copied into is made again whole instead, so this one's cannot be: the upload
 /// itself adds the usage it needs (wgpu 29.0.4, `src/util/device.rs:87-89`).
@@ -1018,7 +1018,7 @@ pub fn read(
 }
 
 /// How much of each texel of an image shows: its width, its height and its alpha, row by row from
-/// the top left, of its first level — decoded from the blocks of an imported one, which Bevy cannot
+/// the top left, of its first level - decoded from the blocks of an imported one, which Bevy cannot
 /// read a color out of (bevy_image 0.19.1, `src/image.rs`, `get_color_at`). An image with no
 /// alpha, one channel or a normal map's two, shows all of itself. `None` for an image with no
 /// pixels in the main world, or in a format no import or decoded file makes.
@@ -1033,7 +1033,7 @@ pub fn alpha_of(image: &Image) -> Option<(u32, u32, Vec<u8>)> {
 }
 
 /// An image's pixels: its width, its height and four bytes a texel, row by row from the top left,
-/// of its first level — decoded from the blocks of an imported one, as [`alpha_of`] decodes them.
+/// of its first level - decoded from the blocks of an imported one, as [`alpha_of`] decodes them.
 /// One channel is its red, and a normal map's Z is made from its X and Y, as a preview shows them.
 /// `None` as [`alpha_of`] says.
 pub fn pixels_of(image: &Image) -> Option<(u32, u32, Vec<u8>)> {
@@ -1123,7 +1123,7 @@ fn decode_blocks(image: &mut Image) -> Result<(), &'static str> {
     Ok(())
 }
 
-/// [`read`], of an import's bytes already in hand — an image a pack holds — `artifact` naming it in
+/// [`read`], of an import's bytes already in hand - an image a pack holds - `artifact` naming it in
 /// what is said of it.
 ///
 /// # Errors
@@ -1530,7 +1530,7 @@ pub struct Source {
     pub pixels: Vec<u8>,
 }
 
-/// The image file at `source` as it is — not its import — no wider or taller than `largest`, made
+/// The image file at `source` as it is - not its import - no wider or taller than `largest`, made
 /// smaller evenly where it is larger, and its own size: what the editor cuts it into slices over.
 ///
 /// # Errors

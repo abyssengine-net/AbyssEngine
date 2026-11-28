@@ -2,7 +2,7 @@
 
 Struct in `Abyss.Navigation`, from `Abyss.Navigation`.
 
-A kind of agent a navmesh is baked for: how wide, how tall, the tallest step it walks up and the steepest slope it walks — what decides where it can go. Listed in Project Settings ▸ Navigation; a [`NavMeshSurface3D`](abyss.navigation.navmeshsurface3d.md) names one by its place there.
+A kind of agent a navmesh is baked for: how wide, how tall, the tallest step it walks up and the steepest slope it walks - what decides where it can go. Listed in Project Settings \> Navigation; a [`NavMeshSurface3D`](abyss.navigation.navmeshsurface3d.md) names one by its place there.
 
 ```csharp
 public struct NavAgentType3D

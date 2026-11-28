@@ -54,8 +54,8 @@ internal static unsafe partial class MacDesktop
     }
 
     /// <summary>
-    /// The window at a point on the desktop, in physical pixels at <paramref name="scale"/>, whoever's it is — the
-    /// frontmost one a click there would reach — as its window number; zero for none.
+    /// The window at a point on the desktop, in physical pixels at <paramref name="scale"/>, whoever's it is - the
+    /// frontmost one a click there would reach - as its window number; zero for none.
     /// </summary>
     public static ulong WindowAt(float x, float y, float scale)
     {

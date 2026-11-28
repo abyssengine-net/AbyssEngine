@@ -172,8 +172,8 @@ fn a_step_and_a_clip_of_one_key_are_read_as_they_are() {
     assert!((hold.to_bevy().duration() - 0.25).abs() < 1e-6);
 }
 
-/// A file that names no scene has its clips move the nodes its prefab is made of — those at no
-/// other's foot, as its description's top is — where they once named nothing and moved nothing.
+/// A file that names no scene has its clips move the nodes its prefab is made of - those at no
+/// other's foot, as its description's top is - where they once named nothing and moved nothing.
 #[test]
 fn a_file_with_no_scene_has_its_clips_move_its_top_nodes() {
     let source = stepped("no-scene-source");
@@ -297,7 +297,7 @@ fn the_fox_s_skin_and_clips_are_read() {
 }
 
 /// Turned and scaled with the model: every key of every translation `(-x, y, -z)` times the scale,
-/// of every rotation `(-x, y, -z, w)`, and each inverse bind matrix `S C M C S⁻¹`.
+/// of every rotation `(-x, y, -z, w)`, and each inverse bind matrix `S C M C S^-1`.
 #[test]
 fn the_curves_and_the_binds_are_turned_and_scaled_with_the_model() {
     let plain = ImportSettings::default();
@@ -694,7 +694,7 @@ fn a_model_with_nothing_to_animate_has_no_file() {
 }
 
 /// A clip made relative is each channel's movement away from its first key: nothing at its first,
-/// a translation's and a scale's less the first's — a smooth one's tangents left as they are — and
+/// a translation's and a scale's less the first's - a smooth one's tangents left as they are - and
 /// a rotation turned back by the first's from the left, so that laid over its first frame it is
 /// itself. What else it has is as it was.
 #[test]

@@ -2,7 +2,7 @@
 
 Class in `Abyss.Core`, from `Abyss.Core`.
 
-Marks a `static partial` method whose body the engine writes: in a game playing in a browser it calls the function of the same name, camel-cased, that the game's `web/<Class>.js` exports — `Ads.ShowRewarded` calls `showRewarded` in `web/Ads.js` — and in the editor and a desktop build the same method of its class's stand-in ([`JSStandInAttribute`](abyss.core.jsstandinattribute.md)).
+Marks a `static partial` method whose body the engine writes: in a game playing in a browser it calls the function of the same name, camel-cased, that the game's `web/<Class>.js` exports - `Ads.ShowRewarded` calls `showRewarded` in `web/Ads.js` - and in the editor and a desktop build the same method of its class's stand-in ([`JSStandInAttribute`](abyss.core.jsstandinattribute.md)).
 
 ```csharp
 public sealed class JSImportAttribute : Attribute

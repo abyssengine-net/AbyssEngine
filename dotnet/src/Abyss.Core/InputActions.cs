@@ -126,7 +126,7 @@ public readonly record struct BindingSource(SourceKind Kind, string Name)
     public bool IsVector => Kind == SourceKind.Stick
         || (Kind == SourceKind.Mouse && Name is nameof(MouseInput.Motion) or nameof(MouseInput.Scroll) or nameof(MouseInput.Position));
 
-    /// <summary>Whether it is something pressed, zero to one — a key, mouse button or gamepad button — which is what a composite is made of.</summary>
+    /// <summary>Whether it is something pressed, zero to one - a key, mouse button or gamepad button - which is what a composite is made of.</summary>
     public bool IsPressed => Kind is SourceKind.Key or SourceKind.Button || (Kind == SourceKind.Mouse && !IsVector);
 
     /// <summary>What it is called in the file: <c>key</c>, <c>mouse</c>, <c>button</c>, <c>axis</c> or <c>stick</c>.</summary>
@@ -176,7 +176,7 @@ public sealed record InputBinding
     /// <summary>What it reads, or null for a composite.</summary>
     public BindingSource? Source { get; init; }
 
-    /// <summary>A composite's parts — <c>negative</c> and <c>positive</c>, or <c>up</c>, <c>down</c>, <c>left</c> and <c>right</c> — or none.</summary>
+    /// <summary>A composite's parts - <c>negative</c> and <c>positive</c>, or <c>up</c>, <c>down</c>, <c>left</c> and <c>right</c> - or none.</summary>
     public IReadOnlyList<CompositePart> Parts { get; init; } = [];
 
     /// <summary>
@@ -309,7 +309,7 @@ public static class Bind
         new() { Parts = [new("up", up), new("down", down), new("left", left), new("right", right)] };
 }
 
-/// <summary>One action of a game's: what its code asks about — whether Jump was pressed, which way Move points.</summary>
+/// <summary>One action of a game's: what its code asks about - whether Jump was pressed, which way Move points.</summary>
 public sealed class InputAction
 {
     private readonly List<InputBinding> _bindings = [];
@@ -368,8 +368,8 @@ public sealed class InputAction
     internal void Keep(InputBinding binding) => _bindings.Add(binding);
 
     /// <summary>
-    /// Makes it of <paramref name="type"/>, taking away the bindings that do not fit it — a key from a
-    /// vector, a stick from a button — which a binding of the right shape would have to replace.
+    /// Makes it of <paramref name="type"/>, taking away the bindings that do not fit it - a key from a
+    /// vector, a stick from a button - which a binding of the right shape would have to replace.
     /// </summary>
     /// <returns>How many bindings were taken away.</returns>
     public int ChangeType(ActionType type)
@@ -569,8 +569,8 @@ public sealed class InputMap
 /// menu's Cancel on Escape keeps a game's Pause on Escape from firing behind it.
 /// </para>
 /// <para>
-/// A game with no <c>input.json</c> has <see cref="Default"/>: Player — Move, Look, Jump, Interact —
-/// on, and UI — Navigate, Submit, Cancel, Point, Click, Scroll — off, above it. Every map, action
+/// A game with no <c>input.json</c> has <see cref="Default"/>: Player - Move, Look, Jump, Interact -
+/// on, and UI - Navigate, Submit, Cancel, Point, Click, Scroll - off, above it. Every map, action
 /// and binding keeps an identity of sixteen hexadecimal digits, which stays with it as it is renamed.
 /// The engine checks a file as this does (<c>abyss_core::input::actions::ActionSet</c>).
 /// </para>
@@ -609,9 +609,9 @@ public sealed class InputActions
     public IEnumerable<InputAction> AllActions => _maps.SelectMany(map => map.Actions);
 
     /// <summary>
-    /// What a game that has said nothing has: Player on — Move on W A S D, the arrows and the left
+    /// What a game that has said nothing has: Player on - Move on W A S D, the arrows and the left
     /// stick; Look on the mouse and the right stick; Jump on Space and South; Interact on E and
-    /// West — and UI off, above it — Navigate on the arrows, the left stick and the pad's arrows;
+    /// West - and UI off, above it - Navigate on the arrows, the left stick and the pad's arrows;
     /// Submit on Enter and South; Cancel on Escape and East; Point, Click and Scroll on the mouse.
     /// Its identities are the same every time, worked out from its names, so what a player rebinds
     /// of a game that says nothing is theirs again as the game starts again.
@@ -955,8 +955,8 @@ public sealed class InputActions
     }
 
     /// <summary>
-    /// The action <paramref name="path"/> names — <c>Player/Jump</c>, or <c>Jump</c> where one map
-    /// alone has an action so called — or null for none.
+    /// The action <paramref name="path"/> names - <c>Player/Jump</c>, or <c>Jump</c> where one map
+    /// alone has an action so called - or null for none.
     /// </summary>
     /// <exception cref="ArgumentException">More than one map has an action of the name, and the path does not say which.</exception>
     public InputAction? Find(string path)

@@ -125,7 +125,7 @@ public sealed class SelectionTests : IDisposable
     /// <remarks>
     /// <b>Both halves, and both at the click.</b> The hierarchy has to stop highlighting a row and
     /// the inspector has to stop describing that entity, not wait for a capture a tenth of a second
-    /// away — which would show the importer on top of the last entity's components and the
+    /// away - which would show the importer on top of the last entity's components and the
     /// components leaving a frame or two later: one click changing the panel's shape twice.
     /// </remarks>
     [Fact]
@@ -154,7 +154,7 @@ public sealed class SelectionTests : IDisposable
     /// <summary>A capture taken before the file was picked does not put the entity back.</summary>
     /// <remarks>
     /// <b>The race.</b> Captures are taken on the engine thread and shown a frame or two later, so
-    /// one naming the old entity can arrive after the click — and taking it would put the
+    /// one naming the old entity can arrive after the click - and taking it would put the
     /// components back underneath the importer.
     /// <para>
     /// It is safe to refuse because the engine is told which entity to capture at the moment of
@@ -306,7 +306,7 @@ public sealed class SelectionTests : IDisposable
     /// <remarks>
     /// <b>The case a plain <c>Selected = null</c> would have missed.</b> While a search hides the
     /// selected row, the list's <c>Selected</c> is already null and <c>SelectedId</c> still names
-    /// the entity — that is what makes a search keep the selection — so clearing the visible row
+    /// the entity - that is what makes a search keep the selection - so clearing the visible row
     /// would have left the inspector describing an entity nobody had selected any more.
     /// </remarks>
     [Fact]

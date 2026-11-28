@@ -10,7 +10,7 @@ fn flat(width: u32, height: u32, color: [u8; 3]) -> Vec<u8> {
 }
 
 /// BT.709's numbers and BT.601's in video's range: black 16, white 235 with no color in either,
-/// red, green and blue as each standard says — BT.709's red 63, 102, 240, BT.601's 81, 90, 240 —
+/// red, green and blue as each standard says - BT.709's red 63, 102, 240, BT.601's 81, 90, 240 -
 /// and a color the average of each two by two.
 #[test]
 fn a_picture_is_brightness_and_color_in_bt709s_numbers_or_bt601s() {
@@ -535,7 +535,7 @@ pub(in crate::record) mod macos_encoders {
 
     /// Pictures are taken where the sound stops coming, and sound where it comes all at once:
     /// neither waits for the other, as AVFoundation would have it wait were they not said to come
-    /// in real time — three seconds of pictures after a thirtieth of a second of sound, and the
+    /// in real time - three seconds of pictures after a thirtieth of a second of sound, and the
     /// three seconds of sound after them.
     #[test]
     fn pictures_and_sound_are_taken_however_far_apart_they_come() {
@@ -831,7 +831,7 @@ mod linux_encoders {
     }
 
     /// Pictures are taken where the sound stops coming, and sound where it comes all at once:
-    /// neither waits for the other — three seconds of pictures after a thirtieth of a second of
+    /// neither waits for the other - three seconds of pictures after a thirtieth of a second of
     /// sound, and the three seconds of sound after them.
     #[test]
     fn pictures_and_sound_are_taken_however_far_apart_they_come() {

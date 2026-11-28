@@ -3,7 +3,7 @@ using Abyss.Core;
 namespace Abyss.Editor.ViewModels;
 
 /// <summary>
-/// A fixed list a component holds — a <see cref="FixedList8{T}"/> and the sizes above — as the
+/// A fixed list a component holds - a <see cref="FixedList8{T}"/> and the sizes above - as the
 /// inspector shows it: its size, which is set as a number is, and the items it holds, each a row of
 /// its own; what its room holds past them is not shown.
 /// </summary>
@@ -153,8 +153,8 @@ public sealed class FieldListViewModel : ObservableObject
 
     /// <summary>
     /// The rows of the item at <paramref name="index"/>: its own, <c>Areas[0]</c>, holding the numbers
-    /// of an item that is a struct, and each of what is inside it that is a row of its own — a fixed
-    /// text, <c>Areas[0].Name</c>, a vector or a struct, <c>Areas[0].Color</c> — in the order the
+    /// of an item that is a struct, and each of what is inside it that is a row of its own - a fixed
+    /// text, <c>Areas[0].Name</c>, a vector or a struct, <c>Areas[0].Color</c> - in the order the
     /// component has them.
     /// </summary>
     public IReadOnlyList<FieldViewModel> PartsOf(int index)

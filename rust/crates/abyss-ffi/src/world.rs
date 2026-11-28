@@ -165,7 +165,7 @@ pub(crate) unsafe fn setup_from(
 /// # A window hands the loop to the platform
 ///
 /// `winit` builds its event loop as the window is set up and claims the app's runner, so
-/// afterwards [`abyss_app_run`] is the only way to advance the app at all — [`abyss_bevy_update`]
+/// afterwards [`abyss_app_run`] is the only way to advance the app at all - [`abyss_bevy_update`]
 /// would run Bevy's schedules without ever pumping the platform's message queue, and the window
 /// would open and then stop responding. `winit` expects that on the process's main thread on every
 /// desktop platform, and panics otherwise, which here is a failure with the reason in its message;
@@ -280,7 +280,7 @@ pub unsafe extern "C" fn abyss_world_tick(world: *mut AbyssWorldHandle) -> i32 {
 ///
 /// # What this does and does not run
 ///
-/// This advances **Bevy's** schedules — everything a Bevy plugin installs — and nothing of the
+/// This advances **Bevy's** schedules - everything a Bevy plugin installs - and nothing of the
 /// managed one. A host that wants both runs its own systems and calls this, in whichever order it
 /// wants them; the engine takes no view, because a frame is the host's to define.
 ///
@@ -290,7 +290,7 @@ pub unsafe extern "C" fn abyss_world_tick(world: *mut AbyssWorldHandle) -> i32 {
 ///
 /// # `out_ran`
 ///
-/// Zero means a plugin is still initializing and no frame ran — the renderer's device is
+/// Zero means a plugin is still initializing and no frame ran - the renderer's device is
 /// asynchronous, and running a frame against a half-built app would be worse than skipping one.
 /// It is not a failure: try again next frame.
 ///
@@ -342,7 +342,7 @@ pub unsafe extern "C" fn abyss_window_handle(
 /// Puts an icon on the window, from an image file: a PNG, a JPEG, a BMP or a TGA.
 ///
 /// `out_applied` receives zero when there is no window yet, which is every call before the first
-/// frame — so a host calls this each frame until it reports one.
+/// frame - so a host calls this each frame until it reports one.
 ///
 /// An executable's icon and its window's icon are two different things; see
 /// `abyss_core::window::set_icon`.
@@ -394,7 +394,7 @@ pub unsafe extern "C" fn abyss_window_set_icon_from_executable(
     })
 }
 
-/// Makes a game's icon at one size, as a PNG — the image at `path`, a PNG, a JPEG, a BMP or a TGA,
+/// Makes a game's icon at one size, as a PNG - the image at `path`, a PNG, a JPEG, a BMP or a TGA,
 /// as it is where it is that size, and scaled to fit a transparent square of `size` pixels
 /// otherwise; see `abyss_core::icon::png`.
 /// Its bytes go to `out` where they fit in `capacity`, and how many there are to `out_written`
@@ -424,7 +424,7 @@ pub unsafe extern "C" fn abyss_icon_png(
 }
 
 /// Makes a game's icon at one size, as [`abyss_icon_png`] does, as its pixels: `size` by `size`,
-/// four bytes each, written to `out`, which must hold all of them — what the editor shows it with.
+/// four bytes each, written to `out`, which must hold all of them - what the editor shows it with.
 ///
 /// # Safety
 ///
@@ -503,8 +503,8 @@ unsafe fn write_pixels(pixels: &[u8], out: *mut u8, capacity: u32, side: u32) ->
     Ok(())
 }
 
-/// Makes a Mac app's icon at one size, as a PNG: the background — the image `background`, or
-/// `color`, `0xRRGGBBAA`, where it is null — and the image `foreground` over it, or none, on
+/// Makes a Mac app's icon at one size, as a PNG: the background - the image `background`, or
+/// `color`, `0xRRGGBBAA`, where it is null - and the image `foreground` over it, or none, on
 /// Apple's plate with its shadow; see `abyss_core::icon::layers::mac`. Its bytes go to `out` as
 /// [`abyss_icon_png`]'s do.
 ///
@@ -559,8 +559,8 @@ pub unsafe extern "C" fn abyss_icon_mac_pixels(
     })
 }
 
-/// Makes an iOS app's icon, `size` pixels square, as a PNG: the background — the image
-/// `background`, or `color`, `0xRRGGBBAA`, where it is null — filling it and the image
+/// Makes an iOS app's icon, `size` pixels square, as a PNG: the background - the image
+/// `background`, or `color`, `0xRRGGBBAA`, where it is null - filling it and the image
 /// `foreground` over it, or none, opaque, as iOS cuts it to its own shape; see
 /// `abyss_core::icon::layers::ios`. Its bytes go to `out` as [`abyss_icon_png`]'s do.
 ///
@@ -644,8 +644,8 @@ pub unsafe extern "C" fn abyss_icon_android_layer_png(
 }
 
 /// An Android app's adaptive icon as a launcher shows it, cut by a circle, `size` pixels square, as
-/// its pixels to `out`, which must hold all of them: the background, the image `background` — inset
-/// to the middle 72 dp where `inset` is not 0 — or `color`, with `foreground` over it; see
+/// its pixels to `out`, which must hold all of them: the background, the image `background` - inset
+/// to the middle 72 dp where `inset` is not 0 - or `color`, with `foreground` over it; see
 /// `abyss_core::icon::layers::android_preview`.
 ///
 /// # Safety

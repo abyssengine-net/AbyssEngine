@@ -21,8 +21,8 @@
 //! A transform is single precision, and the sum is not exact in it: done in single precision, as
 //! `reparented_to` does it, through an inverse and a decomposition, it gave a scale of 1 back as
 //! 0.99999976 after five moves out from under a turned parent and back. So [`place`] does it in
-//! double precision, from unit rotations, which gives the nearest single-precision answer there is
-//! — a scale of 1 under a turned parent of scale 1 is 1. That is not enough for a move back, which
+//! double precision, from unit rotations, which gives the nearest single-precision answer there is -
+//! a scale of 1 under a turned parent of scale 1 is 1. That is not enough for a move back, which
 //! starts from where the first move left the entity, rounded to single precision; so while an
 //! entity stays where it is in the world, each parent it has been under gives it back the transform
 //! it had there, and a move among its own siblings leaves its transform alone.
@@ -32,7 +32,7 @@
 //! An entity with no parent is in no list, so nothing says which of two comes first; Bevy lists
 //! entities in whatever order its tables hold them, which changes as components come and go. They
 //! are arranged by dragging as a parent's children are, so the engine keeps an order for them:
-//! [`RootOrder`], on every entity with no parent that has been put in its place — by a move, or
+//! [`RootOrder`], on every entity with no parent that has been put in its place - by a move, or
 //! by a load, which puts a scene's in the order its file lists them ([`order_roots`]). One that has
 //! none comes after every one that has, by index, which is the order they were made in unless an
 //! index was used twice. Like the order of a parent's children, it is what the file's own order

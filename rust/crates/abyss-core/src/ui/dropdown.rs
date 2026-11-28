@@ -581,8 +581,8 @@ pub(crate) fn toggle(world: &mut World, dropdown: Entity) {
     };
 }
 
-/// Closes each open dropdown a press of the pointer lands outside of — its field, its list and its
-/// backdrop are in it — as a modal document keeps focus in itself, and so would keep one open.
+/// Closes each open dropdown a press of the pointer lands outside of - its field, its list and its
+/// backdrop are in it - as a modal document keeps focus in itself, and so would keep one open.
 fn heard_press_elsewhere(
     press: On<PointerPress>,
     open: Query<Entity, (With<DropdownOpen>, Without<HeldOpen>)>,
@@ -658,7 +658,7 @@ fn heard_key(key: On<DropdownKey>, mut commands: Commands) {
 }
 
 /// Keeps each dropdown of a shown document as it is: closed as focus leaves it, focus given back
-/// from a closed one's option — as the game had the keyboard back, say — its picked option kept among
+/// from a closed one's option - as the game had the keyboard back, say - its picked option kept among
 /// those it has, its label saying it, and that option alone `:checked`.
 pub(crate) fn follow(world: &mut World) {
     let mut dropdowns = world.query_filtered::<Entity, (With<UiDropdown>, With<DocumentPart>)>();
@@ -701,7 +701,7 @@ pub(crate) fn follow(world: &mut World) {
 }
 
 /// Puts each open dropdown's list where it opens, and a centered one's backdrop over the screen:
-/// under the field — above it where the screen has no room below — its start at the field's start,
+/// under the field - above it where the screen has no room below - its start at the field's start,
 /// kept on the screen, or in the middle of the screen. See the module's notes.
 pub(crate) fn place(world: &mut World) {
     let mut open = world.query::<(Entity, &DropdownOpen)>();

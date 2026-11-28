@@ -331,8 +331,8 @@ public sealed partial class Physics3DTests
     }
 
     /// <summary>
-    /// The Inspector says under a mesh collider what makes it its hull — a Dynamic body above it, being
-    /// a trigger — and that it meets nothing where its entity carries no mesh; and nothing for one that
+    /// The Inspector says under a mesh collider what makes it its hull - a Dynamic body above it, being
+    /// a trigger - and that it meets nothing where its entity carries no mesh; and nothing for one that
     /// is as it says.
     /// </summary>
     [Fact]

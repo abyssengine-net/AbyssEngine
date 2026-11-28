@@ -4,9 +4,9 @@ namespace Abyss.Core;
 
 /// <summary>
 /// A font's file: <c>.ttf</c> or <c>.otf</c>, TrueType or OpenType, as bevy_text reads it. A
-/// stylesheet draws text in it by naming it in an <c>@font-face</c> rule — by its path from the
+/// stylesheet draws text in it by naming it in an <c>@font-face</c> rule - by its path from the
 /// sheet's folder, or from the asset root after a slash, as a web page's sheet names one; see
-/// <see cref="StyleSheetFiles.Resolved"/> — and then the family that rule calls it in
+/// <see cref="StyleSheetFiles.Resolved"/> - and then the family that rule calls it in
 /// <c>font-family</c>:
 /// <code>
 /// @font-face { font-family: "Pixel"; src: url("/fonts/Pixel.ttf"); }

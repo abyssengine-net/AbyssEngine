@@ -142,7 +142,7 @@ pub enum AbyssError {
     InvalidWindowIcon(String),
     /// An archetype number named nothing this world has built.
     ArchetypeNotFound(u32),
-    /// A window id named no window this engine opened beside the primary one — or, for zero, there
+    /// A window id named no window this engine opened beside the primary one - or, for zero, there
     /// is no primary window.
     WindowNotFound(u64),
     /// A request to open or change a window that cannot be honored; the message says why.
@@ -150,7 +150,7 @@ pub enum AbyssError {
     /// Nothing in this world answers to that name: not a component the engine declares, not one
     /// declared from C#, and not a type Bevy's registry knows as a component.
     ComponentNotFound(String),
-    /// A value of the component was asked to be made from bytes — zeroed, or copied in — and the
+    /// A value of the component was asked to be made from bytes - zeroed, or copied in - and the
     /// component has a Rust type the engine does not declare, so a byte pattern is not a value of
     /// it.
     ComponentNotPlainData(u32),
@@ -234,8 +234,8 @@ pub enum AbyssError {
     /// it, or a file the platform will not write, read or delete; the message says which. See
     /// `crate::preferences`.
     InvalidPlayerData(String),
-    /// A class of an element's that is not one — no name, or a name holding a space, which would be
-    /// two — or a change to one that is none; the message says which. See `crate::ui::style`.
+    /// A class of an element's that is not one - no name, or a name holding a space, which would be
+    /// two - or a change to one that is none; the message says which. See `crate::ui::style`.
     InvalidUiClass(String),
     /// A package that is not one, or a path naming a package the project does not have; the message
     /// says which. See `crate::packages`.
@@ -284,8 +284,8 @@ pub enum AbyssError {
     /// reads, a slice named by no identity, or a cell holding a slice the tiles do not name. See
     /// `crate::tilemap::Tiles::parse`.
     InvalidTiles(String),
-    /// A link a game asked to open that is not a web page's — not `http` or `https`, naming no
-    /// site, or holding a space — or one the platform could not hand on; see `crate::link`.
+    /// A link a game asked to open that is not a web page's - not `http` or `https`, naming no
+    /// site, or holding a space - or one the platform could not hand on; see `crate::link`.
     InvalidLink(String),
     /// A call between a game's code and the page it plays on where there is no page: outside a
     /// browser, where a game's `[JSImport]` methods go to its stand-in instead; see `crate::page`.
@@ -310,8 +310,8 @@ pub enum AbyssError {
     NotInBuiltGame(&'static str),
     /// An asset that exists and whose bytes have not arrived yet.
     ///
-    /// **A fact about timing rather than a failure.** The id is real and usable — an entity can
-    /// already be drawn with it — and what is not yet possible is describing what is in it. See
+    /// **A fact about timing rather than a failure.** The id is real and usable - an entity can
+    /// already be drawn with it - and what is not yet possible is describing what is in it. See
     /// `crate::asset::AssetRegistry::state` for how to wait.
     AssetNotReady(u64),
     /// Bevy's runner is driving the app, and this call needed the world outside a frame.
@@ -322,7 +322,7 @@ pub enum AbyssError {
     AppIsDriving,
     /// The run loop finished, and Bevy's runner took the world with it.
     ///
-    /// `App::run` moves the app into the runner and never gives it back — Bevy's contract is that
+    /// `App::run` moves the app into the runner and never gives it back - Bevy's contract is that
     /// a windowed app ends when its event loop does. So this is terminal rather than a state to
     /// recover from: the handle can only be destroyed.
     AppExited,

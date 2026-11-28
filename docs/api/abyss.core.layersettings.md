@@ -12,7 +12,7 @@ public sealed class LayerSettings
 
 **Layer 0 is Default**, always and by that name; the other 31 are the project's to name, and one with no name is there all the same, unnamed. Two layers are never called the same, whatever their letters' case.
 
-**A game's code names a layer by a constant the build writes** — `Layers.Player`, the layer's number — so a layer renamed or taken away is a compile error, not a name looked for and not found as the game plays; [`LayerSettings.CodeNames`](abyss.core.layersettings.md#codenames) says what each is called.
+**A game's code names a layer by a constant the build writes** - `Layers.Player`, the layer's number - so a layer renamed or taken away is a compile error, not a name looked for and not found as the game plays; [`LayerSettings.CodeNames`](abyss.core.layersettings.md#codenames) says what each is called.
 
 ## Constructors
 

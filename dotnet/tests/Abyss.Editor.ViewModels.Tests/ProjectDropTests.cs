@@ -100,7 +100,7 @@ public sealed class ProjectDropTests : IDisposable
 
     /// <summary>
     /// A folder is copied whole, its empty folders too, and without the sidecars in it; a sidecar
-    /// dropped on its own is refused, and so is a path that is not there — and the rest are still
+    /// dropped on its own is refused, and so is a path that is not there - and the rest are still
     /// copied, in the order given.
     /// </summary>
     [Fact]

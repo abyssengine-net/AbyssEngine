@@ -1,13 +1,13 @@
 //! What a camera draws after its scene: Bevy's post-processing, every effect a component of Bevy's
-//! on the camera — Bloom, Depth Of Field, Motion Blur, Chromatic Aberration, Vignette and Auto
+//! on the camera - Bloom, Depth Of Field, Motion Blur, Chromatic Aberration, Vignette and Auto
 //! Exposure.
 //!
 //! # Bevy's, installed whole
 //!
 //! `bevy_post_process`'s plugin (bevy_post_process 0.19.1, `src/lib.rs:27-38`) and its auto
 //! exposure, which that plugin leaves out (`src/auto_exposure/mod.rs:47-91`), so every effect the
-//! inspector's Add Component offers of the crate — which is every one it reflects with a default,
-//! whether or not its plugin is installed (`crate::reflect::makeable`) — draws. Its lens distortion
+//! inspector's Add Component offers of the crate - which is every one it reflects with a default,
+//! whether or not its plugin is installed (`crate::reflect::makeable`) - draws. Its lens distortion
 //! is drawn too, and not offered: Bevy reflects no default for it
 //! (`src/effect_stack/lens_distortion.rs`), so a game's Rust puts it on. Auto exposure counts the picture
 //! in a compute shader, which WebGL2 has none of (`src/auto_exposure/settings.rs:26`), so a game
@@ -16,8 +16,8 @@
 //!
 //! # HDR, and what bloom asks of it
 //!
-//! Bloom, Auto Exposure and what spreads light draw only on a camera in HDR — Bevy's `Hdr`, which
-//! they bring as they are put on (`src/bloom/settings.rs:32`) — since what glows is what is brighter
+//! Bloom, Auto Exposure and what spreads light draw only on a camera in HDR - Bevy's `Hdr`, which
+//! they bring as they are put on (`src/bloom/settings.rs:32`) - since what glows is what is brighter
 //! than white, and a picture of eight bits a channel holds nothing brighter. Taken off again, they
 //! leave it: the camera goes on drawing in HDR until `Hdr` is taken off too.
 //!
@@ -221,7 +221,7 @@ pub struct CameraDepthOfField {
 }
 
 /// Gives a camera the depth of field `depth` says, or takes it away for none; nothing is written
-/// where it has that depth of field already, so a game may ask every frame — to keep in focus what
+/// where it has that depth of field already, so a game may ask every frame - to keep in focus what
 /// the player looks at, say.
 ///
 /// # Errors

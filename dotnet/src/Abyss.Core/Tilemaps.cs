@@ -61,7 +61,7 @@ public readonly record struct PlacedTile(int X, int Y, Tile Tile);
 /// <remarks>
 /// A cell is a whole number of tiles along X and up Y from its Tilemap's entity, the cell at 0, 0
 /// filling the square from its origin to one tile along each; <see cref="CellAt"/> says which cell
-/// a point of the world is over. Many tiles set at once — a level built from code — write the
+/// a point of the world is over. Many tiles set at once - a level built from code - write the
 /// Tilemap's tiles once, and each square of 16 by 16 cells changed is made again once, at the next
 /// frame.
 /// </remarks>
@@ -145,8 +145,8 @@ public readonly unsafe struct WorldTilemaps(World world)
 
     /// <summary>
     /// Fills the cells of the Tilemap on an entity joined by their sides to the cell at
-    /// <paramref name="x"/>, <paramref name="y"/>, holding what it holds, with <paramref name="tile"/>
-    /// — <see cref="Tile.None"/> empties them — writing its tiles once: how many changed.
+    /// <paramref name="x"/>, <paramref name="y"/>, holding what it holds, with <paramref name="tile"/> -
+    /// <see cref="Tile.None"/> empties them - writing its tiles once: how many changed.
     /// </summary>
     /// <remarks>
     /// Empty cells are joined no further than the smallest rectangle round the Tilemap's tiles and the
@@ -181,8 +181,8 @@ public readonly unsafe struct WorldTilemaps(World world)
 
     /// <summary>
     /// How wide and tall a tile of the Tilemap on an entity is, in units: its Tile Size each way that
-    /// says one, and its tile set's own where it says zero — a tile's pixels over its Pixels Per Unit,
-    /// as a sprite of the slice would be drawn — or a unit while its tile set's slices are not known.
+    /// says one, and its tile set's own where it says zero - a tile's pixels over its Pixels Per Unit,
+    /// as a sprite of the slice would be drawn - or a unit while its tile set's slices are not known.
     /// </summary>
     /// <exception cref="AbyssException">The id packs no entity, the entity is gone, or it carries no Tilemap.</exception>
     public Vector2 TileSize(ulong entity)

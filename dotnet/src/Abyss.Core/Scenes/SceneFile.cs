@@ -184,7 +184,7 @@ public static partial class SceneFile
 
     /// <summary>
     /// What an instance's root says: of what, what it changed of the prefab's root, and what it
-    /// changed and added below — the same for one of the scene's entities and one the scene added
+    /// changed and added below - the same for one of the scene's entities and one the scene added
     /// inside another instance.
     /// </summary>
     /// <remarks>Its mesh and material are kept only where they are not the prefab root's.</remarks>
@@ -795,7 +795,7 @@ public static partial class SceneFile
             }
             else
             {
-                // Not the prefab's, so the scene put it here and the scene has to say all of it —
+                // Not the prefab's, so the scene put it here and the scene has to say all of it -
                 // all that a load would not give back, as for an entity of its own.
                 overrides.Add(new SceneOverride
                 {
@@ -1148,7 +1148,7 @@ public static partial class SceneFile
 
             ComponentLayout? layout = known is ComponentId id ? world.LayoutOf(id)?.WithoutEntities() : null;
 
-            // What Bevy works out inside an enum — a camera's aspect ratio — is neither's to differ
+            // What Bevy works out inside an enum - a camera's aspect ratio - is neither's to differ
             // in, as a scene never writes it.
             IReadOnlyList<string> computed = known is ComponentId worked ? world.ComputedFieldsOf(worked) : [];
             ListLayout? items = known is ComponentId listed ? world.ListLayoutOf(listed) : null;
@@ -1175,7 +1175,7 @@ public static partial class SceneFile
                 }
 
                 // A prefab written since an enum was written as what differs of it holds that part,
-                // which the instance holds too where it says what the prefab does — or where the
+                // which the instance holds too where it says what the prefab does - or where the
                 // load gives the instance its value and the prefab's part says only its variant.
                 bool differs = was is null
                     ? !described.Gives(component.Name, field.Name)
@@ -1238,7 +1238,7 @@ public static partial class SceneFile
     /// <summary>
     /// Of what Bevy works out inside a component, what is inside the enum at <paramref name="path"/>,
     /// each as a path inside its value: <c>Perspective.aspect_ratio</c> inside <c>Projection</c>,
-    /// which is the enum itself — the variant, then the field.
+    /// which is the enum itself - the variant, then the field.
     /// </summary>
     private static List<string> Inside(IReadOnlyList<string> computed, string path)
     {
@@ -1262,7 +1262,7 @@ public static partial class SceneFile
     }
 
     /// <summary>
-    /// An enum's value, with each of <paramref name="inside"/> — see <see cref="Inside"/> — taken out
+    /// An enum's value, with each of <paramref name="inside"/> - see <see cref="Inside"/> - taken out
     /// where the value holds it. Null for text that is not JSON.
     /// </summary>
     private static JsonNode? Settled(string value, List<string> inside)
@@ -1789,7 +1789,7 @@ public static partial class SceneFile
             if (SceneDocument.Assigned.Contains(name))
             {
                 // Not listed at all: the load puts it on, so writing it down would be recording
-                // the loader's behavior back to itself — and the value is a number this run
+                // the loader's behavior back to itself - and the value is a number this run
                 // invented, which is the one thing a scene may not hold.
                 continue;
             }
@@ -1867,7 +1867,7 @@ public static partial class SceneFile
 
                 if ((layout is null || layout.Fields.Count == 0) && chosen.Count == 0)
                 {
-                    // Nothing in it is a number at an offset or an enum — a mesh is a handle — and
+                    // Nothing in it is a number at an offset or an enum - a mesh is a handle - and
                     // it is still worth naming, as a marker is: that it is there is part of the
                     // entity. What it held comes back as its default, and the note says so.
                     Say(
@@ -1914,8 +1914,8 @@ public static partial class SceneFile
 
                 foreach (ComponentField field in layout.Fields)
                 {
-                    // What Bevy works out inside a component somebody sets — a camera's projection
-                    // matrix — is left out as a computed component is, and for the same reason.
+                    // What Bevy works out inside a component somebody sets - a camera's projection
+                    // matrix - is left out as a computed component is, and for the same reason.
                     if (world.IsComputedField(id, field.Name))
                     {
                         continue;
@@ -2309,8 +2309,8 @@ public static partial class SceneFile
     }
 
     /// <summary>
-    /// What a file gives an optional number — <c>"aspect_ratio": 1.5</c> — or optional vector —
-    /// <c>"size": [14.5, 1.25]</c> — which Bevy writes bare, as the value or nothing (bevy_reflect
+    /// What a file gives an optional number - <c>"aspect_ratio": 1.5</c> - or optional vector -
+    /// <c>"size": [14.5, 1.25]</c> - which Bevy writes bare, as the value or nothing (bevy_reflect
     /// 0.19.1, <c>src/serde/ser/enums.rs:56-60</c>), so a file holds it as numbers and not as an enum:
     /// the path of the enum it is, by the name it has now, and the value as JSON; null for a field
     /// that is anything else.
@@ -2870,8 +2870,8 @@ public static partial class SceneFile
                 return null;
             }
 
-            // The path is the key. It is unique by construction — asking twice for one file is one
-            // id — and it is the one name for an image that means the same thing tomorrow.
+            // The path is the key. It is unique by construction - asking twice for one file is one
+            // id - and it is the one name for an image that means the same thing tomorrow.
             _images[image.Value] = path;
             _taken.Add(path);
             document.Assets.Add(new SceneAsset

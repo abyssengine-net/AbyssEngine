@@ -31,7 +31,7 @@ namespace Abyss.Editor.Gui;
 /// (<c>:18068-18083</c>): its <c>SetWindowHitTestHole</c> and <c>FindWindowByID</c>, internal API
 /// that <c>cimgui.dll</c> exports (<c>imgui_internal.h</c>, lines 3199 and 3211); see <see cref="DockLayout"/>
 /// for what depending on that means here. A hole lasts until its window is begun again, so it is
-/// made every frame, after it — and the library looks for what is under the pointer before it
+/// made every frame, after it - and the library looks for what is under the pointer before it
 /// begins the host (<c>:8160</c>, and <c>NewFrame</c>'s order).
 /// </para>
 /// </remarks>

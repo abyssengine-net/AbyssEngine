@@ -4,7 +4,7 @@ using Abyss.Core;
 namespace Abyss.Bench;
 
 /// <summary>
-/// Measures changing what existing entities <i>are</i> — adding and removing components at
+/// Measures changing what existing entities <i>are</i> - adding and removing components at
 /// runtime.
 /// </summary>
 /// <remarks>

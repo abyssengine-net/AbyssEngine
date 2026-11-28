@@ -10,11 +10,11 @@ namespace Abyss.Core.Tests;
 /// A load builds entities out of bytes, and bytes are not a value of a component that holds a
 /// handle, an enum or a string. So these components travel another way: the file holds the fields
 /// the engine can describe and the value of every enum by name, and a load adds the component with
-/// its type's own default and writes both into it — the same doors <see cref="World.AddComponent"/>
+/// its type's own default and writes both into it - the same doors <see cref="World.AddComponent"/>
 /// and <see cref="World.SetChoice"/> are for a script.
 /// </para>
 /// <para>
-/// What a scene leaves out is what Bevy works out for itself — visibility, bounds, cascades.
+/// What a scene leaves out is what Bevy works out for itself - visibility, bounds, cascades.
 /// Keeping them would make a file change whenever the camera moved, and keeping <c>Aabb</c> would
 /// be wrong: Bevy never recomputes bounds it finds already there.
 /// </para>
@@ -99,7 +99,7 @@ public sealed class ScenePluginComponentTests
     }
 
     /// <summary>
-    /// A light comes back as bright and as orange as it was saved, and hidden if it was — and what
+    /// A light comes back as bright and as orange as it was saved, and hidden if it was - and what
     /// Bevy works out about it is not in the file at all.
     /// </summary>
     /// <remarks>
@@ -138,8 +138,8 @@ public sealed class ScenePluginComponentTests
             }
 
             // And nothing is left out of the light or its visibility, so nothing is said about them.
-            // What the light brings with it — its cascades' settings, which hold a list the engine
-            // cannot write down — holds what the light gives it, so a load brings it back as it is:
+            // What the light brings with it - its cascades' settings, which hold a list the engine
+            // cannot write down - holds what the light gives it, so a load brings it back as it is:
             // it is not in the file, and there is nothing to say about what the file lacks.
             Assert.Contains("Visibility", names);
             Assert.DoesNotContain("CascadeShadowConfig", names);
@@ -239,8 +239,8 @@ public sealed class ScenePluginComponentTests
 
     /// <summary>
     /// The visibility an entity's transform brings is written only where it is not Inherited, as a
-    /// load gives every entity with a transform one — so an empty with something drawn under it
-    /// comes back with one, as it would not have before (warning B0004) — and a hidden one is written.
+    /// load gives every entity with a transform one - so an empty with something drawn under it
+    /// comes back with one, as it would not have before (warning B0004) - and a hidden one is written.
     /// </summary>
     [Fact]
     public void AVisibilityATransformBringsIsWrittenWhereItIsSet()
@@ -299,7 +299,7 @@ public sealed class ScenePluginComponentTests
     }
 
     /// <summary>
-    /// A camera comes back as it was set — its order, whether it draws — and nothing Bevy works out
+    /// A camera comes back as it was set - its order, whether it draws - and nothing Bevy works out
     /// about it is in the file: not its projection matrix, not where it draws.
     /// </summary>
     /// <remarks>
@@ -431,8 +431,8 @@ public sealed class ScenePluginComponentTests
     }
 
     /// <summary>
-    /// A file that names something Bevy works out — or something with no default to rebuild it
-    /// from — loads everything else and says what it left.
+    /// A file that names something Bevy works out - or something with no default to rebuild it
+    /// from - loads everything else and says what it left.
     /// </summary>
     /// <remarks>
     /// Such a file was written by hand or by something other than this engine. Restoring bounds

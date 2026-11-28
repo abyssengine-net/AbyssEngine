@@ -1,7 +1,7 @@
 namespace Abyss.Editor.App.Tests;
 
 /// <summary>
-/// The tests that build with cargo — a game, its Rust, the SDK, a player — run one after another.
+/// The tests that build with cargo - a game, its Rust, the SDK, a player - run one after another.
 /// </summary>
 /// <remarks>
 /// Cargo's lock keeps two builds of the engine's workspace from running at once, but not one

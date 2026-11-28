@@ -22,7 +22,7 @@ An image's pixels: its first level, four bytes a texel, row by row from the top 
 
 - `Width`: Texels across.
 - `Height`: Texels down.
-- `Rgba`: Red, green, blue and alpha of each, `Width × Height × 4` bytes.
+- `Rgba`: Red, green, blue and alpha of each, `Width * Height * 4` bytes.
 
 ## Properties
 
@@ -48,7 +48,7 @@ Texels down.
 public byte[] Rgba { get; init; }
 ```
 
-Red, green, blue and alpha of each, `Width × Height × 4` bytes.
+Red, green, blue and alpha of each, `Width * Height * 4` bytes.
 
 ## Methods
 

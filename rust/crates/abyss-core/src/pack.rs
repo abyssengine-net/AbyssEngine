@@ -28,8 +28,8 @@
 //!
 //! # What each kind holds
 //!
-//! - **An image**: the settings it was imported with, 64 bytes as [`ImportSettings`] lays them out
-//!   — its color space and how it is sampled, which its KTX2 does not say — then its KTX2.
+//! - **An image**: the settings it was imported with, 64 bytes as [`ImportSettings`] lays them out -
+//!   its color space and how it is sampled, which its KTX2 does not say - then its KTX2.
 //! - **A model's meshes**: its `.abymesh`, named by the model's path; a texture it carries is an
 //!   image of its own, named `models/x.gltf#Texture0`.
 //! - **A material**: its `.abymat`, named by its `.mat`'s path.
@@ -40,7 +40,7 @@
 //!   lays them out, then its file's own bytes, WAV, OGG Vorbis, MP3 or FLAC as it was given; never
 //!   compressed, so a clip that is streamed is read from where it is ([`audio_entry`]).
 //! - **The build's settings**: what the game is called, its window, and the scenes in it, the first
-//!   of which a built game opens — `settings/build.json`, as the project keeps it.
+//!   of which a built game opens - `settings/build.json`, as the project keeps it.
 
 use std::sync::Arc;
 
@@ -245,22 +245,22 @@ pub enum EntryKind {
     AnimationClip = 13,
     /// A stylesheet, its CSS as it is: read through Bevy's asset server; see [`reader`].
     StyleSheet = 14,
-    /// A model's description, as its import wrote it beside its meshes — its nodes, materials and
-    /// textures, JSON — named its path and [`MODEL_DESCRIPTION`]: what a load of one of its own
+    /// A model's description, as its import wrote it beside its meshes - its nodes, materials and
+    /// textures, JSON - named its path and [`MODEL_DESCRIPTION`]: what a load of one of its own
     /// materials reads, as it reads the cache's.
     ModelDescription = 15,
     /// A data asset declared in a game's or a package's code: its struct's bytes and the field table
     /// they were written by, read by C# (`World.Data`), which maps them by name where the struct has
     /// changed since.
     DataAsset = 16,
-    /// What a package worked out of a model's meshes as the editor imported it — a Mesh Collider
-    /// 3D's shapes, saved as Jolt saves them — named after the model's path, `#Baked/` and the
+    /// What a package worked out of a model's meshes as the editor imported it - a Mesh Collider
+    /// 3D's shapes, saved as Jolt saves them - named after the model's path, `#Baked/` and the
     /// package's baker, read by C# (`World.Baked`) and handed to the package as it was written.
     Baked = 17,
     /// A font a stylesheet names, its file as it is: read through Bevy's asset server; see
     /// [`reader`].
     Font = 18,
-    /// A file of a package's own kind that a scene's reference names — a baked navmesh — as it is,
+    /// A file of a package's own kind that a scene's reference names - a baked navmesh - as it is,
     /// read by C# (`World.ReadFile`) and handed to the package as it was written.
     File = 19,
     /// One language's strings of every string table, in the form

@@ -5,13 +5,13 @@ using Abyss.Native;
 namespace Abyss.Editor.ViewModels;
 
 /// <summary>
-/// The Audio tab: the game's mix, a strip for each bus side by side, Master first — its name, Solo
-/// and Mute, its fader and the meters of what leaves it, and the bus it sends to — and Add Bus.
+/// The Audio tab: the game's mix, a strip for each bus side by side, Master first - its name, Solo
+/// and Mute, its fader and the meters of what leaves it, and the bus it sends to - and Add Bus.
 /// </summary>
 /// <remarks>
 /// <para>
 /// <b>The mix is <c>settings/audio.json</c></b> (<see cref="AudioMix"/>), read as a game opens,
-/// written as each change is finished — a fader let go of, a button pressed, a name typed — and told
+/// written as each change is finished - a fader let go of, a button pressed, a name typed - and told
 /// to the world as it changes, so a fader dragged is heard as it moves, a game playing or not. A
 /// file that cannot be read is left as it is, and the tab says why and changes nothing.
 /// </para>
@@ -176,7 +176,7 @@ public sealed class AudioMixViewModel
 
     /// <summary>
     /// Changes a setting of a bus's effect: heard as it is dragged and written once
-    /// <paramref name="finished"/>, as a fader is — but for a Delay's Time, which makes the bus's
+    /// <paramref name="finished"/>, as a fader is - but for a Delay's Time, which makes the bus's
     /// tracks again and so is heard once it is let go of.
     /// </summary>
     public bool SetEffectValue(ulong id, int index, BusEffectValue value, float amount, bool finished)
@@ -203,7 +203,7 @@ public sealed class AudioMixViewModel
     /// <summary>Whether a game is open, whose mix this is; the editor's own scene has Master alone, and nothing to change it in.</summary>
     public bool HasGame => _home.Length > 0;
 
-    /// <summary>Why the mix cannot be changed now — no game open, or its file could not be read — or null when it can.</summary>
+    /// <summary>Why the mix cannot be changed now - no game open, or its file could not be read - or null when it can.</summary>
     public string? WhyNot => !HasGame ? "There is no game open, whose mix this would be" : Problem;
 
     /// <summary>Why the game's mix could not be read or written, said in amber over the strips; null when it could.</summary>

@@ -15,7 +15,7 @@ namespace Abyss.Editor.App;
 /// <b>What the editor does to build, and nothing else.</b> The game's C# built and its scripts
 /// loaded, its editor-only plugins too, which bake; its project read, the cache and the game's list
 /// of shader variants opened; then the build, as Build Settings' Build starts it: every asset
-/// imported that its cache does not hold — all of them, from a fresh copy of the game — each
+/// imported that its cache does not hold - all of them, from a fresh copy of the game - each
 /// variant the game lists compiled for the platform, the packs written and the executable made.
 /// </para>
 /// <para>
@@ -143,8 +143,8 @@ internal static partial class Program
         editor.Build.CommandLine = launch.Overrides;
         editor.Build.Platform = platform;
 
-        // What the game's code declares — the settings a build packs, the kinds of data asset, the
-        // bakers — is told by a capture of the world, as the editor's first frame has it; then the build.
+        // What the game's code declares - the settings a build packs, the kinds of data asset, the
+        // bakers - is told by a capture of the world, as the editor's first frame has it; then the build.
         bool started = false;
         while (exit is null)
         {

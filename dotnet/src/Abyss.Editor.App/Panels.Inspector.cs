@@ -363,8 +363,8 @@ internal sealed partial class Panels
     }
 
     /// <summary>
-    /// What the stylesheets set on the element picked that no row of its sections was drawn for — a
-    /// component it does not hold itself, a section folded — as a section of its own after them:
+    /// What the stylesheets set on the element picked that no row of its sections was drawn for - a
+    /// component it does not hold itself, a section folded - as a section of its own after them:
     /// each property by its CSS name and the value the rule gives it, marked as a row a rule sets is.
     /// </summary>
     private void DrawRulesBeyond(IReadOnlyList<UiRule> rules)
@@ -565,7 +565,7 @@ internal sealed partial class Panels
     /// <para>
     /// <b>Placed inside the window it opened from.</b> Left to itself the library puts a popup
     /// wherever the monitor has room, and one hanging below the window is given a window of its own
-    /// each time it opens — the fault the Logs panel's tooltip had.
+    /// each time it opens - the fault the Logs panel's tooltip had.
     /// </para>
     /// </remarks>
     private void DrawAddComponent(AddComponentViewModel add)
@@ -854,8 +854,8 @@ internal sealed partial class Panels
     }
 
     /// <summary>
-    /// The Prefab row of an entity the scene added inside an instance: what it was added to — or the
-    /// entity it was added with, which it is under — and Apply, which puts that, with all under it,
+    /// The Prefab row of an entity the scene added inside an instance: what it was added to - or the
+    /// entity it was added with, which it is under - and Apply, which puts that, with all under it,
     /// into the prefab, asking which where it can go to several; and Revert, which takes it out.
     /// </summary>
     private void DrawAddedTo(EntityViewModel row, EntityViewModel instance)
@@ -985,7 +985,7 @@ internal sealed partial class Panels
         HierarchyViewModel tree = _editor.Hierarchy;
 
         // Under the entity it is about, an entity added under the one it was put under; one of two
-        // headings alike — a part of each of two instances of one prefab — after what it is under.
+        // headings alike - a part of each of two instances of one prefab - after what it is under.
         ulong Under(PrefabOverride item) =>
             item.Kind == OverrideKind.AddedEntity && tree.RowOf(item.Entity) is { Parent: not 0 } added ? added.Parent : item.Entity;
         string Label(ulong entity) => tree.RowOf(entity)?.Label ?? string.Empty;
@@ -1276,7 +1276,7 @@ internal sealed partial class Panels
     private (FieldViewModel Field, string Text)? _textDraft;
 
     /// <summary>
-    /// A field that is a fixed text — a <see cref="FixedText64"/> — as a box to type in, taking no
+    /// A field that is a fixed text - a <see cref="FixedText64"/> - as a box to type in, taking no
     /// more bytes than its room, kept as it is let go of, as one change; Mixed where the entities
     /// picked hold others.
     /// </summary>
@@ -1309,7 +1309,7 @@ internal sealed partial class Panels
     }
 
     /// <summary>
-    /// A field that is which layers meet which — a <see cref="LayerMatrix"/>, Physics 2D's collisions —
+    /// A field that is which layers meet which - a <see cref="LayerMatrix"/>, Physics 2D's collisions -
     /// as a triangle of ticks: the named layers down the side, and along the top on their sides, the
     /// last first, so each pair has one tick, ticked where they meet.
     /// </summary>
@@ -1391,7 +1391,7 @@ internal sealed partial class Panels
     }
 
     /// <summary>
-    /// A field that is a mask of the project's layers — a camera's Culling Mask — as a list of them to
+    /// A field that is a mask of the project's layers - a camera's Culling Mask - as a list of them to
     /// tick, under Nothing and Everything: the text Nothing, Everything, the one layer's name, or
     /// Mixed... for several.
     /// </summary>
@@ -1452,7 +1452,7 @@ internal sealed partial class Panels
     }
 
     /// <summary>
-    /// The entity's eye, after its checkbox: whether it is drawn, Bevy's <c>Visibility</c> — an eye
+    /// The entity's eye, after its checkbox: whether it is drawn, Bevy's <c>Visibility</c> - an eye
     /// for Inherited, struck through for Hidden, in the accent for Visible, and dimmed while
     /// something above hides it or several picked differ. A click hides it and shows it again; the
     /// arrow beside it, or a right-click, opens all three.
@@ -1538,7 +1538,7 @@ internal sealed partial class Panels
     /// <summary>One section of the normal view: an editor's, or one component in the generic editor.</summary>
     /// <remarks>
     /// Opened and closed by its first component, so it stays as somebody left it through every
-    /// capture — and through the section being rebuilt, when the entity gains a component.
+    /// capture - and through the section being rebuilt, when the entity gains a component.
     /// </remarks>
     private void DrawSection(InspectorViewModel inspector, InspectorSection section)
     {
@@ -1601,8 +1601,8 @@ internal sealed partial class Panels
             right = end - size.X - (ImGui.GetStyle().ItemInnerSpacing.X * 0.5f);
         }
 
-        // What the editor says on the header's right of what the entity carries — which kind of material, a
-        // game's component's namespace — in the room the name leaves: cut from its start where it does not fit,
+        // What the editor says on the header's right of what the entity carries - which kind of material, a
+        // game's component's namespace - in the room the name leaves: cut from its start where it does not fit,
         // its last words saying the most, the whole of it on the pointer; left out where not a word fits.
         _sectionDetails.Remove(section.Title);
         if (section.Detail is { Length: > 0 } detail)
@@ -2018,8 +2018,8 @@ internal sealed partial class Panels
 
         foreach (FieldViewModel field in component.Fields)
         {
-            // What a [HideInInspector] left out, and what Bevy works out for itself — a camera's
-            // matrices — is nobody's to set; Debug still shows both. And what an editor's row of
+            // What a [HideInInspector] left out, and what Bevy works out for itself - a camera's
+            // matrices - is nobody's to set; Debug still shows both. And what an editor's row of
             // part of them leaves to another.
             if (field.Hidden || field.Computed || part?.Shows(field.Name) == false)
             {
@@ -2150,7 +2150,7 @@ internal sealed partial class Panels
     /// </summary>
     /// <remarks>
     /// When something else on the entity depends on it, the item is there and grayed, with what
-    /// depends on it under it, rather than missing — a person looking for it should find out why
+    /// depends on it under it, rather than missing - a person looking for it should find out why
     /// they cannot, not whether it exists.
     /// </remarks>
     private void SectionMenu(InspectorViewModel inspector, InspectorSection section)

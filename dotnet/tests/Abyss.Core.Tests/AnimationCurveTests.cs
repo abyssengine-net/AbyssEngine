@@ -79,7 +79,7 @@ public sealed class AnimationCurveTests : IDisposable
 
     /// <summary>
     /// Open given curves for Hinged's Open, 0 to 1, and its Turns, 0 to 4: played to its end on an
-    /// instance whose root carries a Hinged, both written — the whole number as one — and an
+    /// instance whose root carries a Hinged, both written - the whole number as one - and an
     /// instance without one left as it is.
     /// </summary>
     [Fact]
@@ -131,7 +131,7 @@ public sealed class AnimationCurveTests : IDisposable
 
     /// <summary>
     /// A curve's value: its first key's before it and its last's after it, a straight line between
-    /// keys, and, smooth, a cubic through them as the engine draws it — the same numbers the engine's
+    /// keys, and, smooth, a cubic through them as the engine draws it - the same numbers the engine's
     /// own tests give.
     /// </summary>
     [Fact]
@@ -148,8 +148,8 @@ public sealed class AnimationCurveTests : IDisposable
     }
 
     /// <summary>
-    /// Between two keys a curve goes on as the first says — its value held, a straight line, or a
-    /// cubic in a curve straight elsewhere — and a key saying nothing as its curve does: the numbers
+    /// Between two keys a curve goes on as the first says - its value held, a straight line, or a
+    /// cubic in a curve straight elsewhere - and a key saying nothing as its curve does: the numbers
     /// the engine's own test gives. Written after a key's time and value where it says one, read back,
     /// and a key naming anything else not a curve.
     /// </summary>
@@ -337,7 +337,7 @@ public sealed class AnimationCurveTests : IDisposable
 
     /// <summary>
     /// The fields a curve can name: each number of a component declared from C#, and nothing of an
-    /// animation event's; a name registered again — a game's scripts built again — names the newest
+    /// animation event's; a name registered again - a game's scripts built again - names the newest
     /// registration's fields.
     /// </summary>
     [Fact]
@@ -357,9 +357,9 @@ public sealed class AnimationCurveTests : IDisposable
     }
 
     /// <summary>
-    /// A clip's curves read back from what was written, and what is not a curve — a field with no
+    /// A clip's curves read back from what was written, and what is not a curve - a field with no
     /// dot or nothing either side of it, no keys, a key before the clip, a key of one number, a time
-    /// that is not a number, smooth that is not a flag, no keys at all — left out and said; and
+    /// that is not a number, smooth that is not a flag, no keys at all - left out and said; and
     /// curves not kept by clip said.
     /// </summary>
     [Fact]

@@ -1,8 +1,8 @@
 namespace Abyss.Core;
 
 /// <summary>
-/// The triangles of what stands still in a world in 3D — its static colliders, as a physics package
-/// has them — for what is worked out of a scene by code that has no physics of its own: a navmesh
+/// The triangles of what stands still in a world in 3D - its static colliders, as a physics package
+/// has them - for what is worked out of a scene by code that has no physics of its own: a navmesh
 /// baked from colliders rather than from what is drawn.
 /// </summary>
 /// <remarks>
@@ -13,8 +13,8 @@ namespace Abyss.Core;
 public interface IStaticGeometry3D
 {
     /// <summary>
-    /// The triangles of every collider of <paramref name="entities"/> that does not move — on no body,
-    /// or on a static one — in world space, as the colliders are now: a box its six faces, a sphere and
+    /// The triangles of every collider of <paramref name="entities"/> that does not move - on no body,
+    /// or on a static one - in world space, as the colliders are now: a box its six faces, a sphere and
     /// a capsule faces close to their round, a mesh its triangles. Empty where none has one.
     /// </summary>
     /// <param name="world">The world they are in.</param>

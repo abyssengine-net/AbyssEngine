@@ -20,8 +20,8 @@ internal sealed record PngPicture(int Width, int Height, byte[] Rgba)
     /// </summary>
     /// <remarks>
     /// As the PNG specification has it (W3C, Portable Network Graphics, Third Edition): the header's
-    /// size and kind, the image data's chunks joined and inflated as zlib, and each row's filter —
-    /// none, sub, up, average or Paeth — undone against the row above.
+    /// size and kind, the image data's chunks joined and inflated as zlib, and each row's filter -
+    /// none, sub, up, average or Paeth - undone against the row above.
     /// </remarks>
     public static PngPicture? Read(ReadOnlySpan<byte> file)
     {

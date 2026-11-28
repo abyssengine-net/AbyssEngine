@@ -72,8 +72,8 @@ public sealed class AbyssWritePackageProjects : Task
 
         // Each in the package's folder, as the game's is in the game's, so a code editor shows its
         // folders as they are and makes a file where it is asked to; named as its namespace and
-        // assembly are, Acme.Demo. One this wrote under another name — by the id, or a namespace
-        // since changed — is gone.
+        // assembly are, Acme.Demo. One this wrote under another name - by the id, or a namespace
+        // since changed - is gone.
         var namespaces = packages.ToDictionary(package => package.Id, package => package.Namespace, StringComparer.Ordinal);
         foreach (PackageCode package in packages)
         {
@@ -361,8 +361,8 @@ public sealed class AbyssWritePackageProjects : Task
 
     /// <summary>
     /// Whether a version is one exact version as NuGet writes it: two to four numbers, then a
-    /// pre-release label after a hyphen and build metadata after a plus, if any — 13.0.3,
-    /// 2.0.0-beta.1 — and no range, [1.0,2.0), nor a floating one, 13.*.
+    /// pre-release label after a hyphen and build metadata after a plus, if any - 13.0.3,
+    /// 2.0.0-beta.1 - and no range, [1.0,2.0), nor a floating one, 13.*.
     /// </summary>
     private static bool IsExactVersion(string version)
     {
@@ -424,8 +424,8 @@ public sealed class AbyssWritePackageProjects : Task
     }
 
     /// <summary>
-    /// JSON read into objects — a Dictionary for an object, a List for an array, a string, a double,
-    /// a bool, null — enough for a manifest; a FormatException saying where it is not JSON.
+    /// JSON read into objects - a Dictionary for an object, a List for an array, a string, a double,
+    /// a bool, null - enough for a manifest; a FormatException saying where it is not JSON.
     /// </summary>
     private sealed class Json
     {

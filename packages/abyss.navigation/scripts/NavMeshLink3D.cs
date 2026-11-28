@@ -41,7 +41,7 @@ public partial struct NavMeshLink3D
     [Tooltip("Whether it is crossed from its end to its start too, rather than one way alone.")]
     public bool BothWays = true;
 
-    /// <summary>The area it counts as, by its place in Project Settings ▸ Navigation: what crossing it costs, and which agents may.</summary>
+    /// <summary>The area it counts as, by its place in Project Settings > Navigation: what crossing it costs, and which agents may.</summary>
     [Tooltip("The area it counts as: what a meter of it costs, and the agents whose Area Mask ticks it cross it. Not Walkable leaves it out.")]
     public int Area;
 

@@ -253,7 +253,7 @@ public sealed class GroupTests : IDisposable
     }
 
     /// <summary>
-    /// A game's code mounts a pack — by a path relative to the main pack's folder — whose addresses are
+    /// A game's code mounts a pack - by a path relative to the main pack's folder - whose addresses are
     /// found from then on, and takes it away again, its addresses with it; one not mounted is not taken.
     /// </summary>
     [Fact]

@@ -5,7 +5,7 @@
 //!
 //! A picture the size of the camera's view, in floating point so a light may be brighter than what
 //! is drawn, cleared to the light everything starts in. Where the GPU cannot draw into floating point
-//! and blend there — the web's WebGL 2 without its extension for it — eight bits a channel holding
+//! and blend there - the web's WebGL 2 without its extension for it - eight bits a channel holding
 //! half the light, read back doubled: as bright, in coarser steps. Every polygon of every light the camera sees
 //! is drawn into it by the camera's own projection, added to what is there: each corner the light's
 //! [`Shine`], one buffer of them a polygon at a time, so a light is no more than its triangles and
@@ -22,8 +22,8 @@
 //! of 1 / 2.2, or the cube root of its brightness.
 //!
 //! In art pixels where the camera says so (`super::PixelPerfectCamera`): each pixel looks up the
-//! light at the middle of the art pixel under it — the square of the world plane, its Pixels Per
-//! Unit across, that the pixel's line of sight meets — so every pixel of one art pixel takes the
+//! light at the middle of the art pixel under it - the square of the world plane, its Pixels Per
+//! Unit across, that the pixel's line of sight meets - so every pixel of one art pixel takes the
 //! same light, wherever the camera is and however it looks.
 //!
 //! # Among what is unlit
@@ -36,7 +36,7 @@
 //! it (`draw_runs`): an unlit one straight into the camera's picture, a lit one into a picture of its
 //! own, cleared, which the light multiplies and which is then laid over the camera's as it would
 //! have been drawn there. So the clear color, and a 3D picture under the camera's, are lit whatever
-//! the camera sees first — not lit or not as a lit Tilemap comes into its view or leaves it; a
+//! the camera sees first - not lit or not as a lit Tilemap comes into its view or leaves it; a
 //! background drawn unlit under the level costs one picture more, and each turn from unlit back to
 //! lit after it another.
 
@@ -170,7 +170,7 @@ struct LightsUniform {
 }
 
 /// Each camera's lights: which of them it sees, the light everything starts in, and the art pixels
-/// it steps by — the Scene panel's those of the first camera of the game's that is pixel perfect. A
+/// it steps by - the Scene panel's those of the first camera of the game's that is pixel perfect. A
 /// camera that sees none is let go of, and so is the Scene panel's while the editor has its lights
 /// off ([`SceneLights2D`]).
 #[allow(
@@ -382,7 +382,7 @@ fn split_runs(
 /// Cuts `phase` into its runs where any of its items is in `unlit`, putting an item that draws
 /// nothing, by `boundary`, before each run after the first, gone again next frame; the `index`th of
 /// those is keyed by `start(index)`. Its runs, each after the first starting at its own item, the
-/// first lit — an empty one before what is unlit where that comes first; none where every item is
+/// first lit - an empty one before what is unlit where that comes first; none where every item is
 /// lit.
 pub(super) fn cut(
     phase: &mut SortedRenderPhase<Transparent2d>,

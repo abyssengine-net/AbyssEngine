@@ -20,7 +20,7 @@
 //! }
 //! ```
 //!
-//! `shader` is `standard` — Bevy's own surface, described by a [`MaterialSpec`] — or a file in the
+//! `shader` is `standard` - Bevy's own surface, described by a [`MaterialSpec`] - or a file in the
 //! game's `shaders` folder, `shaders/glow.wgsl`. `values` are by the names the shader gives them,
 //! which for `standard` are the names of a spec's fields, and `textures` are images by their paths
 //! under the asset root. What the file does not say starts as the shader says it starts.

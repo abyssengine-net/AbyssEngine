@@ -6,14 +6,14 @@ namespace Abyss.Core;
 
 /// <summary>
 /// Random numbers for a game: a stream of them from a seed, the same stream for the same seed on
-/// every system — <c>new GameRandom(seed).Range(0, 6)</c> — and, without one, <see cref="Shared"/>.
+/// every system - <c>new GameRandom(seed).Range(0, 6)</c> - and, without one, <see cref="Shared"/>.
 /// And numbers that are not a stream at all but a function of where: <see cref="Hash(int, int, int, int)"/>
 /// gives the same number for the same seed and place every time it is asked, which is what lets a
 /// world made from a seed be made again, a piece at a time, in any order.
 /// </summary>
 /// <remarks>
 /// A stream is PCG32 (Melissa O'Neill, pcg-random.org): small, fast, and good enough for anything
-/// but cryptography — <c>System.Security.Cryptography.RandomNumberGenerator</c> is for that. One
+/// but cryptography - <c>System.Security.Cryptography.RandomNumberGenerator</c> is for that. One
 /// instance is for one thread; <see cref="Shared"/> is one per thread. The numbers a seed gives,
 /// and every hash, are kept the same from one engine version to the next, since a saved world
 /// depends on them.
@@ -53,7 +53,7 @@ public sealed class GameRandom
     /// <summary>A stream for this thread, seeded by nobody: for numbers that need not come again.</summary>
     public static GameRandom Shared => s_shared ??= new GameRandom();
 
-    /// <summary>The next number, any of the 2³² there are.</summary>
+    /// <summary>The next number, any of the 2^32 there are.</summary>
     public uint NextUInt()
     {
         ulong old = _state;
@@ -68,7 +68,7 @@ public sealed class GameRandom
 
     /// <summary>
     /// A whole number from <paramref name="min"/> up to but not <paramref name="maxExclusive"/>, each
-    /// as likely as the next — <c>Range(1, 7)</c> is a die.
+    /// as likely as the next - <c>Range(1, 7)</c> is a die.
     /// </summary>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="maxExclusive"/> is not above <paramref name="min"/>.</exception>
     public int Range(int min, int maxExclusive)
@@ -174,8 +174,8 @@ public sealed class GameRandom
     public static uint Hash(int seed, int x, int y) => Mix(Mix(Mix((uint)seed) ^ (uint)x) ^ (uint)y);
 
     /// <summary>
-    /// A number made of <paramref name="seed"/> and a place in a grid, the same every time — whether
-    /// a tree stands at a column, which ore a block is — so a world made from a seed comes out the same
+    /// A number made of <paramref name="seed"/> and a place in a grid, the same every time - whether
+    /// a tree stands at a column, which ore a block is - so a world made from a seed comes out the same
     /// whichever part of it is made first.
     /// </summary>
     public static uint Hash(int seed, int x, int y, int z) => Mix(Mix(Mix(Mix((uint)seed) ^ (uint)x) ^ (uint)y) ^ (uint)z);

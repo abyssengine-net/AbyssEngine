@@ -2,7 +2,7 @@
 
 Struct in `Abyss.Physics3D`, from `Abyss.Physics3D`.
 
-Two bodies held together as they were as it was made, as if welded: the body this is on — the nearest Rigidbody 3D at or above its entity — and [`FixedJoint3D.ConnectedBody`](abyss.physics3d.fixedjoint3d.md#connectedbody), or the world where that is none.
+Two bodies held together as they were as it was made, as if welded: the body this is on - the nearest Rigidbody 3D at or above its entity - and [`FixedJoint3D.ConnectedBody`](abyss.physics3d.fixedjoint3d.md#connectedbody), or the world where that is none.
 
 ```csharp
 public struct FixedJoint3D
@@ -12,7 +12,7 @@ public struct FixedJoint3D
 
 **Where the two are held** is [`FixedJoint3D.Anchor`](abyss.physics3d.fixedjoint3d.md#anchor) on this body, in its entity's own units, and [`FixedJoint3D.ConnectedAnchor`](abyss.physics3d.fixedjoint3d.md#connectedanchor) on the other, in that entity's, or in the world's where there is none; with [`FixedJoint3D.AutoConfigureConnectedAnchor`](abyss.physics3d.fixedjoint3d.md#autoconfigureconnectedanchor) the joint is made with the connected anchor where the anchor is, and says where that was.
 
-It breaks — taken off its entity, and said in [`Physics3D.JointsBroken`](abyss.physics3d.physics3d.md#jointsbroken) — when it holds harder than [`FixedJoint3D.BreakForce`](abyss.physics3d.fixedjoint3d.md#breakforce) or [`FixedJoint3D.BreakTorque`](abyss.physics3d.fixedjoint3d.md#breaktorque).
+It breaks - taken off its entity, and said in [`Physics3D.JointsBroken`](abyss.physics3d.physics3d.md#jointsbroken) - when it holds harder than [`FixedJoint3D.BreakForce`](abyss.physics3d.fixedjoint3d.md#breakforce) or [`FixedJoint3D.BreakTorque`](abyss.physics3d.fixedjoint3d.md#breaktorque).
 
 ## Fields
 

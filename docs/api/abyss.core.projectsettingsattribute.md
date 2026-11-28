@@ -44,4 +44,4 @@ The page's name in Project Settings.
 public string? File { get; init; }
 ```
 
-The file they are kept in, without `.json`, under `settings`: by default the title in small letters, a hyphen between its words — `physics-2d`. Said to keep a file as the title changes.
+The file they are kept in, without `.json`, under `settings`: by default the title in small letters, a hyphen between its words - `physics-2d`. Said to keep a file as the title changes.

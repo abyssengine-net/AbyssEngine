@@ -1,5 +1,5 @@
-//! Sprites drawn together: a [`SortingGroup`] on an entity has everything under it — its own sprite
-//! too — sort among the rest as one, by the group's layer and order, at the group's place along the
+//! Sprites drawn together: a [`SortingGroup`] on an entity has everything under it - its own sprite
+//! too - sort among the rest as one, by the group's layer and order, at the group's place along the
 //! axis; inside, they sort among themselves as sprites always do.
 //!
 //! # A key of keys
@@ -15,7 +15,7 @@
 //! # Worked out as the hierarchy changes
 //!
 //! Which groups each sprite is drawn in is kept in [`GroupMembers`], worked out again only on a
-//! frame that reparents something, adds, changes or takes away a group, or adds a sprite — not
+//! frame that reparents something, adds, changes or takes away a group, or adds a sprite - not
 //! every frame. A sprite taken away goes with its parent or its own group, which a rebuild sees;
 //! one with neither, a stand-in, leaves an entry nothing reads until the next. The groups' keys,
 //! which move as they move, are taken each frame with the sprites' own. A stand-in drawing a frame
@@ -40,7 +40,7 @@ use crate::sprite::preview::FramePreview;
 #[cfg(test)]
 mod tests;
 
-/// Everything under the entity carrying it — its own sprite too — drawn together: sorted among the
+/// Everything under the entity carrying it - its own sprite too - drawn together: sorted among the
 /// rest as one, by this layer and order, at this entity's place along the axis. See the module's
 /// notes.
 #[derive(Component, Reflect, Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -56,7 +56,7 @@ pub struct SortingGroup {
 }
 
 /// Where something comes in the order sprites are drawn, groups and all: the key of each sorting
-/// group it is drawn in, outermost first, with which group it is, then its own key — compared level
+/// group it is drawn in, outermost first, with which group it is, then its own key - compared level
 /// by level, the greater drawn later, over the lesser. See the module's notes.
 #[derive(Clone, Debug, PartialEq)]
 pub struct DrawOrder {
@@ -120,8 +120,8 @@ pub(crate) fn group_key(
 /// walk all the same.
 const MOST_DEPTH: usize = 1024;
 
-/// The groups `entity` is drawn in, outermost first: each entity from it up that carries one — it
-/// too — as far as one sorted at the root. `read` gives an entity's parent, and whether that entity
+/// The groups `entity` is drawn in, outermost first: each entity from it up that carries one - it
+/// too - as far as one sorted at the root. `read` gives an entity's parent, and whether that entity
 /// carries a group sorted at the root, or one not, or none.
 pub(crate) fn groups_of(
     entity: Entity,
@@ -146,8 +146,8 @@ pub(crate) fn groups_of(
     chain
 }
 
-/// The key `entity`'s sprite is drawn by, groups and all, by the world's list of layers — Default
-/// alone where it has none — or `None` for an entity with no sprite or no world transform.
+/// The key `entity`'s sprite is drawn by, groups and all, by the world's list of layers - Default
+/// alone where it has none - or `None` for an entity with no sprite or no world transform.
 pub fn draw_order(world: &World, entity: Entity) -> Option<DrawOrder> {
     let own = super::draw_key(world, entity)?;
     let fallback;

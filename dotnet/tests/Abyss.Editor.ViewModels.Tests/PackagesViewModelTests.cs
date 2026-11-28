@@ -4,7 +4,7 @@ using Abyss.Editor.ViewModels;
 namespace Abyss.Editor.ViewModels.Tests;
 
 /// <summary>
-/// Window ▸ Package Manager and the editor's preferences: the game's packages and the registry's
+/// Window > Package Manager and the editor's preferences: the game's packages and the registry's
 /// listed, one picked shown with what it needs; a package exported into the registry as a version,
 /// removed, made new, a file of one added, and one installed with what it needs, each said; the
 /// registry where the preferences say, kept in a file of the person's.
@@ -206,7 +206,7 @@ public sealed class PackagesViewModelTests : IDisposable
 
     /// <summary>
     /// A package that would not go is said, and is as it was: the trash's own refusal, a file a
-    /// program holds — named with the program, where the platform says which — and no trash at all.
+    /// program holds - named with the program, where the platform says which - and no trash at all.
     /// </summary>
     [Fact]
     public void APackageThatWouldNotGoIsSaid()

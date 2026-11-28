@@ -275,8 +275,8 @@ public sealed class NodeEditorTests
 
     /// <summary>
     /// Direction, Wrap and the four alignments are rows of pictures: the values a layout is made of
-    /// as buttons, Auto among them where the list has one, the rest behind a ⋯ that says so while one
-    /// of them is held; and the pictures follow the element — turned for a column, Justify Content's
+    /// as buttons, Auto among them where the list has one, the rest behind three dots that says so while one
+    /// of them is held; and the pictures follow the element - turned for a column, Justify Content's
     /// run the other way for a reversed direction, the cross alignments' for wrapping reversed.
     /// </summary>
     [Fact]
@@ -366,8 +366,8 @@ public sealed class NodeEditorTests
         Rows(inspector).OfType<LayerRow>().Single(layer => layer.Code == code);
 
     /// <summary>
-    /// An element's background is layers of its Node — its color, there while it is not clear, and
-    /// its image, while it carries one — and its border's color a layer of its Border; none of them a
+    /// An element's background is layers of its Node - its color, there while it is not clear, and
+    /// its image, while it carries one - and its border's color a layer of its Border; none of them a
     /// section of its own. A color is shown as white and taken away by making it clear; an image put
     /// on starts stretched, and is taken off.
     /// </summary>
@@ -436,7 +436,7 @@ public sealed class NodeEditorTests
     }
 
     /// <summary>
-    /// An image's Mode is its words in a background's order — Stretch, Tile, 9-Slice, Natural — and
+    /// An image's Mode is its words in a background's order - Stretch, Tile, 9-Slice, Natural - and
     /// 9-Slice, which Bevy has no value to start from, starts as the editor's slicer.
     /// </summary>
     [Fact]
@@ -489,7 +489,7 @@ public sealed class NodeEditorTests
         Assert.Equal([A, B], Assert.IsType<ManyChange>(Assert.Single(changes)).Changes.Cast<ChoiceChange>().Select(change => change.Entity));
     }
 
-    /// <summary>What none of the groups names — a field a later Bevy adds — is shown after them, as the generic editor shows it.</summary>
+    /// <summary>What none of the groups names - a field a later Bevy adds - is shown after them, as the generic editor shows it.</summary>
     [Fact]
     public void WhatNoGroupNamesIsShownAfterThem()
     {

@@ -1,12 +1,12 @@
-//! Jolt Physics' C++, compiled with the platform's C++ compiler as `cc` finds it — MSVC's on
-//! Windows, which no shell has on its path — with the engine's entry points into it
+//! Jolt Physics' C++, compiled with the platform's C++ compiler as `cc` finds it - MSVC's on
+//! Windows, which no shell has on its path - with the engine's entry points into it
 //! (shim/abyss_jolt.cpp), and linked into a shared library of its own: `jolt.dll` with MSVC's
 //! linker, `libjolt.so` and `libjolt.dylib` with the compiler.
 //!
 //! **Which of Jolt's files** are those its own build always compiles: the first list of
 //! `jolt/Jolt/Jolt.cmake`, read here, so an update of Jolt brings its own list. What that file
-//! adds only when asked — GPU compute on DirectX 12, Vulkan or Metal, and its shaders, and the
-//! object streams that save a scene — is left out.
+//! adds only when asked - GPU compute on DirectX 12, Vulkan or Metal, and its shaders, and the
+//! object streams that save a scene - is left out.
 //!
 //! **As Jolt's own build makes it**, with the options the package picks (see Jolt.cmake and
 //! Build/CMakeLists.txt of 5.6.0):

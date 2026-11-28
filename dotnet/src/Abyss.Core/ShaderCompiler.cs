@@ -43,8 +43,8 @@ public sealed record CompiledVariant(string Variant, string Artifact);
 /// variants of the game's shaders to SPIR-V from.
 /// </summary>
 /// <remarks>
-/// <b>Made where the world is, used anywhere</b> — on a thread of its own, say, while the editor
-/// draws — but by one thread at a time. See <see cref="World.ShaderCompiler"/>.
+/// <b>Made where the world is, used anywhere</b> - on a thread of its own, say, while the editor
+/// draws - but by one thread at a time. See <see cref="World.ShaderCompiler"/>.
 /// </remarks>
 public sealed unsafe class ShaderCompiler : IDisposable
 {
@@ -95,7 +95,7 @@ public sealed unsafe class ShaderCompiler : IDisposable
     /// <param name="variant">Its switches, as <see cref="DrawnVariant.Variant"/> has them.</param>
     /// <param name="artifact">Where to write it, its whole path; its folder is made.</param>
     /// <exception cref="AbyssException">
-    /// The shader is not in the folder, has a mistake — said with its file, line and column — or the
+    /// The shader is not in the folder, has a mistake - said with its file, line and column - or the
     /// file cannot be written.
     /// </exception>
     public CompiledShader Compile(string path, string variant, string artifact)
@@ -134,7 +134,7 @@ public sealed unsafe partial class World
     /// The variants drawing has asked the game's shaders for since this was last asked, each once.
     /// </summary>
     /// <remarks>
-    /// Bevy composes a shader for each set of switches — shader defs — a draw asks for: the mesh's
+    /// Bevy composes a shader for each set of switches - shader defs - a draw asks for: the mesh's
     /// attributes, the camera's settings, the lights, the pass. A built game draws its shaders from
     /// SPIR-V compiled ahead for exactly those, so the editor takes them as they are drawn and
     /// compiles them (<see cref="ShaderCompiler"/>).
@@ -208,8 +208,8 @@ public sealed unsafe partial class World
 
     /// <summary>Draws every game shader from its compiled variants, as a built game does, or from its text again.</summary>
     /// <remarks>
-    /// While on, a shader is drawn from the variants <see cref="UseCompiledVariants"/> gave it —
-    /// none until then — and a variant nobody compiled draws magenta and is said in the log, as
+    /// While on, a shader is drawn from the variants <see cref="UseCompiledVariants"/> gave it -
+    /// none until then - and a variant nobody compiled draws magenta and is said in the log, as
     /// <c>shader</c>, with how it differs from the nearest compiled one.
     /// </remarks>
     /// <param name="on">Whether to draw from compiled variants.</param>
@@ -227,7 +227,7 @@ public sealed unsafe partial class World
 
     /// <summary>
     /// Gives a shader the compiled variants it is drawn from while <see cref="UseCompiledShaders"/>
-    /// is on, in place of any it had; and says whether it is — while off, the files are not read.
+    /// is on, in place of any it had; and says whether it is - while off, the files are not read.
     /// </summary>
     /// <param name="path">The shader, relative to the <c>shaders</c> folder.</param>
     /// <param name="variants">Each variant's switches and SPIR-V file.</param>

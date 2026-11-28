@@ -30,7 +30,7 @@ namespace Abyss.Editor.ViewModels;
 /// <b>And six 3D objects</b>: the 3D Object menu makes a Cube, a Sphere, a Capsule, a Cylinder, a
 /// Plane and a Quad, each named as its type. Each is drawn with the engine's mesh of that name,
 /// which any world with assets has (<see cref="World.MeshByName"/>), and a white surface of its
-/// own — Bevy's <c>StandardMaterial</c> as it starts, which is white — so changing one's surface in
+/// own - Bevy's <c>StandardMaterial</c> as it starts, which is white - so changing one's surface in
 /// the inspector changes that one, as a surface is changed in place for everything drawn with it.
 /// </para>
 /// <para>
@@ -45,8 +45,8 @@ namespace Abyss.Editor.ViewModels;
 /// </para>
 /// <para>
 /// <b>And a game's interface</b>: the UI menu makes a UI Document, which shows the document it names
-/// on the screen, and a UI Panel, which shows it in the world, on a quad 1.6 by 0.9 units — its UI
-/// Document beside it, as the panel needs one — each naming no document yet.
+/// on the screen, and a UI Panel, which shows it in the world, on a quad 1.6 by 0.9 units - its UI
+/// Document beside it, as the panel needs one - each naming no document yet.
 /// </para>
 /// <para>
 /// <b>What a file would say of it</b> (<see cref="Document"/>), so it is made the way a scene's
@@ -83,7 +83,7 @@ public sealed class NewEntity
     private Func<string, SceneDocument>? _template;
 
     /// <summary>
-    /// For a control of a UI document, the class the theme styles it by — <c>button</c> — whose rules
+    /// For a control of a UI document, the class the theme styles it by - <c>button</c> - whose rules
     /// it is given the first time one is made; null for anything else. See <see cref="UiControls"/>.
     /// </summary>
     public string? Look { get; private init; }
@@ -176,8 +176,8 @@ public sealed class NewEntity
     /// <summary>
     /// A sub-emitter, made under the emitter that fires it: the engine's <c>ParticleEmitter</c> with a
     /// Sub Emitter module fired at <paramref name="trigger"/>, its particles in the world, starting as
-    /// such a one usually does — at a birth a trail left along the particle's way, at a collision a
-    /// splash up off what it met, at a death a burst of sparks every way — and drawn flat, smaller,
+    /// such a one usually does - at a birth a trail left along the particle's way, at a collision a
+    /// splash up off what it met, at a death a burst of sparks every way - and drawn flat, smaller,
     /// where <paramref name="flat"/>, as its parent is.
     /// </summary>
     public static NewEntity SubEmitter(SubEmitterTrigger trigger, bool flat)
@@ -299,7 +299,7 @@ public sealed class NewEntity
     }
 
     /// <summary>
-    /// An instance of the prefab at <paramref name="path"/> — or of a model's, which its import makes —
+    /// An instance of the prefab at <paramref name="path"/> - or of a model's, which its import makes -
     /// named after its file, made at <paramref name="position"/>: what a prefab or a model dropped on the
     /// hierarchy or the Scene panel makes, and its Instance in Scene. A reference to the prefab, as a
     /// scene keeps an instance, so the instance follows the prefab as it changes.
@@ -351,7 +351,7 @@ public sealed class NewEntity
 
     /// <summary>
     /// Bevy's <c>Camera2d</c>: orthographic, ten world units from its bottom to its top whatever the
-    /// window's size — a Size of 5 — where Bevy starts one a world unit to a pixel.
+    /// window's size - a Size of 5 - where Bevy starts one a world unit to a pixel.
     /// </summary>
     public static NewEntity Camera2D { get; } = new("Camera 2D", Quaternion.Identity, "Camera2d", false);
 
@@ -368,7 +368,7 @@ public sealed class NewEntity
 
     /// <summary>
     /// The engine's <c>CameraBounds2D</c>: a box twenty units across and twelve up that a camera
-    /// following what is in it shows nothing outside of — a room, or a boss's arena.
+    /// following what is in it shows nothing outside of - a room, or a boss's arena.
     /// </summary>
     public static NewEntity CameraBounds2D { get; } = new("Camera Bounds 2D", Quaternion.Identity, "CameraBounds2D", false);
 
@@ -393,7 +393,7 @@ public sealed class NewEntity
     /// <summary>Which way it is turned when it is made at the top; under a parent it is turned as its parent is.</summary>
     public Quaternion Rotation { get; }
 
-    /// <summary>The component it carries beside its transform, by name — a light, an Audio Source — or null.</summary>
+    /// <summary>The component it carries beside its transform, by name - a light, an Audio Source - or null.</summary>
     public string? Component { get; }
 
     /// <summary>Whether its light casts shadows.</summary>
@@ -418,7 +418,7 @@ public sealed class NewEntity
     public bool Dropped { get; }
 
     /// <summary>
-    /// What a plugin gives it once it is made — its components, what is under it — for one a
+    /// What a plugin gives it once it is made - its components, what is under it - for one a
     /// plugin put in the Entity menu (<see cref="Schedule.EntityMenu"/>); null for the editor's own.
     /// Made again by a redo, it is filled again.
     /// </summary>
@@ -491,7 +491,7 @@ public sealed class NewEntity
             return template(called);
         }
 
-        // An instance: the prefab it is of, its root named, and moved where it was let go of — in the
+        // An instance: the prefab it is of, its root named, and moved where it was let go of - in the
         // prefab open on its own too, under its top entity, which is where the Scene panel's origin is.
         if (_prefab is var (prefab, guid))
         {
@@ -546,8 +546,8 @@ public sealed class NewEntity
     /// origin is in front of it. Sound is heard from it: it carries the engine's <c>AudioListener</c>.
     /// </para>
     /// <para>
-    /// <b>The light</b> is <see cref="DirectionalLight"/>, as the hierarchy's Light menu makes it —
-    /// shining down at a slant, casting shadows — put three units up, so its icon is not inside
+    /// <b>The light</b> is <see cref="DirectionalLight"/>, as the hierarchy's Light menu makes it -
+    /// shining down at a slant, casting shadows - put three units up, so its icon is not inside
     /// whatever is made at the origin. Where a directional light is changes nothing it lights.
     /// </para>
     /// </remarks>

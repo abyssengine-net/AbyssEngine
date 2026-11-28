@@ -2,7 +2,7 @@
 
 Record in `Abyss.Core`, from `Abyss.Core`.
 
-What a built game's Windows executable says of itself — in Explorer's Details tab and its Properties — as its version information holds it.
+What a built game's Windows executable says of itself - in Explorer's Details tab and its Properties - as its version information holds it.
 
 ```csharp
 public record WindowsDetails
@@ -16,7 +16,7 @@ public record WindowsDetails
 public WindowsDetails(string Company, string Product, string Description, string Copyright, string Version, IReadOnlyList<int> FileVersion, string FileName)
 ```
 
-What a built game's Windows executable says of itself — in Explorer's Details tab and its Properties — as its version information holds it.
+What a built game's Windows executable says of itself - in Explorer's Details tab and its Properties - as its version information holds it.
 
 **Parameters**
 

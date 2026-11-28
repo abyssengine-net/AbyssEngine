@@ -35,7 +35,7 @@
 //! still in a frame [`FROZEN_AFTER`] after it began: an endless loop in a system, or a task blocked
 //! on with `.Result` that waits for that very thread. A thread of its own looks every second, and
 //! says so in the log, flushed, and in the marker, so the next session knows it froze rather than
-//! crashed. Where the frame does end after all — a long import, a slow first shader — it says that
+//! crashed. Where the frame does end after all - a long import, a slow first shader - it says that
 //! too, and the marker is as before.
 
 use std::fs::{self, File, OpenOptions};
@@ -426,7 +426,7 @@ fn write_marker(
 }
 
 /// The markers of `name` in `folder` whose processes are gone, each read and deleted, oldest first.
-/// One still held, or one that says nothing yet — a session beginning this moment — is left alone.
+/// One still held, or one that says nothing yet - a session beginning this moment - is left alone.
 fn gather(folder: &Path, name: &str) -> Vec<Ended> {
     let Ok(entries) = fs::read_dir(folder) else {
         return Vec::new();

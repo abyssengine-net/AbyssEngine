@@ -4,7 +4,7 @@
 //! # A variant
 //!
 //! Bevy does not compile a material's shader once. It composes it as each pipeline is made, from
-//! the shader's text and the switches — shader defs — that the mesh, the camera, the lights and the
+//! the shader's text and the switches - shader defs - that the mesh, the camera, the lights and the
 //! pass ask for (bevy_pbr 0.19.1, `src/render/mesh.rs:3284`, `MeshPipeline::specialize`), and each
 //! set of switches is a program of its own. A [`Variant`] is one such set, as a material's main
 //! pass asks for it.
@@ -13,8 +13,8 @@
 //!
 //! Which sets a game will ask for is not a list the engine can write: it is Bevy's to decide, from
 //! what is drawn and how. So every set a draw asks a game's shader for is written down
-//! ([`DrawnVariants`]) as the material's pipeline is made — [`ShaderVariants::pick`], from
-//! `crate::shading`'s `specialize` — for the editor to take, keep in its cache and compile.
+//! ([`DrawnVariants`]) as the material's pipeline is made - [`ShaderVariants::pick`], from
+//! `crate::shading`'s `specialize` - for the editor to take, keep in its cache and compile.
 //!
 //! # Compiled as the renderer would compose them
 //!
@@ -37,12 +37,12 @@
 //! While compiled variants are used ([`CompiledVariants`]), a draw that asks a shader for a variant
 //! is given the SPIR-V compiled for it, which wgpu reads on any backend (bevy_render 0.19.1,
 //! `src/render_resource/pipeline_cache.rs:117-131`). One nobody compiled draws magenta, as the
-//! placeholder of the pipeline it is drawn in does — a mesh's [`super::PLACEHOLDER`], a UI element's
-//! [`super::UI_PLACEHOLDER`] — and is said once in the log, as `shader`, with how it differs from
+//! placeholder of the pipeline it is drawn in does - a mesh's [`super::PLACEHOLDER`], a UI element's
+//! [`super::UI_PLACEHOLDER`] - and is said once in the log, as `shader`, with how it differs from
 //! the nearest that was compiled.
 //!
-//! **What depends on the GPU.** A few of Bevy's switches follow what the device can do — binding
-//! arrays, how many storage buffers a stage may bind — so a variant collected on one GPU is the one
+//! **What depends on the GPU.** A few of Bevy's switches follow what the device can do - binding
+//! arrays, how many storage buffers a stage may bind - so a variant collected on one GPU is the one
 //! that GPU asks for. A game built for others will need theirs compiled too.
 //!
 //! # For a browser
@@ -58,8 +58,8 @@
 //! own, as SPIR-V has a buffer be a struct marked a block (naga 29.0.4, `src/back/spv/writer.rs`,
 //! `global_needs_wrapper`), and reading it back for WebGL2 keeps that: Bevy's lights, four structs
 //! deep, are five then, past what WebGL2's GLSL allows. So a variant for WebGL2 is WGSL naga writes
-//! of the composed module — every import in it and every switch decided, no comment, and no name
-//! but its entry points' ([`nameless`]) — which wgpu reads back without the extra struct.
+//! of the composed module - every import in it and every switch decided, no comment, and no name
+//! but its entry points' ([`nameless`]) - which wgpu reads back without the extra struct.
 
 #[cfg(test)]
 mod tests;
@@ -249,7 +249,7 @@ fn webgl2_batch<T: bevy_render::render_resource::ShaderType>() -> u32 {
 /// device as it loads them, which the editor's world holds as its own GPU has them:
 /// how many directional lights and shadow cascades a view holds, one each on WebGL2 (bevy_pbr
 /// 0.20.1, `src/render/mesh.rs:152-165`, `src/render/light.rs:227-244`), and how many meshes a
-/// draw's uniform buffer holds, there being no storage buffers (`src/render/mesh.rs:312-334`) —
+/// draw's uniform buffer holds, there being no storage buffers (`src/render/mesh.rs:312-334`) -
 /// a 2D mesh's, its metadata in a uniform buffer too (bevy_sprite_render 0.20.1,
 /// `src/mesh2d/mesh.rs:185-215`).
 fn as_in_a_browser(shader: &mut Shader, webgl2: bool) {
@@ -458,8 +458,8 @@ impl CompiledVariants {
         self.shaders.is_empty()
     }
 
-    /// The shader a draw asking for `variant` runs: its compiled one, or `fallback` — the placeholder
-    /// of the pipeline it is drawn in — said in the log the first time.
+    /// The shader a draw asking for `variant` runs: its compiled one, or `fallback` - the placeholder
+    /// of the pipeline it is drawn in - said in the log the first time.
     fn get(&self, variant: &Variant, fallback: &Handle<Shader>) -> Handle<Shader> {
         if let Some(shader) = self.shaders.get(variant) {
             return shader.clone();
@@ -533,8 +533,8 @@ impl ShaderVariants {
     }
 
     /// The shader a draw asking for the switches `defs` runs, `text` being the shader's own: its
-    /// compiled variant while compiled ones are used — `fallback`, the placeholder of the pipeline
-    /// it is drawn in, where none was compiled — and `text` otherwise. Writes the variant down
+    /// compiled variant while compiled ones are used - `fallback`, the placeholder of the pipeline
+    /// it is drawn in, where none was compiled - and `text` otherwise. Writes the variant down
     /// either way.
     pub fn pick(
         &self,
@@ -710,9 +710,9 @@ struct GameFile {
 }
 
 impl Compiler {
-    /// A compiler for `device` of the shaders in `library` — Bevy's own, as the world holds them —
+    /// A compiler for `device` of the shaders in `library` - Bevy's own, as the world holds them -
     /// and every `.wgsl` file under each of `folders`, read now: the game's `shaders` folder and
-    /// each package's, each file named by its path there after the folder's prefix — nothing for
+    /// each package's, each file named by its path there after the folder's prefix - nothing for
     /// the game's, `acme.physics://` for a package's (see [`crate::packages`]).
     ///
     /// # Errors
@@ -821,7 +821,7 @@ impl Compiler {
     /// # Errors
     ///
     /// [`AbyssError::InvalidShader`] for a path that names no file in the folder, and for one that
-    /// does not compose, does not validate or cannot be written — on one line, saying in which file,
+    /// does not compose, does not validate or cannot be written - on one line, saying in which file,
     /// and where in it for a mistake found as it composes.
     pub fn compile(&mut self, path: &str, variant: &Variant) -> AbyssResult<Vec<u8>> {
         let id = self.file(path)?.id;
@@ -995,7 +995,7 @@ pub(crate) fn compiled_shader(bytes: Vec<u8>, path: String) -> Shader {
     Shader::from_wgsl(String::from_utf8_lossy(&bytes).into_owned(), path)
 }
 
-/// What WESL says of a mistake as a shader composes, on one line: `glow.wgsl:31:20 — what is wrong`.
+/// What WESL says of a mistake as a shader composes, on one line: `glow.wgsl:31:20 - what is wrong`.
 ///
 /// It writes a report of several lines, the first `error: what is wrong`, at times after where in
 /// the text it is, `chars 323..324: `, and a later one `--> glow.wgsl:31:20`; one without both

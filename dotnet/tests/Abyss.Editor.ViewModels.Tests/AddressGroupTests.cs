@@ -4,7 +4,7 @@ using Abyss.Editor.ViewModels;
 namespace Abyss.Editor.ViewModels.Tests;
 
 /// <summary>
-/// Groups and addressable folders in the editor: Window ▸ Addressables as groups, each with its pack,
+/// Groups and addressable folders in the editor: Window > Addressables as groups, each with its pack,
 /// made, renamed and deleted, an entry moved between them or a file added by dropping it; a folder's
 /// Addressable row and the grayed one of a file inside it; and a folder's sidecar going with it.
 /// </summary>

@@ -20,7 +20,7 @@ A file holds no number that only means something in the process that wrote it (a
 public static PrefabDifferences? Differences(World world, ulong entity, AssetDatabase database, IPrefabSource prefabs, SceneWriting writing)
 ```
 
-What `entity`, the top of an instance or a part a prefab supplied inside one, holds otherwise than its prefab says: the fields a scene writes as the instance's changes, read against the prefab as it is built, and the components it carries the prefab does not give it. Null for an entity no prefab supplied — one of the scene's own, or one it added inside an instance.
+What `entity`, the top of an instance or a part a prefab supplied inside one, holds otherwise than its prefab says: the fields a scene writes as the instance's changes, read against the prefab as it is built, and the components it carries the prefab does not give it. Null for an entity no prefab supplied - one of the scene's own, or one it added inside an instance.
 
 **Parameters**
 
@@ -74,7 +74,7 @@ Takes back what the instance `entity` is the top of, or is a part of, changed of
 public static PrefabReverted? Revert(World world, ulong root, PrefabOverride? item, AssetDatabase database, IPrefabSource prefabs, SceneWriting writing)
 ```
 
-Takes back `item` of what the instance whose top is `root` did of its prefab — a change, a component added, which goes, or an entity added, which goes with all under it — or, for null, everything it did but where it was put: the instance written as a scene writes it, that left out, and built again of that in its place. Null where there was nothing to take back, or `root` is the top of no instance.
+Takes back `item` of what the instance whose top is `root` did of its prefab - a change, a component added, which goes, or an entity added, which goes with all under it - or, for null, everything it did but where it was put: the instance written as a scene writes it, that left out, and built again of that in its place. Null where there was nothing to take back, or `root` is the top of no instance.
 
 **Parameters**
 
@@ -551,7 +551,7 @@ The name a list's item's field has in a scene: `[2].Wait` for the third's `Wait`
 public static bool TryListItemField(string name, out int index, out string field)
 ```
 
-The item and the field of the item a list's field in a scene names — 2 and `Wait` for `[2].Wait` — or false for a name that is no item's.
+The item and the field of the item a list's field in a scene names - 2 and `Wait` for `[2].Wait` - or false for a name that is no item's.
 
 **Parameters**
 

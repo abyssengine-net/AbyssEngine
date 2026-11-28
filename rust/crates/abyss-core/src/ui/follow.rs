@@ -4,8 +4,8 @@
 //! # On the screen, where the point is drawn
 //!
 //! A [`UiFollow`] beside an entity's UI Document puts the document's top element, each frame, where
-//! the camera drawing it draws a point of the entity's — its middle, moved by an offset in the
-//! world's units — the element's pivot on it. So the document stays as sharp as the rest of the
+//! the camera drawing it draws a point of the entity's - its middle, moved by an offset in the
+//! world's units - the element's pivot on it. So the document stays as sharp as the rest of the
 //! screen's, its pixels the screen's whatever the distance, and is drawn over the world, as a
 //! panel in the world is not (`super::panel`); the screen's scale and the reference resolution
 //! size it as they size any document. Where the point is behind the camera, or the entity is

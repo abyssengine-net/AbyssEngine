@@ -488,8 +488,8 @@ public sealed partial class PanelsTests
     }
 
     /// <summary>
-    /// The Scene panel's row ends with how the scene is drawn — Wireframe, Shaded Wireframe and
-    /// Shaded, at its right end, in a line with the tools — the way it is drawn lit, and a click on
+    /// The Scene panel's row ends with how the scene is drawn - Wireframe, Shaded Wireframe and
+    /// Shaded, at its right end, in a line with the tools - the way it is drawn lit, and a click on
     /// one asks the world for it. Where the GPU draws no lines, a wireframe asked for is drawn
     /// shaded: Shaded is lit, the two wireframes do nothing, and Shaded is asked for again with a
     /// click.

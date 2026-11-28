@@ -1,7 +1,7 @@
 //! A built game on Android, started by its activity.
 //!
-//! Android starts a game's activity — Google's GameActivity, which the build's Gradle project names
-//! — and the activity loads `libmain.so`, this player with the game's C# and its Rust in one
+//! Android starts a game's activity - Google's GameActivity, which the build's Gradle project names -
+//! and the activity loads `libmain.so`, this player with the game's C# and its Rust in one
 //! library, and calls its `android_main` on a thread of its own: the game's `main`. So the C# is
 //! handed the command line an executable would have, the pack named as where the APK keeps it, as
 //! it is (`abyss_core::pack::IN_ARCHIVE`), read in place with nothing copied out.
@@ -14,8 +14,8 @@
 //!
 //! .NET's HTTPS and certificate checks trust the certificate authorities in the folders
 //! `SSL_CERT_DIR` names, as OpenSSL's do on Linux, and Android has none of a Linux's: they are
-//! Android's own, as an app trusts them — Conscrypt's module, which Google updates, from Android 14,
-//! and the system's — not those a phone's owner added, which an app trusts only where it says so.
+//! Android's own, as an app trusts them - Conscrypt's module, which Google updates, from Android 14,
+//! and the system's - not those a phone's owner added, which an app trusts only where it says so.
 
 use std::ffi::{CString, c_char};
 use std::path::PathBuf;

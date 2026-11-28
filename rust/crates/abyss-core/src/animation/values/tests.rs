@@ -200,8 +200,8 @@ fn a_rotation_is_found_whole_and_its_angles_read_as_the_inspector_reads_them() {
     assert_eq!(super::shown(world.bevy_world(), bare, "Transform.rotation.y"), Ok(None));
 }
 
-/// A clip's curves write what is under its animator by their paths — a color's part, a length in
-/// the curve's unit, a move and a turn after layout — and the animator's own where they name none;
+/// A clip's curves write what is under its animator by their paths - a color's part, a length in
+/// the curve's unit, a move and a turn after layout - and the animator's own where they name none;
 /// a path naming nothing is left alone.
 #[test]
 fn a_clips_curves_write_what_is_under_its_animator_by_their_paths() {

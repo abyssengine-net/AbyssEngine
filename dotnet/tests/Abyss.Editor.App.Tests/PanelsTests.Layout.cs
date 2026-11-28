@@ -357,7 +357,7 @@ public sealed partial class PanelsTests
 
         var panels = new Panels(Editor());
 
-        // A start that restored an arrangement — here, nothing at all, so every panel is loose.
+        // A start that restored an arrangement - here, nothing at all, so every panel is loose.
         Frame(gui, panels, default, restored: true);
         Frame(gui, panels, default, restored: true);
 
@@ -376,8 +376,8 @@ public sealed partial class PanelsTests
     /// project browser along the bottom under the hierarchy as well as the scene.
     /// </summary>
     /// <remarks>
-    /// Asked for by somebody who had the other shape — the hierarchy the whole height, the project
-    /// browser only under the scene — which is what cutting the hierarchy off first gives.
+    /// Asked for by somebody who had the other shape - the hierarchy the whole height, the project
+    /// browser only under the scene - which is what cutting the hierarchy off first gives.
     /// </remarks>
     [Fact]
     public void TheProjectBrowserRunsUnderTheHierarchyAndTheInspectorDoesNot()

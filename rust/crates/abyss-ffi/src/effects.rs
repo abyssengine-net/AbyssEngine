@@ -418,7 +418,7 @@ pub unsafe extern "C" fn abyss_particle_colliders(
     })
 }
 
-/// Writes what the editor's Help ▸ About says of the engine into `out`, as JSON:
+/// Writes what the editor's Help > About says of the engine into `out`, as JSON:
 /// `{"bevy", "adapter", "backend"}`, the last two null for a world that draws nothing; see
 /// `abyss_core::render::about`. Two calls, as for [`abyss_component_choices`]: `out_written`
 /// always receives the bytes needed.

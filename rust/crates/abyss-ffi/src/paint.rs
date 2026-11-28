@@ -38,7 +38,7 @@ pub unsafe extern "C" fn abyss_paint_enable(
 /// `abyss_core::paint::set_texture_sampled`.
 ///
 /// Replacing an id that already exists keeps the same underlying image, so nothing already drawn
-/// with it has to be rebuilt — which is what a font atlas being remade at a different size needs.
+/// with it has to be rebuilt - which is what a font atlas being remade at a different size needs.
 ///
 /// # Safety
 ///
@@ -75,7 +75,7 @@ pub unsafe extern "C" fn abyss_paint_texture_sampled(
 /// path here makes: an editor's frame is three spans regardless of how many controls are in it.
 ///
 /// `out_triangles` receives how many triangles reached a mesh, which is deliberately not how many
-/// were submitted — a clip rectangle removes some and cuts others into more. It is the interface's
+/// were submitted - a clip rectangle removes some and cuts others into more. It is the interface's
 /// answer to the question [`abyss_render_visible_count`] answers for the scene.
 ///
 /// # Safety
@@ -110,7 +110,7 @@ pub unsafe extern "C" fn abyss_paint_submit(
         }
 
         // `from_raw_parts` rejects a null pointer even for an empty slice, and a frame with
-        // nothing in it is an ordinary thing for an interface to draw — a window that is closed,
+        // nothing in it is an ordinary thing for an interface to draw - a window that is closed,
         // an editor before its first panel.
         let vertices: &[abyss_core::paint::PaintVertex] = if vertex_count == 0 {
             &[]

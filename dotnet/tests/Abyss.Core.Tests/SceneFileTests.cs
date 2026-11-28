@@ -18,7 +18,7 @@ public struct Bare
 /// The claim under test is narrow and load-bearing: <b>a scene file contains no number that only
 /// means something in the process that wrote it.</b> Entity ids, component ids and asset ids are
 /// all of that kind, so a capture that leaked one would produce a file that loads into the world
-/// that saved it and nowhere else — which is exactly the bug a round trip through a second world
+/// that saved it and nowhere else - which is exactly the bug a round trip through a second world
 /// catches and a round trip through the same world does not.
 /// </para>
 /// <para>
@@ -73,7 +73,7 @@ public sealed class SceneFileTests
     /// <remarks>
     /// The whole feature in one assertion. The second world has different entity ids, different
     /// component ids and a different asset registry, so a capture that had written any of those
-    /// down could not possibly come back the same — and the values have to survive exactly,
+    /// down could not possibly come back the same - and the values have to survive exactly,
     /// because a float that was rounded on the way through would show up as a different file.
     /// </remarks>
     [Fact]
@@ -180,7 +180,7 @@ public sealed class SceneFileTests
             document = captured.Document;
 
             // A parent is a position in the file's own array, so no key has to be invented for
-            // it — and the name field went back to meaning the entity's name.
+            // it - and the name field went back to meaning the entity's name.
             Assert.Equal("Rig", document.Entities[0].Name);
             Assert.Null(document.Entities[1].Name);
             Assert.Equal(0, document.Entities[1].Parent);
@@ -278,7 +278,7 @@ public sealed class SceneFileTests
     /// <summary>Which scene an entity is in is never in the file, and nor is the scene.</summary>
     /// <remarks>
     /// A <see cref="SceneId"/> is an entity of one run, which is precisely the kind of number the
-    /// format exists to keep out — so a capture leaves the link out entirely rather than listing it
+    /// format exists to keep out - so a capture leaves the link out entirely rather than listing it
     /// empty, and the scene's own entity, which is in no scene, is not among what it captures.
     /// </remarks>
     [Fact]
@@ -440,7 +440,7 @@ public sealed class SceneFileTests
     /// The two halves of the asset decision, in one test. A material is six numbers and a texture
     /// reference, so the file holds all of it and the loading world makes a new one. A mesh is
     /// vertex data in no file, so the scene carries the name and the loading world supplies the
-    /// geometry — a different mesh id, the same name.
+    /// geometry - a different mesh id, the same name.
     /// </remarks>
     [Fact]
     public void AMeshCrossesByNameAndAMaterialByValue()
@@ -507,7 +507,7 @@ public sealed class SceneFileTests
     /// </summary>
     /// <remarks>
     /// A mesh a program generated can only be a name somebody has to satisfy; a mesh with a file
-    /// behind it is a reference the engine can resolve on its own — so this loads into a world that
+    /// behind it is a reference the engine can resolve on its own - so this loads into a world that
     /// has been given no meshes at all and still draws.
     /// </remarks>
     [Fact]
@@ -561,7 +561,7 @@ public sealed class SceneFileTests
     /// <remarks>
     /// The same decision a mesh's path is made under, applied to the other half of a model. The
     /// file is the description, so writing the numbers instead would freeze a copy of what the
-    /// model said the day the scene was saved — and re-exporting the model would then change how
+    /// model said the day the scene was saved - and re-exporting the model would then change how
     /// it looks everywhere except in the scene that uses it.
     /// </remarks>
     [Fact]
@@ -622,8 +622,8 @@ public sealed class SceneFileTests
     /// A material from a model that somebody has since changed travels as numbers instead.
     /// </summary>
     /// <remarks>
-    /// <b>This is the whole reason editing a loaded material drops its path.</b> The rule above —
-    /// the file is the description, so write the path — is right until somebody changes the
+    /// <b>This is the whole reason editing a loaded material drops its path.</b> The rule above -
+    /// the file is the description, so write the path - is right until somebody changes the
     /// surface, at which point the file is no longer the description and writing the path would
     /// silently discard the edit the next time the scene was opened. Nothing in the scene writer
     /// knows any of that; it asks the world whether the material came from a file, and after an
@@ -675,7 +675,7 @@ public sealed class SceneFileTests
             SceneAsset written = document.Assets
                 .Single(asset => asset.Kind == SceneAssetKind.Material);
 
-            // Numbers, not the path — and the texture the model brought with it survives, because
+            // Numbers, not the path - and the texture the model brought with it survives, because
             // an adopted image has a path of its own and that has not changed.
             Assert.Null(written.Path);
             Assert.NotNull(written.Material);
@@ -861,7 +861,7 @@ public sealed class SceneFileTests
 
     /// <summary>Applying a scene adds to a world rather than replacing it.</summary>
     /// <remarks>
-    /// What else is in the world — a camera, a light, another scene — is not the file's business,
+    /// What else is in the world - a camera, a light, another scene - is not the file's business,
     /// and a caller that wants a clean world despawns first.
     /// </remarks>
     [Fact]

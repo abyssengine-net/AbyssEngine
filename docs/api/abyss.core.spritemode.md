@@ -2,7 +2,7 @@
 
 Enum in `Abyss.Core`, from `Abyss.Core`.
 
-How an image of the Sprite type is drawn: whole, or cut into slices — its Sprite Mode.
+How an image of the Sprite type is drawn: whole, or cut into slices - its Sprite Mode.
 
 ```csharp
 public enum SpriteMode

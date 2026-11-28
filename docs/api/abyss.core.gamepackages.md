@@ -61,7 +61,7 @@ Takes the package `id` out of the game `home`: its folder into the platform's tr
 public static IReadOnlyList<InstalledPackage> In(string home, Action<string>? refused = null)
 ```
 
-Every package in the game `home`, by id; a folder that is not one — no manifest, one that cannot be read, or one whose id is not the folder's name — is told to `refused`, saying why, and left out.
+Every package in the game `home`, by id; a folder that is not one - no manifest, one that cannot be read, or one whose id is not the folder's name - is told to `refused`, saying why, and left out.
 
 **Parameters**
 

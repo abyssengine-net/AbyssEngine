@@ -4,8 +4,8 @@ namespace Abyss.Editor.ViewModels;
 
 /// <summary>One entity, as a panel can show it.</summary>
 /// <remarks>
-/// The index is the stable half of an identity — the generation is what changes when the slot is
-/// reused — which is why both are carried rather than only the packed id. The parent and the kind
+/// The index is the stable half of an identity - the generation is what changes when the slot is
+/// reused - which is why both are carried rather than only the packed id. The parent and the kind
 /// come across in the same crossing that listed the entity, so a tree costs nothing beyond the
 /// list it is built from.
 /// </remarks>
@@ -17,7 +17,7 @@ namespace Abyss.Editor.ViewModels;
 /// <param name="Kind">Whether this is a game's entity or the engine's own bookkeeping.</param>
 /// <param name="Carries">
 /// The names of the components it carries, or null if the capture did not say. The same list
-/// object for every entity carrying the same components — see <see cref="WorldInspector"/> — which
+/// object for every entity carrying the same components - see <see cref="WorldInspector"/> - which
 /// is what lets a search ask about a list once rather than once per row.
 /// </param>
 /// <param name="Order">
@@ -70,8 +70,8 @@ public sealed record FieldSnapshot(string Name, int Offset, FieldKind Kind, IRea
 /// <summary>One component of the selected entity.</summary>
 /// <remarks>
 /// <b>A component the engine cannot describe is still reported.</b> Most of what an entity carries
-/// is Bevy's own and is not a set of numbers at byte offsets — <c>Mesh3d</c> holds an asset
-/// handle — and an inspector that hid those would be hiding what is actually on the entity. They arrive with their size, no fields, and <paramref name="Described"/>
+/// is Bevy's own and is not a set of numbers at byte offsets - <c>Mesh3d</c> holds an asset
+/// handle - and an inspector that hid those would be hiding what is actually on the entity. They arrive with their size, no fields, and <paramref name="Described"/>
 /// false, so a panel can say so instead of pretending.
 /// </remarks>
 /// <param name="Id">Which component.</param>
@@ -89,21 +89,21 @@ public sealed record FieldSnapshot(string Name, int Offset, FieldKind Kind, IRea
 /// one; see <see cref="World.Requires"/>.
 /// </param>
 /// <param name="RequiredBy">
-/// Which of the entity's other components require it, by name — what would be left without it if
+/// Which of the entity's other components require it, by name - what would be left without it if
 /// it were taken off. Null when the capture did not say.
 /// </param>
 /// <param name="Hints">
-/// What the component's author said about showing its fields — <c>[Range]</c>, <c>[Tooltip]</c>,
-/// <c>[HideInInspector]</c> — by dotted name; see <see cref="World.HintsOf"/>. Null or empty for a
+/// What the component's author said about showing its fields - <c>[Range]</c>, <c>[Tooltip]</c>,
+/// <c>[HideInInspector]</c> - by dotted name; see <see cref="World.HintsOf"/>. Null or empty for a
 /// component that said nothing, which is every one Bevy or a plugin declared.
 /// </param>
 /// <param name="Choices">
-/// The enums it holds and what each holds now — <c>Visibility</c> is one, a light's color is one
-/// — which no field table can describe; see <see cref="ComponentChoice"/>. Null or empty for a
+/// The enums it holds and what each holds now - <c>Visibility</c> is one, a light's color is one -
+/// which no field table can describe; see <see cref="ComponentChoice"/>. Null or empty for a
 /// component that holds none.
 /// </param>
 /// <param name="ComputedFields">
-/// The paths of the fields inside it that Bevy works out for itself — <c>computed</c> for a camera —
+/// The paths of the fields inside it that Bevy works out for itself - <c>computed</c> for a camera -
 /// each covering everything under it; see <see cref="World.ComputedFieldsOf"/>. Null or empty for
 /// most.
 /// </param>
@@ -147,16 +147,16 @@ public sealed record ComponentSnapshot(
 /// <summary>One enum a component holds, and its value now.</summary>
 /// <param name="Choice">Where it is and what it can be.</param>
 /// <param name="Value">
-/// Its value, as JSON as Bevy's reflection writes it — <c>"Hidden"</c>, or
-/// <c>{"Srgba":{"red":1.0,...}}</c> — or null where the engine could not write it out.
+/// Its value, as JSON as Bevy's reflection writes it - <c>"Hidden"</c>, or
+/// <c>{"Srgba":{"red":1.0,...}}</c> - or null where the engine could not write it out.
 /// </param>
 public sealed record ChoiceSnapshot(ComponentChoice Choice, string? Value);
 
 /// <summary>One texture slot of a material, as a panel can show it.</summary>
 /// <remarks>
 /// The path rather than the id, because an id is a number that means nothing to a person and
-/// nothing outside this process. An image the engine adopted out of a model carries its label —
-/// <c>models/pyramid.gltf#Texture0</c> — and one that came from no file carries nothing, which is
+/// nothing outside this process. An image the engine adopted out of a model carries its label -
+/// <c>models/pyramid.gltf#Texture0</c> - and one that came from no file carries nothing, which is
 /// a fact worth showing rather than hiding.
 /// </remarks>
 /// <param name="Name">Which slot, in the engine's own words.</param>
@@ -180,7 +180,7 @@ public readonly record struct TextureSnapshot(string Name, ulong Image, string P
 /// <para>
 /// <paramref name="Spec"/> is meaningless unless <paramref name="Described"/> is true. A material
 /// loaded from a file exists from the moment it is asked for and is Bevy's white placeholder until
-/// the bytes land, so describing it early would answer with white — a plausible-looking lie about
+/// the bytes land, so describing it early would answer with white - a plausible-looking lie about
 /// what is in the file. The panel waits instead.
 /// </para>
 /// </remarks>
@@ -257,7 +257,7 @@ public sealed record ShaderValueSnapshot(ShaderValue Value, IReadOnlyList<double
 /// <param name="Components">What the selected entity carries.</param>
 /// <param name="Material">The surface it is drawn with, or null if it is not drawn.</param>
 /// <param name="SelectedName">
-/// What the selected entity is called, or null if nothing named it — asked of the entity rather
+/// What the selected entity is called, or null if nothing named it - asked of the entity rather
 /// than found on the page, which it may not be on.
 /// </param>
 /// <param name="Addable">
@@ -291,22 +291,22 @@ public sealed record ShaderValueSnapshot(ShaderValue Value, IReadOnlyList<double
 /// </param>
 /// <param name="DataAssets">
 /// The kinds of data asset the game's and its packages' code declare, described, when they have
-/// changed since the last capture said them — what Create offers and a data asset's inspector shows;
+/// changed since the last capture said them - what Create offers and a data asset's inspector shows;
 /// null otherwise.
 /// </param>
 /// <param name="ProjectSettings">
 /// The project's settings the game's and its packages' code declare, described, when they have
-/// changed since the last capture said them — a page of Project Settings each; null otherwise.
+/// changed since the last capture said them - a page of Project Settings each; null otherwise.
 /// </param>
 /// <param name="Bakers">
 /// The bakers the game's and its packages' plugins registered, when they have changed since the last
-/// capture said them — a tick each in a model's import settings; null otherwise.
+/// capture said them - a tick each in a model's import settings; null otherwise.
 /// </param>
 /// <param name="BakesWanted">The models plugins asked to be baked since the last capture, which the editor ticks; null for none.</param>
 /// <param name="SubEmitters">The sub-emitters of the picked entity's Particle Emitter, in the order they are under it; null where it carries none.</param>
 /// <param name="Changed">
 /// What the picked entity holds otherwise than its prefab says, each field as its component's name,
-/// a slash and the field's — <c>Transform/translation.y</c>; null for an entity no prefab supplied.
+/// a slash and the field's - <c>Transform/translation.y</c>; null for an entity no prefab supplied.
 /// See <see cref="Abyss.Core.Scenes.SceneFile.Differences"/>.
 /// </param>
 /// <param name="Added">
@@ -412,8 +412,8 @@ public readonly record struct FieldEdit(
 /// <b>The whole spec rather than the one field that changed</b>, which is the opposite of a
 /// <see cref="FieldEdit"/> and is right for the opposite reason. A component is bytes in a table
 /// and the engine will only take a write it can vouch for, so an edit names exactly the range it
-/// touches. A material is not stored anywhere a caller can reach — it is rebuilt from a
-/// description — so the smallest thing that can be asked for is a whole description, and fifteen
+/// touches. A material is not stored anywhere a caller can reach - it is rebuilt from a
+/// description - so the smallest thing that can be asked for is a whole description, and fifteen
 /// numbers crossing together is one call rather than fifteen.
 /// </remarks>
 /// <param name="Material">Which material.</param>

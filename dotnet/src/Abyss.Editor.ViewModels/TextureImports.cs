@@ -18,8 +18,8 @@ namespace Abyss.Editor.ViewModels;
 /// </para>
 /// <para>
 /// <b>As many at once as half the processor's cores</b>, each on a thread of its own: an import is
-/// a function of two files and no world. A texture asked for again while it imports — its
-/// settings applied again — is imported again after, and only the last one's result is used.
+/// a function of two files and no world. A texture asked for again while it imports - its
+/// settings applied again - is imported again after, and only the last one's result is used.
 /// </para>
 /// <para>
 /// Interface thread, but for the imports themselves; what they make reaches the interface at
@@ -69,7 +69,7 @@ public sealed class TextureImports
     public TextureCache Cache { get; } = new();
 
     /// <summary>
-    /// What the status bar says while textures import — <c>Importing 2 of 5 · stone.png</c> — and
+    /// What the status bar says while textures import - <c>Importing 2 of 5 · stone.png</c> - and
     /// null when none are.
     /// </summary>
     public string? Status => _wanted.Count == 0
@@ -182,7 +182,7 @@ public sealed class TextureImports
     }
 
     /// <summary>
-    /// Imports a texture again from its file whatever its imports hold — Reimport — the editor's,
+    /// Imports a texture again from its file whatever its imports hold - Reimport - the editor's,
     /// and each platform's of its own it has already been imported for.
     /// </summary>
     /// <param name="path">The texture, by its path under the asset root.</param>
@@ -355,7 +355,7 @@ public sealed class TextureImports
         }
     }
 
-    /// <summary>A texture's import of its own for <paramref name="platform"/> — its identity, its settings there and what it is imported for — or null where the platform ships the editor's.</summary>
+    /// <summary>A texture's import of its own for <paramref name="platform"/> - its identity, its settings there and what it is imported for - or null where the platform ships the editor's.</summary>
     private (AssetGuid Id, ImportSettings Settings, ImportTarget Target)? Own(string path, TexturePlatform platform)
     {
         AssetGuid id = _database.IdOf(path);
@@ -448,7 +448,7 @@ public sealed class TextureImports
     /// <summary>
     /// What an image's sprites are drawn by, as the world is told it and a build packs it: for an image
     /// of the Sprite type, its Pixels Per Unit at the size of its source as it was last imported, and
-    /// where it is cut Multiple its slices, fitted to that — or as it was cut, before it is — those
+    /// where it is cut Multiple its slices, fitted to that - or as it was cut, before it is - those
     /// reaching past it left out; null for any other image.
     /// </summary>
     /// <param name="path">The image, by its path under the asset root.</param>

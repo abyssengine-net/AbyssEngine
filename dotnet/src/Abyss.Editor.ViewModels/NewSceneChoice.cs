@@ -1,7 +1,7 @@
 namespace Abyss.Editor.ViewModels;
 
 /// <summary>
-/// The New Scene window, while it is up: the templates it lists, the one picked, and its answer —
+/// The New Scene window, while it is up: the templates it lists, the one picked, and its answer -
 /// Create, or Cancel. See <see cref="EditorViewModel.AskNewScene"/>.
 /// </summary>
 public sealed class NewSceneChoice

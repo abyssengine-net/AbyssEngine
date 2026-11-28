@@ -83,7 +83,7 @@ public sealed class ShaderVariantsPageTests : IDisposable
 
     /// <summary>
     /// Each shader is a section, named as the list's file names it, with what every variant of it
-    /// shares apart — a number without WGSL's <c>u</c> — and a row a variant with only its own
+    /// shares apart - a number without WGSL's <c>u</c> - and a row a variant with only its own
     /// switches and its size; and the page says how many of each there are.
     /// </summary>
     [Fact]
@@ -107,8 +107,8 @@ public sealed class ShaderVariantsPageTests : IDisposable
 
     /// <summary>
     /// A copy opens with its variant's switches, the shared ones apart, and is the same as it until
-    /// changed: a switch dropped makes it another one there; one given from what + Switch offers — a
-    /// switch of another variant of the shader, said by its number — makes it new, and Add puts it
+    /// changed: a switch dropped makes it another one there; one given from what + Switch offers - a
+    /// switch of another variant of the shader, said by its number - makes it new, and Add puts it
     /// in the game's list and closes it. A switch given and clicked again is taken away.
     /// </summary>
     [Fact]
@@ -217,7 +217,7 @@ public sealed class ShaderVariantsPageTests : IDisposable
     }
 
     /// <summary>
-    /// A shader the game has no more — renamed, say — keeps its section and says so, and is not
+    /// A shader the game has no more - renamed, say - keeps its section and says so, and is not
     /// taken out of the list for it; one the game has again is in the game again.
     /// </summary>
     [Fact]

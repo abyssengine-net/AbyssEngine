@@ -88,7 +88,7 @@ The field a clip's curve sets the weight of the shape `shape` by: `BlendShapes.S
 public static string? ShapeOf(string field)
 ```
 
-The shape a clip's curve's field sets the weight of — `Smile` of `BlendShapes.Smile`, dots and all — or null for a field of anything else.
+The shape a clip's curve's field sets the weight of - `Smile` of `BlendShapes.Smile`, dots and all - or null for a field of anything else.
 
 **Parameters**
 

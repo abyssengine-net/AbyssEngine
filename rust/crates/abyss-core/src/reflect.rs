@@ -8,8 +8,8 @@
 //! [`crate::describe_layout!`] is written in this repository, and a third-party plugin's components
 //! have none. Asking every plugin author for one is no answer, nor is a `#[repr(C)]` twin of each.
 //!
-//! `bevy_reflect` closes it. A Bevy plugin's components already derive `Reflect` — the ecosystem
-//! expects it, because that is what makes a type inspectable and serializable — so the field names
+//! `bevy_reflect` closes it. A Bevy plugin's components already derive `Reflect` - the ecosystem
+//! expects it, because that is what makes a type inspectable and serializable - so the field names
 //! are already there. The offsets are not, but they can be *recovered*: take a value, ask
 //! reflection for a reference to each field, and subtract the value's address from the field's.
 //!
@@ -35,7 +35,7 @@
 //! is a number at a byte offset, and there is nothing honest to say about them through this
 //! interface. An `Entity` is the one exception, described as `FieldKind::Entity` so a C# system can
 //! read a parent, and never written; a component holding one still counts as partly described, as
-//! no scene keeps the number. So a table can be partial, and a partial table is the useful outcome —
+//! no scene keeps the number. So a table can be partial, and a partial table is the useful outcome -
 //! an inspector showing the four floats of a material and skipping its texture handle is right,
 //! where refusing to describe the material at all would not be. An enum is the one of those kept
 //! another way, whole and by name, through [`crate::choice`].
@@ -55,7 +55,7 @@
 //! Building a table needs an **instance**, because offsets are recovered from addresses and there
 //! is no address without a value. [`fields_of`] requires `Default` for that reason, which the
 //! `offset_of!` path does not, and that is why the engine's own plain components still use it.
-//! [`registered_fields`] mostly does not need one — it borrows a value some entity already holds —
+//! [`registered_fields`] mostly does not need one - it borrows a value some entity already holds -
 //! and needs a default only to describe a component nothing carries yet.
 //!
 //! Tables are built once per type and interned, so the walk happens at registration and never in a
@@ -63,7 +63,7 @@
 //!
 //! # Every component Bevy's registry knows, with nobody naming it
 //!
-//! [`fields_of`] is generic, so somebody has to name the type — and a list of names in the engine
+//! [`fields_of`] is generic, so somebody has to name the type - and a list of names in the engine
 //! is exactly what a plugin's components are never on. The registry is how that list goes away.
 //! The world's `AppTypeRegistry` holds every type that derives `Reflect`, filled at startup by
 //! Bevy's own automatic registration (bevy_app 0.19.1, `src/app.rs:115-119`), so a component id
@@ -74,7 +74,7 @@
 //! - **One already stored**, borrowed where it sits through the registration's `ReflectFromPtr`.
 //!   An inspector only ever asks about a component some entity carries, so this is the ordinary
 //!   case, it needs no `Default` at all, and it constructs nothing.
-//! - **Otherwise the type's default**, if it registered one with `#[reflect(Default)]` — which is
+//! - **Otherwise the type's default**, if it registered one with `#[reflect(Default)]` - which is
 //!   how a component can be described by name before anything carries it.
 //! - **Or, for `ChildOf`, a parent of `Entity::PLACEHOLDER`**: Bevy registers it with `FromWorld`
 //!   and no `Default` (bevy_ecs 0.19.1, `src/hierarchy.rs:98,121-126`), and a system that reads
@@ -86,8 +86,8 @@
 //!
 //! A name works the same way. [`component_named`] finds a registration by the short name Bevy
 //! gives it, or by the full type path when two types share a short one, and it takes only what
-//! the ecosystem marks as a component — `#[reflect(Component)]`, which is what Bevy's own scene
-//! tooling goes by — and not a resource, which in Bevy 0.19 registers as a component too
+//! the ecosystem marks as a component - `#[reflect(Component)]`, which is what Bevy's own scene
+//! tooling goes by - and not a resource, which in Bevy 0.19 registers as a component too
 //! (`ReflectResource::insert_dependencies`, bevy_ecs 0.19.1, `src/reflect/resource.rs:38-40`).
 //!
 //! # A table is bounded by the component it describes
@@ -137,7 +137,7 @@ pub struct ReflectedField {
 ///
 /// Nested structs are **flattened** with dotted names, so a Bevy `Transform` describes
 /// `translation.x` rather than a `translation` of three floats. That is one rule instead of two:
-/// the alternative — collapsing a homogeneous nested struct into a single `count = 3` field — has
+/// the alternative - collapsing a homogeneous nested struct into a single `count = 3` field - has
 /// to decide what counts as homogeneous enough, and an inspector wants the per-axis name anyway.
 ///
 /// Arrays keep their shape, because an array's elements have no names of their own: `[u32; 2]` is
@@ -149,8 +149,8 @@ pub fn describe(value: &dyn PartialReflect) -> Vec<ReflectedField> {
 /// [`describe`], and whether the table and the component's enums hold everything reflection
 /// offered.
 ///
-/// `false` when something was left out — a list, a handle, a string, an enum that can hold an
-/// entity — which is what a scene needs to know to say that it kept part of a component and not
+/// `false` when something was left out - a list, a handle, a string, an enum that can hold an
+/// entity - which is what a scene needs to know to say that it kept part of a component and not
 /// all of it. An enum is not in the table and is not left out: [`crate::choice`] keeps it whole. A
 /// field marked `#[reflect(ignore)]` is invisible here and does not count: reflection never offers
 /// it.
@@ -189,7 +189,7 @@ pub fn fields_of<T: Reflect + Default>() -> &'static [FieldDescriptor] {
 
 /// The field table for a component with a Rust type, found through the world's type registry.
 ///
-/// `None` when the component has no Rust type — one declared from C# carries its own table — when
+/// `None` when the component has no Rust type - one declared from C# carries its own table - when
 /// the registry has never heard of the type, or when there is nothing to measure: no value stored
 /// anywhere and no default registered. See the module docs for the order values are asked for.
 ///
@@ -243,7 +243,7 @@ fn registered_table(world: &World, component: ComponentId) -> Option<Table> {
 
     // What the walk left out is left out unless it is kept another way, as a sprite's image is
     // (`crate::choice::represented`). The enums were not counted by the walk; one that is not kept
-    // as a choice — an asset handle, an entity inside a variant — is part of the component the
+    // as a choice - an asset handle, an entity inside a variant - is part of the component the
     // table and the choices leave out.
     let typed = registration.type_info();
     let complete = left.iter().all(|path| crate::choice::represented(typed, path))
@@ -296,7 +296,7 @@ fn stored_value<'w>(
     // Only a pointer, read below (bevy_reflect 0.20.1, `src/type_registry.rs:970-993`).
     let reflected = (from_ptr.raw_pointer_cast())(value.as_ptr().cast_mut().cast::<()>());
     // SAFETY: `value` points at a live value of `component`, whose Rust type is the one
-    // `registration` describes — it was looked up by that component's `TypeId` — and `from_ptr`
+    // `registration` describes - it was looked up by that component's `TypeId` - and `from_ptr`
     // was checked above to be for that type, as the cast asks. The borrow is `world`'s, which
     // outlives the table built from it.
     Some(unsafe { &*reflected.cast_const() })
@@ -306,11 +306,11 @@ fn stored_value<'w>(
 pub struct Makeable {
     /// The type.
     pub type_id: TypeId,
-    /// Its short type path — `DirectionalLight`.
+    /// Its short type path - `DirectionalLight`.
     pub short: &'static str,
     /// Its full type path, which finds it when the short one is shared.
     pub full: &'static str,
-    /// The crate it comes from — `bevy_light` — or empty.
+    /// The crate it comes from - `bevy_light` - or empty.
     pub module: &'static str,
 }
 
@@ -356,7 +356,7 @@ pub enum Registered {
 
 /// Finds a component type by name in the world's type registry.
 ///
-/// The short name first — `DirectionalLight` — and then the full type path, which is the only name
+/// The short name first - `DirectionalLight` - and then the full type path, which is the only name
 /// that finds a type whose short one is shared: the registry refuses to guess between them
 /// (bevy_reflect 0.19.1, `src/type_registry.rs:460-471`). Only types marked
 /// `#[reflect(Component)]`, and not resources; see the module docs.
@@ -425,8 +425,8 @@ pub fn full_name(world: &World, component: ComponentId) -> Option<String> {
 ///
 /// # Errors
 ///
-/// [`crate::AbyssError::ComponentHasNoDefault`] when the type is not one the registry can make —
-/// it needs `#[reflect(Component, Default)]` — and [`crate::AbyssError::EntityNotFound`] when the
+/// [`crate::AbyssError::ComponentHasNoDefault`] when the type is not one the registry can make -
+/// it needs `#[reflect(Component, Default)]` - and [`crate::AbyssError::EntityNotFound`] when the
 /// entity is gone.
 pub fn insert_default(
     world: &mut World,
@@ -459,7 +459,7 @@ pub fn insert_default(
         return Ok(false);
     }
 
-    // The same call Bevy's scene loading makes, so whatever the type requires comes with it — a
+    // The same call Bevy's scene loading makes, so whatever the type requires comes with it - a
     // light brings the transform and visibility it cannot be drawn without.
     reflect.insert(&mut target, value.as_partial_reflect(), &registry);
     Ok(true)
@@ -620,11 +620,11 @@ fn walk(
             // An empty array holds nothing to leave out.
             None => array.is_empty(),
         },
-        // Not a number at a fixed offset, so not in the table — and not counted as left out here:
+        // Not a number at a fixed offset, so not in the table - and not counted as left out here:
         // an enum is kept whole, by name, through `crate::choice`, and whether this one is is a
         // question about its type that needs the registry, which `registered_table` asks.
         ReflectRef::Enum(_) => true,
-        // Opaque values — every primitive is one — plus lists, maps and sets, none of which is a
+        // Opaque values - every primitive is one - plus lists, maps and sets, none of which is a
         // number at a fixed offset. `scalar_kind` accepts the first group and rejects the rest,
         // which is the whole filter.
         _ => {
@@ -810,7 +810,7 @@ mod tests {
     }
 
     /// A partial table is the intended outcome, not a failure. `String` is not a number at an
-    /// offset, so there is nothing to say about it here — and saying nothing has to leave the
+    /// offset, so there is nothing to say about it here - and saying nothing has to leave the
     /// other four fields describable.
     #[test]
     fn a_field_the_boundary_cannot_carry_is_left_out_rather_than_guessed() {

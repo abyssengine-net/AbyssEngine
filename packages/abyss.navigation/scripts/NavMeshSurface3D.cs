@@ -27,16 +27,16 @@ public enum NavMeshCollect3D
 }
 
 /// <summary>
-/// Where agents of one type walk: a navmesh baked from the entities under it, or its whole scene —
-/// their meshes, their colliders or both — for the agent type it names; the bake kept in a file beside
+/// Where agents of one type walk: a navmesh baked from the entities under it, or its whole scene -
+/// their meshes, their colliders or both - for the agent type it names; the bake kept in a file beside
 /// its scene (<see cref="Baked"/>), which the game loads as the surface appears. Baked in the editor by
-/// Window ▸ Navigation ▸ Navigation, or by Bake on its menu in the Inspector.
+/// Window > Navigation > Navigation, or by Bake on its menu in the Inspector.
 /// </summary>
 [AbyssComponent(Page = "manual/navigation/navmeshes#nav-mesh-surface-3d")]
 [StructLayout(LayoutKind.Sequential)]
 public partial struct NavMeshSurface3D
 {
-    /// <summary>Which agent type it is baked for: its place in Project Settings ▸ Navigation.</summary>
+    /// <summary>Which agent type it is baked for: its place in Project Settings > Navigation.</summary>
     [Tooltip("Which agent type it is baked for: Project Settings ▸ Navigation lists them.")]
     public int AgentType;
 

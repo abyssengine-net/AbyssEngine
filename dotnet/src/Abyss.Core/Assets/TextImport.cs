@@ -13,14 +13,14 @@ public enum TextImportAs
 }
 
 /// <summary>
-/// How a text file — a <c>.txt</c> or a <c>.md</c> — is imported, as its inspector's Import As says:
+/// How a text file - a <c>.txt</c> or a <c>.md</c> - is imported, as its inspector's Import As says:
 /// as nothing, which every one is until somebody says otherwise, or as a license, whose text every
 /// build of the game writes into the third-party notices beside it, under what it covers.
 /// </summary>
 /// <remarks>
 /// Kept in the file's sidecar, in its <c>import</c> block: <c>"importAs": "License"</c>, and, each only
 /// where typed, <c>"covers": "Bytesized"</c>, <c>"licenseName": "OFL-1.1"</c> and
-/// <c>"licenseUrl": "https://…"</c>. A file imported as nothing says none of it.
+/// <c>"licenseUrl": "https://..."</c>. A file imported as nothing says none of it.
 /// </remarks>
 /// <param name="As">What it is imported as.</param>
 /// <param name="Covers">What the license covers, as the notices list it; empty for the folder it is in.</param>
@@ -46,7 +46,7 @@ public sealed record TextImport(TextImportAs As, string Covers, string License, 
 
     /// <summary>
     /// What the license covers, as the notices list it: what was typed, or the name of the folder the
-    /// file is in — <c>Bytesized</c> for <c>fonts/Bytesized/OFL.txt</c> — or, for one in no folder, its
+    /// file is in - <c>Bytesized</c> for <c>fonts/Bytesized/OFL.txt</c> - or, for one in no folder, its
     /// own name without its extension.
     /// </summary>
     /// <param name="path">The file, by its path under the asset root.</param>

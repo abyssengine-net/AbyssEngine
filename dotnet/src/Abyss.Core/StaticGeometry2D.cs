@@ -3,7 +3,7 @@ using System.Numerics;
 namespace Abyss.Core;
 
 /// <summary>
-/// What stands still in a world in 2D — its static colliders, as a physics package has them — for what
+/// What stands still in a world in 2D - its static colliders, as a physics package has them - for what
 /// is worked out of a scene by code that has no physics of its own: a navmesh in 2D, its floor less what
 /// the colliders cover.
 /// </summary>
@@ -14,8 +14,8 @@ namespace Abyss.Core;
 public interface IStaticGeometry2D
 {
     /// <summary>
-    /// The outline of every collider of <paramref name="entities"/> that does not move — on no body, or
-    /// on a static one — and is no trigger, in world space, as the colliders are now: each convex,
+    /// The outline of every collider of <paramref name="entities"/> that does not move - on no body, or
+    /// on a static one - and is no trigger, in world space, as the colliders are now: each convex,
     /// counter-clockwise, of at most eight corners, a shape more round or bent than that as several,
     /// round ends a little outside what they meet, an edge as a strip of a few centimeters. A Tilemap's
     /// colliders are left out: whether its tiles are met is <see cref="MeetsTiles"/>.

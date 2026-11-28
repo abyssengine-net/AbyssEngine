@@ -4,7 +4,7 @@ using Abyss.Editor.ViewModels;
 
 namespace Abyss.Editor.App;
 
-/// <summary>The question Edit ▸ Player Data asks before it clears.</summary>
+/// <summary>The question Edit > Player Data asks before it clears.</summary>
 internal sealed partial class Panels
 {
     /// <summary>What the question about clearing the player's data is known as.</summary>
@@ -20,7 +20,7 @@ internal sealed partial class Panels
         _playerDataPlaces.TryGetValue(key, out (Vector2, Vector2) place) ? place : null;
 
     /// <summary>
-    /// The question asked before Edit ▸ Player Data clears the game's preferences or all of its player data: Cancel,
+    /// The question asked before Edit > Player Data clears the game's preferences or all of its player data: Cancel,
     /// which Escape gives, or Clear, lit, which Enter gives. See <see cref="EditorViewModel.AskClearPlayerData"/>.
     /// </summary>
     private void DrawPlayerDataQuestion()

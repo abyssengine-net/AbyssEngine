@@ -15,8 +15,8 @@ internal enum ShapeKind
 }
 
 /// <summary>
-/// One shape of a body, in its body's own units — scaled, turned and moved to where its collider is
-/// on the body — and what it is made of: a box's half sizes, middle, turn and radius; a circle's
+/// One shape of a body, in its body's own units - scaled, turned and moved to where its collider is
+/// on the body - and what it is made of: a box's half sizes, middle, turn and radius; a circle's
 /// middle and radius; a capsule's two middles and radius; a polygon's or an edge's points. Two say
 /// the same where every number does, so a body's shapes are made again only where something about
 /// them changed.
@@ -196,8 +196,8 @@ internal readonly record struct Frame2D(float Xx, float Xy, float Yx, float Yy, 
 
     /// <summary>
     /// This as a scale across the entity's own X and Y, then a turn, then a move: what a shape is made
-    /// with. Unturned, it is the numbers as they are, a flip a scale below zero; a skew — a turned child
-    /// under a parent scaled more one way than the other — is left out, as no Box2D shape has one.
+    /// with. Unturned, it is the numbers as they are, a flip a scale below zero; a skew - a turned child
+    /// under a parent scaled more one way than the other - is left out, as no Box2D shape has one.
     /// </summary>
     public (Vector2 Scale, float Angle, Vector2 Offset) Parts()
     {
@@ -237,7 +237,7 @@ internal readonly record struct Pose2D(float X, float Y, float Angle)
 /// <para>
 /// <b>What code changed is found by what was last written</b>: the engine has no change filters, so a
 /// body keeps the Transform and the velocities it last wrote, and an entity holding others was moved
-/// or sped up by the game's code — teleported, given a velocity — which Box2D is told of.
+/// or sped up by the game's code - teleported, given a velocity - which Box2D is told of.
 /// </para>
 /// <para>
 /// <b>Engine thread.</b> Every physics system writes one resource, so they run one at a time, in the
@@ -278,8 +278,8 @@ internal sealed partial class PhysicsWorld2D : IDisposable
     private ParticleColliders2D? _particles;
 
     /// <summary>
-    /// Each body's shapes, as the collider systems found them this step — its own colliders' and those
-    /// of the entities under it that are on no body nearer — before materials and layers.
+    /// Each body's shapes, as the collider systems found them this step - its own colliders' and those
+    /// of the entities under it that are on no body nearer - before materials and layers.
     /// </summary>
     internal Dictionary<ulong, List<ShapeSpec>> Shapes { get; } = [];
 
@@ -311,7 +311,7 @@ internal sealed partial class PhysicsWorld2D : IDisposable
     internal Box2D.WorldId World => _world;
 
     /// <summary>
-    /// One fixed step: the bodies of <paramref name="chunks"/> — Transform and Rigidbody 2D, written —
+    /// One fixed step: the bodies of <paramref name="chunks"/> - Transform and Rigidbody 2D, written -
     /// and ground made, changed and taken away as the entities are now, what <paramref name="asked"/>
     /// done, Box2D stepped by <paramref name="step"/>, where each body went written back, and what
     /// touched told to <paramref name="asked"/>.
@@ -351,7 +351,7 @@ internal sealed partial class PhysicsWorld2D : IDisposable
     }
 
     /// <summary>
-    /// The bodies of <paramref name="chunks"/> — Transform and Rigidbody 2D, read — and ground made,
+    /// The bodies of <paramref name="chunks"/> - Transform and Rigidbody 2D, read - and ground made,
     /// changed and taken away as the entities are now, as a step does, and nothing more: nothing done
     /// that code asked, no step, nothing written back and nothing told. What particles meet in the
     /// Scene panel while the game is edited; see <see cref="Particles2DEditing"/>.
@@ -726,8 +726,8 @@ internal sealed partial class PhysicsWorld2D : IDisposable
     }
 
     /// <summary>
-    /// The nearest collider on <paramref name="layers"/> a shape — the hull of <paramref name="points"/>
-    /// in world space, rounded by <paramref name="radius"/> — meets swept along <paramref name="translation"/>.
+    /// The nearest collider on <paramref name="layers"/> a shape - the hull of <paramref name="points"/>
+    /// in world space, rounded by <paramref name="radius"/> - meets swept along <paramref name="translation"/>.
     /// </summary>
     internal unsafe RaycastHit2D? CastShape(ReadOnlySpan<Vector2> points, float radius, Vector2 translation, LayerMask layers)
     {
@@ -756,8 +756,8 @@ internal sealed partial class PhysicsWorld2D : IDisposable
     }
 
     /// <summary>
-    /// The entities whose colliders on <paramref name="layers"/> are in or touch a shape — the hull of
-    /// <paramref name="points"/> in world space, rounded by <paramref name="radius"/> — each once.
+    /// The entities whose colliders on <paramref name="layers"/> are in or touch a shape - the hull of
+    /// <paramref name="points"/> in world space, rounded by <paramref name="radius"/> - each once.
     /// </summary>
     internal unsafe ulong[] Overlap(ReadOnlySpan<Vector2> points, float radius, LayerMask layers)
     {
@@ -1080,8 +1080,8 @@ internal sealed partial class PhysicsWorld2D : IDisposable
     }
 
     /// <summary>
-    /// A body's shapes made again where what its colliders say — sizes, places on it, materials, each
-    /// collider's layer and what that meets — is not what they were made of.
+    /// A body's shapes made again where what its colliders say - sizes, places on it, materials, each
+    /// collider's layer and what that meets - is not what they were made of.
     /// </summary>
     /// <returns>Whether they were made again, and its mass is to be worked out again.</returns>
     private bool Shaped(World world, in Physics2DSettings settings, ulong entity, Body body)

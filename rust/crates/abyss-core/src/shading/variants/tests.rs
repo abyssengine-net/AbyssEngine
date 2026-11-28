@@ -1,5 +1,5 @@
 //! Variants: written down once each, compiled to SPIR-V the way the renderer composes them, told
-//! apart by what they are made from, and drawn from — magenta for one nobody compiled.
+//! apart by what they are made from, and drawn from - magenta for one nobody compiled.
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -281,7 +281,7 @@ fn a_file_not_in_the_folder_is_refused() {
 }
 
 /// A shader's stamp follows what its variants are made of: its file, what of the game's it
-/// imports, and the library — and not a file it does not import.
+/// imports, and the library - and not a file it does not import.
 #[test]
 fn a_stamp_follows_what_the_shader_is_made_of() {
     let files = [("glow.wgsl", GLOW), ("rim.wgsl", RIM), ("alone.wgsl", ALONE)];
@@ -384,7 +384,7 @@ fn a_variant_compiled_to_a_file_says_how_big_it_is() {
 }
 
 /// While compiled variants are drawn from, a variant compiled is given its SPIR-V, and one nobody
-/// compiled the placeholder — said once, with how it differs from the nearest compiled.
+/// compiled the placeholder - said once, with how it differs from the nearest compiled.
 #[test]
 fn a_variant_nobody_compiled_draws_magenta_and_is_said_once() {
     crate::log::install();

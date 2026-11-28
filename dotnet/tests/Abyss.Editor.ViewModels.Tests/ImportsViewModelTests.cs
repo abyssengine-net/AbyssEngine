@@ -60,8 +60,8 @@ public sealed class ImportsViewModelTests : IDisposable
     }
 
     /// <summary>
-    /// A setting changed is changed in every image, each taking what its own setter takes with it — a
-    /// sprite its mipmaps off and its edges clamped — and nothing is written until Apply, which writes
+    /// A setting changed is changed in every image, each taking what its own setter takes with it - a
+    /// sprite its mipmaps off and its edges clamped - and nothing is written until Apply, which writes
     /// every one and says so; a dash goes once they agree.
     /// </summary>
     [Fact]

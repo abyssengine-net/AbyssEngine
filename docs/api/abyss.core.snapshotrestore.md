@@ -20,7 +20,7 @@ What putting a [`WorldSnapshot`](abyss.core.worldsnapshot.md) back did.
 
 **Parameters**
 
-- `Respawned`: Entities that had gone and are back, as their old id and their new one: Bevy gives an id out once, so something that pointed at the old one — a selection — has to be pointed at the new.
+- `Respawned`: Entities that had gone and are back, as their old id and their new one: Bevy gives an id out once, so something that pointed at the old one - a selection - has to be pointed at the new.
 - `Despawned`: How many entities that appeared since were taken away.
 
 ## Properties
@@ -31,7 +31,7 @@ What putting a [`WorldSnapshot`](abyss.core.worldsnapshot.md) back did.
 public IReadOnlyList<(ulong Was, ulong Is)> Respawned { get; init; }
 ```
 
-Entities that had gone and are back, as their old id and their new one: Bevy gives an id out once, so something that pointed at the old one — a selection — has to be pointed at the new.
+Entities that had gone and are back, as their old id and their new one: Bevy gives an id out once, so something that pointed at the old one - a selection - has to be pointed at the new.
 
 ### Despawned
 

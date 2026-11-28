@@ -145,7 +145,7 @@ public sealed class ClipEventEditingTests : IDisposable
     }
 
     /// <summary>
-    /// An event type registered after the editor first heard of the game's — a script built again —
+    /// An event type registered after the editor first heard of the game's - a script built again -
     /// is offered at the next capture; and a capture with nothing new leaves the list as it was.
     /// </summary>
     [Fact]

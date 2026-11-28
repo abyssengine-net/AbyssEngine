@@ -9,7 +9,7 @@ namespace Abyss.Core.Tests;
 /// <remarks>
 /// <para>
 /// The world is a Bevy <c>App</c> rather than a bare <c>World</c>, because everything Bevy
-/// supplies above the ECS — windowing, rendering, assets, audio — is a plugin, and a plugin has
+/// supplies above the ECS - windowing, rendering, assets, audio - is a plugin, and a plugin has
 /// nowhere to live except an app. <see cref="World.RunBevyFrame"/> is what advances the schedules
 /// those plugins install.
 /// </para>
@@ -77,7 +77,7 @@ public sealed class BevyFrameTests
     /// <remarks>
     /// <para>
     /// This is the shape a windowed game runs in: Bevy owns the thread, and the game's frame is a
-    /// callback. What the test is really asking is whether the world is usable from in there —
+    /// callback. What the test is really asking is whether the world is usable from in there -
     /// the callback fires from inside a Bevy system that holds the world, and the first thing this
     /// managed code does is reach straight back through the same handle for it.
     /// </para>
@@ -158,8 +158,8 @@ public sealed class BevyFrameTests
     /// </summary>
     /// <remarks>
     /// The claim that matters for the architecture: adopting Bevy's app did not hand it the frame.
-    /// A managed schedule run advances only managed systems, and a Bevy frame advances only Bevy's
-    /// — so a game composes them itself rather than being composed by one of them.
+    /// A managed schedule run advances only managed systems, and a Bevy frame advances only Bevy's -
+    /// so a game composes them itself rather than being composed by one of them.
     /// </remarks>
     [Fact]
     public void TheManagedScheduleAndBevysFrameAreIndependent()

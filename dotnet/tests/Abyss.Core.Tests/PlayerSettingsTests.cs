@@ -3,8 +3,8 @@ using System.Text;
 namespace Abyss.Core.Tests;
 
 /// <summary>
-/// A game's Player — who makes it, what it is called, its version, its icon, its window and what its
-/// Windows executable says — kept in <c>settings/player.json</c> and in its pack, and what the
+/// A game's Player - who makes it, what it is called, its version, its icon, its window and what its
+/// Windows executable says - kept in <c>settings/player.json</c> and in its pack, and what the
 /// engine's player makes of it.
 /// </summary>
 public sealed class PlayerSettingsTests : IDisposable
@@ -143,8 +143,8 @@ public sealed class PlayerSettingsTests : IDisposable
     }
 
     /// <summary>
-    /// The page for the web is written where a game says anything of it — its page, colors and badge
-    /// — and read back the same; a new game's says nothing, and a page or a color the engine does not
+    /// The page for the web is written where a game says anything of it - its page, colors and badge -
+    /// and read back the same; a new game's says nothing, and a page or a color the engine does not
     /// know of is read as its default, as the build takes it.
     /// </summary>
     [Fact]
@@ -216,8 +216,8 @@ public sealed class PlayerSettingsTests : IDisposable
     }
 
     /// <summary>
-    /// The Mac app's bundle identifier is none until somebody types one — none is made of the company
-    /// and the product, which would name a domain nobody may own — and the one typed is written and
+    /// The Mac app's bundle identifier is none until somebody types one - none is made of the company
+    /// and the product, which would name a domain nobody may own - and the one typed is written and
     /// read back; with none, nothing is written.
     /// </summary>
     [Fact]
@@ -234,8 +234,8 @@ public sealed class PlayerSettingsTests : IDisposable
     }
 
     /// <summary>
-    /// The Mac app's bundle identifier is none until somebody types one — none is made of the company
-    /// and the product, which would name a domain nobody may own — and the one typed is written and
+    /// The Mac app's bundle identifier is none until somebody types one - none is made of the company
+    /// and the product, which would name a domain nobody may own - and the one typed is written and
     /// read back; with none, nothing is written.
     /// </summary>
     [Fact]
@@ -437,8 +437,8 @@ public sealed class PlayerSettingsTests : IDisposable
     }
 
     /// <summary>
-    /// Each Windows size is made from the default icon, unless Override for Windows gives it its own
-    /// — and the image given is kept, but not used, while the box is unticked.
+    /// Each Windows size is made from the default icon, unless Override for Windows gives it its own -
+    /// and the image given is kept, but not used, while the box is unticked.
     /// </summary>
     [Fact]
     public void AWindowsSizeHasItsOwnIconOnlyWhenOverridden()

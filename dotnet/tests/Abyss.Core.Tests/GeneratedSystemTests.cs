@@ -7,7 +7,7 @@ namespace Abyss.Core.Tests;
 /// <remarks>
 /// These are behavioral tests rather than string comparisons against expected output. What
 /// matters is that the derived access matches the signature and that the emitted loop visits
-/// every entity — not how the generated file happens to be formatted, which would otherwise make
+/// every entity - not how the generated file happens to be formatted, which would otherwise make
 /// every cosmetic change to the emitter a test failure.
 /// </remarks>
 public static partial class GeneratedSystemTests

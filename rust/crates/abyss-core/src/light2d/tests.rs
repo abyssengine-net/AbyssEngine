@@ -122,8 +122,8 @@ fn nothing_in_the_way_reaches_a_circle() {
 
 /// A box casts from its far side as a light sees it: the face turned to the light casts nothing, so
 /// it and the box are lit, and a ray through it stops at the face past it; a ray beside it goes on
-/// to its reach, and the rays round its near top corner part there — the top casts too, the light
-/// under it — one on the box, one past it.
+/// to its reach, and the rays round its near top corner part there - the top casts too, the light
+/// under it - one on the box, one past it.
 #[test]
 fn a_box_casts_from_its_far_side() {
     let light = Vec2::ZERO;
@@ -177,8 +177,8 @@ fn a_line_casts_from_both_sides() {
     assert!(shade::hidden(Vec2::new(0.0, 4.0), Vec2::new(0.0, 1.0), &[line]));
 }
 
-/// Each light shown is its polygons — one for hard shadows and none, twelve for soft, each a share
-/// of it — each drawn as triangles round where it is worked out from, with its look: where the
+/// Each light shown is its polygons - one for hard shadows and none, twelve for soft, each a share
+/// of it - each drawn as triangles round where it is worked out from, with its look: where the
 /// light is, its reach, its color times its intensity, linear, its fall-off and its cone. A light
 /// hidden, or with no intensity, is none; a Global Light 2D is its light.
 #[test]
@@ -248,7 +248,7 @@ fn a_spot_shines_about_its_up() {
 }
 
 /// What lights a point: the Global Lights together; and each Point Light reaching it, falling off
-/// from its inner radius to its radius — none past it — unless a caster is in the way, which is lit
+/// from its inner radius to its radius - none past it - unless a caster is in the way, which is lit
 /// itself, and for a soft light a share of it past a caster's edge.
 #[test]
 fn how_lit_a_point_is() {
@@ -330,8 +330,8 @@ fn a_light_keeps_its_polygons_while_nothing_it_meets_moves() {
     assert!(lit(&mut world).corners.len() > 9, "the light moved");
 }
 
-/// A sprite casts its rectangle, or the outline of what shows of it — its rectangle where it shows
-/// whole — in the world, what it is made of on the left of each edge, mirrored or not; one with no
+/// A sprite casts its rectangle, or the outline of what shows of it - its rectangle where it shows
+/// whole - in the world, what it is made of on the left of each edge, mirrored or not; one with no
 /// Shadow Caster 2D, or hidden, casts nothing.
 #[test]
 fn a_sprite_casts_where_it_is() {
@@ -398,7 +398,7 @@ fn a_tilemap_casts_its_solid_tiles_where_it_is() {
     assert!(casters[0].holds(Vec2::new(-1.0, 0.5)));
 }
 
-/// A light inside a sprite that casts — a lantern carried — is not shadowed by it; one inside a
+/// A light inside a sprite that casts - a lantern carried - is not shadowed by it; one inside a
 /// Tilemap's solid tiles lights only them.
 #[test]
 fn a_lantern_carried_shines_out_and_a_light_in_a_wall_lights_only_it() {
@@ -544,8 +544,8 @@ fn the_lights_are_offered_and_start_as_they_should() {
     assert_eq!(PixelPerfectCamera::default().pixels_per_unit, crate::sprite::PIXELS_PER_UNIT);
 }
 
-/// The lights' shader composes and is WGSL naga takes, every way it is specialized — in HDR or not,
-/// blended in sRGB, Oklab or linear light, its picture whole or halved — given a view with what it
+/// The lights' shader composes and is WGSL naga takes, every way it is specialized - in HDR or not,
+/// blended in sRGB, Oklab or linear light, its picture whole or halved - given a view with what it
 /// reads of Bevy's in place of it.
 #[test]
 fn the_lights_shader_is_valid() {

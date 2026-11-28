@@ -5,11 +5,11 @@ using Abyss.Editor.ViewModels;
 
 namespace Abyss.Editor.App.Tests;
 
-/// <summary>Window ▸ Package Manager, as the editor draws it: the registry's packages listed, one picked, installed into the game and removed again.</summary>
+/// <summary>Window > Package Manager, as the editor draws it: the registry's packages listed, one picked, installed into the game and removed again.</summary>
 public sealed partial class PanelsTests
 {
     /// <summary>
-    /// Window ▸ Package Manager lists what the registry has under My Assets; a package picked shows
+    /// Window > Package Manager lists what the registry has under My Assets; a package picked shows
     /// Install, which installs it into the game, listed then In Project, where it shows Export and
     /// Remove in Install's place; Remove asks, and answered takes it out of the game into the trash.
     /// </summary>
@@ -61,8 +61,8 @@ public sealed partial class PanelsTests
                 Directory.Delete(path, recursive: true);
             };
 
-            // Changed, it is marked — in the Project panel's switch as its list opens, and in the
-            // window's list as the window is come back to — and put back.
+            // Changed, it is marked - in the Project panel's switch as its list opens, and in the
+            // window's list as the window is come back to - and put back.
             string rock = Path.Combine(folder.Home, "packages", "acme.rocks", "scripts", "Rock.cs");
             File.WriteAllText(rock, "namespace Acme.Rocks; // mine");
             Click(gui, panels, Center(Assert.NotNull(panels.PlaceOfProjectItem("showing"))));

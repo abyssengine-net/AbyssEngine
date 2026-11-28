@@ -245,7 +245,7 @@ public sealed class AudioMixViewModelTests : IDisposable
 
     /// <summary>
     /// An effect added goes at the bottom of its bus's list and is picked; each change is written and
-    /// told — its tick, a setting as it is dragged and let go of, its reset, its bus's bypass — but
+    /// told - its tick, a setting as it is dragged and let go of, its reset, its bus's bypass - but
     /// for a Delay's Time, which is told only once it is let go of; what is not there changes
     /// nothing.
     /// </summary>

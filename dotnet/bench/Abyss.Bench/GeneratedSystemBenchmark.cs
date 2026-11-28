@@ -8,8 +8,8 @@ namespace Abyss.Bench;
 /// </summary>
 /// <remarks>
 /// <para>
-/// The generator's per-entity form is by far the nicest to write — the body handles one entity
-/// and never mentions chunks or spans — but it calls a method per entity, and a per-entity call
+/// The generator's per-entity form is by far the nicest to write - the body handles one entity
+/// and never mentions chunks or spans - but it calls a method per entity, and a per-entity call
 /// that fails to inline over 500,000 entities would be ruinous. That has to be measured rather
 /// than assumed.
 /// </para>

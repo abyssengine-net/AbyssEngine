@@ -6,7 +6,7 @@
 //! Bevy's own input for its mouse pointer is left out (`crate::ui`): it reads the window as it
 //! comes, so every click on the editor would be the game's. The engine feeds the pointer itself:
 //! moved to where the cursor is in the game's picture, pressed and let go as the game's mouse
-//! buttons are, and scrolled by its wheel — all as the input gate lets them through, so a click on
+//! buttons are, and scrolled by its wheel - all as the input gate lets them through, so a click on
 //! an editor panel never reaches the game's buttons and the click that gave the Game panel its
 //! focus is held back as the game's keys are (`crate::input::actions`). Its target is what the
 //! game's cameras draw to: the Game panel's image in the editor, the primary window in a game on
@@ -15,8 +15,8 @@
 //! `src/picking_backend.rs:132-133`).
 //!
 //! It is Bevy's mouse pointer, `PointerId::Mouse`, which that input would have spawned
-//! (bevy_picking 0.19.1, `src/input.rs:98`, `:116-117`): what Bevy works out for the mouse alone —
-//! whether an element is hovered, which a sheet's `:hover` reads (`src/hover.rs:392`) — is worked
+//! (bevy_picking 0.19.1, `src/input.rs:98`, `:116-117`): what Bevy works out for the mouse alone -
+//! whether an element is hovered, which a sheet's `:hover` reads (`src/hover.rs:392`) - is worked
 //! out for the game's pointer.
 //!
 //! # The left button, over a document
@@ -25,13 +25,13 @@
 //! a right click as for a left one (bevy_ui_widgets 0.19.1, `src/button.rs:58-98`,
 //! `src/checkbox.rs:61-77`). A player expects only the left to press one, so the right and middle
 //! buttons are not fed while the pointer is over a shown document's element, as Bevy last found it
-//! (bevy_picking 0.19.1, `src/hover.rs:60`) — neither their press nor its letting go. Over the
+//! (bevy_picking 0.19.1, `src/hover.rs:60`) - neither their press nor its letting go. Over the
 //! game's world they are, for what a game picks there.
 //!
 //! # A reference resolution
 //!
-//! A game's interface is laid out for a reference resolution — 1920 by 1080 unless the project says
-//! otherwise — and drawn bigger or smaller with the screen, so a menu takes the same share of a
+//! A game's interface is laid out for a reference resolution - 1920 by 1080 unless the project says
+//! otherwise - and drawn bigger or smaller with the screen, so a menu takes the same share of a
 //! 720p screen as of a 4K one. Between matching the width and matching the height the scale is
 //! blended on a logarithmic scale, as such scalers blend it: half-way between doubling and halving
 //! is unchanged. It is Bevy's `UiScale`, which every root's scale is multiplied by (bevy_ui 0.19.1,
@@ -289,8 +289,8 @@ pub(crate) fn scale(
     }
 }
 
-/// Where the pointer is over the game's picture, in its documents' units — the reference
-/// resolution's, before [`UiScale`] draws them bigger or smaller — so an element put there
+/// Where the pointer is over the game's picture, in its documents' units - the reference
+/// resolution's, before [`UiScale`] draws them bigger or smaller - so an element put there
 /// ([`super::document::move_to`]) is under it; `None` while the mouse is not the game's or is off
 /// its picture.
 pub fn position(world: &World) -> Option<Vec2> {

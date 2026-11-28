@@ -5,7 +5,7 @@
 //!
 //! A [`PointLight2D`] shines round its entity as far as its radius, falling off from its inner
 //! radius, or in a cone about its entity's up; a [`GlobalLight2D`] lights everything alike. A 2D
-//! camera that sees any of them — on a layer its Culling Mask draws, shown — draws what it draws
+//! camera that sees any of them - on a layer its Culling Mask draws, shown - draws what it draws
 //! lit by them: the light everything starts in is its Global Lights' together, darkness with none,
 //! and each Point Light adds its own. Its 3D camera's picture under it, its clear color and anything
 //! it draws are lit alike; the game's interface, drawn by a camera of its own after it, is not. A
@@ -15,31 +15,31 @@
 //!
 //! A Point Light's [`Shadows2D`] says what is in the way: nothing, for None; what a
 //! [`ShadowCaster2D`] is on, for Hard; and the same with edges that fade, for Soft, as from a light
-//! the size it is given. A caster is a sprite's outline — what shows of it — or its rectangle, or a
+//! the size it is given. A caster is a sprite's outline - what shows of it - or its rectangle, or a
 //! Tilemap's solid tiles' outline, the one Physics 2D meets, the tops of its one-way tiles lines.
 //! The faces of a caster turned to a light are lit, and so is the caster; the shadow begins where
-//! the light leaves it ([`shade`]). A light inside a sprite that casts — a lantern carried — is
+//! the light leaves it ([`shade`]). A light inside a sprite that casts - a lantern carried - is
 //! not shadowed by it; one inside a Tilemap's solid tiles lights only them.
 //!
 //! What each light reaches is worked out on the CPU each frame after everything has moved: a
 //! polygon round it no caster hides, [`shade::reached`], drawn as one mesh; for Soft a polygon from
 //! each of [`SOFT_SAMPLES`] points round the light, each a share of it, so a shadow is darkest where
-//! none of them reaches. A light whose polygons would be the ones it had — nothing it meets moved,
-//! nor it — keeps them ([`KeptLights`]).
+//! none of them reaches. A light whose polygons would be the ones it had - nothing it meets moved,
+//! nor it - keeps them ([`KeptLights`]).
 //!
 //! # The light picture
 //!
 //! Every lit camera draws each light it sees into a picture of its own the size of its view, cleared
 //! to the light everything starts in and added to by each light, after its sprites and before its
 //! effects; the picture then multiplies what the camera drew ([`draw`]). In art pixels where the
-//! camera is a [`PixelPerfectCamera`]: each of its art pixels — a square of the world its Pixels Per
-//! Unit across, wherever the camera is — takes the light at its middle, so light and shadow step as
+//! camera is a [`PixelPerfectCamera`]: each of its art pixels - a square of the world its Pixels Per
+//! Unit across, wherever the camera is - takes the light at its middle, so light and shadow step as
 //! the art does, and the Scene panel steps by the first such camera of the game's. Smooth where it
 //! is not.
 //!
 //! # Unlit
 //!
-//! What an [`Unlit2D`] is on — a sprite, a Tilemap, a 2D mesh, an emitter drawn flat — is drawn as
+//! What an [`Unlit2D`] is on - a sprite, a Tilemap, a 2D mesh, an emitter drawn flat - is drawn as
 //! it is, by every camera: no light reaches it, nor the darkness where none does, as for a background
 //! far behind the level or a sign that glows. It casts as it would, where it is a Shadow Caster 2D.
 //! See [`draw`] for how a camera draws it among what is lit.

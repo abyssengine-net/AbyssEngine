@@ -10,14 +10,14 @@ namespace Abyss.Editor.Gui;
 /// <remarks>
 /// <para>
 /// <b>These functions are Dear ImGui's, and the binding does not expose them.</b> The dock builder
-/// lives in the library's internal header, so ImGui.NET generates no wrapper for it — but the
+/// lives in the library's internal header, so ImGui.NET generates no wrapper for it - but the
 /// native library it ships exports the symbols, because that is what its C wrapper does with every
 /// function it is pointed at. So they are declared here.
 /// </para>
 /// <para>
 /// <b>Why that is worth doing rather than shipping an ini file.</b> The alternative is to write out
 /// the settings document the library would have saved, which means inventing dock node
-/// identifiers, parent links and split ratios by hand and keeping them consistent — a format with
+/// identifiers, parent links and split ratios by hand and keeping them consistent - a format with
 /// no compiler behind it, describing a tree, maintained in a string literal. This is a dozen
 /// calls that say what the arrangement is, and the library computes the identifiers.
 /// </para>
@@ -37,7 +37,7 @@ public sealed partial class DockLayout
     /// The flag that says a node occupies space inside a window rather than floating.
     /// </summary>
     /// <remarks>
-    /// Written out because it is an internal flag and the binding's public enum does not have it —
+    /// Written out because it is an internal flag and the binding's public enum does not have it -
     /// <c>ImGuiDockNodeFlags_DockSpace</c>, bit ten. Without it the root node becomes a window of
     /// its own and the panels dock into thin air.
     /// </remarks>
@@ -49,8 +49,8 @@ public sealed partial class DockLayout
 
     /// <summary>The identifier the dock space is known by.</summary>
     /// <remarks>
-    /// Hashed from a name rather than chosen, because everything else that refers to a node —
-    /// including the settings file the library writes afterwards — uses the same hash. Passing an
+    /// Hashed from a name rather than chosen, because everything else that refers to a node -
+    /// including the settings file the library writes afterwards - uses the same hash. Passing an
     /// arbitrary number would work until somebody else picked the same one.
     /// </remarks>
     public static uint SpaceId(string name) => ImGui.GetID(name);
@@ -112,7 +112,7 @@ public sealed partial class DockLayout
     /// </summary>
     /// <remarks>
     /// It takes a two-float vector <b>by value</b>, and how a pair of floats is passed differs
-    /// between platforms — one general register on Windows, a floating-point register elsewhere.
+    /// between platforms - one general register on Windows, a floating-point register elsewhere.
     /// The source generator refuses to guess and says so; the older marshaller implements each
     /// platform's rule and gets it right. Declaring it this way is the fix rather than a fallback.
     /// </remarks>

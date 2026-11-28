@@ -3,7 +3,7 @@ using Abyss.Core;
 
 namespace Abyss.Editor.ViewModels;
 
-/// <summary>What Edit ▸ Player Data clears.</summary>
+/// <summary>What Edit > Player Data clears.</summary>
 public enum PlayerDataClear
 {
     /// <summary>The player's preferences alone: each settings class's file, the rebound keys and the language picked.</summary>
@@ -15,7 +15,7 @@ public enum PlayerDataClear
 
 /// <summary>
 /// The player's data of the game the editor plays: the folder of the project's cache it keeps it in
-/// (<see cref="Preferences.InProject"/>), apart from a built game's, and what Edit ▸ Player Data clears of it.
+/// (<see cref="Preferences.InProject"/>), apart from a built game's, and what Edit > Player Data clears of it.
 /// </summary>
 public static class PlayerData
 {
@@ -122,7 +122,7 @@ public static class PlayerData
     }
 }
 
-/// <summary>The question asked before Edit ▸ Player Data clears what it says: Clear or Cancel, answered once.</summary>
+/// <summary>The question asked before Edit > Player Data clears what it says: Clear or Cancel, answered once.</summary>
 public sealed class PlayerDataQuestion
 {
     private readonly AnsweredOnce<bool> _answered;

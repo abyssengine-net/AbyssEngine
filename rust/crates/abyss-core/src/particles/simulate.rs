@@ -3,7 +3,7 @@
 //!
 //! # Kept by the engine, apart from the emitter
 //!
-//! An emitter's run — its particles, its clock, what it carries over from a frame to the next — is
+//! An emitter's run - its particles, its clock, what it carries over from a frame to the next - is
 //! in [`ParticleRuns`], a resource of the engine's: no scene saves it, Stop leaves it alone and a
 //! Duplicate copies none of it. A run goes as its emitter does, or is switched off, and every run
 //! goes as play starts and as it stops: while the game is edited the runs are the editor's preview's
@@ -31,7 +31,7 @@ use crate::game::{GameMode, GamePlay};
 use crate::layer::EntityLayer;
 use crate::prepare::GamesOrPrepared;
 
-/// How hard gravity pulls, in units a second every second, along the world's −Y.
+/// How hard gravity pulls, in units a second every second, along the world's -Y.
 pub const GRAVITY: f32 = 9.81;
 
 /// The longest step a prewarm takes, so a cycle prewarmed moves as one played does.
@@ -68,7 +68,7 @@ pub struct Particle {
     /// Where between two it is, from 0 to 1, for every value over its life picked between two.
     pub roll: f32,
     /// How fast it went at its last step, and which way, in the space it moves in: its own speed and
-    /// what carried it — velocity over its life, noise — which a stretched particle is drawn along.
+    /// what carried it - velocity over its life, noise - which a stretched particle is drawn along.
     pub moving: Vec3,
     /// What it is known by among its emitter's: one more than the one sent out before it, so its
     /// emitter's particles, oldest first, are in order of it.
@@ -138,7 +138,7 @@ impl Cycle {
     }
 
     /// Moves it on by `seconds`, it being at `place` in the world now, looping as `looping` says:
-    /// `send` is given each lot it sends out, how many and how far through the cycle — a cycle's
+    /// `send` is given each lot it sends out, how many and how far through the cycle - a cycle's
     /// start sent even in no time, as a game's first frame has.
     fn advance(
         &mut self,
@@ -184,8 +184,8 @@ impl Cycle {
             && emitter.bursts.iter().all(|&burst| last_burst(burst, emitter.duration) <= at)
     }
 
-    /// Sends out what the cycles send between `from` and `to` seconds since they started — the
-    /// bursts at a cycle's very start once, as it opens — and stops at the end of one, unless
+    /// Sends out what the cycles send between `from` and `to` seconds since they started - the
+    /// bursts at a cycle's very start once, as it opens - and stops at the end of one, unless
     /// `looping`.
     fn cycle(
         &mut self,
@@ -264,8 +264,8 @@ impl ParticleRun {
         &self.trails
     }
 
-    /// Starts its frame: what it notes of its particles from now on, `listens` — a bit each of what
-    /// its sub-emitters fire on — and nothing noted yet.
+    /// Starts its frame: what it notes of its particles from now on, `listens` - a bit each of what
+    /// its sub-emitters fire on - and nothing noted yet.
     pub(crate) fn listen(&mut self, listens: u8) {
         self.listens = listens;
         self.fired.clear();
@@ -329,7 +329,7 @@ impl ParticleRun {
     }
 
     /// Moves it on by `seconds` of its own time: what is out aged, moved and let go of as it dies,
-    /// and what the cycle sends out over that time sent — a cycle's start sent even in no time, as
+    /// and what the cycle sends out over that time sent - a cycle's start sent even in no time, as
     /// a game's first frame has. Those out meet what is `around` them as they move.
     pub fn step(
         &mut self,
@@ -361,8 +361,8 @@ impl ParticleRun {
 
     /// Moves a sub-emitter on by `seconds` of its own time: what is out as [`Self::step`] moves it,
     /// each firing of what its `parent`'s particles did this frame begun, as often as `sub`'s Emit
-    /// Probability says, those at a birth taken where their particle now is — ended where it is gone
-    /// — and every firing's cycle moved on, its shape where its particle is. The parent is its run,
+    /// Probability says, those at a birth taken where their particle now is - ended where it is gone -
+    /// and every firing's cycle moved on, its shape where its particle is. The parent is its run,
     /// the space its particles are in and its frame; none where it has none.
     pub(crate) fn step_sub(
         &mut self,
@@ -858,7 +858,7 @@ fn along(
     in_space(way, axes.space, space, world_from_local)
 }
 
-/// The noise field at `place`: a way along each axis from −1 to 1, smooth, each axis its own
+/// The noise field at `place`: a way along each axis from -1 to 1, smooth, each axis its own
 /// gradient noise, as Perlin's improved noise is made (SIGGRAPH 2002), its gradients picked by a
 /// hash of the lattice point rather than a table.
 pub fn noise_at(place: Vec3) -> Vec3 {
@@ -869,7 +869,7 @@ pub fn noise_at(place: Vec3) -> Vec3 {
     )
 }
 
-/// Gradient noise at `place`, about −1 to 1: the lattice's corners round it, each with a gradient of
+/// Gradient noise at `place`, about -1 to 1: the lattice's corners round it, each with a gradient of
 /// Perlin's twelve, blended by his quintic fade.
 fn gradient_noise(place: Vec3) -> f32 {
     let floor = place.floor();
@@ -916,7 +916,7 @@ fn lattice_hash(x: i32, y: i32, z: i32) -> u32 {
 }
 
 /// How many particles `burst` sends out between `from` and `to` seconds into a cycle `duration`
-/// long: those due after `from`, or at it where `opening`, and at or before `to` — before the cycle's
+/// long: those due after `from`, or at it where `opening`, and at or before `to` - before the cycle's
 /// end, which is the next one's start.
 pub fn bursts_between(
     burst: ParticleBurst,

@@ -15,7 +15,7 @@ public sealed record SlotChoice(string Key, string Name, string Folder, string? 
 /// <summary>What a row of a slot's list is.</summary>
 public enum SlotRowKind
 {
-    /// <summary>The choice of nothing — None, or what the slot calls holding nothing — always first.</summary>
+    /// <summary>The choice of nothing - None, or what the slot calls holding nothing - always first.</summary>
     Empty,
 
     /// <summary>A group's heading, which cannot be picked.</summary>
@@ -45,25 +45,25 @@ public readonly record struct SlotRow(SlotRowKind Kind, SlotChoice? Choice, stri
 
 /// <summary>
 /// The list a slot's pick button opens, as it stands while it is open: a search that narrows it, the
-/// row the keyboard is on, and for a nested list — a skeleton's bones — which branches are open.
+/// row the keyboard is on, and for a nested list - a skeleton's bones - which branches are open.
 /// </summary>
 /// <remarks>
 /// <para>
 /// <b>Names.</b> A row names a choice by its own name and dims where it is beside it: a file by its
-/// name without its extension, in its folder; a model's part — a key with a <c>#</c> — by the part's
+/// name without its extension, in its folder; a model's part - a key with a <c>#</c> - by the part's
 /// name, in its model; a nested key by its last segment, under the segments before it. A name the
 /// slot gives a choice is used as it is, but for a model's part only what follows its last
 /// <see cref="PartMark"/>, the model being said by the folder.
 /// </para>
 /// <para>
-/// <b>Search.</b> Every word typed must be in a choice's name or its folder — or its heading, where
-/// <see cref="SearchesGroups"/> says so — in any case, as the Project panel's search reads words. A
+/// <b>Search.</b> Every word typed must be in a choice's name or its folder - or its heading, where
+/// <see cref="SearchesGroups"/> says so - in any case, as the Project panel's search reads words. A
 /// search shows the choices it keeps flat, nested or not; the empty choice stays first whatever is
 /// typed.
 /// </para>
 /// <para>
-/// <b>A nested list</b> shows its choices as a tree, each under its parent — a key whose segments
-/// but its last are another choice's key — in the order they were given among their siblings. It
+/// <b>A nested list</b> shows its choices as a tree, each under its parent - a key whose segments
+/// but its last are another choice's key - in the order they were given among their siblings. It
 /// opens with its two top levels open and every choice above the one the slot holds.
 /// </para>
 /// </remarks>
@@ -109,7 +109,7 @@ public sealed class SlotPicker
 
     /// <summary>
     /// What every choice's name starts with, up to and with its last <c>_</c> or <c>:</c>, which a row
-    /// dims — <c>mixamorig:</c>, <c>rp_nathan_animated_003_walking_</c> — so each one's own part reads
+    /// dims - <c>mixamorig:</c>, <c>rp_nathan_animated_003_walking_</c> - so each one's own part reads
     /// first; empty where fewer than two share one, or it would be a whole name.
     /// </summary>
     public string SharedPrefix { get; private set; } = string.Empty;
@@ -170,8 +170,8 @@ public sealed class SlotPicker
     }
 
     /// <summary>
-    /// Gives it the slot's choices as they are to be shown — a scene's entities, each by its id, its
-    /// name and its parent's id — where no key says them; see <see cref="Update(IReadOnlyList{string}, Func{string, string}?, Func{string, string}?)"/>.
+    /// Gives it the slot's choices as they are to be shown - a scene's entities, each by its id, its
+    /// name and its parent's id - where no key says them; see <see cref="Update(IReadOnlyList{string}, Func{string, string}?, Func{string, string}?)"/>.
     /// Choices the same as the last, key and name, change nothing.
     /// </summary>
     /// <param name="choices">The choices, a parent before what is under it.</param>
@@ -231,7 +231,7 @@ public sealed class SlotPicker
     public bool IsOpen(string key) => _open.Contains(key);
 
     /// <summary>
-    /// Shows or hides what is under a choice of a nested list — the other way from now for null —
+    /// Shows or hides what is under a choice of a nested list - the other way from now for null -
     /// keeping the keyboard on the row it was on; whether it has anything under it.
     /// </summary>
     /// <param name="key">The choice.</param>

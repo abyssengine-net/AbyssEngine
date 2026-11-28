@@ -21,8 +21,8 @@ internal sealed class GameProjectException(string message) : Exception(message);
 /// <b>A game is a folder</b>, which the editor opens: it builds the project's scripts and loads
 /// them into the editor, where the components they declare can be put on things and saved in
 /// scenes. Here the folder holds a <c>.csproj</c>, which is the project file:
-/// it already says what the game is called, what it references and — through
-/// <c>dotnet/build/Abyss.Native.targets</c> — which Rust crate is built into its library, so there
+/// it already says what the game is called, what it references and - through
+/// <c>dotnet/build/Abyss.Native.targets</c> - which Rust crate is built into its library, so there
 /// is no second file to keep in step with it. The assets are in <c>assets</c> beside it, and the
 /// game's C# in <c>scripts</c>, a top-level folder of the Project panel of its own beside
 /// <c>assets</c>. The build takes every <c>.cs</c> file under the folder wherever it is, as an SDK
@@ -121,11 +121,11 @@ internal sealed class GameProject : IPlayerPublisher
         };
     }
 
-    /// <summary>Builds the game, and says where what it built is — or why it did not build.</summary>
+    /// <summary>Builds the game, and says where what it built is - or why it did not build.</summary>
     /// <remarks>
     /// <para>
-    /// One run of the SDK does both halves: the build, and then the properties the editor needs —
-    /// the assembly, and the native library if the game has one — which <c>-getProperty</c>
+    /// One run of the SDK does both halves: the build, and then the properties the editor needs -
+    /// the assembly, and the native library if the game has one - which <c>-getProperty</c>
     /// prints as JSON once the build has run, because <c>-t:Build</c> is given. Without the target
     /// it evaluates the project and builds nothing.
     /// </para>
@@ -401,8 +401,8 @@ internal sealed class GameProject : IPlayerPublisher
     }
 
     /// <summary>
-    /// What Gradle said went wrong, from what a build printed — the lines under its
-    /// <c>* What went wrong:</c>, to its <c>* Try:</c> — in one; null where it said nothing of it.
+    /// What Gradle said went wrong, from what a build printed - the lines under its
+    /// <c>* What went wrong:</c>, to its <c>* Try:</c> - in one; null where it said nothing of it.
     /// </summary>
     internal static string? GradleWentWrong(string said)
     {
@@ -494,8 +494,8 @@ internal sealed class GameProject : IPlayerPublisher
     }
 
     /// <summary>
-    /// Signs a Mac app ad hoc — <c>codesign --force --deep --sign -</c>, the executable and the
-    /// libraries inside it with it — as a Mac with Apple Silicon needs anything it runs to be; nothing
+    /// Signs a Mac app ad hoc - <c>codesign --force --deep --sign -</c>, the executable and the
+    /// libraries inside it with it - as a Mac with Apple Silicon needs anything it runs to be; nothing
     /// on any other platform. Notarizing it, which a game downloaded needs to open without macOS
     /// asking, takes a developer's own Apple account, and comes later.
     /// </summary>
@@ -533,8 +533,8 @@ internal sealed class GameProject : IPlayerPublisher
     }
 
     /// <summary>
-    /// Signs an iOS app for a device — <c>codesign --force --sign &lt;identity&gt; --entitlements
-    /// &lt;file&gt;</c>, its entitlements written as DER too, as iOS reads them from iOS 15 — with no
+    /// Signs an iOS app for a device - <c>codesign --force --sign &lt;identity&gt; --entitlements
+    /// &lt;file&gt;</c>, its entitlements written as DER too, as iOS reads them from iOS 15 - with no
     /// timestamp, which a development build needs none of and Apple's server would be asked for.
     /// </summary>
     public IReadOnlyList<string> SignForDevice(string app, string identity, string entitlements)
@@ -619,10 +619,10 @@ internal sealed class GameProject : IPlayerPublisher
     }
 
     /// <summary>
-    /// Has Xcode export an archive for App Store Connect — <c>xcodebuild -exportArchive</c>, allowed
+    /// Has Xcode export an archive for App Store Connect - <c>xcodebuild -exportArchive</c>, allowed
     /// to ask Apple for what signing needs, so the team's App Store profile is made where there is
     /// none, with the app's App Store Connect API key, or the Apple Account signed in to Xcode where
-    /// it has none — writing the <c>.ipa</c>, or sending it, as the options say.
+    /// it has none - writing the <c>.ipa</c>, or sending it, as the options say.
     /// </summary>
     public IReadOnlyList<string> ExportIOS(string archive, string options, string exported, IOSChoice ios, CancellationToken stop)
     {
@@ -653,7 +653,7 @@ internal sealed class GameProject : IPlayerPublisher
                 return [];
             }
 
-            // xcodebuild says why on standard error, as "error: …" lines, its own last.
+            // xcodebuild says why on standard error, as "error: ..." lines, its own last.
             string[] said = [.. (done.Errors + "\n" + done.Output).Split('\n', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
                 .Where(line => line.Contains("error:", StringComparison.Ordinal))
                 .Select(line => line[(line.IndexOf("error:", StringComparison.Ordinal) + 6)..].Trim())
@@ -859,15 +859,15 @@ internal sealed record GameBuild(string? Assembly, string? Library, IReadOnlyLis
     /// <summary>Whether it built, which is what the rest of the editor asks.</summary>
     public bool Built => Errors.Count == 0 && Assembly is not null;
 
-    /// <summary>Each package the build put back or moved as <c>settings/packages.json</c> lists it, a line each: "put back abyss.physics3d 0.9.0 from the registry, …".</summary>
+    /// <summary>Each package the build put back or moved as <c>settings/packages.json</c> lists it, a line each: "put back abyss.physics3d 0.9.0 from the registry, ...".</summary>
     public IReadOnlyList<string> Restored { get; init; } = [];
 
     /// <summary>How the game's scenes are written, as its project file says.</summary>
     /// <remarks>
     /// <c>&lt;AbyssForceSerializeAllFields&gt;true&lt;/AbyssForceSerializeAllFields&gt;</c> in the
     /// project file, read with the rest of what the build printed: the project file is where a
-    /// team's settings already are — which Rust crate is built into the game's library, what it
-    /// references — so a setting every scene is saved by is shared the same way. See
+    /// team's settings already are - which Rust crate is built into the game's library, what it
+    /// references - so a setting every scene is saved by is shared the same way. See
     /// <see cref="SceneWriting.ForceSerializeAllFields"/>.
     /// </remarks>
     public SceneWriting Writing { get; init; } = SceneWriting.Default;
@@ -883,8 +883,8 @@ internal sealed record GameBuild(string? Assembly, string? Library, IReadOnlyLis
     /// <summary>Reads what one run of <c>dotnet build</c> printed.</summary>
     /// <remarks>
     /// On success the output is the JSON <c>-getProperty</c> prints, and on failure it is not:
-    /// the errors are on the error stream, in the form every .NET tool writes them —
-    /// <c>file(line,col): error CODE: text [project]</c> — and those lines are what is kept.
+    /// the errors are on the error stream, in the form every .NET tool writes them -
+    /// <c>file(line,col): error CODE: text [project]</c> - and those lines are what is kept.
     /// A failure with none of those is still a failure, said with whatever it did print.
     /// </remarks>
     public static GameBuild Read(int exitCode, string output, string errors, TimeSpan took)
@@ -945,8 +945,8 @@ internal sealed record GameBuild(string? Assembly, string? Library, IReadOnlyLis
 /// engine's assemblies, and they must be the editor's own: a <c>World</c> from the game's copy of
 /// <c>Abyss.Core</c> would be a different type from the editor's, and nothing registered through
 /// one could be seen through the other. So anything the editor was started with comes from the
-/// editor, and only what it does not have — the game itself, its packages' assemblies, and whatever
-/// the game alone uses — is read from the game's build, through its dependency file. Its packages
+/// editor, and only what it does not have - the game itself, its packages' assemblies, and whatever
+/// the game alone uses - is read from the game's build, through its dependency file. Its packages
 /// are the ones its own code lists (<see cref="PackagesOf"/>), each after the packages it needs.
 /// </para>
 /// <para>
@@ -1209,7 +1209,7 @@ internal sealed class GameAssembly : AssemblyLoadContext
     /// </summary>
     /// <remarks>
     /// Through the <c>Register</c> the generator writes for each of them, which hands over the
-    /// field table and the hints — so a game's component is described and shown in the editor
+    /// field table and the hints - so a game's component is described and shown in the editor
     /// exactly as it is in the game, sliders and tooltips included.
     /// </remarks>
     /// <returns>The names registered, in order, with the components they are in this world.</returns>
@@ -1380,7 +1380,7 @@ internal sealed class GameAssembly : AssemblyLoadContext
     /// <summary>
     /// Has the world make each of an assembly's UI document classes as its document is shown, through
     /// the <c>RegisterUi</c> the generator writes beside <c>AbyssGame</c>, or beside a package's
-    /// <c>AbyssPackage</c> — what a built game's <c>Register</c> calls. Nothing for one with no
+    /// <c>AbyssPackage</c> - what a built game's <c>Register</c> calls. Nothing for one with no
     /// documents, whose <c>RegisterUi</c> the compiler leaves out, having nothing to put in it.
     /// </summary>
     public static void RegisterUi(Assembly assembly, World world, ICollection<string> notes)
@@ -1416,8 +1416,8 @@ internal sealed class GameAssembly : AssemblyLoadContext
 /// </summary>
 /// <remarks>
 /// The runtime asks a load context for a native library as each function of it is first called,
-/// not once. A function a build calls only as it is let go of — Physics 3D's world destroyed when
-/// the build's plugins stop — is asked for after a rebuild has written a new library where the
+/// not once. A function a build calls only as it is let go of - Physics 3D's world destroyed when
+/// the build's plugins stop - is asked for after a rebuild has written a new library where the
 /// old one was. Loaded afresh, that is a second copy beside the first, with none of the first's
 /// state, and destroying the old build's world through a library that never made it would bring the
 /// editor down.
@@ -1466,7 +1466,7 @@ internal static class GameLibrary
     /// be written over.
     /// </para>
     /// <para>
-    /// Kept by what the file is — its size and when it was written — so an unchanged library is
+    /// Kept by what the file is - its size and when it was written - so an unchanged library is
     /// not copied again at every start, and copies from builds that are gone are cleared on the
     /// way, where nothing is using them.
     /// </para>

@@ -4,8 +4,8 @@
 //!
 //! Until now the host drove: C# called `Run(dt)` when it wanted a frame, and Bevy's own schedule
 //! advanced only when asked. That stops working the moment a window exists. `bevy_winit` installs
-//! a runner that takes the thread and never gives it back — on some platforms `App::run` is
-//! documented never to return at all — because a window belongs to an event loop and an event
+//! a runner that takes the thread and never gives it back - on some platforms `App::run` is
+//! documented never to return at all - because a window belongs to an event loop and an event
 //! loop wants to be the outermost thing in the process.
 //!
 //! So the host's frame becomes a **callback**: Bevy runs the loop, and once per frame it calls out
@@ -16,13 +16,13 @@
 //!
 //! The callback fires from inside a Bevy system, which means Bevy has just handed that system a
 //! `&mut World`. The callback then calls into C#, and the first thing C# does is reach back
-//! through the FFI — for the same world, through the same handle. Two live `&mut` to one world is
+//! through the FFI - for the same world, through the same handle. Two live `&mut` to one world is
 //! undefined behavior, and it is undefined behavior that would work perfectly in testing.
 //!
 //! The rule that makes it sound is that **nothing holds a Rust reference while the host runs**:
 //!
 //! 1. Bevy gives an exclusive system `&mut World`.
-//! 2. The system parks a pointer to that world in [`AbyssWorld`] — a transient borrow, ending on
+//! 2. The system parks a pointer to that world in [`AbyssWorld`] - a transient borrow, ending on
 //!    the same line.
 //! 3. The system calls the host. No reference to the world or to the engine is alive. C# may
 //!    re-enter as freely as it does from its own loop, and every FFI call takes its borrow,
@@ -36,7 +36,7 @@
 //!
 //! # Running is terminal
 //!
-//! `App::run` moves the app into the runner and never returns it — after the loop ends there is no
+//! `App::run` moves the app into the runner and never returns it - after the loop ends there is no
 //! app and no world, by Bevy's design rather than by choice here. The world handle therefore
 //! reports [`AbyssError::AppExited`](crate::error::AbyssError::AppExited) for everything
 //! afterwards, and can only be destroyed. Pretending otherwise would mean handing back a handle
@@ -53,8 +53,8 @@
 //! # Which thread the host is called on
 //!
 //! The thread that called [`run`]. Bevy runs exclusive systems on the thread driving the schedule,
-//! and the runner drives it on the thread it was started from, so a host with thread affinity —
-//! which is most UI code — does not have to arrange anything.
+//! and the runner drives it on the thread it was started from, so a host with thread affinity -
+//! which is most UI code - does not have to arrange anything.
 
 use std::panic::{AssertUnwindSafe, catch_unwind, resume_unwind};
 use std::time::Duration;
@@ -70,11 +70,11 @@ use crate::error::AbyssResult;
 use crate::time::{FrameTime, fixed_time, frame_time};
 use crate::world::AbyssWorld;
 
-/// The host's frame — a game's C# — in `Update`, so what must come before or after it can say so.
+/// The host's frame - a game's C# - in `Update`, so what must come before or after it can say so.
 #[derive(bevy_ecs::schedule::SystemSet, Debug, Clone, PartialEq, Eq, Hash)]
 pub struct HostFrame;
 
-/// The host's fixed step — a game's C# systems at the fixed rate — in `FixedUpdate`, once for each
+/// The host's fixed step - a game's C# systems at the fixed rate - in `FixedUpdate`, once for each
 /// of the fixed clock's steps, before `Update` as Bevy runs them.
 #[derive(bevy_ecs::schedule::SystemSet, Debug, Clone, PartialEq, Eq, Hash)]
 pub struct HostFixed;
@@ -88,7 +88,7 @@ pub struct HostFixed;
 /// # Safety
 ///
 /// * `this` must point to a live [`AbyssWorld`] for the whole call.
-/// * No Rust reference to that world may be alive across the call — the borrows this function
+/// * No Rust reference to that world may be alive across the call - the borrows this function
 ///   takes are transient, and one held by the caller would alias them.
 /// * `world` must not be touched by the caller until this returns. It is lent, not shared.
 pub unsafe fn with_lent_world<R>(
@@ -116,17 +116,17 @@ pub unsafe fn with_lent_world<R>(
 
 /// Hands the frame loop to Bevy, calling `frame` once per frame until it or Bevy asks to stop.
 ///
-/// `frame` receives the frame's time — the game's clock, and the real seconds since the previous
-/// frame (see [`FrameTime`]) — and returns `true` to request that the loop end. It is called from
-/// inside Bevy's `Update` schedule, so anything a plugin does in `PostUpdate` or later —
-/// propagation, rendering — sees this frame's writes.
+/// `frame` receives the frame's time - the game's clock, and the real seconds since the previous
+/// frame (see [`FrameTime`]) - and returns `true` to request that the loop end. It is called from
+/// inside Bevy's `Update` schedule, so anything a plugin does in `PostUpdate` or later -
+/// propagation, rendering - sees this frame's writes.
 ///
 /// `fixed`, if there is one, is called once for each of the fixed clock's steps, from inside
 /// `FixedUpdate`, which Bevy runs before `Update` as many times as the game's clock has moved on by
 /// a step since the last; it is given the step as its time, and returns `true` to request that the
 /// loop end as `frame` does.
 ///
-/// **Every loop has a clock.** A world with none of Bevy's — no window, nothing drawn — is given
+/// **Every loop has a clock.** A world with none of Bevy's - no window, nothing drawn - is given
 /// one as its loop starts, and the project's Time settings it was given are put on it
 /// ([`crate::time::apply`]).
 ///
@@ -155,7 +155,7 @@ pub unsafe fn run(
     fixed: Option<impl FnMut(&FrameTime) -> bool + Send + Sync + 'static>,
 ) -> AbyssResult<i32> {
     // The app comes out first, and the borrow ends here. Everything after this point reaches the
-    // engine through the raw pointer, because the app — and so the world — now belongs to a runner
+    // engine through the raw pointer, because the app - and so the world - now belongs to a runner
     // that will not give it back.
     let (mut app, windowed) = {
         // SAFETY: the caller guarantees `this` is live and unaliased.
@@ -163,14 +163,14 @@ pub unsafe fn run(
         (world.detach_app()?, world.is_windowed())
     };
 
-    // An `App` with no runner runs exactly one frame and returns — `run_once` is Bevy's default,
+    // An `App` with no runner runs exactly one frame and returns - `run_once` is Bevy's default,
     // because an app that draws nothing has nothing to loop for. A function called `run` that ran
     // one frame would be a trap, so a loop is installed when nothing else will provide one.
     //
     // "Nothing else" means no window. A runner is claimed by whichever plugin was added last, so
     // installing a headless loop over `WinitPlugin`'s would take the event loop away from the
     // window: it would open and then never redraw or respond. Bevy offers no way to ask an `App`
-    // whether its runner has been set, so the engine remembers instead — which is what
+    // whether its runner has been set, so the engine remembers instead - which is what
     // `is_windowed` is for.
     if !windowed && !app.is_plugin_added::<ScheduleRunnerPlugin>() {
         app.add_plugins(ScheduleRunnerPlugin::run_loop(Duration::ZERO));
@@ -195,7 +195,7 @@ pub unsafe fn run(
 
     let host = move |world: &mut World| {
         // Names the whole binding rather than `engine.0`, which is what makes the closure capture
-        // the `EnginePtr` wrapper. Capturing the bare pointer field — Rust's default, since 2021 —
+        // the `EnginePtr` wrapper. Capturing the bare pointer field - Rust's default, since 2021 -
         // would make the closure neither `Send` nor `Sync`, and the wrapper is where the claim
         // that it is safe to move across threads is actually argued.
         let engine = &engine;
@@ -205,7 +205,7 @@ pub unsafe fn run(
         previous = now;
 
         // SAFETY: `engine` points at the world the caller promised stays live for the loop, and
-        // this closure runs on the schedule's own thread with no other reference to it alive —
+        // this closure runs on the schedule's own thread with no other reference to it alive -
         // Bevy's `&mut World` is the one below, and it is dormant for the duration of the call.
         let stop = unsafe { with_lent_world(engine.0, world, || frame(&time)) };
 
@@ -307,7 +307,7 @@ mod tests {
     /// # Why this takes a pointer and not `&mut AbyssWorld`
     ///
     /// Because taking a reference is the mistake. A `&mut AbyssWorld` held across the loop is
-    /// exactly the aliasing [`run`] forbids — the callback reaches the same world through a
+    /// exactly the aliasing [`run`] forbids - the callback reaches the same world through a
     /// pointer, and the outer reference invalidates it. Miri catches it, and caught it here: the
     /// first version of this helper took `&mut AbyssWorld` and every test using the world from
     /// inside its frame failed under Miri while passing perfectly in an ordinary run.
@@ -358,7 +358,7 @@ mod tests {
         let (frames, seen) = counter();
 
         // SAFETY: `engine` is the only pointer to `world` in play, and no reference to it is held
-        // across the loop — see `run_headless`.
+        // across the loop - see `run_headless`.
         let code = unsafe {
             run_headless(engine, move |_| frames.fetch_add(1, Ordering::SeqCst) + 1 == 5)
         }
@@ -393,7 +393,7 @@ mod tests {
 
     /// A loop that draws nothing is given a clock, and the project's Time settings on it: a frame is
     /// given the game's time and the real time apart, and the fixed host is called once a step with
-    /// the step, as many times as the game's clock has moved on by one — at half speed, half as
+    /// the step, as many times as the game's clock has moved on by one - at half speed, half as
     /// many.
     #[test]
     fn a_loop_takes_fixed_steps_on_the_game_s_clock() {
@@ -494,7 +494,7 @@ mod tests {
     /// Bevy's own systems run in the same frames, in their own schedules.
     ///
     /// Read from inside the callback rather than afterwards, because afterwards there is no world
-    /// to read — which is itself the subject of the next test.
+    /// to read - which is itself the subject of the next test.
     #[test]
     fn bevys_schedules_advance_alongside_the_host() {
         #[derive(Resource, Default)]

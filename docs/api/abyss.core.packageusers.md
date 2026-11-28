@@ -20,7 +20,7 @@ What in a game uses one of its packages, as removing it lists them.
 
 **Parameters**
 
-- `Files`: The game's files, and its other packages', that name one of its files or components — a scene, a prefab, a material — by path from the game's folder, with forward slashes.
+- `Files`: The game's files, and its other packages', that name one of its files or components - a scene, a prefab, a material - by path from the game's folder, with forward slashes.
 - `Packages`: The game's other packages that need it, by id.
 - `Scripts`: The game's scripts, and its other packages', that name its namespace, by path from the game's folder.
 
@@ -32,7 +32,7 @@ What in a game uses one of its packages, as removing it lists them.
 public IReadOnlyList<string> Files { get; init; }
 ```
 
-The game's files, and its other packages', that name one of its files or components — a scene, a prefab, a material — by path from the game's folder, with forward slashes.
+The game's files, and its other packages', that name one of its files or components - a scene, a prefab, a material - by path from the game's folder, with forward slashes.
 
 ### Packages
 

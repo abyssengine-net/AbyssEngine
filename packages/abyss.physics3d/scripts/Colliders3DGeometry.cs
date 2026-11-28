@@ -14,7 +14,7 @@ namespace Abyss.Physics3D;
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>Standing still</b> is ground — a collider with no Rigidbody 3D on its entity or above it — or a
+/// <b>Standing still</b> is ground - a collider with no Rigidbody 3D on its entity or above it - or a
 /// collider whose nearest Rigidbody 3D is Static. A trigger meets nothing, and is left out.
 /// </para>
 /// <para>

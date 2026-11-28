@@ -64,4 +64,4 @@ Whether it is crossed from its end to its start too.
 public int Area
 ```
 
-The area it counts as, by its place in Project Settings ▸ Navigation: what crossing it costs, and which agents may.
+The area it counts as, by its place in Project Settings \> Navigation: what crossing it costs, and which agents may.

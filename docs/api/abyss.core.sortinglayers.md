@@ -159,7 +159,7 @@ Adds a layer after the others, drawn over them: [`SortingLayers.NewLayerName`](a
 public bool Remove(uint id)
 ```
 
-Takes a layer away — never Default; a sprite on it is drawn on Default.
+Takes a layer away - never Default; a sprite on it is drawn on Default.
 
 **Parameters**
 

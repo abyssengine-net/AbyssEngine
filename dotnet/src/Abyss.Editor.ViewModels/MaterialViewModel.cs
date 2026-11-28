@@ -135,8 +135,8 @@ public sealed class MaterialViewModel : ObservableObject, IFieldOwner
     public ReadOnlyObservableCollection<FieldViewModel> Fields { get; }
 
     /// <summary>
-    /// Whether a row of <see cref="Fields"/> says where the textures are laid on the mesh —
-    /// <c>tiling</c> and <c>offset</c> — which is shown after the texture slots it is about.
+    /// Whether a row of <see cref="Fields"/> says where the textures are laid on the mesh -
+    /// <c>tiling</c> and <c>offset</c> - which is shown after the texture slots it is about.
     /// </summary>
     /// <param name="field">The row's name.</param>
     public static bool PlacesTextures(string field) => field is "tiling" or "offset";
@@ -155,9 +155,9 @@ public sealed class MaterialViewModel : ObservableObject, IFieldOwner
     /// <remarks>
     /// <b>The one enum in the inspector that is shown as an enum.</b> Every other one shows as its
     /// underlying integer, because the engine's field tables carry eight primitive kinds and none
-    /// of them is "a choice from a list". This one can be named because the engine names it too —
+    /// of them is "a choice from a list". This one can be named because the engine names it too -
     /// <see cref="AlphaKind"/> is the engine's own enum with explicit values, matched one for one
-    /// on both sides — rather than because the panel guessed at a Bevy discriminant.
+    /// on both sides - rather than because the panel guessed at a Bevy discriminant.
     /// </remarks>
     public IReadOnlyList<AlphaKind> TransparencyOptions => Rules;
 
@@ -205,7 +205,7 @@ public sealed class MaterialViewModel : ObservableObject, IFieldOwner
     /// <summary>Whether the engine could say what the surface is yet.</summary>
     /// <remarks>
     /// False for a material whose file has not arrived. It exists, entities are already drawn with
-    /// it, and what they are drawn with is Bevy's white placeholder — so there is nothing to show
+    /// it, and what they are drawn with is Bevy's white placeholder - so there is nothing to show
     /// and nothing to edit, and saying so beats showing white as though the file said white.
     /// </remarks>
     public bool Described

@@ -46,7 +46,7 @@ public abstract class InspectorRow : ObservableObject
     /// <summary>The inspector whose section the row is in, which does what it asks to every entity picked.</summary>
     internal InspectorViewModel? Inspector { get; set; }
 
-    /// <summary>The rows inside it, for a row that holds others — a layer of an element's background — and none for most.</summary>
+    /// <summary>The rows inside it, for a row that holds others - a layer of an element's background - and none for most.</summary>
     internal virtual IReadOnlyList<InspectorRow> Within => [];
 
     /// <summary>Brings the row up to date after a capture. Interface thread.</summary>
@@ -166,8 +166,8 @@ public sealed class AssetSlotRow : InspectorRow
 }
 
 /// <summary>
-/// A switch that is on while the entity does not carry a marker — a component of no bytes, whose
-/// being there is all it says — and puts it on or takes it off as it is switched: a mesh's Cast
+/// A switch that is on while the entity does not carry a marker - a component of no bytes, whose
+/// being there is all it says - and puts it on or takes it off as it is switched: a mesh's Cast
 /// Shadows, off as it carries Bevy's <c>NotShadowCaster</c>.
 /// </summary>
 /// <remarks>
@@ -249,7 +249,7 @@ public sealed class FieldsRow : InspectorRow
 
     /// <summary>
     /// Whether the row shows the field or the enum at <paramref name="path"/>: every one, or only
-    /// those the editor named, by the field each is or is in — <c>translation</c> for
+    /// those the editor named, by the field each is or is in - <c>translation</c> for
     /// <c>translation.x</c>.
     /// </summary>
     public bool Shows(string path)
@@ -264,16 +264,16 @@ public sealed class FieldsRow : InspectorRow
 }
 
 /// <summary>
-/// A rotation as three angles in degrees — about X, Y and Z, in the order
-/// <see cref="EulerAngles"/> applies them — over a quaternion field.
+/// A rotation as three angles in degrees - about X, Y and Z, in the order
+/// <see cref="EulerAngles"/> applies them - over a quaternion field.
 /// </summary>
 /// <remarks>
 /// <para>
 /// <b>What somebody typed stays what they typed.</b> A rotation has many sets of angles, and the
 /// one read back out of a quaternion is not always the one that went in: type 190 about Y and the
-/// quaternion reads back as −170. So the row keeps the angles somebody set, and shows them for as
-/// long as the world's rotation is still the one they make; when something else turns the entity
-/// — a script, an undo — the row reads the angles out of the quaternion again.
+/// quaternion reads back as -170. So the row keeps the angles somebody set, and shows them for as
+/// long as the world's rotation is still the one they make; when something else turns the entity -
+/// a script, an undo - the row reads the angles out of the quaternion again.
 /// </para>
 /// <para>
 /// The two holds every value in the panel has apply too: nothing a capture says moves the angles
@@ -581,19 +581,19 @@ public sealed class AnglesRow : InspectorRow, ICopyable
 }
 
 /// <summary>
-/// A rotation in a plane as one angle in degrees, over a field Bevy keeps as its cosine and sine —
+/// A rotation in a plane as one angle in degrees, over a field Bevy keeps as its cosine and sine -
 /// a <c>Rot2</c>, as a UI element's <c>UiTransform</c> is turned by.
 /// </summary>
 /// <remarks>
 /// <para>
 /// <b>An angle, not two numbers that must agree.</b> Set apart, a cosine and a sine turn and size
-/// at once — a sine of 0.15 beside a cosine of 1 is 8.5 degrees and a hundredth bigger, as Bevy
+/// at once - a sine of 0.15 beside a cosine of 1 is 8.5 degrees and a hundredth bigger, as Bevy
 /// makes a matrix of them as they are. The angle shown is the one they make; one set writes both,
 /// as one change, one long.
 /// </para>
 /// <para>
 /// <b>What somebody typed stays what they typed</b>, as <see cref="AnglesRow"/>'s: 190 reads back
-/// as −170, so the row shows what was typed while the world's rotation is still the one it makes,
+/// as -170, so the row shows what was typed while the world's rotation is still the one it makes,
 /// and holds it a few captures for the world to say it.
 /// </para>
 /// </remarks>
@@ -758,7 +758,7 @@ public sealed class TurnRow : InspectorRow, ICopyable
             $"{_component.Name}.{_field.Name}");
     }
 
-    /// <summary>The angle the world's cosine and sine make, in degrees, −180 to 180.</summary>
+    /// <summary>The angle the world's cosine and sine make, in degrees, -180 to 180.</summary>
     private double World() => Math.Atan2(_sin.Value, _cos.Value) * 180d / Math.PI;
 
     /// <summary>Whether two angles are one rotation, a whole turn apart or not, as far as an <c>f32</c> tells.</summary>
@@ -783,7 +783,7 @@ public sealed class TurnRow : InspectorRow, ICopyable
 /// on that the entity carries.
 /// </summary>
 /// <remarks>
-/// Each asks by the engine's names — the component, and the field as the generic editor rows it:
+/// Each asks by the engine's names - the component, and the field as the generic editor rows it:
 /// <c>translation</c> for the three numbers that arrive as <c>translation.x</c>, <c>.y</c> and
 /// <c>.z</c>. Each returns null when the entity does not carry that, so an editor can fall back to
 /// the fields rather than show half a section.
@@ -855,8 +855,8 @@ public sealed class InspectorRows
         Named(component) is { } found ? new FieldsRow(found, heading) : null;
 
     /// <summary>
-    /// Some of a component's fields, as the generic editor shows them — those named, and the enums
-    /// in them — or null if there is no such component; see <see cref="FieldsRow.Shows"/>.
+    /// Some of a component's fields, as the generic editor shows them - those named, and the enums
+    /// in them - or null if there is no such component; see <see cref="FieldsRow.Shows"/>.
     /// </summary>
     public FieldsRow? Part(string component, params string[] fields) =>
         Named(component) is { } found ? new FieldsRow(found, null, new HashSet<string>(fields, StringComparer.Ordinal)) : null;
@@ -880,7 +880,7 @@ public sealed class InspectorRows
         ChoiceOf(component, path) is { } found ? new ChoiceRow(label, found, names) : null;
 
     /// <summary>
-    /// Switches on one line, one for each field named — each a single number — by what each is
+    /// Switches on one line, one for each field named - each a single number - by what each is
     /// called; or null if any is not there.
     /// </summary>
     public TicksRow? Ticks(string component, string label, params (string Field, string Label)[] ticks)
@@ -938,7 +938,7 @@ public sealed class InspectorRows
 }
 
 /// <summary>
-/// The transform as Position, Rotation and Scale — the rotation as three angles in degrees rather
+/// The transform as Position, Rotation and Scale - the rotation as three angles in degrees rather
 /// than the quaternion the engine keeps.
 /// </summary>
 /// <remarks>

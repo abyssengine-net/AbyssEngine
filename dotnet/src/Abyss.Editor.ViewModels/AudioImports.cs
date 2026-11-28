@@ -5,8 +5,8 @@ using Abyss.Native;
 namespace Abyss.Editor.ViewModels;
 
 /// <summary>
-/// Imports the project's sound clips into its cache in the background — each one its settings ask
-/// to be Vorbis, ADPCM or PCM — and tells the world of each as it lands; see <see cref="AudioCache"/>
+/// Imports the project's sound clips into its cache in the background - each one its settings ask
+/// to be Vorbis, ADPCM or PCM - and tells the world of each as it lands; see <see cref="AudioCache"/>
 /// and <see cref="AudioImporter"/>.
 /// </summary>
 /// <remarks>
@@ -63,7 +63,7 @@ public sealed class AudioImports
     public AudioCache Cache { get; } = new();
 
     /// <summary>
-    /// What the status bar says while clips import — <c>Importing 2 of 5 · step.wav</c> — and null
+    /// What the status bar says while clips import - <c>Importing 2 of 5 · step.wav</c> - and null
     /// when none are.
     /// </summary>
     public string? Status => _wanted.Count == 0
@@ -163,7 +163,7 @@ public sealed class AudioImports
     }
 
     /// <summary>
-    /// Imports a clip again from its file, whatever its import holds — Reimport — where its encoding
+    /// Imports a clip again from its file, whatever its import holds - Reimport - where its encoding
     /// imports it; one played As Encoded has nothing to import.
     /// </summary>
     /// <param name="path">The clip, by its path under the asset root.</param>

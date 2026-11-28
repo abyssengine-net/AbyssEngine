@@ -243,8 +243,8 @@ public sealed class ProjectSettingsTests : IDisposable
     }
 
     /// <summary>
-    /// The same struct built again — loaded once more, as a rebuilt game's or package's scripts are,
-    /// its full name the same — takes the place of the one registered, what it starts as again, even
+    /// The same struct built again - loaded once more, as a rebuilt game's or package's scripts are,
+    /// its full name the same - takes the place of the one registered, what it starts as again, even
     /// where the code it replaces was never let go of.
     /// </summary>
     [Fact]

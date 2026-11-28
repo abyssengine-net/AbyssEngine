@@ -2,7 +2,7 @@
 
 Class in `Abyss.Core`, from `Abyss.Core`.
 
-A player's own data — the settings a game keeps for whoever plays it, the keys they rebound, later their saves — in a folder of theirs: [`World.Preferences`](abyss.core.world.md#preferences).
+A player's own data - the settings a game keeps for whoever plays it, the keys they rebound, later their saves - in a folder of theirs: [`World.Preferences`](abyss.core.world.md#preferences).
 
 ```csharp
 public sealed class Preferences
@@ -212,7 +212,7 @@ Forgets the player's `T`, so the next [`Preferences.Load`](abyss.core.preference
 public T Use<T>() where T : class, IPreferences, new()
 ```
 
-The one `T` the game shares as it plays, read from the player's file the first time it is asked for: what every element bound to it is bound to. It is saved where it says otherwise than its file — as an element bound to it is let go of (a slider let go, a toggle turned, a name typed), by [`Preferences.SaveUsed`](abyss.core.preferences.md#saveused), and as the game stops — and let go of then, so the next game reads it afresh.
+The one `T` the game shares as it plays, read from the player's file the first time it is asked for: what every element bound to it is bound to. It is saved where it says otherwise than its file - as an element bound to it is let go of (a slider let go, a toggle turned, a name typed), by [`Preferences.SaveUsed`](abyss.core.preferences.md#saveused), and as the game stops - and let go of then, so the next game reads it afresh.
 
 **Type parameters**
 

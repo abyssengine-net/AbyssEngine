@@ -78,7 +78,7 @@ Whose it is: `© 2026 Acme Games`.
 public string? License { get; init; }
 ```
 
-What may be done with it: an SPDX name — `MIT`, `Apache-2.0` — or `Proprietary`.
+What may be done with it: an SPDX name - `MIT`, `Apache-2.0` - or `Proprietary`.
 
 ### Engine
 
@@ -201,7 +201,7 @@ Whether `id` is a NuGet package's id: letters, digits, underscores, dots and hyp
 public static bool IsNuGetVersion(string? version)
 ```
 
-Whether `version` is one exact version as NuGet writes it: two to four numbers, then a pre-release after `-` and build metadata after `+`, if any — `13.0.3`, `2.0.0-beta.1` — and no range, `[1.0,2.0)`, nor a floating one, `13.*`.
+Whether `version` is one exact version as NuGet writes it: two to four numbers, then a pre-release after `-` and build metadata after `+`, if any - `13.0.3`, `2.0.0-beta.1` - and no range, `[1.0,2.0)`, nor a floating one, `13.*`.
 
 **Parameters**
 

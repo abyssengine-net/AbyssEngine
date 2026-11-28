@@ -258,8 +258,8 @@ public sealed class ListSceneTests : IDisposable
     }
 
     /// <summary>
-    /// An instance of a prefab holding a list writes only the items' fields it changed — one set back
-    /// to what a new item starts as among them — and loaded again, holds them.
+    /// An instance of a prefab holding a list writes only the items' fields it changed - one set back
+    /// to what a new item starts as among them - and loaded again, holds them.
     /// </summary>
     [Fact]
     public void AnInstanceWritesOnlyTheItemsItChanged()

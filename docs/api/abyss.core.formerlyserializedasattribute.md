@@ -16,7 +16,7 @@ public sealed class FormerlySerializedAsAttribute : Attribute
 
 More than one, for a field renamed more than once. On a field holding a struct, it renames everything inside it: `Velocity.X` is found as `Linear.X`. The name is the field's own, not a path: on a field inside a struct it is that field's old name there.
 
-**On a component's struct, it is what the component was called.** A scene names a component by what it is called, so the old name has to be said. It is read in the same two places: a rebuild moves the values of the component by the old name onto this one, and a scene or a prefab naming the old one reads it into this one — only once nothing is called that now, and only where no other component says it had the name too. The name is the component's as a scene held it: its type's name, or the [`AbyssComponentAttribute.Name`](abyss.core.abysscomponentattribute.md#name) it had.
+**On a component's struct, it is what the component was called.** A scene names a component by what it is called, so the old name has to be said. It is read in the same two places: a rebuild moves the values of the component by the old name onto this one, and a scene or a prefab naming the old one reads it into this one - only once nothing is called that now, and only where no other component says it had the name too. The name is the component's as a scene held it: its type's name, or the [`AbyssComponentAttribute.Name`](abyss.core.abysscomponentattribute.md#name) it had.
 
 ```csharp
 [AbyssComponent]
@@ -48,7 +48,7 @@ Says what a field was called before, so what was kept under that name is found a
 
 More than one, for a field renamed more than once. On a field holding a struct, it renames everything inside it: `Velocity.X` is found as `Linear.X`. The name is the field's own, not a path: on a field inside a struct it is that field's old name there.
 
-**On a component's struct, it is what the component was called.** A scene names a component by what it is called, so the old name has to be said. It is read in the same two places: a rebuild moves the values of the component by the old name onto this one, and a scene or a prefab naming the old one reads it into this one — only once nothing is called that now, and only where no other component says it had the name too. The name is the component's as a scene held it: its type's name, or the [`AbyssComponentAttribute.Name`](abyss.core.abysscomponentattribute.md#name) it had.
+**On a component's struct, it is what the component was called.** A scene names a component by what it is called, so the old name has to be said. It is read in the same two places: a rebuild moves the values of the component by the old name onto this one, and a scene or a prefab naming the old one reads it into this one - only once nothing is called that now, and only where no other component says it had the name too. The name is the component's as a scene held it: its type's name, or the [`AbyssComponentAttribute.Name`](abyss.core.abysscomponentattribute.md#name) it had.
 
 ```csharp
 [AbyssComponent]

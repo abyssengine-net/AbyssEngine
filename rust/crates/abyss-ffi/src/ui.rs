@@ -94,8 +94,8 @@ pub unsafe extern "C" fn abyss_ui_wanted(
     })
 }
 
-/// Makes a scene a UI document being edited, if `draft` is not zero — everything in it a draft that
-/// every query leaves out, and whatever is put in it after — or a scene again, and writes how many
+/// Makes a scene a UI document being edited, if `draft` is not zero - everything in it a draft that
+/// every query leaves out, and whatever is put in it after - or a scene again, and writes how many
 /// entities are in it to `out_count`; see `abyss_core::ui::canvas::set_draft`. Returns
 /// [`AbyssError::NotAScene`] for an entity that is not a scene.
 ///
@@ -294,7 +294,7 @@ pub unsafe extern "C" fn abyss_ui_canvas_matched(
 }
 
 /// Writes into `out`, as JSON, what a selector can name the element of the draft `element` by on
-/// the canvas — its kind, its name, its classes — or `null` where it is not drawn: see
+/// the canvas - its kind, its name, its classes - or `null` where it is not drawn: see
 /// `abyss_core::ui::rules::named_json`.
 ///
 /// # Safety
@@ -319,8 +319,8 @@ pub unsafe extern "C" fn abyss_ui_canvas_named(
     })
 }
 
-/// Holds the element of the draft `element` in `states` on the canvas — `:hover` 1, `:focus` 2,
-/// `:active` 4, `:checked` 8 — or lets it go with zero. See `abyss_core::ui::canvas::hold`.
+/// Holds the element of the draft `element` in `states` on the canvas - `:hover` 1, `:focus` 2,
+/// `:active` 4, `:checked` 8 - or lets it go with zero. See `abyss_core::ui::canvas::hold`.
 ///
 /// # Safety
 ///
@@ -563,8 +563,8 @@ pub unsafe extern "C" fn abyss_ui_sheet_outline(
     })
 }
 
-/// Writes into `out` why the `length` bytes of UTF-8 at `selector` are no selector bevy_flair reads
-/// — nested in a rule where `nested` is one — or nothing where they are one: see
+/// Writes into `out` why the `length` bytes of UTF-8 at `selector` are no selector bevy_flair reads -
+/// nested in a rule where `nested` is one - or nothing where they are one: see
 /// `abyss_core::ui::sheet::selector_problem`.
 ///
 /// # Safety
@@ -751,7 +751,7 @@ pub unsafe extern "C" fn abyss_ui_set_text(
     })
 }
 
-/// Has an element draw the image `image` — one the game made or loaded, `0` for none — or the
+/// Has an element draw the image `image` - one the game made or loaded, `0` for none - or the
 /// rectangle `region` of it, left, top, right and bottom in its pixels, the whole of it where
 /// `region` is null; see `abyss_core::ui::image::set_image`.
 ///
@@ -819,7 +819,7 @@ pub unsafe extern "C" fn abyss_ui_pointer(
     })
 }
 
-/// Shows the document of identity `document` — its file's first eight bytes and its last — on an
+/// Shows the document of identity `document` - its file's first eight bytes and its last - on an
 /// entity of its own, modal where `modal` is not 0, and writes the entity to `out_owner`; despawning
 /// it takes the document away. See `abyss_core::ui::document::open`.
 ///
@@ -1068,8 +1068,8 @@ pub unsafe extern "C" fn abyss_ui_class(
     })
 }
 
-/// Writes to `out_value` the value an element holds — a toggle's, one or zero, a slider's, a
-/// dropdown's picked option's place — and to `out_kind` what holds it: zero none, one a toggle, two a
+/// Writes to `out_value` the value an element holds - a toggle's, one or zero, a slider's, a
+/// dropdown's picked option's place - and to `out_kind` what holds it: zero none, one a toggle, two a
 /// slider, three a dropdown. See
 /// `abyss_core::ui::controls::value_of`.
 ///
@@ -1249,7 +1249,7 @@ pub unsafe extern "C" fn abyss_ui_touch(
 }
 
 /// Gives the project's interface a theme, the stylesheet every document is styled by beneath its
-/// own: the file the `length` bytes of JSON at `json` name, `{"css":"ui/theme.css","guid":"…"}`,
+/// own: the file the `length` bytes of JSON at `json` name, `{"css":"ui/theme.css","guid":"..."}`,
 /// or none for `null`. See `abyss_core::ui::style`.
 ///
 /// # Safety
@@ -1295,7 +1295,7 @@ pub unsafe extern "C" fn abyss_ui_reload_style_sheet(
 }
 
 /// Lays a game's interface out for a screen `width` by `height` pixels big, scaled with the screen
-/// it is drawn to from there — matching its width at `match_height` zero, its height at one —
+/// it is drawn to from there - matching its width at `match_height` zero, its height at one -
 /// or, with `on` zero, not scaled at all; see `abyss_core::ui::UiReference`.
 ///
 /// # Safety

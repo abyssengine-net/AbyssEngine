@@ -262,7 +262,7 @@ fn a_fade_goes_along_its_curve_and_a_change_given_its_own_takes_it() {
     assert!((door.weights()[0] - 0.5).abs() < 1e-4, "half of 0.2 s: {:?}", door.weights());
 }
 
-/// A state that leaves when its clip ends stays though another is wanted — and says it waits —
+/// A state that leaves when its clip ends stays though another is wanted - and says it waits -
 /// until its clip is done; then the list goes on.
 #[test]
 fn a_state_that_leaves_at_its_end_waits_for_its_clip() {
@@ -1234,7 +1234,7 @@ fn a_layer_that_adds_lays_a_clip_on_from_its_own_first_frame() {
 }
 
 impl Gated {
-    /// Plays `clip` from code on the layer named `layer` — the first for none — at `priority`.
+    /// Plays `clip` from code on the layer named `layer` - the first for none - at `priority`.
     fn act(&mut self, clip: u64, layer: &str, priority: i32, looped: bool) -> u64 {
         let key = if layer.is_empty() { 0 } else { layer_key(layer) };
         self.world.play_action(self.root.to_bits(), clip, 0.0, Some(looped), key, priority).unwrap()
@@ -1370,8 +1370,8 @@ fn a_layers_weight_set_from_code_goes_there_over_its_time() {
     assert!(world.set_layer_weight(door.root.to_bits(), layer_key("Over"), f32::NAN, 0.0).is_err());
 }
 
-/// What code asks of an animator before its controller is read — an action on a layer, and the
-/// layer's weight — is done once it is.
+/// What code asks of an animator before its controller is read - an action on a layer, and the
+/// layer's weight - is done once it is.
 #[test]
 fn what_code_asks_before_the_controller_is_read_is_done_once_it_is() {
     let mut door = gated("action-early", &two_layers(OVER), true);

@@ -46,8 +46,8 @@ struct Shown {
 }
 
 /// A world with a 1280 by 720 window and a camera drawing it, reading files from `folder` where it is
-/// given, and a document shown: a dropdown 200 by 40 at `at` — options A, B and C, B picked, opening
-/// as `opens` says — and a button beside it. Modal, so the UI map is on and the keys move focus in it.
+/// given, and a document shown: a dropdown 200 by 40 at `at` - options A, B and C, B picked, opening
+/// as `opens` says - and a button beside it. Modal, so the UI map is on and the keys move focus in it.
 fn shown(
     folder: Option<&std::path::Path>,
     at: Vec2,
@@ -238,7 +238,7 @@ fn a_dropdown_says_its_picked_option() {
     );
     assert!(events(&mut world).is_empty(), "code's own change is not heard");
 
-    // An option's words changed — a language changed, say — are what the label says.
+    // An option's words changed - a language changed, say - are what the label says.
     world.bevy_world_mut().get_mut::<Text>(shown.options[2]).unwrap().0 = "Ce".into();
     frames(&mut world, 1);
     assert_eq!(world.bevy_world().get::<Text>(shown.label).unwrap().0, "Ce");

@@ -55,7 +55,7 @@ Whether it is two numbers rather than one: a stick, the mouse's motion, wheel or
 public bool IsPressed { get; }
 ```
 
-Whether it is something pressed, zero to one — a key, mouse button or gamepad button — which is what a composite is made of.
+Whether it is something pressed, zero to one - a key, mouse button or gamepad button - which is what a composite is made of.
 
 ## Methods
 

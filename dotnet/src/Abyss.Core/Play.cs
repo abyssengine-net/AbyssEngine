@@ -33,7 +33,7 @@ public enum GameMode
 // entities, which is what Stop does.
 public sealed unsafe partial class World
 {
-    /// <summary>Which of the game's own systems — its Rust plugins' — run on this world's frames.</summary>
+    /// <summary>Which of the game's own systems - its Rust plugins' - run on this world's frames.</summary>
     /// <remarks>
     /// <see cref="GameMode.Playing"/> in a new world, so a game plays from its first frame. Setting
     /// it takes effect from the next of the game's schedules to run, which may be later in the same
@@ -100,7 +100,7 @@ public sealed unsafe partial class World
     /// <summary>Keeps what every entity holds, to be put back with <see cref="WorldSnapshot.Restore"/>.</summary>
     /// <param name="except">
     /// Entities to leave out, and alone when it is put back: what the caller drives itself, such as
-    /// an editor's camera. The engine's own entities — windows, observers — are always left alone.
+    /// an editor's camera. The engine's own entities - windows, observers - are always left alone.
     /// </param>
     /// <exception cref="AbyssException">An id in <paramref name="except"/> is not one.</exception>
     public WorldSnapshot Snapshot(ReadOnlySpan<ulong> except = default)
@@ -198,8 +198,8 @@ public sealed unsafe class WorldSnapshot : IDisposable
     }
 
     /// <summary>
-    /// The first thing the world holds otherwise than this kept it, in a few words — "Transform on
-    /// 5v1" — or null where it holds the same: the same entities, each with the same components and
+    /// The first thing the world holds otherwise than this kept it, in a few words - "Transform on
+    /// 5v1" - or null where it holds the same: the same entities, each with the same components and
     /// values, in the same hierarchy in the same order, and the game's resources the same. What an
     /// editor asks after a command it ran, to tell whether it changed anything.
     /// </summary>
@@ -251,7 +251,7 @@ public sealed unsafe class WorldSnapshot : IDisposable
 /// <summary>What putting a <see cref="WorldSnapshot"/> back did.</summary>
 /// <param name="Respawned">
 /// Entities that had gone and are back, as their old id and their new one: Bevy gives an id out
-/// once, so something that pointed at the old one — a selection — has to be pointed at the new.
+/// once, so something that pointed at the old one - a selection - has to be pointed at the new.
 /// </param>
 /// <param name="Despawned">How many entities that appeared since were taken away.</param>
 public sealed record SnapshotRestore(IReadOnlyList<(ulong Was, ulong Is)> Respawned, int Despawned);

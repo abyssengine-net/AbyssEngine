@@ -4,7 +4,7 @@ using Abyss.Editor.ViewModels;
 namespace Abyss.Editor.ViewModels.Tests;
 
 /// <summary>
-/// What would lose the open scene's changes — opening another, quitting — asks first whether to
+/// What would lose the open scene's changes - opening another, quitting - asks first whether to
 /// save them: Save saves and goes on, Don't Save goes on, Cancel does neither.
 /// </summary>
 public sealed class SaveQuestionTests : IDisposable

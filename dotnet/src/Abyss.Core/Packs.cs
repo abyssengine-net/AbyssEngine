@@ -349,8 +349,8 @@ public sealed unsafe partial class World
 
     /// <summary>
     /// Mounts the pack at <paramref name="path"/> over any mounted already, so every load looks in it
-    /// before the world's folder — an image, a model's meshes, a material, a shader, and a scene the
-    /// <see cref="Scenes.SceneLoader"/> loads — and says how many entries it holds.
+    /// before the world's folder - an image, a model's meshes, a material, a shader, and a scene the
+    /// <see cref="Scenes.SceneLoader"/> loads - and says how many entries it holds.
     /// </summary>
     /// <remarks>
     /// What a built game does as it starts, with <see cref="Pack.Main"/> beside its executable. Every
@@ -387,8 +387,8 @@ public sealed unsafe partial class World
     }
 
     /// <summary>
-    /// Takes away the pack mounted from <paramref name="path"/> — the last mounted, if it was mounted
-    /// twice — and its catalog with it, and says whether one was: what a game does with a pack it no
+    /// Takes away the pack mounted from <paramref name="path"/> - the last mounted, if it was mounted
+    /// twice - and its catalog with it, and says whether one was: what a game does with a pack it no
     /// longer needs, a level it has left.
     /// </summary>
     /// <remarks>

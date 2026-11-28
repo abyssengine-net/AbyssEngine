@@ -50,7 +50,7 @@ public sealed partial class PanelsTests
     /// along the top of its dock.
     /// </summary>
     /// <remarks>
-    /// The tabs behind another — Game behind Scene, Logs behind Project — as well as those in
+    /// The tabs behind another - Game behind Scene, Logs behind Project - as well as those in
     /// front, since a dock draws every tab. The icon is the panel's name to Dear ImGui as far as
     /// <c>###</c>, so it is drawn and the panel is still known by its title.
     /// </remarks>
@@ -91,7 +91,7 @@ public sealed partial class PanelsTests
     /// </summary>
     /// <remarks>
     /// Opened with a click on its name in the menu bar, found by its W, which nothing else in the
-    /// bar has. Each icon is then drawn twice, on its tab and in the menu — but those of the panels
+    /// bar has. Each icon is then drawn twice, on its tab and in the menu - but those of the panels
     /// that start closed and have no tab; the menu's is the one
     /// in the top half of the window nearest the menu's own name, since the tabs in the top half
     /// are all further along. A name's first letter is placed by where the pen was, as
@@ -148,7 +148,7 @@ public sealed partial class PanelsTests
 
     /// <summary>
     /// A log line carries its severity's icon in its severity's color, and so do the severity's
-    /// filter and, once the line is picked, its details — beside the button that closes them.
+    /// filter and, once the line is picked, its details - beside the button that closes them.
     /// </summary>
     [Fact]
     public void ALogLineCarriesItsSeveritysIcon()

@@ -10,7 +10,7 @@ namespace Abyss.Core;
 /// <param name="chunk">The slice, a chunk of its own: its spans start at the slice's first row.</param>
 /// <param name="context">
 /// The system's context as a slice sees it: the delta time, the frame, the resources it reads and
-/// the editor's selection. Nothing that changes the world — see
+/// the editor's selection. Nothing that changes the world - see
 /// <see cref="SystemContext.ForEachChunkParallel"/>.
 /// </param>
 public delegate void ParallelChunkBody(Chunk chunk, in SystemContext context);
@@ -21,7 +21,7 @@ public delegate void ParallelChunkBody(Chunk chunk, in SystemContext context);
 /// </summary>
 /// <remarks>
 /// A slice runs beside other slices of the same system, so anything the world keeps for the system
-/// as a whole — its command buffer, its gizmos, the world's own calls — would be written from
+/// as a whole - its command buffer, its gizmos, the world's own calls - would be written from
 /// several threads at once. The context a slice is given refuses them; this catches the same done
 /// through something the body brought with it, a buffer or the world kept in a field.
 /// </remarks>
@@ -66,7 +66,7 @@ internal static class ParallelBody
 /// <b>Cut as Bevy cuts a parallel query</b>: the rows over the threads times the slices each is
 /// given, never below a minimum, and a slice a range of rows within one table, never two
 /// (bevy_ecs 0.19.1, MIT OR Apache-2.0, <c>src/batching.rs:94-105</c> and
-/// <c>src/query/state.rs:1570-1584</c>) — here four slices a thread and 1,024 rows at least, where
+/// <c>src/query/state.rs:1570-1584</c>) - here four slices a thread and 1,024 rows at least, where
 /// Bevy's defaults are one and one. Its spans are spans of one table. A body that throws stops the
 /// slices not yet begun; the first exception is thrown on the asking thread, as the body's own
 /// would have been.

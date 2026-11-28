@@ -12,7 +12,7 @@ public sealed record PluginWindowGroup(string? Package, IReadOnlyList<EditorWind
 /// <summary>
 /// The windows the game's plugins and its packages' give the editor (<see cref="Schedule.EditorWindow(string, EditorWindowDraw)"/>):
 /// listed in the Window menu, the game's own first, then each package's under its name; which are
-/// open; and each one's state — kept for this person in the project's <c>cache/windows.json</c>, as
+/// open; and each one's state - kept for this person in the project's <c>cache/windows.json</c>, as
 /// the Scene camera's place is, so a window opens again as it was left, from one start to the next and
 /// across the scripts built again.
 /// </summary>

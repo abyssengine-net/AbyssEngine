@@ -2,7 +2,7 @@
 
 Record in `Abyss.Core`, from `Abyss.Core`.
 
-A clip cut from one of a model's takes — the animations its file holds — by its name, the take, and where in the take it starts and ends.
+A clip cut from one of a model's takes - the animations its file holds - by its name, the take, and where in the take it starts and ends.
 
 ```csharp
 public record ClipCut
@@ -16,7 +16,7 @@ public record ClipCut
 public ClipCut(string Name, string Take, float? From, float? To)
 ```
 
-A clip cut from one of a model's takes — the animations its file holds — by its name, the take, and where in the take it starts and ends.
+A clip cut from one of a model's takes - the animations its file holds - by its name, the take, and where in the take it starts and ends.
 
 **Parameters**
 

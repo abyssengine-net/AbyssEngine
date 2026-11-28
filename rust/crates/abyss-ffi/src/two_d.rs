@@ -2,8 +2,8 @@
 
 use super::*;
 
-/// Puts each of the `count` cells at `cells` in its cell of the Tilemap on `entity` — its slice, 0
-/// for none, flipped as its flags say — writing its tiles' text once; see `abyss_core::tilemap`.
+/// Puts each of the `count` cells at `cells` in its cell of the Tilemap on `entity` - its slice, 0
+/// for none, flipped as its flags say - writing its tiles' text once; see `abyss_core::tilemap`.
 ///
 /// # Safety
 ///
@@ -78,7 +78,7 @@ pub unsafe extern "C" fn abyss_tilemaps_tiles(
 }
 
 /// Fills the cells of the Tilemap on `entity` joined by their sides to the cell `cell` says, holding
-/// what it holds, with its slice — 0 empties them — flipped as its flags say, and writes how many
+/// what it holds, with its slice - 0 empties them - flipped as its flags say, and writes how many
 /// changed to `out_count`; see `abyss_core::tilemap::fill_tiles`.
 ///
 /// # Safety
@@ -149,8 +149,8 @@ pub unsafe extern "C" fn abyss_camera_shake(
     })
 }
 
-/// Writes the point of the world on the XY plane under `x`, `y` — logical pixels from the top left
-/// of where the camera on `camera` draws, through a Pixel Perfect Camera's enlargement — to
+/// Writes the point of the world on the XY plane under `x`, `y` - logical pixels from the top left
+/// of where the camera on `camera` draws, through a Pixel Perfect Camera's enlargement - to
 /// `out_point`, and to `out_found` one where it sees one there and zero where not. See
 /// `abyss_core::pixel_camera::screen_to_world`.
 ///
@@ -179,8 +179,8 @@ pub unsafe extern "C" fn abyss_camera_screen_to_world(
     })
 }
 
-/// Writes the ray the camera on `camera` sees along through the point `x`, `y` — logical pixels
-/// from the top left of where it draws, through a Pixel Perfect Camera's enlargement — where it
+/// Writes the ray the camera on `camera` sees along through the point `x`, `y` - logical pixels
+/// from the top left of where it draws, through a Pixel Perfect Camera's enlargement - where it
 /// starts to `out_origin` and the way it goes, a unit long, to `out_direction`, and to `out_found`
 /// one where it sees anything through it and zero where not. What is under the pointer in a 3D
 /// world is what the ray meets first. See `abyss_core::pixel_camera::screen_ray`.
@@ -213,8 +213,8 @@ pub unsafe extern "C" fn abyss_camera_screen_ray(
     })
 }
 
-/// Writes where the world's `point` is drawn — logical pixels from the top left of where the
-/// camera on `camera` draws, through a Pixel Perfect Camera's enlargement — to `out_at`, and to
+/// Writes where the world's `point` is drawn - logical pixels from the top left of where the
+/// camera on `camera` draws, through a Pixel Perfect Camera's enlargement - to `out_at`, and to
 /// `out_found` one where it sees it and zero where not. See
 /// `abyss_core::pixel_camera::world_to_screen`.
 ///

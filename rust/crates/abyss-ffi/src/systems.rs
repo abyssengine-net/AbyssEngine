@@ -93,8 +93,8 @@ pub unsafe extern "C" fn abyss_component_traits(
     })
 }
 
-/// Finds a component by name — the engine's, one declared from C#, or any Bevy's type registry
-/// knows — and writes its id, size and alignment.
+/// Finds a component by name - the engine's, one declared from C#, or any Bevy's type registry
+/// knows - and writes its id, size and alignment.
 ///
 /// The binding counterpart of [`abyss_component_by_name`]: a name that finds nothing is an error
 /// here, because a caller binding a component by name has nothing to fall back on, where a scene
@@ -133,7 +133,7 @@ pub unsafe extern "C" fn abyss_component_lookup(
 
 /// Puts a component on an entity with a starting value, writing non-zero to `out_added` if it did.
 ///
-/// The type's own default for a component with a Rust type — Bevy's, a plugin's — and zeroes for
+/// The type's own default for a component with a Rust type - Bevy's, a plugin's - and zeroes for
 /// one declared from C#. An entity that already carries the component is left as it is and
 /// `out_added` is zero. See `abyss_core::world::AbyssWorld::add_component`.
 ///
@@ -226,7 +226,7 @@ pub unsafe extern "C" fn abyss_component_choices(
 }
 
 /// Writes the paths of the fields inside a component that Bevy works out for itself into `out`, as
-/// a JSON array — `["computed"]` for a camera, `[]` for most. A path covers every field under it.
+/// a JSON array - `["computed"]` for a camera, `[]` for most. A path covers every field under it.
 /// See `abyss_core::computed::computed_fields`.
 ///
 /// # Safety
@@ -252,7 +252,7 @@ pub unsafe extern "C" fn abyss_component_computed_fields(
 
 /// Writes what a component's fields say about themselves into `out`, as a JSON array of
 /// `{"field", "range"?, "tooltip"?, "hidden"?, "was"?}`, the field and its old name dotted as a
-/// scene writes them — `[]` for most, and for every component declared from C#. See
+/// scene writes them - `[]` for most, and for every component declared from C#. See
 /// `abyss_core::hint::hints_of`.
 ///
 /// # Safety
@@ -549,7 +549,7 @@ pub unsafe extern "C" fn abyss_entities_put_back(
 }
 
 /// Writes what is kept under `token` into `out`, as JSON: the components whose values could not be
-/// kept, by name, and every component the entities carried, by id — `{"unkept":[],"components":[3]}`.
+/// kept, by name, and every component the entities carried, by id - `{"unkept":[],"components":[3]}`.
 /// See `abyss_core::snapshot::Taken::report_json`. Two calls, as for [`abyss_component_choices`].
 ///
 /// # Safety
@@ -632,7 +632,7 @@ pub unsafe extern "C" fn abyss_system_lookup(
 ///
 /// # This call owns the world for its duration
 ///
-/// Unlike a native body, which takes only chunks, a hosted system needs `&mut World` — so nothing
+/// Unlike a native body, which takes only chunks, a hosted system needs `&mut World` - so nothing
 /// else may be touching this world while it runs, including another system's body dereferencing
 /// chunk pointers. The caller is responsible for that; the managed scheduler arranges it by making
 /// a hosted system a barrier that nothing overlaps.
@@ -657,7 +657,7 @@ pub unsafe extern "C" fn abyss_system_run(world: *mut AbyssWorldHandle, system_i
 // None of these take a world handle, and that is deliberate rather than an oversight.
 //
 // Bodies are code, not world state. A body runs on a scheduler worker thread at the same time as
-// other systems are resolving queries — which takes `&mut AbyssWorld` — so a body holding a shared
+// other systems are resolving queries - which takes `&mut AbyssWorld` - so a body holding a shared
 // reference to the same world would alias an exclusive one. No amount of care inside the body
 // would make that sound. Taking only the chunks the caller already resolved removes the question:
 // a body touches nothing shared, so it needs no lock and can overlap anything the conflict graph
@@ -727,8 +727,8 @@ pub unsafe extern "C" fn abyss_native_body_columns(
 /// # Safety
 ///
 /// `chunks` must be valid for reading `chunk_count` [`Chunk`]s, and every chunk's columns must
-/// match the body's declared [`NativeColumn`]s — same count, same element sizes, writable where
-/// the body writes — and be valid for that chunk's row count. The caller establishes this by
+/// match the body's declared [`NativeColumn`]s - same count, same element sizes, writable where
+/// the body writes - and be valid for that chunk's row count. The caller establishes this by
 /// comparing the system's terms against [`abyss_native_body_columns`] when the system is added;
 /// there is no way to check it here, because a chunk carries no element sizes.
 #[unsafe(no_mangle)]

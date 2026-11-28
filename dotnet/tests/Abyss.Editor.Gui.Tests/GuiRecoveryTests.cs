@@ -5,7 +5,7 @@ using ImGuiNET;
 namespace Abyss.Editor.Gui.Tests;
 
 /// <summary>
-/// A panel whose drawing throws halfway — a window begun, an id pushed, a color pushed, a tree open —
+/// A panel whose drawing throws halfway - a window begun, an id pushed, a color pushed, a tree open -
 /// is put back as it was before it drew, so the frame ends and the next one is drawn as ever.
 /// </summary>
 [Collection(GuiCollection.Name)]

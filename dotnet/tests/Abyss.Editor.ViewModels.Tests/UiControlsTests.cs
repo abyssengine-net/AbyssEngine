@@ -9,8 +9,8 @@ namespace Abyss.Editor.ViewModels.Tests;
 public sealed class UiControlsTests
 {
     /// <summary>
-    /// A sheet styles a control where a rule's selector names its class as a whole — followed by
-    /// nothing, a space, a state, a combinator or a list — and not where a longer class starts with
+    /// A sheet styles a control where a rule's selector names its class as a whole - followed by
+    /// nothing, a space, a state, a combinator or a list - and not where a longer class starts with
     /// it: <c>.text-field</c> is no rule for text. Each control's own rules style it; an element
     /// with no class needs none.
     /// </summary>

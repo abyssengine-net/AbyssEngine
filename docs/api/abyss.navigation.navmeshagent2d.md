@@ -10,7 +10,7 @@ public struct NavMeshAgent2D
 
 ## Remarks
 
-**Of an agent type**, as Project Settings ▸ Navigation lists them: its radius is the agent's, and it walks the navmesh of a [`NavMeshSurface2D`](abyss.navigation.navmeshsurface2d.md) baked for that type.
+**Of an agent type**, as Project Settings \> Navigation lists them: its radius is the agent's, and it walks the navmesh of a [`NavMeshSurface2D`](abyss.navigation.navmeshsurface2d.md) baked for that type.
 
 **Only while the game plays**: edited, it stands where it is put.
 
@@ -32,7 +32,7 @@ Of the first agent type, sent nowhere, moving its entity and leaving it turned a
 public int AgentType
 ```
 
-Which agent type it is: its place in Project Settings ▸ Navigation.
+Which agent type it is: its place in Project Settings \> Navigation.
 
 ### Speed
 
@@ -144,7 +144,7 @@ Whether it stands where it is, though it is sent somewhere.
 public int AreaMask
 ```
 
-The areas it walks, a bit each by their place in Project Settings ▸ Navigation: every one to begin with.
+The areas it walks, a bit each by their place in Project Settings \> Navigation: every one to begin with.
 
 ### AutoTraverse
 

@@ -77,7 +77,7 @@ private static void Integrate(ref Position position, in Velocity velocity, in Sy
 public bool Fixed { get; set; }
 ```
 
-Whether the system runs at the game's fixed rate rather than once a frame: its generated `Add` puts it in the schedule's [`Schedule.Fixed`](abyss.core.schedule.md#fixed) systems, run once for each step of the game's fixed clock, with the step — a sixtieth of a second unless the project's Time settings say otherwise — as its [`SystemContext.DeltaTime`](abyss.core.systemcontext.md#deltatime).
+Whether the system runs at the game's fixed rate rather than once a frame: its generated `Add` puts it in the schedule's [`Schedule.Fixed`](abyss.core.schedule.md#fixed) systems, run once for each step of the game's fixed clock, with the step - a sixtieth of a second unless the project's Time settings say otherwise - as its [`SystemContext.DeltaTime`](abyss.core.systemcontext.md#deltatime).
 
 For what must move the same however fast the game draws: forces, velocities, and anything a physics step reads or writes.
 

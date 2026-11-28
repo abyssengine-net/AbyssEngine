@@ -4,8 +4,8 @@
 //!
 //! **In glTF's terms**, which ufbx converts the file into as it reads it: meters, +Y up and +Z the
 //! model's front, right-handed (`target_axes`, `target_unit_meters`), the units scaled in the
-//! geometry itself (`SpaceConversion::ModifyGeometry`), and a node's geometric transform — a pivot
-//! an FBX keeps apart from its node's — baked into the mesh it draws
+//! geometry itself (`SpaceConversion::ModifyGeometry`), and a node's geometric transform - a pivot
+//! an FBX keeps apart from its node's - baked into the mesh it draws
 //! (`GeometryTransformHandling::ModifyGeometry`). ufbx turns the axes by a rotation above the
 //! file's top nodes (`ufbx.h:3630-3638`); that turn is taken into every node and every mesh here
 //! instead ([`Turn`]), so a model authored +Z up, as Blender and 3ds Max author one, is upright
@@ -17,7 +17,7 @@
 //! `Mesh0/Primitive0` by the mesh's place in the file and the material's place on the mesh, its
 //! faces made triangles; a material `Material0` and a texture `Texture0` by their places.
 //!
-//! **A material as ufbx makes it physically based** — from an FBX's Lambert or Phong, its
+//! **A material as ufbx makes it physically based** - from an FBX's Lambert or Phong, its
 //! shininess a roughness, and from an OBJ's `.mtl`, its `d` an opacity and its `bump` or `norm` a
 //! normal map (ufbx 0.23.1, `ufbx.c:19488-19519` and `:19819-19838`): its base color and the
 //! texture it is multiplied by, its roughness and metalness, its normal map, its light and its
@@ -27,9 +27,9 @@
 //! where it says it was on the machine that exported it, or by its name beside the model; one the
 //! file carries inside it is imported as a glTF's is.
 //!
-//! **A skin as a glTF's**: each skin deformer a skin, a joint for each of its clusters — the bone
+//! **A skin as a glTF's**: each skin deformer a skin, a joint for each of its clusters - the bone
 //! it bends by, bound by the cluster's `geometry_to_bone`, from the mesh as it is drawn to the bone
-//! at its bind, which is what a glTF's inverse bind matrix is — and each vertex held by its four
+//! at its bind, which is what a glTF's inverse bind matrix is - and each vertex held by its four
 //! strongest bones, by how much each holds it, the four making a whole. A vertex no bone holds
 //! moves with the node drawing its mesh, as ufbx's own skinning moves one (`ufbx.c:31981-31987`),
 //! by a joint more: that node, bound where it is. A bone that holds no vertex has no cluster, so it
@@ -37,9 +37,9 @@
 //! skeleton's root a clip moves, and a bone something is held by, are its joints as a glTF's are.
 //!
 //! **A clip as a glTF's**: each animation stack a clip, named as the file names it or `Animation0`
-//! by its place, baked by ufbx into keys a straight line apart (`ufbx::bake_anim`) — 30 a second
+//! by its place, baked by ufbx into keys a straight line apart (`ufbx::bake_anim`) - 30 a second
 //! where the file's curves bend, its own keys where they are straight already or that close
-//! together — starting at zero; each key what the node's transform is at it, turned as the nodes
+//! together - starting at zero; each key what the node's transform is at it, turned as the nodes
 //! are. A blend shape's weight a clip moves is counted and left out, as a glTF's morph target's is.
 
 use std::path::{Component, Path, PathBuf};
@@ -127,10 +127,10 @@ fn open(source: &Path) -> AbyssResult<ufbx::SceneRoot> {
 /// two about an axis, or none.
 ///
 /// Taken into the nodes and meshes, it is the turn applied to the whole model, which keeps every
-/// node where it was in the world: each node's transform `L` becomes `R L R⁻¹` — its translation
-/// turned, its rotation turned about, its scale along the turned axes — and each mesh's positions
-/// and normals turned. A top node's transform as ufbx gives it is `R L` already, so only `R⁻¹` is
-/// left to take. An inverse bind matrix `G` becomes `R G R⁻¹` the same way, and each key of a clip
+/// node where it was in the world: each node's transform `L` becomes `R L R^-1` - its translation
+/// turned, its rotation turned about, its scale along the turned axes - and each mesh's positions
+/// and normals turned. A top node's transform as ufbx gives it is `R L` already, so only `R^-1` is
+/// left to take. An inverse bind matrix `G` becomes `R G R^-1` the same way, and each key of a clip
 /// is turned as the transform it is a value of.
 struct Turn {
     /// The turn, exactly: each entry `-1`, `0` or `1`.
@@ -171,8 +171,8 @@ impl Turn {
         positive_zero(if top { translation } else { self.matrix * translation }.to_array())
     }
 
-    /// How a node is turned, with the turn taken into it: `q R⁻¹` for a node at the top, whose `q`
-    /// ufbx gives as `R q` already, and `R q R⁻¹` for any other.
+    /// How a node is turned, with the turn taken into it: `q R^-1` for a node at the top, whose `q`
+    /// ufbx gives as `R q` already, and `R q R^-1` for any other.
     fn rotation(&self, value: ufbx::Quat, top: bool) -> Quat {
         let rotation =
             Quat::from_xyzw(value.x as f32, value.y as f32, value.z as f32, value.w as f32);
@@ -187,12 +187,12 @@ impl Turn {
         [scaled.x_axis.x, scaled.y_axis.y, scaled.z_axis.z]
     }
 
-    /// A node's camera: its field of view from foot to head as ufbx works it out from its lens —
+    /// A node's camera: its field of view from foot to head as ufbx works it out from its lens -
     /// from its focal length and its film's height where ufbx gives none, as a file saying little
-    /// leaves it, and Bevy's own where neither says — or the height of an orthographic one's view,
+    /// leaves it, and Bevy's own where neither says - or the height of an orthographic one's view,
     /// and its planes, in meters as ufbx converts them;
     /// and the turn from the engine's camera to it, which looks along its node's +X with +Y up
-    /// (`ufbx.c:23714-23718`) — a quarter turn about Y — in the node as the turn leaves it.
+    /// (`ufbx.c:23714-23718`) - a quarter turn about Y - in the node as the turn leaves it.
     fn camera(&self, camera: &ufbx::Camera) -> CameraEntry {
         let perspective = camera.projection_mode == ufbx::ProjectionMode::Perspective;
         let view = self.rotation * Quat::from_rotation_y(-core::f32::consts::FRAC_PI_2);
@@ -505,7 +505,7 @@ pub(crate) fn placement_of([m00, m01, m03, m10, m11, m13]: [f64; 6]) -> Placemen
 }
 
 /// The bytes of an image a file carries, as the importer can tell what kind of image it is: as they
-/// are, or — for a TGA, whose bytes begin with nothing that says so — written again as a PNG.
+/// are, or - for a TGA, whose bytes begin with nothing that says so - written again as a PNG.
 fn signed(content: &[u8], texture: &ufbx::Texture) -> Result<Vec<u8>, String> {
     let named = [&texture.filename, &texture.relative_filename, &texture.absolute_filename];
     let tga = named.iter().any(|name| name.to_ascii_lowercase().ends_with(".tga"));
@@ -530,8 +530,8 @@ fn carried_bytes(texture: &ufbx::Texture) -> &[u8] {
     texture.video.as_ref().map_or(&[], |video| &video.content)
 }
 
-/// Where a texture's image is, relative to the model's folder — where the file says it is
-/// relative to the model, where it says it was, or its name beside the model — and why, for one
+/// Where a texture's image is, relative to the model's folder - where the file says it is
+/// relative to the model, where it says it was, or its name beside the model - and why, for one
 /// found nowhere, which is named beside the model all the same, so an image put there later is
 /// found.
 fn found(folder: &Path, texture: &ufbx::Texture) -> (Option<String>, Option<String>) {
@@ -585,8 +585,8 @@ fn relative(folder: &Path, file: &Path) -> String {
 }
 
 /// Every primitive of `scene`, mesh by mesh, each part a mesh of triangles: a vertex for each
-/// corner that differs from every other in its position, normal, texture coordinate or color — the
-/// bones holding it going with its position — and, for a skinned mesh, the joints each vertex is
+/// corner that differs from every other in its position, normal, texture coordinate or color - the
+/// bones holding it going with its position - and, for a skinned mesh, the joints each vertex is
 /// held by and how much each holds it.
 fn primitives(scene: &ufbx::Scene, turn: &Turn) -> Vec<Primitive> {
     let mut made = Vec::new();
@@ -770,8 +770,8 @@ fn spread(frames: &[f32], weight: f32) -> impl Iterator<Item = f32> {
 
 /// A channel of blend shapes' weights for each node drawing a mesh whose shapes `percents` moves:
 /// the weights of Bevy's targets drawing its shapes ([`spread`]) at every time one of them has a
-/// key, or one of them passes one of its frames between two — so that a target's weight, straight
-/// from one key to the next, is what its shape's makes it all the way — each shape's read off its
+/// key, or one of them passes one of its frames between two - so that a target's weight, straight
+/// from one key to the next, is what its shape's makes it all the way - each shape's read off its
 /// own keys, and where it has none, the weight the file sets it at.
 fn weights(
     scene: &ufbx::Scene,
@@ -854,7 +854,7 @@ fn skin_of(mesh: &ufbx::Mesh) -> Option<&ufbx::SkinDeformer> {
 }
 
 /// The four bones of `skin` that hold `vertex` the most, by their clusters, and how much each
-/// holds it, the four making a whole — ufbx lists them strongest first (`ufbx.h:1956-1959`) —
+/// holds it, the four making a whole - ufbx lists them strongest first (`ufbx.h:1956-1959`) -
 /// or none for a vertex no bone holds.
 fn influences(skin: &ufbx::SkinDeformer, vertex: usize) -> Option<([u16; 4], [f32; 4])> {
     let held = skin.vertices.get(vertex)?;
@@ -995,7 +995,7 @@ fn rate_of(scene: &ufbx::Scene) -> Option<f32> {
     (rate.is_finite() && rate > 0.0).then_some(rate)
 }
 
-/// Each clip of `scene` — each animation stack with something it moves — and how many of their
+/// Each clip of `scene` - each animation stack with something it moves - and how many of their
 /// channels moved a blend shape's weight, which are not imported.
 ///
 /// # Errors

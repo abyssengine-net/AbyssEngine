@@ -42,8 +42,8 @@ public sealed record LocalizedQuestion(LocalizedFile From, LocalizedFile To, IRe
 /// in the entities of the scenes open in the editor's world.
 /// </summary>
 /// <remarks>
-/// A file names another by its path and its identity, both written as JSON strings — a scene's asset,
-/// a sprite's image, a material's texture — or, a stylesheet, a font by its path in an
+/// A file names another by its path and its identity, both written as JSON strings - a scene's asset,
+/// a sprite's image, a material's texture - or, a stylesheet, a font by its path in an
 /// <c>@font-face</c>'s <c>src</c>; each is written naming the localized asset instead. A localized
 /// asset's own file is left as it is, as it names its default.
 /// </remarks>
@@ -145,11 +145,11 @@ public static partial class LocalizedUses
                 : match.Value);
     }
 
-    /// <summary>How many of the entities in <paramref name="world"/> — the open scenes', as the editor holds them — name <paramref name="from"/>. Engine thread.</summary>
+    /// <summary>How many of the entities in <paramref name="world"/> - the open scenes', as the editor holds them - name <paramref name="from"/>. Engine thread.</summary>
     public static int CountInWorld(World world, LocalizedFile from, LocalizedFile to) => Find(world, from, to, apply: false).Count;
 
     /// <summary>
-    /// Has every entity in <paramref name="world"/> — the open scenes', as the editor holds them — that names <paramref name="from"/> name
+    /// Has every entity in <paramref name="world"/> - the open scenes', as the editor holds them - that names <paramref name="from"/> name
     /// <paramref name="to"/> instead, and gives the changes that did it, named <paramref name="name"/>,
     /// to undo. Engine thread.
     /// </summary>

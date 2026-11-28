@@ -6,7 +6,7 @@ namespace Abyss.Editor.ViewModels;
 
 /// <summary>
 /// Where the Scene panel's camera is, as it is kept: the point it looks at, the way it looks, the
-/// size it takes in, whether it is orthographic and whether it is in its 2D view — and, in 2D, the
+/// size it takes in, whether it is orthographic and whether it is in its 2D view - and, in 2D, the
 /// way it looked and whether it was orthographic before, which leaving 2D turns back to. See
 /// <see cref="FlyCamera.Kept"/> and <see cref="FlyCamera.PutBack"/>.
 /// </summary>

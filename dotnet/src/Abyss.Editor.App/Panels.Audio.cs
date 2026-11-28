@@ -49,9 +49,9 @@ internal sealed partial class Panels
     private static readonly Vector4 MeterRed = new(0xd0 / 255f, 0x50 / 255f, 0x3e / 255f, 1f);
 
     /// <summary>
-    /// Where each thing of the Audio panel was during the last frame drawn — <c>strip:</c>,
+    /// Where each thing of the Audio panel was during the last frame drawn - <c>strip:</c>,
     /// <c>name:</c>, <c>solo:</c>, <c>mute:</c>, <c>fader:</c> and <c>send:</c> and a bus's identity,
-    /// and <c>add-bus</c> — for the tests.
+    /// and <c>add-bus</c> - for the tests.
     /// </summary>
     private readonly Dictionary<string, (Vector2 Min, Vector2 Max)> _audioPlaces = [];
 
@@ -248,8 +248,8 @@ internal sealed partial class Panels
             ImGui.EndPopup();
         }
 
-        // Its fader and its meters, as tall as the strip leaves under them its reading, its effects
-        // — four at most, the rest scrolled to — and where it sends.
+        // Its fader and its meters, as tall as the strip leaves under them its reading, its effects -
+        // four at most, the rest scrolled to - and where it sends.
         float row = ImGui.GetFrameHeight();
         float gap = ImGui.GetStyle().ItemSpacing.Y;
         int listed = Math.Min(bus.Effects.Count, 4);
@@ -512,8 +512,8 @@ internal sealed partial class Panels
 
     /// <summary>
     /// The effect picked in the Audio panel, in the Inspector: its name and where it is, its tick and
-    /// a menu, then each of its settings — a slider, moving as a logarithm through a frequency or a
-    /// time, or a list for one of a few — heard as it is dragged and saved as it is let go of.
+    /// a menu, then each of its settings - a slider, moving as a logarithm through a frequency or a
+    /// time, or a list for one of a few - heard as it is dragged and saved as it is let go of.
     /// </summary>
     private void DrawBusEffect(BusEffectViewModel view)
     {

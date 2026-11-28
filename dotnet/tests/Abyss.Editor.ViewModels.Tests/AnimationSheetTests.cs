@@ -36,7 +36,7 @@ public sealed class AnimationSheetTests
 
     /// <summary>
     /// Every key first, the sprite's frames where asked, events and markers; then each element in the
-    /// order the clip first names it — the Animator by its own name — each UI property a row, a color
+    /// order the clip first names it - the Animator by its own name - each UI property a row, a color
     /// folded over its four parts, a part alone named by its property, any other field its own row.
     /// An element folds; a color opens.
     /// </summary>

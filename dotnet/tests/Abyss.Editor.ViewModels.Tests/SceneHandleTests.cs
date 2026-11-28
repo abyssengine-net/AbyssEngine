@@ -928,7 +928,7 @@ public sealed class SceneHandleTests
     }
 
     /// <summary>
-    /// Snapped, an arrow along none of the parent's axes — the handle turned as what is picked is —
+    /// Snapped, an arrow along none of the parent's axes - the handle turned as what is picked is -
     /// moves it by whole steps along itself, from where it was; one under a parent turned and scaled,
     /// along one of the parent's axes, lands it on a multiple of the step in the parent's own units,
     /// as the Inspector has them.

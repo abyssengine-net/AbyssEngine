@@ -10,8 +10,8 @@ namespace Abyss.Editor.ViewModels;
 /// <remarks>
 /// <para>
 /// <b>The rows a component's numbers get</b>, as Bevy's own surface's are: a value is a row of as
-/// many boxes as it has numbers, a color — a <c>vec3</c> or <c>vec4</c> whose name says color — a
-/// swatch, and a 4×4 matrix four rows of its columns. What the shader says is all there is to know
+/// many boxes as it has numbers, a color - a <c>vec3</c> or <c>vec4</c> whose name says color - a
+/// swatch, and a 4x4 matrix four rows of its columns. What the shader says is all there is to know
 /// about them; nothing here names a shader.
 /// </para>
 /// <para>

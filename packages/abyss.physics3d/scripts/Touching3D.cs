@@ -17,7 +17,7 @@ namespace Abyss.Physics3D;
 /// steps, as queries are.
 /// </para>
 /// <para>
-/// <b>Pairs that do not meet</b> are each two entities — bodies, or colliders — kept here and told to
+/// <b>Pairs that do not meet</b> are each two entities - bodies, or colliders - kept here and told to
 /// the shim from the next step, whose collider filter leaves them out; they are forgotten as the
 /// world is let go of, when the game stops.
 /// </para>
@@ -89,7 +89,7 @@ internal sealed partial class PhysicsWorld3D
         return [.. found.Order()];
     }
 
-    /// <summary>Has two entities — bodies or colliders — not meet, or meet again, from the next step. Any thread.</summary>
+    /// <summary>Has two entities - bodies or colliders - not meet, or meet again, from the next step. Any thread.</summary>
     internal void Ignore(ulong a, ulong b, bool ignore)
     {
         if (a == 0 || b == 0 || a == b)
@@ -107,7 +107,7 @@ internal sealed partial class PhysicsWorld3D
         }
     }
 
-    /// <summary>Whether two entities — bodies or colliders — are asked not to meet. Any thread.</summary>
+    /// <summary>Whether two entities - bodies or colliders - are asked not to meet. Any thread.</summary>
     internal bool IsIgnored(ulong a, ulong b)
     {
         lock (_ignoring)

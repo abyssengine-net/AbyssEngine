@@ -57,8 +57,8 @@ fn unset(rule: usize, css: &str) -> Edit {
     Edit::Unset { rule, css: css.to_owned() }
 }
 
-/// A sheet is read into its rules in the order they are written — an import, each rule, the rule
-/// nested in one a step in, a group and the rule in it a step in — each with its selector, its line,
+/// A sheet is read into its rules in the order they are written - an import, each rule, the rule
+/// nested in one a step in, a group and the rule in it a step in - each with its selector, its line,
 /// its declarations and where each is written, and its comment as its start.
 #[test]
 fn a_sheet_is_read_into_its_rules_where_each_is_written() {
@@ -287,8 +287,8 @@ fn flaired() -> crate::world::AbyssWorld {
     world
 }
 
-/// Every property a rule can set is listed, as bevy_flair has it: a length — a corner's radius one
-/// too — a color, a keyword with the words it can be, a number, and what each is where nothing sets
+/// Every property a rule can set is listed, as bevy_flair has it: a length - a corner's radius one
+/// too - a color, a keyword with the words it can be, a number, and what each is where nothing sets
 /// it.
 #[test]
 fn every_property_a_rule_can_set_is_listed_with_what_it_is() {
@@ -326,8 +326,8 @@ fn every_property_a_rule_can_set_is_listed_with_what_it_is() {
     assert!(listed.iter().all(|property| !property.css.is_empty()));
 }
 
-/// What a rule sets, each property once, as it sets it last: its own value read as flair reads it —
-/// a length's unit and number, a color, a keyword — a fixed-side shorthand's part on each side, and
+/// What a rule sets, each property once, as it sets it last: its own value read as flair reads it -
+/// a length's unit and number, a color, a keyword - a fixed-side shorthand's part on each side, and
 /// another shorthand's whole value on each it says; a value flair does not read as written.
 #[test]
 fn what_a_rule_sets_is_read_as_flair_reads_it() {
@@ -392,7 +392,7 @@ fn a_value_flair_does_not_read_is_said_and_edits_know_the_shorthands() {
     assert!(set.contains("!important;\n    border-top-width: 5px;"), "{set}");
 }
 
-/// What every property starts as is written as a sheet writes it — never as Rust writes a value —
+/// What every property starts as is written as a sheet writes it - never as Rust writes a value -
 /// and read back by flair, but for what CSS says and flair does not read: no shadow, gradient or
 /// image, a grid item placed by the grid, and no font features. What an element no rule sets
 /// shows is what is written, where it is not flair's initial value.

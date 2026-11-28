@@ -196,8 +196,8 @@ public sealed class SeveralPickedTests
     }
 
     /// <summary>
-    /// An editor's section whose rows could not be built on one of them — a camera with no
-    /// projection Bevy's list names — is not theirs to edit together, and is said to be on only
+    /// An editor's section whose rows could not be built on one of them - a camera with no
+    /// projection Bevy's list names - is not theirs to edit together, and is said to be on only
     /// some.
     /// </summary>
     [Fact]
@@ -273,7 +273,7 @@ public sealed class SeveralPickedTests
     }
 
     /// <summary>
-    /// A drag across several is one entry, and undoing it puts each back where it was — those it
+    /// A drag across several is one entry, and undoing it puts each back where it was - those it
     /// reached only after the first frame too, which it started level with.
     /// </summary>
     [Fact]

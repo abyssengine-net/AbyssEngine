@@ -10,7 +10,7 @@ namespace Abyss.Editor.ViewModels.Tests;
 /// <remarks>
 /// <para>
 /// Everything else in this project is tested against captures written by hand, which is what makes
-/// those tests fast and total. These are the ones that check the captures are true — that what the
+/// those tests fast and total. These are the ones that check the captures are true - that what the
 /// engine says an entity carries is what the panel is given, at the offsets the Rust compiler
 /// chose.
 /// </para>
@@ -106,8 +106,8 @@ public sealed class WorldInspectorTests
     }
 
     /// <summary>
-    /// A capture says which components came along with another — the world transform, with the
-    /// local one — and what the selected entity is called.
+    /// A capture says which components came along with another - the world transform, with the
+    /// local one - and what the selected entity is called.
     /// </summary>
     [Fact]
     public void ACaptureSaysWhatCameAlongAndWhatTheEntityIsCalled()
@@ -227,7 +227,7 @@ public sealed class WorldInspectorTests
     }
 
     /// <summary>
-    /// A rename and a switch-off from the header reach the world, and undo takes them back — the
+    /// A rename and a switch-off from the header reach the world, and undo takes them back - the
     /// name all the way off an entity that had none.
     /// </summary>
     [Fact]
@@ -257,7 +257,7 @@ public sealed class WorldInspectorTests
 
     /// <summary>
     /// An entity hidden and a light's color changed through the inspector reach the world by name,
-    /// and undo puts both back — enums, chosen from the panel's model. Visibility is the header's
+    /// and undo puts both back - enums, chosen from the panel's model. Visibility is the header's
     /// eye, with no section of its own.
     /// </summary>
     [Fact]
@@ -359,8 +359,8 @@ public sealed class WorldInspectorTests
     }
 
     /// <summary>
-    /// A camera's section is taken off whole — <c>Camera3d</c>, <c>Camera</c> and <c>Projection</c>
-    /// together, the one section they are shown as — and undo puts all three back.
+    /// A camera's section is taken off whole - <c>Camera3d</c>, <c>Camera</c> and <c>Projection</c>
+    /// together, the one section they are shown as - and undo puts all three back.
     /// </summary>
     [Fact]
     public void ACamerasSectionIsTakenOffWholeAndPutBack()
@@ -539,7 +539,7 @@ public sealed class WorldInspectorTests
     }
 
     /// <summary>
-    /// Undoing an add also takes off what Bevy worked out after it and that was not there before —
+    /// Undoing an add also takes off what Bevy worked out after it and that was not there before -
     /// a point light's bounding sphere, which Bevy puts on a frame after the light.
     /// </summary>
     /// <remarks>
@@ -747,7 +747,7 @@ public sealed class WorldInspectorTests
     /// <remarks>
     /// <b>The sharing is the claim, not a detail.</b> The same list object for every entity in an
     /// archetype is what lets the engine be asked once per archetype and the search ask once per
-    /// list — and handing over the same object on the next capture is the evidence that nothing
+    /// list - and handing over the same object on the next capture is the evidence that nothing
     /// was asked twice.
     /// </remarks>
     [Fact]
@@ -859,7 +859,7 @@ public sealed class WorldInspectorTests
     /// <remarks>
     /// Padding is the case that matters. A <c>Transform</c> is forty-eight bytes of which not all
     /// are described, and a write landing outside a described field is one the engine cannot
-    /// promise is a valid bit pattern — so it says no, and the panel reads the old value back on
+    /// promise is a valid bit pattern - so it says no, and the panel reads the old value back on
     /// its next capture rather than having to undo anything.
     /// </remarks>
     [Fact]

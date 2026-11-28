@@ -1,10 +1,10 @@
 //! A clip faded into, lined up with the clip it fades from by their sync markers.
 //!
-//! A marker names a moment of a clip — `LeftDown`, where the left foot lands — and markers of one
+//! A marker names a moment of a clip - `LeftDown`, where the left foot lands - and markers of one
 //! name on two clips are the same moment. When an animator fades from one clip into another and
 //! both have markers, the one faded into starts not at its beginning but where the one it fades
 //! from is: as far from its marker named as the last one the other passed, toward its marker named
-//! as the next, as the other is between those two — a fraction of the way, not seconds, so a slow
+//! as the next, as the other is between those two - a fraction of the way, not seconds, so a slow
 //! walk's half step is a quick run's half step. A walk fading into a run keeps its feet in step.
 //!
 //! Only the start is lined up: the two then play at their own speeds while one fades into the
@@ -46,8 +46,8 @@ impl Lined<'_> {
         self.markers.iter().find(|marker| marker.name == name).map(|marker| marker.time)
     }
 
-    /// The times of its first marker named `last` whose next one — a lap on, past its end, for a
-    /// clip that loops — is named `next`: the second time is past the first.
+    /// The times of its first marker named `last` whose next one - a lap on, past its end, for a
+    /// clip that loops - is named `next`: the second time is past the first.
     fn pair(&self, last: &str, next: &str) -> Option<(f32, f32)> {
         let markers = self.markers;
         markers.iter().enumerate().find_map(|(at, marker)| {

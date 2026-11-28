@@ -38,9 +38,9 @@ public enum CollisionDetection2D
 }
 
 /// <summary>
-/// A body Physics 2D moves: by gravity, by what it meets and by what code does to it, its colliders —
+/// A body Physics 2D moves: by gravity, by what it meets and by what code does to it, its colliders -
 /// a <see cref="BoxCollider2D"/> and the others on the same entity, and those on the entities under
-/// it that have no Rigidbody 2D nearer — what it meets with. Its place is the entity's Transform,
+/// it that have no Rigidbody 2D nearer - what it meets with. Its place is the entity's Transform,
 /// across X and Y, turned about Z; its velocities are what the last step left, and setting them is
 /// what code moves it by.
 /// </summary>

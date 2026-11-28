@@ -176,7 +176,7 @@ public sealed partial class GuiIconTests
 
     /// <summary>
     /// The atlas stays within its budget with the icons in it: 512 wide and at most 1152 tall at
-    /// the editor's size, of which the text and its icons are 512 by 512 — about a megapixel less
+    /// the editor's size, of which the text and its icons are 512 by 512 - about a megapixel less
     /// than the whole font made it.
     /// </summary>
     /// <remarks>
@@ -214,7 +214,7 @@ public sealed partial class GuiIconTests
     }
 
     /// <summary>
-    /// The text has a glyph of its own for ▸, which the engine's words write a menu's path with and
+    /// The text has a glyph of its own for >, which the engine's words write a menu's path with and
     /// Roboto has none of: drawn, not the glyph of a character missing, at any display scale.
     /// </summary>
     [Theory]
@@ -543,8 +543,8 @@ public sealed partial class GuiIconTests
     }
 
     /// <summary>
-    /// Whichever way the editor makes a button — a label that is an icon alone, a small one, a
-    /// selectable grip, a letter in a square too narrow for the padding — what it shows is in its
+    /// Whichever way the editor makes a button - a label that is an icon alone, a small one, a
+    /// selectable grip, a letter in a square too narrow for the padding - what it shows is in its
     /// middle: an icon within half a pixel of its picture's middle, a letter within a pixel.
     /// </summary>
     /// <remarks>

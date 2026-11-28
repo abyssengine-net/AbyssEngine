@@ -2,7 +2,7 @@
 
 Class in `Abyss.Core`, from `Abyss.Core`.
 
-A game's interface as a whole: `settings/ui.json` beside the game's assets, which Project Settings' UI page lays out — the theme every document is styled by, and the screen its documents are laid out for.
+A game's interface as a whole: `settings/ui.json` beside the game's assets, which Project Settings' UI page lays out - the theme every document is styled by, and the screen its documents are laid out for.
 
 ```csharp
 public sealed class UiSettings

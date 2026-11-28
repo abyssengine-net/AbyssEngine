@@ -1,5 +1,5 @@
 //! A noise texture: a `.noise` file of settings the editor makes, whose texels its import makes
-//! from them — flat, or a 3D texture where its Texture Shape says so — and then imports as any
+//! from them - flat, or a 3D texture where its Texture Shape says so - and then imports as any
 //! image is.
 //!
 //! # Seamless
@@ -269,8 +269,8 @@ impl Noise {
     }
 }
 
-/// Steps 2 to 5 of [`import`](super::import) for a noise file: its texels made as its settings say
-/// — a 3D texture as deep as it says, where its Texture Shape is 3D — then imported as an image of
+/// Steps 2 to 5 of [`import`](super::import) for a noise file: its texels made as its settings say -
+/// a 3D texture as deep as it says, where its Texture Shape is 3D - then imported as an image of
 /// them is, a flat one given its mipmaps and compressed as any other.
 ///
 /// # Errors
@@ -371,7 +371,7 @@ fn perlin(point: [f32; 3], cells: [u32; 3], seed: u32) -> f32 {
         total += weight * reach;
     }
 
-    // Most of it lies within ±0.75, which is spread over the whole range.
+    // Most of it lies within +/-0.75, which is spread over the whole range.
     (0.5 + total / 1.5).clamp(0.0, 1.0)
 }
 

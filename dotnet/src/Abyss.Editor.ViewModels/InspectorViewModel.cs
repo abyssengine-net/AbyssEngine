@@ -175,7 +175,7 @@ public sealed class InspectorViewModel : ObservableObject, IComponentHost
     public ComponentEditors Editors { get; }
 
     /// <summary>
-    /// Which components the game's C# declares, by name — its own and its packages' — which a header
+    /// Which components the game's C# declares, by name - its own and its packages' - which a header
     /// names by their own names, their namespace beside; null where there is no game. The editor gives
     /// it; see <see cref="HeaderOf"/>.
     /// </summary>
@@ -186,7 +186,7 @@ public sealed class InspectorViewModel : ObservableObject, IComponentHost
     public Func<string, bool>? Declared { get; set; }
 
     /// <summary>
-    /// What a component's section is headed: its name in words — a <c>DirectionalLight</c> is
+    /// What a component's section is headed: its name in words - a <c>DirectionalLight</c> is
     /// <i>Directional Light</i>, and a game's <c>Abyss.Orbit.PlayerMove</c> <i>Player Move</i>.
     /// </summary>
     /// <remarks>
@@ -249,7 +249,7 @@ public sealed class InspectorViewModel : ObservableObject, IComponentHost
     }
 
     /// <summary>
-    /// The components the normal view cannot show yet — an enum, an asset handle — by name, for
+    /// The components the normal view cannot show yet - an enum, an asset handle - by name, for
     /// the line at the bottom that says so. <see cref="Debug"/> lists them with the rest. With
     /// several picked, those they all carry.
     /// </summary>
@@ -285,8 +285,8 @@ public sealed class InspectorViewModel : ObservableObject, IComponentHost
     /// <para>
     /// <b>One event carrying both directions, rather than one per kind of write.</b> A
     /// <see cref="FieldChange"/> writes bytes into one entity's component and a
-    /// <see cref="SurfaceChange"/> rebuilds an asset every entity drawn with it shares — genuinely
-    /// different calls at the far end — but everything between here and there wants to treat them
+    /// <see cref="SurfaceChange"/> rebuilds an asset every entity drawn with it shares - genuinely
+    /// different calls at the far end - but everything between here and there wants to treat them
     /// alike: post one of the two writes it carries, and remember it.
     /// </para>
     /// <para>
@@ -356,8 +356,8 @@ public sealed class InspectorViewModel : ObservableObject, IComponentHost
     }
 
     /// <summary>
-    /// Raised as the panel stops showing a file, whatever it shows instead — another file, an entity,
-    /// nothing — with the file it showed: what asks about import settings left not applied.
+    /// Raised as the panel stops showing a file, whatever it shows instead - another file, an entity,
+    /// nothing - with the file it showed: what asks about import settings left not applied.
     /// </summary>
     public event Action<InspectedFileViewModel>? Left;
 
@@ -443,7 +443,7 @@ public sealed class InspectorViewModel : ObservableObject, IComponentHost
     /// <para>
     /// <b>The entity side goes at the same moment, rather than when a capture next says so.</b>
     /// Captures are a tenth of a second apart, so waiting for one meant the importer appeared on
-    /// top of the last entity's components and the components left a frame or two later — one
+    /// top of the last entity's components and the components left a frame or two later - one
     /// click changing the panel's shape twice, which is what it looks like when two things are
     /// describing a panel and neither is in charge of it.
     /// </para>
@@ -683,7 +683,7 @@ public sealed class InspectorViewModel : ObservableObject, IComponentHost
 
         if (reshaped)
         {
-            // In the engine's order, which a component coming back — an undo of a removal — would
+            // In the engine's order, which a component coming back - an undo of a removal - would
             // otherwise leave it out of, at the end.
             for (int at = 0; at < snapshot.Components.Count; at++)
             {
@@ -735,14 +735,14 @@ public sealed class InspectorViewModel : ObservableObject, IComponentHost
 
     /// <summary>
     /// What of the entity shows the Animation window's clip at the playhead rather than its own value,
-    /// each as <c>Component/path</c> — <c>Node/width</c>, <c>UiTransform/scale</c> — which the panel
+    /// each as <c>Component/path</c> - <c>Node/width</c>, <c>UiTransform/scale</c> - which the panel
     /// tints; set with each capture by what applies it.
     /// </summary>
     public IReadOnlySet<string> Animated { get; set; } = new HashSet<string>(StringComparer.Ordinal);
 
     /// <summary>
     /// The angles the Animation window's clip turns the entity to at the playhead, by the component and
-    /// the field turned — a transform's <c>rotation</c>, a game's <c>Aim</c> — as its curves key them,
+    /// the field turned - a transform's <c>rotation</c>, a game's <c>Aim</c> - as its curves key them,
     /// 300 as 300 where the turn read back is -60, which its rotation row shows while the turn is theirs;
     /// set with each capture as <see cref="Animated"/> is.
     /// </summary>
@@ -750,7 +750,7 @@ public sealed class InspectorViewModel : ObservableObject, IComponentHost
 
     /// <summary>
     /// What the entity holds otherwise than its prefab says, as the last capture read it, by
-    /// <see cref="InspectionSnapshot.Changed"/>'s keys — <c>Transform/translation.y</c>; empty for an
+    /// <see cref="InspectionSnapshot.Changed"/>'s keys - <c>Transform/translation.y</c>; empty for an
     /// entity no prefab supplied.
     /// </summary>
     public IReadOnlySet<string> PrefabChanges { get; private set; } = Unchanged;
@@ -896,8 +896,8 @@ public sealed class InspectorViewModel : ObservableObject, IComponentHost
     /// each frame's change folds into the first's; see <see cref="ManyChange"/>.
     /// </para>
     /// <para>
-    /// Named for what was done and to how many: by <paramref name="title"/> where one is given — a
-    /// row pasted whole, whose numbers are several changes — and otherwise by the first change.
+    /// Named for what was done and to how many: by <paramref name="title"/> where one is given - a
+    /// row pasted whole, whose numbers are several changes - and otherwise by the first change.
     /// </para>
     /// </remarks>
     internal IDisposable Together(string? title = null)
@@ -1084,7 +1084,7 @@ public sealed class InspectorViewModel : ObservableObject, IComponentHost
         return found;
     }
 
-    /// <summary>Whether a component is the entity's own — its name, whether it is switched off, its place in the tree and in a scene.</summary>
+    /// <summary>Whether a component is the entity's own - its name, whether it is switched off, its place in the tree and in a scene.</summary>
     internal static bool IsEntityPart(string component) => EntityParts.Contains(component);
 
     /// <summary>The names of what the entity carries, or with several picked, what they all carry.</summary>
@@ -1131,7 +1131,7 @@ public sealed class InspectorViewModel : ObservableObject, IComponentHost
     /// </para>
     /// <para>
     /// <b>What goes with it is what Bevy works out for it</b> that nothing staying requires. What a
-    /// person can see stays — taking a light off leaves its transform — and so do the entity's own
+    /// person can see stays - taking a light off leaves its transform - and so do the entity's own
     /// parts. Bevy's <c>remove_with_requires</c> would take everything required, whatever else still
     /// needed it (bevy_ecs 0.19.1, <c>src/world/entity_access/world_mut.rs:1337-1343</c>), which is
     /// why this is worked out here.
@@ -1223,7 +1223,7 @@ public sealed class InspectorViewModel : ObservableObject, IComponentHost
 
     /// <summary>
     /// Takes a component that is one of an editor's layers off every entity picked that carries it,
-    /// with what Bevy worked out for it alone — an image's measured size — as Remove Component takes
+    /// with what Bevy worked out for it alone - an image's measured size - as Remove Component takes
     /// a section off, as one change; an entity on which something else depends on it keeps it.
     /// </summary>
     /// <param name="component">The component, by the engine's name.</param>
@@ -1337,7 +1337,7 @@ public sealed class InspectorViewModel : ObservableObject, IComponentHost
         }
     }
 
-    /// <summary>Several numbers in one component, changed together — an editor's row writing a whole value.</summary>
+    /// <summary>Several numbers in one component, changed together - an editor's row writing a whole value.</summary>
     internal void Edited(ComponentViewModel component, IReadOnlyList<ValueEdit> edits, string what)
     {
         if (_entity == 0 || component.Computed || edits.Count == 0)
@@ -1402,7 +1402,7 @@ public sealed class InspectorViewModel : ObservableObject, IComponentHost
     /// <b>What an undo means to a panel.</b> Both holds exist so that a value a person wrote stays
     /// on screen until the world reports it back; undoing means the world is about to report
     /// something different on purpose, so a hold left in place would refuse that correction until
-    /// its patience ran out. Blunt on purpose — an undo is rare and a wrong number on screen is
+    /// its patience ran out. Blunt on purpose - an undo is rare and a wrong number on screen is
     /// not.
     /// </remarks>
     public void Release()
@@ -1457,7 +1457,7 @@ public sealed class InspectorViewModel : ObservableObject, IComponentHost
     /// <remarks>
     /// Alike means the same components, which is what an edit reaches on each, and rows of the same
     /// kinds, which is what it reaches them through; an editor whose rows could not be built on one
-    /// of them — a camera with no projection Bevy knows — makes its section differ there.
+    /// of them - a camera with no projection Bevy knows - makes its section differ there.
     /// </remarks>
     private void Share()
     {
@@ -1601,7 +1601,7 @@ public sealed class InspectorViewModel : ObservableObject, IComponentHost
     /// <item>What Bevy works out for itself is nobody's to edit, and hides in the normal view.</item>
     /// <item>A component an editor takes on goes to that editor's section.</item>
     /// <item>
-    /// A marker — no bytes at all — that another component required came along with it, and hides
+    /// A marker - no bytes at all - that another component required came along with it, and hides
     /// too; one somebody put there shows, as a section with nothing in it, because being there is
     /// all a marker says.
     /// </item>
@@ -1610,8 +1610,8 @@ public sealed class InspectorViewModel : ObservableObject, IComponentHost
     /// </list>
     /// <para>
     /// A transform comes first whatever the engine's order: it is on nearly everything, and it is
-    /// what somebody reaches for first. On a UI document's element, what it shows comes first — its
-    /// text, the stylesheets and the classes it is styled by — before how it is laid out and filled,
+    /// what somebody reaches for first. On a UI document's element, what it shows comes first - its
+    /// text, the stylesheets and the classes it is styled by - before how it is laid out and filled,
     /// a section of dozens of rows that holds its image too.
     /// </para>
     /// </remarks>
@@ -1695,7 +1695,7 @@ public sealed class InspectorViewModel : ObservableObject, IComponentHost
         Share();
     }
 
-    /// <summary>Tells each of an editor's rows which inspector it is in, for what it does to every entity picked — the rows inside a row too.</summary>
+    /// <summary>Tells each of an editor's rows which inspector it is in, for what it does to every entity picked - the rows inside a row too.</summary>
     private IReadOnlyList<InspectorRow>? Owned(IReadOnlyList<InspectorRow>? rows)
     {
         foreach (InspectorRow row in rows ?? [])
@@ -1819,7 +1819,7 @@ public sealed class InspectorViewModel : ObservableObject, IComponentHost
     /// Matched by id and updated in place for the same reason a component is: a section rebuilt
     /// ten times a second could not be typed into. It is rebuilt when the <i>id</i> changes, which
     /// is a different surface and therefore different numbers, and removed when the entity stops
-    /// being drawn — which a person can cause from the inspector itself.
+    /// being drawn - which a person can cause from the inspector itself.
     /// </remarks>
     private void Surface(MaterialSnapshot? material)
     {

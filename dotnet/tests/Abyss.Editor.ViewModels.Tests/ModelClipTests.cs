@@ -103,8 +103,8 @@ public sealed class ModelClipTests : IDisposable
     }
 
     /// <summary>
-    /// The door's Animation section: its clips imported, no skin, a row for each clip — its length,
-    /// its keys, its curves and the path a game loads it by — and Loop off; Close's Loop ticked,
+    /// The door's Animation section: its clips imported, no skin, a row for each clip - its length,
+    /// its keys, its curves and the path a game loads it by - and Loop off; Close's Loop ticked,
     /// applied, written to its sidecar and imported again so it loops; and its clips left out, none.
     /// </summary>
     [Fact]
@@ -147,8 +147,8 @@ public sealed class ModelClipTests : IDisposable
     }
 
     /// <summary>
-    /// Preserve Hierarchy applied to an animated model imports it again — its clips name what they
-    /// move from the root its prefab has — where a model with no clips only has its prefab made again.
+    /// Preserve Hierarchy applied to an animated model imports it again - its clips name what they
+    /// move from the root its prefab has - where a model with no clips only has its prefab made again.
     /// </summary>
     [Fact]
     public void PreserveHierarchyImportsAnAnimatedModelAgain()
@@ -338,7 +338,7 @@ public sealed class ModelClipTests : IDisposable
     /// The door's Open renamed Swing, a name no other clip has and with no #, looping: applied, the
     /// project's controller that played the door's Open plays Swing, in a state and a blend space,
     /// and one playing another model's Open is left; the world is told; the clip is imported so. A
-    /// clip added from Close, cut to 0.1–0.4 s, is imported beside the whole Close and taken away
+    /// clip added from Close, cut to 0.1-0.4 s, is imported beside the whole Close and taken away
     /// again; a take's only clip stays.
     /// </summary>
     [Fact]

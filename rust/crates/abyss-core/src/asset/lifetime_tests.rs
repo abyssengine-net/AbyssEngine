@@ -120,7 +120,7 @@ fn each_load_of_a_path_is_a_hold_of_its_own() {
     assert_eq!(world.assets().holds_of(first), 2);
 }
 
-/// What a material file loads for itself — its image — is the material's, and adds no load of a
+/// What a material file loads for itself - its image - is the material's, and adds no load of a
 /// caller's: one load of the image, one release, and it is the material's alone.
 #[test]
 fn what_a_material_file_loads_is_not_a_callers_load() {
@@ -141,7 +141,7 @@ fn what_a_material_file_loads_is_not_a_callers_load() {
 
 /// A material let go of that an entity is drawn with stays, id and all, until the entity goes.
 ///
-/// The case a script copying a material for one entity relies on: copy, put it on, let go — and
+/// The case a script copying a material for one entity relies on: copy, put it on, let go - and
 /// the surface lasts exactly as long as the entity.
 #[test]
 fn a_released_material_an_entity_is_drawn_with_stays_until_the_entity_goes() {
@@ -193,7 +193,7 @@ fn a_released_image_a_material_uses_stays_while_the_material_does() {
     assert!(matches!(world.assets().image(image), Err(AbyssError::AssetReleased(_))));
 }
 
-/// Letting go twice is refused, and so is a number the world never gave out — told apart.
+/// Letting go twice is refused, and so is a number the world never gave out - told apart.
 #[test]
 fn releasing_twice_is_refused_and_a_number_never_given_is_not_found() {
     let mut world = assets();
@@ -277,7 +277,7 @@ fn a_copy_shares_its_original_s_textures() {
 }
 
 /// A copy of a file's material made before the file arrives becomes what the file says when it
-/// does, carries the file's path until it is changed — and changing it leaves the file's own.
+/// does, carries the file's path until it is changed - and changing it leaves the file's own.
 #[test]
 fn a_copy_of_a_file_s_material_waits_for_the_file_and_keeps_its_path_until_changed() {
     let mut world = with_files("copy");
@@ -353,7 +353,7 @@ fn a_file_s_image_given_new_pixels_is_the_file_s_no_longer() {
 
 /// An image made from pixels is told how to be drawn: point-filtered and clamped, with mipmaps of
 /// its pixels down to one texel, each the average in light of the two by two above it, weighted by
-/// how much of each shows — a white and a black make a light grey, not 128, and a clear blue gives
+/// how much of each shows - a white and a black make a light grey, not 128, and a clear blue gives
 /// a red beside it nothing. Made again of every pixels it is given after, as many levels as asked;
 /// and a filter there is none of, an id that names no image and a file's image are refused.
 #[test]

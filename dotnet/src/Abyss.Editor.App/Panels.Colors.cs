@@ -492,7 +492,7 @@ internal sealed partial class Panels
     /// <param name="Square">Saturation across and value up.</param>
     /// <param name="Hue">The hue bar.</param>
     /// <param name="Tracks">Each slider's track, in order.</param>
-    /// <param name="Stops">An HDR color's five swatches, from −2 to +2; empty for another.</param>
+    /// <param name="Stops">An HDR color's five swatches, from -2 to +2; empty for another.</param>
     internal sealed record PickerDrawing(
         (Vector2 Min, Vector2 Max) Swatch,
         (Vector2 Min, Vector2 Max) Was,

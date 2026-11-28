@@ -17,7 +17,7 @@
 //!
 //! Borrows are keyed by `(table, component)`, because that is what a chunk actually hands out: a
 //! span over one table's column. Keying by component alone made the ledger *stricter than the
-//! static analysis it backs up* — two systems writing `Position` over provably disjoint entities
+//! static analysis it backs up* - two systems writing `Position` over provably disjoint entities
 //! are compatible, may run in parallel, and were then rejected by the checker the moment they
 //! really did. A development tool that breaks the feature it is guarding is worse than no tool.
 //!
@@ -30,23 +30,23 @@
 //!
 //! So the ledger conflicts only when two queries share a table. A consequence worth knowing: a
 //! conflict can appear as the world gains entities of a shape both queries match. That is not a
-//! flaw in the check — the aliasing genuinely was not there before — but it does mean a clean run
+//! flaw in the check - the aliasing genuinely was not there before - but it does mean a clean run
 //! is evidence about the shapes the world actually held, not a proof about every shape it could.
 //!
 //! Using a table id as half of a durable key relies on ids being stable, and they are: `Tables`
 //! only ever pushes, assigning `TableId::from_usize(tables.len() - 1)`, and offers no removal at
-//! all — `Tables::clear` empties each table in place and leaves the `Vec` itself intact
+//! all - `Tables::clear` empties each table in place and leaves the `Vec` itself intact
 //! (bevy_ecs 0.19.1, `src/storage/table/mod.rs:698` and `:711`). A borrow left outstanding across
 //! a structural change therefore still names the table it was taken against.
 //!
 //! # Two spaces, not one
 //!
-//! Resources get the same treatment, in a *separate* space, and without the table dimension —
+//! Resources get the same treatment, in a *separate* space, and without the table dimension -
 //! a resource is a singleton, so there is nothing to subdivide. The separation is not tidiness:
 //! in Bevy 0.19 a resource is a component on a hidden entity, so resources and components are
 //! numbered out of one `ComponentId` pool (bevy_ecs 0.19.1, `src/world/mod.rs:655`). A single
 //! ledger keyed by id would therefore make a component and an unrelated resource that happen to
-//! share an id conflict with each other — a failure with no cause a game developer could act on.
+//! share an id conflict with each other - a failure with no cause a game developer could act on.
 //!
 //! Bevy solves the same problem the same way one level up: `FilteredAccessSet` keeps resource
 //! reads and writes in bitsets of their own, which is why [`crate::chunk::access_of`] adds
@@ -55,7 +55,7 @@
 //!
 //! # Cost, and why it is opt-in
 //!
-//! Acquiring is a counter update per column a query resolved to — the same order as resolution
+//! Acquiring is a counter update per column a query resolved to - the same order as resolution
 //! itself, which visits every one of those columns to find its base pointer. It is still not per
 //! entity and not per row. It is nonetheless disabled by default, because the release-build frame
 //! loop should do nothing it does not strictly need, and because by then the systems that matter
@@ -66,7 +66,7 @@
 //!
 //! A borrow is released explicitly. The intended discipline is that borrows are scoped to a
 //! *system run*, acquired before the system body and released after, which is exactly the
-//! granularity the scheduler needs anyway — one concept serving both jobs. Code using the raw
+//! granularity the scheduler needs anyway - one concept serving both jobs. Code using the raw
 //! query or resource API is responsible for releasing its own borrows; failing to do so shows up
 //! as a conflicting-borrow error on the next acquire rather than as a leak.
 
@@ -194,7 +194,7 @@ impl BorrowLedger {
     /// Iterates term-major so the per-component row is looked up once per term rather than once
     /// per column, leaving the inner loop a bounds check and a counter update against a row
     /// already in hand. Measured at just under 2x against a column-major version that indexed
-    /// `columns` afresh each time — 1.9 us per system run at 512 tables rather than 3.7.
+    /// `columns` afresh each time - 1.9 us per system run at 512 tables rather than 3.7.
     pub fn acquire(&mut self, tables: &[u32], terms: &[QueryTerm]) -> AbyssResult<()> {
         if !self.enabled || tables.is_empty() || terms.is_empty() {
             return Ok(());
@@ -238,7 +238,7 @@ impl BorrowLedger {
     ///
     /// Rolls back exactly as [`acquire`](Self::acquire) does, and for the same reason. The two are
     /// separate calls rather than one because component and resource borrows are taken at
-    /// different moments — a query resolves, then its system's resource pointers are fetched — so
+    /// different moments - a query resolves, then its system's resource pointers are fetched - so
     /// whoever takes both is responsible for unwinding the first if the second fails.
     pub fn acquire_resources(&mut self, terms: &[ResourceTerm]) -> AbyssResult<()> {
         if !self.enabled {

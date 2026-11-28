@@ -117,7 +117,7 @@ public sealed partial class Physics2DTests
     }
 
     /// <summary>
-    /// A platform's up turned a quarter turn anticlockwise — by its offset, or by its entity's turn — is
+    /// A platform's up turned a quarter turn anticlockwise - by its offset, or by its entity's turn - is
     /// met from its left alone: a crate going right into it stops, one going left passes through.
     /// </summary>
     [Theory]
@@ -170,7 +170,7 @@ public sealed partial class Physics2DTests
             }
         }
 
-        // Turning anticlockwise at a turn a second, its bottom goes right at 2π × 0.5: 3.14 m/s.
+        // Turning anticlockwise at a turn a second, its bottom goes right at 2 pi x 0.5: 3.14 m/s.
         Collision2D landing = Assert.NotNull(hit);
         float across = MathF.PI * 2f * 0.5f * MathF.Exp(-0.05f * 0.1f);
         Assert.Equal(landing.B == ball ? across : -across, landing.RelativeVelocity.X, 0.1f);
@@ -292,7 +292,7 @@ public sealed partial class Physics2DTests
     /// <summary>
     /// A crate kept from meeting three grounds falls through each of them, made last so that its
     /// number is the lower in each pair; and one whose box is on a child of it, kept from a collider
-    /// under a static body — a capsule, which Box2D's contacts put second — falls through it, where one
+    /// under a static body - a capsule, which Box2D's contacts put second - falls through it, where one
     /// that is not lands.
     /// </summary>
     [Fact]

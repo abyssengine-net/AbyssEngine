@@ -10,7 +10,7 @@ public sealed class Navigation3D : IDisposable
 
 ## Remarks
 
-**Of an agent type**, as Project Settings ▸ Navigation lists them, the first by default. Where several surfaces are baked for it, a question is asked of the first whose navmesh the start is on.
+**Of an agent type**, as Project Settings \> Navigation lists them, the first by default. Where several surfaces are baked for it, a question is asked of the first whose navmesh the start is on.
 
 **Safe from systems running in parallel**: each navmesh is asked one question at a time.
 

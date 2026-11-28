@@ -8,7 +8,7 @@ using ImGuiNET;
 namespace Abyss.Editor.App;
 
 /// <summary>
-/// Window ▸ Version Control: the branch, switched or made, and Fetch, Pull and Push at the top; the
+/// Window > Version Control: the branch, switched or made, and Fetch, Pull and Push at the top; the
 /// files changed since the last commit, a tick each for what the next commit takes; and the
 /// commit's message and Commit under them. See <see cref="VersionControlViewModel"/>.
 /// </summary>
@@ -88,7 +88,7 @@ internal sealed partial class Panels
 
     /// <summary>
     /// A state's mark on a file in the Project panel: a disc of its color, ringed in the dark, and its
-    /// sign on it in the dark — a pencil changed, a plus new, a minus deleted, an arrow renamed, an
+    /// sign on it in the dark - a pencil changed, a plus new, a minus deleted, an arrow renamed, an
     /// exclamation mark in conflict.
     /// </summary>
     /// <remarks>
@@ -675,8 +675,8 @@ internal sealed partial class Panels
     }
 
     /// <summary>
-    /// The Project panel's Discard Changes, for a changed file or a folder with changes under it — the
-    /// files picked with it where it is picked, or everything picked for none — asked about before
+    /// The Project panel's Discard Changes, for a changed file or a folder with changes under it - the
+    /// files picked with it where it is picked, or everything picked for none - asked about before
     /// anything is taken back.
     /// </summary>
     private void GitDiscardItem(ProjectViewModel project, ProjectItemViewModel? item)

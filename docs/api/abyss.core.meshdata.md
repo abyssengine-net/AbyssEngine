@@ -52,7 +52,7 @@ One color per vertex, as r, g, b, a quadruples from 0 to 1, linear, or empty: wh
 public ReadOnlySpan<uint> Colors32 { get; init; }
 ```
 
-One color per vertex in four bytes, red first in memory — `0xAABBGGRR` as a number — each from 0 to 255, linear, or empty: a quarter of [`MeshData.Colors`](abyss.core.meshdata.md#colors)' size for a game that keeps them so. The engine makes them floats, which is what the GPU is given. Given here or as [`MeshData.Colors`](abyss.core.meshdata.md#colors), not both.
+One color per vertex in four bytes, red first in memory - `0xAABBGGRR` as a number - each from 0 to 255, linear, or empty: a quarter of [`MeshData.Colors`](abyss.core.meshdata.md#colors)' size for a game that keeps them so. The engine makes them floats, which is what the GPU is given. Given here or as [`MeshData.Colors`](abyss.core.meshdata.md#colors), not both.
 
 ### Indices
 

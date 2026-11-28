@@ -28,7 +28,7 @@
 //! read from another, frozen or another clip's frames.
 //!
 //! The ids are found again whenever something under an animator is named, renamed or put under
-//! something else — a scene built a piece at a time puts its parents in after its names — and not
+//! something else - a scene built a piece at a time puts its parents in after its names - and not
 //! while its scene is loading, since nothing in a loading scene is in any query (`crate::scene`).
 //!
 //! # A skin is bound under its animator
@@ -39,7 +39,7 @@
 //! targets, and gives it Bevy's `SkinnedMesh` and the bounds that follow its joints. One with a
 //! joint missing is said in the log and drawn as it was bound.
 //!
-//! **Until it is bound, it is drawn still**, as it was bound — and so for good on an entity with no
+//! **Until it is bound, it is drawn still**, as it was bound - and so for good on an entity with no
 //! animator above it, as a skinned mesh picked for a cube is. Bevy draws a mesh holding joints with
 //! its skinned pipeline whatever the entity holds (bevy_pbr 0.19.1, `src/render/mesh.rs:3217-3245`)
 //! and gives the draw a skin only where the entity has one (`:4328`), which the GPU refuses as a
@@ -52,7 +52,7 @@
 //! **Playing what already plays carries it on**: a system that asks for the clip it wants every
 //! frame is the ordinary case, and would hold it at its first frame if that started it again. A
 //! clip that plays once and is done starts again. Whether it loops is its own setting, from its
-//! model's import, unless the call says — known once the clip has landed, and set then on one
+//! model's import, unless the call says - known once the clip has landed, and set then on one
 //! played before. [`stop`] stops every clip at once.
 //!
 //! **A clip played on an entity with no animator yet is played once it has one**: a prefab a game
@@ -81,7 +81,7 @@
 //! or on what is under it that the curve's path names, by the names down to it, as a channel names
 //! its node. A game's own component, declared from C#, is written by its field table and left as
 //! the clip leaves it, for its systems to read. **One of Bevy's, or a plugin's, is written through
-//! reflection** — a number, a color's part, a length of Bevy's UI, an angle ([`values`]) — and
+//! reflection** - a number, a color's part, a length of Bevy's UI, an angle ([`values`]) - and
 //! **goes back** as no clip writes it any more: to what was there underneath, which follows what
 //! anything else writes meanwhile, a stylesheet's state among them. So a UI element's color faded
 //! in by a clip is the sheet's again as the clip stops, as it is hovered or not. They are written as
@@ -242,7 +242,7 @@ struct Later {
     on: ActionOn,
 }
 
-/// How a clip played from code — an action — is getting on, or how it ended. `#[repr(u32)]`,
+/// How a clip played from code - an action - is getting on, or how it ended. `#[repr(u32)]`,
 /// mirrored in C#.
 #[repr(u32)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -264,7 +264,7 @@ pub enum ActionState {
 }
 
 /// Where a clip played from code plays on an animator a controller runs, and how much it matters:
-/// the layer, by the key of its name ([`layer_key`]) — 0 for the first — and a priority. An action
+/// the layer, by the key of its name ([`layer_key`]) - 0 for the first - and a priority. An action
 /// on a layer is replaced only by one of a priority as high or higher; see [`states`].
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct ActionOn {
@@ -278,7 +278,7 @@ pub struct ActionOn {
     pub relative: Option<Handle<AnimationClip>>,
 }
 
-/// What a layer's name is known by from code: its FNV-1a hash over its UTF-8, 64 bits, never 0 —
+/// What a layer's name is known by from code: its FNV-1a hash over its UTF-8, 64 bits, never 0 -
 /// so that a name crosses a command buffer as a number. C# makes the same.
 pub fn layer_key(name: &str) -> u64 {
     let mut key: u64 = 0xcbf2_9ce4_8422_2325;
@@ -449,7 +449,7 @@ pub struct ClipCurves(
     pub(crate) HashMap<AssetId<AnimationClip>, Arc<[crate::model::animation::ClipCurve]>>,
 );
 
-/// The components a curve can name — those declared from C#, with a field table — by their names:
+/// The components a curve can name - those declared from C#, with a field table - by their names:
 /// the component and its fields. Kept as the world registers them, so a game's scripts built again
 /// name the newest.
 ///
@@ -527,8 +527,8 @@ impl CurveTargets {
         self.0.get(name)
     }
 
-    /// The component a path to a field names and the field's path in it — for
-    /// `Abyss.Orbit.Wobble.Offset.X`, `Abyss.Orbit.Wobble` and `Offset.X` — by the longest name
+    /// The component a path to a field names and the field's path in it - for
+    /// `Abyss.Orbit.Wobble.Offset.X`, `Abyss.Orbit.Wobble` and `Offset.X` - by the longest name
     /// before a dot that names one; `None` where none does.
     pub(crate) fn split<'a>(&self, path: &'a str) -> Option<(&'a str, &'a str)> {
         let mut before = path.len();
@@ -612,7 +612,7 @@ impl CurvesHeld {
 }
 
 /// A value a curve wrote: where it is, what the curve wrote, what is underneath it, and what the
-/// frame's curves wrote into it — a color's parts each.
+/// frame's curves wrote into it - a color's parts each.
 struct Underneath {
     place: values::Place,
     written: values::Held,
@@ -632,11 +632,11 @@ enum Applied {
 type CurveWrite = (Entity, Vec<String>, String, crate::model::animation::LengthUnit, f32);
 
 /// A clip's angles of one turn this frame: what it turns, as the path down from the animator, which
-/// turn there — a transform's rotation or a game's — and each angle a curve keys, about X, Y and Z.
+/// turn there - a transform's rotation or a game's - and each angle a curve keys, about X, Y and Z.
 type SaidAngles<'a> = (&'a [String], Cow<'static, str>, [Option<f32>; 3]);
 
 /// One object's turns this frame: what it turns, as its animator and the path down from it, the
-/// turn there — a transform's rotation, or a game's ([`rotation::ROTATION`], [`CurveTargets`]) — and
+/// turn there - a transform's rotation, or a game's ([`rotation::ROTATION`], [`CurveTargets`]) - and
 /// each clip's turn with the clip's weight.
 struct TurnWrite {
     animator: Entity,
@@ -832,8 +832,8 @@ fn put_game_turn(world: &mut World, entity: Entity, turn: &str, rotation: bevy_m
     }
 }
 
-/// Writes again what the frame's curves wrote into Bevy's values where something wrote over it since
-/// — a UI document's stylesheets, once they have written theirs — keeping that as what is
+/// Writes again what the frame's curves wrote into Bevy's values where something wrote over it since -
+/// a UI document's stylesheets, once they have written theirs - keeping that as what is
 /// underneath; see the module's notes.
 pub(crate) fn hold_curves(world: &mut World) {
     let Some(mut held) = world.remove_resource::<CurvesHeld>() else {
@@ -977,7 +977,7 @@ pub(crate) fn under(world: &World, animator: Entity, path: &[String]) -> Option<
 }
 
 /// Moves the clips of each animator on Unscaled Time on by what real time gave the frame beyond the
-/// game's clock — all of it while the game is held — and its fades with them, as Bevy moved them
+/// game's clock - all of it while the game is held - and its fades with them, as Bevy moved them
 /// by the game's; see the module's notes.
 fn unscaled(world: &mut World) {
     let (Some(real), Some(game)) = (
@@ -1154,7 +1154,7 @@ fn fade_by(transitions: &mut AnimationTransitions, player: &mut AnimationPlayer,
     }
 }
 
-/// Writes `value` into the field `field` — `Component.Field` — of `entity`, as the field's kind
+/// Writes `value` into the field `field` - `Component.Field` - of `entity`, as the field's kind
 /// holds it: a whole number rounded, and a flag on from a half; nothing where either is not there.
 fn write_field(world: &mut World, entity: Entity, field: &str, value: f32) {
     use crate::layout::FieldKind;
@@ -1562,8 +1562,8 @@ fn retarget(world: &mut World) {
 /// Fits each clip an animator plays to its skeleton, once a skeleton, as the clip lands: each of
 /// the clip's channels lands on the bone [`crate::model::animation::fit`] finds for it, its curves
 /// kept under that bone's id beside their own, which a skeleton named as the clip still finds; so
-/// a clip of another file whose top was folded otherwise — an animation exported on its own beside
-/// its model — moves this one. The channel of the clip's root, where its file folded a top node into
+/// a clip of another file whose top was folded otherwise - an animation exported on its own beside
+/// its model - moves this one. The channel of the clip's root, where its file folded a top node into
 /// it, lands by that node's name: on this skeleton's bone of the name where it has one, and the
 /// animator's own entity is then no clip's to move, as it stands where it was put; where it has
 /// none, on the root, as in the clip's own model. A channel landing nowhere is said once a skeleton.
@@ -1716,7 +1716,7 @@ fn follow_speed(mut animators: Query<(&Animator, &mut AnimationPlayer), SpeedCha
 }
 
 /// Plays `clip`, the clip id `id` names, on the animator `entity`, faded in from what it was playing
-/// over `fade` — at once for none — looping or once as `looped` says, or as the clip's own setting
+/// over `fade` - at once for none - looping or once as `looped` says, or as the clip's own setting
 /// says for none; see the module's *Playing*. On an entity with no animator yet, played once it has
 /// one. On one a controller runs while a game plays, played over its first layer's list
 /// ([`states`]). See [`play_action`] for the layer, the priority and how it ends.
@@ -1921,7 +1921,7 @@ pub fn action_state(world: &World, entity: Entity, action: u64) -> AbyssResult<A
         .map_or(ActionState::Unknown, |(_, how)| *how))
 }
 
-/// Sets how much of the layer `layer` — by [`layer_key`] of its name — of the animator `entity` a
+/// Sets how much of the layer `layer` - by [`layer_key`] of its name - of the animator `entity` a
 /// controller runs is laid over those under it, from 0 to 1, going there over `fade`, in place of
 /// its file's weight until the game stops; see [`states`]. Asked before the controller is read, set
 /// once it is. Not the first layer's, which every other is laid over.

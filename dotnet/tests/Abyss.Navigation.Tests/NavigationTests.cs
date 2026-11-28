@@ -6,7 +6,7 @@ namespace Abyss.Navigation.Tests;
 
 /// <summary>
 /// The package in a world, as the editor and a game have it: a Nav Mesh Surface 3D baked from the meshes
-/// it collects — those under it or its whole scene, on its layers — into a file beside its scene, which
+/// it collects - those under it or its whole scene, on its layers - into a file beside its scene, which
 /// keeps its identity as it is baked again; the bake loaded as the surface names it and asked for a
 /// path around what stands on the floor; let go of as the surface is cleared or goes; an agent type
 /// asked of by its place; colliders taken from a physics package where one gives them; and the

@@ -546,7 +546,7 @@ public sealed class SceneHandles
     /// <param name="camera">The Scene panel's camera.</param>
     /// <param name="size">The view's size.</param>
     /// <param name="snap">
-    /// The steps the drag snaps to, or null for none — asked afresh each frame, so Ctrl let go of
+    /// The steps the drag snaps to, or null for none - asked afresh each frame, so Ctrl let go of
     /// halfway lets it go free. Snapped, what is picked first lands on a step as the Inspector has it,
     /// the rest moved with it: its Position on a multiple of <see cref="SnapSteps.Move"/> along each
     /// axis it is moved along that lies along one of its parent's, and by whole steps along one that
@@ -1479,8 +1479,8 @@ public sealed class SceneHandles
 
         /// <summary>
         /// Each entity moved by what the handle has moved, snapped to <paramref name="step"/>: the first
-        /// to where <see cref="LandMove"/> puts it, along each of the handle's axes it is moved along —
-        /// across the view, each that lies across it — and the rest as far; the handle with them.
+        /// to where <see cref="LandMove"/> puts it, along each of the handle's axes it is moved along -
+        /// across the view, each that lies across it - and the rest as far; the handle with them.
         /// </summary>
         private Placed[] Landed(FlyCamera camera, float step)
         {
@@ -1782,7 +1782,7 @@ public sealed class SceneHandles
         return (to, first.Parent.Direction(to - first.Translation));
     }
 
-    /// <summary>Which of the three axes a way of length one lies along; −1 for none.</summary>
+    /// <summary>Which of the three axes a way of length one lies along; -1 for none.</summary>
     private static int Lies(Vector3 unit)
     {
         for (int k = 0; k < 3; k++)
@@ -1799,7 +1799,7 @@ public sealed class SceneHandles
     /// <summary>
     /// How far, in degrees, to turn <paramref name="first"/> about <paramref name="axis"/> in the
     /// world for about <paramref name="turn"/> degrees snapped to <paramref name="step"/>: so its own
-    /// turn about the axis, as its parent has it, lands on a multiple of the step — for one turned about
+    /// turn about the axis, as its parent has it, lands on a multiple of the step - for one turned about
     /// that axis alone, or about the world's up first, the Inspector's angle about it. One turned so
     /// that it has no turn about the axis to speak of turns by whole steps.
     /// </summary>
@@ -1813,7 +1813,7 @@ public sealed class SceneHandles
             return SnapSteps.Land(turn, step);
         }
 
-        // Its turn about the axis — the twist of it, which a turn about the axis adds to — in (−180, 180].
+        // Its turn about the axis - the twist of it, which a turn about the axis adds to - in (-180, 180].
         float twist = 2f * MathF.Atan2(along, rotation.W) * 180f / MathF.PI;
         twist = twist > 180f ? twist - 360f : twist <= -180f ? twist + 360f : twist;
         return SnapSteps.Land(twist + turn, step) - twist;

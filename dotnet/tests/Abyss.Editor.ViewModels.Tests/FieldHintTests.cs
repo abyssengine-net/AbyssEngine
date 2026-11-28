@@ -4,8 +4,8 @@ using Abyss.Editor.ViewModels;
 namespace Abyss.Editor.ViewModels.Tests;
 
 /// <summary>
-/// What a component's author said about its fields — <c>[Range]</c>, <c>[Tooltip]</c> and
-/// <c>[HideInInspector]</c> — as the inspector's model keeps it.
+/// What a component's author said about its fields - <c>[Range]</c>, <c>[Tooltip]</c> and
+/// <c>[HideInInspector]</c> - as the inspector's model keeps it.
 /// </summary>
 public sealed class FieldHintTests
 {
@@ -53,7 +53,7 @@ public sealed class FieldHintTests
         inspector.Components.Single(each => each.Name == component).Fields.Single(field => field.Name == row);
 
     /// <summary>
-    /// A number with a range holds what a person sets inside it, typed or dragged — and still shows
+    /// A number with a range holds what a person sets inside it, typed or dragged - and still shows
     /// what the world holds past its ends.
     /// </summary>
     [Fact]
@@ -110,7 +110,7 @@ public sealed class FieldHintTests
 
     /// <summary>
     /// The row's tooltip is the one on the field it stands for, and on a row of one number it is
-    /// the row's alone — on the name, and not on the box as well.
+    /// the row's alone - on the name, and not on the box as well.
     /// </summary>
     /// <remarks>
     /// Over the slider too, it would cover the row under it while somebody reads the number.

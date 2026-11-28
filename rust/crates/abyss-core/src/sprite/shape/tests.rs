@@ -341,7 +341,7 @@ fn a_circle_is_traced_round_its_rim() {
 }
 
 /// Where two corners across a cell from each other show and the other two do not, they are one
-/// piece where the middle shows — the cell less its two clear corners — and two where it does not.
+/// piece where the middle shows - the cell less its two clear corners - and two where it does not.
 #[test]
 fn opposite_corners_are_joined_by_what_shows_between_them() {
     let cell = |middle: f32| {

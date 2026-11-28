@@ -5,7 +5,7 @@ namespace Abyss.Editor.ViewModels;
 
 /// <summary>
 /// A value of a UI element a clip animates, as the Animation window's Add Property lists it: one
-/// thing on the screen, and the curves it is keyed as — a color's four parts, a pair's two numbers.
+/// thing on the screen, and the curves it is keyed as - a color's four parts, a pair's two numbers.
 /// </summary>
 /// <param name="Name">What the list calls it: <c>Background Color</c>.</param>
 /// <param name="Component">The component an element carries for it to be offered.</param>
@@ -82,8 +82,8 @@ public static class UiAnimation
     }
 
     /// <summary>
-    /// The keys an edit with Record on makes of what it changed: an enum of a component's — a length
-    /// in the length's own unit, a color as its four parts in sRGB — set from <paramref name="before"/>
+    /// The keys an edit with Record on makes of what it changed: an enum of a component's - a length
+    /// in the length's own unit, a color as its four parts in sRGB - set from <paramref name="before"/>
     /// to <paramref name="after"/>, as Bevy's reflection writes each. None for what a clip does not
     /// animate, which the edit changes as it would without Record.
     /// </summary>
@@ -128,8 +128,8 @@ public static class UiAnimation
 
     /// <summary>
     /// A UI element's component as a clip shows it at a time: each length, color, scale and turn a
-    /// curve of <paramref name="values"/> writes given the curve's value — a length in the curve's
-    /// unit, a color from its parts in sRGB, those with no curve kept, a turn from its degrees —
+    /// curve of <paramref name="values"/> writes given the curve's value - a length in the curve's
+    /// unit, a color from its parts in sRGB, those with no curve kept, a turn from its degrees -
     /// and each so given named, <c>Node/width</c>, for the Inspector to mark as the clip's.
     /// </summary>
     /// <param name="component">The component as the capture read it.</param>
@@ -256,8 +256,8 @@ public static class UiAnimation
     };
 
     /// <summary>
-    /// A color as Bevy's reflection writes one — <c>{"Srgba": {"red": .., ..}}</c>, or
-    /// <c>LinearRgba</c> — as its four sRGB parts, as CSS writes a color; null for anything else, which
+    /// A color as Bevy's reflection writes one - <c>{"Srgba": {"red": .., ..}}</c>, or
+    /// <c>LinearRgba</c> - as its four sRGB parts, as CSS writes a color; null for anything else, which
     /// names its channels otherwise: <c>Hsla</c>'s hue, saturation and lightness.
     /// </summary>
     internal static float[]? Srgba(string json)

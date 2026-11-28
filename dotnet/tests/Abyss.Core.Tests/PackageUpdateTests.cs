@@ -1,8 +1,8 @@
 namespace Abyss.Core.Tests;
 
 /// <summary>
-/// A game's copy of a package changed to another version: each file compared three ways — what it
-/// was installed as, what it is, what the version has — the version's taken where only it changed
+/// A game's copy of a package changed to another version: each file compared three ways - what it
+/// was installed as, what it is, what the version has - the version's taken where only it changed
 /// one, and one both changed the person's to settle; what is ticked taken, what is not kept, the
 /// person's versions of those taken over their own into the trash; what the version needs and
 /// what needs it said; all of it, or nothing.
@@ -133,8 +133,8 @@ public sealed class PackageUpdateTests : IDisposable
     }
 
     /// <summary>
-    /// What is ticked is taken — written as the version has it, or taken out with the folder it was
-    /// alone in — the manifest whether ticked or not, and what is not is kept; the person's versions
+    /// What is ticked is taken - written as the version has it, or taken out with the folder it was
+    /// alone in - the manifest whether ticked or not, and what is not is kept; the person's versions
     /// of those taken over their own go to the trash; and the version's hashes are kept as the
     /// copy's original, so what the person kept is their change of it.
     /// </summary>

@@ -63,7 +63,7 @@ public sealed class SceneEditHandles
 
     /// <summary>
     /// A point at <paramref name="at"/>, in the entity's own units, moved anywhere by a handle of the
-    /// Move tool's — its arrows, its squares, and with Shift its middle — turned as the Scene row's
+    /// Move tool's - its arrows, its squares, and with Shift its middle - turned as the Scene row's
     /// Local or Global says, and snapped as the Move tool is: a joint's anchor.
     /// </summary>
     public void Point(Vector3 at)
@@ -171,7 +171,7 @@ public sealed partial class Schedule
     /// Has the editor edit a <typeparamref name="T"/> in its Scene view: a button called
     /// <paramref name="button"/> in its section of the Inspector, which, on, draws the handles
     /// <paramref name="handles"/> says on each picked entity carrying one, and changes it as
-    /// <paramref name="edited"/> says as they are dragged, added and deleted — each drag one step of
+    /// <paramref name="edited"/> says as they are dragged, added and deleted - each drag one step of
     /// the undo. For an <see cref="EditorOnlyAttribute"/> plugin's <see cref="IPlugin.Build"/>; let go
     /// of with this schedule.
     /// </summary>

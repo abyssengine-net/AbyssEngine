@@ -7,7 +7,7 @@ namespace Abyss.Editor.App.Tests;
 /// The line along the bottom, and the two different jobs it has.
 /// </summary>
 /// <remarks>
-/// Most of the time it is a readout — what is drawn, how many entities, how many triangles —
+/// Most of the time it is a readout - what is drawn, how many entities, how many triangles -
 /// rewritten several times a second. For a few seconds after somebody does something it is a
 /// sentence about what happened, which the readout must not write over before it can be read.
 /// </remarks>

@@ -93,7 +93,7 @@ public sealed class GuiCursorTests
 
     /// <summary>A panel in a window of its own passes the shape to that window.</summary>
     /// <remarks>
-    /// The shape belongs to a window, and the platform shows the one under the pointer — so a
+    /// The shape belongs to a window, and the platform shows the one under the pointer - so a
     /// panel torn off onto another monitor has to be told, or its fields would show the arrow.
     /// </remarks>
     [Fact]

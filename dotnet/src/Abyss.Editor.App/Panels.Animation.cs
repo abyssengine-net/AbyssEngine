@@ -16,8 +16,8 @@ internal sealed partial class Panels
 {
     /// <summary>
     /// The Animation window: the picked entity's clips, or a clip file opened on its own, and the
-    /// picked clip's timeline — its frames as pictures on a Sprite lane, its events, sync markers and
-    /// curves under it — along a ruler of seconds and frames, zoomed by the wheel and panned by the
+    /// picked clip's timeline - its frames as pictures on a Sprite lane, its events, sync markers and
+    /// curves under it - along a ruler of seconds and frames, zoomed by the wheel and panned by the
     /// middle button, F fitting the clip; see <see cref="AnimationWindowViewModel"/>.
     /// </summary>
     /// <remarks>
@@ -35,7 +35,7 @@ internal sealed partial class Panels
     /// </para>
     /// <para>
     /// <b>The column of names</b> left of the lanes says what each row animates, as a component and
-    /// its field — <c>Sprite.Image</c> — or as Events, Sync, or a curve's field; its edge is dragged.
+    /// its field - <c>Sprite.Image</c> - or as Events, Sync, or a curve's field; its edge is dragged.
     /// </para>
     /// </remarks>
     private unsafe void DrawAnimationWindow()
@@ -350,7 +350,7 @@ internal sealed partial class Panels
 
     /// <summary>
     /// Add Property: each element or object the Animator moves, and the values of it a clip animates,
-    /// a curve each — a color's parts, a pair's numbers and a turn's angles each one — keyed at the
+    /// a curve each - a color's parts, a pair's numbers and a turn's angles each one - keyed at the
     /// playhead from what is shown. For a scene's objects, the game's own fields of the Animator's and
     /// the blend shapes of the meshes under it besides.
     /// </summary>
@@ -397,9 +397,9 @@ internal sealed partial class Panels
     }
 
     /// <summary>
-    /// The Animation window's dopesheet: the ruler, fixed, over the rows — every key, the sprite's
+    /// The Animation window's dopesheet: the ruler, fixed, over the rows - every key, the sprite's
     /// frames, events, sync markers, then each element the clip animates, its properties and their
-    /// parts — which the wheel scrolls, each named in a column left of its lane with its value at the
+    /// parts - which the wheel scrolls, each named in a column left of its lane with its value at the
     /// playhead; Ctrl with the wheel zooms about the pointer and Shift with it pans; the playhead over
     /// all of them; and the picked event, marker or curve under them.
     /// </summary>
@@ -600,8 +600,8 @@ internal sealed partial class Panels
 
     /// <summary>
     /// The dopesheet's rows, inside the part of the window that scrolls: each named beside its lane,
-    /// and on the lane what it has — a diamond for each time its keys are at, the frames' pictures,
-    /// the events' and the markers' marks — picked, dragged along and copied as
+    /// and on the lane what it has - a diamond for each time its keys are at, the frames' pictures,
+    /// the events' and the markers' marks - picked, dragged along and copied as
     /// <see cref="SheetPress"/> says; a rectangle dragged from where there is nothing picks what it
     /// covers, a double-click there keys the row; frames dropped on the Sprite row are put in where
     /// they are let go of.
@@ -785,14 +785,14 @@ internal sealed partial class Panels
     }
 
     /// <summary>
-    /// The Curves view: the curves shown — those of the rows picked by name, or every one — drawn
+    /// The Curves view: the curves shown - those of the rows picked by name, or every one - drawn
     /// together on a value axis, each in its color, with lines at round values; each key on its curve,
     /// a square where it holds its value, picked as the dopesheet's are, dragged along the clip and up
     /// and down (Shift keeping to the way it went most, Alt leaving a copy, Escape letting go), and a
     /// right-click's menu saying how it goes on and how its slopes are set; a picked key's handles on
     /// the smooth sides of it set its slopes, together unless it is Broken; a rectangle picks the keys
     /// it covers, a double-click
-    /// keys the curve nearest there — none of it letting go of the rows picked, which say what it
+    /// keys the curve nearest there - none of it letting go of the rows picked, which say what it
     /// draws; the wheel zooms the values about the pointer and the middle button pans them, as Ctrl
     /// and Shift with the wheel zoom and pan the clip.
     /// </summary>
@@ -1114,8 +1114,8 @@ internal sealed partial class Panels
     }
 
     /// <summary>
-    /// How the keys picked go on, as a right-click on a key's menu says it — Smooth, Linear or
-    /// Constant, the one they all go on as ticked — how their slopes are set, and Delete.
+    /// How the keys picked go on, as a right-click on a key's menu says it - Smooth, Linear or
+    /// Constant, the one they all go on as ticked - how their slopes are set, and Delete.
     /// </summary>
     private void DrawEaseMenu(AnimationWindowViewModel window)
     {
@@ -1187,7 +1187,7 @@ internal sealed partial class Panels
         };
     }
 
-    /// <summary>The round step — 1, 2 or 5 of a power of ten — at least as big as <paramref name="least"/>, which the Curves view's lines are drawn at.</summary>
+    /// <summary>The round step - 1, 2 or 5 of a power of ten - at least as big as <paramref name="least"/>, which the Curves view's lines are drawn at.</summary>
     internal static float RoundStep(float least)
     {
         if (!(least > 0f) || !float.IsFinite(least))
@@ -1389,8 +1389,8 @@ internal sealed partial class Panels
     private readonly record struct SheetItem(string Place, float Time, IReadOnlyList<SheetMark> Marks, int Index);
 
     /// <summary>
-    /// What a row's lane has: a diamond for each time its keys are at — every key's, an element's, a
-    /// property's or a part's — a frame's picture or diamond, an event's mark, a marker's flag and
+    /// What a row's lane has: a diamond for each time its keys are at - every key's, an element's, a
+    /// property's or a part's - a frame's picture or diamond, an event's mark, a marker's flag and
     /// name; each picked and dragged as <see cref="SheetPress"/> says, what moves drawn where it
     /// lands, what it would replace faded.
     /// </summary>

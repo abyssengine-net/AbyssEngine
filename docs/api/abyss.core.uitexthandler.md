@@ -10,7 +10,7 @@ public ref struct UiTextHandler
 
 ## Remarks
 
-Written by the compiler, never by hand: `element.SetText($"Score: {score}")`. A value that formats itself into a span — every number, a `DateTime`, a `Guid` — is written straight into the buffer, in its format and the current culture, as a string's interpolation writes it; anything else is written as its `ToString` says.
+Written by the compiler, never by hand: `element.SetText($"Score: {score}")`. A value that formats itself into a span - every number, a `DateTime`, a `Guid` - is written straight into the buffer, in its format and the current culture, as a string's interpolation writes it; anything else is written as its `ToString` says.
 
 ## Constructors
 

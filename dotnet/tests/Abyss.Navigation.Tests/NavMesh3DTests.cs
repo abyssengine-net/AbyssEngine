@@ -142,7 +142,7 @@ public sealed partial class NavMesh3DTests
     }
 
     /// <summary>
-    /// Nothing walkable — a wall alone — is said as such; triangles that are not three corners each are
+    /// Nothing walkable - a wall alone - is said as such; triangles that are not three corners each are
     /// refused; bytes that are no navmesh are said; and a navmesh let go of refuses to be asked.
     /// </summary>
     [Fact]

@@ -1,5 +1,5 @@
 //! Links what the game's C# needs into libmain.so: the static library NativeAOT made of it and the
-//! .NET runtime's libraries the SDK lists for one, and Android's own the runtime calls — every line
+//! .NET runtime's libraries the SDK lists for one, and Android's own the runtime calls - every line
 //! of `link-<target>.txt`, which the build writes beside this file for the processor it builds for,
 //! `link-aarch64-linux-android.txt` or `link-x86_64-linux-android.txt`. Written from
 //! `dotnet/build/player-android/build.rs`.

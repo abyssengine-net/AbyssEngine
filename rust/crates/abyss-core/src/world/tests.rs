@@ -1,6 +1,6 @@
 //! The world wrapper's tests: components registered, found, added and described; entities named,
-//! spawned and despawned; hosted and declared systems and Bevy's schedule; and assets — meshes,
-//! materials and models — made and loaded.
+//! spawned and despawned; hosted and declared systems and Bevy's schedule; and assets - meshes,
+//! materials and models - made and loaded.
 
 use super::*;
 use bevy_ecs::reflect::{ReflectComponent, ReflectResource};
@@ -125,7 +125,7 @@ fn bevy_s_enums_are_found_and_set_by_name() {
         r#"{"Srgba":{"red":1.0,"green":0.5,"blue":0.25,"alpha":1.0}}"#.to_string()
     )));
 
-    // An asset handle is an enum too — a strong handle or an id — and not one anybody picks,
+    // An asset handle is an enum too - a strong handle or an id - and not one anybody picks,
     // or that can be written down: the driven editor showed a mesh offered two handle kinds.
     let mesh = world.component_by_name("Mesh3d").unwrap();
     assert!(world.component_choices(mesh).unwrap().is_empty());
@@ -440,7 +440,7 @@ fn a_hosted_bevy_system_and_a_declared_one_are_judged_by_one_rule() {
     let position = world.register_component(&ComponentSpec::new("Position", 12, 4)).unwrap();
     let health = world.register_component(&ComponentSpec::new("Health", 8, 4)).unwrap();
 
-    // A real Bevy system with a dynamic query over a component C# registered — the shape a
+    // A real Bevy system with a dynamic query over a component C# registered - the shape a
     // plugin would use to reach data it has no Rust type for. Its access is never stated by
     // us; Bevy derives it from the `QueryBuilder` calls.
     let position_id = ComponentId::new(position as usize);
@@ -598,7 +598,7 @@ fn bevys_schedule_advances_only_when_the_host_asks() {
 
 /// A plugin is finished before its first frame, not merely built.
 ///
-/// Bevy splits installing a plugin from finishing it, and `App::update` does neither — its own
+/// Bevy splits installing a plugin from finishing it, and `App::update` does neither - its own
 /// runner drives the lifecycle. An engine that called `update` alone would have plugins that
 /// look installed and quietly do nothing, which is the failure this pins.
 #[test]
@@ -787,8 +787,8 @@ fn field<'a>(
 
 /// A component the engine names nowhere is found, sized and described like one it declares.
 ///
-/// `ReflectProbe` is on no list here any more. What it carries is what a plugin author writes
-/// — `#[derive(Component, Reflect)]`, `#[reflect(Component, Default)]` — and everything the
+/// `ReflectProbe` is on no list here any more. What it carries is what a plugin author writes -
+/// `#[derive(Component, Reflect)]`, `#[reflect(Component, Default)]` - and everything the
 /// engine can say about a component comes back for it anyway: an id, a size, an alignment and
 /// a table, with the nested struct walked to real offsets and the enum and the `String` left
 /// out rather than guessed at.
@@ -873,7 +873,7 @@ struct Boss;
 /// What Bevy works out is said to be computed, by Bevy's own word or a plugin's mark.
 ///
 /// Bevy's list is of types it documents as maintained for you; a plugin's is type data on
-/// its registration. What a person sets — a light, a transform, a plugin's numbers — is not.
+/// its registration. What a person sets - a light, a transform, a plugin's numbers - is not.
 #[test]
 fn what_bevy_works_out_for_itself_is_said_to_be_computed() {
     use crate::inspect::COMPONENT_IS_COMPUTED;
@@ -951,7 +951,7 @@ fn what_can_be_added_is_what_has_a_starting_value() {
     assert!(addable(&mut world, probe_layout), "the engine's own, zeroes");
 }
 
-/// With no default, the table comes from a value somebody stored — and not before.
+/// With no default, the table comes from a value somebody stored - and not before.
 #[test]
 fn a_type_with_no_default_is_described_from_a_value_already_stored() {
     let mut world = AbyssWorld::new();
@@ -970,8 +970,8 @@ fn a_type_with_no_default_is_described_from_a_value_already_stored() {
 ///
 /// Asked of every component type Bevy's registry knows, because the name is what a scene file
 /// writes and what a script binds by: a name that came back as something else would restore
-/// the wrong component, silently. The one type in this build whose short name is shared —
-/// `Sphere` — has to come back as its full path, which is the case the rule exists for.
+/// the wrong component, silently. The one type in this build whose short name is shared -
+/// `Sphere` - has to come back as its full path, which is the case the rule exists for.
 #[test]
 fn every_name_the_engine_reports_finds_its_component_again() {
     use bevy_ecs::reflect::AppTypeRegistry;
@@ -1014,7 +1014,7 @@ fn every_name_the_engine_reports_finds_its_component_again() {
 /// A game's own component keeps its name, and Bevy's is written in full beside it.
 ///
 /// Declared components are searched before the registry, so a file a game has already written
-/// keeps meaning what it meant. Bevy's component of the same name is still reachable — by the
+/// keeps meaning what it meant. Bevy's component of the same name is still reachable - by the
 /// full path, which is exactly what its reported name becomes.
 #[test]
 fn a_game_that_declares_a_bevy_name_keeps_it() {
@@ -1140,7 +1140,7 @@ fn a_plain_component_starts_as_adding_one_would_give_it() {
     ));
 }
 
-/// A component declared from C# given a start — its field initializers, as bytes — starts as it
+/// A component declared from C# given a start - its field initializers, as bytes - starts as it
 /// says wherever a new one is made: asked for, added, and spawned; all zero is a start of zero
 /// again. The engine's own components, and bytes that are not one value, are refused.
 #[test]
@@ -1306,7 +1306,7 @@ fn creating_an_asset_without_assets_enabled_says_so() {
 /// The whole asset path, on a world with no GPU and no window.
 ///
 /// That it runs headless is the point. A handle cannot cross the boundary, so the engine holds
-/// it and hands back a number — and none of that has anything to do with a renderer, which is
+/// it and hands back a number - and none of that has anything to do with a renderer, which is
 /// why a world can be made with assets and no renderer.
 #[test]
 fn a_mesh_and_a_material_can_be_created_without_a_renderer() {
@@ -1322,7 +1322,7 @@ fn a_mesh_and_a_material_can_be_created_without_a_renderer() {
     assert_eq!(world.assets().mesh_count(), 1);
     assert_eq!(world.assets().material_count(), 1);
 
-    // The registry holds a real handle, which is what keeps the asset loaded — see
+    // The registry holds a real handle, which is what keeps the asset loaded - see
     // `crate::asset`. A number cannot hold a reference count.
     let handle = world.assets().mesh(mesh).unwrap();
     assert!(world.bevy_world().resource::<bevy_asset::Assets<bevy_mesh::Mesh>>().contains(&handle));
@@ -1485,8 +1485,8 @@ fn wait_for(world: &mut AbyssWorld, asset: u64, want: crate::asset::AssetState) 
 /// A mesh loads out of a glTF file's import and becomes an ordinary mesh.
 ///
 /// **The point is how little of this is new.** It is the same call shape as an image, the id
-/// lands in the same list as a mesh built from vertex data, and everything downstream — the
-/// registry, `SetMesh`, the renderer — is untouched. What glTF added is a second way for a
+/// lands in the same list as a mesh built from vertex data, and everything downstream - the
+/// registry, `SetMesh`, the renderer - is untouched. What glTF added is a second way for a
 /// mesh to come into existence, not a second kind of mesh.
 #[test]
 fn a_mesh_loads_out_of_a_gltf_file() {
@@ -1707,7 +1707,7 @@ fn a_material_is_never_loading() {
 ///
 /// **The claim is that a loaded material is an ordinary material.** Its id comes out of the
 /// same range as a created one, it is attached by the same command, and asking it what it is
-/// gives back a [`crate::asset::MaterialSpec`] — the same answer a created material gives,
+/// gives back a [`crate::asset::MaterialSpec`] - the same answer a created material gives,
 /// produced from what the file said rather than from what a caller said.
 #[test]
 fn a_material_loads_out_of_a_gltf_file() {
@@ -1742,7 +1742,7 @@ fn a_material_loads_out_of_a_gltf_file() {
 /// And the material anything is actually drawn with becomes what the file says.
 ///
 /// The half of the previous test that is not about describing: nothing asked this material a
-/// question, and it still stopped being the placeholder — because it is filled in as its
+/// question, and it still stopped being the placeholder - because it is filled in as its
 /// model's import lands, at the tick after, rather than by a curious caller.
 #[test]
 fn a_loaded_material_stops_being_the_placeholder() {
@@ -1787,7 +1787,7 @@ fn a_loaded_materials_texture_is_an_image_named_by_its_model() {
     assert_ne!(spec.base_color_texture, crate::asset::NO_ASSET, "the model is textured");
 
     // The model's path and the texture's label, which is a name that still means the same
-    // thing tomorrow — so a scene can write it down and anything can load it again.
+    // thing tomorrow - so a scene can write it down and anything can load it again.
     let path = world.asset_path(spec.base_color_texture).unwrap().to_owned();
     assert_eq!(path, "models/pyramid.gltf#Texture0");
 
@@ -1894,7 +1894,7 @@ fn changing_a_material_reaches_every_entity_drawn_with_it() {
 /// A spec the engine cannot build leaves the material exactly as it was.
 ///
 /// Both fallible steps happen before anything is written, so a refused edit is a refusal
-/// rather than a half-rebuilt surface — which matters more here than it does for a create,
+/// rather than a half-rebuilt surface - which matters more here than it does for a create,
 /// because there is something to damage.
 #[test]
 fn a_refused_change_leaves_the_material_alone() {
@@ -1964,7 +1964,7 @@ fn changing_a_loaded_material_takes_it_away_from_the_file() {
 ///
 /// The case that decides whether this call is usable at all. A material loaded on the first
 /// frame is filled in as its model's import lands, so an edit made in between would be
-/// silently undone — and *whether* it was undone would depend on how fast the disk is, which
+/// silently undone - and *whether* it was undone would depend on how fast the disk is, which
 /// is the worst kind of bug to be told about. Editing takes it away from the import instead.
 #[test]
 fn an_edit_beats_a_file_that_has_not_landed_yet() {
@@ -1997,7 +1997,7 @@ fn an_edit_beats_a_file_that_has_not_landed_yet() {
 /// A material whose file has not arrived is not describable, and says so rather than guessing.
 ///
 /// The placeholder is a real material and an entity is already drawn with it, so describing it
-/// would answer with white — which is a plausible-looking lie about what is in the file.
+/// would answer with white - which is a plausible-looking lie about what is in the file.
 #[test]
 fn a_material_that_has_not_arrived_cannot_be_described() {
     let root = asset_root("gltf-material-early");
@@ -2035,8 +2035,8 @@ fn a_missing_material_ends_up_failed() {
 }
 
 /// A model's material is what its import says at once when the import has landed already,
-/// and again whenever the model is imported again — in place, under the id and handle it had
-/// — unless somebody has changed it; another model's is left as it was.
+/// and again whenever the model is imported again - in place, under the id and handle it had -
+/// unless somebody has changed it; another model's is left as it was.
 #[test]
 fn a_models_material_follows_each_import_of_it() {
     use crate::asset::{AssetState, MaterialSpec};
@@ -2073,7 +2073,7 @@ fn a_models_material_follows_each_import_of_it() {
 
 /// A model's material is what its file says, as the import describes it: its color, its
 /// roughness and metalness, the light it gives off, how it lets through what is behind it and
-/// below what alpha, both faces, and its texture — and no other texture than the file names.
+/// below what alpha, both faces, and its texture - and no other texture than the file names.
 #[test]
 fn a_models_material_is_what_its_file_says() {
     use crate::asset::{AlphaKind, NO_ASSET};
@@ -2228,7 +2228,7 @@ fn an_image_in_a_package_loads_through_its_package() {
 /// An image can be read as numbers rather than as color, which is what a normal map is.
 ///
 /// **The setting reaches the texture rather than a record of the setting.** What is asserted
-/// is the format the decoded image ended up in, which is what a shader samples — so this
+/// is the format the decoded image ended up in, which is what a shader samples - so this
 /// fails if the value is carried faithfully all the way to the loader and then ignored.
 #[test]
 fn an_image_can_be_read_as_data_rather_than_color() {
@@ -2286,7 +2286,7 @@ fn an_image_can_be_told_to_sample_in_blocks() {
 }
 
 /// An image the project says is drawn in blocks and clamped is read so from its source by
-/// whoever asks for it, saying nothing — a sprite a scene names — and by a caller asking for
+/// whoever asks for it, saying nothing - a sprite a scene names - and by a caller asking for
 /// numbers, which it is read as; once told nothing, it is read as the caller says again.
 #[test]
 fn an_image_is_read_from_its_source_as_the_project_says() {
@@ -2348,7 +2348,7 @@ fn an_image_is_read_from_its_source_as_the_project_says() {
 ///
 /// **Refused before anything is written down.** An id is a position in a list that can never
 /// be reused, so handing one out and then failing would leave a hole naming a load nobody
-/// asked for — which is why the numbers are read before the registry is touched.
+/// asked for - which is why the numbers are read before the registry is touched.
 #[test]
 fn an_import_setting_this_build_does_not_name_is_refused() {
     let root = asset_root("import-unknown");
@@ -2383,7 +2383,7 @@ fn a_missing_file_ends_up_failed() {
 
 /// The same path asked for twice is one load and one id.
 ///
-/// Two ids for one file would be two of everything downstream — two rows in a panel, two
+/// Two ids for one file would be two of everything downstream - two rows in a panel, two
 /// textures on the GPU, and an equality test that says a thing is not itself.
 #[test]
 fn asking_for_the_same_file_twice_gives_the_same_id() {
@@ -2618,8 +2618,8 @@ fn give_meshes(
     unsafe { apply(world, &headers, data.as_ptr(), data.len()) }.map(|outcome| outcome.added)
 }
 
-/// An entity given a mesh keeps a visibility it has — a scene that saved it hidden set that
-/// before its mesh came — and one with none is given the one that draws it.
+/// An entity given a mesh keeps a visibility it has - a scene that saved it hidden set that
+/// before its mesh came - and one with none is given the one that draws it.
 #[test]
 fn a_mesh_given_to_a_hidden_entity_leaves_it_hidden() {
     use bevy_camera::visibility::Visibility;
@@ -2716,7 +2716,7 @@ fn propagation_composes_a_hierarchy_inside_a_bevy_frame() {
     let entities = world.spawn_batch(&[transform, global], 2).unwrap();
     let (parent, child) = (entities[0], entities[1]);
 
-    // Spawned zeroed, which for a transform is degenerate rather than neutral — the sharp
+    // Spawned zeroed, which for a transform is degenerate rather than neutral - the sharp
     // edge the engine module documents. Both get real values here.
     *world.bevy_world_mut().get_mut::<Transform>(parent).unwrap() =
         Transform::from_xyz(10.0, 0.0, 0.0).with_scale(Vec3::splat(2.0));
@@ -2853,7 +2853,7 @@ fn re_parenting_recomputes_the_subtree() {
         Vec3::new(10.0, 0.0, 0.0),
     );
 
-    // Nothing about the child's own transform changes here — only which tree it is in.
+    // Nothing about the child's own transform changes here - only which tree it is in.
     attach(&mut world, second);
     assert!(world.update_bevy().unwrap());
 
@@ -2986,8 +2986,8 @@ fn the_in_schedule_resolve_declares_what_it_touches() {
 /// by the ordinary rule.
 ///
 /// The system hosted here is upstream's `sync_simple_transforms`, which reads `Transform` and
-/// writes `GlobalTransform`. Nothing in the engine schedules it — propagation is `PostUpdate`
-/// now — and that is exactly what makes it a good subject: a real Bevy system with real
+/// writes `GlobalTransform`. Nothing in the engine schedules it - propagation is `PostUpdate`
+/// now - and that is exactly what makes it a good subject: a real Bevy system with real
 /// parameters that this repository did not write, which is the case the hosted path exists
 /// for.
 #[test]

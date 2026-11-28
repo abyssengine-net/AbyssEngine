@@ -17,7 +17,7 @@ public static class ClipBones
     /// <summary>
     /// Where each of <paramref name="targets"/>, a clip's bones by their paths, lands in
     /// <paramref name="skeleton"/>, a model's nodes by theirs: its place there, or
-    /// <see cref="Nowhere"/> — no bone of its name, or none decided, two of its name whose paths are
+    /// <see cref="Nowhere"/> - no bone of its name, or none decided, two of its name whose paths are
     /// not its own. The model's root, a path of no names, lands on a root of none if the skeleton
     /// lists one, and nowhere else.
     /// </summary>

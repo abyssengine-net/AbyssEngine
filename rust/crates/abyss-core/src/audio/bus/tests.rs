@@ -127,7 +127,7 @@ fn mute_and_solo_say_what_is_heard() {
     assert!(!silent.heard(2));
 }
 
-/// A bus is turned to its fader, from −80 to +6, or to silence where it is not heard; a game's code
+/// A bus is turned to its fader, from -80 to +6, or to silence where it is not heard; a game's code
 /// changes its volume and its mute, and nothing of a bus there is not.
 #[test]
 fn a_bus_is_turned_to_its_fader() {
@@ -224,7 +224,7 @@ fn a_mix_with_buses_added_extends_the_one_before() {
     assert!(!moved.extends(&layout));
 }
 
-/// A share of the whole and decibels turn into each other — a half about −6, one zero — the
+/// A share of the whole and decibels turn into each other - a half about -6, one zero - the
 /// quietest a fader goes standing for silence either way.
 #[test]
 fn linear_and_decibels_turn_into_each_other() {

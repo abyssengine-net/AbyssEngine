@@ -83,7 +83,7 @@ public sealed class AnimationEventTests : IDisposable
     /// <summary>
     /// Open given a creak at 0.25 s, half as loud and twice over, and an event no script declares:
     /// both listed as written; played, the creak read by a system as a Creak, its fields as set, on
-    /// the door, from Open, at its time, the whole of what is drawn — once — and awaited by a flow;
+    /// the door, from Open, at its time, the whole of what is drawn - once - and awaited by a flow;
     /// the other given to nothing. The struct is an event of the world's, and no component to add.
     /// </summary>
     [Fact]

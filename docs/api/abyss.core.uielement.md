@@ -16,7 +16,7 @@ public sealed class UiElement
 public ulong Entity { get; }
 ```
 
-The entity it is; zero for none — an element its document no longer has.
+The entity it is; zero for none - an element its document no longer has.
 
 ### Exists
 
@@ -32,7 +32,7 @@ Whether it is there.
 public MaterialId? Material { get; set; }
 ```
 
-The material it is drawn with — above its background and its image, below its text — or null for none. Set, it is drawn with that one: a material running a UI shader, which one shared by several elements draws for all of them; [`World.CopyMaterial`](abyss.core.world.md#copymaterial) gives one element values of its own.
+The material it is drawn with - above its background and its image, below its text - or null for none. Set, it is drawn with that one: a material running a UI shader, which one shared by several elements draws for all of them; [`World.CopyMaterial`](abyss.core.world.md#copymaterial) gives one element values of its own.
 
 **Exceptions**
 
@@ -91,7 +91,7 @@ Whether it has the interface's focus: what the keyboard and the gamepad press.
 public bool Checked { get; set; }
 ```
 
-Whether it is on, for a toggle: set, it is turned on or off, and its class is not told — the code setting it knows. False for what is no toggle, which setting leaves as it is.
+Whether it is on, for a toggle: set, it is turned on or off, and its class is not told - the code setting it knows. False for what is no toggle, which setting leaves as it is.
 
 **Exceptions**
 
@@ -103,7 +103,7 @@ Whether it is on, for a toggle: set, it is turned on or off, and its class is no
 public float Value { get; set; }
 ```
 
-A slider's value: set, it is moved there, kept in its range, and its class is not told — the code setting it knows. Zero for what is no slider, which setting leaves as it is.
+A slider's value: set, it is moved there, kept in its range, and its class is not told - the code setting it knows. Zero for what is no slider, which setting leaves as it is.
 
 **Exceptions**
 
@@ -115,7 +115,7 @@ A slider's value: set, it is moved there, kept in its range, and its class is no
 public int Picked { get; set; }
 ```
 
-A dropdown's picked option, by its place among its options from zero: set, that option is picked — the first for a place below zero, the last where it has fewer — and its class is not told, the code setting it knows. Zero for what is no dropdown, which setting leaves as it is.
+A dropdown's picked option, by its place among its options from zero: set, that option is picked - the first for a place below zero, the last where it has fewer - and its class is not told, the code setting it knows. Zero for what is no dropdown, which setting leaves as it is.
 
 **Exceptions**
 
@@ -214,7 +214,7 @@ Stops filling it from the game's strings ([`Localize`](abyss.core.uielement.md#l
 public void SetText(scoped ReadOnlySpan<byte> utf8)
 ```
 
-Gives it the text `utf8` says, as UTF-8 — what `Utf8.TryWrite` writes.
+Gives it the text `utf8` says, as UTF-8 - what `Utf8.TryWrite` writes.
 
 **Parameters**
 
@@ -241,7 +241,7 @@ Draws `image` in it, made ([`CreateImage`](abyss.core.assetaccess.md#createimage
 **Exceptions**
 
 - `InvalidOperationException`: It is not there.
-- `AbyssException`: `AbyssStatus.InvalidUiRequest` for a region that is no rectangle — a number that is not one, a corner left of or above the image, or one past the other — and the image's own for an id that names none.
+- `AbyssException`: `AbyssStatus.InvalidUiRequest` for a region that is no rectangle - a number that is not one, a corner left of or above the image, or one past the other - and the image's own for an id that names none.
 
 ### ClearImage
 
@@ -349,7 +349,7 @@ Gives it the class `name` where `on`, and takes it away where not: `Door.ToggleC
 public bool HasClass(string name)
 ```
 
-Whether it has the class `name`, its own or one the engine gives it as its state is — `rtl` and `touch` on a document's top, `open` on an open dropdown; an element that is not there has none.
+Whether it has the class `name`, its own or one the engine gives it as its state is - `rtl` and `touch` on a document's top, `open` on an open dropdown; an element that is not there has none.
 
 **Parameters**
 
@@ -389,7 +389,7 @@ Takes every template instance made under this element away, each class told it i
 public void Bind(Func<float> read, Action<float>? write = null)
 ```
 
-Binds a slider to what the game holds: moved to what `read` says, between frames, where it says otherwise; and, given `write`, each value the player moves it to written — `Volume.Bind(() => audio.Volume, value => audio.Volume = value)`. A setting [`Preferences.Use`](abyss.core.preferences.md#uset) gave is saved as the slider is let go of.
+Binds a slider to what the game holds: moved to what `read` says, between frames, where it says otherwise; and, given `write`, each value the player moves it to written - `Volume.Bind(() => audio.Volume, value => audio.Volume = value)`. A setting [`Preferences.Use`](abyss.core.preferences.md#uset) gave is saved as the slider is let go of.
 
 **Parameters**
 
@@ -408,7 +408,7 @@ One binding an element: binding it again lets go of the one before. A binding go
 public void Bind(Func<int> read, Action<int>? write = null)
 ```
 
-Binds a dropdown to what the game holds: its option at the place `read` says picked where it says otherwise, and, given `write`, the place of each option the player picks written — `Quality.Bind(() => settings.Quality, picked => settings.Quality = picked)`, saved as it is picked where it is a setting [`Preferences.Use`](abyss.core.preferences.md#uset) gave. A slider is bound to a whole number as to any number, its value rounded as it is written.
+Binds a dropdown to what the game holds: its option at the place `read` says picked where it says otherwise, and, given `write`, the place of each option the player picks written - `Quality.Bind(() => settings.Quality, picked => settings.Quality = picked)`, saved as it is picked where it is a setting [`Preferences.Use`](abyss.core.preferences.md#uset) gave. A slider is bound to a whole number as to any number, its value rounded as it is written.
 
 **Parameters**
 
@@ -427,7 +427,7 @@ As [`Bind`](abyss.core.uielement.md#bind).
 public void Bind(Func<bool> read, Action<bool>? write = null)
 ```
 
-Binds a toggle to what the game holds: turned to what `read` says where it says otherwise, and, given `write`, what the player turns it to written — saved as it is turned, where it is a setting [`Preferences.Use`](abyss.core.preferences.md#uset) gave.
+Binds a toggle to what the game holds: turned to what `read` says where it says otherwise, and, given `write`, what the player turns it to written - saved as it is turned, where it is a setting [`Preferences.Use`](abyss.core.preferences.md#uset) gave.
 
 **Parameters**
 
@@ -446,7 +446,7 @@ As [`Bind`](abyss.core.uielement.md#bind).
 public void Bind(Func<string> read, Action<string>? write = null)
 ```
 
-Binds its text to what the game holds: a label's — `Score.Bind(() => $"Score: {score}")` — or a text field's, which, given `write`, writes what the player types, a letter at a time, saved as it is typed where it is a setting [`Preferences.Use`](abyss.core.preferences.md#uset) gave.
+Binds its text to what the game holds: a label's - `Score.Bind(() => $"Score: {score}")` - or a text field's, which, given `write`, writes what the player types, a letter at a time, saved as it is typed where it is a setting [`Preferences.Use`](abyss.core.preferences.md#uset) gave.
 
 **Parameters**
 
@@ -538,7 +538,7 @@ Closes a dropdown's list as it is, nothing picked, focus back on the dropdown.
 public void SimulateClick()
 ```
 
-Presses it as a click on it would — a button clicked, a toggle turned — heard on the next step: for a test of a game's interface.
+Presses it as a click on it would - a button clicked, a toggle turned - heard on the next step: for a test of a game's interface.
 
 **Exceptions**
 

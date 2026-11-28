@@ -52,7 +52,7 @@ Gets a writable span over one component column.
 
 **Exceptions**
 
-- `InvalidOperationException`: The column was declared read-only, holds a component whose values are not plain data — Bevy's or a plugin's, which [`Chunk.GetFieldView`](abyss.core.chunk.md#getfieldviewt) writes a field at a time — or the chunk's pointers have gone stale.
+- `InvalidOperationException`: The column was declared read-only, holds a component whose values are not plain data - Bevy's or a plugin's, which [`Chunk.GetFieldView`](abyss.core.chunk.md#getfieldviewt) writes a field at a time - or the chunk's pointers have gone stale.
 
 ### GetLists\<T\>
 

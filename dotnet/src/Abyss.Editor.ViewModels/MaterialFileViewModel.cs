@@ -10,7 +10,7 @@ namespace Abyss.Editor.ViewModels;
 /// <remarks>
 /// <para>
 /// <b>What is edited is the material the world has</b>, read from the file the way anything else
-/// asking for it would read it — one file, one material — so a value changed here changes
+/// asking for it would read it - one file, one material - so a value changed here changes
 /// everything drawn with it at once, and is saved to the file as it is changed; see
 /// <see cref="MaterialFileSaver"/>. Its rows are <see cref="Material"/>'s, filled in by the captures
 /// the inspector takes while it is picked.
@@ -40,8 +40,8 @@ public sealed class MaterialFileViewModel : InspectedFileViewModel
     /// <param name="shaders">The game's shaders, by their paths in its <c>shaders</c> folder.</param>
     /// <param name="read">What the file says on disk now, by its path under the asset root; null where it cannot be read.</param>
     /// <param name="identify">
-    /// The identity of a file as the file names it — an image by its path under the asset root, a
-    /// shader under <c>shaders/</c> — written beside the path it picks; null where none is known.
+    /// The identity of a file as the file names it - an image by its path under the asset root, a
+    /// shader under <c>shaders/</c> - written beside the path it picks; null where none is known.
     /// </param>
     /// <param name="packageName">A package's name, by its id, which its shaders are listed under; its id where it is not given.</param>
     internal MaterialFileViewModel(string path, string assetPath, Func<IReadOnlyList<string>> shaders, Func<string, string?> read, Func<string, AssetGuid>? identify = null, Func<string, string>? packageName = null)
@@ -77,7 +77,7 @@ public sealed class MaterialFileViewModel : InspectedFileViewModel
         ShaderChoices.Matching(ShaderChoices.Of(_shaders(), _packageName), search);
 
     /// <summary>
-    /// What the file's material runs, as the Shader list's box says it — <c>Effects / Glow</c> — or
+    /// What the file's material runs, as the Shader list's box says it - <c>Effects / Glow</c> - or
     /// as <see cref="Shader"/> names it where the list offers no such shader; empty until a capture
     /// has read it.
     /// </summary>
@@ -142,7 +142,7 @@ public sealed class MaterialFileViewModel : InspectedFileViewModel
     /// </summary>
     /// <param name="slot">
     /// The slot as the material names it: a game's shader's own name for it, or one of Bevy's own
-    /// surface's — <c>base_color_texture</c> and the rest, as <see cref="TextureViewModel.Name"/> reads.
+    /// surface's - <c>base_color_texture</c> and the rest, as <see cref="TextureViewModel.Name"/> reads.
     /// </param>
     /// <param name="image">The image, or null to empty the slot.</param>
     /// <returns>Whether anything was asked for.</returns>

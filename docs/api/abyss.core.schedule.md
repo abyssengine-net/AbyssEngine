@@ -128,7 +128,7 @@ Total system failures observed since the schedule was created.
 public Schedule WhenSpriteResizedInEditor<T>(SpriteResizedInEditor<T> follow) where T : unmanaged
 ```
 
-Has the editor change a `T` on an entity as it resizes the entity's sprite — its Size changed by the Rect tool, typed in the Inspector, given back to the image's, or any of those undone — inside the same step of the undo: how a collider stays fitted to its sprite as the sprite is stretched. For an [`EditorOnlyAttribute`](abyss.core.editoronlyattribute.md) plugin's [`IPlugin.Build`](abyss.core.iplugin.md#build); let go of with this schedule.
+Has the editor change a `T` on an entity as it resizes the entity's sprite - its Size changed by the Rect tool, typed in the Inspector, given back to the image's, or any of those undone - inside the same step of the undo: how a collider stays fitted to its sprite as the sprite is stretched. For an [`EditorOnlyAttribute`](abyss.core.editoronlyattribute.md) plugin's [`IPlugin.Build`](abyss.core.iplugin.md#build); let go of with this schedule.
 
 **Type parameters**
 
@@ -189,7 +189,7 @@ Has the editor bake each mesh of every model ticked for `name` as the model is i
 public Schedule ChoicesInEditor<T>(string field, Func<World, IReadOnlyList<string>> names) where T : unmanaged
 ```
 
-Has the Inspector show `field` — a whole number — of every `T` as a list of the names `names` gives, the field holding the place of the one picked, from 0: what a component names out of a list the project keeps, a navmesh surface's agent type out of the Navigation settings'. For an [`EditorOnlyAttribute`](abyss.core.editoronlyattribute.md) plugin's [`IPlugin.Build`](abyss.core.iplugin.md#build); let go of with this schedule.
+Has the Inspector show `field` - a whole number - of every `T` as a list of the names `names` gives, the field holding the place of the one picked, from 0: what a component names out of a list the project keeps, a navmesh surface's agent type out of the Navigation settings'. For an [`EditorOnlyAttribute`](abyss.core.editoronlyattribute.md) plugin's [`IPlugin.Build`](abyss.core.iplugin.md#build); let go of with this schedule.
 
 **Type parameters**
 
@@ -210,7 +210,7 @@ Asked each time the Inspector reads a `T`, so a name added or renamed shows at o
 public Schedule MaskInEditor<T>(string field, Func<World, IReadOnlyList<string>> names) where T : unmanaged
 ```
 
-Has the Inspector show `field` — an `int` — of every `T` as a mask of the names `names` gives, a bit each from the lowest, to tick under Nothing and Everything, as a \[Flags\] enum is: what a component picks several of out of a list the project keeps, an agent's areas out of the Navigation settings'. Everything is -1, every bit, so a name added later is ticked too. For an [`EditorOnlyAttribute`](abyss.core.editoronlyattribute.md) plugin's [`IPlugin.Build`](abyss.core.iplugin.md#build); let go of with this schedule.
+Has the Inspector show `field` - an `int` - of every `T` as a mask of the names `names` gives, a bit each from the lowest, to tick under Nothing and Everything, as a \[Flags\] enum is: what a component picks several of out of a list the project keeps, an agent's areas out of the Navigation settings'. Everything is -1, every bit, so a name added later is ticked too. For an [`EditorOnlyAttribute`](abyss.core.editoronlyattribute.md) plugin's [`IPlugin.Build`](abyss.core.iplugin.md#build); let go of with this schedule.
 
 **Type parameters**
 
@@ -231,7 +231,7 @@ Asked each time the Inspector reads a `T`, as [`ChoicesInEditor<T>`](abyss.core.
 public Schedule EditInScene<T>(string button, SceneHandlesOf<T> handles, SceneEdited<T> edited) where T : unmanaged
 ```
 
-Has the editor edit a `T` in its Scene view: a button called `button` in its section of the Inspector, which, on, draws the handles `handles` says on each picked entity carrying one, and changes it as `edited` says as they are dragged, added and deleted — each drag one step of the undo. For an [`EditorOnlyAttribute`](abyss.core.editoronlyattribute.md) plugin's [`IPlugin.Build`](abyss.core.iplugin.md#build); let go of with this schedule.
+Has the editor edit a `T` in its Scene view: a button called `button` in its section of the Inspector, which, on, draws the handles `handles` says on each picked entity carrying one, and changes it as `edited` says as they are dragged, added and deleted - each drag one step of the undo. For an [`EditorOnlyAttribute`](abyss.core.editoronlyattribute.md) plugin's [`IPlugin.Build`](abyss.core.iplugin.md#build); let go of with this schedule.
 
 **Type parameters**
 
@@ -253,7 +253,7 @@ The ECS way: the component stays plain data, and what its handles are and do is 
 public Schedule ToolsMenu(string path, Action<World> run)
 ```
 
-Puts a command in the editor's Tools menu, under the plugin's package's name — the game's own first, outside any — at `path`, its folders and its name between slashes; picked, the editor runs it. For an [`EditorOnlyAttribute`](abyss.core.editoronlyattribute.md) plugin's [`IPlugin.Build`](abyss.core.iplugin.md#build); let go of with this schedule.
+Puts a command in the editor's Tools menu, under the plugin's package's name - the game's own first, outside any - at `path`, its folders and its name between slashes; picked, the editor runs it. For an [`EditorOnlyAttribute`](abyss.core.editoronlyattribute.md) plugin's [`IPlugin.Build`](abyss.core.iplugin.md#build); let go of with this schedule.
 
 **Parameters**
 
@@ -270,7 +270,7 @@ Whatever it changes in the world is one step of the undo, named as the item is, 
 public Schedule EntityMenu(string path, Action<World, ulong> fill)
 ```
 
-Puts a kind of entity in the editor's Entity menu and the Hierarchy's Create menu, under the plugin's package's name, at `path`: picked, the editor makes an entity named as the item is, where the menu makes one, and has `fill` give it what it is made of — its components, what is under it — in the same step of the undo; made again by a redo, it is filled again. For an [`EditorOnlyAttribute`](abyss.core.editoronlyattribute.md) plugin's [`IPlugin.Build`](abyss.core.iplugin.md#build); let go of with this schedule.
+Puts a kind of entity in the editor's Entity menu and the Hierarchy's Create menu, under the plugin's package's name, at `path`: picked, the editor makes an entity named as the item is, where the menu makes one, and has `fill` give it what it is made of - its components, what is under it - in the same step of the undo; made again by a redo, it is filled again. For an [`EditorOnlyAttribute`](abyss.core.editoronlyattribute.md) plugin's [`IPlugin.Build`](abyss.core.iplugin.md#build); let go of with this schedule.
 
 **Parameters**
 
@@ -306,7 +306,7 @@ Only what it changes of the component is undone. One that throws is said in the 
 public Schedule EditorWindow(string path, EditorWindowDraw draw)
 ```
 
-Gives the editor a window, in its Window menu under the plugin's package's name — the game's own first, outside any — at `path`, its folders and its name between slashes: picked, it opens in a window of its own the first time, and wherever it was left after, and `draw` draws it once a frame while it shows. For an [`EditorOnlyAttribute`](abyss.core.editoronlyattribute.md) plugin's [`IPlugin.Build`](abyss.core.iplugin.md#build); let go of with this schedule.
+Gives the editor a window, in its Window menu under the plugin's package's name - the game's own first, outside any - at `path`, its folders and its name between slashes: picked, it opens in a window of its own the first time, and wherever it was left after, and `draw` draws it once a frame while it shows. For an [`EditorOnlyAttribute`](abyss.core.editoronlyattribute.md) plugin's [`IPlugin.Build`](abyss.core.iplugin.md#build); let go of with this schedule.
 
 **Parameters**
 
@@ -323,7 +323,7 @@ One that throws is said in the logs, once, and in the window until it draws agai
 public Schedule EditorWindow<T>(string path, EditorWindowDraw<T> draw) where T : unmanaged
 ```
 
-Gives the editor a window, as [`Schedule.EditorWindow`](abyss.core.schedule.md#editorwindow) does, with a state of its own: `T`, a [`WindowStateAttribute`](abyss.core.windowstateattribute.md) struct, which the editor keeps for each person from one start to the next — its fields drawn with [`EditorUi.Fields`](abyss.core.editorui.md#fieldst) — and hands to `draw` to read and change.
+Gives the editor a window, as [`Schedule.EditorWindow`](abyss.core.schedule.md#editorwindow) does, with a state of its own: `T`, a [`WindowStateAttribute`](abyss.core.windowstateattribute.md) struct, which the editor keeps for each person from one start to the next - its fields drawn with [`EditorUi.Fields`](abyss.core.editorui.md#fieldst) - and hands to `draw` to read and change.
 
 **Type parameters**
 
@@ -348,7 +348,7 @@ Its state is no part of the scene: changed, it is no step of the undo, and the s
 public void AddFlow(string name, Func<Flow, Task> body)
 ```
 
-Adds a flow: an async method of the game's, run once the game has started — after every plugin's [`IPlugin.BeforeFirstScene`](abyss.core.iplugin.md#beforefirstscene), the first scene active — on the engine thread, awaiting frames, seconds and loads, and stopped with the game. See [`Flow`](abyss.core.flow.md).
+Adds a flow: an async method of the game's, run once the game has started - after every plugin's [`IPlugin.BeforeFirstScene`](abyss.core.iplugin.md#beforefirstscene), the first scene active - on the engine thread, awaiting frames, seconds and loads, and stopped with the game. See [`Flow`](abyss.core.flow.md).
 
 **Parameters**
 
@@ -361,7 +361,7 @@ Adds a flow: an async method of the game's, run once the game has started — af
 public Task Begin(SceneAddress? firstScene, bool inEditor, out GameStart start)
 ```
 
-Starts the game: every plugin's [`IPlugin.BeforeFirstScene`](abyss.core.iplugin.md#beforefirstscene), one after another in the order they were built, each awaited before the next. What it gives back is over when they all are; what one throws is said in the log, and the next goes on. What runs a game calls it — the engine's player, and the editor at Play — and loads the first scene after.
+Starts the game: every plugin's [`IPlugin.BeforeFirstScene`](abyss.core.iplugin.md#beforefirstscene), one after another in the order they were built, each awaited before the next. What it gives back is over when they all are; what one throws is said in the log, and the next goes on. What runs a game calls it - the engine's player, and the editor at Play - and loads the first scene after.
 
 **Parameters**
 
@@ -383,7 +383,7 @@ The game has started, its first scene active: every plugin's [`IPlugin.Started`]
 public void Stop()
 ```
 
-Stops the game: every plugin's [`IPlugin.Stopping`](abyss.core.iplugin.md#stopping), then its async code — its token canceled, and nothing it was waiting for come back. Once; disposing does it too.
+Stops the game: every plugin's [`IPlugin.Stopping`](abyss.core.iplugin.md#stopping), then its async code - its token canceled, and nothing it was waiting for come back. Once; disposing does it too.
 
 ### NoteInEditor\<T\>
 
@@ -391,7 +391,7 @@ Stops the game: every plugin's [`IPlugin.Stopping`](abyss.core.iplugin.md#stoppi
 public Schedule NoteInEditor<T>(NotedInEditor<T> note) where T : unmanaged
 ```
 
-Has the Inspector say a line under a `T`'s section, above its fields, from what its entity is now: how a component says what it will do that its fields alone do not — a mesh collider on a dynamic body meeting its mesh as its hull. For an [`EditorOnlyAttribute`](abyss.core.editoronlyattribute.md) plugin's [`IPlugin.Build`](abyss.core.iplugin.md#build); let go of with this schedule.
+Has the Inspector say a line under a `T`'s section, above its fields, from what its entity is now: how a component says what it will do that its fields alone do not - a mesh collider on a dynamic body meeting its mesh as its hull. For an [`EditorOnlyAttribute`](abyss.core.editoronlyattribute.md) plugin's [`IPlugin.Build`](abyss.core.iplugin.md#build); let go of with this schedule.
 
 **Type parameters**
 
@@ -488,7 +488,7 @@ Adds a system.
 - `terms`: The components the system reads and writes.
 - `body`: What the system does.
 - `markChanged`: Whether to bump Bevy's change ticks for this system's write columns after it runs, a write per entity per column. Unset, on when it writes a component with a Rust type, which Rust may be watching (an unpublished [`Transform`](abyss.core.transform.md) write never moves the entity), off otherwise.
-- `structural`: What the system may change about the shape of the world — which archetypes it may spawn, add or remove, and whether it may despawn or reparent. Defaults to [`StructuralAccess.None`](abyss.core.structuralaccess.md#none): a system that declares nothing may record nothing.
+- `structural`: What the system may change about the shape of the world - which archetypes it may spawn, add or remove, and whether it may despawn or reparent. Defaults to [`StructuralAccess.None`](abyss.core.structuralaccess.md#none): a system that declares nothing may record nothing.
 
 ### Add
 

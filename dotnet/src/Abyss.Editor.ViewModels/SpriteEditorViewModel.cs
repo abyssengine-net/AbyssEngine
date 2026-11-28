@@ -28,13 +28,13 @@ public enum SpriteEditorMode
 }
 
 /// <summary>
-/// The Sprite Editor: an image of the Sprite type cut into slices — by a grid, automatically, or by
-/// hand — each named, placed, given a pivot and a border, and written into its sidecar by Apply.
+/// The Sprite Editor: an image of the Sprite type cut into slices - by a grid, automatically, or by
+/// hand - each named, placed, given a pivot and a border, and written into its sidecar by Apply.
 /// </summary>
 /// <remarks>
 /// <para>
 /// <b>Slice cuts the image again</b>: what it makes replaces what was there, but a new slice over
-/// an old one — covering most of it, or most of the new one — keeps the old one's identity, pivot
+/// an old one - covering most of it, or most of the new one - keeps the old one's identity, pivot
 /// and border, so the sprites drawing it stay on it. Each is named after the image and its place
 /// in the cut, from the top left, <c>coins_0</c>, <c>coins_1</c>; one over a slice whose name was
 /// typed keeps that name. A slice drawn by hand is named after the image and a number no other
@@ -45,15 +45,15 @@ public enum SpriteEditorMode
 /// A slice drawn by hand smaller than a pixel each way is not made.
 /// </para>
 /// <para>
-/// <b>A slice's shape</b> — what of its cell a tile of it fills, as Physics 2D meets it and its
-/// light casts from it — is Full, Traced or Drawn (<see cref="TileShape"/>), edited in the Shape
+/// <b>A slice's shape</b> - what of its cell a tile of it fills, as Physics 2D meets it and its
+/// light casts from it - is Full, Traced or Drawn (<see cref="TileShape"/>), edited in the Shape
 /// mode: a Drawn shape's corners dragged, snapped to the image's pixels and kept inside the slice,
 /// a double-click on a line adding one and on a corner taking it out; Trace and Box start it from
 /// what of the art shows.
 /// </para>
 /// <para>
 /// <b>Nothing is written until Apply</b>, as the import settings' are; Revert puts back what the
-/// sidecar says, and the editor's own undo takes back each edit until then — a drag one step.
+/// sidecar says, and the editor's own undo takes back each edit until then - a drag one step.
 /// </para>
 /// </remarks>
 public sealed class SpriteEditorViewModel : ObservableObject
@@ -259,7 +259,7 @@ public sealed class SpriteEditorViewModel : ObservableObject
         }
     }
 
-    /// <summary>The topmost slice at a point of the image — the last listed — or null.</summary>
+    /// <summary>The topmost slice at a point of the image - the last listed - or null.</summary>
     public SpriteSlice? At(int x, int y)
     {
         for (int at = _slices.Count - 1; at >= 0; at--)
@@ -362,9 +362,9 @@ public sealed class SpriteEditorViewModel : ObservableObject
     }
 
     /// <summary>
-    /// Gives the slice of <paramref name="changed"/>'s identity what it says — its name, its
+    /// Gives the slice of <paramref name="changed"/>'s identity what it says - its name, its
     /// rectangle kept inside the image and at least a pixel each way, its pivot, its border kept
-    /// within it — as one edit, or as part of the edit being held (<see cref="Hold"/>). A name
+    /// within it - as one edit, or as part of the edit being held (<see cref="Hold"/>). A name
     /// another slice has is refused, and <see cref="Note"/> says so.
     /// </summary>
     /// <returns>Whether anything changed.</returns>
@@ -425,7 +425,7 @@ public sealed class SpriteEditorViewModel : ObservableObject
         TileShapes.Loops(slice, smoothing => Traced(slice, smoothing));
 
     /// <summary>
-    /// Has a tile of the picked slice fill <paramref name="kind"/> of its cell — Traced keeping a
+    /// Has a tile of the picked slice fill <paramref name="kind"/> of its cell - Traced keeping a
     /// smoothing it had, Drawn keeping its shapes or starting from what of its art shows: one edit.
     /// </summary>
     /// <returns>Whether anything changed.</returns>
@@ -453,7 +453,7 @@ public sealed class SpriteEditorViewModel : ObservableObject
         && Change(picked with { Shape = TileShape.Traced(MathF.Max(0f, smoothing)) });
 
     /// <summary>
-    /// Makes the picked slice's shape Drawn, round what of its art shows — its holes left out — as
+    /// Makes the picked slice's shape Drawn, round what of its art shows - its holes left out - as
     /// a Traced shape of it would be: one edit.
     /// </summary>
     /// <returns>Whether anything changed.</returns>
@@ -586,7 +586,7 @@ public sealed class SpriteEditorViewModel : ObservableObject
     }
 
     /// <summary>
-    /// Begins an edit that lasts — a drag — whose changes are taken back together; until
+    /// Begins an edit that lasts - a drag - whose changes are taken back together; until
     /// <see cref="Release"/>.
     /// </summary>
     public void Hold()
@@ -621,7 +621,7 @@ public sealed class SpriteEditorViewModel : ObservableObject
     public void Redo() => Swap(_redone, _undone);
 
     /// <summary>
-    /// Writes the slices into the image's sidecar — the image cut Multiple where it has slices — and
+    /// Writes the slices into the image's sidecar - the image cut Multiple where it has slices - and
     /// tells the world, every sprite drawing one staying on it.
     /// </summary>
     /// <returns>Whether it was written; <see cref="Note"/> says why where it was not.</returns>
@@ -665,8 +665,8 @@ public sealed class SpriteEditorViewModel : ObservableObject
     }
 
     /// <summary>
-    /// The pivot a point of a slice would be, as a sprite's Pivot says one — zero at its middle, a
-    /// half at an edge, up being up — kept to one of the nine places it is within
+    /// The pivot a point of a slice would be, as a sprite's Pivot says one - zero at its middle, a
+    /// half at an edge, up being up - kept to one of the nine places it is within
     /// <paramref name="near"/> pixels of.
     /// </summary>
     /// <param name="slice">The slice.</param>

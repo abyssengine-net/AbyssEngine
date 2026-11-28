@@ -132,7 +132,7 @@ A line in 3D from `from` to `to`, a point added on which is told of as [`SceneEd
 public void Point(Vector3 at)
 ```
 
-A point at `at`, in the entity's own units, moved anywhere by a handle of the Move tool's — its arrows, its squares, and with Shift its middle — turned as the Scene row's Local or Global says, and snapped as the Move tool is: a joint's anchor.
+A point at `at`, in the entity's own units, moved anywhere by a handle of the Move tool's - its arrows, its squares, and with Shift its middle - turned as the Scene row's Local or Global says, and snapped as the Move tool is: a joint's anchor.
 
 **Parameters**
 

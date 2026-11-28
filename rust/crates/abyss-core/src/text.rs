@@ -18,8 +18,8 @@
 //! by a command applied as the frame ends is held by then. A handle kept anywhere else, a C#
 //! field or a static, is not held, and reads as gone once its text is let go of.
 //!
-//! What the engine keeps of a component apart from the world — Play's snapshot, a component taken
-//! off for an undo, entities taken or kept for a delete, a duplicate or a paste — [`Pinned`]s the
+//! What the engine keeps of a component apart from the world - Play's snapshot, a component taken
+//! off for an undo, entities taken or kept for a delete, a duplicate or a paste - [`Pinned`]s the
 //! texts it holds until it is dropped, so what is put back reads them.
 //!
 //! # A handle never names another text

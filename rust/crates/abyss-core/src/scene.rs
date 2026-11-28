@@ -36,8 +36,8 @@
 //!
 //! A scene is built a slice at a time, so that no frame pays for all of it, and nothing of it may be
 //! seen until all of it is there: a game finding half a level, or the renderer drawing a room with
-//! no walls yet, would be worse than either. So a scene can be **loading** — [`SceneLoading`] on its
-//! entity — and everything in it then carries [`Loading`], a marker registered as a disabling
+//! no walls yet, would be worse than either. So a scene can be **loading** - [`SceneLoading`] on its
+//! entity - and everything in it then carries [`Loading`], a marker registered as a disabling
 //! component, as [`crate::active::DisabledByParent`] is: every query leaves an entity carrying it
 //! out, as it leaves out one carrying Bevy's `Disabled` (bevy_ecs 0.19.1,
 //! `src/entity_disabling.rs:1-3`), so no system updates it and the renderer never draws it.
@@ -46,8 +46,8 @@
 //! keeps it off when it is shown, because showing it takes off only the loader's marker.
 //!
 //! The rule is kept where an entity's scene is written, so it holds whoever puts the entity there:
-//! **anything in a loading scene is loading** — spawned into it, moved into it or put under
-//! something in it — and anything that leaves one is not. [`set_loading`] switches a whole scene,
+//! **anything in a loading scene is loading** - spawned into it, moved into it or put under
+//! something in it - and anything that leaves one is not. [`set_loading`] switches a whole scene,
 //! everything in it at once, and [`show`] some of it ahead of the rest. An unload switches it back
 //! to loading first, so what is going is gone from every query at once, unless the game asked for
 //! it gradually; either way it is despawned a slice at a time, in [`sort_by_tree`]'s order read
@@ -178,7 +178,7 @@ pub fn create(world: &mut World, name: &str, path: &str) -> Entity {
 
     // Last among the entities with no parent, since it was made last: what keeps scenes in the
     // order they were made in, where their indices would not once one is used twice. It cannot be
-    // refused — the scene is there, has no parent and is not the engine's.
+    // refused - the scene is there, has no parent and is not the engine's.
     let _ = crate::order::order_roots(world, &[scene]);
     scene
 }
@@ -238,8 +238,8 @@ pub fn is_loading(world: &World, scene: Entity) -> AbyssResult<bool> {
 /// were in it.
 ///
 /// Loading, everything in it is left out of every query, and so is whatever is put in it after.
-/// Shown, the loader's marker comes off everything in it — and only that, so what the scene
-/// switched off stays off — and each transform is marked changed, since transform propagation only
+/// Shown, the loader's marker comes off everything in it - and only that, so what the scene
+/// switched off stays off - and each transform is marked changed, since transform propagation only
 /// looks at what changed since it last ran (bevy_transform 0.19.1, `src/systems.rs:112`) and it
 /// ran without these: a scene shown would otherwise be drawn where nothing had placed it.
 ///
@@ -389,8 +389,8 @@ pub fn move_to(world: &mut World, entity: Entity, scene: Option<Entity>) -> Abys
 /// `src/systems.rs:137-151` and `:336-345`), and so be drawn where nothing had placed it. So an
 /// entity whose parent is still loading has its parent shown first, and that one's, from the top
 /// down: whatever order they are given in, nothing shows under something hidden. Each comes back as
-/// [`set_loading`] brings an entity back — the loader's marker off, and its transform and its
-/// visibility marked changed — and the scene stays loading, so whatever is put in it after is
+/// [`set_loading`] brings an entity back - the loader's marker off, and its transform and its
+/// visibility marked changed - and the scene stays loading, so whatever is put in it after is
 /// loading still; showing the scene shows what is left.
 ///
 /// What is gone, or shown already, is passed over.
@@ -414,12 +414,12 @@ pub fn show(world: &mut World, entities: &[Entity]) -> usize {
     shown
 }
 
-/// Puts a scene's list of what is in it in tree order — each entity before everything under it,
-/// children in their order, the entities with no parent in theirs — and returns it.
+/// Puts a scene's list of what is in it in tree order - each entity before everything under it,
+/// children in their order, the entities with no parent in theirs - and returns it.
 ///
 /// The list is otherwise in the order each joined the scene, which is nobody's choice: a load
 /// spawns its entities a kind at a time. Read backwards, tree order is everything under an entity
-/// before it, and the last of its siblings first — so despawning in it takes each entity off the
+/// before it, and the last of its siblings first - so despawning in it takes each entity off the
 /// end of its scene's list and its parent's, where Bevy looks first, and each from its place alone
 /// (bevy_ecs 0.19.1, `src/relationship/relationship_source_collection.rs:156-165`). Taken from the
 /// front, as joined, every despawn moved the whole of the list behind it: two seconds, measured,
@@ -539,7 +539,7 @@ fn put(world: &mut World, entity: Entity, wanted: Option<Entity>) {
 /// it saw an entity while it was loading, and a scene built over more frames than one comes back
 /// with what each was given older than their last look: unwoken, a hundred thousand pyramids came
 /// back in place and every one of them hidden, as `InheritedVisibility` starts. And a camera is set
-/// up for what it draws into — its target's size, its aspect ratio — only when it was added or its
+/// up for what it draws into - its target's size, its aspect ratio - only when it was added or its
 /// projection changed (bevy_render 0.19.1, `src/camera.rs:387-392`): unwoken, a game's camera in
 /// the scene it opens drew nothing, and the window showed its clear color alone.
 fn mark(world: &mut World, entity: Entity, loading: bool) {

@@ -9,8 +9,8 @@ namespace Abyss.Editor.App.Tests;
 /// <summary>
 /// The windows plugins give the editor, as the editor shows them: in the Window menu after its own,
 /// the game's first and each package's under its name; one picked opens in a window of its own and
-/// is drawn by its plugin — its state's rows, a heading, a row that picks its entity and a command
-/// that is one step of the undo — and one that throws still opens; and the same on a Mac's menu bar.
+/// is drawn by its plugin - its state's rows, a heading, a row that picks its entity and a command
+/// that is one step of the undo - and one that throws still opens; and the same on a Mac's menu bar.
 /// </summary>
 public sealed partial class PanelsTests
 {

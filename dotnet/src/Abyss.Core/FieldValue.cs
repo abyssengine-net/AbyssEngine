@@ -102,7 +102,7 @@ public readonly struct FieldValue : IEquatable<FieldValue>
             return Number.Equals(other.Number);
         }
 
-        // Both whole: the same number, minding the sign — -1 is not the largest unsigned one.
+        // Both whole: the same number, minding the sign - -1 is not the largest unsigned one.
         bool negative = _form == Form.Signed && (long)_bits < 0;
         bool otherNegative = other._form == Form.Signed && (long)other._bits < 0;
         return negative == otherNegative && _bits == other._bits;

@@ -152,8 +152,8 @@ public sealed class ParticleEditorTests
     }
 
     /// <summary>
-    /// The emitter is shown in its sections — Main, Emission, Shape, a heading for each module, and
-    /// Renderer — its numbers and colors by their kinds, each module off.
+    /// The emitter is shown in its sections - Main, Emission, Shape, a heading for each module, and
+    /// Renderer - its numbers and colors by their kinds, each module off.
     /// </summary>
     [Fact]
     public void TheEmitterIsShownInItsSectionsAndModules()
@@ -443,7 +443,7 @@ public sealed class ParticleEditorTests
     /// <summary>
     /// Collision meets the planes, or in World mode the colliders of a physics package: then, and only
     /// then, Collide With and Collides With are shown. Collide With is Auto, the package that suits the
-    /// emitter — 2D drawn flat, 3D not — or one by its name, or one not installed by its id.
+    /// emitter - 2D drawn flat, 3D not - or one by its name, or one not installed by its id.
     /// </summary>
     [Fact]
     public void WorldCollisionNamesAPackageAndTheLayersItMeets()
@@ -475,7 +475,7 @@ public sealed class ParticleEditorTests
 
     /// <summary>
     /// Sub Emitter: its box makes the emitter a sub-emitter, fired at deaths as it starts; its Trigger,
-    /// Emit Probability — never below nought — each Inherit switch and Inherit Velocity written alone;
+    /// Emit Probability - never below nought - each Inherit switch and Inherit Velocity written alone;
     /// and while it is on, Play On Awake and Prewarm are not shown, as a sub-emitter plays as it is
     /// fired alone. With several picked, a switch the others have the other way is mixed.
     /// </summary>
@@ -521,8 +521,8 @@ public sealed class ParticleEditorTests
     }
 
     /// <summary>
-    /// Trails: Particle mode's own rows shown in it — Ratio, Lifetime, Minimum Vertex Distance, Die
-    /// with Particles — and Ribbon Count in Ribbon mode; Tile Length while the texture is tiled. The
+    /// Trails: Particle mode's own rows shown in it - Ratio, Lifetime, Minimum Vertex Distance, Die
+    /// with Particles - and Ribbon Count in Ribbon mode; Tile Length while the texture is tiled. The
     /// Renderer's Trail Texture, the soft streak until given one, and Trail Material, while Trails is
     /// on, each offering Same as Particles and writing it so; the texture not shown while a material
     /// draws the trails.
@@ -603,8 +603,8 @@ public sealed class ParticleEditorTests
     }
 
     /// <summary>
-    /// A module's box puts it on as it usually starts and takes it off; a part of a module — Y of
-    /// Velocity over Lifetime, its Space — is written alone, the rest of the module as it was.
+    /// A module's box puts it on as it usually starts and takes it off; a part of a module - Y of
+    /// Velocity over Lifetime, its Space - is written alone, the rest of the module as it was.
     /// </summary>
     [Fact]
     public void AModuleIsPutOnAndAPartOfItWrittenAlone()
@@ -725,8 +725,8 @@ public sealed class ParticleEditorTests
     }
 
     /// <summary>
-    /// A key's handles are written whole and read back as they were — its slopes, its weights and its
-    /// mode — and a key a file leaves them out of is smooth, Auto, its weights a third.
+    /// A key's handles are written whole and read back as they were - its slopes, its weights and its
+    /// mode - and a key a file leaves them out of is smooth, Auto, its weights a third.
     /// </summary>
     [Fact]
     public void AKeysHandlesAreWrittenAndReadWhole()

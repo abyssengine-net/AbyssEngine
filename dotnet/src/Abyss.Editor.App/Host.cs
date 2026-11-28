@@ -25,13 +25,13 @@ internal sealed class Host : IEngineGateway
     /// </summary>
     /// <remarks>
     /// <b>Concurrent, for one caller.</b> Almost everything here is posted from the frame thread
-    /// and drained on it a few lines later, which needs no locking at all — but a file dialog runs
+    /// and drained on it a few lines later, which needs no locking at all - but a file dialog runs
     /// on a thread of its own so that the editor keeps drawing while it is up, and it posts the
     /// work from there. One writer on another thread is enough to make an ordinary queue wrong.
     /// </remarks>
     private readonly System.Collections.Concurrent.ConcurrentQueue<Action<World>> _work = new();
 
-    /// <summary>Where the editor's own files are — its typeface and its icon — whatever game is open.</summary>
+    /// <summary>Where the editor's own files are - its typeface and its icon - whatever game is open.</summary>
     /// <remarks>Declared first: <see cref="AssetRoot"/> starts as this, and statics start in order.</remarks>
     public static string EditorAssets { get; } = Path.Combine(AppContext.BaseDirectory, "assets");
 
@@ -86,7 +86,7 @@ internal sealed class Host : IEngineGateway
 
     /// <summary>Runs everything that was posted, and clears the queue.</summary>
     /// <remarks>
-    /// A panel's mistake must not take the editor down with it — the same rule a throwing system
+    /// A panel's mistake must not take the editor down with it - the same rule a throwing system
     /// gets, and the same rule the two-thread version had: report it and keep the frame.
     /// </remarks>
     public void Drain(World world)

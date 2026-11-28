@@ -14,8 +14,8 @@ namespace Abyss.Editor.App;
 /// the game's business: nothing here names a component a game declares.
 /// </para>
 /// <para>
-/// Everything here lives on the engine thread. The methods the interface calls —
-/// <see cref="Make"/>, above all — are only ever reached through
+/// Everything here lives on the engine thread. The methods the interface calls -
+/// <see cref="Make"/>, above all - are only ever reached through
 /// <see cref="Host.Post"/>, so they run inside a frame on the thread that owns the world.
 /// </para>
 /// </remarks>
@@ -24,7 +24,7 @@ internal sealed class Scene
     /// <summary>How far back the camera starts from a scene.</summary>
     /// <remarks>
     /// A guess, and a stated one: the editor cannot yet measure what a scene from a file covers,
-    /// so the camera starts far enough back for a room's worth — the sample game's circles, for one.
+    /// so the camera starts far enough back for a room's worth - the sample game's circles, for one.
     /// </remarks>
     private const float Unmeasured = 14f;
 
@@ -113,7 +113,7 @@ internal sealed class Scene
     /// <para>
     /// <b>Scanned once, here, because this is where the asset root is known.</b> A scene saved
     /// through it names its models by identity as well as by path, and a scene opened through it
-    /// finds them again after somebody has moved them — which is the difference between a level
+    /// finds them again after somebody has moved them - which is the difference between a level
     /// that survives being tidied up and one that quietly empties.
     /// </para>
     /// <para>
@@ -127,7 +127,7 @@ internal sealed class Scene
     /// <remarks>
     /// <b>Called rather than left to a static initializer</b>, which is not a style preference: a
     /// type with no static constructor is <c>beforefieldinit</c>, so the runtime may defer its
-    /// initializers until a static member is first <i>read</i> — and creating a scene does not
+    /// initializers until a static member is first <i>read</i> - and creating a scene does not
     /// count. Left to one, nothing would be scanned, and nothing would show it until a file was
     /// moved, which is exactly the failure the identities exist to prevent.
     /// </remarks>
@@ -247,8 +247,8 @@ internal sealed class Scene
     private bool _prefabOpen;
 
     /// <summary>
-    /// Builds the prefab at <paramref name="path"/> under the asset root — a <c>.prefab</c>, or a
-    /// model, whose prefab its import made — into a scene of its own, the open scene made a draft
+    /// Builds the prefab at <paramref name="path"/> under the asset root - a <c>.prefab</c>, or a
+    /// model, whose prefab its import made - into a scene of its own, the open scene made a draft
     /// meanwhile, as it is given back when the prefab is closed; see <see cref="PrefabStage"/>.
     /// </summary>
     /// <returns>The scene its entities are in.</returns>
@@ -387,7 +387,7 @@ internal sealed class Scene
 
     /// <summary>
     /// Builds again every template placed in the document open on its own that changed since it was
-    /// built — its file written while the document is open — keeping what the document changed in
+    /// built - its file written while the document is open - keeping what the document changed in
     /// each; null where none changed, or no document is open.
     /// </summary>
     public PrefabRefreshed? RefreshDocumentPrefabs()
@@ -420,8 +420,8 @@ internal sealed class Scene
     }
 
     /// <summary>
-    /// Builds again every instance in the open scene of a prefab that changed since it was built —
-    /// a model imported again, a <c>.prefab</c> written — keeping what the scene changed in each;
+    /// Builds again every instance in the open scene of a prefab that changed since it was built -
+    /// a model imported again, a <c>.prefab</c> written - keeping what the scene changed in each;
     /// null where none changed.
     /// </summary>
     public PrefabRefreshed? RefreshPrefabs()
@@ -460,7 +460,7 @@ internal sealed class Scene
     /// <see cref="SceneFile.Read"/> read from <paramref name="path"/>.
     /// </summary>
     /// <remarks>
-    /// Applying a scene only ever adds, so removing what is already there is done here — and
+    /// Applying a scene only ever adds, so removing what is already there is done here - and
     /// "what is already there" is a question with an answer: everything in this scene, which is
     /// unloaded with it. The camera and the light are untouched, because they never were. Where the
     /// document cannot be built, what is open after is an empty scene.

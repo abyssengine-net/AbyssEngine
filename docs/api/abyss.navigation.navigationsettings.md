@@ -2,7 +2,7 @@
 
 Struct in `Abyss.Navigation`, from `Abyss.Navigation`.
 
-The project's navigation, Project Settings ▸ Navigation: the kinds of agent its navmeshes are baked for, Humanoid first, and the kinds of floor, the project's own after Walkable and Not Walkable. Kept in `settings/navigation.json`.
+The project's navigation, Project Settings \> Navigation: the kinds of agent its navmeshes are baked for, Humanoid first, and the kinds of floor, the project's own after Walkable and Not Walkable. Kept in `settings/navigation.json`.
 
 ```csharp
 public struct NavigationSettings

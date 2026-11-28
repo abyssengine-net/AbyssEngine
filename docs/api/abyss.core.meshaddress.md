@@ -2,7 +2,7 @@
 
 Class in `Abyss.Core`, from `Abyss.Core`.
 
-The key of a part of a model's mesh — what is drawn with one of its materials — on the model's key, `Addresses.Models.Door.Meshes.Frame`, which [`AssetAccess.LoadMesh`](abyss.core.assetaccess.md#loadmesh) takes.
+The key of a part of a model's mesh - what is drawn with one of its materials - on the model's key, `Addresses.Models.Door.Meshes.Frame`, which [`AssetAccess.LoadMesh`](abyss.core.assetaccess.md#loadmesh) takes.
 
 ```csharp
 public sealed class MeshAddress : AssetKey

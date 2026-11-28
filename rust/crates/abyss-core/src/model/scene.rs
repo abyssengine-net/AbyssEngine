@@ -1,4 +1,4 @@
-//! What a model's file says besides its meshes — its nodes, its materials and its textures — for
+//! What a model's file says besides its meshes - its nodes, its materials and its textures - for
 //! the editor to make the model's prefab of; and the textures it carries inside it, imported.
 //!
 //! **Whatever file it was**: a reader fills the description in as Bevy's glTF loader would have
@@ -7,9 +7,9 @@
 //!
 //! **Its axes turned with its meshes.** The loader leaves a node's transform alone and turns the
 //! scene's root instead (`src/convert_coordinates.rs:85-122`), which a prefab whose root a person
-//! places cannot do. So each node's transform is turned as its meshes were — the same half turn
+//! places cannot do. So each node's transform is turned as its meshes were - the same half turn
 //! about Y on both sides of it, which moves its translation to `(-x, y, -z)` and its rotation to
-//! `(-x, y, -z, w)` (`src/convert_coordinates.rs:14-31`) — and the model as a whole is turned as
+//! `(-x, y, -z, w)` (`src/convert_coordinates.rs:14-31`) - and the model as a whole is turned as
 //! the loader's root would turn it. The Scale Factor multiplies every translation, as it does
 //! every position, so the whole model is scaled.
 
@@ -243,7 +243,7 @@ impl Placement {
     pub const NONE: Self = Self { tiling: [1.0, 1.0], offset: [0.0, 0.0], turn: 0.0 };
 
     /// The first of `placements` that lays its texture anywhere but once, where the mesh's UVs
-    /// put it — the base color's first — or [`Self::NONE`]; where any lays its texture elsewhere
+    /// put it - the base color's first - or [`Self::NONE`]; where any lays its texture elsewhere
     /// than that one, or it turns, said in the log as the material named `material` cannot hold it.
     pub(crate) fn of(material: &str, placements: &[Option<Self>]) -> Self {
         let laid: Vec<Self> =
@@ -712,8 +712,8 @@ pub(crate) fn camera_turns(described: &Description, wanted: &ModelImport) -> Vec
         .collect()
 }
 
-/// Imports every texture `source` carries inside it — `carried`, by its texture, as the reader
-/// handed them over — as its description says to read and sample it, for the GPUs `target`
+/// Imports every texture `source` carries inside it - `carried`, by its texture, as the reader
+/// handed them over - as its description says to read and sample it, for the GPUs `target`
 /// names, each beside `artifact` ([`texture_of`]); one that cannot be is left out, why written
 /// into its description. How many were imported, and how many could not be.
 #[cfg(feature = "editor")]

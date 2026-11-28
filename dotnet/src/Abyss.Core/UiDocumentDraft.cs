@@ -9,7 +9,7 @@ namespace Abyss.Core;
 /// <remarks>
 /// <para>
 /// <b>Built as a scene is</b>, by the same pieces (<see cref="SceneFile.Apply(World, SceneDocument, SceneId, AssetDatabase, IPrefabSource)"/>),
-/// into a scene made a draft before anything is put in it, so no element is ever seen by a query —
+/// into a scene made a draft before anything is put in it, so no element is ever seen by a query -
 /// not even for the frame it is built in. See <see cref="World.SetSceneDraft"/>.
 /// </para>
 /// <para>

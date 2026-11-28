@@ -149,7 +149,7 @@ public sealed class PlayerSettings
     public string? Identifier { get; set; }
 
     /// <summary>
-    /// The Mac app's bundle identifier, which macOS knows it by — its settings, its place in the Dock, its
+    /// The Mac app's bundle identifier, which macOS knows it by - its settings, its place in the Dock, its
     /// permissions: a domain its maker owns, reversed, and the game, <c>net.example.game</c>, letters,
     /// digits and hyphens between dots. Null to follow <see cref="Identifier"/>, and a macOS build asks
     /// for one where neither is typed.
@@ -171,7 +171,7 @@ public sealed class PlayerSettings
     public string? AndroidPackage { get; set; }
 
     /// <summary>
-    /// The iOS app's bundle identifier, which iOS and the App Store know it by — its data, its updates,
+    /// The iOS app's bundle identifier, which iOS and the App Store know it by - its data, its updates,
     /// its store page: a reversed domain and the game, <c>net.example.game</c>, letters, digits and
     /// hyphens between dots. Null to follow <see cref="Identifier"/>, and an iOS build asks for one
     /// where neither is typed.
@@ -736,8 +736,8 @@ public sealed class PlayerSettings
     }
 
     /// <summary>
-    /// The settings with each image named by the path it is at now — found by its identity where it
-    /// was moved — and given the identity of the file at its path where it had none.
+    /// The settings with each image named by the path it is at now - found by its identity where it
+    /// was moved - and given the identity of the file at its path where it had none.
     /// </summary>
     public PlayerSettings Resolved(AssetDatabase database)
     {

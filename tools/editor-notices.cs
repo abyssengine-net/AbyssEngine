@@ -1,4 +1,4 @@
-// Writes THIRD-PARTY-NOTICES.txt into an editor the Build workflow built, which Help ▸ About opens: the
+// Writes THIRD-PARTY-NOTICES.txt into an editor the Build workflow built, which Help > About opens: the
 // notices of everything the editor carries that is other people's, as a built game's are written.
 //
 //     dotnet run -c Release tools/editor-notices.cs -- <the editor's folder>

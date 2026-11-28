@@ -37,15 +37,15 @@ public sealed record CachedTexture(
 /// <c>*</c> keeps it out of version control without touching the game's own.
 /// </para>
 /// <para>
-/// <b>One file a texture, by its identity</b>, <c>textures/2c/2c41….ktx2</c>, so a texture renamed
+/// <b>One file a texture, by its identity</b>, <c>textures/2c/2c41....ktx2</c>, so a texture renamed
 /// or moved keeps its import; and <c>imports.json</c> beside them, saying what each was made from.
 /// A texture is <b>current</b> when its import was made by this importer, with the settings it
-/// has, from the source as it is — told by its length and when it was written, and by its hash
+/// has, from the source as it is - told by its length and when it was written, and by its hash
 /// when those differ, so a file touched and not changed is not imported again.
 /// </para>
 /// <para>
-/// <b>And a platform's</b>, in a folder of its own inside it — <c>cache/android</c>, each texture
-/// as a game built for Android ships it — laid out as the editor's is; see <see cref="PlatformTextures"/>.
+/// <b>And a platform's</b>, in a folder of its own inside it - <c>cache/android</c>, each texture
+/// as a game built for Android ships it - laid out as the editor's is; see <see cref="PlatformTextures"/>.
 /// </para>
 /// <para>Interface thread; a platform's, the thread that builds for it.</para>
 /// </remarks>
@@ -228,8 +228,8 @@ public sealed class TextureCache
     /// <summary>The SHA-256 of a file, in hexadecimal. Any thread.</summary>
     public static string HashOf(string file)
     {
-        // Shared with whatever writes it meanwhile — a noise texture's settings saved as they are
-        // changed, a picture saved from a paint program — which a hash read alone would refuse: the
+        // Shared with whatever writes it meanwhile - a noise texture's settings saved as they are
+        // changed, a picture saved from a paint program - which a hash read alone would refuse: the
         // file written is imported again, and this import's result is let go of.
         using var stream = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
         return Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(stream));

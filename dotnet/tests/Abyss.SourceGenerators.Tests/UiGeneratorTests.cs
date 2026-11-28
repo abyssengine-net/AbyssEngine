@@ -85,8 +85,8 @@ public sealed class UiGeneratorTests
 
     /// <summary>
     /// A document is written half its class, in the game's namespace: each named element by its name
-    /// made an identifier — a keyword escaped, one its class already has numbered, an unnamed one left
-    /// out — each button a <c>partial void</c> for its click and one for its press, which the dispatch
+    /// made an identifier - a keyword escaped, one its class already has numbered, an unnamed one left
+    /// out - each button a <c>partial void</c> for its click and one for its press, which the dispatch
     /// calls by the element's identity, and the class registered by the document's identity; and the whole
     /// compiles, the game's half implementing what it wants to hear, and hears each click, and only
     /// a click, of the element it was told of.
@@ -141,7 +141,7 @@ public sealed class UiGeneratorTests
     }
 
     /// <summary>
-    /// A document with nothing that is heard — no button, toggle, slider or text field — hears its
+    /// A document with nothing that is heard - no button, toggle, slider or text field - hears its
     /// Cancel alone, and is written no empty switch, which is a warning: a game treating warnings as
     /// errors builds with it.
     /// </summary>
@@ -176,10 +176,10 @@ public sealed class UiGeneratorTests
     }
 
     /// <summary>
-    /// A document's controls are each written their handlers, taking what they hear — a toggle
+    /// A document's controls are each written their handlers, taking what they hear - a toggle
     /// whether it is on, a slider its value as it moves and as it is let go of, a text field nothing
-    /// as it is typed into and its text as it is submitted, a dropdown the place of the option picked
-    /// — and the document's Cancel; each heard
+    /// as it is typed into and its text as it is submitted, a dropdown the place of the option picked -
+    /// and the document's Cancel; each heard
     /// by its own element and kind only. An element both a button and a toggle is a button, in
     /// whatever order it lists them.
     /// </summary>
@@ -285,7 +285,7 @@ public sealed class UiGeneratorTests
 
     /// <summary>
     /// A template placed in a document is written the template's class, found by the identity the
-    /// document names it by — wherever it has moved since — or by its path, and heard there rather
+    /// document names it by - wherever it has moved since - or by its path, and heard there rather
     /// than here: no handler for it, a button though it is. One whose document is none of the game's
     /// is an element, heard here.
     /// </summary>
@@ -354,7 +354,7 @@ public sealed class UiGeneratorTests
         Assert.DoesNotContain(output.GetDiagnostics(), diagnostic => diagnostic.Severity >= DiagnosticSeverity.Warning);
     }
 
-    /// <summary>A click handler misspelt — or left behind by its element renamed — implements nothing the document declared, which does not compile.</summary>
+    /// <summary>A click handler misspelt - or left behind by its element renamed - implements nothing the document declared, which does not compile.</summary>
     [Fact]
     public void AMisspeltHandlerIsACompileError()
     {

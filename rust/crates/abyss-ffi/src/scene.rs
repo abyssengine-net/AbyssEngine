@@ -3,8 +3,8 @@
 
 use super::*;
 
-/// Writes the image an entity's sprite draws to `out_image` — 0 for one the engine did not make or
-/// load, or none — and whether it carries a `Sprite` to `out_found`. See
+/// Writes the image an entity's sprite draws to `out_image` - 0 for one the engine did not make or
+/// load, or none - and whether it carries a `Sprite` to `out_found`. See
 /// `abyss_core::asset::sprite_image`.
 ///
 /// # Safety
@@ -32,8 +32,8 @@ pub unsafe extern "C" fn abyss_entity_sprite_image(
     })
 }
 
-/// Writes the size an entity's sprite takes from its image, in pixels — its rectangle of the
-/// image, its cell of an atlas, or the whole image; zero for one not read yet — to `out_size`, and
+/// Writes the size an entity's sprite takes from its image, in pixels - its rectangle of the
+/// image, its cell of an atlas, or the whole image; zero for one not read yet - to `out_size`, and
 /// whether it carries a `Sprite` to `out_found`. See `abyss_core::sprite::natural_size`.
 ///
 /// # Safety
@@ -61,7 +61,7 @@ pub unsafe extern "C" fn abyss_entity_sprite_size(
     })
 }
 
-/// Has an entity's sprite draw an image — 0 for none, which draws Bevy's default — giving it a
+/// Has an entity's sprite draw an image - 0 for none, which draws Bevy's default - giving it a
 /// `Sprite` drawing it if it carries none; zero to `out_found` where the entity is gone. See
 /// `abyss_core::asset::set_sprite_image`.
 ///
@@ -115,8 +115,8 @@ pub unsafe extern "C" fn abyss_entity_set_sprite_slice(
     })
 }
 
-/// Has an entity's sprite drawn at another frame — the image at `path`, and the slice of identity
-/// `slice` of it, or the whole image for 0 — by a stand-in that is never saved; zero to `out_found`
+/// Has an entity's sprite drawn at another frame - the image at `path`, and the slice of identity
+/// `slice` of it, or the whole image for 0 - by a stand-in that is never saved; zero to `out_found`
 /// where the entity is gone. See `abyss_core::sprite::preview`.
 ///
 /// # Safety
@@ -174,7 +174,7 @@ pub unsafe extern "C" fn abyss_sprite_preview_end(
 ///
 /// Every other piece of per-entity data crosses this boundary as bytes at an offset. A name is a
 /// `String`: it owns a heap allocation and has a destructor, so copying one into a table row
-/// would produce two owners of one buffer — the same problem `Handle<Mesh>` has, with the same
+/// would produce two owners of one buffer - the same problem `Handle<Mesh>` has, with the same
 /// answer. The engine owns the value; the boundary carries the text.
 ///
 /// `out_found` receives zero when the entity has died, which is the rule every call naming an
@@ -215,8 +215,8 @@ pub unsafe extern "C" fn abyss_entity_set_name(
 ///
 /// Where it was goes to `out_parent` and `out_before`, zero for none, which is what puts it back.
 ///
-/// Returns [`AbyssError::InvalidPlacement`] for a place it cannot go — under itself or anything
-/// under it, before itself or an entity that is not a sibling there, or the engine's own — and
+/// Returns [`AbyssError::InvalidPlacement`] for a place it cannot go - under itself or anything
+/// under it, before itself or an entity that is not a sibling there, or the engine's own - and
 /// [`AbyssError::EntityNotFound`] for an entity, a parent or a sibling that is not there. Nothing
 /// moves then.
 ///
@@ -342,7 +342,7 @@ pub unsafe extern "C" fn abyss_entity_name(
     })
 }
 
-/// Makes a scene called `name`, read from or to be written to `path` — empty for one never saved —
+/// Makes a scene called `name`, read from or to be written to `path` - empty for one never saved -
 /// with nothing in it, and writes its entity to `out_scene`. See `abyss_core::scene` for what one
 /// is.
 ///
@@ -610,7 +610,7 @@ pub unsafe extern "C" fn abyss_scene_show(
     })
 }
 
-/// Puts a scene's list of what is in it — what [`abyss_scene_entities`] gives — in tree order, each
+/// Puts a scene's list of what is in it - what [`abyss_scene_entities`] gives - in tree order, each
 /// entity before everything under it, so that it can be despawned from the end; see
 /// `abyss_core::scene::sort_by_tree`. Returns [`AbyssError::NotAScene`] for an entity that is not a
 /// scene.

@@ -10,20 +10,20 @@ namespace Abyss.Native;
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>A game with Rust plugins builds a library of its own</b> — a Rust crate that depends on
+/// <b>A game with Rust plugins builds a library of its own</b> - a Rust crate that depends on
 /// <c>abyss-ffi</c> and names its plugins, so every <c>abyss_*</c> entry point is in it as it is in
 /// the engine's (see <c>abyss_core::game</c> for why it is one library and not two). The game's C#
 /// loads that library instead, and the way it says so is a runtime option,
 /// <see cref="Option"/>, holding the library's name as <c>DllImport</c> would take it: no prefix,
 /// no extension, found beside the application the way the engine's is.
 /// <c>dotnet/build/Abyss.Native.targets</c> builds the crate and sets the option from two
-/// properties in the game's project file; a host that decides at run time — an editor opening a
-/// game — says so with <see cref="Use"/> before the first call.
+/// properties in the game's project file; a host that decides at run time - an editor opening a
+/// game - says so with <see cref="Use"/> before the first call.
 /// </para>
 /// <para>
 /// <b>A library that is named and missing is an error, not a fallback.</b> The engine's own library
 /// is usually beside the game's too, and loading it instead would start a world with none of the
-/// game's plugins in it — components missing by name, systems that never run — which is a much
+/// game's plugins in it - components missing by name, systems that never run - which is a much
 /// worse thing to find out about than a message saying which file was not there.
 /// </para>
 /// </remarks>
@@ -45,7 +45,7 @@ public static class AbyssLibrary
     /// <summary>Loads a game's library in place of the engine's, from the next call on.</summary>
     /// <param name="library">A name as <c>DllImport</c> takes it, or a full path to the file.</param>
     /// <remarks>
-    /// For a host that decides at run time — an editor opening a game. It has to be before the
+    /// For a host that decides at run time - an editor opening a game. It has to be before the
     /// first call to the engine, because a process loads a library once and keeps it: two engines
     /// in one process would be two sets of worlds that know nothing of each other.
     /// </remarks>

@@ -2,7 +2,7 @@
 
 Class in `Abyss.Core`, from `Abyss.Core`.
 
-A file or folder of a package that would not be let go of — another program has it open — so the package was not removed: it is as it was.
+A file or folder of a package that would not be let go of - another program has it open - so the package was not removed: it is as it was.
 
 ```csharp
 public sealed class PackageHeldException : IOException

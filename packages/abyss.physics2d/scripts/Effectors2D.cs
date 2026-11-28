@@ -4,8 +4,8 @@ using Abyss.Core;
 namespace Abyss.Physics2D;
 
 /// <summary>
-/// A one-way platform: the colliders on its entity met only from along its up — what lands on it
-/// from above rests on it, and what comes up from below or in from the side passes through — by
+/// A one-way platform: the colliders on its entity met only from along its up - what lands on it
+/// from above rests on it, and what comes up from below or in from the side passes through - by
 /// bodies and characters alike.
 /// </summary>
 /// <remarks>

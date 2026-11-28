@@ -10,8 +10,8 @@ namespace Abyss.Editor.Gui;
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>An icon is a one-character string</b>, so it goes wherever text does — a button's label, a
-/// row's name, a search box's hint — and is drawn in the color that text is. It needs
+/// <b>An icon is a one-character string</b>, so it goes wherever text does - a button's label, a
+/// row's name, a search box's hint - and is drawn in the color that text is. It needs
 /// <see cref="GuiOptions.IconFontPath"/> to be Phosphor's font; without it the character has no
 /// glyph and is drawn as the replacement character.
 /// </para>
@@ -76,7 +76,7 @@ public static class Icons
     /// <summary>Phosphor's <c>bone</c>, for a model's skin in its import.</summary>
     public const string Bone = "\uE7F2";
 
-    /// <summary>Phosphor's <c>book-open-text</c>, an open book, for Help ▸ Manual.</summary>
+    /// <summary>Phosphor's <c>book-open-text</c>, an open book, for Help > Manual.</summary>
     public const string BookOpenText = "\uE8F2";
 
     /// <summary>Phosphor's <c>bounding-box</c>, for a handle at the middle of what is picked, and the Scene panel's mark of a Camera Bounds 2D.</summary>
@@ -136,7 +136,7 @@ public static class Icons
     /// <summary>Phosphor's <c>cloud-sun</c>: the Scene panel's Sky switch.</summary>
     public const string CloudSun = "\uE540";
 
-    /// <summary>Phosphor's <c>code</c>, two angle brackets, for Help ▸ Scripting API.</summary>
+    /// <summary>Phosphor's <c>code</c>, two angle brackets, for Help > Scripting API.</summary>
     public const string Code = "\uE1BC";
 
     /// <summary>Phosphor's <c>copy</c>, two sheets one over the other, for copying.</summary>
@@ -205,7 +205,7 @@ public static class Icons
     /// <summary>Phosphor's <c>file-dashed</c>, a sheet drawn in dashes: a file the engine does not read.</summary>
     public const string FileDashed = "\uE704";
 
-    /// <summary>Phosphor's <c>file-plus</c>, for File ▸ New Scene.</summary>
+    /// <summary>Phosphor's <c>file-plus</c>, for File > New Scene.</summary>
     public const string FilePlus = "\uE236";
 
     /// <summary>Phosphor's <c>file-c-sharp</c>, for a C# script in the project.</summary>

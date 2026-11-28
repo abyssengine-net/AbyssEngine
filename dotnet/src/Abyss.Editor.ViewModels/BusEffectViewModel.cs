@@ -38,7 +38,7 @@ public sealed class BusEffectViewModel : InspectedFileViewModel
     /// <summary>The effect, as it is now; null while nothing is picked.</summary>
     public BusEffect? Effect => Bus is { } bus && Index >= 0 && Index < bus.Effects.Count ? bus.Effects[Index] : null;
 
-    /// <summary>Why it cannot be changed now — no game open, or its file could not be read — or null when it can.</summary>
+    /// <summary>Why it cannot be changed now - no game open, or its file could not be read - or null when it can.</summary>
     public string? WhyNot => _mix.WhyNot;
 
     /// <summary>What the inspector's title reads: <c>Effect 0 on Music</c>.</summary>

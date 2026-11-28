@@ -249,8 +249,8 @@ fn indices(mesh: &Mesh) -> Vec<u32> {
     mesh.indices().expect("indices").iter().map(|index| index as u32).collect()
 }
 
-/// The sample's pyramid imports as the meshes Bevy's glTF loader makes of it — every position,
-/// normal, texture coordinate and index the same — with tangents added, and indices two bytes
+/// The sample's pyramid imports as the meshes Bevy's glTF loader makes of it - every position,
+/// normal, texture coordinate and index the same - with tangents added, and indices two bytes
 /// each. The loader, which the engine does not install, is installed for this.
 #[test]
 fn the_pyramid_imports_as_bevy_s_loader_reads_it() {
@@ -388,8 +388,8 @@ fn the_axes_turn_a_files_normals_and_tangents_too() {
     assert_eq!(float4(&kept[0].1, Mesh::ATTRIBUTE_TANGENT), vec![[0.8, 0.0, -0.6, -1.0]; 4]);
 }
 
-/// Normals calculated at the default 60° leave a welded cube's edges sharp — each corner split into
-/// one vertex a face, facing along an axis — and at 180° smooth it round: one vertex a corner,
+/// Normals calculated at the default 60 degrees leave a welded cube's edges sharp - each corner split into
+/// one vertex a face, facing along an axis - and at 180 degrees smooth it round: one vertex a corner,
 /// facing out along its diagonal. Every vertex keeps what the file gave it.
 #[test]
 fn calculated_normals_are_sharp_past_the_smoothing_angle() {
@@ -722,8 +722,8 @@ fn a_mesh_of_an_imported_model_is_read_out_of_its_import() {
     assert_eq!(world.load_mesh("models/floor.gltf#Mesh0/Primitive0").unwrap(), mesh);
 }
 
-/// A mesh asked for before its model's import has landed is on its way with nothing drawn — a
-/// model is never read from its source — and is the import once it lands; imported again, it is
+/// A mesh asked for before its model's import has landed is on its way with nothing drawn - a
+/// model is never read from its source - and is the import once it lands; imported again, it is
 /// the new import, in place: the same id and handle.
 #[test]
 fn a_mesh_waits_for_its_import_and_takes_each_one_in_place() {

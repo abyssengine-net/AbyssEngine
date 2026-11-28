@@ -12,7 +12,7 @@ namespace Abyss.Core.Tests;
 /// than one entity.</b> Everything else here is create-and-keep: an id names a handle, the handle
 /// names bytes, the bytes never move. A material is the first asset somebody can sit in front of
 /// and change, and because the entities drawn with it share the handle rather than each holding a
-/// copy, one call changes all of them — which is right, and is worth a test saying so out loud.
+/// copy, one call changes all of them - which is right, and is worth a test saying so out loud.
 /// </para>
 /// <para>
 /// The other half is what happens to a surface that came out of a file. It stops being that
@@ -54,7 +54,7 @@ public sealed class MaterialEditTests
     /// <remarks>
     /// <b>Nothing checks this per call.</b> The struct crosses by pointer, so a field added to one
     /// side and not the other would be a material read out of the wrong bytes rather than an
-    /// error — the same failure a hand-written component mirror has, on the one struct here that
+    /// error - the same failure a hand-written component mirror has, on the one struct here that
     /// is still mirrored by hand. Rust asserts the same number.
     /// </remarks>
     [Fact]
@@ -143,7 +143,7 @@ public sealed class MaterialEditTests
     /// <summary>Everything drawn with it changes at once, without anything finding them.</summary>
     /// <remarks>
     /// The entities are never named by the edit. They carry the engine's handle, and the handle
-    /// now names a different surface — which is the whole reason this is one call rather than one
+    /// now names a different surface - which is the whole reason this is one call rather than one
     /// per entity.
     /// </remarks>
     [Fact]
@@ -236,7 +236,7 @@ public sealed class MaterialEditTests
     /// <summary>An edit made before the model's import lands wins rather than being overwritten.</summary>
     /// <remarks>
     /// The case that decides whether this is usable at all: a material loaded on the first frame
-    /// is filled in as its model's import lands, so an edit made in between would be undone — and
+    /// is filled in as its model's import lands, so an edit made in between would be undone - and
     /// <i>whether</i> it was undone would depend on how fast the disk is.
     /// </remarks>
     [Fact]

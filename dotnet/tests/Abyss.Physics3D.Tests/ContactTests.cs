@@ -110,8 +110,8 @@ public sealed partial class Physics3DTests
     }
 
     /// <summary>
-    /// A crate in a corner of one ground — a floor and a wall under it, two contacts that Jolt keeps
-    /// apart as their normals differ — enters once and stays once; and a body of two balls in a
+    /// A crate in a corner of one ground - a floor and a wall under it, two contacts that Jolt keeps
+    /// apart as their normals differ - enters once and stays once; and a body of two balls in a
     /// trigger, one by its top and one by its side, goes in once and is inside once.
     /// </summary>
     [Fact]
@@ -159,8 +159,8 @@ public sealed partial class Physics3DTests
     }
 
     /// <summary>
-    /// A kinematic body asleep with its own trigger in the ground — still, so nothing of it moves as it
-    /// is woken — its trigger asked not to meet the ground: it comes out of it.
+    /// A kinematic body asleep with its own trigger in the ground - still, so nothing of it moves as it
+    /// is woken - its trigger asked not to meet the ground: it comes out of it.
     /// </summary>
     [Fact]
     public void ASleepingBodysTriggerAskedNotToMeetTheGroundComesOut()
@@ -382,8 +382,8 @@ public sealed partial class Physics3DTests
     }
 
     /// <summary>
-    /// Two entities asked not to meet pass through each other — a crate and the ground, a collider
-    /// under a body and the ground, a crate and a trigger — one resting woken to fall through, queries
+    /// Two entities asked not to meet pass through each other - a crate and the ground, a collider
+    /// under a body and the ground, a crate and a trigger - one resting woken to fall through, queries
     /// finding both all the while; asked to meet again, they do.
     /// </summary>
     [Fact]

@@ -12,7 +12,7 @@
 //! **The shader is swapped in where the type's own placeholder is**, and only there. A material's
 //! `specialize` runs for its prepass and its shadows as well as its main pass (bevy_pbr 0.19.1,
 //! `src/prepass/mod.rs:369-376`), and the prepass draws with Bevy's own shaders, whose inputs a
-//! game's fragment shader does not take — but for a cut-out one's, below. The type's fragment
+//! game's fragment shader does not take - but for a cut-out one's, below. The type's fragment
 //! shader is [`PLACEHOLDER`], which only the main pass draws with (`src/material.rs:480-482`), so
 //! that is the one replaced.
 //!
@@ -21,8 +21,8 @@
 //! A WESL fragment shader, the shading language Bevy 0.20 composes, whose entry point is called
 //! `fragment`, as Bevy's are, taking Bevy's `VertexOutput`. Its values are the struct at the
 //! material's binding 0 and its textures are at bindings 1, 3, 5 and 7 with their samplers after
-//! them; see [`layout`] for how they are read. It may `import` Bevy's shader library —
-//! `bevy_pbr::render::pbr_functions` lights a surface as Bevy's own are lit — and another file of
+//! them; see [`layout`] for how they are read. It may `import` Bevy's shader library -
+//! `bevy_pbr::render::pbr_functions` lights a surface as Bevy's own are lit - and another file of
 //! the game's by its path, `package::water::waves` ([`game_shader`]). A `.wgsl` file is read as
 //! WESL too, which plain WGSL is; one still written in the dialect Bevy read before 0.20, with
 //! `#import` and `#ifdef`, is refused saying so ([`old_dialect`]).
@@ -34,7 +34,7 @@
 //! leaves a pixel out with `discard`; or blended, premultiplied, added or multiplied, drawn after
 //! everything opaque. **A cut-out material casts the shadow of what it keeps**: its depth and its
 //! shadows are drawn with its own shader as well, Bevy's `PREPASS_PIPELINE` defined, which it
-//! answers by discarding what it leaves out there too — the prepass's fragment shader is
+//! answers by discarding what it leaves out there too - the prepass's fragment shader is
 //! [`PREPASS_PLACEHOLDER`], replaced as the main pass's is ([`run_prepass`]). Only a shader whose
 //! text says `PREPASS_PIPELINE` is drawn there, which it must answer with a fragment taking the
 //! prepass's `VertexOutput`, as the Lit Shader template does; one that does not, and every other
@@ -47,7 +47,7 @@
 //!
 //! A shader whose text says `@vertex` places the mesh's corners itself: Bevy's mesh shader's entry
 //! point is `vertex`, so a shader declaring one of that name, taking Bevy's `Vertex` and writing
-//! a `VertexOutput`, runs in its place in the main pass ([`run_vertex`]) — a wave moving the water,
+//! a `VertexOutput`, runs in its place in the main pass ([`run_vertex`]) - a wave moving the water,
 //! the wind bending grass. Where its text answers `PREPASS_PIPELINE` as well, its depth and shadows
 //! are drawn with it too, so what it moves casts its shadow where it moved to; otherwise they are
 //! Bevy's, where the mesh is. A shader writing a `VertexOutput` of its own can interpolate as it
@@ -58,8 +58,8 @@
 //! The same type is Bevy's UI material too (bevy_ui_render 0.19.1, `src/ui_material.rs:102-125`),
 //! so a material file draws a UI element as it draws a mesh: on an element, it is a
 //! `MaterialNode<ShaderMaterial>`, drawn above the element's background and image and below its
-//! text. A UI shader takes Bevy's `UiVertexOutput` — where on the element a pixel is, its size, its
-//! borders and corners — and its values and textures are where a mesh shader's are, in the group
+//! text. A UI shader takes Bevy's `UiVertexOutput` - where on the element a pixel is, its size, its
+//! borders and corners - and its values and textures are where a mesh shader's are, in the group
 //! `constants::MATERIAL_BIND_GROUP` names, which the UI's pipeline is given as 1. Its fragment shader is
 //! [`UI_PLACEHOLDER`], replaced with the material's as the mesh's is.
 //!
@@ -71,7 +71,7 @@
 //! # The engine reads the file
 //!
 //! Rather than the asset server, so a shader is there the moment it is asked for, its values are
-//! known at once, and it is read again exactly when somebody says the file changed — the editor,
+//! known at once, and it is read again exactly when somebody says the file changed - the editor,
 //! when the file is saved. The `shaders` folder is the one beside the asset root, which is where a
 //! game's project keeps it and where a built game is given it.
 
@@ -276,7 +276,7 @@ impl Material for ShaderMaterial {
 
     /// As the material says, opaque until it says otherwise; premultiplied for particles whose
     /// material says opaque, so a shader says how opaque each of them is and adds where it gives no
-    /// opacity, and as the material says for the rest — a cut-out one's particles cut out, writing
+    /// opacity, and as the material says for the rest - a cut-out one's particles cut out, writing
     /// their depth, as Bevy's own surface's are. A cut-out material's threshold is its shader's own,
     /// which discards what it leaves out, so the one Bevy is given is never read.
     fn alpha_mode(&self) -> bevy_material::AlphaMode {
@@ -311,15 +311,15 @@ impl Material for ShaderMaterial {
 }
 
 /// Puts the material's shader in a pipeline's vertex stage where its text has a vertex stage of its
-/// own (`@vertex`): every main pass's, and its prepasses' — depth and shadows — where it answers
+/// own (`@vertex`): every main pass's, and its prepasses' - depth and shadows - where it answers
 /// `PREPASS_PIPELINE` too, so what it moves casts the shadow of where it is moved to; Bevy's own
 /// stays in every other's. The variant the vertex stage's switches ask for, as the fragment's; a
 /// compiled one holds every entry point of the module (`variants::write_spirv`), and one not
 /// compiled leaves Bevy's.
 ///
 /// **A vertex stage is all or nothing for a pass.** Bevy's vertex stage writes the `VertexOutput`
-/// its fragment shaders take, so a shader that writes its own — another struct, centroid
-/// interpolation — draws both stages of a pass, which this does where it draws either: the main
+/// its fragment shaders take, so a shader that writes its own - another struct, centroid
+/// interpolation - draws both stages of a pass, which this does where it draws either: the main
 /// pass's fragment is always the material's, and a prepass's only a cut-out shader's that answers
 /// `PREPASS_PIPELINE`, whose vertex stage this then is too. A shader with a vertex stage drawn in a
 /// prepass whose fragment is Bevy's writes the prepass's `VertexOutput` there.
@@ -341,8 +341,8 @@ pub(crate) fn run_vertex(descriptor: &mut RenderPipelineDescriptor, key: &Shader
         key.variants.pick(&key.shader, &descriptor.vertex.shader_defs, &bevy);
 }
 
-/// Draws a double-sided material's back faces too, in each of its pipelines — main pass, prepass
-/// and shadows — as Bevy's own surface does (bevy_pbr 0.19.1, `src/pbr_material.rs:1543`), and
+/// Draws a double-sided material's back faces too, in each of its pipelines - main pass, prepass
+/// and shadows - as Bevy's own surface does (bevy_pbr 0.19.1, `src/pbr_material.rs:1543`), and
 /// leaves every other's culled as Bevy made it.
 pub(crate) fn cull(descriptor: &mut RenderPipelineDescriptor, key: &ShaderKey) {
     if key.double_sided {
@@ -350,8 +350,8 @@ pub(crate) fn cull(descriptor: &mut RenderPipelineDescriptor, key: &ShaderKey) {
     }
 }
 
-/// Puts the material's shader where a pipeline draws the placeholder — the variant of it the
-/// pipeline's switches ask for, compiled or not; see [`ShaderVariants::pick`] — and leaves any other
+/// Puts the material's shader where a pipeline draws the placeholder - the variant of it the
+/// pipeline's switches ask for, compiled or not; see [`ShaderVariants::pick`] - and leaves any other
 /// pipeline alone.
 ///
 /// **The switches are all there by now.** Bevy adds the material's bind group's before this runs,
@@ -368,8 +368,8 @@ fn run(descriptor: &mut RenderPipelineDescriptor, key: &ShaderKey) {
     }
 }
 
-/// Puts the shader a prepass draws with where [`PREPASS_PLACEHOLDER`] is: a cut-out material's own
-/// — the variant of it the pipeline's switches ask for, as the main pass's is — where its shader
+/// Puts the shader a prepass draws with where [`PREPASS_PLACEHOLDER`] is: a cut-out material's own -
+/// the variant of it the pipeline's switches ask for, as the main pass's is - where its shader
 /// draws one, and Bevy's own, or none, for every other. Only a prepass names the placeholder, so
 /// every other pipeline is left alone.
 ///
@@ -380,8 +380,8 @@ fn run(descriptor: &mut RenderPipelineDescriptor, key: &ShaderKey) {
 /// one's depth. Bevy's own shader has no fragment to discard with (`src/prepass/prepass.wgsl:193`),
 /// so a prepass asked for one only to discard, and not a cut-out shader's that draws its own, has
 /// none: its depth whole, as every material's was before one could be cut out. Either wrong shader
-/// would end the game as the pipeline is made — Bevy's, which has no fragment there, or one that
-/// never answers `PREPASS_PIPELINE`, whose inputs are not the prepass's — and a built game with no
+/// would end the game as the pipeline is made - Bevy's, which has no fragment there, or one that
+/// never answers `PREPASS_PIPELINE`, whose inputs are not the prepass's - and a built game with no
 /// variant compiled for the prepass falls back the same way.
 pub(crate) fn run_prepass(descriptor: &mut RenderPipelineDescriptor, key: &ShaderKey) {
     let Some(fragment) = descriptor.fragment.as_mut() else {
@@ -521,8 +521,8 @@ impl ShaderMaterial {
 
 /// Where a lane of a value sits, in words from the value's start.
 ///
-/// A 4×4 matrix is four columns of four, each sixteen bytes, so its lanes are contiguous; a vector's
-/// are too. Kept as a function because a 3×3 matrix, should one ever be taken, would not be.
+/// A 4x4 matrix is four columns of four, each sixteen bytes, so its lanes are contiguous; a vector's
+/// are too. Kept as a function because a 3x3 matrix, should one ever be taken, would not be.
 fn lane_offset(_: &ShaderParam, lane: usize) -> usize {
     lane
 }
@@ -530,7 +530,7 @@ fn lane_offset(_: &ShaderParam, lane: usize) -> usize {
 /// Installs the type, and the placeholder its main pass replaces.
 ///
 /// `MaterialPlugin::<ShaderMaterial>` draws it and is the renderer's to add; this is what a world
-/// with no renderer needs too — the asset types, and the component reflected so a snapshot can
+/// with no renderer needs too - the asset types, and the component reflected so a snapshot can
 /// copy it, as `crate::render::enable_assets` does for Bevy's own material.
 pub(crate) struct ShadingPlugin;
 

@@ -1,10 +1,10 @@
-//! A number along a span from 0 to 1 — an emitter's cycle, a particle's life — by keys it passes
+//! A number along a span from 0 to 1 - an emitter's cycle, a particle's life - by keys it passes
 //! through, each key saying how the curve leaves and reaches it.
 //!
 //! # Between two keys
 //!
 //! A cubic Bézier from one key to the next. Its first handle leaves the first key along that key's
-//! slope out, as far as that key's weight out says — a share of the way to the next key in time — and
+//! slope out, as far as that key's weight out says - a share of the way to the next key in time - and
 //! its second reaches the next key along that key's slope in, from as far back as its weight in says.
 //! With both weights a third, the curve is the plain cubic those slopes make (a Hermite segment), and
 //! is worked out as one; with others, the share of the way along in time is found first, by Newton's
@@ -12,8 +12,8 @@
 //!
 //! # A key's slopes, by its mode
 //!
-//! - **Auto**: smooth, and never past the keys either side — the slope Fritsch and Carlson give a
-//!   monotone curve (SIAM J. Numer. Anal. 17, 1980), flat at a peak, a trough or an end — its weights
+//! - **Auto**: smooth, and never past the keys either side - the slope Fritsch and Carlson give a
+//!   monotone curve (SIAM J. Numer. Anal. 17, 1980), flat at a peak, a trough or an end - its weights
 //!   a third.
 //! - **Free**: as its handles say, the two the same slope; and **Broken**, each its own.
 //! - **Linear**: straight to the keys either side.
@@ -138,7 +138,7 @@ impl ParticleCurve {
             return hermite(from.value, m0 * span, to.value, m1 * span, s);
         }
 
-        // Where along the Bézier its time is s: its time is 0, w0, 1 − w1, 1 at its four points.
+        // Where along the Bézier its time is s: its time is 0, w0, 1 - w1, 1 at its four points.
         let u = along(w0, 1.0 - w1, s);
         let (y1, y2) = (from.value + (m0 * w0 * span), to.value - (m1 * w1 * span));
         bezier(from.value, y1, y2, to.value, u)

@@ -36,8 +36,8 @@ public enum OverrideKind
 /// <param name="Name">What that entity is called.</param>
 /// <param name="Component">The component's name; null for an entity added.</param>
 /// <param name="Field">
-/// For a change, the one field it is narrowed to, or what the names of several begin with — a row's,
-/// <c>translation</c> — or null for every field of the component it changed.
+/// For a change, the one field it is narrowed to, or what the names of several begin with - a row's,
+/// <c>translation</c> - or null for every field of the component it changed.
 /// </param>
 /// <param name="With">
 /// For a component taken off, the others taken off with it, put back and applied with it: what one
@@ -64,7 +64,7 @@ public static partial class SceneFile
     /// What <paramref name="entity"/>, the top of an instance or a part a prefab supplied inside one,
     /// holds otherwise than its prefab says: the fields a scene writes as the instance's changes,
     /// read against the prefab as it is built, and the components it carries the prefab does not
-    /// give it. Null for an entity no prefab supplied — one of the scene's own, or one it added
+    /// give it. Null for an entity no prefab supplied - one of the scene's own, or one it added
     /// inside an instance.
     /// </summary>
     /// <remarks>
@@ -188,8 +188,8 @@ public static partial class SceneFile
 
     /// <summary>
     /// Takes back <paramref name="item"/> of what the instance whose top is <paramref name="root"/> did
-    /// of its prefab — a change, a component added, which goes, or an entity added, which goes with all
-    /// under it — or, for null, everything it did but where it was put: the instance written as a scene
+    /// of its prefab - a change, a component added, which goes, or an entity added, which goes with all
+    /// under it - or, for null, everything it did but where it was put: the instance written as a scene
     /// writes it, that left out, and built again of that in its place. Null where there was nothing to
     /// take back, or <paramref name="root"/> is the top of no instance.
     /// </summary>
@@ -416,8 +416,8 @@ public static partial class SceneFile
     }
 
     /// <summary>
-    /// What of an instance's file <paramref name="item"/> is — its top's components, the overrides that
-    /// say it, and what its top took off — or, for null, all of it but where its top was put; null
+    /// What of an instance's file <paramref name="item"/> is - its top's components, the overrides that
+    /// say it, and what its top took off - or, for null, all of it but where its top was put; null
     /// where it says nothing of it.
     /// </summary>
     private static (List<SceneComponent> Components, List<SceneOverride> Overrides, List<string> Removed)? Said(InstanceReading reading, SceneEntity top, PrefabOverride? item)

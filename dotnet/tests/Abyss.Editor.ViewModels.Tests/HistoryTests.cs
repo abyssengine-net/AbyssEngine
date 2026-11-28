@@ -10,7 +10,7 @@ namespace Abyss.Editor.ViewModels.Tests;
 /// <para>
 /// <b>Neither of the editor's writes needed a command object, and that is the whole design.</b>
 /// Both are "set this thing to that value", so the thing that undoes one is the same write with
-/// the value it had before — which means an entry is plain data, and a test can read exactly what
+/// the value it had before - which means an entry is plain data, and a test can read exactly what
 /// would be posted rather than running it to find out.
 /// </para>
 /// <para>
@@ -155,7 +155,7 @@ public sealed class HistoryTests
     /// <summary>Opening a different scene forgets everything.</summary>
     /// <remarks>
     /// An entry names an entity and a component id, and both mean something only in the world that
-    /// issued them. Undoing into a replaced scene would write at an entity that no longer exists —
+    /// issued them. Undoing into a replaced scene would write at an entity that no longer exists -
     /// refused if you are lucky, and aimed at whatever reused the slot if you are not.
     /// </remarks>
     [Fact]
@@ -275,7 +275,7 @@ public sealed class HistoryTests
     /// first, which keeps what the first replaced and takes what the last asked for.
     /// </summary>
     /// <remarks>
-    /// Each frame of a drag writes, so that the world moves with it, and ends with the box held —
+    /// Each frame of a drag writes, so that the world moves with it, and ends with the box held -
     /// the panel says which control is held once a frame, after everything is drawn.
     /// </remarks>
     [Fact]
@@ -358,7 +358,7 @@ public sealed class HistoryTests
     }
 
     /// <summary>
-    /// What is changed while nothing is held is an entry each — a menu, a key — and so is what one
+    /// What is changed while nothing is held is an entry each - a menu, a key - and so is what one
     /// frame changes before its end has said which control made it.
     /// </summary>
     [Fact]

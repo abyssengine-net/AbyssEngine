@@ -49,7 +49,7 @@
           "page": "abyss.core.actionstate",
           "title": "ActionState",
           "kind": "Enum",
-          "summary": "How an action — a clip played from code — is getting on, or how it ended."
+          "summary": "How an action - a clip played from code - is getting on, or how it ended."
         },
         {
           "page": "abyss.core.actiontype",
@@ -61,7 +61,7 @@
           "page": "abyss.core.addon",
           "title": "AddOn",
           "kind": "Record",
-          "summary": "A pack that does not ship with its game — an Addressables group built as an add-on, or one language's strings of the string tables in such a group — as the game's build lists it: its file, the length and SHA-256 a file downloaded or given is checked against before it is attached, and what it holds."
+          "summary": "A pack that does not ship with its game - an Addressables group built as an add-on, or one language's strings of the string tables in such a group - as the game's build lists it: its file, the length and SHA-256 a file downloaded or given is checked against before it is attached, and what it holds."
         },
         {
           "page": "abyss.core.addondownload",
@@ -85,7 +85,7 @@
           "page": "abyss.core.addonsettings",
           "title": "AddOnSettings",
           "kind": "Class",
-          "summary": "Where a game downloads its add-ons from: settings/addons.json, which Project Settings' Add-ons page lays out — the content address, and whether the game reads the list there as it starts."
+          "summary": "Where a game downloads its add-ons from: settings/addons.json, which Project Settings' Add-ons page lays out - the content address, and whether the game reads the list there as it starts."
         },
         {
           "page": "abyss.core.addablecomponent",
@@ -139,7 +139,7 @@
           "page": "abyss.core.animationclipfiles",
           "title": "AnimationClipFiles",
           "kind": "Class",
-          "summary": "A clip as a file of its own: an .anim in a game's assets, which holds one clip — a sprite's frames, and the events, curves and sync markers a model's clip has."
+          "summary": "A clip as a file of its own: an .anim in a game's assets, which holds one clip - a sprite's frames, and the events, curves and sync markers a model's clip has."
         },
         {
           "page": "abyss.core.animationeventattribute",
@@ -205,7 +205,7 @@
           "page": "abyss.core.assetkey",
           "title": "AssetKey",
           "kind": "Class",
-          "summary": "An addressable asset as the build names it in a game's code — Addresses.Scenes.Moons — its address and its identity: of one kind of asset each, so a clip given where a prefab goes is a build error, and a key whose asset went is one where it is used."
+          "summary": "An addressable asset as the build names it in a game's code - Addresses.Scenes.Moons - its address and its identity: of one kind of asset each, so a clip given where a prefab goes is a build error, and a key whose asset went is one where it is used."
         },
         {
           "page": "abyss.core.assetref-1",
@@ -295,13 +295,13 @@
           "page": "abyss.core.audiomix",
           "title": "AudioMix",
           "kind": "Class",
-          "summary": "A game's mix: its buses, as the Audio tab lays them out — settings/audio.json beside the game's assets."
+          "summary": "A game's mix: its buses, as the Audio tab lays them out - settings/audio.json beside the game's assets."
         },
         {
           "page": "abyss.core.audiopeaks",
           "title": "AudioPeaks",
           "kind": "Record",
-          "summary": "A clip's waveform: what its file holds, and for each channel each column's lowest and highest sample, from −1 to 1."
+          "summary": "A clip's waveform: what its file holds, and for each channel each column's lowest and highest sample, from -1 to 1."
         },
         {
           "page": "abyss.core.audiosettings",
@@ -421,7 +421,7 @@
           "page": "abyss.core.buildsettings",
           "title": "BuildSettings",
           "kind": "Class",
-          "summary": "What a build makes of a game: the scenes in it, the first of which it opens, and how each platform packages it — settings/build.json in the game's folder, beside its assets."
+          "summary": "What a build makes of a game: the scenes in it, the first of which it opens, and how each platform packages it - settings/build.json in the game's folder, beside its assets."
         },
         {
           "page": "abyss.core.buseffect",
@@ -475,13 +475,13 @@
           "page": "abyss.core.cameradepthoffield",
           "title": "CameraDepthOfField",
           "kind": "Record struct",
-          "summary": "A camera's depth of field: what is CameraDepthOfField.FocalDistance away is sharp, and nearer and farther blurs, as through a lens — the more, the lower its CameraDepthOfField.ApertureFStops."
+          "summary": "A camera's depth of field: what is CameraDepthOfField.FocalDistance away is sharp, and nearer and farther blurs, as through a lens - the more, the lower its CameraDepthOfField.ApertureFStops."
         },
         {
           "page": "abyss.core.camerafog",
           "title": "CameraFog",
           "kind": "Record struct",
-          "summary": "How far a camera sees through the air: what it fogs to, how fast, and the glow it takes toward the sun — CameraFog.Linear(sky, 96f, 128f) hides the edge of a world drawn to 128 meters in the sky's color."
+          "summary": "How far a camera sees through the air: what it fogs to, how fast, and the glow it takes toward the sun - CameraFog.Linear(sky, 96f, 128f) hides the edge of a world drawn to 128 meters in the sky's color."
         },
         {
           "page": "abyss.core.camerasky",
@@ -553,13 +553,13 @@
           "page": "abyss.core.clipcurve",
           "title": "ClipCurve",
           "kind": "Record",
-          "summary": "One curve on a clip: a field of a component on the animator — Footing.Plant — or on what is under it that its ClipCurve.Path names — a UI element's BackgroundColor.a — that the engine writes with the curve's value at the clip's time at every frame the clip plays, and, while clips fade, with their curves for it weighed by how much of each is drawn."
+          "summary": "One curve on a clip: a field of a component on the animator - Footing.Plant - or on what is under it that its ClipCurve.Path names - a UI element's BackgroundColor.a - that the engine writes with the curve's value at the clip's time at every frame the clip plays, and, while clips fade, with their curves for it weighed by how much of each is drawn."
         },
         {
           "page": "abyss.core.clipcut",
           "title": "ClipCut",
           "kind": "Record",
-          "summary": "A clip cut from one of a model's takes — the animations its file holds — by its name, the take, and where in the take it starts and ends."
+          "summary": "A clip cut from one of a model's takes - the animations its file holds - by its name, the take, and where in the take it starts and ends."
         },
         {
           "page": "abyss.core.clipevent",
@@ -589,13 +589,13 @@
           "page": "abyss.core.clipmarker",
           "title": "ClipMarker",
           "kind": "Record struct",
-          "summary": "One sync marker on a clip: a moment named for what happens there — LeftDown, where the left foot lands."
+          "summary": "One sync marker on a clip: a moment named for what happens there - LeftDown, where the left foot lands."
         },
         {
           "page": "abyss.core.cliporientation",
           "title": "ClipOrientation",
           "kind": "Record",
-          "summary": "A track of orientations on a clip: what under the animator it turns, by its ClipOrientation.Path, and keys that are each a whole rotation, gone between the shortest way — a pose a free turn made, which angles would wobble between."
+          "summary": "A track of orientations on a clip: what under the animator it turns, by its ClipOrientation.Path, and keys that are each a whole rotation, gone between the shortest way - a pose a free turn made, which angles would wobble between."
         },
         {
           "page": "abyss.core.clipsettings",
@@ -763,7 +763,7 @@
           "page": "abyss.core.dataassetbinary",
           "title": "DataAssetBinary",
           "kind": "Class",
-          "summary": "A data asset as a built game's pack carries it: its struct's bytes and the field table they were written by — ABDA, a version, the kind's name, each field's name, offset, kind and count, and the bytes — so a game reads it without parsing text, and one whose struct has changed since maps each field it still has by name."
+          "summary": "A data asset as a built game's pack carries it: its struct's bytes and the field table they were written by - ABDA, a version, the kind's name, each field's name, offset, kind and count, and the bytes - so a game reads it without parsing text, and one whose struct has changed since maps each field it still has by name."
         },
         {
           "page": "abyss.core.dataassetfile",
@@ -829,7 +829,7 @@
           "page": "abyss.core.editormenuitem",
           "title": "EditorMenuItem",
           "kind": "Record",
-          "summary": "An item a plugin put in one of the editor's menus: where, by the path it gave — folders and its name, between slashes — the plugin that put it there, and what it does."
+          "summary": "An item a plugin put in one of the editor's menus: where, by the path it gave - folders and its name, between slashes - the plugin that put it there, and what it does."
         },
         {
           "page": "abyss.core.editormenuplace",
@@ -871,7 +871,7 @@
           "page": "abyss.core.editorwindowitem",
           "title": "EditorWindowItem",
           "kind": "Record",
-          "summary": "A window a plugin gave the editor: in the Window menu at its path — under the plugin's package's name, the game's own first — opened in a window of its own and drawn as it says; see Schedule.EditorWindow."
+          "summary": "A window a plugin gave the editor: in the Window menu at its path - under the plugin's package's name, the game's own first - opened in a window of its own and drawn as it says; see Schedule.EditorWindow."
         },
         {
           "page": "abyss.core.endedsession",
@@ -883,7 +883,7 @@
           "page": "abyss.core.engineabout",
           "title": "EngineAbout",
           "kind": "Record",
-          "summary": "What the editor's Help ▸ About says of the engine a world runs; see World.About."
+          "summary": "What the editor's Help > About says of the engine a world runs; see World.About."
         },
         {
           "page": "abyss.core.enginesystems",
@@ -1009,13 +1009,13 @@
           "page": "abyss.core.filekindattribute",
           "title": "FileKindAttribute",
           "kind": "Class",
-          "summary": "Says which files a FileRef field's slot takes: those ending in FileKindAttribute.Extension, which a package's own kind of file is known by — .abynav."
+          "summary": "Says which files a FileRef field's slot takes: those ending in FileKindAttribute.Extension, which a package's own kind of file is known by - .abynav."
         },
         {
           "page": "abyss.core.fileref",
           "title": "FileRef",
           "kind": "Struct",
-          "summary": "A file a component names that the engine has no kind of its own for — what a package bakes and reads back itself, a navmesh — kept by its identity, which the inspector's slot is given by dragging the file onto it from the Project panel, or by the code that made the file."
+          "summary": "A file a component names that the engine has no kind of its own for - what a package bakes and reads back itself, a navmesh - kept by its identity, which the inspector's slot is given by dragging the file onto it from the Project panel, or by the code that made the file."
         },
         {
           "page": "abyss.core.fired-1",
@@ -1117,7 +1117,7 @@
           "page": "abyss.core.flow",
           "title": "Flow",
           "kind": "Class",
-          "summary": "A sequence of a game's that goes on over frames — waves of enemies, a level coming in, a door opening — written as one async method: what AddFlow runs once the game has started."
+          "summary": "A sequence of a game's that goes on over frames - waves of enemies, a level coming in, a door opening - written as one async method: what AddFlow runs once the game has started."
         },
         {
           "page": "abyss.core.fogfalloff",
@@ -1153,19 +1153,19 @@
           "page": "abyss.core.gameapplication",
           "title": "GameApplication",
           "kind": "Class",
-          "summary": "The game as an application: what it is called, who makes it and its version, as its Player settings say; whether it is played in the editor; its end, asked for from its code — a main menu's Exit — and whether there is one; and a web page opened from it, an About screen's link."
+          "summary": "The game as an application: what it is called, who makes it and its version, as its Player settings say; whether it is played in the editor; its end, asked for from its code - a main menu's Exit - and whether there is one; and a web page opened from it, an About screen's link."
         },
         {
           "page": "abyss.core.gamecode",
           "title": "GameCode",
           "kind": "Class",
-          "summary": "Code of a game's that runs between frames on the engine thread — a flow, a plugin's start — and what it can wait for there: the next frame, seconds of the game's time, a load."
+          "summary": "Code of a game's that runs between frames on the engine thread - a flow, a plugin's start - and what it can wait for there: the next frame, seconds of the game's time, a load."
         },
         {
           "page": "abyss.core.gamecursor",
           "title": "GameCursor",
           "kind": "Class",
-          "summary": "The cursor as a game asks for it: GameCursor.Lock holds it still for a camera turned by the mouse — whose motion still arrives — and GameCursor.Hide hides it."
+          "summary": "The cursor as a game asks for it: GameCursor.Lock holds it still for a camera turned by the mouse - whose motion still arrives - and GameCursor.Hide hides it."
         },
         {
           "page": "abyss.core.gamedisplay",
@@ -1201,13 +1201,13 @@
           "page": "abyss.core.gamerandom",
           "title": "GameRandom",
           "kind": "Class",
-          "summary": "Random numbers for a game: a stream of them from a seed, the same stream for the same seed on every system — new GameRandom(seed).Range(0, 6) — and, without one, GameRandom.Shared."
+          "summary": "Random numbers for a game: a stream of them from a seed, the same stream for the same seed on every system - new GameRandom(seed).Range(0, 6) - and, without one, GameRandom.Shared."
         },
         {
           "page": "abyss.core.gamestart",
           "title": "GameStart",
           "kind": "Class",
-          "summary": "The game starting: what a plugin's IPlugin.BeforeFirstScene is given, before any scene is read — to read a save, sign in, fetch what the game is set up with, and choose the scene it opens."
+          "summary": "The game starting: what a plugin's IPlugin.BeforeFirstScene is given, before any scene is read - to read a save, sign in, fetch what the game is set up with, and choose the scene it opens."
         },
         {
           "page": "abyss.core.gametime",
@@ -1309,19 +1309,19 @@
           "page": "abyss.core.istaticgeometry2d",
           "title": "IStaticGeometry2D",
           "kind": "Interface",
-          "summary": "What stands still in a world in 2D — its static colliders, as a physics package has them — for what is worked out of a scene by code that has no physics of its own: a navmesh in 2D, its floor less what the colliders cover."
+          "summary": "What stands still in a world in 2D - its static colliders, as a physics package has them - for what is worked out of a scene by code that has no physics of its own: a navmesh in 2D, its floor less what the colliders cover."
         },
         {
           "page": "abyss.core.istaticgeometry3d",
           "title": "IStaticGeometry3D",
           "kind": "Interface",
-          "summary": "The triangles of what stands still in a world in 3D — its static colliders, as a physics package has them — for what is worked out of a scene by code that has no physics of its own: a navmesh baked from colliders rather than from what is drawn."
+          "summary": "The triangles of what stands still in a world in 3D - its static colliders, as a physics package has them - for what is worked out of a scene by code that has no physics of its own: a navmesh baked from colliders rather than from what is drawn."
         },
         {
           "page": "abyss.core.isystemtimings",
           "title": "ISystemTimings",
           "kind": "Interface",
-          "summary": "What a profiler is told of each system's run while it is a schedule's Schedule.Timings: told after every run, on the thread that ran the system — a schedule run in parallel calls it from several at once."
+          "summary": "What a profiler is told of each system's run while it is a schedule's Schedule.Timings: told after every run, on the thread that ran the system - a schedule run in parallel calls it from several at once."
         },
         {
           "page": "abyss.core.iconlayers",
@@ -1363,7 +1363,7 @@
           "page": "abyss.core.imagesampling",
           "title": "ImageSampling",
           "kind": "Record struct",
-          "summary": "How an image made from pixels is drawn, which a file's import settings say for it: its filter, its wrap and how many mipmaps it has, made of its pixels — what an atlas of pixel art needs, new ImageSampling { Filter = ImportFilter.Point, MipLevels = 5 }."
+          "summary": "How an image made from pixels is drawn, which a file's import settings say for it: its filter, its wrap and how many mipmaps it has, made of its pixels - what an atlas of pixel art needs, new ImageSampling { Filter = ImportFilter.Point, MipLevels = 5 }."
         },
         {
           "page": "abyss.core.importaxes",
@@ -1501,7 +1501,7 @@
           "page": "abyss.core.inputaction",
           "title": "InputAction",
           "kind": "Class",
-          "summary": "One action of a game's: what its code asks about — whether Jump was pressed, which way Move points."
+          "summary": "One action of a game's: what its code asks about - whether Jump was pressed, which way Move points."
         },
         {
           "page": "abyss.core.inputactionstate",
@@ -1543,7 +1543,7 @@
           "page": "abyss.core.inputnames",
           "title": "InputNames",
           "kind": "Class",
-          "summary": "What keys and buttons are called where a player reads them: Space, Up Arrow, Left Shift; a gamepad's by its maker — A, Cross or B for the one at the bottom."
+          "summary": "What keys and buttons are called where a player reads them: Space, Up Arrow, Left Shift; a gamepad's by its maker - A, Cross or B for the one at the bottom."
         },
         {
           "page": "abyss.core.inputstate",
@@ -1567,13 +1567,13 @@
           "page": "abyss.core.jsexportattribute",
           "title": "JSExportAttribute",
           "kind": "Class",
-          "summary": "Marks a static method the page calls: the build's game.js gives it to the game's scripts as its class's, camel-cased — Game.Pause as Game.pause() — a promise of what it gives, since it runs at the start of the game's next frame, on the engine thread, where the world is the game's to change."
+          "summary": "Marks a static method the page calls: the build's game.js gives it to the game's scripts as its class's, camel-cased - Game.Pause as Game.pause() - a promise of what it gives, since it runs at the start of the game's next frame, on the engine thread, where the world is the game's to change."
         },
         {
           "page": "abyss.core.jsimportattribute",
           "title": "JSImportAttribute",
           "kind": "Class",
-          "summary": "Marks a static partial method whose body the engine writes: in a game playing in a browser it calls the function of the same name, camel-cased, that the game's web/<Class>.js exports — Ads.ShowRewarded calls showRewarded in web/Ads.js — and in the editor and a desktop build the same method of its class's stand-in (JSStandInAttribute)."
+          "summary": "Marks a static partial method whose body the engine writes: in a game playing in a browser it calls the function of the same name, camel-cased, that the game's web/<Class>.js exports - Ads.ShowRewarded calls showRewarded in web/Ads.js - and in the editor and a desktop build the same method of its class's stand-in (JSStandInAttribute)."
         },
         {
           "page": "abyss.core.jsstandinattribute",
@@ -1609,7 +1609,7 @@
           "page": "abyss.core.labelname",
           "title": "LabelName",
           "kind": "Class",
-          "summary": "A label addressable assets carry, as the build names it in a game's code — Labels.Animals — which AssetAccess.LoadPrefabs takes: a label no asset carries any more is a build error where it is used."
+          "summary": "A label addressable assets carry, as the build names it in a game's code - Labels.Animals - which AssetAccess.LoadPrefabs takes: a label no asset carries any more is a build error where it is used."
         },
         {
           "page": "abyss.core.language",
@@ -1633,7 +1633,7 @@
           "page": "abyss.core.layermatrix",
           "title": "LayerMatrix",
           "kind": "Struct",
-          "summary": "Which of a project's 32 layers meet which: a tick for each pair, the same both ways — Default and Player meet, or neither meets the other."
+          "summary": "Which of a project's 32 layers meet which: a tick for each pair, the same both ways - Default and Player meet, or neither meets the other."
         },
         {
           "page": "abyss.core.layerrun",
@@ -1717,7 +1717,7 @@
           "page": "abyss.core.localizationsettings",
           "title": "LocalizationSettings",
           "kind": "Class",
-          "summary": "A game's languages: settings/localization.json beside the game's assets, which Project Settings' Localization page lays out — whether the game is localized, its languages, the one it is written in, which it starts in, and what a missing string shows."
+          "summary": "A game's languages: settings/localization.json beside the game's assets, which Project Settings' Localization page lays out - whether the game is localized, its languages, the one it is written in, which it starts in, and what a missing string shows."
         },
         {
           "page": "abyss.core.localizedargument",
@@ -1825,7 +1825,7 @@
           "page": "abyss.core.materialremap",
           "title": "MaterialRemap",
           "kind": "Class",
-          "summary": "The material files a model's own materials are drawn as, instead of as its import describes them: each by the name the material has in the file, or by its label — Material0 — for one it names nothing."
+          "summary": "The material files a model's own materials are drawn as, instead of as its import describes them: each by the name the material has in the file, or by its label - Material0 - for one it names nothing."
         },
         {
           "page": "abyss.core.materialslotname",
@@ -1843,13 +1843,13 @@
           "page": "abyss.core.meshaddress",
           "title": "MeshAddress",
           "kind": "Class",
-          "summary": "The key of a part of a model's mesh — what is drawn with one of its materials — on the model's key, Addresses.Models.Door.Meshes.Frame, which AssetAccess.LoadMesh takes."
+          "summary": "The key of a part of a model's mesh - what is drawn with one of its materials - on the model's key, Addresses.Models.Door.Meshes.Frame, which AssetAccess.LoadMesh takes."
         },
         {
           "page": "abyss.core.meshbaker",
           "title": "MeshBaker",
           "kind": "Delegate",
-          "summary": "What a package works out of one mesh of a model as the editor imports it — the shapes a Mesh Collider 3D is made of — kept beside the import and packed with the model, so a game has it rather than working it out as it starts."
+          "summary": "What a package works out of one mesh of a model as the editor imports it - the shapes a Mesh Collider 3D is made of - kept beside the import and packed with the model, so a game has it rather than working it out as it starts."
         },
         {
           "page": "abyss.core.meshdata",
@@ -1873,7 +1873,7 @@
           "page": "abyss.core.meshpartname",
           "title": "MeshPartName",
           "kind": "Record",
-          "summary": "A part of a model's mesh — what is drawn with one of its materials — as the model's sidecar keeps it for the key the build writes of it: Addresses.Models.Door.Meshes.Frame."
+          "summary": "A part of a model's mesh - what is drawn with one of its materials - as the model's sidecar keeps it for the key the build writes of it: Addresses.Models.Door.Meshes.Frame."
         },
         {
           "page": "abyss.core.missingfield",
@@ -1891,7 +1891,7 @@
           "page": "abyss.core.modelimporter",
           "title": "ModelImporter",
           "kind": "Class",
-          "summary": "The engine's model importer: a model's file — glTF, FBX or OBJ — and its settings in, an .abymesh file of its meshes out, each as Bevy keeps it, its normals and tangents made once; and what such a file holds."
+          "summary": "The engine's model importer: a model's file - glTF, FBX or OBJ - and its settings in, an .abymesh file of its meshes out, each as Bevy keeps it, its normals and tangents made once; and what such a file holds."
         },
         {
           "page": "abyss.core.mousebuttons",
@@ -1927,7 +1927,7 @@
           "page": "abyss.core.noise",
           "title": "Noise",
           "kind": "Record struct",
-          "summary": "Smooth randomness: a number from -1 to 1 for each place, changing gently from place to place, and the same for the same place and Noise.Seed every time it is asked and on every system — the stuff terrain, caves, clouds and wobbles are made of."
+          "summary": "Smooth randomness: a number from -1 to 1 for each place, changing gently from place to place, and the same for the same place and Noise.Seed every time it is asked and on every system - the stuff terrain, caves, clouds and wobbles are made of."
         },
         {
           "page": "abyss.core.noisefractal",
@@ -2041,7 +2041,7 @@
           "page": "abyss.core.packageheldexception",
           "title": "PackageHeldException",
           "kind": "Class",
-          "summary": "A file or folder of a package that would not be let go of — another program has it open — so the package was not removed: it is as it was."
+          "summary": "A file or folder of a package that would not be let go of - another program has it open - so the package was not removed: it is as it was."
         },
         {
           "page": "abyss.core.packageignore",
@@ -2077,7 +2077,7 @@
           "page": "abyss.core.packagepath",
           "title": "PackagePath",
           "kind": "Class",
-          "summary": "How a path names a file of a package's: its id, ://, and its path under the package's own assets — acme.physics://models/rock.glb — or, for a shader, under its own shaders."
+          "summary": "How a path names a file of a package's: its id, ://, and its path under the package's own assets - acme.physics://models/rock.glb - or, for a shader, under its own shaders."
         },
         {
           "page": "abyss.core.packageregistry",
@@ -2263,7 +2263,7 @@
           "page": "abyss.core.preferences",
           "title": "Preferences",
           "kind": "Class",
-          "summary": "A player's own data — the settings a game keeps for whoever plays it, the keys they rebound, later their saves — in a folder of theirs: World.Preferences."
+          "summary": "A player's own data - the settings a game keeps for whoever plays it, the keys they rebound, later their saves - in a folder of theirs: World.Preferences."
         },
         {
           "page": "abyss.core.preferencesattribute",
@@ -2293,13 +2293,13 @@
           "page": "abyss.core.profiledframe",
           "title": "ProfiledFrame",
           "kind": "Struct",
-          "summary": "A frame of the main thread's as the engine timed it, for the editor's Profiler: its number, when it started and how long it took — to the next one's start — and of that how long each of Bevy's main schedules took, and how long the host's frame and its fixed steps took within them."
+          "summary": "A frame of the main thread's as the engine timed it, for the editor's Profiler: its number, when it started and how long it took - to the next one's start - and of that how long each of Bevy's main schedules took, and how long the host's frame and its fixed steps took within them."
         },
         {
           "page": "abyss.core.profiledrender",
           "title": "ProfiledRender",
           "kind": "Struct",
-          "summary": "The render thread's drawing of a frame, as the engine timed it: the frame it draws, when it started and how long it took, and how long each of its parts took — up to the window's next image, the wait for it, the frame's draws worked out, drawn and presented, and what is put away after."
+          "summary": "The render thread's drawing of a frame, as the engine timed it: the frame it draws, when it started and how long it took, and how long each of its parts took - up to the window's next image, the wait for it, the frame's draws worked out, drawn and presented, and what is put away after."
         },
         {
           "page": "abyss.core.projectage",
@@ -2479,7 +2479,7 @@
           "page": "abyss.core.resourcetype-1",
           "title": "ResourceType<T>",
           "kind": "Struct",
-          "summary": "A resource type registered with a World — singleton data with no entity attached."
+          "summary": "A resource type registered with a World - singleton data with no entity attached."
         },
         {
           "page": "abyss.core.rolloff",
@@ -2605,13 +2605,13 @@
           "page": "abyss.core.sceneprojection",
           "title": "SceneProjection",
           "kind": "Record struct",
-          "summary": "How a camera projects: the editor's Scene panel's, and a game's own through World.SetProjection — SceneProjection.Perspective(70f, 0.05f, 600f)."
+          "summary": "How a camera projects: the editor's Scene panel's, and a game's own through World.SetProjection - SceneProjection.Perspective(70f, 0.05f, 600f)."
         },
         {
           "page": "abyss.core.sceneref",
           "title": "SceneRef",
           "kind": "Struct",
-          "summary": "A scene a component names — the level a door leads to — kept by its identity, which the inspector's slot is given by dragging a .scene onto it from the Project panel."
+          "summary": "A scene a component names - the level a door leads to - kept by its identity, which the inspector's slot is given by dragging a .scene onto it from the Project panel."
         },
         {
           "page": "abyss.core.scenestate",
@@ -2653,7 +2653,7 @@
           "page": "abyss.core.services",
           "title": "Services",
           "kind": "Class",
-          "summary": "The objects a game keeps that are no data of the ECS's — a web client, a save system, a store's SDK — one of each type, found by the type: World.Services."
+          "summary": "The objects a game keeps that are no data of the ECS's - a web client, a save system, a store's SDK - one of each type, found by the type: World.Services."
         },
         {
           "page": "abyss.core.sessionlog",
@@ -2677,7 +2677,7 @@
           "page": "abyss.core.shaderaddress",
           "title": "ShaderAddress",
           "kind": "Class",
-          "summary": "A shader's key — every one of a game's shaders, and of its packages', has one, as each is packed — which AssetAccess.LoadShader takes: Shaders.Glow, by its path in the shaders folder, a package's after its id."
+          "summary": "A shader's key - every one of a game's shaders, and of its packages', has one, as each is packed - which AssetAccess.LoadShader takes: Shaders.Glow, by its path in the shaders folder, a package's after its id."
         },
         {
           "page": "abyss.core.shadercompiler",
@@ -2815,7 +2815,7 @@
           "page": "abyss.core.spritemode",
           "title": "SpriteMode",
           "kind": "Enum",
-          "summary": "How an image of the Sprite type is drawn: whole, or cut into slices — its Sprite Mode."
+          "summary": "How an image of the Sprite type is drawn: whole, or cut into slices - its Sprite Mode."
         },
         {
           "page": "abyss.core.spriteresizedineditor-1",
@@ -2965,7 +2965,7 @@
           "page": "abyss.core.textimport",
           "title": "TextImport",
           "kind": "Record",
-          "summary": "How a text file — a .txt or a .md — is imported, as its inspector's Import As says: as nothing, which every one is until somebody says otherwise, or as a license, whose text every build of the game writes into the third-party notices beside it, under what it covers."
+          "summary": "How a text file - a .txt or a .md - is imported, as its inspector's Import As says: as nothing, which every one is until somebody says otherwise, or as a license, whose text every build of the game writes into the third-party notices beside it, under what it covers."
         },
         {
           "page": "abyss.core.textimportas",
@@ -3025,7 +3025,7 @@
           "page": "abyss.core.tileshape",
           "title": "TileShape",
           "kind": "Record",
-          "summary": "What of its cell a tile of a slice fills, as Physics 2D's Tilemap Collider 2D meets it and a Shadow Caster 2D casts from it: the whole cell, what of the slice's art shows — its stair steps straightened up to TileShape.Smoothing pixels — or shapes drawn on it, their corners in the slice's pixels from its top left corner down."
+          "summary": "What of its cell a tile of a slice fills, as Physics 2D's Tilemap Collider 2D meets it and a Shadow Caster 2D casts from it: the whole cell, what of the slice's art shows - its stair steps straightened up to TileShape.Smoothing pixels - or shapes drawn on it, their corners in the slice's pixels from its top left corner down."
         },
         {
           "page": "abyss.core.tileshapekind",
@@ -3037,7 +3037,7 @@
           "page": "abyss.core.timesettings",
           "title": "TimeSettings",
           "kind": "Class",
-          "summary": "A game's clock: settings/time.json beside the game's assets, which Project Settings' Time page lays out — how often its fixed systems run, how far one frame may move the game's time on, and how fast that time runs."
+          "summary": "A game's clock: settings/time.json beside the game's assets, which Project Settings' Time page lays out - how often its fixed systems run, how far one frame may move the game's time on, and how fast that time runs."
         },
         {
           "page": "abyss.core.tooltipattribute",
@@ -3085,7 +3085,7 @@
           "page": "abyss.core.uidocumentfiles",
           "title": "UiDocumentFiles",
           "kind": "Class",
-          "summary": "A UI document's file: .ui, in the format scenes and prefabs are written in, its elements the entities in it and their components Bevy's own UI's — Node, Text, Button — and, beside them, the name of the class the build makes of it."
+          "summary": "A UI document's file: .ui, in the format scenes and prefabs are written in, its elements the entities in it and their components Bevy's own UI's - Node, Text, Button - and, beside them, the name of the class the build makes of it."
         },
         {
           "page": "abyss.core.uielement",
@@ -3133,7 +3133,7 @@
           "page": "abyss.core.uisettings",
           "title": "UiSettings",
           "kind": "Class",
-          "summary": "A game's interface as a whole: settings/ui.json beside the game's assets, which Project Settings' UI page lays out — the theme every document is styled by, and the screen its documents are laid out for."
+          "summary": "A game's interface as a whole: settings/ui.json beside the game's assets, which Project Settings' UI page lays out - the theme every document is styled by, and the screen its documents are laid out for."
         },
         {
           "page": "abyss.core.uisheetreference",
@@ -3235,7 +3235,7 @@
           "page": "abyss.core.windowsdetails",
           "title": "WindowsDetails",
           "kind": "Record",
-          "summary": "What a built game's Windows executable says of itself — in Explorer's Details tab and its Properties — as its version information holds it."
+          "summary": "What a built game's Windows executable says of itself - in Explorer's Details tab and its Properties - as its version information holds it."
         },
         {
           "page": "abyss.core.windowsicon",
@@ -3247,7 +3247,7 @@
           "page": "abyss.core.windowsresources",
           "title": "WindowsResources",
           "kind": "Class",
-          "summary": "The resources a built game's Windows executable carries — its version information and its icon — as a compiled resource file, .res, which the linker takes as it takes an object."
+          "summary": "The resources a built game's Windows executable carries - its version information and its icon - as a compiled resource file, .res, which the linker takes as it takes an object."
         },
         {
           "page": "abyss.core.world",
@@ -3271,7 +3271,7 @@
           "page": "abyss.core.worldlights2d",
           "title": "WorldLights2D",
           "kind": "Struct",
-          "summary": "2D lights, as a game asks them: how lit a point is by its Global Light 2Ds and the Point Light 2Ds that reach it, through the shadows they are drawn with — what hides a character in darkness and shows it in light."
+          "summary": "2D lights, as a game asks them: how lit a point is by its Global Light 2Ds and the Point Light 2Ds that reach it, through the shadows they are drawn with - what hides a character in darkness and shows it in light."
         },
         {
           "page": "abyss.core.worldlines",
@@ -3366,7 +3366,7 @@
           "page": "abyss.core.scenes.modeldescription",
           "title": "ModelDescription",
           "kind": "Record",
-          "summary": "What an import says of a model besides its meshes — its nodes, materials and textures — read from the description the engine writes beside them; see ModelImporter.DescriptionOf."
+          "summary": "What an import says of a model besides its meshes - its nodes, materials and textures - read from the description the engine writes beside them; see ModelImporter.DescriptionOf."
         },
         {
           "page": "abyss.core.scenes.modelimages",
@@ -3420,7 +3420,7 @@
           "page": "abyss.core.scenes.modeltake",
           "title": "ModelTake",
           "kind": "Record",
-          "summary": "One of a model's takes — the animations its file holds — which its clips are cut from."
+          "summary": "One of a model's takes - the animations its file holds - which its clips are cut from."
         },
         {
           "page": "abyss.core.scenes.modeltexture",
@@ -3665,7 +3665,7 @@
           "page": "abyss.navigation.navagenttype3d",
           "title": "NavAgentType3D",
           "kind": "Struct",
-          "summary": "A kind of agent a navmesh is baked for: how wide, how tall, the tallest step it walks up and the steepest slope it walks — what decides where it can go."
+          "summary": "A kind of agent a navmesh is baked for: how wide, how tall, the tallest step it walks up and the steepest slope it walks - what decides where it can go."
         },
         {
           "page": "abyss.navigation.navarea3d",
@@ -3689,7 +3689,7 @@
           "page": "abyss.navigation.navmeshagent3d",
           "title": "NavMeshAgent3D",
           "kind": "Struct",
-          "summary": "Something that walks the navmesh of its agent type to where it is sent — NavMeshAgent3D.Destination, or NavMeshAgent3D.Target's entity wherever that goes — along a path around what is in its way, steering around the other agents and the obstacles that move."
+          "summary": "Something that walks the navmesh of its agent type to where it is sent - NavMeshAgent3D.Destination, or NavMeshAgent3D.Target's entity wherever that goes - along a path around what is in its way, steering around the other agents and the obstacles that move."
         },
         {
           "page": "abyss.navigation.navmeshavoidance2d",
@@ -3707,7 +3707,7 @@
           "page": "abyss.navigation.navmeshbake3d",
           "title": "NavMeshBake3D",
           "kind": "Struct",
-          "summary": "How a navmesh is baked: the agent it is for — how wide, how tall, the step it climbs and the slope it walks — and how finely the scene is sampled, which is worked out from the agent where it is not said."
+          "summary": "How a navmesh is baked: the agent it is for - how wide, how tall, the step it climbs and the slope it walks - and how finely the scene is sampled, which is worked out from the agent where it is not said."
         },
         {
           "page": "abyss.navigation.navmeshbakelink3d",
@@ -3761,7 +3761,7 @@
           "page": "abyss.navigation.navmeshmodifier3d",
           "title": "NavMeshModifier3D",
           "kind": "Struct",
-          "summary": "Changes how a navmesh is baked from its entity's meshes and colliders, and from those under it: gives their floor an NavMeshModifier3D.Area — a road, a pond — or leaves them out of the bake, neither floor nor wall."
+          "summary": "Changes how a navmesh is baked from its entity's meshes and colliders, and from those under it: gives their floor an NavMeshModifier3D.Area - a road, a pond - or leaves them out of the bake, neither floor nor wall."
         },
         {
           "page": "abyss.navigation.navmeshmodifiervolume3d",
@@ -3803,7 +3803,7 @@
           "page": "abyss.navigation.navmeshsurface3d",
           "title": "NavMeshSurface3D",
           "kind": "Struct",
-          "summary": "Where agents of one type walk: a navmesh baked from the entities under it, or its whole scene — their meshes, their colliders or both — for the agent type it names; the bake kept in a file beside its scene (NavMeshSurface3D.Baked), which the game loads as the surface appears."
+          "summary": "Where agents of one type walk: a navmesh baked from the entities under it, or its whole scene - their meshes, their colliders or both - for the agent type it names; the bake kept in a file beside its scene (NavMeshSurface3D.Baked), which the game loads as the surface appears."
         },
         {
           "page": "abyss.navigation.navpath2d",
@@ -3839,7 +3839,7 @@
           "page": "abyss.navigation.navigationediting",
           "title": "NavigationEditing",
           "kind": "Class",
-          "summary": "Navigation in the editor: a NavMeshSurface3D baked by Bake on its menu in the Inspector, or with every other by Window ▸ Navigation ▸ Navigation, which lists them; its Agent Type chosen by name, as Project Settings ▸ Navigation names them; and its navmesh drawn in the Scene, see-through blue with its edges, while it is picked or the window is open."
+          "summary": "Navigation in the editor: a NavMeshSurface3D baked by Bake on its menu in the Inspector, or with every other by Window > Navigation > Navigation, which lists them; its Agent Type chosen by name, as Project Settings > Navigation names them; and its navmesh drawn in the Scene, see-through blue with its edges, while it is picked or the window is open."
         },
         {
           "page": "abyss.navigation.navigationplugin",
@@ -3851,7 +3851,7 @@
           "page": "abyss.navigation.navigationsettings",
           "title": "NavigationSettings",
           "kind": "Struct",
-          "summary": "The project's navigation, Project Settings ▸ Navigation: the kinds of agent its navmeshes are baked for, Humanoid first, and the kinds of floor, the project's own after Walkable and Not Walkable."
+          "summary": "The project's navigation, Project Settings > Navigation: the kinds of agent its navmeshes are baked for, Humanoid first, and the kinds of floor, the project's own after Walkable and Not Walkable."
         },
         {
           "page": "abyss.navigation.navigationview",
@@ -3916,13 +3916,13 @@
           "page": "abyss.physics2d.colliders2dediting",
           "title": "Colliders2DEditing",
           "kind": "Class",
-          "summary": "Every 2D collider edited in the Scene view with Edit Collider: a box's and a capsule's dot in the middle of each side, which moves that side, the far one staying, a circle's four on its edge, which set its radius, and a polygon's and an edge's at each point, dragged, added on a line between two and deleted with Ctrl — a polygon three to 64, an edge two to 32."
+          "summary": "Every 2D collider edited in the Scene view with Edit Collider: a box's and a capsule's dot in the middle of each side, which moves that side, the far one staying, a circle's four on its edge, which set its radius, and a polygon's and an edge's at each point, dragged, added on a line between two and deleted with Ctrl - a polygon three to 64, an edge two to 32."
         },
         {
           "page": "abyss.physics2d.colliders2dfitting",
           "title": "Colliders2DFitting",
           "kind": "Class",
-          "summary": "A collider put on an entity in the editor fits what the entity draws — its sprite's rectangle, or its mesh's box across X and Y — as it is added: a box its size, a circle round it, a capsule along its longer side, a polygon at its corners."
+          "summary": "A collider put on an entity in the editor fits what the entity draws - its sprite's rectangle, or its mesh's box across X and Y - as it is added: a box its size, a circle round it, a capsule along its longer side, a polygon at its corners."
         },
         {
           "page": "abyss.physics2d.colliders2dgeometry",
@@ -3964,7 +3964,7 @@
           "page": "abyss.physics2d.hingejoint2d",
           "title": "HingeJoint2D",
           "kind": "Struct",
-          "summary": "Two bodies held turning about one point, as a door on its hinge or a wheel on its axle: the body this is on — the nearest Rigidbody 2D at or above its entity — and HingeJoint2D.ConnectedBody, or a point in the world where that is none."
+          "summary": "Two bodies held turning about one point, as a door on its hinge or a wheel on its axle: the body this is on - the nearest Rigidbody 2D at or above its entity - and HingeJoint2D.ConnectedBody, or a point in the world where that is none."
         },
         {
           "page": "abyss.physics2d.interpolation2d",
@@ -3988,13 +3988,13 @@
           "page": "abyss.physics2d.joints2dediting",
           "title": "Joints2DEditing",
           "kind": "Class",
-          "summary": "Joints in the editor: put on an entity, a joint brings a Rigidbody 2D where there is none on the entity or above it; Edit Joint drags its anchors in the Scene view; and the joints of what is picked are drawn there — where each holds its own body and the other, the line between, and which way a slider and a wheel's suspension move."
+          "summary": "Joints in the editor: put on an entity, a joint brings a Rigidbody 2D where there is none on the entity or above it; Edit Joint drags its anchors in the Scene view; and the joints of what is picked are drawn there - where each holds its own body and the other, the line between, and which way a slider and a wheel's suspension move."
         },
         {
           "page": "abyss.physics2d.particles2dediting",
           "title": "Particles2DEditing",
           "kind": "Class",
-          "summary": "While the game is edited, a Box2D world of the editor's own kept in step with the entities — bodies and ground made, moved and taken away as they are, never stepped and nothing written back — so particles meet the scene's 2D colliders in the Scene panel as they will as the game plays."
+          "summary": "While the game is edited, a Box2D world of the editor's own kept in step with the entities - bodies and ground made, moved and taken away as they are, never stepped and nothing written back - so particles meet the scene's 2D colliders in the Scene panel as they will as the game plays."
         },
         {
           "page": "abyss.physics2d.physics2d",
@@ -4012,7 +4012,7 @@
           "page": "abyss.physics2d.physics2dplugin",
           "title": "Physics2DPlugin",
           "kind": "Class",
-          "summary": "Physics 2D, as a plugin: a Box2D world for the game playing, stepped on the engine's fixed clock and kept in step with the entities — each Rigidbody 2D made a body and moved, with the colliders on its entity and under it that are on no body nearer, and ground made of each collider with no Rigidbody 2D at or above it, where its GlobalTransform puts it — and drawn between steps where a body asks."
+          "summary": "Physics 2D, as a plugin: a Box2D world for the game playing, stepped on the engine's fixed clock and kept in step with the entities - each Rigidbody 2D made a body and moved, with the colliders on its entity and under it that are on no body nearer, and ground made of each collider with no Rigidbody 2D at or above it, where its GlobalTransform puts it - and drawn between steps where a body asks."
         },
         {
           "page": "abyss.physics2d.physics2dsettings",
@@ -4030,7 +4030,7 @@
           "page": "abyss.physics2d.platformeffector2d",
           "title": "PlatformEffector2D",
           "kind": "Struct",
-          "summary": "A one-way platform: the colliders on its entity met only from along its up — what lands on it from above rests on it, and what comes up from below or in from the side passes through — by bodies and characters alike."
+          "summary": "A one-way platform: the colliders on its entity met only from along its up - what lands on it from above rests on it, and what comes up from below or in from the side passes through - by bodies and characters alike."
         },
         {
           "page": "abyss.physics2d.polygoncollider2d",
@@ -4048,7 +4048,7 @@
           "page": "abyss.physics2d.rigidbody2d",
           "title": "Rigidbody2D",
           "kind": "Struct",
-          "summary": "A body Physics 2D moves: by gravity, by what it meets and by what code does to it, its colliders — a BoxCollider2D and the others on the same entity, and those on the entities under it that have no Rigidbody 2D nearer — what it meets with."
+          "summary": "A body Physics 2D moves: by gravity, by what it meets and by what code does to it, its colliders - a BoxCollider2D and the others on the same entity, and those on the entities under it that have no Rigidbody 2D nearer - what it meets with."
         },
         {
           "page": "abyss.physics2d.sliderjoint2d",
@@ -4066,7 +4066,7 @@
           "page": "abyss.physics2d.tilemapcollider2d",
           "title": "TilemapCollider2D",
           "kind": "Struct",
-          "summary": "The outline of the Tilemap on its entity, which it meets things with: a loop round each region of solid tiles joined by their sides, each straight run of it one edge — no seam between two tiles for what slides along it to catch on — and the top of each row of one-way tiles, met from above alone."
+          "summary": "The outline of the Tilemap on its entity, which it meets things with: a loop round each region of solid tiles joined by their sides, each straight run of it one edge - no seam between two tiles for what slides along it to catch on - and the top of each row of one-way tiles, met from above alone."
         },
         {
           "page": "abyss.physics2d.trigger2d",
@@ -4078,7 +4078,7 @@
           "page": "abyss.physics2d.wheeljoint2d",
           "title": "WheelJoint2D",
           "kind": "Struct",
-          "summary": "A wheel on a body: WheelJoint2D.ConnectedBody, the wheel, turning freely about WheelJoint2D.ConnectedAnchor and held to the body this is on — the car — by a suspension along a line, a spring of WheelJoint2D.SuspensionFrequency and WheelJoint2D.SuspensionDampingRatio."
+          "summary": "A wheel on a body: WheelJoint2D.ConnectedBody, the wheel, turning freely about WheelJoint2D.ConnectedAnchor and held to the body this is on - the car - by a suspension along a line, a spring of WheelJoint2D.SuspensionFrequency and WheelJoint2D.SuspensionDampingRatio."
         }
       ]
     },
@@ -4119,7 +4119,7 @@
           "page": "abyss.physics3d.charactercontroller3d",
           "title": "CharacterController3D",
           "kind": "Struct",
-          "summary": "A character, moved as it is told rather than pushed about as a body is: the Rigidbody 3D on its entity, moved as a Kinematic one whatever its Type, and its Capsule Collider 3D the shape it moves as, standing up — or its Box Collider 3D, square to the world, flat underneath: a box stands on an edge as long as any of it is over it and meets a wall flat, where a capsule rolls off an edge and, within its step, up one, which a block game does not want."
+          "summary": "A character, moved as it is told rather than pushed about as a body is: the Rigidbody 3D on its entity, moved as a Kinematic one whatever its Type, and its Capsule Collider 3D the shape it moves as, standing up - or its Box Collider 3D, square to the world, flat underneath: a box stands on an edge as long as any of it is over it and meets a wall flat, where a capsule rolls off an edge and, within its step, up one, which a block game does not want."
         },
         {
           "page": "abyss.physics3d.characters3dediting",
@@ -4137,7 +4137,7 @@
           "page": "abyss.physics3d.colliders3dfitting",
           "title": "Colliders3DFitting",
           "kind": "Class",
-          "summary": "A collider put on an entity in the editor fits what the entity draws — its mesh's box, or its sprite's rectangle — as it is added: a box its size, a sphere round it, a capsule along its longest side."
+          "summary": "A collider put on an entity in the editor fits what the entity draws - its mesh's box, or its sprite's rectangle - as it is added: a box its size, a sphere round it, a capsule along its longest side."
         },
         {
           "page": "abyss.physics3d.colliders3dgeometry",
@@ -4173,7 +4173,7 @@
           "page": "abyss.physics3d.fixedjoint3d",
           "title": "FixedJoint3D",
           "kind": "Struct",
-          "summary": "Two bodies held together as they were as it was made, as if welded: the body this is on — the nearest Rigidbody 3D at or above its entity — and FixedJoint3D.ConnectedBody, or the world where that is none."
+          "summary": "Two bodies held together as they were as it was made, as if welded: the body this is on - the nearest Rigidbody 3D at or above its entity - and FixedJoint3D.ConnectedBody, or the world where that is none."
         },
         {
           "page": "abyss.physics3d.freeze3d",
@@ -4215,31 +4215,31 @@
           "page": "abyss.physics3d.joints3dediting",
           "title": "Joints3DEditing",
           "kind": "Class",
-          "summary": "Joints in the editor: put on an entity, a joint brings a Rigidbody 3D where there is none on the entity or above it; Edit Joint moves its anchors in the Scene view by handles of the Move tool's; and the joints of what is picked are drawn there — where each holds its own body and the other, the line between, a hinge's axis and how far it may turn, a slider's line and how far it may slide, and a ragdoll joint's cone and its twist."
+          "summary": "Joints in the editor: put on an entity, a joint brings a Rigidbody 3D where there is none on the entity or above it; Edit Joint moves its anchors in the Scene view by handles of the Move tool's; and the joints of what is picked are drawn there - where each holds its own body and the other, the line between, a hinge's axis and how far it may turn, a slider's line and how far it may slide, and a ragdoll joint's cone and its twist."
         },
         {
           "page": "abyss.physics3d.meshcollider3d",
           "title": "MeshCollider3D",
           "kind": "Struct",
-          "summary": "The entity's own mesh, as what it meets things with: its triangles, where it is ground or on a body that moves only as it is moved, or its hull — the smallest convex shape round it, what Convex makes it — on a Dynamic body and as a trigger, triangles having no inside to weigh or to be in, which the Inspector says."
+          "summary": "The entity's own mesh, as what it meets things with: its triangles, where it is ground or on a body that moves only as it is moved, or its hull - the smallest convex shape round it, what Convex makes it - on a Dynamic body and as a trigger, triangles having no inside to weigh or to be in, which the Inspector says."
         },
         {
           "page": "abyss.physics3d.meshcolliders3dbaking",
           "title": "MeshColliders3DBaking",
           "kind": "Class",
-          "summary": "The shapes a Mesh Collider 3D is made of, baked as the editor imports a model ticked for Physics 3D — each mesh's triangles and its hull, saved as Jolt saves them — so a game restores them rather than working them out as it starts; and a model ticked as a Mesh Collider 3D of one of its meshes is added."
+          "summary": "The shapes a Mesh Collider 3D is made of, baked as the editor imports a model ticked for Physics 3D - each mesh's triangles and its hull, saved as Jolt saves them - so a game restores them rather than working them out as it starts; and a model ticked as a Mesh Collider 3D of one of its meshes is added."
         },
         {
           "page": "abyss.physics3d.meshshape3d",
           "title": "MeshShape3D",
           "kind": "Class",
-          "summary": "A Mesh Collider 3D's shape of a mesh's data, worked out ahead — on whatever thread a game's generation runs on — and handed to Physics 3D with the mesh in one call (Physics3D.CreateMesh, Physics3D.UpdateMesh), so the physics step makes nothing of it: a block world's chunk built whole, mesh and collider, away from the game."
+          "summary": "A Mesh Collider 3D's shape of a mesh's data, worked out ahead - on whatever thread a game's generation runs on - and handed to Physics 3D with the mesh in one call (Physics3D.CreateMesh, Physics3D.UpdateMesh), so the physics step makes nothing of it: a block world's chunk built whole, mesh and collider, away from the game."
         },
         {
           "page": "abyss.physics3d.particles3dediting",
           "title": "Particles3DEditing",
           "kind": "Class",
-          "summary": "While the game is edited, a Jolt world of the editor's own kept in step with the entities — bodies and ground made, moved and taken away as they are, never stepped and nothing written back — so particles meet the scene's 3D colliders in the Scene panel as they will as the game plays."
+          "summary": "While the game is edited, a Jolt world of the editor's own kept in step with the entities - bodies and ground made, moved and taken away as they are, never stepped and nothing written back - so particles meet the scene's 3D colliders in the Scene panel as they will as the game plays."
         },
         {
           "page": "abyss.physics3d.physics3d",
@@ -4257,7 +4257,7 @@
           "page": "abyss.physics3d.physics3dplugin",
           "title": "Physics3DPlugin",
           "kind": "Class",
-          "summary": "Physics 3D, as a plugin: a Jolt world for the game playing, stepped on the engine's fixed clock and kept in step with the entities — each Rigidbody 3D made a body and moved, with the colliders on its entity and under it that are on no body nearer, and ground made of each collider with no Rigidbody 3D at or above it, where its GlobalTransform puts it — and drawn between steps where a body asks."
+          "summary": "Physics 3D, as a plugin: a Jolt world for the game playing, stepped on the engine's fixed clock and kept in step with the entities - each Rigidbody 3D made a body and moved, with the colliders on its entity and under it that are on no body nearer, and ground made of each collider with no Rigidbody 3D at or above it, where its GlobalTransform puts it - and drawn between steps where a body asks."
         },
         {
           "page": "abyss.physics3d.physics3dsettings",
@@ -4287,7 +4287,7 @@
           "page": "abyss.physics3d.rigidbody3d",
           "title": "Rigidbody3D",
           "kind": "Struct",
-          "summary": "A body Physics 3D moves: by gravity, by what it meets and by what code does to it, its colliders — a BoxCollider3D and the others on the same entity, and those on the entities under it that have no Rigidbody 3D nearer — what it meets with."
+          "summary": "A body Physics 3D moves: by gravity, by what it meets and by what code does to it, its colliders - a BoxCollider3D and the others on the same entity, and those on the entities under it that have no Rigidbody 3D nearer - what it meets with."
         },
         {
           "page": "abyss.physics3d.sliderjoint3d",

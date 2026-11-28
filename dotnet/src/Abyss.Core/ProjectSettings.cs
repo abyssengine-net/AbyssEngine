@@ -43,7 +43,7 @@ public sealed class ProjectSettingsAttribute : Attribute
 
     /// <summary>
     /// The file they are kept in, without <c>.json</c>, under <c>settings</c>: by default the title in
-    /// small letters, a hyphen between its words — <c>physics-2d</c>. Said to keep a file as the
+    /// small letters, a hyphen between its words - <c>physics-2d</c>. Said to keep a file as the
     /// title changes.
     /// </summary>
     public string? File { get; init; }
@@ -158,8 +158,8 @@ public sealed unsafe partial class World
     /// <see cref="ProjectSettingsAttribute"/> calls; a game's or a package's registration calls that.
     /// </summary>
     /// <remarks>
-    /// The same struct again is the registration it had. The same struct built again — a game's or a
-    /// package's scripts rebuilt, its full name the same — takes its place, whether or not
+    /// The same struct again is the registration it had. The same struct built again - a game's or a
+    /// package's scripts rebuilt, its full name the same - takes its place, whether or not
     /// <see cref="ForgetTypesFrom"/> let go of the one it replaces.
     /// </remarks>
     /// <typeparam name="T">The struct.</typeparam>

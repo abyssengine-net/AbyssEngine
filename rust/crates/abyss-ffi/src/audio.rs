@@ -105,7 +105,7 @@ pub unsafe extern "C" fn abyss_audio_use_settings(
     })
 }
 
-/// Plays the project's mix `json` says — the text of `settings/audio.json` — from the next frame,
+/// Plays the project's mix `json` says - the text of `settings/audio.json` - from the next frame,
 /// what a game's code changed in it forgotten. See `abyss_core::audio::bus`.
 ///
 /// # Safety
@@ -192,7 +192,7 @@ pub unsafe extern "C" fn abyss_audio_change_bus(
 pub const ABYSS_EFFECT_ON: u32 = u32::MAX;
 
 /// Asks the effect `index` of the bus `bus`, the first zero, to change until play ends: its
-/// setting `value` — an `abyss_core::audio::effect::EffectValue`'s number — to `amount`, in the
+/// setting `value` - an `abyss_core::audio::effect::EffectValue`'s number - to `amount`, in the
 /// setting's own unit, over `fade` seconds; or, for [`ABYSS_EFFECT_ON`], ticked on or off. What
 /// the bus has not, or cannot change, is said in the log as the frame takes it.
 ///
@@ -315,7 +315,7 @@ pub unsafe extern "C" fn abyss_audio_position(
 /// Reads the sound file `file` whole and writes what it holds to `out_shape` and its waveform,
 /// `columns` wide, to `out_peaks`: for each channel in turn, the lowest and highest sample of each
 /// column's share, two floats a column. `capacity` floats are what `out_peaks` holds; two channels'
-/// worth, `4 × columns`, always suffices. Takes no world. See `abyss_core::audio::import::peaks`.
+/// worth, `4 x columns`, always suffices. Takes no world. See `abyss_core::audio::import::peaks`.
 ///
 /// # Safety
 ///
@@ -370,8 +370,8 @@ pub unsafe extern "C" fn abyss_audio_importer_version(out_version: *mut u32) -> 
     })
 }
 
-/// Imports the sound file `source` as `settings` say into the file `artifact` — Ogg Vorbis, or a
-/// WAV of IMA ADPCM or 16-bit PCM — and writes what it made to `out`. Takes no world, so it may
+/// Imports the sound file `source` as `settings` say into the file `artifact` - Ogg Vorbis, or a
+/// WAV of IMA ADPCM or 16-bit PCM - and writes what it made to `out`. Takes no world, so it may
 /// be called from any thread, as many at once as there are threads. See
 /// `abyss_core::audio::import`.
 ///

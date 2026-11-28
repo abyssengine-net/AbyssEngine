@@ -5,8 +5,8 @@ namespace Abyss.Core;
 
 /// <summary>
 /// A struct's fields as a file of settings or a data asset keeps them: an object of each field by its
-/// dotted name — a number, a list of numbers for one of several, the text a fixed text holds, and
-/// <c>{"guid": ..., "path": ...}</c> for a reference to an asset — read over what the struct starts
+/// dotted name - a number, a list of numbers for one of several, the text a fixed text holds, and
+/// <c>{"guid": ..., "path": ...}</c> for a reference to an asset - read over what the struct starts
 /// as and written whole.
 /// </summary>
 internal static class StructFields

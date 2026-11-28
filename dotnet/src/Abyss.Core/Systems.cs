@@ -49,7 +49,7 @@ public sealed class SystemFailure
     /// Whether the system body actually ran.
     /// </summary>
     /// <remarks>
-    /// False when the failure happened while resolving the query — a borrow conflict, say. That
+    /// False when the failure happened while resolving the query - a borrow conflict, say. That
     /// is an engine-level problem with the schedule rather than a bug in gameplay code, so a host
     /// may reasonably want to treat the two differently.
     /// </remarks>

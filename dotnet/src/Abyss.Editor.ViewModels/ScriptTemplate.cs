@@ -28,7 +28,7 @@ public sealed record ScriptTemplate(string Folder, Func<string, string, string> 
 
     /// <summary>
     /// What the script holding a UI document's half of its class holds, given the namespace it is
-    /// in — the game's, or the document's package's — the class's name, the document's path under
+    /// in - the game's, or the document's package's - the class's name, the document's path under
     /// the asset folder and the handlers it can implement; null where no such script can be made.
     /// </summary>
     public Func<string, string, string, IReadOnlyList<string>, string>? Document { get; init; }

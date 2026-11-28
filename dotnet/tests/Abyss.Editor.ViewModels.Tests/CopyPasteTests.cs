@@ -119,8 +119,8 @@ public sealed class CopyPasteTests
     }
 
     /// <summary>
-    /// What Paste reads: the kind it expects and nothing else — a whole number is whole, a switch is
-    /// True or False — with spaces about a vector's numbers let be.
+    /// What Paste reads: the kind it expects and nothing else - a whole number is whole, a switch is
+    /// True or False - with spaces about a vector's numbers let be.
     /// </summary>
     [Fact]
     public void OnlyTheKindExpectedIsRead()
@@ -165,7 +165,7 @@ public sealed class CopyPasteTests
 
     /// <summary>
     /// A color is written in hexadecimal, as a person sees it, with its alpha only when it is not
-    /// opaque — which is every color between 0 and 1 — and as four numbers past either end; each
+    /// opaque - which is every color between 0 and 1 - and as four numbers past either end; each
     /// form is read back to the color it was.
     /// </summary>
     [Fact]

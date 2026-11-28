@@ -47,7 +47,7 @@ public static partial class SceneFile
     /// <summary>
     /// An image being built in a world: its components found as the world has them, its assets
     /// loaded, its groups spawned with their columns copied in, Bevy's components added, its entities
-    /// named, its values written and its entities put under their parents — each a piece.
+    /// named, its values written and its entities put under their parents - each a piece.
     /// </summary>
     /// <remarks>
     /// The pieces a scene's file is built in (<see cref="Building"/>), and in the same order, but for
@@ -315,7 +315,7 @@ public static partial class SceneFile
 
         /// <summary>
         /// A component of the image as this world has it: by its name, by one it had before, or kept
-        /// for a name nothing declares — as a file's are found — and whether it is laid out as the
+        /// for a name nothing declares - as a file's are found - and whether it is laid out as the
         /// image has it, or each of the image's fields has to be found in it by name.
         /// </summary>
         private Found? Find(ImageComponent component)
@@ -562,7 +562,7 @@ public static partial class SceneFile
             try
             {
                 Archetype archetype = _world.CreateArchetype([.. columns.Select(static column => column.Found.Id)]);
-                // An instance's top — the one entity with no parent — at the entity reserved for it.
+                // An instance's top - the one entity with no parent - at the entity reserved for it.
                 int top = Root == 0 ? -1 : Array.IndexOf(group.Members, Array.FindIndex(_image.Entities, static entity => entity.Parent < 0), from, count);
                 SpawnBatch batch = top < 0 ? commands.Spawn(archetype, count, _scene) : commands.SpawnInto(archetype, count, _scene, top - from, Root);
 
@@ -918,7 +918,7 @@ public static partial class SceneFile
 
         /// <summary>
         /// A component of the image as this world has it: its id, what it starts as where it is made
-        /// from bytes, its size, and where each of the image's fields is in it — null where it is laid
+        /// from bytes, its size, and where each of the image's fields is in it - null where it is laid
         /// out as the image has it.
         /// </summary>
         private sealed record Found(ComponentId Id, byte[]? Start, int Size, ComponentField?[]? Map)

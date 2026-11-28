@@ -6,7 +6,7 @@ namespace Abyss.Navigation;
 
 /// <summary>
 /// A kind of agent a navmesh is baked for: how wide, how tall, the tallest step it walks up and the
-/// steepest slope it walks — what decides where it can go. Listed in Project Settings ▸ Navigation;
+/// steepest slope it walks - what decides where it can go. Listed in Project Settings > Navigation;
 /// a <see cref="NavMeshSurface3D"/> names one by its place there.
 /// </summary>
 [StructLayout(LayoutKind.Sequential)]
@@ -85,7 +85,7 @@ public struct NavArea3D
 }
 
 /// <summary>
-/// The project's navigation, Project Settings ▸ Navigation: the kinds of agent its navmeshes are baked
+/// The project's navigation, Project Settings > Navigation: the kinds of agent its navmeshes are baked
 /// for, Humanoid first, and the kinds of floor, the project's own after Walkable and Not Walkable.
 /// Kept in <c>settings/navigation.json</c>.
 /// </summary>

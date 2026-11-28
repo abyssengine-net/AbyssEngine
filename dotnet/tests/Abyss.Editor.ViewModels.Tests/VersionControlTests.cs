@@ -8,7 +8,7 @@ namespace Abyss.Editor.ViewModels.Tests;
 /// Git in the editor: what <c>git status</c> says, read; a game with no repository given one; its
 /// changes listed with a tick each, the ticked committed and nothing else; a game inside a larger
 /// repository its own files alone; branches made and switched; changes discarded; and a remote
-/// fetched, pulled and pushed — each with the computer's own <c>git</c>, in folders of the test's.
+/// fetched, pulled and pushed - each with the computer's own <c>git</c>, in folders of the test's.
 /// </summary>
 public sealed class VersionControlTests : IDisposable
 {
@@ -219,7 +219,7 @@ public sealed class VersionControlTests : IDisposable
 
     /// <summary>
     /// What changed is listed in path order, each ticked; Commit commits the ticked files with the
-    /// message and nothing else — an unticked one stays changed — and empties the message; a commit
+    /// message and nothing else - an unticked one stays changed - and empties the message; a commit
     /// with no message, or nothing ticked, cannot be made.
     /// </summary>
     [Fact]

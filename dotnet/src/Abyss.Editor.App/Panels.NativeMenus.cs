@@ -20,7 +20,7 @@ internal sealed partial class Panels
     private bool _nativeTried;
 
     /// <summary>
-    /// Whether the menus are the platform's, in its own menu bar — a Mac's — and the bar across the top of the window
+    /// Whether the menus are the platform's, in its own menu bar - a Mac's - and the bar across the top of the window
     /// has the Play controls and the account alone.
     /// </summary>
     internal bool MenusNative { get; set; }
@@ -29,8 +29,8 @@ internal sealed partial class Panels
     internal void Choose(Action act) => _chosen.Enqueue(act);
 
     /// <summary>
-    /// The editor's menus as a Mac's menu bar has them: the application's own first — About, Preferences, Services,
-    /// Hide and Quit — then File, Edit, Entity, Tools, Window and Help as the editor's own menus have them, each item's
+    /// The editor's menus as a Mac's menu bar has them: the application's own first - About, Preferences, Services,
+    /// Hide and Quit - then File, Edit, Entity, Tools, Window and Help as the editor's own menus have them, each item's
     /// shortcut the one the editor answers itself.
     /// </summary>
     internal IReadOnlyList<NativeItem> NativeMenuBar()

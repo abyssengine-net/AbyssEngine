@@ -137,7 +137,7 @@ public sealed class ProjectRustTests : IDisposable
     }
 
     /// <summary>
-    /// A crate's files are Rust — its code and its manifest — found by <c>t:rust</c>, opened in the
+    /// A crate's files are Rust - its code and its manifest - found by <c>t:rust</c>, opened in the
     /// code editor rather than loaded, and shown in the inspector as their text with Open.
     /// </summary>
     [Fact]
@@ -168,8 +168,8 @@ public sealed class ProjectRustTests : IDisposable
     }
 
     /// <summary>
-    /// The Create menu's Rust Crate makes the crate of what is shown — the game's, named after its
-    /// folder, or the package's, after its id — its manifest and a library with one plugin, picks its
+    /// The Create menu's Rust Crate makes the crate of what is shown - the game's, named after its
+    /// folder, or the package's, after its id - its manifest and a library with one plugin, picks its
     /// library and shows its folder; and then no second, nor one where a library is in the way.
     /// </summary>
     [Fact]

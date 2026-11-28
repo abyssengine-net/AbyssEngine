@@ -1,19 +1,19 @@
 namespace Abyss.Core;
 
 /// <summary>
-/// What the build calls a game's addressable assets in its code — <c>Addresses.Scenes.Moons</c>,
-/// <c>Addresses.Fox.Walk</c>, <c>Labels.Animals</c> — worked out here once, for the source generator
+/// What the build calls a game's addressable assets in its code - <c>Addresses.Scenes.Moons</c>,
+/// <c>Addresses.Fox.Walk</c>, <c>Labels.Animals</c> - worked out here once, for the source generator
 /// that writes them and for what in the editor shows them.
 /// </summary>
 /// <remarks>
 /// <para>
 /// <b>From the address, not the path</b>: each folder of an address is a class inside the one before,
-/// and its last part, without its extension, is the key's name, written as words —
+/// and its last part, without its extension, is the key's name, written as words -
 /// <c>scenes/moons.scene</c> is <c>Scenes.Moons</c>, <c>pyramid</c> is <c>Pyramid</c>.
 /// </para>
 /// <para>
-/// <b>A name taken</b> — by a folder's class, by another file whose name differs only by its
-/// extension, or by the class it is in, which C# refuses (CS0542) — has the kind of the file after
+/// <b>A name taken</b> - by a folder's class, by another file whose name differs only by its
+/// extension, or by the class it is in, which C# refuses (CS0542) - has the kind of the file after
 /// it, <c>FoxImage</c>, and a number after that where it is still taken.
 /// </para>
 /// <para>
@@ -73,8 +73,8 @@ internal static class AddressCodeNames
 
     /// <summary>
     /// What kind of key a file is loaded by, by its extension, and the word its name takes after it
-    /// where its name is taken; null for a file nothing loads by a key — a stylesheet, a UI document,
-    /// a controller — which a UI Document or a slot names instead. A localized asset is loaded as its
+    /// where its name is taken; null for a file nothing loads by a key - a stylesheet, a UI document,
+    /// a controller - which a UI Document or a slot names instead. A localized asset is loaded as its
     /// default is, <paramref name="localizes"/>, an image's or a sound's key, and a font's by none.
     /// </summary>
     internal static (AddressKind Kind, string Word)? KindOf(string path, string? localizes = null)
@@ -127,7 +127,7 @@ internal static class AddressCodeNames
     /// <summary>
     /// <paramref name="text"/> written as a name, each word starting with a capital: anything but a
     /// letter or a digit is between words, and a name that would start with a digit has an underscore
-    /// first — <c>main menu</c> is <c>MainMenu</c>, <c>frames_angle_0</c> <c>FramesAngle0</c>,
+    /// first - <c>main menu</c> is <c>MainMenu</c>, <c>frames_angle_0</c> <c>FramesAngle0</c>,
     /// <c>16</c> <c>_16</c>.
     /// </summary>
     internal static string Word(string text)
@@ -365,7 +365,7 @@ internal static class AddressCodeNames
 
     /// <summary>
     /// Of <paramref name="candidates"/>, the one <paramref name="name"/> was most likely meant to be:
-    /// the fewest letters added, taken away or changed from it, ignoring case — no more than a third
+    /// the fewest letters added, taken away or changed from it, ignoring case - no more than a third
     /// of it, and at least two; null where none is that near.
     /// </summary>
     internal static string? Nearest(string name, System.Collections.Generic.IEnumerable<string> candidates)

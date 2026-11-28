@@ -57,8 +57,8 @@ internal readonly record struct JointSpec3D(Joint3DKind Kind, ulong Connected, b
 
 /// <remarks>
 /// <para>
-/// <b>Joints</b>: each joint component a Jolt constraint between the body it is on — the nearest
-/// Rigidbody 3D at or above its entity — and the one its Connected Body is on, or the world where it
+/// <b>Joints</b>: each joint component a Jolt constraint between the body it is on - the nearest
+/// Rigidbody 3D at or above its entity - and the one its Connected Body is on, or the world where it
 /// names none: a fixed joint Jolt's fixed constraint, a ball joint its point constraint, a hinge its
 /// hinge, a slider its slider, a distance and a spring joint its distance constraint, rigid, a rope or
 /// a spring, and a ragdoll joint its swing-twist constraint, in a cone. The other body is Jolt's first
@@ -67,7 +67,7 @@ internal readonly record struct JointSpec3D(Joint3DKind Kind, ulong Connected, b
 /// holds nothing.
 /// </para>
 /// <para>
-/// <b>Made again</b> only where the bodies or where it holds them change — or its axis — which a joint
+/// <b>Made again</b> only where the bodies or where it holds them change - or its axis - which a joint
 /// is made with and keeps: made in world space where the two are then, so a hinge's angle and a
 /// slider's place start at nothing, and, where it says so, with the connected anchor where the anchor
 /// was and the distance between them, which the step works out once and the component is given after
@@ -92,8 +92,8 @@ internal sealed partial class PhysicsWorld3D
     internal Dictionary<ulong, Vector3> GroundScales { get; } = [];
 
     /// <summary>
-    /// What the joints made in the last step were made with — the connected anchor, in its entity's own
-    /// units or the world's, and the distance — for each component that says to work them out to say.
+    /// What the joints made in the last step were made with - the connected anchor, in its entity's own
+    /// units or the world's, and the distance - for each component that says to work them out to say.
     /// </summary>
     internal Dictionary<(ulong Entity, Joint3DKind Kind), (Vector3 ConnectedAnchor, float Distance)> Configured { get; } = [];
 
@@ -170,7 +170,7 @@ internal sealed partial class PhysicsWorld3D
     }
 
     /// <summary>
-    /// The two bodies a joint holds and where each entity's own units are in its body's — its own and,
+    /// The two bodies a joint holds and where each entity's own units are in its body's - its own and,
     /// where it names one, the other's; false where it is on no body, the other is on none, both are
     /// one, or a character is held to what does not move, with <paramref name="why"/> saying which
     /// (<see cref="JointNotes3D"/>).

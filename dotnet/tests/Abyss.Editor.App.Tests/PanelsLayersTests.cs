@@ -29,7 +29,7 @@ public sealed partial class PanelsTests
     /// <summary>
     /// The header's Layer is a row under the name, the one it is on shown by number and name: picked
     /// for an entity with nothing under it, it is set; for one with children, it asks whether they go
-    /// too — No sets it alone, Yes sets them all, Cancel nothing. Add Layer... opens Project Settings at
+    /// too - No sets it alone, Yes sets them all, Cancel nothing. Add Layer... opens Project Settings at
     /// Layers.
     /// </summary>
     [Fact]

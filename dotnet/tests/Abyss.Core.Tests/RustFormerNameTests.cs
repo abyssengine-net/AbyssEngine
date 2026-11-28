@@ -5,8 +5,8 @@ namespace Abyss.Core.Tests;
 
 /// <summary>
 /// A Rust component's field renamed keeps its value, as a C# one's does: the engine says what its
-/// fields were called — <c>#[reflect(@FormerlySerializedAs("..."))]</c>, see
-/// <c>abyss_core::hint</c> — and a scene reads them by the rule a C# field's old names are read.
+/// fields were called - <c>#[reflect(@FormerlySerializedAs("..."))]</c>, see
+/// <c>abyss_core::hint</c> - and a scene reads them by the rule a C# field's old names are read.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -24,7 +24,7 @@ public sealed class RustFormerNameTests
 
     /// <summary>
     /// The engine's answer becomes one hint a field, in the order its fields are declared, holding
-    /// all it says — the shape the generator gives a C# component's.
+    /// all it says - the shape the generator gives a C# component's.
     /// </summary>
     [Fact]
     public void TheEnginesAnswerIsOneHintAField()

@@ -5,7 +5,7 @@ using Abyss.Editor.ViewModels;
 namespace Abyss.Editor.ViewModels.Tests;
 
 /// <summary>
-/// A field naming an entity — an <see cref="EntityRef"/> — in the Inspector: a row that knows it,
+/// A field naming an entity - an <see cref="EntityRef"/> - in the Inspector: a row that knows it,
 /// set as one change; and what its button lists to pick, as the Hierarchy's tree has it.
 /// </summary>
 public sealed class EntitySlotTests

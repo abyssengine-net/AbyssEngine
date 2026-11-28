@@ -9,8 +9,8 @@ namespace Abyss.Editor.ViewModels;
 /// game made with another engine does, as it is stamped.
 /// </summary>
 /// <remarks>
-/// Read where MSBuild reads it: each project file in the game's folder — its <c>Sdk</c>
-/// attribute, an <c>&lt;Sdk&gt;</c> element or an <c>&lt;Import&gt;</c> naming it — and the game's
+/// Read where MSBuild reads it: each project file in the game's folder - its <c>Sdk</c>
+/// attribute, an <c>&lt;Sdk&gt;</c> element or an <c>&lt;Import&gt;</c> naming it - and the game's
 /// <c>global.json</c>, whose <c>msbuild-sdks</c> can give the version instead. A game built from
 /// the engine's repository names .NET's own SDK and the engine's projects, and has none to move.
 /// </remarks>

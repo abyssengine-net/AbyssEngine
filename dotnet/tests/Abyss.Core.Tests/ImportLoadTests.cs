@@ -79,7 +79,7 @@ public sealed class ImportLoadTests
 
     /// <summary>A number this build does not name is refused, and costs no id.</summary>
     /// <remarks>
-    /// <b>C# can hold a value its enum does not name</b> — a cast is all it takes — so this is the
+    /// <b>C# can hold a value its enum does not name</b> - a cast is all it takes - so this is the
     /// shape a build mismatch would actually arrive in. Drawing the texture the old way would hide
     /// it; an exception does not.
     /// </remarks>

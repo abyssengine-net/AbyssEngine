@@ -448,10 +448,10 @@ internal sealed partial class Panels
 
     /// <summary>
     /// How screenshots are taken and kept, under the arrow beside the Game panel's camera: the
-    /// Resolution — Automatic, the Game view's own, one of a list, or a size of its own typed — the
+    /// Resolution - Automatic, the Game view's own, one of a list, or a size of its own typed - the
     /// Supersample, Save to File, Save and Copy or Copy Only, and the Format, a PNG or a JPEG; and
     /// Take Screenshot, with the last one shown in its folder beside it. Each kept with the layout as
-    /// it changes; the folder they go in is Edit ▸ Preferences'. See <see cref="ScreenshotViewModel"/>.
+    /// it changes; the folder they go in is Edit > Preferences'. See <see cref="ScreenshotViewModel"/>.
     /// </summary>
     private void ScreenshotMenu()
     {
@@ -616,11 +616,11 @@ internal sealed partial class Panels
     ];
 
     /// <summary>
-    /// How videos are recorded, under the arrow beside the Game panel's Record button: the Resolution —
-    /// Automatic, the Game view's own, one of a list, or a size of its own typed — the Frame Rate, the
+    /// How videos are recorded, under the arrow beside the Game panel's Record button: the Resolution -
+    /// Automatic, the Game view's own, one of a list, or a size of its own typed - the Frame Rate, the
     /// Quality, whether it is Steady or As It Plays, and whether the game's sound is kept; and Record
     /// or Stop, with the last video shown in its folder beside it. Each kept with the layout as it
-    /// changes; the folder they go in is Edit ▸ Preferences'. See <see cref="VideoViewModel"/>.
+    /// changes; the folder they go in is Edit > Preferences'. See <see cref="VideoViewModel"/>.
     /// </summary>
     private void VideoMenu()
     {
@@ -775,18 +775,18 @@ internal sealed partial class Panels
         return (offset, size);
     }
 
-    /// <summary>Which picker's Custom… was asked for this frame, for its editor to open after the list.</summary>
+    /// <summary>Which picker's Custom... was asked for this frame, for its editor to open after the list.</summary>
     private string? _customAsked;
 
-    /// <summary>The width and height being typed into a picker's Custom… editor.</summary>
+    /// <summary>The width and height being typed into a picker's Custom... editor.</summary>
     private int _customWidth = 1920;
     private int _customHeight = 1080;
 
     /// <summary>
     /// A size picker, as the Game panel's row and a screenshot's Resolution have: Automatic, said as
-    /// <paramref name="automatic"/>; the list's sizes under its groups — Desktop, Tablets, Mobiles —
-    /// each with its aspect ratio and its name; the person's own under Custom, each with an × to
-    /// forget it; and Custom… to type another, kept. Beside it Rotate, which turns a size between
+    /// <paramref name="automatic"/>; the list's sizes under its groups - Desktop, Tablets, Mobiles -
+    /// each with its aspect ratio and its name; the person's own under Custom, each with an x to
+    /// forget it; and Custom... to type another, kept. Beside it Rotate, which turns a size between
     /// portrait and landscape. Places as <c>key</c>, <c>key:1920x1080</c>, <c>key:Custom</c>,
     /// <c>key:Forget:320x240</c>, <c>key:Rotate</c>, <c>key:Width</c>, <c>key:Height</c> and
     /// <c>key:Add</c>.
@@ -861,7 +861,7 @@ internal sealed partial class Panels
 
         ImGui.EndDisabled();
 
-        // Custom…: a size typed, kept, and picked.
+        // Custom...: a size typed, kept, and picked.
         if (_customAsked == key)
         {
             _customAsked = null;
@@ -897,7 +897,7 @@ internal sealed partial class Panels
 
     /// <summary>
     /// One size of a picker's list: its width by its height, and to its right its aspect ratio and
-    /// its name, dimmed; a person's own with an × after it that forgets it.
+    /// its name, dimmed; a person's own with an x after it that forgets it.
     /// </summary>
     /// <returns>Whether the choice changed.</returns>
     private bool SizeRow(string key, SizeChoice choice, ViewSize size, bool forgettable)

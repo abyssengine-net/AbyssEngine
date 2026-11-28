@@ -55,7 +55,7 @@ internal sealed class SystemParameter
 /// <remarks>
 /// Deliberately a plain value: an incremental generator caches the models it produces between
 /// compilations, and holding a <see cref="ISymbol"/> in the cache keeps an entire compilation
-/// alive. Equality is structural for the same reason — it is what lets the pipeline skip work
+/// alive. Equality is structural for the same reason - it is what lets the pipeline skip work
 /// when nothing relevant changed.
 /// </remarks>
 internal sealed class SystemModel : IEquatable<SystemModel>

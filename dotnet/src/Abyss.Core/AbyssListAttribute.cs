@@ -6,8 +6,8 @@ namespace Abyss.Core;
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>The list is the component.</b> A component is plain data the engine copies as bytes — a spawn,
-/// a command buffer, a scene and Play's snapshot all do — so a list cannot be one of its fields: it
+/// <b>The list is the component.</b> A component is plain data the engine copies as bytes - a spawn,
+/// a command buffer, a scene and Play's snapshot all do - so a list cannot be one of its fields: it
 /// would be shared by every copy. The engine keeps each entity's items itself instead, frees them as
 /// the component goes, and copies them where an entity is copied. Code reaches them through a
 /// <see cref="DynamicList{T}"/>, a view it cannot keep: in a system from its chunk

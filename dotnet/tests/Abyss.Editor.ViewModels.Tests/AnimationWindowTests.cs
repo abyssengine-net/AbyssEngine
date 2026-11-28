@@ -493,7 +493,7 @@ public sealed class AnimationWindowTests : IDisposable
     /// The Curves view draws the curves of the rows picked by name, or every one, between the lowest
     /// and highest they reach and a tenth more, or as zoomed and panned until fitted again; what is
     /// picked moves up and down as well as along, is previewed so without being changed, and goes on
-    /// as it is told — a step of Ctrl+Z each; a curve is keyed where it is double-clicked.
+    /// as it is told - a step of Ctrl+Z each; a curve is keyed where it is double-clicked.
     /// </summary>
     [Fact]
     public void TheCurvesViewDrawsThePickedRowsCurvesOnAValueAxis()
@@ -715,8 +715,8 @@ public sealed class AnimationWindowTests : IDisposable
 
     /// <summary>
     /// The picked sprite is drawn at the playhead's frame while the window is shown, and left as it was:
-    /// what a scene keeps of it does not change. The window letting go — shown no more, or another
-    /// entity picked — takes the preview away.
+    /// what a scene keeps of it does not change. The window letting go - shown no more, or another
+    /// entity picked - takes the preview away.
     /// </summary>
     [Fact]
     public void TheSpriteFollowsThePlayheadUntilTheWindowLetsGo()
@@ -749,8 +749,8 @@ public sealed class AnimationWindowTests : IDisposable
     }
 
     /// <summary>
-    /// The picked object is drawn as the clip has it at the playhead while the window is shown — moved
-    /// along X, turned about Z by its angle — and where it is once the window lets go; what the scene
+    /// The picked object is drawn as the clip has it at the playhead while the window is shown - moved
+    /// along X, turned about Z by its angle - and where it is once the window lets go; what the scene
     /// keeps of it never moves.
     /// </summary>
     [Fact]
@@ -783,7 +783,7 @@ public sealed class AnimationWindowTests : IDisposable
     }
 
     /// <summary>
-    /// For a scene's object, Add Property lists its place, its turn — about Z alone, for a sprite — its
+    /// For a scene's object, Add Property lists its place, its turn - about Z alone, for a sprite - its
     /// size and its color; each added is keyed at the playhead with what it is now, its turn by its
     /// angle in degrees, the Inspector's; a value added again keeps its curves; and the dopesheet's
     /// rows are each property under the object, its parts under it.
@@ -1196,7 +1196,7 @@ public sealed class AnimationWindowTests : IDisposable
 
     /// <summary>
     /// Add Property lists the game's own fields of the components the Animator's object carries, by
-    /// the field's name under its component — never a field of a component it does not carry — beside
+    /// the field's name under its component - never a field of a component it does not carry - beside
     /// its own values, each choice told from the others; one picked is put on the clip.
     /// </summary>
     [Fact]

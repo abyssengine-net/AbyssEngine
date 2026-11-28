@@ -128,7 +128,7 @@ public readonly struct StructuralAccess
         }
 
         // A linear scan over a handful of ids, checked once per recorded command rather than once
-        // per entity — a set would cost more to allocate than it saves.
+        // per entity - a set would cost more to allocate than it saves.
         foreach (uint id in _archetypes ?? [])
         {
             if (id == archetype.Value)

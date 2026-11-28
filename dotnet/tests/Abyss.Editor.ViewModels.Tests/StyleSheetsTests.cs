@@ -258,7 +258,7 @@ public sealed class StyleSheetsTests : IDisposable
 
     /// <summary>
     /// A rule picked shows every property a rule can set, in groups, what it sets marked and read as
-    /// flair reads it — a shorthand's sides from the shorthand — and the rest at what they are where
+    /// flair reads it - a shorthand's sides from the shorthand - and the rest at what they are where
     /// nothing sets them. A value set is written where it stands, one flair does not read refused and
     /// why kept under its name; one unset is taken out, a part of a shorthand refused. A group or an
     /// import has nothing to set.
@@ -406,8 +406,8 @@ public sealed class StyleSheetsTests : IDisposable
     }
 
     /// <summary>
-    /// What applies on the canvas is counted for each rule — nothing said while no canvas is drawn,
-    /// nor for a group or an import — and the rule picked has its elements; a rule is picked by its
+    /// What applies on the canvas is counted for each rule - nothing said while no canvas is drawn,
+    /// nor for a group or an import - and the rule picked has its elements; a rule is picked by its
     /// sheet and line, as a mark asks, and nothing is where there is none; a sheet is opened at a line.
     /// </summary>
     [Fact]

@@ -244,7 +244,7 @@ public sealed partial class PanelsTests
     }
 
     /// <summary>
-    /// Where the last frame painted <paramref name="texture"/> — its corners, from its vertices — and
+    /// Where the last frame painted <paramref name="texture"/> - its corners, from its vertices - and
     /// what it was clipped to: left, top, right and bottom; null where it painted none.
     /// </summary>
     private static (Vector2 From, Vector2 To, Vector4 Clip)? PaintedImage(nint texture)

@@ -2,9 +2,9 @@
 //!
 //! [`ParticleEmitter::texture`] is a handle, which reflection cannot write out. So, as for a sprite
 //! ([`crate::sprite`]), the engine keeps it among the emitter's choices, at [`TEXTURE_CHOICE`], in
-//! the same form: `null` for none — [`SOFT_DOT`], the soft white dot an emitter draws until it is
-//! given a picture — `{"shape":"Circle"}` for one of the engine's shapes, and
-//! `{"image":"effects/spark.png","guid":"…"}` for a file, found by its identity where the asset index
+//! the same form: `null` for none - [`SOFT_DOT`], the soft white dot an emitter draws until it is
+//! given a picture - `{"shape":"Circle"}` for one of the engine's shapes, and
+//! `{"image":"effects/spark.png","guid":"..."}` for a file, found by its identity where the asset index
 //! knows it. A scene, a prefab and a pack write it and read it back as they do a sprite's image.
 
 use bevy_ecs::component::ComponentId;

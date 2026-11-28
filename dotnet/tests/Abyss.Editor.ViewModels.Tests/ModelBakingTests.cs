@@ -114,7 +114,7 @@ public sealed class ModelBakingTests : IDisposable
     }
 
     /// <summary>
-    /// What changes none of a model's meshes — its prefab made again — keeps its bakes, none baked
+    /// What changes none of a model's meshes - its prefab made again - keeps its bakes, none baked
     /// again; and a bake whose baker is no longer registered stays recorded as another baker bakes
     /// the model again.
     /// </summary>

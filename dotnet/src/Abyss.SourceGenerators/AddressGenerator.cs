@@ -9,8 +9,8 @@ using Microsoft.CodeAnalysis.CSharp;
 namespace Abyss.SourceGenerators;
 
 /// <summary>
-/// Writes a key for each of a game's addressable assets — <c>Addresses.Scenes.Moons</c>,
-/// <c>Addresses.Fox.Walk</c> — and a name for each label they carry, <c>Labels.Animals</c>, as the
+/// Writes a key for each of a game's addressable assets - <c>Addresses.Scenes.Moons</c>,
+/// <c>Addresses.Fox.Walk</c> - and a name for each label they carry, <c>Labels.Animals</c>, as the
 /// game is built and as its code is typed, so a mistyped, moved or renamed asset is a build error
 /// where it is used rather than a load that fails as the game plays.
 /// </summary>
@@ -22,9 +22,9 @@ namespace Abyss.SourceGenerators;
 /// </para>
 /// <para>
 /// <b>An address is the one a game loads by.</b> A file's own, or, inside a folder ticked
-/// Addressable, the folder's and its path inside it, with the folder's labels — the outermost such
+/// Addressable, the folder's and its path inside it, with the folder's labels - the outermost such
 /// folder, as the editor has it. Where two files have one address, the first by path, which is the
-/// one a load finds. A file nothing loads by a key — a stylesheet, a controller — has none.
+/// one a load finds. A file nothing loads by a key - a stylesheet, a controller - has none.
 /// </para>
 /// <para>How each is named is <see cref="AddressCodeNames"/>'s, shared with the editor.</para>
 /// </remarks>

@@ -19,8 +19,8 @@ public sealed record AndroidKey(string Keystore, string Alias, string StorePassw
 
 /// <summary>
 /// The passwords of a game's Android release key, and the keystores they open: each typed in the
-/// editor and held while it runs, remembered on this computer where its owner ticks Remember — in
-/// the platform's store of secrets, never a file of the project's — or given a build server in its
+/// editor and held while it runs, remembered on this computer where its owner ticks Remember - in
+/// the platform's store of secrets, never a file of the project's - or given a build server in its
 /// environment, which comes first; and Java's keytool, which makes a keystore and lists its keys.
 /// </summary>
 /// <remarks>

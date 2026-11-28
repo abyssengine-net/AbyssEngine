@@ -44,7 +44,7 @@ public sealed record SwitchSuggestion(string Switch, string Shown, string Where)
 /// <para>
 /// <b>A variant is added by copying one</b> and changing its switches: each a chip clicked to drop
 /// it or give it back, and + Switch offering every switch the game's variants have, searched as it
-/// is typed, or a name of its own. For one the editor never draws — what a game's code makes on one
+/// is typed, or a name of its own. For one the editor never draws - what a game's code makes on one
 /// platform only, say. A copy the same as a variant there already says which, and is not added.
 /// </para>
 /// <para>
@@ -134,7 +134,7 @@ public sealed class ShaderVariantsPageViewModel
             ? held.Rows.FirstOrDefault(row => row.Switches == DraftSwitches)?.Number
             : null;
 
-    /// <summary>Why the variant being made cannot be added — the same as one there — or null when it can.</summary>
+    /// <summary>Why the variant being made cannot be added - the same as one there - or null when it can.</summary>
     public string? WhyNotAdd => DraftShader is null ? "No variant is being made" : DraftSameAs is { } same ? $"The same as #{same}" : null;
 
     /// <summary>Reads the variants again if they changed; says whether they did.</summary>
@@ -211,7 +211,7 @@ public sealed class ShaderVariantsPageViewModel
 
     /// <summary>
     /// Gives the variant being made a switch: one offered, or a name of its own as the engine reads
-    /// one — <c>NAME</c>, <c>NAME=false</c>, <c>NAME=3</c>, <c>NAME=3u</c> — and back one it was
+    /// one - <c>NAME</c>, <c>NAME=false</c>, <c>NAME=3</c>, <c>NAME=3u</c> - and back one it was
     /// copied with and dropped.
     /// </summary>
     /// <param name="typed">The switch.</param>
@@ -399,7 +399,7 @@ public sealed class ShaderVariantsPageViewModel
     /// <summary>A switch's name, before its value.</summary>
     private static string NameOf(string word) => word.Split('=', 2)[0];
 
-    /// <summary>A variant as the engine writes it — each switch once, in name order — or null for words that are not switches.</summary>
+    /// <summary>A variant as the engine writes it - each switch once, in name order - or null for words that are not switches.</summary>
     private static string? Canonical(string switches)
     {
         if (switches.Trim().Length == 0)

@@ -76,7 +76,7 @@ public sealed partial class Physics3DTests
     }
 
     /// <summary>
-    /// Root motion taken for a character — its animators', which a Character Controller 3D takes —
+    /// Root motion taken for a character - its animators', which a Character Controller 3D takes -
     /// moves it through its character over the step as a velocity would: across the ground, and into a
     /// wall no further than the wall, which it then says it is on; the travel no speed it keeps. Its
     /// turning turns it about the up axis.
@@ -519,8 +519,8 @@ public sealed partial class Physics3DTests
     }
 
     /// <summary>
-    /// A box character stands on a block's edge with five centimeters of it over the block — still,
-    /// grounded, at its height — where a capsule as far over rolls off and falls: what a block game
+    /// A box character stands on a block's edge with five centimeters of it over the block - still,
+    /// grounded, at its height - where a capsule as far over rolls off and falls: what a block game
     /// wants of its player.
     /// </summary>
     [Fact]

@@ -86,7 +86,7 @@ The screens the game can be shown on, the primary first, then the rest from left
 public int? Screen { get; set; }
 ```
 
-The screen the game is shown on, as its place in [`GameDisplay.Screens`](abyss.core.gamedisplay.md#screens): the one set, or else the one its window is on now; null where there is none to read. Set, the game moves there — fullscreen across it, or its window to its middle — and [`GameDisplay.Resolutions`](abyss.core.gamedisplay.md#resolutions) and [`GameDisplay.RefreshRates`](abyss.core.gamedisplay.md#refreshrates) are of it; null leaves the game where it is.
+The screen the game is shown on, as its place in [`GameDisplay.Screens`](abyss.core.gamedisplay.md#screens): the one set, or else the one its window is on now; null where there is none to read. Set, the game moves there - fullscreen across it, or its window to its middle - and [`GameDisplay.Resolutions`](abyss.core.gamedisplay.md#resolutions) and [`GameDisplay.RefreshRates`](abyss.core.gamedisplay.md#refreshrates) are of it; null leaves the game where it is.
 
 **Exceptions**
 
@@ -153,7 +153,7 @@ The part of the screen nothing covers, as how far in from each edge it starts: o
 public void Start(FullscreenMode mode, bool vsync, bool applies)
 ```
 
-Starts as the window opened — `mode`, `vsync`, and on a phone [`GameDisplay.PhoneFrameRateCap`](abyss.core.gamedisplay.md#phoneframeratecap), elsewhere no cap — applied from now on where `applies`. The player's and the editor's to call, as a game starts or is played.
+Starts as the window opened - `mode`, `vsync`, and on a phone [`GameDisplay.PhoneFrameRateCap`](abyss.core.gamedisplay.md#phoneframeratecap), elsewhere no cap - applied from now on where `applies`. The player's and the editor's to call, as a game starts or is played.
 
 **Parameters**
 

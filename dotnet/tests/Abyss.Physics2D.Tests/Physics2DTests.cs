@@ -299,7 +299,7 @@ public sealed partial class Physics2DTests : IDisposable
         Assert.InRange(Angle(frozen), -0.01f, 0.01f);
         Assert.InRange(Body(slowing).AngularVelocity, 0f, 5f);
 
-        // A crate of mass 1, 0.64 across, turns about its middle as (0.64² + 0.64²) / 12 says.
+        // A crate of mass 1, 0.64 across, turns about its middle as (0.64^2 + 0.64^2) / 12 says.
         const float Inertia = 0.64f * 0.64f * 2f / 12f;
         const float QuarterTurn = MathF.PI / 2f;
         ulong light = Spawn(new Vector2(0f, 5f), (_rigidbody, new Rigidbody2D { AngularDamping = 0f }), (_box, CrateBox));
@@ -550,8 +550,8 @@ public sealed partial class Physics2DTests : IDisposable
     }
 
     /// <summary>
-    /// A collider the editor adds to an entity fits what it draws — a box its size, a circle round
-    /// it, a capsule along its longer side, a polygon at its corners, each offset to its middle — and
+    /// A collider the editor adds to an entity fits what it draws - a box its size, a circle round
+    /// it, a capsule along its longer side, a polygon at its corners, each offset to its middle - and
     /// one added to an entity that draws nothing keeps its defaults; each stretched as its sprite is; a
     /// fill that throws keeps them too, and the schedule let go of fills and stretches nothing.
     /// </summary>
@@ -797,8 +797,8 @@ public sealed partial class Physics2DTests : IDisposable
         _schedule.Fixed.Add("Watches the step", [_box.Read()], _ => stepped.Add(_physics.CollisionsEntered.Count));
         _schedule.Add("Watches the frame", [_world.Transform().Read()], _ => framed.Add(_physics.CollisionsEntered.Count));
 
-        // Every fixed system one after another — the package's, which share what they write, the
-        // step, and the one that shares nothing with them after it — but the two after the step: what
+        // Every fixed system one after another - the package's, which share what they write, the
+        // step, and the one that shares nothing with them after it - but the two after the step: what
         // the characters stood on, written, and the watcher, which share nothing and run side by side.
         _schedule.Fixed.Build();
         Assert.Equal(_schedule.Fixed.Count - 1, _schedule.Fixed.CriticalPathLength);

@@ -10,7 +10,7 @@ public sealed class Colliders2DGeometry : IPlugin, IStaticGeometry2D
 
 ## Remarks
 
-**Standing still** is ground — a collider with no Rigidbody 2D on its entity or above it — or a collider whose nearest Rigidbody 2D is Static. A trigger meets nothing, and is left out.
+**Standing still** is ground - a collider with no Rigidbody 2D on its entity or above it - or a collider whose nearest Rigidbody 2D is Static. A trigger meets nothing, and is left out.
 
 **Each shape as Physics 2D makes it**, where its entity's GlobalTransform puts it: a box its four corners, or eight round its rounded corners; a circle eight corners round it, its radius scaled by the larger of the entity's X and Y; a capsule four corners round each end; a polygon the convex pieces Physics 2D cuts it into; an edge each of its lines a thin strip.
 

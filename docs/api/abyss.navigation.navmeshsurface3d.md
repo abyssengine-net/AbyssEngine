@@ -2,7 +2,7 @@
 
 Struct in `Abyss.Navigation`, from `Abyss.Navigation`.
 
-Where agents of one type walk: a navmesh baked from the entities under it, or its whole scene — their meshes, their colliders or both — for the agent type it names; the bake kept in a file beside its scene ([`NavMeshSurface3D.Baked`](abyss.navigation.navmeshsurface3d.md#baked)), which the game loads as the surface appears. Baked in the editor by Window ▸ Navigation ▸ Navigation, or by Bake on its menu in the Inspector.
+Where agents of one type walk: a navmesh baked from the entities under it, or its whole scene - their meshes, their colliders or both - for the agent type it names; the bake kept in a file beside its scene ([`NavMeshSurface3D.Baked`](abyss.navigation.navmeshsurface3d.md#baked)), which the game loads as the surface appears. Baked in the editor by Window \> Navigation \> Navigation, or by Bake on its menu in the Inspector.
 
 ```csharp
 public struct NavMeshSurface3D
@@ -26,7 +26,7 @@ Baked for the first agent type, from the meshes under it, on every layer.
 public int AgentType
 ```
 
-Which agent type it is baked for: its place in Project Settings ▸ Navigation.
+Which agent type it is baked for: its place in Project Settings \> Navigation.
 
 ### Geometry
 

@@ -2,11 +2,11 @@
 //! them otherwise (bevy_flair_style 0.8.1, `src/animations/reflect.rs`).
 //!
 //! - **A color** is mixed in Oklab, as flair mixes one, but each weighted by its alpha first (CSS
-//!   Color 4, 12.3, "Interpolating with Alpha"). Unweighted, a color from none — an option of a
-//!   dropdown with no background, hovered — went by way of a half-seen grey, as transparent black
+//!   Color 4, 12.3, "Interpolating with Alpha"). Unweighted, a color from none - an option of a
+//!   dropdown with no background, hovered - went by way of a half-seen grey, as transparent black
 //!   is dark.
 //! - **A turn** goes the shorter way, as flair's does, but half a turn exactly goes the way the
-//!   numbers go, as CSS turns between angles: from 45° to 225° clockwise, and back the other way.
+//!   numbers go, as CSS turns between angles: from 45 degrees to 225 degrees clockwise, and back the other way.
 //!   Flair's took whichever way the rounding of the two angles' sines said, so an arrow turned
 //!   over as a dropdown opened sometimes one way and sometimes the other.
 //!
@@ -98,7 +98,7 @@ pub(crate) fn mixed(from: Color, to: Color, t: f32) -> Color {
 }
 
 /// The turn `from` turned a part `t` of the way to `to`: the shorter way, or for half a turn the way
-/// the angles go, each from 0° to 360°.
+/// the angles go, each from 0 degrees to 360 degrees.
 pub(crate) fn turned(from: Rot2, to: Rot2, t: f32) -> Rot2 {
     let mut by = from.angle_to(to);
     if (by.abs() - PI).abs() < 1e-3 {

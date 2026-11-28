@@ -1,6 +1,6 @@
 //! Tests for [`crate::paint`].
 //!
-//! Almost all of them run on [`plan`], which needs no world, no device and no window — a frame of
+//! Almost all of them run on [`plan`], which needs no world, no device and no window - a frame of
 //! triangles is four lines in a test. The handful that do build a world are about the two ends:
 //! that a texture really becomes an image, and that a frame really reaches a mesh.
 
@@ -393,7 +393,7 @@ fn a_frame_reaches_a_mesh() {
 ///
 /// **This is a minimized window, which is an ordinary state and not a mistake.** Reporting it as a
 /// failure makes every caller that draws an interface special-case the taskbar, and the one that
-/// does not falls over the first time somebody uses it — which is exactly what the editor did.
+/// does not falls over the first time somebody uses it - which is exactly what the editor did.
 ///
 /// What was on screen is taken down as well, so that restoring the window cannot show the frame
 /// from before it was minimized.
@@ -488,7 +488,7 @@ fn a_texture_can_be_replaced_at_a_different_size() {
 
 /// A texture replaced has the material painting it written through, so it is bound again to the
 /// texture the image is now: one replaced at another size is a texture of its own, and a material
-/// left alone went on painting the first — a preview stuck on the picture it opened with.
+/// left alone went on painting the first - a preview stuck on the picture it opened with.
 #[test]
 fn a_texture_replaced_binds_its_material_again() {
     use bevy_ecs::change_detection::DetectChanges;
@@ -632,7 +632,7 @@ fn a_smaller_frame_hides_the_layers_it_no_longer_needs() {
 /// Painted geometry is not counted as the scene's.
 ///
 /// Without this the editor's own interface would be the largest thing in the readout that is meant
-/// to say how much of the game is on screen — which is the same mistake `UiSurface` exists to
+/// to say how much of the game is on screen - which is the same mistake `UiSurface` exists to
 /// prevent, made again.
 #[test]
 fn painted_geometry_is_not_counted_as_something_the_game_drew() {
@@ -700,7 +700,7 @@ fn layer_of(world: &mut crate::AbyssWorld, camera: Entity) -> usize {
 /// A second window is drawn by a camera of its own, on a layer nobody else's camera looks at.
 ///
 /// **The layer is the point.** Every painting camera draws whatever is on its layer, so two
-/// windows sharing one would each draw both windows' panels — the inspector twice, once where it
+/// windows sharing one would each draw both windows' panels - the inspector twice, once where it
 /// was torn off and once in the window it was torn from.
 #[test]
 fn a_second_window_is_drawn_by_a_camera_of_its_own() {
@@ -840,7 +840,7 @@ fn a_window_opened_before_painting_has_no_surface() {
 ///
 /// **The rule the Scene panel depends on.** In the window the game is drawn in, its camera renders
 /// first and the interface composites over it, so clearing there would erase the scene. Everywhere
-/// else nothing renders before the interface, so it must clear — including the primary, once the
+/// else nothing renders before the interface, so it must clear - including the primary, once the
 /// Scene panel has been dragged out of it and taken the game with it.
 #[test]
 fn the_interface_clears_every_window_the_game_is_not_in() {
@@ -876,7 +876,7 @@ fn the_interface_clears_every_window_the_game_is_not_in() {
 /// was drawing into included, and switching it back on puts it back where it was.
 ///
 /// **What closing the Scene panel needs.** The game's camera is switched off rather than drawn
-/// into nothing, so the window it was pointed at has nothing underneath its interface any more —
+/// into nothing, so the window it was pointed at has nothing underneath its interface any more -
 /// and an interface that went on not clearing would show whatever the last frame left there.
 #[test]
 fn a_hidden_game_leaves_every_window_clearing() {

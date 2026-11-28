@@ -5,7 +5,7 @@ using Abyss.Editor.ViewModels;
 
 namespace Abyss.Editor.App.Tests;
 
-/// <summary>Window ▸ Version Control: Git's changes listed and committed, and each file's state on its tile in the Project panel.</summary>
+/// <summary>Window > Version Control: Git's changes listed and committed, and each file's state on its tile in the Project panel.</summary>
 public sealed partial class PanelsTests
 {
     /// <summary>Runs git in <paramref name="folder"/>, failing the test where it fails; what it wrote.</summary>
@@ -152,7 +152,7 @@ public sealed partial class PanelsTests
     }
 
     /// <summary>
-    /// Project Settings ▸ Version Control's Large Files: the Git host's own storage picked keeps every kind in Git
+    /// Project Settings > Version Control's Large Files: the Git host's own storage picked keeps every kind in Git
     /// LFS, the game's picture moved in for the next commit; Images clicked takes the kind out, and Off all of them.
     /// </summary>
     [Fact]

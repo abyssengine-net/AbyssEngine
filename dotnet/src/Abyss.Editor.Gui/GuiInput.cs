@@ -9,8 +9,8 @@ namespace Abyss.Editor.Gui;
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>Keys come as a stream, and the mouse as a snapshot.</b> Dear ImGui wants events — this key
-/// went down, the mouse moved there — and keeps its own idea of what is held. The mouse is taken
+/// <b>Keys come as a stream, and the mouse as a snapshot.</b> Dear ImGui wants events - this key
+/// went down, the mouse moved there - and keeps its own idea of what is held. The mouse is taken
 /// from the engine's snapshot, where a frame's worth of change is one event per button. Keys are
 /// not: which keys moved during a frame is not the same as the order they moved in, and a shortcut
 /// is an order. They come from <see cref="World.ReadKeys"/> instead, and the snapshot is only used
@@ -20,7 +20,7 @@ namespace Abyss.Editor.Gui;
 /// <b>Text arrives separately and is not derived from the keys.</b> A character is not a key:
 /// shift and a keyboard layout stand between the two, and a dead key or an input method can
 /// produce a character with no key press at all. So the engine reports typing as its own ordered
-/// stream, and this hands that stream straight over — the one thing it must not do is invent
+/// stream, and this hands that stream straight over - the one thing it must not do is invent
 /// characters from which keys are down, which is how an editor ends up unable to type in half of
 /// Europe.
 /// </para>
@@ -32,7 +32,7 @@ internal static class GuiInput
     /// <para>
     /// Written out rather than derived. Both enums are dense and both start at A, which makes
     /// arithmetic between them look tempting and makes it wrong the first time either list gains
-    /// an entry — and the failure would be an editor where one key does another key's job.
+    /// an entry - and the failure would be an editor where one key does another key's job.
     /// </para>
     /// <para>
     /// The engine's list is deliberately shorter than Dear ImGui's. Anything absent here is a key
@@ -146,7 +146,7 @@ internal static class GuiInput
     /// </param>
     /// <param name="pointer">
     /// Where the cursor is in the interface's own coordinates, when that is not simply the
-    /// snapshot's position in the main window — which it is not once panels can be in windows of
+    /// snapshot's position in the main window - which it is not once panels can be in windows of
     /// their own, where Dear ImGui measures everything from the desktop's corner. Null means use
     /// the snapshot's.
     /// </param>
@@ -208,7 +208,7 @@ internal static class GuiInput
         }
 
         // A key the library believes is held and the engine says is not had its release go to
-        // another window — focus left while it was down. Letting go of it here is what stops a
+        // another window - focus left while it was down. Letting go of it here is what stops a
         // Ctrl held on the way out to another application being held for ever on the way back.
         for (int key = 0; key < sent.Length; key++)
         {
@@ -243,7 +243,7 @@ internal static class GuiInput
         io.AddKeyEvent(ByKey[index], down);
 
         // The modifiers are sent as their own state as well as as keys, because that is how the
-        // library asks about a shortcut — and at the moment the key moves, so the state is right
+        // library asks about a shortcut - and at the moment the key moves, so the state is right
         // for every key after it in the same frame and wrong for none before it.
         foreach ((Key left, Key right, ImGuiKey mod) in Modifiers)
         {

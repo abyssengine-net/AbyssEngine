@@ -335,8 +335,8 @@ public sealed class MissingComponentTests
 
     /// <summary>
     /// A component kept from a scene while nothing declared it, declared later with field
-    /// initializers, has each field the scene left out as a new one starts — its initializer, not
-    /// zero — since a file leaves out what a load gives; and each the scene wrote, as written.
+    /// initializers, has each field the scene left out as a new one starts - its initializer, not
+    /// zero - since a file leaves out what a load gives; and each the scene wrote, as written.
     /// </summary>
     /// <remarks>
     /// A build that fails as the editor opens keeps the game's components from the scene, and the

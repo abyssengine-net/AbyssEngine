@@ -7,7 +7,7 @@ namespace Abyss.Editor.ViewModels;
 
 /// <summary>
 /// What a game's folder tells VS Code: that the engine's own files are JSON, and which extensions
-/// the game's code wants — <c>.vscode/settings.json</c> and <c>.vscode/extensions.json</c>, kept in
+/// the game's code wants - <c>.vscode/settings.json</c> and <c>.vscode/extensions.json</c>, kept in
 /// step as the editor opens the game.
 /// </summary>
 /// <remarks>

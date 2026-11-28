@@ -1,4 +1,4 @@
-//! The meshes the engine makes itself — six 3D objects — which a scene finds by name in any world
+//! The meshes the engine makes itself - six 3D objects - which a scene finds by name in any world
 //! with assets.
 //!
 //! # What this makes

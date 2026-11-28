@@ -191,7 +191,7 @@ public sealed class HierarchySceneTests
     }
 
     /// <summary>
-    /// A row is dragged within its scene and not out of it — beside or under a row of another
+    /// A row is dragged within its scene and not out of it - beside or under a row of another
     /// scene, or of none, is refused, saying which scene it is in; and below the last of a scene's
     /// rows is the end of that scene, not before the next scene's first.
     /// </summary>

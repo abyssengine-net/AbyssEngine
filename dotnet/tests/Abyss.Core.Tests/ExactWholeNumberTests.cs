@@ -16,8 +16,8 @@ public partial struct Tally
 }
 
 /// <summary>
-/// A whole number is carried as the whole number it is — read, compared, written into a scene file
-/// and back, and loaded — every one of a 64-bit one's bits, where a double past 2^53 skips some.
+/// A whole number is carried as the whole number it is - read, compared, written into a scene file
+/// and back, and loaded - every one of a 64-bit one's bits, where a double past 2^53 skips some.
 /// </summary>
 public sealed class ExactWholeNumberTests
 {

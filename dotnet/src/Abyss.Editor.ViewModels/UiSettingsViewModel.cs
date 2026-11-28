@@ -10,7 +10,7 @@ namespace Abyss.Editor.ViewModels;
 /// <remarks>
 /// <para>
 /// <b>They are <c>settings/ui.json</c></b> (<see cref="UiSettings"/>), read as a game opens, written as
-/// each change is finished — a theme picked, a field let go of, a box ticked — and told to the world
+/// each change is finished - a theme picked, a field let go of, a box ticked - and told to the world
 /// as they change, so the Game panel shows a document by them at once, a game playing or not. A
 /// file that cannot be read is left as it is, and the page says why and changes nothing.
 /// </para>
@@ -39,7 +39,7 @@ public sealed class UiSettingsViewModel
     /// <summary>Whether a game is open, whose settings these are.</summary>
     public bool HasGame => _home.Length > 0;
 
-    /// <summary>Why they cannot be changed now — no game open, or its file could not be read — or null when they can.</summary>
+    /// <summary>Why they cannot be changed now - no game open, or its file could not be read - or null when they can.</summary>
     public string? WhyNot => !HasGame ? "There is no game open, whose interface this would be" : Problem;
 
     /// <summary>Why the game's settings could not be read, said in amber on the page; null when they could.</summary>

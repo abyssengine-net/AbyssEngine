@@ -2,7 +2,7 @@
 
 Record in `Abyss.Core`, from `Abyss.Core`.
 
-A pack that does not ship with its game — an Addressables group built as an add-on, or one language's strings of the string tables in such a group — as the game's build lists it: its file, the length and SHA-256 a file downloaded or given is checked against before it is attached, and what it holds.
+A pack that does not ship with its game - an Addressables group built as an add-on, or one language's strings of the string tables in such a group - as the game's build lists it: its file, the length and SHA-256 a file downloaded or given is checked against before it is attached, and what it holds.
 
 ```csharp
 public record AddOn
@@ -16,7 +16,7 @@ public record AddOn
 public AddOn(string Name, string File, long Size, string Sha256)
 ```
 
-A pack that does not ship with its game — an Addressables group built as an add-on, or one language's strings of the string tables in such a group — as the game's build lists it: its file, the length and SHA-256 a file downloaded or given is checked against before it is attached, and what it holds.
+A pack that does not ship with its game - an Addressables group built as an add-on, or one language's strings of the string tables in such a group - as the game's build lists it: its file, the length and SHA-256 a file downloaded or given is checked against before it is attached, and what it holds.
 
 **Parameters**
 
@@ -73,7 +73,7 @@ The identity its stamp gives the pack: the one build of it the list names.
 public string? Hosted { get; init; }
 ```
 
-Its file's name where it is hosted, with its hash — `level2_3f9a1c2bd4e5f607.abypack` — or null where it is [`AddOn.File`](abyss.core.addon.md#file).
+Its file's name where it is hosted, with its hash - `level2_3f9a1c2bd4e5f607.abypack` - or null where it is [`AddOn.File`](abyss.core.addon.md#file).
 
 ### HostedFile
 

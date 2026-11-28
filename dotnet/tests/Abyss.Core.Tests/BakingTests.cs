@@ -5,7 +5,7 @@ namespace Abyss.Core.Tests;
 /// <summary>
 /// What packages bake of a model's meshes as the editor imports it: the file of a bake, each mesh's
 /// bytes by its label; a baker registered by a plugin and let go of with its schedule; a model baked
-/// by each baker named, beside its import, and read back as a game plays — from beside the import,
+/// by each baker named, beside its import, and read back as a game plays - from beside the import,
 /// and from a pack; and what a plugin asks to be baked kept for the editor to tick.
 /// </summary>
 public sealed class BakingTests : IDisposable

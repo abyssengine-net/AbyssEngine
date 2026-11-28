@@ -9,7 +9,7 @@ namespace Abyss.Core;
 /// <summary>
 /// Marks a <c>static partial</c> method whose body the engine writes: in a game playing in a browser
 /// it calls the function of the same name, camel-cased, that the game's <c>web/&lt;Class&gt;.js</c>
-/// exports — <c>Ads.ShowRewarded</c> calls <c>showRewarded</c> in <c>web/Ads.js</c> — and in the
+/// exports - <c>Ads.ShowRewarded</c> calls <c>showRewarded</c> in <c>web/Ads.js</c> - and in the
 /// editor and a desktop build the same method of its class's stand-in
 /// (<see cref="JSStandInAttribute"/>).
 /// </summary>
@@ -46,7 +46,7 @@ public sealed class JSImportAttribute : Attribute;
 
 /// <summary>
 /// Marks a static method the page calls: the build's <c>game.js</c> gives it to the game's scripts as
-/// its class's, camel-cased — <c>Game.Pause</c> as <c>Game.pause()</c> — a promise of what it gives,
+/// its class's, camel-cased - <c>Game.Pause</c> as <c>Game.pause()</c> - a promise of what it gives,
 /// since it runs at the start of the game's next frame, on the engine thread, where the world is the
 /// game's to change. What crosses is what crosses for <see cref="JSImportAttribute"/>; what it throws
 /// breaks the promise with its message.

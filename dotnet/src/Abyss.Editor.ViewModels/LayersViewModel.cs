@@ -39,7 +39,7 @@ public sealed class LayersViewModel : ObservableObject
     /// <summary>Whether a game is open, whose layers these are.</summary>
     public bool HasGame => _home.Length > 0;
 
-    /// <summary>Why they cannot be changed now — no game open, or its file could not be read — or null when they can.</summary>
+    /// <summary>Why they cannot be changed now - no game open, or its file could not be read - or null when they can.</summary>
     public string? WhyNot => !HasGame ? "There is no game open, whose layers these would be" : Problem;
 
     /// <summary>Why the game's layers could not be read, said in amber on the page; null when they could.</summary>
@@ -54,7 +54,7 @@ public sealed class LayersViewModel : ObservableObject
     /// <summary>Each named layer's number and name, Default first: what a layer is picked from.</summary>
     public IReadOnlyList<(int Layer, string Name)> Named => [.. _settings.Named()];
 
-    /// <summary>What the game's code calls layer <paramref name="layer"/> — <c>Layers.Player</c> — or null for one not named.</summary>
+    /// <summary>What the game's code calls layer <paramref name="layer"/> - <c>Layers.Player</c> - or null for one not named.</summary>
     public string? CodeNameOf(int layer)
     {
         foreach ((int named, string code) in _settings.CodeNames())

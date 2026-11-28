@@ -102,8 +102,8 @@ public sealed class SceneAndClipRefTests : IDisposable
     }
 
     /// <summary>
-    /// A scene writes a field naming a scene and one naming a clip as the files — each path, then its
-    /// identity — not as numbers; read back and built, the component names the same ones. A field
+    /// A scene writes a field naming a scene and one naming a clip as the files - each path, then its
+    /// identity - not as numbers; read back and built, the component names the same ones. A field
     /// naming none is not written.
     /// </summary>
     [Fact]

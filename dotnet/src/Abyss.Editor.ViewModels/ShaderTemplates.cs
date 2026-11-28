@@ -2,8 +2,8 @@ namespace Abyss.Editor.ViewModels;
 
 /// <summary>What the Project panel's Lit Shader, Unlit Shader and UI Shader make: a WESL file to start from.</summary>
 /// <remarks>
-/// Each draws as it is the moment it is made — a material running it is white, textured where it is
-/// given a texture — and says, in its comments, what the engine reads out of it: the values at
+/// Each draws as it is the moment it is made - a material running it is white, textured where it is
+/// given a texture - and says, in its comments, what the engine reads out of it: the values at
 /// binding 0, which a script sets by name, what each starts as, and the texture slots. Written in
 /// WESL, as Bevy 0.20's own shaders are: its imports first, and what is kept only where a switch is
 /// on marked <c>@if</c>.

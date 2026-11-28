@@ -6,7 +6,7 @@ namespace Abyss.Core;
 
 /// <summary>The id of a sound clip the engine loaded. See <see cref="MeshId"/>.</summary>
 /// <remarks>
-/// A clip is a file of the project's — WAV, OGG Vorbis, MP3 or FLAC — or its entry in a pack, played
+/// A clip is a file of the project's - WAV, OGG Vorbis, MP3 or FLAC - or its entry in a pack, played
 /// by <see cref="WorldAudio.Play(AudioClipId, PlayOptions?)"/> and its kin, as often as asked and
 /// all at once if asked.
 /// </remarks>
@@ -573,7 +573,7 @@ public sealed unsafe partial class World
         return new AudioClipId(id);
     }
 
-    /// <summary>Starts loading a sound clip by its key — <c>Addresses.Audio.Hit</c> — found by its identity wherever it is, then by its address.</summary>
+    /// <summary>Starts loading a sound clip by its key - <c>Addresses.Audio.Hit</c> - found by its identity wherever it is, then by its address.</summary>
     /// <param name="clip">The key the build wrote for an addressable sound.</param>
     public AudioClipId LoadAudioClip(AudioAddress clip) => LoadAudioClip(PathOf(clip));
 

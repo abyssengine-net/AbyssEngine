@@ -8,14 +8,14 @@ using ImGuiNET;
 namespace Abyss.Editor.App.Tests;
 
 /// <summary>
-/// Scenes: each headed in the Hierarchy and saved from its menu, File ▸ New Scene's templates, a
+/// Scenes: each headed in the Hierarchy and saved from its menu, File > New Scene's templates, a
 /// changed scene starred and asked about, one loading, and prefabs teal.
 /// </summary>
 public sealed partial class PanelsTests
 {
     /// <summary>
     /// The hierarchy heads each scene with a band, its film-slate and its name, and the entities in
-    /// no scene last with the infinity sign; a click on a band folds it. Its ⋮, and a right-click
+    /// no scene last with the infinity sign; a click on a band folds it. Its menu button, and a right-click
     /// on it, open what can be done with the scene: Save Scene is the File menu's, for the scene
     /// that is open and no other, and Show in Project picks its file there.
     /// </summary>
@@ -61,7 +61,7 @@ public sealed partial class PanelsTests
         Click(gui, panels, Band(panels, "orbit"));
         Assert.True(editor.Hierarchy.Headings[0].IsExpanded);
 
-        // Its ⋮ opens the menu, and Save Scene asks the File menu's question.
+        // Its menu button opens the menu, and Save Scene asks the File menu's question.
         Assert.True(panels.IconButtons.TryGetValue("scene-menu-orbit", out (string Icon, Vector2 Min, Vector2 Max) menu));
         Assert.Equal(Icons.DotsThreeVertical, menu.Icon);
         Click(gui, panels, (menu.Min + menu.Max) / 2f);
@@ -79,7 +79,7 @@ public sealed partial class PanelsTests
     }
 
     /// <summary>
-    /// File ▸ New Scene and Ctrl+N ask for the New Scene window, which lists Basic and Empty, Basic
+    /// File > New Scene and Ctrl+N ask for the New Scene window, which lists Basic and Empty, Basic
     /// picked: a click picks a row and Create makes a scene from it, Down and Enter make one from the
     /// row below, a double-click on a row makes one from it, and Cancel and Escape make none.
     /// </summary>
@@ -356,8 +356,8 @@ public sealed partial class PanelsTests
     }
 
     /// <summary>
-    /// Every row of the hierarchy has a cube in front of its name, in the name's color — faint on
-    /// a row that is switched off — and the empty search box a magnifying glass.
+    /// Every row of the hierarchy has a cube in front of its name, in the name's color - faint on
+    /// a row that is switched off - and the empty search box a magnifying glass.
     /// </summary>
     [Fact]
     public void EveryRowOfTheHierarchyHasACube()

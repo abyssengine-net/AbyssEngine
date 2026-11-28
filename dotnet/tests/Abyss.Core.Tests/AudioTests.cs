@@ -286,7 +286,7 @@ public sealed class AudioTests : IDisposable
 
     /// <summary>
     /// An Audio Source's clip is a sound clip it names: so the engine says of its field, which a scene
-    /// writes as the file — <c>{"audio": path, "guid": ...}</c> — and reads back the same.
+    /// writes as the file - <c>{"audio": path, "guid": ...}</c> - and reads back the same.
     /// </summary>
     [Fact]
     public void AnAudioSourcesClipIsWrittenAsTheFile()

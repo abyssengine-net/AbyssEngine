@@ -12,7 +12,7 @@ namespace Abyss.SourceGenerators;
 /// <remarks>
 /// <see cref="Name"/> and <see cref="Path"/> are the same string today and are kept apart because
 /// they answer different questions: one is for a person reading a panel, the other is code. A
-/// field named with something C# cannot spell — or a name mapped through an attribute — would
+/// field named with something C# cannot spell - or a name mapped through an attribute - would
 /// separate them, and discovering that after the fact means rewriting the emitter.
 /// </remarks>
 internal readonly struct DescribedField : IEquatable<DescribedField>
@@ -61,7 +61,7 @@ internal readonly struct DescribedField : IEquatable<DescribedField>
 /// <param name="Tooltip">The words to show, or null.</param>
 /// <param name="Hidden">Whether the normal view leaves it out.</param>
 /// <param name="FormerNames">What it was called before, as dotted names under its struct's name now.</param>
-/// <param name="Asset">The kind of asset a reference field names — <c>Prefab</c> — or null for a field that is no reference.</param>
+/// <param name="Asset">The kind of asset a reference field names - <c>Prefab</c> - or null for a field that is no reference.</param>
 internal readonly struct DescribedHint : IEquatable<DescribedHint>
 {
     internal DescribedHint(
@@ -234,7 +234,7 @@ internal sealed class ComponentModel : IEquatable<ComponentModel>
 
     /// <summary>
     /// Its name in a game, where its namespace keeps it from a package's of the same name: its
-    /// attribute's, or its namespace, the types it is in and its own, joined by dots —
+    /// attribute's, or its namespace, the types it is in and its own, joined by dots -
     /// <c>Abyss.Orbit.Wobble</c>.
     /// </summary>
     internal string GameName => Named

@@ -5,8 +5,8 @@ namespace Abyss.Core;
 
 /// <summary>
 /// One blend shape's weight, an item of the engine's list <c>BlendShapes</c>: how much of the
-/// shape a model's mesh is drawn with. A node of a model whose mesh has blend shapes — glTF's morph
-/// targets, Blender's shape keys — carries the list, a weight for each shape in the mesh's order.
+/// shape a model's mesh is drawn with. A node of a model whose mesh has blend shapes - glTF's morph
+/// targets, Blender's shape keys - carries the list, a weight for each shape in the mesh's order.
 /// </summary>
 /// <remarks>
 /// Set by its shape's key through <see cref="World.BlendShapes"/> rather than by its place:
@@ -45,7 +45,7 @@ public readonly struct BlendShapes
         return List + "." + shape;
     }
 
-    /// <summary>The shape a clip's curve's field sets the weight of — <c>Smile</c> of <c>BlendShapes.Smile</c>, dots and all — or null for a field of anything else.</summary>
+    /// <summary>The shape a clip's curve's field sets the weight of - <c>Smile</c> of <c>BlendShapes.Smile</c>, dots and all - or null for a field of anything else.</summary>
     public static string? ShapeOf(string field)
     {
         ArgumentNullException.ThrowIfNull(field);

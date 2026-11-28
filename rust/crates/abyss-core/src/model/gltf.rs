@@ -8,14 +8,14 @@
 //! two bytes, a joint's attributes kept only for a mesh a skinned node uses, and each primitive
 //! labeled as the loader labels it (`src/loader/mod.rs:707-790`). The buffers are found as the
 //! loader finds them: the file's own binary chunk, a `data:` URI, or a file beside it
-//! (`src/loader/mod.rs:1906-1984`). What the loader then does to a mesh — normals made flat where
-//! the file has none, tangents where its material wants them (`src/loader/mod.rs:818-855`) — the
+//! (`src/loader/mod.rs:1906-1984`). What the loader then does to a mesh - normals made flat where
+//! the file has none, tangents where its material wants them (`src/loader/mod.rs:818-855`) - the
 //! import does by its own settings instead; see [`super::shape`].
 //!
 //! **The rest of the file as the loader reads it**, so a prefab made of an import is the scene the
 //! loader would have spawned: a node named as the loader names it, `GltfNode{i}` where the file
 //! names none (`src/loader/gltf_ext/scene.rs:15-21`), its transform as the loader takes it
-//! (`:29-45`), the scene the file names its default (`src/loader/mod.rs:1135-1138`) — or, where it
+//! (`:29-45`), the scene the file names its default (`src/loader/mod.rs:1135-1138`) - or, where it
 //! names none, its first; a primitive named `Mesh.Material` (`src/loader/gltf_ext/mesh.rs:10-19`);
 //! a material's numbers as the loader turns them into Bevy's (`src/loader/mod.rs:1253-1502`), its
 //! emissive color times the strength the file gives it; a texture labeled `Texture{i}` and read
@@ -24,7 +24,7 @@
 //! (`src/loader/gltf_ext/texture.rs:7-57`).
 //!
 //! **Its skins and clips as the loader reads them**: each animation a clip, named as the file
-//! names it — `Animation0` where it names none (`src/label.rs:43-44`) — each channel a node's
+//! names it - `Animation0` where it names none (`src/label.rs:43-44`) - each channel a node's
 //! translation, rotation or scale; each skin its joints and their inverse bind matrices, an
 //! identity for each where the file gives none (`src/loader/mod.rs:900-922`). A channel moving a
 //! morph target's weights is counted and left out, as its targets are.
@@ -271,8 +271,8 @@ fn topology(mode: gltf::mesh::Mode) -> Option<PrimitiveTopology> {
 ///
 /// # Errors
 ///
-/// [`AbyssError::InvalidMesh`] for a node reached twice from the scene's top — one with two
-/// parents, or its own ancestor — which glTF forbids and Bevy's loader refuses.
+/// [`AbyssError::InvalidMesh`] for a node reached twice from the scene's top - one with two
+/// parents, or its own ancestor - which glTF forbids and Bevy's loader refuses.
 pub(crate) fn describe(source: &Path, opened: &Opened) -> AbyssResult<Description> {
     let gltf = &opened.gltf;
 
@@ -438,7 +438,7 @@ fn describe_material(material: &gltf::Material<'_>) -> Material {
         None => GltfAssetLabel::DefaultMaterial.to_string(),
     };
 
-    // KHR_texture_transform: a UV scaled, turned, then moved — glTF's UV and the engine's run the
+    // KHR_texture_transform: a UV scaled, turned, then moved - glTF's UV and the engine's run the
     // same way, so its scale is the tiling and its offset the offset. A normal or occlusion map's
     // is not read, as the gltf crate gives only these three theirs.
     let placed = |info: Option<gltf::texture::Info<'_>>| {
@@ -503,7 +503,7 @@ fn filter(
     }
 }
 
-/// The bytes of each image `opened` carries inside it — in a buffer or as a data URI — by its
+/// The bytes of each image `opened` carries inside it - in a buffer or as a data URI - by its
 /// texture, as its description lists them; nothing for one in a file of its own.
 fn carried(opened: &Opened, described: &Description) -> Vec<Option<Result<Vec<u8>, String>>> {
     opened

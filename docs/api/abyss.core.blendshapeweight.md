@@ -2,7 +2,7 @@
 
 Struct in `Abyss.Core`, from `Abyss.Core`.
 
-One blend shape's weight, an item of the engine's list `BlendShapes`: how much of the shape a model's mesh is drawn with. A node of a model whose mesh has blend shapes — glTF's morph targets, Blender's shape keys — carries the list, a weight for each shape in the mesh's order.
+One blend shape's weight, an item of the engine's list `BlendShapes`: how much of the shape a model's mesh is drawn with. A node of a model whose mesh has blend shapes - glTF's morph targets, Blender's shape keys - carries the list, a weight for each shape in the mesh's order.
 
 ```csharp
 public struct BlendShapeWeight

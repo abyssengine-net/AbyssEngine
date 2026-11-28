@@ -25,7 +25,7 @@ public sealed class FlyCameraPivotTests
     private static void Near(float expected, float actual, float within = Close) =>
         Assert.InRange(actual, expected - within, expected + within);
 
-    /// <summary>A camera looking at <paramref name="pivot"/> along −Z, taking in a sphere <paramref name="size"/> across.</summary>
+    /// <summary>A camera looking at <paramref name="pivot"/> along -Z, taking in a sphere <paramref name="size"/> across.</summary>
     private static FlyCamera Looking(Vector3 pivot, float size = 4f)
     {
         var camera = new FlyCamera();

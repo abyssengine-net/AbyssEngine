@@ -7,8 +7,8 @@ namespace Abyss.Physics3D;
 /// Physics 3D's colliders, as particles meet them: the provider of the engine's particle colliders
 /// (<see cref="WorldParticles.RegisterColliders"/>) a world has, registered once as
 /// <c>abyss.physics3d</c>. What it is handed back is a cell of native memory holding the Jolt world it
-/// casts in — the game's while it plays, or while it is edited the editor's, kept in step with the
-/// entities and never stepped (<see cref="Particles3DEditing"/>) — written as the world in charge
+/// casts in - the game's while it plays, or while it is edited the editor's, kept in step with the
+/// entities and never stepped (<see cref="Particles3DEditing"/>) - written as the world in charge
 /// changes. The cell holds Jolt's world itself, not a handle Jolt checks, so a world is left before it
 /// is let go of, by <see cref="PhysicsWorld3D.Dispose"/> itself. Kept for the world's life, or until
 /// the editor builds its plugins again (<see cref="Drop"/>).

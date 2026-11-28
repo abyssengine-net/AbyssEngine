@@ -1,5 +1,5 @@
-//! 2D: Bevy's sprites, drawn by a 2D camera — a game's, and one the engine keeps beside the Scene
-//! panel's — and the white shapes a sprite can be made with before there is art for it.
+//! 2D: Bevy's sprites, drawn by a 2D camera - a game's, and one the engine keeps beside the Scene
+//! panel's - and the white shapes a sprite can be made with before there is art for it.
 //!
 //! # Bevy's own
 //!
@@ -20,8 +20,8 @@
 //! The engine's own camera, which the Scene panel draws through, is 3D
 //! ([`crate::render::EngineCamera`]), so beside it the engine keeps a 2D one, [`EngineCamera2d`],
 //! drawing after it into the same picture and clearing none of it. [`follow`] makes it the 3D one's
-//! twin at every frame — where it is, how it projects, where it draws, what it sees and whether it
-//! draws — so everything that moves, aims, confines or switches off the engine's camera does the
+//! twin at every frame - where it is, how it projects, where it draws, what it sees and whether it
+//! draws - so everything that moves, aims, confines or switches off the engine's camera does the
 //! same to this one, and nothing new crosses the boundary for it.
 //!
 //! It projects in perspective as readily as orthographically: Bevy's sprite shader places a sprite by
@@ -34,7 +34,7 @@
 //! A sprite's image is a handle, which bytes from the editor cannot make and Bevy's reflection
 //! cannot write down. So the engine keeps it itself, as one more of the component's choices
 //! ([`crate::choice`]), at [`IMAGE_CHOICE`]: `null` for none, `{"shape":"Circle"}` for one of the
-//! engine's shapes, and `{"image":"sprites/hero.png","guid":"…"}` for a file — found by its
+//! engine's shapes, and `{"image":"sprites/hero.png","guid":"..."}` for a file - found by its
 //! identity first, through the asset index, and by its path where the index does not know it, as a
 //! material file's images are. A scene keeps it, an instance overrides it, a copy carries it and the
 //! inspector changes it as it does any enum, written whole ([`image_choice`], [`choose_image`]).
@@ -50,7 +50,7 @@
 //! # Five shapes
 //!
 //! A Square, a Circle, a Capsule, a Triangle and a Hexagon ([`Shape`]): white, so a sprite's Color
-//! tints them, 128 pixels across — a pixel a unit, as Bevy's 2D camera shows them — their edges
+//! tints them, 128 pixels across - a pixel a unit, as Bevy's 2D camera shows them - their edges
 //! softened over a pixel. A scene names one as it names one of the engine's meshes, by its type, and
 //! any world with assets makes it the first time it is asked for
 //! ([`crate::asset::AssetRegistry::shape_image`]), so a built game draws the same square the editor
@@ -411,8 +411,8 @@ pub(crate) fn same_image(world: &World, entity: Entity, other: Entity) -> bool {
     drawn(entity) == drawn(other)
 }
 
-/// An image as a scene keeps it, a sprite's and a UI element's alike: `null` for none — `none`, the
-/// handle that draws nothing there — the engine's shape by its name, or the file it was read from, by
+/// An image as a scene keeps it, a sprite's and a UI element's alike: `null` for none - `none`, the
+/// handle that draws nothing there - the engine's shape by its name, or the file it was read from, by
 /// its path and the identity the asset index knows it by. `None` for an image the engine neither made
 /// nor read from a file, which nothing could find again.
 pub(crate) fn image_written(
@@ -436,8 +436,8 @@ pub(crate) fn image_written(
     })
 }
 
-/// The image `value` names, as [`image_written`] writes one, made or read: its id — [`NO_ASSET`]
-/// for none — and, for a file, its path. A file is found by its identity where the asset index knows
+/// The image `value` names, as [`image_written`] writes one, made or read: its id - [`NO_ASSET`]
+/// for none - and, for a file, its path. A file is found by its identity where the asset index knows
 /// it, and by its path where it does not.
 ///
 /// [`NO_ASSET`]: crate::asset::NO_ASSET
@@ -685,7 +685,7 @@ impl Shape {
 
     /// Its width and height in pixels.
     pub fn size(self) -> (u32, u32) {
-        // A triangle's height and a hexagon's are √3/2 of their width, rounded.
+        // A triangle's height and a hexagon's are sqrt(3)/2 of their width, rounded.
         let short = (ACROSS as f32 * 3f32.sqrt() / 2.0).round() as u32;
         match self {
             Self::Square | Self::Circle => (ACROSS, ACROSS),

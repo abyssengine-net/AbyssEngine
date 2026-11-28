@@ -23,7 +23,7 @@ public struct FrameClock
 /// <remarks>
 /// The subtlety worth testing is that Bevy stores a resource as a component on a hidden entity,
 /// so resources and components share one id space. Several of these tests exist purely to pin the
-/// boundary the engine draws on top of that — a resource must not be queryable as a component,
+/// boundary the engine draws on top of that - a resource must not be queryable as a component,
 /// and must not show up in the entity count.
 /// </remarks>
 public static partial class ResourceTests
@@ -35,7 +35,7 @@ public static partial class ResourceTests
         velocity.Y -= gravity.Value.Strength * context.DeltaTime;
     }
 
-    /// <summary>A system with no components at all — legitimate when it only touches resources.</summary>
+    /// <summary>A system with no components at all - legitimate when it only touches resources.</summary>
     [AbyssSystem(Name = "Resources.AdvanceClock")]
     private static void AdvanceClock(ResMut<FrameClock> clock, in SystemContext context)
     {
@@ -93,7 +93,7 @@ public static partial class ResourceTests
         }
 
         /// <summary>
-        /// A resource whose value was taken away holds the value given it again — as Stop takes away
+        /// A resource whose value was taken away holds the value given it again - as Stop takes away
         /// the value a game gave a resource while it played, and the next Play gives it one again.
         /// </summary>
         [Fact]
@@ -151,7 +151,7 @@ public static partial class ResourceTests
         }
 
         /// <summary>
-        /// Nothing in Bevy would stop a query selecting a resource — it would match the hidden
+        /// Nothing in Bevy would stop a query selecting a resource - it would match the hidden
         /// entity holding it, silently.
         /// </summary>
         [Fact]
@@ -313,7 +313,7 @@ public static partial class ResourceTests
             AddApplyGravity(schedule, velocity, gravity);
             AddAdvanceClock(schedule, clock);
 
-            // Gravity is read, Clock is written, Velocity is written — nothing overlaps.
+            // Gravity is read, Clock is written, Velocity is written - nothing overlaps.
             schedule.Build();
             Assert.Equal(1, schedule.CriticalPathLength);
 

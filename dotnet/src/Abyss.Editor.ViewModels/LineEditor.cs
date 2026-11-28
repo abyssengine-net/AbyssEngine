@@ -76,7 +76,7 @@ public sealed class LineEditor : ComponentEditor
     }
 }
 
-/// <summary>A Line's points as a list, one to a line — its X, its Y and its Z — added after the last and taken away, two at least.</summary>
+/// <summary>A Line's points as a list, one to a line - its X, its Y and its Z - added after the last and taken away, two at least.</summary>
 public sealed class LinePointsRow : InspectorRow
 {
     /// <summary>The fewest points a Line has.</summary>

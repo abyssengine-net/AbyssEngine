@@ -7,7 +7,7 @@ namespace Abyss.Editor.Gui.Tests;
 /// Lines of the caller's own are kept in the layout file, beside the arrangement, and read back.
 /// </summary>
 /// <remarks>
-/// For what the layout includes and Dear ImGui does not keep — which panels are closed. Through a
+/// For what the layout includes and Dear ImGui does not keep - which panels are closed. Through a
 /// real file, because the file is the claim: the library writes it on its own schedule and reads
 /// it once, and the section has to be in it both times.
 /// </remarks>

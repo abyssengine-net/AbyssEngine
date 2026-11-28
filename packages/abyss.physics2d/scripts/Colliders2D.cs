@@ -140,8 +140,8 @@ public partial struct PolygonCollider2D
 
 /// <summary>
 /// The outline of the Tilemap on its entity, which it meets things with: a loop round each region of
-/// solid tiles joined by their sides, each straight run of it one edge — no seam between two tiles for
-/// what slides along it to catch on — and the top of each row of one-way tiles, met from above
+/// solid tiles joined by their sides, each straight run of it one edge - no seam between two tiles for
+/// what slides along it to catch on - and the top of each row of one-way tiles, met from above
 /// alone. Which a tile is, Solid, None or One-Way, its slice says, as the Tile Palette sets it; made
 /// again as the tiles change.
 /// </summary>

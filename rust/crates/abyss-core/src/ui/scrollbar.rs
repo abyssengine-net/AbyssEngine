@@ -17,8 +17,8 @@
 //! the element.
 //!
 //! Bevy keeps what it drew of an element until a component of it changes, and draws it again then
-//! (`src/lib.rs:437-480`): scrolled, its `ComputedNode` changes. What else moves a bar — a sheet's
-//! new look, a thumb taken hold of or let go, the element's content stacked again — marks the
+//! (`src/lib.rs:437-480`): scrolled, its `ComputedNode` changes. What else moves a bar - a sheet's
+//! new look, a thumb taken hold of or let go, the element's content stacked again - marks the
 //! element changed by its `ComputedNode` ([`redraw_bars`]).
 //!
 //! # Held by the pointer

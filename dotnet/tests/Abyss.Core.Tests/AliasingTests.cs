@@ -9,7 +9,7 @@ namespace Abyss.Core.Tests;
 /// <remarks>
 /// The problem these close is that a chunk hands C# a raw pointer into Bevy's storage with
 /// nothing between it and the memory. Two queries can both take a writable span over the same
-/// column — wrong single-threaded, a data race in parallel — and nothing in the type system
+/// column - wrong single-threaded, a data race in parallel - and nothing in the type system
 /// stops it. These tests pin the three answers: declare access up front, analyze it with Bevy's
 /// own rules, and check the remainder at runtime during development.
 /// </remarks>
@@ -180,7 +180,7 @@ public sealed class AliasingTests
     /// </summary>
     /// <remarks>
     /// The ad-hoc counterpart of <see cref="ProvablyDisjointWritersAlsoRunTogether"/>. Filters
-    /// keep each query to one table, so both may hold a writable span at once — and the overlap
+    /// keep each query to one table, so both may hold a writable span at once - and the overlap
     /// case below still fails, which is what says the check was narrowed rather than removed.
     /// </remarks>
     [Fact]
@@ -289,7 +289,7 @@ public sealed class AliasingTests
 
     /// <summary>
     /// The gap this closes. A system declaring <c>ResMut</c> holds the resource for its whole run,
-    /// so ad-hoc code reaching for the same value while it runs is refused — where before it was
+    /// so ad-hoc code reaching for the same value while it runs is refused - where before it was
     /// handed a second reference to the same memory and nothing said so.
     /// </summary>
     [Fact]
@@ -324,7 +324,7 @@ public sealed class AliasingTests
     /// It takes the borrow and gives it straight back, because the <c>ref</c> it returns can
     /// outlive any scope the world could impose. So two calls in a row both succeed even though
     /// the first reference is still usable. That is the documented limit, pinned here as
-    /// behavior rather than left as prose — <see cref="World.BorrowResource{T}"/> is the API for
+    /// behavior rather than left as prose - <see cref="World.BorrowResource{T}"/> is the API for
     /// when the borrow must last as long as the reference.
     /// </remarks>
     [Fact]
@@ -372,7 +372,7 @@ public sealed class AliasingTests
 
     /// <summary>
     /// A system whose resources cannot be fetched must not strand the borrows its query already
-    /// took — the two are acquired in sequence, and only the caller knows to unwind the first.
+    /// took - the two are acquired in sequence, and only the caller knows to unwind the first.
     /// </summary>
     /// <remarks>
     /// Without this, one system naming a resource nobody inserted would fail every other system
@@ -502,7 +502,7 @@ public sealed class AliasingTests
     /// <para>
     /// This is the companion to <see cref="ProvablyDisjointWritersAreCompatible"/>, which only
     /// asked the analysis a question. Here the two systems actually run at the same time with the
-    /// development-time ledger on — and before borrows were keyed by <c>(table, component)</c>,
+    /// development-time ledger on - and before borrows were keyed by <c>(table, component)</c>,
     /// this failed: the checker rejected the exact case the engine advertises.
     /// </para>
     /// <para>

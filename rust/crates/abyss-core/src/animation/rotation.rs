@@ -4,7 +4,7 @@
 //!
 //! **Angles**, the default: up to three curves, `Transform.rotation.x`, `.y` and `.z`, in degrees,
 //! the numbers the inspector shows: a turn about Z, then about X, then about Y, each about the
-//! world's axes, which as a product is `Ry · Rx · Rz`, glam's `EulerRot::YXZ`. Each goes from key to
+//! world's axes, which as a product is `Ry * Rx * Rz`, glam's `EulerRot::YXZ`. Each goes from key to
 //! key as any curve does, so keys of 0 and 720 spin twice, and an axis can be keyed alone: one no
 //! curve keys is the turn underneath's, as its angles say ([`to_degrees`]).
 //!
@@ -18,7 +18,7 @@
 //! Each frame a clip's angles at its time are made one rotation, and from then on a turn is a
 //! quaternion: the clips an animator plays are mixed as rotations, each by how much of what is
 //! drawn it is ([`blend`]), so a fade from one turn to another takes the shortest way, however
-//! either was keyed. A key held — `constant` — is its rotation exactly until the next key.
+//! either was keyed. A key held - `constant` - is its rotation exactly until the next key.
 //!
 //! # A game's turn
 //!
@@ -41,8 +41,8 @@ use crate::model::animation::KeyEase;
 /// The field a turn is written into: a `Transform`'s rotation.
 pub const ROTATION: &str = "Transform.rotation";
 
-/// The axis a curve's field is an angle about, where it is one of a rotation's angles —
-/// `Transform.rotation.x`, `.y` or `.z` — 0, 1 or 2; none for any other field.
+/// The axis a curve's field is an angle about, where it is one of a rotation's angles -
+/// `Transform.rotation.x`, `.y` or `.z` - 0, 1 or 2; none for any other field.
 #[must_use]
 pub fn angle_axis(field: &str) -> Option<usize> {
     match field.strip_prefix(ROTATION)?.strip_prefix('.')? {
@@ -64,8 +64,8 @@ pub fn from_degrees(angles: [f32; 3]) -> Quat {
     )
 }
 
-/// A set of angles, in degrees about X, Y and Z, that makes `rotation`: about X from −90 to 90, the
-/// others from −180 to 180, as the inspector reads one out of a quaternion.
+/// A set of angles, in degrees about X, Y and Z, that makes `rotation`: about X from -90 to 90, the
+/// others from -180 to 180, as the inspector reads one out of a quaternion.
 #[must_use]
 pub fn to_degrees(rotation: Quat) -> [f32; 3] {
     let (y, x, z) = rotation.to_euler(EulerRot::YXZ);

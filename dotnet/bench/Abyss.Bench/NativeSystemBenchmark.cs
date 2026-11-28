@@ -12,7 +12,7 @@ namespace Abyss.Bench;
 /// <para>
 /// The interesting question is not "is Rust fast". It is how much a native system costs
 /// <i>relative to</i> a C# one once both are going through the same chunks, the same scheduler and
-/// the same per-frame resolve — because that difference is the entire argument for writing engine
+/// the same per-frame resolve - because that difference is the entire argument for writing engine
 /// work in Rust rather than in the scripting language.
 /// </para>
 /// <para>
@@ -60,7 +60,7 @@ internal static class NativeSystemBenchmark
         Managed,
 
         /// <summary>
-        /// C#, reinterpreting the columns as flat <c>float</c> lanes — the same loop shape the
+        /// C#, reinterpreting the columns as flat <c>float</c> lanes - the same loop shape the
         /// native body has. The control that separates language from loop shape.
         /// </summary>
         ManagedFlat,
@@ -146,7 +146,7 @@ internal static class NativeSystemBenchmark
 
     /// <summary>
     /// A frame where a native system and a C# system share a component, so the conflict analysis
-    /// has to order them — the case the whole design exists for.
+    /// has to order them - the case the whole design exists for.
     /// </summary>
     private static void MeasureMixed()
     {

@@ -6,7 +6,7 @@
 //! # Diffuse
 //!
 //! A cube [`DIFFUSE_SIZE`] texels a face, as Bevy's is (`generate.rs:952`). Each texel is the sky's
-//! light round its direction, each part weighted by how squarely it falls, over π: the cosine-weighted
+//! light round its direction, each part weighted by how squarely it falls, over pi: the cosine-weighted
 //! average Bevy's filter takes (`src/light_probe/environment_filter.wesl:146-180`), which its
 //! shader multiplies by a surface's color (`src/light_probe/environment_map.wesl:259-264`). Summed
 //! over every texel of the sky brought down to [`DIFFUSE_SOURCE`] a face, each by the solid angle it
@@ -15,7 +15,7 @@
 //! # Specular
 //!
 //! A cube as large as the sky's faces, no larger than [`SPECULAR_LARGEST`], mipmapped down to one
-//! texel. Its level `i` of `n` is the sky as a surface of perceptual roughness `i / (n − 1)`
+//! texel. Its level `i` of `n` is the sky as a surface of perceptual roughness `i / (n - 1)`
 //! reflects it, as Bevy's shader picks the level (`environment_map.wesl:242`) and its filter makes
 //! it (`generate.rs:614-617`): level 0 the sky itself, each other the GGX lobe of its roughness
 //! round the texel's direction, the view along it. The lobe is importance-sampled as many times as
@@ -143,7 +143,7 @@ impl Level {
     }
 }
 
-/// The face a direction falls on, and where on it: `s` to the right and `t` down, from −1 to 1, as
+/// The face a direction falls on, and where on it: `s` to the right and `t` down, from -1 to 1, as
 /// [`direction`] reads them backward.
 pub fn face_of([x, y, z]: [f32; 3]) -> (usize, f32, f32) {
     let (ax, ay, az) = (x.abs(), y.abs(), z.abs());

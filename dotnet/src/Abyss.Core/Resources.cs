@@ -7,7 +7,7 @@ namespace Abyss.Core;
 public readonly record struct ResourceId(uint Value);
 
 /// <summary>
-/// A resource type registered with a <see cref="World"/> — singleton data with no entity attached.
+/// A resource type registered with a <see cref="World"/> - singleton data with no entity attached.
 /// </summary>
 /// <remarks>
 /// Registration and insertion are separate, mirroring components: a system can declare access to

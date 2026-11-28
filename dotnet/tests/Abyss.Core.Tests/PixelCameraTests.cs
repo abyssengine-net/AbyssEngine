@@ -54,7 +54,7 @@ public sealed class PixelCameraTests : IDisposable
     }
 
     /// <summary>
-    /// A camera whose projection Bevy has not worked out — a world drawing nothing — sees no point;
+    /// A camera whose projection Bevy has not worked out - a world drawing nothing - sees no point;
     /// bits that pack no entity, and a point that is not one, are refused.
     /// </summary>
     [Fact]

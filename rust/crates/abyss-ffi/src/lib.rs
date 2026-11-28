@@ -42,8 +42,8 @@
 //!
 //! ## What only the editor calls
 //!
-//! An entry point only the editor calls — an importer, a preview, the trash, a game's icon made for
-//! its executable, the Scene panel's grid, draw modes, outlines and marks — is marked
+//! An entry point only the editor calls - an importer, a preview, the trash, a game's icon made for
+//! its executable, the Scene panel's grid, draw modes, outlines and marks - is marked
 //! `#[editor_only]`. With the `editor` feature, on by default, it is as it is written; a game's
 //! executable is built without it, and there the entry point is still exported, since the engine's
 //! C# names it, and fails with [`AbyssError::NotInBuiltGame`]. See `abyss-macros`.
@@ -420,7 +420,7 @@ pub unsafe extern "C" fn abyss_trash_put(path: *const u8, path_len: u32) -> i32 
 /// `abyss_core::clipboard`.
 ///
 /// The same shape as [`abyss_entity_name`]: `out_written` always reports the bytes needed, and
-/// `out_found` is zero when the clipboard holds no text — nothing, or an image — which an empty
+/// `out_found` is zero when the clipboard holds no text - nothing, or an image - which an empty
 /// text would otherwise be indistinguishable from. Each call reads the clipboard afresh, so another
 /// program can have changed it between the call that asks how long and the one that copies. Fails
 /// with the code for [`AbyssError::ClipboardRefused`] when the platform would not let it be read.
@@ -666,7 +666,7 @@ pub unsafe extern "C" fn abyss_log_latest(out_sequence: *mut u64) -> i32 {
 ///
 /// **The text arrives only if it fits.** The entry is always written, saying how many bytes the
 /// target and the message are; they are copied into `text`, target first, when `capacity` holds
-/// both. A caller whose buffer was too small grows it and asks again with the same `after` — the
+/// both. A caller whose buffer was too small grows it and asks again with the same `after` - the
 /// entry is still there unless the log has since let go of it, in which case `missed` says so.
 ///
 /// # Safety
@@ -939,7 +939,7 @@ unsafe fn write_some<T: Copy>(
 }
 
 /// Copies `text` into `out` as null-terminated UTF-8 if it fits in `capacity`, and always writes the
-/// bytes it needs to `out_written` — the two-call shape every call handing out text has.
+/// bytes it needs to `out_written` - the two-call shape every call handing out text has.
 ///
 /// # Safety
 ///
@@ -967,7 +967,7 @@ unsafe fn write_text(
     unsafe { write_out(out_written, needed as u32, "out_written") }
 }
 
-/// Reads an optional string — a title, a list of renames: null reads as empty.
+/// Reads an optional string - a title, a list of renames: null reads as empty.
 ///
 /// # Safety
 ///

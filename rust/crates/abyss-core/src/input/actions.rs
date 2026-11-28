@@ -1,4 +1,4 @@
-//! Input actions: what a player does — Move, Jump, Look — each bound to the keys, buttons and
+//! Input actions: what a player does - Move, Jump, Look - each bound to the keys, buttons and
 //! sticks that do it, and read as one value a frame.
 //!
 //! # What a game reads
@@ -19,7 +19,7 @@
 //!
 //! # Maps, their priority and what they claim
 //!
-//! A player has each map on or off — a menu's map on while the menu is open — and a map that is
+//! A player has each map on or off - a menu's map on while the menu is open - and a map that is
 //! switched off has its actions read zero from the next frame, so an action held as its map goes
 //! off comes up. Where two maps that are on bind the same key, **the map of higher priority claims
 //! it**: the lower one's binding reads zero for as long as the higher map is on, whether or not
@@ -32,7 +32,7 @@
 //! While a text field has focus, the keyboard reaches one map alone, the UI map, whose Up and Down
 //! leave the field and whose Submit and Cancel it hears; every other map reads no key, so W typed
 //! into a name is a letter, not a step. The mouse and gamepads reach every map as before. A key
-//! still held as the field lets go — the Enter that sent a line of chat — stays from the other maps
+//! still held as the field lets go - the Enter that sent a line of chat - stays from the other maps
 //! until it is let go of and pressed anew. See [`InputActions::set_typing`].
 //!
 //! # Players
@@ -43,8 +43,8 @@
 //!
 //! # Gamepads by where the button is
 //!
-//! A gamepad's face buttons are named for where they sit — [`PadButton::South`] is A on one maker's
-//! pad and Cross on another's — because that is what is the same on every pad, and it is how Bevy
+//! A gamepad's face buttons are named for where they sit - [`PadButton::South`] is A on one maker's
+//! pad and Cross on another's - because that is what is the same on every pad, and it is how Bevy
 //! names them (`GamepadButton`, bevy_input 0.19.1, `src/gamepad.rs:580`).
 //!
 //! # Up is up
@@ -455,7 +455,7 @@ pub struct Binding {
 }
 
 impl Binding {
-    /// Its value from `devices`, reading `input` — its own, or a player's in its place — a control
+    /// Its value from `devices`, reading `input` - its own, or a player's in its place - a control
     /// the maps above have claimed reading zero.
     fn value(&self, input: &BindingInput, devices: &Devices, claims: &Claims) -> Vec2 {
         let pressed = |source: Source| {
@@ -556,18 +556,18 @@ impl ActionSet {
     /// The actions `json` says, as `settings/input.json` holds them:
     ///
     /// ```json
-    /// {"abyssInput": 1, "maps": [{"id": "6a1f…", "name": "Player", "priority": 0, "enabled": true,
-    ///   "actions": [{"id": "…", "name": "Jump", "type": "Button", "bindings": [
-    ///     {"id": "…", "key": "Space"}, {"id": "…", "button": "South"}]}]}]}
+    /// {"abyssInput": 1, "maps": [{"id": "6a1f...", "name": "Player", "priority": 0, "enabled": true,
+    ///   "actions": [{"id": "...", "name": "Jump", "type": "Button", "bindings": [
+    ///     {"id": "...", "key": "Space"}, {"id": "...", "button": "South"}]}]}]}
     /// ```
     ///
     /// A binding names one of `key` (as [`Key`] writes it), `mouse` (as [`MouseInput`] does),
     /// `button` ([`PadButton`]), `axis` ([`PadAxis`]), `stick` (`Left`, `Right`, `DPad`), or
-    /// `composite`: `{"negative": …, "positive": …}` for an axis, `{"up": …, "down": …, "left": …,
-    /// "right": …}` for a vector, each part a key, mouse button or gamepad button as a binding
+    /// `composite`: `{"negative": ..., "positive": ...}` for an axis, `{"up": ..., "down": ..., "left": ...,
+    /// "right": ...}` for a vector, each part a key, mouse button or gamepad button as a binding
     /// names one. A button action takes one number, an axis one number or a composite of two, a
-    /// vector two numbers or a composite of four. A binding may say `deadzone` — [`STICK_DEADZONE`]
-    /// for a stick or axis where it does not, zero otherwise — `scale`, and `invert` for one
+    /// vector two numbers or a composite of four. A binding may say `deadzone` - [`STICK_DEADZONE`]
+    /// for a stick or axis where it does not, zero otherwise - `scale`, and `invert` for one
     /// number or `invertX` and `invertY` for two. A map's priority is zero and it is on where it
     /// does not say.
     ///
@@ -950,8 +950,8 @@ impl Devices {
 pub struct Override {
     /// The binding's identity.
     pub binding: u64,
-    /// The composite's part, by its place — `negative`, `positive`, or `up`, `down`, `left`,
-    /// `right` — or `None` for a binding of one source.
+    /// The composite's part, by its place - `negative`, `positive`, or `up`, `down`, `left`,
+    /// `right` - or `None` for a binding of one source.
     pub part: Option<u8>,
     /// What it reads instead.
     pub source: Source,
@@ -1350,8 +1350,8 @@ impl InputActions {
     }
 
     /// Gives the keyboard to a text field from the next frame, or takes it back: while `typing`,
-    /// its keys reach map `map` alone — the UI map, whose Navigate, Submit and Cancel a field still
-    /// hears — and every other map reads none, for player zero, who reads the keyboard. A key held
+    /// its keys reach map `map` alone - the UI map, whose Navigate, Submit and Cancel a field still
+    /// hears - and every other map reads none, for player zero, who reads the keyboard. A key held
     /// as it is taken back stays from those maps until it is let go of.
     pub fn set_typing(&mut self, typing: bool, map: Option<u32>) {
         self.typing = (typing, map);
@@ -1395,7 +1395,7 @@ impl InputActions {
     }
 
     /// Puts `player`'s own bindings in place of the game's from the next frame, as `json` says them:
-    /// `[{"binding": "6a1f…", "key": "F"}, {"binding": "…", "part": "up", "key": "I"}]`, a part
+    /// `[{"binding": "6a1f...", "key": "F"}, {"binding": "...", "part": "up", "key": "I"}]`, a part
     /// for a composite's, what it reads named as the file names a binding's. They replace every
     /// one the player had.
     ///
@@ -1503,8 +1503,8 @@ impl InputActions {
     }
 
     /// Fills `keyless` from `gated` where a text field keeps keys from the maps but the one that
-    /// hears it — every key while it has the keyboard, and those held as it let go until they are
-    /// — and says whether it does.
+    /// hears it - every key while it has the keyboard, and those held as it let go until they are -
+    /// and says whether it does.
     fn keep_typed(&mut self, gated: &Devices) -> bool {
         let typing = self.typing.0;
         // Those held while the field had it, not one pressed as it let go.

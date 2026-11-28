@@ -2,7 +2,7 @@
 
 Struct in `Abyss.Core`, from `Abyss.Core`.
 
-2D lights, as a game asks them: how lit a point is by its Global Light 2Ds and the Point Light 2Ds that reach it, through the shadows they are drawn with — what hides a character in darkness and shows it in light.
+2D lights, as a game asks them: how lit a point is by its Global Light 2Ds and the Point Light 2Ds that reach it, through the shadows they are drawn with - what hides a character in darkness and shows it in light.
 
 ```csharp
 public readonly struct WorldLights2D
@@ -20,7 +20,7 @@ A light hidden, or with no intensity, lights nothing; one on any layer counts, w
 public WorldLights2D(World world)
 ```
 
-2D lights, as a game asks them: how lit a point is by its Global Light 2Ds and the Point Light 2Ds that reach it, through the shadows they are drawn with — what hides a character in darkness and shows it in light.
+2D lights, as a game asks them: how lit a point is by its Global Light 2Ds and the Point Light 2Ds that reach it, through the shadows they are drawn with - what hides a character in darkness and shows it in light.
 
 **Parameters**
 

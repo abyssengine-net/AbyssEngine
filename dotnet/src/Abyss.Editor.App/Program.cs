@@ -34,10 +34,10 @@ internal static partial class Program
     /// <summary>What a scene's notes are written to the log as.</summary>
     private const string SceneSource = "scene";
 
-    /// <summary>What opening a game — building it, loading it — is written to the log as.</summary>
+    /// <summary>What opening a game - building it, loading it - is written to the log as.</summary>
     private const string GameSource = "game";
 
-    /// <summary>What the Project panel does to the project's files — a copy dropped in, a move, a rename, a delete — is written to the log as.</summary>
+    /// <summary>What the Project panel does to the project's files - a copy dropped in, a move, a rename, a delete - is written to the log as.</summary>
     private const string ProjectSource = "project";
 
     /// <summary>What a game's shader read again after it is saved is said under.</summary>
@@ -48,7 +48,7 @@ internal static partial class Program
     /// <para>
     /// Counting entities walks and sorts all of them, so this is a readout refreshed several times
     /// a second rather than every frame. A readout that costs more than what it reports on is a
-    /// bad readout — the same rule the sample follows.
+    /// bad readout - the same rule the sample follows.
     /// </para>
     /// <para>
     /// <b>A time rather than a number of frames</b>: six frames would be ten captures a second at
@@ -118,7 +118,7 @@ internal static partial class Program
         }
 
         // Said once there is a log to say it in. The engine keeps the log, and which engine this
-        // is — the editor's own, or a game's with its Rust plugins in it — is not decided until the
+        // is - the editor's own, or a game's with its Rust plugins in it - is not decided until the
         // game has been built.
         List<(LogSeverity Severity, string Text)> said = [.. launch.Problems.Select(problem => (LogSeverity.Error, problem))];
 
@@ -245,7 +245,7 @@ internal static partial class Program
         world.HoldWindowClose(true);
 
         // Two walks of the same folder, for two different questions. The first asks what every
-        // file is *called* — minting an identity for anything that has none, so a scene saved from
+        // file is *called* - minting an identity for anything that has none, so a scene saved from
         // here survives the file being moved later. The second asks what is *in* it, for the
         // browser.
         Scene.ScanAssets();
@@ -264,7 +264,7 @@ internal static partial class Program
         using GameScripts scripts = Scripts(world, game, built, library);
 
         // From the oldest line the engine still holds rather than from now: what Bevy said while
-        // the window and the renderer were coming up — which adapter it picked, above all — was
+        // the window and the renderer were coming up - which adapter it picked, above all - was
         // said before there was a panel to show it, and is worth reading.
         var logs = new LogReader();
 
@@ -274,7 +274,7 @@ internal static partial class Program
         // What builds the game's executable, beside its pack: the game's own project; see GameBuilder.
         editor.Build.Publisher = game;
 
-        // And the game looked at with Git, for Window ▸ Version Control and the Project panel's marks.
+        // And the game looked at with Git, for Window > Version Control and the Project panel's marks.
         editor.UsesGit = true;
 
         // A game's C# components, its packages' among them, headed by their own names with their
@@ -402,14 +402,14 @@ internal static partial class Program
         // And the stylesheets, so a document is styled by a sheet as it is saved.
         using var styleSheets = new SaveWatcher(Host.AssetRoot, "*" + StyleSheetFiles.Extension);
 
-        // And the UI documents, so what shows one — the game playing, or a preview — shows it as it
+        // And the UI documents, so what shows one - the game playing, or a preview - shows it as it
         // is saved, by its own Inspector or anything else.
         using var uiDocuments = new SaveWatcher(Host.AssetRoot, "*" + UiDocumentFiles.Extension);
 
         // And each data asset, read again the next time the game asks for it, its inspector shown it.
         using var dataAssets = new SaveWatcher(Host.AssetRoot, "*" + DataAssetFile.Extension);
 
-        // And the prefabs, so one written again by anything else — a text editor, a tool, a pull — is
+        // And the prefabs, so one written again by anything else - a text editor, a tool, a pull - is
         // what the open scene's instances of it are built of, as one written by the editor is.
         using var prefabFiles = new SaveWatcher(Host.AssetRoot, "*" + SceneFile.PrefabExtension);
 
@@ -417,7 +417,7 @@ internal static partial class Program
         // watcher does not hear, is imported again as it is saved; a model or a sound too.
         using var imported = new SaveWatcher(Host.AssetRoot, SaveWatcher.ImportedFiles);
 
-        // And the sidecars, so one written by anything else — a pull, a merge — gives its file the
+        // And the sidecars, so one written by anything else - a pull, a merge - gives its file the
         // identity, address and import settings it says now; see ProjectViewModel.Reread.
         using var sidecars = new SaveWatcher(Host.AssetRoot, "*" + AssetDatabase.Sidecar);
 
@@ -911,24 +911,24 @@ internal static partial class Program
         editor.Account.Said += notice.Say;
         editor.Account.Begin();
 
-        // Help ▸ About: what the engine says of itself, and its links in the browser.
+        // Help > About: what the engine says of itself, and its links in the browser.
         editor.About.AskEngine = world.About;
         editor.About.Browse += address => OpenInBrowser(notice, address);
         editor.About.OpenFile += path => Program.Opened(notice, path, Path.GetFileName(path));
 
-        // The last session that never ended, offered as a report; and Help ▸ Report a Bug and Show Log Folder.
+        // The last session that never ended, offered as a report; and Help > Report a Bug and Show Log Folder.
         editor.CrashReport.AskEngine = world.About;
         editor.CrashReport.Browse += address => OpenInBrowser(notice, address);
         editor.CrashReport.RevealRequested += path => Reveal(notice, path);
         editor.CrashReport.OpenFolderRequested += folder => OpenFolder(notice, folder);
 
-        // Edit ▸ Player Data ▸ Show Folder: the player's data the game keeps as it plays here.
+        // Edit > Player Data > Show Folder: the player's data the game keeps as it plays here.
         editor.PlayerDataFolderRequested += folder => OpenFolder(notice, folder);
         // Remembered until it is answered, so one the editor closed over, crashed over or hid is offered again.
         editor.CrashReport.UnansweredFile = Path.Combine(CrashReportViewModel.LogFolder, CrashReportViewModel.UnansweredName);
         editor.CrashReport.OfferNewest(ended);
 
-        // Help ▸ Manual, a component's ? and F1: the manual's pages in the browser, a C# component's as it names one.
+        // Help > Manual, a component's ? and F1: the manual's pages in the browser, a C# component's as it names one.
         editor.Manual.Browse += address => OpenInBrowser(notice, address);
         editor.Services.Browse += address => OpenInBrowser(notice, address);
         editor.LargeFiles.Browse += address => OpenInBrowser(notice, address);
@@ -1127,7 +1127,7 @@ internal static partial class Program
                 AskWhereToSave(host, editor, scene, notice, sceneFile, chosen => sceneFile = chosen, then);
             }
         };
-        // File ▸ New Scene's Create, once the open scene's changes are asked about: a scene no file
+        // File > New Scene's Create, once the open scene's changes are asked about: a scene no file
         // holds, which Save asks where to write.
         editor.MakeScene = template => NewScene(host, editor, scene, notice, template, () => sceneFile = null);
 
@@ -1258,8 +1258,8 @@ internal static partial class Program
                 host.Post(engine => engine.MoveAssetPaths(movedFrom, movedTo));
             }
 
-            // A material file deleted, or a folder of them, is drawn as missing — magenta, its
-            // Inspector saying so — rather than by what the world read of it before.
+            // A material file deleted, or a folder of them, is drawn as missing - magenta, its
+            // Inspector saying so - rather than by what the world read of it before.
             if (change is { Kind: FileChangeKind.Deleted, Done: true }
                 && editor.Project.AssetPathOf(change.From) is { } deleted)
             {
@@ -1305,7 +1305,7 @@ internal static partial class Program
             Docking = true,
 
             // A panel dragged out of the window becomes a window of its own, which can go on
-            // another monitor — the Scene panel included, and the game goes with it.
+            // another monitor - the Scene panel included, and the game goes with it.
             Viewports = true,
 
             // Wherever it is put down. Otherwise a panel dropped inside the editor is merged into its
@@ -1622,7 +1622,7 @@ internal static partial class Program
                 }
             }
 
-            // The open scene's file written by something else — a pull, a merge, another program —
+            // The open scene's file written by something else - a pull, a merge, another program -
             // opened again where the scene has no unsaved changes, and asked about where it has: once
             // the game has stopped, the document open on its own is closed and no question is up.
             sceneWritten |= sceneSaves.Due().Count > 0;
@@ -1649,7 +1649,7 @@ internal static partial class Program
             }
 
             // What the game's plugins and its packages' put in the editor's menus, read again as it
-            // changes — the scripts built again, Play started or stopped — each package's named by
+            // changes - the scripts built again, Play started or stopped - each package's named by
             // its manifest.
             if (world.MenuItemsVersion != menusVersion)
             {
@@ -1939,12 +1939,12 @@ internal static partial class Program
     /// </para>
     /// <para>
     /// <b>The window before the rectangle.</b> A Scene panel dragged onto another monitor is in a
-    /// window of its own, and a rectangle measured in that window means nothing in the main one —
+    /// window of its own, and a rectangle measured in that window means nothing in the main one -
     /// so the camera is moved first, and only when the panel has moved, and then confined.
     /// </para>
     /// <para>
-    /// <b>No panel, no scene.</b> With the Scene panel closed, or behind another panel's tab — the
-    /// Game panel's, while the game plays — nothing shows the scene, so the editor's camera is
+    /// <b>No panel, no scene.</b> With the Scene panel closed, or behind another panel's tab - the
+    /// Game panel's, while the game plays - nothing shows the scene, so the editor's camera is
     /// switched off rather than drawn under the interface for nobody. It keeps where it was pointed,
     /// so the scene is back where it was the frame the panel is. The game's own cameras are the
     /// Game panel's; see <see cref="ShowGame"/>.
@@ -1983,8 +1983,8 @@ internal static partial class Program
     }
 
     /// <summary>
-    /// Says what of the devices the playing game has — the keyboard and mouse while the Game panel
-    /// has focus, gamepads while it plays at all, nothing while it is edited — and where its picture
+    /// Says what of the devices the playing game has - the keyboard and mouse while the Game panel
+    /// has focus, gamepads while it plays at all, nothing while it is edited - and where its picture
     /// is, which its cursor is measured in; only as that changes.
     /// </summary>
     /// <returns>The window the Game panel's picture is in, or null while nothing shows it.</returns>
@@ -2072,7 +2072,7 @@ internal static partial class Program
     /// <para>
     /// The panel paints the texture from the next frame on, once the engine has made it. A panel
     /// that is not showing leaves the texture as it was, and the game's cameras go on drawing into
-    /// it — a cost, and one the project's gaps record.
+    /// it - a cost, and one the project's gaps record.
     /// </para>
     /// </remarks>
     private static void ShowGame(World world, Panels panels, VideoViewModel video, float scale)
@@ -2081,7 +2081,7 @@ internal static partial class Program
         panels.UnseenSprites = world.UnseenSprites();
 
         // Nothing points the game's cameras at the texture until there is one, and until then they
-        // draw into the window — over the Scene panel, and the editor's camera stands aside for
+        // draw into the window - over the Scene panel, and the editor's camera stands aside for
         // them. So there is one from the first frame, at a 16:9 size until the panel is first shown
         // and says its own.
         (float Width, float Height) size = panels.GameView ?? (640f, 360f);
@@ -2147,7 +2147,7 @@ internal static partial class Program
 
     /// <summary>
     /// Moves the video the Game panel asked for on by a frame: once the game plays, the Game view held at
-    /// its size — the one set, or the view's own as it is — and the video started the frame after, when
+    /// its size - the one set, or the view's own as it is - and the video started the frame after, when
     /// the view is drawn at it; how much of it is kept said as it records; stopped when asked or when the
     /// game stops; and what the engine finished said. See <see cref="VideoViewModel"/>.
     /// </summary>
@@ -2254,7 +2254,7 @@ internal static partial class Program
     /// </summary>
     /// <remarks>
     /// <b>The history is cleared before the world changes, not after.</b> An undo entry names an
-    /// entity and a component id, and both mean something only in the world that issued them —
+    /// entity and a component id, and both mean something only in the world that issued them -
     /// undoing into a replaced scene writes at an entity that is not there any more, which is
     /// refused if you are lucky and aimed at whatever reused the slot if you are not.
     /// </remarks>
@@ -2331,7 +2331,7 @@ internal static partial class Program
         });
 
     /// <summary>
-    /// Writes the file open on its own to its file — a UI document, its class kept, or a prefab; then,
+    /// Writes the file open on its own to its file - a UI document, its class kept, or a prefab; then,
     /// once it is written, does <paramref name="then"/>. The game's previews of a document are built
     /// again from what was written, and the scene's instances of a prefab once its file is heard of.
     /// A model's prefab is never written, which is said.
@@ -2483,8 +2483,8 @@ internal static partial class Program
     }
 
     /// <summary>
-    /// Opens <paramref name="backup"/> in place of the open scene, as the scene in <paramref name="path"/> —
-    /// or one no file holds, for null — with its changes unsaved, so a save writes them to the file; the
+    /// Opens <paramref name="backup"/> in place of the open scene, as the scene in <paramref name="path"/> -
+    /// or one no file holds, for null - with its changes unsaved, so a save writes them to the file; the
     /// backup kept until then. One that cannot be read is said and kept, and the file opened instead.
     /// </summary>
     internal static void Restore(
@@ -2607,8 +2607,8 @@ internal static partial class Program
         });
 
     /// <summary>
-    /// Lists each package the game has that <c>settings/packages.json</c> does not — every one of a
-    /// game older than the list, or one copied in by hand — so a copy of the game whose package
+    /// Lists each package the game has that <c>settings/packages.json</c> does not - every one of a
+    /// game older than the list, or one copied in by hand - so a copy of the game whose package
     /// folders git leaves out has them put back; said in Logs.
     /// </summary>
     private static void ListPackages(string game)
@@ -2629,14 +2629,14 @@ internal static partial class Program
     }
 
     /// <summary>
-    /// Builds the game the editor was asked to open, and chooses its library for the engine — before
+    /// Builds the game the editor was asked to open, and chooses its library for the engine - before
     /// the first call to it, which is the only time that can be chosen.
     /// </summary>
     /// <remarks>
     /// <b>A game that does not build is still opened</b>, so that the errors in its scripts can be
     /// mended from it: its assets are there to look at, and what failed is said first thing, in the
     /// Logs panel and along the bottom. What it cannot have is anything the build would have made,
-    /// so the engine is the editor's own — without the game's Rust plugins, which is said in as many
+    /// so the engine is the editor's own - without the game's Rust plugins, which is said in as many
     /// words rather than left to be found by a scene that will not open.
     /// </remarks>
     private static (GameBuild? Built, string? Library) OpenGame(
@@ -2739,7 +2739,7 @@ internal static partial class Program
 
     /// <summary>What Play builds: the plugins a game's assembly names.</summary>
     /// <remarks>
-    /// A game that names none still plays — its Rust plugins are in the engine either way — and is
+    /// A game that names none still plays - its Rust plugins are in the engine either way - and is
     /// told how to name its C# ones, since a game with systems and no plugin is the likely mistake.
     /// </remarks>
     internal static IReadOnlyList<PlayedPlugin> Plugins(GameProject game, Assembly? code, IReadOnlyList<Assembly> packages)
@@ -2830,7 +2830,7 @@ internal static partial class Program
     /// <summary>
     /// Starts a game that was just built, and says so, or why it could not be started: a desktop game
     /// from its folder, a Mac app by the executable inside it, pointed at the editor's server for its
-    /// add-ons while Project Settings ▸ Add-ons serves them; a web game's page served by it and opened
+    /// add-ons while Project Settings > Add-ons serves them; a web game's page served by it and opened
     /// in the browser.
     /// </summary>
     private static void RunBuilt(AddOnSettingsViewModel addOns, GameBuilt built, string game)
@@ -2991,7 +2991,7 @@ internal static partial class Program
     /// Says what happened, and the first thing that went not quite right, and logs all of it.
     /// </summary>
     /// <remarks>
-    /// Notes are what a scene file could not say exactly — a material it had to approximate, a
+    /// Notes are what a scene file could not say exactly - a material it had to approximate, a
     /// component this build does not know. Every one goes to the Logs panel as a warning, after the
     /// line saying what they are notes on; the line along the bottom gets the count and the first
     /// one, because a status line that tried to show eleven of them would show none of them.
@@ -3022,7 +3022,7 @@ internal static partial class Program
     /// <summary>
     /// Where the open scene's file is after the Project panel changed the project's files: where
     /// it was, where a move or a rename of it or of a folder it is in put it, or nowhere, if it
-    /// was deleted — and then the next Save asks where to write the scene, as a scene from nowhere
+    /// was deleted - and then the next Save asks where to write the scene, as a scene from nowhere
     /// does.
     /// </summary>
     /// <param name="project">The project's folder, which the change's paths start from.</param>
@@ -3100,8 +3100,8 @@ internal static partial class Program
     /// <summary>
     /// Opens a script of the game's page in a code editor, never running it: in Visual Studio Code
     /// where its command is on the path, and on Windows elsewhere by the file's Edit, which opens its
-    /// text — Open, what a double-click in Explorer does, hands a <c>.js</c> file to Windows Script
-    /// Host, which runs it — or Open With where nothing edits it.
+    /// text - Open, what a double-click in Explorer does, hands a <c>.js</c> file to Windows Script
+    /// Host, which runs it - or Open With where nothing edits it.
     /// </summary>
     private static void OpenAsText(Notice notice, string path)
     {
@@ -3155,8 +3155,8 @@ internal static partial class Program
     /// code editor somebody has already chosen, started through the platform's shell.
     /// </para>
     /// <para>
-    /// <b>A kind of file nothing opens yet</b> — a shader, the first time, on a machine that has
-    /// never been given a <c>.wesl</c> — is Windows' error 1155, no association, and there Windows is
+    /// <b>A kind of file nothing opens yet</b> - a shader, the first time, on a machine that has
+    /// never been given a <c>.wesl</c> - is Windows' error 1155, no association, and there Windows is
     /// asked which program should, as its own file manager asks: the program chosen then opens it,
     /// and every one of its kind after it.
     /// </para>
@@ -3259,7 +3259,7 @@ internal static partial class Program
     }
 
     /// <summary>
-    /// Opens a folder in the platform's file manager — Explorer, Finder, or the desktop's own — as
+    /// Opens a folder in the platform's file manager - Explorer, Finder, or the desktop's own - as
     /// <see cref="Reveal"/> shows a file in its folder, saying where it could not.
     /// </summary>
     private static void OpenFolder(Notice notice, string folder)

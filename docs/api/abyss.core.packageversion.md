@@ -101,7 +101,7 @@ public int CompareTo(PackageVersion other)
 public bool Satisfies(string range)
 ```
 
-Whether this version is one `range` takes: `^1.2.0` any from it to the next major — or, below 1, to the next minor, `^0.2.0` up to `0.3.0` — `~1.2.0` any from it to the next minor, and `1.2.0` it alone; a part left out is zero, `^1.0`. A pre-release only where the range names one of the same three numbers.
+Whether this version is one `range` takes: `^1.2.0` any from it to the next major - or, below 1, to the next minor, `^0.2.0` up to `0.3.0` - `~1.2.0` any from it to the next minor, and `1.2.0` it alone; a part left out is zero, `^1.0`. A pre-release only where the range names one of the same three numbers.
 
 **Parameters**
 

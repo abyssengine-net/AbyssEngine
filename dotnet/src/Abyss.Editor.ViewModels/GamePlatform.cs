@@ -5,13 +5,13 @@ namespace Abyss.Editor.ViewModels;
 /// <summary>
 /// A platform a game is built for: what it is called, the folder in a game's <c>builds</c> its builds
 /// go in, the .NET runtime and the Rust target its executable is compiled for, and what that
-/// executable is — a file, <c>Orbit.exe</c> or <c>Orbit</c>, or on a Mac an app, <c>Orbit.app</c>.
+/// executable is - a file, <c>Orbit.exe</c> or <c>Orbit</c>, or on a Mac an app, <c>Orbit.app</c>.
 /// </summary>
 /// <remarks>
 /// <para>
 /// An editor builds for the platform it runs on alone (<see cref="Host"/>): a game's C# is compiled
-/// ahead of time by NativeAOT, which compiles for the system it runs on, and a Mac's tools — its SDK
-/// to link against, its signing — run on a Mac alone. A game for Linux is built in an editor on Linux,
+/// ahead of time by NativeAOT, which compiles for the system it runs on, and a Mac's tools - its SDK
+/// to link against, its signing - run on a Mac alone. A game for Linux is built in an editor on Linux,
 /// and one for macOS in an editor on a Mac.
 /// </para>
 /// <para>
@@ -119,7 +119,7 @@ public sealed class GamePlatform
     /// <summary>Whether this editor builds for it: the platform the editor runs on, the web from Windows or Linux, Android from any, and iOS from a Mac.</summary>
     public bool Builds => this == Host || (InBrowser && Host != Mac) || this == Android || (this == IOS && Host == Mac);
 
-    /// <summary>Why this editor does not build for it — <c>Building for macOS needs the editor running on a Mac</c> — or null where it does.</summary>
+    /// <summary>Why this editor does not build for it - <c>Building for macOS needs the editor running on a Mac</c> - or null where it does.</summary>
     public string? WhyNot => Builds ? null : $"Building for {Name} needs the editor running on {Where}";
 
     /// <summary>What a game built for it into <paramref name="folder"/> as <paramref name="name"/> is: its executable, or its app.</summary>
@@ -129,7 +129,7 @@ public sealed class GamePlatform
         folder,
         InBrowser ? "index.html" : Bundled || this == IOS ? name + MacBundle.Extension : this == Android ? name + ".apk" : this == Windows ? name + ".exe" : name);
 
-    /// <summary>The platform named <paramref name="name"/>, by what it is called or by its folder — <c>Web</c>, <c>web</c>, <c>win64</c> — or null for none.</summary>
+    /// <summary>The platform named <paramref name="name"/>, by what it is called or by its folder - <c>Web</c>, <c>web</c>, <c>win64</c> - or null for none.</summary>
     /// <param name="name">What it is called, or its folder.</param>
     public static GamePlatform? Named(string name) => All.FirstOrDefault(platform =>
         string.Equals(platform.Name, name, StringComparison.OrdinalIgnoreCase) || string.Equals(platform.Folder, name, StringComparison.OrdinalIgnoreCase));

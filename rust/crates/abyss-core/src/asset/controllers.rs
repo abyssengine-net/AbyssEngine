@@ -2,7 +2,7 @@
 //!
 //! An animator names its controller by the file's identity ([`crate::animation::Animator`]). The
 //! animators run each frame ask for the files they name that have not been read; at the next tick
-//! each is read here — from a pack the game reads, else from the asset folder — its clips loaded
+//! each is read here - from a pack the game reads, else from the asset folder - its clips loaded
 //! as any clip is, and given to the animators ([`crate::animation::states::Controllers`]). A file
 //! that cannot be read is said in the log once, and not read again until it is reloaded.
 //!

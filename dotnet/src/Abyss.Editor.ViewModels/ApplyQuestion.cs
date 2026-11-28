@@ -15,7 +15,7 @@ public enum ApplyAnswer
 
 /// <summary>
 /// The question asked as the Inspector stops showing a file whose import settings were changed and
-/// not applied — another file or an entity picked — or before quitting: apply them, lose them, or go
+/// not applied - another file or an entity picked - or before quitting: apply them, lose them, or go
 /// back to them.
 /// </summary>
 /// <remarks>
@@ -32,7 +32,7 @@ public sealed class ApplyQuestion
 
     /// <summary>Asks about one file's settings, or several files' edited together.</summary>
     /// <param name="what">What they are of: <c>'models/door.gltf'</c>, or <c>3 models</c>.</param>
-    /// <param name="before">What would lose them, as the question ends — <c>before quitting</c> — or null where they are left behind already.</param>
+    /// <param name="before">What would lose them, as the question ends - <c>before quitting</c> - or null where they are left behind already.</param>
     /// <param name="answered">What to do with the answer, called once.</param>
     public ApplyQuestion(string what, string? before, Action<ApplyAnswer> answered)
     {

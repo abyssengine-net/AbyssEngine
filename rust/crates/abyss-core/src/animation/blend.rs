@@ -9,8 +9,8 @@
 //!
 //! # On a plane
 //!
-//! The points are joined into triangles — the Delaunay triangulation, which of the ways to join them
-//! makes the fewest thin triangles — and a value inside one is shared between its three corners by
+//! The points are joined into triangles - the Delaunay triangulation, which of the ways to join them
+//! makes the fewest thin triangles - and a value inside one is shared between its three corners by
 //! how near it is to each (its barycentric coordinates). A value outside them all is moved to the
 //! nearest place on their edges and shared between that edge's two ends. Points all on one line
 //! make no triangles, and are mixed as on a line, along it.

@@ -293,7 +293,7 @@ fn a_mipmap_of_color_averages_light_not_numbers() {
     assert_eq!(levels(&root.join("numbers.ktx2"))[1], [128, 128, 128, 255]);
 
     // One gray all over is that gray at every level: made linear on the way in and back on the way
-    // out, not encoded twice — which black and white alone could not tell.
+    // out, not encoded twice - which black and white alone could not tell.
     let flat = root.join("gray.png");
     png(&flat, 4, 4, |_, _| [128, 128, 128, 255]);
     import(&flat, &settings(), &root.join("gray.ktx2")).unwrap();
@@ -305,8 +305,8 @@ fn a_mipmap_of_color_averages_light_not_numbers() {
     }
 }
 
-/// A cut-out's clear texels take the color of what shows nearest them — green beside the green,
-/// blue nearer the blue — never the white they were saved with, their alpha kept and what shows
+/// A cut-out's clear texels take the color of what shows nearest them - green beside the green,
+/// blue nearer the blue - never the white they were saved with, their alpha kept and what shows
 /// untouched; a texture of numbers keeps its clear texels as they were.
 #[test]
 fn a_cut_out_s_clear_texels_take_the_color_beside_them() {
@@ -396,7 +396,7 @@ fn the_box_filter_averages_each_two_by_two() {
 }
 
 /// The filters as NVIDIA Texture Tools defines them: the box one over its half texel, the Kaiser
-/// one interpolating — one at its center, nothing at each whole texel — and gone three texels out,
+/// one interpolating - one at its center, nothing at each whole texel - and gone three texels out,
 /// Mitchell's cubic with B and C a third each; and each keeps a flat image flat.
 #[test]
 fn the_filters_are_nvidia_texture_tools_own() {
@@ -731,8 +731,8 @@ fn a_texture_for_a_phone_is_whole_blocks_of_its_own() {
     assert_eq!(pixels_of(&decoded), pixels_of(&image));
 }
 
-/// What a phone's import is read back as — its preview, its pixels and its alpha, a game on a phone
-/// reading them too — is what was imported, near enough: each block size's, a see-through texel's
+/// What a phone's import is read back as - its preview, its pixels and its alpha, a game on a phone
+/// reading them too - is what was imported, near enough: each block size's, a see-through texel's
 /// alpha kept, a single channel gray. And the blocks decode, a band at a time, as ARM's own
 /// decoder decodes them, the one a GPU's is made to.
 #[test]
@@ -962,8 +962,8 @@ fn a_single_channel_and_a_normal_map_decode_to_their_own_channels() {
     assert!(first[0].abs_diff(200) <= 1 && first[1].abs_diff(60) <= 1, "{first:?}");
 }
 
-/// A preview of a compressed texture is what the GPU decodes: a flat color near what it was —
-/// BC1's five, six and five bits, BC7 nearer, its alpha kept — a single channel gray, and a normal
+/// A preview of a compressed texture is what the GPU decodes: a flat color near what it was -
+/// BC1's five, six and five bits, BC7 nearer, its alpha kept - a single channel gray, and a normal
 /// map's X and Y with its Z made from them, whatever its blue was.
 #[test]
 fn a_compressed_preview_shows_what_the_gpu_draws() {
@@ -1108,7 +1108,7 @@ fn a_level_short_of_whole_blocks_is_grown_from_its_own_edges() {
     }
 }
 
-/// A JPEG — `.jpg` or `.jpeg` — a BMP, a TGA and a lossless WebP are imported as a PNG is: their
+/// A JPEG - `.jpg` or `.jpeg` - a BMP, a TGA and a lossless WebP are imported as a PNG is: their
 /// size, every mipmap, and their texels, a JPEG's within what its compression loses and opaque, the
 /// others' exact, their alpha kept.
 #[test]
@@ -1158,7 +1158,7 @@ fn a_lossy_webp_is_imported() {
     assert!(near(at(59, 8), [0, 0, 255, 128], 24), "right {:?}", at(59, 8));
 }
 
-/// A JPEG a model carries inside it — a glTF's base color, most often — is imported as one beside
+/// A JPEG a model carries inside it - a glTF's base color, most often - is imported as one beside
 /// it is.
 #[test]
 fn a_jpeg_a_model_carries_is_imported() {

@@ -20,7 +20,7 @@ One clip of a model, as its import lists it.
 
 **Parameters**
 
-- `Name`: What it is called — what the file calls its take, or `Animation0`, or what its import settings name it — and what a path names it by, `models/fox.gltf#Walk`.
+- `Name`: What it is called - what the file calls its take, or `Animation0`, or what its import settings name it - and what a path names it by, `models/fox.gltf#Walk`.
 - `Duration`: How long it is, in seconds.
 - `Loops`: Whether it loops when nothing says otherwise, as its Loop setting said when it was imported.
 - `Channels`: How many channels it has: a node's translation, rotation or scale each.
@@ -34,7 +34,7 @@ One clip of a model, as its import lists it.
 public string Name { get; init; }
 ```
 
-What it is called — what the file calls its take, or `Animation0`, or what its import settings name it — and what a path names it by, `models/fox.gltf#Walk`.
+What it is called - what the file calls its take, or `Animation0`, or what its import settings name it - and what a path names it by, `models/fox.gltf#Walk`.
 
 ### Duration
 

@@ -28,14 +28,14 @@ public readonly record struct Collision2D(ulong A, ulong B, ulong ColliderA, ulo
     /// <summary>Whether <paramref name="entity"/> is one of the two bodies, or one of the two colliders.</summary>
     public bool Involves(ulong entity) => A == entity || B == entity || ColliderA == entity || ColliderB == entity;
 
-    /// <summary>What <paramref name="entity"/> — a body, or its collider — touched: the other body.</summary>
+    /// <summary>What <paramref name="entity"/> - a body, or its collider - touched: the other body.</summary>
     public ulong Other(ulong entity) => IsA(entity) ? B : A;
 
-    /// <summary>The collider of the other body that <paramref name="entity"/> — a body, or its collider — touched.</summary>
+    /// <summary>The collider of the other body that <paramref name="entity"/> - a body, or its collider - touched.</summary>
     public ulong OtherCollider(ulong entity) => IsA(entity) ? ColliderB : ColliderA;
 
     /// <summary>
-    /// The normal of the surface <paramref name="entity"/> — a body, or its collider — met, pointing
+    /// The normal of the surface <paramref name="entity"/> - a body, or its collider - met, pointing
     /// out of the other into it: up, for something landing on the ground.
     /// </summary>
     public Vector2 NormalToward(ulong entity) => IsA(entity) ? -Normal : Normal;

@@ -19,15 +19,15 @@ public enum StageKind
 }
 
 /// <summary>
-/// A file opened on its own — a UI document, a prefab, or a model's prefab to look at: the open scene set
+/// A file opened on its own - a UI document, a prefab, or a model's prefab to look at: the open scene set
 /// aside, the file's entities what the hierarchy lists and the inspector edits, and the Scene panel
 /// drawing them alone.
 /// </summary>
 /// <remarks>
 /// <para>
 /// <b>A UI document's elements are a draft scene</b> (<see cref="World.SetSceneDraft"/>), built from the
-/// file as a scene is, so everything the hierarchy does to a scene's entities it does to them — renaming,
-/// duplicating, copying, dragging rows, adding components, Ctrl+Z — and the scene's writer saves it. A
+/// file as a scene is, so everything the hierarchy does to a scene's entities it does to them - renaming,
+/// duplicating, copying, dragging rows, adding components, Ctrl+Z - and the scene's writer saves it. A
 /// prefab's and a model's entities are an ordinary scene, which the Scene panel draws as it draws any;
 /// the scene set aside is the draft meanwhile, so nothing of it is drawn, picked or met by a system.
 /// </para>

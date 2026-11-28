@@ -18,22 +18,22 @@ namespace Abyss.Core.Scenes;
 /// Bevy or a plugin makes, which are added with their defaults and written over.
 /// </para>
 /// <para>
-/// <b>Each component's layout is carried</b> — its size, and its fields' names, kinds, places and
-/// counts — with a hash of it. A component laid out as it was when the image was written is copied
+/// <b>Each component's layout is carried</b> - its size, and its fields' names, kinds, places and
+/// counts - with a hash of it. A component laid out as it was when the image was written is copied
 /// whole; one changed since, as a game's components change between a build and a patch, is copied
 /// a field at a time by name, a field renamed found by the name it says it had, one added starting
 /// as a new one does, and one gone said in a note.
 /// </para>
 /// <para>
 /// <b>Written from the scene's file</b>, its prefab instances built into it and every mark a load
-/// puts on — an entity's name in its file, its prefab's — so a scene loaded from its image is the
+/// puts on - an entity's name in its file, its prefab's - so a scene loaded from its image is the
 /// scene loaded from its file. See <see cref="Write"/> and <see cref="SceneFile.Apply(World, SceneImage, SceneId, AssetDatabase)"/>;
 /// <see cref="SceneLoader"/> reads either.
 /// </para>
 /// <para>
-/// <b>The file</b>, little-endian: a 64-byte header — <c>ABYSCENE</c>, the version, how many
+/// <b>The file</b>, little-endian: a 64-byte header - <c>ABYSCENE</c>, the version, how many
 /// entities, components, assets, groups, value records and strings it holds, where each of their
-/// sections starts, and how long the file is — then the components, each its name, whether it is
+/// sections starts, and how long the file is - then the components, each its name, whether it is
 /// made from bytes, its size, how many fields and the layout's hash, then its fields; the assets,
 /// each its kind, name, path, identity and the material it describes where it does; the entities,
 /// each its name, its parent, its mesh and its material, sixteen bytes; the groups, each its
@@ -169,7 +169,7 @@ public sealed class SceneImage
 
     /// <summary>
     /// The hash of a component's layout an image carries: its size and every field's name, place,
-    /// kind and count, in the order the engine reports them — sixteen bytes of SHA-256.
+    /// kind and count, in the order the engine reports them - sixteen bytes of SHA-256.
     /// </summary>
     internal static byte[] LayoutHash(int size, IEnumerable<(string Name, int Offset, FieldKind Kind, int Count)> fields)
     {
@@ -266,7 +266,7 @@ public sealed class SceneImage
         /// <summary>
         /// A component's size or a field's place in it: never past the image's end for a component
         /// made from bytes, which is in the image as bytes; for another, which never is, only never
-        /// less than nothing, so a big one — a particle emitter — is read beside a small scene.
+        /// less than nothing, so a big one - a particle emitter - is read beside a small scene.
         /// </summary>
         private int Measure(int at, bool plain, string what)
         {

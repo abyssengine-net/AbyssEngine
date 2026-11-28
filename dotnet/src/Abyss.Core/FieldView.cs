@@ -83,7 +83,7 @@ public readonly unsafe ref struct FieldView<T>
     /// </summary>
     /// <remarks>
     /// For array fields, where the values within a row <i>are</i> contiguous even though rows are
-    /// not — so a whole vector comes out in one copy rather than element by element.
+    /// not - so a whole vector comes out in one copy rather than element by element.
     /// </remarks>
     public void CopyRowTo(int row, Span<T> destination)
     {

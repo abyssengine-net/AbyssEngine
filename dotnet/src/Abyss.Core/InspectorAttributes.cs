@@ -56,7 +56,7 @@ public sealed class TooltipAttribute(string tooltip) : Attribute
 /// </summary>
 /// <remarks>
 /// The field is still stored, saved in a scene and read by systems, and the Debug view still lists
-/// it — Debug is everything the entity carries. On a field holding a struct it hides everything
+/// it - Debug is everything the entity carries. On a field holding a struct it hides everything
 /// inside it.
 /// </remarks>
 [AttributeUsage(AttributeTargets.Field, AllowMultiple = false, Inherited = true)]
@@ -67,7 +67,7 @@ public sealed class HideInInspectorAttribute : Attribute
 /// <summary>
 /// Shows a <see cref="System.Numerics.Vector4"/> or <see cref="System.Numerics.Vector3"/> field as
 /// a color: a swatch that opens the editor's picker, rather than its numbers. The field holds the
-/// color as a screen shows it — red, green and blue from 0 to 1, <c>#FF8000</c> as (1, 0.5, 0) —
+/// color as a screen shows it - red, green and blue from 0 to 1, <c>#FF8000</c> as (1, 0.5, 0) -
 /// and a Vector4 its alpha last, 1 opaque; past 1 for an HDR color's light.
 /// </summary>
 /// <remarks>The Debug view still shows the numbers.</remarks>

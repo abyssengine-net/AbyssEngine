@@ -59,8 +59,8 @@ fn an_element_is_faded_by_its_own_opacity_and_those_above_it() {
     assert!(world.bevy_world().resource::<Faded>().0.is_empty(), "every one at 1 or more");
 }
 
-/// Each thing extracted to draw of a faded element has its alpha multiplied — a background, a
-/// glyph of its text, a box shadow and a sliced image — and what is of no faded element is drawn
+/// Each thing extracted to draw of a faded element has its alpha multiplied - a background, a
+/// glyph of its text, a box shadow and a sliced image - and what is of no faded element is drawn
 /// as it is.
 #[test]
 fn what_is_drawn_of_a_faded_element_is_faded() {

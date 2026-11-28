@@ -80,7 +80,7 @@ public sealed class TrailEditorTests
 
     /// <summary>
     /// In 3D: its numbers, its width along it a curve and its color a gradient, Alignment, Texture
-    /// Mode, its material, its texture — the soft streak until given one — and its blending, and
+    /// Mode, its material, its texture - the soft streak until given one - and its blending, and
     /// Flat; not Tile Length while stretched, nor the sorting layer and order.
     /// </summary>
     [Fact]

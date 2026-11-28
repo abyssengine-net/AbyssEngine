@@ -8,8 +8,8 @@ namespace Abyss.Editor.ViewModels;
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>Asked before anything is written.</b> The project is read behind it — its scenes, its
-/// assets, its scripts built — but nothing of it is saved until the answer is Open, and the stamp
+/// <b>Asked before anything is written.</b> The project is read behind it - its scenes, its
+/// assets, its scripts built - but nothing of it is saved until the answer is Open, and the stamp
 /// that says which engine opened it last is written then.
 /// </para>
 /// <para>

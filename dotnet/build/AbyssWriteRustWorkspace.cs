@@ -215,7 +215,7 @@ public sealed class AbyssWriteRustWorkspace : Task
 
     /// <summary>
     /// The workspace: the engine's resolver, the edition and Rust version its crates are written for,
-    /// every dependency it names — its own crates where they are on this machine — and how it is
+    /// every dependency it names - its own crates where they are on this machine - and how it is
     /// compiled; then the game's crates as its members and the packages' as dependencies a crate can
     /// name too.
     /// </summary>
@@ -328,7 +328,7 @@ public sealed class AbyssWriteRustWorkspace : Task
 
     /// <summary>
     /// The engine's lock, for the game's to start from, so the game's Rust is built with the versions
-    /// the engine is: copied when the game has none, or when the engine's has changed since it was —
+    /// the engine is: copied when the game has none, or when the engine's has changed since it was -
     /// the game's own dependencies then resolved again by cargo.
     /// </summary>
     private static void Lock(string engine, string game, string copied)

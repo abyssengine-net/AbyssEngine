@@ -5,7 +5,7 @@ using Abyss.Core;
 namespace Abyss.Editor.ViewModels;
 
 /// <summary>
-/// Watches a folder for a file of one kind being saved — a game's shaders, its material files — so
+/// Watches a folder for a file of one kind being saved - a game's shaders, its material files - so
 /// the engine reads it again and what is drawn with it changes while the editor is open.
 /// </summary>
 /// <remarks>
@@ -14,8 +14,8 @@ namespace Abyss.Editor.ViewModels;
 /// going: saving a shader or a material writes the file it was, and that is the change that matters here.
 /// </para>
 /// <para>
-/// <b>Read once things are quiet.</b> A code editor saving a file is several writes — some write a
-/// file beside it and rename it over — so each change only notes the file and when it came, and
+/// <b>Read once things are quiet.</b> A code editor saving a file is several writes - some write a
+/// file beside it and rename it over - so each change only notes the file and when it came, and
 /// <see cref="Due"/>, asked from the editor's own thread, gives the files once
 /// <see cref="ProjectWatcher.Quiet"/> has passed with nothing new.
 /// </para>
@@ -30,7 +30,7 @@ public sealed class SaveWatcher : IDisposable
     private long _heard;
 
     /// <summary>Starts watching a folder and everything in it for files of one kind.</summary>
-    /// <param name="folder">The whole path. One that cannot be watched — missing, say — is watched by nothing.</param>
+    /// <param name="folder">The whole path. One that cannot be watched - missing, say - is watched by nothing.</param>
     /// <param name="filter">Which files: <c>*.w?sl</c>, a game's shaders, WESL and WGSL, or <c>*.mat</c>, its material files.</param>
     public SaveWatcher(string folder, string filter)
         : this(folder, [filter])
@@ -38,7 +38,7 @@ public sealed class SaveWatcher : IDisposable
     }
 
     /// <summary>Starts watching a folder and everything in it for files of several kinds: <see cref="ImportedFiles"/>, say.</summary>
-    /// <param name="folder">The whole path. One that cannot be watched — missing, say — is watched by nothing.</param>
+    /// <param name="folder">The whole path. One that cannot be watched - missing, say - is watched by nothing.</param>
     /// <param name="filters">Which files, a pattern each: <c>*.png</c>, <c>*.wav</c>.</param>
     public SaveWatcher(string folder, IEnumerable<string> filters)
     {
@@ -77,8 +77,8 @@ public sealed class SaveWatcher : IDisposable
     }
 
     /// <summary>
-    /// The files the editor imports, a pattern each — images, models and the files a model reads beside it, a
-    /// glTF's buffers and an OBJ's material library, and sounds — whose save over in place is imported again,
+    /// The files the editor imports, a pattern each - images, models and the files a model reads beside it, a
+    /// glTF's buffers and an OBJ's material library, and sounds - whose save over in place is imported again,
     /// which <see cref="ProjectWatcher"/>, hearing names alone, does not hear.
     /// </summary>
     public static IReadOnlyList<string> ImportedFiles { get; } =

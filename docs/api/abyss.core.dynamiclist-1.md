@@ -10,7 +10,7 @@ public readonly ref struct DynamicList<T> where T : unmanaged
 
 ## Remarks
 
-**Valid until the world's next structural change** — an entity spawned or despawned, a component added or taken away — as a [`Chunk`](abyss.core.chunk.md) is; used after one, it throws rather than reading memory the change may have moved. A span from [`DynamicList<T>.AsSpan`](abyss.core.dynamiclist-1.md#asspan) is valid until the list next needs more room, as one from `CollectionsMarshal.AsSpan` over a `List<T>` is.
+**Valid until the world's next structural change** - an entity spawned or despawned, a component added or taken away - as a [`Chunk`](abyss.core.chunk.md) is; used after one, it throws rather than reading memory the change may have moved. A span from [`DynamicList<T>.AsSpan`](abyss.core.dynamiclist-1.md#asspan) is valid until the list next needs more room, as one from `CollectionsMarshal.AsSpan` over a `List<T>` is.
 
 Growing asks the engine for room and touches only this list, so a system running over its chunks on several threads can grow the lists of its own rows on each of them.
 

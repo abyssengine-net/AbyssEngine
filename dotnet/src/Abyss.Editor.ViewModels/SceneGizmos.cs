@@ -11,7 +11,7 @@ public readonly record struct GizmoLine(Vector3 From, Vector3 To, Vector4 Color)
 
 /// <summary>
 /// What the Scene panel draws over the scene for its lights, cameras and sources of sound: an icon
-/// where each is, and the shape of what is picked of them — a light's reach, a camera's view, the
+/// where each is, and the shape of what is picked of them - a light's reach, a camera's view, the
 /// distances a sound is heard over.
 /// </summary>
 /// <remarks>
@@ -477,7 +477,7 @@ public static class SceneGizmos
     }
 
     /// <summary>
-    /// A sphere — a point light's reach, an Audio Source's distance: the circle its edge makes seen
+    /// A sphere - a point light's reach, an Audio Source's distance: the circle its edge makes seen
     /// from the camera, where the camera is outside it, and a circle about each axis of the world, the
     /// part of each on the sphere's far side a fifth as strong.
     /// </summary>

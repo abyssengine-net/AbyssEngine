@@ -1,6 +1,6 @@
 //! A game's actions as `settings/input.json` says them, each frame's states worked out from the
-//! devices — the strongest binding, dead zones, composites, maps of higher priority claiming what
-//! they bind, maps switched off, players — and a world's actions driven by what is written into it
+//! devices - the strongest binding, dead zones, composites, maps of higher priority claiming what
+//! they bind, maps switched off, players - and a world's actions driven by what is written into it
 //! as a keyboard, mouse or gamepad would write it.
 
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -489,7 +489,7 @@ fn a_map_of_higher_priority_claims_what_it_binds() {
 /// A button held as its map is switched on is neither held nor pressed until it is let go: the key
 /// that opened a menu, whose map a modal document switches on and the game's off, is no press of
 /// the menu's Close, and the key that closed it none of the game's Inventory, which would open it
-/// again — as long as it is held. Let go of and pressed again, it is a press.
+/// again - as long as it is held. Let go of and pressed again, it is a press.
 #[test]
 fn a_button_held_as_its_map_is_switched_on_waits_to_be_let_go() {
     let mut actions = using(vec![
@@ -935,7 +935,7 @@ fn the_cursor_is_placed_in_the_game_s_picture() {
 }
 
 /// Listening hears the first key, mouse button, gamepad button or stick's direction to go down
-/// after it began — not one already held, nor the click that began it — and keeps it until it
+/// after it began - not one already held, nor the click that began it - and keeps it until it
 /// begins again or stops.
 #[test]
 fn listening_hears_the_first_thing_pressed_after_it_began() {
@@ -1032,7 +1032,7 @@ fn a_change_keeps_what_each_player_has() {
     assert!(!actions.map_enabled(0, 1).unwrap());
 }
 
-/// A game on its own has its cursor put on its window as it asks — held and hidden, then let go —
+/// A game on its own has its cursor put on its window as it asks - held and hidden, then let go -
 /// and only as it changes, so a cursor something else shows is not hidden again; in an editor's
 /// world, which holds the cursor in its Game panel itself, it is left alone.
 #[test]
@@ -1096,8 +1096,8 @@ fn a_cursor_as_the_window_has_it_is_not_written() {
 }
 
 /// Listening hears the mouse buttons it is asked to and no others: none, and a key after a click
-/// is what it hears; the middle and side buttons — an editor's page, clicked with the left and
-/// right to stop it — and a side button is heard where a left click is not.
+/// is what it hears; the middle and side buttons - an editor's page, clicked with the left and
+/// right to stop it - and a side button is heard where a left click is not.
 #[test]
 fn listening_hears_only_the_mouse_buttons_asked() {
     let mut actions = using(only("Button", vec![]));

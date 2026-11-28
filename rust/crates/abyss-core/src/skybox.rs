@@ -5,7 +5,7 @@
 //!
 //! The engine gives the camera Bevy's skybox for it (bevy_light 0.20.1, `src/probe.rs:235`), which
 //! Bevy draws in its opaque pass where nothing else was drawn, at the far plane (bevy_core_pipeline
-//! 0.20.1, `src/skybox/mod.rs`) — but only while its image is a cube texture in hand ([`show`]).
+//! 0.20.1, `src/skybox/mod.rs`) - but only while its image is a cube texture in hand ([`show`]).
 //! Bevy's binds a cube texture, and a flat image there would stop the renderer; so where the image
 //! is not imported as a Cubemap, or its import has not landed, the camera draws its clear color, and
 //! the log says why ([`crate::asset::AssetRegistry::load_cubemap`]).

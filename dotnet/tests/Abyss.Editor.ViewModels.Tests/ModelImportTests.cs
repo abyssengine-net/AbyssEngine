@@ -486,8 +486,8 @@ public sealed class ModelImportTests : IDisposable
     }
 
     /// <summary>
-    /// The cache's record of models is read back as it was written — every setting that made its
-    /// meshes, blend shapes and cameras with them, and the shadows its prefab was made with — and one
+    /// The cache's record of models is read back as it was written - every setting that made its
+    /// meshes, blend shapes and cameras with them, and the shadows its prefab was made with - and one
     /// that cannot be read is no record.
     /// </summary>
     [Fact]
@@ -782,7 +782,7 @@ public sealed class ModelImportTests : IDisposable
     /// <summary>
     /// An instance drawn with material files its model's materials were extracted into follows its
     /// model given others, after those files were deleted: what it was drawn as is the prefab's
-    /// still, by its path, though the file has no identity any more — not a material the scene gave
+    /// still, by its path, though the file has no identity any more - not a material the scene gave
     /// it, which it would have kept.
     /// </summary>
     [Fact]
@@ -825,8 +825,8 @@ public sealed class ModelImportTests : IDisposable
     }
 
     /// <summary>
-    /// An instance unpacked from the hierarchy is the scene's own — no prefab's mark on it, nothing
-    /// of it named the prefab's — and one Ctrl+Z makes it the instance it was, Ctrl+Y unpacks it again.
+    /// An instance unpacked from the hierarchy is the scene's own - no prefab's mark on it, nothing
+    /// of it named the prefab's - and one Ctrl+Z makes it the instance it was, Ctrl+Y unpacks it again.
     /// </summary>
     [Fact]
     public void AnInstanceUnpackedIsTheScenesAndAnUndoPacksItAgain()
@@ -998,8 +998,8 @@ public sealed class ModelImportTests : IDisposable
     }
 
     /// <summary>
-    /// Extract Materials writes where the model's file moves a material's textures — glTF's
-    /// KHR_texture_transform — as the material file's Tiling and Offset.
+    /// Extract Materials writes where the model's file moves a material's textures - glTF's
+    /// KHR_texture_transform - as the material file's Tiling and Offset.
     /// </summary>
     [Fact]
     public void ExtractMaterialsWritesWhereTheFileMovesItsTextures()
@@ -1051,7 +1051,7 @@ public sealed class ModelImportTests : IDisposable
 
     /// <summary>
     /// An OBJ is imported as a model, a mesh for each material its <c>.mtl</c> names, the
-    /// <c>.mtl</c> a file it reads beside it — so an edit of it imports the model again — and lands
+    /// <c>.mtl</c> a file it reads beside it - so an edit of it imports the model again - and lands
     /// as a prefab drawn in what the <c>.mtl</c> says.
     /// </summary>
     [Fact]

@@ -73,7 +73,7 @@ public enum AssetState : uint
     Unloaded = 4,
 
     /// <summary>
-    /// Its file is not there — deleted while it was loaded, or gone before a scene named it — and
+    /// Its file is not there - deleted while it was loaded, or gone before a scene named it - and
     /// what stands for it is drawn in its place, magenta, until the file is back; see
     /// <see cref="World.MissingMaterial"/>.
     /// </summary>
@@ -96,7 +96,7 @@ public enum ImageColor : uint
 
 /// <summary>
 /// How an image made from pixels is drawn, which a file's import settings say for it: its filter,
-/// its wrap and how many mipmaps it has, made of its pixels — what an atlas of pixel art needs,
+/// its wrap and how many mipmaps it has, made of its pixels - what an atlas of pixel art needs,
 /// <c>new ImageSampling { Filter = ImportFilter.Point, MipLevels = 5 }</c>. See
 /// <see cref="World.SetImageSampling(ImageId, ImageSampling)"/>.
 /// </summary>
@@ -127,7 +127,7 @@ public readonly record struct ImageSampling
 /// <summary>An image's pixels: its first level, four bytes a texel, row by row from the top left.</summary>
 /// <param name="Width">Texels across.</param>
 /// <param name="Height">Texels down.</param>
-/// <param name="Rgba">Red, green, blue and alpha of each, <c>Width × Height × 4</c> bytes.</param>
+/// <param name="Rgba">Red, green, blue and alpha of each, <c>Width * Height * 4</c> bytes.</param>
 public sealed record ImagePixels(int Width, int Height, byte[] Rgba)
 {
     /// <summary>The four bytes of the texel <paramref name="x"/> across and <paramref name="y"/> down.</summary>
@@ -157,7 +157,7 @@ public static class Assets
     /// </summary>
     public const int LargestImage = 8192;
 
-    /// <summary>An id as a person reads it — <c>material 3</c> — rather than the number it is.</summary>
+    /// <summary>An id as a person reads it - <c>material 3</c> - rather than the number it is.</summary>
     /// <param name="id">Any asset id.</param>
     public static string Describe(ulong id) => (id >> 56) switch
     {
@@ -329,7 +329,7 @@ public struct MaterialSpec
     /// <summary>An image id whose red channel darkens ambient light, as glTF bakes it.</summary>
     public ulong OcclusionTexture;
 
-    /// <summary>White, dielectric, fairly rough — Bevy's own default material.</summary>
+    /// <summary>White, dielectric, fairly rough - Bevy's own default material.</summary>
     public static MaterialSpec Default => new()
     {
         Red = 1f,
@@ -430,7 +430,7 @@ public struct MaterialSpec
                 ref Unsafe.As<T, byte>(ref field));
 
         // The four channels of a color are one row with four boxes, which is how a vector is
-        // shown everywhere else in the inspector — and the engine stores them as `[f32; 4]`, so
+        // shown everywhere else in the inspector - and the engine stores them as `[f32; 4]`, so
         // one field of four is what the other side says they are too.
         return
         [
@@ -496,7 +496,7 @@ public readonly ref struct MeshData
     public ReadOnlySpan<float> Colors { get; init; }
 
     /// <summary>
-    /// One color per vertex in four bytes, red first in memory — <c>0xAABBGGRR</c> as a number — each
+    /// One color per vertex in four bytes, red first in memory - <c>0xAABBGGRR</c> as a number - each
     /// from 0 to 255, linear, or empty: a quarter of <see cref="Colors"/>' size for a game that keeps
     /// them so. The engine makes them floats, which is what the GPU is given. Given here or as
     /// <see cref="Colors"/>, not both.

@@ -6,7 +6,7 @@ namespace Abyss.Core.Tests;
 /// <remarks>
 /// The log is the process's, and every other test in the run is writing to it too. So each test
 /// here starts a reader where the log is now and marks what it says with something nobody else
-/// would write, then looks for that — which is also the property a second reader relies on.
+/// would write, then looks for that - which is also the property a second reader relies on.
 /// </remarks>
 public sealed class LogTests
 {
@@ -51,7 +51,7 @@ public sealed class LogTests
     /// </summary>
     /// <remarks>
     /// The engine says how long an entry is and copies it only if it fits, so a reader that did not
-    /// grow and ask again would lose exactly the messages worth reading — the ones with a stack
+    /// grow and ask again would lose exactly the messages worth reading - the ones with a stack
     /// trace in them.
     /// </remarks>
     [Fact]
@@ -140,8 +140,8 @@ public sealed class LogTests
     /// What Bevy says reaches C#: an asset that is not there is an error from its asset server.
     /// </summary>
     /// <remarks>
-    /// Before the engine kept a log this went nowhere — Bevy's messages are dropped when nothing is
-    /// listening — and a missing texture was a state to poll for and nothing else.
+    /// Before the engine kept a log this went nowhere - Bevy's messages are dropped when nothing is
+    /// listening - and a missing texture was a state to poll for and nothing else.
     /// </remarks>
     [Fact]
     public void BevysOwnErrorsReachTheLog()

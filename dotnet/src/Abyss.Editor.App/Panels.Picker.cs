@@ -6,7 +6,7 @@ using ImGuiNET;
 namespace Abyss.Editor.App;
 
 /// <summary>
-/// The list a slot's pick button opens: under the slot — over it where there is no room below — as
+/// The list a slot's pick button opens: under the slot - over it where there is no room below - as
 /// wide as the slot within bounds, a search box first that has the keyboard, then the empty choice and
 /// every other, each row the file's picture or its kind's icon, its name, and its folder dimmed on
 /// the right; a skeleton's bones as a tree. See <see cref="SlotPicker"/>.
@@ -24,7 +24,7 @@ internal sealed partial class Panels
 
     /// <summary>
     /// The slot's list, drawn while it is open: its popup <c>##choices</c> in the current id's scope,
-    /// which the pick button opens. What is picked — a key, empty for the empty choice — or null.
+    /// which the pick button opens. What is picked - a key, empty for the empty choice - or null.
     /// </summary>
     /// <param name="id">The slot's id, which its rows' places are recorded under.</param>
     /// <param name="slot">Where the slot's box and button are, together.</param>

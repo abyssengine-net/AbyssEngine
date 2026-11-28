@@ -2,7 +2,7 @@
 
 Struct in `Abyss.Navigation`, from `Abyss.Navigation`.
 
-Changes how a navmesh is baked from its entity's meshes and colliders, and from those under it: gives their floor an [`NavMeshModifier3D.Area`](abyss.navigation.navmeshmodifier3d.md#area) — a road, a pond — or leaves them out of the bake, neither floor nor wall.
+Changes how a navmesh is baked from its entity's meshes and colliders, and from those under it: gives their floor an [`NavMeshModifier3D.Area`](abyss.navigation.navmeshmodifier3d.md#area) - a road, a pond - or leaves them out of the bake, neither floor nor wall.
 
 ```csharp
 public struct NavMeshModifier3D
@@ -38,7 +38,7 @@ Whether what it changes is left out of the bake: neither floor nor wall.
 public int Area
 ```
 
-The area their floor is baked as, by its place in Project Settings ▸ Navigation.
+The area their floor is baked as, by its place in Project Settings \> Navigation.
 
 ### ApplyToChildren
 

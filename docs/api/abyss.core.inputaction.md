@@ -2,7 +2,7 @@
 
 Class in `Abyss.Core`, from `Abyss.Core`.
 
-One action of a game's: what its code asks about — whether Jump was pressed, which way Move points.
+One action of a game's: what its code asks about - whether Jump was pressed, which way Move points.
 
 ```csharp
 public sealed class InputAction
@@ -98,7 +98,7 @@ Takes away the binding of identity `id`.
 public int ChangeType(ActionType type)
 ```
 
-Makes it of `type`, taking away the bindings that do not fit it — a key from a vector, a stick from a button — which a binding of the right shape would have to replace.
+Makes it of `type`, taking away the bindings that do not fit it - a key from a vector, a stick from a button - which a binding of the right shape would have to replace.
 
 **Parameters**
 

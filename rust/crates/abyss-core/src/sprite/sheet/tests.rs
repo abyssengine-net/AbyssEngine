@@ -299,7 +299,7 @@ fn a_sprite_stays_on_its_slice_as_the_slices_change() {
     ));
 }
 
-/// A layout is fitted to its image as it is loaded — imported at half its size — its rectangles and
+/// A layout is fitted to its image as it is loaded - imported at half its size - its rectangles and
 /// a Sliced border scaled with it, and fitted again as the image is imported again whole.
 #[test]
 fn a_layout_follows_its_image_as_it_is_imported() {

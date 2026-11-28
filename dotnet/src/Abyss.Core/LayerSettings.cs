@@ -16,8 +16,8 @@ namespace Abyss.Core;
 /// their letters' case.
 /// </para>
 /// <para>
-/// <b>A game's code names a layer by a constant the build writes</b> — <c>Layers.Player</c>, the
-/// layer's number — so a layer renamed or taken away is a compile error, not a name looked for and
+/// <b>A game's code names a layer by a constant the build writes</b> - <c>Layers.Player</c>, the
+/// layer's number - so a layer renamed or taken away is a compile error, not a name looked for and
 /// not found as the game plays; <see cref="CodeNames"/> says what each is called.
 /// </para>
 /// </remarks>

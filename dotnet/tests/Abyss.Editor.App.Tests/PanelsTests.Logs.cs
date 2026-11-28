@@ -38,7 +38,7 @@ public sealed partial class PanelsTests
     /// </summary>
     /// <remarks>
     /// Which is every layout anybody has, the first time they start this version. Dear ImGui floats
-    /// a window its file does not mention — and here a floating panel is a window of its own, which
+    /// a window its file does not mention - and here a floating panel is a window of its own, which
     /// would open on top of the editor at a size and place nobody chose.
     /// </remarks>
     [Fact]
@@ -137,7 +137,7 @@ public sealed partial class PanelsTests
     /// look rather than by its count, which stays.
     /// </summary>
     /// <remarks>
-    /// Found by clicking, from the panel's right-hand edge in, down the band below its tabs — the
+    /// Found by clicking, from the panel's right-hand edge in, down the band below its tabs - the
     /// same reason the other tests here scan: where a button lands depends on the font.
     /// </remarks>
     [Fact]
@@ -224,7 +224,7 @@ public sealed partial class PanelsTests
     /// <remarks>
     /// <para>
     /// Found by clicking up the right-hand edge of the panel from its bottom, which meets the
-    /// message, then the details' header — the button — before the bar and the lines above it.
+    /// message, then the details' header - the button - before the bar and the lines above it.
     /// </para>
     /// <para>
     /// The first of twenty lines is picked, so the lines the scan could reach past the header are

@@ -140,7 +140,7 @@ fn members(app: &App) -> &GroupMembers {
 }
 
 /// Which groups each sprite is drawn in is worked out as the frame reparents something, adds,
-/// changes or takes away a group, or adds a sprite — and on no other frame.
+/// changes or takes away a group, or adds a sprite - and on no other frame.
 #[test]
 fn which_groups_each_sprite_is_in_is_worked_out_as_the_hierarchy_changes() {
     let mut app = App::new();

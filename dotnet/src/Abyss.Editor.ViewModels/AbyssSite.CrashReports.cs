@@ -12,7 +12,7 @@ public sealed partial class AbyssSite
     /// Sends a report of a session that never ended, as the account <paramref name="token"/> signs in as, or as no one
     /// where it is null; what the website calls the report.
     /// </summary>
-    /// <exception cref="SiteException">The website refused it — <c>429</c> for a computer that sent too many — or could not be reached.</exception>
+    /// <exception cref="SiteException">The website refused it - <c>429</c> for a computer that sent too many - or could not be reached.</exception>
     public async Task<Guid> SendCrashReportAsync(CrashReport report, string? token, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(report);

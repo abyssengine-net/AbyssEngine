@@ -3,7 +3,7 @@ use super::*;
 mod samples;
 
 /// The numbers a sample list of CLDR's names: each number, each of a range's from its first to its
-/// last by its last digit's step, and not the `…` that says more follow.
+/// last by its last digit's step, and not the `...` that says more follow.
 fn sampled(list: &str) -> Vec<String> {
     let mut numbers = Vec::new();
     for item in list.split(',').map(str::trim).filter(|item| !item.is_empty() && *item != "…") {
@@ -16,7 +16,7 @@ fn sampled(list: &str) -> Vec<String> {
             continue;
         }
 
-        // Counted in units of the last digit: 0.0~1.5 goes 0.0, 0.1, … 1.5.
+        // Counted in units of the last digit: 0.0~1.5 goes 0.0, 0.1, ... 1.5.
         let places = first.split_once('.').map_or(0, |(_, fraction)| fraction.len());
         let scaled = |text: &str| text.replace('.', "").parse::<u64>().expect("a sample number");
         for unit in scaled(first)..=scaled(last) {

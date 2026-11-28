@@ -22,7 +22,7 @@ public static class MaterialFiles
 }
 ```
 
-`shader` is `standard` — Bevy's own surface, whose values are a [`MaterialSpec`](abyss.core.materialspec.md)'s fields by their engine names, `base_color`, `perceptual_roughness` — or a file in the game's `shaders` folder, whose values are the names the shader gives them. What the file does not say starts as the shader says, and what it says that its shader does not take is kept, so a material switched from one shader to another and back keeps what the first took.
+`shader` is `standard` - Bevy's own surface, whose values are a [`MaterialSpec`](abyss.core.materialspec.md)'s fields by their engine names, `base_color`, `perceptual_roughness` - or a file in the game's `shaders` folder, whose values are the names the shader gives them. What the file does not say starts as the shader says, and what it says that its shader does not take is kept, so a material switched from one shader to another and back keeps what the first took.
 
 **Each file it names is named by its identity as well**, under `ids`, so an image or a shader moved or renamed is still found: the engine looks an identity up in the index the world was given ([`World.UseAssetIndex`](abyss.core.world.md#useassetindex)), and uses the path where the identity is unknown.
 
@@ -46,7 +46,7 @@ Whether a path names a material file, by its extension.
 public static (string? Path, AssetGuid Id) ShaderOf(string json)
 ```
 
-The shader a material file's text says it runs, by its path in the game's folder — `shaders/glow.wesl` — and its identity where the file gives one; a null path for Bevy's own surface, and for text that is no material file.
+The shader a material file's text says it runs, by its path in the game's folder - `shaders/glow.wesl` - and its identity where the file gives one; a null path for Bevy's own surface, and for text that is no material file.
 
 **Parameters**
 
@@ -84,4 +84,4 @@ The version of a material file this build writes; it reads this and every one be
 public const string New = "{\n  \"abyssMaterial\": 1,\n  \"shader\": \"standard\"\n}\n"
 ```
 
-What a new material file says: Bevy's own surface, as it starts — white.
+What a new material file says: Bevy's own surface, as it starts - white.

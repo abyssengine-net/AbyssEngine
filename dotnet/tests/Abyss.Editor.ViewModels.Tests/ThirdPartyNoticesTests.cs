@@ -5,8 +5,8 @@ using Abyss.Editor.ViewModels;
 namespace Abyss.Editor.ViewModels.Tests;
 
 /// <summary>
-/// A built game's third-party notices: the crates Cargo links into its player — not a build script's,
-/// a test's or a procedural macro, and not the game's own — each with the license files its package
+/// A built game's third-party notices: the crates Cargo links into its player - not a build script's,
+/// a test's or a procedural macro, and not the game's own - each with the license files its package
 /// ships, the engine's found above its crates, and a standard text for a crate that ships none; the
 /// .NET runtime's license and notices; and the file, which says each text once.
 /// </summary>
@@ -151,7 +151,7 @@ public sealed class ThirdPartyNoticesTests : IDisposable
     /// <summary>
     /// What is linked in, by name: what the player's crate reaches as code, less the player, the game's
     /// library's crate and the game's own crate, less what only a build script or a test wants, and
-    /// less procedural macros — but with what the game's crate brings, a package's crate, its maker's,
+    /// less procedural macros - but with what the game's crate brings, a package's crate, its maker's,
     /// and what is wanted both as code and by a build script.
     /// </summary>
     [Fact]
@@ -188,7 +188,7 @@ public sealed class ThirdPartyNoticesTests : IDisposable
 
     /// <summary>
     /// A crate that ships no license file has the standard text of each license it names that the
-    /// editor carries — MIT's under its authors, or its name's where it names none — and a line saying
+    /// editor carries - MIT's under its authors, or its name's where it names none - and a line saying
     /// so where the editor carries none of them.
     /// </summary>
     [Fact]
@@ -261,7 +261,7 @@ public sealed class ThirdPartyNoticesTests : IDisposable
         Assert.StartsWith("it is not what cargo metadata writes", Assert.Throws<FormatException>(() => ThirdPartyNotices.FromCargo(json)).Message, StringComparison.Ordinal);
 
     /// <summary>
-    /// The .NET runtime: its license beside <c>dotnet</c>, and the notices of its NativeAOT package —
+    /// The .NET runtime: its license beside <c>dotnet</c>, and the notices of its NativeAOT package -
     /// the runtime's own version's, or the newest there is, by version rather than by name; nothing
     /// where neither is found.
     /// </summary>
@@ -336,8 +336,8 @@ public sealed class ThirdPartyNoticesTests : IDisposable
     }
 
     /// <summary>
-    /// The file: what it is, a line for each piece, then each text once — whatever its lines and
-    /// spaces — under every piece that ships it, each named once; lines end as Windows ends them,
+    /// The file: what it is, a line for each piece, then each text once - whatever its lines and
+    /// spaces - under every piece that ships it, each named once; lines end as Windows ends them,
     /// whichever way a text's own ended.
     /// </summary>
     [Fact]
@@ -434,7 +434,7 @@ public sealed class ThirdPartyNoticesTests : IDisposable
 
     /// <summary>
     /// A crate that ships no license of its own but vendors what does, a folder below it, ships that
-    /// license, and its own license's standard text for its own code — BSD-3-Clause's under its authors.
+    /// license, and its own license's standard text for its own code - BSD-3-Clause's under its authors.
     /// </summary>
     [Fact]
     public void ACrateThatVendorsShipsWhatItVendorsAndItsOwnLicense()
@@ -458,7 +458,7 @@ public sealed class ThirdPartyNoticesTests : IDisposable
     /// <summary>
     /// What a shipped editor carries: the .NET runtime it runs on, first; the crates linked into the
     /// engine's library but the engine's own, and the ASTC encoder it vendors; its NuGet packages, with
-    /// the texts of ImGui.NET and NativeFileDialogNET, which ship none, and of the libraries in them —
+    /// the texts of ImGui.NET and NativeFileDialogNET, which ship none, and of the libraries in them -
     /// Dear ImGui and cimgui at ImGui.NET's version, nativefiledialog-extended; OpenSSL; its fonts, each
     /// Noto family by its name; and Unicode's data. Every piece with a text of its license.
     /// </summary>

@@ -10,7 +10,7 @@
 //! # What each makes
 //!
 //! - **Vorbis**: Ogg Vorbis through `vorbis_rs`'s libvorbis, its quality from 1 to 100 spread over
-//!   Vorbis's own range from −0.2 to 1. The smallest, and decoded as it plays.
+//!   Vorbis's own range from -0.2 to 1. The smallest, and decoded as it plays.
 //! - **ADPCM**: IMA ADPCM in a WAV, four bits a sample, a quarter of 16-bit PCM and cheap to
 //!   decode; what short sounds played often are made of.
 //! - **PCM**: 16-bit PCM in a WAV: the largest, and nothing to decode.
@@ -199,7 +199,7 @@ pub struct AudioShape {
     pub reserved: u32,
 }
 
-/// A clip read whole: its sample rate, and each channel's samples from −1 to 1.
+/// A clip read whole: its sample rate, and each channel's samples from -1 to 1.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Decoded {
     /// Its sample rate, in hertz.
@@ -293,8 +293,8 @@ pub fn decode(bytes: &[u8]) -> Result<Decoded, String> {
     read(bytes).map(|(clip, _)| clip)
 }
 
-/// What a clip's file holds — its shape — and its waveform drawn `columns` wide: for each channel
-/// in turn, the lowest and highest sample of each column's share of it, from −1 to 1, two numbers a
+/// What a clip's file holds - its shape - and its waveform drawn `columns` wide: for each channel
+/// in turn, the lowest and highest sample of each column's share of it, from -1 to 1, two numbers a
 /// column, zero taken as both where a share is all one side of it. A clip of fewer frames than
 /// columns has each frame across several.
 ///
@@ -410,7 +410,7 @@ fn planes(buffer: &GenericAudioBufferRef) -> usize {
     }
 }
 
-/// Adds a decoded buffer's samples to each channel's, as numbers from −1 to 1.
+/// Adds a decoded buffer's samples to each channel's, as numbers from -1 to 1.
 fn append(buffer: &GenericAudioBufferRef, channels: &mut [Vec<f32>]) {
     match buffer {
         GenericAudioBufferRef::U8(buffer) => append_planes(buffer, channels),
@@ -484,7 +484,7 @@ pub fn resample(clip: &Decoded, sample_rate: u32) -> Result<Decoded, String> {
     Ok(Decoded { sample_rate, channels })
 }
 
-/// The clip as Ogg Vorbis, its quality from 1 to 100 spread over Vorbis's from −0.2 to 1.
+/// The clip as Ogg Vorbis, its quality from 1 to 100 spread over Vorbis's from -0.2 to 1.
 #[cfg(feature = "editor")]
 fn vorbis(clip: &Decoded, quality: u32) -> Result<Vec<u8>, String> {
     let rate = NonZeroU32::new(clip.sample_rate).ok_or("its sample rate is zero")?;
@@ -512,7 +512,7 @@ fn vorbis(clip: &Decoded, quality: u32) -> Result<Vec<u8>, String> {
     encoder.finish().map_err(|why| format!("it cannot be encoded as Vorbis: {why}"))
 }
 
-/// A sample from −1 to 1 as 16 bits.
+/// A sample from -1 to 1 as 16 bits.
 #[cfg(feature = "editor")]
 fn sixteen(sample: f32) -> i16 {
     (sample.clamp(-1.0, 1.0) * f32::from(i16::MAX)).round() as i16
@@ -569,7 +569,7 @@ struct Adpcm {
 impl Adpcm {
     /// The four-bit code for `sample`, the state moved on as a decoder moves it.
     ///
-    /// A decoder adds back `(2 × magnitude + 1) × step / 8` for a code, as Symphonia's does
+    /// A decoder adds back `(2 x magnitude + 1) x step / 8` for a code, as Symphonia's does
     /// ([`back`]); so the magnitude taken is the one whose amount is nearest the difference, and the
     /// prediction moves by exactly what the decoder's will, never drifting from it within a block.
     fn code(&mut self, sample: i16) -> u8 {

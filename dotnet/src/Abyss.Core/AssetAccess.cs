@@ -23,7 +23,7 @@ public readonly struct AssetAccess
 
     internal AssetAccess(World world) => _world = world;
 
-    /// <summary>Starts loading an image by its key — <c>Addresses.Icons.Coin</c> — found by its identity wherever it is, then by its address.</summary>
+    /// <summary>Starts loading an image by its key - <c>Addresses.Icons.Coin</c> - found by its identity wherever it is, then by its address.</summary>
     /// <param name="image">The key the build wrote for an addressable image.</param>
     public ImageId LoadImage(ImageAddress image) => _world.LoadImage(image);
 
@@ -33,11 +33,11 @@ public readonly struct AssetAccess
     /// <inheritdoc cref="World.LoadVolume(ImageAddress)"/>
     public ImageId LoadVolume(ImageAddress image) => _world.LoadVolume(image);
 
-    /// <summary>Starts loading a part of a model's mesh by its key — <c>Addresses.Models.Door.Meshes.Frame</c> — its model found by its identity wherever it is, then by its address.</summary>
+    /// <summary>Starts loading a part of a model's mesh by its key - <c>Addresses.Models.Door.Meshes.Frame</c> - its model found by its identity wherever it is, then by its address.</summary>
     /// <param name="mesh">The key the build wrote for a mesh of an addressable model.</param>
     public MeshId LoadMesh(MeshAddress mesh) => _world.LoadMesh(mesh);
 
-    /// <summary>Starts loading a material by its key — <c>Addresses.Materials.Test</c> — found by its identity wherever it is, then by its address.</summary>
+    /// <summary>Starts loading a material by its key - <c>Addresses.Materials.Test</c> - found by its identity wherever it is, then by its address.</summary>
     /// <param name="material">The key the build wrote for an addressable material.</param>
     public MaterialId LoadMaterial(MaterialAddress material) => _world.LoadMaterial(material);
 
@@ -74,7 +74,7 @@ public readonly struct AssetAccess
     /// <inheritdoc cref="World.CreateMaterial(MaterialSpec)"/>
     public MaterialId CreateMaterial(MaterialSpec spec) => _world.CreateMaterial(spec);
 
-    /// <summary>Reads a shader by its key — <c>Shaders.Glow</c> — found by its identity wherever it is, then by its path in the shaders folder; see <see cref="World.LoadShader(string)"/>.</summary>
+    /// <summary>Reads a shader by its key - <c>Shaders.Glow</c> - found by its identity wherever it is, then by its path in the shaders folder; see <see cref="World.LoadShader(string)"/>.</summary>
     /// <param name="shader">The key the build wrote for one of the game's shaders, or a package's.</param>
     public ShaderId LoadShader(ShaderAddress shader) => _world.LoadShader(shader);
 
@@ -164,7 +164,7 @@ public readonly struct AssetAccess
     /// <inheritdoc cref="World.Release(ShaderId)"/>
     public void Release(ShaderId shader) => _world.Release(shader);
 
-    /// <summary>Starts loading a prefab or a model by its key — <c>Addresses.Pyramid</c> — found by its identity wherever it is, then by its address.</summary>
+    /// <summary>Starts loading a prefab or a model by its key - <c>Addresses.Pyramid</c> - found by its identity wherever it is, then by its address.</summary>
     /// <param name="prefab">The key the build wrote for an addressable prefab or model.</param>
     public PrefabId LoadPrefab(PrefabAddress prefab) => _world.LoadPrefab(prefab);
 
@@ -179,7 +179,7 @@ public readonly struct AssetAccess
     public bool TryData<T>(AssetRef<T> asset, out T value)
         where T : unmanaged => _world.TryData(asset, out value);
 
-    /// <summary>Starts loading every addressable prefab and model carrying a label, by the label's name the build wrote — <c>Labels.Animals</c>; see <see cref="World.LoadPrefabs(LabelName)"/>.</summary>
+    /// <summary>Starts loading every addressable prefab and model carrying a label, by the label's name the build wrote - <c>Labels.Animals</c>; see <see cref="World.LoadPrefabs(LabelName)"/>.</summary>
     /// <param name="label">The label.</param>
     public IReadOnlyList<PrefabId> LoadPrefabs(LabelName label) => _world.LoadPrefabs(label);
 
@@ -192,7 +192,7 @@ public readonly struct AssetAccess
     /// <inheritdoc cref="World.Release(PrefabId)"/>
     public void Release(PrefabId prefab) => _world.Release(prefab);
 
-    /// <summary>Starts loading a clip by its key — a model's, <c>Addresses.Fox.Walk</c>, or a clip file's — found by its identity wherever it is, then by its address.</summary>
+    /// <summary>Starts loading a clip by its key - a model's, <c>Addresses.Fox.Walk</c>, or a clip file's - found by its identity wherever it is, then by its address.</summary>
     /// <param name="clip">The key the build wrote for a clip of an addressable model, or an addressable clip file.</param>
     public ClipId LoadClip(ClipAddress clip) => _world.LoadClip(clip);
 
@@ -202,7 +202,7 @@ public readonly struct AssetAccess
     /// <inheritdoc cref="World.Release(ClipId)"/>
     public void Release(ClipId clip) => _world.Release(clip);
 
-    /// <summary>Starts loading a sound clip by its key — <c>Addresses.Audio.Hit</c> — found by its identity wherever it is, then by its address.</summary>
+    /// <summary>Starts loading a sound clip by its key - <c>Addresses.Audio.Hit</c> - found by its identity wherever it is, then by its address.</summary>
     /// <param name="clip">The key the build wrote for an addressable sound.</param>
     public AudioClipId LoadAudioClip(AudioAddress clip) => _world.LoadAudioClip(clip);
 

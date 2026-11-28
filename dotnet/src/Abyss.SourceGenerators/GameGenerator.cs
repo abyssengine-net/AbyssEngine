@@ -15,7 +15,7 @@ namespace Abyss.SourceGenerators;
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>Only into a game, or a package</b> — a project that says <c>AbyssGame</c> is true, which
+/// <b>Only into a game, or a package</b> - a project that says <c>AbyssGame</c> is true, which
 /// <c>dotnet/build/Abyss.Game.targets</c> does for every project that imports it, or
 /// <c>AbyssPackage</c>, which the project the engine writes for a package says. A library of
 /// components, or a test, gets nothing from it.
@@ -34,7 +34,7 @@ namespace Abyss.SourceGenerators;
 /// called.
 /// </para>
 /// <para>
-/// <b>The two ways in</b>: <c>Run</c>, for the game's <c>Main</c> — one line — when it plays from its
+/// <b>The two ways in</b>: <c>Run</c>, for the game's <c>Main</c> - one line - when it plays from its
 /// folders; and <c>abyss_game_main</c>, a native entry point, which a built game's executable calls
 /// from Rust's <c>main</c> (see <c>abyss-player</c>). Both hand over to the engine's
 /// <c>Abyss.Core.Player</c>.
@@ -141,7 +141,7 @@ public sealed class GameGenerator : IIncrementalGenerator
     }
 
     /// <summary>
-    /// A component's name as code outside it writes it — <c>global::Abyss.Orbit.Wobble</c> — or null
+    /// A component's name as code outside it writes it - <c>global::Abyss.Orbit.Wobble</c> - or null
     /// for one the game's own code cannot reach from outside it, or one the component generator gives
     /// no <c>Register</c>.
     /// </summary>
@@ -164,7 +164,7 @@ public sealed class GameGenerator : IIncrementalGenerator
     }
 
     /// <summary>
-    /// The registrars of the packages a compilation references — <c>global::Acme.Demo.AbyssPackage</c> —
+    /// The registrars of the packages a compilation references - <c>global::Acme.Demo.AbyssPackage</c> -
     /// each after the packages it needs, as each package's assembly says it is one
     /// (<c>Abyss.Core.AbyssPackageAttribute</c>).
     /// </summary>
@@ -209,7 +209,7 @@ public sealed class GameGenerator : IIncrementalGenerator
     }
 
     /// <summary>
-    /// What a package's assembly says of it — its id, its registrar as code writes it, and the ids of
+    /// What a package's assembly says of it - its id, its registrar as code writes it, and the ids of
     /// the packages it needs; null for an assembly that is no package's.
     /// </summary>
     private static (string Id, string Registrar, IReadOnlyList<string> Needs)? PackageOf(IAssemblySymbol assembly)

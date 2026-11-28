@@ -1,5 +1,5 @@
 //! What each frame's time went to on the engine's side, for the editor's Profiler: how long each of
-//! Bevy's main schedules took, how much of that the host's frame and fixed steps were — its C# —
+//! Bevy's main schedules took, how much of that the host's frame and fixed steps were - its C# -
 //! and how long the render thread took over the frame it drew, in parts.
 //!
 //! A mark is put between each two of the main schedules ([`MainScheduleOrder`]), and around them:

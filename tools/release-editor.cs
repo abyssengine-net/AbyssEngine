@@ -86,7 +86,7 @@ using (JsonDocument global = JsonDocument.Parse(File.ReadAllText(Path.Combine(re
     {
         writer.WriteString("tool", "linux-packages");
         writer.WriteString("for", "builds");
-        // Bevy's libraries — pkg-config, ALSA, udev, X11, xkbcommon — and the clang and zlib .NET's NativeAOT links a
+        // Bevy's libraries - pkg-config, ALSA, udev, X11, xkbcommon - and the clang and zlib .NET's NativeAOT links a
         // game with, which a GitHub runner has already and a fresh machine does not; by each package manager's names,
         // each list installed in that system's container and its headers found.
         writer.WriteStartObject("packages");

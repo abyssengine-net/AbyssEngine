@@ -13,8 +13,8 @@ namespace Abyss.Editor.App;
 internal sealed partial class Panels
 {
     /// <summary>
-    /// The state picked in the Animator panel, in the Inspector: its name, its condition — checked by
-    /// the world as it is typed, the fields it can read suggested, Tab putting the first in — the clip
+    /// The state picked in the Animator panel, in the Inspector: its name, its condition - checked by
+    /// the world as it is typed, the fields it can read suggested, Tab putting the first in - the clip
     /// it plays, when it may be left, its speed, and how it is faded into.
     /// </summary>
     private unsafe void DrawControllerState(ControllerStateViewModel view)
@@ -220,7 +220,7 @@ internal sealed partial class Panels
     /// <summary>
     /// A state's blend space in the Inspector: the fields it is placed along, each checked and the
     /// numbers it could go on with suggested as it is typed; its points, each a clip and its place,
-    /// added and taken away; and its picture — the points on a line, or joined into triangles on a
+    /// added and taken away; and its picture - the points on a line, or joined into triangles on a
     /// plane, where its fields are, and how much of each clip is drawn there. A point is dragged in
     /// it; before the game plays, a drag anywhere else shows the mix there.
     /// </summary>
@@ -337,8 +337,8 @@ internal sealed partial class Panels
 
     /// <summary>
     /// A blend space's picture and its mix: its points on a line with its numbers under it, or on a
-    /// plane joined into its triangles; where its fields are — as the game plays, else where a drag
-    /// last put them — and under it, how much of each clip is drawn there.
+    /// plane joined into its triangles; where its fields are - as the game plays, else where a drag
+    /// last put them - and under it, how much of each clip is drawn there.
     /// </summary>
     private unsafe void DrawBlendPicture(AnimatorViewModel animator, BlendSpace blend, int index, string key)
     {
@@ -803,8 +803,8 @@ internal sealed partial class Panels
 
     /// <summary>
     /// The mask of a layer that overrides, in the Inspector: the model it is ticked on, picked from
-    /// the project's, and that model's bones as a tree, each ticked where the layer moves it —
-    /// ticking one ticks everything under it — with how many it moves.
+    /// the project's, and that model's bones as a tree, each ticked where the layer moves it -
+    /// ticking one ticks everything under it - with how many it moves.
     /// </summary>
     private void DrawBoneMask(AnimatorViewModel animator, ControllerLayer layer)
     {

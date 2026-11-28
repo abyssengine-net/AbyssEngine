@@ -39,7 +39,7 @@ public sealed partial class AbyssSite
 
     /// <summary>Makes an online project of the account's own or, for <paramref name="team"/>, of a team it owns or administers.</summary>
     /// <exception cref="SiteException">
-    /// The website refused it — <c>403</c> where the computer signed in before its sign-in made projects — or could not be reached.
+    /// The website refused it - <c>403</c> where the computer signed in before its sign-in made projects - or could not be reached.
     /// </exception>
     public async Task<OnlineProject> CreateProjectAsync(string name, string? team, string token, CancellationToken cancellationToken)
     {

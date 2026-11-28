@@ -7,7 +7,7 @@ namespace Abyss.Core;
 /// <remarks>
 /// One file, compiled into the engine and into its source generator alike, so what the editor's
 /// Input page says an action is called in code is what the build writes. A name becomes an
-/// identifier word by word — <c>New Action 2</c> is <c>NewAction2</c> — one starting with a digit
+/// identifier word by word - <c>New Action 2</c> is <c>NewAction2</c> - one starting with a digit
 /// takes an underscore before it, a keyword an <c>@</c>, and one taken already, or its class's own,
 /// a number after it.
 /// </remarks>

@@ -5,8 +5,8 @@
 //!
 //! A caster is edges with what it is made of on their left ([`Edge`]), as a Tilemap's outline is
 //! (`crate::tilemap::outline_of`), or a line met from both sides, as its one-way tiles' tops are.
-//! An edge casts a shadow only from the far side of its caster as the light sees it — where the
-//! light is on its left, behind it — so the faces turned to a light are lit, and so is the caster
+//! An edge casts a shadow only from the far side of its caster as the light sees it - where the
+//! light is on its left, behind it - so the faces turned to a light are lit, and so is the caster
 //! itself, and the shadow begins where the light leaves it. A line met from both sides always casts.
 //!
 //! # The polygon
@@ -21,7 +21,7 @@
 use bevy_math::Vec2;
 
 /// How many rays go all the way round, between the corners: the polygon's edge where nothing stops
-/// them, a chord of a 64th of a turn, at its most a thousandth of the reach inside it — where the
+/// them, a chord of a 64th of a turn, at its most a thousandth of the reach inside it - where the
 /// light has fallen off to nothing.
 pub(crate) const RAYS: usize = 64;
 
@@ -84,8 +84,8 @@ impl Edge {
     }
 }
 
-/// The polygon a light at `origin` reaches, as far as `reach`, past `edges` — each of which casts,
-/// as [`Edge::casts_from`] says the caller has already chosen — going round the way angles do; see
+/// The polygon a light at `origin` reaches, as far as `reach`, past `edges` - each of which casts,
+/// as [`Edge::casts_from`] says the caller has already chosen - going round the way angles do; see
 /// the module's notes.
 pub(crate) fn reached(origin: Vec2, reach: f32, edges: &[Edge]) -> Vec<Vec2> {
     let mut angles: Vec<f32> = (0..RAYS)

@@ -145,7 +145,7 @@ public sealed class SceneViewsTests : IDisposable
 
     /// <summary>
     /// A record that cannot be read is no record, and says so; one from another version is passed
-    /// over; and a place that is no place — a number that is none, a turn of no length, no size — is
+    /// over; and a place that is no place - a number that is none, a turn of no length, no size - is
     /// not kept, the others beside it are.
     /// </summary>
     [Fact]

@@ -11,7 +11,7 @@ public sealed class FlyCameraTests
 {
     private const float Close = 1e-4f;
 
-    /// <summary>A camera at the origin looking along −Z, held by the right button.</summary>
+    /// <summary>A camera at the origin looking along -Z, held by the right button.</summary>
     private static FlyCamera Flying()
     {
         var camera = new FlyCamera();
@@ -54,7 +54,7 @@ public sealed class FlyCameraTests
     /// <summary>
     /// A move is along the camera's own axes, turned by the view's rotation: turned to look along
     /// +X, W goes along +X; looking straight down, E goes the way the top of the view points, along
-    /// −Z.
+    /// -Z.
     /// </summary>
     [Fact]
     public void AMoveIsAlongTheCamerasOwnAxes()

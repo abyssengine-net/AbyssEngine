@@ -11,7 +11,7 @@ namespace Abyss.Editor.ViewModels;
 /// <b>Every entity has one</b>, whatever it carries. An entity with no <c>Name</c> shows an empty
 /// field, and typing into it gives it one; emptying the field takes the name away again, so the
 /// file does not keep a name nobody gave it. The checkbox is Bevy's <c>Disabled</c>, absent while
-/// it is ticked, and unticking it switches off what is under the entity too — see
+/// it is ticked, and unticking it switches off what is under the entity too - see
 /// <c>abyss_core::active</c>.
 /// </para>
 /// <para>
@@ -104,7 +104,7 @@ public sealed class EntityHeaderViewModel : ObservableObject
     }
 
     /// <summary>
-    /// What above it hides it, by name, while it is set Inherited and so is hidden with it — which
+    /// What above it hides it, by name, while it is set Inherited and so is hidden with it - which
     /// dims the eye and is said under the header; null otherwise. With several picked, the one the
     /// panel shows in front.
     /// </summary>
@@ -152,8 +152,8 @@ public sealed class EntityHeaderViewModel : ObservableObject
     }
 
     /// <summary>
-    /// Puts it on layer <paramref name="layer"/> — and where <paramref name="children"/>, everything
-    /// under it, every level down — as one change, each picked if several are.
+    /// Puts it on layer <paramref name="layer"/> - and where <paramref name="children"/>, everything
+    /// under it, every level down - as one change, each picked if several are.
     /// </summary>
     /// <exception cref="ArgumentOutOfRangeException">The number is not one of the 32.</exception>
     public void SetLayer(int layer, bool children)
@@ -266,7 +266,7 @@ public sealed class EntityHeaderViewModel : ObservableObject
     }
 
     /// <summary>
-    /// Whether it is ticked and off anyway, because something above it is switched off — which the
+    /// Whether it is ticked and off anyway, because something above it is switched off - which the
     /// panel says, since a ticked box on something not drawn is otherwise a puzzle.
     /// </summary>
     public bool SwitchedOffAbove => Active && !ActiveInHierarchy;

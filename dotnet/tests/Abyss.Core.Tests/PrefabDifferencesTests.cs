@@ -4,8 +4,8 @@ using Abyss.Core.Scenes;
 namespace Abyss.Core.Tests;
 
 /// <summary>
-/// What an instance changed of its prefab, entity by entity — never where its top was put, nor what
-/// the scene added — read against the prefab as it is built, a variant's included; and one change
+/// What an instance changed of its prefab, entity by entity - never where its top was put, nor what
+/// the scene added - read against the prefab as it is built, a variant's included; and one change
 /// taken back, the instance built again in its place, and put back as it was.
 /// </summary>
 public sealed class PrefabDifferencesTests : IDisposable
@@ -48,7 +48,7 @@ public sealed class PrefabDifferencesTests : IDisposable
 
     /// <summary>
     /// A chest put four up, turned and made wider, with its lid raised and given a follower, and a
-    /// coin added: its lid's height is a change, and nothing else is — not the top, which is where it
+    /// coin added: its lid's height is a change, and nothing else is - not the top, which is where it
     /// was put, nor the follower the scene put on the lid, nor the lock, nor the coin, the scene's own,
     /// nor an entity of no instance.
     /// </summary>

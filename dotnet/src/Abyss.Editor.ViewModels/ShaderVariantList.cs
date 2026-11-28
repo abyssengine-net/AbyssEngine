@@ -7,8 +7,8 @@ namespace Abyss.Editor.ViewModels;
 
 /// <summary>
 /// The variants of the game's shaders that drawing has asked for: <c>settings/shader-variants.json</c>,
-/// beside the game's other settings and kept with them, so a build anywhere — another computer, a
-/// build machine with no GPU, a folder with no <c>cache</c> — compiles the variants the game draws
+/// beside the game's other settings and kept with them, so a build anywhere - another computer, a
+/// build machine with no GPU, a folder with no <c>cache</c> - compiles the variants the game draws
 /// with. The editor adds each new one as it draws it; see <see cref="VariantCache"/>.
 /// </summary>
 /// <remarks>
@@ -18,8 +18,8 @@ namespace Abyss.Editor.ViewModels;
 /// compiles it (<see cref="ShaderCompiler.VariantsFor"/>).
 /// </para>
 /// <para>
-/// <b>Written to be read as it changes</b>: each shader by its path in the game's folder — a
-/// package's after its id, <c>acme.demo://noise.wesl</c> — in order, and each of its variants on a
+/// <b>Written to be read as it changes</b>: each shader by its path in the game's folder - a
+/// package's after its id, <c>acme.demo://noise.wesl</c> - in order, and each of its variants on a
 /// line of its own, its switches in name order, as the engine writes them, so a variant drawn for
 /// the first time is a line added.
 /// </para>

@@ -2,7 +2,7 @@
 
 Struct in `Abyss.Navigation`, from `Abyss.Navigation`.
 
-How a navmesh is baked: the agent it is for — how wide, how tall, the step it climbs and the slope it walks — and how finely the scene is sampled, which is worked out from the agent where it is not said.
+How a navmesh is baked: the agent it is for - how wide, how tall, the step it climbs and the slope it walks - and how finely the scene is sampled, which is worked out from the agent where it is not said.
 
 ```csharp
 public struct NavMeshBake3D

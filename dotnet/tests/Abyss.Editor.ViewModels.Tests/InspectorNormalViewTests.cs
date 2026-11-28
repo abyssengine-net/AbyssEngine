@@ -4,7 +4,7 @@ using Abyss.Editor.ViewModels;
 namespace Abyss.Editor.ViewModels.Tests;
 
 /// <summary>
-/// The inspector's normal view — what a person edits — its Debug view, the editors that take on
+/// The inspector's normal view - what a person edits - its Debug view, the editors that take on
 /// components, and the entity's header: its name, and whether it is switched on.
 /// </summary>
 public sealed class InspectorNormalViewTests
@@ -30,7 +30,7 @@ public sealed class InspectorNormalViewTests
     /// <summary>A cube as the editor's scene has one, and then some.</summary>
     /// <remarks>
     /// In the engine's order, where the transform is not first. Each name stands for what the
-    /// engine would say about it — computed, required by something else here, a marker, or not
+    /// engine would say about it - computed, required by something else here, a marker, or not
     /// describable.
     /// </remarks>
     private static InspectionSnapshot Cube(string? name = null, params ComponentSnapshot[] extra) =>
@@ -169,8 +169,8 @@ public sealed class InspectorNormalViewTests
     }
 
     /// <summary>
-    /// The marks a scene file keeps its bookkeeping with — the name it gave an entity, and which
-    /// prefab an instance came from — are numbers nobody reads, so the normal view leaves them out
+    /// The marks a scene file keeps its bookkeeping with - the name it gave an entity, and which
+    /// prefab an instance came from - are numbers nobody reads, so the normal view leaves them out
     /// and Debug has them.
     /// </summary>
     [Fact]
@@ -190,7 +190,7 @@ public sealed class InspectorNormalViewTests
 
     /// <summary>
     /// A section is headed by what it shows: an editor's by its title, and a component's by its
-    /// name in words, a game's as much as the engine's — a component is data, and no script; what the
+    /// name in words, a game's as much as the engine's - a component is data, and no script; what the
     /// code calls it is still the section's title.
     /// </summary>
     [Fact]

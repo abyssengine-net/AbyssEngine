@@ -1,4 +1,4 @@
-//! Assets loaded and released — images, meshes, materials, models, clips and sprites — and how each
+//! Assets loaded and released - images, meshes, materials, models, clips and sprites - and how each
 //! is imported.
 
 use super::*;
@@ -139,7 +139,7 @@ pub unsafe extern "C" fn abyss_asset_load_mesh(
 
 /// Starts loading a material from a file and writes the id it will be known by to `out_material`.
 ///
-/// The path names a material inside a container — `models/pyramid.gltf#Material0` — for the same
+/// The path names a material inside a container - `models/pyramid.gltf#Material0` - for the same
 /// reason a mesh's path names a primitive. The id is usable at once; the surface is Bevy's default
 /// white until the file arrives, and `abyss_asset_state` says which it is.
 ///
@@ -199,7 +199,7 @@ pub unsafe extern "C" fn abyss_asset_state(
 
 /// Writes the path an asset was loaded from into `out`, as null-terminated UTF-8.
 ///
-/// Empty for an asset that was created rather than loaded — a material, or a mesh built from
+/// Empty for an asset that was created rather than loaded - a material, or a mesh built from
 /// vertex data a caller supplied. That is a fact rather than a failure, and it is the difference
 /// a scene file needs: a path anything can resolve, or a name only the program that supplied the
 /// geometry can.
@@ -262,7 +262,7 @@ unsafe fn mesh_colors<'a>(
 ///
 /// A `Handle<Mesh>` is a reference-counted pointer: not `Copy`, with a destructor, and dropping
 /// the last one unloads the asset. None of that survives crossing a C ABI as bytes. So the engine
-/// keeps the handle and the caller keeps a number — see `abyss_core::asset`.
+/// keeps the handle and the caller keeps a number - see `abyss_core::asset`.
 ///
 /// The vertex data itself is ordinary plain data and crosses as spans, one call for the whole
 /// mesh. `normals`, `uvs` and the colors may be null; `positions` and `indices` may not. The colors
@@ -441,7 +441,7 @@ pub unsafe extern "C" fn abyss_mesh_revision(
 
 /// Creates a material and writes the id it is known by to `out_material`.
 ///
-/// `spec` points at an [`abyss_core::asset::MaterialSpec`], or is null for the engine's default —
+/// `spec` points at an [`abyss_core::asset::MaterialSpec`], or is null for the engine's default -
 /// which is Bevy's own default material rather than a zeroed one, because a zeroed material is
 /// black and fully transparent.
 ///
@@ -474,7 +474,7 @@ pub unsafe extern "C" fn abyss_material_create(
 
 /// Writes what mesh and material an entity is drawn with, as the ids the caller holds.
 ///
-/// `out_found` receives zero when the entity has no mesh, or has one the engine did not create —
+/// `out_found` receives zero when the entity has no mesh, or has one the engine did not create -
 /// which is a fact rather than an error, and the case an inspector will meet constantly once
 /// plugins are spawning their own entities.
 ///
@@ -642,8 +642,8 @@ pub unsafe extern "C" fn abyss_materials_mark_missing(
 }
 
 /// Has what was loaded from `from`, a file or a folder under the asset root renamed or moved to
-/// `to`, known by where it is now — a game's shaders, under their own folder, where `shaders` is
-/// not 0 — and writes how many moved to `out_moved`. See
+/// `to`, known by where it is now - a game's shaders, under their own folder, where `shaders` is
+/// not 0 - and writes how many moved to `out_moved`. See
 /// `abyss_core::asset::AssetRegistry::move_paths`.
 ///
 /// # Safety
@@ -671,8 +671,8 @@ pub unsafe extern "C" fn abyss_asset_paths_move(
     })
 }
 
-/// Writes the mesh an entity carries to `out_mesh`, material or no material — 0 for one the engine
-/// did not make, or none — and whether it carries a `Mesh3d` to `out_found`. See
+/// Writes the mesh an entity carries to `out_mesh`, material or no material - 0 for one the engine
+/// did not make, or none - and whether it carries a `Mesh3d` to `out_found`. See
 /// `abyss_core::asset::mesh_carried`.
 ///
 /// # Safety
@@ -701,7 +701,7 @@ pub unsafe extern "C" fn abyss_entity_mesh_carried(
 }
 
 /// Copies a mesh's corners, three floats each, to `out_positions` and its triangles' corners, as
-/// indices into them three a triangle, to `out_indices` — as many of each as there is room for — and
+/// indices into them three a triangle, to `out_indices` - as many of each as there is room for - and
 /// writes how many were written and how many there are of each, and whether its data could be read,
 /// loaded and a list of triangles, to `out_found`. See `abyss_core::asset::geometry`.
 ///
@@ -842,8 +842,8 @@ pub unsafe extern "C" fn abyss_image_update(
 }
 
 /// Tells an image made from pixels how to be drawn: `filter`, `wrap` and `aniso` numbered as an
-/// imported texture's are, and `mip_levels` its levels, its own counted — 1 for no mipmaps, 0 for
-/// every level down to one texel — made of its pixels, and made again of every pixels it is given
+/// imported texture's are, and `mip_levels` its levels, its own counted - 1 for no mipmaps, 0 for
+/// every level down to one texel - made of its pixels, and made again of every pixels it is given
 /// after; see `abyss_core::asset::AssetRegistry::set_image_sampling`.
 ///
 /// # Safety
@@ -922,8 +922,8 @@ unsafe fn pixel_bytes<'a>(pixels: *const u8, length: u64) -> AbyssResult<&'a [u8
     Ok(unsafe { core::slice::from_raw_parts(pixels, length) })
 }
 
-/// Lets go of an asset: it stays while anything else holds it — an entity drawn with it, a
-/// material using it — and its id with it, and goes at the first frame's edge after nothing does.
+/// Lets go of an asset: it stays while anything else holds it - an entity drawn with it, a
+/// material using it - and its id with it, and goes at the first frame's edge after nothing does.
 ///
 /// Returns [`AbyssError::AssetReleased`] for an id already let go of. See
 /// `abyss_core::asset::held`.
@@ -940,8 +940,8 @@ pub unsafe extern "C" fn abyss_asset_release(world: *mut AbyssWorldHandle, asset
     })
 }
 
-/// Writes the rectangles round each island of the image file `source` that is not clear — none
-/// narrower and shorter than `least` pixels — to `rects`, four `u32`s each, x, y, width and height
+/// Writes the rectangles round each island of the image file `source` that is not clear - none
+/// narrower and shorter than `least` pixels - to `rects`, four `u32`s each, x, y, width and height
 /// from its top left corner, as many as `capacity` rectangles; how many there are to `out_count`,
 /// which may be more, and the image's size to `out_width` and `out_height`. Takes no world. See
 /// `abyss_core::sprite::sheet::islands`.
@@ -1056,8 +1056,8 @@ pub unsafe extern "C" fn abyss_sprite_trace(
 ///
 /// # Safety
 ///
-/// See [`abyss_world_create`]; `path` must be a null-terminated UTF-8 string, and `settings` null
-/// — nothing said — or valid for reading an `ImportSettings`.
+/// See [`abyss_world_create`]; `path` must be a null-terminated UTF-8 string, and `settings` null -
+/// nothing said - or valid for reading an `ImportSettings`.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn abyss_image_use_settings(
     world: *mut AbyssWorldHandle,
@@ -1083,7 +1083,7 @@ pub unsafe extern "C" fn abyss_image_use_settings(
 /// # Safety
 ///
 /// See [`abyss_world_create`]; `path` and `artifact` must be null-terminated UTF-8 strings, and
-/// `settings` null — nothing said — or valid for reading an `ImportSettings`.
+/// `settings` null - nothing said - or valid for reading an `ImportSettings`.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn abyss_image_use_imported(
     world: *mut AbyssWorldHandle,
@@ -1117,7 +1117,7 @@ pub unsafe extern "C" fn abyss_model_importer_version(out_version: *mut u32) -> 
     guard(|| unsafe { write_out(out_version, abyss_core::model::IMPORTER_VERSION, "out_version") })
 }
 
-/// Starts loading a model's clip — `models/fox.gltf#Walk` — and writes the id it is known by to
+/// Starts loading a model's clip - `models/fox.gltf#Walk` - and writes the id it is known by to
 /// `out_clip`: an asset id like any other, released with `abyss_asset_release` and asked after with
 /// `abyss_asset_state`. See `abyss_core::asset::AssetRegistry::load_clip`.
 ///
@@ -1142,8 +1142,8 @@ pub unsafe extern "C" fn abyss_clip_load(
     })
 }
 
-/// Sorts sprites by the project's sorting layers `json` says — the text of
-/// `settings/sorting.json` — from the next frame drawn. See `abyss_core::sprite::SortingLayers`.
+/// Sorts sprites by the project's sorting layers `json` says - the text of
+/// `settings/sorting.json` - from the next frame drawn. See `abyss_core::sprite::SortingLayers`.
 ///
 /// # Safety
 ///
@@ -1162,7 +1162,7 @@ pub unsafe extern "C" fn abyss_sprite_use_sorting_layers(
     })
 }
 
-/// Gives the world the slices of the image at `path` — `json` as its sidecar keeps them — or
+/// Gives the world the slices of the image at `path` - `json` as its sidecar keeps them - or
 /// takes them away with `json` null: every sprite drawing one moved to where its slice now is, or
 /// drawing the whole image where it is gone. See `abyss_core::sprite::sheet::use_sheet`.
 ///

@@ -2,7 +2,7 @@
 
 Struct in `Abyss.Navigation`, from `Abyss.Navigation`.
 
-Something that walks the navmesh of its agent type to where it is sent — [`NavMeshAgent3D.Destination`](abyss.navigation.navmeshagent3d.md#destination), or [`NavMeshAgent3D.Target`](abyss.navigation.navmeshagent3d.md#target)'s entity wherever that goes — along a path around what is in its way, steering around the other agents and the obstacles that move. While the game plays, never while it is edited.
+Something that walks the navmesh of its agent type to where it is sent - [`NavMeshAgent3D.Destination`](abyss.navigation.navmeshagent3d.md#destination), or [`NavMeshAgent3D.Target`](abyss.navigation.navmeshagent3d.md#target)'s entity wherever that goes - along a path around what is in its way, steering around the other agents and the obstacles that move. While the game plays, never while it is edited.
 
 ```csharp
 public struct NavMeshAgent3D
@@ -34,7 +34,7 @@ Of the first agent type, walking as most engines' first agent does.
 public int AgentType
 ```
 
-Which agent type it is: its place in Project Settings ▸ Navigation, which says how wide and tall it is.
+Which agent type it is: its place in Project Settings \> Navigation, which says how wide and tall it is.
 
 ### Speed
 
@@ -154,7 +154,7 @@ Whether it stands where it is, though it is sent somewhere.
 public int AreaMask
 ```
 
-The areas it walks, a bit each, as Project Settings ▸ Navigation lists them: Walkable's the lowest; -1 for every one.
+The areas it walks, a bit each, as Project Settings \> Navigation lists them: Walkable's the lowest; -1 for every one.
 
 ### AutoTraverse
 

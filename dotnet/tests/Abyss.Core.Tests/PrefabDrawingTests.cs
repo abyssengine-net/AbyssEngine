@@ -281,8 +281,8 @@ public sealed class PrefabDrawingTests : IDisposable
     }
 
     /// <summary>
-    /// A change inside an instance naming an asset its file does not have — what a file written
-    /// before that was kept holds — keeps the prefab's, and says so, rather than drawing nothing.
+    /// A change inside an instance naming an asset its file does not have - what a file written
+    /// before that was kept holds - keeps the prefab's, and says so, rather than drawing nothing.
     /// </summary>
     [Fact]
     public void AChangeNamingAnAssetTheFileLacksKeepsThePrefabs()

@@ -9,7 +9,7 @@ namespace Abyss.Editor.App.Tests;
 /// <summary>Data assets in the editor's panels: made from Create under their menus, drawn as saffron blueprints, edited in the inspector, and picked for a slot of their kind.</summary>
 public sealed partial class PanelsTests
 {
-    /// <summary>A kind of data asset as the world would describe it: a price, a name typed in, under Create ▸ Treasure.</summary>
+    /// <summary>A kind of data asset as the world would describe it: a price, a name typed in, under Create > Treasure.</summary>
     private static DataAssetType GemKind()
     {
         byte[] start = new byte[36];
@@ -24,7 +24,7 @@ public sealed partial class PanelsTests
     }
 
     /// <summary>
-    /// Create offers a kind under its menu, Treasure ▸ Gem; picked, it makes a gem as its kind starts,
+    /// Create offers a kind under its menu, Treasure > Gem; picked, it makes a gem as its kind starts,
     /// its name being typed, drawn as a saffron blueprint; picked in turn, the inspector heads it with
     /// its kind and its name is typed in and kept, written to its file at once.
     /// </summary>

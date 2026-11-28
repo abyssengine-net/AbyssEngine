@@ -74,7 +74,7 @@ public readonly record struct AudioShape(ulong Frames, uint SampleRate, uint Cha
 
 /// <summary>
 /// A clip's waveform: what its file holds, and for each channel each column's lowest and highest
-/// sample, from −1 to 1.
+/// sample, from -1 to 1.
 /// </summary>
 /// <param name="Shape">What its file holds.</param>
 /// <param name="Columns">How many columns wide it is.</param>
@@ -106,7 +106,7 @@ internal struct NativeAudioImportSettings
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>Into the project's cache</b>, beside its textures and models: <c>cache/audio/2c/2c41….ogg</c>,
+/// <b>Into the project's cache</b>, beside its textures and models: <c>cache/audio/2c/2c41....ogg</c>,
 /// or <c>.wav</c>, named by the clip's identity, so a clip renamed or moved keeps its import. The
 /// editor imports in the background and tells the world (<see cref="World.UseImportedAudio"/>),
 /// and a game played from its folders reads the imports it made (<see cref="UseCache"/>).

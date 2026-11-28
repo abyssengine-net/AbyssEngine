@@ -39,8 +39,8 @@ public readonly struct ListType<T>
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>Valid until the world's next structural change</b> — an entity spawned or despawned, a
-/// component added or taken away — as a <see cref="Chunk"/> is; used after one, it throws rather
+/// <b>Valid until the world's next structural change</b> - an entity spawned or despawned, a
+/// component added or taken away - as a <see cref="Chunk"/> is; used after one, it throws rather
 /// than reading memory the change may have moved. A span from <see cref="AsSpan"/> is valid until
 /// the list next needs more room, as one from <c>CollectionsMarshal.AsSpan</c> over a
 /// <see cref="List{T}"/> is.

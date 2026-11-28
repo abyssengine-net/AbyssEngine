@@ -9,8 +9,8 @@ namespace Abyss.Core.Scenes;
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>Kept because the file is not.</b> When a prefab changes — a model imported again, a
-/// <c>.prefab</c> written — its file says what it is now, and what the instances in the world
+/// <b>Kept because the file is not.</b> When a prefab changes - a model imported again, a
+/// <c>.prefab</c> written - its file says what it is now, and what the instances in the world
 /// were built of is gone from the disk. Telling what a scene changed inside an instance from what
 /// the prefab changed needs the prefab as the instance was built of it; so every document a build
 /// reads is kept the first time, and replaced only when the instances have been brought up to
@@ -57,7 +57,7 @@ public sealed class BuiltPrefabs
 
     /// <summary>The prefabs kept that <paramref name="current"/> says otherwise of now.</summary>
     /// <remarks>
-    /// A prefab <paramref name="current"/> cannot read — deleted, or moved out of the project — is
+    /// A prefab <paramref name="current"/> cannot read - deleted, or moved out of the project - is
     /// not among them: its instances keep what they were built of, as a scene opened now would
     /// keep nothing.
     /// </remarks>
@@ -164,8 +164,8 @@ public sealed record PrefabRefreshed(
 /// <remarks>
 /// <para>
 /// <b>Each instance is written down and built again.</b> What the scene changed inside it is read
-/// against the prefab as the instance was built of it — the one thing that tells a change of the
-/// scene's from one of the prefab's — and the instance is built again of the prefab as it is now,
+/// against the prefab as the instance was built of it - the one thing that tells a change of the
+/// scene's from one of the prefab's - and the instance is built again of the prefab as it is now,
 /// with those changes, where it was among its siblings, under the id it had. Its parts keep their
 /// ids too, being the prefab's, so each entity of it still there is told as the entity it was and
 /// the one it is now, which is what an editor's undo and its pick follow.
@@ -276,7 +276,7 @@ public static class PrefabRefresh
 
     /// <summary>
     /// Builds the instance whose top is <paramref name="root"/> again, as <paramref name="instance"/>
-    /// says it — a scene's file of it alone, its top first — in its place among its siblings, each of
+    /// says it - a scene's file of it alone, its top first - in its place among its siblings, each of
     /// its entities still there told as the entity it was and the one it is now: what taking back one
     /// change of an instance does, and putting it back.
     /// </summary>

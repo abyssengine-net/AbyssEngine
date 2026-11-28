@@ -2,7 +2,7 @@
 
 Struct in `Abyss.Core`, from `Abyss.Core`.
 
-Which of a project's 32 layers meet which: a tick for each pair, the same both ways — Default and Player meet, or neither meets the other. What Physics 2D's settings say collides, shown in Project Settings as a triangle of ticks by the layers' names.
+Which of a project's 32 layers meet which: a tick for each pair, the same both ways - Default and Player meet, or neither meets the other. What Physics 2D's settings say collides, shown in Project Settings as a triangle of ticks by the layers' names.
 
 ```csharp
 public struct LayerMatrix

@@ -1,8 +1,8 @@
 //! A game's icon at the sizes a platform's executable carries it.
 //!
-//! A game names one image as its icon — a PNG, a JPEG, a BMP, a TGA or a WebP, as a texture may
-//! be — and a Windows executable carries it at every size Explorer, the taskbar and the title bar
-//! ask for — 256 down to 16 pixels — so a build makes each from it,
+//! A game names one image as its icon - a PNG, a JPEG, a BMP, a TGA or a WebP, as a texture may
+//! be - and a Windows executable carries it at every size Explorer, the taskbar and the title bar
+//! ask for - 256 down to 16 pixels - so a build makes each from it,
 //! unless the game gave a size an image of its own. Each is a PNG, which an icon may hold at any
 //! size since Windows Vista; the build writes them into the executable (see the editor's
 //! `WindowsResources`). A Mac's and an Android app's icon, which each cuts to a shape of its own, is
@@ -18,7 +18,7 @@ use image::imageops::FilterType;
 use crate::error::{AbyssError, AbyssResult};
 
 /// The image at `source` made into an icon of `size` pixels square: as it is where it is that size
-/// already — drawn for it, a pixel at a time — and otherwise scaled to fit, its shape kept, in the
+/// already - drawn for it, a pixel at a time - and otherwise scaled to fit, its shape kept, in the
 /// middle of a transparent square. Always eight bits a channel with alpha, which every icon reader
 /// takes.
 ///
@@ -36,7 +36,7 @@ pub fn png(source: &Path, size: u32) -> AbyssResult<Vec<u8>> {
 }
 
 /// The same icon as [`png`] makes, as its pixels: `size` by `size`, four bytes each, red first,
-/// row by row from the top — what the editor shows it with before a build.
+/// row by row from the top - what the editor shows it with before a build.
 ///
 /// # Errors
 ///

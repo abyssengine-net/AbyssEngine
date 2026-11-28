@@ -11,7 +11,7 @@ namespace Abyss.Editor.App.Tests;
 public sealed partial class PanelsTests
 {
     /// <summary>
-    /// A panel that throws halfway through drawing — a window begun, an id pushed — has what it began
+    /// A panel that throws halfway through drawing - a window begun, an id pushed - has what it began
     /// ended, so what is drawn after it is drawn as ever, and is reported in Logs once however many
     /// frames it throws; the editor goes on.
     /// </summary>

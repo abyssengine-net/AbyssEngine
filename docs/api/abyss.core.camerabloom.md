@@ -2,7 +2,7 @@
 
 Record struct in `Abyss.Core`, from `Abyss.Core`.
 
-A camera's bloom: what is bright spreads a glow round it, as light does in an eye or a lens. It draws in HDR, so what is brighter than white — a sun drawn ten times white, a torch's flame — glows, and with a [`CameraBloom.Threshold`](abyss.core.camerabloom.md#threshold) of 1 only that does. Bevy's `Bloom`, field for field; [`CameraBloom.Natural`](abyss.core.camerabloom.md#natural) is its default.
+A camera's bloom: what is bright spreads a glow round it, as light does in an eye or a lens. It draws in HDR, so what is brighter than white - a sun drawn ten times white, a torch's flame - glows, and with a [`CameraBloom.Threshold`](abyss.core.camerabloom.md#threshold) of 1 only that does. Bevy's `Bloom`, field for field; [`CameraBloom.Natural`](abyss.core.camerabloom.md#natural) is its default.
 
 ```csharp
 public readonly record struct CameraBloom
@@ -20,7 +20,7 @@ Laid out as `abyss_core::post::CameraBloom` is, 40 bytes.
 public CameraBloom(float Intensity, float LowFrequencyBoost, float LowFrequencyBoostCurvature, float HighPassFrequency, float Threshold, float ThresholdSoftness, BloomComposite Composite, uint MaxMipDimension, Vector2 Scale)
 ```
 
-A camera's bloom: what is bright spreads a glow round it, as light does in an eye or a lens. It draws in HDR, so what is brighter than white — a sun drawn ten times white, a torch's flame — glows, and with a [`CameraBloom.Threshold`](abyss.core.camerabloom.md#threshold) of 1 only that does. Bevy's `Bloom`, field for field; [`CameraBloom.Natural`](abyss.core.camerabloom.md#natural) is its default.
+A camera's bloom: what is bright spreads a glow round it, as light does in an eye or a lens. It draws in HDR, so what is brighter than white - a sun drawn ten times white, a torch's flame - glows, and with a [`CameraBloom.Threshold`](abyss.core.camerabloom.md#threshold) of 1 only that does. Bevy's `Bloom`, field for field; [`CameraBloom.Natural`](abyss.core.camerabloom.md#natural) is its default.
 
 **Parameters**
 

@@ -136,8 +136,8 @@ public sealed class AnimationMarkerTests : IDisposable
     }
 
     /// <summary>
-    /// What is not a sync marker — no name, a name of spaces, a time before the clip, a time that is
-    /// not a number, no time, not an object — left out and said, the rest read in the order of their
+    /// What is not a sync marker - no name, a name of spaces, a time before the clip, a time that is
+    /// not a number, no time, not an object - left out and said, the rest read in the order of their
     /// times; and markers not kept by clip, or not in a list, said.
     /// </summary>
     [Fact]

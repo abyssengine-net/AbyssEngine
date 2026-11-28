@@ -4,13 +4,13 @@
 //!
 //! A material running a shader is a block of numbers and four textures, and only the shader knows
 //! which number is which. So the engine reads the shader: the struct its binding 0 is declared
-//! as — `@group(constants::MATERIAL_BIND_GROUP) @binding(0) var<uniform> params: Params;` — and the
+//! as - `@group(constants::MATERIAL_BIND_GROUP) @binding(0) var<uniform> params: Params;` - and the
 //! texture each odd binding from 1 to 7 is. A script then sets a value by the name the shader
 //! gave it, and an editor shows the values a shader has, without either being told.
 //!
 //! # naga lays the struct out, from the struct alone
 //!
-//! WGSL's layout rules — a `vec3` takes sixteen bytes, a `vec4` starts on sixteen — are the
+//! WGSL's layout rules - a `vec3` takes sixteen bytes, a `vec4` starts on sixteen - are the
 //! compiler's, so the offsets come from the compiler's parser rather than from rules written down
 //! again here: naga, which wgpu compiles every shader with. **Only the struct is parsed**, as a
 //! module of its own: the whole file has `import` lines and `constants::MATERIAL_BIND_GROUP`, which are
@@ -18,11 +18,11 @@
 //!
 //! # What a value can be
 //!
-//! A 32-bit float, signed or unsigned integer, a vector of two, three or four of them, or a 4×4
-//! matrix of floats — what a material's value is in every shading language. Anything else is
+//! A 32-bit float, signed or unsigned integer, a vector of two, three or four of them, or a 4x4
+//! matrix of floats - what a material's value is in every shading language. Anything else is
 //! refused with its name, as is a struct larger than [`PARAMS_BYTES`].
 //!
-//! A value **starts** as a comment after it says — `roughness: f32, // = 0.5` — and otherwise at
+//! A value **starts** as a comment after it says - `roughness: f32, // = 0.5` - and otherwise at
 //! zero, but a color, which starts white: a value whose name says `color` or `color` and that
 //! is a vector of three or four floats is a color, which is also how an editor knows to show a
 //! swatch.
@@ -163,12 +163,12 @@ impl ShaderLayout {
 
 /// Reads what a shader takes out of its WGSL.
 ///
-/// A shader with no values — no binding 0 — takes none, which is not a mistake.
+/// A shader with no values - no binding 0 - takes none, which is not a mistake.
 ///
 /// # Errors
 ///
 /// [`AbyssError::InvalidShader`] for a binding 0 that is not a uniform struct the file declares, a
-/// struct naga cannot read, a value that is not a number, a vector or a 4×4 matrix, or a struct
+/// struct naga cannot read, a value that is not a number, a vector or a 4x4 matrix, or a struct
 /// larger than [`PARAMS_BYTES`].
 pub fn read(source: &str) -> AbyssResult<ShaderLayout> {
     let bare = without_comments(source);
@@ -231,7 +231,7 @@ struct Declaration {
 ///
 /// Read by hand rather than by naga, because the file is not WGSL until Bevy's preprocessor has
 /// been over it: `constants::MATERIAL_BIND_GROUP` is not a number naga can read. A declaration ends
-/// at a semicolon, and what a group is is read from the text between its parentheses — the
+/// at a semicolon, and what a group is is read from the text between its parentheses - the
 /// material's is `constants::MATERIAL_BIND_GROUP`, or the number it stands for.
 fn declarations(bare: &str) -> Vec<Declaration> {
     let mut found = Vec::new();

@@ -116,8 +116,8 @@ internal sealed partial class Panels
     private sealed record StringPick(StringKey? Key, bool Held, string Own, Func<string, string, string?> Pick, Action Stop, string Stopping);
 
     /// <summary>
-    /// A field naming a string of the game's — a <see cref="LocalizedString"/> — as a slot: the string,
-    /// <c>General ▸ Hello</c>, None, or Missing where no table of the project has it; a click opens
+    /// A field naming a string of the game's - a <see cref="LocalizedString"/> - as a slot: the string,
+    /// <c>General > Hello</c>, None, or Missing where no table of the project has it; a click opens
     /// Localize, its last button None. Resting on it says what it says in the language shown.
     /// </summary>
     private void DrawStringSlot(FieldViewModel field)

@@ -14,7 +14,7 @@ namespace Abyss.Editor.App.Tests;
 /// <b>Why the source, and not the screen.</b> A button the library draws is not one the editor can
 /// find on the screen to measure, and the mistake comes back each time a new icon button is
 /// written: Dear ImGui puts a label too wide for the room its padding leaves at the room's left, so
-/// an icon in a square button sat three pixels right of its middle — the hierarchy's +, the Logs
+/// an icon in a square button sat three pixels right of its middle - the hierarchy's +, the Logs
 /// panel's buttons, the Audio tab's timer, each found by the person and fixed one at a time. Each
 /// way that is wrong is a way of writing it, which is refused here; how
 /// <c>Abyss.Editor.Gui.Buttons</c> centers each is held by the Gui tests.
@@ -45,7 +45,7 @@ public sealed partial class ButtonsAreTheEditorsOwnTests
     /// <summary>
     /// No source of the editor's makes a button with the library itself, but the one place that is
     /// the editor's way of making one; no selectable is an icon alone; and no icon is centered by its
-    /// advance — each found says where, and how to write it instead.
+    /// advance - each found says where, and how to write it instead.
     /// </summary>
     [Fact]
     public void EveryButtonGoesThroughTheEditorsOwn()

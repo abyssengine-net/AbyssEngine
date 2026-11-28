@@ -7,8 +7,8 @@ namespace Abyss.Physics2D;
 /// Physics 2D's colliders, as particles meet them: the provider of the engine's particle colliders
 /// (<see cref="WorldParticles.RegisterColliders"/>) a world has, registered once as
 /// <c>abyss.physics2d</c>. What it is handed back is a cell of native memory holding the Box2D world
-/// it casts in — the game's while it plays, or while it is edited the editor's, kept in step with the
-/// entities and never stepped (<see cref="Particles2DEditing"/>) — written as the world in charge
+/// it casts in - the game's while it plays, or while it is edited the editor's, kept in step with the
+/// entities and never stepped (<see cref="Particles2DEditing"/>) - written as the world in charge
 /// changes, so the engine is never handed a world that is gone. Kept for the world's life, or until
 /// the editor builds its plugins again (<see cref="Drop"/>).
 /// </summary>

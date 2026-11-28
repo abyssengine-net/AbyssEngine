@@ -12,8 +12,8 @@
 //! # In place
 //!
 //! A localized asset is one asset under one id, whatever file it shows, so nothing that uses it is
-//! told of a change: an image is the file it shows read into the image its id names — its import,
-//! its entry in a pack, or its source, copied in once Bevy's loader has read it — and everything
+//! told of a change: an image is the file it shows read into the image its id names - its import,
+//! its entry in a pack, or its source, copied in once Bevy's loader has read it - and everything
 //! drawn with it bound to it again; a sound is read again into its clip, a sound playing on going on
 //! as it began; and a font is read again by Bevy's asset server, through [`LocalizedFontLoader`],
 //! which a stylesheet's `@font-face` names it by.
@@ -100,8 +100,8 @@ pub fn default_in(path: &str, text: &str) -> AbyssResult<String> {
 }
 
 impl AssetRegistry {
-    /// Says the localized asset at `path` shows `file` from now on — `None` forgets what was said,
-    /// and it shows its default — and has the image, the sound or the font loaded of it show it,
+    /// Says the localized asset at `path` shows `file` from now on - `None` forgets what was said,
+    /// and it shows its default - and has the image, the sound or the font loaded of it show it,
     /// in place; see the module's notes.
     ///
     /// # Errors

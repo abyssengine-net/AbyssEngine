@@ -2,7 +2,7 @@
 
 Record struct in `Abyss.Core`, from `Abyss.Core`.
 
-Smooth randomness: a number from -1 to 1 for each place, changing gently from place to place, and the same for the same place and [`Noise.Seed`](abyss.core.noise.md#seed) every time it is asked and on every system — the stuff terrain, caves, clouds and wobbles are made of.
+Smooth randomness: a number from -1 to 1 for each place, changing gently from place to place, and the same for the same place and [`Noise.Seed`](abyss.core.noise.md#seed) every time it is asked and on every system - the stuff terrain, caves, clouds and wobbles are made of.
 
 ```csharp
 var hills = new Noise(seed) { Kind = NoiseKind.Simplex, Frequency = 1f / 128, Fractal = NoiseFractal.Fbm, Octaves = 5 };
@@ -15,7 +15,7 @@ public readonly record struct Noise
 
 ## Remarks
 
-A value, safe to use from any thread at once; nothing is allocated. The numbers it gives are kept the same from one engine version to the next, since a saved world depends on them. Ranges: every kind and fractal stays within -1 to 1; Perlin and simplex rarely reach past ±0.9, as such noise rarely does.
+A value, safe to use from any thread at once; nothing is allocated. The numbers it gives are kept the same from one engine version to the next, since a saved world depends on them. Ranges: every kind and fractal stays within -1 to 1; Perlin and simplex rarely reach past +/-0.9, as such noise rarely does.
 
 ## Constructors
 
@@ -149,7 +149,7 @@ The noise over a grid on a plane, `width` by `height` places `step` apart from (
 
 **Exceptions**
 
-- `ArgumentException`: `into` holds fewer than width × height.
+- `ArgumentException`: `into` holds fewer than width x height.
 
 ### Fill
 
@@ -172,7 +172,7 @@ The noise over a grid in space, `width` by `height` by `depth` places `step` apa
 
 **Exceptions**
 
-- `ArgumentException`: `into` holds fewer than width × height × depth.
+- `ArgumentException`: `into` holds fewer than width x height x depth.
 
 ### Warp
 

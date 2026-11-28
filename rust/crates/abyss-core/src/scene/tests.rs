@@ -50,7 +50,7 @@ fn a_scene_is_an_entity_with_a_name_and_a_path() {
 }
 
 /// Scenes are listed in the order of the entities with no parent, and a new one is given its place
-/// at the end of it as it is made — rather than left to its index, which Bevy gives out again.
+/// at the end of it as it is made - rather than left to its index, which Bevy gives out again.
 #[test]
 fn a_new_scene_comes_after_every_scene_there_is() {
     let mut abyss = AbyssWorld::new();
@@ -308,8 +308,8 @@ fn seen(world: &mut World) -> Vec<Entity> {
     found
 }
 
-/// Anything in a loading scene is left out of every query — put in it, spawned under something in
-/// it, or there before it was switched — and anything that leaves it is seen again.
+/// Anything in a loading scene is left out of every query - put in it, spawned under something in
+/// it, or there before it was switched - and anything that leaves it is seen again.
 #[test]
 fn anything_in_a_loading_scene_is_left_out_of_every_query() {
     let mut abyss = AbyssWorld::new();
@@ -373,7 +373,7 @@ fn showing_a_scene_takes_off_only_the_loader_s_marker() {
 
 /// A camera shown is set up again for what it draws into: Bevy does that only for a camera added
 /// or whose projection changed since it last looked, and it never looked at one while it was
-/// loading, so its projection is woken as it is shown — all at once, or a few at a time.
+/// loading, so its projection is woken as it is shown - all at once, or a few at a time.
 #[test]
 fn a_camera_shown_after_its_scene_loaded_is_set_up_again() {
     use bevy_camera::Projection;
@@ -507,8 +507,8 @@ fn some_of_a_scene_is_shown_ahead_of_the_rest_and_never_under_something_hidden()
     assert!(world.get::<Loading>(late).is_some(), "put in the scene after, it is loading still");
 }
 
-/// A scene's list, in the order each joined it, is put in tree order — each entity before what is
-/// under it, children in their order, the entities with no parent in theirs — and kept so.
+/// A scene's list, in the order each joined it, is put in tree order - each entity before what is
+/// under it, children in their order, the entities with no parent in theirs - and kept so.
 #[test]
 fn a_scene_s_list_is_sorted_into_tree_order() {
     let mut abyss = AbyssWorld::new();
@@ -540,8 +540,8 @@ fn a_scene_s_list_is_sorted_into_tree_order() {
     assert!(matches!(sort_by_tree(world, thing), Err(AbyssError::NotAScene(_))));
 }
 
-/// A sort keeps everything in the scene, what the walk from its roots does not reach too — marked
-/// in it straight, under a parent in no scene — after the rest, rather than leave it off the list.
+/// A sort keeps everything in the scene, what the walk from its roots does not reach too - marked
+/// in it straight, under a parent in no scene - after the rest, rather than leave it off the list.
 #[test]
 fn a_sort_keeps_what_the_walk_from_the_roots_does_not_reach() {
     let mut abyss = AbyssWorld::new();
@@ -580,7 +580,7 @@ fn visible(abyss: &AbyssWorld, entity: Entity) -> bool {
 
 /// A scene shown after frames of loading is seen: Bevy works out whether an entity is visible only
 /// when its visibility or its parent changed, and never looked at these while they were loading,
-/// so each is woken as it is shown — all at once, or a few at a time.
+/// so each is woken as it is shown - all at once, or a few at a time.
 #[test]
 fn a_scene_shown_after_frames_of_loading_is_visible() {
     use bevy_camera::visibility::Visibility;

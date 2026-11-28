@@ -23,7 +23,7 @@ public readonly record struct SceneEditSpot(ulong Entity, bool Line, int Index, 
     /// <summary>Whether it is a point that slides along its line, drawn as a dot, <see cref="Index"/> the point.</summary>
     public bool Slides { get; init; }
 
-    /// <summary>Whether it is a point picked one at a time, drawn as a dot, which a press picks — or deletes, with <see cref="Deletes"/>; <see cref="Index"/> the point.</summary>
+    /// <summary>Whether it is a point picked one at a time, drawn as a dot, which a press picks - or deletes, with <see cref="Deletes"/>; <see cref="Index"/> the point.</summary>
     public bool Picks { get; init; }
 
     /// <summary>Whether it is a place on a line in 3D, where a press adds a point, <see cref="Index"/> the line and <see cref="Place"/> where.</summary>
@@ -53,7 +53,7 @@ public readonly record struct SceneEditSpot(ulong Entity, bool Line, int Index, 
 /// pixels of it; dots before lines.
 /// </para>
 /// <para>
-/// <b>Points picked one at a time</b> — a Line's in 3D — are each a dot until a press picks one,
+/// <b>Points picked one at a time</b> - a Line's in 3D - are each a dot until a press picks one,
 /// and only the one picked has its handle; a press on a line between two adds one there and picks
 /// it, and a dot pressed with Ctrl held is deleted. A component edited as a choice (a Line's points)
 /// is changed as one, its JSON written, each change one step of the undo as a byte one is.
@@ -400,8 +400,8 @@ public sealed class SceneEditing
 
     /// <summary>
     /// Presses <paramref name="spot"/>, at <paramref name="at"/>: a dot taken to drag; a place on a
-    /// line, a dot added there and taken; a dot with Ctrl held, deleted. The change a press makes —
-    /// the dot added, the dot deleted — or null for one that makes none yet.
+    /// line, a dot added there and taken; a dot with Ctrl held, deleted. The change a press makes -
+    /// the dot added, the dot deleted - or null for one that makes none yet.
     /// </summary>
     /// <param name="spot">What was pressed: <see cref="Hover"/>.</param>
     /// <param name="overlay">The world, for what the component holds now and what its plugin makes of it.</param>

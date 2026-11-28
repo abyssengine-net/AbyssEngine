@@ -95,8 +95,8 @@ pub const MARKER_PARTICLE_EMITTER: u32 = 7;
 pub const MARKER_TRAIL: u32 = 8;
 /// [`SceneMarker::kind`]: a Line, drawn flat where [`SceneMarker::flat`] says.
 pub const MARKER_LINE: u32 = 9;
-/// [`SceneMarker::kind`]: a Particle Force Field, its shape in [`SceneMarker::shape`] — a sphere, a
-/// hemisphere, a cylinder or a box — and its Start Range, End Range and Length in
+/// [`SceneMarker::kind`]: a Particle Force Field, its shape in [`SceneMarker::shape`] - a sphere, a
+/// hemisphere, a cylinder or a box - and its Start Range, End Range and Length in
 /// [`SceneMarker::area`], in its own units.
 pub const MARKER_FORCE_FIELD: u32 = 10;
 
@@ -106,8 +106,8 @@ pub const MARKER_FORCE_FIELD: u32 = 10;
 pub const MARKER_POINT_LIGHT_2D: u32 = 11;
 /// [`SceneMarker::kind`]: a Global Light 2D.
 pub const MARKER_GLOBAL_LIGHT_2D: u32 = 12;
-/// [`SceneMarker::kind`]: a Camera Bounds 2D, its box in [`SceneMarker::area`] about where it is —
-/// left, bottom, right, top, in world units, its entity's scale with it — and turned nowhere, as a
+/// [`SceneMarker::kind`]: a Camera Bounds 2D, its box in [`SceneMarker::area`] about where it is -
+/// left, bottom, right, top, in world units, its entity's scale with it - and turned nowhere, as a
 /// following camera keeps to it.
 pub const MARKER_CAMERA_BOUNDS_2D: u32 = 13;
 /// [`SceneMarker::kind`]: a Fog Volume, Bevy's box of fog a unit across about where it is, turned as
@@ -782,7 +782,7 @@ fn inside(shapes: &mut [Shape<Vec2>], named: &[[u32; 3]]) {
 }
 
 /// Whether a triangle, in the camera's own space, is drawn with `sides`: the screen sees its front
-/// where it winds counter-clockwise, which is where its normal faces the camera — toward the origin
+/// where it winds counter-clockwise, which is where its normal faces the camera - toward the origin
 /// for a perspective camera, and toward `+Z`, against where it looks, for an orthographic one.
 pub(crate) fn drawn(view: &View, [a, b, c]: [Vec3; 3], sides: Sides) -> bool {
     let toward = if view.orthographic { Vec3::Z } else { -a };

@@ -61,7 +61,7 @@ public interface IModelImportSettings : IImportSettings
     /// <summary>How many times larger the model is than its file says; a number not greater than zero is not taken.</summary>
     float ScaleFactor { get; set; }
 
-    /// <summary>Whether the model is turned from its file's +Z forward to the engine's −Z forward: Bake Axis Conversion.</summary>
+    /// <summary>Whether the model is turned from its file's +Z forward to the engine's -Z forward: Bake Axis Conversion.</summary>
     bool ConvertAxes { get; set; }
 
     /// <summary>Whether the prefab keeps a root of its own above the one node at the file's top.</summary>

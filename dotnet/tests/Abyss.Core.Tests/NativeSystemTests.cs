@@ -6,7 +6,7 @@ namespace Abyss.Core.Tests;
 /// Covers native systems: engine work written in Rust, running in the same schedule as C# ones.
 /// </summary>
 /// <remarks>
-/// The claim being tested is not "native code can run" — it obviously can. It is that a native
+/// The claim being tested is not "native code can run" - it obviously can. It is that a native
 /// system is an <i>ordinary member of the same schedule</i>: same conflict analysis, same
 /// ordering, same parallel execution, same failure reporting. Every test here is really asking
 /// whether some part of the scheduler had to learn that native systems exist.
@@ -233,7 +233,7 @@ public sealed class NativeSystemTests
     /// <summary>
     /// The check that cannot be made anywhere else. A chunk carries base pointers and a row count
     /// but no element sizes, so a body handed an eight-byte component where it expects twelve
-    /// would not fail — it would read past the end of every row.
+    /// would not fail - it would read past the end of every row.
     /// </summary>
     [Fact]
     public void TermsMustMatchTheBodysElementSizes()
@@ -298,7 +298,7 @@ public sealed class NativeSystemTests
     /// <remarks>
     /// Provoked by filtering the query down to a shape the body cannot be given: the terms match
     /// the body, so registration succeeds, but no entity carries both components, so the body runs
-    /// over nothing. That is not a failure — which is the point of the assertion.
+    /// over nothing. That is not a failure - which is the point of the assertion.
     /// </remarks>
     [Fact]
     public void ANativeSystemOverNoEntitiesIsNotAFailure()

@@ -8,8 +8,8 @@ using Abyss.Editor.ViewModels;
 namespace Abyss.Editor.App.Tests;
 
 /// <summary>
-/// A model's clips, as the editor shows them: the Animation section of its import — Import Animation,
-/// its rig and a row for each clip, its Loop ticked — a clip's timeline and the model's preview, and
+/// A model's clips, as the editor shows them: the Animation section of its import - Import Animation,
+/// its rig and a row for each clip, its Loop ticked - a clip's timeline and the model's preview, and
 /// what an animator plays, under its Speed.
 /// </summary>
 public sealed partial class PanelsTests
@@ -63,8 +63,8 @@ public sealed partial class PanelsTests
     }
 
     /// <summary>
-    /// The door picked once it has landed: its Animation section — Import Animation ticked, no skin,
-    /// a row for Open and one for Close — and Close's Loop ticked from its row, to be applied; Import
+    /// The door picked once it has landed: its Animation section - Import Animation ticked, no skin,
+    /// a row for Open and one for Close - and Close's Loop ticked from its row, to be applied; Import
     /// Animation unticked from its switch.
     /// </summary>
     [Fact]
@@ -471,7 +471,7 @@ public sealed partial class PanelsTests
     }
 
     /// <summary>
-    /// A clip's row is named again in place — a double-click, the name typed over, Enter — where the
+    /// A clip's row is named again in place - a double-click, the name typed over, Enter - where the
     /// name is one it can have: another clip's stays in the box, which Escape leaves as it was. The
     /// add button cuts another clip from a take picked from the file's, picked at once with its take
     /// and frames under the clips, and the row's menu takes it away.

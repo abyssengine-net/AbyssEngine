@@ -8,8 +8,8 @@
 //! instead, for [`SETTLE_FRAMES`] frames before the picture is taken, so a game's interface is laid
 //! out and its text set for that size first; the panel shows its last frame meanwhile, as nothing
 //! draws into it. Supersampled `n` times, that image is `n` times as wide and as high at `n` times
-//! the scale, so the game is laid out and framed as it is at the size asked for — a camera's
-//! projection is worked out from its logical size (bevy_render 0.19.1, `src/camera.rs:425-429`) —
+//! the scale, so the game is laid out and framed as it is at the size asked for - a camera's
+//! projection is worked out from its logical size (bevy_render 0.19.1, `src/camera.rs:425-429`) -
 //! and drawn with `n` by `n` pixels for each of the picture's, which are averaged in linear light
 //! as it is scaled down. The camera's own anti-aliasing is kept: the picture is the game's.
 //!
@@ -104,8 +104,8 @@ pub fn install_rendering(app: &mut App) {
     app.add_systems(bevy_app::PreUpdate, advance);
 }
 
-/// Asks for a screenshot of the game, `width` by `height` pixels — the Game view's own size and
-/// scale where either is zero — drawn `supersample` times as wide and as high and scaled down, and
+/// Asks for a screenshot of the game, `width` by `height` pixels - the Game view's own size and
+/// scale where either is zero - drawn `supersample` times as wide and as high and scaled down, and
 /// kept as `keeping` says; and gives the number [`take_finished`] will say it by.
 ///
 /// # Errors

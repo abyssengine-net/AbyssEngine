@@ -445,8 +445,8 @@ public sealed partial class PanelsTests
     }
 
     /// <summary>
-    /// An effect's settings are dragged in the Inspector — heard as they move and saved when let go
-    /// of — and a choice is picked from its list.
+    /// An effect's settings are dragged in the Inspector - heard as they move and saved when let go
+    /// of - and a choice is picked from its list.
     /// </summary>
     [Fact]
     public void AnEffectsSettingsAreChangedInTheInspector()

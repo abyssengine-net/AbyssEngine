@@ -58,7 +58,7 @@ public bool Executed { get; }
 
 Whether the system body actually ran.
 
-False when the failure happened while resolving the query — a borrow conflict, say. That is an engine-level problem with the schedule rather than a bug in gameplay code, so a host may reasonably want to treat the two differently.
+False when the failure happened while resolving the query - a borrow conflict, say. That is an engine-level problem with the schedule rather than a bug in gameplay code, so a host may reasonably want to treat the two differently.
 
 ## Methods
 

@@ -124,8 +124,8 @@ public sealed class TilemapsTests : IDisposable
     }
 
     /// <summary>
-    /// A Tilemap's tiles and its tile set are kept by its scene — its tile set as the file, by its
-    /// path, its tiles as text — and a world that loads the scene reads the same tiles.
+    /// A Tilemap's tiles and its tile set are kept by its scene - its tile set as the file, by its
+    /// path, its tiles as text - and a world that loads the scene reads the same tiles.
     /// </summary>
     [Fact]
     public void ATilemapsTilesAndTileSetAreKeptInItsScene()
@@ -151,8 +151,8 @@ public sealed class TilemapsTests : IDisposable
 
     /// <summary>
     /// A slice's collision is kept in its image's sidecar and read back, only where it is not solid,
-    /// and told to the world with its slices; the Tilemap's outline follows it — grass a loop, dirt
-    /// one-way the line along its top — its version the same until something it is made of changes.
+    /// and told to the world with its slices; the Tilemap's outline follows it - grass a loop, dirt
+    /// one-way the line along its top - its version the same until something it is made of changes.
     /// </summary>
     [Fact]
     public void ATilemapsOutlineFollowsItsSlicesCollisions()

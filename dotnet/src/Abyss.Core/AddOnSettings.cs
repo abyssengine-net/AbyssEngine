@@ -4,14 +4,14 @@ namespace Abyss.Core;
 
 /// <summary>
 /// Where a game downloads its add-ons from: <c>settings/addons.json</c>, which Project Settings'
-/// Add-ons page lays out — the content address, and whether the game reads the list there as it
+/// Add-ons page lays out - the content address, and whether the game reads the list there as it
 /// starts.
 /// </summary>
 /// <remarks>
 /// <para>
 /// <b>The content address is one for every platform</b>, <see cref="PlatformToken"/> in it given way
-/// to the name of the folder a build for the platform is made in — <c>win64</c>, <c>macos</c>,
-/// <c>linux64</c>, <c>web</c> — so <c>builds/win64-addons</c> is uploaded to
+/// to the name of the folder a build for the platform is made in - <c>win64</c>, <c>macos</c>,
+/// <c>linux64</c>, <c>web</c> - so <c>builds/win64-addons</c> is uploaded to
 /// <c>https://cdn.example.com/knight/win64/</c> as it is. With none, a game downloads nothing, and
 /// attaches only the add-ons on the computer.
 /// </para>

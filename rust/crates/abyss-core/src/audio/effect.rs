@@ -1,5 +1,5 @@
-//! A bus's effects: Kira's, run in the order the bus lists them before its fader — Reverb, Low
-//! Pass, High Pass, EQ, Delay, Compressor and Distortion — each with its settings, which change as
+//! A bus's effects: Kira's, run in the order the bus lists them before its fader - Reverb, Low
+//! Pass, High Pass, EQ, Delay, Compressor and Distortion - each with its settings, which change as
 //! a sound plays.
 //!
 //! # One table of settings
@@ -597,7 +597,7 @@ impl EffectHandle {
 
 /// Every kind of effect and its settings, as JSON, for the editor: `[{"kind": 0, "key":
 /// "reverb", "name": "Reverb", "fields": [{"value": 0, "key": "roomSize", "name": "Room Size",
-/// "least": 0, "most": 0.99, "start": 0.9, "unit": "", "log": false, "choices": []}, …]}, …]`.
+/// "least": 0, "most": 0.99, "start": 0.9, "unit": "", "log": false, "choices": []}, ...]}, ...]`.
 pub fn table_json() -> String {
     let kinds: Vec<serde_json::Value> = EFFECT_KINDS
         .iter()

@@ -3,9 +3,9 @@ using Abyss.Core;
 namespace Abyss.Editor.ViewModels;
 
 /// <summary>
-/// The engine's own packages, which the editor carries beside itself — <c>packages/abyss.physics2d</c>,
+/// The engine's own packages, which the editor carries beside itself - <c>packages/abyss.physics2d</c>,
 /// each a package's folder as the engine's repository keeps it, its native libraries for every
-/// platform built in — offered to the package registry as the editor starts, so the Package Manager
+/// platform built in - offered to the package registry as the editor starts, so the Package Manager
 /// has them to add to a game as it has any other.
 /// </summary>
 /// <remarks>
@@ -20,7 +20,7 @@ public static class EnginePackages
     public const string FolderName = "packages";
 
     /// <summary>
-    /// Offers the packages in <paramref name="from"/> — the editor's own — to <paramref name="registry"/>;
+    /// Offers the packages in <paramref name="from"/> - the editor's own - to <paramref name="registry"/>;
     /// nothing at all where the editor carries none.
     /// </summary>
     /// <returns>What was done, a line each for the log, and what could not be, a line each; empty where everything was as it is.</returns>

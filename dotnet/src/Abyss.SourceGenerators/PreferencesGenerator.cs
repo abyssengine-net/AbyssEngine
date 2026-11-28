@@ -20,7 +20,7 @@ namespace Abyss.SourceGenerators;
 /// </para>
 /// <para>
 /// <b>Reading is forgiving, member by member.</b> A file written before the class changed is the
-/// common case — the game was updated, the player's settings were not — so a member the file does
+/// common case - the game was updated, the player's settings were not - so a member the file does
 /// not have, or has as something it cannot be, keeps the value the class starts it with, and the
 /// rest are read. A member's old names, from <c>[FormerlySerializedAs]</c>, are looked for after
 /// its own.

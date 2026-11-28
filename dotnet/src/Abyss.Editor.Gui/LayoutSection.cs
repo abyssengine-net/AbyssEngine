@@ -10,7 +10,7 @@ namespace Abyss.Editor.Gui;
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>For what belongs to the layout and that Dear ImGui does not keep</b> — which panels are
+/// <b>For what belongs to the layout and that Dear ImGui does not keep</b> - which panels are
 /// closed, above all. The library remembers where every window was and how the docks were split,
 /// but whether a window is open is the application's business, so a panel somebody closed would
 /// come back at the next start while the rest of the arrangement stayed as they left it.
@@ -38,7 +38,7 @@ public sealed class LayoutSection
     /// break, and none may start with a square bracket, which the library reads as a new section.
     /// </param>
     /// <param name="read">
-    /// Given the lines that were kept, after the file is loaded — an empty list if it has none,
+    /// Given the lines that were kept, after the file is loaded - an empty list if it has none,
     /// which is a file written before the section existed.
     /// </param>
     public LayoutSection(string name, Func<IEnumerable<string>> write, Action<IReadOnlyList<string>> read)
@@ -65,7 +65,7 @@ public sealed class LayoutSection
     /// </summary>
     /// <remarks>
     /// The library saves a few seconds after something changes rather than at once, and only
-    /// knows to for what it keeps itself. Nothing happens for a section no runtime installed —
+    /// knows to for what it keeps itself. Nothing happens for a section no runtime installed -
     /// a test's, say, or one given to a runtime with nowhere to save.
     /// </remarks>
     public void Changed()

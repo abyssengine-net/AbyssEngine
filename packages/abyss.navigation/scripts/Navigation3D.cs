@@ -14,7 +14,7 @@ namespace Abyss.Navigation;
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>Of an agent type</b>, as Project Settings ▸ Navigation lists them, the first by default. Where
+/// <b>Of an agent type</b>, as Project Settings > Navigation lists them, the first by default. Where
 /// several surfaces are baked for it, a question is asked of the first whose navmesh the start is on.
 /// </para>
 /// <para>

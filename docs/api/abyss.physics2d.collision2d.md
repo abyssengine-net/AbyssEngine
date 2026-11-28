@@ -105,7 +105,7 @@ Whether `entity` is one of the two bodies, or one of the two colliders.
 public ulong Other(ulong entity)
 ```
 
-What `entity` — a body, or its collider — touched: the other body.
+What `entity` - a body, or its collider - touched: the other body.
 
 **Parameters**
 
@@ -117,7 +117,7 @@ What `entity` — a body, or its collider — touched: the other body.
 public ulong OtherCollider(ulong entity)
 ```
 
-The collider of the other body that `entity` — a body, or its collider — touched.
+The collider of the other body that `entity` - a body, or its collider - touched.
 
 **Parameters**
 
@@ -129,7 +129,7 @@ The collider of the other body that `entity` — a body, or its collider — tou
 public Vector2 NormalToward(ulong entity)
 ```
 
-The normal of the surface `entity` — a body, or its collider — met, pointing out of the other into it: up, for something landing on the ground.
+The normal of the surface `entity` - a body, or its collider - met, pointing out of the other into it: up, for something landing on the ground.
 
 **Parameters**
 

@@ -72,8 +72,8 @@ public sealed partial class PackageRegistry
 {
     /// <summary>
     /// What changing the game's copy of its package <paramref name="id"/> to <paramref name="version"/>
-    /// would do: each file compared three ways — what it was installed as, what it is now, what the
-    /// version has — the version's taken where only it changed a file, and a file both changed a
+    /// would do: each file compared three ways - what it was installed as, what it is now, what the
+    /// version has - the version's taken where only it changed a file, and a file both changed a
     /// conflict, the person's to settle; with what the version needs and what needs it.
     /// </summary>
     /// <remarks>
@@ -147,7 +147,7 @@ public sealed partial class PackageRegistry
     /// <summary>
     /// Changes the game's copy of its package <paramref name="id"/> to <paramref name="version"/>:
     /// each file of <see cref="PlanUpdate"/> in <paramref name="take"/> written as the version has it,
-    /// or taken out where it has none — the manifest always — and every other left as it is; the
+    /// or taken out where it has none - the manifest always - and every other left as it is; the
     /// person's versions of those taken over their own changes put in the platform's trash first,
     /// by <paramref name="putInTrash"/>; and the version's hashes kept as the copy's original, so what
     /// the person kept shows as their change of it.

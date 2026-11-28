@@ -26,7 +26,7 @@ public readonly record struct Collision3D(ulong A, ulong B, ulong ColliderA, ulo
 
     /// <summary>
     /// How hard they hit, as the impulse <see cref="B"/> was given, in newton-seconds: along the normal
-    /// and, where they slid, across it — A was given as much the other way. Unlike the relative
+    /// and, where they slid, across it - A was given as much the other way. Unlike the relative
     /// velocity it counts their masses, so a crate hitting hard counts for more than a pebble as fast:
     /// an impact sound's loudness, a fall's damage. Worked out as they began touching, from their
     /// velocities and their contact, before anything else touching either; zero where they parted, and
@@ -37,14 +37,14 @@ public readonly record struct Collision3D(ulong A, ulong B, ulong ColliderA, ulo
     /// <summary>Whether <paramref name="entity"/> is one of the two bodies, or one of the two colliders.</summary>
     public bool Involves(ulong entity) => A == entity || B == entity || ColliderA == entity || ColliderB == entity;
 
-    /// <summary>What <paramref name="entity"/> — a body, or its collider — touched: the other body.</summary>
+    /// <summary>What <paramref name="entity"/> - a body, or its collider - touched: the other body.</summary>
     public ulong Other(ulong entity) => IsA(entity) ? B : A;
 
-    /// <summary>The collider of the other body that <paramref name="entity"/> — a body, or its collider — touched.</summary>
+    /// <summary>The collider of the other body that <paramref name="entity"/> - a body, or its collider - touched.</summary>
     public ulong OtherCollider(ulong entity) => IsA(entity) ? ColliderB : ColliderA;
 
     /// <summary>
-    /// The normal of the surface <paramref name="entity"/> — a body, or its collider — met, pointing
+    /// The normal of the surface <paramref name="entity"/> - a body, or its collider - met, pointing
     /// out of the other into it: up, for something landing on the ground.
     /// </summary>
     public Vector3 NormalToward(ulong entity) => IsA(entity) ? -Normal : Normal;

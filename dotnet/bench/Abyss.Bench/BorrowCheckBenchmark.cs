@@ -9,7 +9,7 @@ namespace Abyss.Bench;
 /// </summary>
 /// <remarks>
 /// <para>
-/// The ledger is documented as cheap enough to leave on during development — a counter per
+/// The ledger is documented as cheap enough to leave on during development - a counter per
 /// component or resource a system touches, updated once per run rather than per entity. That was
 /// asserted and never measured, and it stopped being self-evident when resource borrows were
 /// added: a system now crosses the boundary twice more per run to give its borrows back.
@@ -28,7 +28,7 @@ internal static class BorrowCheckBenchmark
     private const int WarmupFrames = 50;
     private const float DeltaTime = 1f / 60f;
 
-    /// <summary>Systems in the isolation run — enough that per-run cost dominates the frame.</summary>
+    /// <summary>Systems in the isolation run - enough that per-run cost dominates the frame.</summary>
     private const int SystemCount = 32;
 
     /// <summary>Entities in the isolation run. Small, so the bodies cannot hide the overhead.</summary>
@@ -67,7 +67,7 @@ internal static class BorrowCheckBenchmark
         // Borrows are keyed by (table, component), so acquiring costs one counter update per
         // column a query resolved to rather than one per component. That is the same order as
         // resolution itself, which already visits every one of those columns to find its base
-        // pointer — so the ledger stays a constant factor on top of resolving rather than
+        // pointer - so the ledger stays a constant factor on top of resolving rather than
         // changing its shape. The column above is what that actually costs.
         Console.WriteLine();
         Console.WriteLine($"  in a real frame: {EntityCount:N0} entities, four systems");
@@ -83,7 +83,7 @@ internal static class BorrowCheckBenchmark
 
         // Four systems at the rate above is well under a microsecond against a frame of several
         // hundred, so the real-frame deltas land inside run-to-run variance and come out either
-        // side of zero. That is the finding — not that checking is free, but that the isolated
+        // side of zero. That is the finding - not that checking is free, but that the isolated
         // figure is the only one of the two worth quoting.
         Console.WriteLine();
         Console.WriteLine("  the real-frame delta sits below this workload's noise floor; the");
@@ -102,7 +102,7 @@ internal static class BorrowCheckBenchmark
     /// </para>
     /// <para>
     /// So both modes are warmed before either is timed, each is then timed twice in alternating
-    /// order, and the minimum is taken — a mode cannot inherit the other's warmth, and a single
+    /// order, and the minimum is taken - a mode cannot inherit the other's warmth, and a single
     /// scheduling hiccup cannot become the headline.
     /// </para>
     /// </remarks>
@@ -123,7 +123,7 @@ internal static class BorrowCheckBenchmark
     /// Many systems over almost no entities, so the frame is nearly all per-run overhead.
     /// </summary>
     /// <remarks>
-    /// Every system reads, so none of them conflict and the ledger never has to reject anything —
+    /// Every system reads, so none of them conflict and the ledger never has to reject anything -
     /// measuring the cost of the check succeeding, which is the case a development build pays on
     /// every frame. Each system also declares a resource, because the resource borrow is the half
     /// that was added last and the half that costs an extra boundary crossing per run.

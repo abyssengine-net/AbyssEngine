@@ -10,7 +10,7 @@ namespace Abyss.Editor.ViewModels;
 /// <para>
 /// <b>The hard part of an inspector is not showing a value, it is not stealing one.</b> The world
 /// is running: a spinning cube rewrites its rotation sixty times a second, and the panel re-reads
-/// it ten times a second. Bind that naively and a person cannot type into the box at all — every
+/// it ten times a second. Bind that naively and a person cannot type into the box at all - every
 /// keystroke is overwritten before the next one lands.
 /// </para>
 /// <para>
@@ -23,7 +23,7 @@ namespace Abyss.Editor.ViewModels;
 /// </para>
 /// <para>
 /// <b>The first hold is <see cref="Editing"/>.</b> While a box has focus the world may not change
-/// it — no timeout, because the person is right there and the only thing that ends it is them
+/// it - no timeout, because the person is right there and the only thing that ends it is them
 /// leaving. What the world said meanwhile is remembered and applied the moment they do, so a box
 /// somebody focused and thought better of is correct again immediately rather than at the next
 /// capture.
@@ -31,8 +31,8 @@ namespace Abyss.Editor.ViewModels;
 /// <para>
 /// <b>The second hold is the committed one.</b> Once a person writes a value, captures stop being
 /// allowed to change it until the world reports that same value back, at which point the write has
-/// visibly landed and the field goes back to following the world. If the world never reports it —
-/// the engine refused the write, or a system overwrote it immediately — the hold expires after
+/// visibly landed and the field goes back to following the world. If the world never reports it -
+/// the engine refused the write, or a system overwrote it immediately - the hold expires after
 /// <see cref="Patience"/> captures and the world wins. The panel corrects itself either way, and
 /// nothing has to be undone. It outlives the focus deliberately: a person who types a number and
 /// tabs away has to be able to watch it take effect.
@@ -161,7 +161,7 @@ public sealed class FieldValueViewModel : ObservableObject, ICopyable
     internal void Compare(IEnumerable<FieldValueViewModel> peers) => Mixed = peers.Any(peer => peer._value != _value);
 
     /// <summary>
-    /// What Copy puts on the clipboard: the number — <c>0.1</c>, <c>-3</c>, <c>True</c> — or for a
+    /// What Copy puts on the clipboard: the number - <c>0.1</c>, <c>-3</c>, <c>True</c> - or for a
     /// shared text the string it says; null while the entities picked hold different ones.
     /// </summary>
     public string? Copied => _mixed ? null : Kind == FieldKind.Text ? Said : CopiedText.Number(_value, Kind);
@@ -270,7 +270,7 @@ public sealed class FieldValueViewModel : ObservableObject, ICopyable
 
     /// <summary>What this box is called, as far up as the row knows.</summary>
     /// <remarks>
-    /// <c>translation.x</c> on a row of three, and <c>metallic</c> on a row of one — where the
+    /// <c>translation.x</c> on a row of three, and <c>metallic</c> on a row of one - where the
     /// row's own name is already the whole of it and repeating the label would read
     /// <c>metallic.metallic</c>.
     /// </remarks>
@@ -280,7 +280,7 @@ public sealed class FieldValueViewModel : ObservableObject, ICopyable
     /// <remarks>
     /// <para>
     /// <b>Six significant figures, because the alternative is unreadable.</b> A float holding 6.3
-    /// prints as 6.30000019073486 at full precision, and a row of those is a row nobody can scan —
+    /// prints as 6.30000019073486 at full precision, and a row of those is a row nobody can scan -
     /// the digits that carry the meaning are lost among the digits that carry the representation.
     /// </para>
     /// <para>
@@ -290,7 +290,7 @@ public sealed class FieldValueViewModel : ObservableObject, ICopyable
     /// </para>
     /// <para>
     /// Text that is not a number is refused by restoring the box, which is what makes a
-    /// half-finished edit — a lone minus sign, an empty box — harmless rather than a write of
+    /// half-finished edit - a lone minus sign, an empty box - harmless rather than a write of
     /// zero.
     /// </para>
     /// </remarks>
@@ -317,7 +317,7 @@ public sealed class FieldValueViewModel : ObservableObject, ICopyable
             // Announced here and again on the next capture, and the second one is the one that
             // works. A control is in the middle of pushing this very property when it arrives, and
             // a toolkit will ignore a notification raised from inside that push rather than risk a
-            // loop — so the box would sit there showing text that is not a number, for a value
+            // loop - so the box would sit there showing text that is not a number, for a value
             // nothing else ever writes, indefinitely.
             _refused = true;
             Notify(nameof(Text));
@@ -344,7 +344,7 @@ public sealed class FieldValueViewModel : ObservableObject, ICopyable
     /// <para>
     /// While it is true the world cannot change the value. Leaving applies whatever the world said
     /// in the meantime at once, rather than leaving a stale number sitting there until the next
-    /// capture — which is a tenth of a second of the panel being wrong about something a person is
+    /// capture - which is a tenth of a second of the panel being wrong about something a person is
     /// looking straight at.
     /// </para>
     /// </remarks>
@@ -371,7 +371,7 @@ public sealed class FieldValueViewModel : ObservableObject, ICopyable
     /// <b>What undo needs and nothing else does.</b> The committed hold exists to keep a number on
     /// screen until the world reports it back; an undo means the world is about to report
     /// something different on purpose, and a hold left in place would sit there refusing the
-    /// correction until its patience ran out — three seconds of the panel showing a value that was
+    /// correction until its patience ran out - three seconds of the panel showing a value that was
     /// deliberately taken away. The focus hold is untouched, because somebody being in the box is
     /// still true.
     /// </remarks>
@@ -480,7 +480,7 @@ public sealed class FieldViewModel : ICopyable
 
     /// <summary>
     /// For a row holding a C# enum, its values by name, which the inspector shows as a list to pick
-    /// from — or, <see cref="IsFlags"/>, to tick — rather than as its number; or the names a plugin
+    /// from - or, <see cref="IsFlags"/>, to tick - rather than as its number; or the names a plugin
     /// offers for it (<see cref="Schedule.ChoicesInEditor{T}"/>), as they are now; empty for any other row.
     /// </summary>
     public IReadOnlyList<FieldChoice> Choices { get; private set; }
@@ -497,7 +497,7 @@ public sealed class FieldViewModel : ICopyable
     /// <summary>Whether the enum the row holds is <c>[Flags]</c>: its values are bits, any of them together.</summary>
     public bool IsFlags { get; }
 
-    /// <summary>How a <c>[ColorUsage]</c> row's color is shown — a C# component's Vector3 or Vector4 — or null for any other row.</summary>
+    /// <summary>How a <c>[ColorUsage]</c> row's color is shown - a C# component's Vector3 or Vector4 - or null for any other row.</summary>
     public FieldColor? ColorUsage { get; }
 
     /// <summary>Whether the row is a turn: a C# component's <c>Quaternion</c>, shown as <see cref="Angles"/>.</summary>
@@ -528,7 +528,7 @@ public sealed class FieldViewModel : ICopyable
 
     /// <summary>
     /// For a <c>[ColorUsage]</c> row of three or four numbers, the color they hold as one swatch and
-    /// its picker, the numbers as a screen shows them — red, green, blue, then alpha — written back
+    /// its picker, the numbers as a screen shows them - red, green, blue, then alpha - written back
     /// together as one change; null for any other row. It follows the numbers as they are read, but
     /// for while its picker is open.
     /// </summary>
@@ -585,8 +585,8 @@ public sealed class FieldViewModel : ICopyable
         : null;
 
     /// <summary>
-    /// Puts <paramref name="value"/> in an enum row — one of its values, or for <c>[Flags]</c> any of
-    /// them together — on every entity picked, as one change named for the row.
+    /// Puts <paramref name="value"/> in an enum row - one of its values, or for <c>[Flags]</c> any of
+    /// them together - on every entity picked, as one change named for the row.
     /// </summary>
     /// <returns>Whether it was an enum row that could be set.</returns>
     public bool UseChoice(long value)
@@ -605,7 +605,7 @@ public sealed class FieldViewModel : ICopyable
 
     /// <summary>
     /// What an enum row says it holds: the name of the value it holds, for <c>[Flags]</c> those of the
-    /// bits it holds — Nothing, Everything, or each set one's — and the number where no name says it;
+    /// bits it holds - Nothing, Everything, or each set one's - and the number where no name says it;
     /// null for any other row, or while the entities picked hold different ones.
     /// </summary>
     public string? ChoiceText
@@ -645,7 +645,7 @@ public sealed class FieldViewModel : ICopyable
     public long Everything => Choices.Aggregate(0L, (all, choice) => all | choice.Value);
 
     /// <summary>
-    /// Whether the row names a sorting layer of the game's by its identity — a sprite's Sorting Layer —
+    /// Whether the row names a sorting layer of the game's by its identity - a sprite's Sorting Layer -
     /// which the inspector shows as a list of the layers by their names, rather than as its number.
     /// </summary>
     public bool IsSortingLayer { get; }
@@ -673,7 +673,7 @@ public sealed class FieldViewModel : ICopyable
     }
 
     /// <summary>
-    /// Whether the row is a mask of the project's layers, a bit each — a camera's Culling Mask — which
+    /// Whether the row is a mask of the project's layers, a bit each - a camera's Culling Mask - which
     /// the inspector shows as a list of the layers by their names to tick, under Nothing and
     /// Everything, rather than as its number.
     /// </summary>
@@ -699,7 +699,7 @@ public sealed class FieldViewModel : ICopyable
     }
 
     /// <summary>
-    /// Whether the row names an entity — an <see cref="EntityRef"/>, a joint's Connected Body — which
+    /// Whether the row names an entity - an <see cref="EntityRef"/>, a joint's Connected Body - which
     /// the inspector shows as a slot an entity is dragged onto from the Hierarchy or picked for,
     /// rather than as its number.
     /// </summary>
@@ -711,7 +711,7 @@ public sealed class FieldViewModel : ICopyable
     /// </summary>
     public ulong? Named => NamesEntity && _values.Count == 1 && !_values[0].Mixed ? _values[0].Exact.ToUInt64() : null;
 
-    /// <summary>Puts <paramref name="entity"/> in an entity row — 0 to empty it — on every entity picked, as one change named for the row.</summary>
+    /// <summary>Puts <paramref name="entity"/> in an entity row - 0 to empty it - on every entity picked, as one change named for the row.</summary>
     /// <returns>Whether it was an entity row that could be set.</returns>
     public bool Point(ulong entity)
     {
@@ -725,20 +725,20 @@ public sealed class FieldViewModel : ICopyable
     }
 
     /// <summary>
-    /// For a row naming a data asset — an <see cref="AssetRef{T}"/>, its <see cref="Asset"/>
-    /// <see cref="FieldAsset.Data"/> — the full name of the kind it takes; null for any other row.
+    /// For a row naming a data asset - an <see cref="AssetRef{T}"/>, its <see cref="Asset"/>
+    /// <see cref="FieldAsset.Data"/> - the full name of the kind it takes; null for any other row.
     /// </summary>
     public string? DataType { get; }
 
     /// <summary>
-    /// For a row naming a file of a package's own kind — a <see cref="FileRef"/>, its <see cref="Asset"/>
-    /// <see cref="FieldAsset.File"/> — the ending of the files it takes; null for any file, and for any other row.
+    /// For a row naming a file of a package's own kind - a <see cref="FileRef"/>, its <see cref="Asset"/>
+    /// <see cref="FieldAsset.File"/> - the ending of the files it takes; null for any file, and for any other row.
     /// </summary>
     public string? FileKind { get; }
 
 
     /// <summary>
-    /// Whether the row is a fixed text — a <see cref="FixedText64"/> — its values the bytes of the text
+    /// Whether the row is a fixed text - a <see cref="FixedText64"/> - its values the bytes of the text
     /// it holds and zeros after, which the panel shows as a box to type in rather than as numbers.
     /// </summary>
     public bool IsText => _fixedText || IsSharedText;
@@ -775,7 +775,7 @@ public sealed class FieldViewModel : ICopyable
     /// <summary>How many bytes of UTF-8 a text row has room for; zero for any other row.</summary>
     public int TextRoom => IsSharedText ? SharedTextRoom : IsText ? _values.Count : 0;
 
-    /// <summary>Why a text row cannot hold <paramref name="text"/> — too long, or a zero in it — or null where it can.</summary>
+    /// <summary>Why a text row cannot hold <paramref name="text"/> - too long, or a zero in it - or null where it can.</summary>
     public string? WhyNotText(string text)
     {
         ArgumentNullException.ThrowIfNull(text);
@@ -819,8 +819,8 @@ public sealed class FieldViewModel : ICopyable
     }
 
     /// <summary>
-    /// Whether the row is which layers meet which — a <see cref="Abyss.Core.LayerMatrix"/>, Physics
-    /// 2D's collisions — its 32 values a row a layer, which the panel shows as a triangle of ticks by
+    /// Whether the row is which layers meet which - a <see cref="Abyss.Core.LayerMatrix"/>, Physics
+    /// 2D's collisions - its 32 values a row a layer, which the panel shows as a triangle of ticks by
     /// the layers' names rather than as 32 numbers.
     /// </summary>
     public bool IsLayerMatrix { get; }
@@ -870,7 +870,7 @@ public sealed class FieldViewModel : ICopyable
     }
 
     /// <summary>
-    /// Whether the row names a bus of the game's mix by its identity — an Audio Source's Output —
+    /// Whether the row names a bus of the game's mix by its identity - an Audio Source's Output -
     /// which the inspector shows as a list of the buses by their names, rather than as its number.
     /// </summary>
     public bool IsBus { get; }
@@ -895,8 +895,8 @@ public sealed class FieldViewModel : ICopyable
     }
 
     /// <summary>
-    /// What kind of asset the row names, for a field that is a reference to one — a
-    /// <see cref="PrefabRef"/>, an Audio Source's clip — which the inspector shows as a slot a file is
+    /// What kind of asset the row names, for a field that is a reference to one - a
+    /// <see cref="PrefabRef"/>, an Audio Source's clip - which the inspector shows as a slot a file is
     /// dropped on, rather than as its numbers; <see cref="FieldAsset.None"/> for any other row.
     /// </summary>
     public FieldAsset Asset { get; }
@@ -915,8 +915,8 @@ public sealed class FieldViewModel : ICopyable
             : null;
 
     /// <summary>
-    /// Puts the file of <paramref name="id"/> in a reference row — <see cref="AssetGuid.None"/> to
-    /// empty it — on every entity picked, as one change named for the row.
+    /// Puts the file of <paramref name="id"/> in a reference row - <see cref="AssetGuid.None"/> to
+    /// empty it - on every entity picked, as one change named for the row.
     /// </summary>
     /// <returns>Whether it was a reference row that could be set.</returns>
     public bool Refer(AssetGuid id)
@@ -934,8 +934,8 @@ public sealed class FieldViewModel : ICopyable
     }
 
     /// <summary>
-    /// Whether the row names a string of the game's — a <see cref="LocalizedString"/>, its three numbers
-    /// its table's identity's halves and its entry's — which the inspector shows as a slot the string
+    /// Whether the row names a string of the game's - a <see cref="LocalizedString"/>, its three numbers
+    /// its table's identity's halves and its entry's - which the inspector shows as a slot the string
     /// is picked in, rather than as its numbers.
     /// </summary>
     public bool NamesString { get; }
@@ -946,7 +946,7 @@ public sealed class FieldViewModel : ICopyable
             ? new LocalizedString(_values[0].Exact.ToUInt64(), _values[1].Exact.ToUInt64(), _values[2].Exact.ToUInt64())
             : null;
 
-    /// <summary>Gives a row that names a string <paramref name="text"/> — <see cref="LocalizedString.None"/> to empty it — on every entity picked, as one change named for the row.</summary>
+    /// <summary>Gives a row that names a string <paramref name="text"/> - <see cref="LocalizedString.None"/> to empty it - on every entity picked, as one change named for the row.</summary>
     /// <returns>Whether it was such a row that could be set.</returns>
     public bool Say(LocalizedString text)
     {
@@ -1008,7 +1008,7 @@ public sealed class FieldViewModel : ICopyable
 
     /// <summary>
     /// Whether the row has a text of its own on the clipboard: one number, or two to four labeled
-    /// x, y, z and w, as a vector's are — Bevy's in small letters, a C# vector's capitals. Another
+    /// x, y, z and w, as a vector's are - Bevy's in small letters, a C# vector's capitals. Another
     /// row's numbers are copied one at a time.
     /// </summary>
     public bool HasText =>
@@ -1016,7 +1016,7 @@ public sealed class FieldViewModel : ICopyable
 
     /// <summary>
     /// Whether numbers of a row are read together, side by side: a vector's, a color's, a range's or
-    /// an array's — labeled x, y, z, w, r, g, b, a, start, end, min, max, in small letters as Bevy's or
+    /// an array's - labeled x, y, z, w, r, g, b, a, start, end, min, max, in small letters as Bevy's or
     /// capitals as a C# vector's, or numbered. A struct's other numbers fold out under its name, a row
     /// each: Color Grading's exposure and the rest.
     /// </summary>
@@ -1028,8 +1028,8 @@ public sealed class FieldViewModel : ICopyable
     }
 
     /// <summary>
-    /// What Copy puts on the clipboard: the row's text — <c>Vector3(1,2,3)</c> for three
-    /// numbers, the number for one — or null while the entities picked differ in any of them, or the
+    /// What Copy puts on the clipboard: the row's text - <c>Vector3(1,2,3)</c> for three
+    /// numbers, the number for one - or null while the entities picked differ in any of them, or the
     /// row has no text (<see cref="HasText"/>).
     /// </summary>
     public string? Copied =>

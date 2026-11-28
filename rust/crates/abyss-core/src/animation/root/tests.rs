@@ -328,8 +328,8 @@ fn hips_at_the_top_of_a_file_of_clips_alone_move_the_model_they_land_on() {
 }
 
 /// A component that takes root motion, on the walker's rig's parent turned a quarter turn: Walk
-/// moves the rig not at all, and is given to the parent, in the world — the hips' Z the parent's
-/// X — added up until taken, none left after; the rig's own step still kept for code.
+/// moves the rig not at all, and is given to the parent, in the world - the hips' Z the parent's
+/// X - added up until taken, none left after; the rig's own step still kept for code.
 #[test]
 fn a_claimed_walk_moves_nothing_and_is_given_to_the_entity_that_takes_it() {
     #[derive(bevy_ecs::component::Component)]

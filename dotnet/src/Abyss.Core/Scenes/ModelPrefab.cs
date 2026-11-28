@@ -70,7 +70,7 @@ public sealed record ModelMaterial(
     int? EmissiveTexture);
 
 /// <summary>One clip of a model, as its import lists it.</summary>
-/// <param name="Name">What it is called — what the file calls its take, or <c>Animation0</c>, or what its import settings name it — and what a path names it by, <c>models/fox.gltf#Walk</c>.</param>
+/// <param name="Name">What it is called - what the file calls its take, or <c>Animation0</c>, or what its import settings name it - and what a path names it by, <c>models/fox.gltf#Walk</c>.</param>
 /// <param name="Duration">How long it is, in seconds.</param>
 /// <param name="Loops">Whether it loops when nothing says otherwise, as its Loop setting said when it was imported.</param>
 /// <param name="Channels">How many channels it has: a node's translation, rotation or scale each.</param>
@@ -100,7 +100,7 @@ public sealed record ModelClip(string Name, float Duration, bool Loops, int Chan
     public float To { get; init; }
 }
 
-/// <summary>One of a model's takes — the animations its file holds — which its clips are cut from.</summary>
+/// <summary>One of a model's takes - the animations its file holds - which its clips are cut from.</summary>
 /// <param name="Name">What the file calls it, or <c>Animation0</c>.</param>
 /// <param name="Duration">How long it is, in seconds.</param>
 /// <param name="Rate">How many frames a second it was made at, as the file says, or as its keys are spaced.</param>
@@ -119,7 +119,7 @@ public sealed record ModelSkin(int Joints, IReadOnlyList<string> Meshes);
 public sealed record ModelTexture(string Label, string? File, ImportSettings Settings, string? Problem);
 
 /// <summary>
-/// What an import says of a model besides its meshes — its nodes, materials and textures — read
+/// What an import says of a model besides its meshes - its nodes, materials and textures - read
 /// from the description the engine writes beside them; see <see cref="ModelImporter.DescriptionOf"/>.
 /// </summary>
 /// <param name="Scene">The name of the scene the file spawns, if it gives one.</param>
@@ -157,7 +157,7 @@ public sealed record ModelDescription(
     /// </summary>
     public IReadOnlyList<string>? RootBone { get; init; }
 
-    /// <summary>Its takes — the animations its file holds — which its clips are cut from, in the file's order; none from a model imported before they were written down.</summary>
+    /// <summary>Its takes - the animations its file holds - which its clips are cut from, in the file's order; none from a model imported before they were written down.</summary>
     public IReadOnlyList<ModelTake> Takes { get; init; } = [];
 
     /// <summary>Whether its prefab has an animator: it has clips, or a skin to play another model's on.</summary>
@@ -488,7 +488,7 @@ public static class ModelPrefab
     }
 
     /// <summary>
-    /// A file a model names relative to itself — a texture's image in a file of its own — by its path
+    /// A file a model names relative to itself - a texture's image in a file of its own - by its path
     /// under the asset root, or null for one outside it.
     /// </summary>
     /// <param name="model">The model, by its path under the asset root.</param>

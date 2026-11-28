@@ -7,7 +7,7 @@ using ImGuiNET;
 namespace Abyss.Editor.App;
 
 /// <summary>
-/// Window ▸ Localization: the game's string tables down the left, and the one open on the right as
+/// Window > Localization: the game's string tables down the left, and the one open on the right as
 /// a sheet, an entry a row and a language a column, a string with a count a row for each plural form
 /// under it. What a language is missing is marked; a cell is typed into where it is, and kept as it is
 /// let go of.

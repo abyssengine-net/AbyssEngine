@@ -23,7 +23,7 @@ One thing that was said.
 - `Sequence`: Its place in the stream, counting from one. Never reused.
 - `Severity`: How serious it is.
 - `Time`: When it was said.
-- `Source`: Who said it: the Rust module a message of Bevy's or a library's came from — `bevy_asset::server` — or the name a writer gave, which is [`Log.Game`](abyss.core.log.md#game) for a script's.
+- `Source`: Who said it: the Rust module a message of Bevy's or a library's came from - `bevy_asset::server` - or the name a writer gave, which is [`Log.Game`](abyss.core.log.md#game) for a script's.
 - `Message`: What was said, with any fields it carried after it as `name=value`.
 
 ## Properties
@@ -58,7 +58,7 @@ When it was said.
 public string Source { get; init; }
 ```
 
-Who said it: the Rust module a message of Bevy's or a library's came from — `bevy_asset::server` — or the name a writer gave, which is [`Log.Game`](abyss.core.log.md#game) for a script's.
+Who said it: the Rust module a message of Bevy's or a library's came from - `bevy_asset::server` - or the name a writer gave, which is [`Log.Game`](abyss.core.log.md#game) for a script's.
 
 ### Message
 

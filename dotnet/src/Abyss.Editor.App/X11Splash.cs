@@ -127,7 +127,7 @@ internal sealed unsafe partial class X11Splash : IDisposable
     internal uint[] Presented { get; private set; } = [];
 
     /// <summary>
-    /// Makes the window on a thread of its own and shows it — or not, for a test — and waits until it is up; null where
+    /// Makes the window on a thread of its own and shows it - or not, for a test - and waits until it is up; null where
     /// it could not be made, which leaves the editor opening as it did before.
     /// </summary>
     /// <param name="status">What the editor is doing.</param>
@@ -200,8 +200,8 @@ internal sealed unsafe partial class X11Splash : IDisposable
     public void Dispose() => Close(0);
 
     /// <summary>
-    /// Closes it, asking for the front for <paramref name="successor"/> first where it has it — the editor's window,
-    /// come up — and waits for its thread to end.
+    /// Closes it, asking for the front for <paramref name="successor"/> first where it has it - the editor's window,
+    /// come up - and waits for its thread to end.
     /// </summary>
     /// <param name="successor">The window that takes its place, its Xlib id, or nought for none.</param>
     public void Close(ulong successor)

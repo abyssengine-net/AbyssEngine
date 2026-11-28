@@ -6,8 +6,8 @@ using Abyss.Physics3D;
 namespace Abyss.Physics3D;
 
 /// <summary>
-/// While the game is edited, a Jolt world of the editor's own kept in step with the entities —
-/// bodies and ground made, moved and taken away as they are, never stepped and nothing written back —
+/// While the game is edited, a Jolt world of the editor's own kept in step with the entities -
+/// bodies and ground made, moved and taken away as they are, never stepped and nothing written back -
 /// so particles meet the scene's 3D colliders in the Scene panel as they will as the game plays.
 /// While it plays, the game's world is the one they meet; see <see cref="ParticleColliders3D"/>.
 /// </summary>

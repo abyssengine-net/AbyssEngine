@@ -89,8 +89,8 @@ pub unsafe extern "C" fn abyss_world_seen_in(
     })
 }
 
-/// Has the editor's Scene panel draw the scene as `draw` says — 0 shaded, 1 wireframe, 2 shaded
-/// wireframe — and writes how it is drawn to `out_drawn`: shaded where the GPU draws no lines,
+/// Has the editor's Scene panel draw the scene as `draw` says - 0 shaded, 1 wireframe, 2 shaded
+/// wireframe - and writes how it is drawn to `out_drawn`: shaded where the GPU draws no lines,
 /// before the renderer has its device, and in a world with no renderer. Asked again the same, it
 /// writes nothing, so a host may ask every frame. See `abyss_core::scene_draw`.
 ///
@@ -116,7 +116,7 @@ pub unsafe extern "C" fn abyss_world_set_scene_draw(
     })
 }
 
-/// Has the editor's Scene panel draw its grid, or not — `shown` 1 or 0 — upright on the XY plane
+/// Has the editor's Scene panel draw its grid, or not - `shown` 1 or 0 - upright on the XY plane
 /// for its 2D view where `upright` is 1, else on the ground. Asked again the same, it writes nothing,
 /// so a host may ask every frame; nothing in a world with no renderer. See
 /// `abyss_core::scene_grid`.
@@ -139,8 +139,8 @@ pub unsafe extern "C" fn abyss_world_set_scene_grid(
     })
 }
 
-/// Draws `triangle_corners` corners at `triangles` — three floats each, three corners a triangle —
-/// in `fill`, and `line_corners` at `lines` — two corners a line — in `line_color`, each color four
+/// Draws `triangle_corners` corners at `triangles` - three floats each, three corners a triangle -
+/// in `fill`, and `line_corners` at `lines` - two corners a line - in `line_color`, each color four
 /// floats, sRGB red, green, blue and alpha, in the editor's Scene panel under `name`, replacing what
 /// was drawn under it. Nothing in a world with no renderer. See `abyss_core::scene_drawing`.
 ///
@@ -261,7 +261,7 @@ pub unsafe extern "C" fn abyss_world_forget_scene_drawing(
     })
 }
 
-/// Has the editor's Scene panel lit by the scene's own lights, 2D lights included — `shown` 1 — or by
+/// Has the editor's Scene panel lit by the scene's own lights, 2D lights included - `shown` 1 - or by
 /// the editor's, its art drawn as it is, 0. Asked again the same, it writes nothing, so a host may
 /// ask every frame. See `abyss_core::scene_lighting`.
 ///
@@ -282,7 +282,7 @@ pub unsafe extern "C" fn abyss_world_set_scene_lighting(
     })
 }
 
-/// Has the editor's Scene panel draw the sky the game's camera draws behind the scene — `shown` 1 —
+/// Has the editor's Scene panel draw the sky the game's camera draws behind the scene - `shown` 1 -
 /// or its clear color, 0. Asked again the same, it writes nothing, so a host may ask every frame.
 /// See `abyss_core::scene_sky`.
 ///

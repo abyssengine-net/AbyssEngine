@@ -2,8 +2,8 @@
 //!
 //! # A provider
 //!
-//! An emitter whose Collision module is in World mode meets the colliders of a physics package —
-//! the engine's Physics 2D and Physics 3D, or a third party's — without the engine knowing the
+//! An emitter whose Collision module is in World mode meets the colliders of a physics package -
+//! the engine's Physics 2D and Physics 3D, or a third party's - without the engine knowing the
 //! package. The package registers itself as a provider ([`ParticleColliders::register`]): a
 //! stable id, its package's own (`abyss.physics2d`), a name to show (`Physics 2D`), whether it is
 //! 2D, the version of this contract it was written against ([`PARTICLE_COLLIDERS_VERSION`]), and
@@ -16,7 +16,7 @@
 //! Once a frame for each emitter that meets its colliders, the engine calls the function, on its
 //! own thread, with every particle's move that frame ([`ParticleCast`]: from where to where in the
 //! world, and how wide) and the layers it meets, and the function writes for each move what it met
-//! first ([`ParticleHit`]), as a sphere — a circle in 2D, which reads X and Y alone — cast along it:
+//! first ([`ParticleHit`]), as a sphere - a circle in 2D, which reads X and Y alone - cast along it:
 //! how far along, where, the way the surface faces there, and the entity it is on. Native to
 //! native, one call a frame for every particle an emitter has; a managed provider gives an
 //! `UnmanagedCallersOnly` function the same way. It returns 0, or a negative number where it could
@@ -25,8 +25,8 @@
 //! # Which an emitter meets
 //!
 //! The one its module names by id (Collide With), or Auto: the first registered that is 2D for an
-//! emitter drawn flat, and that is not for one drawn in 3D. One named that is not registered —
-//! its package not installed — is met by nothing.
+//! emitter drawn flat, and that is not for one drawn in 3D. One named that is not registered -
+//! its package not installed - is met by nothing.
 
 use std::ffi::c_void;
 

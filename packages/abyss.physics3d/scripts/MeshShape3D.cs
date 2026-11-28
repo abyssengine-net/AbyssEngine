@@ -5,8 +5,8 @@ using Abyss.Core;
 namespace Abyss.Physics3D;
 
 /// <summary>
-/// A Mesh Collider 3D's shape of a mesh's data, worked out ahead — on whatever thread a game's
-/// generation runs on — and handed to Physics 3D with the mesh in one call
+/// A Mesh Collider 3D's shape of a mesh's data, worked out ahead - on whatever thread a game's
+/// generation runs on - and handed to Physics 3D with the mesh in one call
 /// (<see cref="Physics3D.CreateMesh"/>, <see cref="Physics3D.UpdateMesh"/>), so the physics step makes
 /// nothing of it: a block world's chunk built whole, mesh and collider, away from the game.
 /// </summary>
@@ -41,7 +41,7 @@ public sealed class MeshShape3D : IDisposable
     internal bool IsWorkedOut(bool hull) => Volatile.Read(ref _mesh) is var mesh && mesh != 0 && Jolt.MeshWorkedOut(mesh, hull ? 1 : 0) != 0;
 
     /// <summary>
-    /// The shape of <paramref name="data"/>'s triangles, worked out now, on this thread — and its hull too,
+    /// The shape of <paramref name="data"/>'s triangles, worked out now, on this thread - and its hull too,
     /// where <paramref name="hull"/> says so. Any thread, as many at once as there are threads.
     /// </summary>
     /// <param name="data">The mesh's corners and triangles, as <see cref="World.CreateMesh"/> takes them; its normals and texture coordinates play no part.</param>
@@ -73,7 +73,7 @@ public sealed class MeshShape3D : IDisposable
             throw new ArgumentException("Its triangles make no shape a collider can meet: none, or none with any area.", nameof(data));
         }
 
-        // A hull that cannot be worked out — every corner on a line — is a collider that meets nothing, as
+        // A hull that cannot be worked out - every corner on a line - is a collider that meets nothing, as
         // one made in the step would be.
         if (hull)
         {

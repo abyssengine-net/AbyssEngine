@@ -45,7 +45,7 @@ public sealed record ScreenshotRequest(uint Width, uint Height, uint Supersample
 /// the game's repository: <c>Pictures/AbyssEngine/&lt;game&gt;</c>, the game named as a build names
 /// its executable (<see cref="GameBuilder.NameOf"/>), and each file by when it was taken, which sorts
 /// them in order. Pictures is the folder the platform says (a Windows Pictures folder moved to
-/// OneDrive or another drive is followed); Edit ▸ Preferences sets another in its place
+/// OneDrive or another drive is followed); Edit > Preferences sets another in its place
 /// (<see cref="EditorPreferences.Screenshots"/>), the game's folder still made in it, so it is said
 /// once for every game.
 /// </para>
@@ -96,8 +96,8 @@ public sealed class ScreenshotViewModel
 
     /// <summary>
     /// The folder screenshots go in, a folder for each game made in it: <c>Pictures/AbyssEngine</c>.
-    /// Where the desktop says it is, though it is not made yet — on Linux, as the user's folders name
-    /// it — which .NET otherwise says nothing of.
+    /// Where the desktop says it is, though it is not made yet - on Linux, as the user's folders name
+    /// it - which .NET otherwise says nothing of.
     /// </summary>
     public static string DefaultRoot
     {
@@ -149,7 +149,7 @@ public sealed class ScreenshotViewModel
 
     /// <summary>
     /// Asks for a screenshot as set here, of the size set and kept as set, a file named by when it is
-    /// taken — <c>DressUpMe 2026-11-07 14-32-05.png</c>, and <c>… 2.png</c> for a second one that
+    /// taken - <c>DressUpMe 2026-11-07 14-32-05.png</c>, and <c>... 2.png</c> for a second one that
     /// second, or <c>.jpg</c> for a JPEG. Taken a few frames on; see the remarks.
     /// </summary>
     /// <returns>Whether one was asked for: not with no game open.</returns>
@@ -205,7 +205,7 @@ public sealed class ScreenshotViewModel
     public int Waiting => _asked.Count + _taking.Count;
 
     /// <summary>
-    /// Shows the game's last screenshot in its folder, picked — the newest PNG or JPEG there — or opens the
+    /// Shows the game's last screenshot in its folder, picked - the newest PNG or JPEG there - or opens the
     /// folder, made where it is not there yet, while it holds none.
     /// </summary>
     public void Reveal()

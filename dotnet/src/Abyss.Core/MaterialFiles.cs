@@ -23,9 +23,9 @@ namespace Abyss.Core;
 /// }
 /// </code>
 /// <para>
-/// <c>shader</c> is <c>standard</c> — Bevy's own surface, whose values are a
+/// <c>shader</c> is <c>standard</c> - Bevy's own surface, whose values are a
 /// <see cref="MaterialSpec"/>'s fields by their engine names, <c>base_color</c>,
-/// <c>perceptual_roughness</c> — or a file in the game's <c>shaders</c> folder, whose values are
+/// <c>perceptual_roughness</c> - or a file in the game's <c>shaders</c> folder, whose values are
 /// the names the shader gives them. What the file does not say starts as the shader says, and
 /// what it says that its shader does not take is kept, so a material switched from one shader to
 /// another and back keeps what the first took.
@@ -47,15 +47,15 @@ public static class MaterialFiles
     /// <summary>The version of a material file this build writes; it reads this and every one before it.</summary>
     public const int Version = 1;
 
-    /// <summary>What a new material file says: Bevy's own surface, as it starts — white.</summary>
+    /// <summary>What a new material file says: Bevy's own surface, as it starts - white.</summary>
     public const string New = "{\n  \"abyssMaterial\": 1,\n  \"shader\": \"standard\"\n}\n";
 
     /// <summary>Whether a path names a material file, by its extension.</summary>
     public static bool Is(string path) => path.EndsWith(Extension, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
-    /// The shader a material file's text says it runs, by its path in the game's folder —
-    /// <c>shaders/glow.wesl</c> — and its identity where the file gives one; a null path for Bevy's
+    /// The shader a material file's text says it runs, by its path in the game's folder -
+    /// <c>shaders/glow.wesl</c> - and its identity where the file gives one; a null path for Bevy's
     /// own surface, and for text that is no material file.
     /// </summary>
     public static (string? Path, AssetGuid Id) ShaderOf(string json)
@@ -130,7 +130,7 @@ public sealed unsafe partial class World
     /// <remarks>
     /// Its shader, every value it holds now, and the images its slots hold by their paths. For one
     /// read out of a material file, what that file said that the shader does not take is kept; for
-    /// any other — a model's, or one made in code — it is what a new file for it would say. An
+    /// any other - a model's, or one made in code - it is what a new file for it would say. An
     /// image made from pixels has no path, and its slot is written empty.
     /// </remarks>
     /// <exception cref="AbyssException">

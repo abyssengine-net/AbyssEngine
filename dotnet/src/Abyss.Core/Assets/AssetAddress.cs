@@ -12,8 +12,8 @@ namespace Abyss.Core;
 /// </para>
 /// <para>
 /// <b>An address is matched exactly</b>, letter for letter and case for case, as a label is. It may
-/// not hold <c>#</c>, which is what names a piece of a file after its address —
-/// <c>pyramid#Mesh0/Primitive0</c> — as it does after a path.
+/// not hold <c>#</c>, which is what names a piece of a file after its address -
+/// <c>pyramid#Mesh0/Primitive0</c> - as it does after a path.
 /// </para>
 /// <para>
 /// <b>Its group is the pack it is built into</b>: <see cref="DefaultGroup"/>, the game's main pack,

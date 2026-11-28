@@ -205,8 +205,8 @@ internal static class ComponentRenames
     /// at all has nothing to say.
     /// </para>
     /// <para>
-    /// <b>In the copy alone, and bound by the compiler</b>: every name in it that means the struct —
-    /// where it is declared, its constructors, where it is used, a <c>nameof</c> or a <c>cref</c> — and
+    /// <b>In the copy alone, and bound by the compiler</b>: every name in it that means the struct -
+    /// where it is declared, its constructors, where it is used, a <c>nameof</c> or a <c>cref</c> - and
     /// nothing that only reads the same, as <see cref="Rename"/> finds them. The rest of the game's
     /// code still means the original, and so does every scene.
     /// </para>
@@ -314,7 +314,7 @@ internal static class ComponentRenames
             others.Count == 0 ? null : $"{copy} declares {Joined(others)} as {file} does, beside its component, so the game will not build until one of them is renamed");
 
         // Whether a token called what the struct is means the struct: its name where it is declared, a
-        // constructor's, or a name the compiler binds to it — which a `new`, a `nameof` and a `cref`
+        // constructor's, or a name the compiler binds to it - which a `new`, a `nameof` and a `cref`
         // all are.
         bool Named(SyntaxToken token) => token.Parent switch
         {
@@ -327,7 +327,7 @@ internal static class ComponentRenames
     }
 
     /// <summary>
-    /// What a file says of the whole assembly, as a sentence names it — <c>[assembly: AbyssPlugin&lt;OrbitGame&gt;]</c> —
+    /// What a file says of the whole assembly, as a sentence names it - <c>[assembly: AbyssPlugin&lt;OrbitGame&gt;]</c> -
     /// which a copy of it says again.
     /// </summary>
     private static IEnumerable<string> Assembly(SyntaxNode root) =>

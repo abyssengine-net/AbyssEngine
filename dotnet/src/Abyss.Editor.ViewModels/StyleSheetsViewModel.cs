@@ -22,8 +22,8 @@ public sealed class WorldStyleSheets(World world)
 }
 
 /// <summary>
-/// The Style Sheets panel: the sheets in reach and their rules — added, renamed, duplicated, moved
-/// and deleted there — and the rule picked, whose properties the Inspector edits.
+/// The Style Sheets panel: the sheets in reach and their rules - added, renamed, duplicated, moved
+/// and deleted there - and the rule picked, whose properties the Inspector edits.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -122,8 +122,8 @@ public sealed class StyleSheetsViewModel : ObservableObject
     }
 
     /// <summary>
-    /// The rule picked shown as its sheet is now: followed where it moved — a move undone, a rule
-    /// put back before it — by its selector, to the one of that selector nearest where it was; let
+    /// The rule picked shown as its sheet is now: followed where it moved - a move undone, a rule
+    /// put back before it - by its selector, to the one of that selector nearest where it was; let
     /// go of where its sheet has no rule there now.
     /// </summary>
     private void Reshow()
@@ -530,7 +530,7 @@ public sealed class StyleSheetViewModel : ObservableObject
         return done;
     }
 
-    /// <summary>The rule the rule at <paramref name="rule"/> is in — a group, or a rule it is nested in — or null for one at the top.</summary>
+    /// <summary>The rule the rule at <paramref name="rule"/> is in - a group, or a rule it is nested in - or null for one at the top.</summary>
     public int? Parent(int rule)
     {
         int depth = Rules[rule].Depth;

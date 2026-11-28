@@ -52,14 +52,14 @@ public enum FlyAxis
 /// </para>
 /// <para>
 /// <b>A move is along the camera's own axes</b>, Q and E included: the keys' direction is turned by
-/// the view's rotation. This engine's camera looks along its −Z, so Forward is −Z here.
+/// the view's rotation. This engine's camera looks along its -Z, so Forward is -Z here.
 /// </para>
 /// <para>
 /// <b>Acceleration</b>: a move starts at 9 meters a second and grows 1.8 times over every second it
 /// goes on, until every key is let go. Nothing eases a move in or out: it starts and stops at once.
 /// </para>
 /// <para>
-/// <b>A move to a place is eased</b> — framing, turning to a view, and going orthographic or back —
+/// <b>A move to a place is eased</b> - framing, turning to a view, and going orthographic or back -
 /// over half a second, fast at first and slowing to a stop, the pivot and the size along a line and
 /// the turn the short way round; see <see cref="Animate"/>. Any move made by hand stops it where it
 /// has got to.
@@ -150,7 +150,7 @@ public sealed class FlyCamera
     /// <summary>Where the camera is, in the world.</summary>
     public Vector3 Position { get; private set; }
 
-    /// <summary>Which way the camera looks: the identity looks along −Z with +Y up.</summary>
+    /// <summary>Which way the camera looks: the identity looks along -Z with +Y up.</summary>
     public Quaternion Rotation { get; private set; } = Quaternion.Identity;
 
     /// <summary>How large the sphere round the pivot is that fills the view from its top to its bottom, in world units.</summary>
@@ -196,7 +196,7 @@ public sealed class FlyCamera
     public bool RotationLocked { get; set; }
 
     /// <summary>
-    /// Whether the camera is in its 2D view: looking along −Z at the XY plane, +Y up, as Bevy's 2D
+    /// Whether the camera is in its 2D view: looking along -Z at the XY plane, +Y up, as Bevy's 2D
     /// draws, orthographic and kept from turning; the Scene panel pans where it would orbit or
     /// fly, and hides the orientation gizmo. See <see cref="SetTwoD"/>.
     /// </summary>
@@ -228,8 +228,8 @@ public sealed class FlyCamera
 
     /// <summary>
     /// Has the camera go into its 2D view, or come back out, over <see cref="MoveSeconds"/> or at
-    /// once. Going in, it turns round its pivot to look along −Z, orthographic — focusing first, from
-    /// perspective, on what the middle of the view shows, as going orthographic does — and
+    /// once. Going in, it turns round its pivot to look along -Z, orthographic - focusing first, from
+    /// perspective, on what the middle of the view shows, as going orthographic does - and
     /// remembers how it looked; coming out, it turns back to that, orthographic or not as it was.
     /// </summary>
     public void SetTwoD(bool twoD, bool instant = false)
@@ -459,7 +459,7 @@ public sealed class FlyCamera
     /// <summary>A frame of a move to a place: the pivot, the turn and the size eased toward where they are going.</summary>
     /// <param name="seconds">How long the frame was.</param>
     /// <remarks>
-    /// Fast at first and slowing to a stop, as <c>1 − (1 − t)⁴</c> goes; the pivot and the size
+    /// Fast at first and slowing to a stop, as <c>1 - (1 - t)^4</c> goes; the pivot and the size
     /// along a line, the turn the short way round.
     /// </remarks>
     public void Animate(float seconds)
@@ -712,7 +712,7 @@ public sealed class FlyCamera
 
         float speed = _flySpeed * Speed * (faster ? ShiftFactor : 1f);
 
-        // The keys hold forward as +Z, and this engine's camera looks along −Z.
+        // The keys hold forward as +Z, and this engine's camera looks along -Z.
         Vector3 along = Vector3.Normalize(keys with { Z = -keys.Z });
         Position += Vector3.Transform(along, Rotation) * (speed * seconds);
     }

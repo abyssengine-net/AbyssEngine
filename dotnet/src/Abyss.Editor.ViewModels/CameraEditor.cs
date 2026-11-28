@@ -32,8 +32,8 @@ namespace Abyss.Editor.ViewModels;
 /// </para>
 /// <para>
 /// The rest of <c>Camera</c> and <c>Camera3d</c> follows as it was, a field at a time; what else a
-/// projection holds of Bevy's — an orthographic one's scale and origin, a perspective one's oblique
-/// clip plane — is in the Debug view, as the whole of a component always is, and so is what Bevy
+/// projection holds of Bevy's - an orthographic one's scale and origin, a perspective one's oblique
+/// clip plane - is in the Debug view, as the whole of a component always is, and so is what Bevy
 /// works out for itself, a camera's matrices and the size of what it draws into.
 /// </para>
 /// </remarks>
@@ -48,8 +48,8 @@ public sealed class CameraEditor : ComponentEditor
 
     /// <inheritdoc/>
     /// <remarks>
-    /// A camera without a projection Bevy's way — a custom one of a game's, not an enum of Bevy's
-    /// projections — shows the fields of all three, as they come.
+    /// A camera without a projection Bevy's way - a custom one of a game's, not an enum of Bevy's
+    /// projections - shows the fields of all three, as they come.
     /// </remarks>
     protected internal override IReadOnlyList<InspectorRow>? Build(InspectorRows rows) =>
         rows.Projection("Projection", "Projection") is { } projection

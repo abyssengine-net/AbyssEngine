@@ -10,7 +10,7 @@ namespace Abyss.Physics2D;
 /// <summary>
 /// Joints in the editor: put on an entity, a joint brings a Rigidbody 2D where there is none on the
 /// entity or above it; Edit Joint drags its anchors in the Scene view; and the joints of what is
-/// picked are drawn there — where each holds its own body and the other, the line between, and which
+/// picked are drawn there - where each holds its own body and the other, the line between, and which
 /// way a slider and a wheel's suspension move.
 /// </summary>
 /// <remarks>

@@ -4,7 +4,7 @@ namespace Abyss.Editor.ViewModels;
 
 /// <summary>
 /// The event picked on a clip's timeline: its struct's fields, edited with the rows a component's
-/// get — sliders, tooltips and all — and written back into the clip's settings as each changes.
+/// get - sliders, tooltips and all - and written back into the clip's settings as each changes.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -13,7 +13,7 @@ namespace Abyss.Editor.ViewModels;
 /// other field of the struct beside it, so what the timeline shows is what the game is given.
 /// </para>
 /// <para>
-/// <b>A type no script declares</b> — renamed, or the game not built — has no rows: its fields are
+/// <b>A type no script declares</b> - renamed, or the game not built - has no rows: its fields are
 /// kept as they were written, and the timeline says it is not known.
 /// </para>
 /// </remarks>

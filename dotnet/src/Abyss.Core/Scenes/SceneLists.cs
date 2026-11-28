@@ -4,7 +4,7 @@ namespace Abyss.Core.Scenes;
 
 /// <summary>
 /// A list component in a scene: <c>Count</c>, how many items it holds, and each item's fields
-/// under its place in the list, <c>[0].Position.X</c> — the names a fixed list's slots have in a
+/// under its place in the list, <c>[0].Position.X</c> - the names a fixed list's slots have in a
 /// component, so a prefab's overrides, a scene's differences and a component kept while no code
 /// declares it name a list's items as they name any field.
 /// </summary>
@@ -18,8 +18,8 @@ public static partial class SceneFile
         $"[{index.ToString(CultureInfo.InvariantCulture)}].{field}";
 
     /// <summary>
-    /// The item and the field of the item a list's field in a scene names — 2 and <c>Wait</c> for
-    /// <c>[2].Wait</c> — or false for a name that is no item's.
+    /// The item and the field of the item a list's field in a scene names - 2 and <c>Wait</c> for
+    /// <c>[2].Wait</c> - or false for a name that is no item's.
     /// </summary>
     public static bool TryListItemField(string name, out int index, out string field)
     {

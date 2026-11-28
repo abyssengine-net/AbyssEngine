@@ -24,7 +24,7 @@ public sealed class FlyCameraOrthographicTests
     private static void Near(float expected, float actual, float within = Close) =>
         Assert.InRange(actual, expected - within, expected + within);
 
-    /// <summary>A camera looking at <paramref name="pivot"/> along −Z, taking in a sphere <paramref name="size"/> across, orthographic.</summary>
+    /// <summary>A camera looking at <paramref name="pivot"/> along -Z, taking in a sphere <paramref name="size"/> across, orthographic.</summary>
     private static FlyCamera Flat(Vector3 pivot, float size = 2f)
     {
         var camera = new FlyCamera();

@@ -21,8 +21,8 @@ internal sealed record ApiPage(string Page, string Title, string Namespace, stri
 /// member's, every <c>cref</c> a link to the page and anchor of what it names.
 /// </summary>
 /// <remarks>
-/// The anchors are made as the website makes a heading's — <see cref="Slug"/>, a second of one anchor
-/// numbered, every <c>##</c> and <c>###</c> heading of the page counted in order — so a link to
+/// The anchors are made as the website makes a heading's - <see cref="Slug"/>, a second of one anchor
+/// numbered, every <c>##</c> and <c>###</c> heading of the page counted in order - so a link to
 /// <c>abyss.core.world.md#spawn-1</c> lands on the second <c>Spawn</c>.
 /// </remarks>
 internal static class ApiReference
@@ -453,8 +453,8 @@ internal static class ApiReference
     }
 
     /// <summary>
-    /// The doc comment of a partial type documented in several of its files, from its main one alone — the file
-    /// named after it, or else the first — as the compiler joins every part's, and the others say what their files
+    /// The doc comment of a partial type documented in several of its files, from its main one alone - the file
+    /// named after it, or else the first - as the compiler joins every part's, and the others say what their files
     /// add; its <c>cref</c>s bound as the compiler binds them. Null for any other symbol.
     /// </summary>
     private static string? MainPartDoc(ISymbol symbol, IReadOnlyList<Compilation> compilations)

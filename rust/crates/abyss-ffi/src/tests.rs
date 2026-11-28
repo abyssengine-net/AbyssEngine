@@ -318,8 +318,8 @@ fn a_duplicate_crosses_the_abi() {
     }
 }
 
-/// What a load gives crosses as bytes — one for whether it brings the component, then one for
-/// each field — and what a plain component starts as crosses as its value.
+/// What a load gives crosses as bytes - one for whether it brings the component, then one for
+/// each field - and what a plain component starts as crosses as its value.
 ///
 /// A spawn from zeroes against the transform's identity: the fields the identity holds zero in
 /// are given, and the scale and the rotation's `w` are not.
@@ -848,8 +848,8 @@ fn a_world_s_setup_crosses_the_abi() {
     }
 }
 
-/// A window's parts are read by their bits — its title and size, vsync, borderless across the
-/// screen, fixed in size — and with no title given it is the engine's.
+/// A window's parts are read by their bits - its title and size, vsync, borderless across the
+/// screen, fixed in size - and with no title given it is the engine's.
 #[test]
 fn a_window_s_parts_are_read_by_their_bits() {
     let title = c"Orbit";
@@ -2338,7 +2338,7 @@ fn a_host_drives_its_frames_from_inside_bevys_loop() {
 
 /// A Bevy frame runs across the boundary and stamps the world.
 ///
-/// Nothing is installed in this world's `Update`, so the frame does no work — which is the
+/// Nothing is installed in this world's `Update`, so the frame does no work - which is the
 /// point: the version still moves, because what a plugin's systems did is not something the
 /// engine can ask about, and treating every Bevy frame as structural is the only safe rule.
 #[test]
@@ -2448,7 +2448,7 @@ fn a_message_crosses_the_abi_both_ways() {
 ///
 /// `ReflectProbe` is on no list the engine keeps: the name finds it through Bevy's type
 /// registry and its offsets were recovered from a value. The ABI has no idea, which is the
-/// property worth a test of its own — the seam was built at the table rather than at the
+/// property worth a test of its own - the seam was built at the table rather than at the
 /// producer, so a third producer cost the boundary nothing.
 #[test]
 fn a_component_the_engine_never_names_crosses_the_abi() {
@@ -2457,7 +2457,7 @@ fn a_component_the_engine_never_names_crosses_the_abi() {
         abyss_world_create(core::ptr::null(), &mut world);
 
         // Not the engine's, so the binding that checks a mirror against the engine's own
-        // declaration does not find it — and the general lookup does.
+        // declaration does not find it - and the general lookup does.
         let (mut probe, mut size, mut align) = (0, 0, 0);
         assert_eq!(
             abyss_engine_component_lookup(
@@ -2777,7 +2777,7 @@ fn an_inspector_reads_and_writes_across_the_abi() {
             .expect("the spawned entity is in the page");
 
         // Its row names an archetype, and asking the archetype gives the answer asking the
-        // entity gave — which is what lets a search ask once per archetype instead.
+        // entity gave - which is what lets a search ask once per archetype instead.
         let row = page.iter().find(|row| row.bits == entity).expect("its row");
         let mut carried = vec![0u32; 32];
         let mut carried_count = 0;
@@ -2960,7 +2960,7 @@ fn import_settings_cross_the_abi() {
 /// A frame of triangles crosses as three spans and comes back as a count.
 ///
 /// The count is the point. It is what reached a mesh rather than what was submitted, so a
-/// caller can tell a frame that was clipped away from a frame that never arrived — and those
+/// caller can tell a frame that was clipped away from a frame that never arrived - and those
 /// two look identical from the other side of the boundary otherwise.
 #[test]
 fn a_painted_frame_crosses_the_abi() {
@@ -3038,7 +3038,7 @@ fn a_painted_frame_crosses_the_abi() {
 
 /// A window opened beside the primary crosses the boundary as a number and comes back as one.
 ///
-/// Headless, so no platform window appears — what crosses is the engine's half: a window asked
+/// Headless, so no platform window appears - what crosses is the engine's half: a window asked
 /// for, its state before the platform has made it, a frame painted into it, and closing it.
 #[test]
 fn a_second_window_crosses_the_abi() {
@@ -3438,7 +3438,7 @@ fn a_sprites_image_crosses_the_abi() {
 }
 
 /// Making, copying and letting go of assets crosses the boundary: an image from pixels, a copy
-/// of a material, the material an entity has, and a release — refused twice, and the id gone
+/// of a material, the material an entity has, and a release - refused twice, and the id gone
 /// at the next tick. Pixels of the wrong length, a color rule the ABI does not number and no
 /// pixels at all are refused.
 #[test]
@@ -3499,7 +3499,7 @@ fn assets_are_made_copied_and_let_go_of_across_the_abi() {
 
 /// A game shader's variants cross the boundary: those drawn told once and marked read only
 /// once they fit, a compiler made from the world and used to stamp and compile one into a file,
-/// and compiled variants drawn from — magenta for one never compiled. A line that is not a
+/// and compiled variants drawn from - magenta for one never compiled. A line that is not a
 /// variant and a file, and no compiler, are refused.
 #[test]
 fn a_shader_s_variants_cross_the_abi() {
@@ -4735,7 +4735,7 @@ fn a_pack_is_written_and_read_across_the_abi() {
 }
 
 /// The Profiler's calls cross the boundary: recording asked for and read back with nothing yet
-/// timed — a world whose loop has not started has no marks — a null buffer with room asked of it
+/// timed - a world whose loop has not started has no marks - a null buffer with room asked of it
 /// refused, and the render thread's parts named, an index past them or another kind empty.
 #[test]
 fn the_profile_crosses_the_abi() {

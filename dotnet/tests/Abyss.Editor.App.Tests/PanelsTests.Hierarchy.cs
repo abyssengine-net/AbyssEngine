@@ -16,8 +16,8 @@ public sealed partial class PanelsTests
 {
     /// <summary>
     /// A row dragged onto the middle of another goes under it, and one dragged to the top quarter
-    /// of a row goes above it: each is one move to take back. What cannot be moved — a row onto
-    /// what is under it — asks for nothing.
+    /// of a row goes above it: each is one move to take back. What cannot be moved - a row onto
+    /// what is under it - asks for nothing.
     /// </summary>
     /// <remarks>
     /// A mouse, pressed on the row and moved there a frame at a time, as the library needs to see
@@ -481,8 +481,8 @@ public sealed partial class PanelsTests
     }
 
     /// <summary>
-    /// A name box that never had the keyboard — begun as something was being dragged, which the
-    /// library gives no keyboard during, as when what was just made lands — is closed by a click on
+    /// A name box that never had the keyboard - begun as something was being dragged, which the
+    /// library gives no keyboard during, as when what was just made lands - is closed by a click on
     /// another row all the same, the name given; where before it stayed until it was clicked into
     /// and out of.
     /// </summary>
@@ -528,8 +528,8 @@ public sealed partial class PanelsTests
 
     /// <summary>
     /// F2 types a new name where the picked row's name is, and Enter gives it; Escape gives
-    /// nothing. Rename on a row's menu starts one too, and one begun elsewhere — for what was just
-    /// made — takes the keyboard; one whose row is hidden, under a parent closed, is given as typed.
+    /// nothing. Rename on a row's menu starts one too, and one begun elsewhere - for what was just
+    /// made - takes the keyboard; one whose row is hidden, under a parent closed, is given as typed.
     /// Delete on a row's menu, and the key, delete; the menu grays Delete for the engine's own.
     /// </summary>
     [Fact]
@@ -971,7 +971,7 @@ public sealed partial class PanelsTests
     /// <remarks>
     /// <para>
     /// Opening or closing a row rebuilds the list of visible rows, and the panel is in the middle of
-    /// walking that list when the arrow is clicked — so doing it where it is clicked would throw, and
+    /// walking that list when the arrow is clicked - so doing it where it is clicked would throw, and
     /// the editor would go down. The fold is remembered and applied after the rows are drawn, which
     /// is the same rule the engine queue follows.
     /// </para>
@@ -980,8 +980,8 @@ public sealed partial class PanelsTests
     /// test that set <c>IsExpanded</c> itself would not catch it. This one is a mouse.
     /// </para>
     /// <para>
-    /// <b>Why it scans.</b> A row's exact place depends on the style — the font's height, a panel's
-    /// padding, how tall a search box is — and pinning a coordinate here would turn a change of
+    /// <b>Why it scans.</b> A row's exact place depends on the style - the font's height, a panel's
+    /// padding, how tall a search box is - and pinning a coordinate here would turn a change of
     /// look into a failure that reads as an input bug. The band it scans is well below the
     /// hierarchy's toolbar and well inside a list of forty-eight rows, so a click in it lands on a
     /// row or on nothing at all.
@@ -1009,7 +1009,7 @@ public sealed partial class PanelsTests
             Click(gui, panels, ArrowX, y);
         }
 
-        // One row folded, so one leaf left the list. Anything else — the Collapse button, say —
+        // One row folded, so one leaf left the list. Anything else - the Collapse button, say -
         // would have taken every leaf with it, which is how this tells the two apart.
         Assert.Equal(before - 1, editor.Hierarchy.Entities.Count);
         Assert.Single(editor.Hierarchy.Entities, row => row.CanCollapse && !row.IsExpanded);
@@ -1062,15 +1062,15 @@ public sealed partial class PanelsTests
     /// </summary>
     /// <remarks>
     /// <para>
-    /// <b>Asked for, with a screenshot.</b> The highlight began where a row's indentation ended —
-    /// one step further in at every level — and the panel's edges were never part of any row. A row
+    /// <b>Asked for, with a screenshot.</b> The highlight began where a row's indentation ended -
+    /// one step further in at every level - and the panel's edges were never part of any row. A row
     /// the width of the panel at every depth is where a row's own buttons go (visibility, above
     /// all), so the space was wanted as well as the look.
     /// </para>
     /// <para>
     /// <b>Proven by clicking</b>, because the library draws a selectable's highlight over exactly
     /// the rectangle it hit-tests: where a click selects is where the highlight is. The left edge
-    /// is the one that failed — two pixels in from it is the panel's own margin, which belonged to
+    /// is the one that failed - two pixels in from it is the panel's own margin, which belonged to
     /// no row. The right edge stops at the scroll bar, which is the scroll bar's.
     /// </para>
     /// </remarks>

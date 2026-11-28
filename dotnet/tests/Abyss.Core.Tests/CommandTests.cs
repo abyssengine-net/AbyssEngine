@@ -8,7 +8,7 @@ namespace Abyss.Core.Tests;
 /// <remarks>
 /// The case that matters is spawning from <i>inside</i> a running system. A system holds raw
 /// pointers into Bevy's storage, and spawning moves entities between tables, so doing it
-/// immediately would invalidate the spans that system — and every concurrently running one — is
+/// immediately would invalidate the spans that system - and every concurrently running one - is
 /// iterating. These tests check the deferral actually holds, not just that spawning works.
 /// </remarks>
 public sealed class CommandTests
@@ -284,7 +284,7 @@ public sealed class CommandTests
 
     /// <summary>
     /// Parallel systems each record into their own buffer, and buffers are applied in execution
-    /// order — so a parallel frame must create exactly what a sequential one does.
+    /// order - so a parallel frame must create exactly what a sequential one does.
     /// </summary>
     [Fact]
     public void ParallelSpawningMatchesSequential()
@@ -507,7 +507,7 @@ public sealed class CommandTests
     /// </summary>
     /// <remarks>
     /// Deliberately does not assert that the ids come back. Releasing was expected to return them
-    /// to the allocator, and measurement showed it does not — see <c>command::release</c> in the
+    /// to the allocator, and measurement showed it does not - see <c>command::release</c> in the
     /// Rust core. Abandoning a spawn therefore consumes entity indices; that is recorded as a
     /// known gap rather than asserted away here.
     /// </remarks>
@@ -863,7 +863,7 @@ public sealed class CommandTests
     }
 
     /// <summary>
-    /// Declaring one archetype does not quietly permit another, which is the whole point — the
+    /// Declaring one archetype does not quietly permit another, which is the whole point - the
     /// check has to be about the components involved rather than about using commands at all.
     /// </summary>
     [Fact]
@@ -983,7 +983,7 @@ public sealed class CommandTests
 
     /// <summary>
     /// The ad-hoc buffer has no system whose declaration it could be held to, so it is
-    /// unrestricted — the same standing the raw query API has against the conflict analysis.
+    /// unrestricted - the same standing the raw query API has against the conflict analysis.
     /// </summary>
     [Fact]
     public void AnAdHocBufferIsUnrestricted()

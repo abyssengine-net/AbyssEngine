@@ -112,8 +112,8 @@ public partial struct CapsuleCollider3D
 
 /// <summary>
 /// The entity's own mesh, as what it meets things with: its triangles, where it is ground or on a body
-/// that moves only as it is moved, or its hull — the smallest convex shape round it, what Convex makes
-/// it — on a Dynamic body and as a trigger, triangles having no inside to weigh or to be in, which the
+/// that moves only as it is moved, or its hull - the smallest convex shape round it, what Convex makes
+/// it - on a Dynamic body and as a trigger, triangles having no inside to weigh or to be in, which the
 /// Inspector says. Scaled, turned and flipped with the entity; it meets nothing where the entity
 /// carries no mesh.
 /// </summary>

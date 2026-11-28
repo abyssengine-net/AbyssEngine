@@ -106,8 +106,8 @@ public sealed class ClipLanes : IClipLanes
     private readonly Func<IReadOnlyList<CurveShape>> _curveShapes;
 
     /// <summary>
-    /// What a clip as imported is called in the settings now — the name a rename not yet applied gave
-    /// it — which its events, curves and sync markers are kept under; its own name where it is given
+    /// What a clip as imported is called in the settings now - the name a rename not yet applied gave
+    /// it - which its events, curves and sync markers are kept under; its own name where it is given
     /// nothing.
     /// </summary>
     public Func<string, string> SettingsName { get; init; } = name => name;

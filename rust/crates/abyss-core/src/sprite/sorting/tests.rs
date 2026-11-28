@@ -96,7 +96,7 @@ fn a_list_that_is_not_one_is_refused_saying_why() {
     assert!(refusal("[]").contains("cannot be read"));
 }
 
-/// A sprite's key is its layer's place in the list, its order, and its Z — or, on Y, its height
+/// A sprite's key is its layer's place in the list, its order, and its Z - or, on Y, its height
 /// the other way up; a layer the list does not have is Default's place.
 #[test]
 fn a_sprites_key_is_its_layers_place_its_order_and_the_axis() {

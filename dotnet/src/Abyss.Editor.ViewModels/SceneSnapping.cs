@@ -40,7 +40,7 @@ public readonly record struct SnapSteps(float Move, float Rotate, float Scale)
 
     /// <summary>
     /// <paramref name="value"/> at the multiple of <paramref name="step"/> nearest it, exactly as many
-    /// decimals as the step has — 0.7 for seven tenths, never 0.70000005 — halfway away from nothing.
+    /// decimals as the step has - 0.7 for seven tenths, never 0.70000005 - halfway away from nothing.
     /// A value no step can be taken of, or a step that is not one, leaves it as it is.
     /// </summary>
     public static float Land(float value, float step)

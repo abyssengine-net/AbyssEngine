@@ -40,8 +40,8 @@ public sealed class AddressGeneratorTests
     ];
 
     /// <summary>
-    /// Each addressable asset has a key of its kind, named by its address — a folder of it a class,
-    /// the extension left off — through a folder ticked Addressable as the folder's address and the
+    /// Each addressable asset has a key of its kind, named by its address - a folder of it a class,
+    /// the extension left off - through a folder ticked Addressable as the folder's address and the
     /// path inside it, with its labels; a name another file or its class has takes its kind after it,
     /// one starting with a digit an underscore before it, and of two files with one address the first
     /// by path has it. A model's clips are on its key, a clip named as a key's member taking Clip after
@@ -329,7 +329,7 @@ public sealed class AddressGeneratorTests
     /// <summary>
     /// A model's meshes have keys under <c>Meshes</c> on its own, each part's by its label: a mesh
     /// drawn with one material by the mesh's name, each part of one drawn with several by the mesh's
-    /// and the material's — the part's own label where it is drawn with the default — and a mesh named
+    /// and the material's - the part's own label where it is drawn with the default - and a mesh named
     /// nothing by its label; a name used twice, or one a key inherits, numbered. A model with meshes
     /// and no clips has a type of its own too, and a clip is never named what its meshes are under.
     /// </summary>

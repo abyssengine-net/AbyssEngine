@@ -66,8 +66,8 @@ public partial struct TestBody
 
 /// <summary>
 /// What a C# component can hold beyond numbers and flags: an enum, shown by its values' names and
-/// stored as its number; field initializers, which every new one starts as — asked for, added,
-/// spawned and given by a command buffer — rather than zero; and a fixed list, its count and each
+/// stored as its number; field initializers, which every new one starts as - asked for, added,
+/// spawned and given by a command buffer - rather than zero; and a fixed list, its count and each
 /// item of its room described, under a hint saying how many it has room for.
 /// </summary>
 public sealed class ComponentDeclarationTests
@@ -108,8 +108,8 @@ public sealed class ComponentDeclarationTests
     }
 
     /// <summary>
-    /// A new one starts as its field initializers say wherever it is made — asked for, added to an
-    /// entity, spawned, into a scene too, and added by a command buffer — and a component that says
+    /// A new one starts as its field initializers say wherever it is made - asked for, added to an
+    /// entity, spawned, into a scene too, and added by a command buffer - and a component that says
     /// nothing starts at zero.
     /// </summary>
     [Fact]

@@ -6,8 +6,8 @@ using Abyss.Native;
 namespace Abyss.Core;
 
 /// <summary>
-/// What a built game's Windows executable says of itself — in Explorer's Details tab and its
-/// Properties — as its version information holds it.
+/// What a built game's Windows executable says of itself - in Explorer's Details tab and its
+/// Properties - as its version information holds it.
 /// </summary>
 /// <param name="Company">Who makes it: <c>CompanyName</c>.</param>
 /// <param name="Product">What it is called: <c>ProductName</c>.</param>
@@ -45,7 +45,7 @@ public sealed record WindowsDetails(
 }
 
 /// <summary>
-/// The resources a built game's Windows executable carries — its version information and its icon —
+/// The resources a built game's Windows executable carries - its version information and its icon -
 /// as a compiled resource file, <c>.res</c>, which the linker takes as it takes an object.
 /// </summary>
 /// <remarks>
@@ -57,12 +57,12 @@ public sealed record WindowsDetails(
 /// </para>
 /// <para>
 /// <b>The icon a PNG at every size</b>, which an icon may hold at any size since Windows Vista: one
-/// image resource a size, and the group naming them all as resource 1 — the one Explorer shows the
+/// image resource a size, and the group naming them all as resource 1 - the one Explorer shows the
 /// executable by, and the one the game's window is given (<see cref="World.SetWindowIconFromExecutable"/>).
 /// </para>
 /// <para>
 /// <b>No manifest</b>: a game shows no dialog of Windows' own, and its window's scale comes from
-/// winit as it runs, so it would change nothing. One that shows one — a crash box as the editor's —
+/// winit as it runs, so it would change nothing. One that shows one - a crash box as the editor's -
 /// wants a manifest entry here asking for version 6 of the common controls, as the editor's
 /// <c>app.manifest</c> does, or the box is drawn in Windows' classic look.
 /// </para>
@@ -109,7 +109,7 @@ public static class WindowsResources
         File.WriteAllBytes(path, file.ToArray());
     }
 
-    /// <summary>One entry: its header — sizes, type, number, flags and language — then its bytes, on a four-byte boundary.</summary>
+    /// <summary>One entry: its header - sizes, type, number, flags and language - then its bytes, on a four-byte boundary.</summary>
     private static void Entry(Stream into, ushort type, ushort name, byte[] data, ushort language)
     {
         Span<byte> header = stackalloc byte[32];
@@ -120,7 +120,7 @@ public static class WindowsResources
         BinaryPrimitives.WriteUInt16LittleEndian(header[12..], 0xFFFF);
         BinaryPrimitives.WriteUInt16LittleEndian(header[14..], name);
 
-        // Data version, then the flags — moveable, pure, and for an icon discardable — and the language.
+        // Data version, then the flags - moveable, pure, and for an icon discardable - and the language.
         BinaryPrimitives.WriteUInt32LittleEndian(header[16..], 0);
         BinaryPrimitives.WriteUInt16LittleEndian(header[20..], type == 0 ? (ushort)0 : type == Version ? (ushort)0x0030 : (ushort)0x1030);
         BinaryPrimitives.WriteUInt16LittleEndian(header[22..], type == 0 ? (ushort)0 : language);
@@ -243,7 +243,7 @@ public static class WindowsResources
 public static class WindowsIcon
 {
     /// <summary>
-    /// The image at <paramref name="path"/> — a PNG, a JPEG, a BMP or a TGA — as a PNG icon
+    /// The image at <paramref name="path"/> - a PNG, a JPEG, a BMP or a TGA - as a PNG icon
     /// <paramref name="size"/> pixels square: as it is where it is that size, and scaled to fit a
     /// transparent square otherwise.
     /// </summary>
@@ -261,7 +261,7 @@ public static class WindowsIcon
 
     /// <summary>
     /// The same icon as <see cref="Png"/> makes, as its pixels: <paramref name="size"/> square, four
-    /// bytes each, red first — what the editor shows it with before a build.
+    /// bytes each, red first - what the editor shows it with before a build.
     /// </summary>
     /// <exception cref="AbyssException">The file cannot be read or is not a PNG.</exception>
     /// <exception cref="AbyssException">In a game's executable, which is built without what only the editor does (<see cref="AbyssStatus.NotInBuiltGame"/>).</exception>

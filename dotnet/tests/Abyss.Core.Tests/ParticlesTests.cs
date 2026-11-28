@@ -152,7 +152,7 @@ public sealed class ParticlesTests : IDisposable
 
     /// <summary>
     /// A provider still registered as the frame loop ends goes with the world, so unregistering it
-    /// after — as a package's plugin does, stopped as the editor closes — finds none, and throws nothing.
+    /// after - as a package's plugin does, stopped as the editor closes - finds none, and throws nothing.
     /// </summary>
     [Fact]
     public unsafe void AProviderUnregisteredOnceTheLoopHasEndedIsNone()

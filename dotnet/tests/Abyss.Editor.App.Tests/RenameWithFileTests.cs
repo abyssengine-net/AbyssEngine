@@ -172,9 +172,9 @@ public sealed class RenameWithFileTests : IDisposable
     }
 
     /// <summary>
-    /// The struct is renamed everywhere the game's C# means it — its declaration, a reference in a
+    /// The struct is renamed everywhere the game's C# means it - its declaration, a reference in a
     /// doc comment, a type argument, another file's call and <c>nameof</c>, and a file whose name
-    /// starts with a dot, which the SDK builds — and nowhere it only reads the same: a string, a
+    /// starts with a dot, which the SDK builds - and nowhere it only reads the same: a string, a
     /// comment, another type's member, the files a build writes or a hidden folder holds, and a
     /// package's, which are its own project's.
     /// </summary>

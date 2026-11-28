@@ -2,9 +2,9 @@ namespace Abyss.Editor.ViewModels;
 
 /// <summary>
 /// The engine's Particle Force Field: its shape and its reach, a cylinder's Length while it is one;
-/// then what it does, each in a group of its own as the emitter's modules are — its Direction along
+/// then what it does, each in a group of its own as the emitter's modules are - its Direction along
 /// X, Y and Z, its Gravity and Focus, its Rotation's Speed, Attraction and Randomness, and its Drag,
-/// by size and by speed — each number a constant, a curve over a particle's life, or random between
+/// by size and by speed - each number a constant, a curve over a particle's life, or random between
 /// two, as the emitter's are.
 /// </summary>
 public sealed class ForceFieldEditor : ComponentEditor

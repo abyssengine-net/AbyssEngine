@@ -50,8 +50,8 @@ internal sealed partial class Panels
         }
 
         // A name that started being typed since the last frame: its box takes the keyboard. One
-        // that was being typed when the frame began and whose box is not drawn — its row hidden
-        // under a parent closed, or by a search — is given as typed, after the rows.
+        // that was being typed when the frame began and whose box is not drawn - its row hidden
+        // under a parent closed, or by a search - is given as typed, after the rows.
         bool renameStarts = !ReferenceEquals(tree.Renaming, _entityRenameSeen);
         _entityRenameSeen = tree.Renaming;
         if (renameStarts)
@@ -188,7 +188,7 @@ internal sealed partial class Panels
         }
 
         ImGui.SameLine();
-        // The text rather than `Searching`, which is false for a `t:` that asks nothing yet — and
+        // The text rather than `Searching`, which is false for a `t:` that asks nothing yet - and
         // that is still text in the box somebody may want gone.
         if (Buttons.Small("Clear") && tree.Search.Length > 0)
         {
@@ -466,7 +466,7 @@ internal sealed partial class Panels
 
     /// <summary>
     /// Draws a scene's heading in the hierarchy: a band across the panel in the heading color, a
-    /// fold arrow, the film-slate a scene file has in the Project panel, the scene's name, and ⋮ at
+    /// fold arrow, the film-slate a scene file has in the Project panel, the scene's name, and a menu button at
     /// the end for what can be done with the scene, which a right-click on the band opens too. A
     /// click on the band folds it. The heading of the entities in no scene has the infinity sign and
     /// nothing at its end.
@@ -568,7 +568,7 @@ internal sealed partial class Panels
     /// <summary>
     /// Says at the end of a scene's heading how far along it is: <c>Loading 45%</c> or
     /// <c>Unloading</c> in amber after a turning ring, or <c>Ready · held</c> in green after a tick
-    /// for one the game holds — its entities listed only once it is shown.
+    /// for one the game holds - its entities listed only once it is shown.
     /// </summary>
     private void DrawLoading(SceneHeadingViewModel heading, string text, Vector2 start, float width, float height)
     {
@@ -667,12 +667,12 @@ internal sealed partial class Panels
         ImGui.PushID((int)row.Index);
 
         // The row first, the whole width of the panel, and what is on it drawn over it
-        // afterwards. A selectable after the arrow — which is what this was — starts where the
+        // afterwards. A selectable after the arrow - which is what this was - starts where the
         // indentation ends, so the highlight stopped short of the panel's edge by one indent per
         // level, and the row had no room for anything but its name. Here the highlight is the
         // width of the panel at every depth.
         //
-        // AllowOverlap is what lets the arrow — and whatever joins it — have the pointer when it
+        // AllowOverlap is what lets the arrow - and whatever joins it - have the pointer when it
         // is over them: the library gives the hover to an item drawn later over one that allows
         // it. The name is text, which takes no pointer, so a click on it picks the row.
         //
@@ -885,8 +885,8 @@ internal sealed partial class Panels
     /// only Paste and Select All can be chosen.
     /// </summary>
     /// <remarks>
-    /// What is picked is what each acts on — the row right-clicked, or every row picked when it is one
-    /// of them — and Rename only while one is. Done once the rows are drawn, as a fold is.
+    /// What is picked is what each acts on - the row right-clicked, or every row picked when it is one
+    /// of them - and Rename only while one is. Done once the rows are drawn, as a fold is.
     /// </remarks>
     private void ChangeEntityItems(HierarchyViewModel tree, EntityViewModel? row)
     {
@@ -988,8 +988,8 @@ internal sealed partial class Panels
     }
 
     /// <summary>
-    /// Paste, and Paste Special with its two Paste as Child, where the picked entity is — beside it,
-    /// or under it — or at the top when none is; grayed, saying why, where nothing can be pasted.
+    /// Paste, and Paste Special with its two Paste as Child, where the picked entity is - beside it,
+    /// or under it - or at the top when none is; grayed, saying why, where nothing can be pasted.
     /// </summary>
     /// <remarks>
     /// Ctrl+Shift+V pastes as a child keeping its local transform, and Paste Special holds both that
@@ -1065,7 +1065,7 @@ internal sealed partial class Panels
     /// <summary>
     /// What a key does to the entities picked, from the hierarchy or from the Scene panel, whichever
     /// has the keyboard: Delete deletes them, Ctrl+D duplicates them, Ctrl+X, Ctrl+C and Ctrl+V cut,
-    /// copy and paste them, Ctrl+Shift+V pastes under them, and Ctrl+A picks every entity — on a
+    /// copy and paste them, Ctrl+Shift+V pastes under them, and Ctrl+A picks every entity - on a
     /// Mac, Cmd+Backspace deletes, and Cmd is Ctrl. Null for any other key. A chord is matched with
     /// exactly its modifiers, so Ctrl+Shift+V is not also Ctrl+V.
     /// </summary>
@@ -1109,7 +1109,7 @@ internal sealed partial class Panels
 
     /// <summary>
     /// The keys the hierarchy answers while it has the keyboard: F2 renames what is picked, Ctrl+D
-    /// duplicates it and Delete deletes it — on a Mac, Enter, Cmd+D and Cmd+Backspace — as the
+    /// duplicates it and Delete deletes it - on a Mac, Enter, Cmd+D and Cmd+Backspace - as the
     /// Project panel's keys do its files; Ctrl+X, Ctrl+C and Ctrl+V cut, copy and paste it, and
     /// Ctrl+Shift+V pastes under it, and Escape lets go of what was cut; Ctrl+A picks every row. Up,
     /// Down, Home, End, Page Up and Page Down move what is picked, and with Shift or Ctrl grow it, and
@@ -1181,7 +1181,7 @@ internal sealed partial class Panels
     /// it: Enter gives the name, and so does a click elsewhere; Escape leaves it as it was.
     /// </summary>
     /// <remarks>
-    /// The box takes the keyboard, with all of the name chosen, the first frame it is drawn — which
+    /// The box takes the keyboard, with all of the name chosen, the first frame it is drawn - which
     /// is not always the first frame of the name: a row made, or scrolled to, as the name begins is
     /// drawn from a frame after, and a box that never had the keyboard could not lose it, so a click
     /// elsewhere did not give the name. A click elsewhere gives it all the same now, had the box the
@@ -1292,8 +1292,8 @@ internal sealed partial class Panels
 
     /// <summary>
     /// Makes the row just drawn somewhere to let go of a dragged one: its top quarter puts it above,
-    /// its bottom quarter below, and the rest under it. Where it would go is marked — a line at the
-    /// depth it lands at between rows, or the row outlined as the Project panel's folders are — and
+    /// its bottom quarter below, and the rest under it. Where it would go is marked - a line at the
+    /// depth it lands at between rows, or the row outlined as the Project panel's folders are - and
     /// letting go moves it there once the rows are drawn.
     /// </summary>
     private void EntityDropTarget(HierarchyViewModel tree, EntityViewModel row, float margin)

@@ -2,7 +2,7 @@
 
 Class in `Abyss.Physics2D`, from `Abyss.Physics2D`.
 
-Joints in the editor: put on an entity, a joint brings a Rigidbody 2D where there is none on the entity or above it; Edit Joint drags its anchors in the Scene view; and the joints of what is picked are drawn there — where each holds its own body and the other, the line between, and which way a slider and a wheel's suspension move.
+Joints in the editor: put on an entity, a joint brings a Rigidbody 2D where there is none on the entity or above it; Edit Joint drags its anchors in the Scene view; and the joints of what is picked are drawn there - where each holds its own body and the other, the line between, and which way a slider and a wheel's suspension move.
 
 ```csharp
 public sealed class Joints2DEditing : IPlugin

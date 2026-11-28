@@ -4,7 +4,7 @@ using Abyss.Core;
 namespace Abyss.Navigation;
 
 /// <remarks>
-/// Areas and links in the editor: an Area picked by name, as Project Settings ▸ Navigation names
+/// Areas and links in the editor: an Area picked by name, as Project Settings > Navigation names
 /// them, an agent's Area Mask ticked by name; Edit Link moving a link's ends in the Scene, Edit Volume
 /// a box's faces; and the links and boxes of what is picked drawn there, every one while the
 /// Navigation window shows the navmeshes.
@@ -170,7 +170,7 @@ public sealed partial class NavigationEditing
         }
     }
 
-    /// <summary>A dot in the middle of each face of a box this size about this middle: +X, +Y, +Z, −X, −Y, −Z, each sliding out of its face.</summary>
+    /// <summary>A dot in the middle of each face of a box this size about this middle: +X, +Y, +Z, -X, -Y, -Z, each sliding out of its face.</summary>
     private static void Faces(SceneEditHandles handles, Vector3 size, Vector3 middle, Vector4 color)
     {
         Vector3 half = Vector3.Abs(size) / 2f;

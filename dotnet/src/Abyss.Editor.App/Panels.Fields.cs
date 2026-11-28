@@ -7,7 +7,7 @@ using ImGuiNET;
 namespace Abyss.Editor.App;
 
 /// <summary>
-/// The Inspector's fields: a component drawn field by field, each by its kind — numbers, sliders,
+/// The Inspector's fields: a component drawn field by field, each by its kind - numbers, sliders,
 /// angles, choices, words, pairs, layers, gradients and the rest.
 /// </summary>
 internal sealed partial class Panels
@@ -389,7 +389,7 @@ internal sealed partial class Panels
     }
 
     /// <summary>
-    /// What the item just drawn — a row's name, a pair's heading — does as the mark of a rule that
+    /// What the item just drawn - a row's name, a pair's heading - does as the mark of a rule that
     /// sets what it names: noted as drawn, so the rule is not listed again after the sections; found
     /// by a test; a hand over it; and clicked, the rule opened.
     /// </summary>
@@ -410,7 +410,7 @@ internal sealed partial class Panels
 
     /// <summary>
     /// The mark of a rule setting a row: a violet dot, or, where the element sets the field over the
-    /// rule, a violet ring — the rule is there and its own value is what is drawn.
+    /// rule, a violet ring - the rule is there and its own value is what is drawn.
     /// </summary>
     private static void RuleDot(ImDrawListPtr draw, Vector2 center, UiRule ruled)
     {
@@ -562,8 +562,8 @@ internal sealed partial class Panels
     /// of the box's share of the row for the box itself.
     /// </summary>
     /// <remarks>
-    /// A one-letter axis is written in capitals; a longer name — a struct's <c>start</c> and
-    /// <c>end</c> — as it is given, which is as words but in the Debug view.
+    /// A one-letter axis is written in capitals; a longer name - a struct's <c>start</c> and
+    /// <c>end</c> - as it is given, which is as words but in the Debug view.
     /// </remarks>
     /// <param name="axis">The box's own name.</param>
     /// <param name="share">The box's share of the row, its axis included.</param>
@@ -674,7 +674,7 @@ internal sealed partial class Panels
     /// </summary>
     /// <remarks>
     /// <para>
-    /// A variant the engine cannot make a value of from nothing — a field of it has no default —
+    /// A variant the engine cannot make a value of from nothing - a field of it has no default -
     /// is in the list and grayed, so a person finds out it cannot be chosen rather than whether it
     /// exists. The list open is what holds the choice against the world, as a box being typed in
     /// holds a number.
@@ -704,7 +704,7 @@ internal sealed partial class Panels
         ImGui.PushID(choice.Name);
         named ??= Words.Of;
 
-        // Text alone — an element's Text, its classes, a text field's value — is typed where it is
+        // Text alone - an element's Text, its classes, a text field's value - is typed where it is
         // shown, and changed as the box is let go of, one change for all of it.
         if (choice.Text is { } text && !choice.Computed)
         {
@@ -713,7 +713,7 @@ internal sealed partial class Panels
             return;
         }
 
-        // A choice the engine keeps itself rather than an enum — a sprite's image — has no variants
+        // A choice the engine keeps itself rather than an enum - a sprite's image - has no variants
         // to pick from: it is shown as what it names, and its editor's slot changes it.
         if (choice.Variants.Count == 0)
         {
@@ -735,7 +735,7 @@ internal sealed partial class Panels
         // What Bevy works out inside a component somebody sets is grayed as a computed component is.
         ImGui.BeginDisabled(choice.Computed);
 
-        // A length is its number and its unit on one row — 320 px, 50 %, auto — in the Normal view.
+        // A length is its number and its unit on one row - 320 px, 50 %, auto - in the Normal view.
         if (!raw && choice.Units is { } units)
         {
             DrawLength(choice, units, label);
@@ -816,7 +816,7 @@ internal sealed partial class Panels
 
     private void DrawField(FieldViewModel field) => DrawField(field, Words.Of(field.Name));
 
-    /// <summary>A number being typed into a length holding none — auto — by its box's id, until the box is let go of.</summary>
+    /// <summary>A number being typed into a length holding none - auto - by its box's id, until the box is let go of.</summary>
     private (uint Id, double Number)? _lengthDraft;
 
     /// <summary>A fixed list's size while it is typed, by its box's id; made the list's as the box is let go of.</summary>
@@ -830,7 +830,7 @@ internal sealed partial class Panels
 
     /// <summary>
     /// A length on one row: its number, then its unit in a short list, as a stylesheet's rule shows
-    /// one. Its number's box is any number's — dragged, typed, held and copied as one is — and a
+    /// one. Its number's box is any number's - dragged, typed, held and copied as one is - and a
     /// unit holding no number, auto, leaves a box holding none, a number typed into which gives the
     /// first unit that holds one. Where those picked hold different units the list is a dash, and a
     /// number typed is given to each in its own. The name copies the whole length, <c>320px</c>.
@@ -917,8 +917,8 @@ internal sealed partial class Panels
     }
 
     /// <summary>
-    /// An enum as its variants' words side by side, a button each, the one it holds lit — none where
-    /// those picked hold different ones — and clicked, chosen for all of them: a UI element's Display,
+    /// An enum as its variants' words side by side, a button each, the one it holds lit - none where
+    /// those picked hold different ones - and clicked, chosen for all of them: a UI element's Display,
     /// Position Type, Overflow and Box Sizing. The name copies the variant, as a list's does.
     /// </summary>
     private void DrawWords(ChoiceViewModel choice, string? label, Func<string, string> named)
@@ -966,13 +966,13 @@ internal sealed partial class Panels
 
     /// <summary>
     /// A heading of an editor's own that folds the rows after it away: one of Node's groups, its name
-    /// over a line, or a fold inside one — Min - Max — written where a row's name is. Opened as the
+    /// over a line, or a fold inside one - Min - Max - written where a row's name is. Opened as the
     /// editor says the first time it is shown, then as somebody left it.
     /// </summary>
     /// <returns>Whether it is open, so the rows that are its are drawn.</returns>
     /// <param name="group">The heading.</param>
     /// <param name="layers">
-    /// The layers among its rows — a background's color and image — which a + at the heading's right
+    /// The layers among its rows - a background's color and image - which a + at the heading's right
     /// puts on the element, from a list of those it lacks.
     /// </param>
     private bool DrawGroup(GroupRow group, IReadOnlyList<LayerRow> layers)
@@ -1030,13 +1030,13 @@ internal sealed partial class Panels
         return open;
     }
 
-    /// <summary>How much of a row's right the row leaves to what follows it on its line: a layer's ×, on its first row.</summary>
+    /// <summary>How much of a row's right the row leaves to what follows it on its line: a layer's x, on its first row.</summary>
     private static float s_rowEnd;
 
     /// <summary>
-    /// One of what an element is filled or edged with — its color, its image, its border's color —
-    /// as its rows, a × at the right of the first taking it off; while only some of those picked
-    /// carry it, its name and that, with the × taking it off those that do. Nothing while the
+    /// One of what an element is filled or edged with - its color, its image, its border's color -
+    /// as its rows, an x at the right of the first taking it off; while only some of those picked
+    /// carry it, its name and that, with the x taking it off those that do. Nothing while the
     /// element does not carry it: the group's + puts it on.
     /// </summary>
     private void DrawLayer(LayerRow layer)
@@ -1084,7 +1084,7 @@ internal sealed partial class Panels
     }
 
     /// <summary>
-    /// A rectangle's four sides' colors as one swatch — a border's — the color all four hold or a
+    /// A rectangle's four sides' colors as one swatch - a border's - the color all four hold or a
     /// dash where they differ, picked for all four as one change; the arrow before its name opens
     /// each side's own.
     /// </summary>
@@ -1191,7 +1191,7 @@ internal sealed partial class Panels
     }
 
     /// <summary>
-    /// Two of a kind side by side under one name — Width and Height, Grow beside Shrink — each in half
+    /// Two of a kind side by side under one name - Width and Height, Grow beside Shrink - each in half
     /// of the row's value, under its heading where it has one; a stylesheet's rule setting one marks
     /// its heading with its dot, or the row's name where there are no headings.
     /// </summary>
@@ -1326,8 +1326,8 @@ internal sealed partial class Panels
 
     /// <summary>
     /// One of Node's layout lists as a row of buttons, each a picture of what its value does to the
-    /// element — drawn along the element's own direction — or Auto as a word, the one it holds lit;
-    /// the values seldom used behind a ⋯ at the end, lit while one of them is held, a list of them
+    /// element - drawn along the element's own direction - or Auto as a word, the one it holds lit;
+    /// the values seldom used behind three dots at the end, lit while one of them is held, a list of them
     /// when clicked. Each button says its value's name when the pointer rests on it.
     /// </summary>
     private void DrawIcons(IconsRow row)
@@ -1437,7 +1437,7 @@ internal sealed partial class Panels
     /// <summary>The stop picked on each gradient's bar, by its list's component and the gradient: the one its color row shows.</summary>
     private readonly Dictionary<(string Component, int Gradient), int> _pickedStops = [];
 
-    /// <summary>A stop being dragged along a bar — its list's component, the gradient and the stop — and whether it is off the bar, to be taken away as it is let go of.</summary>
+    /// <summary>A stop being dragged along a bar - its list's component, the gradient and the stop - and whether it is off the bar, to be taken away as it is let go of.</summary>
     private (string Component, int Gradient, int Stop, bool Off)? _draggedStop;
 
     /// <summary>What a gradient's color space is called on its row.</summary>
@@ -1458,9 +1458,9 @@ internal sealed partial class Panels
     /// <summary>
     /// An element's gradients, each as rows: its kind as words, a linear one's angle or a conic
     /// one's start, a radial one's shape, a radial or conic one's center, the space its stops mix in,
-    /// its stops along a bar — clicked to add one, a stop dragged along it to move it or off it to take
-    /// it away, and clicked to pick it — and the picked stop's color, with a × that takes it away. A
-    /// gradient after the first has a × of its own; another is added under them. With those picked
+    /// its stops along a bar - clicked to add one, a stop dragged along it to move it or off it to take
+    /// it away, and clicked to pick it - and the picked stop's color, with an x that takes it away. A
+    /// gradient after the first has an x of its own; another is added under them. With those picked
     /// holding other gradients, a dash.
     /// </summary>
     private unsafe void DrawGradients(GradientsRow row)
@@ -1492,7 +1492,7 @@ internal sealed partial class Panels
             GradientShown gradient = gradients[index];
             ImGui.PushID(index);
 
-            // A gradient after the first: its own × at the right of its first line.
+            // A gradient after the first: its own x at the right of its first line.
             Vector2 start = ImGui.GetCursorScreenPos();
             if (index > 0)
             {
@@ -1615,7 +1615,7 @@ internal sealed partial class Panels
 
             editing |= DrawStops(row, component, index, gradient);
 
-            // The picked stop's color, and a × at the right of its row taking it away: grayed while
+            // The picked stop's color, and an x at the right of its row taking it away: grayed while
             // the gradient holds the fewest stops it keeps.
             int picked = Math.Clamp(_pickedStops.GetValueOrDefault((component, index)), 0, Math.Max(0, gradient.Stops.Count - 1));
             if (row.StopColor(index, picked) is { } color)
@@ -1671,8 +1671,8 @@ internal sealed partial class Panels
     /// <summary>
     /// A gradient's stops along a bar drawn in its colors, each a handle under the bar in its own
     /// color: the bar clicked adds a stop where it is clicked; a handle clicked is picked, dragged
-    /// along moves its stop, and dragged up or down off the bar is lifted off it — drawn under the
-    /// pointer, crossed, and the bar drawn without it — and let go of there, taken away. With the bar
+    /// along moves its stop, and dragged up or down off the bar is lifted off it - drawn under the
+    /// pointer, crossed, and the bar drawn without it - and let go of there, taken away. With the bar
     /// or a handle last clicked, Delete or Backspace takes the picked stop away. A gradient holding the
     /// fewest stops it keeps lifts none.
     /// </summary>
@@ -1812,8 +1812,8 @@ internal sealed partial class Panels
     private uint? _sidesHeld;
 
     /// <summary>
-    /// A rectangle's four sides as one length — Margin, Padding, a border's width, the corners' radius
-    /// — the number and the unit all four hold, or a dash where they differ, given to all four as one
+    /// A rectangle's four sides as one length - Margin, Padding, a border's width, the corners' radius -
+    /// the number and the unit all four hold, or a dash where they differ, given to all four as one
     /// change; the arrow before its name opens each side as a length of its own.
     /// </summary>
     private unsafe void DrawSides(SidesRow row)
@@ -2007,7 +2007,7 @@ internal sealed partial class Panels
 
     /// <summary>
     /// What a sprite's image is called in its slot: an image file's name, and a slice of one as the
-    /// image's name and the slice's — <c>coins ▸ coins_3</c> — or as missing where the image has no
+    /// image's name and the slice's - <c>coins > coins_3</c> - or as missing where the image has no
     /// such slice now.
     /// </summary>
     private string SpriteKeyName(string key)
@@ -2216,7 +2216,7 @@ internal sealed partial class Panels
 
         ImGui.PushID(field.Name);
 
-        // What Bevy works out inside a component somebody sets — a camera's projection matrix — is
+        // What Bevy works out inside a component somebody sets - a camera's projection matrix - is
         // grayed as a computed component is, and its model refuses the edit anyway.
         ImGui.BeginDisabled(field.Computed);
 
@@ -2250,8 +2250,8 @@ internal sealed partial class Panels
             return;
         }
 
-        // A struct's numbers that are not a vector's — Color Grading's exposure, temperature and
-        // the rest — fold out under its name, a row each: side by side, a wide struct left no room
+        // A struct's numbers that are not a vector's - Color Grading's exposure, temperature and
+        // the rest - fold out under its name, a row each: side by side, a wide struct left no room
         // to read or drag any of them.
         if (!raw && Stacks(boxes))
         {
@@ -2326,7 +2326,7 @@ internal sealed partial class Panels
     /// <summary>One editable number.</summary>
     /// <remarks>
     /// <para>
-    /// A drag rather than a text box, because that is what this kind of editor is for — and it
+    /// A drag rather than a text box, because that is what this kind of editor is for - and it
     /// takes typing on a click, which the editor's context asks of every drag.
     /// </para>
     /// <para>
@@ -2339,7 +2339,7 @@ internal sealed partial class Panels
     /// or type into; see <see cref="Ranged"/>.
     /// </para>
     /// <para>
-    /// <b>Written to seven significant digits</b>, and no more of them than it needs — <c>4</c>,
+    /// <b>Written to seven significant digits</b>, and no more of them than it needs - <c>4</c>,
     /// <c>0.02</c>, <c>10000</c>: six decimals on every number would not fit
     /// three boxes beside their names.
     /// </para>
@@ -2413,7 +2413,7 @@ internal sealed partial class Panels
     /// <remarks>
     /// <para>
     /// The step is worked out from the number as it is: the step of the number the drag started at
-    /// until the drag carries it past 1,111. What the field cannot store — a byte past 255 — its
+    /// until the drag carries it past 1,111. What the field cannot store - a byte past 255 - its
     /// model holds it inside (<see cref="FieldValueViewModel.Exact"/>), so the drag stops there.
     /// </para>
     /// <para>

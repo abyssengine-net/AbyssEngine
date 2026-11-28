@@ -26,7 +26,7 @@ public sealed record AndroidDevice(string Serial, string Model, string State)
 /// </para>
 /// <para>
 /// <b>Its log</b> is <c>adb logcat</c> of the game's process alone: everything it says under
-/// <see cref="Tag"/> — the engine's log, its console, .NET's errors — and how it crashed, where it
+/// <see cref="Tag"/> - the engine's log, its console, .NET's errors - and how it crashed, where it
 /// does: Java's exception (<c>AndroidRuntime</c>), or the signal that ended it (<c>libc</c>'s
 /// fatal lines). Not every other error in the process: a phone's drivers say dozens of their own
 /// as a game starts. Each line in the Console as <see cref="Source"/>, an error and a warning as
@@ -128,8 +128,8 @@ public sealed class AndroidRunner : IDisposable
     }
 
     /// <summary>
-    /// A line of <c>adb logcat -v tag</c> as the Console says it: its priority made a severity — an
-    /// error for <c>E</c>, <c>F</c> and <c>A</c>, a warning for <c>W</c> — and its text, the tag
+    /// A line of <c>adb logcat -v tag</c> as the Console says it: its priority made a severity - an
+    /// error for <c>E</c>, <c>F</c> and <c>A</c>, a warning for <c>W</c> - and its text, the tag
     /// before it where it is not the engine's; null for a line that is none.
     /// </summary>
     public static (LogSeverity Severity, string Text)? Line(string line)

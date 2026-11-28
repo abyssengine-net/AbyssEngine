@@ -1,6 +1,6 @@
 //! The engine's own WESL shaders composed as Bevy's shader cache composes one, for its tests: a
-//! module named by its package and path, the modules it imports beside it — the engine's own, or
-//! stand-ins declaring what it reads of Bevy's — `flags` on and every other off, and numbers read
+//! module named by its package and path, the modules it imports beside it - the engine's own, or
+//! stand-ins declaring what it reads of Bevy's - `flags` on and every other off, and numbers read
 //! as `constants::` (bevy_shader 0.20.1, `src/shader_cache.rs:219-300`).
 
 use std::borrow::Cow;
@@ -38,7 +38,7 @@ impl wesl::Resolver for ByPackage<'_> {
 }
 
 /// `main`, among `modules`, composed into the WGSL Bevy hands the GPU: `flags` on, every other off,
-/// and the numbers `constants` holds — `const NAME = 3u;` lines — read as `constants::NAME`. Panics,
+/// and the numbers `constants` holds - `const NAME = 3u;` lines - read as `constants::NAME`. Panics,
 /// saying where, where it does not compose.
 pub(crate) fn composed(
     main: &wesl::syntax::ModulePath,

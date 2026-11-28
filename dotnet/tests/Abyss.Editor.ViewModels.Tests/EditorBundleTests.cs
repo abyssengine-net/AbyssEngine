@@ -163,8 +163,8 @@ public sealed class EditorBundleTests : IDisposable
 
     /// <summary>
     /// What is signed as code before the app is every Mach-O file in <c>Contents/Resources</c>, however deep,
-    /// of one architecture in either byte order or of several, and nothing else — an assembly, a static
-    /// library, a text — nor the program, which is signed with the app.
+    /// of one architecture in either byte order or of several, and nothing else - an assembly, a static
+    /// library, a text - nor the program, which is signed with the app.
     /// </summary>
     [Fact]
     public void EveryMachOFileInsideIsCode()

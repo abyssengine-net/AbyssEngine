@@ -15,7 +15,7 @@
 //!
 //! | At | What |
 //! | :-- | :-- |
-//! | 0 | `ABYMAT\0\0`, this layout's version, the kind — 0 Bevy's own surface, 1 a game's shader — how many references and values, how long the names are, and how a game's shader's material is drawn — its alpha mode in the low byte, as [`AlphaKind`] numbers it, 0 opaque, and 1 in the next where it is drawn from both sides; 32 bytes |
+//! | 0 | `ABYMAT\0\0`, this layout's version, the kind - 0 Bevy's own surface, 1 a game's shader - how many references and values, how long the names are, and how a game's shader's material is drawn - its alpha mode in the low byte, as [`AlphaKind`] numbers it, 0 opaque, and 1 in the next where it is drawn from both sides; 32 bytes |
 //! | 32 | Bevy's own surface: its twenty numbers, as a [`MaterialSpec`] holds them, 80 bytes. A game's shader: its layout's fingerprint, 16 bytes, and its value block, 256 bytes |
 //! | | The references, 32 bytes each: where its slot's name is in the names and how long it is, and the file's identity |
 //! | | A game's shader's values, 20 bytes each: where its name is and how long, its offset in the block, its kind and how many numbers |
@@ -27,7 +27,7 @@
 //!
 //! **A game's shader's values are its block as the GPU takes it, with its layout beside it.** The
 //! block is copied in whole when the shader is the one it was packed with, which its layout's
-//! fingerprint says; a shader changed since — a later pack's, say — takes each value whose name,
+//! fingerprint says; a shader changed since - a later pack's, say - takes each value whose name,
 //! kind and size it still has, as a material does when its shader is saved again
 //! ([`ShaderMaterial::carried`]), and the rest start as the shader says.
 
@@ -110,13 +110,13 @@ pub fn fingerprint(layout: &ShaderLayout) -> [u8; 16] {
 }
 
 /// The `.abymat` a material file at `path` packs into: every image and its shader by the identity
-/// `index` gives it, and a game's shader's values laid out as `layout` — the shader's, as it is now
-/// — says.
+/// `index` gives it, and a game's shader's values laid out as `layout` - the shader's, as it is now -
+/// says.
 ///
 /// # Errors
 ///
 /// [`AbyssError::InvalidMaterial`], naming `path`, for a value given in a shape its shader does not
-/// take, a file it names that `index` has no identity for — a pack finds a file by nothing else —
+/// take, a file it names that `index` has no identity for - a pack finds a file by nothing else -
 /// or a game's shader with no `layout` given.
 pub fn pack(
     file: &MaterialFile,
@@ -335,7 +335,7 @@ pub fn read(bytes: &[u8]) -> AbyssResult<PackedMaterial> {
 }
 
 impl PackedMaterial {
-    /// A game's shader's material as `now` — the shader's layout as it is — lays it out: its block
+    /// A game's shader's material as `now` - the shader's layout as it is - lays it out: its block
     /// as it was packed when `now` is the layout it was packed with, and otherwise each value whose
     /// name, kind and size `now` still has carried into it, the rest as `now` says they start.
     /// `None` for Bevy's own surface.

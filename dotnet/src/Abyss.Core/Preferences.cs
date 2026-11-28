@@ -75,8 +75,8 @@ public interface IPreferences : IPreferencesData
 }
 
 /// <summary>
-/// A player's own data — the settings a game keeps for whoever plays it, the keys they rebound,
-/// later their saves — in a folder of theirs: <see cref="World.Preferences"/>.
+/// A player's own data - the settings a game keeps for whoever plays it, the keys they rebound,
+/// later their saves - in a folder of theirs: <see cref="World.Preferences"/>.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -266,8 +266,8 @@ public sealed unsafe class Preferences
     /// <summary>
     /// The one <typeparamref name="T"/> the game shares as it plays, read from the player's file the
     /// first time it is asked for: what every element bound to it is bound to. It is saved where it
-    /// says otherwise than its file — as an element bound to it is let go of (a slider let go, a
-    /// toggle turned, a name typed), by <see cref="SaveUsed"/>, and as the game stops — and let go of
+    /// says otherwise than its file - as an element bound to it is let go of (a slider let go, a
+    /// toggle turned, a name typed), by <see cref="SaveUsed"/>, and as the game stops - and let go of
     /// then, so the next game reads it afresh.
     /// </summary>
     /// <code>

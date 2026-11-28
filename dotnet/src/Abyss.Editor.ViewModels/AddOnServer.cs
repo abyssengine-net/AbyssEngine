@@ -7,7 +7,7 @@ using Abyss.Core;
 namespace Abyss.Editor.ViewModels;
 
 /// <summary>
-/// The editor's add-on server: a folder — the game's <c>builds</c> — served on this computer alone,
+/// The editor's add-on server: a folder - the game's <c>builds</c> - served on this computer alone,
 /// at <c>http://127.0.0.1:8790/</c>, as a host serves a game's add-ons and its web build, so they are
 /// tried before anything is uploaded: Build And Run points the game it starts at it.
 /// </summary>

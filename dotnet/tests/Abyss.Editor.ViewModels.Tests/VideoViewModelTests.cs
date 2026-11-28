@@ -81,7 +81,7 @@ public sealed class VideoViewModelTests : IDisposable
     }
 
     /// <summary>
-    /// Stopped, it is let go of — the Game view free again — and once the engine has written it the
+    /// Stopped, it is let go of - the Game view free again - and once the engine has written it the
     /// status line says so, its length and the name of the file it was written to, a WebM's where it
     /// wrote one; another video's finish is not its.
     /// </summary>

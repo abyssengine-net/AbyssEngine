@@ -90,7 +90,7 @@ public sealed class GameTimeTests : IDisposable
     /// <summary>
     /// A world whose loop the engine runs has a clock, the game's time read from it each frame; its
     /// fixed systems run on the fixed clock, each step given the step, and read the step from the
-    /// world's time while it runs — none of them before the game's first frame.
+    /// world's time while it runs - none of them before the game's first frame.
     /// </summary>
     [Fact]
     public void AFrameLoopRunsTheFixedSystemsOnTheGamesClock()

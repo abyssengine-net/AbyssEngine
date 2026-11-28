@@ -3,8 +3,8 @@ using System.Numerics;
 namespace Abyss.Navigation;
 
 /// <summary>
-/// How a navmesh is baked: the agent it is for — how wide, how tall, the step it climbs and the slope
-/// it walks — and how finely the scene is sampled, which is worked out from the agent where it is not
+/// How a navmesh is baked: the agent it is for - how wide, how tall, the step it climbs and the slope
+/// it walks - and how finely the scene is sampled, which is worked out from the agent where it is not
 /// said.
 /// </summary>
 public struct NavMeshBake3D
@@ -109,7 +109,7 @@ public readonly record struct NavMeshBakeVolume3D(Vector3 Center, Vector3 Size, 
 /// where a character's middle is, finds the floor under it.
 /// </para>
 /// <para>
-/// <b>Areas</b>, by their place in Project Settings ▸ Navigation (<see cref="NavigationSettings"/>): a
+/// <b>Areas</b>, by their place in Project Settings > Navigation (<see cref="NavigationSettings"/>): a
 /// path costs each meter of a floor its area's cost (<see cref="SetAreaCosts"/>), and crosses only the
 /// areas its mask ticks, a bit each but Not Walkable's: Walkable the lowest.
 /// </para>
@@ -163,9 +163,9 @@ public sealed unsafe class NavMesh3D : IDisposable
     }
 
     /// <summary>
-    /// Bakes a navmesh from a scene's triangles, in world space — <paramref name="vertices"/> their
+    /// Bakes a navmesh from a scene's triangles, in world space - <paramref name="vertices"/> their
     /// corners, <paramref name="triangles"/> three corners each, counter-clockwise seen from the side
-    /// they face — for the agent <paramref name="settings"/> says: what <see cref="Load"/> reads.
+    /// they face - for the agent <paramref name="settings"/> says: what <see cref="Load"/> reads.
     /// </summary>
     /// <exception cref="ArgumentException">The triangles are not three corners each.</exception>
     /// <exception cref="InvalidOperationException">Nothing is walkable for the agent, or the bake failed, saying why.</exception>
@@ -174,8 +174,8 @@ public sealed unsafe class NavMesh3D : IDisposable
 
     /// <summary>
     /// Bakes a navmesh as <see cref="Bake(ReadOnlySpan{Vector3}, ReadOnlySpan{int}, in NavMeshBake3D)"/>
-    /// does, each triangle's floor of the area <paramref name="areas"/> says by its place — Walkable for
-    /// all where it is empty, Not Walkable a wall however flat — the floor within each of
+    /// does, each triangle's floor of the area <paramref name="areas"/> says by its place - Walkable for
+    /// all where it is empty, Not Walkable a wall however flat - the floor within each of
     /// <paramref name="volumes"/> its area, a later one's where they meet and Not Walkable's over all,
     /// and with <paramref name="links"/>, ways across that a path crosses as it does a floor.
     /// </summary>
@@ -376,8 +376,8 @@ public sealed unsafe class NavMesh3D : IDisposable
     }
 
     /// <summary>
-    /// Has a meter of each area cost what <paramref name="costs"/> says, by its place — Walkable's
-    /// first — in every path found on it and by every agent walking it from now on; each one not said
+    /// Has a meter of each area cost what <paramref name="costs"/> says, by its place - Walkable's
+    /// first - in every path found on it and by every agent walking it from now on; each one not said
     /// costs 1. What <see cref="NavigationSettings.AreaCosts"/> gives.
     /// </summary>
     public void SetAreaCosts(ReadOnlySpan<float> costs)

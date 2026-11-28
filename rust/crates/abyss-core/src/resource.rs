@@ -2,7 +2,7 @@
 //!
 //! # How Bevy stores them, and why it matters here
 //!
-//! In Bevy 0.19 a resource is a component on a hidden entity — `World::register_resource` is
+//! In Bevy 0.19 a resource is a component on a hidden entity - `World::register_resource` is
 //! literally `register_component`, and `insert_resource_by_id` spawns an entity to hold the value
 //! (bevy_ecs 0.19.1, `src/world/mod.rs:655` and `:3054`). Resources and components therefore share
 //! one `ComponentId` space.
@@ -16,8 +16,8 @@
 //! 2. **Resources inflate the entity count**, because each one really is an entity. The reported
 //!    count subtracts them, so a game developer sees the number they meant.
 //! 3. **Resource access still needs its own place in the access set.** Bevy keeps resource reads
-//!    and writes in bitsets separate from component ones, so two systems sharing a `ComponentId`
-//!    — one using it as a component, one as a resource — do not conflict spuriously.
+//!    and writes in bitsets separate from component ones, so two systems sharing a `ComponentId` -
+//!    one using it as a component, one as a resource - do not conflict spuriously.
 //!
 //! # Pointer validity
 //!
@@ -124,7 +124,7 @@ mod tests {
     }
 
     /// Resources and components share an id space in Bevy, so nothing upstream would stop a query
-    /// selecting a resource — it would match the hidden entity holding it.
+    /// selecting a resource - it would match the hidden entity holding it.
     #[test]
     fn a_resource_cannot_be_queried_as_a_component() {
         let (world, gravity) = world_with_gravity();
@@ -238,7 +238,7 @@ mod tests {
     }
 
     /// Pointers are resolved before borrows are taken, so a system whose resource is missing
-    /// cannot leave the ledger holding a borrow nobody will ever release — which would take out
+    /// cannot leave the ledger holding a borrow nobody will ever release - which would take out
     /// every other system touching that resource for the rest of the session.
     #[test]
     fn a_missing_resource_leaves_no_borrow_behind() {

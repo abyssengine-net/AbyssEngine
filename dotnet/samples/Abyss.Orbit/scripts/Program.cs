@@ -13,10 +13,10 @@ namespace Abyss.Orbit;
 /// <see cref="Shimmer"/>,
 /// which gives one pyramid a copy of the material they all share and runs its color round the
 /// color wheel, and <see cref="Glow"/>, which draws one with the game's own shader,
-/// <c>shaders/glow.wesl</c>; <see cref="OrbitGame"/> — the plugin this assembly names — adds their
-/// systems when the game plays. The scenes they are in are files in this project's assets — the one
+/// <c>shaders/glow.wesl</c>; <see cref="OrbitGame"/> - the plugin this assembly names - adds their
+/// systems when the game plays. The scenes they are in are files in this project's assets - the one
 /// the game opens, and <c>scenes/moons.scene</c>, whose moons <see cref="Moons"/> brings in and takes
-/// away as it plays — and nothing here says what is in them, the camera included, which looks down
+/// away as it plays - and nothing here says what is in them, the camera included, which looks down
 /// at where everything goes round from where the scene put it, in a game on its own and in the
 /// editor's Game panel alike. The C# is in <c>scripts</c> and the shader in <c>shaders</c>, beside
 /// the assets, where the editor's Project panel shows them as folders of their own.
@@ -24,7 +24,7 @@ namespace Abyss.Orbit;
 /// <para>
 /// <b>The engine starts it.</b> <c>Main</c> is one line: <c>AbyssGame</c>, which the engine's source
 /// generator writes into every game, registers the components the game declares and hands over to
-/// the engine's player — the window, the pack beside the game or its folders, its plugins, and the
+/// the engine's player - the window, the pack beside the game or its folders, its plugins, and the
 /// first scene its build names in <c>settings/build.json</c>. A built game starts the same way, from
 /// Rust's <c>main</c>.
 /// </para>

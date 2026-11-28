@@ -78,8 +78,8 @@ internal static unsafe partial class X11Desktop
     public static Vector2? Cursor() => Pointer() is { } pointer ? pointer.At : null;
 
     /// <summary>
-    /// The top-level window the pointer is in, whoever's it is — the topmost there that takes it, as the server finds
-    /// it — or zero for none: what <see cref="TopLevel"/> gives of one of the editor's.
+    /// The top-level window the pointer is in, whoever's it is - the topmost there that takes it, as the server finds
+    /// it - or zero for none: what <see cref="TopLevel"/> gives of one of the editor's.
     /// </summary>
     /// <remarks>The pointer's window rather than a point's: the pointer is the one point the editor asks about.</remarks>
     public static ulong WindowUnderPointer() => Pointer() is { } pointer ? pointer.Window : 0;

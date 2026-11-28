@@ -75,7 +75,7 @@ public sealed class SettingsPagesViewModelTests : IDisposable
     private static Pace Now(World world) => MemoryMarshal.Read<Pace>(world.SettingsBytes("pace"));
 
     /// <summary>
-    /// The same settings, registered again with a field taken away — a package updated — keep their
+    /// The same settings, registered again with a field taken away - a package updated - keep their
     /// page, which shows their fields as they are now, the one gone gone from it.
     /// </summary>
     [Fact]

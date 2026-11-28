@@ -123,7 +123,7 @@ public sealed class SpriteSheetEditingTests : IDisposable
     }
 
     /// <summary>
-    /// Cut again, a slice over one there was — most of it, or most of the new one — keeps its identity,
+    /// Cut again, a slice over one there was - most of it, or most of the new one - keeps its identity,
     /// name, pivot and border, so the sprites drawing it stay on it; one over none is new.
     /// </summary>
     [Fact]

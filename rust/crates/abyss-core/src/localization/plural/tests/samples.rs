@@ -1,6 +1,6 @@
 //! CLDR 49's samples of each language's plural categories, from the same
 //! `plurals.json` as `cldr.rs`, for the tests: integers and decimals as CLDR writes them, a range
-//! as `a~b`, a compact exponent as `c`, more left out as `…`. Unicode's data, under the Unicode
+//! as `a~b`, a compact exponent as `c`, more left out as `...`. Unicode's data, under the Unicode
 //! License v3.
 
 use super::super::Category;

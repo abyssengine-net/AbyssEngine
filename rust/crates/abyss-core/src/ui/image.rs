@@ -3,9 +3,9 @@
 //! Bevy's `ImageNode` draws an image in an element (bevy_ui 0.19.1, `src/widget/image.rs:14-45`),
 //! and holds it as a handle, which reflection cannot write out. So, as for a sprite
 //! ([`crate::sprite`]), the engine keeps it among the element's choices, at [`IMAGE_CHOICE`], in the
-//! same form: `null` for none — Bevy's transparent image, which an `ImageNode` draws until it is
-//! given one (`src/widget/image.rs:47-70`) — `{"shape":"Circle"}` for one of the engine's shapes, and
-//! `{"image":"ui/logo.png","guid":"…"}` for a file, found by its identity where the asset index knows
+//! same form: `null` for none - Bevy's transparent image, which an `ImageNode` draws until it is
+//! given one (`src/widget/image.rs:47-70`) - `{"shape":"Circle"}` for one of the engine's shapes, and
+//! `{"image":"ui/logo.png","guid":"..."}` for a file, found by its identity where the asset index knows
 //! it. A document, a scene and a pack write it and read it back as they do a sprite's.
 
 use bevy_ecs::component::ComponentId;
@@ -79,7 +79,7 @@ pub(crate) fn choose_image(
     Ok(())
 }
 
-/// Has an element draw the image of id `image` the caller holds — one the game made or loaded — or
+/// Has an element draw the image of id `image` the caller holds - one the game made or loaded - or
 /// the rectangle `region` of it, its left, top, right and bottom in the image's pixels, giving it an
 /// `ImageNode` if it carries none: an icon of a sheet of them, a cell of an atlas.
 /// [`crate::asset::NO_ASSET`] draws none, Bevy's transparent image, as an element given no image
@@ -88,8 +88,8 @@ pub(crate) fn choose_image(
 ///
 /// # Errors
 ///
-/// [`AbyssError::InvalidUiRequest`] for a region that is no rectangle — a number that is not one,
-/// a corner left of or above the image, or one past the other — what
+/// [`AbyssError::InvalidUiRequest`] for a region that is no rectangle - a number that is not one,
+/// a corner left of or above the image, or one past the other - what
 /// [`AssetRegistry::image`](crate::asset::AssetRegistry::image) refuses for an id that names no
 /// image, and [`AbyssError::EntityNotFound`] for an entity that is gone.
 pub fn set_image(

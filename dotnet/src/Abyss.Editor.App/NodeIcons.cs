@@ -6,8 +6,8 @@ namespace Abyss.Editor.App;
 
 /// <summary>
 /// The pictures on Node's icon rows (<see cref="IconsRow"/>): filled shapes, as every icon of the
-/// editor's is, drawn in a 20 by 16 box for a row — boxes along an arrow, packed to an edge, spread
-/// apart — and turned across their diagonal for a column, mirrored for a reversed axis.
+/// editor's is, drawn in a 20 by 16 box for a row - boxes along an arrow, packed to an edge, spread
+/// apart - and turned across their diagonal for a column, mirrored for a reversed axis.
 /// </summary>
 /// <remarks>
 /// Drawn rather than read from the icon font, which has arrows and a few alignments but nothing for
@@ -47,18 +47,18 @@ internal static class NodeIcons
         [(IconKind.Direction, "Row")] = [Box(2f, 6f, 3.5f, 4f), Box(7f, 6f, 3.5f, 4f), Box(12f, 6f, 3.5f, 4f), Triangle(16.5f, 4.5f, 19.5f, 8f, 16.5f, 11.5f)],
         [(IconKind.Direction, "RowReverse")] = [Box(4.5f, 6f, 3.5f, 4f), Box(9.5f, 6f, 3.5f, 4f), Box(14.5f, 6f, 3.5f, 4f), Triangle(3.5f, 4.5f, 0.5f, 8f, 3.5f, 11.5f)],
 
-        // One line, or a second under it — over it, reversed — with a faint box where the next goes.
+        // One line, or a second under it - over it, reversed - with a faint box where the next goes.
         [(IconKind.Wrap, "NoWrap")] = [Box(1f, 6f, 3.5f, 4f), Box(6f, 6f, 3.5f, 4f), Box(11f, 6f, 3.5f, 4f), Box(16f, 6f, 3.5f, 4f)],
         [(IconKind.Wrap, "Wrap")] = [Box(3f, 2.5f, 4f, 4f), Box(9f, 2.5f, 4f, 4f), Box(3f, 9.5f, 4f, 4f), Box(9f, 9.5f, 4f, 4f, 0.45f), Triangle(15f, 9f, 18f, 11.5f, 15f, 14f)],
         [(IconKind.Wrap, "WrapReverse")] = [Box(3f, 9.5f, 4f, 4f), Box(9f, 9.5f, 4f, 4f), Box(3f, 2.5f, 4f, 4f), Box(9f, 2.5f, 4f, 4f, 0.45f), Triangle(15f, 2f, 18f, 4.5f, 15f, 7f)],
 
-        // Across the cross axis — up and down, for a row — three children of three lengths.
+        // Across the cross axis - up and down, for a row - three children of three lengths.
         [(IconKind.Items, "FlexStart")] = [EdgeAlong(1f), Box(3f, 3f, 3.5f, 6f), Box(8.25f, 3f, 3.5f, 9f), Box(13.5f, 3f, 3.5f, 4f)],
         [(IconKind.Items, "Center")] = [EdgeAlong(1f), EdgeAlong(14f), Box(3f, 5f, 3.5f, 6f), Box(8.25f, 3.5f, 3.5f, 9f), Box(13.5f, 6f, 3.5f, 4f)],
         [(IconKind.Items, "FlexEnd")] = [EdgeAlong(14f), Box(3f, 7f, 3.5f, 6f), Box(8.25f, 4f, 3.5f, 9f), Box(13.5f, 9f, 3.5f, 4f)],
         [(IconKind.Items, "Stretch")] = [EdgeAlong(1f), EdgeAlong(14f), Box(3f, 3f, 3.5f, 10f), Box(8.25f, 3f, 3.5f, 10f), Box(13.5f, 3f, 3.5f, 10f)],
 
-        // Along the main axis — left to right, for a row — three narrow children.
+        // Along the main axis - left to right, for a row - three narrow children.
         [(IconKind.Justify, "FlexStart")] = [EdgeAcross(1f), Box(3f, 4f, 3f, 8f), Box(7f, 4f, 3f, 8f), Box(11f, 4f, 3f, 8f)],
         [(IconKind.Justify, "Center")] = [EdgeAcross(1f), EdgeAcross(18f), Box(4.5f, 4f, 3f, 8f), Box(8.5f, 4f, 3f, 8f), Box(12.5f, 4f, 3f, 8f)],
         [(IconKind.Justify, "FlexEnd")] = [EdgeAcross(18f), Box(6f, 4f, 3f, 8f), Box(10f, 4f, 3f, 8f), Box(14f, 4f, 3f, 8f)],
@@ -130,7 +130,7 @@ internal static class NodeIcons
         }
     }
 
-    /// <summary>Three dots in the middle of the button from <paramref name="min"/> to <paramref name="max"/>: the ⋯ of the values seldom used.</summary>
+    /// <summary>Three dots in the middle of the button from <paramref name="min"/> to <paramref name="max"/>: the three dots of the values seldom used.</summary>
     public static void DrawMore(ImDrawListPtr draw, Vector2 min, Vector2 max, uint ink)
     {
         Vector2 middle = (min + max) / 2f;

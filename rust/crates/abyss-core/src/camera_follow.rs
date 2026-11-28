@@ -11,14 +11,14 @@
 //! leads by its Look Ahead the way the target last went across, and aims at the target moved by its
 //! Offset. Up and down it does the same where it follows ([`VerticalFollow::Follow`]); where it
 //! settles on landing ([`VerticalFollow::SettleOnLanding`]) its aim moves up or down to the target
-//! only as the target stands still up and down a moment — landed, or walking along — and otherwise
+//! only as the target stands still up and down a moment - landed, or walking along - and otherwise
 //! only past the dead zone, so a jump does not move the camera and a fall does.
 //!
 //! # Where it stops
 //!
 //! A [`CameraBounds2D`] is a box about its entity, its Size by its scale: the camera stays where
-//! everything it shows is inside the smallest box the target is in — a room, or an arena inside
-//! one — and inside the last one while the target is in none. A box narrower or lower than what the
+//! everything it shows is inside the smallest box the target is in - a room, or an arena inside
+//! one - and inside the last one while the target is in none. A box narrower or lower than what the
 //! camera shows holds the camera at its middle that way. The camera's aim is kept inside, so moving
 //! from one box to the next it glides there as it follows. What it shows is its projection's area,
 //! or what a Pixel Perfect Camera shows (`crate::pixel_camera::shown_area`).

@@ -10,7 +10,7 @@ namespace Abyss.Core.Tests;
 /// <remarks>
 /// <para>
 /// The clipping arithmetic itself is the engine's and is tested there, on a function that needs no
-/// world at all. What is covered here is the crossing — that the two structs really are the shapes
+/// world at all. What is covered here is the crossing - that the two structs really are the shapes
 /// both compilers think they are, that a frame reaches a mesh, and that a malformed one is refused
 /// rather than read past.
 /// </para>
@@ -65,7 +65,7 @@ public sealed unsafe class PaintingTests
     /// reusable without conversion.
     /// </summary>
     /// <remarks>
-    /// Position, then texture coordinate, then a packed color — four floats and a <c>uint</c>,
+    /// Position, then texture coordinate, then a packed color - four floats and a <c>uint</c>,
     /// in that order and with no padding. If this ever stops being true, a library's vertex buffer
     /// can no longer be reinterpreted as a span of these, and the per-frame copy that avoids
     /// becomes a per-vertex conversion.
@@ -113,7 +113,7 @@ public sealed unsafe class PaintingTests
     /// </summary>
     /// <remarks>
     /// This is the distinction the whole readout exists for. A clip rectangle removes triangles
-    /// and cuts others into more, so a caller cannot predict the number — and a frame that was
+    /// and cuts others into more, so a caller cannot predict the number - and a frame that was
     /// clipped entirely away and a frame that never arrived look identical without it.
     /// </remarks>
     [Fact]

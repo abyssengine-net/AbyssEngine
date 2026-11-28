@@ -6,7 +6,7 @@ namespace Abyss.Editor.ViewModels;
 /// <summary>
 /// What one build is told past what the game's Player says, and never writes back: its Version, its
 /// Android version code and its iOS build number. A build server gives them on the editor's command
-/// line — <c>--version 1.4.0</c>, <c>--android-version-code 57</c>, <c>--ios-build-number 57</c> — or
+/// line - <c>--version 1.4.0</c>, <c>--android-version-code 57</c>, <c>--ios-build-number 57</c> - or
 /// in the environment, <see cref="VersionVariable"/>, <see cref="AndroidVersionCodeVariable"/> and
 /// <see cref="IOSBuildNumberVariable"/>; the command line first, then the environment, then Player.
 /// Each says where it came from, for the build's log. A build server has an iOS build made for App

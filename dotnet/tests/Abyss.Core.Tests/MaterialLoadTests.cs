@@ -10,7 +10,7 @@ namespace Abyss.Core.Tests;
 /// <para>
 /// <b>What is worth testing here is how little is new.</b> A loaded material lands in the same
 /// list as one created from a <see cref="MaterialSpec"/>, takes an id from the same range, is
-/// attached by the same command, and — the part that took work — can be <i>described</i> in the
+/// attached by the same command, and - the part that took work - can be <i>described</i> in the
 /// same terms. So these check that it really is indistinguishable downstream, and that what the
 /// engine says about it is what the file said.
 /// </para>
@@ -123,7 +123,7 @@ public sealed class MaterialLoadTests
     /// <summary>A material that has not arrived is not describable, and says so.</summary>
     /// <remarks>
     /// The placeholder is a real material and an entity is already drawn with it, so describing it
-    /// would answer "white" — a plausible-looking lie about what is in the file.
+    /// would answer "white" - a plausible-looking lie about what is in the file.
     /// </remarks>
     [Fact]
     public void AMaterialThatHasNotArrivedIsNotDescribed()

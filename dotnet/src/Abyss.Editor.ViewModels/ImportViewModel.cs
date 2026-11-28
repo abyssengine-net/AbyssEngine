@@ -4,7 +4,7 @@ using Abyss.Native;
 namespace Abyss.Editor.ViewModels;
 
 /// <summary>
-/// How one file says it should be read, the controls that change it, and — for a texture — what
+/// How one file says it should be read, the controls that change it, and - for a texture - what
 /// its import into the project's cache made, and a preview of it.
 /// </summary>
 /// <remarks>
@@ -13,7 +13,7 @@ namespace Abyss.Editor.ViewModels;
 /// not by whichever code loads it. This is what the inspector shows for a picked asset.
 /// </para>
 /// <para>
-/// <b>A texture's settings are its import's</b>, laid out in sections — Texture, Mipmaps,
+/// <b>A texture's settings are its import's</b>, laid out in sections - Texture, Mipmaps,
 /// Sampling, Size and Compression. Applied, a change of its pixels imports it again in the
 /// background and the world swaps it in place when that lands; a change of how it is filtered only
 /// draws it with a new sampler. See <see cref="TextureImports"/>. <b>A model's are its meshes'
@@ -208,7 +208,7 @@ public sealed class ImportViewModel : InspectedFileViewModel, ITextureImportSett
 
     /// <summary>What to say when there is nothing to set, which is not always the same thing.</summary>
     /// <remarks>
-    /// A prefab and a scene have no import settings and are not files the engine cannot use —
+    /// A prefab and a scene have no import settings and are not files the engine cannot use -
     /// they are the kinds of asset you do something with rather than to, so saying "nothing
     /// imports this" would be both discouraging and wrong.
     /// </remarks>
@@ -339,8 +339,8 @@ public sealed class ImportViewModel : InspectedFileViewModel, ITextureImportSett
     }
 
     /// <summary>
-    /// Which platform's import its preview shows: its Default's — the editor's own, which is as its
-    /// Desktop tab says — for none, or that platform's, imported in the background where it is not
+    /// Which platform's import its preview shows: its Default's - the editor's own, which is as its
+    /// Desktop tab says - for none, or that platform's, imported in the background where it is not
     /// current, so a tab shows what the platform takes before a game is built for it.
     /// </summary>
     public TexturePlatform? ShownOn
@@ -379,7 +379,7 @@ public sealed class ImportViewModel : InspectedFileViewModel, ITextureImportSett
 
     /// <summary>
     /// The bakers the game's and its packages' plugins registered, a tick each for what this model's
-    /// meshes are baked by as it is imported — Physics 3D's, the shapes a Mesh Collider 3D is made of;
+    /// meshes are baked by as it is imported - Physics 3D's, the shapes a Mesh Collider 3D is made of;
     /// none for a file that is no model.
     /// </summary>
     public IReadOnlyList<BakerInfo> Bakers => IsModel ? _models?.Bakers ?? [] : [];
@@ -610,7 +610,7 @@ public sealed class ImportViewModel : InspectedFileViewModel, ITextureImportSett
 
     /// <summary>
     /// Each of the model's materials, once for each name, in the file's order, with the material file
-    /// it is drawn as — not yet written, as the Materials section shows it; none before its import.
+    /// it is drawn as - not yet written, as the Materials section shows it; none before its import.
     /// </summary>
     public IReadOnlyList<ModelMaterialSlot> MaterialSlots =>
         _described is null
@@ -649,8 +649,8 @@ public sealed class ImportViewModel : InspectedFileViewModel, ITextureImportSett
     public RelayCommand Extract { get; }
 
     /// <summary>
-    /// Writes each of the model's materials as a material file of the project — beside the model, in
-    /// a folder of its own, with the images the model carries written out beside them — and gives
+    /// Writes each of the model's materials as a material file of the project - beside the model, in
+    /// a folder of its own, with the images the model carries written out beside them - and gives
     /// each to its material at once, as Apply would; what the controls say of anything else is left
     /// as it is, not written. The same thing Extract Materials does.
     /// </summary>
@@ -738,7 +738,7 @@ public sealed class ImportViewModel : InspectedFileViewModel, ITextureImportSett
     public void SetLoop(string clip, bool loops) => EditClips(_clips.WithLoop(clip, loops));
 
     /// <summary>
-    /// Called with the model's path and its clips renamed — each new name by its old — once Apply has
+    /// Called with the model's path and its clips renamed - each new name by its old - once Apply has
     /// written them: what the world loaded by an old name is known by the new one.
     /// </summary>
     public Action<string, IReadOnlyDictionary<string, string>>? ClipsRenamed { get; init; }
@@ -746,7 +746,7 @@ public sealed class ImportViewModel : InspectedFileViewModel, ITextureImportSett
     /// <summary>
     /// The model's clips as Apply would import them: each take the file holds whole, by its own name,
     /// or cut into the clips the settings name it in, in the file's order; each with the clip as it
-    /// is imported now, where it is one — renamed or cut otherwise since, or not.
+    /// is imported now, where it is one - renamed or cut otherwise since, or not.
     /// </summary>
     public IReadOnlyList<ClipRow> ClipRows
     {
@@ -858,7 +858,7 @@ public sealed class ImportViewModel : InspectedFileViewModel, ITextureImportSett
         return ($"{row.Length.ToString("0.00", culture)} s", string.Join(" · ", said));
     }
 
-    /// <summary>The model's takes — the animations its file holds — which its clips are cut from.</summary>
+    /// <summary>The model's takes - the animations its file holds - which its clips are cut from.</summary>
     public IReadOnlyList<Abyss.Core.Scenes.ModelTake> Takes => _described?.Takes ?? [];
 
     /// <summary>
@@ -1054,8 +1054,8 @@ public sealed class ImportViewModel : InspectedFileViewModel, ITextureImportSett
     }
 
     /// <summary>
-    /// The part of the model it was picked by in the Project panel — a mesh, a material or its
-    /// skeleton, by its key — which its Inspector shows first; null for the model itself. A clip picked
+    /// The part of the model it was picked by in the Project panel - a mesh, a material or its
+    /// skeleton, by its key - which its Inspector shows first; null for the model itself. A clip picked
     /// so is on its timeline instead, and its picture holds it.
     /// </summary>
     public (ModelPartKind Kind, string Key)? Focused { get; private set; }
@@ -1183,8 +1183,8 @@ public sealed class ImportViewModel : InspectedFileViewModel, ITextureImportSett
     public Func<IReadOnlyList<string>> ModelFiles { get; init; } = static () => [];
 
     /// <summary>
-    /// Names the model whose skeleton its clips are for, by its path, or none for its own — itself,
-    /// or anything not a model, is none — to be written with Apply, with no import made again.
+    /// Names the model whose skeleton its clips are for, by its path, or none for its own - itself,
+    /// or anything not a model, is none - to be written with Apply, with no import made again.
     /// </summary>
     public void SetSkeleton(string? model)
     {
@@ -1195,7 +1195,7 @@ public sealed class ImportViewModel : InspectedFileViewModel, ITextureImportSett
 
     /// <summary>
     /// The bones clip <paramref name="clip"/> moves, each by its path in this model, with the bone of
-    /// <see cref="Skeleton"/> — or of this model where none is named — it lands on as an animator
+    /// <see cref="Skeleton"/> - or of this model where none is named - it lands on as an animator
     /// over that skeleton plays it, found as the engine finds it (<see cref="Abyss.Core.Scenes.ClipBones"/>); none where
     /// the clip moves nothing, or the imports have not said what yet.
     /// </summary>
@@ -1255,8 +1255,8 @@ public sealed class ImportViewModel : InspectedFileViewModel, ITextureImportSett
     }
 
     /// <summary>
-    /// How far a clip's root bone travels along the ground and turns, in words — <c>travels 1.4 m,
-    /// turns 90° left</c> — or empty where it does neither noticeably.
+    /// How far a clip's root bone travels along the ground and turns, in words - <c>travels 1.4 m,
+    /// turns 90 degrees left</c> - or empty where it does neither noticeably.
     /// </summary>
     public static string RootTravel(Abyss.Core.Scenes.ModelClip clip)
     {
@@ -1284,8 +1284,8 @@ public sealed class ImportViewModel : InspectedFileViewModel, ITextureImportSett
     }
 
     /// <summary>
-    /// What a mesh's row says on its right — <c>18 vertices · 6 triangles</c>, and its blend
-    /// shapes where it has some — and under it: what each vertex holds, its index size, the bytes it
+    /// What a mesh's row says on its right - <c>18 vertices · 6 triangles</c>, and its blend
+    /// shapes where it has some - and under it: what each vertex holds, its index size, the bytes it
     /// takes and its size.
     /// </summary>
     public static (string Counts, string Details) Describe(ImportedMesh mesh)
@@ -1314,7 +1314,7 @@ public sealed class ImportViewModel : InspectedFileViewModel, ITextureImportSett
         set => Edit(ref _color, value);
     }
 
-    /// <summary>Whether this image is color, sRGB-encoded — sRGB (Color Texture) — rather than numbers.</summary>
+    /// <summary>Whether this image is color, sRGB-encoded - sRGB (Color Texture) - rather than numbers.</summary>
     /// <remarks>Always off for a normal map and a single channel, which are numbers whatever it says.</remarks>
     public bool Srgb
     {
@@ -1393,7 +1393,7 @@ public sealed class ImportViewModel : InspectedFileViewModel, ITextureImportSett
 
     /// <summary>
     /// Whether this image is a flat texture or a 3D texture. Changed to 3D with no grid said, its grid is read from
-    /// the image's size where one makes a cube of square slices — 2048 × 1024 is 16 by 8 slices of 128, 128 deep —
+    /// the image's size where one makes a cube of square slices - 2048 x 1024 is 16 by 8 slices of 128, 128 deep -
     /// as most volumes are laid out.
     /// </summary>
     public ImportShape Shape

@@ -51,7 +51,7 @@ public static partial class Buttons
     }
 
     /// <summary>
-    /// A button labeled <paramref name="label"/> — words, an icon and words, or an icon alone —
+    /// A button labeled <paramref name="label"/> - words, an icon and words, or an icon alone -
     /// with what it shows in its middle: an icon alone as <see cref="Icon"/> draws it, and anything
     /// too wide for the room the padding leaves with the padding narrowed to center it.
     /// </summary>
@@ -81,7 +81,7 @@ public static partial class Buttons
     }
 
     /// <summary>
-    /// A small button — no taller than a line of text, as the library's <c>SmallButton</c> — with
+    /// A small button - no taller than a line of text, as the library's <c>SmallButton</c> - with
     /// what it shows in its middle: an icon alone drawn centered on its picture.
     /// </summary>
     /// <param name="label">What it shows, and after <c>##</c> what tells it from the others.</param>
@@ -103,8 +103,8 @@ public static partial class Buttons
     }
 
     /// <summary>
-    /// A selectable that is <paramref name="icon"/>, centered on its picture — a grip a row is dragged
-    /// by — where the library would put it at the selectable's left.
+    /// A selectable that is <paramref name="icon"/>, centered on its picture - a grip a row is dragged
+    /// by - where the library would put it at the selectable's left.
     /// </summary>
     /// <param name="id">What tells it from the others in its window; not shown.</param>
     /// <param name="icon">One of <see cref="Icons"/>.</param>
@@ -146,7 +146,7 @@ public static partial class Buttons
     public static bool Selectable(string label, bool selected, ImGuiSelectableFlags flags) => Selectable(label, selected, flags, Vector2.Zero);
 
     /// <summary>
-    /// A row of a list down a pane's side, a frame tall — Build Settings' platforms, Project Settings'
+    /// A row of a list down a pane's side, a frame tall - Build Settings' platforms, Project Settings'
     /// pages: highlighted from one side of the pane to the other, its words set in from its left as a
     /// frame's are, level with a header's above them.
     /// </summary>
@@ -173,7 +173,7 @@ public static partial class Buttons
     }
 
     /// <summary>
-    /// A row of a tree down a panel — the hierarchy's entities, the Project panel's folders —
+    /// A row of a tree down a panel - the hierarchy's entities, the Project panel's folders -
     /// highlighted square, where the editor's other rows are rounded: picked rows one under another
     /// meet as one block.
     /// </summary>
@@ -271,7 +271,7 @@ public static partial class Buttons
     /// <summary>
     /// Draws an item the library highlights with its header colors, those made clear, and the
     /// highlight it would have drawn under it instead, rounded as a frame is: in the colors the
-    /// library picks — pressed, under the pointer, picked — over the item's rectangle.
+    /// library picks - pressed, under the pointer, picked - over the item's rectangle.
     /// </summary>
     /// <remarks>
     /// Under it on a draw channel of its own, split from the window's and merged again here; or, for
@@ -315,8 +315,8 @@ public static partial class Buttons
             else
             {
                 // Within what the window shows: the library widens a selectable by half its spacing each way
-                // (imgui_widgets.cpp:6930-6935), past the edges of a pane with no padding — a list down a
-                // window's side — where its corners would be cut off square. Above and below, only by that
+                // (imgui_widgets.cpp:6930-6935), past the edges of a pane with no padding - a list down a
+                // window's side - where its corners would be cut off square. Above and below, only by that
                 // much, so a row the window has scrolled part of out of sight is cut off where the window ends.
                 Vector2 shownMin = draw.GetClipRectMin();
                 Vector2 shownMax = draw.GetClipRectMax();
@@ -361,8 +361,8 @@ public static partial class Buttons
     private static partial void TablePopBackgroundChannel();
 
     /// <summary>
-    /// The icon a label shows and nothing else — one of Phosphor's characters, which are all in the
-    /// Private Use Area, before any <c>##</c> — or null for a label that shows words.
+    /// The icon a label shows and nothing else - one of Phosphor's characters, which are all in the
+    /// Private Use Area, before any <c>##</c> - or null for a label that shows words.
     /// </summary>
     public static string? LoneIcon(string label)
     {

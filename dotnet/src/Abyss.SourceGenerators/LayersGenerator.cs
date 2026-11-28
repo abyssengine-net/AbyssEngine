@@ -14,7 +14,7 @@ namespace Abyss.SourceGenerators;
 /// <summary>
 /// Writes a game's layers into its code by name: <c>Layers.Player</c>, each the layer's number, from
 /// its <c>settings/layers.json</c>, so a layer renamed or taken away is a compile error rather than a
-/// name looked for and not found as the game plays — <c>LayerMask.Of(Layers.Player, Layers.Enemy)</c>.
+/// name looked for and not found as the game plays - <c>LayerMask.Of(Layers.Player, Layers.Enemy)</c>.
 /// </summary>
 /// <remarks>
 /// A game with no file has Default alone. Each layer's name in code is

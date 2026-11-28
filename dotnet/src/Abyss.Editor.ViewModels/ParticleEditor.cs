@@ -13,13 +13,13 @@ namespace Abyss.Editor.ViewModels;
 /// <remarks>
 /// <para>
 /// <b>A number a particle is given is one of four kinds</b> (<see cref="ParticleNumberRow"/>): one
-/// for every particle, one picked between two for each, a curve — over the emitter's cycle as it sends
-/// particles out, over a particle's life as it lives — or one picked between two curves; a color the
+/// for every particle, one picked between two for each, a curve - over the emitter's cycle as it sends
+/// particles out, over a particle's life as it lives - or one picked between two curves; a color the
 /// same with gradients (<see cref="ParticleColorRow"/>). The generic editor shows an enum's numbers and
 /// no curve, so these are drawn as curves and gradients here.
 /// </para>
 /// <para>
-/// <b>A module is the emitter's field that is there or not</b> — <c>Option</c> in the engine — so its
+/// <b>A module is the emitter's field that is there or not</b> - <c>Option</c> in the engine - so its
 /// heading's box puts it there, starting as a module usually starts, and takes it away
 /// (<see cref="ParticleModuleRow"/>).
 /// </para>
@@ -117,8 +117,8 @@ public sealed class ParticleEmitterEditor : ComponentEditor
         ChoiceViewModel? trailed = rows.ChoiceOf(Component, "trails");
         bool Trailed() => trailed is not null && On(trailed);
 
-        // A number given its axes apart by a box above it: the number along X — about Z, a square's
-        // face, for a turn — and the others' rows in its place while the box is ticked. Depth along
+        // A number given its axes apart by a box above it: the number along X - about Z, a square's
+        // face, for a turn - and the others' rows in its place while the box is ticked. Depth along
         // Z, and a turn about X and Y, only a mesh has, so their rows and a turn's box are shown
         // only while the emitter draws one.
         InspectorRow[] Apart(string box, ChoicePart number, ChoiceViewModel? axes, string code, string plain, string prefix, string format, bool turn)
@@ -377,7 +377,7 @@ public sealed class ParticleEmitterEditor : ComponentEditor
 
 /// <summary>
 /// A part of an enum a component holds, by the way down to it from the enum's whole value: the enum
-/// itself for none, or a field of a struct the enum's value is — a module's X — which a row reads
+/// itself for none, or a field of a struct the enum's value is - a module's X - which a row reads
 /// and writes alone, the rest of the value as it was.
 /// </summary>
 /// <param name="choice">The enum, written whole.</param>
@@ -497,7 +497,7 @@ public enum ParticleKeyMode
 
 /// <summary>
 /// A key of a particle curve: how far along, from 0 to 1, what it is there, and how the curve leaves
-/// and reaches it — its slopes and how far its handles reach, as shares of the way to the keys either
+/// and reaches it - its slopes and how far its handles reach, as shares of the way to the keys either
 /// side, and the mode that says which of those it keeps.
 /// </summary>
 /// <param name="Time">How far along.</param>
@@ -769,8 +769,8 @@ public sealed class ParticleColorRow : InspectorRow
 
     /// <summary>
     /// The color a swatch of it edits, as every color in the Inspector is edited, its picker and all:
-    /// <c>constant</c>, one of two, <c>a</c> or <c>b</c>, or a gradient's key, <c>key0:2</c> — the
-    /// first gradient's third — or <c>key1:2</c>, the second's.
+    /// <c>constant</c>, one of two, <c>a</c> or <c>b</c>, or a gradient's key, <c>key0:2</c> - the
+    /// first gradient's third - or <c>key1:2</c>, the second's.
     /// </summary>
     public ColorViewModel Swatch(string slot)
     {
@@ -1217,7 +1217,7 @@ public sealed class PartNumberRow : InspectorRow
         set => Part.Choice.Editing = value;
     }
 
-    /// <summary>Whether it is a whole number — a sheet's tiles — written as one, and dragged a whole step at a time.</summary>
+    /// <summary>Whether it is a whole number - a sheet's tiles - written as one, and dragged a whole step at a time.</summary>
     public bool Whole { get; init; }
 
     /// <summary>The least it may be; less is written as this.</summary>
@@ -1236,7 +1236,7 @@ public sealed class PartNumberRow : InspectorRow
 /// The material file an emitter's particles are drawn with in 3D, as a slot a file is dropped on or
 /// picked into, or None: then its texture and blending say how they look. The engine keeps it among
 /// the emitter's choices (<c>abyss_core::particles::material</c>): <c>null</c>, or
-/// <c>{"material":"effects/smoke.mat","guid":"…"}</c>; a change is held and undone as any enum's,
+/// <c>{"material":"effects/smoke.mat","guid":"..."}</c>; a change is held and undone as any enum's,
 /// and with several picked, given to each as one change.
 /// </summary>
 public sealed class ParticleMaterialRow : InspectorRow
@@ -1310,9 +1310,9 @@ public sealed class ParticleMaterialRow : InspectorRow
 
 /// <summary>
 /// The mesh each particle is drawn as, rendered as a Mesh, as a slot a model is dropped on or a mesh
-/// picked into — one of the engine's built-in ones or a model's — or None, which draws nothing. The
+/// picked into - one of the engine's built-in ones or a model's - or None, which draws nothing. The
 /// engine keeps it among the emitter's choices (<c>abyss_core::particles::mesh</c>): <c>null</c>,
-/// <c>{"shape":"Cube"}</c>, or <c>{"mesh":"models/rock.gltf#Mesh0/Primitive0","guid":"…"}</c>; a
+/// <c>{"shape":"Cube"}</c>, or <c>{"mesh":"models/rock.gltf#Mesh0/Primitive0","guid":"..."}</c>; a
 /// change is held and undone as any enum's, and with several picked, given to each as one change.
 /// </summary>
 public sealed class ParticleMeshRow : InspectorRow
@@ -1375,7 +1375,7 @@ public sealed class ParticleMeshRow : InspectorRow
 /// <summary>
 /// A box giving a particle's number its axes apart, or taking them away: 3D Start Size, 3D Start
 /// Rotation, a module's Separate Axes. What it stands for is the emitter's field that is there or
-/// not — <c>Option</c> in the engine — holding the axes besides the one the number is: Y and Z of a
+/// not - <c>Option</c> in the engine - holding the axes besides the one the number is: Y and Z of a
 /// size, the number being X; X and Y of a turn, the number being about Z. Ticked, a size's axes start
 /// as the number is now and a turn's as none, so nothing changes until one of them is.
 /// </summary>
@@ -1445,7 +1445,7 @@ public sealed class ParticleAxesRow : InspectorRow
 /// The physics package whose colliders an emitter's particles meet in World mode, by its id, or Auto:
 /// the one that suits it, 2D for one drawn flat and 3D for one that is not. What it may be is what
 /// the world has registered (<see cref="WorldParticles.Colliders"/>); one named that is not
-/// registered — its package not installed — is met by nothing.
+/// registered - its package not installed - is met by nothing.
 /// </summary>
 public sealed class ParticleColliderRow : InspectorRow
 {
@@ -1587,8 +1587,8 @@ public sealed class PartChoiceRow : InspectorRow
 }
 
 /// <summary>
-/// The emitter's sub-emitters — each emitter under it with a Sub Emitter module whose nearest emitter
-/// above is it — by name and what fires each, as the last capture read them; with them, drawn by the
+/// The emitter's sub-emitters - each emitter under it with a Sub Emitter module whose nearest emitter
+/// above is it - by name and what fires each, as the last capture read them; with them, drawn by the
 /// panel, an Add menu that makes one under it. Shown while one entity is picked.
 /// </summary>
 public sealed class SubEmittersRow : InspectorRow

@@ -13,8 +13,8 @@ internal static partial class Apartment
     private const int OfItsOwn = 0;
 
     /// <summary>
-    /// Whether the calling thread was put in a multithreaded apartment — .NET's main thread unless
-    /// Main is <c>[STAThread]</c>, or a thread set so before it started — where a window's drag and
+    /// Whether the calling thread was put in a multithreaded apartment - .NET's main thread unless
+    /// Main is <c>[STAThread]</c>, or a thread set so before it started - where a window's drag and
     /// drop cannot be set up.
     /// </summary>
     /// <remarks>

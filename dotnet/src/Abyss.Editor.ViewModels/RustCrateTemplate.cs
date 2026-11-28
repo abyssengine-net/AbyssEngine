@@ -11,7 +11,7 @@ public static class RustCrateTemplate
 {
     /// <summary>
     /// A crate's name for a game's folder or a package's id: its words in lowercase, joined by
-    /// hyphens, a letter first — Abyss.Orbit is <c>abyss-orbit</c>, acme.physics <c>acme-physics</c>.
+    /// hyphens, a letter first - Abyss.Orbit is <c>abyss-orbit</c>, acme.physics <c>acme-physics</c>.
     /// </summary>
     public static string NameFor(string spelled)
     {
@@ -34,7 +34,7 @@ public static class RustCrateTemplate
         return named.Length == 0 ? "game" : named[0] is >= 'a' and <= 'z' ? named : "game-" + named;
     }
 
-    /// <summary>The plugin's type for a crate's name: its words capitalized and joined, <c>Plugin</c> after — abyss-orbit's is <c>AbyssOrbitPlugin</c>.</summary>
+    /// <summary>The plugin's type for a crate's name: its words capitalized and joined, <c>Plugin</c> after - abyss-orbit's is <c>AbyssOrbitPlugin</c>.</summary>
     public static string PluginFor(string crate)
     {
         ArgumentNullException.ThrowIfNull(crate);

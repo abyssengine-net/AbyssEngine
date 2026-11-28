@@ -47,42 +47,42 @@ public sealed record FieldHint(string Field)
     public FieldColor? Color { get; init; }
 
     /// <summary>
-    /// Whether the field is a turn — a <c>System.Numerics.Quaternion</c>, its four numbers X, Y, Z
-    /// and W — shown as its angles in degrees and animated as a turn, never a number of it alone.
+    /// Whether the field is a turn - a <c>System.Numerics.Quaternion</c>, its four numbers X, Y, Z
+    /// and W - shown as its angles in degrees and animated as a turn, never a number of it alone.
     /// </summary>
     public bool Turn { get; init; }
 
     /// <summary>
-    /// What kind of asset the field names, for a reference to one — a <see cref="PrefabRef"/>, or a
-    /// Rust field of two numbers that says <c>@AssetRef("audio")</c> — shown as a slot a file is
+    /// What kind of asset the field names, for a reference to one - a <see cref="PrefabRef"/>, or a
+    /// Rust field of two numbers that says <c>@AssetRef("audio")</c> - shown as a slot a file is
     /// dropped on; <see cref="FieldAsset.None"/> for a field that is no reference.
     /// </summary>
     public FieldAsset Asset { get; init; }
 
     /// <summary>
-    /// Whether the field names an entity — an <see cref="EntityRef"/>, one whole number, 0 for none —
+    /// Whether the field names an entity - an <see cref="EntityRef"/>, one whole number, 0 for none -
     /// shown as a slot an entity is dropped on, saved by the entity's scene id and given the entity
     /// back on a load.
     /// </summary>
     public bool Entity { get; init; }
 
     /// <summary>
-    /// Whether the field names a bus of the game's mix by its identity — a Rust field of one number
-    /// that says <c>@AudioBusRef</c>, an Audio Source's Output — shown as a list of the buses by
+    /// Whether the field names a bus of the game's mix by its identity - a Rust field of one number
+    /// that says <c>@AudioBusRef</c>, an Audio Source's Output - shown as a list of the buses by
     /// their names.
     /// </summary>
     public bool Bus { get; init; }
 
     /// <summary>
-    /// Whether the field names a sorting layer of the game's by its identity — a Rust field of one
-    /// number that says <c>@SortingLayerRef</c>, a sprite's Sorting Layer — shown as a list of the
+    /// Whether the field names a sorting layer of the game's by its identity - a Rust field of one
+    /// number that says <c>@SortingLayerRef</c>, a sprite's Sorting Layer - shown as a list of the
     /// layers by their names.
     /// </summary>
     public bool SortingLayer { get; init; }
 
     /// <summary>
-    /// Whether the field is a mask of the project's layers, a bit each — a Rust field of one number
-    /// that says <c>@LayerMaskRef</c>, a camera's Culling Mask — shown as a list of the layers by
+    /// Whether the field is a mask of the project's layers, a bit each - a Rust field of one number
+    /// that says <c>@LayerMaskRef</c>, a camera's Culling Mask - shown as a list of the layers by
     /// their names to tick, under Nothing and Everything.
     /// </summary>
     public bool LayerMask { get; init; }
@@ -94,34 +94,34 @@ public sealed record FieldHint(string Field)
     public bool LayerMatrix { get; init; }
 
     /// <summary>
-    /// Whether the field is a fixed text — a <see cref="FixedText64"/> and the other sizes — its bytes the
+    /// Whether the field is a fixed text - a <see cref="FixedText64"/> and the other sizes - its bytes the
     /// UTF-8 of what it holds and zeros after: shown as a box to type in, and written as its text.
     /// </summary>
     public bool Text { get; init; }
 
     /// <summary>
-    /// Whether the field names a string of the game's — a <see cref="LocalizedString"/>, three whole
-    /// numbers: its table's identity's halves and its entry's — shown as a slot the string is picked
+    /// Whether the field names a string of the game's - a <see cref="LocalizedString"/>, three whole
+    /// numbers: its table's identity's halves and its entry's - shown as a slot the string is picked
     /// in, and written as its table, its entry and its name.
     /// </summary>
     public bool Localized { get; init; }
 
     /// <summary>
-    /// For a field naming a data asset — an <see cref="AssetRef{T}"/>, its <see cref="Asset"/>
-    /// <see cref="FieldAsset.Data"/> — the full name of the kind it names, which its slot takes only
+    /// For a field naming a data asset - an <see cref="AssetRef{T}"/>, its <see cref="Asset"/>
+    /// <see cref="FieldAsset.Data"/> - the full name of the kind it names, which its slot takes only
     /// files of; null for any other field.
     /// </summary>
     public string? DataType { get; init; }
 
     /// <summary>
-    /// For a field naming a file of a package's own kind — a <see cref="FileRef"/>, its <see cref="Asset"/>
-    /// <see cref="FieldAsset.File"/> — the ending of the files its slot takes, its dot included, as
+    /// For a field naming a file of a package's own kind - a <see cref="FileRef"/>, its <see cref="Asset"/>
+    /// <see cref="FieldAsset.File"/> - the ending of the files its slot takes, its dot included, as
     /// <see cref="FileKindAttribute"/> says it; null for any file, and for any other field.
     /// </summary>
     public string? FileKind { get; init; }
 
     /// <summary>
-    /// For a field that holds a C# enum, its values by name, in the order the enum declares them —
+    /// For a field that holds a C# enum, its values by name, in the order the enum declares them -
     /// shown as a list to pick from rather than as a number; empty for any other field. The field
     /// holds the enum's number, as the enum's underlying type is stored, and a scene writes that.
     /// </summary>
@@ -134,7 +134,7 @@ public sealed record FieldHint(string Field)
     public bool Flags { get; init; }
 
     /// <summary>
-    /// For a field that is a fixed list — a <see cref="FixedList8{T}"/> and the sizes above — how
+    /// For a field that is a fixed list - a <see cref="FixedList8{T}"/> and the sizes above - how
     /// many items it has room for; zero for any other. Its fields are <c>Points.Count</c> and each
     /// item, <c>Points[0]</c>, or <c>Points[0].X</c> and <c>Points[0].Y</c> for an item that is a
     /// struct; the inspector shows them as one list with its size, and the items it holds.
@@ -155,7 +155,7 @@ public sealed record FieldHint(string Field)
 
     /// <summary>
     /// What a field that had <paramref name="name"/> is called now, by what the component's fields
-    /// say they were called before — or null if none of them says it had that name.
+    /// say they were called before - or null if none of them says it had that name.
     /// </summary>
     /// <remarks>
     /// <para>
@@ -164,8 +164,8 @@ public sealed record FieldHint(string Field)
     /// <c>Linear</c> and <c>Y</c> now <c>X</c>, is <c>Linear.Y</c> and then <c>Linear.X</c>.
     /// </para>
     /// <para>
-    /// Only what the old names say. Whether the component still has a field by that name — which
-    /// comes first — is the caller's to ask; see <see cref="FormerlySerializedAsAttribute"/>.
+    /// Only what the old names say. Whether the component still has a field by that name - which
+    /// comes first - is the caller's to ask; see <see cref="FormerlySerializedAsAttribute"/>.
     /// </para>
     /// </remarks>
     /// <param name="hints">The component's hints, as registered.</param>

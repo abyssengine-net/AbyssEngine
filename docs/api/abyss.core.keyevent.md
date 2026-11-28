@@ -20,7 +20,7 @@ Laid out as `abyss_core::input::KeyEvent` is: the key, then one for down.
 public KeyEvent(Key key, bool down)
 ```
 
-A key going down or coming up — which is what a test that plays keys wants.
+A key going down or coming up - which is what a test that plays keys wants.
 
 **Parameters**
 

@@ -189,8 +189,8 @@ fn the_shader_runs_where_the_placeholder_is_and_only_there() {
     assert!(depth_only.fragment.is_none());
 }
 
-/// Where the placeholder was, the pipeline is given the variant its switches ask for — written
-/// down, and the compiled one while compiled ones are used — and the material's key carries what
+/// Where the placeholder was, the pipeline is given the variant its switches ask for - written
+/// down, and the compiled one while compiled ones are used - and the material's key carries what
 /// it draws its variants with.
 #[test]
 fn the_placeholder_is_given_the_variant_its_switches_ask_for() {
@@ -257,7 +257,7 @@ fn prepass_of(key: &ShaderKey, words: &str) -> Option<bevy_asset::Handle<bevy_sh
     prepass.fragment.map(|fragment| fragment.shader)
 }
 
-/// A cut-out mesh's prepass — its depth, and its shadows — runs its own shader where the shader
+/// A cut-out mesh's prepass - its depth, and its shadows - runs its own shader where the shader
 /// draws one, and every other's Bevy's where it writes something and none where it would only
 /// discard; a fragment that is not the placeholder, or none, is left as it is.
 #[test]
@@ -602,7 +602,7 @@ fn a_shader_says_what_it_draws() {
 }
 
 /// A UI material's pipeline is told the group its values are in, and its shader replaces the UI's
-/// placeholder — compiled, or the UI's placeholder where nothing was — where it is a UI element's;
+/// placeholder - compiled, or the UI's placeholder where nothing was - where it is a UI element's;
 /// a mesh's shader is left as the placeholder there, and a UI element's in a mesh's pipeline.
 #[test]
 fn a_ui_material_runs_its_shader_in_the_ui_s_pipeline_alone() {
@@ -647,7 +647,7 @@ fn a_ui_material_runs_its_shader_in_the_ui_s_pipeline_alone() {
     assert_eq!(mesh.fragment.unwrap().shader, PLACEHOLDER, "a UI element's in a mesh's");
 
     // Compiled ones used, and none compiled: the UI's own placeholder, and a packed shader's own
-    // handle — a mesh's placeholder — never.
+    // handle - a mesh's placeholder - never.
     let none = ShaderVariants::new(
         None,
         Some(Arc::new(CompiledVariants::new("fill.wgsl", std::collections::HashMap::new()))),
@@ -689,7 +689,7 @@ fn a_ui_material_runs_its_shader_in_the_ui_s_pipeline_alone() {
 /// A UI element is drawn with a material running a shader by a `MaterialNode`, the mesh's material
 /// taken away, a UI shader's material saying it draws one and given without a word; one running
 /// Bevy's own surface is refused; and one running a shader of the other kind is given, and said in
-/// the log to draw magenta — as a UI shader's given to a mesh is.
+/// the log to draw magenta - as a UI shader's given to a mesh is.
 #[test]
 fn a_ui_element_is_drawn_with_a_shader_s_material() {
     use bevy_ui_render::ui_material::MaterialNode;
@@ -1205,7 +1205,7 @@ fn draw(world: &AbyssWorld, material: u64, words: &str) -> bevy_asset::Handle<be
 }
 
 /// Every variant drawing asks a shader for is told once, a line each, however many materials run
-/// it — and kept until the caller says it read them, so asking how long they are first loses none.
+/// it - and kept until the caller says it read them, so asking how long they are first loses none.
 #[test]
 fn the_variants_a_shader_is_drawn_with_are_told_once_each() {
     let (mut world, root) = project("drawn", &[("plain.wgsl", PLAIN)]);
@@ -1242,7 +1242,7 @@ fn the_variants_a_shader_is_drawn_with_are_told_once_each() {
 }
 
 /// While compiled variants are used, a material draws a variant compiled from its SPIR-V, one
-/// nobody compiled magenta — before it was given any, and after — and one made later the same;
+/// nobody compiled magenta - before it was given any, and after - and one made later the same;
 /// and from its text again once they are not.
 #[test]
 fn compiled_variants_are_drawn_from_as_a_built_game_would() {
@@ -1570,7 +1570,7 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
 }
 ";
 
-/// A world built with Bevy's renderer and no GPU — as a game is built on a computer with none —
+/// A world built with Bevy's renderer and no GPU - as a game is built on a computer with none -
 /// needs no window, runs its frames drawing nothing, and holds Bevy's shader library: a game's
 /// shader importing Bevy's lighting compiles there, where a world with only assets has none of it.
 #[test]

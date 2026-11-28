@@ -3,7 +3,7 @@
 //! # The problem this exists to solve
 //!
 //! A component C# declares is plain data with a layout C# chose, so C# can mirror it exactly. A
-//! component *Rust* declares is a different matter. Bevy's own components — and every plugin's —
+//! component *Rust* declares is a different matter. Bevy's own components - and every plugin's -
 //! are `#[repr(Rust)]`, which means the compiler is free to reorder fields and insert padding
 //! wherever it likes. A C# struct that looks like the Rust one is relying on an accident of the
 //! current compiler, and that accident can change on a Bevy upgrade, a Rust upgrade, or a
@@ -14,7 +14,7 @@
 //!
 //! # The answer: describe, do not assume
 //!
-//! A component can carry a **field table** — for each field, its name, its offset in bytes, what
+//! A component can carry a **field table** - for each field, its name, its offset in bytes, what
 //! kind of value it holds, and how many of them. C# then reads a field at the offset Rust
 //! reported, rather than at the offset C# guessed. Nothing is mirrored and nothing is copied; the
 //! access is still straight into Bevy's storage.
@@ -27,7 +27,7 @@
 //!
 //! The engine's contract is the table, not how it was produced, and that is deliberate. Today
 //! every table is built with `offset_of!` in the component's own [`DescribedLayout`]
-//! implementation — exact, no dependencies, and a few lines per type. It is not the only possible
+//! implementation - exact, no dependencies, and a few lines per type. It is not the only possible
 //! source: `bevy_reflect` can walk an arbitrary `Reflect` component's fields and the offsets can
 //! be recovered by subtracting each field's address from the base, which would cover third-party
 //! plugin components whose authors never heard of this engine. That path plugs into the same
@@ -39,8 +39,8 @@
 //! Reading one field of a component is a **strided** access: rows are whole components, so
 //! consecutive values of a field are `size_of::<Component>()` apart rather than adjacent. That is
 //! slower than the contiguous path C# gets for components it declared itself, and it is the
-//! honest price of not owning the layout. Where the engine does own the layout — the `#[repr(C)]`
-//! components in [`crate::engine`] — the contiguous path is still there and still preferred.
+//! honest price of not owning the layout. Where the engine does own the layout - the `#[repr(C)]`
+//! components in [`crate::engine`] - the contiguous path is still there and still preferred.
 
 use core::ffi::CStr;
 
@@ -71,8 +71,8 @@ pub enum FieldKind {
     /// A one-byte boolean.
     Bool = 7,
     /// An entity, as its eight bytes are kept: what `Entity::to_bits` gives, the number C# knows an
-    /// entity by. **Read, never written**: it is the engine's to set — a parent through the
-    /// hierarchy's commands, which keep `Children` in step — and a value written raw could name no
+    /// entity by. **Read, never written**: it is the engine's to set - a parent through the
+    /// hierarchy's commands, which keep `Children` in step - and a value written raw could name no
     /// entity at all, or one the engine does not know it names. Only reflection describes one; a
     /// field table C# declares never holds one.
     Entity = 8,
@@ -143,7 +143,7 @@ impl FieldDescriptor {
 /// Turns a literal byte string into a [`CStr`] at compile time.
 ///
 /// Used by [`describe_layout!`]. Public because the macro expands in the caller's crate, and a
-/// const function keeps the expansion free of `unsafe` — a macro that made every user of it write
+/// const function keeps the expansion free of `unsafe` - a macro that made every user of it write
 /// an unchecked conversion would be trading a real safety property for a nicety.
 pub const fn field_name(bytes: &'static [u8]) -> &'static CStr {
     match CStr::from_bytes_with_nul(bytes) {
@@ -157,7 +157,7 @@ pub const fn field_name(bytes: &'static [u8]) -> &'static CStr {
 /// The owned counterpart of [`FieldDescriptor`] for the other direction: a component authored in
 /// C# has no Rust type to take `offset_of!` against, so the offsets arrive across the boundary.
 ///
-/// **They are still derived rather than written down** — just by the other compiler. The managed
+/// **They are still derived rather than written down** - just by the other compiler. The managed
 /// side computes each one from the address of the field inside a real value of the struct, which
 /// is the same trick [`crate::reflect`] uses on Bevy's own types and for the same reason: a
 /// layout that anybody typed out by hand is a layout that goes quietly wrong the day the struct
@@ -183,8 +183,8 @@ impl DeclaredField {
 
 /// Checks that a declared table really describes a component of `size` bytes.
 ///
-/// **The engine cannot verify that a field is where it was said to be** — nothing on this side
-/// knows the managed struct — so what it checks is the part a wrong answer makes checkable: that
+/// **The engine cannot verify that a field is where it was said to be** - nothing on this side
+/// knows the managed struct - so what it checks is the part a wrong answer makes checkable: that
 /// every field lies inside the component, that none of them overlap, and that none has a
 /// nonsensical count. A generator bug then fails at registration with a message naming the field,
 /// rather than at some later read that quietly returns a neighboring field's bytes.
@@ -320,7 +320,7 @@ mod tests {
         assert_eq!(fields.len(), 4);
 
         // The point of the whole module. If offsets followed declaration order, `flag` would be
-        // at 0 and `scale` at 1 — which would be an unaligned f64 and is exactly what a mirrored
+        // at 0 and `scale` at 1 - which would be an unaligned f64 and is exactly what a mirrored
         // C# struct would have assumed.
         let by_name = |name: &str| {
             fields
@@ -361,7 +361,7 @@ mod tests {
     /// A table that describes the component it came with is accepted, gaps and all.
     ///
     /// Padding is not an error. A managed struct has it for the same reasons a Rust one does, and
-    /// a table is not obliged to account for every byte — only to stay inside them.
+    /// a table is not obliged to account for every byte - only to stay inside them.
     #[test]
     fn a_table_that_fits_is_accepted() {
         let fields = [
@@ -388,7 +388,7 @@ mod tests {
 
     /// Two fields over the same bytes are refused.
     ///
-    /// Not a soundness question — these components are plain data and writable whole — but two
+    /// Not a soundness question - these components are plain data and writable whole - but two
     /// fields over one value is a mistake rather than a layout, and an inspector showing both
     /// would show one changing when the other was edited.
     #[test]

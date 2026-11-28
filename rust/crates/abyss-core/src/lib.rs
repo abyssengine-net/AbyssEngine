@@ -4,8 +4,8 @@
 //! component storage as contiguous memory a scripting language can write through directly.
 //!
 //! This crate contains no FFI. It is ordinary, testable Rust, and the C ABI lives in
-//! `abyss-ffi` next door. That split keeps the interesting logic — chunk resolution, pointer
-//! validity, dynamic component registration — reachable from `cargo test` without going through
+//! `abyss-ffi` next door. That split keeps the interesting logic - chunk resolution, pointer
+//! validity, dynamic component registration - reachable from `cargo test` without going through
 //! a dynamic library boundary.
 //!
 //! ## The idea in one paragraph

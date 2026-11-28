@@ -7,9 +7,9 @@ namespace Abyss.Editor.ViewModels;
 /// <para>
 /// <b>One method, and it exists because there are now two things with fields in them.</b> A
 /// component's rows are written back into a table by offset; a material's are written back as a
-/// whole new description. Everything between the number in a box and that choice — the grouping
+/// whole new description. Everything between the number in a box and that choice - the grouping
 /// into rows, the labeling, the two holds that stop the world yanking a value out from under
-/// somebody typing it — is identical, and was already written once.
+/// somebody typing it - is identical, and was already written once.
 /// </para>
 /// <para>
 /// So the fields do not know what they belong to. They report an offset, a kind and a value, and
@@ -25,7 +25,7 @@ internal interface IFieldOwner
 
     /// <summary>
     /// Does <paramref name="act"/> to <paramref name="row"/> and to the same row wherever else it is
-    /// edited with it — on each other entity picked — as one change.
+    /// edited with it - on each other entity picked - as one change.
     /// </summary>
     /// <remarks>
     /// A material's rows are the material's alone: it is one asset, however many are drawn with it.
@@ -51,12 +51,12 @@ internal interface IFieldOwner
 /// <para>
 /// <b><see cref="Previous"/> is here for undo and nothing else.</b> It is what the box held the
 /// instant before, which is either what the world last reported or the last thing the same person
-/// typed — and both are right, because going back one step should go back one step rather than
+/// typed - and both are right, because going back one step should go back one step rather than
 /// all the way to whatever the world happened to say.
 /// </para>
 /// <para>
 /// <b><see cref="What"/> is here so a menu can say what it is about to take back.</b> It is built
-/// on the way up — the box knows its label, the row knows its name, the component knows its own —
+/// on the way up - the box knows its label, the row knows its name, the component knows its own -
 /// which is the only place each of those is known, and it costs a string per commit rather than
 /// per capture.
 /// </para>

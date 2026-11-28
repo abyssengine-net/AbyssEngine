@@ -34,8 +34,8 @@ public enum AccountState
 /// <para>
 /// <b>Read when the editor starts and when the menu opens</b>: another editor or the Hub may have signed in or out
 /// meanwhile, and what the store holds is the answer. The website is then asked whom the sign-in is for; a computer
-/// that cannot reach it stays signed in, unverified, and one whose sign-in the website no longer takes — revoked on
-/// the website, expired — is signed out.
+/// that cannot reach it stays signed in, unverified, and one whose sign-in the website no longer takes - revoked on
+/// the website, expired - is signed out.
 /// </para>
 /// <para>
 /// Interface thread, but for the website and the browser; what they say reaches the interface at <see cref="Pump"/>.

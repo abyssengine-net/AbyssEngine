@@ -5,7 +5,7 @@
 //! A document's elements are mirrored in the sheet the engine composes for it (`super::style`);
 //! nodes a game spawns itself have no sheet of the engine's, and Bevy's `direction` is not inherited
 //! (bevy_ui 0.19.1, `src/ui_node.rs:643-646`), so each node is mirrored where it is: laid out right
-//! to left, its sides changing places — its left and right, margins and paddings — and its text
+//! to left, its sides changing places - its left and right, margins and paddings - and its text
 //! aligned left aligned right. What it draws, its borders and rounded corners, stays as drawn, as a
 //! document's element's does. Nothing is mirrored for a game that does not ask, which may have laid
 //! a node out left to right on purpose.

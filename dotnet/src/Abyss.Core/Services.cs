@@ -3,14 +3,14 @@ using System.Diagnostics.CodeAnalysis;
 namespace Abyss.Core;
 
 /// <summary>
-/// The objects a game keeps that are no data of the ECS's — a web client, a save system, a store's
-/// SDK — one of each type, found by the type: <see cref="World.Services"/>.
+/// The objects a game keeps that are no data of the ECS's - a web client, a save system, a store's
+/// SDK - one of each type, found by the type: <see cref="World.Services"/>.
 /// </summary>
 /// <remarks>
 /// <para>
 /// <b>Beside the ECS, not in it.</b> A component or a resource is plain data the engine keeps in its
 /// own memory; an <see cref="System.Net.Http.HttpClient"/> is an object .NET keeps, with a lifetime
-/// and threads of its own. A plugin adds what it makes as it is built, and any code finds it after —
+/// and threads of its own. A plugin adds what it makes as it is built, and any code finds it after -
 /// another plugin's, a flow, a system through <see cref="SystemContext.Services"/>.
 /// </para>
 /// <para>

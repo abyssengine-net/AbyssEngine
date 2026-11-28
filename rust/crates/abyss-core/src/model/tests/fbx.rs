@@ -40,8 +40,8 @@ pub(super) struct Fbx<'a> {
 
 /// An FBX file as text, written by hand as an exporter writes one: authored +Z up and -Y front, in
 /// centimeters, as Blender and 3ds Max author one; a node `Parent` two meters up with a node `Quad`
-/// under it, a meter along X, drawing a one-meter square in X and Z — +Z up, so it stands upright,
-/// facing the file's front — painted `Paint`, a blue at half its strength whose color is a texture
+/// under it, a meter along X, drawing a one-meter square in X and Z - +Z up, so it stands upright,
+/// facing the file's front - painted `Paint`, a blue at half its strength whose color is a texture
 /// held at a path of the exporting machine, named relative to the file, and clamped.
 pub(super) fn write_fbx(path: &Path, said: &Fbx<'_>) {
     let texture = if said.texture.is_empty() { "paint.png" } else { said.texture };
@@ -190,9 +190,9 @@ Connections:  {{
 
 /// An FBX rig as text, written by hand as an exporter writes one, authored +Z up and -Y front in
 /// centimeters: a node `Body` drawing a strip ten centimeters wide and two meters tall, skinned to
-/// a bone `Root` and a bone `Tip` a meter above it — its foot held by `Root`, one corner of its
+/// a bone `Root` and a bone `Tip` a meter above it - its foot held by `Root`, one corner of its
 /// head by `Tip` three times as much as by `Root`, in weights left short of a whole, and the other
-/// by no bone — and a blend shape `Raised`. Its clip `Bend` turns `Tip` a quarter about the file's
+/// by no bone - and a blend shape `Raised`. Its clip `Bend` turns `Tip` a quarter about the file's
 /// up and moves `Root` a meter toward the file's back, in a second; a clip it gives no name makes
 /// `Tip` twice as long front to back, from its first second to its second; `Raise` moves `Raised`'s
 /// weight from zero to the whole of it; and `Still` moves nothing.
@@ -824,7 +824,7 @@ fn an_fbx_skin_and_clips_are_imported_as_a_gltf_s_are() {
 }
 
 /// A node turned and scaled is turned about and scaled along the turned axes, so every vertex is
-/// where it was in the world — read in the file's terms and turned and scaled by hand here.
+/// where it was in the world - read in the file's terms and turned and scaled by hand here.
 #[test]
 fn every_vertex_of_an_fbx_is_where_it_was_in_the_world() {
     let root = folder("fbx-world");
@@ -869,7 +869,7 @@ fn an_fbx_material_is_its_phong_and_its_texture_is_found_beside_it() {
     assert!(read.carried[0].is_none(), "in a file of its own");
 }
 
-/// An FBX texture moved in UV space — its file's `Scaling` and `Translation` — lays its material's
+/// An FBX texture moved in UV space - its file's `Scaling` and `Translation` - lays its material's
 /// textures where ufbx reads it from, in the engine's UVs; one not moved lays them once.
 #[test]
 fn an_fbx_texture_moved_in_uv_space_is_its_materials_tiling_and_offset() {

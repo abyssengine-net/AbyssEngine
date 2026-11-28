@@ -1,10 +1,10 @@
-//! Line: a ribbon through a list of points — a laser, an aim arc, a rope, a connector between two
+//! Line: a ribbon through a list of points - a laser, an aim arc, a rope, a connector between two
 //! things, a route on a map.
 //!
 //! # What it says
 //!
-//! [`Line`] is what a person sets and a scene saves: its points, in its entity's own space — moved,
-//! turned and scaled with it, as a mesh's are — or, with World Space, in the world's, where they stay
+//! [`Line`] is what a person sets and a scene saves: its points, in its entity's own space - moved,
+//! turned and scaled with it, as a mesh's are - or, with World Space, in the world's, where they stay
 //! however the entity moves; whether it goes back from its last point to its first (Loop); how wide
 //! it is and its color from its first point to its last; how its corners and ends are rounded; and
 //! how it is drawn.
@@ -21,8 +21,8 @@
 //!
 //! # From a game's code
 //!
-//! C# (`world.Lines`) and Rust ([`GameLines`]) set its points all at once — a laser between two
-//! things, each frame — or one by its place, and read them.
+//! C# (`world.Lines`) and Rust ([`GameLines`]) set its points all at once - a laser between two
+//! things, each frame - or one by its place, and read them.
 
 use bevy_app::App;
 use bevy_asset::Handle;

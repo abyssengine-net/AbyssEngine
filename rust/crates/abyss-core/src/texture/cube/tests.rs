@@ -67,12 +67,12 @@ fn near(light: [f32; 3], want: [f32; 3], within: f32) -> bool {
     light.iter().zip(want).all(|(got, want)| (got - want).abs() <= within)
 }
 
-/// A color for each way along an axis: +X red, −X green, +Y blue, −Y yellow, +Z magenta, −Z
+/// A color for each way along an axis: +X red, -X green, +Y blue, -Y yellow, +Z magenta, -Z
 /// cyan.
 const AXES: [[u8; 3]; 6] =
     [[255, 0, 0], [0, 255, 0], [0, 0, 255], [255, 255, 0], [255, 0, 255], [0, 255, 255]];
 
-/// Which of +X, −X, +Y, −Y, +Z and −Z a direction is nearest.
+/// Which of +X, -X, +Y, -Y, +Z and -Z a direction is nearest.
 fn axis_of(toward: [f32; 3]) -> usize {
     let [x, y, z] = toward;
     let (ax, ay, az) = (x.abs(), y.abs(), z.abs());
@@ -132,7 +132,7 @@ fn each_face_looks_the_way_the_gpu_samples_it() {
     assert_eq!(direction(4, 0.0, 0.0, 2), [-1.0, 1.0, 1.0]);
     assert_eq!(direction(5, 0.0, 0.0, 2), [1.0, 1.0, -1.0]);
 
-    // What Bevy draws straight ahead, along −Z, is the +Z face's.
+    // What Bevy draws straight ahead, along -Z, is the +Z face's.
     assert_eq!(seen(direction(4, 1.0, 1.0, 2)), [0.0, 0.0, -1.0]);
 }
 
@@ -173,20 +173,20 @@ fn a_panorama_becomes_six_faces_each_looking_its_way() {
     }
     assert_eq!(wrong, 0, "texels showing the wrong way");
 
-    // Ahead is the +Z face's middle, cyan; behind, −Z's, magenta.
+    // Ahead is the +Z face's middle, cyan; behind, -Z's, magenta.
     let middle = (size / 2 * size + size / 2) as usize;
     assert!(near(faces[4][middle], light(AXES[5]), 0.05));
     assert!(near(faces[5][middle], light(AXES[4]), 0.05));
 }
 
 /// A cross four faces wide is cut as cubemap tools lay one out, each face in its place; three wide,
-/// −Z is at the bottom upside down, its top row the bottom of the cell.
+/// -Z is at the bottom upside down, its top row the bottom of the cell.
 #[test]
 fn a_cross_is_cut_into_its_faces() {
     let root = folder("cross");
     let side = 16u32;
 
-    // Four by three: −X, +Z, +X, −Z across the middle, +Y over +Z, −Y under it.
+    // Four by three: -X, +Z, +X, -Z across the middle, +Y over +Z, -Y under it.
     let across = [(2, 1), (0, 1), (1, 0), (1, 2), (1, 1), (3, 1)];
     let source = root.join("across.png");
     png(&source, side * 4, side * 3, |x, y| {
@@ -203,7 +203,7 @@ fn a_cross_is_cut_into_its_faces() {
         assert!(texels.iter().all(|texel| near(*texel, light(AXES[face]), 0.01)), "face {face}");
     }
 
-    // Three by four, −Z's cell darkening downward, so turned it darkens upward.
+    // Three by four, -Z's cell darkening downward, so turned it darkens upward.
     let down = [(2, 1), (0, 1), (1, 0), (1, 2), (1, 1), (1, 3)];
     let source = root.join("down.png");
     png(&source, side * 3, side * 4, |x, y| {

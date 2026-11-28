@@ -7,7 +7,7 @@ using ImGuiNET;
 
 namespace Abyss.Editor.App;
 
-/// <summary>Help ▸ About.</summary>
+/// <summary>Help > About.</summary>
 internal sealed partial class Panels
 {
     /// <summary>What the About window is known as.</summary>
@@ -42,8 +42,8 @@ internal sealed partial class Panels
         _aboutPlaces.TryGetValue(key, out (Vector2, Vector2) place) ? place : null;
 
     /// <summary>
-    /// Help ▸ About: the logo with the splash's violet ring, the engine's name, the editor's version
-    /// and the copyright, the website, and three tabs — Version, Third-Party and License — over Copy
+    /// Help > About: the logo with the splash's violet ring, the engine's name, the editor's version
+    /// and the copyright, the website, and three tabs - Version, Third-Party and License - over Copy
     /// Version Info and Close. See <see cref="AboutViewModel"/>.
     /// </summary>
     /// <remarks>

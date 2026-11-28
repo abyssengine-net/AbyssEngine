@@ -13,7 +13,7 @@ public static class EngineVersion
     public static string Current { get; } = Read();
 
     /// <summary>
-    /// Compares two versions part by part — major, minor, patch, as whole numbers — so <c>0.10.0</c>
+    /// Compares two versions part by part - major, minor, patch, as whole numbers - so <c>0.10.0</c>
     /// is after <c>0.9.0</c>; a part missing or not a number counts as nothing.
     /// </summary>
     /// <returns>Less than zero when <paramref name="a"/> is the older, zero when the same, more when the newer.</returns>
@@ -36,7 +36,7 @@ public static class EngineVersion
         return 0;
     }
 
-    /// <summary>A version's first four parts as numbers — major, minor, patch and the build Windows keeps — nothing for what is missing or not a number.</summary>
+    /// <summary>A version's first four parts as numbers - major, minor, patch and the build Windows keeps - nothing for what is missing or not a number.</summary>
     internal static int[] Parts(string version)
     {
         int[] parts = new int[4];

@@ -1,5 +1,5 @@
-//! Box2D's C, compiled with the platform's C compiler as `cc` finds it — MSVC's on Windows, which no
-//! shell has on its path — and linked into a shared library of its own: `box2d.dll` with MSVC's
+//! Box2D's C, compiled with the platform's C compiler as `cc` finds it - MSVC's on Windows, which no
+//! shell has on its path - and linked into a shared library of its own: `box2d.dll` with MSVC's
 //! linker, `libbox2d.so` and `libbox2d.dylib` with the compiler. `box2d_EXPORTS` is what Box2D's
 //! own build defines for one (see box2d/include/box2d/base.h): exported from a DLL, visible from a
 //! shared object. Without the engine's debug, as cargo's profile says, with `NDEBUG`, so Box2D's

@@ -9,7 +9,7 @@ namespace Abyss.Core.Tests;
 /// <remarks>
 /// <b>Every one of these runs without a world, a window or a file.</b> Expanding an instance is a
 /// document-to-document transformation, so a prefab is four lines in a test rather than something
-/// written to a temporary folder — which is the same reason the panels are tested against
+/// written to a temporary folder - which is the same reason the panels are tested against
 /// snapshots. What is left for the tests that do have a world is that the result gets built, not
 /// what the result is.
 /// </remarks>
@@ -132,7 +132,7 @@ public sealed class PrefabExpansionTests
     /// <summary>A scene can move something below the root of an instance.</summary>
     /// <remarks>
     /// <b>The whole point of a document-local name.</b> Before this, an instance could say where
-    /// its root was and nothing else — so a lamp whose shade needed turning by five degrees in one
+    /// its root was and nothing else - so a lamp whose shade needed turning by five degrees in one
     /// room had to stop being an instance, and the twenty other lamps stopped following it too.
     /// </remarks>
     [Fact]
@@ -304,7 +304,7 @@ public sealed class PrefabExpansionTests
     /// </summary>
     /// <remarks>
     /// <b>The failure a reference is signing up for.</b> A prefab is edited by somebody else on
-    /// their own schedule, so an entity a scene was leaning on can simply stop existing — and a
+    /// their own schedule, so an entity a scene was leaning on can simply stop existing - and a
     /// scene that refused to open because of it would be a scene held hostage by another file.
     /// </remarks>
     [Fact]
@@ -361,7 +361,7 @@ public sealed class PrefabExpansionTests
     /// <summary>Two instances of one prefab are changed independently.</summary>
     /// <remarks>
     /// <b>The case a map over the whole result would get wrong.</b> Both subtrees carry the same
-    /// names, because they came out of the same file — so an override has to be resolved against
+    /// names, because they came out of the same file - so an override has to be resolved against
     /// the instance it belongs to and not against everything that has been placed so far.
     /// </remarks>
     [Fact]
@@ -460,7 +460,7 @@ public sealed class PrefabExpansionTests
     /// <summary>What the instance says overrides the prefab, field by field.</summary>
     /// <remarks>
     /// <b>The field-by-field part is the point.</b> An instance that says where it is should not
-    /// also have to say how big it is — a whole-component override would reset every field it did
+    /// also have to say how big it is - a whole-component override would reset every field it did
     /// not mention, which is how a row of lamps ends up all the same size as the first one.
     /// </remarks>
     [Fact]
@@ -778,7 +778,7 @@ public sealed class PrefabExpansionTests
     }
 
     /// <summary>
-    /// A UI document a prefab's own file placed — a card in a menu — is marked as a template of it,
+    /// A UI document a prefab's own file placed - a card in a menu - is marked as a template of it,
     /// by its path or by the class its file names; one the scene placed is the scene's instance, as
     /// any is, and a prefab that is no document is no template.
     /// </summary>
@@ -996,8 +996,8 @@ public sealed class PrefabExpansionTests
     // ---------------------------------------------------------------------------------------
 
     /// <summary>
-    /// What a prefab's file holds is told as that prefab's — an instance it holds, and what it adds
-    /// inside one, included — and what that instance's own file holds as its; the scene's instance's
+    /// What a prefab's file holds is told as that prefab's - an instance it holds, and what it adds
+    /// inside one, included - and what that instance's own file holds as its; the scene's instance's
     /// root and what the scene added inside it are nobody's.
     /// </summary>
     [Fact]
@@ -1024,7 +1024,7 @@ public sealed class PrefabExpansionTests
 
     /// <summary>
     /// An instance a scene added inside another is built where it hangs, an instance of its own
-    /// the scene's, changed as it says against its own prefab's names — a lamp inside a lamp too,
+    /// the scene's, changed as it says against its own prefab's names - a lamp inside a lamp too,
     /// whose parts are named as the outer one's are, with nothing said twice.
     /// </summary>
     [Fact]
@@ -1072,7 +1072,7 @@ public sealed class PrefabExpansionTests
 
     /// <summary>
     /// A prefab that adds itself inside an instance it holds contains itself, and is stopped as one
-    /// that does — though an instance added inside another is built apart from the one it is in.
+    /// that does - though an instance added inside another is built apart from the one it is in.
     /// </summary>
     [Fact]
     public void APrefabAddingItselfInsideAnInstanceItHoldsIsRefused()

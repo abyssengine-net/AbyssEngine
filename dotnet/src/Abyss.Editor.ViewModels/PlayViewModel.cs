@@ -21,7 +21,7 @@ public enum PlayState
 /// <para>
 /// <b>The buttons, not the game.</b> Pressing one raises a request; whatever plays the game decides
 /// what it means and says where it got to with <see cref="Report"/>, which is what the buttons show.
-/// A Play the editor refuses — a game that did not build — therefore leaves the button up rather
+/// A Play the editor refuses - a game that did not build - therefore leaves the button up rather
 /// than showing a game that is not running.
 /// </para>
 /// <para>

@@ -2,7 +2,7 @@
 
 Struct in `Abyss.Core`, from `Abyss.Core`.
 
-A file a component names that the engine has no kind of its own for — what a package bakes and reads back itself, a navmesh — kept by its identity, which the inspector's slot is given by dragging the file onto it from the Project panel, or by the code that made the file.
+A file a component names that the engine has no kind of its own for - what a package bakes and reads back itself, a navmesh - kept by its identity, which the inspector's slot is given by dragging the file onto it from the Project panel, or by the code that made the file.
 
 ```csharp
 public readonly struct FileRef

@@ -4,7 +4,7 @@ namespace Abyss.Editor.ViewModels;
 
 /// <summary>
 /// A struct's fields as the Inspector's rows show a component's, over its bytes: what a plugin's
-/// window draws with <see cref="EditorUi.Fields{T}"/> — its own state, or another struct the world
+/// window draws with <see cref="EditorUi.Fields{T}"/> - its own state, or another struct the world
 /// describes. Each row's edit is written into the bytes at once, and is no step of the undo.
 /// </summary>
 /// <remarks>Interface thread.</remarks>

@@ -22,14 +22,14 @@ public enum NoiseKind
     Value,
 
     /// <summary>
-    /// Cells: how far a place is from the nearest of points scattered one to each square of a grid —
+    /// Cells: how far a place is from the nearest of points scattered one to each square of a grid -
     /// -1 on a point, rising toward 1 between them. Cracks, scales, cobbles (Steven Worley's noise).
     /// </summary>
     Cellular,
 
     /// <summary>
     /// Regions: the value of the scattered point nearest, the same across its whole cell, as
-    /// <see cref="Cellular"/> divides them — patches such as biomes.
+    /// <see cref="Cellular"/> divides them - patches such as biomes.
     /// </summary>
     Cells,
 }
@@ -55,7 +55,7 @@ public enum NoiseFractal
 
 /// <summary>
 /// Smooth randomness: a number from -1 to 1 for each place, changing gently from place to place, and
-/// the same for the same place and <see cref="Seed"/> every time it is asked and on every system — the
+/// the same for the same place and <see cref="Seed"/> every time it is asked and on every system - the
 /// stuff terrain, caves, clouds and wobbles are made of.
 /// <code>
 /// var hills = new Noise(seed) { Kind = NoiseKind.Simplex, Frequency = 1f / 128, Fractal = NoiseFractal.Fbm, Octaves = 5 };
@@ -65,7 +65,7 @@ public enum NoiseFractal
 /// <remarks>
 /// A value, safe to use from any thread at once; nothing is allocated. The numbers it gives are kept
 /// the same from one engine version to the next, since a saved world depends on them. Ranges: every
-/// kind and fractal stays within -1 to 1; Perlin and simplex rarely reach past ±0.9, as such noise
+/// kind and fractal stays within -1 to 1; Perlin and simplex rarely reach past +/-0.9, as such noise
 /// rarely does.
 /// </remarks>
 public readonly record struct Noise
@@ -174,7 +174,7 @@ public readonly record struct Noise
     /// <paramref name="step"/> apart from (<paramref name="x"/>, <paramref name="y"/>), into
     /// <paramref name="into"/> a row at a time: the place (i, j) at <c>into[j * width + i]</c>.
     /// </summary>
-    /// <exception cref="ArgumentException"><paramref name="into"/> holds fewer than width × height.</exception>
+    /// <exception cref="ArgumentException"><paramref name="into"/> holds fewer than width x height.</exception>
     public void Fill(Span<float> into, float x, float y, int width, int height, float step = 1f)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(width);
@@ -201,7 +201,7 @@ public readonly record struct Noise
     /// <paramref name="y"/>, <paramref name="z"/>), into <paramref name="into"/> along x first, then y,
     /// then z: the place (i, j, k) at <c>into[(k * height + j) * width + i]</c>.
     /// </summary>
-    /// <exception cref="ArgumentException"><paramref name="into"/> holds fewer than width × height × depth.</exception>
+    /// <exception cref="ArgumentException"><paramref name="into"/> holds fewer than width x height x depth.</exception>
     public void Fill(Span<float> into, float x, float y, float z, int width, int height, int depth, float step = 1f)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(width);
@@ -354,7 +354,7 @@ public readonly record struct Noise
         return ((h & 1) == 0 ? u : -u) + ((h & 2) == 0 ? v : -v);
     }
 
-    // The improved fade: 6t⁵ - 15t⁴ + 10t³, flat at both ends in slope and in curve.
+    // The improved fade: 6t^5 - 15t^4 + 10t^3, flat at both ends in slope and in curve.
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static float Fade(float t) => t * t * t * ((t * ((t * 6f) - 15f)) + 10f);
 
@@ -362,8 +362,8 @@ public readonly record struct Noise
     // Simplex
     // ---------------------------------------------------------------------------------------------
 
-    private const float Skew2 = 0.36602540378f;   // (√3 - 1) / 2
-    private const float Unskew2 = 0.21132486540f; // (3 - √3) / 6
+    private const float Skew2 = 0.36602540378f;   // (sqrt(3) - 1) / 2
+    private const float Unskew2 = 0.21132486540f; // (3 - sqrt(3)) / 6
     private const float Skew3 = 1f / 3f;
     private const float Unskew3 = 1f / 6f;
 

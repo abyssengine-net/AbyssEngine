@@ -141,7 +141,7 @@ public enum WindowStateFlags : uint
     Maximized = 1 << 5,
 
     /// <summary>
-    /// It is full screen — a Mac's, its green button's — or going into it or coming out: its place
+    /// It is full screen - a Mac's, its green button's - or going into it or coming out: its place
     /// and size are its screen's, or on their way, not the ones it goes back to.
     /// </summary>
     FullScreen = 1 << 6,
@@ -670,8 +670,8 @@ public sealed unsafe partial class World
     }
 
     /// <summary>
-    /// The oldest screenshot taken since this was last asked — its number and whether it was saved
-    /// and copied as asked, the log saying why not — or null where none has been.
+    /// The oldest screenshot taken since this was last asked - its number and whether it was saved
+    /// and copied as asked, the log saying why not - or null where none has been.
     /// </summary>
     public (uint Id, bool Kept)? FinishedScreenshot()
     {
@@ -738,8 +738,8 @@ public sealed unsafe partial class World
     }
 
     /// <summary>
-    /// The oldest video finished since this was last asked — its number, how many pictures it holds,
-    /// whether it was written, the log saying why not, and where — or null where none has been.
+    /// The oldest video finished since this was last asked - its number, how many pictures it holds,
+    /// whether it was written, the log saying why not, and where - or null where none has been.
     /// </summary>
     /// <remarks>
     /// Its path is the one <see cref="StartRecording"/> was given, or on Linux the same with
@@ -831,7 +831,7 @@ public sealed unsafe partial class World
     /// it takes to see all of it.
     /// </summary>
     /// <param name="yaw">Degrees round, from in front, towards its right.</param>
-    /// <param name="pitch">Degrees above it; from −89 to 89.</param>
+    /// <param name="pitch">Degrees above it; from -89 to 89.</param>
     /// <param name="zoom">How far, from 0.2 to 5 times as far as it takes to see it all.</param>
     /// <exception cref="AbyssException">A number outside those.</exception>
     /// <exception cref="AbyssException">In a game's executable, which is built without what only the editor does (<see cref="AbyssStatus.NotInBuiltGame"/>).</exception>

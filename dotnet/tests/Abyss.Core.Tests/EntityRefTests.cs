@@ -412,8 +412,8 @@ public sealed class EntityRefTests : IDisposable
     }
 
     /// <summary>
-    /// What a game took away comes back at Stop as another entity, and what names it — its child, and
-    /// another entity, both kept as bytes — names it as it is now.
+    /// What a game took away comes back at Stop as another entity, and what names it - its child, and
+    /// another entity, both kept as bytes - names it as it is now.
     /// </summary>
     [Fact]
     public void StopNamesWhatCameBackAsItIsNow()
@@ -477,8 +477,8 @@ public sealed class EntityRefTests : IDisposable
     }
 
     /// <summary>
-    /// An instance built again because its prefab changed keeps what its parts named outside it —
-    /// the wheel the scene's tow — and what named its parts from outside names them as they are now.
+    /// An instance built again because its prefab changed keeps what its parts named outside it -
+    /// the wheel the scene's tow - and what named its parts from outside names them as they are now.
     /// </summary>
     [Fact]
     public void AnInstanceBuiltAgainKeepsWhatItNamesAndIsNamedAgain()

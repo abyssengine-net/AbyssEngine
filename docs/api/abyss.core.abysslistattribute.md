@@ -10,7 +10,7 @@ public sealed class AbyssListAttribute : Attribute
 
 ## Remarks
 
-**The list is the component.** A component is plain data the engine copies as bytes — a spawn, a command buffer, a scene and Play's snapshot all do — so a list cannot be one of its fields: it would be shared by every copy. The engine keeps each entity's items itself instead, frees them as the component goes, and copies them where an entity is copied. Code reaches them through a [`DynamicList<T>`](abyss.core.dynamiclist-1.md), a view it cannot keep: in a system from its chunk ([`Chunk.GetLists`](abyss.core.chunk.md#getlistst)), and elsewhere through [`World.ListOf`](abyss.core.world.md#listoft).
+**The list is the component.** A component is plain data the engine copies as bytes - a spawn, a command buffer, a scene and Play's snapshot all do - so a list cannot be one of its fields: it would be shared by every copy. The engine keeps each entity's items itself instead, frees them as the component goes, and copies them where an entity is copied. Code reaches them through a [`DynamicList<T>`](abyss.core.dynamiclist-1.md), a view it cannot keep: in a system from its chunk ([`Chunk.GetLists`](abyss.core.chunk.md#getlistst)), and elsewhere through [`World.ListOf`](abyss.core.world.md#listoft).
 
 The item is described as a component is, its fields shown in the Inspector as a list's elements and saved by a scene. For a short list of a size known in advance, a [`FixedList8<T>`](abyss.core.fixedlist8-1.md) field in a component is plain data, and needs none of this.
 

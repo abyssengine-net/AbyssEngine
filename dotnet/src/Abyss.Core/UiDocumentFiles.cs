@@ -7,8 +7,8 @@ namespace Abyss.Core;
 
 /// <summary>
 /// A UI document's file: <c>.ui</c>, in the format scenes and prefabs are written in, its elements
-/// the entities in it and their components Bevy's own UI's — <c>Node</c>, <c>Text</c>,
-/// <c>Button</c> — and, beside them, the name of the class the build makes of it.
+/// the entities in it and their components Bevy's own UI's - <c>Node</c>, <c>Text</c>,
+/// <c>Button</c> - and, beside them, the name of the class the build makes of it.
 /// </summary>
 /// <remarks>
 /// A document is shown by a UI Document component; see <see cref="GameUi"/>. Its class's name is
@@ -26,7 +26,7 @@ public static class UiDocumentFiles
 
     /// <summary>
     /// The class a document at <paramref name="path"/> is named for: its file's name made an
-    /// identifier word by word and starting in capitals — <c>main menu.ui</c> is <c>MainMenu</c>.
+    /// identifier word by word and starting in capitals - <c>main menu.ui</c> is <c>MainMenu</c>.
     /// </summary>
     public static string ClassFor(string path)
     {
@@ -57,7 +57,7 @@ public static class UiDocumentFiles
     /// <summary>
     /// What a new document at <paramref name="path"/> says, styled by the sheet at
     /// <paramref name="sheet"/>: its elements and their layout the same as <see cref="New(string)"/>'s,
-    /// each given a class — <c>screen</c>, <c>title</c>, <c>button</c>, <c>button-label</c> — and
+    /// each given a class - <c>screen</c>, <c>title</c>, <c>button</c>, <c>button-label</c> - and
     /// their look in the sheet <see cref="StyleSheetFiles.Starter"/> writes, which the document names.
     /// </summary>
     /// <param name="path">Where the document is under the asset root.</param>
@@ -412,8 +412,8 @@ public static class UiDocumentFiles
     }
 
     /// <summary>
-    /// The elements of <paramref name="text"/>, a document, that can have focus — its buttons,
-    /// toggles, sliders and text fields — in its order: each with whether it is ticked to have focus
+    /// The elements of <paramref name="text"/>, a document, that can have focus - its buttons,
+    /// toggles, sliders and text fields - in its order: each with whether it is ticked to have focus
     /// first and, for each direction, the name of the element that direction goes to from it, empty
     /// where the guess from where elements are drawn decides.
     /// </summary>
@@ -650,8 +650,8 @@ public static class UiDocumentFiles
     /// <summary>
     /// What the build writes of <paramref name="document"/>'s class, the document at
     /// <paramref name="path"/>: its name, each named element's member in the document's order, and
-    /// the handlers the game's half can implement — each control's, then <c>OnShown()</c>,
-    /// <c>OnHidden()</c> and <c>OnCancel()</c> — as the source generator writes them, by the same
+    /// the handlers the game's half can implement - each control's, then <c>OnShown()</c>,
+    /// <c>OnHidden()</c> and <c>OnCancel()</c> - as the source generator writes them, by the same
     /// rules.
     /// </summary>
     public static UiDocumentCode CodeOf(SceneDocument document, string path)

@@ -160,8 +160,8 @@ public enum UiFlow
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>Moved by the inset that places it.</b> An absolute element is moved by its left — or by its
-/// right, where its left is worked out by the layout and its right is not — and by its top or its
+/// <b>Moved by the inset that places it.</b> An absolute element is moved by its left - or by its
+/// right, where its left is worked out by the layout and its right is not - and by its top or its
 /// bottom alike: each in what it was measured in, and in pixels where the layout worked it out.
 /// </para>
 /// <para>
@@ -330,8 +330,8 @@ public sealed class UiCanvasDrag
     }
 
     /// <summary>
-    /// The inset an element placed by its insets is placed by along <paramref name="axis"/> — its
-    /// start's, unless the layout works that out and not its end's — moved <paramref name="by"/> of
+    /// The inset an element placed by its insets is placed by along <paramref name="axis"/> - its
+    /// start's, unless the layout works that out and not its end's - moved <paramref name="by"/> of
     /// the document's pixels.
     /// </summary>
     private static (string Path, UiLength Value) Inset(Held held, Axis axis, float by)
@@ -385,7 +385,7 @@ public sealed class UiCanvasDrag
         }
     }
 
-    /// <summary>The name a JSON string holds — an enum without anything in it, as the engine writes one — or null.</summary>
+    /// <summary>The name a JSON string holds - an enum without anything in it, as the engine writes one - or null.</summary>
     private static string? Named(string? json) => json is not null ? UiCanvasText.TextOf(json) : null;
 
     /// <summary>One way across the screen: the lengths that lay an element out along it.</summary>
@@ -432,7 +432,7 @@ public sealed record CanvasDrop(HierarchyDrop Drop, Vector2 From, Vector2 To, Ve
 /// <para>
 /// <b>Into what it is over, or beside it.</b> Over the middle half of an element that can hold
 /// others, along the way its parent lays it out, it goes into it; over either end, or over text,
-/// beside it — before it or after it, as the half it is over says. Over the document's top element
+/// beside it - before it or after it, as the half it is over says. Over the document's top element
 /// it goes into that.
 /// </para>
 /// <para>
@@ -549,7 +549,7 @@ public static class UiCanvasFlow
         };
     }
 
-    /// <summary>The edge of <paramref name="box"/> what goes before it — or after it — is at, in the way <paramref name="flow"/> goes.</summary>
+    /// <summary>The edge of <paramref name="box"/> what goes before it - or after it - is at, in the way <paramref name="flow"/> goes.</summary>
     private static (Vector2 From, Vector2 To) Edge(UiFlow flow, (Vector2 Min, Vector2 Max) box, bool after)
     {
         bool atMin = flow is UiFlow.Row or UiFlow.Column ? !after : after;

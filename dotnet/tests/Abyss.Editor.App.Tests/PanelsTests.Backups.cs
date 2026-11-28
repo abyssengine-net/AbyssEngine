@@ -91,7 +91,7 @@ public sealed partial class PanelsTests
     }
 
     /// <summary>
-    /// Preferences' Scenes ▸ Backups says when scenes are backed up, Every 10 Minutes and at Play to
+    /// Preferences' Scenes > Backups says when scenes are backed up, Every 10 Minutes and at Play to
     /// begin with; a choice from its list is written to the preferences' file at once.
     /// </summary>
     [Fact]

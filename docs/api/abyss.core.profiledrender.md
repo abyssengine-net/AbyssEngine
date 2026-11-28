@@ -2,7 +2,7 @@
 
 Struct in `Abyss.Core`, from `Abyss.Core`.
 
-The render thread's drawing of a frame, as the engine timed it: the frame it draws, when it started and how long it took, and how long each of its parts took — up to the window's next image, the wait for it, the frame's draws worked out, drawn and presented, and what is put away after.
+The render thread's drawing of a frame, as the engine timed it: the frame it draws, when it started and how long it took, and how long each of its parts took - up to the window's next image, the wait for it, the frame's draws worked out, drawn and presented, and what is put away after.
 
 ```csharp
 public readonly struct ProfiledRender

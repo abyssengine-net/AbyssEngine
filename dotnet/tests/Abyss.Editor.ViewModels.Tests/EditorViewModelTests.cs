@@ -13,8 +13,8 @@ public sealed class EditorViewModelTests
     /// <remarks>
     /// Work posted here takes a <see cref="World"/> it is not given, which is exactly the point:
     /// what these tests check is what gets posted and when, not what it does when it arrives. What
-    /// it does when it arrives is checked against a real world, in <see cref="WorldInspectorTests"/>
-    /// — and here, where an add is handed one to see which of its failures are kept quiet.
+    /// it does when it arrives is checked against a real world, in <see cref="WorldInspectorTests"/> -
+    /// and here, where an add is handed one to see which of its failures are kept quiet.
     /// </remarks>
     private sealed class RecordingEngine : IEngineGateway
     {
@@ -127,7 +127,7 @@ public sealed class EditorViewModelTests
     /// </summary>
     /// <remarks>
     /// The timer ticks whatever the engine is doing. Without the guard, a two-second hitch would
-    /// queue twenty captures and then run all of them at once, to show the last — so the stall
+    /// queue twenty captures and then run all of them at once, to show the last - so the stall
     /// would be paid for twice, once while it happened and once on the way out.
     /// </remarks>
     [Fact]
@@ -225,7 +225,7 @@ public sealed class EditorViewModelTests
     /// <remarks>
     /// <b>The failure this replaces was a quiet one.</b> Setting the inspector's selection
     /// directly left the hierarchy highlighting one row while the panel beside it described
-    /// another — and if the entity was inside a closed subtree, the list showed no selection at
+    /// another - and if the entity was inside a closed subtree, the list showed no selection at
     /// all. Going through the hierarchy opens what it has to, scrolls to the row, and raises the
     /// same selection a click raises, which is what reaches the inspector.
     /// </remarks>

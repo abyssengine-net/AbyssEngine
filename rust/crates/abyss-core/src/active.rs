@@ -10,7 +10,7 @@
 //! finds, and it no longer finds this one (bevy_transform 0.19.1, `src/systems.rs:336-345`).
 //!
 //! The engine keeps the other rule. An entity switched off takes everything under it with it, and
-//! switching it on brings back only what was not switched off itself — off itself, against off
+//! switching it on brings back only what was not switched off itself - off itself, against off
 //! by a parent. A parent switched off is there to hide what is under it, so the engine does it:
 //!
 //! - [`Disabled`] is **the switch**: whether this entity was switched off itself. It is Bevy's own
@@ -31,7 +31,7 @@
 //! switched-off parent was drawn. Observers put it right as the change is made: they fire when
 //! `Disabled` or `ChildOf` is inserted or removed, and queue the walk as a command, which Bevy
 //! applies as soon as the change that fired them is done. The walk reads and writes the world
-//! directly rather than through a query — a query would not see the entities it is there to
+//! directly rather than through a query - a query would not see the entities it is there to
 //! look after.
 
 use bevy_camera::visibility::Visibility;
@@ -121,8 +121,8 @@ fn settle_below(world: &mut World, root: Entity) {
 
 /// Puts [`DisabledByParent`] on an entity or takes it off, whichever its parent says.
 ///
-/// Returns whether that changed what the entity's own children see — which it does not when the
-/// entity is switched off itself, since they are under something off either way — or `None` if
+/// Returns whether that changed what the entity's own children see - which it does not when the
+/// entity is switched off itself, since they are under something off either way - or `None` if
 /// the entity is gone.
 fn settle_one(world: &mut World, entity: Entity) -> Option<bool> {
     let found = world.get_entity(entity).ok()?;
@@ -153,7 +153,7 @@ fn settle_one(world: &mut World, entity: Entity) -> Option<bool> {
 ///
 /// Propagation only looks at a transform that changed since it last ran (bevy_transform 0.19.1,
 /// `src/systems.rs:112`), and it ran without this entity for as long as it was off. A parent moved
-/// while it was switched off would come back with its children where they were — so it is marked
+/// while it was switched off would come back with its children where they were - so it is marked
 /// changed on the way back, and the next frame puts everything under it where it now belongs.
 ///
 /// Whether an entity is visible is worked out the same way, only for one whose `Visibility` or
@@ -356,7 +356,7 @@ mod tests {
         assert_eq!(x, 5.0, "the child is where its parent now puts it");
     }
 
-    /// One switched off as it was made — a scene's, saved so — is seen once switched on: Bevy works
+    /// One switched off as it was made - a scene's, saved so - is seen once switched on: Bevy works
     /// out whether an entity is visible only when its visibility or its parent changed, and never
     /// looked at this one while it was off.
     #[test]
@@ -396,7 +396,7 @@ mod tests {
     }
 
     /// The cameras whose views the renderer is made to let go of are those switched off, themselves
-    /// or by a parent — never one drawing; and what Bevy keeps of a camera while it draws comes off
+    /// or by a parent - never one drawing; and what Bevy keeps of a camera while it draws comes off
     /// their render entities, each of its parts the one Bevy takes off a camera that stops.
     #[test]
     fn a_switched_off_camera_lets_go_of_its_view() {

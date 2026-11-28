@@ -1,25 +1,25 @@
 //! What shows of a sprite: where a ray meets one and whether it shows there, and its shape as
-//! triangles, whose edges are the outline round it — worked out from its image's alpha, so a sprite
+//! triangles, whose edges are the outline round it - worked out from its image's alpha, so a sprite
 //! is picked, outlined and seen by a rectangle by what shows of it.
 //!
 //! # What shows
 //!
 //! A texel shows where its alpha is above a tenth, as Bevy's own sprite picking has it by default
 //! (bevy_sprite 0.19.1, `src/picking_backend.rs:71` and `:265`). A sprite's image is drawn once
-//! across its rectangle — its rectangle of the image, or its cell of an atlas, stretched to the
-//! size it is given — mirrored as it is flipped, as Bevy maps a point of a sprite to a texel of its
+//! across its rectangle - its rectangle of the image, or its cell of an atlas, stretched to the
+//! size it is given - mirrored as it is flipped, as Bevy maps a point of a sprite to a texel of its
 //! image (`src/sprite.rs:83-148`, `compute_pixel_space_point`).
 //!
-//! The image's alpha is read once, from its first level — decoded from its blocks where it is
-//! compressed, as an imported image is ([`crate::texture::alpha_of`]) — and kept, with the shapes
+//! The image's alpha is read once, from its first level - decoded from its blocks where it is
+//! compressed, as an imported image is ([`crate::texture::alpha_of`]) - and kept, with the shapes
 //! traced from it, until the image changes ([`SpriteAlpha`]).
 //!
 //! # Its shape
 //!
 //! The outline and a rectangle dragged out go by triangles, as they go by a mesh's. A sprite's are
-//! the shape of what shows of it, traced by marching squares ([`march`]) — the square's case of W.
+//! the shape of what shows of it, traced by marching squares ([`march`]) - the square's case of W.
 //! E. Lorensen and H. E. Cline's marching cubes ("Marching Cubes: A High Resolution 3D Surface
-//! Construction Algorithm", *Computer Graphics* 21(4), 1987), written from the paper — over a grid
+//! Construction Algorithm", *Computer Graphics* 21(4), 1987), written from the paper - over a grid
 //! of its rectangle at most [`CELLS`] cells a side, the alpha at each corner of a cell taken
 //! between the four texels round it. Each side of a cell between a corner that shows and one that
 //! does not is crossed where the alpha reaches a tenth along it, and what shows of the cell is a
@@ -55,8 +55,8 @@ pub(crate) const SHOWN: f32 = 25.5;
 /// smaller, a cell a texel.
 pub(crate) const CELLS: u32 = 96;
 
-/// A triangle of what shows of a sprite, and whether each of its sides — its first corner to its
-/// second, its second to its third, its third to its first — is on the edge of what shows.
+/// A triangle of what shows of a sprite, and whether each of its sides - its first corner to its
+/// second, its second to its third, its third to its first - is on the edge of what shows.
 pub(crate) type Piece<T> = ([T; 3], [bool; 3]);
 
 /// An image's alpha, a byte a texel, row by row from the top left.
@@ -341,7 +341,7 @@ pub fn world_triangles(world: &World, entity: Entity) -> Option<Vec<Piece<Vec3>>
 }
 
 /// Where a corner of a piece is: one of a cell's own corners, or a crossing on one of its sides,
-/// each numbered going round it the way the sprite's space turns — bottom, right, top, left.
+/// each numbered going round it the way the sprite's space turns - bottom, right, top, left.
 #[derive(Clone, Copy, PartialEq)]
 enum On {
     Corner(usize),
@@ -379,8 +379,8 @@ pub(crate) fn march(
 
     let mut triangles = Vec::new();
 
-    // Its corners round it the way the space turns — bottom left, bottom right, top right, top
-    // left — each with which side of its cell it starts, and which of its sides are its edge.
+    // Its corners round it the way the space turns - bottom left, bottom right, top right, top
+    // left - each with which side of its cell it starts, and which of its sides are its edge.
     let mut add = |shape: &[(Vec2, On)], border: [bool; 4]| {
         let edge: Vec<bool> = (0..shape.len())
             .map(|at| {

@@ -99,8 +99,8 @@ public sealed class SceneBackups
 
     /// <summary>
     /// The name of the backup of the scene in <paramref name="file"/>, whose identity is <paramref name="scene"/>:
-    /// the identity, or <see cref="Untitled"/> for a scene no file holds. A file with no identity — one outside
-    /// the asset root — is named by where it is.
+    /// the identity, or <see cref="Untitled"/> for a scene no file holds. A file with no identity - one outside
+    /// the asset root - is named by where it is.
     /// </summary>
     /// <param name="scene">The file's identity, or <see cref="AssetGuid.None"/>.</param>
     /// <param name="file">The scene's file, or null for a scene no file holds.</param>

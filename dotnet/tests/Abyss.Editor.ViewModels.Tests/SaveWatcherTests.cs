@@ -59,7 +59,7 @@ public sealed class SaveWatcherTests : IDisposable
     }
 
     /// <summary>
-    /// What is watched is every kind the editor imports — each image, model and sound its importers take — and the
+    /// What is watched is every kind the editor imports - each image, model and sound its importers take - and the
     /// files a model reads beside it, a glTF's buffers and an OBJ's material library; nothing it writes itself.
     /// </summary>
     [Fact]

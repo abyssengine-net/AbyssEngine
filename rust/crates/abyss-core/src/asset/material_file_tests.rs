@@ -171,7 +171,7 @@ fn param(name: &str, kind: FieldKind, count: u32) -> ShaderParam {
     }
 }
 
-/// A shader's value is read as the kind its shader gives it — a float's bits, an integer's — and
+/// A shader's value is read as the kind its shader gives it - a float's bits, an integer's - and
 /// one of the wrong shape is not read at all.
 #[test]
 fn a_shader_s_value_is_read_as_its_kind() {
@@ -469,7 +469,7 @@ fn a_shader_s_material_blends_as_its_file_says() {
 }
 
 /// A material file read again changes the material in place, for Bevy's own surface and for a
-/// shader's — and from one shader to another, still in place.
+/// shader's - and from one shader to another, still in place.
 #[test]
 fn a_material_file_read_again_changes_in_place() {
     let (mut world, root) = project("again");
@@ -525,7 +525,7 @@ fn a_material_file_saved_half_typed_keeps_what_it_was() {
 }
 
 /// A file switched between Bevy's own surface and a shader is a new id, and everything drawn
-/// with the old one — switched off or not — is drawn with the new one; the old one goes.
+/// with the old one - switched off or not - is drawn with the new one; the old one goes.
 #[test]
 fn a_file_switched_to_a_shader_moves_what_is_drawn_with_it() {
     let (mut world, root) = project("switch");
@@ -573,7 +573,7 @@ fn a_file_switched_to_a_shader_moves_what_is_drawn_with_it() {
 }
 
 /// A material is said as a file says it: its shader, what it holds now, and its images by their
-/// paths — keeping what the file said that the shader does not take.
+/// paths - keeping what the file said that the shader does not take.
 #[test]
 fn a_material_is_said_as_its_file_says_it() {
     let (mut world, root) = project("text");
@@ -648,7 +648,7 @@ fn a_copy_of_a_file_s_material_is_its_own() {
     assert_ne!(world.material_spec(copy).unwrap(), world.material_spec(red).unwrap());
 }
 
-/// A material file let go of and gone is read again by the next load of it, under a new id —
+/// A material file let go of and gone is read again by the next load of it, under a new id -
 /// one running a shader as much as one of Bevy's own surface.
 #[test]
 fn a_material_file_let_go_of_and_gone_loads_again_as_a_new_id() {
@@ -728,7 +728,7 @@ fn a_packages_material_runs_its_packages_shader() {
 
 /// A file switched to a shader while a game plays, and Stop: what was drawn with the file's
 /// material is drawn with the file's material as it is now, the shader's, not the one Play's
-/// snapshot held from before, which is no longer the file's — and an undo the same.
+/// snapshot held from before, which is no longer the file's - and an undo the same.
 #[test]
 fn stop_puts_back_a_files_material_as_the_file_is_now() {
     let (mut world, root) = project("switch-while-playing");

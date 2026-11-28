@@ -415,7 +415,7 @@ public sealed class AnimatorControllerTests : IDisposable
 
     /// <summary>
     /// An Animator's Controller is a controller it names: so the engine says of its field, which a
-    /// scene writes as the file — <c>{"controller": path, "guid": ...}</c> — and reads back the same.
+    /// scene writes as the file - <c>{"controller": path, "guid": ...}</c> - and reads back the same.
     /// </summary>
     [Fact]
     public void AnAnimatorsControllerIsWrittenAsTheFile()

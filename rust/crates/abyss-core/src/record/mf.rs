@@ -1,5 +1,5 @@
 //! Media Foundation's functions, loaded from Windows' own folder as a video is first made rather
-//! than imported: a Windows without them — an N edition short of the Media Feature Pack — has no
+//! than imported: a Windows without them - an N edition short of the Media Feature Pack - has no
 //! `mfplat.dll`, and an engine that imported it would not load there at all. What is called through
 //! them, the encoders' interfaces, are COM's, reached through the objects these make.
 

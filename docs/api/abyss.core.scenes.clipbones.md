@@ -20,7 +20,7 @@ The engine's own is `abyss_core::model::animation::fit`; the two say the same.
 public static int[] Fit(IReadOnlyList<IReadOnlyList<string>> targets, IReadOnlyList<IReadOnlyList<string>> skeleton)
 ```
 
-Where each of `targets`, a clip's bones by their paths, lands in `skeleton`, a model's nodes by theirs: its place there, or [`ClipBones.Nowhere`](abyss.core.scenes.clipbones.md#nowhere) — no bone of its name, or none decided, two of its name whose paths are not its own. The model's root, a path of no names, lands on a root of none if the skeleton lists one, and nowhere else.
+Where each of `targets`, a clip's bones by their paths, lands in `skeleton`, a model's nodes by theirs: its place there, or [`ClipBones.Nowhere`](abyss.core.scenes.clipbones.md#nowhere) - no bone of its name, or none decided, two of its name whose paths are not its own. The model's root, a path of no names, lands on a root of none if the skeleton lists one, and nowhere else.
 
 **Parameters**
 

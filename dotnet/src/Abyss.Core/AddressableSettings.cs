@@ -10,13 +10,13 @@ namespace Abyss.Core;
 /// <para>
 /// <b>What is in a group is said by the asset</b>, in its sidecar or its folder's, as its address is
 /// (<see cref="AssetAddress.Group"/>), so moving the file keeps it in its group. This file holds the
-/// groups themselves, in the order Window ▸ Addressables lists them, so one with nothing in it yet is
+/// groups themselves, in the order Window > Addressables lists them, so one with nothing in it yet is
 /// kept. <see cref="AssetAddress.DefaultGroup"/> is always there and is never listed: what is in it
 /// goes into the game's main pack, <see cref="Pack.Main"/>, with the build's scenes.
 /// </para>
 /// <para>
-/// <b>Each other group is a pack beside the main one</b>, named after it — <c>Level 2</c> is
-/// <c>level2.abypack</c> (<see cref="PackNames"/>) — which a built game mounts as it starts; or, for
+/// <b>Each other group is a pack beside the main one</b>, named after it - <c>Level 2</c> is
+/// <c>level2.abypack</c> (<see cref="PackNames"/>) - which a built game mounts as it starts; or, for
 /// one of <see cref="AddOns"/>, a pack that does not ship with the game, built into a folder of its
 /// own for the game to attach later (<see cref="AddOnList"/>).
 /// </para>
@@ -37,7 +37,7 @@ public sealed class AddressableSettings
 
     /// <summary>
     /// The groups built into add-ons: packs that do not ship with the game, which it attaches once it
-    /// has them — downloaded, put beside it by a store, or given — each among <see cref="Groups"/>.
+    /// has them - downloaded, put beside it by a store, or given - each among <see cref="Groups"/>.
     /// </summary>
     public HashSet<string> AddOns { get; } = new(StringComparer.Ordinal);
 
@@ -105,7 +105,7 @@ public sealed class AddressableSettings
     }
 
     /// <summary>
-    /// Every group of a game, in the order Window ▸ Addressables lists them: <see cref="AssetAddress.DefaultGroup"/>
+    /// Every group of a game, in the order Window > Addressables lists them: <see cref="AssetAddress.DefaultGroup"/>
     /// first, then those its file lists, then any a file or folder names that it does not, by name.
     /// </summary>
     /// <param name="game">The game's folder; empty for none, which lists only what the files name.</param>
@@ -174,8 +174,8 @@ public sealed class AddressableSettings
 
     /// <summary>
     /// What pack each group is built into: <see cref="AssetAddress.DefaultGroup"/> the main pack,
-    /// <see cref="Pack.Main"/>, and each other its name in lower case, its letters and digits alone —
-    /// <c>Level 2</c> is <c>level2.abypack</c> — numbered where two would be one, or one would be the
+    /// <see cref="Pack.Main"/>, and each other its name in lower case, its letters and digits alone -
+    /// <c>Level 2</c> is <c>level2.abypack</c> - numbered where two would be one, or one would be the
     /// main pack's.
     /// </summary>
     /// <param name="groups">The groups, the default among them or not, in their order.</param>

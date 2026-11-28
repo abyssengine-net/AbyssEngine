@@ -5,15 +5,15 @@ using Abyss.Core.Scenes;
 namespace Abyss.Editor.ViewModels;
 
 /// <summary>
-/// The controls the hierarchy's UI menu makes in a UI document open on its own, each whole — a
+/// The controls the hierarchy's UI menu makes in a UI document open on its own, each whole - a
 /// button with its label, a toggle with its box and its label, a slider with its rail and its
-/// handle, a scroll view with an item in it — and the rules the project's theme styles each by.
+/// handle, a scroll view with an item in it - and the rules the project's theme styles each by.
 /// </summary>
 /// <remarks>
 /// <para>
 /// <b>Where each part is, its own; what it looks like, the theme's.</b> A control is made with the
-/// layout that makes it work — a slider's handle placed along its track, a toggle's box beside its
-/// label — and a class for each part: <c>button</c>, <c>button-label</c>. Its colors, corners and
+/// layout that makes it work - a slider's handle placed along its track, a toggle's box beside its
+/// label - and a class for each part: <c>button</c>, <c>button-label</c>. Its colors, corners and
 /// text are the theme's rules for those classes, so a theme changed restyles every control of every
 /// document, and what differs for one element is its own value, beneath the rules.
 /// </para>

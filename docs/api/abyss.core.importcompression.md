@@ -10,7 +10,7 @@ public enum ImportCompression : uint
 
 ## Remarks
 
-Kept on the GPU in 4×4 texel blocks of fixed size, decoded as sampled: a quarter or an eighth of the memory, at some detail. The format follows from its type and whether it has alpha.
+Kept on the GPU in 4x4 texel blocks of fixed size, decoded as sampled: a quarter or an eighth of the memory, at some detail. The format follows from its type and whether it has alpha.
 
 ## Values
 

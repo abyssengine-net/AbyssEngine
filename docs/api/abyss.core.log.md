@@ -73,7 +73,7 @@ Says something as `source`.
 **Parameters**
 
 - `severity`: How serious it is.
-- `source`: Who is speaking — `editor`, `schedule`, a subsystem of a game's. Kept with the message, and matched by `RUST_LOG` the way a Rust module path is.
+- `source`: Who is speaking - `editor`, `schedule`, a subsystem of a game's. Kept with the message, and matched by `RUST_LOG` the way a Rust module path is.
 - `message`: What to say. Anything a string can hold, lines and all.
 
 **Exceptions**

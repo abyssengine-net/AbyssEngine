@@ -8,7 +8,7 @@ namespace Abyss.Editor.ViewModels.Tests;
 /// </summary>
 /// <remarks>
 /// A float holding 6.3 is really holding 6.30000019073486, and an inspector that showed that would
-/// be unreadable — the digits carrying the meaning lost among the digits carrying the
+/// be unreadable - the digits carrying the meaning lost among the digits carrying the
 /// representation. So the box shortens what it shows. The thing to be careful about is that
 /// shortening the display must not shorten the value, and that text which is not a number must not
 /// become one.
@@ -94,7 +94,7 @@ public sealed class ValueTextTests
     /// Found by typing into the real thing. Refusing the edit is only half the job: the control is
     /// in the middle of pushing the property when the refusal happens, and a toolkit ignores a
     /// notification raised from inside that push rather than risk a loop. For a value nothing else
-    /// writes — a spin speed, say — the box would then sit there showing <c>1.00a7</c> for ever.
+    /// writes - a spin speed, say - the box would then sit there showing <c>1.00a7</c> for ever.
     /// </remarks>
     [Fact]
     public void ARefusedEditIsPutRightByTheNextCapture()
@@ -115,7 +115,7 @@ public sealed class ValueTextTests
         value.Text = "1.00a7";
         announced.Clear();
 
-        // The same value as before, so nothing about the world has changed — and the box still
+        // The same value as before, so nothing about the world has changed - and the box still
         // has to be told.
         Capture(2);
 

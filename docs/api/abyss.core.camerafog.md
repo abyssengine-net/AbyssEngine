@@ -2,7 +2,7 @@
 
 Record struct in `Abyss.Core`, from `Abyss.Core`.
 
-How far a camera sees through the air: what it fogs to, how fast, and the glow it takes toward the sun — `CameraFog.Linear(sky, 96f, 128f)` hides the edge of a world drawn to 128 meters in the sky's color. Colors are sRGB with alpha, alpha how much fog there is at its thickest. Materials are fogged; the sky behind them is not, so a fog the sky's color makes the two one. A camera's [`CameraSky`](abyss.core.camerasky.md) is mapped as its materials are, so a fog of its horizon's color is the sky whatever the camera's Tonemapping; the window's clear color is mapped only by a camera in HDR, so a fog of the clear color's shows darker on one that is not and tone-maps, as Bevy's start out doing, unless its Tonemapping is None.
+How far a camera sees through the air: what it fogs to, how fast, and the glow it takes toward the sun - `CameraFog.Linear(sky, 96f, 128f)` hides the edge of a world drawn to 128 meters in the sky's color. Colors are sRGB with alpha, alpha how much fog there is at its thickest. Materials are fogged; the sky behind them is not, so a fog the sky's color makes the two one. A camera's [`CameraSky`](abyss.core.camerasky.md) is mapped as its materials are, so a fog of its horizon's color is the sky whatever the camera's Tonemapping; the window's clear color is mapped only by a camera in HDR, so a fog of the clear color's shows darker on one that is not and tone-maps, as Bevy's start out doing, unless its Tonemapping is None.
 
 ```csharp
 public readonly record struct CameraFog
@@ -20,7 +20,7 @@ Laid out as `abyss_core::render::CameraFog` is, 52 bytes.
 public CameraFog(Vector4 Color, Vector4 SunColor, float SunExponent, FogFalloff Falloff, float Start, float End, float Density)
 ```
 
-How far a camera sees through the air: what it fogs to, how fast, and the glow it takes toward the sun — `CameraFog.Linear(sky, 96f, 128f)` hides the edge of a world drawn to 128 meters in the sky's color. Colors are sRGB with alpha, alpha how much fog there is at its thickest. Materials are fogged; the sky behind them is not, so a fog the sky's color makes the two one. A camera's [`CameraSky`](abyss.core.camerasky.md) is mapped as its materials are, so a fog of its horizon's color is the sky whatever the camera's Tonemapping; the window's clear color is mapped only by a camera in HDR, so a fog of the clear color's shows darker on one that is not and tone-maps, as Bevy's start out doing, unless its Tonemapping is None.
+How far a camera sees through the air: what it fogs to, how fast, and the glow it takes toward the sun - `CameraFog.Linear(sky, 96f, 128f)` hides the edge of a world drawn to 128 meters in the sky's color. Colors are sRGB with alpha, alpha how much fog there is at its thickest. Materials are fogged; the sky behind them is not, so a fog the sky's color makes the two one. A camera's [`CameraSky`](abyss.core.camerasky.md) is mapped as its materials are, so a fog of its horizon's color is the sky whatever the camera's Tonemapping; the window's clear color is mapped only by a camera in HDR, so a fog of the clear color's shows darker on one that is not and tone-maps, as Bevy's start out doing, unless its Tonemapping is None.
 
 **Parameters**
 

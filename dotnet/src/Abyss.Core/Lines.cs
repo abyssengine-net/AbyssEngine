@@ -9,7 +9,7 @@ namespace Abyss.Core;
 /// </summary>
 /// <remarks>
 /// A Line's points are in its entity's own space, moved, turned and scaled with it, or with its World
-/// Space ticked in the world's, where code that sets them each frame — a laser between two things —
+/// Space ticked in the world's, where code that sets them each frame - a laser between two things -
 /// wants them. Its mesh is made again only as they, or the entity, change.
 /// </remarks>
 /// <param name="world">The world they are in.</param>

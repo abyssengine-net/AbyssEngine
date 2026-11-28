@@ -5,7 +5,7 @@ using System.Text;
 namespace Abyss.Core.Tests;
 
 /// <summary>
-/// A game's build settings — its name, its window and its scenes — kept in <c>settings/build.json</c>
+/// A game's build settings - its name, its window and its scenes - kept in <c>settings/build.json</c>
 /// and in its pack, and what the engine's player makes of them: where a game plays from, and which
 /// scene it opens.
 /// </summary>
@@ -38,8 +38,8 @@ public sealed class BuildSettingsTests : IDisposable
     }
 
     /// <summary>
-    /// Written and read back the same, and written as a person would: what a build assumes left out
-    /// — a scene ticked — and every scene in its order.
+    /// Written and read back the same, and written as a person would: what a build assumes left out -
+    /// a scene ticked - and every scene in its order.
     /// </summary>
     [Fact]
     public void WhatIsWrittenIsReadBackAndOnlyWhatDiffers()

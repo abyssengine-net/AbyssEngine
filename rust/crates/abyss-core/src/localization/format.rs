@@ -12,8 +12,8 @@
 //!
 //! # Digits
 //!
-//! A language writes its numbers in its own digits where CLDR says it does — Bengali, Persian,
-//! Marathi, Burmese and Nepali — and in Latin ones otherwise ([`Digits::Language`]); a game can have
+//! A language writes its numbers in its own digits where CLDR says it does - Bengali, Persian,
+//! Marathi, Burmese and Nepali - and in Latin ones otherwise ([`Digits::Language`]); a game can have
 //! every language write Latin digits, or each its own, Arabic ١٢٣ among them.
 
 mod cldr;
@@ -67,11 +67,11 @@ pub(super) struct Formats {
     pub pm: &'static str,
     /// The era a year is in: `AD`.
     pub era: &'static str,
-    /// The date patterns, short to full: `M/d/yy` … `EEEE, MMMM d, y`.
+    /// The date patterns, short to full: `M/d/yy` ... `EEEE, MMMM d, y`.
     pub dates: [&'static str; 4],
     /// The time patterns, short and with seconds: `h:mm a`, `h:mm:ss a`.
     pub times: [&'static str; 2],
-    /// The duration units — days, hours, minutes, seconds — each with a pattern for each plural
+    /// The duration units - days, hours, minutes, seconds - each with a pattern for each plural
     /// category, `{0} hr`; empty for a category it has not.
     pub units: [[&'static str; 6]; 4],
     /// How two units are written together: `{0}, {1}`.

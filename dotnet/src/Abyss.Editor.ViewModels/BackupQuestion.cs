@@ -3,7 +3,7 @@ using System.Globalization;
 namespace Abyss.Editor.ViewModels;
 
 /// <summary>
-/// The question asked as a scene opens with a backup written after its file was — what a crash, or a
+/// The question asked as a scene opens with a backup written after its file was - what a crash, or a
 /// game that hung the editor as it played, left: restore the backup, or go on without it.
 /// </summary>
 /// <remarks>

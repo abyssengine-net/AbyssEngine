@@ -3,8 +3,8 @@ using System.Runtime.InteropServices;
 namespace Abyss.Core;
 
 /// <summary>
-/// A file a component names that the engine has no kind of its own for — what a package bakes and
-/// reads back itself, a navmesh — kept by its identity, which the inspector's slot is given by
+/// A file a component names that the engine has no kind of its own for - what a package bakes and
+/// reads back itself, a navmesh - kept by its identity, which the inspector's slot is given by
 /// dragging the file onto it from the Project panel, or by the code that made the file.
 /// </summary>
 /// <remarks>
@@ -151,7 +151,7 @@ public sealed partial class World
 
 /// <summary>
 /// Says which files a <see cref="FileRef"/> field's slot takes: those ending in
-/// <see cref="Extension"/>, which a package's own kind of file is known by — <c>.abynav</c>.
+/// <see cref="Extension"/>, which a package's own kind of file is known by - <c>.abynav</c>.
 /// </summary>
 [AttributeUsage(AttributeTargets.Field, Inherited = false)]
 public sealed class FileKindAttribute : Attribute

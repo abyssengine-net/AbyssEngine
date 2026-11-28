@@ -6,7 +6,7 @@ using ImGuiNET;
 
 namespace Abyss.Editor.App;
 
-/// <summary>Project Settings ▸ Version Control's Large Files: the game's Git LFS.</summary>
+/// <summary>Project Settings > Version Control's Large Files: the game's Git LFS.</summary>
 internal sealed partial class Panels
 {
     /// <summary>How long a Git LFS server's address is at most, as the field takes it.</summary>

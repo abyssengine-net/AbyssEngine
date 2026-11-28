@@ -5,7 +5,7 @@ namespace Abyss.Core.Tests;
 /// <summary>
 /// Add-ons: a group marked one in the game's settings, a game's identity in its stamp, the stamp
 /// every pack is given and the list of add-ons a build makes, a file checked against it, and a game
-/// attaching its add-ons — given them, or finding them as it starts — and no other game's pack.
+/// attaching its add-ons - given them, or finding them as it starts - and no other game's pack.
 /// </summary>
 public sealed class AddOnTests : IDisposable
 {

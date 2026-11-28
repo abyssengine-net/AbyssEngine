@@ -3,9 +3,9 @@
 //!
 //! # Which way each face looks
 //!
-//! The faces are in the order a cube texture holds them, +X, −X, +Y, −Y, +Z, −Z, each texel
+//! The faces are in the order a cube texture holds them, +X, -X, +Y, -Y, +Z, -Z, each texel
 //! standing for the direction the cube map face selection of the Vulkan specification gives it,
-//! which wgpu samples by on every backend: a face's `s` to the right and `t` down, from −1 to 1
+//! which wgpu samples by on every backend: a face's `s` to the right and `t` down, from -1 to 1
 //! ([`direction`]). Bevy samples a skybox and an environment map at the world's direction with its
 //! z negated, cube maps being left-handed (bevy_core_pipeline 0.20.1, `src/skybox/skybox.wesl:80`;
 //! bevy_pbr 0.20.1, `src/light_probe/environment_map.wesl:258` and `:271`), so a texel holds what
@@ -14,7 +14,7 @@
 //! # From a panorama
 //!
 //! An image twice as wide as it is tall is a panorama, equirectangular, as a sky photographed all
-//! round is shared: its middle straight ahead, along −Z, where a camera looks; to its right +X, its
+//! round is shared: its middle straight ahead, along -Z, where a camera looks; to its right +X, its
 //! edges behind; up at its top. Each texel is the average of as many samples of it as it has
 //! texels under the texel, up to four by four, each blended from the four texels round it.
 //!
@@ -22,11 +22,11 @@
 //!
 //! Each face is cut out as it is, laid out as cubemap tools write one for the GPU's own faces:
 //!
-//! - **a cross four faces wide and three tall**: −X, +Z, +X and −Z across its middle, +Y above +Z
-//!   and −Y below it;
-//! - **a cross three wide and four tall**: +Y, then −X, +Z and +X, then −Y, then −Z turned upside
-//!   down, its top against −Y's bottom;
-//! - **a strip six faces long**, across or down: +X, −X, +Y, −Y, +Z, −Z.
+//! - **a cross four faces wide and three tall**: -X, +Z, +X and -Z across its middle, +Y above +Z
+//!   and -Y below it;
+//! - **a cross three wide and four tall**: +Y, then -X, +Z and +X, then -Y, then -Z turned upside
+//!   down, its top against -Y's bottom;
+//! - **a strip six faces long**, across or down: +X, -X, +Y, -Y, +Z, -Z.
 //!
 //! # Kept as numbers of light
 //!
@@ -90,7 +90,7 @@ impl CubeLayout {
     /// Where face `face` is in a cross or a strip, in faces from the top left, and whether it is
     /// turned upside down there; none for a panorama.
     fn cell(self, face: usize) -> Option<(u32, u32, bool)> {
-        // +X, −X, +Y, −Y, +Z, −Z.
+        // +X, -X, +Y, -Y, +Z, -Z.
         const ACROSS: [(u32, u32); 6] = [(2, 1), (0, 1), (1, 0), (1, 2), (1, 1), (3, 1)];
         const DOWN: [(u32, u32); 6] = [(2, 1), (0, 1), (1, 0), (1, 2), (1, 1), (1, 3)];
         match self {
@@ -194,7 +194,7 @@ fn panorama_at(image: &Linear, toward: [f32; 3]) -> [f32; 4] {
     let length = (toward[0] * toward[0] + toward[1] * toward[1] + toward[2] * toward[2]).sqrt();
     let [x, y, z] = toward.map(|axis| axis / length.max(f32::MIN_POSITIVE));
 
-    // Straight ahead (−Z) in the middle, +X to its right.
+    // Straight ahead (-Z) in the middle, +X to its right.
     let u = 0.5 + x.atan2(-z) / (2.0 * PI);
     let v = y.clamp(-1.0, 1.0).acos() / PI;
 

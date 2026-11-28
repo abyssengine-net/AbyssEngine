@@ -5,7 +5,7 @@ using Abyss.Native;
 namespace Abyss.Core.Tests;
 
 /// <summary>
-/// What a built game's Windows executable carries — its version information and its icon — written
+/// What a built game's Windows executable carries - its version information and its icon - written
 /// as a compiled resource file the linker takes, and read back here as Windows reads it.
 /// </summary>
 public sealed class WindowsResourcesTests : IDisposable
@@ -56,8 +56,8 @@ public sealed class WindowsResourcesTests : IDisposable
     }
 
     /// <summary>
-    /// The file is the empty entry that says it is a 32-bit one, an icon image for each size — the
-    /// PNG as it was given — the group naming them as resource 1, each with its size, and the version
+    /// The file is the empty entry that says it is a 32-bit one, an icon image for each size - the
+    /// PNG as it was given - the group naming them as resource 1, each with its size, and the version
     /// information; every entry on a four-byte boundary.
     /// </summary>
     [Fact]
@@ -101,7 +101,7 @@ public sealed class WindowsResourcesTests : IDisposable
 
     /// <summary>
     /// The version information is what Explorer's Details tab shows: every string, in English and
-    /// UTF-16 — a company in Cyrillic too — the translation saying so, and the fixed numbers, the
+    /// UTF-16 - a company in Cyrillic too - the translation saying so, and the fixed numbers, the
     /// file's version as four.
     /// </summary>
     [Fact]

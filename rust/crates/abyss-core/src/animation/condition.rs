@@ -10,12 +10,12 @@
 //! A field is a component's name and the field's, `Movement.Speed`; a field inside a struct goes on
 //! with more names, `Transform.translation.y`. Beside fields there are numbers, `0.1` and `-2`,
 //! and `true` and `false`. They are compared with `<`, `<=`, `>`, `>=`, `==` and `!=`, turned
-//! round with `!`, made negative with `-`, joined with `&&` and `||`, and grouped with brackets —
+//! round with `!`, made negative with `-`, joined with `&&` and `||`, and grouped with brackets -
 //! with C#'s precedence, so `!` and `-` bind tightest, then the four comparisons of order, then
 //! `==` and `!=`, then `&&`, then `||`. An empty condition always holds.
 //!
-//! A field is a number or it is true or false — `bool` is the second, every other field the
-//! first — and the two are not mixed: `<` compares numbers, `!`, `&&` and `||` take what is true or
+//! A field is a number or it is true or false - `bool` is the second, every other field the
+//! first - and the two are not mixed: `<` compares numbers, `!`, `&&` and `||` take what is true or
 //! false, `==` takes two of a kind, and the whole is true or false. What breaks a rule is a mistake,
 //! said with where it is, as is what cannot be read at all.
 //!
@@ -24,8 +24,8 @@
 //! [`parse`] makes a [`Condition`] of the text, and [`Condition::check`] holds it to its fields'
 //! kinds, which only a world knows. [`Condition::compile`] turns it into a [`Program`], a list of
 //! steps a stack runs through, that names its fields by their place in a list, so a frame reads
-//! each field by a number. A field that is not there when it is run — no entity carries its
-//! component — makes the whole condition false.
+//! each field by a number. A field that is not there when it is run - no entity carries its
+//! component - makes the whole condition false.
 
 use core::fmt;
 
@@ -446,7 +446,7 @@ impl Condition {
         out
     }
 
-    /// Holds it to its fields' kinds, each said by `kind_of` — or why there is no such field.
+    /// Holds it to its fields' kinds, each said by `kind_of` - or why there is no such field.
     ///
     /// # Errors
     ///
@@ -619,8 +619,8 @@ impl Program {
         self.steps.is_empty()
     }
 
-    /// Runs it, reading each field it names by its number with `read` — true or false as 1 and 0
-    /// — or false at once for a field `read` cannot read.
+    /// Runs it, reading each field it names by its number with `read` - true or false as 1 and 0 -
+    /// or false at once for a field `read` cannot read.
     pub fn holds(&self, read: &mut dyn FnMut(usize) -> Option<f64>) -> bool {
         if self.steps.is_empty() {
             return true;

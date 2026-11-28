@@ -108,7 +108,7 @@ public sealed class ClipCurveEditingTests : IDisposable
     /// <summary>
     /// Open picked and its playhead at a quarter second: Hinged.Open put on it, one key of nothing
     /// there, picked; put again, the same curve is picked rather than a second; a key at three
-    /// quarters moved to 1, a key put at a half second where the line is — a half — and picked; the
+    /// quarters moved to 1, a key put at a half second where the line is - a half - and picked; the
     /// first moved past the last stays picked where it lands; made smooth; one key taken off picks
     /// none of its keys; applied, the sidecar keeps what is left, which the import gives its clip.
     /// </summary>
@@ -207,7 +207,7 @@ public sealed class ClipCurveEditingTests : IDisposable
     }
 
     /// <summary>
-    /// A component registered after the editor first heard of the game's — a script built again —
+    /// A component registered after the editor first heard of the game's - a script built again -
     /// has its fields offered at the next capture, all but a field of several values, which no
     /// curve's one number can write; and a capture with nothing new leaves the list as it was.
     /// </summary>

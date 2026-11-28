@@ -80,8 +80,8 @@ public sealed class LineEditorTests
 
     /// <summary>
     /// In 3D: its points, Loop and World Space, its numbers, its width along it a curve and its color a
-    /// gradient, its corners and ends, Alignment, Texture Mode, its material, its texture — solid until
-    /// given one — and blending, and Flat. Flat: neither Alignment nor its material, and its sorting.
+    /// gradient, its corners and ends, Alignment, Texture Mode, its material, its texture - solid until
+    /// given one - and blending, and Flat. Flat: neither Alignment nor its material, and its sorting.
     /// </summary>
     [Fact]
     public void ItShowsWhatEachWayOfDrawingItUses()

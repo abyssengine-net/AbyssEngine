@@ -26,5 +26,5 @@ The text on the clipboard, or null when it holds none: nothing, or something tha
 
 **Exceptions**
 
-- `IOException`: The platform would not let the clipboard be read or written — another program has it open, or there is no clipboard to reach, as with no X server — and the message says what it said. A text that was not written leaves what was there.
+- `IOException`: The platform would not let the clipboard be read or written - another program has it open, or there is no clipboard to reach, as with no X server - and the message says what it said. A text that was not written leaves what was there.
 - `ArgumentNullException`: Set to null, which is not a text.

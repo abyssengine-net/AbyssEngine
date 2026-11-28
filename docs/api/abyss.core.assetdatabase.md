@@ -104,7 +104,7 @@ Every group a file or a folder is in, each once, in order; [`AssetAddress.Defaul
 public IReadOnlyList<(string Path, AssetAddress Address)> Addresses { get; }
 ```
 
-Every addressable file — on its own, or through its folder — by its path and what it is loaded by, in order of their paths: what a game finds by address.
+Every addressable file - on its own, or through its folder - by its path and what it is loaded by, in order of their paths: what a game finds by address.
 
 ### Entries
 
@@ -112,7 +112,7 @@ Every addressable file — on its own, or through its folder — by its path and
 public IReadOnlyList<(string Path, AssetAddress Address, bool Folder)> Entries { get; }
 ```
 
-Every addressable entry, in order of their paths: a file addressable on its own, and a folder, which makes what is inside it addressable — not what is inside one ([`AssetDatabase.Inside`](abyss.core.assetdatabase.md#inside)).
+Every addressable entry, in order of their paths: a file addressable on its own, and a folder, which makes what is inside it addressable - not what is inside one ([`AssetDatabase.Inside`](abyss.core.assetdatabase.md#inside)).
 
 ## Methods
 
@@ -254,7 +254,7 @@ Writes down how a file should be read, keeping its identity, or giving it one. N
 public ClipSettings ClipsOf(string path)
 ```
 
-How a model's clips are imported — whether at all, and which loop — or [`ClipSettings.Default`](abyss.core.clipsettings.md#default). The label is ignored, as it is for [`AssetDatabase.SettingsOf`](abyss.core.assetdatabase.md#settingsof).
+How a model's clips are imported - whether at all, and which loop - or [`ClipSettings.Default`](abyss.core.clipsettings.md#default). The label is ignored, as it is for [`AssetDatabase.SettingsOf`](abyss.core.assetdatabase.md#settingsof).
 
 **Parameters**
 
@@ -464,7 +464,7 @@ Writes down everything a file's sidecar says of how it is read, keeping the iden
 public SpriteSheet SpritesOf(string path)
 ```
 
-How an image is drawn as sprites — its Sprite Mode — and the slices it is cut into, or [`SpriteSheet.None`](abyss.core.spritesheet.md#none). The label is ignored, as it is for [`AssetDatabase.SettingsOf`](abyss.core.assetdatabase.md#settingsof).
+How an image is drawn as sprites - its Sprite Mode - and the slices it is cut into, or [`SpriteSheet.None`](abyss.core.spritesheet.md#none). The label is ignored, as it is for [`AssetDatabase.SettingsOf`](abyss.core.assetdatabase.md#settingsof).
 
 **Parameters**
 
@@ -589,7 +589,7 @@ What an addressable file or folder is loaded by, or null for one that is not add
 public string? FolderOf(string path)
 ```
 
-The addressable folder `path` is inside, and addressable through — the outermost, where one is inside another — or null for none.
+The addressable folder `path` is inside, and addressable through - the outermost, where one is inside another - or null for none.
 
 **Parameters**
 
@@ -643,7 +643,7 @@ The file an address names, or null for an address no file has. Where two files h
 public string? KeyOf(string path)
 ```
 
-What a game's code loads an addressable file by, as its build writes it from the sidecars: `Addresses.Scenes.Moons`. Null for a file that is not addressable, of a kind no key loads — a stylesheet, a UI document — or whose address another file has before it by path.
+What a game's code loads an addressable file by, as its build writes it from the sidecars: `Addresses.Scenes.Moons`. Null for a file that is not addressable, of a kind no key loads - a stylesheet, a UI document - or whose address another file has before it by path.
 
 **Parameters**
 
@@ -743,7 +743,7 @@ The sub-asset label of a path, or `null` if it names a whole file.
 public bool Holds(string path)
 ```
 
-Whether the sidecar of `path` says what this database holds of it, word for word as it would write it: false for one something else wrote since — a merge, a tool, a person — which [`AssetDatabase.Refresh`](abyss.core.assetdatabase.md#refresh) reads, and for a file or a folder this does not know.
+Whether the sidecar of `path` says what this database holds of it, word for word as it would write it: false for one something else wrote since - a merge, a tool, a person - which [`AssetDatabase.Refresh`](abyss.core.assetdatabase.md#refresh) reads, and for a file or a folder this does not know.
 
 **Parameters**
 
@@ -774,7 +774,7 @@ Gives the copy of a file a sidecar of its own: the original's settings under an 
 - `from`: The absolute path of the original.
 - `to`: The absolute path of its copy.
 
-**Returns** Why the copy was given none, or null when it was given one — or when the original has none to give, and the copy is given an identity when the project is next read, as any new file is.
+**Returns** Why the copy was given none, or null when it was given one - or when the original has none to give, and the copy is given an identity when the project is next read, as any new file is.
 
 ## Constants
 

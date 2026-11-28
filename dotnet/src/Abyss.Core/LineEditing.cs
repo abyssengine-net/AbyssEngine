@@ -10,7 +10,7 @@ namespace Abyss.Core;
 /// <b>A Line's points, edited in the Scene view by the engine itself</b>, as a plugin's component is
 /// (<see cref="Schedule.EditInScene{T}"/>), its button <c>Edit Points</c>. A Line is the engine's,
 /// its points a list a plugin's plain data could not hold, so what is edited is its <c>points</c>
-/// choice, the list written as JSON — <c>[[x, y, z], …]</c> — whose UTF-8 the editor's bytes are, and
+/// choice, the list written as JSON - <c>[[x, y, z], ...]</c> - whose UTF-8 the editor's bytes are, and
 /// which an undo writes back as the choice.
 /// </para>
 /// <para>
@@ -186,7 +186,7 @@ public sealed partial class World
         }
     }
 
-    /// <summary>A Line's points written as the engine reads its <c>points</c> choice: <c>[[x, y, z], …]</c>.</summary>
+    /// <summary>A Line's points written as the engine reads its <c>points</c> choice: <c>[[x, y, z], ...]</c>.</summary>
     public static string LinePointsWritten(IEnumerable<Vector3> points)
     {
         static string Number(float value) => value.ToString("R", CultureInfo.InvariantCulture);

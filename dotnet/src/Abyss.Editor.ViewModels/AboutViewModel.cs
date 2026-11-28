@@ -4,7 +4,7 @@ using Abyss.Core;
 
 namespace Abyss.Editor.ViewModels;
 
-/// <summary>Which of Help ▸ About's tabs is shown.</summary>
+/// <summary>Which of Help > About's tabs is shown.</summary>
 public enum AboutTab
 {
     /// <summary>The versions of what the editor runs on, as Copy Version Info copies them.</summary>
@@ -17,15 +17,15 @@ public enum AboutTab
     License,
 }
 
-/// <summary>One thing the editor is built on that is someone else's, as Help ▸ About lists it.</summary>
+/// <summary>One thing the editor is built on that is someone else's, as Help > About lists it.</summary>
 /// <param name="Name">What it is called.</param>
 /// <param name="License">Its license, as its project says it: <c>MIT or Apache-2.0</c>.</param>
 /// <param name="Page">Its project's page, where its license is in full.</param>
 public sealed record AboutComponent(string Name, string License, Uri Page);
 
 /// <summary>
-/// Help ▸ About: the engine's name, the editor's version and the copyright, the website, and three
-/// tabs — the versions of what it runs on, which Copy Version Info copies for a bug report; the
+/// Help > About: the engine's name, the editor's version and the copyright, the website, and three
+/// tabs - the versions of what it runs on, which Copy Version Info copies for a bug report; the
 /// main things it is built on that are other people's, each with its license and its page; and the
 /// engine's own license.
 /// </summary>

@@ -5,7 +5,7 @@ using Abyss.Core;
 namespace Abyss.Editor.ViewModels;
 
 /// <summary>
-/// The Abyss Manual on the website, at this editor's own version: Help ▸ Manual and Scripting API, the <b>?</b> on a
+/// The Abyss Manual on the website, at this editor's own version: Help > Manual and Scripting API, the <b>?</b> on a
 /// component's header in the Inspector, and F1, which opens the page of what the pointer is over.
 /// </summary>
 /// <remarks>
@@ -173,7 +173,7 @@ public sealed class ManualViewModel
         return Pages.Contains(page.Split('#')[0]);
     }
 
-    /// <summary>Where a page of the manual is on the website, at this editor's version: <c>…/docs/0.1.5/manual</c>.</summary>
+    /// <summary>Where a page of the manual is on the website, at this editor's version: <c>.../docs/0.1.5/manual</c>.</summary>
     public static Uri AddressOf(string page)
     {
         ArgumentNullException.ThrowIfNull(page);
@@ -187,10 +187,10 @@ public sealed class ManualViewModel
         Browse?.Invoke(address);
     }
 
-    /// <summary>Help ▸ Manual: the manual's first page.</summary>
+    /// <summary>Help > Manual: the manual's first page.</summary>
     public void OpenManual() => Open(AddressOf(Home));
 
-    /// <summary>Help ▸ Scripting API: its first page.</summary>
+    /// <summary>Help > Scripting API: its first page.</summary>
     public void OpenScriptingApi() => Open(AddressOf(ScriptingApi));
 
     /// <summary>

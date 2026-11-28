@@ -10,7 +10,7 @@ namespace Abyss.Navigation;
 /// <remarks>
 /// <para>
 /// <b>Little-endian</b>: <c>ABYNAV</c>, the file's version (16 bits), Recast's version as its length
-/// (16 bits) and text, the agent it was baked for — radius, height, step and slope (4 floats) — and
+/// (16 bits) and text, the agent it was baked for - radius, height, step and slope (4 floats) - and
 /// the bake for the rest, as <see cref="NavMesh3D.Bake"/> made it: its tiles' layers of floor,
 /// which Detour's tile cache builds into a navmesh and obstacles cut into as the game plays.
 /// </para>

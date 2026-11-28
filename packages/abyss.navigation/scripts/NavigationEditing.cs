@@ -29,15 +29,15 @@ public partial struct NavigationView
 
 /// <summary>
 /// Navigation in the editor: a <see cref="NavMeshSurface3D"/> baked by Bake on its menu in the
-/// Inspector, or with every other by Window ▸ Navigation ▸ Navigation, which lists them; its
-/// Agent Type chosen by name, as Project Settings ▸ Navigation names them; and its navmesh drawn in
+/// Inspector, or with every other by Window > Navigation > Navigation, which lists them; its
+/// Agent Type chosen by name, as Project Settings > Navigation names them; and its navmesh drawn in
 /// the Scene, see-through blue with its edges, while it is picked or the window is open.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>A bake</b> gathers the triangles of what the surface is baked from — the meshes of the
+/// <b>A bake</b> gathers the triangles of what the surface is baked from - the meshes of the
 /// entities it collects, as they are placed now, the colliders a physics package gives
-/// (<see cref="IStaticGeometry3D"/>), or both — on its layers and active, and has Recast make the
+/// (<see cref="IStaticGeometry3D"/>), or both - on its layers and active, and has Recast make the
 /// navmesh of its agent type out of them. The navmesh is written to a file beside the scene, in a
 /// folder named as the scene is, under the surface's name: <c>scenes/Level1/Ground.abynav</c>,
 /// written again in its place as it is baked again, so it keeps its identity. The surface names it,
@@ -96,7 +96,7 @@ public sealed partial class NavigationEditing : IPlugin
         schedule.Add("NavMesh obstacle drawing", [world.Component<NavMeshObstacle3D>().Read(), world.GlobalTransform().Read()], ShowObstacles);
     }
 
-    /// <summary>The agent types' names, in Project Settings ▸ Navigation's order: what a surface's Agent Type offers.</summary>
+    /// <summary>The agent types' names, in Project Settings > Navigation's order: what a surface's Agent Type offers.</summary>
     internal static IReadOnlyList<string> AgentTypeNames(World world)
     {
         NavigationSettings settings = world.Settings<NavigationSettings>();
@@ -299,7 +299,7 @@ public sealed partial class NavigationEditing : IPlugin
 
     /// <summary>
     /// The area an entity's meshes and colliders are baked as, by the nearest
-    /// <see cref="NavMeshModifier3D"/> — its own, or the nearest above it that applies to its children —
+    /// <see cref="NavMeshModifier3D"/> - its own, or the nearest above it that applies to its children -
     /// Walkable where none is; null where that one leaves them out.
     /// </summary>
     internal static int? AreaOf(World world, ulong entity)

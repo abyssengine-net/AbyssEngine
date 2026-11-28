@@ -308,7 +308,7 @@ public sealed class PrefabLoadTests : IDisposable
     }
 
     /// <summary>
-    /// What an instance is drawn with stays while it does — the prefab given back — and goes with it:
+    /// What an instance is drawn with stays while it does - the prefab given back - and goes with it:
     /// despawning its top takes all of it, the bulb too.
     /// </summary>
     [Fact]
@@ -357,7 +357,7 @@ public sealed class PrefabLoadTests : IDisposable
         Assert.Equal(AssetState.Unloaded, world.StateOf(missing));
     }
 
-    /// <summary>The loader forgetting what a game loaded — Stop — forgets its prefabs too.</summary>
+    /// <summary>The loader forgetting what a game loaded - Stop - forgets its prefabs too.</summary>
     [Fact]
     public void StopForgetsThePrefabs()
     {

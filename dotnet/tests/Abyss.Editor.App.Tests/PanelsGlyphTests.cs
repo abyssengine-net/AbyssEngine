@@ -19,12 +19,12 @@ public sealed partial class PanelsTests
     private static partial Regex Escaped();
 
     /// <summary>
-    /// Every character beyond ASCII that the editor's panels and view models write in their text —
-    /// a string or a character in their code, written as itself or as its number, not in a comment —
+    /// Every character beyond ASCII that the editor's panels and view models write in their text -
+    /// a string or a character in their code, written as itself or as its number, not in a comment -
     /// has a glyph in the atlas the editor draws with: Roboto's, or one of the icons merged into it.
     /// </summary>
     /// <remarks>
-    /// A character outside the atlas — <c>→</c>, say, which Roboto has no glyph for — is drawn as the
+    /// A character outside the atlas - <c>→</c>, say, which Roboto has no glyph for - is drawn as the
     /// fallback glyph, which reads as a bug in the text rather than as a missing glyph, so it is
     /// looked for here rather than on a screen.
     /// </remarks>

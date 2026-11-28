@@ -19,8 +19,8 @@ internal enum ShapeKind3D
 }
 
 /// <summary>
-/// One shape of a body, in its body's own units — scaled, turned and moved to where its collider is
-/// on the body — and what it is made of: a box's half sizes, a sphere's radius, a capsule's radius and
+/// One shape of a body, in its body's own units - scaled, turned and moved to where its collider is
+/// on the body - and what it is made of: a box's half sizes, a sphere's radius, a capsule's radius and
 /// half the length of its middle, along its own Y, a mesh's scale, a flip among it. Two say the same
 /// where every number does, so a body's shapes are made again only where something about them changed.
 /// </summary>
@@ -142,8 +142,8 @@ internal readonly record struct Frame3D(Vector3 X, Vector3 Y, Vector3 Z, Vector3
     /// <summary>
     /// This as a scale along the entity's own axes, then a turn, then a move: what a shape is made
     /// with. The scale is each axis's length, so a flip is the same shape as none, every shape here
-    /// being the same either side of its middle; a skew — a turned child under a parent scaled more one
-    /// way than another — is left out, as no shape of Jolt's has one.
+    /// being the same either side of its middle; a skew - a turned child under a parent scaled more one
+    /// way than another - is left out, as no shape of Jolt's has one.
     /// </summary>
     public (Vector3 Scale, Quaternion Rotation, Vector3 Offset) Parts()
     {
@@ -201,7 +201,7 @@ internal readonly record struct Pose3D(Vector3 Position, Quaternion Rotation)
 /// <para>
 /// <b>What code changed is found by what was last written</b>: the engine has no change filters, so a
 /// body keeps the Transform and the velocities it last wrote, and an entity holding others was moved
-/// or sped up by the game's code — teleported, given a velocity — which Jolt is told of.
+/// or sped up by the game's code - teleported, given a velocity - which Jolt is told of.
 /// </para>
 /// <para>
 /// <b>Engine thread.</b> Every physics system writes one resource, so they run one at a time, in the
@@ -233,8 +233,8 @@ internal sealed partial class PhysicsWorld3D : IDisposable
     private ParticleColliders3D? _particles;
 
     /// <summary>
-    /// Each body's shapes, as the collider systems found them this step — its own colliders' and those
-    /// of the entities under it that are on no body nearer — before materials and layers.
+    /// Each body's shapes, as the collider systems found them this step - its own colliders' and those
+    /// of the entities under it that are on no body nearer - before materials and layers.
     /// </summary>
     internal Dictionary<ulong, List<ShapeSpec3D>> Shapes { get; } = [];
 
@@ -273,7 +273,7 @@ internal sealed partial class PhysicsWorld3D : IDisposable
     }
 
     /// <summary>
-    /// One fixed step: the bodies of <paramref name="chunks"/> — Transform and Rigidbody 3D, written —
+    /// One fixed step: the bodies of <paramref name="chunks"/> - Transform and Rigidbody 3D, written -
     /// and ground made, changed and taken away as the entities are now, what <paramref name="asked"/>
     /// done, Jolt stepped by <paramref name="step"/>, and where each body went written back.
     /// </summary>
@@ -303,7 +303,7 @@ internal sealed partial class PhysicsWorld3D : IDisposable
     }
 
     /// <summary>
-    /// The bodies of <paramref name="chunks"/> — Transform and Rigidbody 3D, read — and ground made,
+    /// The bodies of <paramref name="chunks"/> - Transform and Rigidbody 3D, read - and ground made,
     /// changed and taken away as the entities are now, as a step does, and nothing more: nothing done
     /// that code asked, no step, nothing written back and nothing told. What particles meet in the
     /// Scene panel while the game is edited; see <see cref="Particles3DEditing"/>.
@@ -803,8 +803,8 @@ internal sealed partial class PhysicsWorld3D : IDisposable
     }
 
     /// <summary>
-    /// A body's triggers: a sensor of Jolt's of them, made, made again or let go of as they are now —
-    /// kinematic and never asleep, so it finds what sleeps in it, and ground's finding no ground — which
+    /// A body's triggers: a sensor of Jolt's of them, made, made again or let go of as they are now -
+    /// kinematic and never asleep, so it finds what sleeps in it, and ground's finding no ground - which
     /// follows its body each step.
     /// </summary>
     private unsafe void Sensed(Body body, List<ShapeSpec3D> triggers)

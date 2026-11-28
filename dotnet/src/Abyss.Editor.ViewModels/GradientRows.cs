@@ -20,7 +20,7 @@ public enum GradientKind
 /// <summary>One color stop of a gradient, as its row shows it.</summary>
 /// <param name="Color">Its color.</param>
 /// <param name="At">
-/// Where it is along the gradient, from zero to one — round it, for a conic one: where it is set,
+/// Where it is along the gradient, from zero to one - round it, for a conic one: where it is set,
 /// or where it falls between the stops either side where it is left to fall, as a browser places
 /// one with no position.
 /// </param>
@@ -38,7 +38,7 @@ public readonly record struct GradientStop(LinearColor Color, double At, bool Pl
 public sealed record GradientShown(GradientKind Kind, string Space, double Degrees, double CenterX, double CenterY, string Shape, IReadOnlyList<GradientStop> Stops);
 
 /// <summary>
-/// An element's gradients — Bevy's <c>BackgroundGradient</c>, or its border's — as rows: each
+/// An element's gradients - Bevy's <c>BackgroundGradient</c>, or its border's - as rows: each
 /// gradient's kind, its angle or its center, and its stops along a bar, a stop added, moved, taken
 /// away and given a color there.
 /// </summary>
@@ -366,7 +366,7 @@ public sealed class GradientsRow : InspectorRow
 
     /// <summary>
     /// Each stop of a gradient, where it is drawn: where it is set, or between the stops either side
-    /// where it is not — the first at the start and the last at the end where they are not — as a
+    /// where it is not - the first at the start and the last at the end where they are not - as a
     /// browser places them.
     /// </summary>
     private static GradientStop[] Placed(string name, JsonObject body)

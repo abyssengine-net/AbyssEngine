@@ -16,7 +16,7 @@ public static class WindowsIcon
 public static byte[] Png(string path, int size)
 ```
 
-The image at `path` — a PNG, a JPEG, a BMP or a TGA — as a PNG icon `size` pixels square: as it is where it is that size, and scaled to fit a transparent square otherwise.
+The image at `path` - a PNG, a JPEG, a BMP or a TGA - as a PNG icon `size` pixels square: as it is where it is that size, and scaled to fit a transparent square otherwise.
 
 **Parameters**
 
@@ -34,7 +34,7 @@ The image at `path` — a PNG, a JPEG, a BMP or a TGA — as a PNG icon `size` p
 public static byte[] Pixels(string path, int size)
 ```
 
-The same icon as [`WindowsIcon.Png`](abyss.core.windowsicon.md#png) makes, as its pixels: `size` square, four bytes each, red first — what the editor shows it with before a build.
+The same icon as [`WindowsIcon.Png`](abyss.core.windowsicon.md#png) makes, as its pixels: `size` square, four bytes each, red first - what the editor shows it with before a build.
 
 **Parameters**
 

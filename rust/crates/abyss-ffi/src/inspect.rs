@@ -86,7 +86,7 @@ pub unsafe extern "C" fn abyss_entity_components(
     })
 }
 
-/// Fills `out_ids` with the components Bevy puts on an entity along with this one — what it
+/// Fills `out_ids` with the components Bevy puts on an entity along with this one - what it
 /// requires, and what that requires. See `abyss_core::world::AbyssWorld::required_components`.
 ///
 /// The same shape as [`abyss_entity_components`]: `out_total` always says how many there are.
@@ -131,13 +131,13 @@ pub unsafe extern "C" fn abyss_component_requires(
 ///
 /// For each of `asked`, in order: one byte saying whether the load brings the component at all,
 /// then one for each field of its table ([`abyss_component_fields`], in its order) and one for each
-/// enum it holds ([`abyss_component_choices`], in its order) — 1 where the entity holds what the
+/// enum it holds ([`abyss_component_choices`], in its order) - 1 where the entity holds what the
 /// load gives it, 0 otherwise. `out_total` says how many bytes that is, and at most `capacity` are
 /// written: the caller, which knows both lists, sizes the buffer exactly and checks the total.
 ///
 /// Into `out_differences`, as JSON: an array with an object for each of `asked`, from the path of
 /// each enum that differs to what a scene writes of it, its variant with only the fields the load
-/// does not give (`abyss_core::choice::difference`) — `[{"":{"Perspective":{"fov":0.5}}}]`.
+/// does not give (`abyss_core::choice::difference`) - `[{"":{"Perspective":{"fov":0.5}}}]`.
 /// An enum not in it is written whole. Written as [`abyss_component_choices`] writes, if it fits
 /// in `differences_capacity`, and the bytes it needs always go to `out_differences_written`; a
 /// caller whose buffer was too small asks again.
@@ -216,7 +216,7 @@ pub unsafe extern "C" fn abyss_entity_given(
 }
 
 /// Writes into `out_bytes` what a new value of a component made from bytes starts as: its own
-/// default where the engine declares it with one — a transform is the identity — and zero where it
+/// default where the engine declares it with one - a transform is the identity - and zero where it
 /// was declared from C#. What a scene load spawns it with before writing what the file says. See
 /// `AbyssWorld::start_value`.
 ///
@@ -275,7 +275,7 @@ pub unsafe extern "C" fn abyss_component_set_start(
 /// Fills `out_ids` with the component ids every entity in one archetype carries.
 ///
 /// The archetype is the number an `EntityRow` carries. **The answer never changes for as long as
-/// the world lives** — upstream never removes an archetype and never changes what one holds — so
+/// the world lives** - upstream never removes an archetype and never changes what one holds - so
 /// a caller asks once per archetype and keeps it. See `abyss_core::inspect::archetype_components`
 /// for the upstream lines that promise both.
 ///
@@ -319,7 +319,7 @@ pub unsafe extern "C" fn abyss_archetype_components(
 /// survives being written down, and the id a name had in the world that wrote it means nothing in
 /// the world reading it. Engine components are searched before declared ones.
 ///
-/// A name nothing registered is not an error — a scene may well name a component this game does
+/// A name nothing registered is not an error - a scene may well name a component this game does
 /// not have, and that is something to report rather than to fail on.
 ///
 /// # Safety
@@ -350,8 +350,8 @@ pub unsafe extern "C" fn abyss_component_by_name(
     })
 }
 
-/// Fills `out_ids` with every component of a Rust type that says it was called `name` before —
-/// `#[reflect(@FormerlySerializedAs("Orbit"))]` on the type — in the order of their type paths.
+/// Fills `out_ids` with every component of a Rust type that says it was called `name` before -
+/// `#[reflect(@FormerlySerializedAs("Orbit"))]` on the type - in the order of their type paths.
 ///
 /// What a scene asks once nothing answers to a name it holds; see
 /// `abyss_core::hint::formerly_named`. None is not an error, for the reason a name nothing has is
@@ -402,8 +402,8 @@ pub unsafe extern "C" fn abyss_component_formerly_named(
 /// Reports the number of bytes it wanted through `out_written`, including the NUL, so a caller may
 /// ask with a null buffer first. Empty when the id names nothing.
 ///
-/// The name is Bevy's short form — `Transform`, not
-/// `bevy_transform::components::transform::Transform` — and it is **only meaningful because
+/// The name is Bevy's short form - `Transform`, not
+/// `bevy_transform::components::transform::Transform` - and it is **only meaningful because
 /// `bevy_ecs`'s `debug` feature is on**; without it upstream reports a placeholder for every
 /// component. See `abyss_core::inspect`.
 ///
@@ -455,8 +455,8 @@ pub unsafe extern "C" fn abyss_component_size(
 
 /// Fills `out_fields` with a component's field table, found by id.
 ///
-/// Whoever declared it: the engine, a C# registration, or — recovered through Bevy's type registry
-/// the first time anybody asks — Bevy itself or a plugin. `out_total` is zero for a component with
+/// Whoever declared it: the engine, a C# registration, or - recovered through Bevy's type registry
+/// the first time anybody asks - Bevy itself or a plugin. `out_total` is zero for a component with
 /// nothing describable in it, a Rust enum say, which is a fact to report rather than an error.
 ///
 /// # Safety
@@ -541,7 +541,7 @@ pub unsafe extern "C" fn abyss_entity_component_read(
 /// Writes `len` bytes into one entity's component at `offset`, and publishes the change.
 ///
 /// **Refused unless the engine can vouch for the bytes**: the component must either have been
-/// registered through the component API — whose contract is already plain data — or the write must
+/// registered through the component API - whose contract is already plain data - or the write must
 /// lie entirely inside a field the engine described, where every bit pattern is a valid value.
 /// Anything else reports `ComponentNotWritable`, because a component with a handle, a `Vec` or a
 /// niche-optimized integer in it is not bytes, and writing over one is undefined behavior reached
@@ -599,7 +599,7 @@ pub type AbyssFrameCallback =
 /// same world and the same order of work inside it.
 ///
 /// **The world is usable from inside `frame`**, through this same handle, exactly as it is from a
-/// host-driven loop. That is the whole point and it is not free — see `abyss_core::app` for why
+/// host-driven loop. That is the whole point and it is not free - see `abyss_core::app` for why
 /// nothing holds a Rust borrow across the callback, which is what makes the reentrancy sound
 /// rather than lucky.
 ///

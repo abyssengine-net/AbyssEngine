@@ -67,7 +67,7 @@ The language the player uses. Setting it to one of [`Localization.Languages`](ab
 public bool RightToLeft { get; }
 ```
 
-Whether the game is shown right to left: its language in use is written so — Arabic, Hebrew, Persian, Urdu — or [`Localization.PseudoRightToLeft`](abyss.core.localization.md#pseudorighttoleft) is on. Every UI document is mirrored while it is, its top given the class `rtl`.
+Whether the game is shown right to left: its language in use is written so - Arabic, Hebrew, Persian, Urdu - or [`Localization.PseudoRightToLeft`](abyss.core.localization.md#pseudorighttoleft) is on. Every UI document is mirrored while it is, its top given the class `rtl`.
 
 ### PseudoRightToLeft
 
@@ -254,7 +254,7 @@ The language the system is set to, as BCP 47 writes it; null where it does not s
 public string FormatNumber(double value, string? style = null)
 ```
 
-A number as the language in use writes it, in the game's digits: grouped, as many places as it has, or as `style` says — `0.00`, `percent`, `compact`.
+A number as the language in use writes it, in the game's digits: grouped, as many places as it has, or as `style` says - `0.00`, `percent`, `compact`.
 
 **Parameters**
 
@@ -372,7 +372,7 @@ A moment as far from now as the language in use writes it, `5 minutes ago`; see 
 public Action<Language>? Changed
 ```
 
-Raised as what the strings say changes, with the language in use: as it changes, and as strings it is shown in arrive or go — an add-on of them attached or detached, a table edited as the editor plays the game. On the engine thread, or on a system's where a system set [`Localization.Language`](abyss.core.localization.md#language).
+Raised as what the strings say changes, with the language in use: as it changes, and as strings it is shown in arrive or go - an add-on of them attached or detached, a table edited as the editor plays the game. On the engine thread, or on a system's where a system set [`Localization.Language`](abyss.core.localization.md#language).
 
 ## Constants
 

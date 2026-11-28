@@ -23,15 +23,15 @@
 //! While the game is paused none of its systems run, so what it drew last is kept and shown, rather
 //! than nothing.
 //!
-//! **A world without assets** — a test, a server — has no asset server to register Bevy's asset
+//! **A world without assets** - a test, a server - has no asset server to register Bevy's asset
 //! type with, so not Bevy's plugin either. It is given the storage alone and the collection the
 //! asset goes in, which is all `Gizmos` and the handing on need, so a game's system that draws runs
 //! there as anywhere else, and what it drew is kept the same way.
 //!
 //! # What is picked
 //!
-//! Something drawn only for what is picked — how far a picked light reaches, where a picked enemy is
-//! headed — needs to know what is. [`EditorSelection`] says: the entities the editor has picked, a
+//! Something drawn only for what is picked - how far a picked light reaches, where a picked enemy is
+//! headed - needs to know what is. [`EditorSelection`] says: the entities the editor has picked, a
 //! resource like any other, read by the system that draws. The editor sets it every frame its Scene
 //! panel is drawn ([`select`]), and the game's C# reads the same as `World.Selection`; in a game on
 //! its own nothing is ever picked.

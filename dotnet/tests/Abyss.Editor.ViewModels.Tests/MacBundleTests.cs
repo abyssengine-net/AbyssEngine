@@ -91,7 +91,7 @@ public sealed class MacBundleTests : IDisposable
     /// <summary>
     /// Its <c>Info.plist</c> says its name and its version from Player, the version as three numbers,
     /// its bundle identifier, its executable and its icon, that it is a game, the oldest macOS it runs
-    /// on, and its copyright — each written so XML holds it.
+    /// on, and its copyright - each written so XML holds it.
     /// </summary>
     [Fact]
     public void ItsInfoPlistSaysWhatItIs()
@@ -124,7 +124,7 @@ public sealed class MacBundleTests : IDisposable
 
     /// <summary>
     /// An <c>.icns</c> file is its type and its whole length, then an entry for each size at every type
-    /// it stands for — its own, and twice another's for a Retina screen — each its type, its length with
+    /// it stands for - its own, and twice another's for a Retina screen - each its type, its length with
     /// its eight bytes of header, and the PNG; a size not given is left out.
     /// </summary>
     [Fact]

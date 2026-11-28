@@ -18,7 +18,7 @@ public partial struct Spawner
 /// <summary>
 /// A field naming a prefab: one field of two numbers, its identity's halves, shown as a slot; written
 /// in a scene as the file it names, found by its path when its identity is lost; and loaded as a
-/// game loads a prefab — as an address and a label are, in the folders and from a pack.
+/// game loads a prefab - as an address and a label are, in the folders and from a pack.
 /// </summary>
 public sealed class PrefabRefTests : IDisposable
 {
@@ -194,7 +194,7 @@ public sealed class PrefabRefTests : IDisposable
     }
 
     /// <summary>
-    /// A scene writes a field naming a prefab as the file — its path, then its identity — not as two
+    /// A scene writes a field naming a prefab as the file - its path, then its identity - not as two
     /// numbers; read back and built, the component names the same prefab. A field naming none is not
     /// written, as any default is not.
     /// </summary>
@@ -229,7 +229,7 @@ public sealed class PrefabRefTests : IDisposable
     }
 
     /// <summary>
-    /// A field whose identity is no file's now — its sidecar was lost, and its file given another — is
+    /// A field whose identity is no file's now - its sidecar was lost, and its file given another - is
     /// found by the path the scene wrote; one whose identity is known keeps it wherever the file is;
     /// and with no folders to look in, the identity is kept as written.
     /// </summary>
@@ -292,7 +292,7 @@ public sealed class PrefabRefTests : IDisposable
     }
 
     /// <summary>
-    /// A game loads by an address — a prefab's, a mesh's after it with #, a scene's — and by a path
+    /// A game loads by an address - a prefab's, a mesh's after it with #, a scene's - and by a path
     /// where nothing has the address; and every addressable prefab with a label, in order of their
     /// paths, leaving out what else has it.
     /// </summary>

@@ -14,8 +14,8 @@ namespace Abyss.WindowDemo;
 /// <remarks>
 /// <para>
 /// The smallest thing that exercises the whole arrangement end to end: the world is a Bevy app, a
-/// window claims the frame loop, and the game's frame runs as a callback from inside it — building
-/// a mesh, spawning entities, running a managed schedule that writes their transforms — all
+/// window claims the frame loop, and the game's frame runs as a callback from inside it - building
+/// a mesh, spawning entities, running a managed schedule that writes their transforms - all
 /// through the same world Bevy is holding at the time, and all of it visible on screen.
 /// </para>
 /// <para>
@@ -45,7 +45,7 @@ internal static class Program
     /// </para>
     /// <para>
     /// It is the same requirement WinForms and WPF have, for the same reason, so it is ordinary
-    /// for a Windows desktop application — but a console-shaped game has no reason to expect it,
+    /// for a Windows desktop application - but a console-shaped game has no reason to expect it,
     /// which is why it is spelled out here and in the engine's own documentation.
     /// </para>
     /// </remarks>
@@ -81,7 +81,7 @@ internal static class Program
         var spin = world.RegisterComponent<Spin>();
         var node = world.CreateArchetype(transform.Id, global.Id, spin.Id);
 
-        // A system that writes the engine's transform — which is Bevy's, which is the one the
+        // A system that writes the engine's transform - which is Bevy's, which is the one the
         // renderer draws with. Before the transforms were unified this wrote something nothing
         // could see.
         var schedule = new Schedule(world);
@@ -146,7 +146,7 @@ internal static class Program
         SpawnCubes(world, node, cube, palette, cubeCount, side, spacing);
 
         // The camera is an entity the engine spawned, with an ordinary transform, so framing the
-        // scene is an ordinary transform write — no camera API, no second way of saying where
+        // scene is an ordinary transform write - no camera API, no second way of saying where
         // something is. Backed off far enough that the whole grid fits.
         float extent = side * spacing * 0.5f;
         float distance = (extent / MathF.Tan(0.4f)) + 2f;
@@ -189,7 +189,7 @@ internal static class Program
             // text field has focus, and a game that ignores it walks forward while somebody types
             // the letter W into a name.
             //
-            // The answer describes the frame that was just built, which is last frame's — and
+            // The answer describes the frame that was just built, which is last frame's - and
             // that is how every Dear ImGui backend does it, because the interface for this frame
             // has not been laid out yet at the point input is read.
             bool cameraKeys = gui is null || !gui.WantsKeyboard;
@@ -204,7 +204,7 @@ internal static class Program
                 distance += delta * 20f;
             }
 
-            // Lines on a wheel, pixels on a trackpad — treating them alike scrolls either
+            // Lines on a wheel, pixels on a trackpad - treating them alike scrolls either
             // imperceptibly or absurdly fast depending on the hardware.
             if (cameraMouse && input.ScrollY != 0f)
             {
@@ -268,7 +268,7 @@ internal static class Program
             busiest = Math.Max(busiest, stopwatch.Elapsed.TotalMilliseconds);
             frames++;
 
-            // Said once, as soon as the device exists — it is built asynchronously, so it is not
+            // Said once, as soon as the device exists - it is built asynchronously, so it is not
             // there on the first frame. This is the line that distinguishes a renderer from a
             // window that happens not to have been painted over yet.
             if (renderer.Length == 0)
@@ -349,7 +349,7 @@ internal static class Program
         for (int i = 0; i < count; i++)
         {
             // Spawned components are zeroed, and a zeroed transform has zero scale and a zero
-            // quaternion — an entity that is at the origin with no size. The identity is the value
+            // quaternion - an entity that is at the origin with no size. The identity is the value
             // that means "here, unrotated, full size".
             transforms[i] = Transform.Identity;
             transforms[i].TranslationX = ((i % side) - (side / 2f)) * spacing;
@@ -383,8 +383,8 @@ internal static class Program
 
     /// <summary>Puts the camera on the +z axis, looking back at the origin.</summary>
     /// <remarks>
-    /// The camera is moved through the same <see cref="Transform"/> everything else uses — there
-    /// is no camera API, because there does not need to be one — and written alone, a field at a
+    /// The camera is moved through the same <see cref="Transform"/> everything else uses - there
+    /// is no camera API, because there does not need to be one - and written alone, a field at a
     /// time. A query that may write every transform would mark every one of them changed as it is
     /// let go of, and Bevy would then place every cube and send it to the GPU again, every frame.
     /// </remarks>
@@ -415,7 +415,7 @@ internal static class Program
 }
 
 /// <summary>How fast an entity turns, and where in its turn it is.</summary>
-/// <remarks>Declared by the game, stored by the engine — an ordinary component.</remarks>
+/// <remarks>Declared by the game, stored by the engine - an ordinary component.</remarks>
 [StructLayout(LayoutKind.Sequential)]
 internal struct Spin
 {
@@ -426,7 +426,7 @@ internal struct Spin
 /// <summary>A cube, built in C# and handed to the engine as vertex data.</summary>
 /// <remarks>
 /// Nothing about a cube is built into the engine, deliberately. What crosses the boundary is
-/// positions, normals and indices — plain numbers, in one call — and what comes back is an id. A
+/// positions, normals and indices - plain numbers, in one call - and what comes back is an id. A
 /// mesh loaded from a file would arrive exactly the same way.
 /// </remarks>
 internal static class Cube

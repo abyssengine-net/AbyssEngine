@@ -2,7 +2,7 @@
 
 Record in `Abyss.Core`, from `Abyss.Core`.
 
-What of its cell a tile of a slice fills, as Physics 2D's Tilemap Collider 2D meets it and a Shadow Caster 2D casts from it: the whole cell, what of the slice's art shows — its stair steps straightened up to [`TileShape.Smoothing`](abyss.core.tileshape.md#smoothing) pixels — or shapes drawn on it, their corners in the slice's pixels from its top left corner down. Kept with the slice in its image's sidecar, only where it is not Full.
+What of its cell a tile of a slice fills, as Physics 2D's Tilemap Collider 2D meets it and a Shadow Caster 2D casts from it: the whole cell, what of the slice's art shows - its stair steps straightened up to [`TileShape.Smoothing`](abyss.core.tileshape.md#smoothing) pixels - or shapes drawn on it, their corners in the slice's pixels from its top left corner down. Kept with the slice in its image's sidecar, only where it is not Full.
 
 ```csharp
 public record TileShape
@@ -16,7 +16,7 @@ public record TileShape
 public TileShape(TileShapeKind Kind, float Smoothing, IReadOnlyList<IReadOnlyList<Vector2>> Shapes)
 ```
 
-What of its cell a tile of a slice fills, as Physics 2D's Tilemap Collider 2D meets it and a Shadow Caster 2D casts from it: the whole cell, what of the slice's art shows — its stair steps straightened up to [`TileShape.Smoothing`](abyss.core.tileshape.md#smoothing) pixels — or shapes drawn on it, their corners in the slice's pixels from its top left corner down. Kept with the slice in its image's sidecar, only where it is not Full.
+What of its cell a tile of a slice fills, as Physics 2D's Tilemap Collider 2D meets it and a Shadow Caster 2D casts from it: the whole cell, what of the slice's art shows - its stair steps straightened up to [`TileShape.Smoothing`](abyss.core.tileshape.md#smoothing) pixels - or shapes drawn on it, their corners in the slice's pixels from its top left corner down. Kept with the slice in its image's sidecar, only where it is not Full.
 
 **Parameters**
 

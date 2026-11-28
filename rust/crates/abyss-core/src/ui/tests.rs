@@ -42,8 +42,8 @@ fn the_default_font_is_roboto() {
     assert!(font.data.as_ref().len() > 400_000, "Roboto's variable font, not a subset");
 }
 
-/// What an element's layout, its text and its styles work out for themselves is computed — bevy_ui's,
-/// bevy_text's and bevy_flair's, which make it again — and what a document sets is not.
+/// What an element's layout, its text and its styles work out for themselves is computed - bevy_ui's,
+/// bevy_text's and bevy_flair's, which make it again - and what a document sets is not.
 #[test]
 fn what_an_element_works_out_is_computed() {
     use crate::inspect::COMPONENT_IS_COMPUTED;
@@ -87,7 +87,7 @@ fn what_an_element_works_out_is_computed() {
     }
 }
 
-/// An element copied and put back — duplicated, pasted, its delete undone — is styled again as it is
+/// An element copied and put back - duplicated, pasted, its delete undone - is styled again as it is
 /// made, flair giving it its type name afresh rather than being given the one it had, which it refuses.
 #[test]
 fn an_element_kept_and_put_back_is_styled_afresh() {
@@ -403,7 +403,7 @@ mod documents {
         assert!(events.take().is_empty(), "taken once");
     }
 
-    /// A press of the pointer's primary button on what is inside a document's button — its icon —
+    /// A press of the pointer's primary button on what is inside a document's button - its icon -
     /// is heard as the button's, once, as Bevy's press comes up to it; a press of the right button,
     /// one on a disabled button and one on a button of no document are not.
     #[test]
@@ -626,7 +626,7 @@ mod documents {
 
     /// A click from the mouse, as the game is given it, goes all the way to a document's button: the
     /// engine's pointer, Bevy's picking over the laid-out element, and the button's `Activate`,
-    /// heard for the game's code — pressed as the button goes down, before it is let go of, and
+    /// heard for the game's code - pressed as the button goes down, before it is let go of, and
     /// clicked as it comes up. One beside the button is not. And the pointer resting on the button
     /// hovers it, which a sheet's `:hover` reads, and beside it does not.
     #[test]
@@ -651,7 +651,7 @@ mod documents {
     }
 
     /// The engine's pointer is Bevy's mouse pointer, spawned once; where something spawned that
-    /// already — Bevy's own input, brought in by a game's plugin — it is the one fed, and no second.
+    /// already - Bevy's own input, brought in by a game's plugin - it is the one fed, and no second.
     #[test]
     fn bevys_mouse_pointer_is_spawned_once() {
         use bevy_picking::pointer::PointerId;
@@ -1111,7 +1111,7 @@ mod styles {
     }
 
     /// What an element sets over its sheets ([`UiInline`]) is drawn over every rule that sets it, as a
-    /// style attribute is — a hover's included — and said to be by the rules found for it; the rest
+    /// style attribute is - a hover's included - and said to be by the rules found for it; the rest
     /// of its own values stay beneath the rules, and a name flair does not know is passed over.
     #[test]
     fn what_an_element_sets_over_its_sheets_is_drawn_over_their_rules() {
@@ -1156,7 +1156,7 @@ mod styles {
 
     /// What the game's code sets on an element shown, as a template's card is given its icon as it
     /// is shown, is drawn through the first styling of it and through a rule that sets it after, as
-    /// a browser's script setting an element's style is — not what its document gave it: its image
+    /// a browser's script setting an element's style is - not what its document gave it: its image
     /// and its place. The latest set is drawn, and a set of what is there already is no change.
     #[test]
     fn what_code_sets_on_an_element_shown_is_drawn_over_its_sheets() {
@@ -1359,7 +1359,7 @@ mod styles {
         let _ = std::fs::remove_dir_all(folder);
     }
 
-    /// A theme named before a world's first frame — as a game names it as it starts — is not read
+    /// A theme named before a world's first frame - as a game names it as it starts - is not read
     /// until a frame runs, when flair's loader is there, and then styles what is shown.
     #[test]
     fn a_theme_named_before_the_first_frame_is_read_in_one() {
@@ -1406,7 +1406,7 @@ mod styles {
     }
 
     /// A document's sheets are kept among its top element's choices as files, each found by its
-    /// identity where the asset index knows it — so a sheet moved since is still found — and by its
+    /// identity where the asset index knows it - so a sheet moved since is still found - and by its
     /// path where it does not; and written back by where each is now.
     #[test]
     fn a_documents_sheets_are_a_choice_naming_files() {
@@ -1535,8 +1535,8 @@ mod styles {
         let _ = std::fs::remove_dir_all(folder);
     }
 
-    /// A document is hidden until its sheet is made, never seen unstyled — styled in the frame it is
-    /// seen — and seen as it was then.
+    /// A document is hidden until its sheet is made, never seen unstyled - styled in the frame it is
+    /// seen - and seen as it was then.
     #[test]
     fn a_document_is_hidden_until_its_sheet_is_made() {
         let (mut world, folder) = project("hidden", &[("ui/menu.css", ".a { width: 5px; }")]);
@@ -1556,7 +1556,7 @@ mod styles {
         let _ = std::fs::remove_dir_all(folder);
     }
 
-    /// A document shown again — as its instance is built, then as the game's code makes its class —
+    /// A document shown again - as its instance is built, then as the game's code makes its class -
     /// is seen once its sheet is made, whether it was made between or not, and keeps what its document
     /// gave it as its own, not what its sheet did.
     #[test]
@@ -2137,9 +2137,9 @@ mod controls {
         menu_down(modal, first, "")
     }
 
-    /// A world with a window and a camera drawing it, the actions above, and a menu shown — Play,
+    /// A world with a window and a camera drawing it, the actions above, and a menu shown - Play,
     /// Music, Volume and Name in a column, Modal as said, Play first where `first`, and Down from
-    /// Play going to the element `down` names and Up from Name to Play, where it names one — laid out.
+    /// Play going to the element `down` names and Up from Name to Play, where it names one - laid out.
     fn menu_down(modal: bool, first: bool, down: &str) -> (AbyssWorld, Menu) {
         let mut abyss = world();
         abyss.app_mut().unwrap().add_plugins(bevy_camera::CameraPlugin);
@@ -2332,7 +2332,7 @@ mod controls {
         assert_eq!(has_focus(&world), Some(menu.volume), "across a slider steps it, not leaves it");
     }
 
-    /// Enter on a focused button presses it once — its own key, not Submit as well — and the
+    /// Enter on a focused button presses it once - its own key, not Submit as well - and the
     /// arrows across a focused slider step it once.
     #[test]
     fn a_controls_own_keys_press_it_once() {
@@ -2364,8 +2364,8 @@ mod controls {
         assert_eq!(has_focus(&world), Some(menu.volume));
     }
 
-    /// A modal document holds the game while it is shown — the UI map on, the Player map off,
-    /// another document's elements out of reach — and hears Cancel; gone, all is as it was, an
+    /// A modal document holds the game while it is shown - the UI map on, the Player map off,
+    /// another document's elements out of reach - and hears Cancel; gone, all is as it was, an
     /// element's own picking given back.
     #[test]
     fn a_modal_document_holds_the_game_and_hears_cancel() {
@@ -2416,8 +2416,8 @@ mod controls {
         assert!(world.bevy_world().get_entity(menu.root).is_ok(), "the menu under it stays");
     }
 
-    /// A modal document shown as the game's actions are put in use again — as Play starts, the
-    /// game's code adding a map, every player starting again with its maps as the file says —
+    /// A modal document shown as the game's actions are put in use again - as Play starts, the
+    /// game's code adding a map, every player starting again with its maps as the file says -
     /// holds the game again: the UI map on and the others off, as the file's are put back once it
     /// goes. The editor shows a document before Play, which put the game's maps back on under the
     /// person's settings menu, so a gamepad moved the player and not the menu.
@@ -2575,8 +2575,8 @@ mod controls {
         (abyss, list, items)
     }
 
-    /// A modal document of a column — Top, Field, a list of six items in a scroll view a hundred
-    /// pixels tall, and Bottom, whose Up names Field — laid out: the world and those, the items last.
+    /// A modal document of a column - Top, Field, a list of six items in a scroll view a hundred
+    /// pixels tall, and Bottom, whose Up names Field - laid out: the world and those, the items last.
     fn list_between() -> (AbyssWorld, [Entity; 4], Vec<Entity>) {
         let mut abyss = drawn();
         let bevy = abyss.bevy_world_mut();
@@ -2964,7 +2964,7 @@ mod controls {
         assert_eq!(events(&mut world), [(menu.play, ui_event_kind::CLICKED, 0.0)]);
     }
 
-    /// What has focus under a modal document — given it by code — is neither pressed by Submit
+    /// What has focus under a modal document - given it by code - is neither pressed by Submit
     /// nor moved from: a direction goes into the modal document.
     #[test]
     fn what_has_focus_under_a_modal_document_is_out_of_reach() {
@@ -3392,7 +3392,7 @@ mod canvas {
         let _ = std::fs::remove_dir_all(folder);
     }
 
-    /// Everything in a draft scene is left out of every query — so nothing lays it out — and so is
+    /// Everything in a draft scene is left out of every query - so nothing lays it out - and so is
     /// what is put in it after, or under what is in it; a scene that is not a draft any more has
     /// none.
     #[test]
@@ -3685,8 +3685,8 @@ mod canvas {
         );
     }
 
-    /// What a sheet's rule sets on an element drawn on the canvas is found with the rule — its sheet,
-    /// its selector as written, the line it begins on — and the value as CSS writes it, a rule
+    /// What a sheet's rule sets on an element drawn on the canvas is found with the rule - its sheet,
+    /// its selector as written, the line it begins on - and the value as CSS writes it, a rule
     /// nested in another and the declarations after it as much as the first; what the element holds
     /// itself is no rule's. Held hovered, its `:hover` rule sets what it says, on each copy made of
     /// it after too, and let go no longer; a toggle on stays checked as it is let go, and one
@@ -3796,8 +3796,8 @@ mod canvas {
         let _ = std::fs::remove_dir_all(folder);
     }
 
-    /// A rule after one flair took out — every value of it one flair does not read, or a variable
-    /// given a fallback — is found with the rule, its sheet's text counted as flair counts it.
+    /// A rule after one flair took out - every value of it one flair does not read, or a variable
+    /// given a fallback - is found with the rule, its sheet's text counted as flair counts it.
     #[test]
     fn a_rule_after_one_flair_took_out_is_found_with_the_rule() {
         let sheet =
@@ -3930,7 +3930,7 @@ mod canvas {
         let _ = std::fs::remove_dir_all(folder);
     }
 
-    /// A change to the draft — a value written, an element added, one taken away — is drawn by a
+    /// A change to the draft - a value written, an element added, one taken away - is drawn by a
     /// new copy in place of the last, which goes.
     #[test]
     fn a_change_to_the_draft_is_drawn() {
@@ -4227,7 +4227,7 @@ mod templates {
 
     /// A template's instance made under an element of a document shown is part of that document:
     /// each of its entities a part of it, what it does heard, its top saying so; styled by the
-    /// document's sheets — which say where it goes — and then its own, which reach nothing outside
+    /// document's sheets - which say where it goes - and then its own, which reach nothing outside
     /// it. Taken in once; refused under no element of a document shown.
     #[test]
     fn an_instance_is_part_of_the_document_it_is_made_in() {

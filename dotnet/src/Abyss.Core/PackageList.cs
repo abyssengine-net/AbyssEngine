@@ -216,8 +216,8 @@ public static class PackageList
     }
 
     /// <summary>
-    /// Lists each package the game has in its <c>packages</c> folder that its list has not — copied in
-    /// by hand, or every one of a game older than the list — at the version it is, where it came from
+    /// Lists each package the game has in its <c>packages</c> folder that its list has not - copied in
+    /// by hand, or every one of a game older than the list - at the version it is, where it came from
     /// worked out (<see cref="SourceOf"/>); none already listed is changed. Those it listed.
     /// </summary>
     /// <param name="game">The game's folder.</param>

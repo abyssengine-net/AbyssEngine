@@ -79,10 +79,10 @@ public enum MouseButtons : uint
 /// </remarks>
 public enum ScrollUnit : uint
 {
-    /// <summary>Deltas are in lines of text — a mouse wheel.</summary>
+    /// <summary>Deltas are in lines of text - a mouse wheel.</summary>
     Lines = 0,
 
-    /// <summary>Deltas are in pixels — a trackpad.</summary>
+    /// <summary>Deltas are in pixels - a trackpad.</summary>
     Pixels = 1,
 }
 
@@ -95,7 +95,7 @@ public readonly struct KeyEvent
     private readonly Key _key;
     private readonly uint _down;
 
-    /// <summary>A key going down or coming up — which is what a test that plays keys wants.</summary>
+    /// <summary>A key going down or coming up - which is what a test that plays keys wants.</summary>
     public KeyEvent(Key key, bool down)
     {
         _key = key;
@@ -248,7 +248,7 @@ public struct InputState
     /// </summary>
     /// <remarks>
     /// The <c>in</c> reference is to the bitset's first word, and the second is read as the
-    /// element after it — the two are adjacent by the sequential layout this struct declares, and
+    /// element after it - the two are adjacent by the sequential layout this struct declares, and
     /// the layout is checked against the engine's at startup.
     /// </remarks>
     private static bool Bit(ref readonly ulong first, Key key)

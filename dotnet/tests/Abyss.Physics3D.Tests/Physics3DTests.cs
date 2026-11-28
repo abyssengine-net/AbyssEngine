@@ -314,7 +314,7 @@ public sealed partial class Physics3DTests : IDisposable
         Assert.InRange(AngleAbout(frozen, Vector3.UnitY), -0.01f, 0.01f);
         Assert.InRange(Body(slowing).AngularVelocity.Y, 0f, 5f);
 
-        // A cube of mass 1, 0.64 across, turns about its middle as 0.64² / 6 says.
+        // A cube of mass 1, 0.64 across, turns about its middle as 0.64^2 / 6 says.
         const float Inertia = 0.64f * 0.64f / 6f;
         const float QuarterTurn = MathF.PI / 2f;
         ulong light = Spawn(new Vector3(0f, 5f, 0f), (_rigidbody, new Rigidbody3D { AngularDamping = 0f }), (_box, CrateBox));
@@ -725,8 +725,8 @@ public sealed partial class Physics3DTests : IDisposable
     }
 
     /// <summary>
-    /// A collider the editor adds to an entity fits what it draws — a box its size, a sphere round
-    /// it, a capsule along its longest side — each offset to its middle; and one added to an entity
+    /// A collider the editor adds to an entity fits what it draws - a box its size, a sphere round
+    /// it, a capsule along its longest side - each offset to its middle; and one added to an entity
     /// that draws nothing keeps its defaults.
     /// </summary>
     [Fact]
@@ -838,7 +838,7 @@ public sealed partial class Physics3DTests : IDisposable
         Run(30);
         Assert.InRange(Body(bare).LinearVelocity.Y, -9.81f * 31f / 60f, -9.81f * 29f / 60f);
 
-        // A ball's inertia, 0.4 m r², with r half a meter: a turning impulse of 0.2 turns it a radian a second.
+        // A ball's inertia, 0.4 m r^2, with r half a meter: a turning impulse of 0.2 turns it a radian a second.
         _physics.AddAngularImpulse(bare, new Vector3(0f, 0.2f, 0f));
         Run(1);
         Assert.InRange(Body(bare).AngularVelocity.Y, 57f, 57.6f);

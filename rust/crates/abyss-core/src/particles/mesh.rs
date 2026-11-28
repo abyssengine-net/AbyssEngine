@@ -2,8 +2,8 @@
 //!
 //! [`ParticleEmitter::mesh`] is a handle, which reflection cannot write out. So, as for its texture
 //! ([`super::texture`]), the engine keeps it among the emitter's choices, at [`MESH_CHOICE`]: `null`
-//! for none — a Mesh emitter draws nothing until it is given one — `{"shape":"Cube"}` for one of the
-//! engine's primitives, and `{"mesh":"models/rock.gltf#Mesh0","guid":"…"}` for a model's mesh, its
+//! for none - a Mesh emitter draws nothing until it is given one - `{"shape":"Cube"}` for one of the
+//! engine's primitives, and `{"mesh":"models/rock.gltf#Mesh0","guid":"..."}` for a model's mesh, its
 //! model found by its identity where the asset index knows it. A scene, a prefab and a pack write it
 //! and read it back as they do a texture.
 

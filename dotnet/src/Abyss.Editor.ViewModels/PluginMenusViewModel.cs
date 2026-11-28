@@ -8,8 +8,8 @@ namespace Abyss.Editor.ViewModels;
 public sealed record PluginMenuGroup(string? Package, IReadOnlyList<EditorMenuItem> Items);
 
 /// <summary>
-/// The items the game's plugins and its packages' put in the editor's menus — Tools, the Entity menu
-/// and the Hierarchy's Create, a component's menu in the Inspector — each under its package's name,
+/// The items the game's plugins and its packages' put in the editor's menus - Tools, the Entity menu
+/// and the Hierarchy's Create, a component's menu in the Inspector - each under its package's name,
 /// as no package adds a menu of its own or puts anything among the editor's.
 /// </summary>
 /// <remarks>

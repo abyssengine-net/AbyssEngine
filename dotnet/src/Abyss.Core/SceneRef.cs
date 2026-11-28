@@ -3,7 +3,7 @@ using System.Runtime.InteropServices;
 namespace Abyss.Core;
 
 /// <summary>
-/// A scene a component names — the level a door leads to — kept by its identity, which the
+/// A scene a component names - the level a door leads to - kept by its identity, which the
 /// inspector's slot is given by dragging a <c>.scene</c> onto it from the Project panel.
 /// </summary>
 /// <remarks>

@@ -35,7 +35,7 @@ fn the_shapes_are_named_as_their_types() {
 }
 
 /// White, opaque where each shape covers a pixel, clear where it does not, and in between along its
-/// edge; 128 pixels across, a capsule twice as high and a triangle and a hexagon √3/2 as high.
+/// edge; 128 pixels across, a capsule twice as high and a triangle and a hexagon sqrt(3)/2 as high.
 #[test]
 fn each_shape_is_white_where_it_covers() {
     let alpha = |shape: Shape, x: u32, y: u32| {
@@ -113,7 +113,7 @@ fn a_world_with_assets_holds_sprites() {
 }
 
 /// A game's sprites none of its cameras draws are counted: every one shown, while no 2D camera of
-/// the game's is drawing — none with one, and all again once it stops — and neither the engine's
+/// the game's is drawing - none with one, and all again once it stops - and neither the engine's
 /// own sprites nor its own 2D camera count.
 #[test]
 fn a_games_sprites_with_no_2d_camera_are_counted() {
@@ -138,7 +138,7 @@ fn a_games_sprites_with_no_2d_camera_are_counted() {
 }
 
 /// A sprite's table leaves nothing out: its image is kept by the world as a choice, its atlas waits
-/// for sprite sheets, and the rest are fields and choices — its color, size and how it is drawn.
+/// for sprite sheets, and the rest are fields and choices - its color, size and how it is drawn.
 #[test]
 fn a_sprites_table_leaves_nothing_out() {
     let mut world = crate::world::AbyssWorld::new();
@@ -334,7 +334,7 @@ fn a_shapes_image_is_made_once_and_named() {
     assert!(AssetRegistry::default().shape_image(&mut bare, Shape::Square).is_err());
 }
 
-/// An entity's sprite draws the image it is given — a sprite given where there was none — and says
+/// An entity's sprite draws the image it is given - a sprite given where there was none - and says
 /// which; none draws Bevy's default, an image the engine did not make reads as none, and an id that
 /// names nothing is refused.
 #[test]
@@ -369,7 +369,7 @@ fn a_sprite_draws_the_image_it_is_given() {
 }
 
 /// A sprite's image is the last of its choices, kept by the world: one of the engine's shapes by its
-/// name, a file by its identity and its path — found by the identity where the index knows it — and
+/// name, a file by its identity and its path - found by the identity where the index knows it - and
 /// none as `null`; written whole, and what names no image refused.
 #[test]
 fn a_sprites_image_is_one_of_its_choices() {
@@ -458,8 +458,8 @@ fn a_sprites_image_is_one_of_its_choices() {
     let _ = std::fs::remove_dir_all(&root);
 }
 
-/// A sprite is drawn at its image's pixels over its Pixels Per Unit — a hundred where nothing says,
-/// what its sheet says, and an import made smaller than its source counted as the source — at the
+/// A sprite is drawn at its image's pixels over its Pixels Per Unit - a hundred where nothing says,
+/// what its sheet says, and an import made smaller than its source counted as the source - at the
 /// size it is given where it is given one, and an engine shape one unit across; Bevy's
 /// `custom_size`, which it is drawn by, is the engine's to work out, and a scene leaves it out.
 #[test]

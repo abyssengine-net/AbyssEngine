@@ -82,7 +82,7 @@ public sealed record WindowSetup(string Title = "AbyssEngine", int Width = 1280,
     /// <summary>
     /// Whether this window is going to be docked inside another application's. Turns off
     /// decorations, starts it hidden, and lets the engine's event loop run off the main thread so
-    /// the host can keep it — see <see cref="World.WindowHandle"/> for the other half.
+    /// the host can keep it - see <see cref="World.WindowHandle"/> for the other half.
     /// </summary>
     /// <remarks>
     /// <b>Windows and Linux only:</b> on macOS neither the engine nor a host toolkit can give up the
@@ -97,8 +97,8 @@ public sealed record WindowSetup(string Title = "AbyssEngine", int Width = 1280,
     public bool Resizable { get; init; } = true;
 
     /// <summary>
-    /// Where the window's client area's top left corner goes on the desktop, in physical pixels — where
-    /// it was when it was last open, say — or null for where the platform puts a new window. A place on
+    /// Where the window's client area's top left corner goes on the desktop, in physical pixels - where
+    /// it was when it was last open, say - or null for where the platform puts a new window. A place on
     /// no monitor any more is not kept: the window opens in the middle of the primary one.
     /// </summary>
     public (int X, int Y)? Place { get; init; }
@@ -125,8 +125,8 @@ public sealed record RenderSetup
     public (float R, float G, float B, float A)? ClearColor { get; init; }
 
     /// <summary>
-    /// How many samples a 2D or 3D camera draws with where it says none of its own — 1 for no MSAA,
-    /// 2, 4 or 8 — or null for Bevy's four. A camera with an MSAA of its own keeps it.
+    /// How many samples a 2D or 3D camera draws with where it says none of its own - 1 for no MSAA,
+    /// 2, 4 or 8 - or null for Bevy's four. A camera with an MSAA of its own keeps it.
     /// </summary>
     /// <remarks>
     /// A built game on Android gives its Player's Android Anti-Aliasing, none unless the game says, as a
@@ -136,7 +136,7 @@ public sealed record RenderSetup
 
     /// <summary>
     /// Whether there is a GPU to draw on; on unless turned off. Without one the renderer is built as
-    /// it is with one — Bevy's shader library loaded, what a game's shaders import — and draws
+    /// it is with one - Bevy's shader library loaded, what a game's shaders import - and draws
     /// nothing, so it needs no window: what a build on a computer with no GPU makes, to compile a
     /// game's shaders against.
     /// </summary>

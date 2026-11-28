@@ -12,7 +12,7 @@ namespace Abyss.Editor.App;
 /// <para>
 /// <b>On the main thread, which the editor goes on opening on.</b> AppKit's windows are the main thread's, and so is
 /// the engine's window system, which takes over the application this one was made in as it starts (winit makes its
-/// own delegate the application's, and starts it). So while the game builds — most of the wait — the build is run on
+/// own delegate the application's, and starts it). So while the game builds - most of the wait - the build is run on
 /// a thread of its own and the main thread runs the splash's events (<see cref="Meanwhile"/>): its close button, lit
 /// under the pointer, and Escape. The application is not said to have finished launching here, which is the engine's
 /// to say as it starts; until it does, the splash's events are taken off the queue and handed on by hand.

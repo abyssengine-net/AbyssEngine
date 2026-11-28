@@ -39,7 +39,7 @@ public sealed class ActionsGeneratorTests
     /// <summary>
     /// Each map is a class of its actions, each an <c>ActionName</c> with its path and identity, and
     /// <c>Maps</c> names the maps: a name made an identifier word by word, a keyword escaped, a
-    /// digit first given an underscore, and a name taken — or its class's own — numbered; and the
+    /// digit first given an underscore, and a name taken - or its class's own - numbered; and the
     /// whole compiles in the game's namespace, the code using it too.
     /// </summary>
     [Fact]

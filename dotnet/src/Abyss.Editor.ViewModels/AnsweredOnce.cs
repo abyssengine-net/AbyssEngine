@@ -2,8 +2,8 @@ namespace Abyss.Editor.ViewModels;
 
 /// <summary>What a dialog's question does with its answer, the first time only.</summary>
 /// <remarks>
-/// A panel may hear the same answer twice — a click and a key in one frame, or a close button and the
-/// Escape it is taken as — and an answer acted on twice is a save written twice or a quit after a
+/// A panel may hear the same answer twice - a click and a key in one frame, or a close button and the
+/// Escape it is taken as - and an answer acted on twice is a save written twice or a quit after a
 /// cancel.
 /// </remarks>
 /// <typeparam name="T">What the question is answered with.</typeparam>

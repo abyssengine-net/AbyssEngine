@@ -125,7 +125,7 @@ Takes one package off the list; nothing where it is not on it, or there is no li
 public static IReadOnlyList<ListedPackage> ListUnlisted(string game, Func<string, bool> registered)
 ```
 
-Lists each package the game has in its `packages` folder that its list has not — copied in by hand, or every one of a game older than the list — at the version it is, where it came from worked out ([`PackageList.SourceOf`](abyss.core.packagelist.md#sourceof)); none already listed is changed. Those it listed.
+Lists each package the game has in its `packages` folder that its list has not - copied in by hand, or every one of a game older than the list - at the version it is, where it came from worked out ([`PackageList.SourceOf`](abyss.core.packagelist.md#sourceof)); none already listed is changed. Those it listed.
 
 **Parameters**
 

@@ -191,7 +191,7 @@ public sealed class UiBindingTests : IDisposable
     /// <summary>
     /// A slider, a toggle, a text field and a label bound to a setting the game shares are shown as
     /// it says at once, and follow it as it changes; what the player does to each is written to it,
-    /// and saved as it is let go of — a slider let go, a toggle turned, a name typed — not as a slider
+    /// and saved as it is let go of - a slider let go, a toggle turned, a name typed - not as a slider
     /// moves. A label is the text it reads, and unbound, stays as it is; what holds no slider's or no
     /// toggle's value is refused one. As the game stops, the setting is saved where it changed and
     /// let go of.
@@ -306,7 +306,7 @@ public sealed class UiBindingTests : IDisposable
     }
 
     /// <summary>
-    /// A card given its icon as it is shown — a region of an image the game made — keeps it once its
+    /// A card given its icon as it is shown - a region of an image the game made - keeps it once its
     /// stylesheet styles it, rather than the image its file gives the icon: what the game's code
     /// sets is drawn over the card's sheets.
     /// </summary>

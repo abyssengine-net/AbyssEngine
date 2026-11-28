@@ -1,5 +1,5 @@
-//! What an import says of a model besides its meshes — its nodes, materials and textures, for the
-//! editor's prefab of it — and the textures it carries, imported beside its meshes.
+//! What an import says of a model besides its meshes - its nodes, materials and textures, for the
+//! editor's prefab of it - and the textures it carries, imported beside its meshes.
 
 use std::path::Path;
 
@@ -314,8 +314,8 @@ fn textures_are_read_as_their_use_and_sampled_as_their_sampler_says() {
     assert_eq!((color.file.as_deref(), normal.file.as_deref()), (None, None));
 }
 
-/// An import writes the description beside its meshes and imports each texture the model carries
-/// — in a buffer or as a data URI — beside them too; one it cannot decode is left out, why written
+/// An import writes the description beside its meshes and imports each texture the model carries -
+/// in a buffer or as a data URI - beside them too; one it cannot decode is left out, why written
 /// into its description, and the model imported all the same. A texture in a file of its own is
 /// that file's to import.
 #[test]
@@ -414,7 +414,7 @@ fn the_textures_a_model_carries_are_imported_again_for_a_phone() {
     assert!(crate::model::import_textures_for(&source, &unknown, &artifact).is_err());
 }
 
-/// A JPEG a model carries — glTF's other image format — is imported beside its meshes as a PNG is.
+/// A JPEG a model carries - glTF's other image format - is imported beside its meshes as a PNG is.
 #[test]
 fn a_jpeg_a_model_carries_is_imported_beside_its_meshes() {
     let root = folder("describe-jpeg");
@@ -455,7 +455,7 @@ fn a_jpeg_a_model_carries_is_imported_beside_its_meshes() {
 }
 
 /// A texture inside a model is the model's import's: asked for before it has landed, it is on its
-/// way with nothing drawn — a model is never read from its source — and it is the import once that
+/// way with nothing drawn - a model is never read from its source - and it is the import once that
 /// lands, under the id and handle it had.
 #[test]
 fn a_texture_inside_a_model_waits_for_its_import() {

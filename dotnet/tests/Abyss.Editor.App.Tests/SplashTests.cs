@@ -1,8 +1,8 @@
 namespace Abyss.Editor.App.Tests;
 
 /// <summary>
-/// The splash the editor shows while it opens: how it is painted at a scale — its square, shadow,
-/// logo, bar and close button — where its text goes, its window on Windows, made unseen, its
+/// The splash the editor shows while it opens: how it is painted at a scale - its square, shadow,
+/// logo, bar and close button - where its text goes, its window on Windows, made unseen, its
 /// picture on a Mac, its text drawn by Core Text, and on Linux both, its text drawn by Pango.
 /// </summary>
 public sealed class SplashTests
@@ -107,7 +107,7 @@ public sealed class SplashTests
         (uint[] pixels, SplashLook look) = Painted();
         (uint[] lit, _) = Painted(lit: true);
 
-        // The middle of its ×, and a point of its ground off the mark.
+        // The middle of its x, and a point of its ground off the mark.
         float middle = SplashLook.Side - 10f - 13f;
         Assert.True(Channels(At(lit, look, middle, 23f)).Red > Channels(At(pixels, look, middle, 23f)).Red + 60, "the mark lit");
         Assert.Equal((0x11, 0x13, 0x18, 255), Channels(At(pixels, look, middle - 10f, 23f)));
@@ -170,7 +170,7 @@ public sealed class SplashTests
     }
 
     /// <summary>
-    /// On Windows, its window is made — unseen here — painted with its text, and said to again as
+    /// On Windows, its window is made - unseen here - painted with its text, and said to again as
     /// what the editor is doing changes; a second is not made while it is up; stopped, its stop is
     /// called once; and closed, its thread ends, handing the front to a window or not.
     /// </summary>
@@ -273,8 +273,8 @@ public sealed class SplashTests
 
     /// <summary>
     /// On Linux, its picture is painted with its text drawn by Pango, opaque under it, a status said again drawn again,
-    /// a line too long cut short inside its box, and a game's name in another script drawn; its X11 window is made —
-    /// unseen — painted, said to again, stopped once, and closed, asking for the front for a window or not.
+    /// a line too long cut short inside its box, and a game's name in another script drawn; its X11 window is made -
+    /// unseen - painted, said to again, stopped once, and closed, asking for the front for a window or not.
     /// </summary>
     [Fact]
     public void OnLinuxItsTextIsDrawnAndItsWindowIsMadeAndStopped()

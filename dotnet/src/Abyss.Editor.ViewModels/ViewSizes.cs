@@ -43,8 +43,8 @@ public sealed class SizeChoice
 }
 
 /// <summary>
-/// The sizes the Game view and screenshots are drawn at, grouped by the screens players have —
-/// Desktop, Tablets, Mobiles — each with its aspect ratio, and its name where one helps. A tablet's
+/// The sizes the Game view and screenshots are drawn at, grouped by the screens players have -
+/// Desktop, Tablets, Mobiles - each with its aspect ratio, and its name where one helps. A tablet's
 /// and a phone's are portrait, as the device is held; Rotate turns them.
 /// </summary>
 public static class ViewSizes
@@ -55,7 +55,7 @@ public static class ViewSizes
     /// <summary>The largest a side of a size of the person's own can be, as most GPUs draw.</summary>
     public const uint MostSide = 8192;
 
-    /// <summary>How far, of the ratio, one can be from a common one and be said near it, with ≈.</summary>
+    /// <summary>How far, of the ratio, one can be from a common one and be said near it, with an approximately-equal sign.</summary>
     private const double Near = 0.025;
 
     /// <summary>The list's groups, in its order.</summary>
@@ -100,8 +100,8 @@ public static class ViewSizes
         Groups.SelectMany(group => group.Sizes).FirstOrDefault(size => size.Is(width, height));
 
     /// <summary>
-    /// The aspect ratio a size is said as: a common one it is — <c>16:9</c>, <c>16:10</c>, not <c>8:5</c>
-    /// — or <c>≈</c> one it is within 2.5% of, as 3440 × 1440 is of 21:9 and 1179 × 2556 of 9:19.5;
+    /// The aspect ratio a size is said as: a common one it is - <c>16:9</c>, <c>16:10</c>, not <c>8:5</c> -
+    /// or <c>≈</c> one it is within 2.5% of, as 3440 x 1440 is of 21:9 and 1179 x 2556 of 9:19.5;
     /// otherwise its own, reduced, where that is short, and its width over its height where not.
     /// </summary>
     public static string RatioOf(uint width, uint height)

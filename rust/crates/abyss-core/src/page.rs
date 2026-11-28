@@ -82,8 +82,8 @@ pub fn call(script: &str, function: &str, args: &str, call: u32) -> AbyssResult<
     page_call(script, function, args, call)
 }
 
-/// What the page says to a call, as `abyssPageCall` writes it: a first letter for what it is — `v`
-/// a value, `w` a promise, `e` an error — then the value or the error's message.
+/// What the page says to a call, as `abyssPageCall` writes it: a first letter for what it is - `v`
+/// a value, `w` a promise, `e` an error - then the value or the error's message.
 #[cfg(any(target_arch = "wasm32", test))]
 fn answer(said: &str) -> Answer {
     match said.split_at_checked(1) {

@@ -2,8 +2,8 @@
 
 use super::*;
 
-/// Asks for a screenshot of the game as the Game view draws it, `width` by `height` pixels — the
-/// view's own size and scale where either is zero — drawn `supersample` times as wide and as high
+/// Asks for a screenshot of the game as the Game view draws it, `width` by `height` pixels - the
+/// view's own size and scale where either is zero - drawn `supersample` times as wide and as high
 /// and scaled down; saved as a PNG at `path`, its folder made, where `path` is not null, and put on
 /// the clipboard where `copy` is not zero. Writes the number [`abyss_screenshot_finished`] says it
 /// by to `out_id`. Fails with the code for `AbyssError::InvalidScreenshot`, saying why, where it
@@ -39,7 +39,7 @@ pub unsafe extern "C" fn abyss_screenshot_take(
 }
 
 /// Takes the oldest screenshot taken since this was last asked: its number into `out_id`, 1 into
-/// `out_kept` where it was saved and copied as asked and 0 where not — the log says why — and 1
+/// `out_kept` where it was saved and copied as asked and 0 where not - the log says why - and 1
 /// into `out_taken`; or 0 into `out_taken` where none has been.
 ///
 /// # Safety
@@ -70,7 +70,7 @@ pub unsafe extern "C" fn abyss_screenshot_finished(
 }
 
 /// Starts recording a video of the game as the Game view draws it, into the MP4 at `path`, its
-/// folder made: `fps` pictures a second, of `quality` — 0 Low, 1 Medium, 2 High — its clock stepped
+/// folder made: `fps` pictures a second, of `quality` - 0 Low, 1 Medium, 2 High - its clock stepped
 /// a picture at a time where `steady` is not zero and read as it plays where it is, and the game's
 /// sound kept beside where `sound` is not zero. Writes the number [`abyss_record_finished`] says it
 /// by to `out_id`. Fails with the code for `AbyssError::InvalidRecording`, saying why, where it
@@ -135,8 +135,8 @@ pub unsafe extern "C" fn abyss_record_stop(world: *mut AbyssWorldHandle) -> i32 
     })
 }
 
-/// Writes whether a video is being recorded into `out_state` — 0 none, 1 recording, 2 stopped and
-/// being finished — and how many seconds of it have been kept into `out_seconds`.
+/// Writes whether a video is being recorded into `out_state` - 0 none, 1 recording, 2 stopped and
+/// being finished - and how many seconds of it have been kept into `out_seconds`.
 ///
 /// # Safety
 ///
@@ -162,7 +162,7 @@ pub unsafe extern "C" fn abyss_record_state(
 
 /// Takes the oldest video written since this was last asked: its number into `out_id`, how many
 /// pictures it holds into `out_pictures`, 1 into `out_written` where its file was written and 0
-/// where not — the log says why — its path, null-terminated UTF-8, into `out_path`, and 1 into
+/// where not - the log says why - its path, null-terminated UTF-8, into `out_path`, and 1 into
 /// `out_taken`; or 0 into `out_taken` where none has been. The path is where the file was written,
 /// which may have another extension than the one asked for: a WebM's, on Linux.
 ///

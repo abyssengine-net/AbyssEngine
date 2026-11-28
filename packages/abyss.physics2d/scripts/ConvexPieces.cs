@@ -165,8 +165,8 @@ internal static class ConvexPieces
 
     /// <summary>
     /// The triangles an anticlockwise outline that does not cross itself is cut into by clipping its
-    /// ears — a corner turning left with no other corner in or on the triangle it makes with its
-    /// neighbors — each by its corners' places in the outline; null where no ear is left to clip.
+    /// ears - a corner turning left with no other corner in or on the triangle it makes with its
+    /// neighbors - each by its corners' places in the outline; null where no ear is left to clip.
     /// </summary>
     private static List<int[]>? Triangles(IReadOnlyList<Vector2> outline)
     {

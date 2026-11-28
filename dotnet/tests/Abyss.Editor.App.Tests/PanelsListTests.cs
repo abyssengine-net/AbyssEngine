@@ -31,7 +31,7 @@ public sealed partial class PanelsTests
         ]);
 
     /// <summary>
-    /// A fixed list is its size, + and −, and a row for each item it holds; a size typed is the
+    /// A fixed list is its size, + and -, and a row for each item it holds; a size typed is the
     /// list's only as Enter lets the box go, one change; and an enum is a list of its values' names,
     /// one picked one change.
     /// </summary>
@@ -89,7 +89,7 @@ public sealed partial class PanelsTests
     };
 
     /// <summary>
-    /// A list component is one list, Items, its size, + and −, and an element for each item it holds;
+    /// A list component is one list, Items, its size, + and -, and an element for each item it holds;
     /// + sizes it one up, which the engine does, one change of its count.
     /// </summary>
     [Fact]

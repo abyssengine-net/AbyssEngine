@@ -171,9 +171,9 @@ public sealed partial class PlayerInput
     public bool IsEnabled(MapName map) => _world.InputMapEnabled(Player, map);
 
     /// <summary>
-    /// The device this player last used, of what the game is given — a key or a mouse button
+    /// The device this player last used, of what the game is given - a key or a mouse button
     /// pressed, the mouse moved further than it drifts, or a gamepad's button or stick pushed past
-    /// halfway — and for a gamepad, whose: what <see cref="Prompt"/> names the buttons for.
+    /// halfway - and for a gamepad, whose: what <see cref="Prompt"/> names the buttons for.
     /// </summary>
     public InputDevice LastDevice
     {
@@ -347,7 +347,7 @@ public readonly record struct HeardInput(HeardKind Kind, uint Number, int Sign)
 
 /// <summary>
 /// The cursor as a game asks for it: <see cref="Lock"/> holds it still for a camera turned by the
-/// mouse — whose motion still arrives — and <see cref="Hide"/> hides it.
+/// mouse - whose motion still arrives - and <see cref="Hide"/> hides it.
 /// </summary>
 /// <remarks>
 /// A game on its own has it on its window. In the editor it is held in the Game panel while the panel
@@ -398,8 +398,8 @@ public sealed unsafe partial class World
     public PlayerInput Input => InputOf(0);
 
     /// <summary>
-    /// Uses <paramref name="actions"/> from the next frame — what the editor tells the world as a
-    /// game plays, and a game as it starts — every player starting again: its maps on as the actions
+    /// Uses <paramref name="actions"/> from the next frame - what the editor tells the world as a
+    /// game plays, and a game as it starts - every player starting again: its maps on as the actions
     /// say, nothing held, and its own bindings as the player's folder keeps them, where there is one.
     /// </summary>
     /// <exception cref="AbyssException">The engine cannot use them, saying why; it keeps the ones it had.</exception>
@@ -421,8 +421,8 @@ public sealed unsafe partial class World
     }
 
     /// <summary>
-    /// Changes to <paramref name="actions"/> from the next frame as the game plays — what the editor
-    /// tells the world as its Input page changes them — each player keeping the maps it has on, what
+    /// Changes to <paramref name="actions"/> from the next frame as the game plays - what the editor
+    /// tells the world as its Input page changes them - each player keeping the maps it has on, what
     /// it holds and its own bindings that still fit, by their identities; a map or action new to them
     /// starts as they say.
     /// </summary>
@@ -451,7 +451,7 @@ public sealed unsafe partial class World
 
     /// <summary>
     /// Says what of the devices the game has and where its picture is: what the editor says each
-    /// frame — the keyboard and mouse only while its Game panel has focus — and a game on its own
+    /// frame - the keyboard and mouse only while its Game panel has focus - and a game on its own
     /// never does, having all of them in its window.
     /// </summary>
     /// <exception cref="AbyssException">The picture's window is none of the engine's.</exception>
@@ -586,7 +586,7 @@ public sealed unsafe partial class World
     }
 
     /// <summary>Connects a gamepad that is not there, a pad from the next frame.</summary>
-    /// <param name="vendor">Its maker's number, as USB numbers them — 0x054C for one of Sony's — or zero for none.</param>
+    /// <param name="vendor">Its maker's number, as USB numbers them - 0x054C for one of Sony's - or zero for none.</param>
     public SimulatedGamepad SimulateGamepad(ushort vendor = 0)
     {
         ThrowIfDisposed();

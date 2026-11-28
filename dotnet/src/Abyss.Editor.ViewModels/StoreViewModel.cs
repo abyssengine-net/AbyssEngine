@@ -168,8 +168,8 @@ public sealed class StoreViewModel
     public AccountViewModel Account => _account();
 
     /// <summary>
-    /// What Get says for the package picked: <c>Install</c> for one the account may download — the engine's, its
-    /// own, one it owns — <c>Get</c> for a free one it does not own yet, and null for one it can do neither with,
+    /// What Get says for the package picked: <c>Install</c> for one the account may download - the engine's, its
+    /// own, one it owns - <c>Get</c> for a free one it does not own yet, and null for one it can do neither with,
     /// as <see cref="WhyNot"/> says.
     /// </summary>
     public string? Action => Item is not { } item || WhyNot is not null ? null : item.ByEngine || item.Owned ? "Install" : "Get";

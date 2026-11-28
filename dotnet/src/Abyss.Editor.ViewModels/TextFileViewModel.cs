@@ -3,8 +3,8 @@ using Abyss.Core;
 namespace Abyss.Editor.ViewModels;
 
 /// <summary>
-/// A text file in the inspector, a <c>.txt</c> or a <c>.md</c>: what it is imported as — nothing, or a
-/// license — and, for a license, what it covers, the license's name and where what it covers comes
+/// A text file in the inspector, a <c>.txt</c> or a <c>.md</c>: what it is imported as - nothing, or a
+/// license - and, for a license, what it covers, the license's name and where what it covers comes
 /// from, written into its sidecar by Apply; and its text, under them.
 /// </summary>
 /// <remarks>

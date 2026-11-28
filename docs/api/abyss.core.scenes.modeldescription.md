@@ -2,7 +2,7 @@
 
 Record in `Abyss.Core.Scenes`, from `Abyss.Core`.
 
-What an import says of a model besides its meshes — its nodes, materials and textures — read from the description the engine writes beside them; see [`ModelImporter.DescriptionOf`](abyss.core.modelimporter.md#descriptionof).
+What an import says of a model besides its meshes - its nodes, materials and textures - read from the description the engine writes beside them; see [`ModelImporter.DescriptionOf`](abyss.core.modelimporter.md#descriptionof).
 
 ```csharp
 public record ModelDescription
@@ -16,7 +16,7 @@ public record ModelDescription
 public ModelDescription(string? Scene, IReadOnlyList<int> Roots, IReadOnlyList<ModelNode> Nodes, IReadOnlyList<ModelMesh> Meshes, IReadOnlyList<ModelMaterial> Materials, IReadOnlyList<ModelTexture> Textures)
 ```
 
-What an import says of a model besides its meshes — its nodes, materials and textures — read from the description the engine writes beside them; see [`ModelImporter.DescriptionOf`](abyss.core.modelimporter.md#descriptionof).
+What an import says of a model besides its meshes - its nodes, materials and textures - read from the description the engine writes beside them; see [`ModelImporter.DescriptionOf`](abyss.core.modelimporter.md#descriptionof).
 
 **Parameters**
 
@@ -123,7 +123,7 @@ The bone its clips' root motion is taken from, by its path of names below the pr
 public IReadOnlyList<ModelTake> Takes { get; init; }
 ```
 
-Its takes — the animations its file holds — which its clips are cut from, in the file's order; none from a model imported before they were written down.
+Its takes - the animations its file holds - which its clips are cut from, in the file's order; none from a model imported before they were written down.
 
 ### Animated
 

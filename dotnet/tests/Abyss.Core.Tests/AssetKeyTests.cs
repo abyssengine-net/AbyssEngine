@@ -288,8 +288,8 @@ public sealed class AssetKeyTests : IDisposable
     }
 
     /// <summary>
-    /// A model's meshes' parts are named in its sidecar beside its clips — a mesh named nothing and the
-    /// default material said by leaving them out — read back as it is opened again, and kept as its
+    /// A model's meshes' parts are named in its sidecar beside its clips - a mesh named nothing and the
+    /// default material said by leaving them out - read back as it is opened again, and kept as its
     /// clips, its address, its settings and a copy of it are written; named again as they are, it is
     /// not written again, and with none, the list is gone.
     /// </summary>

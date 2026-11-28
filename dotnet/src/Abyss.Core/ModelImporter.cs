@@ -74,7 +74,7 @@ public sealed record ImportedMesh(
 }
 
 /// <summary>
-/// The engine's model importer: a model's file — glTF, FBX or OBJ — and its settings in, an
+/// The engine's model importer: a model's file - glTF, FBX or OBJ - and its settings in, an
 /// <c>.abymesh</c> file of its meshes out, each as Bevy keeps it, its normals and tangents made once;
 /// and what such a file holds.
 /// </summary>
@@ -124,7 +124,7 @@ public static unsafe class ModelImporter
     /// <summary>Where an import keeps the model's skins and clips: beside it, <c>&lt;id&gt;.abyanim</c>; there only for a model with either.</summary>
     public static string AnimationOf(string artifact) => Path.ChangeExtension(artifact, ".abyanim");
 
-    /// <summary>What <paramref name="baker"/> baked of an import's meshes, beside it: <c>….abyss.physics3d.bake</c>; see <see cref="Schedule.BakeInEditor"/>.</summary>
+    /// <summary>What <paramref name="baker"/> baked of an import's meshes, beside it: <c>....abyss.physics3d.bake</c>; see <see cref="Schedule.BakeInEditor"/>.</summary>
     public static string BakedOf(string artifact, string baker) => Path.ChangeExtension(artifact, $".{baker}.bake");
 
     private static uint? _version;
@@ -151,7 +151,7 @@ public static unsafe class ModelImporter
     /// <paramref name="artifact"/>; and beside it, what the file says of its nodes, materials and
     /// textures (<see cref="DescriptionOf"/>) and each texture it carries (<see cref="TextureOf"/>).
     /// </summary>
-    /// <param name="source">The model's file — glTF, FBX or OBJ — its whole path.</param>
+    /// <param name="source">The model's file - glTF, FBX or OBJ - its whole path.</param>
     /// <param name="settings">How it is imported.</param>
     /// <param name="artifact">The <c>.abymesh</c> file to write, its whole path; written whole, its folder made.</param>
     /// <param name="clips">How its clips are imported, beside its meshes as an <c>.abyanim</c> file (<see cref="AnimationOf"/>); null for the defaults.</param>
@@ -172,7 +172,7 @@ public static unsafe class ModelImporter
 
     /// <summary>
     /// Writes each image <paramref name="source"/> carries inside it into <paramref name="folder"/>,
-    /// as it carries it — a PNG as a PNG, a JPEG as a JPEG, a TGA as the PNG it is read as — named by
+    /// as it carries it - a PNG as a PNG, a JPEG as a JPEG, a TGA as the PNG it is read as - named by
     /// its texture's label, <c>Texture0.png</c>: what Extract Materials writes out beside the
     /// material files it makes. Reads the whole file, so any thread but not every frame.
     /// </summary>

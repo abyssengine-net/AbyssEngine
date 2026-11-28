@@ -220,8 +220,8 @@ public sealed unsafe partial class World
     /// <summary>Switches a scene to loading, or shows it: everything in it at once.</summary>
     /// <remarks>
     /// <para>
-    /// <b>Loading</b>, everything in the scene is left out of every query — a game's systems, Bevy's
-    /// and the renderer's — as an entity switched off is, and so is whatever is put in it after:
+    /// <b>Loading</b>, everything in the scene is left out of every query - a game's systems, Bevy's
+    /// and the renderer's - as an entity switched off is, and so is whatever is put in it after:
     /// spawned into it, moved into it or put under something in it. <b>Shown</b>, the loader's
     /// marker comes off everything in it, and only that: what the scene switched off itself stays
     /// off.
@@ -271,7 +271,7 @@ public sealed unsafe partial class World
     }
 
     /// <summary>
-    /// Puts a scene's list of what is in it — what <see cref="EntitiesIn"/> gives — in tree order:
+    /// Puts a scene's list of what is in it - what <see cref="EntitiesIn"/> gives - in tree order:
     /// each entity before everything under it, the entities with no parent in their order. Read
     /// backwards, that is everything under an entity before it, and each off the end of its
     /// scene's list and its parent's, which is where taking one away costs nothing.

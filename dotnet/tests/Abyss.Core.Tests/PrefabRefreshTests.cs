@@ -303,7 +303,7 @@ public sealed class PrefabRefreshTests : IDisposable
 
     /// <summary>
     /// An instance put inside another's, both of prefabs that changed, is built again with the one
-    /// it is inside, once — as an instance the scene added to it, of its own prefab as that is now.
+    /// it is inside, once - as an instance the scene added to it, of its own prefab as that is now.
     /// </summary>
     [Fact]
     public void AnInstanceInsideAnotherIsBuiltWithIt()
@@ -398,7 +398,7 @@ public sealed class PrefabRefreshTests : IDisposable
 
     /// <summary>
     /// A part the prefab hung somewhere else is told as the one it was, by its own name, where one
-    /// entity has it before and after — and where two have it after, neither is guessed at.
+    /// entity has it before and after - and where two have it after, neither is guessed at.
     /// </summary>
     [Theory]
     [InlineData(false)]
@@ -431,7 +431,7 @@ public sealed class PrefabRefreshTests : IDisposable
     }
 
     /// <summary>
-    /// A model's prefab given a root of its own — Preserve Hierarchy turned on — is built again
+    /// A model's prefab given a root of its own - Preserve Hierarchy turned on - is built again
     /// with it: the instance's root keeps where the scene put it, and the node it was is a child.
     /// </summary>
     [Fact]

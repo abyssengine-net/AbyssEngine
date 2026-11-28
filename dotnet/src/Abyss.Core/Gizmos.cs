@@ -44,8 +44,8 @@ public enum MarkerKind : uint
     Line = 9,
 
     /// <summary>
-    /// A Particle Force Field, its shape in <see cref="SceneMarker.Shape"/> — a sphere, a hemisphere,
-    /// a cylinder or a box — and its Start Range, End Range and Length in <see cref="SceneMarker.Area"/>,
+    /// A Particle Force Field, its shape in <see cref="SceneMarker.Shape"/> - a sphere, a hemisphere,
+    /// a cylinder or a box - and its Start Range, End Range and Length in <see cref="SceneMarker.Area"/>,
     /// in its own units.
     /// </summary>
     ParticleForceField = 10,
@@ -241,7 +241,7 @@ public readonly record struct Lens(
 
 /// <summary>
 /// How a camera projects: the editor's Scene panel's, and a game's own through
-/// <see cref="World.SetProjection(ulong, in SceneProjection)"/> —
+/// <see cref="World.SetProjection(ulong, in SceneProjection)"/> -
 /// <c>SceneProjection.Perspective(70f, 0.05f, 600f)</c>.
 /// </summary>
 /// <remarks>Laid out as <c>abyss_core::render::SceneProjection</c> is, 16 bytes.</remarks>

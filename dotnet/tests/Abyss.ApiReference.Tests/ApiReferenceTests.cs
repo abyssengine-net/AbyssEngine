@@ -7,7 +7,7 @@ namespace Abyss.ApiReference.Tests;
 
 /// <summary>
 /// The Scripting API reference: made from the engine's and the official packages' sources, and kept
-/// in <c>docs/api</c> as the code's doc comments are now — written again, and the run failed so it is
+/// in <c>docs/api</c> as the code's doc comments are now - written again, and the run failed so it is
 /// committed, whenever they have changed; and how a type, its members and the links between them are
 /// written, on a small assembly of its own.
 /// </summary>

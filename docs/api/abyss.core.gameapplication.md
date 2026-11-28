@@ -2,7 +2,7 @@
 
 Class in `Abyss.Core`, from `Abyss.Core`.
 
-The game as an application: what it is called, who makes it and its version, as its Player settings say; whether it is played in the editor; its end, asked for from its code — a main menu's Exit — and whether there is one; and a web page opened from it, an About screen's link. [`World.Application`](abyss.core.world.md#application).
+The game as an application: what it is called, who makes it and its version, as its Player settings say; whether it is played in the editor; its end, asked for from its code - a main menu's Exit - and whether there is one; and a web page opened from it, an About screen's link. [`World.Application`](abyss.core.world.md#application).
 
 ```csharp
 public sealed class GameApplication
@@ -12,7 +12,7 @@ public sealed class GameApplication
 
 **Quit** ends a game on its own after the frame it is asked in: its plugins told they are stopping, with the world still there, so what they save is saved, and then the window closed. Its window's close button and Alt+F4 end it the same way. In the editor it stops Play, as the Stop button does.
 
-**Asking first.** While [`GameApplication.HoldQuit`](abyss.core.gameapplication.md#holdquit) is set, the player's own ways to quit — the window's close button, Alt+F4, and on a Mac Cmd+Q and the Dock's Quit — end nothing: they set [`GameApplication.QuitAsked`](abyss.core.gameapplication.md#quitasked), for the game to ask in its own words ("Save before quitting?") and answer with [`GameApplication.Quit`](abyss.core.gameapplication.md#quit) or [`GameApplication.KeepPlaying`](abyss.core.gameapplication.md#keepplaying). A game's own Exit asks the same with [`GameApplication.AskToQuit`](abyss.core.gameapplication.md#asktoquit). In a browser, which lets no page ask in its own words, the browser asks its own question before the tab is closed or reloaded. The editor's Stop asks nothing.
+**Asking first.** While [`GameApplication.HoldQuit`](abyss.core.gameapplication.md#holdquit) is set, the player's own ways to quit - the window's close button, Alt+F4, and on a Mac Cmd+Q and the Dock's Quit - end nothing: they set [`GameApplication.QuitAsked`](abyss.core.gameapplication.md#quitasked), for the game to ask in its own words ("Save before quitting?") and answer with [`GameApplication.Quit`](abyss.core.gameapplication.md#quit) or [`GameApplication.KeepPlaying`](abyss.core.gameapplication.md#keepplaying). A game's own Exit asks the same with [`GameApplication.AskToQuit`](abyss.core.gameapplication.md#asktoquit). In a browser, which lets no page ask in its own words, the browser asks its own question before the tab is closed or reloaded. The editor's Stop asks nothing.
 
 **What it is called** is what the build was given: Product, or the game's assembly's name where Player names none, as its window's title is; in the editor, read from Player as Play starts.
 
@@ -122,7 +122,7 @@ Answers [`GameApplication.QuitAsked`](abyss.core.gameapplication.md#quitasked) w
 public void OpenLink(string url)
 ```
 
-Opens a web page: in the system's browser, or in a new tab where the game plays in a browser — where the browser refuses a tab no click or key asked for, on the player's next click or key. Nothing waits for it.
+Opens a web page: in the system's browser, or in a new tab where the game plays in a browser - where the browser refuses a tab no click or key asked for, on the player's next click or key. Nothing waits for it.
 
 **Parameters**
 
@@ -131,7 +131,7 @@ Opens a web page: in the system's browser, or in a new tab where the game plays 
 **Exceptions**
 
 - `ArgumentNullException`: `url` is null.
-- `AbyssException`: `AbyssStatus.InvalidLink` for what is not a web page's link — another scheme, no site, a space — which is never opened, so a game cannot start another program through one.
+- `AbyssException`: `AbyssStatus.InvalidLink` for what is not a web page's link - another scheme, no site, a space - which is never opened, so a game cannot start another program through one.
 
 ### Start
 

@@ -32,7 +32,7 @@ The name a crate's manifest gives its package, from its `[package]` table; null 
 public static bool Needs(string manifest, string crate)
 ```
 
-Whether a crate's manifest names `crate` as one it needs: by its name as a key of a table of dependencies — its own, a build's, its tests', a platform's — or as the table of it, or as the `package` a key of another name stands for.
+Whether a crate's manifest names `crate` as one it needs: by its name as a key of a table of dependencies - its own, a build's, its tests', a platform's - or as the table of it, or as the `package` a key of another name stands for.
 
 **Parameters**
 

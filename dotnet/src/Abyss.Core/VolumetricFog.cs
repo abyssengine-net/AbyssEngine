@@ -119,7 +119,7 @@ public sealed unsafe partial class World
     }
 
     /// <summary>
-    /// Starts loading the 3D texture an image is imported as, by its key — <c>Addresses.Volumes.Smoke</c> —
+    /// Starts loading the 3D texture an image is imported as, by its key - <c>Addresses.Volumes.Smoke</c> -
     /// and returns the id it will be known by, for a <see cref="FogVolume"/>'s density: its own, apart from
     /// the flat image the same file is.
     /// </summary>

@@ -26,8 +26,8 @@ pub unsafe extern "C" fn abyss_animation_fired(
     })
 }
 
-/// The events on clip `clip`, as JSON — `[{"time": seconds, "type": name, "fields": {..}}]`, in the
-/// order of their times, empty until it has landed — copied into `out` as null-terminated UTF-8 if
+/// The events on clip `clip`, as JSON - `[{"time": seconds, "type": name, "fields": {..}}]`, in the
+/// order of their times, empty until it has landed - copied into `out` as null-terminated UTF-8 if
 /// it fits in `capacity`, the bytes it needs written to `out_written`.
 ///
 /// # Safety
@@ -71,7 +71,7 @@ pub unsafe extern "C" fn abyss_animator_pose(
     })
 }
 
-/// What a curve writing `field` — `BackgroundColor.a`, `Node.width` — would start from on `entity`:
+/// What a curve writing `field` - `BackgroundColor.a`, `Node.width` - would start from on `entity`:
 /// what is shown, the copy a UI document's canvas draws for an element of the draft among it. Its
 /// number to `out_value`, the unit of a length (0 px, 1 %, 2 vw, 3 vh, 4 vmin, 5 vmax) to
 /// `out_unit`, and to `out_found` zero where the entity carries no such component. See
@@ -197,10 +197,10 @@ pub unsafe extern "C" fn abyss_scene_pose_end(world: *mut AbyssWorldHandle, enti
     })
 }
 
-/// Plays clip `clip` on the animator `entity`, faded in over `fade` seconds — at once for zero —
+/// Plays clip `clip` on the animator `entity`, faded in over `fade` seconds - at once for zero -
 /// and looping as `looped` says: 0 as the clip's own setting, 1 looping, 2 once; on an animator a
-/// controller runs, on the layer `layer` names — `abyss_core::animation::layer_key` of its name, 0
-/// for the first — at `priority`. What already plays is carried on; an entity with no animator yet
+/// controller runs, on the layer `layer` names - `abyss_core::animation::layer_key` of its name, 0
+/// for the first - at `priority`. What already plays is carried on; an entity with no animator yet
 /// plays it once it has one. `out_action` receives the action's id. See
 /// `abyss_core::animation::play_action`.
 ///
@@ -307,7 +307,7 @@ pub unsafe extern "C" fn abyss_root_motion_claim(
 }
 
 /// Writes to `out_moved` and `out_turned` the root motion given to `entity` since it was last
-/// taken — its travel in the world and its turning about the up axis, in radians — and leaves none.
+/// taken - its travel in the world and its turning about the up axis, in radians - and leaves none.
 /// See `abyss_core::world::AbyssWorld::take_root_motion`.
 ///
 /// # Safety
@@ -355,7 +355,7 @@ pub unsafe extern "C" fn abyss_animator_action(
     })
 }
 
-/// Has the layer `layer` names — `abyss_core::animation::layer_key` of its name — of the animator
+/// Has the layer `layer` names - `abyss_core::animation::layer_key` of its name - of the animator
 /// `entity`, which a controller runs, weigh `weight`, from 0 to 1, going there over `fade`
 /// seconds. See `abyss_core::animation::set_layer_weight`.
 ///
@@ -625,7 +625,7 @@ pub unsafe extern "C" fn abyss_clip_file_pack(
 }
 
 /// Checks `text` as a controller state's condition in this world: writes the mistake in it to
-/// `out` — nothing for none — and where it is, in bytes, to `out_at`. Two calls, as for
+/// `out` - nothing for none - and where it is, in bytes, to `out_at`. Two calls, as for
 /// [`abyss_material_file`]. See `abyss_core::animation::states::check_condition`.
 ///
 /// # Safety
@@ -659,7 +659,7 @@ pub unsafe extern "C" fn abyss_condition_check(
 
 /// Writes every field a controller state's condition can read in this world to `out`: a line
 /// each, `Component.Field`, a tab, `1` for one true or false or `0` for a number, a tab, and how
-/// long its component's name is — a game's is in full, `Abyss.Orbit.Wobble`, dots and all. Two
+/// long its component's name is - a game's is in full, `Abyss.Orbit.Wobble`, dots and all. Two
 /// calls, as for [`abyss_material_file`]. See `abyss_core::animation::states::readable_fields`.
 ///
 /// # Safety

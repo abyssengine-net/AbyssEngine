@@ -6,8 +6,8 @@ namespace Abyss.Editor.ViewModels.Tests;
 
 /// <summary>
 /// A camera's sky in the editor: Sky and Skybox offered by Add Component to a 3D camera alone, one of
-/// them at a time, the other grayed with why; and a Skybox's section — its cubemap, how bright,
-/// turned how far — changed, kept in a scene and undone.
+/// them at a time, the other grayed with why; and a Skybox's section - its cubemap, how bright,
+/// turned how far - changed, kept in a scene and undone.
 /// </summary>
 public sealed class SkyboxEditingTests : IDisposable
 {

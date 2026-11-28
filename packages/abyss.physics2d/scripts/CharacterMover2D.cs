@@ -65,8 +65,8 @@ internal sealed partial class PhysicsWorld2D
     }
 
     /// <summary>
-    /// The capsule a character moves as: the Capsule Collider 2D on its own entity — or the
-    /// circle one too short is — in its body's units, and its body's shape of it made two slops smaller.
+    /// The capsule a character moves as: the Capsule Collider 2D on its own entity - or the
+    /// circle one too short is - in its body's units, and its body's shape of it made two slops smaller.
     /// </summary>
     private static void Fitted(Mover mover, ulong entity, List<ShapeSpec> made)
     {
@@ -443,8 +443,8 @@ internal sealed partial class PhysicsWorld2D
             var floor = new Ground(up, walkable, Floor(start, up));
             Slide(raised, across, floor, planes, met, out Vector2 over);
 
-            // Put down by a slide too, not a sweep, which would pass over a wall it starts touching —
-            // one leaning back, further off a step higher up — and land it inside.
+            // Put down by a slide too, not a sweep, which would pass over a wall it starts touching -
+            // one leaning back, further off a step higher up - and land it inside.
             Slide(over, -up * (rise + (2f * Slop)), floor, planes, met, out Vector2 landed);
             if (Vector2.Dot(landed - start, way) <= Vector2.Dot(got - start, way) + Slop)
             {
@@ -457,8 +457,8 @@ internal sealed partial class PhysicsWorld2D
 
         /// <summary>
         /// A plane's normal as it holds the character out: a face too steep to stand on is a wall, level,
-        /// that it walks or jumps into — slid along one leaning back it would be sent higher each step,
-        /// and along one leaning over, lower — and falling against one it is pushed off it, which lets
+        /// that it walks or jumps into - slid along one leaning back it would be sent higher each step,
+        /// and along one leaning over, lower - and falling against one it is pushed off it, which lets
         /// it down; but a ledge's edge under its foot is what it stands on.
         /// </summary>
         public Box2D.Vec2 Held(in Box2D.MoverPlane plane, Vector2 at, Ground ground) =>
@@ -467,8 +467,8 @@ internal sealed partial class PhysicsWorld2D
         /// <summary>
         /// Whether what the character's capsule at <paramref name="at"/> touches at <paramref name="point"/>
         /// is ground it stands on, and the surface's normal there: a surface no steeper than its Slope
-        /// Limit; or an edge under its foot whose top is, no higher than it steps up — a ledge's corner,
-        /// which a round foot meets at a slant — told from a steep slope and a wall by a ray down past it.
+        /// Limit; or an edge under its foot whose top is, no higher than it steps up - a ledge's corner,
+        /// which a round foot meets at a slant - told from a steep slope and a wall by a ray down past it.
         /// </summary>
         public unsafe bool Underfoot(Box2D.Vec2 point, Vector2 normal, Vector2 at, Ground ground, out Vector2 surface)
         {

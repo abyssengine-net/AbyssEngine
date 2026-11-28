@@ -62,7 +62,7 @@ Puts every entity back as it was; see the class remarks. May be done more than o
 public string? Changed()
 ```
 
-The first thing the world holds otherwise than this kept it, in a few words — "Transform on 5v1" — or null where it holds the same: the same entities, each with the same components and values, in the same hierarchy in the same order, and the game's resources the same. What an editor asks after a command it ran, to tell whether it changed anything.
+The first thing the world holds otherwise than this kept it, in a few words - "Transform on 5v1" - or null where it holds the same: the same entities, each with the same components and values, in the same hierarchy in the same order, and the game's resources the same. What an editor asks after a command it ran, to tell whether it changed anything.
 
 **Exceptions**
 

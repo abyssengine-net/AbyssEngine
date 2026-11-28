@@ -3,7 +3,7 @@
 //! This is what a game with a Rust plugin looks like. The crate, in the game's `rust` folder,
 //! depends on `abyss-ffi`, writes an ordinary Bevy plugin, and names it with
 //! [`abyss_ffi::plugin!`]. The build links it into the game's library with the engine; the game's
-//! C# loads that library in place of the engine's own, and every world it makes has [`Orbit`] —
+//! C# loads that library in place of the engine's own, and every world it makes has [`Orbit`] -
 //! found by name, described, added from the inspector's list and kept in a scene, with nothing on
 //! the C# side declaring it.
 //!
@@ -86,9 +86,9 @@ impl Plugin for OrbitPlugin {
 
 abyss_ffi::plugin!(OrbitPlugin);
 
-/// Puts what orbits where its orbit says, whenever the orbit changes — while the game is edited as
+/// Puts what orbits where its orbit says, whenever the orbit changes - while the game is edited as
 /// well as while it plays, as `#[execute_always]` below asks, so a radius or an angle typed into
-/// the inspector moves it there and then — and draws each orbit's circle for whoever lays them out.
+/// the inspector moves it there and then - and draws each orbit's circle for whoever lays them out.
 ///
 /// While the game plays, [`orbit`] has placed it already, and this places it again where it is.
 pub struct OrbitPlacing;
@@ -106,7 +106,7 @@ abyss_ffi::plugin!(
 
 /// How long a frame is when the world has no clock.
 ///
-/// A world has Bevy's clock only once it renders, and a headless one — a test, a server — steps
+/// A world has Bevy's clock only once it renders, and a headless one - a test, a server - steps
 /// by frames. A sixtieth of a second each is what a game at its usual rate would see.
 const FRAME_WITHOUT_A_CLOCK: f32 = 1.0 / 60.0;
 

@@ -12,15 +12,15 @@ namespace Abyss.Editor.ViewModels;
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>Why variants.</b> Bevy composes a shader for each set of switches a draw asks for — the
-/// mesh's attributes, the camera's settings, the lights, the pass — and a built game ships no WGSL,
+/// <b>Why variants.</b> Bevy composes a shader for each set of switches a draw asks for - the
+/// mesh's attributes, the camera's settings, the lights, the pass - and a built game ships no WGSL,
 /// only the SPIR-V compiled for each set. Which sets a game needs is Bevy's to decide as it draws,
 /// so the editor writes down every one it draws (<see cref="World.DrawnVariants"/>), keeps them in
 /// the game's list of them (<see cref="ShaderVariantList"/>), and compiles them into its cache.
 /// </para>
 /// <para>
-/// <b>When.</b> A shader's variants are looked at the first time it is drawn in a session — by
-/// then Bevy's shader library is loaded, which compiling one needs — whenever a new variant of it
+/// <b>When.</b> A shader's variants are looked at the first time it is drawn in a session - by
+/// then Bevy's shader library is loaded, which compiling one needs - whenever a new variant of it
 /// is drawn, and whenever a shader file is saved (<see cref="Changed"/>), as any of them may import
 /// the one saved. Each is compiled again only if what it is made from changed
 /// (<see cref="ShaderCompiler.Stamp"/>). One compile at a time, on a thread of its own, every due
@@ -66,7 +66,7 @@ public sealed class ShaderVariants
     public bool UseCompiled { get; private set; }
 
     /// <summary>
-    /// What the status bar says while variants compile — <c>Compiling shaders 2 of 6 · glow.wesl</c> —
+    /// What the status bar says while variants compile - <c>Compiling shaders 2 of 6 · glow.wesl</c> -
     /// and null when none are.
     /// </summary>
     public string? Status => _compiling.Count == 0
@@ -538,7 +538,7 @@ public sealed class ShaderVariants
 
     /// <summary>
     /// What the engine said went wrong, without the call and its status, nor its own lead-in for
-    /// a shader: <c>plain.wesl:10:31 — unexpected token `)`</c>.
+    /// a shader: <c>plain.wesl:10:31 - unexpected token `)`</c>.
     /// </summary>
     private static string Said(AbyssException refused)
     {

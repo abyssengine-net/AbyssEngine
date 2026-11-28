@@ -38,7 +38,7 @@ public static partial class RustCrates
 
     /// <summary>
     /// Whether a crate's manifest names <paramref name="crate"/> as one it needs: by its name as a
-    /// key of a table of dependencies — its own, a build's, its tests', a platform's — or as the
+    /// key of a table of dependencies - its own, a build's, its tests', a platform's - or as the
     /// table of it, or as the <c>package</c> a key of another name stands for.
     /// </summary>
     public static bool Needs(string manifest, string crate)

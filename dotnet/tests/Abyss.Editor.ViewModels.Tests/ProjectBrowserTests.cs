@@ -406,8 +406,8 @@ public sealed class ProjectBrowserTests : IDisposable
     }
 
     /// <summary>
-    /// A click on a slot naming a file shows where it is — its folder opened and the tree down to it,
-    /// a search ended, the file marked, a new ping each time — and picks nothing, so the inspector
+    /// A click on a slot naming a file shows where it is - its folder opened and the tree down to it,
+    /// a search ended, the file marked, a new ping each time - and picks nothing, so the inspector
     /// goes on showing what it showed; a part of a model shows the model; a double-click picks it.
     /// A file the project has not, or a path outside it, changes nothing.
     /// </summary>

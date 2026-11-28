@@ -6,8 +6,8 @@
 //! A file of the project's own assets is named by its path under `assets`: `models/rock.glb`. A
 //! file of a package's is named the same way under the package's `assets`, after the package's id
 //! and `://`: `acme.physics://models/rock.glb`. A shader of the project's is named by its path under
-//! `shaders` — `glow.wgsl`, written `shaders/glow.wgsl` beside the assets, as a material file and a
-//! pack name it — and a package's the same way after its id: `acme.physics://glow.wgsl`, written
+//! `shaders` - `glow.wgsl`, written `shaders/glow.wgsl` beside the assets, as a material file and a
+//! pack name it - and a package's the same way after its id: `acme.physics://glow.wgsl`, written
 //! `acme.physics://shaders/glow.wgsl`.
 //!
 //! # Which packages there are
@@ -44,8 +44,8 @@ pub const SOURCE: &str = "packages";
 /// What a game's shader is named by beside the assets, before its path in the `shaders` folder.
 const SHADERS: &str = "shaders/";
 
-/// Whether `id` is a package's id: two or more words joined by dots — a publisher's, then the
-/// package's own, `acme.physics` — each of lowercase letters, digits and `-`, starting with a
+/// Whether `id` is a package's id: two or more words joined by dots - a publisher's, then the
+/// package's own, `acme.physics` - each of lowercase letters, digits and `-`, starting with a
 /// letter.
 ///
 /// The dot keeps an id from ever being one of the names Bevy keeps for its own sources,
@@ -74,7 +74,7 @@ pub fn join(package: Option<&str>, rest: &str) -> String {
 }
 
 /// A path as Bevy's asset server is given it: one of the project's as it is, and one of a
-/// package's in [`SOURCE`], under the package's id — `packages://acme.physics/models/rock.glb` —
+/// package's in [`SOURCE`], under the package's id - `packages://acme.physics/models/rock.glb` -
 /// with its label, if it has one, kept.
 pub fn to_bevy(path: &str) -> String {
     match split(path) {
@@ -96,7 +96,7 @@ pub fn from_bevy(path: &AssetPath) -> String {
     }
 }
 
-/// What the shader at `shader` — its path in a `shaders` folder — is named by beside the assets:
+/// What the shader at `shader` - its path in a `shaders` folder - is named by beside the assets:
 /// `shaders/glow.wgsl` for `glow.wgsl`, `acme.physics://shaders/noise.wgsl` for
 /// `acme.physics://noise.wgsl`.
 pub fn shader_named(shader: &str) -> String {
@@ -106,8 +106,8 @@ pub fn shader_named(shader: &str) -> String {
     }
 }
 
-/// The path in its `shaders` folder of the shader `name` names beside the assets — the other way
-/// from [`shader_named`] — or `None` where `name` names no file of a `shaders` folder.
+/// The path in its `shaders` folder of the shader `name` names beside the assets - the other way
+/// from [`shader_named`] - or `None` where `name` names no file of a `shaders` folder.
 pub fn shader_in(name: &str) -> Option<String> {
     match split(name) {
         Some((package, rest)) => rest.strip_prefix(SHADERS).map(|rest| join(Some(package), rest)),
@@ -225,7 +225,7 @@ impl Roots {
 }
 
 /// The reader of [`SOURCE`]: a path's first folder is the package's id, the rest its path under
-/// the package's `assets` — read out of a pack mounted first, by the name the engine gives it,
+/// the package's `assets` - read out of a pack mounted first, by the name the engine gives it,
 /// then from the folder.
 struct PackageReader {
     packages: Packages,

@@ -4,7 +4,7 @@ namespace Abyss.Core.Tests;
 
 /// <summary>
 /// What an instance did of its prefab, listed entity by entity, taken back a piece at a time or all of
-/// it, and applied to its prefab — or, for a variant's instance, to its base — as the prefab's file
+/// it, and applied to its prefab - or, for a variant's instance, to its base - as the prefab's file
 /// would say it, the names the prefab gave its entities kept.
 /// </summary>
 public sealed class PrefabApplyTests : IDisposable
@@ -531,7 +531,7 @@ public sealed class PrefabApplyTests : IDisposable
     }
 
     /// <summary>
-    /// A stray a scene put at a street's top under the id the street's two bulbs have — as a file
+    /// A stray a scene put at a street's top under the id the street's two bulbs have - as a file
     /// written by hand may: the scene's own, written as an entity it added, not as either bulb.
     /// </summary>
     [Fact]
@@ -660,7 +660,7 @@ public sealed class PrefabApplyTests : IDisposable
     /// <summary>
     /// What was taken off, wherever a file says it: a gong's own mesh, and its material; a variant of
     /// the bell taking its follower off; a bell put inside an instance taking its follower off; and a
-    /// belfry whose file holds a bell that took its follower off — each built without it.
+    /// belfry whose file holds a bell that took its follower off - each built without it.
     /// </summary>
     [Fact]
     public void WhatWasTakenOffIsBuiltWithoutWhereverItIsSaid()

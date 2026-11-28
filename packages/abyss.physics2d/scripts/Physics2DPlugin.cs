@@ -11,14 +11,14 @@ namespace Abyss.Physics2D;
 
 /// <summary>
 /// Physics 2D, as a plugin: a Box2D world for the game playing, stepped on the engine's fixed clock
-/// and kept in step with the entities — each Rigidbody 2D made a body and moved, with the colliders
+/// and kept in step with the entities - each Rigidbody 2D made a body and moved, with the colliders
 /// on its entity and under it that are on no body nearer, and ground made of each collider with no
-/// Rigidbody 2D at or above it, where its GlobalTransform puts it — and drawn between steps where a
+/// Rigidbody 2D at or above it, where its GlobalTransform puts it - and drawn between steps where a
 /// body asks. What code asks of a body is <see cref="Physics2D"/>, a service of the world's.
 /// </summary>
 /// <remarks>
 /// <para>
-/// Made afresh each time the game plays — Play in the editor, a built game starting — and its Box2D
+/// Made afresh each time the game plays - Play in the editor, a built game starting - and its Box2D
 /// world let go of as it stops. Every system here writes <see cref="Turn"/>, so they run one at a
 /// time, in the order they are added: the hierarchy and the bodies, what the colliders and layers
 /// are, then the step, which runs alone, the game's fixed systems after it.
@@ -105,7 +105,7 @@ public sealed class Physics2DPlugin : IPlugin
             _physics.Step(world, context.Resource<Physics2DSettings>(0).Value, context.Chunks, context.DeltaTime, asked));
         fixedRate.RunAlone(stepping);
 
-        // What the step left of each character — what it stands on, what it touches — for the game's
+        // What the step left of each character - what it stands on, what it touches - for the game's
         // fixed systems, after it, to read.
         fixedRate.Add("Physics 2D characters stood", [character.Write()], default, [turn.Write()], context =>
         {
@@ -200,7 +200,7 @@ public sealed class Physics2DPlugin : IPlugin
     /// <summary>
     /// The systems telling <paramref name="physics"/> what the entities are, added to
     /// <paramref name="target"/>: the hierarchy, each body's scale, each one-way platform, what each
-    /// collider is and where, and each entity's layer — what <see cref="PhysicsWorld2D.Step"/> and
+    /// collider is and where, and each entity's layer - what <see cref="PhysicsWorld2D.Step"/> and
     /// <see cref="PhysicsWorld2D.Sync"/> make bodies and ground of. Each does nothing while
     /// <paramref name="idle"/> says.
     /// </summary>
@@ -294,7 +294,7 @@ public sealed class Physics2DPlugin : IPlugin
             }
         });
 
-        // What each collider is, and the body it is on — its own, or the nearest above it — or where
+        // What each collider is, and the body it is on - its own, or the nearest above it - or where
         // it is as ground of its own.
         Gather<BoxCollider2D>(target, physics, idle, global, world.Component<BoxCollider2D>(), turn, static (in BoxCollider2D box, Vector2 scale) =>
             new ShapeSpec(ShapeKind.Box, MathF.Abs(box.Size.X * scale.X) / 2f, MathF.Abs(box.Size.Y * scale.Y) / 2f, box.Offset.X * scale.X, box.Offset.Y * scale.Y, box.EdgeRadius, box.IsTrigger, box.Material.Id, []) { Density = box.Density });
@@ -369,8 +369,8 @@ public sealed class Physics2DPlugin : IPlugin
 
     /// <summary>
     /// A system finding each Tilemap Collider 2D: an edge of each line of its Tilemap's outline, its
-    /// one-way tiles' on a one-way platform's slot — its entity's Platform Effector 2D's, or one met
-    /// from along its up, half round, where it has none — and, as any collider is, on the body it is on
+    /// one-way tiles' on a one-way platform's slot - its entity's Platform Effector 2D's, or one met
+    /// from along its up, half round, where it has none - and, as any collider is, on the body it is on
     /// or where it is as ground.
     /// </summary>
     private static void GatherTiles(Schedule target, World world, PhysicsWorld2D physics, Func<bool> idle, ComponentType<GlobalTransform> global, ResourceType<Turn> turn)
@@ -457,8 +457,8 @@ public sealed class Physics2DPlugin : IPlugin
     }
 
     /// <summary>
-    /// A system giving each joint of <typeparamref name="T"/> made in the step what it was made with —
-    /// its connected anchor, its distance — and taking off its entity each that broke.
+    /// A system giving each joint of <typeparamref name="T"/> made in the step what it was made with -
+    /// its connected anchor, its distance - and taking off its entity each that broke.
     /// </summary>
     private void Configure<T>(Schedule fixedRate, World world, ComponentType<T> joint, Joint2DKind kind, ResourceType<Turn> turn, Configurer<T> configure)
         where T : unmanaged

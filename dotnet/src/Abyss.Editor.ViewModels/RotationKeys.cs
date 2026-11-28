@@ -60,8 +60,8 @@ public sealed record ClipTurn(string Name, string? Field, IReadOnlyList<string> 
 public static class RotationKeys
 {
     /// <summary>
-    /// How <paramref name="document"/> keys <paramref name="turn"/> — a transform's rotation where none
-    /// is said — of what <paramref name="path"/> names: as orientations where it has a track of them,
+    /// How <paramref name="document"/> keys <paramref name="turn"/> - a transform's rotation where none
+    /// is said - of what <paramref name="path"/> names: as orientations where it has a track of them,
     /// which the engine plays over any angles; as angles otherwise.
     /// </summary>
     public static RotationKeying Of(AnimationClipDocument document, string path, ClipTurn? turn = null)
@@ -180,8 +180,8 @@ public static class RotationKeys
 
     /// <summary>
     /// Of the angles that make the same rotation as <paramref name="angles"/>, the set nearest
-    /// <paramref name="last"/>: <paramref name="angles"/> or the other set every rotation has —
-    /// 180 − x about X and half a turn more about Y and Z — each angle a whole number of turns from
+    /// <paramref name="last"/>: <paramref name="angles"/> or the other set every rotation has -
+    /// 180 - x about X and half a turn more about Y and Z - each angle a whole number of turns from
     /// where it is put nearest the last's. <paramref name="angles"/> where there is no last.
     /// </summary>
     public static (double X, double Y, double Z) Nearest((double X, double Y, double Z) angles, (double X, double Y, double Z)? last)

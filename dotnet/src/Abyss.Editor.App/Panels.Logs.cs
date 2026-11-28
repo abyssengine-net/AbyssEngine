@@ -27,7 +27,7 @@ internal sealed partial class Panels
     /// </para>
     /// <para>
     /// <b>A layout saved before this panel existed has no place for it.</b> Dear ImGui would float
-    /// it — as a window of its own, here — so it is put beside the Project panel instead, where the
+    /// it - as a window of its own, here - so it is put beside the Project panel instead, where the
     /// default arrangement puts it. <c>FirstUseEver</c> is what makes that apply only to a window
     /// the file says nothing about: one somebody has since moved stays where they moved it.
     /// </para>
@@ -123,7 +123,7 @@ internal sealed partial class Panels
 
     /// <summary>
     /// The keys the Logs panel answers while it has the keyboard: the arrows move from line to
-    /// line, Escape lets go of the picked one, and Control+C copies it — unless the message has the
+    /// line, Escape lets go of the picked one, and Control+C copies it - unless the message has the
     /// keys, and copies what is picked of it instead.
     /// </summary>
     /// <remarks>
@@ -366,7 +366,7 @@ internal sealed partial class Panels
     }
 
     /// <summary>
-    /// Underneath the lines: a bar to drag, and all of the picked line — what it is, who said it,
+    /// Underneath the lines: a bar to drag, and all of the picked line - what it is, who said it,
     /// when to the millisecond, and every line of what it said.
     /// </summary>
     /// <param name="bottom">Where the panel's contents end, on the screen.</param>
@@ -374,7 +374,7 @@ internal sealed partial class Panels
     /// <remarks>
     /// <para>
     /// <b>The list above, the whole message below</b>, and the bar between them dragged to share
-    /// the panel differently — which is kept with the layout. The header of the details stays put
+    /// the panel differently - which is kept with the layout. The header of the details stays put
     /// while the message under it scrolls, so the close button is where it was however long a
     /// stack trace is.
     /// </para>

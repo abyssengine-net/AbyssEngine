@@ -89,7 +89,7 @@ The sync markers on each clip that has any, by its name, each list in the order 
 public AssetGuid Skeleton { get; init; }
 ```
 
-The model whose skeleton these clips are for, by its identity, where they are another's — an animation exported on its own beside its model — or none for the file's own: what the clips' picture plays them on, and whose bones the Inspector lists theirs against. The editor's alone, kept in the sidecar as `"skeleton"`: the import never reads it, and an animator plays a clip on whatever skeleton it is over, its bones found by their names.
+The model whose skeleton these clips are for, by its identity, where they are another's - an animation exported on its own beside its model - or none for the file's own: what the clips' picture plays them on, and whose bones the Inspector lists theirs against. The editor's alone, kept in the sidecar as `"skeleton"`: the import never reads it, and an animator plays a clip on whatever skeleton it is over, its bones found by their names.
 
 ### RootMotion
 
@@ -144,7 +144,7 @@ These settings with a clip called `name` instead: its cut, or for a take importe
 public ClipSettings WithCut(string? clip, ClipCut cut)
 ```
 
-These settings with a clip cut as `cut` says — its take, its start and its end — in place of `clip`'s cut, or of the whole take it was; a clip added where `clip` is null, after its take's whole clip where the take had no cut.
+These settings with a clip cut as `cut` says - its take, its start and its end - in place of `clip`'s cut, or of the whole take it was; a clip added where `clip` is null, after its take's whole clip where the take had no cut.
 
 **Parameters**
 

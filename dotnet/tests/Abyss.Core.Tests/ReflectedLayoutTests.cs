@@ -11,8 +11,8 @@ namespace Abyss.Core.Tests;
 /// add one.
 /// </para>
 /// <para>
-/// <c>ReflectProbe</c> is the stand-in. It carries only what a plugin author already writes —
-/// <c>#[derive(Component, Reflect)]</c> and <c>#[reflect(Component, Default)]</c> — it is on no
+/// <c>ReflectProbe</c> is the stand-in. It carries only what a plugin author already writes -
+/// <c>#[derive(Component, Reflect)]</c> and <c>#[reflect(Component, Default)]</c> - it is on no
 /// list the engine keeps, so its name is found through Bevy's type registry, and its offsets were
 /// recovered in Rust by taking a value and subtracting addresses. It owns a string, so it reaches
 /// an entity through <see cref="World.AddComponent"/> rather than out of zeroes; see
@@ -72,7 +72,7 @@ public sealed class ReflectedLayoutTests
     /// <summary>
     /// A partial table is the intended outcome. The probe's <c>mode</c> is a Rust enum, whose
     /// discriminant encoding is the compiler's business, and its <c>label</c> is a string on the
-    /// heap, so there is no offset and kind that would describe either honestly — and the six
+    /// heap, so there is no offset and kind that would describe either honestly - and the six
     /// fields that can be described still are.
     /// </summary>
     [Fact]
@@ -131,8 +131,8 @@ public sealed class ReflectedLayoutTests
     /// </summary>
     /// <remarks>
     /// Worth its own test here rather than trusting the round trip above. A recovered offset that
-    /// was slightly wrong would still round-trip — the read would come back from wherever the
-    /// write went — and would only show up as a value appearing where a different field is meant
+    /// was slightly wrong would still round-trip - the read would come back from wherever the
+    /// write went - and would only show up as a value appearing where a different field is meant
     /// to be. This writes every describable field of one row and checks each one separately.
     /// </remarks>
     [Fact]

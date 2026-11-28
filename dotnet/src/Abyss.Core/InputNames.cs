@@ -4,7 +4,7 @@ namespace Abyss.Core;
 
 /// <summary>
 /// What keys and buttons are called where a player reads them: <c>Space</c>, <c>Up Arrow</c>,
-/// <c>Left Shift</c>; a gamepad's by its maker — <c>A</c>, <c>Cross</c> or <c>B</c> for the one at
+/// <c>Left Shift</c>; a gamepad's by its maker - <c>A</c>, <c>Cross</c> or <c>B</c> for the one at
 /// the bottom. What <see cref="PlayerInput.Prompt"/> says, for a game's own menus as well.
 /// </summary>
 public static class InputNames
@@ -25,7 +25,7 @@ public static class InputNames
 
     /// <summary>
     /// What <paramref name="binding"/> is called: its source, or a composite's parts one after
-    /// another — <c>W/A/S/D</c>, up, left, down and right as they sit on the keys; <c>A/D</c>.
+    /// another - <c>W/A/S/D</c>, up, left, down and right as they sit on the keys; <c>A/D</c>.
     /// </summary>
     public static string Of(InputBinding binding, GamepadKind pad = GamepadKind.Other)
     {
@@ -57,8 +57,8 @@ public static class InputNames
     }
 
     /// <summary>
-    /// A gamepad's button as <paramref name="pad"/>'s maker labels it; by where it is — South, Left
-    /// Shoulder — for <see cref="GamepadKind.Other"/>.
+    /// A gamepad's button as <paramref name="pad"/>'s maker labels it; by where it is - South, Left
+    /// Shoulder - for <see cref="GamepadKind.Other"/>.
     /// </summary>
     public static string Button(GamepadButton button, GamepadKind pad = GamepadKind.Other)
     {

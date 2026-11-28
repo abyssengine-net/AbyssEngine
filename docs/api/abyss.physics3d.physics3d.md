@@ -2,7 +2,7 @@
 
 Class in `Abyss.Physics3D`, from `Abyss.Physics3D`.
 
-Physics 3D, as a game's code reaches it: `context.Services.Get<Physics3D>()`. What it is asked to do to a body — a force, an impulse, a move to a place — is done at the next fixed step, before Jolt steps; a body's velocities are its [`Rigidbody3D`](abyss.physics3d.rigidbody3d.md)'s fields, set directly. What touched and what went into triggers, and what a ray, a swept shape or an overlap finds, it says of the world as the last step left it.
+Physics 3D, as a game's code reaches it: `context.Services.Get<Physics3D>()`. What it is asked to do to a body - a force, an impulse, a move to a place - is done at the next fixed step, before Jolt steps; a body's velocities are its [`Rigidbody3D`](abyss.physics3d.rigidbody3d.md)'s fields, set directly. What touched and what went into triggers, and what a ray, a swept shape or an overlap finds, it says of the world as the last step left it.
 
 ```csharp
 public sealed class Physics3D
@@ -14,7 +14,7 @@ Safe from any system, parallel ones included: what is asked is queued, under a l
 
 **Which contacts a system sees.** The step runs alone, before the game's own fixed systems: a fixed system sees what touched in that step. A system of the frame sees what touched in every step since the frame before, which is none, one or several as the frame was long. Either way each is seen once, and every system sees the same. A body falling asleep where it rests is still touching what it rests on, and in a trigger it sleeps in.
 
-**Queries** find colliders where the last step left them: an entity made or moved since is found where the next step puts it. A layer mask left out asks of every layer; the matrix of which layers meet has no say, nor do pairs asked not to meet. [`Physics3DSettings.QueriesHitTriggers`](abyss.physics3d.physics3dsettings.md#querieshittriggers) says whether triggers are found. A ray or a shape that starts inside a collider hits it where it starts, at no distance, its normal back along the way it was going — unless [`Physics3DSettings.QueriesStartInColliders`](abyss.physics3d.physics3dsettings.md#queriesstartincolliders) is off, and it passes over it to what is beyond, so a ray down from a body's middle finds what is under it.
+**Queries** find colliders where the last step left them: an entity made or moved since is found where the next step puts it. A layer mask left out asks of every layer; the matrix of which layers meet has no say, nor do pairs asked not to meet. [`Physics3DSettings.QueriesHitTriggers`](abyss.physics3d.physics3dsettings.md#querieshittriggers) says whether triggers are found. A ray or a shape that starts inside a collider hits it where it starts, at no distance, its normal back along the way it was going - unless [`Physics3DSettings.QueriesStartInColliders`](abyss.physics3d.physics3dsettings.md#queriesstartincolliders) is off, and it passes over it to what is beyond, so a ray down from a body's middle finds what is under it.
 
 ## Properties
 
@@ -24,7 +24,7 @@ Safe from any system, parallel ones included: what is asked is queued, under a l
 public IReadOnlyList<Collision3D> CollisionsEntered { get; }
 ```
 
-The bodies whose colliders began touching, each pair once however many colliders of theirs did, with the colliders that touched first, where, along which normal, how fast and how hard. A trigger touches nothing; two bodies that do not move — ground, a static or a kinematic body — never do.
+The bodies whose colliders began touching, each pair once however many colliders of theirs did, with the colliders that touched first, where, along which normal, how fast and how hard. A trigger touches nothing; two bodies that do not move - ground, a static or a kinematic body - never do.
 
 ### CollisionsExited
 
@@ -40,7 +40,7 @@ The bodies whose colliders stopped touching, the last pair of colliders of their
 public IReadOnlyList<Trigger3D> TriggersEntered { get; }
 ```
 
-The bodies that went into a trigger — a collider with Is Trigger ticked, named by its own entity whether it is a body's own or under one — each once however many colliders of theirs did, with the collider that went in first. A trigger finds what moves and what does not, but ground's finds no ground, and a body's trigger never finds that body.
+The bodies that went into a trigger - a collider with Is Trigger ticked, named by its own entity whether it is a body's own or under one - each once however many colliders of theirs did, with the collider that went in first. A trigger finds what moves and what does not, but ground's finds no ground, and a body's trigger never finds that body.
 
 ### TriggersExited
 
@@ -64,7 +64,7 @@ The joints that broke, each held harder than its Break Force or Break Torque in 
 public IReadOnlyList<Collision3D> CollisionsStaying { get; }
 ```
 
-The pairs of bodies whose colliders touch as the last step left them — those that began in it among them, and those asleep where they rest — each pair once, with a collider of each, a point, the normal and how fast they go against each other there: what is still touching, every step it is.
+The pairs of bodies whose colliders touch as the last step left them - those that began in it among them, and those asleep where they rest - each pair once, with a collider of each, a point, the normal and how fast they go against each other there: what is still touching, every step it is.
 
 ### TriggersStaying
 
@@ -107,7 +107,7 @@ Whether the bodies `a` and `b` touch, or one is in the other's trigger, named by
 public void IgnoreCollision(ulong a, ulong b, bool ignore = true)
 ```
 
-Has two entities — each a body, or one collider of one — not meet from the next step, or meet again: no touch between them, nor a push, nor a trigger's going in. How a thrown sword misses its thrower. Queries still find both. Kept until the game stops.
+Has two entities - each a body, or one collider of one - not meet from the next step, or meet again: no touch between them, nor a push, nor a trigger's going in. How a thrown sword misses its thrower. Queries still find both. Kept until the game stops.
 
 **Parameters**
 
@@ -158,7 +158,7 @@ Replaces a mesh made by code with `data`, as [`World.UpdateMesh`](abyss.core.wor
 public bool GetIgnoreCollision(ulong a, ulong b)
 ```
 
-Whether two entities — bodies or colliders — are asked not to meet; see [`Physics3D.IgnoreCollision`](abyss.physics3d.physics3d.md#ignorecollision).
+Whether two entities - bodies or colliders - are asked not to meet; see [`Physics3D.IgnoreCollision`](abyss.physics3d.physics3d.md#ignorecollision).
 
 **Parameters**
 

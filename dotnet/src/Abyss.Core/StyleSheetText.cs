@@ -69,7 +69,7 @@ public sealed record StyleProperty(string Css, StylePropertyKind Kind, IReadOnly
 /// <param name="From">The declaration setting it: itself, or a shorthand.</param>
 /// <param name="Text">Its value as written; a shorthand's whole value, where it says it in no fixed place.</param>
 /// <param name="Important">Whether it is <c>!important</c>.</param>
-/// <param name="Unit">A length's unit — <c>px</c>, <c>%</c>, <c>vw</c>, <c>vh</c>, <c>vmin</c>, <c>vmax</c> or <c>auto</c> — where it is one.</param>
+/// <param name="Unit">A length's unit - <c>px</c>, <c>%</c>, <c>vw</c>, <c>vh</c>, <c>vmin</c>, <c>vmax</c> or <c>auto</c> - where it is one.</param>
 /// <param name="Number">A length's number, or a number's.</param>
 /// <param name="Color">A color, in sRGB, red, green, blue and alpha, zero to one; null for none.</param>
 /// <param name="Keyword">A keyword, as CSS writes it.</param>
@@ -135,8 +135,8 @@ public static unsafe class StyleSheetText
     }
 
     /// <summary>
-    /// Why <paramref name="selector"/> is no selector bevy_flair reads — at a sheet's top, or nested in
-    /// a rule — or null where it is one.
+    /// Why <paramref name="selector"/> is no selector bevy_flair reads - at a sheet's top, or nested in
+    /// a rule - or null where it is one.
     /// </summary>
     public static string? SelectorProblem(string selector, bool nested = false)
     {
@@ -297,8 +297,8 @@ public sealed unsafe partial class World
     }
 
     /// <summary>
-    /// The sheet whose text is <paramref name="text"/> with <paramref name="edit"/> — one of
-    /// <see cref="StyleSheetText"/>'s — done to it; or why it cannot be.
+    /// The sheet whose text is <paramref name="text"/> with <paramref name="edit"/> - one of
+    /// <see cref="StyleSheetText"/>'s - done to it; or why it cannot be.
     /// </summary>
     /// <returns>The text edited and true, or why it cannot be and false.</returns>
     /// <exception cref="AbyssException">The world has no interface.</exception>

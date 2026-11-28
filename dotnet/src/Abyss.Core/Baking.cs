@@ -6,8 +6,8 @@ using Abyss.Native;
 namespace Abyss.Core;
 
 /// <summary>
-/// What a package works out of one mesh of a model as the editor imports it — the shapes a Mesh
-/// Collider 3D is made of — kept beside the import and packed with the model, so a game has it
+/// What a package works out of one mesh of a model as the editor imports it - the shapes a Mesh
+/// Collider 3D is made of - kept beside the import and packed with the model, so a game has it
 /// rather than working it out as it starts. Null for nothing of that mesh.
 /// </summary>
 /// <remarks>Run on a thread of its own, never the engine's; it must not touch a world.</remarks>
@@ -38,8 +38,8 @@ public sealed record BakeLanded(string Artifact, IReadOnlyList<BakedBy> Bakers);
 /// each mesh's bytes by its label, as the baker gave them.
 /// </summary>
 /// <remarks>
-/// Little-endian: <c>ABKD</c>, the version, how many meshes, then each mesh's label — its length
-/// in bytes and its UTF-8 — and its bytes, their length first.
+/// Little-endian: <c>ABKD</c>, the version, how many meshes, then each mesh's label - its length
+/// in bytes and its UTF-8 - and its bytes, their length first.
 /// </remarks>
 public static class BakedModel
 {
@@ -221,7 +221,7 @@ public sealed partial class World
     /// <summary>
     /// Asks the editor to tick the model <paramref name="mesh"/> is a part of for
     /// <paramref name="baker"/>, which bakes it as it is imported: what a plugin does as a collider of
-    /// the mesh is added. Nothing for a mesh of no model's — made by code, or a primitive — or one
+    /// the mesh is added. Nothing for a mesh of no model's - made by code, or a primitive - or one
     /// asked for already. Engine thread.
     /// </summary>
     public void WantBaked(MeshId mesh, string baker)
@@ -283,8 +283,8 @@ public sealed partial class World
     }
 
     /// <summary>
-    /// What <paramref name="baker"/> baked of <paramref name="mesh"/> as the editor imported its model
-    /// — from the packs mounted, in a built game, or from beside the model's import — as the baker
+    /// What <paramref name="baker"/> baked of <paramref name="mesh"/> as the editor imported its model -
+    /// from the packs mounted, in a built game, or from beside the model's import - as the baker
     /// gave it; null for a mesh of no model's, or one not baked.
     /// </summary>
     public byte[]? Baked(MeshId mesh, string baker)

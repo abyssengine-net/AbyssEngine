@@ -10,7 +10,7 @@ public record ShaderLayout
 
 ## Remarks
 
-Read out of the shader's own file — the struct at its material binding 0, and the textures at bindings 1, 3, 5 and 7 — so a script sets a value by the name the shader gave it, and nothing declares the shader's values twice. See [`World.LoadShader`](abyss.core.world.md#loadshader).
+Read out of the shader's own file - the struct at its material binding 0, and the textures at bindings 1, 3, 5 and 7 - so a script sets a value by the name the shader gave it, and nothing declares the shader's values twice. See [`World.LoadShader`](abyss.core.world.md#loadshader).
 
 ## Constructors
 
@@ -29,7 +29,7 @@ What a shader takes: its values, and the names of its textures.
 - `Size`: How many bytes its values take, at most 256.
 - `Draws`: What it draws: a mesh's surface, or a UI element.
 
-Read out of the shader's own file — the struct at its material binding 0, and the textures at bindings 1, 3, 5 and 7 — so a script sets a value by the name the shader gave it, and nothing declares the shader's values twice. See [`World.LoadShader`](abyss.core.world.md#loadshader).
+Read out of the shader's own file - the struct at its material binding 0, and the textures at bindings 1, 3, 5 and 7 - so a script sets a value by the name the shader gave it, and nothing declares the shader's values twice. See [`World.LoadShader`](abyss.core.world.md#loadshader).
 
 ## Properties
 

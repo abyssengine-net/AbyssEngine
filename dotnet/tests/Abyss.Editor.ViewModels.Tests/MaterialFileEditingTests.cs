@@ -5,8 +5,8 @@ namespace Abyss.Editor.ViewModels.Tests;
 
 /// <summary>
 /// A material as a file of its own in the editor: made in the assets, picked and shown as the
-/// material the world has, its shader picked and its values and images edited — each saved to the
-/// file and undone — and given to entities.
+/// material the world has, its shader picked and its values and images edited - each saved to the
+/// file and undone - and given to entities.
 /// </summary>
 public sealed class MaterialFileEditingTests : IDisposable
 {
@@ -259,7 +259,7 @@ public sealed class MaterialFileEditingTests : IDisposable
 
     /// <summary>
     /// A shader picked rewrites the file and reads it again: the material runs it, its rows are the
-    /// shader's, an edit of one is saved by name — and undone, the file is Bevy's own surface again,
+    /// shader's, an edit of one is saved by name - and undone, the file is Bevy's own surface again,
     /// keeping what it said.
     /// </summary>
     [Fact]

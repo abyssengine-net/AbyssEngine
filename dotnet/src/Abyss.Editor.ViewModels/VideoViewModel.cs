@@ -46,14 +46,14 @@ public sealed record VideoRequest(string Path, uint Fps, RecordingQuality Qualit
 /// <remarks>
 /// <para>
 /// <b>Saved where videos are looked for</b>, outside the project, as screenshots are: <c>Videos/AbyssEngine/&lt;game&gt;</c>,
-/// <c>Movies/AbyssEngine/&lt;game&gt;</c> on a Mac, each file by when it was started; Edit ▸ Preferences sets another folder in its place
+/// <c>Movies/AbyssEngine/&lt;game&gt;</c> on a Mac, each file by when it was started; Edit > Preferences sets another folder in its place
 /// (<see cref="EditorPreferences.Videos"/>). What is set here is the person's, kept with the
 /// editor's layout.
 /// </para>
 /// <para>
 /// <b>A video is of the game playing</b>: asked for while it is not, the game is played first, and
 /// Stop ends the video. While it is recorded the Game view is held at its size
-/// (<see cref="Held"/>) — the panel's own as it was, or the size set here — so each picture is the
+/// (<see cref="Held"/>) - the panel's own as it was, or the size set here - so each picture is the
 /// same size, the panel fitting it into itself; the video starts the frame after it is held.
 /// </para>
 /// <para>
@@ -106,8 +106,8 @@ public sealed class VideoViewModel
     /// <summary>
     /// The folder videos go in, a folder for each game made in it: <c>Videos/AbyssEngine</c>, and on a Mac
     /// <c>Movies/AbyssEngine</c>, as .NET's <see cref="Environment.SpecialFolder.MyVideos"/> is there.
-    /// Where the desktop says it is, though it is not made yet — on Linux, as the user's folders name
-    /// it — which .NET otherwise says nothing of.
+    /// Where the desktop says it is, though it is not made yet - on Linux, as the user's folders name
+    /// it - which .NET otherwise says nothing of.
     /// </summary>
     public static string DefaultRoot
     {
@@ -195,8 +195,8 @@ public sealed class VideoViewModel
     }
 
     /// <summary>
-    /// Asks for a video as set here, a file named by when it is started — <c>DressUpMe 2026-11-07 14-32-05.mp4</c>,
-    /// <c>… 2.mp4</c> for a second that second. Started a frame or two on; see the remarks.
+    /// Asks for a video as set here, a file named by when it is started - <c>DressUpMe 2026-11-07 14-32-05.mp4</c>,
+    /// <c>... 2.mp4</c> for a second that second. Started a frame or two on; see the remarks.
     /// </summary>
     /// <returns>Whether one was asked for: not with no game open, nor while one is.</returns>
     public bool Record()
@@ -308,7 +308,7 @@ public sealed class VideoViewModel
     }
 
     /// <summary>
-    /// Shows the game's last video in its folder, picked — the newest MP4 or WebM there — or opens the
+    /// Shows the game's last video in its folder, picked - the newest MP4 or WebM there - or opens the
     /// folder, made where it is not there yet, while it holds none.
     /// </summary>
     public void Reveal()

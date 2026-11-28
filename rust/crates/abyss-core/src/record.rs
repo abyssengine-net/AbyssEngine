@@ -6,8 +6,8 @@
 //! An MP4 holding H.264 pictures and AAC sound, which every player, browser and site takes, each
 //! encoded by the platform's own encoder ([`VideoWriter`]), H.264's patents licensed with the
 //! platform. On Windows, Media Foundation's, on the GPU where it has one; its functions are loaded
-//! as a video is made rather than imported, so an engine on a Windows without them — its N
-//! editions, short of the Media Feature Pack — still loads, and says so when a video is asked for.
+//! as a video is made rather than imported, so an engine on a Windows without them - its N
+//! editions, short of the Media Feature Pack - still loads, and says so when a video is asked for.
 //! On macOS, AVFoundation's asset writer's. On Linux, GStreamer's, loaded the same way: an MP4
 //! where the system has an H.264 and an AAC encoder, and otherwise a WebM of VP9 pictures and Opus
 //! sound, which every browser, VLC and most sites take, its patents none; see `gst`.
@@ -19,8 +19,8 @@
 //! of the video's size ([`VideoSpec::matrix`]). Windows' encoders do not write it into the file,
 //! whatever their streams' types or their codec settings say: on the processor a stream says
 //! nothing of its signal at any size, and on an NVIDIA GPU, BT.709's from 720 rows up alone. So a
-//! player takes them from the size — BT.709's, HD video's, from 720 rows up, and BT.601's below, as
-//! Windows' own decoder took a small video to be — and the colors are kept in whichever it will
+//! player takes them from the size - BT.709's, HD video's, from 720 rows up, and BT.601's below, as
+//! Windows' own decoder took a small video to be - and the colors are kept in whichever it will
 //! take. macOS's encoder writes what it is told, and is told the same, so a video is the same made
 //! on either. A side of an odd length cannot be halved, so a video is always an even
 //! number of pixels each way; Windows' encoder on the processor refused 48 by 30 and took 64 by 46,
@@ -66,7 +66,7 @@ pub const SOUND_RATES: [u32; 2] = [44_100, 48_000];
 /// The most pictures a second a video is made at.
 pub const MOST_FPS: u32 = 240;
 
-/// A video's pictures: how many pixels each way — even, each — how many a second, and how many
+/// A video's pictures: how many pixels each way - even, each - how many a second, and how many
 /// bits a second the encoder may spend on them.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct VideoSpec {
@@ -151,8 +151,8 @@ impl SoundSpec {
 }
 
 /// How many bits a second a video's pictures are given at a quality: so many bits for each pixel of
-/// each picture — a twentieth at Low, a tenth at Medium and a fifth at High, the last over 24
-/// million bits a second at 1920 by 1080 and 60 — and a million at least.
+/// each picture - a twentieth at Low, a tenth at Medium and a fifth at High, the last over 24
+/// million bits a second at 1920 by 1080 and 60 - and a million at least.
 pub fn bitrate(width: u32, height: u32, fps: u32, quality: Quality) -> u32 {
     let per_pixel = match quality {
         Quality::Low => 0.05,

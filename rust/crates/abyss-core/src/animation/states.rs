@@ -11,8 +11,8 @@
 //! plays keeps playing, and a layer above it **lets go**: it fades out, as a change of state would,
 //! and what is under it shows through.
 //!
-//! **A state is left** only once its `leaves` allows: at once by default, when its clip is done —
-//! at the end of a lap for one that loops — or once it has played so long. Until then the list
+//! **A state is left** only once its `leaves` allows: at once by default, when its clip is done -
+//! at the end of a lap for one that loops - or once it has played so long. Until then the list
 //! waits, and says so.
 //!
 //! **A change fades** over the time and along the curve its layer gives it
@@ -22,7 +22,7 @@
 //! into starts in step with what it leaves by their sync markers ([`super::sync`]). The first state
 //! of the first layer is cut to, and so is any layer's on the animator's first frame.
 //!
-//! The engine fades the clips itself, by their weights — not by Bevy's transitions, which fade
+//! The engine fades the clips itself, by their weights - not by Bevy's transitions, which fade
 //! along a line and know one clip at a time (bevy_animation 0.19.1, `src/transition.rs`).
 //!
 //! # Layers
@@ -30,8 +30,8 @@
 //! Each layer's clips are nodes of the animator's graph under a node of the layer's own, and each
 //! layer above the first is a node over everything under it (bevy_animation 0.19.1, `src/graph.rs`):
 //!
-//! - **One that overrides** blends its own node with what is under it — its own as much as its
-//!   weight times how far it has faded in, what is under it the rest — and its own node is masked
+//! - **One that overrides** blends its own node with what is under it - its own as much as its
+//!   weight times how far it has faded in, what is under it the rest - and its own node is masked
 //!   to the bones its mask names, by their names, so on every other bone what is under it is all.
 //! - **One that adds** adds its clips to what is under it, each as much as its weight in the layer
 //!   times the layer's weight; its clips are their movement away from their own first frames
@@ -46,17 +46,17 @@
 //! drawn as much as its share of where the fields it is placed along are this frame
 //! ([`super::blend`]), times the state's own weight as it fades. Its clips are **kept in step**: they
 //! go through one cycle together, each at the same fraction of its own length, and the cycle takes
-//! as long as their lengths weighed by their shares — a walk of a second and a run of 0.7 mixed half
+//! as long as their lengths weighed by their shares - a walk of a second and a run of 0.7 mixed half
 //! and half step together every 0.85 seconds. Each frame the cycle is read from the clip drawn most,
 //! which Bevy moved on, and every other clip put at the same fraction and played at the pace that
 //! keeps it there. A blend space leaves at its end as its cycle comes round.
 //!
 //! # A clip played from code: an action
 //!
-//! [`super::play_action`] on an animator run by a controller plays the clip over a layer's list —
-//! the first's, or the one its name says — faded in over the time asked, the list's clips faded
-//! out, and the list held. Once the clip is done — one that loops, once it is stopped
-//! ([`super::stop_layer`]) — the list takes over again, its state faded in over the layer's fade
+//! [`super::play_action`] on an animator run by a controller plays the clip over a layer's list -
+//! the first's, or the one its name says - faded in over the time asked, the list's clips faded
+//! out, and the list held. Once the clip is done - one that loops, once it is stopped
+//! ([`super::stop_layer`]) - the list takes over again, its state faded in over the layer's fade
 //! into it from any state, or, above the first layer where no state holds, letting go. The list's
 //! conditions are still run meanwhile, for the editor to show, and the other layers go on.
 //!
@@ -106,8 +106,8 @@ pub struct LoadedController {
     keys: Vec<u64>,
 }
 
-/// What loads a state's clip by its path — relative to its first frame where the second is true,
-/// for a layer that adds — giving its id and its handle, or why it cannot.
+/// What loads a state's clip by its path - relative to its first frame where the second is true,
+/// for a layer that adds - giving its id and its handle, or why it cannot.
 pub(crate) type ClipLoader<'a> =
     dyn FnMut(&str, bool) -> AbyssResult<(u64, Handle<AnimationClip>)> + 'a;
 
@@ -672,7 +672,7 @@ fn run_one(
 }
 
 /// One layer on a frame: its conditions run, its blend spaces moved on, the state it wants
-/// entered — or, above the first, nothing, where nothing holds — and its fades moved on.
+/// entered - or, above the first, nothing, where nothing holds - and its fades moved on.
 fn run_layer(
     world: &mut World,
     entity: Entity,
@@ -787,8 +787,8 @@ fn run_layer(
 /// Starts `run` afresh on `controller`, or on its file read again: the state each layer played
 /// kept by its name where the new one has it, what plays fading as it was, and what a state plays
 /// faded into anew where it plays another clip, or a blend space where it played a clip or the
-/// other way. A blend space drawn is kept by its state's name in a file read again; any other — of
-/// another file, or whose state is gone or plays no blend space now — is faded out as the clips it
+/// other way. A blend space drawn is kept by its state's name in a file read again; any other - of
+/// another file, or whose state is gone or plays no blend space now - is faded out as the clips it
 /// drew. A layer the new file has not is let go of at once.
 fn adopt(
     world: &mut World,
@@ -926,8 +926,8 @@ fn base_of(world: &mut World, entity: Entity, run: &mut Controlled) -> Option<An
 }
 
 /// The nodes the controller's layers are laid over each other by, made where the layers above the
-/// first do not blend as they were made for — what those layers drew stopped, and they start
-/// again — and each mask made again where it has changed, or the animator's targets have been found
+/// first do not blend as they were made for - what those layers drew stopped, and they start
+/// again - and each mask made again where it has changed, or the animator's targets have been found
 /// again since: in place, what the layer plays going on.
 fn lay_out(world: &mut World, entity: Entity, run: &mut Controlled, controller: &LoadedController) {
     let Some(base) = base_of(world, entity, run) else {
@@ -1172,8 +1172,8 @@ fn repeat_of(
     if looped.or(own).unwrap_or(false) { RepeatAnimation::Forever } else { RepeatAnimation::Never }
 }
 
-/// Fades `motion` in on the layer at `layer` — carried on from what it is drawn as where it is
-/// drawn already — and everything else the layer draws out, each from what it is now, over
+/// Fades `motion` in on the layer at `layer` - carried on from what it is drawn as where it is
+/// drawn already - and everything else the layer draws out, each from what it is now, over
 /// `seconds` along `curve`; with no motion, everything out. On the first layer, a clip playing that
 /// nothing drawn names is faded out too.
 fn fade_to(
@@ -1217,8 +1217,8 @@ fn fade_to(
     }
 }
 
-/// Starts `node` on the layer at `layer` — over from its beginning where it is done or not
-/// playing, carried on where it still plays — fading in over `seconds`, everything else the layer
+/// Starts `node` on the layer at `layer` - over from its beginning where it is done or not
+/// playing, carried on where it still plays - fading in over `seconds`, everything else the layer
 /// draws fading out; lined up with what was drawn most by their sync markers. Gives how many laps
 /// it had made as it began.
 #[allow(clippy::too_many_arguments)]
@@ -1260,8 +1260,8 @@ fn bring_in(
     laps
 }
 
-/// Starts the blend space of the state at `to` of the layer at `layer` — carried on where it is
-/// still drawn — fading in over `seconds`, everything else the layer draws fading out; its cycle
+/// Starts the blend space of the state at `to` of the layer at `layer` - carried on where it is
+/// still drawn - fading in over `seconds`, everything else the layer draws fading out; its cycle
 /// begins where the clip drawn most before is, if that is one of its own, else lined up with it by
 /// their sync markers. Gives how many cycles it had made as it began.
 #[allow(clippy::too_many_arguments)]
@@ -1747,8 +1747,8 @@ fn play_on(
     lane.resume = false;
 }
 
-/// Stops what was played from code over the list of the layer `layer` names — every layer's for 0
-/// — of the animator `entity`, which a controller runs, and has each list take over again. `false`
+/// Stops what was played from code over the list of the layer `layer` names - every layer's for 0 -
+/// of the animator `entity`, which a controller runs, and has each list take over again. `false`
 /// where the animator is not run by one.
 pub(crate) fn stop_over(world: &mut World, entity: Entity, layer: u64) -> bool {
     let named = world.get::<Animator>(entity).is_some_and(|animator| animator.controller != [0, 0]);

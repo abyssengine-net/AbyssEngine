@@ -25,8 +25,8 @@ internal static class DotNetSdk
         Environment.Version.Major);
 
     /// <summary>
-    /// The <c>dotnet</c> to build with, from <paramref name="environment"/>'s variables, <paramref name="running"/> —
-    /// the host of the installation the editor's runtime is in, where it is in one — and <paramref name="usual"/>,
+    /// The <c>dotnet</c> to build with, from <paramref name="environment"/>'s variables, <paramref name="running"/> -
+    /// the host of the installation the editor's runtime is in, where it is in one - and <paramref name="usual"/>,
     /// the places looked in after <c>DOTNET_ROOT</c>; one there with an SDK of .NET <paramref name="major"/>.
     /// </summary>
     internal static string Find(Func<string, string?> environment, string running, IEnumerable<string> usual, int major)
@@ -69,7 +69,7 @@ internal static class DotNetSdk
 
     /// <summary>
     /// Where the SDK's installers put it, in order: the person's own installation (dotnet-install's, and the Hub's),
-    /// then the platform's — Program Files on Windows, <c>/usr/local/share/dotnet</c> on a Mac, which Microsoft's
+    /// then the platform's - Program Files on Windows, <c>/usr/local/share/dotnet</c> on a Mac, which Microsoft's
     /// installer and Homebrew's cask use, and on Linux Microsoft's and the distributions' packages' folders.
     /// </summary>
     internal static IReadOnlyList<string> Usual(Func<string, string?> environment, string home)

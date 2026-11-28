@@ -1,5 +1,5 @@
 //! Parallax: what is on an entity with a [`Parallax2D`], and everything under it, drawn moved as the
-//! game's camera moves — slower than the level for what is far, faster for what passes in front.
+//! game's camera moves - slower than the level for what is far, faster for what passes in front.
 //!
 //! # Drawn where it would be seen
 //!
@@ -7,17 +7,17 @@
 //! while the game plays, times one less its Speed, and on by how far it has drifted on its own
 //! ([`shift`]): a Speed of 0 stays with the camera, as a sky does, and of 1 moves with the level. While
 //! the editor is not playing nothing is shifted, so the Scene panel shows each layer where it is
-//! placed, as the game sees it as it starts. Only where it is drawn moves — its entities' world
-//! places, worked out again after Bevy's from what each says (`GlobalTransform`) — never what it
+//! placed, as the game sees it as it starts. Only where it is drawn moves - its entities' world
+//! places, worked out again after Bevy's from what each says (`GlobalTransform`) - never what it
 //! says, so a scene keeps each layer as it was placed. The game's camera is its active camera of the
 //! lowest order, a 2D one first.
 //!
 //! # Repeated
 //!
 //! A layer that repeats every so many units across or up is drawn again that far apart, as often as
-//! fills the camera's view and one more each side ([`ParallaxLayers`]): copies of what is drawn of it
-//! — its sprites, Tilemaps and 2D meshes, where they are and how they are drawn, and none of what
-//! else they carry — which the engine keeps, writes nowhere and lets go of with it, made again as its
+//! fills the camera's view and one more each side ([`ParallaxLayers`]): copies of what is drawn of it -
+//! its sprites, Tilemaps and 2D meshes, where they are and how they are drawn, and none of what
+//! else they carry - which the engine keeps, writes nowhere and lets go of with it, made again as its
 //! entities change and given what each changed of them as it does. A copy is sorted among sprites
 //! in the groups the entity it is of is (`crate::sprite::SortingGroup`), and the Scene panel picks
 //! that entity where a copy is clicked.
@@ -80,7 +80,7 @@ impl Default for Parallax2D {
 pub struct ParallaxCopy {
     /// The layer's entity.
     pub layer: Entity,
-    /// The entity of the layer — it or one under it — this is a copy of.
+    /// The entity of the layer - it or one under it - this is a copy of.
     pub of: Entity,
 }
 
@@ -150,7 +150,7 @@ pub(crate) fn install_rendering(app: &mut App) {
     app.add_systems(PostUpdate, shift.in_set(ParallaxShift));
 }
 
-/// The game's camera: where it is and how much of the world it sees, across and up — its active
+/// The game's camera: where it is and how much of the world it sees, across and up - its active
 /// camera of the lowest order the engine did not make, a 2D one first.
 fn game_camera(world: &mut World) -> Option<(Vec2, Vec2)> {
     let mut cameras = world.query_filtered::<
@@ -360,7 +360,7 @@ fn place(
     }
 }
 
-/// A copy of what is drawn of the layer on `layer` — `made_of`, parents first — which the engine
+/// A copy of what is drawn of the layer on `layer` - `made_of`, parents first - which the engine
 /// keeps: each entity's sprite, Tilemap, 2D mesh and how they are drawn, under its parent's copy.
 fn make_copy(world: &mut World, layer: Entity, made_of: &[Entity]) -> Copied {
     let mut cloner = bevy_ecs::entity::EntityCloner::build_opt_in(world);

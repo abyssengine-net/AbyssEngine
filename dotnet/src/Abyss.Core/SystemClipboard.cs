@@ -33,8 +33,8 @@ public static class SystemClipboard
     /// text, as an image is. Set, it takes the place of whatever was there.
     /// </summary>
     /// <exception cref="IOException">
-    /// The platform would not let the clipboard be read or written — another program has it open, or
-    /// there is no clipboard to reach, as with no X server — and the message says what it said. A
+    /// The platform would not let the clipboard be read or written - another program has it open, or
+    /// there is no clipboard to reach, as with no X server - and the message says what it said. A
     /// text that was not written leaves what was there.
     /// </exception>
     /// <exception cref="ArgumentNullException">Set to null, which is not a text.</exception>

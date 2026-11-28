@@ -1,5 +1,5 @@
 //! Links what the game's C# needs: the static library NativeAOT made of it, and the .NET runtime's
-//! libraries and the system's that the SDK lists for one — every line of `link.txt`, which the
+//! libraries and the system's that the SDK lists for one - every line of `link.txt`, which the
 //! build writes beside this file from the SDK's own lists. Written from `dotnet/build/player/build.rs`.
 //!
 //! And what the executable carries besides that the linker does not take, which the build writes

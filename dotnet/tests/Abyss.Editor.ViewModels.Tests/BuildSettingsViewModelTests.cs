@@ -4,8 +4,8 @@ using Abyss.Editor.ViewModels;
 namespace Abyss.Editor.ViewModels.Tests;
 
 /// <summary>
-/// File ▸ Build Settings: the scenes in a game's build, read from <c>settings/build.json</c> and
-/// written back at every change — ticked, moved, taken out, dropped in, the open ones added — and
+/// File > Build Settings: the scenes in a game's build, read from <c>settings/build.json</c> and
+/// written back at every change - ticked, moved, taken out, dropped in, the open ones added - and
 /// Build and Build And Run, into the game's own <c>builds/win64</c>, with how a build went.
 /// </summary>
 public sealed class BuildSettingsViewModelTests : IDisposable
@@ -84,8 +84,8 @@ public sealed class BuildSettingsViewModelTests : IDisposable
     private BuildSettings Written => BuildSettings.Read(_game);
 
     /// <summary>
-    /// Opened, the window lists the build's scenes in its order: each where it is now — the moons
-    /// found by their identity where they were moved — numbered among those ticked, and one that is
+    /// Opened, the window lists the build's scenes in its order: each where it is now - the moons
+    /// found by their identity where they were moved - numbered among those ticked, and one that is
     /// nowhere said to be.
     /// </summary>
     [Fact]
@@ -105,7 +105,7 @@ public sealed class BuildSettingsViewModelTests : IDisposable
     }
 
     /// <summary>
-    /// Each change is written at once — a tick, a move, a removal — every scene where it is now and
+    /// Each change is written at once - a tick, a move, a removal - every scene where it is now and
     /// with its identity, and the game's name and window kept as the file had them.
     /// </summary>
     [Fact]
@@ -140,7 +140,7 @@ public sealed class BuildSettingsViewModelTests : IDisposable
 
     /// <summary>
     /// Scenes come in ticked where they were dropped, or last: as a path under the assets or a whole
-    /// path inside them, a scene only, and none the list holds already — by its path or its identity.
+    /// path inside them, a scene only, and none the list holds already - by its path or its identity.
     /// </summary>
     [Fact]
     public void ScenesAreAddedWhereTheyAreDropped()
@@ -211,7 +211,7 @@ public sealed class BuildSettingsViewModelTests : IDisposable
         Finish(editor);
         Assert.Equal([Path.Combine(_game, "builds", "win64", "Orbit.exe")], started);
 
-        // A build started elsewhere — the command line's — after it starts nothing.
+        // A build started elsewhere - the command line's - after it starts nothing.
         editor.Build.StartDefault();
         Finish(editor);
         Assert.Single(started);
@@ -240,7 +240,7 @@ public sealed class BuildSettingsViewModelTests : IDisposable
 
     /// <summary>
     /// A platform picked that the editor does not build for is shown, not built: Build starts nothing,
-    /// and it says where it is built — each desktop's but the editor's own, which says nothing.
+    /// and it says where it is built - each desktop's but the editor's own, which says nothing.
     /// </summary>
     [Fact]
     public void AnotherPlatformPickedIsShownNotBuilt()
@@ -364,7 +364,7 @@ public sealed class BuildSettingsViewModelTests : IDisposable
 
     /// <summary>
     /// Install Android Build Support shows Google's SDK license first where it installs the SDK, read
-    /// once, and installs nothing until it is accepted — which waits for its text — then installs with
+    /// once, and installs nothing until it is accepted - which waits for its text - then installs with
     /// it accepted; Cancel closes it. Where the SDK is here already, it installs at once, no license
     /// asked.
     /// </summary>

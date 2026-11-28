@@ -2,7 +2,7 @@ namespace Abyss.Core;
 
 /// <summary>
 /// What a profiler is told of each system's run while it is a schedule's <see cref="Schedule.Timings"/>:
-/// told after every run, on the thread that ran the system — a schedule run in parallel calls it
+/// told after every run, on the thread that ran the system - a schedule run in parallel calls it
 /// from several at once.
 /// </summary>
 public interface ISystemTimings

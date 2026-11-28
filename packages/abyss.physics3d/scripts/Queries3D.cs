@@ -76,8 +76,8 @@ internal sealed partial class PhysicsWorld3D
     }
 
     /// <summary>
-    /// The nearest collider on <paramref name="layers"/> a shape — a box of half sizes, a ball of a
-    /// radius, a capsule of a radius and half the length of its middle — meets swept from where it is
+    /// The nearest collider on <paramref name="layers"/> a shape - a box of half sizes, a ball of a
+    /// radius, a capsule of a radius and half the length of its middle - meets swept from where it is
     /// along <paramref name="translation"/>.
     /// </summary>
     internal unsafe RaycastHit3D? CastShape(Jolt.PartKind kind, Vector3 size, Vector3 position, Quaternion rotation, Vector3 translation, LayerMask layers)

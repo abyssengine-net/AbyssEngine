@@ -15,7 +15,7 @@ namespace Abyss.Editor.Gui;
 /// <para>
 /// <b>What Dear ImGui asks of a platform, and who answers.</b> With viewports on, a panel dragged
 /// past the edge of the main window gets a viewport of its own, and the library asks its platform
-/// backend to create, place, size, show, focus and destroy a real window for it — through a table
+/// backend to create, place, size, show, focus and destroy a real window for it - through a table
 /// of function pointers. Everything in that table is answered here by asking the engine
 /// (<see cref="World.SpawnWindow"/> and its neighbors), so the windows are ordinary Bevy windows
 /// and the interface in each is painted through the same path as the main one.
@@ -24,7 +24,7 @@ namespace Abyss.Editor.Gui;
 /// <b>Coordinates.</b> Once viewports are on, every position the library deals in is measured from
 /// the desktop's corner rather than the main window's. The engine speaks physical pixels; the
 /// interface is laid out in the main window's logical ones. The conversion is one number, the main
-/// window's scale, applied here and nowhere else — the same single-place rule the camera's
+/// window's scale, applied here and nowhere else - the same single-place rule the camera's
 /// rectangle follows. A desktop with monitors at different scales is laid out at the main one's.
 /// </para>
 /// <para>
@@ -35,7 +35,7 @@ namespace Abyss.Editor.Gui;
 /// <para>
 /// <b>Nothing may be thrown through the library.</b> An exception escaping an unmanaged callback
 /// ends the process on the spot. Each entry catches, keeps the first failure, and it is rethrown
-/// from the managed call that set the library running — so a window the engine refused to open is
+/// from the managed call that set the library running - so a window the engine refused to open is
 /// an exception in the editor's frame, with its stack, rather than a process that vanished.
 /// </para>
 /// </remarks>
@@ -81,7 +81,7 @@ public sealed unsafe partial class GuiRuntime
     /// </summary>
     /// <remarks>
     /// The main window's scale, fixed at the start of the frame. Anything turning an interface
-    /// rectangle into one for the engine — the game's camera, above all — multiplies by this and
+    /// rectangle into one for the engine - the game's camera, above all - multiplies by this and
     /// by nothing else.
     /// </remarks>
     public float Scale => _scale;
@@ -111,7 +111,7 @@ public sealed unsafe partial class GuiRuntime
     }
 
     /// <summary>
-    /// Whether the platform asked to close the main window — its close button, Alt+F4 — since this
+    /// Whether the platform asked to close the main window - its close button, Alt+F4 - since this
     /// was last asked. Once per request.
     /// </summary>
     /// <remarks>
@@ -148,13 +148,13 @@ public sealed unsafe partial class GuiRuntime
         WindowIn(ImGuiNative.igFindViewportByID(viewport)) is { } window && _titles.TryGetValue(window, out string? title) ? title : null;
 
     /// <summary>
-    /// The engine's window a viewport other than the main one has, kept in the viewport itself — its
-    /// <c>PlatformUserData</c> — as the library's own backends keep theirs; none for one with none yet.
+    /// The engine's window a viewport other than the main one has, kept in the viewport itself - its
+    /// <c>PlatformUserData</c> - as the library's own backends keep theirs; none for one with none yet.
     /// </summary>
     /// <remarks>
     /// <b>Not by the viewport's id</b>, which is its window's: the library hands a viewport and the
-    /// platform's window it has to another window of its — a panel on its own put into a dock node of
-    /// its own gives its viewport to the node — and the id changes with it, where the viewport, and
+    /// platform's window it has to another window of its - a panel on its own put into a dock node of
+    /// its own gives its viewport to the node - and the id changes with it, where the viewport, and
     /// what it keeps, do not.
     /// </remarks>
     private static WindowId? WindowIn(ImGuiViewport* viewport) =>
@@ -270,7 +270,7 @@ public sealed unsafe partial class GuiRuntime
             FollowPlatform(viewport, window, state);
 
             // The close button of a panel's window, or Alt+F4 on it. What that means is the
-            // library's to decide — a panel with a close button closes, one without stays — and it
+            // library's to decide - a panel with a close button closes, one without stays - and it
             // is told the same way every platform tells it.
             if (state.CloseRequested)
             {
@@ -289,12 +289,12 @@ public sealed unsafe partial class GuiRuntime
     /// <remarks>
     /// <para>
     /// With a real main window, the desktop's own answer, and only while one of the editor's
-    /// windows has the keyboard or the cursor — which is when Dear ImGui's Windows backend asks
+    /// windows has the keyboard or the cursor - which is when Dear ImGui's Windows backend asks
     /// too. Elsewhere the cursor is somebody else's, and a panel lit up by a cursor over another
     /// application would be wrong.
     /// </para>
     /// <para>
-    /// With no real window — a headless world, which is every test — the engine's snapshot is all
+    /// With no real window - a headless world, which is every test - the engine's snapshot is all
     /// there is, placed at the main window's corner.
     /// </para>
     /// </remarks>
@@ -324,8 +324,8 @@ public sealed unsafe partial class GuiRuntime
     private uint? _under;
 
     /// <summary>
-    /// Tells the library which viewport the pointer is over, as the platform says it is — the
-    /// topmost of the editor's windows under it, none for another program's — the way Dear ImGui's
+    /// Tells the library which viewport the pointer is over, as the platform says it is - the
+    /// topmost of the editor's windows under it, none for another program's - the way Dear ImGui's
     /// Windows backend tells it (see <see cref="Desktop"/>). After the pointer itself.
     /// </summary>
     /// <remarks>
@@ -407,7 +407,7 @@ public sealed unsafe partial class GuiRuntime
     /// at <c>v1.91.6-docking</c>, <c>imgui.cpp:12176-12191</c>); off every monitor it is a window of
     /// its own with no monitor to take a scale from, which it leaves at zero
     /// (<c>:16015-16017</c>), and the library's own check on that scale stops the program
-    /// (<c>:15573</c>). Another application taking the cursor while a row was dragged did that —
+    /// (<c>:15573</c>). Another application taking the cursor while a row was dragged did that -
     /// the screen grab Win+Shift+S starts, above all. Kept where it was, the tooltip waits there
     /// until the drag ends.
     /// </remarks>
@@ -462,7 +462,7 @@ public sealed unsafe partial class GuiRuntime
     /// </summary>
     /// <remarks>
     /// Rewritten every frame because monitors come and go and there are only ever a few. With
-    /// none — a headless world — the main window is described as the one monitor, which is what
+    /// none - a headless world - the main window is described as the one monitor, which is what
     /// keeps the library's own check that it has at least one from failing a test.
     /// </remarks>
     private void FillMonitors(Vector2 display)
@@ -616,8 +616,8 @@ public sealed unsafe partial class GuiRuntime
     private readonly Dictionary<WindowId, List<(uint Width, uint Height)>> _askedSize = [];
 
     /// <summary>
-    /// Tells the library a panel's window moved or changed size by the platform's doing — dragged by
-    /// its title bar, sized from an edge, maximized, snapped, its monitor's scale changed — so the
+    /// Tells the library a panel's window moved or changed size by the platform's doing - dragged by
+    /// its title bar, sized from an edge, maximized, snapped, its monitor's scale changed - so the
     /// panel follows it, as a platform's own backend does on its window's messages (Dear ImGui's
     /// Windows backend at <c>v1.91.6-docking</c>, <c>backends/imgui_impl_win32.cpp:1332-1337</c>).
     /// </summary>
@@ -724,7 +724,7 @@ public sealed unsafe partial class GuiRuntime
     private void DestroyWindow(ImGuiViewport* viewport)
     {
         // First, before anything that can fail. The library checks the moment this returns that
-        // the platform has let go of the viewport, and ends the process if it has not — which is
+        // the platform has let go of the viewport, and ends the process if it has not - which is
         // what happened when the editor closed with a panel torn off: the frame loop had already
         // taken the world with it, closing the window threw, and these two lines, which came
         // after, were never reached. The layout was lost with it, because the library saves it

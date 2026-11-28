@@ -2,7 +2,7 @@
 
 Struct in `Abyss.Physics2D`, from `Abyss.Physics2D`.
 
-A one-way platform: the colliders on its entity met only from along its up — what lands on it from above rests on it, and what comes up from below or in from the side passes through — by bodies and characters alike.
+A one-way platform: the colliders on its entity met only from along its up - what lands on it from above rests on it, and what comes up from below or in from the side passes through - by bodies and characters alike.
 
 ```csharp
 public struct PlatformEffector2D

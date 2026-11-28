@@ -8,7 +8,7 @@ using ImGuiNET;
 namespace Abyss.Editor.App.Tests;
 
 /// <summary>
-/// The manual from the editor: Help ▸ Manual and Scripting API, the <b>?</b> on a component's header, and F1 over a
+/// The manual from the editor: Help > Manual and Scripting API, the <b>?</b> on a component's header, and F1 over a
 /// component, a panel or nothing; each opening its page at the editor's own version.
 /// </summary>
 public sealed partial class PanelsTests

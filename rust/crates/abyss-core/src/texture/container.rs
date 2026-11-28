@@ -2,7 +2,7 @@
 //!
 //! **The parts are the `ktx2` crate's**, the same crate Bevy's loader reads with (Apache-2.0;
 //! 0.5.0): its `Header` and `LevelIndex` serialize themselves, and `dfd::Basic::from_format`
-//! builds the data format descriptor a format has, so a format added later — a compressed one —
+//! builds the data format descriptor a format has, so a format added later - a compressed one -
 //! is described correctly with nothing written here. What this module adds is the layout the KTX
 //! 2.0 specification gives them: the header, the level index, the descriptor, the key/value data,
 //! then each mipmap from the smallest up, each starting at a multiple of its alignment.
@@ -18,8 +18,8 @@ const WRITER: &str = "Abyss Engine";
 /// A KTX2 file holding a 2D texture `width` by `height` in `format`, a 3D texture of `depth`
 /// slices that size where `depth` is more than one, or a cube texture of six faces that size where
 /// `faces` is six, its mipmaps `levels` from its own size down, each as many bytes as that level
-/// of that format takes for every slice or face: one after another in a level, a cube's +X, −X,
-/// +Y, −Y, +Z, −Z, as the specification lays them out.
+/// of that format takes for every slice or face: one after another in a level, a cube's +X, -X,
+/// +Y, -Y, +Z, -Z, as the specification lays them out.
 ///
 /// # Errors
 ///

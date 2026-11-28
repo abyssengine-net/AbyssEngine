@@ -2,7 +2,7 @@
 
 Class in `Abyss.Core`, from `Abyss.Core`.
 
-The engine's model importer: a model's file — glTF, FBX or OBJ — and its settings in, an `.abymesh` file of its meshes out, each as Bevy keeps it, its normals and tangents made once; and what such a file holds.
+The engine's model importer: a model's file - glTF, FBX or OBJ - and its settings in, an `.abymesh` file of its meshes out, each as Bevy keeps it, its normals and tangents made once; and what such a file holds.
 
 ```csharp
 public static class ModelImporter
@@ -112,7 +112,7 @@ Where an import keeps the model's skins and clips: beside it, `<id>.abyanim`; th
 public static string BakedOf(string artifact, string baker)
 ```
 
-What `baker` baked of an import's meshes, beside it: `….abyss.physics3d.bake`; see [`Schedule.BakeInEditor`](abyss.core.schedule.md#bakeineditor).
+What `baker` baked of an import's meshes, beside it: `....abyss.physics3d.bake`; see [`Schedule.BakeInEditor`](abyss.core.schedule.md#bakeineditor).
 
 **Parameters**
 
@@ -129,7 +129,7 @@ Imports the meshes of `source` as `settings` say, into `artifact`; and beside it
 
 **Parameters**
 
-- `source`: The model's file — glTF, FBX or OBJ — its whole path.
+- `source`: The model's file - glTF, FBX or OBJ - its whole path.
 - `settings`: How it is imported.
 - `artifact`: The `.abymesh` file to write, its whole path; written whole, its folder made.
 - `clips`: How its clips are imported, beside its meshes as an `.abyanim` file ([`ModelImporter.AnimationOf`](abyss.core.modelimporter.md#animationof)); null for the defaults.
@@ -147,7 +147,7 @@ Imports the meshes of `source` as `settings` say, into `artifact`; and beside it
 public static int ExtractImages(string source, string folder)
 ```
 
-Writes each image `source` carries inside it into `folder`, as it carries it — a PNG as a PNG, a JPEG as a JPEG, a TGA as the PNG it is read as — named by its texture's label, `Texture0.png`: what Extract Materials writes out beside the material files it makes. Reads the whole file, so any thread but not every frame.
+Writes each image `source` carries inside it into `folder`, as it carries it - a PNG as a PNG, a JPEG as a JPEG, a TGA as the PNG it is read as - named by its texture's label, `Texture0.png`: what Extract Materials writes out beside the material files it makes. Reads the whole file, so any thread but not every frame.
 
 **Parameters**
 

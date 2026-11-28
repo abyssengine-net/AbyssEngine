@@ -6,7 +6,7 @@ namespace Abyss.Navigation;
 
 /// <summary>
 /// Changes how a navmesh is baked from its entity's meshes and colliders, and from those under it:
-/// gives their floor an <see cref="Area"/> — a road, a pond — or leaves them out of the bake, neither
+/// gives their floor an <see cref="Area"/> - a road, a pond - or leaves them out of the bake, neither
 /// floor nor wall.
 /// </summary>
 /// <remarks>
@@ -20,7 +20,7 @@ public partial struct NavMeshModifier3D
     [Tooltip("Leaves its meshes and colliders out of the bake: neither floor nor wall, as a bush agents walk through.")]
     public bool LeaveOut;
 
-    /// <summary>The area their floor is baked as, by its place in Project Settings ▸ Navigation.</summary>
+    /// <summary>The area their floor is baked as, by its place in Project Settings > Navigation.</summary>
     [Tooltip("The area their floor is baked as: Not Walkable a wall however flat it is.")]
     public int Area;
 
@@ -55,7 +55,7 @@ public partial struct NavMeshModifierVolume3D
     [Tooltip("How big it is along each of its entity's axes.")]
     public Vector3 Size = new(2f, 2f, 2f);
 
-    /// <summary>The area the floor within it is, by its place in Project Settings ▸ Navigation.</summary>
+    /// <summary>The area the floor within it is, by its place in Project Settings > Navigation.</summary>
     [Tooltip("The area the floor within it is baked as: Not Walkable cuts it out.")]
     public int Area = NavigationSettings.NotWalkable;
 

@@ -15,7 +15,7 @@ public readonly record struct ShaderId(ulong Value)
 
 /// <summary>What a shader draws: a mesh's surface, or a UI element.</summary>
 /// <remarks>
-/// The two take different inputs — Bevy's <c>VertexOutput</c> and its <c>UiVertexOutput</c> — so a
+/// The two take different inputs - Bevy's <c>VertexOutput</c> and its <c>UiVertexOutput</c> - so a
 /// shader of one drawn as the other draws magenta. A shader is a UI element's where it imports
 /// <c>bevy_ui::ui_vertex_output</c>; see <see cref="ShaderKinds.Of"/>.
 /// </remarks>
@@ -101,7 +101,7 @@ public static class ShaderFiles
 /// <param name="Name">What the shader calls it, and what a script sets it by.</param>
 /// <param name="Offset">Bytes from the start of the shader's values.</param>
 /// <param name="Kind">What each of its numbers is: a 32-bit float or integer.</param>
-/// <param name="Count">How many numbers: one, a vector's two to four, or a 4×4 matrix's sixteen.</param>
+/// <param name="Count">How many numbers: one, a vector's two to four, or a 4x4 matrix's sixteen.</param>
 /// <param name="IsColor">
 /// Whether it is a color (a vector of three or four floats whose name says <c>color</c>), which
 /// starts white, not black, and which an editor shows as a swatch.
@@ -110,8 +110,8 @@ public sealed record ShaderValue(string Name, int Offset, FieldKind Kind, int Co
 
 /// <summary>What a shader takes: its values, and the names of its textures.</summary>
 /// <remarks>
-/// Read out of the shader's own file — the struct at its material binding 0, and the textures at
-/// bindings 1, 3, 5 and 7 — so a script sets a value by the name the shader gave it, and nothing
+/// Read out of the shader's own file - the struct at its material binding 0, and the textures at
+/// bindings 1, 3, 5 and 7 - so a script sets a value by the name the shader gave it, and nothing
 /// declares the shader's values twice. See <see cref="World.LoadShader(string)"/>.
 /// </remarks>
 /// <param name="Values">Its values, in the order its struct declares them.</param>
@@ -164,7 +164,7 @@ public sealed unsafe partial class World
     /// <para>
     /// A WESL fragment shader whose entry point is <c>fragment</c>, taking Bevy's <c>VertexOutput</c>. Its
     /// values are the struct at <c>@group(constants::MATERIAL_BIND_GROUP) @binding(0)</c>, up to 256 bytes
-    /// of 32-bit numbers, vectors of them and 4×4 matrices; its textures are <c>texture_2d&lt;f32&gt;</c> at
+    /// of 32-bit numbers, vectors of them and 4x4 matrices; its textures are <c>texture_2d&lt;f32&gt;</c> at
     /// bindings 1, 3, 5 and 7, each with its sampler after it. A value starts as a comment after it says
     /// (<c>roughness: f32, // = 0.5</c>), else at zero, a color white. It may <c>import</c> Bevy's shader
     /// library (<c>bevy_pbr::render::pbr_functions</c> lights as Bevy's are lit) and the game's other
@@ -280,8 +280,8 @@ public sealed unsafe partial class World
     /// <see cref="CommandBuffer.SetMaterial(ulong, MaterialId)"/> or
     /// <see cref="CommandBuffer.SetMesh(ulong, MeshId, MaterialId)"/>, copied by
     /// <see cref="CopyMaterial"/> and let go of by <see cref="Release(MaterialId)"/>. Its values are
-    /// set by the names the shader gives them — <see cref="SetFloat"/>, <see cref="SetVector(MaterialId, string, Vector4)"/>,
-    /// <see cref="SetColor"/>, <see cref="SetTexture"/> — rather than by a
+    /// set by the names the shader gives them - <see cref="SetFloat"/>, <see cref="SetVector(MaterialId, string, Vector4)"/>,
+    /// <see cref="SetColor"/>, <see cref="SetTexture"/> - rather than by a
     /// <see cref="MaterialSpec"/>, which only Bevy's own surface has.
     /// </remarks>
     /// <exception cref="AbyssException">No shader has that id, or it was released and has gone.</exception>
@@ -362,12 +362,12 @@ public sealed unsafe partial class World
     /// <exception cref="AbyssException">As <see cref="SetVector(MaterialId, string, Vector4)"/>.</exception>
     public void SetColor(MaterialId material, string name, Vector4 color) => SetVector(material, name, color);
 
-    /// <summary>Sets a material's 4×4 matrix value, by name, row by row as .NET writes a matrix.</summary>
+    /// <summary>Sets a material's 4x4 matrix value, by name, row by row as .NET writes a matrix.</summary>
     /// <remarks>
     /// WGSL's matrices are columns, so this crosses the transpose: what a shader multiplies a
     /// column vector by is what <see cref="Vector4.Transform(Vector4, Matrix4x4)"/> does here.
     /// </remarks>
-    /// <exception cref="AbyssException">As <see cref="SetFloat"/>, or a value that is not a 4×4 matrix.</exception>
+    /// <exception cref="AbyssException">As <see cref="SetFloat"/>, or a value that is not a 4x4 matrix.</exception>
     public void SetMatrix(MaterialId material, string name, Matrix4x4 value)
     {
         Matrix4x4 columns = value;

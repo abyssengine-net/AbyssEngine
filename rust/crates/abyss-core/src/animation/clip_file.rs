@@ -1,4 +1,4 @@
-//! A clip as a file of its own: an `.anim` in a game's assets, which holds one clip — a sprite's
+//! A clip as a file of its own: an `.anim` in a game's assets, which holds one clip - a sprite's
 //! frames, and the events, curves and sync markers a model's clip has.
 //!
 //! # What the file says
@@ -39,7 +39,7 @@
 //! ```
 //!
 //! **A curve's key** is a time and a value, and where it says them, how the curve goes on to the
-//! next key — `smooth`, `linear` or `constant` — and the slopes it comes in and goes out at, `in`
+//! next key - `smooth`, `linear` or `constant` - and the slopes it comes in and goes out at, `in`
 //! and `out`, in the value's units a second; a slope not said is the one between the keys either
 //! side. `broken` says an editor moves the two apart.
 //!
@@ -48,8 +48,8 @@
 //! quaternion, `x`, `y`, `z` and `w`.
 //!
 //! **A frame is shown until the next**, and the last for one sample: `samples` is how many there
-//! are to a second, which the editor places frames by. A clip is as long as what is on it reaches —
-//! its last frame and a sample, its curves' last keys, its events and markers — and a sample at
+//! are to a second, which the editor places frames by. A clip is as long as what is on it reaches -
+//! its last frame and a sample, its curves' last keys, its events and markers - and a sample at
 //! least. Where `loop` is not said, it plays once, as a model's clip does.
 //!
 //! **A frame names its image** by its path and, under `guid`, by its identity, which wins over the
@@ -65,12 +65,12 @@
 //!
 //! A built game reads its pack entry rather than its JSON ([`pack`]): `ABYCLIP\0`, a version, the
 //! samples, the clip laid out as a model's clip is ([`crate::model::animation`]'s *Layout*), then
-//! how many frames, and each one's time, its image's path where it is now, and its slice — a `u32`
-//! saying whether it names one, then the slice's identity, a `u64` — then how many tracks of
+//! how many frames, and each one's time, its image's path where it is now, and its slice - a `u32`
+//! saying whether it names one, then the slice's identity, a `u64` - then how many tracks of
 //! orientations, and each one's path as a curve's is laid out, its field as a string, empty for a
 //! transform's rotation, whether it is smooth (`u32`), how
 //! many keys, and each key's time and quaternion, five `f32`s, and how it goes on (`u32`, as a
-//! curve's key) — every number little-endian.
+//! curve's key) - every number little-endian.
 
 use bevy_math::Quat;
 
@@ -263,8 +263,8 @@ impl ClipFile {
         Ok(Self { samples, looped, frames, events, curves, orientations, markers })
     }
 
-    /// How long it is, in seconds: as far as what is on it reaches — its last frame and a sample,
-    /// its curves' and orientations' last keys, its events and its markers — and a sample at least.
+    /// How long it is, in seconds: as far as what is on it reaches - its last frame and a sample,
+    /// its curves' and orientations' last keys, its events and its markers - and a sample at least.
     #[must_use]
     pub fn duration(&self) -> f32 {
         let sample = 1.0 / self.samples;

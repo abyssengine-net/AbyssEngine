@@ -6,7 +6,7 @@ namespace Abyss.Core.Tests;
 /// What a world is made with, which is what a game's plugins find; see <see cref="WorldSetup"/>.
 /// </summary>
 /// <remarks>
-/// A window cannot be made from a test — the platform wants the process's main thread — so what is
+/// A window cannot be made from a test - the platform wants the process's main thread - so what is
 /// asserted here is everything short of one, and the editor is where the rest is seen.
 /// </remarks>
 public sealed unsafe class WorldSetupTests
@@ -78,8 +78,8 @@ public sealed unsafe class WorldSetupTests
     }
 
     /// <summary>
-    /// On Windows a window asked for on a thread in a multithreaded apartment — a game's Main not
-    /// marked [STAThread] — is refused before anything crosses, saying so in the game's words rather
+    /// On Windows a window asked for on a thread in a multithreaded apartment - a game's Main not
+    /// marked [STAThread] - is refused before anything crosses, saying so in the game's words rather
     /// than the window library's panic in COM's.
     /// </summary>
     [Fact]
@@ -101,7 +101,7 @@ public sealed unsafe class WorldSetupTests
     }
 
     /// <summary>
-    /// A thread .NET did not start — as a built game's is, its Rust's — is in no apartment, which COM
+    /// A thread .NET did not start - as a built game's is, its Rust's - is in no apartment, which COM
     /// calls a multithreaded one's while any thread of the process is in one: it is not taken for one
     /// put there, the window library being the one to put it in a single-threaded one. A thread .NET
     /// started is put in a multithreaded one, and is taken for one; one set single-threaded is not.
@@ -173,8 +173,8 @@ public sealed unsafe class WorldSetupTests
     /// Cyrillic loads from it.
     /// </summary>
     /// <remarks>
-    /// Under a name only that folder has, so a root lost on the way — which leaves Bevy's default
-    /// beside the tests, holding the same checkerboard as <c>checker.png</c> — cannot pass for it.
+    /// Under a name only that folder has, so a root lost on the way - which leaves Bevy's default
+    /// beside the tests, holding the same checkerboard as <c>checker.png</c> - cannot pass for it.
     /// </remarks>
     [Fact]
     public void AnAssetRootInAnyScriptIsWhereAssetsAreReadFrom()

@@ -207,7 +207,7 @@ public sealed unsafe class GameDisplay
 
     /// <summary>
     /// The screen the game is shown on, as its place in <see cref="Screens"/>: the one set, or else the one its window is on
-    /// now; null where there is none to read. Set, the game moves there — fullscreen across it, or its window to its middle —
+    /// now; null where there is none to read. Set, the game moves there - fullscreen across it, or its window to its middle -
     /// and <see cref="Resolutions"/> and <see cref="RefreshRates"/> are of it; null leaves the game where it is.
     /// </summary>
     /// <exception cref="ArgumentOutOfRangeException">Below 0.</exception>
@@ -292,8 +292,8 @@ public sealed unsafe class GameDisplay
     internal DisplayRecord ShownRecord() => _world.DisplayNow();
 
     /// <summary>
-    /// Starts as the window opened — <paramref name="mode"/>, <paramref name="vsync"/>, and on a phone
-    /// <see cref="PhoneFrameRateCap"/>, elsewhere no cap — applied from now on where
+    /// Starts as the window opened - <paramref name="mode"/>, <paramref name="vsync"/>, and on a phone
+    /// <see cref="PhoneFrameRateCap"/>, elsewhere no cap - applied from now on where
     /// <paramref name="applies"/>. The player's and the editor's to call, as a game starts or is played.
     /// </summary>
     public void Start(FullscreenMode mode, bool vsync, bool applies) =>

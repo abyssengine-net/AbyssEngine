@@ -14,7 +14,7 @@ public sealed record BuildScene(string Path, AssetGuid Guid, bool Enabled = true
 
 /// <summary>
 /// What a build makes of a game: the scenes in it, the first of which it opens, and how each platform
-/// packages it — <c>settings/build.json</c> in the game's folder, beside its assets. What the game is
+/// packages it - <c>settings/build.json</c> in the game's folder, beside its assets. What the game is
 /// called and the window it opens are Player's (<see cref="PlayerSettings"/>).
 /// </summary>
 /// <remarks>
@@ -258,8 +258,8 @@ public sealed class BuildSettings
     }
 
     /// <summary>
-    /// The settings with each scene named by the path it is at now — found by its identity where it
-    /// was moved — as a build packs them; one that is nowhere keeps the path it had.
+    /// The settings with each scene named by the path it is at now - found by its identity where it
+    /// was moved - as a build packs them; one that is nowhere keeps the path it had.
     /// </summary>
     /// <param name="database">The game's assets.</param>
     public BuildSettings Resolved(AssetDatabase database)

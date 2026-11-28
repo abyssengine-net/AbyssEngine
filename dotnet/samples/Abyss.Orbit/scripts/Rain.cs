@@ -32,12 +32,12 @@ public struct RainClock
 /// <summary>
 /// Pyramids falling through the orbits while the game plays: the pyramid model's prefab loaded once,
 /// an instance of it made every so often above the scene, given a <see cref="Falling"/> and
-/// despawned — all of it — once it has fallen through the floor.
+/// despawned - all of it - once it has fallen through the floor.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>A prefab is loaded once</b> with <see cref="AssetAccess.LoadPrefab(PrefabAddress)"/> — a model's, which
-/// its import made, by the address its inspector gives it — and kept in a resource as its id. <see cref="CommandBuffer.Instantiate"/> makes an
+/// <b>A prefab is loaded once</b> with <see cref="AssetAccess.LoadPrefab(PrefabAddress)"/> - a model's, which
+/// its import made, by the address its inspector gives it - and kept in a resource as its id. <see cref="CommandBuffer.Instantiate"/> makes an
 /// instance where it is recorded, so the <see cref="Falling"/> recorded after it reaches the
 /// instance's top; despawning the top despawns the rest of it.
 /// </para>

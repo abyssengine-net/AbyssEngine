@@ -97,7 +97,7 @@ fn the_frame_shown_at_a_time_is_the_last_it_has_reached() {
 }
 
 /// Played on an animator with no sprite, a clip file gives it one, and shows each frame at the
-/// clip's time — the slice of the first image, its other slice, the whole of another image — round
+/// clip's time - the slice of the first image, its other slice, the whole of another image - round
 /// and round as the file says.
 #[test]
 fn a_clip_files_frames_are_shown_by_its_animators_sprite_as_it_plays() {
@@ -360,7 +360,7 @@ fn plays_through(world: &mut AbyssWorld, animator: Entity, clip: u64, why: &str)
 
 /// An animator Stop brings back, despawned as the game played, plays its clips and shows their
 /// frames: given a graph of its own as it came back, and then the one it had over Bevy's handle to
-/// it, it plays them on the graph Bevy plays — whatever order the two arrived in, and whatever the
+/// it, it plays them on the graph Bevy plays - whatever order the two arrived in, and whatever the
 /// game played on it before, which that graph still holds.
 #[test]
 fn an_animator_brought_back_by_stop_shows_its_frames() {

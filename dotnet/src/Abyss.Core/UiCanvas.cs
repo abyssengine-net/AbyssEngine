@@ -13,7 +13,7 @@ namespace Abyss.Core;
 /// scene made a draft with <see cref="SetSceneDraft"/>: everything in it is left out of every query,
 /// so Bevy's interface never lays it out or draws it, its stylesheets never style it and a game's
 /// systems never meet it, while the editor reaches it by its entities, as it reaches anything it
-/// lists. Whatever is put in it after — made, pasted, put back by an undo — is a draft too.
+/// lists. Whatever is put in it after - made, pasted, put back by an undo - is a draft too.
 /// </para>
 /// <para>
 /// <b>The canvas draws a copy of it</b> (<see cref="ShowUiCanvasIn"/>), made again as the draft
@@ -140,7 +140,7 @@ public sealed unsafe partial class World
 
     /// <summary>
     /// Every rule of the document's sheets applying to an element drawn on the canvas, as bevy_flair
-    /// applies it now — the states held there with the rest — with the elements of the draft it
+    /// applies it now - the states held there with the rest - with the elements of the draft it
     /// applies to; none while the canvas is hidden. A rule that sets nothing applies to nothing.
     /// </summary>
     public IReadOnlyList<UiMatch> UiCanvasMatched()

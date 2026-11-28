@@ -12,7 +12,7 @@ public sealed class NavMesh3D : IDisposable
 
 **Each end is found on it within [`NavMesh3D.SearchExtents`](abyss.navigation.navmesh3d.md#searchextents)**: a point a meter above the floor, where a character's middle is, finds the floor under it.
 
-**Areas**, by their place in Project Settings ▸ Navigation ([`NavigationSettings`](abyss.navigation.navigationsettings.md)): a path costs each meter of a floor its area's cost ([`SetAreaCosts`](abyss.navigation.navmesh3d.md#setareacosts)), and crosses only the areas its mask ticks, a bit each but Not Walkable's: Walkable the lowest.
+**Areas**, by their place in Project Settings \> Navigation ([`NavigationSettings`](abyss.navigation.navigationsettings.md)): a path costs each meter of a floor its area's cost ([`SetAreaCosts`](abyss.navigation.navmesh3d.md#setareacosts)), and crosses only the areas its mask ticks, a bit each but Not Walkable's: Walkable the lowest.
 
 **One thread at a time**: a navmesh's search keeps its working state, so two systems that run together ask two navmeshes, or one after the other.
 
@@ -50,7 +50,7 @@ The box it fills.
 public static byte[] Bake(ReadOnlySpan<Vector3> vertices, ReadOnlySpan<int> triangles, in NavMeshBake3D settings)
 ```
 
-Bakes a navmesh from a scene's triangles, in world space — `vertices` their corners, `triangles` three corners each, counter-clockwise seen from the side they face — for the agent `settings` says: what [`Load`](abyss.navigation.navmesh3d.md#load) reads.
+Bakes a navmesh from a scene's triangles, in world space - `vertices` their corners, `triangles` three corners each, counter-clockwise seen from the side they face - for the agent `settings` says: what [`Load`](abyss.navigation.navmesh3d.md#load) reads.
 
 **Parameters**
 
@@ -69,7 +69,7 @@ Bakes a navmesh from a scene's triangles, in world space — `vertices` their co
 public static byte[] Bake(ReadOnlySpan<Vector3> vertices, ReadOnlySpan<int> triangles, ReadOnlySpan<byte> areas, ReadOnlySpan<NavMeshBakeVolume3D> volumes, ReadOnlySpan<NavMeshBakeLink3D> links, in NavMeshBake3D settings)
 ```
 
-Bakes a navmesh as [`Bake`](abyss.navigation.navmesh3d.md#bake) does, each triangle's floor of the area `areas` says by its place — Walkable for all where it is empty, Not Walkable a wall however flat — the floor within each of `volumes` its area, a later one's where they meet and Not Walkable's over all, and with `links`, ways across that a path crosses as it does a floor.
+Bakes a navmesh as [`Bake`](abyss.navigation.navmesh3d.md#bake) does, each triangle's floor of the area `areas` says by its place - Walkable for all where it is empty, Not Walkable a wall however flat - the floor within each of `volumes` its area, a later one's where they meet and Not Walkable's over all, and with `links`, ways across that a path crosses as it does a floor.
 
 **Parameters**
 
@@ -190,7 +190,7 @@ Its triangles, to draw, three corners each, and each one's area by its place in 
 public void SetAreaCosts(ReadOnlySpan<float> costs)
 ```
 
-Has a meter of each area cost what `costs` says, by its place — Walkable's first — in every path found on it and by every agent walking it from now on; each one not said costs 1. What [`NavigationSettings.AreaCosts`](abyss.navigation.navigationsettings.md#areacosts) gives.
+Has a meter of each area cost what `costs` says, by its place - Walkable's first - in every path found on it and by every agent walking it from now on; each one not said costs 1. What [`NavigationSettings.AreaCosts`](abyss.navigation.navigationsettings.md#areacosts) gives.
 
 **Parameters**
 

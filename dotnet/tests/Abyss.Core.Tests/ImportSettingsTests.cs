@@ -46,7 +46,7 @@ public sealed class ImportSettingsTests : IDisposable
     /// <summary>The struct is the sixty bytes the ABI names, in the order it names them.</summary>
     /// <remarks>
     /// Read as fifteen <c>uint</c>s rather than asserted field by field, because fifteen numbers in
-    /// an order is exactly what the engine receives — the same check its own test makes from the
+    /// an order is exactly what the engine receives - the same check its own test makes from the
     /// other side.
     /// </remarks>
     [Fact]
@@ -88,7 +88,7 @@ public sealed class ImportSettingsTests : IDisposable
 
     /// <summary>
     /// A model's scale is held as its float's bits and its smoothing angle one more than its
-    /// degrees, so that zero in each is nothing said — one and 60° — and 0° can still be said.
+    /// degrees, so that zero in each is nothing said - one and 60 degrees - and 0 degrees can still be said.
     /// </summary>
     [Fact]
     public void AModelsNumbersAreHeldSoThatZeroSaysNothing()
@@ -593,7 +593,7 @@ public sealed class ImportSettingsTests : IDisposable
     }
 
     /// <summary>
-    /// Settings say themselves in words, as a log line or a failed test prints them — without
+    /// Settings say themselves in words, as a log line or a failed test prints them - without
     /// asking themselves for ever what made their pixels, which a property returning settings did.
     /// </summary>
     [Fact]
@@ -631,7 +631,7 @@ public sealed class ImportSettingsTests : IDisposable
         Assert.NotEqual(plain.PixelSettings(), Said(color: ImportColor.Linear).PixelSettings());
 
         // A sprite's pixels are a picture's; a single channel is a format of its own, and a normal
-        // map is one once compressed — two channels — but numbers as any texture's are uncompressed.
+        // map is one once compressed - two channels - but numbers as any texture's are uncompressed.
         ImportSettings normal = plain with { TextureType = ImportTextureType.NormalMap };
         ImportSettings uncompressed = plain with { Compression = ImportCompression.Uncompressed };
         Assert.Equal(plain.PixelSettings(), (plain with { TextureType = ImportTextureType.Sprite }).PixelSettings());
@@ -642,7 +642,7 @@ public sealed class ImportSettingsTests : IDisposable
         Assert.NotEqual(Said(color: ImportColor.Linear).PixelSettings(), (plain with { TextureType = ImportTextureType.SingleChannel }).PixelSettings());
         Assert.False(normal.Srgb);
 
-        // Compression where it chooses another format: none, and high quality for color alone —
+        // Compression where it chooses another format: none, and high quality for color alone -
         // low quality is normal quality on a desktop GPU.
         Assert.NotEqual(plain.PixelSettings(), uncompressed.PixelSettings());
         Assert.Equal(plain.PixelSettings(), (plain with { Compression = ImportCompression.LowQuality }).PixelSettings());
@@ -712,7 +712,7 @@ public sealed class ImportSettingsTests : IDisposable
     }
 
     /// <summary>
-    /// A filter is read by its name, and one this build does not name — <c>linear</c> — is the default, and said; a
+    /// A filter is read by its name, and one this build does not name - <c>linear</c> - is the default, and said; a
     /// size or a count out of its range is nothing said, and said in the notes.
     /// </summary>
     [Fact]

@@ -10,7 +10,7 @@ public sealed class Colliders3DEditing : IPlugin
 
 ## Remarks
 
-Each dot slides along its own line alone — out of its face, the way its radius goes — and is snapped to the Move tool's step along it, with Ctrl or the magnet. By the Rect tool's rule a dot is dragged with Alt about the middle, the far side moving with it; and with Shift to keep the shape, the other sizes growing with it about their middles.
+Each dot slides along its own line alone - out of its face, the way its radius goes - and is snapped to the Move tool's step along it, with Ctrl or the magnet. By the Rect tool's rule a dot is dragged with Alt about the middle, the far side moving with it; and with Shift to keep the shape, the other sizes growing with it about their middles.
 
 Each in the entity's own units, where its Transform puts it, so a scaled or turned entity's dots are on its collider as it is drawn.
 

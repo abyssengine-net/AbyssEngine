@@ -34,8 +34,8 @@ const REPLACED: [(&str, &str); 2] = [
     ("embedded://bevy_ui_render/box_shadow.wesl", include_str!("shaders/box_shadow.wesl")),
 ];
 
-/// How many of [`REPLACED`] there are to put in place: all with a renderer's world, and with none —
-/// no GPU — only the boxes', which a game's own interface shaders import: Bevy adds its box shadows'
+/// How many of [`REPLACED`] there are to put in place: all with a renderer's world, and with none -
+/// no GPU - only the boxes', which a game's own interface shaders import: Bevy adds its box shadows'
 /// plugin, and their shader among its embedded assets, only with one (bevy_ui_render 0.20.1,
 /// `src/lib.rs:213`, `:231-232`, `:307`).
 #[derive(Resource)]

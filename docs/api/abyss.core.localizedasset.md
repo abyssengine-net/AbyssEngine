@@ -19,7 +19,7 @@ The file is JSON, as a material's is:
   "abyssLocalized": 1,
   "default": "ui/flag.png",
   "languages": { "ru": "ui/flag-ru.png" },
-  "ids": { "default": "…", "ru": "…" }
+  "ids": { "default": "...", "ru": "..." }
 }
 ```
 
@@ -121,7 +121,7 @@ The file a player using `language` is shown: the first of it and the languages i
 public static IEnumerable<string> Chain(string language, string? @default)
 ```
 
-The languages a string or a file is looked for in for a player using `language`: it, each shorter code of it — `pt-BR`, then `pt` — then the game's default.
+The languages a string or a file is looked for in for a player using `language`: it, each shorter code of it - `pt-BR`, then `pt` - then the game's default.
 
 **Parameters**
 

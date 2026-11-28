@@ -7,7 +7,7 @@ namespace Abyss.Editor.App;
 
 /// <summary>
 /// What the game's plugins and its packages' put in the editor's menus: Tools, the kinds of entity
-/// the Entity menu and the Hierarchy make, and a component's items in the Inspector — the game's own
+/// the Entity menu and the Hierarchy make, and a component's items in the Inspector - the game's own
 /// first, then each package's under its name, as no package adds a menu of its own.
 /// </summary>
 internal sealed partial class Panels

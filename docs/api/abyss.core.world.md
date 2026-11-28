@@ -20,7 +20,7 @@ Component data lives in Bevy's native memory and is never copied: a query resolv
 public AddOnList AddOns { get; }
 ```
 
-The add-ons the game's main pack lists — the first pack mounted — which its build made apart, for it to attach once it has them; the project's, while the editor plays the game ([`World.SimulateAddOns`](abyss.core.world.md#simulateaddons)); none for a game playing from its folders otherwise.
+The add-ons the game's main pack lists - the first pack mounted - which its build made apart, for it to attach once it has them; the project's, while the editor plays the game ([`World.SimulateAddOns`](abyss.core.world.md#simulateaddons)); none for a game playing from its folders otherwise.
 
 ### Application
 
@@ -124,7 +124,7 @@ Moves on whenever a window is given or taken away: what the editor reads them ag
 public Services Services { get; }
 ```
 
-The objects a game keeps that are no data of the ECS's — a web client, a save system — found by their type. See [`Services`](abyss.core.services.md).
+The objects a game keeps that are no data of the ECS's - a web client, a save system - found by their type. See [`Services`](abyss.core.services.md).
 
 ### Selection
 
@@ -212,7 +212,7 @@ Particles, as a game plays them from its code; see [`WorldParticles`](abyss.core
 public GameMode GameMode { get; set; }
 ```
 
-Which of the game's own systems — its Rust plugins' — run on this world's frames.
+Which of the game's own systems - its Rust plugins' - run on this world's frames.
 
 **Exceptions**
 
@@ -372,7 +372,7 @@ Number of systems registered with this world.
 public bool LoopEnded { get; private set; }
 ```
 
-Whether [`RunFrameLoop`](abyss.core.world.md#runframeloop) ran and ended, taking the world with it: every call on it fails with `AbyssStatus.AppExited` from then on, so what is let go of afterwards — a game stopped as the editor closes — asks nothing of it.
+Whether [`RunFrameLoop`](abyss.core.world.md#runframeloop) ran and ended, taking the world with it: every call on it fails with `AbyssStatus.AppExited` from then on, so what is let go of afterwards - a game stopped as the editor closes - asks nothing of it.
 
 ### LoopOnPage
 
@@ -390,7 +390,7 @@ Whether [`RunFrameLoop`](abyss.core.world.md#runframeloop) started the loop on a
 public void SimulateAddOns(AddOnList? list, bool attached, long bytesPerSecond)
 ```
 
-Plays the game with the project's add-ons, as the editor's Play does: `list` is the project's add-on groups, each with its files' catalog, every one attached, as the Game panel's Add-ons at Attached has them, or none, as a new player has them at To Download, so a load of what only one holds finds nothing and says which add-on. A download takes as long as the add-on's size at `bytesPerSecond` — at once for 0 — and attaches it from the project. Null stops, the game's folders read as they are.
+Plays the game with the project's add-ons, as the editor's Play does: `list` is the project's add-on groups, each with its files' catalog, every one attached, as the Game panel's Add-ons at Attached has them, or none, as a new player has them at To Download, so a load of what only one holds finds nothing and says which add-on. A download takes as long as the add-on's size at `bytesPerSecond` - at once for 0 - and attaches it from the project. Null stops, the game's folders read as they are.
 
 **Parameters**
 
@@ -432,7 +432,7 @@ Why the pack at `path` is not one the game attaches, or null where it is: a pack
 public AddOn? Unattached(AssetGuid id, string address)
 ```
 
-The add-on listed as holding an asset — by its identity, else its address — that is not attached; null for none.
+The add-on listed as holding an asset - by its identity, else its address - that is not attached; null for none.
 
 **Parameters**
 
@@ -478,7 +478,7 @@ The file an address names: in the packs mounted, the last mounted first, and the
 
 - `address`: The address, matched exactly.
 
-An address is a file's while it is ticked Addressable in the editor — its path, unless it was given another — and a built game's pack keeps it in its [`AssetCatalog`](abyss.core.assetcatalog.md). Where two files have one address, the first by path.
+An address is a file's while it is ticked Addressable in the editor - its path, unless it was given another - and a built game's pack keeps it in its [`AssetCatalog`](abyss.core.assetcatalog.md). Where two files have one address, the first by path.
 
 ### Labeled
 
@@ -498,7 +498,7 @@ The addressable files with a label, by path: the packs' mounted, the last mounte
 public ClipId LoadClip(string path)
 ```
 
-Starts loading a model's clip — `models/fox.gltf#Walk` — or a clip file — `sprites/coin.anim` — and returns the id it will be known by: a model's read with its skins and clips, off the frame, and a clip file at once; playable at once, moving what it plays on once it has landed. A clip file's frames are shown by the animator's own sprite; see [`AnimationClipFiles`](abyss.core.animationclipfiles.md).
+Starts loading a model's clip - `models/fox.gltf#Walk` - or a clip file - `sprites/coin.anim` - and returns the id it will be known by: a model's read with its skins and clips, off the frame, and a clip file at once; playable at once, moving what it plays on once it has landed. A clip file's frames are shown by the animator's own sprite; see [`AnimationClipFiles`](abyss.core.animationclipfiles.md).
 
 **Parameters**
 
@@ -508,7 +508,7 @@ Starts loading a model's clip — `models/fox.gltf#Walk` — or a clip file — 
 
 - `AbyssException`: Assets are not enabled, or the path names no clip.
 
-The same clip again is the same id, held once more, as a mesh's path is; each load is let go of with [`World.Release`](abyss.core.world.md#release). [`World.StateOf`](abyss.core.world.md#stateof) says whether it has landed, and failed for a model with no clip of its name — whose clips the log lists.
+The same clip again is the same id, held once more, as a mesh's path is; each load is let go of with [`World.Release`](abyss.core.world.md#release). [`World.StateOf`](abyss.core.world.md#stateof) says whether it has landed, and failed for a model with no clip of its name - whose clips the log lists.
 
 ### LoadClip
 
@@ -516,7 +516,7 @@ The same clip again is the same id, held once more, as a mesh's path is; each lo
 public ClipId LoadClip(ClipAddress clip)
 ```
 
-Starts loading a clip by its key — a model's, `Addresses.Fox.Walk`, or a clip file's — found by its identity wherever it is, then by its address.
+Starts loading a clip by its key - a model's, `Addresses.Fox.Walk`, or a clip file's - found by its identity wherever it is, then by its address.
 
 **Parameters**
 
@@ -652,7 +652,7 @@ A clip new to the animator is drawn a frame later, once Bevy has taken in the gr
 public (float Value, LengthUnit Unit)? CurveValue(ulong entity, string field)
 ```
 
-What a curve writing `field` — `BackgroundColor.a`, `Node.width` — would start from on `entity`, as it is shown: the copy a UI document's canvas draws for an element of the draft among it, as its sheets style it. A color's part in sRGB, an angle in degrees, a length in its own unit, one the layout works out as wide or tall as it was laid out, in pixels. Null where the entity carries no such component.
+What a curve writing `field` - `BackgroundColor.a`, `Node.width` - would start from on `entity`, as it is shown: the copy a UI document's canvas draws for an element of the draft among it, as its sheets style it. A color's part in sRGB, an angle in degrees, a length in its own unit, one the layout works out as wide or tall as it was laid out, in pixels. Null where the entity carries no such component.
 
 **Parameters**
 
@@ -695,7 +695,7 @@ Lets go of the copy [`World.PoseUiCanvas`](abyss.core.world.md#poseuicanvas) hel
 public bool PoseScene(ulong entity, ClipId clip, float time)
 ```
 
-Shows the scene's objects under the animator `entity` `time` seconds into `clip`, as the Animation window's playhead shows them: its curves' values and its turns written into what is drawn alone, from the next frame until [`World.EndScenePose`](abyss.core.world.md#endscenepose); asked again, moved there. What the editor reads and saves between frames — the Inspector, a save, an undo — is the scene as it is. Nothing is shown while the game plays. The editor's alone: a game's executable is built without it.
+Shows the scene's objects under the animator `entity` `time` seconds into `clip`, as the Animation window's playhead shows them: its curves' values and its turns written into what is drawn alone, from the next frame until [`World.EndScenePose`](abyss.core.world.md#endscenepose); asked again, moved there. What the editor reads and saves between frames - the Inspector, a save, an undo - is the scene as it is. Nothing is shown while the game plays. The editor's alone: a game's executable is built without it.
 
 **Parameters**
 
@@ -751,7 +751,7 @@ The events on a clip, in the order of their times, as its model's import setting
 public void Stop(ulong entity, string? layer = null)
 ```
 
-Stops every clip an animator plays, at once, and what was played on it before it had an animator. On one a controller runs, stops only what code played over its layers' lists — over `layer`'s alone where it is named — and the lists take over again.
+Stops every clip an animator plays, at once, and what was played on it before it had an animator. On one a controller runs, stops only what code played over its layers' lists - over `layer`'s alone where it is named - and the lists take over again.
 
 **Parameters**
 
@@ -876,7 +876,7 @@ Has an entity's sprite draw the slice called `slice` of `image`, an image cut in
 
 **Exceptions**
 
-- `AbyssException`: The image is no file's, is not cut into slices, or has no slice of that name — the message lists the ones it has — or the id names no image.
+- `AbyssException`: The image is no file's, is not cut into slices, or has no slice of that name - the message lists the ones it has - or the id names no image.
 
 A slice is found by the name the Sprite Editor gave it, `coins_3`; the image's own settings place it, by the slice's pivot. A scene keeps the slice by its identity, as it keeps one picked in the inspector.
 
@@ -886,7 +886,7 @@ A slice is found by the name the Sprite Editor gave it, `coins_3`; the image's o
 public bool PreviewSpriteFrame(ulong entity, string image, ulong? slice)
 ```
 
-Has an entity's sprite drawn at another frame — the image at `image`, and its slice of identity `slice` or the whole of it — by a stand-in the engine owns, which copies the sprite's place, size and sorting and is never saved; the sprite itself is left as it is, only not drawn. What the editor previews a clip's playhead with. False where the entity is gone.
+Has an entity's sprite drawn at another frame - the image at `image`, and its slice of identity `slice` or the whole of it - by a stand-in the engine owns, which copies the sprite's place, size and sorting and is never saved; the sprite itself is left as it is, only not drawn. What the editor previews a clip's playhead with. False where the entity is gone.
 
 **Parameters**
 
@@ -965,7 +965,7 @@ The same path again is the same id, held once more; each load is let go of with 
 public AudioClipId LoadAudioClip(AudioAddress clip)
 ```
 
-Starts loading a sound clip by its key — `Addresses.Audio.Hit` — found by its identity wherever it is, then by its address.
+Starts loading a sound clip by its key - `Addresses.Audio.Hit` - found by its identity wherever it is, then by its address.
 
 **Parameters**
 
@@ -1107,7 +1107,7 @@ The bakers the plugins registered, as the editor knows them, in the order they w
 public void WantBaked(MeshId mesh, string baker)
 ```
 
-Asks the editor to tick the model `mesh` is a part of for `baker`, which bakes it as it is imported: what a plugin does as a collider of the mesh is added. Nothing for a mesh of no model's — made by code, or a primitive — or one asked for already. Engine thread.
+Asks the editor to tick the model `mesh` is a part of for `baker`, which bakes it as it is imported: what a plugin does as a collider of the mesh is added. Nothing for a mesh of no model's - made by code, or a primitive - or one asked for already. Engine thread.
 
 **Parameters**
 
@@ -1148,7 +1148,7 @@ Bakes the imported model `artifact` by each baker named, in the background: each
 public byte[]? Baked(MeshId mesh, string baker)
 ```
 
-What `baker` baked of `mesh` as the editor imported its model — from the packs mounted, in a built game, or from beside the model's import — as the baker gave it; null for a mesh of no model's, or one not baked.
+What `baker` baked of `mesh` as the editor imported its model - from the packs mounted, in a built game, or from beside the model's import - as the baker gave it; null for a mesh of no model's, or one not baked.
 
 **Parameters**
 
@@ -1235,7 +1235,7 @@ Lets go of what [`World.PoseBlendShapes`](abyss.core.world.md#poseblendshapes) s
 public Vector2? ScreenToWorld(ulong camera, Vector2 screen)
 ```
 
-The point of the world on the XY plane under `screen`, in logical pixels from the top left of where `camera` draws — its window, as [`InputState.CursorX`](abyss.core.inputstate.md#cursorx) and [`InputState.CursorY`](abyss.core.inputstate.md#cursory) measure — or null where it sees none there. A Pixel Perfect Camera's point goes through its enlargement, so what is under the pointer is found whether the camera draws small or not.
+The point of the world on the XY plane under `screen`, in logical pixels from the top left of where `camera` draws - its window, as [`InputState.CursorX`](abyss.core.inputstate.md#cursorx) and [`InputState.CursorY`](abyss.core.inputstate.md#cursory) measure - or null where it sees none there. A Pixel Perfect Camera's point goes through its enlargement, so what is under the pointer is found whether the camera draws small or not.
 
 **Parameters**
 
@@ -1434,7 +1434,7 @@ The kinds of data asset code declares, described for an editor, in the order of 
 public T Data<T>(AssetRef<T> asset) where T : unmanaged
 ```
 
-The data asset `asset` names, read the first time it is asked for — from the pack the game plays from, or its file — and kept: a copy of its struct.
+The data asset `asset` names, read the first time it is asked for - from the pack the game plays from, or its file - and kept: a copy of its struct.
 
 **Type parameters**
 
@@ -1551,7 +1551,7 @@ Runs a plugin's Tools command; one that throws is said in the logs. Engine threa
 public bool RunCommand(string name, Action<World> run)
 ```
 
-Runs a plugin's command called `name` — a Tools item's, or a window's ([`Command`](abyss.core.editorui.md#command)); one that throws is said in the logs. Engine thread.
+Runs a plugin's command called `name` - a Tools item's, or a window's ([`Command`](abyss.core.editorui.md#command)); one that throws is said in the logs. Engine thread.
 
 **Parameters**
 
@@ -1704,7 +1704,7 @@ The file `file` names, as [`World.ReadFile`](abyss.core.world.md#readfile) reads
 public void SetFog(ulong camera, CameraFog? fog)
 ```
 
-Fogs a camera of the game's — a scene's camera — as `fog` says, or clears it of fog for null. Writes nothing where it is fogged so already, so it may be asked every frame: a fog that turns blue as the camera goes under water, say.
+Fogs a camera of the game's - a scene's camera - as `fog` says, or clears it of fog for null. Writes nothing where it is fogged so already, so it may be asked every frame: a fog that turns blue as the camera goes under water, say.
 
 **Parameters**
 
@@ -1962,7 +1962,7 @@ Has a camera draw the layers of `mask`, and no other.
 public void SetLight(ulong light, Vector3 color, float intensity)
 ```
 
-Gives a light of the game's — a scene's directional, point or spot light — the `color` (sRGB) and `intensity` asked. Writes nothing where it is so already, so it may be asked every frame: a sun going down, say.
+Gives a light of the game's - a scene's directional, point or spot light - the `color` (sRGB) and `intensity` asked. Writes nothing where it is so already, so it may be asked every frame: a sun going down, say.
 
 **Parameters**
 
@@ -2041,7 +2041,7 @@ A Line's points as their JSON's UTF-8 says them, each `[x, y, z]`; null for anyt
 public static string LinePointsWritten(IEnumerable<Vector3> points)
 ```
 
-A Line's points written as the engine reads its `points` choice: `[[x, y, z], …]`.
+A Line's points written as the engine reads its `points` choice: `[[x, y, z], ...]`.
 
 **Parameters**
 
@@ -2303,7 +2303,7 @@ A material as a material file says it, to be written to one.
 
 - `AbyssException`: No material has that id, or a model's has not arrived yet; [`World.StateOf`](abyss.core.world.md#stateof-7) says when it has.
 
-Its shader, every value it holds now, and the images its slots hold by their paths. For one read out of a material file, what that file said that the shader does not take is kept; for any other — a model's, or one made in code — it is what a new file for it would say. An image made from pixels has no path, and its slot is written empty.
+Its shader, every value it holds now, and the images its slots hold by their paths. For one read out of a material file, what that file said that the shader does not take is kept; for any other - a model's, or one made in code - it is what a new file for it would say. An image made from pixels has no path, and its slot is written empty.
 
 ### UseAssetIndex
 
@@ -2435,7 +2435,7 @@ What the plugins have the Inspector say under `component` on `entity` ([`Schedul
 public void PutPackage(string id, string folder)
 ```
 
-Says the package `id` is `folder`, which holds its own `assets` and `shaders`, so a path in it — `acme.physics://models/rock.glb` — is read from there from now on, in place of any folder it was.
+Says the package `id` is `folder`, which holds its own `assets` and `shaders`, so a path in it - `acme.physics://models/rock.glb` - is read from there from now on, in place of any folder it was.
 
 **Parameters**
 
@@ -2488,7 +2488,7 @@ The file on disk a shader's path names: under the `shaders` folder beside [`Worl
 public int MountPack(string path)
 ```
 
-Mounts the pack at `path` over any mounted already, so every load looks in it before the world's folder — an image, a model's meshes, a material, a shader, and a scene the [`SceneLoader`](abyss.core.scenes.sceneloader.md) loads — and says how many entries it holds.
+Mounts the pack at `path` over any mounted already, so every load looks in it before the world's folder - an image, a model's meshes, a material, a shader, and a scene the [`SceneLoader`](abyss.core.scenes.sceneloader.md) loads - and says how many entries it holds.
 
 **Parameters**
 
@@ -2506,7 +2506,7 @@ What a built game does as it starts, with [`Pack.Main`](abyss.core.pack.md#main)
 public bool UnmountPack(string path)
 ```
 
-Takes away the pack mounted from `path` — the last mounted, if it was mounted twice — and its catalog with it, and says whether one was: what a game does with a pack it no longer needs, a level it has left.
+Takes away the pack mounted from `path` - the last mounted, if it was mounted twice - and its catalog with it, and says whether one was: what a game does with a pack it no longer needs, a level it has left.
 
 **Parameters**
 
@@ -2614,7 +2614,7 @@ Keeps what every entity holds, to be put back with [`WorldSnapshot.Restore`](aby
 
 **Parameters**
 
-- `except`: Entities to leave out, and alone when it is put back: what the caller drives itself, such as an editor's camera. The engine's own entities — windows, observers — are always left alone.
+- `except`: Entities to leave out, and alone when it is put back: what the caller drives itself, such as an editor's camera. The engine's own entities - windows, observers - are always left alone.
 
 **Exceptions**
 
@@ -2626,7 +2626,7 @@ Keeps what every entity holds, to be put back with [`WorldSnapshot.Restore`](aby
 public void UseInputActions(InputActions actions)
 ```
 
-Uses `actions` from the next frame — what the editor tells the world as a game plays, and a game as it starts — every player starting again: its maps on as the actions say, nothing held, and its own bindings as the player's folder keeps them, where there is one.
+Uses `actions` from the next frame - what the editor tells the world as a game plays, and a game as it starts - every player starting again: its maps on as the actions say, nothing held, and its own bindings as the player's folder keeps them, where there is one.
 
 **Parameters**
 
@@ -2642,7 +2642,7 @@ Uses `actions` from the next frame — what the editor tells the world as a game
 public void ChangeInputActions(InputActions actions)
 ```
 
-Changes to `actions` from the next frame as the game plays — what the editor tells the world as its Input page changes them — each player keeping the maps it has on, what it holds and its own bindings that still fit, by their identities; a map or action new to them starts as they say.
+Changes to `actions` from the next frame as the game plays - what the editor tells the world as its Input page changes them - each player keeping the maps it has on, what it holds and its own bindings that still fit, by their identities; a map or action new to them starts as they say.
 
 **Parameters**
 
@@ -2658,7 +2658,7 @@ Changes to `actions` from the next frame as the game plays — what the editor t
 public void SetGameInput(GameInput input)
 ```
 
-Says what of the devices the game has and where its picture is: what the editor says each frame — the keyboard and mouse only while its Game panel has focus — and a game on its own never does, having all of them in its window.
+Says what of the devices the game has and where its picture is: what the editor says each frame - the keyboard and mouse only while its Game panel has focus - and a game on its own never does, having all of them in its window.
 
 **Parameters**
 
@@ -2761,7 +2761,7 @@ Connects a gamepad that is not there, a pad from the next frame.
 
 **Parameters**
 
-- `vendor`: Its maker's number, as USB numbers them — 0x054C for one of Sony's — or zero for none.
+- `vendor`: Its maker's number, as USB numbers them - 0x054C for one of Sony's - or zero for none.
 
 ### SetBloom
 
@@ -2835,7 +2835,7 @@ A camera of the game's depth of field; null where it has none.
 public PrefabId LoadPrefab(string path)
 ```
 
-Starts loading a prefab to make instances of: a `.prefab` under the assets, or a model — `models/pyramid.gltf` — whose prefab its import made. Read off the frame, with the meshes, materials and images it is drawn with, so an instance made of it is drawn whole from its first frame.
+Starts loading a prefab to make instances of: a `.prefab` under the assets, or a model - `models/pyramid.gltf` - whose prefab its import made. Read off the frame, with the meshes, materials and images it is drawn with, so an instance made of it is drawn whole from its first frame.
 
 **Parameters**
 
@@ -2843,7 +2843,7 @@ Starts loading a prefab to make instances of: a `.prefab` under the assets, or a
 
 **The same prefab again is the same id, held once more**, as a mesh's path is: each load is given back with [`World.Release`](abyss.core.world.md#release-2), and the prefab and what it is drawn with go once the last load is, and the last instance waiting for it is built. [`World.StateOf`](abyss.core.world.md#stateof-3) says how far it is.
 
-**From the pack a built game plays from** when one holds it, and from the folders beside it otherwise — a model's prefab from the editor's cache.
+**From the pack a built game plays from** when one holds it, and from the folders beside it otherwise - a model's prefab from the editor's cache.
 
 ### LoadPrefab
 
@@ -2879,7 +2879,7 @@ Starts loading the prefab a component names. See [`World.LoadPrefab`](abyss.core
 public IReadOnlyList<PrefabId> LoadPrefabs(string label)
 ```
 
-Starts loading every addressable prefab and model with a label — in order of their paths — each held as [`World.LoadPrefab`](abyss.core.world.md#loadprefab) holds one, and each given back with [`World.Release`](abyss.core.world.md#release-2).
+Starts loading every addressable prefab and model with a label - in order of their paths - each held as [`World.LoadPrefab`](abyss.core.world.md#loadprefab) holds one, and each given back with [`World.Release`](abyss.core.world.md#release-2).
 
 **Parameters**
 
@@ -2887,7 +2887,7 @@ Starts loading every addressable prefab and model with a label — in order of t
 
 **Returns** The prefabs, none for a label no prefab has.
 
-A label is given in a file's inspector, under its address; what else has the label — a texture, a material — is not a prefab, and is left out.
+A label is given in a file's inspector, under its address; what else has the label - a texture, a material - is not a prefab, and is left out.
 
 ### LoadPrefabs
 
@@ -2895,7 +2895,7 @@ A label is given in a file's inspector, under its address; what else has the lab
 public IReadOnlyList<PrefabId> LoadPrefabs(LabelName label)
 ```
 
-Starts loading every addressable prefab and model carrying a label, by the name the build wrote for it — `Labels.Enemies`; see [`World.LoadPrefabs`](abyss.core.world.md#loadprefabs).
+Starts loading every addressable prefab and model carrying a label, by the name the build wrote for it - `Labels.Enemies`; see [`World.LoadPrefabs`](abyss.core.world.md#loadprefabs).
 
 **Parameters**
 
@@ -2907,7 +2907,7 @@ Starts loading every addressable prefab and model carrying a label, by the name 
 public PrefabId LoadPrefab(PrefabAddress prefab)
 ```
 
-Starts loading a prefab or a model by its key — `Addresses.Pyramid` — found by its identity wherever it is, then by its address; see [`World.LoadPrefab`](abyss.core.world.md#loadprefab).
+Starts loading a prefab or a model by its key - `Addresses.Pyramid` - found by its identity wherever it is, then by its address; see [`World.LoadPrefab`](abyss.core.world.md#loadprefab).
 
 **Parameters**
 
@@ -2919,7 +2919,7 @@ Starts loading a prefab or a model by its key — `Addresses.Pyramid` — found 
 public AssetState StateOf(PrefabId prefab)
 ```
 
-How far a prefab's load is: [`AssetState.Loading`](abyss.core.assetstate.md) until it and what it is drawn with are here, [`AssetState.Loaded`](abyss.core.assetstate.md), [`AssetState.Failed`](abyss.core.assetstate.md) when it cannot be read — the log says why — and [`AssetState.Unloaded`](abyss.core.assetstate.md) once every load of it is given back.
+How far a prefab's load is: [`AssetState.Loading`](abyss.core.assetstate.md) until it and what it is drawn with are here, [`AssetState.Loaded`](abyss.core.assetstate.md), [`AssetState.Failed`](abyss.core.assetstate.md) when it cannot be read - the log says why - and [`AssetState.Unloaded`](abyss.core.assetstate.md) once every load of it is given back.
 
 **Parameters**
 
@@ -2931,7 +2931,7 @@ How far a prefab's load is: [`AssetState.Loading`](abyss.core.assetstate.md) unt
 public void Release(PrefabId prefab)
 ```
 
-Gives back one load of a prefab. With the last — and once every instance waiting for it is built — the prefab goes, and what it is drawn with goes as the instances made of it do.
+Gives back one load of a prefab. With the last - and once every instance waiting for it is built - the prefab goes, and what it is drawn with goes as the instances made of it do.
 
 **Parameters**
 
@@ -2947,7 +2947,7 @@ Gives back one load of a prefab. With the last — and once every instance waiti
 public ulong Instantiate(PrefabId prefab, Vector3 position, Quaternion rotation, ulong parent = 0, SceneId scene = default)
 ```
 
-Makes an instance of a prefab now, between frames, and gives the entity at its top: at `position` and turned by `rotation` — under `parent`, relative to it, when one is given — its scale the prefab's. A prefab still loading is made once it has loaded, and the entity is there from then.
+Makes an instance of a prefab now, between frames, and gives the entity at its top: at `position` and turned by `rotation` - under `parent`, relative to it, when one is given - its scale the prefab's. A prefab still loading is made once it has loaded, and the entity is there from then.
 
 **Parameters**
 
@@ -3020,7 +3020,7 @@ Registers a project's settings struct: as a component nothing carries, so its fi
 - `ArgumentException`: The title or the file is the engine's, or no file's name.
 - `InvalidOperationException`: Other settings have the title or the file already.
 
-The same struct again is the registration it had. The same struct built again — a game's or a package's scripts rebuilt, its full name the same — takes its place, whether or not [`World.ForgetTypesFrom`](abyss.core.world.md#forgettypesfrom) let go of the one it replaces.
+The same struct again is the registration it had. The same struct built again - a game's or a package's scripts rebuilt, its full name the same - takes its place, whether or not [`World.ForgetTypesFrom`](abyss.core.world.md#forgettypesfrom) let go of the one it replaces.
 
 ### SettingsTypes
 
@@ -3306,7 +3306,7 @@ Seen by the Scene panel's camera alone, never a game's, and made the first time 
 public void DrawInScene(string name, ReadOnlySpan<Vector3> triangles, Vector4 fill, ReadOnlySpan<Vector3> lines, Vector4 lineColor)
 ```
 
-Draws `triangles` — three corners each — in `fill`, and `lines` — two corners each — in `lineColor`, in the Scene panel under `name`, replacing what was drawn under it: what a plugin shows of what it works out, a navmesh's floor and its edges.
+Draws `triangles` - three corners each - in `fill`, and `lines` - two corners each - in `lineColor`, in the Scene panel under `name`, replacing what was drawn under it: what a plugin shows of what it works out, a navmesh's floor and its edges.
 
 **Parameters**
 
@@ -3332,7 +3332,7 @@ Draws `triangles` — three corners each — in `fill`, and `lines` — two corn
 public void DrawInScene2D(string name, ReadOnlySpan<Vector2> triangles, Vector4 fill, ReadOnlySpan<Vector2> lines, Vector4 lineColor, float depth)
 ```
 
-Draws as [`DrawInScene`](abyss.core.world.md#drawinscene) does, but flat, for a game in 2D: `triangles` and `lines` on the XY plane at `depth` along Z, over what the scene draws in 2D — its sprites and Tilemaps — and under its gizmos: a navmesh in 2D over the floor it was baked from.
+Draws as [`DrawInScene`](abyss.core.world.md#drawinscene) does, but flat, for a game in 2D: `triangles` and `lines` on the XY plane at `depth` along Z, over what the scene draws in 2D - its sprites and Tilemaps - and under its gizmos: a navmesh in 2D over the floor it was baked from.
 
 **Parameters**
 
@@ -3391,7 +3391,7 @@ Asked again the same, the world writes nothing, so the editor asks at every fram
 public void SetSceneSky(bool shown)
 ```
 
-Has the Scene panel draw the sky the game's camera draws behind the scene — its Sky or its Skybox, of the camera drawn first — or its clear color. An orthographic view leaves a Skybox out, which only a perspective shows.
+Has the Scene panel draw the sky the game's camera draws behind the scene - its Sky or its Skybox, of the camera drawn first - or its clear color. An orthographic view leaves a Skybox out, which only a perspective shows.
 
 **Parameters**
 
@@ -3411,7 +3411,7 @@ public IReadOnlyList<DrawnVariant> DrawnVariants()
 
 The variants drawing has asked the game's shaders for since this was last asked, each once.
 
-Bevy composes a shader for each set of switches — shader defs — a draw asks for: the mesh's attributes, the camera's settings, the lights, the pass. A built game draws its shaders from SPIR-V compiled ahead for exactly those, so the editor takes them as they are drawn and compiles them ([`World.ShaderCompiler`](abyss.core.world.md#shadercompiler)).
+Bevy composes a shader for each set of switches - shader defs - a draw asks for: the mesh's attributes, the camera's settings, the lights, the pass. A built game draws its shaders from SPIR-V compiled ahead for exactly those, so the editor takes them as they are drawn and compiles them ([`World.ShaderCompiler`](abyss.core.world.md#shadercompiler)).
 
 ### ForgetVariants
 
@@ -3437,7 +3437,7 @@ Draws every game shader from its compiled variants, as a built game does, or fro
 
 - `on`: Whether to draw from compiled variants.
 
-While on, a shader is drawn from the variants [`UseCompiledVariants`](abyss.core.world.md#usecompiledvariants) gave it — none until then — and a variant nobody compiled draws magenta and is said in the log, as `shader`, with how it differs from the nearest compiled one.
+While on, a shader is drawn from the variants [`UseCompiledVariants`](abyss.core.world.md#usecompiledvariants) gave it - none until then - and a variant nobody compiled draws magenta and is said in the log, as `shader`, with how it differs from the nearest compiled one.
 
 ### UseCompiledVariants
 
@@ -3445,7 +3445,7 @@ While on, a shader is drawn from the variants [`UseCompiledVariants`](abyss.core
 public bool UseCompiledVariants(string path, IReadOnlyList<CompiledVariant> variants)
 ```
 
-Gives a shader the compiled variants it is drawn from while [`World.UseCompiledShaders`](abyss.core.world.md#usecompiledshaders) is on, in place of any it had; and says whether it is — while off, the files are not read.
+Gives a shader the compiled variants it is drawn from while [`World.UseCompiledShaders`](abyss.core.world.md#usecompiledshaders) is on, in place of any it had; and says whether it is - while off, the files are not read.
 
 **Parameters**
 
@@ -3488,7 +3488,7 @@ Reads a shader out of the game's `shaders` folder, beside its assets.
 
 - `AbyssException`: The path leaves the folder, the file cannot be read, or what it takes cannot be: a binding 0 that is not a uniform struct, a value that is not a number, a vector or a matrix, or more than 256 bytes of them.
 
-A WESL fragment shader whose entry point is `fragment`, taking Bevy's `VertexOutput`. Its values are the struct at `@group(constants::MATERIAL_BIND_GROUP) @binding(0)`, up to 256 bytes of 32-bit numbers, vectors of them and 4×4 matrices; its textures are `texture_2d<f32>` at bindings 1, 3, 5 and 7, each with its sampler after it. A value starts as a comment after it says (`roughness: f32, // = 0.5`), else at zero, a color white. It may `import` Bevy's shader library (`bevy_pbr::render::pbr_functions` lights as Bevy's are lit) and the game's other shader files by path, `import package::noise::noise;` for `noise.wesl`.
+A WESL fragment shader whose entry point is `fragment`, taking Bevy's `VertexOutput`. Its values are the struct at `@group(constants::MATERIAL_BIND_GROUP) @binding(0)`, up to 256 bytes of 32-bit numbers, vectors of them and 4x4 matrices; its textures are `texture_2d<f32>` at bindings 1, 3, 5 and 7, each with its sampler after it. A value starts as a comment after it says (`roughness: f32, // = 0.5`), else at zero, a color white. It may `import` Bevy's shader library (`bevy_pbr::render::pbr_functions` lights as Bevy's are lit) and the game's other shader files by path, `import package::noise::noise;` for `noise.wesl`.
 
 **Read at once**, not on the asset server's time, so what it takes is known on the next line. The renderer compiles it when first drawn with, and logs a mistake then. One file twice is one id.
 
@@ -3582,7 +3582,7 @@ Makes a material that runs a shader, its values what the shader says they start 
 
 - `AbyssException`: No shader has that id, or it was released and has gone.
 
-An ordinary [`MaterialId`](abyss.core.materialid.md): given to an entity by [`CommandBuffer.SetMaterial`](abyss.core.commandbuffer.md#setmaterial) or [`CommandBuffer.SetMesh`](abyss.core.commandbuffer.md#setmesh), copied by [`World.CopyMaterial`](abyss.core.world.md#copymaterial) and let go of by [`World.Release`](abyss.core.world.md#release-5). Its values are set by the names the shader gives them — [`World.SetFloat`](abyss.core.world.md#setfloat), [`World.SetVector`](abyss.core.world.md#setvector), [`World.SetColor`](abyss.core.world.md#setcolor), [`World.SetTexture`](abyss.core.world.md#settexture) — rather than by a [`MaterialSpec`](abyss.core.materialspec.md), which only Bevy's own surface has.
+An ordinary [`MaterialId`](abyss.core.materialid.md): given to an entity by [`CommandBuffer.SetMaterial`](abyss.core.commandbuffer.md#setmaterial) or [`CommandBuffer.SetMesh`](abyss.core.commandbuffer.md#setmesh), copied by [`World.CopyMaterial`](abyss.core.world.md#copymaterial) and let go of by [`World.Release`](abyss.core.world.md#release-5). Its values are set by the names the shader gives them - [`World.SetFloat`](abyss.core.world.md#setfloat), [`World.SetVector`](abyss.core.world.md#setvector), [`World.SetColor`](abyss.core.world.md#setcolor), [`World.SetTexture`](abyss.core.world.md#settexture) - rather than by a [`MaterialSpec`](abyss.core.materialspec.md), which only Bevy's own surface has.
 
 ### PathOf
 
@@ -3760,7 +3760,7 @@ Linear, as every color a material holds is.
 public void SetMatrix(MaterialId material, string name, Matrix4x4 value)
 ```
 
-Sets a material's 4×4 matrix value, by name, row by row as .NET writes a matrix.
+Sets a material's 4x4 matrix value, by name, row by row as .NET writes a matrix.
 
 **Parameters**
 
@@ -3770,7 +3770,7 @@ Sets a material's 4×4 matrix value, by name, row by row as .NET writes a matrix
 
 **Exceptions**
 
-- `AbyssException`: As [`World.SetFloat`](abyss.core.world.md#setfloat), or a value that is not a 4×4 matrix.
+- `AbyssException`: As [`World.SetFloat`](abyss.core.world.md#setfloat), or a value that is not a 4x4 matrix.
 
 WGSL's matrices are columns, so this crosses the transpose: what a shader multiplies a column vector by is what `Vector4.Transform` does here.
 
@@ -3998,7 +3998,7 @@ The string a text holds, or null for one let go of.
 public void SetSky(ulong camera, CameraSky? sky)
 ```
 
-Gives a camera of the game's — a scene's camera — the sky `sky` says, or takes its sky away for null, its clear color showing again. Writes nothing where it has that sky already, so it may be asked every frame: a sky going from day to dusk, say.
+Gives a camera of the game's - a scene's camera - the sky `sky` says, or takes its sky away for null, its clear color showing again. Writes nothing where it has that sky already, so it may be asked every frame: a sky going from day to dusk, say.
 
 **Parameters**
 
@@ -4031,7 +4031,7 @@ The sky a camera of the game's has; null where it has none.
 public ImageId LoadCubemap(ImageAddress image)
 ```
 
-Starts loading the cubemap an image is imported as, by its key — `Addresses.Skies.Day` — and returns the id it will be known by, for a camera's [`CameraSkybox`](abyss.core.cameraskybox.md): its own, apart from the flat image the same file is, which a material draws.
+Starts loading the cubemap an image is imported as, by its key - `Addresses.Skies.Day` - and returns the id it will be known by, for a camera's [`CameraSkybox`](abyss.core.cameraskybox.md): its own, apart from the flat image the same file is, which a material draws.
 
 **Parameters**
 
@@ -4059,7 +4059,7 @@ Starts loading the cubemap the image at `path` is imported as and returns the id
 public void SetSkybox(ulong camera, CameraSkybox? sky)
 ```
 
-Gives a camera of the game's — a scene's camera — the skybox `sky` says, or takes its skybox away for null, its clear color showing again. Writes nothing where it has that skybox already, so it may be asked every frame: a sky turning slowly, say.
+Gives a camera of the game's - a scene's camera - the skybox `sky` says, or takes its skybox away for null, its clear color showing again. Writes nothing where it has that skybox already, so it may be asked every frame: a sky turning slowly, say.
 
 **Parameters**
 
@@ -4149,7 +4149,7 @@ What the rule at `rule` among the rules of the sheet whose text is `text` sets, 
 public (string Text, bool Done) EditStyleSheet(string text, string edit)
 ```
 
-The sheet whose text is `text` with `edit` — one of [`StyleSheetText`](abyss.core.stylesheettext.md)'s — done to it; or why it cannot be.
+The sheet whose text is `text` with `edit` - one of [`StyleSheetText`](abyss.core.stylesheettext.md)'s - done to it; or why it cannot be.
 
 **Parameters**
 
@@ -4203,7 +4203,7 @@ Says the image at `path` has been imported into `artifact` with `settings`: ever
 public void UseImageSettings(string path, ImportSettings settings)
 ```
 
-Says how the project's image at `path` is read, as its import settings say: every load of it from its source from now on reads it so, whoever asks for it — a sprite a scene names, a frame of a clip, a material file's slot — with its own filter and wrap and its colors read as it says. What a game played from its folders tells its world of each image before anything is loaded: an image read from its source already keeps how it was read.
+Says how the project's image at `path` is read, as its import settings say: every load of it from its source from now on reads it so, whoever asks for it - a sprite a scene names, a frame of a clip, a material file's slot - with its own filter and wrap and its colors read as it says. What a game played from its folders tells its world of each image before anything is loaded: an image read from its source already keeps how it was read.
 
 **Parameters**
 
@@ -4329,7 +4329,7 @@ Each field of the element of the draft `element` a stylesheet's rule sets as it 
 public IReadOnlyList<UiMatch> UiCanvasMatched()
 ```
 
-Every rule of the document's sheets applying to an element drawn on the canvas, as bevy\_flair applies it now — the states held there with the rest — with the elements of the draft it applies to; none while the canvas is hidden. A rule that sets nothing applies to nothing.
+Every rule of the document's sheets applying to an element drawn on the canvas, as bevy\_flair applies it now - the states held there with the rest - with the elements of the draft it applies to; none while the canvas is hidden. A rule that sets nothing applies to nothing.
 
 ### UiCanvasNamed
 
@@ -4452,7 +4452,7 @@ Makes an entity a box of fog as `volume` says, or takes its fog away for null. W
 public ImageId LoadVolume(ImageAddress image)
 ```
 
-Starts loading the 3D texture an image is imported as, by its key — `Addresses.Volumes.Smoke` — and returns the id it will be known by, for a [`FogVolume`](abyss.core.fogvolume.md)'s density: its own, apart from the flat image the same file is.
+Starts loading the 3D texture an image is imported as, by its key - `Addresses.Volumes.Smoke` - and returns the id it will be known by, for a [`FogVolume`](abyss.core.fogvolume.md)'s density: its own, apart from the flat image the same file is.
 
 **Parameters**
 
@@ -4820,7 +4820,7 @@ Taken a few frames on, at a size of its own once the game's interface is laid ou
 public (uint Id, bool Kept)? FinishedScreenshot()
 ```
 
-The oldest screenshot taken since this was last asked — its number and whether it was saved and copied as asked, the log saying why not — or null where none has been.
+The oldest screenshot taken since this was last asked - its number and whether it was saved and copied as asked, the log saying why not - or null where none has been.
 
 ### StartRecording
 
@@ -4868,7 +4868,7 @@ Whether a video is being recorded, and how many seconds of it have been kept.
 public (uint Id, ulong Pictures, bool Written, string Path)? FinishedRecording()
 ```
 
-The oldest video finished since this was last asked — its number, how many pictures it holds, whether it was written, the log saying why not, and where — or null where none has been.
+The oldest video finished since this was last asked - its number, how many pictures it holds, whether it was written, the log saying why not, and where - or null where none has been.
 
 Its path is the one [`World.StartRecording`](abyss.core.world.md#startrecording) was given, or on Linux the same with `.webm` in place of its extension where the system has no MP4 encoder.
 
@@ -4934,7 +4934,7 @@ Turns the preview's camera round its model: `yaw` degrees round from in front, `
 **Parameters**
 
 - `yaw`: Degrees round, from in front, towards its right.
-- `pitch`: Degrees above it; from −89 to 89.
+- `pitch`: Degrees above it; from -89 to 89.
 - `zoom`: How far, from 0.2 to 5 times as far as it takes to see it all.
 
 **Exceptions**
@@ -5131,7 +5131,7 @@ Says what a new value of a component declared from C\# starts as: `start`, from 
 public IReadOnlyList<string> CurveFields()
 ```
 
-The fields a clip's curve can write, each `Component.Field`: every number and flag of a component declared from C\# with a field table — the newest registration of each name, an animation event's struct and a project's settings left out — in the order of their names. A turn ([`FieldHint.Turn`](abyss.core.fieldhint.md#turn)) is its X, Y and Z, its angles in degrees, and never its W: a number of a quaternion keyed alone is no turn. See [`World.CurveTurns`](abyss.core.world.md#curveturns).
+The fields a clip's curve can write, each `Component.Field`: every number and flag of a component declared from C\# with a field table - the newest registration of each name, an animation event's struct and a project's settings left out - in the order of their names. A turn ([`FieldHint.Turn`](abyss.core.fieldhint.md#turn)) is its X, Y and Z, its angles in degrees, and never its W: a number of a quaternion keyed alone is no turn. See [`World.CurveTurns`](abyss.core.world.md#curveturns).
 
 ### CurveTurns
 
@@ -5201,7 +5201,7 @@ public InputState ReadInput()
 
 Reads the keyboard and mouse as the game has them into one snapshot, once a frame: reading it twice in a frame gives the same answer, as "pressed this frame" is Bevy's own bookkeeping. All zero with no window.
 
-A game on its own has them all, its cursor in its window. A game the editor plays has them only while the Game view has them — none of the keys typed into the editor's fields — and its cursor where it is over the game's picture, in the game's logical pixels, as its input actions and [`PlayerInput.Pointer`](abyss.core.playerinput.md#pointer) do.
+A game on its own has them all, its cursor in its window. A game the editor plays has them only while the Game view has them - none of the keys typed into the editor's fields - and its cursor where it is over the game's picture, in the game's logical pixels, as its input actions and [`PlayerInput.Pointer`](abyss.core.playerinput.md#pointer) do.
 
 ### ReadWindowInput
 
@@ -5249,7 +5249,7 @@ Has the engine's camera project as the Scene panel asks: in perspective, or orth
 public void SetProjection(ulong camera, in SceneProjection projection)
 ```
 
-Has a camera of the game's — a scene's camera, an entity with a `Camera3d` or `Camera2d` — project as `projection` says: its field of view, where it stops drawing near and far, or orthographic for a field of view of zero. `world.SetProjection(camera, SceneProjection.Perspective(70f, 0.05f, 600f))`. Writes nothing where it projects so already, so it may be asked every frame.
+Has a camera of the game's - a scene's camera, an entity with a `Camera3d` or `Camera2d` - project as `projection` says: its field of view, where it stops drawing near and far, or orthographic for a field of view of zero. `world.SetProjection(camera, SceneProjection.Perspective(70f, 0.05f, 600f))`. Writes nothing where it projects so already, so it may be asked every frame.
 
 **Parameters**
 
@@ -5370,7 +5370,7 @@ Puts a PNG icon on the window, which is not the executable's icon a file browser
 public bool SetWindowIconFromExecutable()
 ```
 
-Puts the executable's own icon on the window — the one a build writes into a built game — at the title bar's size and the taskbar's. Returns whether it was set: false before the window exists, so it is asked again on a later frame; elsewhere than Windows there is nothing to set, and it is true.
+Puts the executable's own icon on the window - the one a build writes into a built game - at the title bar's size and the taskbar's. Returns whether it was set: false before the window exists, so it is asked again on a later frame; elsewhere than Windows there is nothing to set, and it is true.
 
 **Exceptions**
 
@@ -5654,7 +5654,7 @@ Puts an entity somewhere else in the hierarchy, as a drag there does: under `par
 
 **Exceptions**
 
-- `AbyssException`: `AbyssStatus.InvalidPlacement` for a place it cannot go — under itself or anything under it, before itself or an entity that is not a sibling there, or the engine's own — and `AbyssStatus.EntityNotFound` for an entity that is not there. Nothing moves then.
+- `AbyssException`: `AbyssStatus.InvalidPlacement` for a place it cannot go - under itself or anything under it, before itself or an entity that is not a sibling there, or the engine's own - and `AbyssStatus.EntityNotFound` for an entity that is not there. Nothing moves then.
 
 ### ReadTransform
 
@@ -5814,7 +5814,7 @@ Returns before the file is read: the id is usable at once, Bevy draws a fallback
 public ImageId LoadImage(ImageAddress image)
 ```
 
-Starts loading an image by its key — `Addresses.Icons.Coin` — found by its identity wherever it is, then by its address, and read as its file says: a sprite's pixels per unit and filtering, as a scene that names it has them.
+Starts loading an image by its key - `Addresses.Icons.Coin` - found by its identity wherever it is, then by its address, and read as its file says: a sprite's pixels per unit and filtering, as a scene that names it has them.
 
 **Parameters**
 
@@ -5861,7 +5861,7 @@ The path names a primitive, as an entity is drawn with one: `models/pyramid.gltf
 public MeshId LoadMesh(MeshAddress mesh)
 ```
 
-Starts loading a part of a model's mesh by its key — `Addresses.Models.Door.Meshes.Frame` — its model found by its identity wherever it is, then by its address; see [`World.LoadMesh`](abyss.core.world.md#loadmesh).
+Starts loading a part of a model's mesh by its key - `Addresses.Models.Door.Meshes.Frame` - its model found by its identity wherever it is, then by its address; see [`World.LoadMesh`](abyss.core.world.md#loadmesh).
 
 **Parameters**
 
@@ -5906,7 +5906,7 @@ The path names a material in a model, `models/pyramid.gltf#Material0`, described
 public MaterialId LoadMaterial(MaterialAddress material)
 ```
 
-Starts loading a material by its key — a material file's, `Addresses.Materials.Stone`, or a model's, `Addresses.Models.Door.Materials.Wood` — found by its identity wherever it is, then by its address. A model's is what its prefab draws it as: the material file its Materials section gives it, where it gives one, which a built game's pack holds in its place.
+Starts loading a material by its key - a material file's, `Addresses.Materials.Stone`, or a model's, `Addresses.Models.Door.Materials.Wood` - found by its identity wherever it is, then by its address. A model's is what its prefab draws it as: the material file its Materials section gives it, where it gives one, which a built game's pack holds in its place.
 
 **Parameters**
 
@@ -6039,7 +6039,7 @@ Replaces a mesh made by code with other vertex data, whole, under the same [`Mes
 public uint MeshRevision(MeshId mesh)
 ```
 
-How many times `mesh`'s data has been replaced ([`World.UpdateMesh`](abyss.core.world.md#updatemesh)) since it was made: 0 for one never replaced, and for an id that names no mesh. Something made of a mesh at one revision — a collider's shape — is of another mesh at the next. Any thread.
+How many times `mesh`'s data has been replaced ([`World.UpdateMesh`](abyss.core.world.md#updatemesh)) since it was made: 0 for one never replaced, and for an id that names no mesh. Something made of a mesh at one revision - a collider's shape - is of another mesh at the next. Any thread.
 
 **Parameters**
 
@@ -6138,7 +6138,7 @@ context.Assets.Release(mine);   // the cube keeps it, and it goes when the cube 
 public MeshId? MeshCarried(ulong entity)
 ```
 
-What mesh an entity carries, material or no material, or `null` if it carries no `Mesh3d`: `default`, 0, for one holding a mesh the engine did not make, or none — as one added from Add Component holds.
+What mesh an entity carries, material or no material, or `null` if it carries no `Mesh3d`: `default`, 0, for one holding a mesh the engine did not make, or none - as one added from Add Component holds.
 
 **Parameters**
 
@@ -6216,7 +6216,7 @@ Gives an image new 8-bit RGBA pixels, in place, for every material using it. The
 public void SetImageSampling(ImageId image, ImageSampling sampling)
 ```
 
-Tells an image made from pixels how to be drawn: its filter and wrap, and mipmaps made of its pixels — each the average of the two by two above it, in light, weighted by how much shows, so a cut-out's clear texels do not darken its edges. Kept for every pixels [`UpdateImage`](abyss.core.world.md#updateimage) gives it after, its mipmaps made of them again; an image made from pixels starts blended, tiled and with no mipmaps.
+Tells an image made from pixels how to be drawn: its filter and wrap, and mipmaps made of its pixels - each the average of the two by two above it, in light, weighted by how much shows, so a cut-out's clear texels do not darken its edges. Kept for every pixels [`UpdateImage`](abyss.core.world.md#updateimage) gives it after, its mipmaps made of them again; an image made from pixels starts blended, tiled and with no mipmaps.
 
 **Parameters**
 
@@ -6233,7 +6233,7 @@ Tells an image made from pixels how to be drawn: its filter and wrap, and mipmap
 public ImagePixels PixelsOf(ImageId image)
 ```
 
-An image's pixels, its first level, four bytes a texel: a texture a game composes into another, or reads a map out of. A compressed import is decoded from its blocks, so what is read is what is drawn, in the editor and in a built game alike — import a texture Uncompressed to read the very pixels it was painted with. One channel reads as its red.
+An image's pixels, its first level, four bytes a texel: a texture a game composes into another, or reads a map out of. A compressed import is decoded from its blocks, so what is read is what is drawn, in the editor and in a built game alike - import a texture Uncompressed to read the very pixels it was painted with. One channel reads as its red.
 
 **Parameters**
 
@@ -6241,7 +6241,7 @@ An image's pixels, its first level, four bytes a texel: a texture a game compose
 
 **Exceptions**
 
-- `AbyssException`: No image has that id, or it is still being read — await [`GameCode.Loaded`](abyss.core.gamecode.md#loaded-3) first.
+- `AbyssException`: No image has that id, or it is still being read - await [`GameCode.Loaded`](abyss.core.gamecode.md#loaded-3) first.
 
 ### Release
 
@@ -6306,7 +6306,7 @@ Gives a mesh a name, by which a scene refers to it from outside this process: a 
 
 **Exceptions**
 
-- `AbyssException`: No mesh has that id, or the name is empty, or it is one of the engine's own primitives' names — `Cube`, `Sphere`, `Capsule`, `Cylinder`, `Plane`, `Quad` — which a scene finds the engine's by ([`World.MeshByName`](abyss.core.world.md#meshbyname)).
+- `AbyssException`: No mesh has that id, or the name is empty, or it is one of the engine's own primitives' names - `Cube`, `Sphere`, `Capsule`, `Cylinder`, `Plane`, `Quad` - which a scene finds the engine's by ([`World.MeshByName`](abyss.core.world.md#meshbyname)).
 
 ### MeshByName
 
@@ -6350,7 +6350,7 @@ The image of one of the engine's shapes, `Square`, `Circle`, `Capsule`, `Triangl
 public string? NameOfImage(ImageId image)
 ```
 
-What an image is called — the name of the engine's shape it is — or `null`.
+What an image is called - the name of the engine's shape it is - or `null`.
 
 **Parameters**
 
@@ -6374,7 +6374,7 @@ What image an entity's sprite draws, or `null` if it carries no `Sprite`: `defau
 public Vector2? SpriteSize(ulong entity)
 ```
 
-The size an entity's sprite takes from its image, in world units, whatever size it is given — the pixels of its rectangle of the image, its cell of an atlas, or the whole image, over the image's Pixels Per Unit; zero for an image not read yet — or `null` if it carries no `Sprite`.
+The size an entity's sprite takes from its image, in world units, whatever size it is given - the pixels of its rectangle of the image, its cell of an atlas, or the whole image, over the image's Pixels Per Unit; zero for an image not read yet - or `null` if it carries no `Sprite`.
 
 **Parameters**
 
@@ -6465,7 +6465,7 @@ Every component Add Component offers, by the name that finds it again: those of 
 public EngineAbout About()
 ```
 
-What the editor's Help ▸ About says of the engine this world runs: the Bevy it is built on, and the graphics adapter its renderer chose and the API it draws through, none for a world that draws nothing.
+What the editor's Help \> About says of the engine this world runs: the Bevy it is built on, and the graphics adapter its renderer chose and the API it draws through, none for a world that draws nothing.
 
 ### ChoicesOf
 
@@ -6505,7 +6505,7 @@ The paths of the fields inside a component Bevy works out for itself, each cover
 public bool IsComputedField(ComponentId component, string path)
 ```
 
-Whether a field of a component — a path its layout or its enums name, or one inside an enum's variant — is one Bevy works out for itself; see [`World.ComputedFieldsOf`](abyss.core.world.md#computedfieldsof).
+Whether a field of a component - a path its layout or its enums name, or one inside an enum's variant - is one Bevy works out for itself; see [`World.ComputedFieldsOf`](abyss.core.world.md#computedfieldsof).
 
 **Parameters**
 
@@ -6574,7 +6574,7 @@ Takes components off an entity and keeps each whole, an asset handle's included,
 public int PutBackComponents(ulong entity, ulong token)
 ```
 
-Puts back on an entity what [`TakeComponents`](abyss.core.world.md#takecomponents) kept under `token`, as it was — and keeps it, so an undo can be redone and undone again.
+Puts back on an entity what [`TakeComponents`](abyss.core.world.md#takecomponents) kept under `token`, as it was - and keeps it, so an undo can be redone and undone again.
 
 **Parameters**
 
@@ -7108,8 +7108,8 @@ Hands the frame loop to Bevy, whose windowing takes the thread, calling `frame` 
 
 **Parameters**
 
-- `frame`: The game's frame, receiving the seconds that really passed since the previous one; the game's own — paused, scaled — are [`GameTime.DeltaTime`](abyss.core.gametime.md#deltatime) of [`World.Time`](abyss.core.world.md#time), read as the frame starts. Everything a host-driven loop did per frame goes in here — [`Schedule.Run`](abyss.core.schedule.md#run), command application, the lot. Return `true` to ask the loop to stop.
-- `fixedStep`: The game's fixed systems, if it has any: called once for each step of the game's fixed clock, from Bevy's `FixedUpdate`, before the frame's `frame`, with the step — [`Schedule.RunFixed`](abyss.core.schedule.md#runfixed). An exception thrown by it stops the loop as one thrown by `frame` does.
+- `frame`: The game's frame, receiving the seconds that really passed since the previous one; the game's own - paused, scaled - are [`GameTime.DeltaTime`](abyss.core.gametime.md#deltatime) of [`World.Time`](abyss.core.world.md#time), read as the frame starts. Everything a host-driven loop did per frame goes in here - [`Schedule.Run`](abyss.core.schedule.md#run), command application, the lot. Return `true` to ask the loop to stop.
+- `fixedStep`: The game's fixed systems, if it has any: called once for each step of the game's fixed clock, from Bevy's `FixedUpdate`, before the frame's `frame`, with the step - [`Schedule.RunFixed`](abyss.core.schedule.md#runfixed). An exception thrown by it stops the loop as one thrown by `frame` does.
 
 **Returns** The process exit code Bevy settled on; 0 for a clean exit.
 
@@ -7354,7 +7354,7 @@ Switches a scene to loading, or shows it: everything in it at once.
 
 - `AbyssException`: The entity is not a scene.
 
-**Loading**, everything in the scene is left out of every query — a game's systems, Bevy's and the renderer's — as an entity switched off is, and so is whatever is put in it after: spawned into it, moved into it or put under something in it. **Shown**, the loader's marker comes off everything in it, and only that: what the scene switched off itself stays off.
+**Loading**, everything in the scene is left out of every query - a game's systems, Bevy's and the renderer's - as an entity switched off is, and so is whatever is put in it after: spawned into it, moved into it or put under something in it. **Shown**, the loader's marker comes off everything in it, and only that: what the scene switched off itself stays off.
 
 The loader's to call ([`SceneLoader`](abyss.core.scenes.sceneloader.md)), which builds a scene loading and shows it when it is built, and switches one back before it despawns it a slice at a time.
 

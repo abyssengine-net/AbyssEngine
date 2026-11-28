@@ -12,8 +12,8 @@ public sealed partial class PanelsTests
     /// <summary>
     /// The Game panel's row has, at its left end, the size the game is drawn at: Automatic, the
     /// panel's own, until a size of the list is picked, which the game is drawn at and its picture
-    /// fitted into the panel with its shape, centered; Rotate turns it; Custom… takes a size typed,
-    /// kept under Custom and forgotten by its ×. Kept with the layout and read back.
+    /// fitted into the panel with its shape, centered; Rotate turns it; Custom... takes a size typed,
+    /// kept under Custom and forgotten by its x. Kept with the layout and read back.
     /// </summary>
     [Fact]
     public void TheGamePanelDrawsTheGameAtASizePickedFittedIntoItself()

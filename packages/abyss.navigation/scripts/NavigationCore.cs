@@ -98,7 +98,7 @@ internal sealed partial class NavigationCore(string surfaceName) : IDisposable
         {
             _seen.Clear();
 
-            // What a meter of each area costs, as Project Settings ▸ Navigation says now.
+            // What a meter of each area costs, as Project Settings > Navigation says now.
             float[] costs = world.Settings<NavigationSettings>().AreaCosts();
             if (!costs.AsSpan().SequenceEqual(_costs))
             {

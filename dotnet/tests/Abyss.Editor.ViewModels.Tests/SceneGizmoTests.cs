@@ -377,8 +377,8 @@ public sealed class SceneGizmoTests
 
     /// <summary>
     /// A UI Panel picked is its rectangle, in the lime of a UI document's icon, turned and placed as
-    /// it is, and a line out of its front a quarter of its shorter side long; it has no icon — its
-    /// picture is where it is, and is clicked — so no point or rectangle finds it by one.
+    /// it is, and a line out of its front a quarter of its shorter side long; it has no icon - its
+    /// picture is where it is, and is clicked - so no point or rectangle finds it by one.
     /// </summary>
     [Fact]
     public void APickedUiPanelIsItsRectangleAndItsFront()

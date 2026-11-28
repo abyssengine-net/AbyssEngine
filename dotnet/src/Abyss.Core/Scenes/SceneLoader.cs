@@ -136,7 +136,7 @@ public sealed class SceneLoader
     }
 
     /// <summary>
-    /// Starts loading a scene by its key — <c>Addresses.Scenes.Level</c> — found by its identity
+    /// Starts loading a scene by its key - <c>Addresses.Scenes.Level</c> - found by its identity
     /// wherever it is, then by its address; see <see cref="Load(string, SceneMode, bool, ScenePace)"/>.
     /// </summary>
     /// <param name="scene">The key the build wrote for an addressable scene.</param>
@@ -219,9 +219,9 @@ public sealed class SceneLoader
         }
     }
 
-    /// <summary>Where a scene is: loading, held ready, shown, unloading — or none, for one gone or never there.</summary>
+    /// <summary>Where a scene is: loading, held ready, shown, unloading - or none, for one gone or never there.</summary>
     /// <remarks>
-    /// A scene made some other way — opened in the editor, applied with <see cref="SceneFile"/> — is
+    /// A scene made some other way - opened in the editor, applied with <see cref="SceneFile"/> - is
     /// <see cref="SceneState.Active"/> from the first step after it is made.
     /// </remarks>
     public SceneState StateOf(SceneId scene)
@@ -288,7 +288,7 @@ public sealed class SceneLoader
         }
 
         // Whether this step has done any work yet: the budget is asked after a piece, never before
-        // the first, so a step always moves on — at a budget of zero, by one piece.
+        // the first, so a step always moves on - at a budget of zero, by one piece.
         bool worked = false;
         bool Spent() => worked && enough();
 
@@ -357,7 +357,7 @@ public sealed class SceneLoader
 
     /// <summary>
     /// Drops every load and unload, as they are: what Stop does, before it puts the world back as it
-    /// was when Play was pressed — which takes away whatever they had made.
+    /// was when Play was pressed - which takes away whatever they had made.
     /// </summary>
     public void Forget()
     {
@@ -443,8 +443,8 @@ public sealed class SceneLoader
             return false;
         }
 
-        // Somebody else may have taken the scene away — an unload by another way, Stop putting the
-        // world back — and what is built after that would be in no scene, and seen.
+        // Somebody else may have taken the scene away - an unload by another way, Stop putting the
+        // world back - and what is built after that would be in no scene, and seen.
         try
         {
             _world.IsSceneLoading(load.Scene);
@@ -529,7 +529,7 @@ public sealed class SceneLoader
             }
         }
 
-        // What is left — anything a game put in the scene since — and the scene.
+        // What is left - anything a game put in the scene since - and the scene.
         Show(load);
         return true;
     }

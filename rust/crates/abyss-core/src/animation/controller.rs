@@ -64,13 +64,13 @@
 //! ([`crate::animation::blend`]). Placed along two fields, `"along": ["Movement.Strafe",
 //! "Movement.Forward"]`, each point is `at` two numbers, `[0, 1]`, on a plane.
 //!
-//! **A change of state fades** over the layer's `fade` in seconds, along its `curve` — `linear`, or
-//! `smooth` to ease in and out — unless one of its `fades` says otherwise for that change: `from`
+//! **A change of state fades** over the layer's `fade` in seconds, along its `curve` - `linear`, or
+//! `smooth` to ease in and out - unless one of its `fades` says otherwise for that change: `from`
 //! one state `to` another, or to it from any state where `from` is not given. The first that fits
 //! wins, one naming both states before one naming only where it goes.
 //!
-//! **A state is left** as its condition stops holding, unless its `leaves` says `"end"` — when its
-//! clip is done, at the end of a lap for one that loops — or `{ "after": seconds }`, once it has
+//! **A state is left** as its condition stops holding, unless its `leaves` says `"end"` - when its
+//! clip is done, at the end of a lap for one that loops - or `{ "after": seconds }`, once it has
 //! played that long.
 //!
 //! **Layers stack**, the first at the bottom, each above it laid over what is under it as much as
@@ -281,7 +281,7 @@ fn invalid(path: &str, why: impl std::fmt::Display) -> AbyssError {
 }
 
 impl LayerFile {
-    /// The fade from the state named `from` — none for nothing playing — to the one named `to`:
+    /// The fade from the state named `from` - none for nothing playing - to the one named `to`:
     /// the rule naming both, then the one naming only `to`, then the layer's own.
     pub fn fade_into(&self, from: Option<&str>, to: &str) -> (f32, Curve) {
         let both = from.and_then(|from| {
@@ -299,7 +299,7 @@ impl StateFile {
         clip_where(&self.clip, self.model, index)
     }
 
-    /// Each clip it names — its own, or its blend space's — by its model's path now where the index
+    /// Each clip it names - its own, or its blend space's - by its model's path now where the index
     /// knows the model's identity, as [`StateFile::clip_in`] gives it.
     pub fn place_clips(&mut self, index: &AssetIndex) {
         self.clip = self.clip_in(index);

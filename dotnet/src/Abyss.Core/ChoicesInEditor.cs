@@ -6,7 +6,7 @@ public sealed partial class Schedule
     private readonly List<(ComponentId Component, World.OfferedNames Offered)> _choicesInEditor = [];
 
     /// <summary>
-    /// Has the Inspector show <paramref name="field"/> — a whole number — of every
+    /// Has the Inspector show <paramref name="field"/> - a whole number - of every
     /// <typeparamref name="T"/> as a list of the names <paramref name="names"/> gives, the field
     /// holding the place of the one picked, from 0: what a component names out of a list the project
     /// keeps, a navmesh surface's agent type out of the Navigation settings'. For an
@@ -23,7 +23,7 @@ public sealed partial class Schedule
         where T : unmanaged => Offer<T>(field, names, mask: false);
 
     /// <summary>
-    /// Has the Inspector show <paramref name="field"/> — an <see cref="int"/> — of every
+    /// Has the Inspector show <paramref name="field"/> - an <see cref="int"/> - of every
     /// <typeparamref name="T"/> as a mask of the names <paramref name="names"/> gives, a bit each from
     /// the lowest, to tick under Nothing and Everything, as a [Flags] enum is: what a component picks
     /// several of out of a list the project keeps, an agent's areas out of the Navigation settings'.

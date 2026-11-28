@@ -13,7 +13,7 @@ namespace Abyss.Game.Tests;
 /// <para>
 /// The plugin is the sample's, in its <c>rust</c> folder: an <c>Orbit</c> component and the system
 /// that moves what carries it round a circle. The build links its crate into the game's library
-/// with the engine, and this project's file names the sample's folder as its game's — so this
+/// with the engine, and this project's file names the sample's folder as its game's - so this
 /// process loads that library in place of the engine's, and every world it makes has the plugin
 /// installed. The component is the crate's, <c>abyss_sample_orbit</c>; the library is the game's,
 /// <c>abyss_game_abyss_orbit</c>. Nothing here declares <c>Orbit</c>: it is
@@ -128,7 +128,7 @@ public sealed class GamePluginTests
     }
 
     /// <summary>
-    /// With the game being edited — an editor's world before Play — the plugin's system leaves what
+    /// With the game being edited - an editor's world before Play - the plugin's system leaves what
     /// its component moves alone, and the plugin that runs always puts it on its circle; playing, it
     /// goes round; and a snapshot from before puts it back, the plugin's own component included.
     /// </summary>

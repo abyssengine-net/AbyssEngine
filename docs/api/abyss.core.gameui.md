@@ -44,7 +44,7 @@ Whether the game is on a touch screen: every document's top has the class `touch
 public Vector2? Pointer { get; }
 ```
 
-Where the pointer is over the game's picture, in its documents' units — the reference resolution's — so an element moved there ([`UiElement.MoveTo`](abyss.core.uielement.md#moveto)) is under it; null while the mouse is not the game's or is off its picture.
+Where the pointer is over the game's picture, in its documents' units - the reference resolution's - so an element moved there ([`UiElement.MoveTo`](abyss.core.uielement.md#moveto)) is under it; null while the mouse is not the game's or is off its picture.
 
 ### Engaged
 

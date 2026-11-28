@@ -2,7 +2,7 @@
 
 Record in `Abyss.Core`, from `Abyss.Core`.
 
-A clip's waveform: what its file holds, and for each channel each column's lowest and highest sample, from −1 to 1.
+A clip's waveform: what its file holds, and for each channel each column's lowest and highest sample, from -1 to 1.
 
 ```csharp
 public record AudioPeaks
@@ -16,7 +16,7 @@ public record AudioPeaks
 public AudioPeaks(AudioShape Shape, int Columns, float[] Values)
 ```
 
-A clip's waveform: what its file holds, and for each channel each column's lowest and highest sample, from −1 to 1.
+A clip's waveform: what its file holds, and for each channel each column's lowest and highest sample, from -1 to 1.
 
 **Parameters**
 

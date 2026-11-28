@@ -48,7 +48,7 @@ internal struct SkyboxLayout
 public sealed unsafe partial class World
 {
     /// <summary>
-    /// Starts loading the cubemap an image is imported as, by its key — <c>Addresses.Skies.Day</c> — and
+    /// Starts loading the cubemap an image is imported as, by its key - <c>Addresses.Skies.Day</c> - and
     /// returns the id it will be known by, for a camera's <see cref="CameraSkybox"/>: its own, apart from
     /// the flat image the same file is, which a material draws.
     /// </summary>
@@ -78,7 +78,7 @@ public sealed unsafe partial class World
     }
 
     /// <summary>
-    /// Gives a camera of the game's — a scene's camera — the skybox <paramref name="sky"/> says, or takes
+    /// Gives a camera of the game's - a scene's camera - the skybox <paramref name="sky"/> says, or takes
     /// its skybox away for null, its clear color showing again. Writes nothing where it has that skybox
     /// already, so it may be asked every frame: a sky turning slowly, say.
     /// </summary>

@@ -2,7 +2,7 @@
 
 Class in `Abyss.Core`, from `Abyss.Core`.
 
-Where a game downloads its add-ons from: `settings/addons.json`, which Project Settings' Add-ons page lays out — the content address, and whether the game reads the list there as it starts.
+Where a game downloads its add-ons from: `settings/addons.json`, which Project Settings' Add-ons page lays out - the content address, and whether the game reads the list there as it starts.
 
 ```csharp
 public sealed class AddOnSettings
@@ -10,7 +10,7 @@ public sealed class AddOnSettings
 
 ## Remarks
 
-**The content address is one for every platform**, [`AddOnSettings.PlatformToken`](abyss.core.addonsettings.md#platformtoken) in it given way to the name of the folder a build for the platform is made in — `win64`, `macos`, `linux64`, `web` — so `builds/win64-addons` is uploaded to `https://cdn.example.com/knight/win64/` as it is. With none, a game downloads nothing, and attaches only the add-ons on the computer.
+**The content address is one for every platform**, [`AddOnSettings.PlatformToken`](abyss.core.addonsettings.md#platformtoken) in it given way to the name of the folder a build for the platform is made in - `win64`, `macos`, `linux64`, `web` - so `builds/win64-addons` is uploaded to `https://cdn.example.com/knight/win64/` as it is. With none, a game downloads nothing, and attaches only the add-ons on the computer.
 
 **Checked on start**, the game reads its list there in the background as it starts, which lists an add-on made after the game shipped, and a newer build of one.
 

@@ -9,7 +9,7 @@ namespace Abyss.Editor.ViewModels.Tests;
 /// <remarks>
 /// <b>Loading an asset and instancing a prefab are different verbs and the panel says which.</b>
 /// Loading an image asks the engine for it and puts it nowhere; instancing puts entities in the
-/// open scene, which is a change somebody can then save — so they are two events, and the button
+/// open scene, which is a change somebody can then save - so they are two events, and the button
 /// reads differently depending on which one it is about to raise.
 /// </remarks>
 public sealed class PrefabBrowserTests : IDisposable

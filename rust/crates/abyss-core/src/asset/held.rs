@@ -10,7 +10,7 @@
 //!
 //! **The kind is in the top byte**, so a caller holding a number cannot pass a mesh where a
 //! texture goes and have it quietly work. A kind
-//! starts at one, so **zero is never an id**, and is what an empty texture slot holds — a zeroed
+//! starts at one, so **zero is never an id**, and is what an empty texture slot holds - a zeroed
 //! [`MaterialSpec`](super::MaterialSpec) names no textures, rather than naming the first mesh.
 //!
 //! # Released, and then gone
@@ -21,7 +21,7 @@
 //! [`Held::release`] gives one back, and the id is let go of when the last is.
 //!
 //! The registry's handle is what keeps an id meaning something, and [`Held::release`] is the
-//! world letting go of it — **not** the asset going. Bevy counts strong handles: an entity drawn
+//! world letting go of it - **not** the asset going. Bevy counts strong handles: an entity drawn
 //! with a material holds one, a material using an image holds one, and the asset stays while any
 //! of them does. So releasing a material a cube is drawn with leaves the cube as it was, and the
 //! surface goes when the cube does. That is the same rule a Bevy game lives by, and the one a
@@ -29,7 +29,7 @@
 //! uses stays.
 //!
 //! **The id follows the asset rather than the release.** While anything holds what a released id
-//! names, the id still names it, and everything a caller can do with an id still works — which is
+//! names, the id still names it, and everything a caller can do with an id still works - which is
 //! what lets an inspector show the surface of an entity whose script already let go of it. Once
 //! nothing does, [`Held::retire`] drops the registry's handle and the id is refused from then on,
 //! with an error saying it was released rather than that it never existed.
@@ -205,8 +205,8 @@ impl<A: Asset> Held<A> {
     /// # Errors
     ///
     /// [`AbyssError::AssetReleased`] for one every load of which was given back already, gone or
-    /// not — releasing more often than loading is a script that thinks it owns something it gave
-    /// away — and [`AbyssError::AssetNotFound`] for one never given out.
+    /// not - releasing more often than loading is a script that thinks it owns something it gave
+    /// away - and [`AbyssError::AssetNotFound`] for one never given out.
     pub fn release(&mut self, id: u64) -> AbyssResult<()> {
         let missing = self.missing(id);
         let slot = self.slots.get_mut(&id).ok_or(missing)?;
@@ -233,7 +233,7 @@ impl<A: Asset> Held<A> {
         self.slots.get(&id).map_or(0, |slot| slot.holds)
     }
 
-    /// One more load of an id that has not gone — let go of since or not: kept until it, too, is
+    /// One more load of an id that has not gone - let go of since or not: kept until it, too, is
     /// released. Nothing for one that is not here.
     pub fn hold(&mut self, id: u64) {
         if let Some(slot) = self.slots.get_mut(&id) {
@@ -251,7 +251,7 @@ impl<A: Asset> Held<A> {
 
     /// Drops every released id nothing else holds, and says which went.
     ///
-    /// The registry forgets what else it kept about each — a path, a name, a description — from
+    /// The registry forgets what else it kept about each - a path, a name, a description - from
     /// the list this returns.
     pub fn retire(&mut self) -> Vec<u64> {
         let Self { slots, ids, released, .. } = self;

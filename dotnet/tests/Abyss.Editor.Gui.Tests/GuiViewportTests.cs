@@ -9,8 +9,8 @@ namespace Abyss.Editor.Gui.Tests;
 /// </summary>
 /// <remarks>
 /// <para>
-/// Dear ImGui decides when a panel needs a window — a floating panel that is not wholly inside the
-/// main one does — and asks its platform to make it. These tests are the engine being that
+/// Dear ImGui decides when a panel needs a window - a floating panel that is not wholly inside the
+/// main one does - and asks its platform to make it. These tests are the engine being that
 /// platform: the window the library asks for is one the engine opens, at the place and size it
 /// was asked for, the panel is painted into it, and it closes when the panel goes back inside.
 /// </para>
@@ -121,7 +121,7 @@ public sealed class GuiViewportTests
     /// <summary>A panel hanging off the edge of the main window gets a window of its own.</summary>
     /// <remarks>
     /// <b>Off the edge rather than far away</b>: the library asks for a window as soon as a panel
-    /// is not wholly inside the main one, and keeps panels near the monitors it knows — which on a
+    /// is not wholly inside the main one, and keeps panels near the monitors it knows - which on a
     /// headless world is the main window described as the one monitor there is.
     /// </remarks>
     [Fact]
@@ -144,8 +144,8 @@ public sealed class GuiViewportTests
     }
 
     /// <summary>
-    /// Moved and sized by the platform — dragged by its title bar, maximized, snapped to a half of
-    /// the screen, a monitor unplugged — a torn-off panel follows its window, and a panel the library
+    /// Moved and sized by the platform - dragged by its title bar, maximized, snapped to a half of
+    /// the screen, a monitor unplugged - a torn-off panel follows its window, and a panel the library
     /// moves is not pulled back to where its window was a frame before.
     /// </summary>
     /// <remarks>
@@ -213,7 +213,7 @@ public sealed class GuiViewportTests
     /// <summary>
     /// A torn-off panel's window has the platform's title bar and border, and the panel keeps its
     /// tab under them rather than taking a title bar of the library's, so it is dragged back into
-    /// the editor by its tab — its window found still, though the panel's viewport is its dock
+    /// the editor by its tab - its window found still, though the panel's viewport is its dock
     /// node's now, and its id with it; a menu hanging out of the main window is a bare window still.
     /// </summary>
     [Fact]
@@ -343,8 +343,8 @@ public sealed class GuiViewportTests
     /// <summary>The panel is drawn in its window, and the main window's frame goes on as well.</summary>
     /// <remarks>
     /// <para>
-    /// Two windows are two draw calls at the least — one each, where one window drawing both panels
-    /// was one — and the triangle count is both windows' together, because that is what the
+    /// Two windows are two draw calls at the least - one each, where one window drawing both panels
+    /// was one - and the triangle count is both windows' together, because that is what the
     /// interface cost.
     /// </para>
     /// <para>
@@ -390,7 +390,7 @@ public sealed class GuiViewportTests
     }
 
     /// <summary>
-    /// Asked to, every floating panel is a window of its own — even one wholly inside the main
+    /// Asked to, every floating panel is a window of its own - even one wholly inside the main
     /// window, which would otherwise be merged into it.
     /// </summary>
     /// <remarks>
@@ -480,7 +480,7 @@ public sealed class GuiViewportTests
     /// </summary>
     /// <remarks>
     /// The system draws that title bar, in a font with none of Phosphor's icons, and the library
-    /// passes on the name as the tab shows it — up to <c>###</c>, icon and all.
+    /// passes on the name as the tab shows it - up to <c>###</c>, icon and all.
     /// </remarks>
     [Theory]
     [InlineData(Icons.Wrench + " Inspector###Inspector", "Inspector")]

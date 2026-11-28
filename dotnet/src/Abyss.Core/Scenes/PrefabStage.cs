@@ -20,8 +20,8 @@ namespace Abyss.Core.Scenes;
 public static class PrefabStage
 {
     /// <summary>
-    /// Builds the prefab at <paramref name="path"/> under the asset root — a <c>.prefab</c>, or a
-    /// model, whose prefab its import made — into a new scene named as its file, and makes
+    /// Builds the prefab at <paramref name="path"/> under the asset root - a <c>.prefab</c>, or a
+    /// model, whose prefab its import made - into a new scene named as its file, and makes
     /// <paramref name="setAside"/> a draft.
     /// </summary>
     /// <param name="world">The world to build it in.</param>

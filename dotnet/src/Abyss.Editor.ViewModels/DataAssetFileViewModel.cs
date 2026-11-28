@@ -9,7 +9,7 @@ namespace Abyss.Editor.ViewModels;
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>A kind no script declares</b> — renamed, or the game not built — has no rows: the file is left
+/// <b>A kind no script declares</b> - renamed, or the game not built - has no rows: the file is left
 /// as it is, and the inspector says what it says it is. So is a file that cannot be read.
 /// </para>
 /// <para>Interface thread.</para>

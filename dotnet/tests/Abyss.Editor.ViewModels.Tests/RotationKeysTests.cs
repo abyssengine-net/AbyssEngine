@@ -150,8 +150,8 @@ public sealed class RotationKeysTests
     }
 
     /// <summary>
-    /// Of a rotation's two sets of angles, the one nearest the last is taken — past 90 about X, the
-    /// set the angles were going on to, not its twin about Y and Z — each angle wound whole turns
+    /// Of a rotation's two sets of angles, the one nearest the last is taken - past 90 about X, the
+    /// set the angles were going on to, not its twin about Y and Z - each angle wound whole turns
     /// toward the last's; both sets are the same rotation.
     /// </summary>
     [Theory]

@@ -1,7 +1,7 @@
 namespace Abyss.Core.Tests;
 
 /// <summary>
-/// The engine's version — one number for its C# and its Rust — and the stamp a project keeps of the
+/// The engine's version - one number for its C# and its Rust - and the stamp a project keeps of the
 /// engine it was last opened with, <c>settings/project.json</c>.
 /// </summary>
 public sealed class ProjectStampTests : IDisposable

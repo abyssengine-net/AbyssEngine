@@ -1,4 +1,4 @@
-//! Trail: a ribbon left behind an entity as it moves — a sword's swing, a bullet, a dash, a comet.
+//! Trail: a ribbon left behind an entity as it moves - a sword's swing, a bullet, a dash, a comet.
 //!
 //! # What it says, and what it does
 //!
@@ -26,14 +26,14 @@
 //! Its ribbon is one mesh, made again each frame by what draws a Particle Emitter's trails
 //! ([`crate::particles::trails::ribbon_mesh`], [`crate::particles::draw`]): in 3D facing the camera,
 //! or lying in its entity's XZ plane, facing its +Y, as a Particle Plane does; flat among sprites by
-//! its sorting layer and order. Its texture — a soft streak until it is given one — is stretched along
+//! its sorting layer and order. Its texture - a soft streak until it is given one - is stretched along
 //! it or tiled, and blended as it says; in 3D a material file may say how it looks instead. Both are
 //! kept among its choices as an emitter's are ([`TEXTURE_CHOICE`], [`MATERIAL_CHOICE`]).
 //!
 //! # From a game's code
 //!
-//! C# (`world.Trails`) and Rust ([`GameTrails`]) turn its emitting on and off, clear it — as its
-//! entity is moved far at once, say — add points of their own, and read them.
+//! C# (`world.Trails`) and Rust ([`GameTrails`]) turn its emitting on and off, clear it - as its
+//! entity is moved far at once, say - add points of their own, and read them.
 
 use std::collections::VecDeque;
 

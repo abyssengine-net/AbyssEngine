@@ -15,7 +15,7 @@ namespace Abyss.Editor.App;
 /// <para>
 /// <b>Everything here is drawing and nothing here is behavior.</b> Selection surviving a refresh,
 /// a value not being yanked out from under somebody who is typing it, an edit landing at the right
-/// byte offset, what a search matches — all of that is in <c>Abyss.Editor.ViewModels</c>, which has
+/// byte offset, what a search matches - all of that is in <c>Abyss.Editor.ViewModels</c>, which has
 /// no toolkit reference and a hundred and sixty-seven tests. This file is the second view written
 /// against it and the first one's replacement, and the view models did not change to make that
 /// possible. That is the whole return on having written them that way.
@@ -186,7 +186,7 @@ internal sealed partial class Panels
 
     /// <summary>
     /// The windows of their own, beside Project Settings, kept open from one start to the next: the
-    /// layout file's line for each while it is open, whether it is, and how it is opened again — as
+    /// layout file's line for each while it is open, whether it is, and how it is opened again - as
     /// the menu opens it, but brought forward by nobody.
     /// </summary>
     private static readonly (string Key, Func<Panels, bool> Open, Action<Panels> Reopen)[] UtilityWindows =
@@ -413,7 +413,7 @@ internal sealed partial class Panels
     /// <summary>What the question after Create Localized Asset is called.</summary>
     internal const string LocalizedTitle = "Localized Asset##uses";
 
-    /// <summary>The title of File ▸ New Scene's window.</summary>
+    /// <summary>The title of File > New Scene's window.</summary>
     internal const string NewSceneTitle = "New Scene##scene";
 
     /// <summary>What the question about the open project's engine version is known as, whichever way it is headed.</summary>
@@ -841,8 +841,8 @@ internal sealed partial class Panels
     }
 
     /// <summary>
-    /// A drag of the Sprite Editor's canvas: what it took, where it was pressed — on the screen, or
-    /// in the image's pixels once a slice moves — the slice as it was, whether it has begun to
+    /// A drag of the Sprite Editor's canvas: what it took, where it was pressed - on the screen, or
+    /// in the image's pixels once a slice moves - the slice as it was, whether it has begun to
     /// change it, and the image's pixel it was pressed at; for a corner of a drawn shape, which shape
     /// and which of its corners.
     /// </summary>
@@ -925,7 +925,7 @@ internal sealed partial class Panels
     /// <summary>Where the Edit menu and its items that rename and delete were drawn, this frame.</summary>
     private readonly Dictionary<string, (Vector2 Min, Vector2 Max)> _menuItems = new(StringComparer.Ordinal);
 
-    /// <summary>What a hierarchy menu or key asked for this frame — a rename, a delete — done once the rows are drawn.</summary>
+    /// <summary>What a hierarchy menu or key asked for this frame - a rename, a delete - done once the rows are drawn.</summary>
     private Action? _hierarchyLater;
 
     /// <summary>The row the hierarchy's name box was last drawn for, so the frame it appears for a new one is known.</summary>
@@ -1185,7 +1185,7 @@ internal sealed partial class Panels
         _editor.LocalizationShown += () => Show(LocalizationPanel);
         _editor.TilePainting.Chosen += RevealPalette;
 
-        // The list is virtual as far as the interface is concerned — it is rebuilt every frame —
+        // The list is virtual as far as the interface is concerned - it is rebuilt every frame -
         // so revealing a row means remembering which one and scrolling to it as it is drawn.
         _editor.Hierarchy.ScrollTo += row => _scrollTo = row.Id;
         _editor.Hierarchy.KeepInView += row => _keepInView = row.Id;
@@ -1223,8 +1223,8 @@ internal sealed partial class Panels
     /// Which panels are closed, kept in the layout file with the rest of the arrangement.
     /// </summary>
     /// <remarks>
-    /// Dear ImGui remembers where a closed panel was docked but not that it was closed — whether a
-    /// window is open is the application's to know — so without this a panel somebody closed would
+    /// Dear ImGui remembers where a closed panel was docked but not that it was closed - whether a
+    /// window is open is the application's to know - so without this a panel somebody closed would
     /// be back at the next start with everything else exactly as they left it.
     /// </remarks>
     public LayoutSection Layout { get; }
@@ -1241,7 +1241,7 @@ internal sealed partial class Panels
     /// <summary>The dock node a panel was in during the last frame drawn, or zero if it floats.</summary>
     internal uint DockOf(string title) => _docks.TryGetValue(title, out uint dock) ? dock : 0;
 
-    /// <summary>Where a panel was during the last frame drawn — its corner and its size — or null if it was not drawn.</summary>
+    /// <summary>Where a panel was during the last frame drawn - its corner and its size - or null if it was not drawn.</summary>
     internal (Vector2 Corner, Vector2 Size)? PlaceOf(string title) =>
         _places.TryGetValue(title, out (Vector2, Vector2) place) ? place : null;
 
@@ -1346,7 +1346,7 @@ internal sealed partial class Panels
 
     /// <summary>
     /// Puts four bytes a pixel, a width by a height of them, where batches naming a paint texture
-    /// find it — <c>World.SetPaintTexture</c>, given by whoever owns the world. A texture's preview
+    /// find it - <c>World.SetPaintTexture</c>, given by whoever owns the world. A texture's preview
     /// is drawn only once it has been; null draws none.
     /// </summary>
     public Action<uint, uint, uint, byte[]>? UploadTexture { get; set; }
@@ -1384,8 +1384,8 @@ internal sealed partial class Panels
         _kindPlaces.TryGetValue(label, out (Vector2, Vector2) place) ? place : null;
 
     /// <summary>
-    /// Where the header of the inspector's section for <paramref name="title"/> — the code's name,
-    /// <see cref="InspectorSection.Title"/> — was during the last frame drawn, or null.
+    /// Where the header of the inspector's section for <paramref name="title"/> - the code's name,
+    /// <see cref="InspectorSection.Title"/> - was during the last frame drawn, or null.
     /// </summary>
     internal (Vector2 Min, Vector2 Max)? PlaceOfSection(string title) =>
         _sectionPlaces.TryGetValue(title, out (Vector2, Vector2) place) ? place : null;
@@ -1398,17 +1398,17 @@ internal sealed partial class Panels
 
     /// <summary>
     /// Where a part of a material shown in the inspector was during the last frame drawn, or null:
-    /// <c>shader</c>, its list; a slot by its name — <c>material-slot</c>, a UI element's
-    /// <c>ui-material-slot</c>, or a texture's — and its button, the name and <c>:pick</c>; and what
+    /// <c>shader</c>, its list; a slot by its name - <c>material-slot</c>, a UI element's
+    /// <c>ui-material-slot</c>, or a texture's - and its button, the name and <c>:pick</c>; and what
     /// the button lists, the name, a colon and the path.
     /// </summary>
     internal (Vector2 Min, Vector2 Max)? PlaceOfMaterialItem(string key) =>
         _inspectorPlaces.TryGetValue(key, out (Vector2, Vector2) place) ? place : null;
 
     /// <summary>
-    /// Where a part of the inspector was during the last frame drawn, or null: a file's Addressable row —
+    /// Where a part of the inspector was during the last frame drawn, or null: a file's Addressable row -
     /// <c>addressable</c>, <c>address</c>, <c>simplify</c>, a label's chip <c>label:</c> and its name,
-    /// <c>add-label</c>, and in its list <c>labels:</c> and a name and <c>new-label</c> — and a field's
+    /// <c>add-label</c>, and in its list <c>labels:</c> and a name and <c>new-label</c> - and a field's
     /// prefab slot, <c>prefab-slot</c>, with its button and list as a material's slot has; and the
     /// Prefab row's Open, <c>open-prefab</c>.
     /// </summary>
@@ -1435,7 +1435,7 @@ internal sealed partial class Panels
 
     /// <summary>
     /// Where what stands for <paramref name="value"/> in the inspector was during the last frame
-    /// drawn — a row's name, a box — or null; the last of them where it is both.
+    /// drawn - a row's name, a box - or null; the last of them where it is both.
     /// </summary>
     internal static (Vector2 Min, Vector2 Max)? PlaceOfCopyable(ICopyable value) =>
         s_copyPlaces.TryGetValue(value, out (Vector2, Vector2) place) ? place : null;
@@ -1497,8 +1497,8 @@ internal sealed partial class Panels
 
     /// <summary>What the layout file keeps for the panels.</summary>
     /// <remarks>
-    /// Which panels are closed, which severities the Logs panel hides — a filter somebody turned
-    /// off every morning is a filter the editor forgot — how much of the Logs panel the details
+    /// Which panels are closed, which severities the Logs panel hides - a filter somebody turned
+    /// off every morning is a filter the editor forgot - how much of the Logs panel the details
     /// take, whether the inspector is in its Debug view, and how the Scene panel draws. Nothing is written for what is as it
     /// starts, so an untouched arrangement writes nothing.
     /// </remarks>
@@ -1983,7 +1983,7 @@ internal sealed partial class Panels
     /// </summary>
     /// <remarks>
     /// The viewport is the half that is new. A Scene panel dragged out of the main window is in a
-    /// window of its own, and the game has to follow it there — so saying where the panel is means
+    /// window of its own, and the game has to follow it there - so saying where the panel is means
     /// saying which window as well as where in it.
     /// </remarks>
     public (uint Viewport, float X, float Y, float Width, float Height)? Scene { get; private set; }
@@ -2412,7 +2412,7 @@ internal sealed partial class Panels
         Guarded("About", DrawAbout);
         Guarded("Crash report", DrawCrashReport);
 
-        // A picker whose color was not drawn — the section folded, another entity picked — closes,
+        // A picker whose color was not drawn - the section folded, another entity picked - closes,
         // keeping what was picked.
         if (_picker is { } picker && !_pickerDrawn)
         {
@@ -2420,8 +2420,8 @@ internal sealed partial class Panels
             _picker = null;
         }
 
-        // A camera flying in a view that was not drawn — the Game panel brought in front of it by
-        // Play, the panel closed — stops, as the button holding it has gone; and a click or a
+        // A camera flying in a view that was not drawn - the Game panel brought in front of it by
+        // Play, the panel closed - stops, as the button holding it has gone; and a click or a
         // rectangle begun in it is let go of where it is.
         if (!_viewDrawn)
         {
@@ -2449,7 +2449,7 @@ internal sealed partial class Panels
 
     /// <summary>What turns orange while the game plays.</summary>
     /// <remarks>
-    /// The panels' backgrounds, bars, tabs, fields and popups — not the text on them, which has to
+    /// The panels' backgrounds, bars, tabs, fields and popups - not the text on them, which has to
     /// stay as readable as it was, and not the Scene panel, which draws no background of its own:
     /// the game is what is behind it.
     /// </remarks>
@@ -2603,7 +2603,7 @@ internal sealed partial class Panels
                 request = Request.SaveSceneAs;
             }
 
-            // The game built, its packs and its executable; its packs alone are built from Window ▸ Addressables.
+            // The game built, its packs and its executable; its packs alone are built from Window > Addressables.
             ImGui.Separator();
             if (Menus.Item("Build Settings...", Icons.Hammer, "Ctrl+Shift+B"))
             {
@@ -2646,8 +2646,8 @@ internal sealed partial class Panels
             }
 
             // What is picked, cut, copied, pasted, renamed, duplicated or deleted, whichever it
-            // is — an entity in the hierarchy, a file in the Project panel, or the cells of a
-            // Tilemap the Scene panel's Select picked — with the keys that panel answers.
+            // is - an entity in the hierarchy, a file in the Project panel, or the cells of a
+            // Tilemap the Scene panel's Select picked - with the keys that panel answers.
             ImGui.Separator();
             HierarchyViewModel tree = _editor.Hierarchy;
             ProjectViewModel project = _editor.Project;
@@ -3067,8 +3067,8 @@ internal sealed partial class Panels
 
     /// <summary>Play, Pause and Step, in the middle of the bar across the top.</summary>
     /// <remarks>
-    /// Phosphor's filled play, pause and skip-forward. A button that is on — Play while the game
-    /// plays, Pause while it is held — is shown pressed.
+    /// Phosphor's filled play, pause and skip-forward. A button that is on - Play while the game
+    /// plays, Pause while it is held - is shown pressed.
     /// </remarks>
     private void PlayControls()
     {
@@ -3119,7 +3119,7 @@ internal sealed partial class Panels
         ImGui.PopStyleColor();
 
         // Through the editor's own tooltip, like every other, and said while the button cannot be
-        // pressed as well — Pause, before Play — since that is when somebody wonders what it is.
+        // pressed as well - Pause, before Play - since that is when somebody wonders what it is.
         if (ImGui.IsItemHovered(ImGuiHoveredFlags.ForTooltip | ImGuiHoveredFlags.AllowWhenDisabled))
         {
             Tooltips.Show(tip);
@@ -3203,7 +3203,7 @@ internal sealed partial class Panels
     }
 
     /// <summary>
-    /// Ctrl+Z takes back the last change and Ctrl+Y, or Ctrl+Shift+Z, does it again — the chords
+    /// Ctrl+Z takes back the last change and Ctrl+Y, or Ctrl+Shift+Z, does it again - the chords
     /// the Edit menu lists.
     /// </summary>
     /// <remarks>
@@ -3541,7 +3541,7 @@ internal sealed partial class Panels
     /// <remarks>
     /// <para>
     /// A window of its own rather than <c>DockSpaceOverViewport</c>, because the status line along
-    /// the bottom is not a panel and must not be dockable — so the space has to stop short of it,
+    /// the bottom is not a panel and must not be dockable - so the space has to stop short of it,
     /// and the shorthand always fills the whole work area.
     /// </para>
     /// <para>
@@ -3579,7 +3579,7 @@ internal sealed partial class Panels
 
             // Only when there is nothing to restore, or when somebody asked. A saved arrangement is
             // somebody's, and rebuilding over it every start would be the editor forgetting what it
-            // was told — but "Reset to default" is being told.
+            // was told - but "Reset to default" is being told.
             if (!restored || _reset)
             {
                 Arrange(size);
@@ -3590,7 +3590,7 @@ internal sealed partial class Panels
 
         // Deliberately not PassthruCentralNode. That flag is for the arrangement where the middle
         // is left empty, and what it does is make DockSpace paint a background over everything
-        // *except* an empty central node — so with a window docked in the middle it paints over
+        // *except* an empty central node - so with a window docked in the middle it paints over
         // the game as well. The scene shows through because its own window asks for no background
         // and nothing above it paints one.
         ImGui.DockSpace(_dockspace, Vector2.Zero, ImGuiDockNodeFlags.None);
@@ -3605,7 +3605,7 @@ internal sealed partial class Panels
     /// <remarks>
     /// The order of the cuts is the shape. The inspector is taken first, so it runs the whole
     /// height; the bottom next, so the project browser runs under the hierarchy as well as the
-    /// scene; the hierarchy last, from what is left above it — so the Project and Logs tabs span
+    /// scene; the hierarchy last, from what is left above it - so the Project and Logs tabs span
     /// everything but the inspector. The shares keep each panel the size it had when the hierarchy
     /// was cut first: a fifth of the width, and a little under a quarter for the inspector.
     /// </remarks>
@@ -3712,7 +3712,7 @@ internal sealed partial class Panels
         // whole of it is a click away.
         //
         // No tooltip saying so. One had been here, and it hung below the window, so the library
-        // gave it a window of its own each time it appeared — which Bevy logged, opening and
+        // gave it a window of its own each time it appeared - which Bevy logged, opening and
         // closing, with a warning about the closed window's last event, at every hover.
         if (ImGui.IsWindowHovered() && ImGui.IsMouseClicked(ImGuiMouseButton.Left))
         {
@@ -3772,7 +3772,7 @@ internal sealed partial class Panels
 
     /// <summary>
     /// The one file being dragged from the Project panel, by its path under the assets, where it ends in
-    /// <paramref name="ending"/> — or, for none, where the engine has no kind of its own for it; null otherwise.
+    /// <paramref name="ending"/> - or, for none, where the engine has no kind of its own for it; null otherwise.
     /// </summary>
     private string? DraggedFile(string? ending) =>
         _dragging is [AssetEntryViewModel { AssetPath: { } path } entry]

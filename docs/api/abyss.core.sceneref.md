@@ -2,7 +2,7 @@
 
 Struct in `Abyss.Core`, from `Abyss.Core`.
 
-A scene a component names — the level a door leads to — kept by its identity, which the inspector's slot is given by dragging a `.scene` onto it from the Project panel.
+A scene a component names - the level a door leads to - kept by its identity, which the inspector's slot is given by dragging a `.scene` onto it from the Project panel.
 
 ```csharp
 public readonly struct SceneRef

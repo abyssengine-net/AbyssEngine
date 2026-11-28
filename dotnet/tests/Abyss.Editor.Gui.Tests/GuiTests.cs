@@ -10,8 +10,8 @@ namespace Abyss.Editor.Gui.Tests;
 /// </summary>
 /// <remarks>
 /// <para>
-/// The library is pure processor work — it lays out, hit-tests and produces vertices without
-/// touching a device — and the engine's painting path was built to work headless for the same
+/// The library is pure processor work - it lays out, hit-tests and produces vertices without
+/// touching a device - and the engine's painting path was built to work headless for the same
 /// reason. So the whole bridge is testable: a frame goes in, triangles come out, and both ends are
 /// real.
 /// </para>
@@ -19,7 +19,7 @@ namespace Abyss.Editor.Gui.Tests;
 /// <b>A window that has to measure itself is invisible on its first frame.</b> Dear ImGui hides one
 /// while it works out how big its contents are, so a window given no explicit size produces no
 /// geometry until the frame after it appears. A window told its size draws immediately. Every test
-/// here runs two frames regardless, because the difference is not worth encoding per test — and
+/// here runs two frames regardless, because the difference is not worth encoding per test - and
 /// because a one-frame test of an auto-fitting panel reports that nothing drew, which looks
 /// exactly like a broken pipeline.
 /// </para>
@@ -74,7 +74,7 @@ public sealed unsafe class GuiTests
     /// <remarks>
     /// The bridge copies a draw list's vertex buffer as a block rather than converting it a vertex
     /// at a time. That is only correct while these two agree, and if they ever stop agreeing the
-    /// symptom is an interface drawn from misread memory rather than a compiler error — so the
+    /// symptom is an interface drawn from misread memory rather than a compiler error - so the
     /// assumption is asserted rather than assumed.
     /// </remarks>
     [Fact]

@@ -2,8 +2,8 @@
 //!
 //! # The page's disk
 //!
-//! A browser gives a page no files. A game built for the web is a page that fetches its files —
-//! its packs, its settings — before it starts, and answers the game's reads of them from memory:
+//! A browser gives a page no files. A game built for the web is a page that fetches its files -
+//! its packs, its settings - before it starts, and answers the game's reads of them from memory:
 //! the calls of WASI's first version (`wasi_snapshot_preview1`), which the C library the game's C#
 //! is compiled against makes for every file it opens. The game's own C# reads its settings that
 //! way; this is the engine's half, for what it reads by path itself, a pack.
@@ -14,7 +14,7 @@
 //!
 //! # What it keeps
 //!
-//! A player's data — their settings, their saves — is kept in `/data` on the page's disk
+//! A player's data - their settings, their saves - is kept in `/data` on the page's disk
 //! ([`DATA`]): the page reads what is there from the browser's own storage before the game starts,
 //! and keeps each file written there as it is written. The engine writes it as it writes a file on
 //! a disk ([`File::create`], [`rename`] and the rest, the standard library's `std::fs` by name),

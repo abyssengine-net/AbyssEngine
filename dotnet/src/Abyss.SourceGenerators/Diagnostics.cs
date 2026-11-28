@@ -82,7 +82,7 @@ internal static class Diagnostics
     /// <summary>
     /// The per-entity form calls the body once per entity, and the JIT declines to inline it at
     /// its default budget. Measured at 3-5x slower over 500,000 entities, varying with how the
-    /// JIT happens to lay the loop out — and the attribute closes the gap entirely, bringing it
+    /// JIT happens to lay the loop out - and the attribute closes the gap entirely, bringing it
     /// level with a hand-written chunk loop.
     /// </summary>
     /// <remarks>
@@ -128,7 +128,7 @@ internal static class Diagnostics
     /// <remarks>
     /// A warning rather than an error, and deliberately. The engine describes eight kinds of
     /// value, and a component with one <c>short</c> in it is still worth inspecting for
-    /// everything else it holds — refusing to compile would trade a whole panel for one row. What
+    /// everything else it holds - refusing to compile would trade a whole panel for one row. What
     /// would be wrong is saying nothing, because the field is then missing from the inspector with
     /// no explanation anywhere.
     /// </remarks>
@@ -426,8 +426,8 @@ internal static class Diagnostics
         isEnabledByDefault: true);
 
     /// <summary>
-    /// A SharedText in what is no component nor list — an animation event, a project's settings, a
-    /// kind of data asset, a window's state, a resource — which holds no text the engine keeps.
+    /// A SharedText in what is no component nor list - an animation event, a project's settings, a
+    /// kind of data asset, a window's state, a resource - which holds no text the engine keeps.
     /// </summary>
     internal static readonly DiagnosticDescriptor SharedTextNotHeld = new(
         id: "ABYSS041",

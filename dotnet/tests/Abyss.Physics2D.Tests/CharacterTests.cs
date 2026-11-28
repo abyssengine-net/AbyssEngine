@@ -13,7 +13,7 @@ public sealed partial class Physics2DTests
     /// <summary>Where a character's middle is, standing on ground whose top is at <paramref name="top"/>: half its height up, a slop into it.</summary>
     private static float StandingOn(float top) => top + 0.5f - 0.005f;
 
-    /// <summary>A character falls onto the ground, stands on it — the ground named, level — and stays where it stands.</summary>
+    /// <summary>A character falls onto the ground, stands on it - the ground named, level - and stays where it stands.</summary>
     [Fact]
     public void ACharacterFallsOntoTheGroundAndStands()
     {
@@ -124,7 +124,7 @@ public sealed partial class Physics2DTests
         Assert.True(onIt > 0.2f, $"on the slope: {onIt}");
 
         // Slower across it than along the level, as only its speed along the slope is left of the
-        // move: 2 × cos² 30°, 1.5 m/s; its velocity what it was given.
+        // move: 2 x cos^2 30 degrees, 1.5 m/s; its velocity what it was given.
         Run(30);
         Assert.Equal(0.75f, X(hero) - onIt, 0.05f);
         Assert.Equal(new Vector2(2f, 0f), Body(hero).LinearVelocity);
@@ -299,7 +299,7 @@ public sealed partial class Physics2DTests
         Run(10);
 
         // The first push of each crate of its mass: half the closing speed, as the two masses say, and
-        // once for the crate of two boxes, both met — less what friction takes in the step.
+        // once for the crate of two boxes, both met - less what friction takes in the step.
         float lightFirst = 0f;
         float stackedFirst = 0f;
         for (int step = 0; step < 120; step++)

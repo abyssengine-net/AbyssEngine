@@ -403,8 +403,8 @@ pub unsafe extern "C" fn abyss_localized_use(
     })
 }
 
-/// Writes numbers in `digits` from now on — 0 each language's as CLDR says, 1 Latin, 2 each
-/// language's own — and shows the game right to left whatever its language where
+/// Writes numbers in `digits` from now on - 0 each language's as CLDR says, 1 Latin, 2 each
+/// language's own - and shows the game right to left whatever its language where
 /// `pseudo_right_to_left` is not 0. See `Localization::set_digits`.
 ///
 /// # Safety

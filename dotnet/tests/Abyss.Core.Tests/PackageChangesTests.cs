@@ -1,8 +1,8 @@
 namespace Abyss.Core.Tests;
 
 /// <summary>
-/// A game's copy of a package compared with what it was installed as — each file changed, added and
-/// gone — and put back as the registry has its version, the person's versions into the trash; all
+/// A game's copy of a package compared with what it was installed as - each file changed, added and
+/// gone - and put back as the registry has its version, the person's versions into the trash; all
 /// of it, or nothing where a file is held or the trash will not take them.
 /// </summary>
 public sealed class PackageChangesTests : IDisposable
@@ -95,8 +95,8 @@ public sealed class PackageChangesTests : IDisposable
     }
 
     /// <summary>
-    /// Put back, the copy is the registry's again — each file changed written as it was, each gone
-    /// written again, each added taken out with the folder it was alone in — its hashes kept again,
+    /// Put back, the copy is the registry's again - each file changed written as it was, each gone
+    /// written again, each added taken out with the folder it was alone in - its hashes kept again,
     /// the person's versions in the trash as one folder named by the package, and a project the
     /// engine wrote beside it left alone.
     /// </summary>

@@ -172,8 +172,8 @@ public sealed class HierarchyRenameDeleteTests
 
     /// <summary>
     /// Against a world: a delete takes the entity and everything under it out, the rows under its
-    /// parent close up, and it is undone as "delete" and its name; the undo puts all of it back —
-    /// named, where it was among its siblings, its values as they were, and under it what was —
+    /// parent close up, and it is undone as "delete" and its name; the undo puts all of it back -
+    /// named, where it was among its siblings, its values as they were, and under it what was -
     /// and picks it; the redo takes it again, and the undo after brings it back again.
     /// </summary>
     [Fact]
@@ -375,7 +375,7 @@ public sealed class HierarchyRenameDeleteTests
 
     /// <summary>
     /// A delete is forgotten when the game's scripts are built again with a component it kept
-    /// moved, as a removal is — what the engine kept is of the component as it was — and kept
+    /// moved, as a removal is - what the engine kept is of the component as it was - and kept
     /// otherwise.
     /// </summary>
     [Fact]

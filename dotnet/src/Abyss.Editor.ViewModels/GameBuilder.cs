@@ -35,8 +35,8 @@ public interface IPlayerPublisher
     PlayerPublished Publish(string folder, string name, string? resources, CancellationToken stop);
 
     /// <summary>
-    /// Builds the game for the web into a folder, under a name — its page, <c>index.html</c>, and a
-    /// WebAssembly module of it for each graphics API a browser draws it through — and says where
+    /// Builds the game for the web into a folder, under a name - its page, <c>index.html</c>, and a
+    /// WebAssembly module of it for each graphics API a browser draws it through - and says where
     /// the page is or what went wrong.
     /// </summary>
     /// <remarks>Called off the interface thread, and takes as long as compiling the game takes, for each module.</remarks>
@@ -47,8 +47,8 @@ public interface IPlayerPublisher
     PlayerPublished PublishForWeb(string folder, string name, WebPageChoice page, CancellationToken stop);
 
     /// <summary>
-    /// Builds the game for Android into a folder, under a name — an APK, <c>Orbit.apk</c>, the game's
-    /// packs inside it — and says where it is or what went wrong. None, unless a publisher says.
+    /// Builds the game for Android into a folder, under a name - an APK, <c>Orbit.apk</c>, the game's
+    /// packs inside it - and says where it is or what went wrong. None, unless a publisher says.
     /// </summary>
     /// <remarks>Called off the interface thread, and takes as long as compiling the game and the engine for Android takes.</remarks>
     /// <param name="folder">Where the APK goes, its whole path, the game's packs already there to be put inside it.</param>
@@ -71,8 +71,8 @@ public interface IPlayerPublisher
     IReadOnlyList<ThirdPartyNotice> AndroidNotices() => [];
 
     /// <summary>
-    /// Builds the game's executable for iOS into a folder, under a name, as <paramref name="ios"/> says —
-    /// for the Simulator or a device — and says where it is or what went wrong; the app is made of it
+    /// Builds the game's executable for iOS into a folder, under a name, as <paramref name="ios"/> says -
+    /// for the Simulator or a device - and says where it is or what went wrong; the app is made of it
     /// after (<see cref="IOSBundle"/>). None, unless a publisher says.
     /// </summary>
     /// <remarks>Called off the interface thread, and takes as long as compiling the game and the engine for iOS takes.</remarks>
@@ -186,12 +186,12 @@ public sealed record GameBuilt(string Folder, string? Executable, PackBuilt? Pac
 
 /// <summary>
 /// Builds a game into a folder: its pack, <c>game.abypack</c>, and beside it the executable that
-/// plays it, named after the game — everything a player needs, and nothing else.
+/// plays it, named after the game - everything a player needs, and nothing else.
 /// </summary>
 /// <remarks>
 /// <para>
 /// <b>The packs first</b>, as Build Packs builds them, their imports made current before; then the
-/// executable, which <see cref="Publisher"/> makes with the platform's tools — the game's C# compiled
+/// executable, which <see cref="Publisher"/> makes with the platform's tools - the game's C# compiled
 /// ahead of time and linked with the engine and the game's Rust (<c>dotnet/build/Abyss.Game.targets</c>).
 /// A pack that could not be made stops it there.
 /// </para>
@@ -200,9 +200,9 @@ public sealed record GameBuilt(string Folder, string? Executable, PackBuilt? Pac
 /// nothing, with what a file name cannot hold taken out.
 /// </para>
 /// <para>
-/// <b>Into the game's own <c>builds</c> folder</b> unless told otherwise — <c>builds/win64</c>,
+/// <b>Into the game's own <c>builds</c> folder</b> unless told otherwise - <c>builds/win64</c>,
 /// <c>builds/linux64</c> or <c>builds/macos</c>, a folder a platform, as the editor keeps its imports
-/// in <c>cache</c>, and with a <c>.gitignore</c> of its own — so nobody is asked where to put a build
+/// in <c>cache</c>, and with a <c>.gitignore</c> of its own - so nobody is asked where to put a build
 /// each time (<see cref="StartDefault"/>). The command line can name another folder.
 /// </para>
 /// <para>
@@ -255,8 +255,8 @@ public sealed class GameBuilder
     public GamePlatform Platform { get; set; } = GamePlatform.Host;
 
     /// <summary>
-    /// What a build is told on the editor's command line past what Player says — its Version, its
-    /// Android version code — over what the environment tells it, read as each build starts; see
+    /// What a build is told on the editor's command line past what Player says - its Version, its
+    /// Android version code - over what the environment tells it, read as each build starts; see
     /// <see cref="BuildOverrides"/>. None unless the command line gives them.
     /// </summary>
     public BuildOverrides CommandLine { get; set; } = BuildOverrides.None;
@@ -297,8 +297,8 @@ public sealed class GameBuilder
     public IOSToolsFinder FindIOSTools { get; set; } = IOSBuildSupport.Find;
 
     /// <summary>
-    /// What an iOS build for a device is signed with — its Xcode, team, bundle identifier, the folder
-    /// Xcode may make a profile in, and what stops it — off the interface thread:
+    /// What an iOS build for a device is signed with - its Xcode, team, bundle identifier, the folder
+    /// Xcode may make a profile in, and what stops it - off the interface thread:
     /// <see cref="IOSSigning.Prepare(IOSTools, string, string, string, CancellationToken)"/> unless a test says. Throws <see cref="IOException"/> saying why it cannot be.
     /// </summary>
     public Func<IOSTools, string, string, string, CancellationToken, IOSSigned> SignForIOS { get; set; } = IOSSigning.Prepare;
@@ -310,7 +310,7 @@ public sealed class GameBuilder
     public Func<IOSTools, bool, XcodeToolchain?> ToolchainOf { get; set; } = IOSBuildSupport.Toolchain;
 
     /// <summary>
-    /// What uploads an App Bundle to Google Play — its key, the app's package name, the bundle, the track — and says
+    /// What uploads an App Bundle to Google Play - its key, the app's package name, the bundle, the track - and says
     /// the version code Google Play took: <see cref="GooglePlayUpload.UploadAsync"/> unless a test says. Throws
     /// <see cref="GooglePlayException"/> saying why not.
     /// </summary>
@@ -333,7 +333,7 @@ public sealed class GameBuilder
 
     /// <summary>
     /// Where Build Packs puts a game's packs, beside its executable: its folder for the platform the
-    /// editor runs on — on a Mac its app's <c>Contents/Resources</c>, once there is an app.
+    /// editor runs on - on a Mac its app's <c>Contents/Resources</c>, once there is an app.
     /// </summary>
     /// <param name="game">The game's folder.</param>
     public static string PacksFor(string game)
@@ -399,9 +399,9 @@ public sealed class GameBuilder
     public bool Busy => _folder is not null;
 
     /// <summary>
-    /// What the status bar says while the executable is built — <c>Building Orbit · the player ·
+    /// What the status bar says while the executable is built - <c>Building Orbit * the player *
     /// 0:42</c>, how long it has taken so far, and that the first build after the engine changes
-    /// takes minutes — and null otherwise: while the pack is built, the pack says.
+    /// takes minutes - and null otherwise: while the pack is built, the pack says.
     /// </summary>
     /// <remarks>
     /// Minutes, since the game is linked with the engine compiled for a player, which is compiled
@@ -1006,7 +1006,7 @@ public sealed class GameBuilder
 
     /// <summary>
     /// Writes <see cref="ThirdPartyNotices.FileName"/> beside a game's executable, or its page for the
-    /// web — the licenses of what it carries, and of its assets that its project keeps beside them —
+    /// web - the licenses of what it carries, and of its assets that its project keeps beside them -
     /// or, where its Player says not to, takes away one an earlier build wrote there.
     /// </summary>
     /// <returns>What went wrong, which does not stop the build; empty where nothing did.</returns>
@@ -1039,8 +1039,8 @@ public sealed class GameBuilder
     public static string ResourcesIn(string game) => Path.Combine(game, TextureCache.FolderName, "build", "game.res");
 
     /// <summary>
-    /// Writes what the executable carries on Windows — its details and its icon at every size, each
-    /// size's own image where Override for Windows gives it one — from the game's Player, and says
+    /// Writes what the executable carries on Windows - its details and its icon at every size, each
+    /// size's own image where Override for Windows gives it one - from the game's Player, and says
     /// where; null for a game with no folder.
     /// </summary>
     /// <param name="game">The game's folder.</param>
@@ -1102,8 +1102,8 @@ public sealed class GameBuilder
     private const string IOSRefusedLater = "no Xcode that builds for iOS is on this Mac any longer";
 
     /// <summary>
-    /// The app an iOS build makes, as the game's Player says — its bundle identifier, which way it is
-    /// held and whether the status bar shows — for the Simulator, or for a device signed for Player's
+    /// The app an iOS build makes, as the game's Player says - its bundle identifier, which way it is
+    /// held and whether the status bar shows - for the Simulator, or for a device signed for Player's
     /// team, with the Xcode it is built with.
     /// </summary>
     /// <param name="game">The game's folder.</param>
@@ -1344,8 +1344,8 @@ public sealed class GameBuilder
     }
 
     /// <summary>
-    /// The app an Android build makes, as the game's Player says — its package name, its version,
-    /// which way it is held, whether it hides the system bars and whether it is built for x86-64 too —
+    /// The app an Android build makes, as the game's Player says - its package name, its version,
+    /// which way it is held, whether it hides the system bars and whether it is built for x86-64 too -
     /// with the tools it is built with.
     /// </summary>
     /// <param name="game">The game's folder.</param>
@@ -1387,8 +1387,8 @@ public sealed class GameBuilder
     }
 
     /// <summary>
-    /// Writes the icon a game's executable carries on Linux, linked into it for its window — Player's,
-    /// <see cref="LinuxIconSize"/> pixels square — and says where; null for a game with no icon or no
+    /// Writes the icon a game's executable carries on Linux, linked into it for its window - Player's,
+    /// <see cref="LinuxIconSize"/> pixels square - and says where; null for a game with no icon or no
     /// folder. Written only when it changed, so an executable is not linked again for the same picture.
     /// </summary>
     /// <param name="game">The game's folder.</param>
@@ -1451,8 +1451,8 @@ public sealed class GameBuilder
     }
 
     /// <summary>
-    /// Writes an Android app's adaptive icon as the resources its project takes — each layer at every
-    /// density, its color, and the icon naming them — from the game's Player, into the editor's cache
+    /// Writes an Android app's adaptive icon as the resources its project takes - each layer at every
+    /// density, its color, and the icon naming them - from the game's Player, into the editor's cache
     /// beside the game, and says where its <c>res</c> folder is; null for a game with no icon at all,
     /// which Android gives its own.
     /// </summary>

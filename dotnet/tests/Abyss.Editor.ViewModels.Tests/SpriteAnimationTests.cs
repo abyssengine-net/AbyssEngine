@@ -6,7 +6,7 @@ using Abyss.Editor.ViewModels;
 namespace Abyss.Editor.ViewModels.Tests;
 
 /// <summary>
-/// Images and slices dragged together: made into a sprite that plays them — a clip of them in the
+/// Images and slices dragged together: made into a sprite that plays them - a clip of them in the
 /// natural order of their names and a controller playing it, made beside the first image with no
 /// name to type, and the sprite's Animator naming the controller. And clip files in the Project
 /// panel, the Inspector and a controller's clip slot, and an image's slices named afresh as it is

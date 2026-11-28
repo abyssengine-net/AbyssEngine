@@ -9,7 +9,7 @@ using System.Text.RegularExpressions;
 namespace Abyss.Editor.ViewModels.Tests;
 
 /// <summary>
-/// Android's tools, found where their installers put them — the SDK, the NDK and Java — and Gradle,
+/// Android's tools, found where their installers put them - the SDK, the NDK and Java - and Gradle,
 /// which Install Android Build Support downloads, checked and unpacked.
 /// </summary>
 public sealed class AndroidBuildSupportTests : IDisposable

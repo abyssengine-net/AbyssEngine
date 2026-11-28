@@ -6,11 +6,11 @@
 //! A file's identity is its sidecar's, which the editor's asset database reads; the engine never
 //! scans a folder for sidecars. But a material file the engine reads names its images and its
 //! shader by identity as well as by path, so that one moved or renamed is still found, and a pack
-//! has no paths worth keeping at all. So whoever has the database — the editor, a game reading its
-//! project — hands the engine the identities it knows and their paths, and hands them again when
+//! has no paths worth keeping at all. So whoever has the database - the editor, a game reading its
+//! project - hands the engine the identities it knows and their paths, and hands them again when
 //! they change; a pack hands its own.
 //!
-//! **An identity is sixteen bytes in the order its text reads**: `b612f1ee…` is `0xb6, 0x12, …`,
+//! **An identity is sixteen bytes in the order its text reads**: `b612f1ee...` is `0xb6, 0x12, ...`,
 //! so a dump of a file shows the identity its sidecar says.
 //!
 //! **Paths are as a material file writes them**: under the asset root, `textures/stone.png`, and
@@ -56,7 +56,7 @@ pub struct AssetIndex {
 }
 
 impl AssetIndex {
-    /// An index from lines of an identity's text, a tab and a path: `b612…\tmodels/pyramid.gltf`.
+    /// An index from lines of an identity's text, a tab and a path: `b612...\tmodels/pyramid.gltf`.
     /// Empty lines are passed over.
     ///
     /// # Errors

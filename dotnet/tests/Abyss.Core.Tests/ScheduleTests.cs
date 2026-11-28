@@ -105,7 +105,7 @@ public sealed class ScheduleTests
 
     /// <summary>
     /// Borrows are supposed to be scoped to a system run, so a schedule must work with borrow
-    /// checking on — including across many frames, where a leaked borrow would show up as a
+    /// checking on - including across many frames, where a leaked borrow would show up as a
     /// conflict on the second frame rather than the first.
     /// </summary>
     [Fact]
@@ -372,7 +372,7 @@ public sealed class ScheduleTests
 
     /// <summary>
     /// A script throwing is a bug in that script, not a reason to stop simulating everything
-    /// else. The engine logs it and keeps going — freezing the world on one bad component would
+    /// else. The engine logs it and keeps going - freezing the world on one bad component would
     /// leave a developer with a blank screen instead of a running game and an error message.
     /// </summary>
     [Theory]
@@ -527,7 +527,7 @@ public sealed class ScheduleTests
 
     /// <summary>
     /// For a conflicting pair the schedule defaults to registration order, but an explicit
-    /// constraint overrides it — otherwise a later-registered system could never be made to run
+    /// constraint overrides it - otherwise a later-registered system could never be made to run
     /// first, and the only fix would be to reorder the registration calls.
     /// </summary>
     [Fact]
@@ -638,7 +638,7 @@ public sealed class ScheduleTests
     }
 
     /// <summary>
-    /// Equivalence has to survive explicit ordering too — a constraint that reverses the plan is
+    /// Equivalence has to survive explicit ordering too - a constraint that reverses the plan is
     /// exactly where a sequential path following registration order would diverge from a parallel
     /// one following the DAG.
     /// </summary>
@@ -753,8 +753,8 @@ public sealed class ScheduleTests
     /// Resource borrows have to survive systems actually overlapping, not just running in turn.
     /// </summary>
     /// <remarks>
-    /// Three readers of one resource genuinely run at the same time — the conflict analysis says
-    /// they may — so all three hold a shared borrow of it at once. That is the case a ledger
+    /// Three readers of one resource genuinely run at the same time - the conflict analysis says
+    /// they may - so all three hold a shared borrow of it at once. That is the case a ledger
     /// tracking only exclusivity would reject, and the case a ledger with a racy counter would get
     /// wrong. The writer conflicts with all of them, so it is serialized against them and its
     /// exclusive borrow is never concurrent with theirs.
@@ -819,7 +819,7 @@ public sealed class ScheduleTests
     }
 
     /// <summary>
-    /// Correctness at the system counts the scaling benchmark measures — every system runs exactly
+    /// Correctness at the system counts the scaling benchmark measures - every system runs exactly
     /// once per frame, and a parallel run agrees with a sequential one.
     /// </summary>
     /// <remarks>

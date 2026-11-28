@@ -7,14 +7,14 @@ namespace Abyss.Editor.App.Tests;
 
 /// <summary>
 /// Loading by address, as the editor shows it: the Addressable row under an asset's header, the
-/// slot a field naming a prefab is, and Window ▸ Addressables.
+/// slot a field naming a prefab is, and Window > Addressables.
 /// </summary>
 public sealed partial class PanelsTests
 {
     /// <summary>
     /// An asset picked shows its Addressable row: ticked, its address is its path, Simplified to its
-    /// name and typed over; and, ticked, its labels — a new one typed into + Label's list, and taken
-    /// away by its chip's cross — and the key the game's code loads it by, as its address changes.
+    /// name and typed over; and, ticked, its labels - a new one typed into + Label's list, and taken
+    /// away by its chip's cross - and the key the game's code loads it by, as its address changes.
     /// </summary>
     [Fact]
     public void AnAssetIsTickedAddressedAndLabelledInItsInspector()
@@ -109,7 +109,7 @@ public sealed partial class PanelsTests
     }
 
     /// <summary>
-    /// A field naming a sound clip — an Audio Source's clip — is a slot as a prefab field is: a clip
+    /// A field naming a sound clip - an Audio Source's clip - is a slot as a prefab field is: a clip
     /// dropped on it from the Project panel, or one picked from its list, which lists the project's
     /// sound clips alone, is put in it as one change; a prefab dropped on it is not; None empties it.
     /// </summary>
@@ -155,7 +155,7 @@ public sealed partial class PanelsTests
     }
 
     /// <summary>
-    /// A field naming a scene — a door's next level — is a slot as a prefab field is: a scene dropped
+    /// A field naming a scene - a door's next level - is a slot as a prefab field is: a scene dropped
     /// on it from the Project panel, or one picked from its list, which lists the project's scenes
     /// alone, is put in it as one change; a prefab dropped on it is not; None empties it.
     /// </summary>
@@ -201,7 +201,7 @@ public sealed partial class PanelsTests
     }
 
     /// <summary>
-    /// Window ▸ Addressables lists every addressable file by its address, and a row clicked shows its
+    /// Window > Addressables lists every addressable file by its address, and a row clicked shows its
     /// file in the Project panel, where its inspector changes it.
     /// </summary>
     [Fact]

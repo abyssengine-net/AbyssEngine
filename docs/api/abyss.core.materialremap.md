@@ -2,7 +2,7 @@
 
 Class in `Abyss.Core`, from `Abyss.Core`.
 
-The material files a model's own materials are drawn as, instead of as its import describes them: each by the name the material has in the file, or by its label — `Material0` — for one it names nothing. What the model's inspector's Materials section sets, and what its prefab is made with.
+The material files a model's own materials are drawn as, instead of as its import describes them: each by the name the material has in the file, or by its label - `Material0` - for one it names nothing. What the model's inspector's Materials section sets, and what its prefab is made with.
 
 ```csharp
 public sealed class MaterialRemap : IEquatable<MaterialRemap>
@@ -12,7 +12,7 @@ public sealed class MaterialRemap : IEquatable<MaterialRemap>
 
 **By name, not place**, so a model exported again with its materials reordered keeps them.
 
-**Kept in the model's sidecar**, in its `import` block: `"materials": { "Body": { "guid": "…", "path": "materials/body.mat" } }`, only where a material is given another. Only the editor reads it: the engine's import makes the same meshes either way.
+**Kept in the model's sidecar**, in its `import` block: `"materials": { "Body": { "guid": "...", "path": "materials/body.mat" } }`, only where a material is given another. Only the editor reads it: the engine's import makes the same meshes either way.
 
 ## Constructors
 

@@ -6,8 +6,8 @@ namespace Abyss.Editor.ViewModels;
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>Why it is asked.</b> The engine a process runs is the library it loaded first — the game's,
-/// with its Rust and its packages' in it — and a library cannot be loaded a second time into the
+/// <b>Why it is asked.</b> The engine a process runs is the library it loaded first - the game's,
+/// with its Rust and its packages' in it - and a library cannot be loaded a second time into the
 /// same process soundly, so a build whose Rust changed is loaded only by an editor started again.
 /// Its C# is loaded at once as ever; only the Rust waits.
 /// </para>

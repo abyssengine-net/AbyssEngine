@@ -9,7 +9,7 @@ namespace Abyss.SourceGenerators.Tests;
 /// </summary>
 /// <remarks>
 /// These matter more than the usual generator test. A mis-declared access is not caught by
-/// anything downstream — the conflict analysis trusts the declaration, so a system that claims to
+/// anything downstream - the conflict analysis trusts the declaration, so a system that claims to
 /// read a component and then writes it is invisible to every later check. Whatever the compiler
 /// can see, the compiler has to refuse.
 /// </remarks>
@@ -37,8 +37,8 @@ public sealed class DiagnosticTests
     }
 
     /// <summary>
-    /// The per-entity call does not inline at the JIT's default budget, and the resulting cliff —
-    /// measured at 5x over 500,000 entities — is invisible without a profiler. A warning is the
+    /// The per-entity call does not inline at the JIT's default budget, and the resulting cliff -
+    /// measured at 5x over 500,000 entities - is invisible without a profiler. A warning is the
     /// only place that cost becomes discoverable.
     /// </summary>
     [Fact]
@@ -58,8 +58,8 @@ public sealed class DiagnosticTests
     }
 
     /// <summary>
-    /// The advice is about a per-entity call, so the per-chunk form — where the call happens once
-    /// per chunk and costs nothing — must not be nagged.
+    /// The advice is about a per-entity call, so the per-chunk form - where the call happens once
+    /// per chunk and costs nothing - must not be nagged.
     /// </summary>
     [Fact]
     public void ThePerChunkFormIsNotWarnedAboutInlining()
@@ -82,7 +82,7 @@ public sealed class DiagnosticTests
 
     /// <summary>
     /// The inlining advice is advisory, so unlike the errors it must not suppress the generated
-    /// code — the system works, it is only slower than it needs to be.
+    /// code - the system works, it is only slower than it needs to be.
     /// </summary>
     [Fact]
     public void TheInliningWarningStillGeneratesCode()
@@ -283,7 +283,7 @@ public sealed class DiagnosticTests
     }
 
     /// <summary>
-    /// A system touching only resources is legitimate — a clock advancing, say — even though it
+    /// A system touching only resources is legitimate - a clock advancing, say - even though it
     /// has no components and therefore no entities to iterate.
     /// </summary>
     [Fact]
@@ -306,7 +306,7 @@ public sealed class DiagnosticTests
 
     /// <summary>
     /// Resources use wrapper types rather than an attribute, because nothing about `in Gravity`
-    /// says whether a component or a resource is meant — and guessing would silently declare the
+    /// says whether a component or a resource is meant - and guessing would silently declare the
     /// wrong access.
     /// </summary>
     [Fact]
@@ -761,7 +761,7 @@ public sealed class DiagnosticTests
     private static MetadataReference[] BuildReferences()
     {
         // Abyss.Core is not loaded until something touches it, and it has to be present before
-        // the assembly list is enumerated — a static constructor would run too late, since field
+        // the assembly list is enumerated - a static constructor would run too late, since field
         // initializers execute first.
         _ = typeof(Abyss.Core.AbyssSystemAttribute).Assembly;
 

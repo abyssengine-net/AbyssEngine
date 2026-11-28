@@ -5,7 +5,7 @@
 //! An element is an entity with a `Node`, laid out by Taffy (flexbox, grid and block), its text
 //! shaped by parley, drawn by a UI pass in the camera that draws it, and picked by Bevy's UI picking
 //! backend (bevy_ui 0.19.1, `src/lib.rs:140-200`; bevy_ui_render 0.19.1, `src/lib.rs:197-280`). The
-//! unstyled controls of `bevy_ui_widgets` — a button is a `Button` that sends `Activate` — are what
+//! unstyled controls of `bevy_ui_widgets` - a button is a `Button` that sends `Activate` - are what
 //! is pressed (bevy_ui_widgets 0.19.1, `src/button.rs:22-56`). So an element is drawn, laid out and
 //! hit as anything Bevy draws is, and what the engine adds sits on top: which camera a game's
 //! document is drawn by, the pointer that reaches it, the font it starts in and how big it is drawn.
@@ -16,7 +16,7 @@
 //! `src/input.rs:116-200`), so in the editor every click on a panel would be the game's. It is left
 //! out, and the engine feeds a pointer of its own instead ([`pointer`]), from what the input gate
 //! says the game has: the cursor in the game's picture while the game has the mouse, on the target
-//! the camera drawing the interface draws to — the Game panel's image in the editor, the window in a
+//! the camera drawing the interface draws to - the Game panel's image in the editor, the window in a
 //! game on its own. The same path serves both.
 //!
 //! # Roboto, until a game names its own
@@ -96,8 +96,8 @@ pub(crate) fn install(app: &mut App) {
         return;
     }
 
-    // What the interface's focus reads — buttons held, keys and wheels as they come (bevy_ui 0.19.1,
-    // `src/focus.rs:150-160`; bevy_input_focus 0.19.1, `src/lib.rs:287-309`) — which every world the
+    // What the interface's focus reads - buttons held, keys and wheels as they come (bevy_ui 0.19.1,
+    // `src/focus.rs:150-160`; bevy_input_focus 0.19.1, `src/lib.rs:287-309`) - which every world the
     // engine makes has already, and an app made by hand may not.
     if !app.is_plugin_added::<bevy_input::InputPlugin>() {
         app.add_plugins(bevy_input::InputPlugin);
@@ -160,7 +160,7 @@ pub(crate) fn install(app: &mut App) {
     // What flair keeps of an element it styles brought with its type, however the element's
     // components come: flair types widgets that bring no Node, as Bevy's Button does not
     // (bevy_flair_style 0.9.0, `src/lib.rs:354-365`; bevy_ui_widgets 0.20.1, `src/button.rs:27-31`),
-    // and the type's hook refuses an element without it (`src/components.rs:383-398`) — which a
+    // and the type's hook refuses an element without it (`src/components.rs:383-398`) - which a
     // button added before its Node is, as the engine's probe of what a load gives adds them.
     let _ = app.try_register_required_components::<
         bevy_flair::style::components::TypeName,

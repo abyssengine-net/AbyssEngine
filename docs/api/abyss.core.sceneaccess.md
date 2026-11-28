@@ -10,7 +10,7 @@ public readonly struct SceneAccess
 
 ## Remarks
 
-**Asked now, done between frames.** A scene is loaded and unloaded a slice at a time, by the world's [`SceneLoader`](abyss.core.scenes.sceneloader.md), on the thread that runs the frame — so asking is safe from systems running in parallel, and a scene asked for is told back at once, before any of it is read:
+**Asked now, done between frames.** A scene is loaded and unloaded a slice at a time, by the world's [`SceneLoader`](abyss.core.scenes.sceneloader.md), on the thread that runs the frame - so asking is safe from systems running in parallel, and a scene asked for is told back at once, before any of it is read:
 
 ```csharp
 SceneId level = context.Scenes.Load(Addresses.Scenes.Level);          // the others go when it is shown
@@ -31,7 +31,7 @@ A scene held (`hold: true`) waits, built, until [`SceneAccess.Activate`](abyss.c
 public SceneId Load(SceneAddress scene, SceneMode mode = Single, bool hold = false, ScenePace pace = AtOnce)
 ```
 
-Starts loading a scene by its key — `Addresses.Scenes.Level` — found by its identity wherever it is, then by its address, and says which it is; see [`SceneLoader.Load`](abyss.core.scenes.sceneloader.md#load-1).
+Starts loading a scene by its key - `Addresses.Scenes.Level` - found by its identity wherever it is, then by its address, and says which it is; see [`SceneLoader.Load`](abyss.core.scenes.sceneloader.md#load-1).
 
 **Parameters**
 
@@ -46,7 +46,7 @@ Starts loading a scene by its key — `Addresses.Scenes.Level` — found by its 
 public SceneId Load(SceneRef scene, SceneMode mode = Single, bool hold = false, ScenePace pace = AtOnce)
 ```
 
-Starts loading the scene a component names — a door's next level — found by its identity wherever it is, and says which it is; see [`SceneLoader.Load`](abyss.core.scenes.sceneloader.md#load-2).
+Starts loading the scene a component names - a door's next level - found by its identity wherever it is, and says which it is; see [`SceneLoader.Load`](abyss.core.scenes.sceneloader.md#load-2).
 
 **Parameters**
 

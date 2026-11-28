@@ -8,8 +8,8 @@ using Abyss.Physics3D;
 namespace Abyss.Orbit;
 
 /// <summary>
-/// Character Controller 3D, to try it: every character walked by Move at four meters a second — up
-/// away from the camera, along -Z, and across along X — and sent up at five by Jump while it stands, by
+/// Character Controller 3D, to try it: every character walked by Move at four meters a second - up
+/// away from the camera, along -Z, and across along X - and sent up at five by Jump while it stands, by
 /// a fixed system after Physics 3D's step; and what each stands on and touches logged as it changes.
 /// </summary>
 public sealed class Character3DCheck : IPlugin

@@ -28,7 +28,7 @@ namespace Abyss.Editor.ViewModels;
 /// </para>
 /// <para>
 /// <b>As many at once as half the processor's cores</b>, sharing nothing with the textures' but the
-/// folder. A model asked for again while it imports — its settings applied again — is imported
+/// folder. A model asked for again while it imports - its settings applied again - is imported
 /// again after, and only the last one's result is used.
 /// </para>
 /// <para>
@@ -78,7 +78,7 @@ public sealed class ModelImports
     public ModelCache Cache { get; } = new();
 
     /// <summary>
-    /// What the status bar says while models import — <c>Importing 2 of 5 · crate.gltf</c> — and
+    /// What the status bar says while models import - <c>Importing 2 of 5 · crate.gltf</c> - and
     /// null when none are.
     /// </summary>
     public string? Status => _wanted.Count > 0
@@ -188,7 +188,7 @@ public sealed class ModelImports
 
     /// <summary>
     /// What a model's settings becoming <paramref name="settings"/> asks of its import: imported
-    /// again, unless what changed changes none of its meshes — its prefab made again, where what
+    /// again, unless what changed changes none of its meshes - its prefab made again, where what
     /// changed is what its materials are drawn as, or its Preserve Hierarchy.
     /// </summary>
     /// <param name="path">The model, by its path under the asset root.</param>
@@ -248,7 +248,7 @@ public sealed class ModelImports
     /// <summary>Imports a model, after any import of it already under way.</summary>
     /// <param name="path">The model, by its path under the asset root.</param>
     /// <param name="fresh">
-    /// Whether it is imported from its file whatever its import holds — Reimport — rather than kept
+    /// Whether it is imported from its file whatever its import holds - Reimport - rather than kept
     /// where its file and settings are what its import was made from.
     /// </param>
     public void Want(string path, bool fresh = false)
@@ -305,7 +305,7 @@ public sealed class ModelImports
     public CachedModel? Imported(string path) =>
         _database.IdOf(path) is { Known: true } id ? Cache.Of(id) : null;
 
-    /// <summary>What a model's import says of it — its nodes, their paths, its clips — or null where it has none yet or it cannot be read.</summary>
+    /// <summary>What a model's import says of it - its nodes, their paths, its clips - or null where it has none yet or it cannot be read.</summary>
     public ModelDescription? DescriptionOf(string path)
     {
         if (ArtifactOf(path) is not { } artifact)
@@ -482,7 +482,7 @@ public sealed class ModelImports
     /// <summary>
     /// Bakes a model whose import is current by each baker its sidecar ticks it for whose bake is not
     /// what it would make now: none, or one made by another version. A ticked baker no plugin has
-    /// registered — the game not built yet — leaves what it made as it is; what a baker no longer
+    /// registered - the game not built yet - leaves what it made as it is; what a baker no longer
     /// ticked made is let go of.
     /// </summary>
     private void Bake(string path, AssetGuid id)

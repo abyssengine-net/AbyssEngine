@@ -5,19 +5,19 @@
 //! A game is played in an editor with its C# loaded by .NET, and built into one executable that
 //! starts in Rust. The game's C# is compiled ahead of time into a static library and linked in
 //! beside the engine, so nothing needs a .NET runtime installed, and nothing is compiled while the
-//! game runs — which a console or a phone does not allow. And what starts a program on a phone or a
+//! game runs - which a console or a phone does not allow. And what starts a program on a phone or a
 //! console is native code the platform calls, which Bevy and winit already answer in Rust.
 //!
 //! So `main` is here: [`run`] hands the command line to the game's C#, through the one function
 //! the engine's source generator writes into every game, `abyss_game_main`, and the engine's player
-//! takes over from there — the window, the game's pack, its components and plugins, its first
+//! takes over from there - the window, the game's pack, its components and plugins, its first
 //! scene. The C# calls back into the engine's entry points; in a build those calls are straight
 //! calls within the one executable (.NET's `DirectPInvoke`), to the functions [`abyss_ffi`] exports.
 //!
 //! # The crate a build makes
 //!
 //! A build writes a crate of its own (from `dotnet/build/player`): this one, the game's crate if it
-//! has Rust plugins — added as `game`, whatever its package is called — and a `main` naming both:
+//! has Rust plugins - added as `game`, whatever its package is called - and a `main` naming both:
 //!
 //! ```ignore
 //! #![windows_subsystem = "windows"]
@@ -61,7 +61,7 @@ unsafe extern "C" {
 }
 
 /// Says what icon the executable carries, an image file's bytes linked into it, on a platform whose
-/// executables carry none of their own — Linux — for the game's window to show; before [`run`].
+/// executables carry none of their own - Linux - for the game's window to show; before [`run`].
 /// Windows carries it as a resource, and a Mac in the application's bundle.
 pub fn carry_icon(image: &'static [u8]) {
     abyss_core::window::carry_icon(image);
@@ -88,8 +88,8 @@ pub fn run() -> ExitCode {
 /// returns as its frame loop has started on the page's frames, which go on calling it; zero, or what
 /// the game exited with where it could not start.
 ///
-/// The constructors of everything linked in run first — the .NET runtime's, and those that gather
-/// the engine's plugins into their lists — as a module has no `main` of the C library's to run
+/// The constructors of everything linked in run first - the .NET runtime's, and those that gather
+/// the engine's plugins into their lists - as a module has no `main` of the C library's to run
 /// them; and a panic is said in the page's console, where nobody would read it otherwise.
 #[cfg(target_arch = "wasm32")]
 #[wasm_bindgen::prelude::wasm_bindgen]
@@ -126,7 +126,7 @@ pub extern "C" fn gai_strerror(_code: i32) -> *const c_char {
     c"no address is looked up in a browser".as_ptr()
 }
 
-/// A built game is a window, not a console program, so what it logs has nowhere to go — unless it
+/// A built game is a window, not a console program, so what it logs has nowhere to go - unless it
 /// was started from a terminal, whose console it writes to then, as a console program would.
 #[cfg(windows)]
 fn attach_console() {

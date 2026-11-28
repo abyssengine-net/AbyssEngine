@@ -153,8 +153,8 @@ public sealed record SheetCopied(MarkKind Kind, float After)
 }
 
 /// <summary>
-/// The Animation window's dopesheet over a clip file: its rows — every key, the sprite's frames,
-/// events, sync markers, then each element the clip animates, its properties and their parts — what
+/// The Animation window's dopesheet over a clip file: its rows - every key, the sprite's frames,
+/// events, sync markers, then each element the clip animates, its properties and their parts - what
 /// of the clip each row's diamonds are, and what picking, moving, copying, pasting and keying them
 /// does to the clip. Times are kept as the file holds them and compared on the clip's samples.
 /// </summary>
@@ -163,7 +163,7 @@ public static class AnimationSheet
     /// <summary>
     /// The rows of <paramref name="document"/>: every key first; the sprite's frames where
     /// <paramref name="sprite"/>; events and sync markers; then each element its curves write on, in
-    /// the order the clip first names it — the Animator itself as <paramref name="animator"/> — each
+    /// the order the clip first names it - the Animator itself as <paramref name="animator"/> - each
     /// property of it a UI element's or a scene object's is a row and its parts under it, a turn keyed
     /// as orientations a Rotation row of its angles, a game's turn as one too, under its own name, and
     /// any other field a row of its own.
@@ -359,7 +359,7 @@ public static class AnimationSheet
     public static float Moved(float time, int samples, float rate) => (Sample(time, rate) + samples) / rate;
 
     /// <summary>
-    /// Moves <paramref name="marks"/> along by whole samples — what <see cref="Movable"/> allows — and
+    /// Moves <paramref name="marks"/> along by whole samples - what <see cref="Movable"/> allows - and
     /// a key's value by <paramref name="value"/>, or, where <paramref name="copy"/>, puts copies of
     /// them there and leaves them where they were. What they land on of the same curve, or a frame on
     /// the same sample, is replaced; events and markers are not. Returns the marks where they landed.
@@ -433,8 +433,8 @@ public static class AnimationSheet
     }
 
     /// <summary>
-    /// What moving <paramref name="marks"/> along by <paramref name="samples"/> — as far as
-    /// <see cref="Movable"/> lets them — would replace: the keys of their curves and the frames on the
+    /// What moving <paramref name="marks"/> along by <paramref name="samples"/> - as far as
+    /// <see cref="Movable"/> lets them - would replace: the keys of their curves and the frames on the
     /// samples they land on, but those moving themselves; where <paramref name="copy"/>, what is left
     /// behind is replaced too.
     /// </summary>
@@ -672,7 +672,7 @@ public static class AnimationSheet
     /// <summary>
     /// <paramref name="curve"/> with a key of <paramref name="value"/> at <paramref name="time"/>,
     /// replacing one on its sample: going on as <paramref name="ease"/> says, or, where that is null,
-    /// as the key it replaces did, and at that key's slopes — a value changed keeps how a key goes on.
+    /// as the key it replaces did, and at that key's slopes - a value changed keeps how a key goes on.
     /// </summary>
     public static ClipCurve WithKey(ClipCurve curve, float time, float value, float rate, KeyEase? ease = null)
     {

@@ -411,8 +411,8 @@ public static class SceneJson
     /// <summary>
     /// The one field a component is written as, <c>"Text": "Play"</c> in place of <c>"Text": {"0": "Play"}</c>: a
     /// component of a single field with no name, as Bevy's <c>Text(String)</c> and the engine's <c>UiClasses(String)</c>
-    /// are; null for any other. One whose value is written as an object keeps its field — <c>"BackgroundColor": {"0":
-    /// {"Srgba": …}}</c> — as a reader tells a component's fields from its value by whether it is an object.
+    /// are; null for any other. One whose value is written as an object keeps its field - <c>"BackgroundColor": {"0":
+    /// {"Srgba": ...}}</c> - as a reader tells a component's fields from its value by whether it is an object.
     /// </summary>
     internal static SceneField? AsValue(SceneComponent component) =>
         component.Fields is [{ Name: Unnamed } only]
@@ -1158,10 +1158,10 @@ public static class SceneJson
     };
 
     /// <summary>
-    /// A field that names a prefab — <c>{"prefab": "prefabs/enemy.prefab", "guid": "..."}</c> — a
-    /// sound clip — <c>{"audio": "audio/step.wav", "guid": "..."}</c> — an animator controller —
-    /// <c>{"controller": "animators/hero.controller", "guid": "..."}</c> — or a scene —
-    /// <c>{"scene": "scenes/hall.scene", "guid": "..."}</c>, among others — held as its identity's two
+    /// A field that names a prefab - <c>{"prefab": "prefabs/enemy.prefab", "guid": "..."}</c> - a
+    /// sound clip - <c>{"audio": "audio/step.wav", "guid": "..."}</c> - an animator controller -
+    /// <c>{"controller": "animators/hero.controller", "guid": "..."}</c> - or a scene -
+    /// <c>{"scene": "scenes/hall.scene", "guid": "..."}</c>, among others - held as its identity's two
     /// halves, with the path kept for a build to fall back on; see <see cref="SceneField.Reference"/>.
     /// No enum is written so, as no variant of one is named in lower case.
     /// </summary>
@@ -1178,8 +1178,8 @@ public static class SceneJson
     }
 
     /// <summary>
-    /// A field that names a string of the game's — <c>{"string": "Menu.Play", "table": "…", "entry": 3}</c> —
-    /// by its table's identity and its entry's, its name kept for the file written again, or none —
+    /// A field that names a string of the game's - <c>{"string": "Menu.Play", "table": "...", "entry": 3}</c> -
+    /// by its table's identity and its entry's, its name kept for the file written again, or none -
     /// <c>{"string": null}</c>; see <see cref="SceneField.Localized"/>.
     /// </summary>
     private static SceneField ReadLocalized(string name, JsonElement element, JsonElement said)
@@ -1201,8 +1201,8 @@ public static class SceneJson
     }
 
     /// <summary>
-    /// A field that names an entity — <c>{"entity": 4128}</c> — by the id its document gives it, or
-    /// none — <c>{"entity": null}</c>; see <see cref="SceneField.Entity"/>. Refused where it is not
+    /// A field that names an entity - <c>{"entity": 4128}</c> - by the id its document gives it, or
+    /// none - <c>{"entity": null}</c>; see <see cref="SceneField.Entity"/>. Refused where it is not
     /// a whole number, as an entity's own id is, since a rounded one names another entity or none.
     /// </summary>
     private static SceneField ReadEntity(string name, JsonElement entity)

@@ -8,8 +8,8 @@ namespace Abyss.Editor.App.Tests;
 public sealed partial class PanelsTests
 {
     /// <summary>
-    /// The windows of their own open as the editor closes — Project Settings at its page, Build
-    /// Settings, Addressables — are open again at the next start, Project Settings at that page,
+    /// The windows of their own open as the editor closes - Project Settings at its page, Build
+    /// Settings, Addressables - are open again at the next start, Project Settings at that page,
     /// and those that were not are not; where the main window was is kept with them, read back
     /// from the file before any window is opened.
     /// </summary>

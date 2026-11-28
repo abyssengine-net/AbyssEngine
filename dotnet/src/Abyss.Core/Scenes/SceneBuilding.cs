@@ -147,7 +147,7 @@ public static partial class SceneFile
         public int Entities => _document.Entities.Count;
 
         /// <summary>
-        /// Does pieces, one after another, until it is done or <paramref name="enough"/> says so —
+        /// Does pieces, one after another, until it is done or <paramref name="enough"/> says so -
         /// asked after each piece, so a step does at least one.
         /// </summary>
         /// <returns>Whether it is done.</returns>
@@ -170,7 +170,7 @@ public static partial class SceneFile
             }
             finally
             {
-                // What the fill asked for — parents and meshes — lands at the end of every step, so a
+                // What the fill asked for - parents and meshes - lands at the end of every step, so a
                 // step that ends leaves nothing half said.
                 Flush();
             }
@@ -309,7 +309,7 @@ public static partial class SceneFile
                     {
                         FillOne(_world, _plans, _plans[_at++], _planning!, _meshes, _materials, _notes, _asked);
 
-                        // What the fill asks for — parents and meshes — lands every so many entities,
+                        // What the fill asks for - parents and meshes - lands every so many entities,
                         // inside the budget: all of a step's at its end ran past it, by a couple of
                         // milliseconds a step in a big scene.
                         if (++_unapplied >= SpawnedAtOnce)
@@ -826,12 +826,12 @@ public static partial class SceneFile
             Archetype archetype = world.CreateArchetype(components);
 
             // In the scene from the frame they appear, which is the whole of what a load adds that
-            // the file did not carry — and loading with it, while the scene is.
+            // the file did not carry - and loading with it, while the scene is.
             // An instance's top at the entity reserved for it when it was asked for.
             int top = root == 0 ? -1 : members.IndexOf(rootPlan, from, count);
             SpawnBatch batch = top < 0 ? commands.Spawn(archetype, count, scene) : commands.SpawnInto(archetype, count, scene, top - from, root);
 
-            // What a new one starts as — the transform's identity — so a field the file leaves out
+            // What a new one starts as - the transform's identity - so a field the file leaves out
             // holds what the save compared it with; see `World.Given`. The file's values are written
             // over it afterwards.
             for (int at = 0; at < components.Length; at++)
@@ -931,7 +931,7 @@ public static partial class SceneFile
 
     /// <summary>
     /// Gives an entity's list what the file says: as many items as its <c>Count</c>, each starting as
-    /// a new item does, then each <c>[i].Field</c> the file holds written into its item — by the
+    /// a new item does, then each <c>[i].Field</c> the file holds written into its item - by the
     /// name the field has now, or one it had before; an entity as what it was built as.
     /// </summary>
     private static void FillList(World world, List<Plan> plans, Plan plan, Planning planning, ulong entity, ComponentId id, SceneComponent component, NoteBook notes)

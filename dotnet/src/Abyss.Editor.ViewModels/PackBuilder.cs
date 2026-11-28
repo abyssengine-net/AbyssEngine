@@ -45,7 +45,7 @@ public sealed record PackBuilt(string File, PackWritten? Written, IReadOnlyList<
 }
 
 /// <summary>
-/// Writes a project's packs, as a build makes them and Window ▸ Addressables' Build Packs makes them
+/// Writes a project's packs, as a build makes them and Window > Addressables' Build Packs makes them
 /// again: what the build's scenes reach, every UI document, which the game's code may show by its
 /// class, and every addressable asset, in the engine's own forms, into the files a built game reads
 /// in place of the folders.
@@ -55,11 +55,11 @@ public sealed record PackBuilt(string File, PackWritten? Written, IReadOnlyList<
 /// <b>What goes in, by its path.</b> Each image as its import, with the settings it was imported
 /// with; each model's meshes as its import, and each image it carries; each material file packed,
 /// every file it names by its identity; each game shader as its layout and every variant of it
-/// compiled so far — no WGSL; and each scene, prefab and UI document as its column image, its prefab instances
+/// compiled so far - no WGSL; and each scene, prefab and UI document as its column image, its prefab instances
 /// built into it and a model's material it names made its own; each stylesheet a document or the
 /// theme names as it is, with the sheets it imports and the fonts its <c>@font-face</c> rules name.
-/// Anything else under the assets is left out, and said to be. Last, the build's settings — <c>settings/build.json</c>, each scene
-/// named where it is now — which a game playing from the pack reads first.
+/// Anything else under the assets is left out, and said to be. Last, the build's settings - <c>settings/build.json</c>, each scene
+/// named where it is now - which a game playing from the pack reads first.
 /// </para>
 /// <para>
 /// <b>Its imports current first.</b> Building asks for every image and model whose import is not
@@ -69,8 +69,8 @@ public sealed record PackBuilt(string File, PackWritten? Written, IReadOnlyList<
 /// </para>
 /// <para>
 /// <b>In the background, a piece at a time on the engine's thread</b> where a piece needs the game's
-/// world — a material packed, a shader's layout, a scene's image laid out as the game lays its
-/// components out — and the rest off it. The pack is written beside where it goes and put there
+/// world - a material packed, a shader's layout, a scene's image laid out as the game lays its
+/// components out - and the rest off it. The pack is written beside where it goes and put there
 /// whole, so one that fails halfway leaves the one before as it was. The status bar says how far
 /// along it is.
 /// </para>
@@ -130,8 +130,8 @@ public sealed partial class PackBuilder
     public bool Busy => _waiting is not null || _running is not null;
 
     /// <summary>
-    /// What the status bar says while a pack is built — <c>Building pack 12 of 40 · scenes/orbit.scene</c>
-    /// — and null while none is.
+    /// What the status bar says while a pack is built - <c>Building pack 12 of 40 · scenes/orbit.scene</c> -
+    /// and null while none is.
     /// </summary>
     public string? Status => _waiting is not null
         ? "Building pack · waiting for imports"
@@ -146,8 +146,8 @@ public sealed partial class PackBuilder
     public event Action<PackBuilt>? Built;
 
     /// <summary>
-    /// The folder a build's add-ons go into, beside the folder the game is built into and not in it —
-    /// <c>builds/win64-addons</c> beside <c>builds/win64</c> — so what ships never holds them.
+    /// The folder a build's add-ons go into, beside the folder the game is built into and not in it -
+    /// <c>builds/win64-addons</c> beside <c>builds/win64</c> - so what ships never holds them.
     /// </summary>
     /// <param name="folder">The folder the game is built into.</param>
     public static string AddOnsBeside(string folder)
@@ -159,10 +159,10 @@ public sealed partial class PackBuilder
     }
 
     /// <summary>
-    /// Starts building the packs — the main one at <paramref name="file"/>, each other group's beside
-    /// it — their imports made current first; nothing while one is being built.
+    /// Starts building the packs - the main one at <paramref name="file"/>, each other group's beside
+    /// it - their imports made current first; nothing while one is being built.
     /// </summary>
-    /// <param name="file">The main pack, its whole path: <c>…/game.abypack</c>.</param>
+    /// <param name="file">The main pack, its whole path: <c>.../game.abypack</c>.</param>
     /// <param name="clean">
     /// Whether to take away a pack an earlier build left beside it, which a game playing from there
     /// would mount too: what a game's own builds folder wants, and a folder somebody picked does not.
@@ -820,8 +820,8 @@ public sealed partial class PackBuilder
     }
 
     /// <summary>
-    /// Writes the packs — the main one at <paramref name="file"/>, each other group's beside it, each
-    /// add-on into <paramref name="addOns"/> — off the interface thread, each piece that needs the
+    /// Writes the packs - the main one at <paramref name="file"/>, each other group's beside it, each
+    /// add-on into <paramref name="addOns"/> - off the interface thread, each piece that needs the
     /// game's world on the engine's.
     /// </summary>
     private async Task<PackBuilt> Build(string file, string addOns, Plan plan, bool clean)
@@ -861,8 +861,8 @@ public sealed partial class PackBuilder
         {
             // Every other pack first, so the main one, written last, lists each add-on as it was
             // written: its length and its SHA-256, which a game checks a file it is given against.
-            // An add-on written, hashed and named on the host with its hash where the settings say —
-            // a name no other build of it has, so a host's cache never gives an old one for a new one —
+            // An add-on written, hashed and named on the host with its hash where the settings say -
+            // a name no other build of it has, so a host's cache never gives an old one for a new one -
             // and listed.
             async Task List(PackMade one, string at, string file, AddOn named)
             {
@@ -1040,8 +1040,8 @@ public sealed partial class PackBuilder
     }
 
     /// <summary>
-    /// What each pack holds: the main one the build's scenes — every one, where there are no build
-    /// settings — and the default group's addressable files; each other group its own; and with each,
+    /// What each pack holds: the main one the build's scenes - every one, where there are no build
+    /// settings - and the default group's addressable files; each other group its own; and with each,
     /// what it reaches that is in no group. What another group holds is in that group's pack alone.
     /// </summary>
     private static Layout Lay(Plan plan, List<string> notes)
@@ -1376,8 +1376,8 @@ public sealed partial class PackBuilder
         }
 
         // Each add-on group's packs of a language: its strings of the language, and each of its
-        // localized assets with the file the language shows — its own, the one it falls back to, or
-        // the default — so a player downloads only their language's.
+        // localized assets with the file the language shows - its own, the one it falls back to, or
+        // the default - so a player downloads only their language's.
         var languages = new List<PackLayout>();
         if (plan.Localization is { Localized: true } localization)
         {
@@ -1472,8 +1472,8 @@ public sealed partial class PackBuilder
     private const string UiSheetsComponent = "UiStyleSheets";
 
     /// <summary>
-    /// The stylesheets a UI document's top element names, as the engine keeps them among its choices —
-    /// <c>[{"css":"ui/menu.css","guid":"…"}]</c> — or none for any other field.
+    /// The stylesheets a UI document's top element names, as the engine keeps them among its choices -
+    /// <c>[{"css":"ui/menu.css","guid":"..."}]</c> - or none for any other field.
     /// </summary>
     private static IEnumerable<SceneReference> Sheets(SceneComponent component, SceneField field)
     {
@@ -1541,7 +1541,7 @@ public sealed partial class PackBuilder
 
     /// <summary>
     /// The material file a UI element, a particle emitter, a Trail or a Line is drawn with, or an emitter's
-    /// trails, as the engine keeps it among their choices — <c>{"material":"ui/fill.mat","guid":"…"}</c> — or null for any other
+    /// trails, as the engine keeps it among their choices - <c>{"material":"ui/fill.mat","guid":"..."}</c> - or null for any other
     /// field and for none.
     /// </summary>
     private static SceneReference? DrawnMaterial(SceneComponent component, SceneField field)
@@ -1576,8 +1576,8 @@ public sealed partial class PackBuilder
     /// <summary>
     /// The image file a sprite or a UI element's <c>ImageNode</c> draws, or a particle emitter's
     /// texture or its trails', a Trail's or a Line's, a Tilemap's tile set, a Skybox's cubemap or a Fog
-    /// Volume's density texture, as the engine keeps it among their choices —
-    /// <c>{"image":"sprites/hero.png","guid":"…"}</c> — or null for any other
+    /// Volume's density texture, as the engine keeps it among their choices -
+    /// <c>{"image":"sprites/hero.png","guid":"..."}</c> - or null for any other
     /// field, and for one drawing one of the engine's shapes, which every game has.
     /// </summary>
     private static SceneReference? DrawnImage(SceneComponent component, SceneField field)
@@ -1617,8 +1617,8 @@ public sealed partial class PackBuilder
     }
 
     /// <summary>
-    /// The model a particle emitter's mesh is one of, as the engine keeps it among its choices —
-    /// <c>{"mesh":"models/rock.gltf#Mesh0/Primitive0","guid":"…"}</c> — or null for any other field,
+    /// The model a particle emitter's mesh is one of, as the engine keeps it among its choices -
+    /// <c>{"mesh":"models/rock.gltf#Mesh0/Primitive0","guid":"..."}</c> - or null for any other field,
     /// for none, and for one of the engine's built-in meshes, which every game has.
     /// </summary>
     private static SceneReference? DrawnMesh(SceneComponent component, SceneField field)
@@ -2040,8 +2040,8 @@ public sealed partial class PackBuilder
                     }
                 }
 
-                // Each sound clip as its file encodes it, or as it was imported — Vorbis, ADPCM or
-                // PCM — with the settings it is played with.
+                // Each sound clip as its file encodes it, or as it was imported - Vorbis, ADPCM or
+                // PCM - with the settings it is played with.
                 foreach (Clip clip in plan.Clips.Where(clip => pack.Files.Contains(clip.Path)))
                 {
                     string path = clip.Path;
@@ -2357,7 +2357,7 @@ public sealed partial class PackBuilder
     /// <summary>
     /// What a pack does to a scene once its prefab instances are built into it: every asset named by
     /// the path it is at now, as the pack names it, and a model's material made the scene's own, its
-    /// images the ones the model carries — a built game has no glTF to read one out of.
+    /// images the ones the model carries - a built game has no glTF to read one out of.
     /// </summary>
     private static void Packing(SceneDocument document, AssetDatabase database, Dictionary<string, string> imported, List<string> notes)
     {

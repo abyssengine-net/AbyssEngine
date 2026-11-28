@@ -20,7 +20,7 @@ public enum FieldKind
 | `U64` | 5 | Unsigned 64-bit integer. |
 | `U8` | 6 | A byte. |
 | `Bool` | 7 | A one-byte boolean. |
-| `Entity` | 8 | An entity, as the number C\# knows one by: what `Entity::to_bits` gives, read as a `ulong`. **Read, never written** — a parent is the engine's to set, through commands that keep the hierarchy whole — so [`Encode`](abyss.core.fieldkinds.md#encode) refuses one and no view of one is writable. Only the engine's own components hold one: Bevy's `ChildOf`, whose `0` is the parent. |
+| `Entity` | 8 | An entity, as the number C\# knows one by: what `Entity::to_bits` gives, read as a `ulong`. **Read, never written** - a parent is the engine's to set, through commands that keep the hierarchy whole - so [`Encode`](abyss.core.fieldkinds.md#encode) refuses one and no view of one is writable. Only the engine's own components hold one: Bevy's `ChildOf`, whose `0` is the parent. |
 | `I8` | 9 | Signed 8-bit integer. |
 | `I16` | 10 | Signed 16-bit integer. |
 | `U16` | 11 | Unsigned 16-bit integer. |

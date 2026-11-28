@@ -34,8 +34,8 @@
 //! # Or as a mesh
 //!
 //! Rendered as a Mesh, each particle is its emitter's mesh, copied into the frame's mesh on the CPU:
-//! sized along X, Y and Z as it is, turned about all three — Z, then X, then Y, as a transform's
-//! angles are — and placed where it is, its normals turned with it; it has no corners to be said
+//! sized along X, Y and Z as it is, turned about all three - Z, then X, then Y, as a transform's
+//! angles are - and placed where it is, its normals turned with it; it has no corners to be said
 //! apart, so the shader places each of its points where it is (`abyss::particle::place` with none),
 //! and a material lights it by its normals (`VERTEX_NORMALS`, which only a mesh brings).
 //!
@@ -435,7 +435,7 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
 }
 ";
 
-/// How particles drawn in 3D with their texture look: the texture, and how they are blended —
+/// How particles drawn in 3D with their texture look: the texture, and how they are blended -
 /// `blending.x` 1 adds them to what is behind, 0 lays them over it, premultiplied either way;
 /// `blending.y` 1 draws them solid instead, the nearest drawn, cut away where less than half opaque
 /// (Bevy's alpha mask).
@@ -646,7 +646,7 @@ pub(crate) fn install(app: &mut App) {
 /// What makes each emitter's mesh, once its particles have moved, and before Bevy says which
 /// meshes changed this frame: so the renderer takes each mesh the frame it is made. Told a frame
 /// late, it would take the mesh made since in its place, and be told again of one it had already
-/// taken as the emitter stopped making them — at Stop, and as Flat was switched — saying "has
+/// taken as the emitter stopped making them - at Stop, and as Flat was switched - saying "has
 /// already been extracted" (bevy_asset 0.19.1, `src/lib.rs:660-666`, where `AssetEventSystems`
 /// tells of a frame's changes in `PostUpdate` too, in no order with this; bevy_render 0.19.1,
 /// `src/render_asset.rs:333-349`, which takes each mesh it is told of).
@@ -1040,11 +1040,11 @@ impl Drawn {
     }
 }
 
-/// Keeps what draws one of an entity's meshes — an emitter's particles' or its trails', a Trail's
-/// ribbon — among `surfaces`, by its `entity`: made with the first mesh `build` makes, never before;
+/// Keeps what draws one of an entity's meshes - an emitter's particles' or its trails', a Trail's
+/// ribbon - among `surfaces`, by its `entity`: made with the first mesh `build` makes, never before;
 /// drawn with `look`, its picture and its material file, and blended and sorted as `drawn` says and on
 /// the layers it is on, each as it changes; and shown this frame with the mesh `build` makes now,
-/// where it stands at `seen.0` and is shown, `seen.1`, on its layers, `seen.2` — or hidden where it
+/// where it stands at `seen.0` and is shown, `seen.1`, on its layers, `seen.2` - or hidden where it
 /// makes none. Made only as `making` says: every frame, or as what it draws changes, the mesh it has
 /// kept meanwhile, and handed over hidden too, as nothing makes it again to show.
 #[allow(clippy::too_many_arguments)]
@@ -1286,8 +1286,8 @@ fn sorting_of(emitter: &ParticleEmitter) -> SortingOrder {
     SortingOrder { layer: emitter.sorting_layer, order: emitter.order_in_layer }
 }
 
-/// Makes the engine's entity one of `of`'s meshes is drawn on — an emitter's particles' or its
-/// trails', a Trail's ribbon, as `drawn` says — at `at`, where `of` is: the mesh, `first`, made
+/// Makes the engine's entity one of `of`'s meshes is drawn on - an emitter's particles' or its
+/// trails', a Trail's ribbon, as `drawn` says - at `at`, where `of` is: the mesh, `first`, made
 /// of its first particles or ribbons, and its material with `picture`, drawn flat or in 3D; hidden for
 /// the frame it is made in. A ribbon is a trail's among sprites, under the particles it ties with.
 fn make(
@@ -1408,8 +1408,8 @@ fn squares(count: usize) -> Indices {
 }
 
 /// The mesh of particles drawn in 3D: each square's middle where the particle is, from where the
-/// mesh stands, its corners said apart for the shader to turn as the render mode says — unturned,
-/// stretched — and the way it goes, in the world's space.
+/// mesh stands, its corners said apart for the shader to turn as the render mode says - unturned,
+/// stretched - and the way it goes, in the world's space.
 fn facing_mesh(
     particles: &[Particle],
     emitter: &ParticleEmitter,
@@ -1504,8 +1504,8 @@ fn flat_mesh(
     mesh
 }
 
-/// How a particle drawn as a mesh is turned in the world: its own rotation — about Z, then X, then
-/// Y, as a transform's angles are — and in the emitter's space the emitter's turn too.
+/// How a particle drawn as a mesh is turned in the world: its own rotation - about Z, then X, then
+/// Y, as a transform's angles are - and in the emitter's space the emitter's turn too.
 fn world_turn(particle: &Particle, space: ParticleSpace, world_from_local: &Affine3A) -> Quat {
     let own = Quat::from_euler(
         EulerRot::YXZ,
@@ -1620,8 +1620,8 @@ mod tests {
         }
     }
 
-    /// The particle shaders' own modules — where each puts a corner, every way of drawing one, and
-    /// how each blends a color — compose and are WGSL naga takes, given the view the first reads in
+    /// The particle shaders' own modules - where each puts a corner, every way of drawing one, and
+    /// how each blends a color - compose and are WGSL naga takes, given the view the first reads in
     /// place of Bevy's.
     #[test]
     fn the_particle_shaders_own_modules_are_valid() {
@@ -1662,7 +1662,7 @@ mod tests {
     }
 
     /// Opaque, a texture's material draws solid, the nearest drawn and cut away where less than
-    /// half opaque — Bevy's alpha mask — where laid over or added it blends premultiplied.
+    /// half opaque - Bevy's alpha mask - where laid over or added it blends premultiplied.
     #[test]
     fn opaque_is_drawn_solid_and_the_rest_blended() {
         let drawn = |blending| ParticleMaterial {
@@ -2032,7 +2032,7 @@ mod tests {
 
     /// Each particle mesh is made before Bevy says which meshes changed, so the renderer takes each
     /// one in the frame it is made, and never one it has taken: told of one a frame late, it would be
-    /// handed the one it had already taken — its data gone to the render world — as the emitter
+    /// handed the one it had already taken - its data gone to the render world - as the emitter
     /// stopped making them, at Stop and as Flat was switched, and say "has already been extracted"
     /// (bevy_asset 0.19.1, `src/lib.rs:660-666`; bevy_render 0.19.1, `src/render_asset.rs:333-349`).
     /// The renderer is played here as it takes meshes, from Bevy's own events.
@@ -2158,7 +2158,7 @@ mod tests {
     }
 
     /// An emitter with Trails has them drawn on a mesh of their own, beside its particles', with
-    /// their own texture — the soft streak, or the particles' where it is the same — and it goes as
+    /// their own texture - the soft streak, or the particles' where it is the same - and it goes as
     /// the module is taken away.
     #[test]
     fn trails_are_drawn_on_a_mesh_of_their_own_with_their_own_texture() {

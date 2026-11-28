@@ -4,8 +4,8 @@ using Abyss.Editor.ViewModels;
 namespace Abyss.Editor.ViewModels.Tests;
 
 /// <summary>
-/// The Game panel's screenshots: what each asks the engine for — the size, the supersample, the
-/// file and the clipboard — named by when it was taken in the game's own folder, and what the
+/// The Game panel's screenshots: what each asks the engine for - the size, the supersample, the
+/// file and the clipboard - named by when it was taken in the game's own folder, and what the
 /// status line says became of it.
 /// </summary>
 public sealed class ScreenshotViewModelTests : IDisposable

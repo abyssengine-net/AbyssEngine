@@ -9,13 +9,13 @@ namespace Abyss.Editor.Gui;
 /// </summary>
 /// <remarks>
 /// <b>The library's own recovery, from its internal header.</b> Dear ImGui keeps how deep each of its
-/// stacks is — windows, ids, trees, colors, style values, fonts, focus scopes, groups, item flags,
-/// popups, disabled blocks — in an <c>ImGuiErrorRecoveryState</c>, notes it with
+/// stacks is - windows, ids, trees, colors, style values, fonts, focus scopes, groups, item flags,
+/// popups, disabled blocks - in an <c>ImGuiErrorRecoveryState</c>, notes it with
 /// <c>ErrorRecoveryStoreState</c> and ends, pops and closes back down to it with
 /// <c>ErrorRecoveryTryToRecoverState</c> (<c>imgui_internal.h</c> at <c>v1.91.6-docking</c>, lines 1293
-/// and 3772–3773), which is what its <c>EndFrame</c> does for a whole frame and what it offers callers
+/// and 3772-3773), which is what its <c>EndFrame</c> does for a whole frame and what it offers callers
 /// whose code throws. The binding generates no wrapper for either; the native library exports both,
-/// as it does the dock builder — see <see cref="DockLayout"/> for what depending on internal API means
+/// as it does the dock builder - see <see cref="DockLayout"/> for what depending on internal API means
 /// here.
 /// </remarks>
 public static unsafe partial class Recovery

@@ -126,7 +126,7 @@ public sealed class PickedRow : InspectorRow
 /// <summary>
 /// The stylesheets a UI document's top element names, as a list in its inspector: each dragged into
 /// order, taken away by its cross, and one added from the project's sheets or dropped from the
-/// Project panel — as a document's own inspector lists them, edited on the element while the
+/// Project panel - as a document's own inspector lists them, edited on the element while the
 /// document is open on its own.
 /// </summary>
 /// <remarks>
@@ -150,8 +150,8 @@ public sealed class UiStyleSheetsEditor : ComponentEditor
 }
 
 /// <summary>
-/// The stylesheets a document's top element is styled by, in order — a later one's rule above an
-/// earlier one's — as a list a sheet is added to, taken from and moved in. See
+/// The stylesheets a document's top element is styled by, in order - a later one's rule above an
+/// earlier one's - as a list a sheet is added to, taken from and moved in. See
 /// <see cref="UiStyleSheetsEditor"/>.
 /// </summary>
 /// <remarks>

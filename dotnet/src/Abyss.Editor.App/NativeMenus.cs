@@ -14,7 +14,7 @@ internal enum NativeKeys : ulong
 }
 
 /// <summary>
-/// An item of a menu the platform draws in its own menu bar — a Mac's — rather than the editor: what it says and its
+/// An item of a menu the platform draws in its own menu bar - a Mac's - rather than the editor: what it says and its
 /// shortcut; whether it can be chosen, what it says and whether it is ticked, read as its menu opens; and what
 /// choosing it does, run in the editor's next frame as a click on the editor's own menu is. Or a separator, a
 /// submenu, a submenu made as it opens, or one of AppKit's own actions.
@@ -85,8 +85,8 @@ internal sealed class NativeItem
 internal readonly record struct NativeShortcut(string Key, NativeKeys Modifiers)
 {
     /// <summary>
-    /// A shortcut as the editor's menus write it — <c>Ctrl+Shift+S</c>, <c>Alt+Shift+N</c>, <c>Cmd+Backspace</c>,
-    /// <c>Enter</c> — as a Mac's: Ctrl and Cmd are Command, as Dear ImGui swaps them there, and Alt is Option.
+    /// A shortcut as the editor's menus write it - <c>Ctrl+Shift+S</c>, <c>Alt+Shift+N</c>, <c>Cmd+Backspace</c>,
+    /// <c>Enter</c> - as a Mac's: Ctrl and Cmd are Command, as Dear ImGui swaps them there, and Alt is Option.
     /// </summary>
     public static NativeShortcut Parse(string? shortcut)
     {

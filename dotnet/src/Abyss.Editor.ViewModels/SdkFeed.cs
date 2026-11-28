@@ -24,8 +24,8 @@ namespace Abyss.Editor.ViewModels;
 /// <c>dotnet</c> would write them, with nuget.org, which a file naming no source would take away.
 /// </para>
 /// <para>
-/// <b>A package that changed</b> at a version already offered — the engine's own builds between
-/// releases — is copied over the last, and what NuGet kept of that version is
+/// <b>A package that changed</b> at a version already offered - the engine's own builds between
+/// releases - is copied over the last, and what NuGet kept of that version is
 /// let go of, as packing it does, so the next game built reads it.
 /// </para>
 /// </remarks>
@@ -48,7 +48,7 @@ public static partial class SdkFeed
         : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".nuget", "packages");
 
     /// <summary>
-    /// Offers the SDK packages in <paramref name="from"/> — the editor's own — to every game: each
+    /// Offers the SDK packages in <paramref name="from"/> - the editor's own - to every game: each
     /// copied into <paramref name="feed"/> where it is not there as it is, NuGet's copy of that version
     /// in <paramref name="packages"/> let go of, and the feed named in <paramref name="settings"/>.
     /// Nothing at all where the editor carries none.

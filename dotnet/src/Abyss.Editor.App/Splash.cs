@@ -1,8 +1,8 @@
 namespace Abyss.Editor.App;
 
 /// <summary>
-/// The window the editor shows while it opens — building the game and starting the engine, seconds
-/// with no window of its own on the screen — saying what it is doing, with a close button that
+/// The window the editor shows while it opens - building the game and starting the engine, seconds
+/// with no window of its own on the screen - saying what it is doing, with a close button that
 /// stops it opening. <see cref="SplashLook"/> is how it looks.
 /// </summary>
 /// <remarks>
@@ -95,7 +95,7 @@ internal sealed class Splash : IDisposable
     /// Closes it as the editor's window comes up, giving that window the front where the splash has
     /// it, so the editor does not come up behind whatever was under the splash.
     /// </summary>
-    /// <param name="successor">The editor's window, as the platform knows it — an <c>HWND</c>, an <c>NSView</c>, an X11 window's id — or null.</param>
+    /// <param name="successor">The editor's window, as the platform knows it - an <c>HWND</c>, an <c>NSView</c>, an X11 window's id - or null.</param>
     public void Close(ulong? successor)
     {
         if (Interlocked.Exchange(ref _closed, 1) != 0)

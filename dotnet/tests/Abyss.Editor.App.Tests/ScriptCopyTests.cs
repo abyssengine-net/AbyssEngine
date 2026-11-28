@@ -43,8 +43,8 @@ public sealed class ScriptCopyTests
         """;
 
     /// <summary>
-    /// The copy's component is the struct under the copy's name, wherever the file means it — where
-    /// it is declared, its constructor, where it is used, a <c>nameof</c> and a <c>cref</c> — and
+    /// The copy's component is the struct under the copy's name, wherever the file means it - where
+    /// it is declared, its constructor, where it is used, a <c>nameof</c> and a <c>cref</c> - and
     /// nowhere a name only reads the same: another type's member, a string, a field's former name.
     /// The other type, which the copy declares again, is said to be in the way.
     /// </summary>
@@ -112,8 +112,8 @@ public sealed class ScriptCopyTests
     /// <summary>
     /// The copy is a component of its own: the name the original's <c>[AbyssComponent]</c> gave it
     /// and the names its <c>[FormerlySerializedAs]</c> say it had are the original's, and are taken off
-    /// the copy — a list of them on a line of its own with the line, one among others with its comma
-    /// — and every other character is as the script had it.
+    /// the copy - a list of them on a line of its own with the line, one among others with its comma -
+    /// and every other character is as the script had it.
     /// </summary>
     [Fact]
     public void TheOriginalsNamesAreTakenOffTheCopy()

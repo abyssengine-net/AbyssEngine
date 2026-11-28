@@ -2,7 +2,7 @@
 
 Class in `Abyss.Core`, from `Abyss.Core`.
 
-What a build makes of a game: the scenes in it, the first of which it opens, and how each platform packages it — `settings/build.json` in the game's folder, beside its assets. What the game is called and the window it opens are Player's ([`PlayerSettings`](abyss.core.playersettings.md)).
+What a build makes of a game: the scenes in it, the first of which it opens, and how each platform packages it - `settings/build.json` in the game's folder, beside its assets. What the game is called and the window it opens are Player's ([`PlayerSettings`](abyss.core.playersettings.md)).
 
 ```csharp
 public sealed class BuildSettings
@@ -163,7 +163,7 @@ Writes the settings into a game's folder, making its settings folder if it has n
 public BuildSettings Resolved(AssetDatabase database)
 ```
 
-The settings with each scene named by the path it is at now — found by its identity where it was moved — as a build packs them; one that is nowhere keeps the path it had.
+The settings with each scene named by the path it is at now - found by its identity where it was moved - as a build packs them; one that is nowhere keeps the path it had.
 
 **Parameters**
 

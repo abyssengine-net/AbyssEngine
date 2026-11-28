@@ -2,7 +2,7 @@
 
 Struct in `Abyss.Physics3D`, from `Abyss.Physics3D`.
 
-A body Physics 3D moves: by gravity, by what it meets and by what code does to it, its colliders — a [`BoxCollider3D`](abyss.physics3d.boxcollider3d.md) and the others on the same entity, and those on the entities under it that have no Rigidbody 3D nearer — what it meets with. Its place is the entity's Transform; its velocities are what the last step left, and setting them is what code moves it by.
+A body Physics 3D moves: by gravity, by what it meets and by what code does to it, its colliders - a [`BoxCollider3D`](abyss.physics3d.boxcollider3d.md) and the others on the same entity, and those on the entities under it that have no Rigidbody 3D nearer - what it meets with. Its place is the entity's Transform; its velocities are what the last step left, and setting them is what code moves it by.
 
 ```csharp
 public struct Rigidbody3D

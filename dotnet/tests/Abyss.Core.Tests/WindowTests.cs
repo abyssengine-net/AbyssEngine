@@ -7,7 +7,7 @@ namespace Abyss.Core.Tests;
 /// Windows besides the first, through the managed boundary.
 /// </summary>
 /// <remarks>
-/// Headless, so no platform window appears: what crosses is the engine's half — a window asked
+/// Headless, so no platform window appears: what crosses is the engine's half - a window asked
 /// for, what is reported about it before the platform has made it, a frame painted into it, and
 /// closing it. The real windows are the driving script's to show.
 /// </remarks>
@@ -31,7 +31,7 @@ public sealed class WindowTests
     /// <summary>A window is reported where and as big as it was asked, before it exists.</summary>
     /// <remarks>
     /// The platform's window appears the next time the event loop runs, which on a headless world
-    /// is never — so everything here is what was asked for, and <c>Created</c> says so.
+    /// is never - so everything here is what was asked for, and <c>Created</c> says so.
     /// </remarks>
     [Fact]
     public void AWindowIsWhereItWasAskedToBe()
@@ -73,7 +73,7 @@ public sealed class WindowTests
     /// <summary>Changing a window nobody opened is a mistake, and says which one.</summary>
     /// <remarks>
     /// Asking about one is an answer; moving one is an order, and an order to a window that is not
-    /// there — or to the primary, which is not a caller's to move — is refused by code.
+    /// there - or to the primary, which is not a caller's to move - is refused by code.
     /// </remarks>
     [Fact]
     public void ChangingAWindowNobodyOpenedIsRefused()
@@ -167,7 +167,7 @@ public sealed class WindowTests
 
     /// <summary>A window keeps the pointer shape it is given, and every shape comes back.</summary>
     /// <remarks>
-    /// A primary that does not exist — every headless world — is false and null rather than an
+    /// A primary that does not exist - every headless world - is false and null rather than an
     /// exception, because an interface says the shape every frame and should not have to catch
     /// its way through a world with no window to say it to.
     /// </remarks>

@@ -5,8 +5,8 @@ namespace Abyss.Core;
 /// <summary>The id of a model's clip the engine loaded. See <see cref="MeshId"/>.</summary>
 /// <remarks>
 /// A clip is a piece of its model, named after the model's path, as a mesh is:
-/// <c>models/fox.gltf#Walk</c>. It is played on an entity with an animator — a model's prefab has one
-/// at its root wherever the model has clips or a skin — by <see cref="World.Play"/> or
+/// <c>models/fox.gltf#Walk</c>. It is played on an entity with an animator - a model's prefab has one
+/// at its root wherever the model has clips or a skin - by <see cref="World.Play"/> or
 /// <see cref="CommandBuffer.Play"/>.
 /// </remarks>
 /// <param name="Value">The engine's id.</param>
@@ -64,7 +64,7 @@ public readonly record struct FiredClipEvent(ulong Animator, ClipId Clip, int In
 /// <param name="Finished">Whether it played once and is done.</param>
 public readonly record struct PlayingClip(ClipId Clip, float Time, float Duration, float Weight, bool Main, bool Loops, bool Finished);
 
-/// <summary>How an action — a clip played from code — is getting on, or how it ended.</summary>
+/// <summary>How an action - a clip played from code - is getting on, or how it ended.</summary>
 public enum ActionState
 {
     /// <summary>
@@ -131,8 +131,8 @@ public sealed record AnimatorState(IReadOnlyList<PlayingClip> Clips)
 public sealed unsafe partial class World
 {
     /// <summary>
-    /// Starts loading a model's clip — <c>models/fox.gltf#Walk</c> — or a clip file —
-    /// <c>sprites/coin.anim</c> — and returns the id it will be known by: a model's read with its skins
+    /// Starts loading a model's clip - <c>models/fox.gltf#Walk</c> - or a clip file -
+    /// <c>sprites/coin.anim</c> - and returns the id it will be known by: a model's read with its skins
     /// and clips, off the frame, and a clip file at once; playable at once, moving what it plays on
     /// once it has landed. A clip file's frames are shown by the animator's own sprite; see
     /// <see cref="AnimationClipFiles"/>.
@@ -140,7 +140,7 @@ public sealed unsafe partial class World
     /// <remarks>
     /// The same clip again is the same id, held once more, as a mesh's path is; each load is let go of
     /// with <see cref="Release(ClipId)"/>. <see cref="StateOf(ClipId)"/> says whether it has landed,
-    /// and failed for a model with no clip of its name — whose clips the log lists.
+    /// and failed for a model with no clip of its name - whose clips the log lists.
     /// </remarks>
     /// <param name="path">The model's path under the asset root, <c>#</c>, and the clip's name.</param>
     /// <exception cref="AbyssException">Assets are not enabled, or the path names no clip.</exception>
@@ -159,7 +159,7 @@ public sealed unsafe partial class World
         return new ClipId(id);
     }
 
-    /// <summary>Starts loading a clip by its key — a model's, <c>Addresses.Fox.Walk</c>, or a clip file's — found by its identity wherever it is, then by its address.</summary>
+    /// <summary>Starts loading a clip by its key - a model's, <c>Addresses.Fox.Walk</c>, or a clip file's - found by its identity wherever it is, then by its address.</summary>
     /// <param name="clip">The key the build wrote for a clip of an addressable model, or an addressable clip file.</param>
     public ClipId LoadClip(ClipAddress clip) => LoadClip(PathOf(clip));
 
@@ -264,7 +264,7 @@ public sealed unsafe partial class World
     }
 
     /// <summary>
-    /// What a curve writing <paramref name="field"/> — <c>BackgroundColor.a</c>, <c>Node.width</c> —
+    /// What a curve writing <paramref name="field"/> - <c>BackgroundColor.a</c>, <c>Node.width</c> -
     /// would start from on <paramref name="entity"/>, as it is shown: the copy a UI document's canvas
     /// draws for an element of the draft among it, as its sheets style it. A color's part in sRGB, an
     /// angle in degrees, a length in its own unit, one the layout works out as wide or tall as it was
@@ -310,7 +310,7 @@ public sealed unsafe partial class World
     /// seconds into <paramref name="clip"/>, as the Animation window's playhead shows them: its curves'
     /// values and its turns written into what is drawn alone, from the next frame until
     /// <see cref="EndScenePose"/>; asked again, moved there. What the editor reads and saves between
-    /// frames — the Inspector, a save, an undo — is the scene as it is. Nothing is shown while the
+    /// frames - the Inspector, a save, an undo - is the scene as it is. Nothing is shown while the
     /// game plays. The editor's alone: a game's executable is built without it.
     /// </summary>
     /// <returns>Whether the clip writes anything a pose shows: a value of Bevy's or a plugin's, or a turn.</returns>
@@ -375,8 +375,8 @@ public sealed unsafe partial class World
 
     /// <summary>
     /// Stops every clip an animator plays, at once, and what was played on it before it had an
-    /// animator. On one a controller runs, stops only what code played over its layers' lists —
-    /// over <paramref name="layer"/>'s alone where it is named — and the lists take over again.
+    /// animator. On one a controller runs, stops only what code played over its layers' lists -
+    /// over <paramref name="layer"/>'s alone where it is named - and the lists take over again.
     /// </summary>
     /// <param name="entity">The animator.</param>
     /// <param name="layer">The controller's layer whose action is stopped, by its name; null for every layer's.</param>

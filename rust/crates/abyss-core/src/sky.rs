@@ -19,7 +19,7 @@
 //! color is, so a fog the horizon's color fogs the far world into the sky. Its glow is the fog's
 //! (bevy_pbr 0.19.1, `src/render/pbr_functions.wgsl:905-925`, `src/render/fog.wgsl:13-26`): toward
 //! each directional light the camera sees, as tight as its exponent, the light's color times its
-//! illuminance times the camera's exposure, times the glow's color and its alpha — so a sky and a
+//! illuminance times the camera's exposure, times the glow's color and its alpha - so a sky and a
 //! fog given the same glow glow alike, and a world fogged whole at the horizon is the sky there to
 //! the pixel. Up to [`LIGHTS`] lights glow, in the order the world holds them; the fog's is
 //! shadowed where the fogged surface is, and the sky's is not, since nothing stands between the
@@ -29,9 +29,9 @@
 //!
 //! A camera in HDR maps everything it drew after its passes, the sky among it. One that is not maps
 //! its materials as each is drawn and its clear color not at all, so a fog of the sky's color
-//! would show darker than the sky behind it; the sky is mapped as those materials are — the
+//! would show darker than the sky behind it; the sky is mapped as those materials are - the
 //! camera's Tonemapping in the shader, through Bevy's own `tone_mapping` and its lookup tables, then
-//! its Deband Dither — so it and its fog are one whatever the camera maps by (as bevy_pbr 0.19.1
+//! its Deband Dither - so it and its fog are one whatever the camera maps by (as bevy_pbr 0.19.1
 //! keys its meshes, `src/render/mesh.rs:477-485`, and maps them,
 //! `src/render/pbr_functions.wgsl:1014-1025`).
 //!

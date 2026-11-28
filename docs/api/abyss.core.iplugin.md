@@ -70,7 +70,7 @@ Runs once the game has started, its first scene active, before its flows start.
 void Stopping(World world)
 ```
 
-Runs as the game stops — Stop in the editor, quitting, the game's scripts built again — before its async code is stopped: to save, to sign out, to close what it opened.
+Runs as the game stops - Stop in the editor, quitting, the game's scripts built again - before its async code is stopped: to save, to sign out, to close what it opened.
 
 **Parameters**
 

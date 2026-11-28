@@ -2,7 +2,7 @@ namespace Abyss.Editor.ViewModels;
 
 /// <summary>
 /// The engine's Trail: how long the points it leaves last and how often it leaves one, how wide it is
-/// and its color along it — a curve and a gradient, as a Particle Emitter's trails have — how its
+/// and its color along it - a curve and a gradient, as a Particle Emitter's trails have - how its
 /// corners and ends are rounded, and how it is drawn: which way it faces in 3D, its texture or material, flat among sprites.
 /// </summary>
 public sealed class TrailEditor : ComponentEditor

@@ -6,7 +6,7 @@ namespace Abyss.Physics2D.Tests;
 
 /// <summary>
 /// Joints: a hinge, a slider, a wheel, a distance joint as a rod and a rope, a spring and a fixed
-/// joint, between a crate — a meter square, a kilogram — and the world or another body; motors and
+/// joint, between a crate - a meter square, a kilogram - and the world or another body; motors and
 /// limits; anchors worked out as a joint is made; a joint made again only as its bodies or anchors
 /// change; and one breaking.
 /// </summary>
@@ -105,7 +105,7 @@ public sealed partial class Physics2DTests
 
     /// <summary>
     /// A body hinged to another hangs from it, the two held at the anchor: a crate under a static body,
-    /// and one under ground — an entity with a collider and no Rigidbody 2D — scaled, its connected
+    /// and one under ground - an entity with a collider and no Rigidbody 2D - scaled, its connected
     /// anchor in the ground's own units.
     /// </summary>
     [Fact]
@@ -166,7 +166,7 @@ public sealed partial class Physics2DTests
     }
 
     /// <summary>
-    /// A car — a box on two wheels, each held by a Wheel Joint 2D on the box — rests on its suspension
+    /// A car - a box on two wheels, each held by a Wheel Joint 2D on the box - rests on its suspension
     /// on the ground, and its motors turning the wheels clockwise drive it right.
     /// </summary>
     [Fact]
@@ -234,7 +234,7 @@ public sealed partial class Physics2DTests
             lowest = MathF.Min(lowest, Y(bouncing));
         }
 
-        // At rest, mg / k below: 9.81 / (2π·2)² ≈ 0.062; it falls past that and comes back.
+        // At rest, mg / k below: 9.81 / (2 pi * 2)^2 ~0.062; it falls past that and comes back.
         Assert.True(lowest < 2f - 0.08f, $"stretched past where it rests: {lowest}");
         Run(240);
         Assert.Equal(2f - 0.062f, Y(bouncing), 0.02f);
@@ -318,7 +318,7 @@ public sealed partial class Physics2DTests
     }
 
     /// <summary>
-    /// A joint is made again where where it holds changes — its anchor moved — the connected anchor
+    /// A joint is made again where where it holds changes - its anchor moved - the connected anchor
     /// worked out again; where it is told to keep its connected anchor, it is where it says; and it
     /// goes with its body, or with the body it holds, and is not made while there is none.
     /// </summary>
@@ -451,8 +451,8 @@ public sealed partial class Physics2DTests
         world.WriteComponent(entity, component, 0, MemoryMarshal.AsBytes(new ReadOnlySpan<T>(in value)));
 
     /// <summary>
-    /// A joint holding nothing — naming an entity with no body above it and no collider, or its own
-    /// body — is said in the log once, by its entity's name, and said again only after it held; the
+    /// A joint holding nothing - naming an entity with no body above it and no collider, or its own
+    /// body - is said in the log once, by its entity's name, and said again only after it held; the
     /// Inspector says why under it, and that it is on no body where it is.
     /// </summary>
     [Fact]

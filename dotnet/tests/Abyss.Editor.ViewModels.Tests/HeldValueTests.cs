@@ -10,8 +10,8 @@ namespace Abyss.Editor.ViewModels.Tests;
 /// <para>
 /// This is the part of an inspector that decides whether it can be used at all, and it is
 /// invisible in every screenshot. A cube is spinning: its rotation is rewritten sixty times a
-/// second and re-read ten times a second. Bound naively, the box cannot be typed into — each
-/// keystroke is overwritten before the next arrives — and the bug reads as "the editor is broken"
+/// second and re-read ten times a second. Bound naively, the box cannot be typed into - each
+/// keystroke is overwritten before the next arrives - and the bug reads as "the editor is broken"
 /// rather than as anything a stack trace would point at.
 /// </para>
 /// <para>
@@ -105,7 +105,7 @@ public sealed class HeldValueTests
     /// <remarks>
     /// 0.1 does not survive a round trip through an <c>f32</c>: it comes back as
     /// 0.100000001490116119384765625. Comparing what was typed against what the world reports
-    /// would find them different, hold the value for three seconds and then snap it back — on
+    /// would find them different, hold the value for three seconds and then snap it back - on
     /// every float field, which is nearly all of them.
     /// </remarks>
     [Fact]
@@ -180,7 +180,7 @@ public sealed class HeldValueTests
     /// <summary>A box somebody is typing in is not rewritten by the world.</summary>
     /// <remarks>
     /// <b>The bug this exists for reads as "the inspector is read-only".</b> A value commits when
-    /// the box loses focus, so while a person is still typing nothing has been written — there is
+    /// the box loses focus, so while a person is still typing nothing has been written - there is
     /// no committed value to hold, and a capture ten times a second puts the world's number back
     /// under the caret. Every keystroke disappears and nothing in a stack trace says why.
     /// </remarks>

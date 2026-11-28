@@ -86,7 +86,7 @@ internal sealed partial class Panels
         _assetRefusing = null;
 
         // A name that started being typed since the last frame: its box takes the keyboard, with the
-        // name selected — a file's without its extension, which it keeps — and goes wherever the name
+        // name selected - a file's without its extension, which it keeps - and goes wherever the name
         // is shown: among the contents, or in the tree for a folder the contents do not show.
         bool renameStarts = !ReferenceEquals(project.Renaming, _renameSeen);
         if (renameStarts)
@@ -194,8 +194,8 @@ internal sealed partial class Panels
 
         ImGui.End();
 
-        // A name that was being typed when the frame began and whose box was not drawn — scrolled
-        // out of sight, or the icons turned into a list under it — is given as typed, as a click
+        // A name that was being typed when the frame began and whose box was not drawn - scrolled
+        // out of sight, or the icons turned into a list under it - is given as typed, as a click
         // elsewhere gives it. Not one begun during the frame, whose box is drawn from the next.
         if (naming is not null && !_renameDrawn && ReferenceEquals(project.Renaming, naming))
         {
@@ -389,7 +389,7 @@ internal sealed partial class Panels
     /// <summary>
     /// Where the Project panel's items were laid out as last drawn, as places among them (see
     /// <see cref="Scrolled"/>): the first's corner, each one's size, how far apart they start across
-    /// and down, and how many there are to a row — one for the list.
+    /// and down, and how many there are to a row - one for the list.
     /// </summary>
     private readonly record struct ItemLayout(Vector2 Origin, Vector2 Tile, Vector2 Step, int Across);
 
@@ -788,7 +788,7 @@ internal sealed partial class Panels
     }
 
     /// <summary>
-    /// Show in Explorer — Reveal in Finder on a Mac, Open Containing Folder elsewhere:
+    /// Show in Explorer - Reveal in Finder on a Mac, Open Containing Folder elsewhere:
     /// <paramref name="item"/> shown in the platform's file manager, picked in its folder; the open
     /// folder for null. Where a program to open a file with is chosen, which a shader needs the
     /// first time.
@@ -826,7 +826,7 @@ internal sealed partial class Panels
 
     /// <summary>
     /// Reimport: what is picked, or under a picked folder, imported again from its file whatever its
-    /// import holds — models, images and sounds. Not offered for a file that is none of them; grayed
+    /// import holds - models, images and sounds. Not offered for a file that is none of them; grayed
     /// for a folder holding none.
     /// </summary>
     private void ReimportItem(IReadOnlyList<string> reimportable, bool folder)
@@ -853,7 +853,7 @@ internal sealed partial class Panels
 
     /// <summary>
     /// Paste, into <paramref name="into"/>, which is opened first, or into the open folder for null;
-    /// grayed, saying why, where what is held cannot go — and why only once something is held.
+    /// grayed, saying why, where what is held cannot go - and why only once something is held.
     /// </summary>
     private void PasteItem(ProjectViewModel project, FolderViewModel? into)
     {
@@ -1016,7 +1016,7 @@ internal sealed partial class Panels
     /// <summary>
     /// Create's items for kinds of data asset, <paramref name="depth"/> parts down their menus: a
     /// kind whose menu ends here an item, and the kinds under one part a menu of their own, as
-    /// Physics 2D ▸ Physics Material 2D.
+    /// Physics 2D > Physics Material 2D.
     /// </summary>
     private void DataAssetItems(ProjectViewModel project, string prefix, IEnumerable<DataAssetType> kinds, int depth)
     {
@@ -1054,13 +1054,13 @@ internal sealed partial class Panels
     /// <summary>What the menus call a new script: one declaring a component; see <see cref="ComponentScript"/>.</summary>
     private const string ScriptItem = "Component Script";
 
-    /// <summary>What the menus call a new shader — lit, unlit or a UI element's — from <see cref="ShaderTemplates"/>, and where each is placed for a test.</summary>
+    /// <summary>What the menus call a new shader - lit, unlit or a UI element's - from <see cref="ShaderTemplates"/>, and where each is placed for a test.</summary>
     private static readonly (string Label, ShaderTemplate Template, string Key)[] ShaderItems =
         [("Lit Shader", ShaderTemplate.Lit, "lit-shader"), ("Unlit Shader", ShaderTemplate.Unlit, "unlit-shader"), ("UI Shader", ShaderTemplate.Ui, "ui-shader")];
 
     /// <summary>
     /// The keys the Project panel answers while it has the keyboard: F2 renames what is picked and
-    /// Delete asks whether to delete it — on a Mac, Enter and Cmd+Backspace; Ctrl+D duplicates it,
+    /// Delete asks whether to delete it - on a Mac, Enter and Cmd+Backspace; Ctrl+D duplicates it,
     /// Ctrl+X, Ctrl+C and Ctrl+V cut, copy and paste, Ctrl+A picks everything shown, and Escape lets
     /// go of what was cut or copied.
     /// </summary>
@@ -1368,7 +1368,7 @@ internal sealed partial class Panels
             Said(manifest.Version);
         }
 
-        // And where packages come and go: Window ▸ Package Manager.
+        // And where packages come and go: Window > Package Manager.
         ImGui.Separator();
         if (Buttons.Selectable("Manage Packages..."))
         {
@@ -1503,8 +1503,8 @@ internal sealed partial class Panels
     /// <remarks>
     /// The hierarchy's row: the whole width picks it, with the arrow a button of its own drawn over
     /// it, so a click on the arrow opens the folder in the tree and a click anywhere else shows
-    /// what is in it. Nothing here changes a list being walked — opening a folder in the tree sets a
-    /// flag, and showing one replaces the contents rather than changing them — so neither waits for
+    /// what is in it. Nothing here changes a list being walked - opening a folder in the tree sets a
+    /// flag, and showing one replaces the contents rather than changing them - so neither waits for
     /// the end of the tree, as a fold in the hierarchy has to.
     /// </remarks>
     /// <param name="project">The browser.</param>
@@ -1799,8 +1799,8 @@ internal sealed partial class Panels
     private readonly Dictionary<string, (uint Texture, int Version, int Drawn)> _thumbnails = new(StringComparer.Ordinal);
 
     /// <summary>
-    /// Draws the picture of an image or a slice of one on a tile — a square <paramref name="side"/>
-    /// across at <paramref name="min"/>, a shade lighter than the panel — giving the picture a paint
+    /// Draws the picture of an image or a slice of one on a tile - a square <paramref name="side"/>
+    /// across at <paramref name="min"/>, a shade lighter than the panel - giving the picture a paint
     /// texture of its own first: whether there was one to draw. A picture no larger than the square
     /// is enlarged by whole pixels and drawn crisp, as pixel art is; a larger one is made to fit, drawn
     /// smooth. The textures are handed out again, the one drawn longest ago first, once there are more
@@ -1886,7 +1886,7 @@ internal sealed partial class Panels
                 ImGui.PushID(item.Path);
 
                 // The row, and then what is on it written over it, as the hierarchy's are: an icon
-                // for what it is, and its name — with, in a search, the folder it was found in.
+                // for what it is, and its name - with, in a search, the folder it was found in.
                 float left = ImGui.GetCursorPosX();
 
                 if (Buttons.Selectable("##item", project.IsPicked(item), ImGuiSelectableFlags.AllowOverlap | ImGuiSelectableFlags.AllowDoubleClick))
@@ -2139,7 +2139,7 @@ internal sealed partial class Panels
     /// app-window for a UI document, file-css for a stylesheet, file-rs for a crate's Rust, file-js for
     /// a script of the game's page, cpu for a package's native library, blueprint for a data asset,
     /// text-aa for a font, translate for a string table, globe for a localized asset, file-txt for a text
-    /// file — file-md for a <c>.md</c>, <see cref="TextIconOf"/> — and file-dashed for a file the engine
+    /// file - file-md for a <c>.md</c>, <see cref="TextIconOf"/> - and file-dashed for a file the engine
     /// does not read.
     /// </summary>
     internal static string IconOf(AssetFlavor flavor) => flavor switch

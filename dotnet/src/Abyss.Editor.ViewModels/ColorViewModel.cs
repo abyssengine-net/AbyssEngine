@@ -7,9 +7,9 @@ namespace Abyss.Editor.ViewModels;
 /// its alpha.
 /// </summary>
 /// <remarks>
-/// What every color the inspector shows is turned into, whatever the engine keeps it as — Bevy's
+/// What every color the inspector shows is turned into, whatever the engine keeps it as - Bevy's
 /// <c>LinearRgba</c> is this already, and its <c>Srgba</c> is the same color through
-/// <see cref="ColorSpace.ToSrgb"/> — so the swatch and the picker have one kind of color to
+/// <see cref="ColorSpace.ToSrgb"/> - so the swatch and the picker have one kind of color to
 /// draw, and a color is written back in the space it was kept in.
 /// </remarks>
 /// <param name="R">Red.</param>
@@ -170,13 +170,13 @@ public static class ColorSpace
 /// </para>
 /// <para>
 /// <b>HDR when it is said to be, or holds light past 1.</b> A field is said to be one by its
-/// <c>ColorUsage</c> — a Rust field with <c>#[reflect(@ColorUsage(true, true))]</c> — and a
+/// <c>ColorUsage</c> - a Rust field with <c>#[reflect(@ColorUsage(true, true))]</c> - and a
 /// surface's emission is one, with no alpha, as it is light the surface gives off. A color that
 /// holds a channel past 1 is one whatever was said, so opening its picker cannot cut its light
 /// down to 1.
 /// </para>
 /// <para>
-/// Whoever holds the color — an enum of Bevy's, a surface — writes it back in the space it keeps
+/// Whoever holds the color - an enum of Bevy's, a surface - writes it back in the space it keeps
 /// it in, and holds it on screen while it is being picked, as a number is held while it is dragged.
 /// </para>
 /// </remarks>

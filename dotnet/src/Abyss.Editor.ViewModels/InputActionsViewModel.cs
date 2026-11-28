@@ -7,7 +7,7 @@ namespace Abyss.Editor.ViewModels;
 /// <param name="Map">The map, by its place among the maps.</param>
 /// <param name="Action">The action, by its place in the map; null for the map itself.</param>
 /// <param name="Binding">The binding, by its identity; null for the action itself.</param>
-/// <param name="Part">A composite's part — <c>up</c>, <c>negative</c> — or null for the binding itself.</param>
+/// <param name="Part">A composite's part - <c>up</c>, <c>negative</c> - or null for the binding itself.</param>
 public readonly record struct InputPick(int Map, int? Action = null, ulong? Binding = null, string? Part = null);
 
 /// <summary>What a binding added on the Input page is.</summary>
@@ -24,14 +24,14 @@ public enum NewBinding
 }
 
 /// <summary>
-/// Project Settings' Input page: the game's maps, actions and bindings — <c>settings/input.json</c> —
+/// Project Settings' Input page: the game's maps, actions and bindings - <c>settings/input.json</c> -
 /// read as a game opens and as the file changes on disk, changed a step of the editor's undo at a
 /// time, and told to the world as each change is made, a playing game keeping what each player has.
 /// </summary>
 /// <remarks>
 /// <para>
 /// <b>A change is the file's text before and after</b> (<see cref="InputFileChange"/>), raised with
-/// <see cref="Changed"/>; the editor does it — and undoes it — through <see cref="Write"/>, which
+/// <see cref="Changed"/>; the editor does it - and undoes it - through <see cref="Write"/>, which
 /// writes the file, reads it back and tells the world, as an animator controller's change is.
 /// </para>
 /// <para>
@@ -70,7 +70,7 @@ public sealed class InputActionsViewModel
     /// <summary>Why the game's actions could not be read, said in amber on the page; null when they could.</summary>
     public string? Problem { get; private set; }
 
-    /// <summary>What the last change said of itself — how many bindings a new type took away — or null.</summary>
+    /// <summary>What the last change said of itself - how many bindings a new type took away - or null.</summary>
     public string? Said { get; private set; }
 
     /// <summary>The actions, as the page shows them.</summary>
@@ -92,8 +92,8 @@ public sealed class InputActionsViewModel
     public InputBinding? PickedBinding => PickedAction?.Bindings.FirstOrDefault(binding => binding.Id == Picked.Binding);
 
     /// <summary>
-    /// What the game's code calls the action picked, or the map, as the build writes it —
-    /// <c>Actions.Player.Jump</c>, <c>Actions.Maps.UI</c> — or null where neither is picked.
+    /// What the game's code calls the action picked, or the map, as the build writes it -
+    /// <c>Actions.Player.Jump</c>, <c>Actions.Maps.UI</c> - or null where neither is picked.
     /// </summary>
     public string? PickedCodeName => PickedAction is { } action ? _actions.CodeNameOf(action)
         : PickedMap is { } map ? _actions.CodeNameOf(map)
@@ -103,8 +103,8 @@ public sealed class InputActionsViewModel
     public bool HasPlayersBindings => HasGame && File.Exists(PlayersBindingsIn(_home));
 
     /// <summary>
-    /// Forgets what the players of the game played in the editor bound of their own — kept in the
-    /// project's cache, apart from the built game's — the playing game's players too: each has the
+    /// Forgets what the players of the game played in the editor bound of their own - kept in the
+    /// project's cache, apart from the built game's - the playing game's players too: each has the
     /// game's bindings again.
     /// </summary>
     /// <returns>Whether there was anything to forget.</returns>
@@ -310,7 +310,7 @@ public sealed class InputActionsViewModel
     }
 
     /// <summary>
-    /// Makes the binding picked — or its part — read <paramref name="source"/>; refused, and said,
+    /// Makes the binding picked - or its part - read <paramref name="source"/>; refused, and said,
     /// where it does not fit, as a stick in a composite.
     /// </summary>
     public bool SetSource(BindingSource source)
@@ -440,7 +440,7 @@ public sealed class InputActionsViewModel
     // ---- Done and undone ----
 
     /// <summary>
-    /// Writes <paramref name="text"/> as the game's actions — a change done or undone — reads it
+    /// Writes <paramref name="text"/> as the game's actions - a change done or undone - reads it
     /// back, and tells the world, a playing game keeping what each player has.
     /// </summary>
     /// <returns>Whether it could be written.</returns>

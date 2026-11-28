@@ -4,12 +4,12 @@
 //! # Why a stand-in
 //!
 //! A frame shown by the sprite would change its image, its slice and its anchor, and a scene saved
-//! meanwhile would keep them — an anchor most of all, written wherever it differs from what its
+//! meanwhile would keep them - an anchor most of all, written wherever it differs from what its
 //! image says. So the sprite is left as it is: the stand-in, [`EngineOwned`] and so in no scene,
 //! listed nowhere and never saved, copies its place, its size, its color, its sorting and whether
-//! it is shown, every frame, and draws the frame; the sprite is only left out of what is drawn —
+//! it is shown, every frame, and draws the frame; the sprite is only left out of what is drawn -
 //! its `ViewVisibility`, which Bevy works out again each frame, is put back to hidden once Bevy has
-//! (bevy_camera 0.19.1, `src/visibility/mod.rs:226-258`) — and is still picked, outlined and
+//! (bevy_camera 0.19.1, `src/visibility/mod.rs:226-258`) - and is still picked, outlined and
 //! inspected as it is. Ending the preview takes the stand-in away; nothing is put back, as nothing
 //! was changed.
 //!
@@ -45,8 +45,8 @@ pub(crate) struct FramePreview {
 #[derive(Component, Debug, Clone, Copy)]
 pub(crate) struct Previewed(Entity);
 
-/// Has `entity` drawn at the frame `path` and `slice` name — the image by its path under the asset
-/// root, the slice by its identity, none for the whole image — by a stand-in, made the first time
+/// Has `entity` drawn at the frame `path` and `slice` name - the image by its path under the asset
+/// root, the slice by its identity, none for the whole image - by a stand-in, made the first time
 /// and drawing from the next frame; see the module's notes. False where the entity is gone.
 ///
 /// # Errors
@@ -125,8 +125,8 @@ type Original<'a> = (
     Option<&'a InheritedVisibility>,
 );
 
-/// Gives each stand-in what its sprite has now — where it is, its sprite but for the frame, its
-/// sorting, whether it is shown — and the frame's slice through the image's sheet, written only
+/// Gives each stand-in what its sprite has now - where it is, its sprite but for the frame, its
+/// sorting, whether it is shown - and the frame's slice through the image's sheet, written only
 /// where it changed; a stand-in whose sprite has gone goes too, and a sprite whose stand-in has gone
 /// is drawn again.
 pub(crate) fn follow(

@@ -148,8 +148,8 @@ public sealed class LocalizedAssetViewModel : InspectedFileViewModel
 
     /// <summary>
     /// Gives each language with no file of its own the project's file named after the default and the
-    /// language's code, of the default's kind — beside it, <c>flag-ru.png</c> or <c>flag.ru.png</c>, or
-    /// in a folder of the code's name, <c>ru/flag.png</c> — as one change.
+    /// language's code, of the default's kind - beside it, <c>flag-ru.png</c> or <c>flag.ru.png</c>, or
+    /// in a folder of the code's name, <c>ru/flag.png</c> - as one change.
     /// </summary>
     /// <returns>How many languages were given one.</returns>
     public int FindByName()

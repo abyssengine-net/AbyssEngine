@@ -1,7 +1,7 @@
 namespace Abyss.Core;
 
 /// <summary>
-/// What the build calls a project's layers in its code — <c>Layers.Player</c> — worked out here
+/// What the build calls a project's layers in its code - <c>Layers.Player</c> - worked out here
 /// once, for the source generator that writes them and for the Layers page that shows them.
 /// </summary>
 /// <remarks>

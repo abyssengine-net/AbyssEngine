@@ -59,7 +59,7 @@ internal readonly struct DeviceReading
 
 /// <summary>A player's own binding, in place of the game's: what <see cref="PlayerInput.Rebind"/> puts there.</summary>
 /// <param name="Binding">The identity of the game's binding it is in place of.</param>
-/// <param name="Part">Which part of a composite — <c>up</c>, <c>negative</c> — or null for the whole binding.</param>
+/// <param name="Part">Which part of a composite - <c>up</c>, <c>negative</c> - or null for the whole binding.</param>
 /// <param name="Source">What it reads.</param>
 public readonly record struct Rebinding(ulong Binding, string? Part, BindingSource Source);
 
@@ -80,7 +80,7 @@ public sealed record RebindOptions
 
     /// <summary>
     /// Whether whatever device is used is bound: false hears the device the binding reads now
-    /// alone — the keyboard and mouse for a key, a gamepad for a button — so a menu with a column
+    /// alone - the keyboard and mouse for a key, a gamepad for a button - so a menu with a column
     /// for each keeps them apart.
     /// </summary>
     public bool AnyDevice { get; init; }
@@ -95,8 +95,8 @@ public sealed partial class PlayerInput
     public IReadOnlyList<Rebinding> Rebindings => _world.RebindingsOf(Player);
 
     /// <summary>
-    /// Binds the <paramref name="binding"/>th binding of <paramref name="action"/> — of its
-    /// composite, the part <paramref name="part"/> — to <paramref name="source"/> for this player,
+    /// Binds the <paramref name="binding"/>th binding of <paramref name="action"/> - of its
+    /// composite, the part <paramref name="part"/> - to <paramref name="source"/> for this player,
     /// in place of the game's, from the next frame; kept in the player's folder, where the game
     /// has one, and read back as it starts again.
     /// </summary>
@@ -148,7 +148,7 @@ public sealed partial class PlayerInput
     /// <summary>
     /// What to press for <paramref name="action"/>, named for the device this player last used:
     /// <c>Space</c>, <c>A</c> on one maker's pad and <c>Cross</c> on another's, <c>W/A/S/D</c> for
-    /// four keys — its first binding on that device, the player's own where they have one, or its
+    /// four keys - its first binding on that device, the player's own where they have one, or its
     /// first at all where none is; nothing for an action with no bindings.
     /// </summary>
     /// <exception cref="ArgumentException">No action in use is the one named.</exception>
@@ -160,11 +160,11 @@ public abstract partial class GameCode
     /// <summary>
     /// Listens for what the player presses next and binds the <paramref name="binding"/>th binding of
     /// <paramref name="action"/> to it, as <see cref="PlayerInput.Rebind"/> does; null where it was
-    /// canceled, by Escape or Start unless <paramref name="options"/> say otherwise —
+    /// canceled, by Escape or Start unless <paramref name="options"/> say otherwise -
     /// <c>RebindResult? done = await flow.Rebind(input, Actions.Player.Jump);</c>.
     /// </summary>
     /// <remarks>
-    /// Heard is what goes down after it begins — not the click that began it — on the device the
+    /// Heard is what goes down after it begins - not the click that began it - on the device the
     /// binding reads now, and what fits it: a key or button for a button or a composite's part, a
     /// stick for a vector. Anything else is passed over, and it listens on. There is one ear: the
     /// editor's Input page listening as well hears the same.
@@ -364,8 +364,8 @@ public sealed unsafe partial class World
     }
 
     /// <summary>
-    /// Reads each player's own bindings back from the player's folder — the ones that still fit the
-    /// actions in use — as the folder is said and as actions are used; nothing where there is no
+    /// Reads each player's own bindings back from the player's folder - the ones that still fit the
+    /// actions in use - as the folder is said and as actions are used; nothing where there is no
     /// folder.
     /// </summary>
     internal void RestoreBindings()

@@ -26,7 +26,7 @@ fn apart(a: Quat, b: Quat) -> f32 {
     (4.0 * (chord.length() / 2.0).min(1.0).asin()).to_degrees()
 }
 
-/// Its angle about Y, in degrees from −180 to 180, as the inspector reads it.
+/// Its angle about Y, in degrees from -180 to 180, as the inspector reads it.
 fn about_y(rotation: Quat) -> f32 {
     to_degrees(rotation)[1]
 }
@@ -43,8 +43,8 @@ fn track(keys: &[(f32, Quat, KeyEase)], smooth: bool) -> ClipOrientation {
     }
 }
 
-/// Angles are the inspector's: about X, Y and Z in degrees, as `Ry · Rx · Rz`, read back about X
-/// from −90 to 90; and a curve names one by `Transform.rotation` and the axis.
+/// Angles are the inspector's: about X, Y and Z in degrees, as `Ry * Rx * Rz`, read back about X
+/// from -90 to 90; and a curve names one by `Transform.rotation` and the axis.
 #[test]
 fn angles_are_the_inspectors() {
     let degrees = |angle: f32| angle.to_radians();
@@ -82,7 +82,7 @@ fn angles_are_the_inspectors() {
 }
 
 /// A held key is its rotation exactly until the next, not one bit off; straight keys go the
-/// shortest way at an even pace, a turn of 270 as one of −90; before the first key and after the
+/// shortest way at an even pace, a turn of 270 as one of -90; before the first key and after the
 /// last, they are.
 #[test]
 fn a_held_orientation_is_its_key_exactly_and_others_go_the_shortest_way() {

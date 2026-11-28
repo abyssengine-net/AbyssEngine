@@ -7,7 +7,7 @@ namespace Abyss.Editor.ViewModels.Tests;
 /// A C# component's enum, shown as its values by name and set by one, a [Flags] one as its bits to
 /// tick; and its fixed list, one list with its size and the items it holds, made bigger with a copy
 /// of the last, smaller with what it drops zeroed, and an item taken out with those after it moved
-/// down — each one change, written as the numbers the fields hold.
+/// down - each one change, written as the numbers the fields hold.
 /// </summary>
 public sealed class InspectorChoiceAndListTests
 {

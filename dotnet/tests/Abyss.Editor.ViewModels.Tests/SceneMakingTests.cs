@@ -65,8 +65,8 @@ public sealed class SceneMakingTests : IDisposable
 
     /// <summary>
     /// A new scene holds a Main Camera, Bevy's, a unit up and ten back looking at the middle, sound
-    /// heard from it, and a Directional Light as the hierarchy makes one — casting shadows, shining
-    /// down at a slant — three units up; and the file says no more than that.
+    /// heard from it, and a Directional Light as the hierarchy makes one - casting shadows, shining
+    /// down at a slant - three units up; and the file says no more than that.
     /// </summary>
     [Fact]
     public void ANewSceneHoldsACameraAndALight()

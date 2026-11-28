@@ -4,7 +4,7 @@
 //! **One resampler, three filters.** Each output texel is a weighted sum of the source texels
 //! under a filter centered on it, the filter stretched by how much smaller the output is, the sum
 //! taken across and then down. The box filter averages each two by two; the Kaiser filter is a
-//! sinc under a Kaiser window, sharper as it shrinks; the Mitchell–Netravali filter is the cubic
+//! sinc under a Kaiser window, sharper as it shrinks; the Mitchell-Netravali filter is the cubic
 //! a resize uses. Each is as NVIDIA Texture Tools defines it (`castano/nvidia-texture-tools` at
 //! `aeddd65`, `src/nvimage/Filter.cpp:157-160`, `:217-227` and `:257-259`, public domain), with its
 //! defaults: a Kaiser filter three texels wide, its alpha 4 and its stretch 1
@@ -21,7 +21,7 @@ pub(super) enum Filter {
     Box,
     /// A Kaiser-windowed sinc, three texels each side.
     Kaiser,
-    /// A Mitchell–Netravali cubic, two texels each side.
+    /// A Mitchell-Netravali cubic, two texels each side.
     Mitchell,
 }
 
@@ -241,7 +241,7 @@ impl Linear {
         self.data.as_chunks::<4>().0.iter().any(|texel| texel[3] < 1.0)
     }
 
-    /// Every clear texel — one none of which shows once it is a byte — given the color of the
+    /// Every clear texel - one none of which shows once it is a byte - given the color of the
     /// texels about it that show, nearest first, its alpha left as it is: what a filter blends
     /// into the edge of what shows, which would otherwise be whatever color the clear texels were
     /// saved with, white often, a fringe round every edge drawn smooth, in every mipmap and in each
@@ -249,7 +249,7 @@ impl Linear {
     ///
     /// A clear texel beside any that show takes their color, weighed by how much of each shows; the
     /// rest take the color of the smallest square about them that holds any that show, from a
-    /// pyramid of the texels that show, each level half the one below — so every one is filled in
+    /// pyramid of the texels that show, each level half the one below - so every one is filled in
     /// two passes over the image and a third of it more, however far it is from what shows. An
     /// image with nothing clear, or nothing that shows, is left as it is.
     pub(super) fn fill_clear(&mut self) {
@@ -331,8 +331,8 @@ impl Linear {
     }
 
     /// This image at another size as [`resize`](Self::resize) makes it, each texel's color weighed
-    /// by how much of it shows — so what shows of a texel half clear is its own color, not one
-    /// half its clear neighbors' — and its clear texels then filled ([`fill_clear`](Self::fill_clear)).
+    /// by how much of it shows - so what shows of a texel half clear is its own color, not one
+    /// half its clear neighbors' - and its clear texels then filled ([`fill_clear`](Self::fill_clear)).
     pub(super) fn resize_cut_out(
         &self,
         width: u32,
@@ -402,7 +402,7 @@ fn add(sum: &mut [f32; 4], texel: [f32; 4]) {
 
 /// A level of [`Linear::fill_clear`]'s pyramid made from the one below, `width` by `height`, whose
 /// texel `index` is `below(index)`: each texel the color of the two by two under it weighed by
-/// their weights, and its weight theirs together — none where none of them has any. A side of an
+/// their weights, and its weight theirs together - none where none of them has any. A side of an
 /// odd length is halved up.
 fn halved(width: usize, height: usize, below: impl Fn(usize) -> [f32; 4]) -> Vec<[f32; 4]> {
     let (half_width, half_height) = (width.div_ceil(2), height.div_ceil(2));

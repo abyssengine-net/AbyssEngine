@@ -7,7 +7,7 @@ namespace Abyss.Editor.ViewModels;
 /// </summary>
 /// <remarks>
 /// <b>This knows nothing about the scene it looks at.</b> The panel moves <see cref="Camera"/> and
-/// the editor puts the engine's camera where it says every frame — which is what lets it be driven
+/// the editor puts the engine's camera where it says every frame - which is what lets it be driven
 /// by a test with no engine behind it at all.
 /// </remarks>
 public sealed class SceneViewModel : ObservableObject

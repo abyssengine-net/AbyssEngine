@@ -3,7 +3,7 @@ using System.Text;
 namespace Abyss.Core.Tests;
 
 /// <summary>
-/// A game's sorting layers — kept in <c>settings/sorting.json</c> and in its pack — changed as
+/// A game's sorting layers - kept in <c>settings/sorting.json</c> and in its pack - changed as
 /// Project Settings changes them, found from code by a layer's name, and what the engine's player
 /// makes of them.
 /// </summary>

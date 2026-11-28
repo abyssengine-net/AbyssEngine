@@ -31,12 +31,12 @@ internal sealed partial class Panels
         _crashPlaces.TryGetValue(key, out (Vector2, Vector2) place) ? place : null;
 
     /// <summary>
-    /// The report of the editor's last session, which never ended: what it is, then everything that is sent — the
-    /// facts, a note to type, the log at its end — and Show Log File, Don't Send and Send Report; Close once sent.
+    /// The report of the editor's last session, which never ended: what it is, then everything that is sent - the
+    /// facts, a note to type, the log at its end - and Show Log File, Don't Send and Send Report; Close once sent.
     /// See <see cref="CrashReportViewModel"/>.
     /// </summary>
     /// <remarks>
-    /// In the main window, centered and opaque, as Help ▸ About is. Escape is Don't Send, but not while the note is
+    /// In the main window, centered and opaque, as Help > About is. Escape is Don't Send, but not while the note is
     /// typed in, where it leaves the note.
     /// </remarks>
     private unsafe void DrawCrashReport()

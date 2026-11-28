@@ -13,13 +13,13 @@ namespace Abyss.Editor.ViewModels;
 /// <remarks>
 /// <para>
 /// <b>A list of its variants</b>, which is what a person expects of a field that is one of several
-/// things — <c>Visibility</c> is Inherited, Hidden or Visible — and under it, the numbers of the
+/// things - <c>Visibility</c> is Inherited, Hidden or Visible - and under it, the numbers of the
 /// variant chosen, as the generic editor shows any other numbers: a light's color in sRGB is red,
 /// green, blue and alpha.
 /// </para>
 /// <para>
 /// <b>Everything is written as a whole value, by name.</b> An enum has no offsets anybody can
-/// trust — its variants' fields sit wherever the variant puts them — so choosing a variant writes
+/// trust - its variants' fields sit wherever the variant puts them - so choosing a variant writes
 /// the value the engine said it starts as, and changing a number writes the value it was with that
 /// number changed. Both are JSON as Bevy's reflection writes it; see <see cref="ComponentChoice"/>.
 /// That is also what makes undo plain data here, as it is for a number: the value before and the
@@ -29,7 +29,7 @@ namespace Abyss.Editor.ViewModels;
 /// Held the way every value the panel shows is held: while the list is open nothing the world says
 /// moves it, and a value somebody chose stays on screen until the world reports it back or has
 /// disagreed for long enough. The world is agreeing when it reports the same value, not the same
-/// text — the engine writes <c>1.0</c> where this wrote <c>1</c>.
+/// text - the engine writes <c>1.0</c> where this wrote <c>1</c>.
 /// </para>
 /// </remarks>
 public sealed class ChoiceViewModel : ObservableObject, IFieldOwner, ICopyable
@@ -112,15 +112,15 @@ public sealed class ChoiceViewModel : ObservableObject, IFieldOwner, ICopyable
     ];
 
     /// <summary>
-    /// Whether it is an optional number — Rust's <c>Option</c> of one — which Bevy writes as the
+    /// Whether it is an optional number - Rust's <c>Option</c> of one - which Bevy writes as the
     /// number or <c>null</c>, with no variant's name; its variants are read off what it holds.
     /// </summary>
     private readonly bool _optional;
 
     /// <summary>
     /// Its units, where it is a length: every variant a unit holding nothing or one number, and one
-    /// at least holding a number — Bevy's <c>Val</c>, a text's <c>FontSize</c>, <c>LineHeight</c> and
-    /// <c>LetterSpacing</c> — or an optional number, auto where it holds none. Shown as its number
+    /// at least holding a number - Bevy's <c>Val</c>, a text's <c>FontSize</c>, <c>LineHeight</c> and
+    /// <c>LetterSpacing</c> - or an optional number, auto where it holds none. Shown as its number
     /// and its unit on one row. Null for any other enum.
     /// </summary>
     public IReadOnlyList<UnitChoice>? Units { get; }
@@ -140,7 +140,7 @@ public sealed class ChoiceViewModel : ObservableObject, IFieldOwner, ICopyable
 
     /// <summary>
     /// Gives it the unit <paramref name="variant"/>, keeping the number it holds where the unit holds
-    /// one — zero where it held none — and with several picked, each of them, as one change.
+    /// one - zero where it held none - and with several picked, each of them, as one change.
     /// </summary>
     /// <returns>Whether anything was asked of the world: not for the unit it holds already.</returns>
     public bool ChooseUnit(string variant)
@@ -151,7 +151,7 @@ public sealed class ChoiceViewModel : ObservableObject, IFieldOwner, ICopyable
     }
 
     /// <summary>
-    /// Gives it <paramref name="number"/> in the unit it holds, or, where that holds none — auto — in
+    /// Gives it <paramref name="number"/> in the unit it holds, or, where that holds none - auto - in
     /// the first that does; and with several picked, each of them in its own, as one change.
     /// </summary>
     /// <returns>Whether anything was asked of the world.</returns>
@@ -359,7 +359,7 @@ public sealed class ChoiceViewModel : ObservableObject, IFieldOwner, ICopyable
     public string Name { get; }
 
     /// <summary>
-    /// Whether Bevy works it out for itself — a camera's <c>computed.target_info</c> — so it is
+    /// Whether Bevy works it out for itself - a camera's <c>computed.target_info</c> - so it is
     /// shown and not chosen; see <see cref="FieldViewModel.Computed"/>.
     /// </summary>
     public bool Computed { get; }
@@ -382,14 +382,14 @@ public sealed class ChoiceViewModel : ObservableObject, IFieldOwner, ICopyable
     /// <summary>The numbers the variant holds, as rows, laid out the way a component's are.</summary>
     /// <remarks>
     /// A nested value is flattened with dotted names and grouped on the part before the last dot,
-    /// as any component's fields are. What is not a number — text, a variant inside a variant with
-    /// nothing in it — is not shown, and is kept as it is when a number beside it changes.
+    /// as any component's fields are. What is not a number - text, a variant inside a variant with
+    /// nothing in it - is not shown, and is kept as it is when a number beside it changes.
     /// </remarks>
     public ReadOnlyObservableCollection<FieldViewModel> Fields { get; }
 
     /// <summary>
     /// The color it is or holds, as one swatch: a Bevy <c>Color</c> kept as <c>Srgba</c> or
-    /// <c>LinearRgba</c>, or a variant whose one field is one — a camera's
+    /// <c>LinearRgba</c>, or a variant whose one field is one - a camera's
     /// <c>ClearColorConfig::Custom</c>. Null for anything else, a color kept in another of Bevy's
     /// spaces included, whose numbers are shown as they are.
     /// </summary>
@@ -479,8 +479,8 @@ public sealed class ChoiceViewModel : ObservableObject, IFieldOwner, ICopyable
     internal ComponentViewModel Owner => _component;
 
     /// <summary>
-    /// The text it holds, where it holds text alone — an element's <c>Text</c>, its classes, a text
-    /// field's value, the name a direction goes to — which is typed in where it is shown; null where
+    /// The text it holds, where it holds text alone - an element's <c>Text</c>, its classes, a text
+    /// field's value, the name a direction goes to - which is typed in where it is shown; null where
     /// it holds anything else.
     /// </summary>
     public string? Text => Variants.Count == 0 ? TextOf(Value) : null;
@@ -522,8 +522,8 @@ public sealed class ChoiceViewModel : ObservableObject, IFieldOwner, ICopyable
     }
 
     /// <summary>
-    /// Chooses a variant the engine makes no value of, starting as <paramref name="starting"/> — an
-    /// image's 9-slice, whose slicer has no default — and with several picked, gives it to each of them
+    /// Chooses a variant the engine makes no value of, starting as <paramref name="starting"/> - an
+    /// image's 9-slice, whose slicer has no default - and with several picked, gives it to each of them
     /// that holds another, as one change.
     /// </summary>
     /// <param name="variant">The variant's name.</param>
@@ -888,7 +888,7 @@ public sealed class ChoiceViewModel : ObservableObject, IFieldOwner, ICopyable
 
     /// <summary>
     /// Whether Bevy works out a row of the variant laid out: a projection's aspect ratio, which the
-    /// engine names <c>Perspective.aspect_ratio</c> — the enum's path, the variant, then the row.
+    /// engine names <c>Perspective.aspect_ratio</c> - the enum's path, the variant, then the row.
     /// The row grays it, and refuses an edit on its own account (<see cref="FieldViewModel.Computed"/>).
     /// </summary>
     private bool IsComputed(string row) =>
@@ -986,7 +986,7 @@ public sealed class ChoiceViewModel : ObservableObject, IFieldOwner, ICopyable
         switch (element.ValueKind)
         {
             case JsonValueKind.Number:
-                // The engine writes a float with a point in it — 1.0 — and a whole number without.
+                // The engine writes a float with a point in it - 1.0 - and a whole number without.
                 string raw = element.GetRawText();
                 FieldKind kind = raw.IndexOfAny(['.', 'e', 'E']) >= 0 ? FieldKind.F64 : FieldKind.I64;
                 found.Add((new Leaf(named, path, kind), element.GetDouble()));

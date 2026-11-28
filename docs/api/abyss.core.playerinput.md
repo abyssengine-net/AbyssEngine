@@ -38,7 +38,7 @@ Which player it is, from zero.
 public InputDevice LastDevice { get; }
 ```
 
-The device this player last used, of what the game is given — a key or a mouse button pressed, the mouse moved further than it drifts, or a gamepad's button or stick pushed past halfway — and for a gamepad, whose: what [`PlayerInput.Prompt`](abyss.core.playerinput.md#prompt) names the buttons for.
+The device this player last used, of what the game is given - a key or a mouse button pressed, the mouse moved further than it drifts, or a gamepad's button or stick pushed past halfway - and for a gamepad, whose: what [`PlayerInput.Prompt`](abyss.core.playerinput.md#prompt) names the buttons for.
 
 ### Pointer
 
@@ -64,7 +64,7 @@ Whether [`PlayerInput.LastDevice`](abyss.core.playerinput.md#lastdevice) changed
 public RebindResult Rebind(ActionName action, int binding, BindingSource source, string? part = null)
 ```
 
-Binds the `binding`th binding of `action` — of its composite, the part `part` — to `source` for this player, in place of the game's, from the next frame; kept in the player's folder, where the game has one, and read back as it starts again.
+Binds the `binding`th binding of `action` - of its composite, the part `part` - to `source` for this player, in place of the game's, from the next frame; kept in the player's folder, where the game has one, and read back as it starts again.
 
 **Parameters**
 
@@ -172,7 +172,7 @@ The other actions of `action`'s map this player has on `source`.
 public string Prompt(ActionName action)
 ```
 
-What to press for `action`, named for the device this player last used: `Space`, `A` on one maker's pad and `Cross` on another's, `W/A/S/D` for four keys — its first binding on that device, the player's own where they have one, or its first at all where none is; nothing for an action with no bindings.
+What to press for `action`, named for the device this player last used: `Space`, `A` on one maker's pad and `Cross` on another's, `W/A/S/D` for four keys - its first binding on that device, the player's own where they have one, or its first at all where none is; nothing for an action with no bindings.
 
 **Parameters**
 

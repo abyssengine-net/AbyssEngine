@@ -2,7 +2,7 @@
 
 Record in `Abyss.Core`, from `Abyss.Core`.
 
-How a text file — a `.txt` or a `.md` — is imported, as its inspector's Import As says: as nothing, which every one is until somebody says otherwise, or as a license, whose text every build of the game writes into the third-party notices beside it, under what it covers.
+How a text file - a `.txt` or a `.md` - is imported, as its inspector's Import As says: as nothing, which every one is until somebody says otherwise, or as a license, whose text every build of the game writes into the third-party notices beside it, under what it covers.
 
 ```csharp
 public record TextImport
@@ -10,7 +10,7 @@ public record TextImport
 
 ## Remarks
 
-Kept in the file's sidecar, in its `import` block: `"importAs": "License"`, and, each only where typed, `"covers": "Bytesized"`, `"licenseName": "OFL-1.1"` and `"licenseUrl": "https://…"`. A file imported as nothing says none of it.
+Kept in the file's sidecar, in its `import` block: `"importAs": "License"`, and, each only where typed, `"covers": "Bytesized"`, `"licenseName": "OFL-1.1"` and `"licenseUrl": "https://..."`. A file imported as nothing says none of it.
 
 ## Constructors
 
@@ -20,7 +20,7 @@ Kept in the file's sidecar, in its `import` block: `"importAs": "License"`, and,
 public TextImport(TextImportAs As, string Covers, string License, string Url)
 ```
 
-How a text file — a `.txt` or a `.md` — is imported, as its inspector's Import As says: as nothing, which every one is until somebody says otherwise, or as a license, whose text every build of the game writes into the third-party notices beside it, under what it covers.
+How a text file - a `.txt` or a `.md` - is imported, as its inspector's Import As says: as nothing, which every one is until somebody says otherwise, or as a license, whose text every build of the game writes into the third-party notices beside it, under what it covers.
 
 **Parameters**
 
@@ -29,7 +29,7 @@ How a text file — a `.txt` or a `.md` — is imported, as its inspector's Impo
 - `License`: The license's name, an SPDX name or its own: `OFL-1.1`; empty for none.
 - `Url`: Where what it covers comes from; empty for nowhere.
 
-Kept in the file's sidecar, in its `import` block: `"importAs": "License"`, and, each only where typed, `"covers": "Bytesized"`, `"licenseName": "OFL-1.1"` and `"licenseUrl": "https://…"`. A file imported as nothing says none of it.
+Kept in the file's sidecar, in its `import` block: `"importAs": "License"`, and, each only where typed, `"covers": "Bytesized"`, `"licenseName": "OFL-1.1"` and `"licenseUrl": "https://..."`. A file imported as nothing says none of it.
 
 ## Properties
 
@@ -117,7 +117,7 @@ Whether a path is a text file's, by its extension.
 public string CoversFor(string path)
 ```
 
-What the license covers, as the notices list it: what was typed, or the name of the folder the file is in — `Bytesized` for `fonts/Bytesized/OFL.txt` — or, for one in no folder, its own name without its extension.
+What the license covers, as the notices list it: what was typed, or the name of the folder the file is in - `Bytesized` for `fonts/Bytesized/OFL.txt` - or, for one in no folder, its own name without its extension.
 
 **Parameters**
 

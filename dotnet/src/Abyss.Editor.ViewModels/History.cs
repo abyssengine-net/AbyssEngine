@@ -8,7 +8,7 @@ namespace Abyss.Editor.ViewModels;
 /// <remarks>
 /// <para>
 /// <b>Not a command object, because neither of the editor's writes needs to be one.</b> Both are
-/// "set this thing to that value" — a number at a byte offset, or a whole surface description —
+/// "set this thing to that value" - a number at a byte offset, or a whole surface description -
 /// so the thing that undoes one is <i>the same write with the value it had before</i>. There is
 /// nothing to invert and no logic to keep in step: a change is two writes, and going backwards
 /// means posting the other one.
@@ -73,7 +73,7 @@ public sealed record FieldChange(FieldEdit Before, FieldEdit After, string Name)
 
 /// <summary>Several numbers in one component, changed together as one thing.</summary>
 /// <remarks>
-/// What an editor's row makes when one value on screen is several in the component — a rotation
+/// What an editor's row makes when one value on screen is several in the component - a rotation
 /// typed as angles is the four numbers of a quaternion. Posted as one piece of work, so no frame
 /// sees some of them new and the rest old, and undone as one.
 /// </remarks>
@@ -126,8 +126,8 @@ public sealed record TransformChange(IReadOnlyList<Placed> Before, IReadOnlyList
 
 /// <summary>A component added to an entity, and what Bevy put there along with it.</summary>
 /// <remarks>
-/// Undone by taking off everything the add put on — the component and whatever it required that
-/// the entity did not already carry — which is only known once the engine has done it, so the
+/// Undone by taking off everything the add put on - the component and whatever it required that
+/// the entity did not already carry - which is only known once the engine has done it, so the
 /// engine thread fills <paramref name="Brought"/> in as it goes.
 /// </remarks>
 /// <param name="Entity">Which entity.</param>
@@ -364,7 +364,7 @@ public sealed record VisibilityChange(ulong Entity, EntityVisibility? Before, En
 }
 
 /// <summary>
-/// The layer an entity is on, set in its header — and where asked, the layer of everything under it,
+/// The layer an entity is on, set in its header - and where asked, the layer of everything under it,
 /// which the header asks of whoever picks a layer for an entity with children.
 /// </summary>
 /// <param name="Entity">Which entity.</param>
@@ -386,7 +386,7 @@ public sealed class LayersWere
 }
 
 /// <summary>
-/// An entity moved in the hierarchy — under another, or before a sibling — keeping where it is in
+/// An entity moved in the hierarchy - under another, or before a sibling - keeping where it is in
 /// the world.
 /// </summary>
 /// <param name="Entity">Which entity.</param>
@@ -605,8 +605,8 @@ public sealed record RevertChange(ulong Entity, string Component, string Field, 
 }
 
 /// <summary>
-/// What an instance did of its prefab taken back from its Overrides list — a component it changed,
-/// one it added, an entity it added — or all of it, as Revert All does: the instance built again
+/// What an instance did of its prefab taken back from its Overrides list - a component it changed,
+/// one it added, an entity it added - or all of it, as Revert All does: the instance built again
 /// without it; undone, built again with it. See <see cref="Abyss.Core.Scenes.SceneFile.Revert(Abyss.Core.World, ulong, Abyss.Core.Scenes.PrefabOverride?, Abyss.Core.AssetDatabase, Abyss.Core.Scenes.IPrefabSource, Abyss.Core.Scenes.SceneWriting)"/>.
 /// </summary>
 /// <param name="Root">The instance's top entity.</param>
@@ -773,8 +773,8 @@ public sealed record PasteChange(
 }
 
 /// <summary>
-/// Several changes made at once, as one: what a person did to every entity picked in the hierarchy —
-/// dragged, cut and pasted, pasted, duplicated or deleted together — done in order, and undone the
+/// Several changes made at once, as one: what a person did to every entity picked in the hierarchy -
+/// dragged, cut and pasted, pasted, duplicated or deleted together - done in order, and undone the
 /// other way round, the last first.
 /// </summary>
 /// <remarks>
@@ -1021,8 +1021,8 @@ public sealed record AssignChange(IReadOnlyList<ulong> Entities, string File, As
 /// is held is the panel's to say, through <see cref="Hold"/>.
 /// </para>
 /// <para>
-/// The controls that are <i>not</i> in here are the ones that move a view rather than the world —
-/// the camera distance — and Play, Pause and Step, for the same reason no editor undoes scrolling.
+/// The controls that are <i>not</i> in here are the ones that move a view rather than the world -
+/// the camera distance - and Play, Pause and Step, for the same reason no editor undoes scrolling.
 /// </para>
 /// </remarks>
 public sealed class History : ObservableObject
@@ -1099,11 +1099,11 @@ public sealed class History : ObservableObject
     /// was saved leaves nothing to save, and doing it again something: each change done counts one
     /// away from the save, and each undone one back. Doing something new after undoing past the save
     /// throws away the way back to it, as it throws away what could be done again, so nothing but
-    /// another save makes it saved after that — nor after the oldest change on the way back to it is
+    /// another save makes it saved after that - nor after the oldest change on the way back to it is
     /// forgotten, past <see cref="Depth"/>.
     /// </para>
     /// <para>
-    /// <b>A change that stays changed is not counted</b> — a material file's, saved to its file as
+    /// <b>A change that stays changed is not counted</b> - a material file's, saved to its file as
     /// it is made (<see cref="Change.Lasting"/>): saving the scene would not save it, and it is
     /// saved already.
     /// </para>
@@ -1114,8 +1114,8 @@ public sealed class History : ObservableObject
     public bool Unsaved => _lost || _sinceSaved != 0;
 
     /// <summary>
-    /// A count that rises as the world changes through here — a change made, folded into the last,
-    /// undone, done again, gone back to, marked — so two readings that are the same say nothing has
+    /// A count that rises as the world changes through here - a change made, folded into the last,
+    /// undone, done again, gone back to, marked - so two readings that are the same say nothing has
     /// changed between them; what a scene's backup goes by.
     /// </summary>
     public int Edits { get; private set; }
@@ -1185,8 +1185,8 @@ public sealed class History : ObservableObject
     /// <remarks>
     /// <para>
     /// Called by the panel once a frame, after everything in it has been drawn, with whatever
-    /// number its toolkit gives the control a person is holding — pressing a number box, or typing
-    /// into one — so long as a control keeps its number from one frame to the next and no two have
+    /// number its toolkit gives the control a person is holding - pressing a number box, or typing
+    /// into one - so long as a control keeps its number from one frame to the next and no two have
     /// the same. That is the one thing about a drag this layer cannot find out for itself.
     /// </para>
     /// <para>
@@ -1221,7 +1221,7 @@ public sealed class History : ObservableObject
     /// <remarks>
     /// An entry names an entity and a component id, and those mean something only in the world
     /// that issued them. Keeping a history across a scene being replaced would be keeping writes
-    /// aimed at entities that no longer exist — refused if you are lucky, and aimed at whatever
+    /// aimed at entities that no longer exist - refused if you are lucky, and aimed at whatever
     /// reused the slot if you are not.
     /// </remarks>
     public void Clear()
@@ -1266,7 +1266,7 @@ public sealed class History : ObservableObject
     }
 
     /// <summary>
-    /// Says the world has changed in a way no change in here records — a prefab built into it — so
+    /// Says the world has changed in a way no change in here records - a prefab built into it - so
     /// it is unsaved until the next save, whatever is undone.
     /// </summary>
     public void MarkUnsaved()
@@ -1300,7 +1300,7 @@ public sealed class History : ObservableObject
     /// <remarks>
     /// <para>
     /// What Stop does. Everything changed while the game played is put back, so a change recorded
-    /// then is one whose "before" is gone — undoing it would write over the scene with a value from
+    /// then is one whose "before" is gone - undoing it would write over the scene with a value from
     /// the middle of a game. And what was there when Play was pressed is still good, because the
     /// entities it names are the same entities, holding what they held then.
     /// </para>
@@ -1358,8 +1358,8 @@ public sealed class History : ObservableObject
     /// for the same reason.
     /// </para>
     /// <para>
-    /// <b>What cannot be moved is forgotten with everything further from now than it</b> — older,
-    /// for what can be undone, and further ahead, for what can be redone — so what is left still
+    /// <b>What cannot be moved is forgotten with everything further from now than it</b> - older,
+    /// for what can be undone, and further ahead, for what can be redone - so what is left still
     /// steps back and forward in the order it happened. Undoing past a hole would be putting back
     /// a world nobody ever had.
     /// </para>
@@ -1599,7 +1599,7 @@ public sealed class History : ObservableObject
 /// <param name="Before">The file's text before.</param>
 /// <param name="After">Its text after.</param>
 /// <param name="Name">What was done, for the Edit menu: <c>Rename Input Action</c>.</param>
-/// <param name="Sets">Whether it sets a value — a dead zone, a priority — so that a drag of it is one change, folded as it goes.</param>
+/// <param name="Sets">Whether it sets a value - a dead zone, a priority - so that a drag of it is one change, folded as it goes.</param>
 public sealed record InputFileChange(string Before, string After, string Name, bool Sets = false) : Change
 {
     /// <inheritdoc/>
@@ -1618,8 +1618,8 @@ public sealed record InputFileChange(string Before, string After, string Name, b
 
 /// <summary>
 /// A project's settings declared in code, their file, as it was before and after one edit made on
-/// their page of Project Settings: undone and done by writing the file whole — or taking it away
-/// where the project had none — and telling the world, as the input actions' change is
+/// their page of Project Settings: undone and done by writing the file whole - or taking it away
+/// where the project had none - and telling the world, as the input actions' change is
 /// (<see cref="InputFileChange"/>). A drag is one change, folded as it goes, and the change outlasts
 /// Stop.
 /// </summary>
@@ -1659,8 +1659,8 @@ public sealed record LocalizeChange(ulong Entity, StringKey? Before, StringKey? 
 
 /// <summary>
 /// A project's localization, its settings' file or one of its string tables, as it was before and
-/// after one edit: undone and done by writing the file whole — or taking the settings' away where the
-/// project had none — reading it again, and telling the world. The change outlasts Stop.
+/// after one edit: undone and done by writing the file whole - or taking the settings' away where the
+/// project had none - reading it again, and telling the world. The change outlasts Stop.
 /// </summary>
 /// <param name="Table">The string table's path under the assets; null for the settings.</param>
 /// <param name="Before">The file's text before; null where the project had no settings.</param>
@@ -1768,8 +1768,8 @@ public sealed record AnimationClipFileChange(string Path, string Before, string 
 }
 
 /// <summary>
-/// Files written whole by one edit — a UI document's, from its inspector, and the script whose class
-/// a rename renamed with it; a stylesheet's, from the Style Sheets panel or a rule's inspector — each
+/// Files written whole by one edit - a UI document's, from its inspector, and the script whose class
+/// a rename renamed with it; a stylesheet's, from the Style Sheets panel or a rule's inspector - each
 /// as it was before and after: undone and done by writing each again.
 /// </summary>
 /// <param name="Files">Each file written, on the ordinary filesystem, and its text before and after.</param>

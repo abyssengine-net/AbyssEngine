@@ -12,7 +12,7 @@ namespace Abyss.Editor.App.Tests;
 /// <remarks>
 /// <para>
 /// <b>What this covers that the view model tests cannot.</b> Everything about what a panel
-/// <i>means</i> — selection, holds, what a search matches — is tested without a toolkit in
+/// <i>means</i> - selection, holds, what a search matches - is tested without a toolkit in
 /// <c>Abyss.Editor.ViewModels.Tests</c>. What is left over is the drawing: the rules an
 /// immediate-mode view has to follow that have nothing to do with the model behind it. The first
 /// of those, and the one that cost a crash, is that a view must not restructure a collection in

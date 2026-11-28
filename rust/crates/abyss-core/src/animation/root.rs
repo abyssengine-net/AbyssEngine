@@ -28,7 +28,7 @@
 //!
 //! A kind of component can take an animator's root motion ([`RootMotionClaims`]): an animator on an
 //! entity carrying one, or under one, is not moved, and its step is added, in the world, to that
-//! entity's [`ClaimedRootMotion`] for the package to move it by — Physics 3D's Character
+//! entity's [`ClaimedRootMotion`] for the package to move it by - Physics 3D's Character
 //! Controller 3D, which moves through its character so it collides and climbs slopes. Apply Root
 //! Motion off, nothing takes it either.
 //!
@@ -173,7 +173,7 @@ pub struct RootMotion {
 
 /// The kinds of component that take an animator's root motion: an animator on an entity carrying
 /// one, or under one, is not moved; its step is given to that entity ([`ClaimedRootMotion`]) for
-/// what the component is — a package's character controller — to move it by. Set by
+/// what the component is - a package's character controller - to move it by. Set by
 /// [`crate::world::AbyssWorld::claim_root_motion`].
 #[derive(Resource, Debug, Default)]
 pub(crate) struct RootMotionClaims(pub(crate) Vec<ComponentId>);

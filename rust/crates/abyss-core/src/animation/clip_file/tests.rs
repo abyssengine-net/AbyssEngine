@@ -300,7 +300,7 @@ fn a_curve_says_what_it_writes_on_and_the_unit_of_a_length() {
     }
 }
 
-/// A key says how the curve goes on from it — smooth, straight, or held — or nothing, and goes on as
+/// A key says how the curve goes on from it - smooth, straight, or held - or nothing, and goes on as
 /// its curve does; packed, each reads back as it was. A key naming anything else is refused.
 #[test]
 fn a_key_says_how_the_curve_goes_on_from_it() {

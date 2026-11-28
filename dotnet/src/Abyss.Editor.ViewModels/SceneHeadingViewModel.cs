@@ -8,8 +8,8 @@ namespace Abyss.Editor.ViewModels;
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>A heading, not a row.</b> A scene is an entity, but nothing a row does — picking, dragging,
-/// renaming, deleting — is something to do to a scene, so the hierarchy lists the entities as rows
+/// <b>A heading, not a row.</b> A scene is an entity, but nothing a row does - picking, dragging,
+/// renaming, deleting - is something to do to a scene, so the hierarchy lists the entities as rows
 /// and heads each scene's with this. The panel draws it before the row it comes before
 /// (<see cref="At"/>), and folding it hides the scene's rows.
 /// </para>

@@ -510,7 +510,7 @@ public sealed partial class Physics3DTests
         Assert.Equal(new Vector3(1f, 2f, 0f), new Vector3(X(bob), Y(bob), Z(bob)), new Vector3Within(0.02f));
     }
 
-    /// <summary>A body reshaped under its hinge — another collider put under it, its middle moved — is held where it was.</summary>
+    /// <summary>A body reshaped under its hinge - another collider put under it, its middle moved - is held where it was.</summary>
     [Fact]
     public void ABodyReshapedIsHeldWhereItWas()
     {

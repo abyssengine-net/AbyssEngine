@@ -347,8 +347,8 @@ internal sealed partial class Panels
     /// <summary>
     /// The canvas of the UI document open on its own: the screen chosen, drawn as the game would draw
     /// the document on it, framed in the view; what is picked outlined in orange and what the pointer
-    /// is over in a fainter line. A click picks what is drawn there — again at one spot, what is
-    /// beneath it; with Shift or Ctrl, adding and taking away — and nothing, off the screen. The
+    /// is over in a fainter line. A click picks what is drawn there - again at one spot, what is
+    /// beneath it; with Shift or Ctrl, adding and taking away - and nothing, off the screen. The
     /// wheel zooms about the pointer, the middle or right button (or Alt with the left) drags it,
     /// and F frames it again.
     /// </summary>
@@ -357,7 +357,7 @@ internal sealed partial class Panels
     /// <b>What is drawn is dragged.</b> Pressed on an element and moved three pixels, it is picked and
     /// dragged: one its sheets place by its insets moved by them, with the rest of what is picked
     /// that is; one in its parent's flow carried, with the rest of what is picked that is, to where
-    /// a line — or an outline round an element it would go into — says letting go puts it (see
+    /// a line - or an outline round an element it would go into - says letting go puts it (see
     /// <see cref="UiCanvasFlow"/>). Escape puts it back. The one element picked is sized by the dots
     /// round it, and by its edges: an absolute element's every edge, one in the flow's right and
     /// bottom (see <see cref="UiCanvasDrag"/>).
@@ -685,7 +685,7 @@ internal sealed partial class Panels
 
     /// <summary>
     /// Begins what a press on the canvas does once it has gone three pixels: the edges of the element
-    /// picked sized; or the element pressed picked — if it was not — and moved by its insets, or
+    /// picked sized; or the element pressed picked - if it was not - and moved by its insets, or
     /// carried in its parent's flow, with the rest of what is picked that is.
     /// </summary>
     private void BeginCanvasDrag(ISceneOverlay overlay, (ulong Element, CanvasEdges Edges) grab, Vector2 screen)

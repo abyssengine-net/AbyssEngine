@@ -6,7 +6,7 @@ namespace Abyss.Editor.ViewModels;
 
 /// <summary>
 /// The scene the editor opens a game on when it is asked for none: the first of the game's build, as
-/// the game plays first — a project new from a template opening on the template's scene — seen in the
+/// the game plays first - a project new from a template opening on the template's scene - seen in the
 /// Scene panel's 2D view where every camera in it is 2D, and in its 3D view where one is 3D, whichever
 /// view the last project was left in.
 /// </summary>

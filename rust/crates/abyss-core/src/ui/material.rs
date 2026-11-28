@@ -3,7 +3,7 @@
 //! Bevy's `MaterialNode` draws an element with a material (bevy_ui_render 0.19.1,
 //! `src/ui_material.rs:165-180`), and holds it as a handle, which reflection cannot write out. So,
 //! as an element's image ([`super::image`]), the engine keeps it among the element's choices, at
-//! [`MATERIAL_CHOICE`]: `null` for none, and `{"material":"ui/fill.mat","guid":"…"}` for a material
+//! [`MATERIAL_CHOICE`]: `null` for none, and `{"material":"ui/fill.mat","guid":"..."}` for a material
 //! file, found by its identity where the asset index knows it. A document, a scene and a pack write
 //! it and read it back as they do an image. Only a material running a game's shader draws a UI
 //! element: the engine's [`ShaderMaterial`], which is Bevy's UI material too ([`crate::shading`]).
@@ -27,7 +27,7 @@ pub(crate) fn is_material_node(world: &World, component: ComponentId) -> bool {
 
 /// The material an element is drawn with, as a document keeps it: `null` for none, and a file by
 /// its path and identity. `None` for an entity with no `MaterialNode`, and for a material no file
-/// was read for — one a game made or copied as it played.
+/// was read for - one a game made or copied as it played.
 pub(crate) fn material_choice(
     world: &World,
     registry: &AssetRegistry,

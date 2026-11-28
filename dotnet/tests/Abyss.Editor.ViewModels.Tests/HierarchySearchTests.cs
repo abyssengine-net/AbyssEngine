@@ -8,7 +8,7 @@ namespace Abyss.Editor.ViewModels.Tests;
 /// <remarks>
 /// <para>
 /// Two halves of one problem. A <b>search</b> narrows the list to what somebody asked for, and a
-/// <b>reveal</b> puts a row on screen that was named from somewhere else — a viewport pick, a
+/// <b>reveal</b> puts a row on screen that was named from somewhere else - a viewport pick, a
 /// reference followed, a search result jumped to. Both run into the same obstacle, which is that a
 /// row can be hidden for three unrelated reasons: its parent is closed, a search is filtering it
 /// out, or it belongs to the engine and those are off.
@@ -45,7 +45,7 @@ public sealed class HierarchySearchTests
     /// <summary>A search shows what matched and the ancestors that lead to it.</summary>
     /// <remarks>
     /// <b>The ancestors are the point.</b> A bare list of matches is a list of rows with nowhere
-    /// to be — the whole reason to search inside a tree rather than beside one is to find out
+    /// to be - the whole reason to search inside a tree rather than beside one is to find out
     /// where the answer lives.
     /// </remarks>
     [Fact]
@@ -68,7 +68,7 @@ public sealed class HierarchySearchTests
     /// <summary>The same box finds a name and finds a number.</summary>
     /// <remarks>
     /// A row reads as its name when it has one and as <c>#5</c> when it does not, and the search
-    /// matches what the row reads — so there is one box rather than one per kind of identity.
+    /// matches what the row reads - so there is one box rather than one per kind of identity.
     /// </remarks>
     [Fact]
     public void TheSameBoxFindsANameAndANumber()
@@ -133,8 +133,8 @@ public sealed class HierarchySearchTests
 
     /// <summary>A search with no answers says so, and an empty world does not.</summary>
     /// <remarks>
-    /// An empty list is ambiguous — a search that found nothing and a world holding nothing look
-    /// identical — and the two want different words on screen.
+    /// An empty list is ambiguous - a search that found nothing and a world holding nothing look
+    /// identical - and the two want different words on screen.
     /// </remarks>
     [Fact]
     public void ASearchWithNoAnswersSaysSo()
@@ -354,7 +354,7 @@ public sealed class HierarchySearchTests
 
         hierarchy.Search = "left";
 
-        // Off screen, still inspected, and nothing was announced — because nothing changed about
+        // Off screen, still inspected, and nothing was announced - because nothing changed about
         // what is being looked at.
         Assert.Null(hierarchy.Selected);
         Assert.Equal(1ul, hierarchy.SelectedId);
@@ -397,7 +397,7 @@ public sealed class HierarchySearchTests
     /// <summary>Revealing something the list has never heard of says so rather than throwing.</summary>
     /// <remarks>
     /// Which is an entity that was despawned, or one past the end of the page the list is showing.
-    /// The caller can then do something else — the editor shows it in the inspector anyway.
+    /// The caller can then do something else - the editor shows it in the inspector anyway.
     /// </remarks>
     [Fact]
     public void RevealingSomethingUnknownSaysSo()

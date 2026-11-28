@@ -28,7 +28,7 @@ public enum Joint2DKind
 
 /// <summary>
 /// Two bodies held turning about one point, as a door on its hinge or a wheel on its axle: the body
-/// this is on — the nearest Rigidbody 2D at or above its entity — and <see cref="ConnectedBody"/>, or
+/// this is on - the nearest Rigidbody 2D at or above its entity - and <see cref="ConnectedBody"/>, or
 /// a point in the world where that is none. Its motor turns it; its limits stop it turning past two
 /// angles.
 /// </summary>
@@ -42,8 +42,8 @@ public enum Joint2DKind
 /// <para>
 /// Its angle is this body's turn from the connected one's, from the angle they were at as it was made;
 /// <see cref="LowerAngle"/> and <see cref="UpperAngle"/> are from there, in degrees, each within 178
-/// either way, as Box2D measures a hinge's angle no further than a half turn. It breaks — taken
-/// off its entity, and said in <see cref="Physics2D.JointsBroken"/> — when it holds harder than
+/// either way, as Box2D measures a hinge's angle no further than a half turn. It breaks - taken
+/// off its entity, and said in <see cref="Physics2D.JointsBroken"/> - when it holds harder than
 /// <see cref="BreakForce"/> or <see cref="BreakTorque"/>.
 /// </para>
 /// </remarks>
@@ -180,7 +180,7 @@ public partial struct SliderJoint2D
 
 /// <summary>
 /// A wheel on a body: <see cref="ConnectedBody"/>, the wheel, turning freely about
-/// <see cref="ConnectedAnchor"/> and held to the body this is on — the car — by a suspension along a
+/// <see cref="ConnectedAnchor"/> and held to the body this is on - the car - by a suspension along a
 /// line, a spring of <see cref="SuspensionFrequency"/> and <see cref="SuspensionDampingRatio"/>. Its
 /// motor turns the wheel.
 /// </summary>

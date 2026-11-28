@@ -1,5 +1,5 @@
 //! A web page a game opens: in the system's browser on a desktop, and in a new tab where the game
-//! plays in a browser — an About screen's link to a site, a store page, a survey.
+//! plays in a browser - an About screen's link to a site, a store page, a survey.
 //!
 //! **Web pages only.** A link is opened only where it is `http` or `https`, names a site, and holds
 //! no space or control character, so a game cannot start another program through one, as a `file:`

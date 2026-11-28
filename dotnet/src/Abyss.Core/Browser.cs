@@ -13,8 +13,8 @@ namespace Abyss.Core;
 /// the host WASI is given by.
 /// </para>
 /// <para>
-/// <b>There is no other thread.</b> What the engine hands to another one on a desktop — a scene
-/// read off the frame, a schedule's systems run side by side — is done on the one there is, as it
+/// <b>There is no other thread.</b> What the engine hands to another one on a desktop - a scene
+/// read off the frame, a schedule's systems run side by side - is done on the one there is, as it
 /// is asked for (<see cref="OffFrame{T}"/>).
 /// </para>
 /// <para>
@@ -56,8 +56,8 @@ internal static class Browser
     });
 
     /// <summary>
-    /// What .NET has waiting, done on the frame: each timer that is due fired — a <c>Task.Delay</c>,
-    /// a <c>Timer</c>, a <c>CancelAfter</c> — then what it waits on the page for that has come, an
+    /// What .NET has waiting, done on the frame: each timer that is due fired - a <c>Task.Delay</c>,
+    /// a <c>Timer</c>, a <c>CancelAfter</c> - then what it waits on the page for that has come, an
     /// <c>HttpClient</c>'s response or more of its body, a <c>ClientWebSocket</c>'s message, then
     /// the work queued for the thread pool run, a <c>Task.Run</c>'s, up to the pool's own 30 ms of
     /// it. Once a frame, in a browser.

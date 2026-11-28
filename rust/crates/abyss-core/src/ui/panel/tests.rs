@@ -94,9 +94,9 @@ fn a_panels_picture_is_as_many_pixels_as_its_size_holds() {
     assert_eq!(UiPanel::default().pixels(), UVec2::new(640, 360));
 }
 
-/// A panel is drawn into a picture by a camera of its own — the engine's, before the game's, on a
+/// A panel is drawn into a picture by a camera of its own - the engine's, before the game's, on a
 /// layer of its own, clearing to nothing, laid out for the reference resolution over the picture
-/// whatever the world's scale — and shown on a quad under it, the engine's, that draws the picture
+/// whatever the world's scale - and shown on a quad under it, the engine's, that draws the picture
 /// with mipmaps. Made again as it changes, bigger, on top or flat, what was made before taken away;
 /// not as nothing changes; and taken away as it is no panel, or no entity, any more.
 #[test]
@@ -264,7 +264,7 @@ fn a_panels_document_is_drawn_by_its_camera_and_the_screen_scaled_without_it() {
     assert!((bevy.resource::<UiScale>().0 - 0.5).abs() < 1e-6, "{}", bevy.resource::<UiScale>().0);
 }
 
-/// A screen camera at the origin looking down −Z, 800 by 600, and a panel two by one five units in
+/// A screen camera at the origin looking down -Z, 800 by 600, and a panel two by one five units in
 /// front of it, facing it; the panel's camera sized as the renderer sizes one by its picture.
 fn stage(bevy: &mut World) -> (Entity, Entity) {
     let mut camera = Camera::default();
@@ -507,7 +507,7 @@ fn a_click_on_a_panel_reaches_its_button() {
 }
 
 /// The panel in front is the one the middle of the screen looks at; or else the one seen whose
-/// middle is drawn nearest the middle of the screen — facing the camera, on the screen, shown and not
+/// middle is drawn nearest the middle of the screen - facing the camera, on the screen, shown and not
 /// behind something unless on top of all; none where none is.
 #[test]
 fn the_panel_in_front_is_the_one_looked_at_or_seen_nearest_the_middle() {
@@ -613,7 +613,7 @@ mod engaging {
         second: Entity,
     }
 
-    /// A window, a camera drawing it from the origin looking down −Z, the actions above, and a
+    /// A window, a camera drawing it from the origin looking down -Z, the actions above, and a
     /// panel five units in front of it facing it, its document two buttons in a column laid out by
     /// the panel's camera.
     fn stage() -> Stage {
@@ -734,7 +734,7 @@ mod engaging {
         assert!(engage(world.bevy_world_mut(), panel), "engaged already");
         assert_eq!(focused(world.bevy_world()), Some(second), "focus left where it is");
 
-        // Focus lost while engaged — a click on nothing — and a direction from nothing goes round
+        // Focus lost while engaged - a click on nothing - and a direction from nothing goes round
         // the panel still.
         world.bevy_world_mut().resource_mut::<bevy_input_focus::InputFocus>().clear();
         frames(&mut world, 1);
@@ -767,8 +767,8 @@ mod engaging {
         assert_eq!(maps(&mut world), (true, false), "as the game had them");
         assert!(!release(world.bevy_world_mut()), "nothing engaged to let go of");
 
-        // The game's actions put in use again while engaged — every map as the file says, the UI
-        // map on in this one — and the game held again.
+        // The game's actions put in use again while engaged - every map as the file says, the UI
+        // map on in this one - and the game held again.
         assert!(engage(world.bevy_world_mut(), panel));
         world.bevy_world_mut().resource_mut::<InputActions>().use_set(actions());
         frames(&mut world, 1);
@@ -778,8 +778,8 @@ mod engaging {
         assert_eq!(maps(&mut world), (true, true), "as the file has them");
     }
 
-    /// An engaged panel is let go of as a modal document is shown — before that document holds the
-    /// game, which finds the maps as the game had them — as focus goes to an element of another
+    /// An engaged panel is let go of as a modal document is shown - before that document holds the
+    /// game, which finds the maps as the game had them - as focus goes to an element of another
     /// document, as the panel is hidden, and as its document goes; what had focus before it was
     /// engaged has it again.
     #[test]
@@ -820,7 +820,7 @@ mod engaging {
         assert_eq!(engaged(world.bevy_world()), None);
         assert_eq!(focused(world.bevy_world()), Some(pressed), "given back");
 
-        // A modal document shown — one with nothing to focus, which takes no focus from the panel —
+        // A modal document shown - one with nothing to focus, which takes no focus from the panel -
         // let go of first, so it holds the maps as the game has them.
         assert!(engage(world.bevy_world_mut(), panel));
         let bevy = world.bevy_world_mut();
@@ -863,8 +863,8 @@ mod engaging {
     }
 }
 
-/// A panel is hit by a ray, and seen in a rectangle, as itself where its surface draws — a quad from
-/// the front alone, a flat one its rectangle — so the Scene panel picks the panel, not the engine's
+/// A panel is hit by a ray, and seen in a rectangle, as itself where its surface draws - a quad from
+/// the front alone, a flat one its rectangle - so the Scene panel picks the panel, not the engine's
 /// surface; it is outlined, picked, in the picked color, its surface with it; and it is marked by
 /// its rectangle, its entity's scale with it.
 #[test]

@@ -20,14 +20,14 @@ namespace Abyss.WindowDemo;
 /// </description></item>
 /// <item><description>
 /// <b>A clip rectangle is honored.</b> The same quad is drawn a second time with a rectangle
-/// cutting it in half, so the cut is visible as a straight edge with nothing beyond it — which is
+/// cutting it in half, so the cut is visible as a straight edge with nothing beyond it - which is
 /// what an external UI library needs for a scrolling list and what the engine's own backend gives
 /// up on by truncating text instead.
 /// </description></item>
 /// <item><description>
 /// <b>Order is submission order.</b> Two overlapping quads are drawn one after the other, and the
 /// second is on top. That is the whole of an immediate-mode interface's z ordering, and it is
-/// decided here by an entity's depth — which is exactly the sort of thing that comes out
+/// decided here by an entity's depth - which is exactly the sort of thing that comes out
 /// backwards.
 /// </description></item>
 /// </list>
@@ -83,7 +83,7 @@ internal static class Painted
     /// <summary>Draws the strip.</summary>
     /// <param name="world">The world to draw into.</param>
     /// <param name="frames">
-    /// Which frame this is, used only to slide the clip rectangle back and forth — a still picture
+    /// Which frame this is, used only to slide the clip rectangle back and forth - a still picture
     /// of a clip rectangle and a still picture of a smaller quad look the same.
     /// </param>
     public static void Draw(World world, int frames)

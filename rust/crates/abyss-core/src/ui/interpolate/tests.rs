@@ -40,7 +40,7 @@ fn a_color_from_none_is_never_grey_on_the_way() {
 }
 
 /// A turn goes the shorter way, past where it ends for an easing that overshoots; half a turn goes
-/// the way its angles go, from 45° to 225° clockwise and back the other way.
+/// the way its angles go, from 45 degrees to 225 degrees clockwise and back the other way.
 #[test]
 fn half_a_turn_goes_the_way_its_angles_go() {
     let (down, up) = (Rot2::degrees(45.0), Rot2::degrees(225.0));

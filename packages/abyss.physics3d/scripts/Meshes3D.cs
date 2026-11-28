@@ -54,7 +54,7 @@ internal sealed partial class PhysicsWorld3D
 
     /// <summary>
     /// <paramref name="mesh"/> as Jolt holds it for colliders, and the revision of its data it is of: made
-    /// the first step one asks for it and kept while one does — the shape code handed over with the mesh's
+    /// the first step one asks for it and kept while one does - the shape code handed over with the mesh's
     /// data, where it did (<see cref="Physics3D.UpdateMesh"/>); else restored from what the editor baked of
     /// it as its model was imported; else made of its corners and triangles, in the step. Zero for a mesh
     /// not loaded yet, asked again the next step, and for one not of triangles. A mesh whose data code

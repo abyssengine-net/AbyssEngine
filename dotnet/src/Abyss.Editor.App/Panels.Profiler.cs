@@ -7,7 +7,7 @@ using ImGuiNET;
 namespace Abyss.Editor.App;
 
 /// <summary>
-/// Window ▸ Profiler: where each frame's time went, the kinds of work down the left with the picked
+/// Window > Profiler: where each frame's time went, the kinds of work down the left with the picked
 /// frame's time for each, and what the editor counted; a bar a frame on the right, and the picked
 /// frame's work in a table under it.
 /// </summary>

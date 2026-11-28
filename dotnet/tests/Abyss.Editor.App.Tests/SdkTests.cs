@@ -3,8 +3,8 @@ using System.Diagnostics;
 namespace Abyss.Editor.App.Tests;
 
 /// <summary>
-/// The engine's SDK: packed from the repository, and a game anywhere built with it — its package's
-/// code too, as a project of the SDK's — by the editor's own build, the engine's library and native
+/// The engine's SDK: packed from the repository, and a game anywhere built with it - its package's
+/// code too, as a project of the SDK's - by the editor's own build, the engine's library and native
 /// library beside it; and a build into an executable, which needs Rust, saying how to get it where
 /// cargo cannot be run.
 /// </summary>

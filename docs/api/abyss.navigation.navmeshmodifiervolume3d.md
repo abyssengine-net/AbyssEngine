@@ -46,4 +46,4 @@ How big it is along each of its entity's axes, in its own units.
 public int Area
 ```
 
-The area the floor within it is, by its place in Project Settings ▸ Navigation.
+The area the floor within it is, by its place in Project Settings \> Navigation.

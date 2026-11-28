@@ -5,7 +5,7 @@
 //!
 //! A sheet is read with the CSS parser bevy_flair reads it with (bevy_flair_css_parser 0.8.1,
 //! `src/parser.rs`), and each rule kept with where it is written: its selector, the braces of its
-//! block, and each declaration — its name, its value, and where each begins and ends. A rule is
+//! block, and each declaration - its name, its value, and where each begins and ends. A rule is
 //! listed with the comment written right above it, which goes where the rule goes. `@media` and
 //! `@layer` are listed as groups, the rules in them a step in; a rule nested in another, a step in
 //! under it; `@import`, `@font-face` and `@keyframes`, as they are, edited in the sheet's text.
@@ -15,14 +15,14 @@
 //! An edit changes the least text that says it ([`edit`]): a value replaced where it stands; a
 //! property set added at its rule's end, indented as the rule's others are; one unset taken out with
 //! its line; a rule added at the sheet's end, a blank line before it; a rule duplicated, moved or
-//! deleted whole, with its comment. So what a person wrote — comments, blank lines, order, how
-//! values are spelled — stays as they wrote it.
+//! deleted whole, with its comment. So what a person wrote - comments, blank lines, order, how
+//! values are spelled - stays as they wrote it.
 //!
-//! A shorthand that says one to four sides — `margin`, `padding`, `border-width`, `border-color`,
-//! `border-radius` — or two — `gap`, `overflow`, `place-items` — stays one line as a part of it
+//! A shorthand that says one to four sides - `margin`, `padding`, `border-width`, `border-color`,
+//! `border-radius` - or two - `gap`, `overflow`, `place-items` - stays one line as a part of it
 //! changes, written again in its shortest form (`margin: 4px 8px` with its left set to `12px` is
 //! `margin: 4px 8px 4px 12px`). A part of any other shorthand, which says what it says in no fixed
-//! order — `border: 3px solid red` — is set by its own property written after it, which wins.
+//! order - `border: 3px solid red` - is set by its own property written after it, which wins.
 
 use bevy_flair::parser::cssparser::{
     AtRuleParser, CowRcStr, DeclarationParser, ParseError, Parser, ParserInput, ParserState,
@@ -445,7 +445,7 @@ impl<'i> RuleBodyItemParser<'i, (), ()> for Body<'_, '_> {
 }
 
 /// The shorthands that say one to four sides, and the longhands each says, in the order its values
-/// are written: top, right, bottom, left — or a corner's, from the top left round.
+/// are written: top, right, bottom, left - or a corner's, from the top left round.
 pub const BOX_SHORTHANDS: &[(&str, [&str; 4])] = &[
     ("margin", ["margin-top", "margin-right", "margin-bottom", "margin-left"]),
     ("padding", ["padding-top", "padding-right", "padding-bottom", "padding-left"]),
@@ -593,8 +593,8 @@ pub enum Edit {
         /// The rule, by its place among the sheet's rules.
         rule: usize,
     },
-    /// A rule, its comment with it, moved before another beside it — in the same group or rule, or
-    /// at the top — or, from the top, to the sheet's end.
+    /// A rule, its comment with it, moved before another beside it - in the same group or rule, or
+    /// at the top - or, from the top, to the sheet's end.
     Move {
         /// The rule, by its place among the sheet's rules.
         rule: usize,
@@ -710,7 +710,7 @@ fn cut(text: &str, rule: &SheetRule) -> (String, usize) {
     (format!("{}{}", &text[..start], &text[end..]), end - start)
 }
 
-/// The declaration of `rule` that sets `css` last — its own, or a shorthand's that says it — and,
+/// The declaration of `rule` that sets `css` last - its own, or a shorthand's that says it - and,
 /// for a shorthand, which part of it.
 fn setting<'r>(
     rule: &'r SheetRule,
@@ -903,7 +903,7 @@ pub struct RuleValue {
     pub text: String,
     /// Whether it is `!important`.
     pub important: bool,
-    /// A length's unit — `px`, `%`, `vw`, `vh`, `vmin`, `vmax` or `auto` — where it is one.
+    /// A length's unit - `px`, `%`, `vw`, `vh`, `vmin`, `vmax` or `auto` - where it is one.
     pub unit: Option<String>,
     /// A length's number, or a number's.
     pub number: Option<f32>,
@@ -1107,9 +1107,9 @@ fn typed_as(read: &dyn bevy_reflect::PartialReflect, value: &mut RuleValue) {
     }
 }
 
-/// Why `value` is no value of the property `css` flair reads, or none where it is one — or holds a
+/// Why `value` is no value of the property `css` flair reads, or none where it is one - or holds a
 /// variable, read only as it is used, an `env()` of the safe area among them as a sheet is read so
-/// (`super::logical::physical`) — or `css` is no property flair has a reader for.
+/// (`super::logical::physical`) - or `css` is no property flair has a reader for.
 pub fn value_problem(world: &bevy_ecs::world::World, css: &str, value: &str) -> Option<String> {
     if falls_back(value) {
         return Some(format!(

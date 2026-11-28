@@ -25,7 +25,7 @@ fn positions(mesh: &Mesh) -> Vec<[f32; 3]> {
 }
 
 /// How much of what a flat Line through `points`, looping or not, a unit wide, with its corners and ends rounded,
-/// stands for — what is within half a unit of its points' path, but near its edge — its triangles
+/// stands for - what is within half a unit of its points' path, but near its edge - its triangles
 /// leave out, and how much they cover twice or more, each a share of it; and how many places
 /// further from its path, past its edge, they cover.
 fn coverage(points: &[Vec3], looping: bool) -> (f32, f32, usize) {
@@ -205,7 +205,7 @@ fn its_mesh_rounds_its_corners_and_ends_and_closes_with_loop() {
     assert_eq!(counted(&at(&two)), (4 + 14, 2 + 10), "two points close nothing; its ends round");
 }
 
-/// Flat, every triangle of it faces a 2D camera — counter-clockwise in the XY plane — its corners
+/// Flat, every triangle of it faces a 2D camera - counter-clockwise in the XY plane - its corners
 /// rounded turning either way and its ends rounded.
 #[test]
 fn flat_every_triangle_faces_the_camera() {
@@ -259,7 +259,7 @@ fn its_corners_are_round_however_they_are_seen() {
     };
 
     // Facing the camera: ten pairs round the corner, each said from the first piece's way toward the
-    // second's, each as long as its piece has to give — all of it, beside the line's ends — a ninth
+    // second's, each as long as its piece has to give - all of it, beside the line's ends - a ninth
     // further round than the one before; its ends' pairs drawn as a ribbon's.
     let facing = at(&folded);
     let drawings = drawn(&facing);
@@ -303,7 +303,7 @@ fn its_corners_are_round_however_they_are_seen() {
         |[x, y, _]: [f32; 3]| (x - 1.0 <= 1e-5 && y >= -1e-5) || (x >= 1.0 - 1e-5 && y <= 1e-5);
     assert!(corner.iter().all(|place| across(*place)), "{corner:?}");
 
-    // Nothing of it is drawn twice: a right angle's triangles cover just what its outline holds — its
+    // Nothing of it is drawn twice: a right angle's triangles cover just what its outline holds - its
     // two pieces, less the square where they meet, and the quarter disc round it, nine steps round.
     let bent = Line {
         points: vec![Vec3::ZERO, Vec3::new(2.0, 0.0, 0.0), Vec3::new(2.0, 2.0, 0.0)],
@@ -344,7 +344,7 @@ fn its_corners_are_round_however_they_are_seen() {
     let covered = drawn_area(&at(&ring));
     assert!((covered - outline).abs() < 1e-4, "{covered} drawn of {outline}");
 
-    // Uneven pieces — a short newest one, as a Trail's, or a zigzag — lose nothing of their width
+    // Uneven pieces - a short newest one, as a Trail's, or a zigzag - lose nothing of their width
     // at their corners, nor does a gentle curve of uneven pieces, nor a hook folded back on a short
     // piece; and only where its pieces cross each other is anything drawn twice, which a gentle
     // curve's never do. Nothing is drawn past its edge: no inner side reaches further along a
@@ -471,7 +471,7 @@ fn the_scene_panel_marks_a_line() {
     );
 }
 
-/// Lines of uneven pieces turning every way, open and closed — a random few, the same each run —
+/// Lines of uneven pieces turning every way, open and closed - a random few, the same each run -
 /// lose nothing at their corners and draw nothing past their edges, however their pieces cross.
 #[test]
 fn every_shape_loses_nothing_and_draws_nothing_past_its_edge() {

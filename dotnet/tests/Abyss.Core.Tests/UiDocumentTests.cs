@@ -259,8 +259,8 @@ public sealed class UiDocumentTests : IDisposable
     /// <summary>
     /// Named by a UI Document, a document is shown as the game plays: its class made and told so,
     /// its elements found by their identities, its text read and written, kept out of the scene's
-    /// hierarchy, its button pressed from the keyboard and heard — the class told and the element
-    /// saying so for the step — shown afresh, a new class made, where something despawned it while
+    /// hierarchy, its button pressed from the keyboard and heard - the class told and the element
+    /// saying so for the step - shown afresh, a new class made, where something despawned it while
     /// its UI Document still names it, and all of it gone, the class told, as the component goes.
     /// </summary>
     [Fact]
@@ -495,7 +495,7 @@ public sealed class UiDocumentTests : IDisposable
 
     /// <summary>
     /// A UI Document's Document is a UI document it names: so the engine says of its field, which a
-    /// scene saved from the editor writes as the file — <c>{"ui": path, "guid": ...}</c> — and reads
+    /// scene saved from the editor writes as the file - <c>{"ui": path, "guid": ...}</c> - and reads
     /// back the same.
     /// </summary>
     [Fact]
@@ -671,8 +671,8 @@ public sealed class UiDocumentTests : IDisposable
     }
 
     /// <summary>
-    /// A document shown again, as its file is written while the game plays, is taken away — its class
-    /// told it is hidden — and built again from the file as it is now, a class made of it again and
+    /// A document shown again, as its file is written while the game plays, is taken away - its class
+    /// told it is hidden - and built again from the file as it is now, a class made of it again and
     /// told it is shown; another document is left as it is.
     /// </summary>
     [Fact]

@@ -33,8 +33,8 @@ public static class IOSBundle
     public const string MinimumSystem = "18.0";
 
     /// <summary>
-    /// Makes <c>name.app</c> in <paramref name="folder"/> of what a build put there — the executable
-    /// called <paramref name="name"/>, the packs and the notices, each moved into it — with its
+    /// Makes <c>name.app</c> in <paramref name="folder"/> of what a build put there - the executable
+    /// called <paramref name="name"/>, the packs and the notices, each moved into it - with its
     /// <c>Info.plist</c>; an app made there before goes first.
     /// </summary>
     /// <param name="folder">Where the build put the game, and where the app goes.</param>

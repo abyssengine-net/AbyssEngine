@@ -139,7 +139,7 @@ public sealed unsafe class Localization
 
     /// <summary>
     /// Raised as what the strings say changes, with the language in use: as it changes, and as
-    /// strings it is shown in arrive or go — an add-on of them attached or detached, a table edited
+    /// strings it is shown in arrive or go - an add-on of them attached or detached, a table edited
     /// as the editor plays the game. On the engine thread, or on a system's where a system set
     /// <see cref="Language"/>.
     /// </summary>
@@ -370,7 +370,7 @@ public sealed unsafe class Localization
     }
 
     /// <summary>
-    /// Puts in, of <paramref name="languages"/> — every language where none are given — the strings
+    /// Puts in, of <paramref name="languages"/> - every language where none are given - the strings
     /// the packs mounted hold, the main pack's and each add-on's together: what a built game does as
     /// it starts, and as a pack of strings is attached or detached.
     /// </summary>
@@ -467,8 +467,8 @@ public sealed unsafe class Localization
     }
 
     /// <summary>
-    /// Whether the game is shown right to left: its language in use is written so — Arabic, Hebrew,
-    /// Persian, Urdu — or <see cref="PseudoRightToLeft"/> is on. Every UI document is mirrored while
+    /// Whether the game is shown right to left: its language in use is written so - Arabic, Hebrew,
+    /// Persian, Urdu - or <see cref="PseudoRightToLeft"/> is on. Every UI document is mirrored while
     /// it is, its top given the class <c>rtl</c>.
     /// </summary>
     public bool RightToLeft
@@ -508,7 +508,7 @@ public sealed unsafe class Localization
         }
     }
 
-    /// <summary>A number as the language in use writes it, in the game's digits: grouped, as many places as it has, or as <paramref name="style"/> says — <c>0.00</c>, <c>percent</c>, <c>compact</c>.</summary>
+    /// <summary>A number as the language in use writes it, in the game's digits: grouped, as many places as it has, or as <paramref name="style"/> says - <c>0.00</c>, <c>percent</c>, <c>compact</c>.</summary>
     /// <exception cref="ArgumentException">A style a number has not.</exception>
     public string FormatNumber(double value, string? style = null) =>
         Written(ArgumentKind.Number, value.ToString(CultureInfo.InvariantCulture), style ?? string.Empty);

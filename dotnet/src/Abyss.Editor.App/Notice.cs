@@ -6,7 +6,7 @@ namespace Abyss.Editor.App;
 /// <remarks>
 /// <para>
 /// <b>The line along the bottom is rewritten several times a second</b> with what the world
-/// currently is — how much is drawn, how many entities, how many triangles. That is what it is for
+/// currently is - how much is drawn, how many entities, how many triangles. That is what it is for
 /// most of the time, and it is exactly the wrong thing for the one moment somebody needs to be
 /// told something: "saved 582 entities" written into it would be replaced before anybody could
 /// finish reading the word "saved".

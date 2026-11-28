@@ -4,7 +4,7 @@ using Abyss.Editor.ViewModels;
 namespace Abyss.Editor.ViewModels.Tests;
 
 /// <summary>
-/// The Scene panel's camera in its 2D view: looking along −Z at the XY plane, orthographic and
+/// The Scene panel's camera in its 2D view: looking along -Z at the XY plane, orthographic and
 /// kept so; focusing first on what is ahead going in from perspective; turning back to the view
 /// it left coming out; and the orientation gizmo hidden and still meanwhile.
 /// </summary>
@@ -26,7 +26,7 @@ public sealed class FlyCameraTwoDTests
     }
 
     /// <summary>
-    /// Going into 2D turns the camera round its pivot to look along −Z, +Y up, orthographic, eased;
+    /// Going into 2D turns the camera round its pivot to look along -Z, +Y up, orthographic, eased;
     /// asking for perspective there does nothing; coming out turns it back to how it looked, in
     /// perspective as it was, or orthographic as it was.
     /// </summary>

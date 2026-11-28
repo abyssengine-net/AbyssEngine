@@ -12,7 +12,7 @@ public enum ComponentTraits : uint
 
 | Name | Value | Description |
 | --- | --- | --- |
-| `None` | 0 | None of the below — or the id names nothing. |
+| `None` | 0 | None of the below - or the id names nothing. |
 | `Rust` | 1 | The component has a Rust type: the engine's, Bevy's or a plugin's. Rust systems see a write only through Bevy's change ticks, so a query and a schedule publish a write from C\# by this bit. |
 | `PlainData` | 2 | A value of it can be made from bytes: zeroed at a spawn, carried by a command buffer, or written as a whole row through [`Chunk.GetSpan`](abyss.core.chunk.md#getspant). Everything declared from C\#, and the engine's own; never Bevy's or a plugin's, which hold handles, enums and strings. |
 | `Engine` | 4 | One of the components the engine declares itself. |

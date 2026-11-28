@@ -29,7 +29,7 @@ public enum FileChangeKind
 /// </param>
 /// <param name="To">
 /// Where that is now: the new path of what was moved or renamed, the folder made, the copy, or
-/// empty for what was deleted — and empty when nothing was done.
+/// empty for what was deleted - and empty when nothing was done.
 /// </param>
 /// <param name="Said">What happened, or why nothing did, in words for the log.</param>
 /// <param name="Done">Whether it was done; when not, nothing on the disk changed.</param>
@@ -162,7 +162,8 @@ public static class AssetFiles
     /// Windows' rules, on every platform, since a project is shared between them (Microsoft Learn,
     /// <i>Naming Files, Paths, and Namespaces</i>, "Naming Conventions"): none of
     /// <see cref="Forbidden"/>, nothing below a space, none of the device names "CON, PRN, AUX,
-    /// NUL, COM1 ... LPT³", even "followed immediately by an extension", and not "end a file or
+    /// NUL, COM1 ... LPT9" and COM or LPT with a superscript 1, 2 or 3, even "followed immediately
+    /// by an extension", and not "end a file or
     /// directory name with a space or a period".
     /// </para>
     /// <para>
@@ -409,7 +410,7 @@ public static class AssetFiles
 
     /// <summary>
     /// Makes a file called <paramref name="name"/> in a folder of the project, holding
-    /// <paramref name="text"/>, and numbered with no space — <c>NewLitShader1</c> — where one of that
+    /// <paramref name="text"/>, and numbered with no space - <c>NewLitShader1</c> - where one of that
     /// name is there already.
     /// </summary>
     /// <param name="root">The asset root.</param>
@@ -520,8 +521,8 @@ public static class AssetFiles
     /// </param>
     /// <returns>Why nothing was deleted, or null when it was.</returns>
     /// <remarks>
-    /// The file first and then its sidecar, so a file the platform will not let go of — open in a
-    /// paint program, say — keeps its identity. A sidecar that then will not go is left, with no
+    /// The file first and then its sidecar, so a file the platform will not let go of - open in a
+    /// paint program, say - keeps its identity. A sidecar that then will not go is left, with no
     /// file, and says so: the browser does not show one, and a file given its name again would be
     /// given its identity.
     /// </remarks>
@@ -680,7 +681,7 @@ public static class AssetFiles
 
     /// <summary>
     /// A copy under way: where each file of it goes, what is written there, the names the game's
-    /// scripts have — those made by the copy too — and what there is to say of it.
+    /// scripts have - those made by the copy too - and what there is to say of it.
     /// </summary>
     private sealed class Copying(string root, ScriptTemplate? scripts)
     {

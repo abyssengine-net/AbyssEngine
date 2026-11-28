@@ -1,5 +1,5 @@
-//! What a game says of how it is shown as it plays — its window across the screen or in a frame,
-//! waiting for the display or not, and no more frames a second than it asks for — and how many
+//! What a game says of how it is shown as it plays - its window across the screen or in a frame,
+//! waiting for the display or not, and no more frames a second than it asks for - and how many
 //! frames a second it is drawing: what a settings screen offers and a debug screen shows.
 //!
 //! # The main window, changed as Bevy changes one
@@ -1033,8 +1033,8 @@ mod tests {
         );
     }
 
-    /// Told, the main window is shown as it says — borderless across the screen it is on, or framed;
-    /// waiting for the display or not — and the frames capped; read back as told, and a cap of
+    /// Told, the main window is shown as it says - borderless across the screen it is on, or framed;
+    /// waiting for the display or not - and the frames capped; read back as told, and a cap of
     /// none taken off.
     #[test]
     fn the_main_window_is_shown_as_it_is_told() {

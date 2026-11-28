@@ -22,7 +22,7 @@ Start from [`MaterialSpec.Default`](abyss.core.materialspec.md#default), not `de
 public static MaterialSpec Default { get; }
 ```
 
-White, dielectric, fairly rough — Bevy's own default material.
+White, dielectric, fairly rough - Bevy's own default material.
 
 ### Fields
 

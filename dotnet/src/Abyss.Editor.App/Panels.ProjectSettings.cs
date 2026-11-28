@@ -9,12 +9,12 @@ using ImGuiNET;
 namespace Abyss.Editor.App;
 
 /// <summary>
-/// Edit ▸ Project Settings: the game's settings, page by page — Player, tags and layers, sorting
+/// Edit > Project Settings: the game's settings, page by page - Player, tags and layers, sorting
 /// layers, input, time, UI and the game's own.
 /// </summary>
 internal sealed partial class Panels
 {
-    /// <summary>Edit ▸ Project Settings, as Dear ImGui knows its window.</summary>
+    /// <summary>Edit > Project Settings, as Dear ImGui knows its window.</summary>
     internal const string SettingsTitle = "Project Settings";
 
     /// <summary>The color of a label the Project Settings search found: the accent, lightened.</summary>
@@ -43,14 +43,14 @@ internal sealed partial class Panels
     /// Where the Project Settings window's controls were drawn this frame: <c>search</c>,
     /// <c>category:Player</c>, <c>company</c>, <c>product</c>, <c>version</c>, <c>icon</c>,
     /// <c>icon:pick</c>, <c>fullscreen</c>, <c>width</c>, <c>height</c>, <c>resizable</c>,
-    /// <c>description</c>, <c>copyright</c>, <c>override</c>, <c>windows:16</c>…, <c>details</c>.
+    /// <c>description</c>, <c>copyright</c>, <c>override</c>, <c>windows:16</c>..., <c>details</c>.
     /// </summary>
     internal IReadOnlyDictionary<string, (Vector2 Min, Vector2 Max)> SettingsPlaces => _settingsPlaces;
 
     /// <summary>How many icons the Project Settings window drew this frame, each from a picture it showed.</summary>
     internal int IconsDrawn { get; private set; }
 
-    /// <summary>Opens Edit ▸ Project Settings at a category, or brings it forward there, with the settings read again.</summary>
+    /// <summary>Opens Edit > Project Settings at a category, or brings it forward there, with the settings read again.</summary>
     internal void OpenProjectSettings(string category = ProjectSettingsViewModel.PlayerCategory)
     {
         _settingsOpen = true;
@@ -60,8 +60,8 @@ internal sealed partial class Panels
     }
 
     /// <summary>
-    /// Edit ▸ Project Settings: the categories on the left, with a search over them and their fields,
-    /// and the one picked on the right — Player: what every platform shares in sections that fold
+    /// Edit > Project Settings: the categories on the left, with a search over them and their fields,
+    /// and the one picked on the right - Player: what every platform shares in sections that fold
     /// away, Identity, Icon, Licenses and Executable, then a tab for each platform Build Settings lists.
     /// </summary>
     /// <remarks>
@@ -924,8 +924,8 @@ internal sealed partial class Panels
     };
 
     /// <summary>
-    /// A page of Project Settings that code declares — a struct marked <c>[ProjectSettings]</c>,
-    /// Physics 2D's — its fields as the Inspector's rows show a component's, sliders, lists and the
+    /// A page of Project Settings that code declares - a struct marked <c>[ProjectSettings]</c>,
+    /// Physics 2D's - its fields as the Inspector's rows show a component's, sliders, lists and the
     /// layers' masks and matrix included, each edit a step of the undo written to its file at once.
     /// A file that cannot be read is said, and left as it is.
     /// </summary>
@@ -953,7 +953,7 @@ internal sealed partial class Panels
 
     /// <summary>
     /// The Layers page's Sorting Layers: the game's layers top to bottom, each drawn over those above
-    /// it — Default first, kept there and always called Default — each a row whose handle is dragged
+    /// it - Default first, kept there and always called Default - each a row whose handle is dragged
     /// to move it and whose name is typed over, + and the bin under them, and Sort Axis.
     /// </summary>
     /// <remarks>
@@ -1177,7 +1177,7 @@ internal sealed partial class Panels
     /// <summary>
     /// The project's 32 layers: Builtin Layer 0, Default, which cannot be renamed, and User Layers 1 to
     /// 31, each a box its name is typed in and kept as it is let go of, and beside a named one what the
-    /// game's code calls it — <c>Layers.Player</c>.
+    /// game's code calls it - <c>Layers.Player</c>.
     /// </summary>
     private void DrawLayerNames(float em)
     {
@@ -1371,7 +1371,7 @@ internal sealed partial class Panels
 
     /// <summary>
     /// Project Settings' Input page, in three columns: the game's action maps; the picked map's
-    /// actions with their bindings under each, a composite's parts under it; and what is picked —
+    /// actions with their bindings under each, a composite's parts under it; and what is picked -
     /// a map's name, priority and whether it is on at start, an action's name and type, a binding's
     /// path, chosen from a menu or by Listen, its dead zone, scale and inversion.
     /// </summary>
@@ -1993,8 +1993,8 @@ internal sealed partial class Panels
     }
 
     /// <summary>
-    /// A platform's icon in layers: the icon as the platform shows it — a Mac's on its plate, an
-    /// Android app's as a launcher cuts it, an iOS app's as a home screen rounds it — then its
+    /// A platform's icon in layers: the icon as the platform shows it - a Mac's on its plate, an
+    /// Android app's as a launcher cuts it, an iOS app's as a home screen rounds it - then its
     /// Background, an image or a color, its Foreground, and on Android its Monochrome, each image a
     /// slot that takes one dropped on it or picked. Until any is set, the Default Icon fills the shape.
     /// </summary>
@@ -2470,7 +2470,7 @@ internal sealed partial class Panels
     /// <summary>
     /// The default icon: a slot showing it large, which takes an image dropped on it from the Project
     /// panel and lists the project's when clicked, with how it is made at 48, 32 and 16 pixels beside
-    /// it, its path, and Pick….
+    /// it, its path, and Pick....
     /// </summary>
     private void DrawIconSlot(ProjectSettingsViewModel settings)
     {

@@ -6,8 +6,8 @@ namespace Abyss.Physics3D;
 
 /// <summary>
 /// Jolt Physics, Jorrit Rouwe's 3D physics engine (MIT), as the package's native folder carries it
-/// for each platform — <c>native/win-x64/jolt.dll</c>, <c>native/linux-x64/libjolt.so</c>,
-/// <c>native/osx-arm64/libjolt.dylib</c> — which the game's build puts beside the game. Jolt's own API
+/// for each platform - <c>native/win-x64/jolt.dll</c>, <c>native/linux-x64/libjolt.so</c>,
+/// <c>native/osx-arm64/libjolt.dylib</c> - which the game's build puts beside the game. Jolt's own API
 /// is C++, so what is called here is the engine's entry points built into the same library
 /// (<c>abyss_jolt_*</c>, <c>rust/crates/abyss-jolt/shim/abyss_jolt.cpp</c>), shaped for the package: a
 /// body made of its colliders' parts in one call, and what a step left of every body read back in one.
@@ -283,8 +283,8 @@ internal static partial class Jolt
     public static unsafe partial int MeshEdges(nint mesh, int hull, Vector3* ends, int capacity);
 
     /// <summary>
-    /// A mesh saved — its triangles' shape and its hull, worked out where they have not been, as Jolt
-    /// saves a shape — into as many bytes as fit: how many bytes it is. What Physics 3D bakes of a
+    /// A mesh saved - its triangles' shape and its hull, worked out where they have not been, as Jolt
+    /// saves a shape - into as many bytes as fit: how many bytes it is. What Physics 3D bakes of a
     /// model's mesh as the editor imports it.
     /// </summary>
     [LibraryImport(Library, EntryPoint = "abyss_jolt_mesh_save")]
@@ -340,8 +340,8 @@ internal static partial class Jolt
     }
 
     /// <summary>
-    /// What a character is: <c>abyss_jolt_character_def</c>. An upright capsule — its radius and half
-    /// the length of its middle, none for a ball — or a box, <see cref="Box"/> its half sizes, its middle
+    /// What a character is: <c>abyss_jolt_character_def</c>. An upright capsule - its radius and half
+    /// the length of its middle, none for a ball - or a box, <see cref="Box"/> its half sizes, its middle
     /// <see cref="Offset"/> from its place along the world's axes; the steepest slope it stands on, in radians; its mass and the most it pushes
     /// with, in newtons; the highest step it walks up and how far down it looks for ground, in meters;
     /// and its collider's material, layer and entity.
@@ -420,7 +420,7 @@ internal static partial class Jolt
     /// <summary>
     /// What a joint is made of, in world space as its bodies are now: <c>abyss_jolt_joint_def</c>. Which
     /// joint it is, as <see cref="Joint3DKind"/> numbers them; whether its bodies meet; where it holds its
-    /// first body — the other, or the world — and its second, its own; its axis, and a direction square
+    /// first body - the other, or the world - and its second, its own; its axis, and a direction square
     /// to it, which a hinge's angle is measured from and a ragdoll joint swings toward as far as its swing
     /// angle.
     /// </summary>
@@ -429,7 +429,7 @@ internal static partial class Jolt
 
     /// <summary>
     /// What a joint does that is set as it changes: <c>abyss_jolt_joint_tuning</c>. A hinge's and a
-    /// slider's motor — off, to a speed, or to a target as a spring of its frequency and damping — and
+    /// slider's motor - off, to a speed, or to a target as a spring of its frequency and damping - and
     /// the most it may push with, and its limits, in radians or meters from where it was made; a
     /// distance joint's length, a rope's or a spring's; a ragdoll joint's swings and its twist's range,
     /// in radians.
@@ -469,7 +469,7 @@ internal static partial class Jolt
         public readonly int Alive;
     }
 
-    /// <summary>A joint holding <paramref name="body1"/> — <see cref="NoBody"/> for the world — and <paramref name="body2"/>; zero where it cannot be made.</summary>
+    /// <summary>A joint holding <paramref name="body1"/> - <see cref="NoBody"/> for the world - and <paramref name="body2"/>; zero where it cannot be made.</summary>
     [LibraryImport(Library, EntryPoint = "abyss_jolt_create_joint")]
     public static unsafe partial nint CreateJoint(nint world, JointDef* def, uint body1, uint body2);
 

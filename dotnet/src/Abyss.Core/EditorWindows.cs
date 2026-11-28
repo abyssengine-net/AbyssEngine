@@ -63,7 +63,7 @@ public enum EditorIcon
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>The world is read as the window draws</b> — the same thread, between the editor's panels — and
+/// <b>The world is read as the window draws</b> - the same thread, between the editor's panels - and
 /// changed with <see cref="Command"/>, whose work runs once the frame's panels are drawn and is one
 /// step of the undo, as a Tools command's is. A change written in the middle of drawing would show
 /// in the panels after this one and not those before, and could not be undone.
@@ -81,8 +81,8 @@ public abstract class EditorUi
     }
 
     /// <summary>
-    /// Every field of <paramref name="state"/>, each a row as the Inspector shows a component's — a
-    /// number typed or dragged, a toggle, a color, a slot for an asset — with its tooltip and range:
+    /// Every field of <paramref name="state"/>, each a row as the Inspector shows a component's - a
+    /// number typed or dragged, a toggle, a color, a slot for an asset - with its tooltip and range:
     /// a struct whose fields the world has described, as a <see cref="WindowStateAttribute"/>'s are.
     /// </summary>
     /// <returns>Whether any of them was changed this frame.</returns>
@@ -149,8 +149,8 @@ public delegate void EditorWindowDraw<T>(EditorUi ui, World world, ref T state)
     where T : unmanaged;
 
 /// <summary>
-/// A window a plugin gave the editor: in the Window menu at its path — under the plugin's package's
-/// name, the game's own first — opened in a window of its own and drawn as it says; see
+/// A window a plugin gave the editor: in the Window menu at its path - under the plugin's package's
+/// name, the game's own first - opened in a window of its own and drawn as it says; see
 /// <see cref="Schedule.EditorWindow(string, EditorWindowDraw)"/>.
 /// </summary>
 /// <param name="Path">Its folders and its name, between slashes: <c>Checks/Level Check</c>.</param>
@@ -167,7 +167,7 @@ public sealed record EditorWindowItem(string Path, Type? Plugin, ComponentId Sta
 
     /// <summary>
     /// What it is known by from one start to the next, built again or not: the plugin's full name
-    /// and its path — what the editor keeps it open by, where it was, and its state.
+    /// and its path - what the editor keeps it open by, where it was, and its state.
     /// </summary>
     public string Key => $"{Plugin?.FullName}/{Path}";
 
@@ -181,8 +181,8 @@ public sealed partial class Schedule
     private readonly List<EditorWindowItem> _editorWindows = [];
 
     /// <summary>
-    /// Gives the editor a window, in its Window menu under the plugin's package's name — the game's
-    /// own first, outside any — at <paramref name="path"/>, its folders and its name between slashes:
+    /// Gives the editor a window, in its Window menu under the plugin's package's name - the game's
+    /// own first, outside any - at <paramref name="path"/>, its folders and its name between slashes:
     /// picked, it opens in a window of its own the first time, and wherever it was left after, and
     /// <paramref name="draw"/> draws it once a frame while it shows. For an
     /// <see cref="EditorOnlyAttribute"/> plugin's <see cref="IPlugin.Build"/>; let go of with this
@@ -199,8 +199,8 @@ public sealed partial class Schedule
     /// <summary>
     /// Gives the editor a window, as <see cref="EditorWindow(string, EditorWindowDraw)"/> does, with a
     /// state of its own: <typeparamref name="T"/>, a <see cref="WindowStateAttribute"/> struct, which
-    /// the editor keeps for each person from one start to the next — its fields drawn with
-    /// <see cref="EditorUi.Fields{T}"/> — and hands to <paramref name="draw"/> to read and change.
+    /// the editor keeps for each person from one start to the next - its fields drawn with
+    /// <see cref="EditorUi.Fields{T}"/> - and hands to <paramref name="draw"/> to read and change.
     /// </summary>
     /// <remarks>Its state is no part of the scene: changed, it is no step of the undo, and the scene is as it was saved.</remarks>
     /// <returns>This schedule, for chaining.</returns>

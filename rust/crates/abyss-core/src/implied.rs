@@ -8,11 +8,11 @@
 //! - **What another component requires.** In Bevy a component is already the instruction "add
 //!   this", and its required components are the recipe for what comes with it: a mesh brings a
 //!   `Visibility`, a camera brings a `Camera`, a projection and more. A load adds each component the
-//!   standard way, so what they require comes along — a requirement added in a later version
+//!   standard way, so what they require comes along - a requirement added in a later version
 //!   included.
 //! - **What a field starts as.** A load gives every component it adds a starting value before it
-//!   writes what the file says — the type's own default, as Add Component gives it, or the value a
-//!   requirement gives — so a field the file does not mention holds that.
+//!   writes what the file says - the type's own default, as Add Component gives it, or the value a
+//!   requirement gives - so a field the file does not mention holds that.
 //!
 //! So both questions are one: **what would a load give this entity, field by field?** A field
 //! that holds exactly that need not be written; a component another requires, every field of which
@@ -30,8 +30,8 @@
 //! what it then holds is compared with what the entity holds as a scene would write both, and the
 //! entity is taken away again.
 //!
-//! **Its hooks run**, as they would for a load. One that panics — a game's, say, that expects
-//! something the empty entity does not have — is said in the log, and every component is written
+//! **Its hooks run**, as they would for a load. One that panics - a game's, say, that expects
+//! something the empty entity does not have - is said in the log, and every component is written
 //! out in full: a scene a little longer than it needed to be is the safe side to be wrong on.
 //!
 //! # Every field, when a component or a project asks
@@ -227,8 +227,8 @@ fn insert_bytes(
     let value = crate::world::ZeroedValue::holding(layout, bytes);
 
     // SAFETY: `insert_by_id` requires the pointer to reference a valid, owned value of the
-    // component. The caller passes bytes only for a component made from bytes — declared from C#
-    // as plain data, or one of the engine's own plain components — for which every byte pattern is
+    // component. The caller passes bytes only for a component made from bytes - declared from C#
+    // as plain data, or one of the engine's own plain components - for which every byte pattern is
     // a value, and `holding` allocated it with the component's own layout.
     unsafe {
         target.insert_by_id(component, value.owning_ptr());
@@ -242,10 +242,10 @@ fn insert_bytes(
 /// enum it holds.
 ///
 /// Not the whole value, compared by reflection. A camera holds matrices Bevy fills in once it has
-/// drawn, and some of Bevy's types reflection cannot compare at all — `CameraMainTextureUsages` is
+/// drawn, and some of Bevy's types reflection cannot compare at all - `CameraMainTextureUsages` is
 /// opaque to it (bevy_camera 0.19.1, `src/camera.rs:1044-1047`). What the file would hold is the question, and the
 /// parts it cannot hold come back as a load gives them either way. Which of these a scene leaves to
-/// Bevy — a camera's matrices — is for the caller, which knows what it writes; but not inside an
+/// Bevy - a camera's matrices - is for the caller, which knows what it writes; but not inside an
 /// enum, which the caller sees only whole, so its variant's aspect ratio and the like are left out
 /// here ([`crate::choice::difference`]).
 fn compare(
@@ -301,7 +301,7 @@ fn compare(
 
                 // One neither can write down is the same either way: the file holds nothing of it.
                 // Nor is one that differs only in what Bevy works out inside it, which a load has
-                // Bevy work out again — a camera's aspect ratio.
+                // Bevy work out again - a camera's aspect ratio.
                 choices
                     .iter()
                     .map(|choice| {
@@ -518,7 +518,7 @@ mod tests {
     }
 
     /// A root is compared with the default it is added with, one field at a time: the field
-    /// somebody changed is not given, and the one still at its default is — `limit`'s being ten.
+    /// somebody changed is not given, and the one still at its default is - `limit`'s being ten.
     #[test]
     fn a_field_at_what_a_load_starts_it_as_is_given_and_one_changed_is_not() {
         let mut world = world();
@@ -665,7 +665,7 @@ mod tests {
         (engine, entity, ids)
     }
 
-    /// What Bevy works out inside a camera once it has drawn is answered as it is — changed — and
+    /// What Bevy works out inside a camera once it has drawn is answered as it is - changed - and
     /// what somebody sets beside it is answered on its own: the caller leaves the first to Bevy.
     #[test]
     fn a_camera_bevy_has_drawn_with_differs_only_in_what_bevy_worked_out() {

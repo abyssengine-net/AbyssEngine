@@ -34,8 +34,8 @@ public sealed class GuiCollection
 /// writes the bytes.
 /// </para>
 /// <para>
-/// That is less fragile than it looks: the layout is already a contract — it is the one the engine
-/// writes across the ABI, mirrored in Rust — so it cannot drift quietly. The size is asserted here
+/// That is less fragile than it looks: the layout is already a contract - it is the one the engine
+/// writes across the ABI, mirrored in Rust - so it cannot drift quietly. The size is asserted here
 /// anyway, so that a field added to the middle of it fails as this helper rather than as an
 /// interface that thinks the cursor is somewhere else.
 /// </para>
@@ -122,7 +122,7 @@ internal static class GuiInputProbe
 
     /// <summary>An input snapshot in which keys are held, went down, or came up.</summary>
     /// <remarks>
-    /// Three key bitsets of two words each — held, pressed, released — which is the order the
+    /// Three key bitsets of two words each - held, pressed, released - which is the order the
     /// engine writes them in and the order <see cref="InputState"/> reads them in.
     /// </remarks>
     public static InputState Keys(Key[] held, Key[] pressed, Key[] released)

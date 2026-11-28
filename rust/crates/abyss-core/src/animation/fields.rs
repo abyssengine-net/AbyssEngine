@@ -3,7 +3,7 @@
 //! # Where a name is found
 //!
 //! A component declared from C# first, by the name it was declared with and the field table it
-//! carries — what [`super::CurveTargets`] keeps for curves to write — and then a component with a
+//! carries - what [`super::CurveTargets`] keeps for curves to write - and then a component with a
 //! Rust type, by its short type name or its full path, and the field table reflection measures of
 //! it ([`crate::reflect::registered_fields`]). A field inside a struct goes on with more names:
 //! `Transform.translation.y`. Only a single value is read, not a field that is a list of them.
@@ -126,7 +126,7 @@ pub(crate) fn kind_of(world: &World, name: &str) -> Result<Kind, String> {
 }
 
 /// The value of the field at `slot` on `animator`, or the nearest of its parents carrying its
-/// component — a whole number, a flag 1 or 0 — or `None` where none does.
+/// component - a whole number, a flag 1 or 0 - or `None` where none does.
 pub(crate) fn read(world: &World, animator: Entity, slot: Slot) -> Option<f64> {
     let mut at = Some(animator);
     for _ in 0..=HIGHEST {

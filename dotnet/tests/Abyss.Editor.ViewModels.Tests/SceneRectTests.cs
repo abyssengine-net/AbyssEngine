@@ -9,7 +9,7 @@ namespace Abyss.Editor.ViewModels.Tests;
 
 /// <summary>
 /// The Scene panel's Rect tool: the rectangle round what is picked, in the plane it lies in, the
-/// part of it the pointer takes, and what a drag of each part does — a resize, a turn, a move, and
+/// part of it the pointer takes, and what a drag of each part does - a resize, a turn, a move, and
 /// a pivot moved.
 /// </summary>
 public sealed class SceneRectTests : IDisposable
@@ -156,7 +156,7 @@ public sealed class SceneRectTests : IDisposable
 
     /// <summary>
     /// Anything else's rectangle lies across the two of its own axes the camera sees most of, and
-    /// goes round what each picked draws itself — or round what is under it, or where it is — in
+    /// goes round what each picked draws itself - or round what is under it, or where it is - in
     /// that plane; its pivot is at its middle or where the entity picked last is, or where it was put
     /// by hand within it. What is under something else picked is left out, and nothing of any size
     /// has none.
@@ -309,7 +309,7 @@ public sealed class SceneRectTests : IDisposable
     }
 
     /// <summary>
-    /// A sprite is resized by its size whatever it is drawn as — Simple, Sliced, Tiled or Scaled — from
+    /// A sprite is resized by its size whatever it is drawn as - Simple, Sliced, Tiled or Scaled - from
     /// the size it is drawn at, its scale left as it is; several together each go where their part of
     /// the rectangle goes; and with Space held, each is scaled instead.
     /// </summary>

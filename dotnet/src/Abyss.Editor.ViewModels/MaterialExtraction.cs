@@ -13,7 +13,7 @@ public sealed record ModelMaterialSlot(string Name, string? File);
 
 /// <summary>
 /// Extract Materials: each of a model's materials written as a material file of the project, with
-/// the images the model carries written out beside them, so it can be edited as any material is —
+/// the images the model carries written out beside them, so it can be edited as any material is -
 /// and given to the material it was made of.
 /// </summary>
 /// <remarks>
@@ -21,7 +21,7 @@ public sealed record ModelMaterialSlot(string Name, string? File);
 /// <b>In a folder of their own beside the model</b>, <see cref="Folder"/>: a <c>.mat</c> for each
 /// material, named as the material is, of Bevy's own surface with the numbers the model's prefab
 /// draws it with; and each image the model carries, <c>battler_Texture0.png</c>, imported as the
-/// model's import read it — a normal map as a normal map. An image beside the model is named where
+/// model's import read it - a normal map as a normal map. An image beside the model is named where
 /// it is. Nothing already there is written over: a name taken is numbered.
 /// </para>
 /// </remarks>

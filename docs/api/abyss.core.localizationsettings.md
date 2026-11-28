@@ -2,7 +2,7 @@
 
 Class in `Abyss.Core`, from `Abyss.Core`.
 
-A game's languages: `settings/localization.json` beside the game's assets, which Project Settings' Localization page lays out — whether the game is localized, its languages, the one it is written in, which it starts in, and what a missing string shows.
+A game's languages: `settings/localization.json` beside the game's assets, which Project Settings' Localization page lays out - whether the game is localized, its languages, the one it is written in, which it starts in, and what a missing string shows.
 
 ```csharp
 public sealed class LocalizationSettings

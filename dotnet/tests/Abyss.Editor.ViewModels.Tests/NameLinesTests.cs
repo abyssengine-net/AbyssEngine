@@ -23,7 +23,7 @@ public sealed class NameLinesTests
     }
 
     /// <summary>
-    /// It breaks after an underscore, a dash or a space, and before the extension — never between
+    /// It breaks after an underscore, a dash or a space, and before the extension - never between
     /// two letters when there is anywhere else.
     /// </summary>
     [Fact]

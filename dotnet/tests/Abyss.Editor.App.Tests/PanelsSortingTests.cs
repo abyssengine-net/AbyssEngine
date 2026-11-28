@@ -50,7 +50,7 @@ public sealed partial class PanelsTests
     /// <summary>
     /// The Layers page's Sorting Layers lists the game's layers, Default first: + adds one, a name typed
     /// over is kept as it is let go of, a row dragged by its handle moves, the bin takes the one picked
-    /// away and never Default, and Sort Axis is picked — each written to <c>settings/sorting.json</c>.
+    /// away and never Default, and Sort Axis is picked - each written to <c>settings/sorting.json</c>.
     /// </summary>
     [Fact]
     public void ProjectSettingsListsTheSortingLayersAndChangesThem()

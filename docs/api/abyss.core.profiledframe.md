@@ -2,7 +2,7 @@
 
 Struct in `Abyss.Core`, from `Abyss.Core`.
 
-A frame of the main thread's as the engine timed it, for the editor's Profiler: its number, when it started and how long it took — to the next one's start — and of that how long each of Bevy's main schedules took, and how long the host's frame and its fixed steps took within them. Times in nanoseconds, from when recording started.
+A frame of the main thread's as the engine timed it, for the editor's Profiler: its number, when it started and how long it took - to the next one's start - and of that how long each of Bevy's main schedules took, and how long the host's frame and its fixed steps took within them. Times in nanoseconds, from when recording started.
 
 ```csharp
 public readonly struct ProfiledFrame

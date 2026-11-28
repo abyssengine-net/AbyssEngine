@@ -5,7 +5,7 @@
 //! A glTF file records its geometry with +Z forward, which is not the direction this engine calls
 //! forward. A PNG holds bytes that are either a color somebody chose or a number a shader reads,
 //! and nothing in the file says which. A texture is sampled smoothly or in blocks. **None of those
-//! is a property of the renderer and none is a property of the caller — each is a property of the
+//! is a property of the renderer and none is a property of the caller - each is a property of the
 //! file**, and the answer is the same every time that file is loaded: by a game, by an editor, or
 //! by a scene somebody opens two years from now.
 //!
@@ -13,8 +13,8 @@
 //!
 //! # What is here and what is upstream
 //!
-//! **An image's half is upstream's.** Bevy's image loader already takes settings —
-//! `ImageLoaderSettings` (bevy_image 0.19.1, `src/image_loader.rs:134`) — and a load can override
+//! **An image's half is upstream's.** Bevy's image loader already takes settings -
+//! `ImageLoaderSettings` (bevy_image 0.19.1, `src/image_loader.rs:134`) - and a load can override
 //! them without any of the asset-processor machinery this engine does not enable:
 //! `asset_server.load_builder().with_settings(..)` (bevy_asset 0.19.1, `src/server/mod.rs:1905`).
 //! A model's half is the engine's own importer's ([`crate::model`]), since a model is read from its
@@ -29,18 +29,18 @@
 //! # Nothing said is the defaults
 //!
 //! Every setting has a zero that means **the file did not say**. A model's import is made with the
-//! defaults — its axes as the file has them, its scale as the file has it,
+//! defaults - its axes as the file has them, its scale as the file has it,
 //! the index size its vertex count needs, its own normals and tangents, each made where it has
-//! none — written in [`ImportSettings::model`], once. For an image, nothing said is the defaults
-//! every texture nobody configured is imported with —
-//! mipmaps, a box filter, no larger than 2048, bilinear and tiling — so a project gets mipmaps
+//! none - written in [`ImportSettings::model`], once. For an image, nothing said is the defaults
+//! every texture nobody configured is imported with -
+//! mipmaps, a box filter, no larger than 2048, bilinear and tiling - so a project gets mipmaps
 //! without anybody visiting each file. They are written in [`ImportSettings::image`], once.
 //!
 //! # A file decides once
 //!
 //! Bevy deduplicates a load by path: a second load of a file that is already loading returns the
 //! first handle, and the second set of settings is never applied (bevy_asset 0.19.1,
-//! `src/server/mod.rs:1955`). That would be a trap for settings passed per call — two callers, two
+//! `src/server/mod.rs:1955`). That would be a trap for settings passed per call - two callers, two
 //! answers, and whichever ran first wins silently.
 //!
 //! It is not a trap for settings that belong to the file, because there is only ever one answer to
@@ -284,7 +284,7 @@ impl ImportTarget {
 #[repr(u32)]
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub enum ImportIndexFormat {
-    /// Two bytes where every vertex can be named in them — 65,535 vertices or fewer — and four
+    /// Two bytes where every vertex can be named in them - 65,535 vertices or fewer - and four
     /// where not, a mesh at a time.
     #[default]
     Auto = 0,
@@ -356,9 +356,9 @@ pub enum ImportTangents {
 ///
 /// [`ImportSettings::default`] is all zeros and is the value for a file nobody has configured.
 /// [`says_nothing`](Self::says_nothing) is true of it. For a model that is an import with the
-/// defaults, which [`model`](Self::model) fills in; for an image it is the defaults every texture nobody configured is imported with — a
+/// defaults, which [`model`](Self::model) fills in; for an image it is the defaults every texture nobody configured is imported with - a
 /// mipmap chain, made with a box filter, no larger than 2048, filtered bilinearly, tiling and
-/// compressed at normal quality — which [`image`](Self::image) fills in, so a project nobody
+/// compressed at normal quality - which [`image`](Self::image) fills in, so a project nobody
 /// configured gets them everywhere.
 #[repr(C)]
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -392,26 +392,26 @@ pub struct ImportSettings {
     /// An [`ImportNormals`]; models only.
     pub normals: u32,
     /// The Smoothing Angle normals are calculated with, in whole degrees and one more than the
-    /// angle — 1 for 0°, 181 for 180° — so that zero can mean nothing said, which is 60°; models
+    /// angle - 1 for 0 degrees, 181 for 180 degrees - so that zero can mean nothing said, which is 60 degrees; models
     /// only.
     pub smoothing_angle: u32,
     /// An [`ImportTangents`]; models only.
     pub tangents: u32,
     /// Whether a model's prefab keeps a root of its own, named after its file, above the one node
-    /// at the top of the file — 1 — or makes that node its root — 0; models only, and read by the
+    /// at the top of the file - 1 - or makes that node its root - 0; models only, and read by the
     /// editor's prefab of the model rather than by its import.
     pub preserve_hierarchy: u32,
-    /// Whether a model's meshes' blend shapes are imported — 0 or 1 — or left out — 2; models only.
+    /// Whether a model's meshes' blend shapes are imported - 0 or 1 - or left out - 2; models only.
     pub blend_shapes: u32,
     /// An [`ImportShapeNormals`]; models only.
     pub blend_shape_normals: u32,
-    /// Whether a model's meshes cast shadows — 0 or 1 — or not — 2; models only, and read by the
+    /// Whether a model's meshes cast shadows - 0 or 1 - or not - 2; models only, and read by the
     /// editor's prefab of the model rather than by its import.
     pub cast_shadows: u32,
-    /// Whether shadows fall on a model's meshes — 0 or 1 — or not — 2; models only, and read by
+    /// Whether shadows fall on a model's meshes - 0 or 1 - or not - 2; models only, and read by
     /// the editor's prefab of the model rather than by its import.
     pub receive_shadows: u32,
-    /// Whether a model's cameras are imported — 0 or 1 — or left out — 2; models only.
+    /// Whether a model's cameras are imported - 0 or 1 - or left out - 2; models only.
     pub import_cameras: u32,
     /// An [`ImportShape`]; images only.
     pub shape: u32,
@@ -712,7 +712,7 @@ impl ImportSettings {
     /// # Errors
     ///
     /// [`AbyssError::InvalidImportSettings`] naming the first field holding a number this build
-    /// does not name, a scale that is not a number greater than zero, or an angle past 180°.
+    /// does not name, a scale that is not a number greater than zero, or an angle past 180 degrees.
     pub fn model(&self) -> AbyssResult<ModelImport> {
         Ok(ModelImport {
             axes: self.axes()?,
@@ -791,7 +791,7 @@ impl ImportSettings {
     ///
     /// What a texture is drawn with before its import into the project's cache has landed, or in
     /// a world with no cache: its own sampler, the same one the import is drawn with, and its
-    /// colors read as the file says — but one level, at the file's size. See
+    /// colors read as the file says - but one level, at the file's size. See
     /// [`crate::texture`].
     ///
     /// # Errors
@@ -850,7 +850,7 @@ mod tests {
     }
 
     /// A model nobody configured is imported with the defaults: the file's scale and axes,
-    /// the index size each mesh needs, its own normals and tangents, and 60° where normals are
+    /// the index size each mesh needs, its own normals and tangents, and 60 degrees where normals are
     /// calculated.
     #[test]
     fn nothing_said_is_the_defaults_for_a_model() {
@@ -866,7 +866,7 @@ mod tests {
     }
 
     /// A model's settings as they are said: the scale as the float its bits are, and the angle
-    /// one less than the number, so that 0° can be said at all.
+    /// one less than the number, so that 0 degrees can be said at all.
     #[test]
     fn a_model_s_settings_are_read_as_they_are_said() {
         let model = ImportSettings {

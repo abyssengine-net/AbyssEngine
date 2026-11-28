@@ -385,7 +385,7 @@ public sealed class ProjectCopyTests : IDisposable
     /// <summary>
     /// A script's copy declares a component of its own name: named without a space, counting on
     /// from the name's number, against every script of the game, and holding what the editor makes
-    /// of it — here, the name renamed.
+    /// of it - here, the name renamed.
     /// </summary>
     [Fact]
     public void AScriptsCopyDeclaresAComponentOfItsOwnName()

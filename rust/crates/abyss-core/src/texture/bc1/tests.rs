@@ -26,7 +26,7 @@ fn error(made_from: &[[u8; 4]; 16], read: &[[u8; 4]; 16]) -> u32 {
         .sum()
 }
 
-/// Colors that differ along a line square to gray — red beside blue, red beside green — are
+/// Colors that differ along a line square to gray - red beside blue, red beside green - are
 /// kept exactly, where starting the search from gray made each block its average.
 #[test]
 fn an_edge_square_to_gray_is_kept_exactly() {

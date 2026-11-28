@@ -3,7 +3,7 @@ using Abyss.Core.Scenes;
 namespace Abyss.Core;
 
 /// <summary>
-/// A part of a model's mesh — what is drawn with one of its materials — as the model's sidecar keeps
+/// A part of a model's mesh - what is drawn with one of its materials - as the model's sidecar keeps
 /// it for the key the build writes of it: <c>Addresses.Models.Door.Meshes.Frame</c>.
 /// </summary>
 /// <param name="Label"><c>Mesh0/Primitive0</c>, what a load names it by after the model's path.</param>

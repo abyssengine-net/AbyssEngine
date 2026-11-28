@@ -86,7 +86,7 @@ public readonly record struct PackageVersion(int Major, int Minor, int Patch, st
 
     /// <summary>
     /// Whether this version is one <paramref name="range"/> takes: <c>^1.2.0</c> any from it to the
-    /// next major — or, below 1, to the next minor, <c>^0.2.0</c> up to <c>0.3.0</c> — <c>~1.2.0</c>
+    /// next major - or, below 1, to the next minor, <c>^0.2.0</c> up to <c>0.3.0</c> - <c>~1.2.0</c>
     /// any from it to the next minor, and <c>1.2.0</c> it alone; a part left out is zero,
     /// <c>^1.0</c>. A pre-release only where the range names one of the same three numbers.
     /// </summary>
@@ -170,7 +170,7 @@ public readonly record struct PackageVersion(int Major, int Minor, int Patch, st
 /// the registry.
 /// </summary>
 /// <remarks>
-/// <b>What a package carries</b> is its manifest, its notes — a README, a CHANGELOG, a LICENSE — and
+/// <b>What a package carries</b> is its manifest, its notes - a README, a CHANGELOG, a LICENSE - and
 /// its <c>assets</c>, <c>shaders</c>, <c>scripts</c>, <c>rust</c> and <c>native</c>, every file in
 /// them with its sidecar; not a file or folder whose name starts with a dot, nor anything else
 /// beside them.
@@ -197,8 +197,8 @@ public sealed partial class PackageFiles
     public const string Rust = "rust";
 
     /// <summary>
-    /// The folder of a package's native libraries, a folder each by the runtime they are built for —
-    /// <c>native/win-x64/box2d.dll</c>, <c>native/linux-x64/libbox2d.so</c> — which the game's build
+    /// The folder of a package's native libraries, a folder each by the runtime they are built for -
+    /// <c>native/win-x64/box2d.dll</c>, <c>native/linux-x64/libbox2d.so</c> - which the game's build
     /// puts beside the game for the machine's own, and its C# calls by name; with the licenses of
     /// what they are built from, anywhere in it, which a built game's notices carry.
     /// </summary>

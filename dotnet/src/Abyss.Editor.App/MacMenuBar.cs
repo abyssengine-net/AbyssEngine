@@ -141,7 +141,7 @@ internal static unsafe partial class MacMenuBar
     }
 
     // Each item put in the menu after the last, or, where its items are kept, at the top after those put before, and
-    // kept: a menu made again takes away only what it made, before what AppKit adds after — the Window menu's windows.
+    // kept: a menu made again takes away only what it made, before what AppKit adds after - the Window menu's windows.
     private static void Fill(nint menu, IReadOnlyList<NativeItem> items, List<nint>? tags, List<nint>? kept)
     {
         foreach (NativeItem item in items)

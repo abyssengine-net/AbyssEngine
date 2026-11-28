@@ -248,7 +248,7 @@ public sealed class WorldTileSurface(World world) : ITileSurface
 }
 
 /// <summary>
-/// The Scene panel's tools for a Tilemap — Select, Paint, Rectangle, Fill, Erase and Pick — and the
+/// The Scene panel's tools for a Tilemap - Select, Paint, Rectangle, Fill, Erase and Pick - and the
 /// brush they lay, chosen in the Tile Palette.
 /// </summary>
 /// <remarks>

@@ -15,8 +15,8 @@
 //!
 //! # What is taken out
 //!
-//! The bone is followed through the clip in the animator's space — it and every node above it, as
-//! the clip moves them or as they stand — at each of their keys and sixty times a second besides.
+//! The bone is followed through the clip in the animator's space - it and every node above it, as
+//! the clip moves them or as they stand - at each of their keys and sixty times a second besides.
 //! From where it is and how it is turned at each moment, against its first frame:
 //!
 //! - **Moves** takes its travel along the ground, across X and Z;
@@ -24,8 +24,8 @@
 //! - **Turns** its turning about the up axis: the part about Y of how it has turned since its
 //!   first frame, its twist, which leaves its leaning and rolling in the clip.
 //!
-//! What is taken is a frame moving with the bone — `F(t)`, the travel, then the turning — and
-//! the bone keeps what is left of it in that frame, `F(t)⁻¹ · bone(t)`, so the entity moved by
+//! What is taken is a frame moving with the bone - `F(t)`, the travel, then the turning - and
+//! the bone keeps what is left of it in that frame, `F(t)^-1 * bone(t)`, so the entity moved by
 //! `F` and the bone posed by what is left of it are where the clip had the bone, exactly. The bone's
 //! translation and rotation are written again as keys at each of those moments, straight between
 //! them; its scale is left as it was.
@@ -234,8 +234,8 @@ fn wrap(angle: f32) -> f32 {
 }
 
 /// A translation's, a rotation's or a scale's value at `time`, as Bevy plays the channel: held
-/// before its first key and past its last, held to the next key for a step, straight for a line
-/// — the short way round for a rotation — and along the curve its tangents shape for a cubic
+/// before its first key and past its last, held to the next key for a step, straight for a line -
+/// the short way round for a rotation - and along the curve its tangents shape for a cubic
 /// spline. None for blend shapes' weights.
 pub(crate) fn sample(channel: &Channel, time: f32) -> Option<Vec4> {
     let width = match channel.property {

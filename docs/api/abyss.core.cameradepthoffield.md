@@ -2,7 +2,7 @@
 
 Record struct in `Abyss.Core`, from `Abyss.Core`.
 
-A camera's depth of field: what is [`CameraDepthOfField.FocalDistance`](abyss.core.cameradepthoffield.md#focaldistance) away is sharp, and nearer and farther blurs, as through a lens — the more, the lower its [`CameraDepthOfField.ApertureFStops`](abyss.core.cameradepthoffield.md#aperturefstops). Bevy's `DepthOfField`, field for field. A perspective camera's alone, and not drawn in WebGL2.
+A camera's depth of field: what is [`CameraDepthOfField.FocalDistance`](abyss.core.cameradepthoffield.md#focaldistance) away is sharp, and nearer and farther blurs, as through a lens - the more, the lower its [`CameraDepthOfField.ApertureFStops`](abyss.core.cameradepthoffield.md#aperturefstops). Bevy's `DepthOfField`, field for field. A perspective camera's alone, and not drawn in WebGL2.
 
 ```csharp
 public readonly record struct CameraDepthOfField
@@ -20,7 +20,7 @@ Laid out as `abyss_core::post::CameraDepthOfField` is, 24 bytes.
 public CameraDepthOfField(DepthOfFieldMode Mode, float FocalDistance, float SensorHeight, float ApertureFStops, float MaxCircleOfConfusionDiameter, float MaxDepth)
 ```
 
-A camera's depth of field: what is [`CameraDepthOfField.FocalDistance`](abyss.core.cameradepthoffield.md#focaldistance) away is sharp, and nearer and farther blurs, as through a lens — the more, the lower its [`CameraDepthOfField.ApertureFStops`](abyss.core.cameradepthoffield.md#aperturefstops). Bevy's `DepthOfField`, field for field. A perspective camera's alone, and not drawn in WebGL2.
+A camera's depth of field: what is [`CameraDepthOfField.FocalDistance`](abyss.core.cameradepthoffield.md#focaldistance) away is sharp, and nearer and farther blurs, as through a lens - the more, the lower its [`CameraDepthOfField.ApertureFStops`](abyss.core.cameradepthoffield.md#aperturefstops). Bevy's `DepthOfField`, field for field. A perspective camera's alone, and not drawn in WebGL2.
 
 **Parameters**
 

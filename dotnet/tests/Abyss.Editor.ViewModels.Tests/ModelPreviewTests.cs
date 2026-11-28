@@ -5,8 +5,8 @@ using Abyss.Editor.ViewModels;
 namespace Abyss.Editor.ViewModels.Tests;
 
 /// <summary>
-/// A model's picture in its inspector: an instance of its prefab apart from every scene — the
-/// engine's, so the hierarchy does not list it — held where its picked clip's playhead is, built
+/// A model's picture in its inspector: an instance of its prefab apart from every scene - the
+/// engine's, so the hierarchy does not list it - held where its picked clip's playhead is, built
 /// again as it was bound when no clip is picked, let go of when the inspector shows something else,
 /// and turned and moved in within its limits.
 /// </summary>
@@ -169,7 +169,7 @@ public sealed class ModelPreviewTests : IDisposable
     }
 
     /// <summary>
-    /// A model imported again — its Close ticked to loop and applied — is built again from the prefab
+    /// A model imported again - its Close ticked to loop and applied - is built again from the prefab
     /// its new import made, the one before let go of; while it imports, the one before stays.
     /// </summary>
     [Fact]
@@ -216,9 +216,9 @@ public sealed class ModelPreviewTests : IDisposable
     }
 
     /// <summary>
-    /// A drag turns the camera round the model, the model turning with the pointer — a drag to the
+    /// A drag turns the camera round the model, the model turning with the pointer - a drag to the
     /// right takes the camera round to the model's right, its +X, so its front goes right, as the
-    /// Scene view's orbit turns what it shows — and up and down only so far; the wheel moves it in and out only so far; and a drag that is no number moves
+    /// Scene view's orbit turns what it shows - and up and down only so far; the wheel moves it in and out only so far; and a drag that is no number moves
     /// nothing. The world takes every one, which it would refuse outside the limits.
     /// </summary>
     [Fact]

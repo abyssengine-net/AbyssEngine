@@ -2,7 +2,7 @@
 //!
 //! # The idea
 //!
-//! A system declares what it touches — components, and whether it reads or writes them — before
+//! A system declares what it touches - components, and whether it reads or writes them - before
 //! it ever runs. That declaration is converted into a Bevy [`FilteredAccess`], and two systems
 //! conflict exactly when Bevy says their access sets are incompatible.
 //!
@@ -16,7 +16,7 @@
 //! # What this module does not do
 //!
 //! It does not run anything. It answers "which of these systems may be in flight at the same
-//! time", and leaves execution to the caller — in AbyssEngine's case, to the C# side, which owns
+//! time", and leaves execution to the caller - in AbyssEngine's case, to the C# side, which owns
 //! the job system and the managed call stack. Keeping the analysis here and the execution there
 //! puts the correctness-critical half in Bevy's hardened code without paying for managed
 //! callbacks from native worker threads.
@@ -65,7 +65,7 @@ impl SystemSpec {
 
 /// Where a registered system's access declaration came from.
 ///
-/// The registry does not care — conflicts are computed from the access set alone, and that is the
+/// The registry does not care - conflicts are computed from the access set alone, and that is the
 /// whole point. The distinction exists so the engine knows what it can *do* with a system: a
 /// declared one is run by the caller over chunks the caller resolved, a hosted Bevy one is run by
 /// the engine because only the engine has the world.
@@ -242,7 +242,7 @@ impl SystemRegistry {
     /// Finds every pair of systems that cannot run concurrently.
     ///
     /// The result is the conflict graph: systems *not* joined by an edge may be in flight
-    /// together. Deliberately not a stage assignment — Bevy abandoned stage barriers after 0.10
+    /// together. Deliberately not a stage assignment - Bevy abandoned stage barriers after 0.10
     /// because they cost more parallelism than they save, and an executor working from the graph
     /// can start any system whose neighbors are idle instead of waiting on a barrier.
     pub fn conflicts(&self) -> Vec<SystemConflict> {

@@ -4,7 +4,7 @@ using Abyss.Core.Scenes;
 namespace Abyss.Core.Tests;
 
 /// <summary>
-/// A game's mix — its buses, kept in <c>settings/audio.json</c> and in its pack — changed as the
+/// A game's mix - its buses, kept in <c>settings/audio.json</c> and in its pack - changed as the
 /// Audio tab changes it, played on from code by a bus's name, and what the engine's player makes of
 /// it.
 /// </summary>
@@ -117,7 +117,7 @@ public sealed class AudioMixTests : IDisposable
 
     /// <summary>
     /// A bus added sends to Master, called New Bus or the first number after it no bus is, under an
-    /// identity no bus of the mix has had — one taken away included, read again or not.
+    /// identity no bus of the mix has had - one taken away included, read again or not.
     /// </summary>
     [Fact]
     public void ABusAddedIsNewAndItsIdentityIsNeverGivenTwice()
@@ -345,8 +345,8 @@ public sealed class AudioMixTests : IDisposable
     }
 
     /// <summary>
-    /// A share of the whole and decibels turn into each other — a half about -6, one zero, a tenth
-    /// -20 — the quietest a fader goes standing for silence either way.
+    /// A share of the whole and decibels turn into each other - a half about -6, one zero, a tenth
+    /// -20 - the quietest a fader goes standing for silence either way.
     /// </summary>
     [Fact]
     public void LinearAndDecibelsTurnIntoEachOther()
@@ -424,8 +424,8 @@ public sealed class AudioMixTests : IDisposable
     }
 
     /// <summary>
-    /// A bus's effects are kept in its file in their order — each its kind, every setting, a choice by
-    /// its key, off where it is off — and its bypass, and read back the same; a file of the version
+    /// A bus's effects are kept in its file in their order - each its kind, every setting, a choice by
+    /// its key, off where it is off - and its bypass, and read back the same; a file of the version
     /// before effects reads too.
     /// </summary>
     [Fact]

@@ -30,9 +30,9 @@ public sealed record CachedAudio(
 /// <remarks>
 /// <para>
 /// <b>Beside the textures</b> in the folder <see cref="TextureCache"/> makes, and as they are kept:
-/// one file a clip, by its identity, <c>audio/2c/2c41….ogg</c>, and <c>audio.json</c> saying what
+/// one file a clip, by its identity, <c>audio/2c/2c41....ogg</c>, and <c>audio.json</c> saying what
 /// each was made from. A clip is <b>current</b> when its import was made by this importer, encoded
-/// as it is now, from the source as it is — told by its length and when it was written, and by its
+/// as it is now, from the source as it is - told by its length and when it was written, and by its
 /// hash when those differ.
 /// </para>
 /// <para>Interface thread.</para>

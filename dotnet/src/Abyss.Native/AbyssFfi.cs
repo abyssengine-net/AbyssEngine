@@ -165,15 +165,15 @@ public static class AbyssStatus
     /// <summary>A player's data that cannot be kept: no folder said for it, a name that is no file under it, or a file the platform will not write, read or delete; the message says which.</summary>
     public const int InvalidPlayerData = -77;
 
-    /// <summary>A class of an element's that is not one — no name, or a name holding a space, which would be two — or a change to one that is none; the message says which.</summary>
+    /// <summary>A class of an element's that is not one - no name, or a name holding a space, which would be two - or a change to one that is none; the message says which.</summary>
     public const int InvalidUiClass = -78;
 
     /// <summary>A package that is not one, or a path naming a package the project does not have; the message says which.</summary>
     public const int InvalidPackage = -79;
 
     /// <summary>
-    /// An entry point only the editor calls — an importer, a preview, the trash, the Scene panel's
-    /// tools — called in a game's executable, which is built without what it does; the message names it.
+    /// An entry point only the editor calls - an importer, a preview, the trash, the Scene panel's
+    /// tools - called in a game's executable, which is built without what it does; the message names it.
     /// </summary>
     public const int NotInBuiltGame = -80;
 
@@ -210,7 +210,7 @@ public static class AbyssStatus
     /// <summary>A Tilemap's tiles that cannot be read as a scene keeps them: text of no version this engine reads, a slice named by no identity, or a cell holding a slice the tiles do not name; the message says which.</summary>
     public const int InvalidTiles = -91;
 
-    /// <summary>A link a game asked to open that is not a web page's — not http or https, naming no site, or holding a space — or one the platform could not hand on; the message says which.</summary>
+    /// <summary>A link a game asked to open that is not a web page's - not http or https, naming no site, or holding a space - or one the platform could not hand on; the message says which.</summary>
     public const int InvalidLink = -92;
 
     /// <summary>A call between a game's code and the page it plays on where there is no page: outside a browser.</summary>
@@ -354,7 +354,7 @@ public struct NativeFrameTime
     /// <summary>Seconds of the game's time since it started.</summary>
     public double Elapsed;
 
-    /// <summary>Seconds of the game's time this frame — scaled, none while paused — or in a fixed step the step.</summary>
+    /// <summary>Seconds of the game's time this frame - scaled, none while paused - or in a fixed step the step.</summary>
     public float Delta;
 
     /// <summary>Seconds that really passed since the previous frame.</summary>
@@ -425,9 +425,9 @@ public enum CommandKind : uint
     SetScene = 8,
 
     /// <summary>
-    /// Play a clip on animators: entity ids, then clip ids, then a play for each — the fade in
+    /// Play a clip on animators: entity ids, then clip ids, then a play for each - the fade in
     /// seconds as a float's bits in its low half, and how it loops in its high half: 0 as the clip
-    /// says, 1 looping, 2 once — then a layer's key for each, 0 for the first, then a priority for
+    /// says, 1 looping, 2 once - then a layer's key for each, 0 for the first, then a priority for
     /// each, an int's bits in the low half.
     /// </summary>
     PlayClip = 9,
@@ -437,7 +437,7 @@ public enum CommandKind : uint
 
     /// <summary>
     /// Set a layer's weight on animators a controller runs: entity ids, then a layer's key for each,
-    /// then a weight for each — the weight as a float's bits in its low half, and the seconds it goes
+    /// then a weight for each - the weight as a float's bits in its low half, and the seconds it goes
     /// there over as a float's bits in its high half.
     /// </summary>
     SetLayerWeight = 11,
@@ -1358,7 +1358,7 @@ public static unsafe partial class AbyssFfi
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial int abyss_ui_canvas_matched(nint world, byte* output, uint capacity, uint* written);
 
-    /// <summary>What a selector can name an element of the draft by on the canvas — its kind, its name, its classes — as JSON, or <c>null</c>.</summary>
+    /// <summary>What a selector can name an element of the draft by on the canvas - its kind, its name, its classes - as JSON, or <c>null</c>.</summary>
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial int abyss_ui_canvas_named(nint world, ulong element, byte* output, uint capacity, uint* written);
@@ -1522,7 +1522,7 @@ public static unsafe partial class AbyssFfi
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial int abyss_ui_class(nint world, ulong entity, byte* name, uint length, uint change, uint* outHas);
 
-    /// <summary>The value an element holds — a toggle's, one or zero, a slider's, a dropdown's picked option's place — and what holds it: zero none, one a toggle, two a slider, three a dropdown.</summary>
+    /// <summary>The value an element holds - a toggle's, one or zero, a slider's, a dropdown's picked option's place - and what holds it: zero none, one a toggle, two a slider, three a dropdown.</summary>
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial int abyss_ui_value(nint world, ulong entity, float* outValue, uint* outKind);
@@ -1917,7 +1917,7 @@ public static unsafe partial class AbyssFfi
     /// </summary>
     /// <remarks>
     /// <c>settings</c> is how the file says it should be read, and <b>null means nothing was
-    /// said</b> — which is the load this engine has always made. It points at an
+    /// said</b> - which is the load this engine has always made. It points at an
     /// <c>Abyss.Core.ImportSettings</c>, which is where that layout is written down.
     /// </remarks>
     [LibraryImport(Library, StringMarshalling = StringMarshalling.Utf8)]
@@ -2108,7 +2108,7 @@ public static unsafe partial class AbyssFfi
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial int abyss_tilemaps_tiles(nint world, ulong entity, NativeTileCell* output, uint capacity, uint* count);
 
-    /// <summary>Fills the cells of the Tilemap on <c>entity</c> joined by their sides to the cell <c>cell</c> says, holding what it holds, with its slice — 0 empties them — and writes how many changed.</summary>
+    /// <summary>Fills the cells of the Tilemap on <c>entity</c> joined by their sides to the cell <c>cell</c> says, holding what it holds, with its slice - 0 empties them - and writes how many changed.</summary>
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial int abyss_tilemaps_fill(nint world, ulong entity, NativeTileCell* cell, uint* outCount);
@@ -2198,7 +2198,7 @@ public static unsafe partial class AbyssFfi
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial int abyss_particle_colliders(nint world, byte* output, uint capacity, uint* written);
 
-    /// <summary>Writes what the editor's Help ▸ About says of the engine as JSON: <c>{"bevy", "adapter", "backend"}</c>.</summary>
+    /// <summary>Writes what the editor's Help > About says of the engine as JSON: <c>{"bevy", "adapter", "backend"}</c>.</summary>
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial int abyss_world_about(nint world, byte* output, uint capacity, uint* written);
@@ -2287,7 +2287,7 @@ public static unsafe partial class AbyssFfi
 
     /// <summary>
     /// Writes each bus's loudest sample of each channel since this was last asked, sixteen bytes a
-    /// bus — its identity, then its left and its right — as many as <c>capacity</c> holds, and how
+    /// bus - its identity, then its left and its right - as many as <c>capacity</c> holds, and how
     /// many buses there are.
     /// </summary>
     [LibraryImport(Library)]
@@ -2295,8 +2295,8 @@ public static unsafe partial class AbyssFfi
     public static partial int abyss_audio_bus_levels(nint world, void* outLevels, uint capacity, uint* outCount);
 
     /// <summary>
-    /// Reads the sound file <c>file</c> whole and writes what it holds — twenty-four bytes laid out as
-    /// <c>AudioShape</c> — and its waveform, <c>columns</c> wide: each channel's lowest and highest
+    /// Reads the sound file <c>file</c> whole and writes what it holds - twenty-four bytes laid out as
+    /// <c>AudioShape</c> - and its waveform, <c>columns</c> wide: each channel's lowest and highest
     /// sample of each column, two floats a column. No world; any thread.
     /// </summary>
     [LibraryImport(Library, StringMarshalling = StringMarshalling.Utf8)]
@@ -2309,8 +2309,8 @@ public static unsafe partial class AbyssFfi
     public static partial int abyss_audio_importer_version(uint* outVersion);
 
     /// <summary>
-    /// Imports the sound file <c>source</c> as <c>settings</c> say — sixteen bytes laid out as
-    /// <c>AudioImportSettings</c> — into <c>artifact</c>, and writes what it made, thirty-two bytes. No world; any thread.
+    /// Imports the sound file <c>source</c> as <c>settings</c> say - sixteen bytes laid out as
+    /// <c>AudioImportSettings</c> - into <c>artifact</c>, and writes what it made, thirty-two bytes. No world; any thread.
     /// </summary>
     [LibraryImport(Library, StringMarshalling = StringMarshalling.Utf8)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
@@ -2326,7 +2326,7 @@ public static unsafe partial class AbyssFfi
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial int abyss_audio_sound_state(nint world, ulong sound, uint* outState);
 
-    /// <summary>Starts loading a model's clip — <c>models/fox.gltf#Walk</c> — and returns the id it will be known by.</summary>
+    /// <summary>Starts loading a model's clip - <c>models/fox.gltf#Walk</c> - and returns the id it will be known by.</summary>
     [LibraryImport(Library, StringMarshalling = StringMarshalling.Utf8)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial int abyss_clip_load(nint world, string path, ulong* outClip);
@@ -2828,8 +2828,8 @@ public static unsafe partial class AbyssFfi
     public static partial int abyss_image_use_settings(nint world, string path, void* settings);
 
     /// <summary>
-    /// Tells a world every file's identity and where it is now, a line each — the identity's
-    /// thirty-two hexadecimal digits, a tab, its path — replacing what it was told before.
+    /// Tells a world every file's identity and where it is now, a line each - the identity's
+    /// thirty-two hexadecimal digits, a tab, its path - replacing what it was told before.
     /// </summary>
     [LibraryImport(Library, StringMarshalling = StringMarshalling.Utf8)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
@@ -2864,8 +2864,8 @@ public static unsafe partial class AbyssFfi
     /// <c>outModel</c> at an <c>Abyss.Core.ImportedModel</c>.
     /// </remarks>
     /// <remarks>
-    /// <c>clips</c> is JSON — <c>{"import": false}</c> to leave the clips out, <c>"loop": [names]</c>
-    /// for those that loop — or null for the defaults; the skins and clips go beside the meshes as an
+    /// <c>clips</c> is JSON - <c>{"import": false}</c> to leave the clips out, <c>"loop": [names]</c>
+    /// for those that loop - or null for the defaults; the skins and clips go beside the meshes as an
     /// <c>.abyanim</c> file.
     /// </remarks>
     [LibraryImport(Library, StringMarshalling = StringMarshalling.Utf8)]
@@ -2874,7 +2874,7 @@ public static unsafe partial class AbyssFfi
 
     /// <summary>
     /// Writes each image a model's file carries inside it into a folder, as it carries it, named by
-    /// its texture's label — <c>Texture0.png</c> — and how many it wrote. Takes no world.
+    /// its texture's label - <c>Texture0.png</c> - and how many it wrote. Takes no world.
     /// </summary>
     [LibraryImport(Library, StringMarshalling = StringMarshalling.Utf8)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
@@ -3060,7 +3060,7 @@ public static unsafe partial class AbyssFfi
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial int abyss_image_by_name(nint world, string name, ulong* outImage, uint* outFound);
 
-    /// <summary>Writes what an image is called — the name of the engine's shape it is — as null-terminated UTF-8.</summary>
+    /// <summary>Writes what an image is called - the name of the engine's shape it is - as null-terminated UTF-8.</summary>
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial int abyss_image_name(nint world, ulong image, byte* outName, uint capacity, uint* outWritten);
@@ -4275,7 +4275,7 @@ public static unsafe partial class AbyssFfi
     /// <remarks>
     /// Takes no world handle, and neither does <see cref="abyss_native_body_run"/>: bodies are
     /// code, not world state. That is what lets a body run on a worker thread while other systems
-    /// are resolving queries against the world — it touches nothing they touch.
+    /// are resolving queries against the world - it touches nothing they touch.
     /// </remarks>
     [LibraryImport(Library, StringMarshalling = StringMarshalling.Utf8)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]

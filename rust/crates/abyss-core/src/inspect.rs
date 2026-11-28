@@ -22,9 +22,9 @@
 //! undefined behavior reached from a text box. So a write is accepted in exactly two cases:
 //!
 //! - the component was registered through [`crate::ComponentSpec`], whose contract is already
-//!   "blittable, no heap ownership, no destructor" — every bit pattern is valid by construction;
+//!   "blittable, no heap ownership, no destructor" - every bit pattern is valid by construction;
 //! - or the write lies entirely inside a field the engine **described**, and a described field is
-//!   one of eight primitive kinds where every bit pattern is a valid value — an entity, described
+//!   one of eight primitive kinds where every bit pattern is a valid value - an entity, described
 //!   so C# can read one (`FieldKind::Entity`), is the one field kind never written.
 //!
 //! Everything else is refused. That is a narrower rule than "the component has no destructor",
@@ -33,7 +33,7 @@
 //! # Names are behind a Bevy feature, and it is not optional here
 //!
 //! `ComponentInfo::name` returns a `DebugName`, which holds nothing unless `bevy_ecs`'s `debug`
-//! feature is on — every component is then literally called
+//! feature is on - every component is then literally called
 //! `<Enable the debug feature to see the name>` (bevy_utils 0.19.1, `src/debug_info.rs:11`). An
 //! inspector whose whole job is naming things cannot run without it, so the engine enables it. It
 //! also improves every panic and every conflict report, which is what it was added for upstream.
@@ -62,7 +62,7 @@ pub struct EntityRow {
     pub bits: u64,
     /// The opaque id of this entity's parent, or zero when it has none.
     ///
-    /// Zero is not a valid entity — a generation of zero never occurs — so it can mean "no
+    /// Zero is not a valid entity - a generation of zero never occurs - so it can mean "no
     /// parent" without a flag of its own.
     pub parent: u64,
     /// The opaque id of the scene this entity is in, or zero when it is in none; see [`crate::scene`].
@@ -138,8 +138,8 @@ pub const ENTITY_IS_DRAFT: u32 = 1 << 4;
 /// The component has a Rust type: the engine's, Bevy's or a plugin's.
 ///
 /// **What it decides is who might be watching.** Rust systems see a write through Bevy's change
-/// ticks — transform propagation does, and so does whatever a plugin runs over its own
-/// components — so a write from C# to one of these has to be published or it did not happen as
+/// ticks - transform propagation does, and so does whatever a plugin runs over its own
+/// components - so a write from C# to one of these has to be published or it did not happen as
 /// far as they can tell. A component declared from C# has no Rust type and nothing in Rust that
 /// could be watching it.
 pub const COMPONENT_IS_RUST: u32 = 1 << 0;
@@ -171,7 +171,7 @@ pub const COMPONENT_CAN_BE_ADDED: u32 = 1 << 4;
 /// a string.
 ///
 /// A scene that keeps such a component keeps the part it can describe, and the rest comes back
-/// as the type's default — which is worth saying out loud rather than finding out.
+/// as the type's default - which is worth saying out loud rather than finding out.
 pub const COMPONENT_IS_PARTIAL: u32 = 1 << 5;
 
 /// A scene writes every field of the component, even one a load would give the same value: its
@@ -291,7 +291,7 @@ pub fn components_of(world: &World, entity: Entity) -> AbyssResult<Vec<u32>> {
 /// # What this is for
 ///
 /// Finding an entity by what it carries. Asking [`components_of`] once per row would put a
-/// crossing on every entity in a list, every capture — the per-item cost this boundary is shaped
+/// crossing on every entity in a list, every capture - the per-item cost this boundary is shaped
 /// to avoid. But Bevy has already done the grouping: an archetype **is** a set of components, and
 /// every entity with the same set is in the same one. So a row names its archetype for free (see
 /// [`EntityRow::archetype`]) and a caller asks this once per archetype, of which a world has tens
@@ -323,7 +323,7 @@ pub fn archetype_components(world: &World, archetype: u32) -> Option<Vec<u32>> {
 
 /// What a component is called, as short a name as Bevy will give.
 ///
-/// The full name is a Rust path — `bevy_transform::components::transform::Transform` — which is
+/// The full name is a Rust path - `bevy_transform::components::transform::Transform` - which is
 /// right for a log line and wrong for a label two hundred pixels wide. See the module docs for why
 /// this is empty without `bevy_ecs`'s `debug` feature.
 pub fn component_name(world: &World, component: u32) -> Option<String> {
@@ -422,7 +422,7 @@ pub fn check_write(
 /// # A component that cannot be changed where it is
 ///
 /// Bevy lets a component say it is never changed in place, only replaced, so that what watches it
-/// hears every change through its hooks (bevy_ecs 0.19.1, `src/component/mod.rs:663-676`) — a
+/// hears every change through its hooks (bevy_ecs 0.19.1, `src/component/mod.rs:663-676`) - a
 /// slider's value is one (bevy_ui_widgets 0.19.1, `src/slider.rs:116-121`). A load and an
 /// inspector write a field at a time all the same, so such a component is copied, the copy
 /// written, and the copy put in its place, as Bevy's own `insert` would put a new value. Only one
@@ -524,7 +524,7 @@ mod tests {
     /// Every row says who its parent is, in the same crossing that listed it.
     ///
     /// A panel drawing a tree needs the parent of every row, and asking one entity at a time would
-    /// put an FFI call on each of them every capture — the exact per-item cost this whole boundary
+    /// put an FFI call on each of them every capture - the exact per-item cost this whole boundary
     /// is shaped to avoid.
     #[test]
     fn a_row_carries_its_parent() {
@@ -551,7 +551,7 @@ mod tests {
     ///
     /// **Resources are components on entities in Bevy 0.19**, which is where a world's surprising
     /// entity count comes from. The test is that the rule is upstream's own marker rather than a
-    /// guess about names or indices — so it counts the difference one resource makes rather than
+    /// guess about names or indices - so it counts the difference one resource makes rather than
     /// asserting a total, because a bare Bevy world already has bookkeeping of its own in it.
     #[test]
     fn a_resource_is_an_entity_and_says_so() {
@@ -785,8 +785,8 @@ mod tests {
 
     /// A row names what its entity carries, and the name answers what `components_of` answers.
     ///
-    /// **The point is the second half.** The number costs nothing — it is in the tail padding of a
-    /// row that was already crossing — and it is only worth carrying because one question per
+    /// **The point is the second half.** The number costs nothing - it is in the tail padding of a
+    /// row that was already crossing - and it is only worth carrying because one question per
     /// archetype gives the same answer as one question per entity, which is the difference between
     /// a search that crosses tens of times and one that crosses thousands.
     #[test]
@@ -864,7 +864,7 @@ mod tests {
         ));
 
         // Upstream's `ArchetypeId::EMPTY`, which every world builds first and which carries
-        // nothing — the answer a row falls back to, and the right one to fall back to.
+        // nothing - the answer a row falls back to, and the right one to fall back to.
         assert_eq!(world.archetype_components(0).expect("always built"), Vec::<u32>::new());
     }
 
@@ -897,7 +897,7 @@ mod tests {
     /// A transform reads back as the bytes its field table describes.
     ///
     /// The point is that nothing here knows where `translation` is. The offset comes from the
-    /// engine's own table, which came from the compiler — and on this build the answer is 16
+    /// engine's own table, which came from the compiler - and on this build the answer is 16
     /// rather than 0, because rustc hoisted the quaternion to the front.
     #[test]
     fn a_transform_reads_back_through_its_field_table() {
@@ -1103,8 +1103,8 @@ mod tests {
 
     /// A declared field running past the end of its component is refused at registration.
     ///
-    /// The engine cannot check that a field is *where* it was said to be — it does not know the
-    /// managed struct — so it checks the part a wrong answer makes checkable. A generator bug then
+    /// The engine cannot check that a field is *where* it was said to be - it does not know the
+    /// managed struct - so it checks the part a wrong answer makes checkable. A generator bug then
     /// fails loudly at startup instead of quietly reporting a neighboring field's bytes forever.
     #[test]
     fn a_field_table_that_does_not_fit_is_refused() {
@@ -1123,8 +1123,8 @@ mod tests {
 
     /// Describing a component does not narrow what may be written into it.
     ///
-    /// The gate asks two questions — is this plain data by contract, and is the write inside a
-    /// described field — and either passing is enough. A declared component answers yes to the
+    /// The gate asks two questions - is this plain data by contract, and is the write inside a
+    /// described field - and either passing is enough. A declared component answers yes to the
     /// first whatever its table says, so adding names cannot take away an edit that worked before.
     #[test]
     fn describing_a_component_does_not_narrow_what_may_be_written() {

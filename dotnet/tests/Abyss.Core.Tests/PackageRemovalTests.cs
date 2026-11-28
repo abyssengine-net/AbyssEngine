@@ -1,8 +1,8 @@
 namespace Abyss.Core.Tests;
 
 /// <summary>
-/// A game's package removed: what uses it found first — a file naming its files or components, a
-/// package needing it, a script naming its namespace — and then the package taken out whole, into
+/// A game's package removed: what uses it found first - a file naming its files or components, a
+/// package needing it, a script naming its namespace - and then the package taken out whole, into
 /// the trash; held by a program watching it, all the same; held by one sharing a file with nobody,
 /// not at all.
 /// </summary>
@@ -63,8 +63,8 @@ public sealed class PackageRemovalTests : IDisposable
     };
 
     /// <summary>
-    /// What uses a package is each file outside it naming one of its files — by path or by identity
-    /// alone — or one of its components in full, each package needing it, and each script naming
+    /// What uses a package is each file outside it naming one of its files - by path or by identity
+    /// alone - or one of its components in full, each package needing it, and each script naming
     /// its namespace, the game's and its other packages'; not a name it only starts, not what it
     /// says of itself, and not a build's.
     /// </summary>
@@ -155,8 +155,8 @@ public sealed class PackageRemovalTests : IDisposable
     }
 
     /// <summary>
-    /// A package a program watches — as a code editor with the game's solution open watches each
-    /// package's scripts — cannot be moved into the trash whole; it is removed all the same, a copy
+    /// A package a program watches - as a code editor with the game's solution open watches each
+    /// package's scripts - cannot be moved into the trash whole; it is removed all the same, a copy
     /// of it in the trash and nothing of it left aside. Windows, where a folder watched cannot be moved.
     /// </summary>
     [Fact]
@@ -177,7 +177,7 @@ public sealed class PackageRemovalTests : IDisposable
 
     /// <summary>
     /// A package a file of which is open in a program that shares it with nobody is not removed, and
-    /// is as it was — what had been deleted put back, the trash given nothing — the file it was said.
+    /// is as it was - what had been deleted put back, the trash given nothing - the file it was said.
     /// Windows, where a file held that way cannot be deleted.
     /// </summary>
     [Fact]

@@ -9,10 +9,10 @@
 //! tenth, as a sprite is picked by what shows of it (`crate::sprite::shape`), outlined along the
 //! sides of its pixels, holes and all ([`SliceShape::traced`]). Each run of that outline between
 //! two places it meets the slice's sides is then straightened wherever no corner of it is further
-//! than the smoothing from a straight line between them — the algorithm of D. H. Douglas and T. K.
+//! than the smoothing from a straight line between them - the algorithm of D. H. Douglas and T. K.
 //! Peucker ("Algorithms for the reduction of the number of points required to represent a
 //! digitized line or its caricature", *The Canadian Cartographer* 10(2), 1973), written from the
-//! paper — so a slope drawn as steps of a pixel is met as a slope, and where the outline meets the
+//! paper - so a slope drawn as steps of a pixel is met as a slope, and where the outline meets the
 //! slice's sides stays where it is, to meet its neighbors'.
 //!
 //! # Joined
@@ -20,7 +20,7 @@
 //! Each tile's shape is placed in its cell, mirrored as the tile is flipped, its corners on a grid
 //! fine enough to hold every pixel of every slice shaped, at half a pixel ([`shaped_outline_of`]).
 //! A line along a side of a cell is cut wherever another corner is on that side, two pieces running
-//! opposite ways between the same corners — two tiles' sides where they touch — are taken out, and
+//! opposite ways between the same corners - two tiles' sides where they touch - are taken out, and
 //! what is left is joined into loops, the solid on each line's left, so a column of thin walls is
 //! one tall line with no seam for what slides along it to catch on. Where two loops touch at a
 //! corner, the sharpest turn left keeps each to its own.
@@ -59,7 +59,7 @@ pub enum TileShape {
 }
 
 /// A shape in a tile's cell as the outline joins it: loops in its slice's pixels, `size` of them
-/// across, from its bottom left corner up — the filled on each loop's left, so anticlockwise round
+/// across, from its bottom left corner up - the filled on each loop's left, so anticlockwise round
 /// what is filled and clockwise round a hole.
 #[derive(Clone, Debug, PartialEq)]
 pub struct SliceShape {
@@ -95,8 +95,8 @@ impl SliceShape {
         Self { size, loops }
     }
 
-    /// What of a slice `size` pixels across shows — `shows` saying of each of its pixels, by its
-    /// column and its row from the top — outlined along the sides of its pixels and straightened
+    /// What of a slice `size` pixels across shows - `shows` saying of each of its pixels, by its
+    /// column and its row from the top - outlined along the sides of its pixels and straightened
     /// by `smoothing`, as the module's notes say.
     pub fn traced(shows: impl Fn(u32, u32) -> bool, size: UVec2, smoothing: f32) -> Self {
         let (width, height) = (i64::from(size.x), i64::from(size.y));
@@ -142,8 +142,8 @@ impl SliceShape {
 }
 
 /// What of a slice of an image shows, as [`SliceShape::traced`] outlines it, its loops' corners in
-/// the slice's pixels from its top left corner down — anticlockwise round what shows as the picture
-/// is seen, clockwise round a hole — read from `pixels`, four bytes a pixel a row at a time from
+/// the slice's pixels from its top left corner down - anticlockwise round what shows as the picture
+/// is seen, clockwise round a hole - read from `pixels`, four bytes a pixel a row at a time from
 /// the top. `sizes` is the picture's width and height and its source's, which the picture may be
 /// smaller than; `rect` the slice's x, y, width and height in the source's pixels from its top left.
 ///
@@ -202,10 +202,10 @@ pub fn outline_of(
 }
 
 /// The outline Physics 2D meets `tiles` by, each tile `tile_size` across, met as `met` says of its
-/// slice and filling the shape it gives, or its whole cell for none — as the module's notes say.
+/// slice and filling the shape it gives, or its whole cell for none - as the module's notes say.
 ///
-/// Each region of solid tiles joined is a loop round it, the solid on each line's left — so a loop
-/// goes anticlockwise round ground and clockwise round a hole in it — and two regions touching only
+/// Each region of solid tiles joined is a loop round it, the solid on each line's left - so a loop
+/// goes anticlockwise round ground and clockwise round a hole in it - and two regions touching only
 /// at a corner are two loops, each from its lowest corner, the leftmost of those, the lowest first.
 /// The top of one-way tiles that no tile met covers is a line going left, the lowest first. A
 /// straight run of a loop or a line is one piece: a floor of a hundred tiles is one edge, with no
@@ -336,8 +336,8 @@ fn placed_edges(
     }
 }
 
-/// `edges` with each along a side of a cell — a line of a whole number of cells, on a grid of
-/// `quantum` steps a cell — cut wherever another's corner is on that side.
+/// `edges` with each along a side of a cell - a line of a whole number of cells, on a grid of
+/// `quantum` steps a cell - cut wherever another's corner is on that side.
 fn cut(edges: Vec<(I64Vec2, I64Vec2, bool)>, quantum: I64Vec2) -> Vec<(I64Vec2, I64Vec2, bool)> {
     let upright = |x: i64| x.rem_euclid(quantum.x) == 0;
     let level = |y: i64| y.rem_euclid(quantum.y) == 0;

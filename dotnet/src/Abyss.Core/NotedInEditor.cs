@@ -20,7 +20,7 @@ public sealed partial class Schedule
 
     /// <summary>
     /// Has the Inspector say a line under a <typeparamref name="T"/>'s section, above its fields, from
-    /// what its entity is now: how a component says what it will do that its fields alone do not —
+    /// what its entity is now: how a component says what it will do that its fields alone do not -
     /// a mesh collider on a dynamic body meeting its mesh as its hull. For an
     /// <see cref="EditorOnlyAttribute"/> plugin's <see cref="IPlugin.Build"/>; let go of with this
     /// schedule.

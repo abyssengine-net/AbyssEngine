@@ -4,11 +4,11 @@
 //!
 //! Bevy moves focus by Tab and by directions worked out from where elements are drawn
 //! (bevy_input_focus 0.19.1, `src/tab_navigation.rs`; bevy_ui 0.19.1,
-//! `src/auto_directional_navigation.rs:107-232`), and lets a focused control hear its own keys —
-//! Enter and Space press a button, the arrows move a slider — but reads no gamepad, and moves focus
+//! `src/auto_directional_navigation.rs:107-232`), and lets a focused control hear its own keys -
+//! Enter and Space press a button, the arrows move a slider - but reads no gamepad, and moves focus
 //! by no arrow (bevy_input_focus 0.19.1, `src/lib.rs:289-307`). The engine moves it by the Input
 //! System's UI map instead (`crate::input::actions`): its Navigate goes to the element in that
-//! direction — or the one an element names for it ([`UiNavigation`]) — Submit presses what has
+//! direction - or the one an element names for it ([`UiNavigation`]) - Submit presses what has
 //! focus, and Cancel is heard by a modal document. So a gamepad's stick and South button work a
 //! menu as the arrows and Enter do, and rebinding the map rebinds the menus. What a control hears
 //! of the keyboard itself it keeps: Enter on a button, the arrows on a slider and every key on a
@@ -30,8 +30,8 @@
 //!
 //! A modal document, and one with an element ticked [`UiFocusFirst`], gives focus to that element,
 //! or its first that can have it, as it is shown; so a gamepad presses it at once. The ring shows
-//! where a gamepad was used last, as `:focus-visible` has it, where it showed as the document came
-//! — a menu opened from a menu by its keys — and once a key or a stick moves focus.
+//! where a gamepad was used last, as `:focus-visible` has it, where it showed as the document came -
+//! a menu opened from a menu by its keys - and once a key or a stick moves focus.
 //!
 //! # A panel in the world
 //!
@@ -307,8 +307,8 @@ fn in_order(world: &World, root: Entity) -> Vec<Entity> {
     ordered
 }
 
-/// Takes Tab into the modal document where nothing of it has focus — after a click on nothing,
-/// which gives the window the focus (bevy_input_focus 0.19.1, `src/tab_navigation.rs:355-377`) —
+/// Takes Tab into the modal document where nothing of it has focus - after a click on nothing,
+/// which gives the window the focus (bevy_input_focus 0.19.1, `src/tab_navigation.rs:355-377`) -
 /// before Bevy hears it. Bevy's Tab looks only through groups that are not modal while nothing has
 /// focus (`:256-297`), so it would find nothing and say so in the log. Focus goes to the modal
 /// document's first element, or its last for Shift+Tab, and that Tab goes no further than it
@@ -399,7 +399,7 @@ pub(crate) fn hold_for_modal(
 
     if top != hold.root {
         // What the one before held, let go of: the new topmost's own above all, which a modal
-        // document over it held — what stays under the new topmost stays held.
+        // document over it held - what stays under the new topmost stays held.
         for (element, was, part) in &held {
             if top.is_some_and(|top| part.root != top) {
                 continue;
@@ -427,7 +427,7 @@ pub(crate) fn hold_for_modal(
         && let Some(actions) = actions.as_mut()
         && actions.uses() != hold.uses
     {
-        // The game's actions put in use again under it — as Play starts, or a game adds a map —
+        // The game's actions put in use again under it - as Play starts, or a game adds a map -
         // every map as the file says: held again, and that what is given back as it goes.
         hold.maps = hold_maps(actions);
         hold.uses = actions.uses();
@@ -454,7 +454,7 @@ pub(crate) fn hold_for_modal(
 /// Gives the keyboard to a text field while it has focus, so what is typed into it is not the
 /// game's too: its keys reach the UI map alone (`crate::input::actions`). Run before the actions
 /// are worked out, so they hear focus as the frame before left it, after whatever gave or took it
-/// then — a click, Tab, a direction, the game's code.
+/// then - a click, Tab, a direction, the game's code.
 pub(crate) fn give_keys_to_field(
     focus: Option<Res<InputFocus>>,
     fields: Query<(), With<UiTextField>>,
@@ -596,7 +596,7 @@ pub(crate) fn drive(
         let across = matches!(direction, CompassOctant::East | CompassOctant::West);
         match focused {
             None => {
-                // Nothing has focus: the first element of what is in reach gets it — on the
+                // Nothing has focus: the first element of what is in reach gets it - on the
                 // screen, not on a panel in the world but one engaged (`super::panel`).
                 let scope: Vec<Entity> = reach.map_or_else(
                     || {
@@ -719,7 +719,7 @@ pub(crate) fn drive(
         events.push(UiEvent { entity: root.to_bits(), kind: ui_event_kind::CANCELED, value: 0.0 });
     }
 
-    // With the UI map off — a document that is not modal, in a game that does not turn the map on —
+    // With the UI map off - a document that is not modal, in a game that does not turn the map on -
     // Navigate, Submit and Cancel are never heard, but Tab still gives a dropdown focus, which would
     // then hear nothing. So it hears its own keys, as a list on a web page does: the arrows step its
     // pick, Enter or Space opens it, and in its list Up and Down move, Enter or Space picks and
@@ -770,7 +770,7 @@ type Around<'a, 'w, 's> = (
 
 /// Moves focus from `from` in `direction`: to where the element names, or else to the element in
 /// that direction where they are drawn, weighed as Bevy's navigator weighs them (bevy_ui 0.19.1,
-/// `src/auto_directional_navigation.rs:161-261`) — but not to one scrolled wholly out of sight in a
+/// `src/auto_directional_navigation.rs:161-261`) - but not to one scrolled wholly out of sight in a
 /// scroll view `from` is not in. Bevy weighs such an element where it is scrolled to, so Up from just
 /// above a list scrolled down went to an item hidden above the list's top, and the person trying it
 /// found focus somewhere they could not see. Inside the scroll view it is weighed, and first, so a
@@ -869,8 +869,8 @@ fn in_sight(computed: &ComputedNode, transform: &UiGlobalTransform, clip: &Calcu
     })
 }
 
-/// Scrolls what focus moves to into view where it is inside a scroll view, however it got there —
-/// a direction, Tab, a click or the game's code — as Bevy says it gained focus; so a direction goes
+/// Scrolls what focus moves to into view where it is inside a scroll view, however it got there -
+/// a direction, Tab, a click or the game's code - as Bevy says it gained focus; so a direction goes
 /// on from it where it can be seen.
 pub(crate) fn show_focused(
     gained: On<FocusGained>,

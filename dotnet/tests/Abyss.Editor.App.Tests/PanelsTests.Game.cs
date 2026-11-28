@@ -15,8 +15,8 @@ public sealed partial class PanelsTests
 {
     /// <summary>
     /// While the game plays, the editor's own colors turn a dark orange: every one the tint takes
-    /// is noticeably warmer than it was, the panels' backgrounds read as orange — red over green
-    /// over blue — and stay dark, and the text is left as readable as it was.
+    /// is noticeably warmer than it was, the panels' backgrounds read as orange - red over green
+    /// over blue - and stay dark, and the text is left as readable as it was.
     /// </summary>
     /// <remarks>
     /// Not a plain darkening, which is easy to miss, as an edit made while the game plays does not
@@ -50,7 +50,7 @@ public sealed partial class PanelsTests
         }
 
         // Dark: the panels' own background, most of what is on the screen, no brighter in any
-        // channel than a fifth of full — the red it replaced was a quarter.
+        // channel than a fifth of full - the red it replaced was a quarter.
         Vector4 panel = Panels.PlayTinted(style.Colors[(int)ImGuiCol.WindowBg]);
         Assert.True(Math.Max(panel.X, Math.Max(panel.Y, panel.Z)) <= 0.21f, $"the panels' background is not dark: {panel}");
 

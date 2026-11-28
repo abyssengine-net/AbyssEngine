@@ -321,7 +321,7 @@ public sealed class PrefabModeTests : IDisposable
     }
 
     /// <summary>
-    /// Of several dragged together, one the engine cannot read — gone behind the editor's back — is
+    /// Of several dragged together, one the engine cannot read - gone behind the editor's back - is
     /// said and left, and the rest after it are made.
     /// </summary>
     [Fact]
@@ -636,9 +636,9 @@ public sealed class PrefabModeTests : IDisposable
 
     /// <summary>
     /// The bulb of the lamp a post holds raised in the scene: picked, the Inspector says its position
-    /// is a change of the prefab's — not with the post picked too, and read again as it is put back by
-    /// hand and raised again — and the post's top, where it was put, none. Reverted, the post is
-    /// built again with the bulb where the lamp has it, still picked, one change named after the row —
+    /// is a change of the prefab's - not with the post picked too, and read again as it is put back by
+    /// hand and raised again - and the post's top, where it was put, none. Reverted, the post is
+    /// built again with the bulb where the lamp has it, still picked, one change named after the row -
     /// not while the game plays; undone, raised again; done again, back.
     /// </summary>
     [Fact]
@@ -855,7 +855,7 @@ public sealed class PrefabModeTests : IDisposable
 
     /// <summary>
     /// An instance's prefab opens on its own from its row, as a double-click on its file opens it: the
-    /// instance's own, and for a row inside one, the instance it is in, as Unpack takes it — a bulb
+    /// instance's own, and for a row inside one, the instance it is in, as Unpack takes it - a bulb
     /// in the lamp a post holds, the post, in which the lamp is an instance of its own to open; a
     /// model's, the model, to be looked at. A row in none is not, nor any while the game plays, nor
     /// one whose prefab's file the project has not, saying why.

@@ -7,13 +7,13 @@ using Abyss.Editor.ViewModels;
 namespace Abyss.Editor.App.Tests;
 
 /// <summary>
-/// The Particle Emitter's Inspector, drawn: a number's kind chosen from its ▾, a curve opened in its
+/// The Particle Emitter's Inspector, drawn: a number's kind chosen from its arrow, a curve opened in its
 /// editor, and a module put on by its box, each written to the emitter in the world.
 /// </summary>
 public sealed partial class PanelsTests
 {
     /// <summary>
-    /// Start Size's ▾ makes it a curve, which a click opens in its editor; Size over Lifetime's box
+    /// Start Size's arrow makes it a curve, which a click opens in its editor; Size over Lifetime's box
     /// puts the module on, as it starts, shrinking; each is the emitter's in the world.
     /// </summary>
     [Fact]
@@ -171,8 +171,8 @@ public sealed partial class PanelsTests
     }
 
     /// <summary>
-    /// A key picked leaves the curve editor where it was and as big as it was — its line for the key
-    /// picked there before, with nothing in it — and a click on a key moves it nowhere: a press is a
+    /// A key picked leaves the curve editor where it was and as big as it was - its line for the key
+    /// picked there before, with nothing in it - and a click on a key moves it nowhere: a press is a
     /// pick, and only a drag of a few pixels moves it, with the pointer and not to it.
     /// </summary>
     [Fact]

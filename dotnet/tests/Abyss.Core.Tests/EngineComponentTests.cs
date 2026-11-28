@@ -66,7 +66,7 @@ public sealed partial class EngineComponentTests
     /// </summary>
     /// <remarks>
     /// A field added on one side and not the other would otherwise be a silent misread of every
-    /// entity — exactly the class of bug shared memory makes easy and hard to find.
+    /// entity - exactly the class of bug shared memory makes easy and hard to find.
     /// </remarks>
     [Fact]
     public void AMirrorOfTheWrongSizeIsRejected()
@@ -87,7 +87,7 @@ public sealed partial class EngineComponentTests
     /// <para>
     /// <see cref="DeclarationOrderTransform"/> is what a mirror of Bevy's <c>Transform</c> looks
     /// like if you write it out in the order the Rust source declares the fields. It is 48 bytes
-    /// aligned to 16 — <b>exactly the right size and alignment</b> — and it puts translation at
+    /// aligned to 16 - <b>exactly the right size and alignment</b> - and it puts translation at
     /// byte 0, where the quaternion actually lives. Every read through it would be wrong, and
     /// nothing about its shape would say so.
     /// </para>
@@ -203,7 +203,7 @@ public sealed partial class EngineComponentTests
     /// </summary>
     /// <remarks>
     /// Note what runs it. Propagation is in Bevy's <c>PostUpdate</c>, so
-    /// <see cref="World.RunBevyFrame"/> is what resolves the world transforms — the managed
+    /// <see cref="World.RunBevyFrame"/> is what resolves the world transforms - the managed
     /// schedule does not.
     /// </remarks>
     [Fact]
@@ -359,7 +359,7 @@ public sealed partial class EngineComponentTests
     /// </summary>
     /// <remarks>
     /// It did not. The helper took <c>bool markChanged = false</c> and passed it through, so every
-    /// generated system writing an engine-owned component had its writes suppressed — the exact
+    /// generated system writing an engine-owned component had its writes suppressed - the exact
     /// footgun the automatic decision was added to close, still open on the path most people would
     /// use. The symptom is the entity moving on frame one and never again.
     /// </remarks>
@@ -559,7 +559,7 @@ public sealed partial class EngineComponentTests
     /// <remarks>
     /// <para>
     /// Writing through a span bypasses Bevy's change ticks, and Bevy's propagation is driven by
-    /// them — so a write nobody publishes is a transform nothing propagates. The entity stays
+    /// them - so a write nobody publishes is a transform nothing propagates. The entity stays
     /// exactly where it was, and there is no error anywhere to suggest why.
     /// </para>
     /// <para>
@@ -663,7 +663,7 @@ public sealed partial class EngineComponentTests
 
     /// <summary>
     /// A mirror of Bevy's <c>Transform</c> written in the order its Rust source declares the
-    /// fields — the same size, the same alignment, and wrong about every one of them.
+    /// fields - the same size, the same alignment, and wrong about every one of them.
     /// </summary>
     /// <remarks>
     /// The three leading floats push the quaternion to byte 16, so this lands at 48 bytes aligned

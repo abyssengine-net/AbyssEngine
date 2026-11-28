@@ -4,7 +4,7 @@ namespace Abyss.Editor.ViewModels;
 /// <remarks>
 /// <para>
 /// <b>Terms are separated by spaces and every one of them has to hold</b>, whatever its case. A
-/// plain term is looked for in what the row reads — its name, or <c>#412</c> for an entity nothing
+/// plain term is looked for in what the row reads - its name, or <c>#412</c> for an entity nothing
 /// named. <c>t:</c> or <c>type:</c> followed by some text is looked for in the names of the
 /// components the entity carries, and <c>t=</c> names one exactly. So <c>t:spin</c> is "which of
 /// these has a <c>Spin</c> on it", and <c>t:spin lamp</c> narrows that to the ones whose name says
@@ -112,7 +112,7 @@ public sealed class EntityQuery
     /// <summary>Whether an entity carrying these components is one this asks for.</summary>
     /// <remarks>
     /// Each term has to be satisfied by <i>some</i> component, and different terms may be
-    /// satisfied by different ones — <c>t:spin t:mesh</c> is an entity with a spin and a mesh,
+    /// satisfied by different ones - <c>t:spin t:mesh</c> is an entity with a spin and a mesh,
     /// which is what anyone typing it means.
     /// </remarks>
     public bool MatchesCarried(IReadOnlyList<string> carries)

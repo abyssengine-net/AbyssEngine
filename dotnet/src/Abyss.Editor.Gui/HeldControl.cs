@@ -10,7 +10,7 @@ namespace Abyss.Editor.Gui;
 /// <b>The library's own answer, from its internal header.</b> Dear ImGui keeps the held control as
 /// its context's <c>ActiveId</c> and reads it out with <c>GetActiveID</c> (<c>imgui_internal.h</c>
 /// at <c>v1.91.6-docking</c>, lines 2289 and 3300), which the binding generates no wrapper for;
-/// the native library exports it anyway, as it does the dock builder — see <see cref="DockLayout"/>
+/// the native library exports it anyway, as it does the dock builder - see <see cref="DockLayout"/>
 /// for what depending on internal API means here.
 /// </para>
 /// <para>
@@ -38,7 +38,7 @@ public static partial class HeldControl
     /// Holds what is pressed in the window being drawn as a control known by <paramref name="id"/>,
     /// though no control is drawn there: a rectangle dragged out over a panel's empty space. Held,
     /// nothing else is hovered or pressed, and a press on a window's empty space moves no window,
-    /// which it would otherwise (<c>imgui.cpp</c> at <c>v1.91.6-docking</c>, lines 5094–5112): the
+    /// which it would otherwise (<c>imgui.cpp</c> at <c>v1.91.6-docking</c>, lines 5094-5112): the
     /// library's <c>SetActiveID</c> with the window being drawn, <c>GetCurrentWindow</c>
     /// (<c>imgui_internal.h</c>, lines 3302 and 3198). Kept held with <see cref="KeepHolding"/>
     /// every frame after, and let go of with <see cref="LetGo"/>. Inside a frame.
@@ -48,7 +48,7 @@ public static partial class HeldControl
     /// <summary>
     /// Keeps holding what <see cref="Hold"/> held, for one more frame: the library lets go of a held
     /// control no frame has said is still there (<c>imgui.cpp</c> at <c>v1.91.6-docking</c>, lines
-    /// 5361–5368), which drawing a control says, and this, <c>KeepAliveID</c>
+    /// 5361-5368), which drawing a control says, and this, <c>KeepAliveID</c>
     /// (<c>imgui_internal.h</c>, line 3307), says for one that is not drawn. Inside a frame.
     /// </summary>
     public static void KeepHolding(uint id) => igKeepAliveID(id);

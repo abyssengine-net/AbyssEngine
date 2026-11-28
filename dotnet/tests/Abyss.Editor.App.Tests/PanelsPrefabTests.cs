@@ -65,7 +65,7 @@ public sealed partial class PanelsTests
     /// <summary>
     /// Two rows picked and dragged onto the prefabs folder together are each made a prefab, an
     /// instance of each in its place, as one change; one of them picked, the Inspector's Prefab row
-    /// opens its prefab on its own, and its row's menu's Prefab ▸ Open Prefab does the same. With
+    /// opens its prefab on its own, and its row's menu's Prefab > Open Prefab does the same. With
     /// both picked, the Inspector has no Prefab row.
     /// </summary>
     [Fact]
@@ -429,7 +429,7 @@ public sealed partial class PanelsTests
 
     /// <summary>
     /// A chest's lid raised and its squeak taken off in the scene: its header comes after the lid's
-    /// own sections — after its bark, a component made after the squeak — struck through after a teal
+    /// own sections - after its bark, a component made after the squeak - struck through after a teal
     /// minus, and the Overrides list has a line of it. Its menu's Apply to chest writes the chest's lid
     /// without a squeak and not raised, one change taken back; its Revert puts the squeak back, the
     /// lid still raised.

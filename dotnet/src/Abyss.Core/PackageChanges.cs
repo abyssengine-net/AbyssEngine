@@ -36,8 +36,8 @@ public sealed partial class PackageFiles
 
     /// <summary>
     /// What the game's copy of a package in <paramref name="folder"/> has changed of the original its
-    /// <see cref="FileName"/> keeps the hashes of; null where it keeps none — a package made here,
-    /// never installed — so has no original to differ from.
+    /// <see cref="FileName"/> keeps the hashes of; null where it keeps none - a package made here,
+    /// never installed - so has no original to differ from.
     /// </summary>
     /// <remarks>
     /// A file is hashed again only where its length or the time it was written differs from when it

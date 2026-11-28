@@ -4,7 +4,7 @@ using Abyss.Editor.ViewModels;
 namespace Abyss.Editor.ViewModels.Tests;
 
 /// <summary>
-/// Help ▸ About: what it says the editor runs on, which Copy Version Info copies, the copyright the
+/// Help > About: what it says the editor runs on, which Copy Version Info copies, the copyright the
 /// assemblies carry, the things it is built on with their licenses and pages, and its opening.
 /// </summary>
 public sealed class AboutViewModelTests

@@ -2,7 +2,7 @@
 
 Struct in `Abyss.Physics2D`, from `Abyss.Physics2D`.
 
-A body Physics 2D moves: by gravity, by what it meets and by what code does to it, its colliders — a [`BoxCollider2D`](abyss.physics2d.boxcollider2d.md) and the others on the same entity, and those on the entities under it that have no Rigidbody 2D nearer — what it meets with. Its place is the entity's Transform, across X and Y, turned about Z; its velocities are what the last step left, and setting them is what code moves it by.
+A body Physics 2D moves: by gravity, by what it meets and by what code does to it, its colliders - a [`BoxCollider2D`](abyss.physics2d.boxcollider2d.md) and the others on the same entity, and those on the entities under it that have no Rigidbody 2D nearer - what it meets with. Its place is the entity's Transform, across X and Y, turned about Z; its velocities are what the last step left, and setting them is what code moves it by.
 
 ```csharp
 public struct Rigidbody2D

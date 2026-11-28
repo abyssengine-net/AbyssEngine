@@ -18,7 +18,7 @@ public sealed record VariantRow(int Number, IReadOnlyList<string> Switches, stri
 /// <b>Compiled</b>, first: how many variants drawing has asked it for and how many are compiled,
 /// how big their SPIR-V is and how big packed, what is compiling and what went wrong; then a row
 /// a variant. The switches every variant has are folded into one line, <see cref="Shared"/>, so a
-/// row shows only its own — what makes it another program — and its size.
+/// row shows only its own - what makes it another program - and its size.
 /// </para>
 /// <para><b>Text</b>, under it: the file, as a script's is shown (<see cref="ScriptViewModel"/>).</para>
 /// </remarks>

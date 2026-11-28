@@ -5,8 +5,8 @@ using System.Security.Cryptography;
 namespace Abyss.Core;
 
 /// <summary>
-/// What the engine draws its identities from — SHA-256 for one that is the same wherever it is
-/// worked out, random bytes for one nothing has had — in a browser too.
+/// What the engine draws its identities from - SHA-256 for one that is the same wherever it is
+/// worked out, random bytes for one nothing has had - in a browser too.
 /// </summary>
 /// <remarks>
 /// <para>

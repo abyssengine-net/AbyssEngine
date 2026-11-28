@@ -46,7 +46,7 @@ public sealed class NoiseTests
 
     /// <summary>
     /// Every kind under every fractal stays within -1 to 1 on a plane and in space, and spans more than
-    /// half of it either side of 0, so none is squashed by its scale — a Perlin billow, folding noise
+    /// half of it either side of 0, so none is squashed by its scale - a Perlin billow, folding noise
     /// that rarely strays far from 0, tops out near 0.3.
     /// </summary>
     [Fact]
@@ -78,8 +78,8 @@ public sealed class NoiseTests
     }
 
     /// <summary>
-    /// The smooth kinds change little for a little step — never more than 8 times the step, simplex,
-    /// the steepest, measured at 6.45 — and Perlin is 0 at every corner of its grid, as its kind says.
+    /// The smooth kinds change little for a little step - never more than 8 times the step, simplex,
+    /// the steepest, measured at 6.45 - and Perlin is 0 at every corner of its grid, as its kind says.
     /// </summary>
     [Fact]
     public void SmoothKindsChangeGently()

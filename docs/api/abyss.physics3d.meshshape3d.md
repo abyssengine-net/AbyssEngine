@@ -2,7 +2,7 @@
 
 Class in `Abyss.Physics3D`, from `Abyss.Physics3D`.
 
-A Mesh Collider 3D's shape of a mesh's data, worked out ahead — on whatever thread a game's generation runs on — and handed to Physics 3D with the mesh in one call ([`Physics3D.CreateMesh`](abyss.physics3d.physics3d.md#createmesh), [`Physics3D.UpdateMesh`](abyss.physics3d.physics3d.md#updatemesh)), so the physics step makes nothing of it: a block world's chunk built whole, mesh and collider, away from the game.
+A Mesh Collider 3D's shape of a mesh's data, worked out ahead - on whatever thread a game's generation runs on - and handed to Physics 3D with the mesh in one call ([`Physics3D.CreateMesh`](abyss.physics3d.physics3d.md#createmesh), [`Physics3D.UpdateMesh`](abyss.physics3d.physics3d.md#updatemesh)), so the physics step makes nothing of it: a block world's chunk built whole, mesh and collider, away from the game.
 
 ```csharp
 public sealed class MeshShape3D : IDisposable
@@ -34,7 +34,7 @@ Whether it has been handed over to Physics 3D, or let go of: either way it is no
 public static MeshShape3D Prepare(in MeshData data, bool hull = false)
 ```
 
-The shape of `data`'s triangles, worked out now, on this thread — and its hull too, where `hull` says so. Any thread, as many at once as there are threads.
+The shape of `data`'s triangles, worked out now, on this thread - and its hull too, where `hull` says so. Any thread, as many at once as there are threads.
 
 **Parameters**
 

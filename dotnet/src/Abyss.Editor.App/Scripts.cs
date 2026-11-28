@@ -11,7 +11,7 @@ namespace Abyss.Editor.App;
 /// <remarks>
 /// <para>
 /// <b>When.</b> A change to the game's C# marks its scripts stale, and they are built when
-/// somebody comes back to the editor — one of its windows taking the keyboard — rather than at
+/// somebody comes back to the editor - one of its windows taking the keyboard - rather than at
 /// every save, which would build a file somebody is half-way through; Ctrl+R builds them whenever
 /// it is pressed.
 /// </para>
@@ -37,8 +37,8 @@ namespace Abyss.Editor.App;
 /// them; its types take over the registrations of the load before, so nothing is registered again.
 /// </para>
 /// <para>
-/// <b>Only the C# half.</b> The engine a process runs is the library it loaded first — the game's,
-/// with its Rust plugins in it — and a library cannot be loaded a second time into the same process
+/// <b>Only the C# half.</b> The engine a process runs is the library it loaded first - the game's,
+/// with its Rust plugins in it - and a library cannot be loaded a second time into the same process
 /// soundly; see <c>abyss_core::game</c>. So a build whose native library changed says that the Rust
 /// half is loaded at the editor's next start.
 /// </para>
@@ -269,7 +269,7 @@ internal sealed class GameScripts : IDisposable
     /// <param name="notes">What did not go as it should, where nothing was loaded again.</param>
     /// <returns>
     /// Whether it was loaded again: not where nothing is loaded, or the build on disk is no longer the
-    /// one loaded — a rebuild, which is loaded in its place as it finishes — and nothing changes then.
+    /// one loaded - a rebuild, which is loaded in its place as it finishes - and nothing changes then.
     /// </returns>
     public bool LoadAgain(World world, ICollection<string> notes)
     {
@@ -402,7 +402,7 @@ internal sealed class GameScripts : IDisposable
 
     /// <summary>
     /// Which component of the new build each of the old build's becomes: the one of its name, or
-    /// else the one that says it was called that — or none, and why not.
+    /// else the one that says it was called that - or none, and why not.
     /// </summary>
     /// <remarks>
     /// <para>
@@ -467,8 +467,8 @@ internal sealed class GameScripts : IDisposable
     /// <summary>Marks the scripts stale when one of the game's C# files, or its project, changes.</summary>
     /// <remarks>
     /// <para>
-    /// On a thread of the watcher's own, so only the flag is touched. What the build writes — its
-    /// <c>bin</c> and <c>obj</c> — is not a change to the scripts, or every build would ask for the
+    /// On a thread of the watcher's own, so only the flag is touched. What the build writes - its
+    /// <c>bin</c> and <c>obj</c> - is not a change to the scripts, or every build would ask for the
     /// next.
     /// </para>
     /// <para>
@@ -476,8 +476,8 @@ internal sealed class GameScripts : IDisposable
     /// after it did, so a file written just before a build started can be reported once it has, and
     /// would mark the scripts stale for a change the build has: the editor's own rename of a
     /// component writes its files and builds at once, and so does Ctrl+R pressed straight after a
-    /// save. A file written or made that is as the build found it — written at the same time, and
-    /// as long — is left alone. A file renamed or deleted always marks them, as nothing is left to
+    /// save. A file written or made that is as the build found it - written at the same time, and
+    /// as long - is left alone. A file renamed or deleted always marks them, as nothing is left to
     /// compare.
     /// </para>
     /// </remarks>
@@ -554,8 +554,8 @@ internal sealed class GameScripts : IDisposable
     }
 
     /// <summary>
-    /// What a sidecar gives the keys the build writes — its identity, its address and labels, and a
-    /// model's clips and meshes, as it writes them — for a shader, every one of which has a key, and
+    /// What a sidecar gives the keys the build writes - its identity, its address and labels, and a
+    /// model's clips and meshes, as it writes them - for a shader, every one of which has a key, and
     /// for an asset addressable itself or through a folder ticked Addressable; null for any other, and
     /// for a sidecar that is not there or cannot be read.
     /// </summary>
@@ -648,7 +648,7 @@ internal sealed class GameScripts : IDisposable
         return false;
     }
 
-    /// <summary>A sidecar's JSON, or null for one that is not there or cannot be read — half written, as the watcher can find one.</summary>
+    /// <summary>A sidecar's JSON, or null for one that is not there or cannot be read - half written, as the watcher can find one.</summary>
     private static JsonDocument? Read(string sidecar)
     {
         try
@@ -711,7 +711,7 @@ internal sealed class GameScripts : IDisposable
     /// layers' names, which it names too (<c>Layers.Player</c>); and its UI documents and their
     /// identities, half of whose classes the build writes, so a document's
     /// element is in its class as soon as the document has it; a package's manifest, from which
-    /// its project is written — its namespace and the packages it needs; and the Rust of the game and
+    /// its project is written - its namespace and the packages it needs; and the Rust of the game and
     /// of its packages, whose build says the editor's next start is when it is loaded.
     /// </summary>
     private bool IsScript(string path)
@@ -722,8 +722,8 @@ internal sealed class GameScripts : IDisposable
             return true;
         }
 
-        // A package's manifest, and a package's folder coming or going whole — moved in by Install,
-        // to the trash by Remove — which the platform says as the folder alone.
+        // A package's manifest, and a package's folder coming or going whole - moved in by Install,
+        // to the trash by Remove - which the platform says as the folder alone.
         string packages = Path.GetFullPath(Path.Combine(_game.Folder, GamePackages.FolderName));
         string? parent = Path.GetDirectoryName(Path.GetFullPath(path));
         if (string.Equals(parent, packages, StringComparison.OrdinalIgnoreCase)

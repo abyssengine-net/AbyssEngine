@@ -527,8 +527,8 @@ fn a_clip_s_curves_write_small_whole_numbers_and_a_condition_reads_them() {
     assert_eq!(read(&world, "Small.Span"), Some(60000.0));
 }
 
-/// A clip's curves write the fields they name on its animator as it plays — a fraction as one, a
-/// whole number rounded — held where a held clip is; and while one clip fades into another, the
+/// A clip's curves write the fields they name on its animator as it plays - a fraction as one, a
+/// whole number rounded - held where a held clip is; and while one clip fades into another, the
 /// field is the two curves' values weighed by how much of each is drawn.
 #[test]
 fn a_clip_s_curves_write_the_animator_s_fields() {
@@ -708,7 +708,7 @@ fn marked(markers: &[(f32, &str)]) -> Vec<crate::model::animation::ClipMarker> {
 }
 
 /// Where a clip faded into starts by the markers of the one it fades from: the same fraction of
-/// the way between the markers of the names the other is between — not the same seconds; a lap
+/// the way between the markers of the names the other is between - not the same seconds; a lap
 /// back or on for a clip that loops, round again in one that loops and held at the end of one that
 /// does not; seconds from the marker of the name where there is no pair of them; the first of the
 /// pair where a name is used twice; and none where either has no markers, or the one faded into

@@ -7,7 +7,7 @@ namespace Abyss.Core;
 
 /// <summary>
 /// A frame of the main thread's as the engine timed it, for the editor's Profiler: its number,
-/// when it started and how long it took — to the next one's start — and of that how long each of
+/// when it started and how long it took - to the next one's start - and of that how long each of
 /// Bevy's main schedules took, and how long the host's frame and its fixed steps took within them.
 /// Times in nanoseconds, from when recording started.
 /// </summary>
@@ -52,7 +52,7 @@ public struct ProfileStages
 
 /// <summary>
 /// The render thread's drawing of a frame, as the engine timed it: the frame it draws, when it
-/// started and how long it took, and how long each of its parts took — up to the window's next
+/// started and how long it took, and how long each of its parts took - up to the window's next
 /// image, the wait for it, the frame's draws worked out, drawn and presented, and what is put away
 /// after.
 /// </summary>

@@ -10,8 +10,8 @@ public struct Shadowing
 }
 
 /// <summary>
-/// Covers components the engine names nowhere: Bevy's own, and — through the probe that stands in
-/// for one — a plugin's.
+/// Covers components the engine names nowhere: Bevy's own, and - through the probe that stands in
+/// for one - a plugin's.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -41,7 +41,7 @@ public sealed class PluginComponentTests
         Assert.Equal(FieldKind.Bool, light["shadow_maps_enabled"].Kind);
 
         // Its color is a Rust enum over color spaces, so it is absent from the layout rather than
-        // misread — and kept whole, by name, as a choice.
+        // misread - and kept whole, by name, as a choice.
         Assert.False(light.Has("color"));
         Assert.Contains(world.ChoicesOf(light.Id), choice => choice.Path == "color");
 

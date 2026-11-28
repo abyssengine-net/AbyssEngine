@@ -14,8 +14,8 @@ namespace Abyss.Editor.ViewModels;
 /// change.
 /// </para>
 /// <para>
-/// <b>How a tile is met</b> by Physics 2D's Tilemap Collider 2D — Solid, None or One-Way — and
-/// <b>what of its cell it fills</b> — Full, Traced or Drawn — are its slice's, set here for the
+/// <b>How a tile is met</b> by Physics 2D's Tilemap Collider 2D - Solid, None or One-Way - and
+/// <b>what of its cell it fills</b> - Full, Traced or Drawn - are its slice's, set here for the
 /// brush's slices and written into the image's sidecar at once, the world told as the Sprite
 /// Editor's Apply tells it. A slice made Drawn starts from what of its art shows; its points are
 /// dragged in the Sprite Editor.
@@ -103,8 +103,8 @@ public sealed class TilePaletteViewModel
     }
 
     /// <summary>
-    /// Has every tile of the brush's slices fill <paramref name="kind"/> of its cell — Traced keeping
-    /// a smoothing it had, Drawn keeping its shapes or starting from what of its art shows — written
+    /// Has every tile of the brush's slices fill <paramref name="kind"/> of its cell - Traced keeping
+    /// a smoothing it had, Drawn keeping its shapes or starting from what of its art shows - written
     /// into the image's sidecar and told to the world; false where nothing changed or it could not be
     /// written, which <see cref="Note"/> says.
     /// </summary>

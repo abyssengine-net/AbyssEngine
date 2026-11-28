@@ -7,8 +7,8 @@ public sealed unsafe partial class World
 {
     /// <summary>
     /// The point of the world on the XY plane under <paramref name="screen"/>, in logical pixels from
-    /// the top left of where <paramref name="camera"/> draws — its window, as
-    /// <see cref="InputState.CursorX"/> and <see cref="InputState.CursorY"/> measure — or null where
+    /// the top left of where <paramref name="camera"/> draws - its window, as
+    /// <see cref="InputState.CursorX"/> and <see cref="InputState.CursorY"/> measure - or null where
     /// it sees none there. A Pixel Perfect Camera's point goes through its enlargement, so what is
     /// under the pointer is found whether the camera draws small or not.
     /// </summary>

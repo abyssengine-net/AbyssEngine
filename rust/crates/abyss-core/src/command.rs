@@ -5,7 +5,7 @@
 //!
 //! A system holds raw pointers into Bevy's table columns. Every one of these changes moves entities
 //! between tables and can reallocate those columns, so performing one *during* a system would
-//! invalidate the spans that system is iterating — and every other concurrently running system's
+//! invalidate the spans that system is iterating - and every other concurrently running system's
 //! spans too. The version stamp would catch the use afterwards, but only after the damage was done.
 //!
 //! So commands are recorded, not executed. The caller fills a buffer, and the engine applies it
@@ -14,15 +14,15 @@
 //! # Why the buffer is built on the caller's side
 //!
 //! Recording a command through the FFI would put a boundary crossing on every spawn, which is
-//! exactly the per-item cost this engine exists to avoid — a game spawning a thousand projectiles
+//! exactly the per-item cost this engine exists to avoid - a game spawning a thousand projectiles
 //! would pay a thousand crossings. Instead the caller encodes commands into its own memory and
 //! hands the whole buffer over in a single call.
 //!
 //! # Buffer layout
 //!
 //! Two parallel pieces: an array of [`CommandHeader`]s, and one contiguous data blob they index
-//! into. Component values are stored **column-major** — every `Position` for the batch, then every
-//! `Velocity` — which is the same shape a chunk has, so the caller fills them through spans rather
+//! into. Component values are stored **column-major** - every `Position` for the batch, then every
+//! `Velocity` - which is the same shape a chunk has, so the caller fills them through spans rather
 //! than interleaving writes.
 //!
 //! Column starts are aligned up to each component's own alignment. Both sides of the boundary
@@ -37,7 +37,7 @@
 //! to expect them to be good: a malformed or already-live id there means something went wrong, and
 //! the whole buffer is rejected before anything applies.
 //!
-//! Every other command names an entity the caller found somewhere — a query, a previous frame, a
+//! Every other command names an entity the caller found somewhere - a query, a previous frame, a
 //! message from another system. Whether it is still alive when the buffer applies is not something
 //! the caller controls: another system may legitimately have destroyed it earlier in the same
 //! frame. So every command but a spawn skips ids that no longer name a live entity and reports how
@@ -65,7 +65,7 @@ pub enum CommandKind {
     Despawn = 1,
     /// Give `count` existing entities the archetype's components, with values from the data blob.
     ///
-    /// The payload has exactly the same shape as a spawn's — ids first, then column-major values —
+    /// The payload has exactly the same shape as a spawn's - ids first, then column-major values -
     /// because it is the same question asked of an entity that already exists.
     AddComponents = 2,
     /// Take the archetype's components away from `count` existing entities, whose ids are in the
@@ -84,7 +84,7 @@ pub enum CommandKind {
     /// Give `count` entities a mesh and a material, by the ids the engine handed the caller.
     ///
     /// The payload is `count` entity ids, then `count` mesh ids and `count` material ids, all
-    /// `u64` — the same "ids first" shape, with the assets following.
+    /// `u64` - the same "ids first" shape, with the assets following.
     ///
     /// It has a command kind of its own rather than going through [`Self::AddComponents`] because
     /// the components being inserted carry `Handle`s, which are not bytes a caller can supply:
@@ -107,7 +107,7 @@ pub enum CommandKind {
     ///
     /// The payload is `count` entity ids, then `count` clip ids, then `count` plays, then `count`
     /// layers, then `count` priorities, all `u64`: a play is the fade in seconds as an `f32` in its
-    /// low half and how it loops in its high half — 0 as the clip says, 1 looping, 2 once; a layer
+    /// low half and how it loops in its high half - 0 as the clip says, 1 looping, 2 once; a layer
     /// is [`crate::animation::layer_key`] of its name, 0 for the first; a priority an `i32` in the
     /// low half. An animator that has gone is skipped; one that is not one yet plays the clip once it
     /// is. See [`crate::animation::play_action`].
@@ -185,8 +185,8 @@ pub struct ArchetypeSpec {
     aligns: Vec<usize>,
     /// The first component whose values cannot be made from bytes, if any.
     ///
-    /// Such an archetype can still take components *away* — removing a light drops it through its
-    /// own type — but a spawn or an add would copy bytes into it, and bytes are not a value of it.
+    /// Such an archetype can still take components *away* - removing a light drops it through its
+    /// own type - but a spawn or an add would copy bytes into it, and bytes are not a value of it.
     /// Decided once here so the frame's commands pay a comparison rather than a lookup per
     /// component; see [`crate::AbyssWorld::is_made_from_bytes`]. A list is not one: see `lists`.
     not_plain: Option<u32>,
@@ -225,10 +225,10 @@ impl ArchetypeSpec {
     ///
     /// This is the layout rule both sides of the FFI boundary implement, shared by the two
     /// commands that carry values: spawn and add. The payload starts with the batch's entity ids
-    /// as packed `u64`s — for a spawn those are the ids the engine reserved, so a caller knows what
+    /// as packed `u64`s - for a spawn those are the ids the engine reserved, so a caller knows what
     /// it created before the command is applied; for an add they are the entities to change. The
     /// component columns follow in declaration order, each starting at the next offset satisfying
-    /// its own alignment — `OwningPtr` requires an aligned pointer per value, so packing them
+    /// its own alignment - `OwningPtr` requires an aligned pointer per value, so packing them
     /// tightly would be unsound for anything but byte-aligned data.
     pub fn column_offsets(&self, count: usize) -> (Vec<usize>, usize) {
         let mut offsets = Vec::with_capacity(self.components.len());
@@ -371,7 +371,7 @@ impl ArchetypeRegistry {
 /// # Errors
 ///
 /// A command naming an unknown archetype or reaching outside the data blob is rejected. Commands
-/// are validated before any is applied, so a malformed buffer changes nothing — a partially
+/// are validated before any is applied, so a malformed buffer changes nothing - a partially
 /// applied frame would be far harder to reason about than a rejected one.
 ///
 /// An entity id is an error only in a spawn, where the engine chose it. Elsewhere an id that no
@@ -482,7 +482,7 @@ pub unsafe fn apply(
         // all-or-nothing. If a bad id were only caught mid-apply, earlier commands would already
         // have run and the caller could not tell which of its reserved ids became live entities
         // and which are still free to release. The other commands name entities the caller did not
-        // choose the ids for, so they are tolerant instead — see the module docs.
+        // choose the ids for, so they are tolerant instead - see the module docs.
         // `count > 0` is not redundant: an empty command is legal, and `from_raw_parts` requires a
         // non-null pointer even for a zero-length slice, which `data` is allowed to be here.
         if kind == CommandKind::Spawn && count > 0 {
@@ -494,7 +494,7 @@ pub unsafe fn apply(
                     return Err(AbyssError::MalformedEntityId(packed));
                 };
 
-                // Not `contains`, which only asks whether the id is *valid* — a reserved id is,
+                // Not `contains`, which only asks whether the id is *valid* - a reserved id is,
                 // which is the whole point of reserving. `get` distinguishes the three cases:
                 // spawned already, valid but not yet spawned, or not a real id at all.
                 match world.bevy_world().entities().get(entity) {
@@ -568,7 +568,7 @@ pub unsafe fn apply(
             CommandKind::Despawn => {
                 for &packed in ids {
                     // A skipped id is not an error: the buffer may legitimately name an entity
-                    // that a previous command in the same frame already removed — and not a warning
+                    // that a previous command in the same frame already removed - and not a warning
                     // either, which is why `AbyssWorld::despawn` does not pass on the one Bevy's
                     // own would write into the log.
                     if let Some(entity) = Entity::try_from_bits(packed)
@@ -599,7 +599,7 @@ pub unsafe fn apply(
                     // `src/world/entity_access/world_mut.rs:1499`). The ids were validated when the
                     // archetype was registered against this world, and the fetch above proved the
                     // entity is live. Components the entity does not have are skipped rather than
-                    // rejected — Bevy builds the remover with `require_all: false`.
+                    // rejected - Bevy builds the remover with `require_all: false`.
                     target.remove_by_ids(&components);
                     outcome.removed += 1;
                 }
@@ -745,7 +745,7 @@ pub unsafe fn apply(
 
                 // The registry is read while the world is mutated, which `world` will not allow
                 // through one borrow. Taking it out for the whole command keeps them disjoint,
-                // and it goes back unconditionally — including on the error path below, so a bad
+                // and it goes back unconditionally - including on the error path below, so a bad
                 // asset id does not cost the caller every asset it ever created.
                 let registry = world.take_asset_registry();
                 let mut attached = 0;
@@ -987,8 +987,8 @@ pub struct CommandOutcome {
     /// Entities removed. Despawning an already-dead entity is ignored rather than an error,
     /// because two systems independently deciding to remove the same thing is ordinary gameplay.
     pub despawned: u32,
-    /// Live entities an add reached, plus parents successfully set. Both insert a component —
-    /// setting a parent inserts Bevy's `ChildOf` — so they are counted the same way.
+    /// Live entities an add reached, plus parents successfully set. Both insert a component -
+    /// setting a parent inserts Bevy's `ChildOf` - so they are counted the same way.
     pub added: u32,
     /// Live entities a remove or a parent-clear reached. Counts the entity, not the components
     /// taken from it: one that carried none of them is still reached, it simply had nothing to
@@ -1298,8 +1298,8 @@ mod tests {
     ///
     /// Note what this does *not* assert. Releasing was expected to return ids to the allocator,
     /// but measurement showed it does not: a reserve after a release lands on the same index as
-    /// one after no release. So the guarantee here is only that the cycle stays well-behaved —
-    /// valid, unique ids every round — and the fact that abandoning a spawn consumes indices is
+    /// one after no release. So the guarantee here is only that the cycle stays well-behaved -
+    /// valid, unique ids every round - and the fact that abandoning a spawn consumes indices is
     /// recorded as a known gap instead of asserted away.
     #[test]
     fn reserve_and_release_cycles_keep_producing_usable_ids() {
@@ -1323,7 +1323,7 @@ mod tests {
     }
 
     /// The point of add: an entity can gain a component it was not created with, so what a thing
-    /// *is* can change during play — picking up a status effect, becoming a target.
+    /// *is* can change during play - picking up a status effect, becoming a target.
     #[test]
     fn adding_gives_an_entity_a_component_it_did_not_have() {
         let mut f = fixture();
@@ -1622,7 +1622,7 @@ mod tests {
     ///
     /// Spawn and add carry values as bytes, and `ReflectProbe` owns a `String`: the bytes would
     /// become a heap pointer nobody allocated. So a buffer carrying one is refused whole, before
-    /// anything in it runs — while a remove, which drops the value through its own type, is as
+    /// anything in it runs - while a remove, which drops the value through its own type, is as
     /// ordinary as it is for anything else.
     #[test]
     fn a_rust_component_is_removed_by_a_command_and_never_made_by_one() {

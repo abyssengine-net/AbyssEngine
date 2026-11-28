@@ -167,7 +167,7 @@ public sealed class UiCanvasEditTests
 
     /// <summary>
     /// What is carried goes beside what it is over at either end of it, along the way its parent
-    /// lays it out, and into it over its middle — outlined where it holds nothing; over the top
+    /// lays it out, and into it over its middle - outlined where it holds nothing; over the top
     /// element, beside what is nearest in it; and where it is already, nowhere.
     /// </summary>
     [Fact]
@@ -213,7 +213,7 @@ public sealed class UiCanvasEditTests
         Assert.Equal(new Placement(1, 4), between.Drop.To);
         Assert.Equal(0.4f, between.From.Y, 3);
 
-        // Over itself — what is under it is the top element — where it is: nothing.
+        // Over itself - what is under it is the top element - where it is: nothing.
         Assert.Null(UiCanvasFlow.At(hierarchy, canvas, a, new Vector2(0.5f, 0.15f), Screen));
         Assert.Null(UiCanvasFlow.At(hierarchy, canvas, a, new Vector2(2f, 2f), Screen));
 

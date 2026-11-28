@@ -5,14 +5,14 @@
 //!
 //! A sphere about its entity, the upper half of one, a cylinder standing along its Y, or a box, in
 //! its entity's space, moved, turned and scaled with it. It acts between its Start Range and its End
-//! Range from its middle — a sphere's or a hemisphere's radius; a cylinder's from its axis, within
-//! its Length; a box's half size, the furthest of the three axes — and on nothing nearer or further.
+//! Range from its middle - a sphere's or a hemisphere's radius; a cylinder's from its axis, within
+//! its Length; a box's half size, the furthest of the three axes - and on nothing nearer or further.
 //!
 //! # What it does
 //!
 //! Each a [`ParticleNumber`] read along each particle's life, times the emitter's Multiplier:
 //! - **Direction**: a push along its X, Y and Z, in units a second each second, turned with it.
-//! - **Gravity**: a pull toward its middle — toward its axis, in a cylinder — or, negative, a push
+//! - **Gravity**: a pull toward its middle - toward its axis, in a cylinder - or, negative, a push
 //!   away; its Focus, from 0 to 1, pulls toward the surface that far out instead, so particles
 //!   settle on a shell.
 //! - **Rotation**: a swirl about its Y: each particle's way round brought toward Speed, in units a
@@ -185,7 +185,7 @@ pub(crate) fn fields_of(
 
 impl FieldAt {
     /// Where `place`, in the world, is in the field's space, and the way toward where its Gravity
-    /// pulls, in the world, a unit long — none where that is where it is; none at all where it is
+    /// pulls, in the world, a unit long - none where that is where it is; none at all where it is
     /// out of the field's reach.
     fn within(&self, place: Vec3) -> Option<(Vec3, Vec3)> {
         let field = &self.field;
@@ -222,7 +222,7 @@ impl FieldAt {
 }
 
 /// The velocity, in the world, of a particle at `place` in the world going `velocity`, after
-/// `seconds` of what those of `fields` on the layers `layers` says do to it — `life` of the way
+/// `seconds` of what those of `fields` on the layers `layers` says do to it - `life` of the way
 /// through its life, its `roll` and its `size` its own, each force times `multiplier`. One drawn
 /// `flat` is moved in its XY plane. See the module's notes.
 #[allow(clippy::too_many_arguments)]

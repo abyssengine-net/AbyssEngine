@@ -12,8 +12,8 @@ namespace Abyss.Editor.ViewModels;
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>Inside it</b>, the program alone is in <c>Contents/MacOS</c>, and the rest of the editor — its
-/// assemblies and .NET runtime, its libraries, assets, SDK and packages — in <c>Contents/Resources</c>,
+/// <b>Inside it</b>, the program alone is in <c>Contents/MacOS</c>, and the rest of the editor - its
+/// assemblies and .NET runtime, its libraries, assets, SDK and packages - in <c>Contents/Resources</c>,
 /// the program bound to its assembly there (<see cref="BoundTo"/>): .NET's host runs the assembly at
 /// the path written into it, relative to itself, and finds the runtime beside that assembly
 /// (dotnet/runtime, src/native/corehost/corehost.cpp, <c>exe_start</c>). Code signing takes every file
@@ -62,7 +62,7 @@ public static class EditorBundle
 
     /// <summary>
     /// What the app may do under the hardened runtime: .NET compiles code as it runs, into memory it
-    /// writes and then runs; and the editor loads libraries signed by nobody or by others — a game's
+    /// writes and then runs; and the editor loads libraries signed by nobody or by others - a game's
     /// Rust, built on the Mac, and its packages'.
     /// </summary>
     public static string Entitlements { get; } = MacBundle.Plist(
@@ -227,8 +227,8 @@ public static class EditorBundle
     }
 
     /// <summary>
-    /// Signs each Mach-O file inside a zip — a NuGet package the editor carries, the SDK's library for a
-    /// Mac — with <paramref name="sign"/>, which signs a file where it is, and puts it back under its
+    /// Signs each Mach-O file inside a zip - a NuGet package the editor carries, the SDK's library for a
+    /// Mac - with <paramref name="sign"/>, which signs a file where it is, and puts it back under its
     /// name, its date and what it may do: Apple's notary looks inside a package and refuses one holding
     /// code nobody signed. The rest of the zip is left as it was.
     /// </summary>

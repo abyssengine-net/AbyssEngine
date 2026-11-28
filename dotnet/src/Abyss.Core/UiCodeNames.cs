@@ -9,8 +9,8 @@ namespace Abyss.Core;
 /// One file, compiled into the engine and into its source generator alike, so what the Inspector
 /// says a document's class has is what the build writes. An element is named as its name in the
 /// document made an identifier word by word, as an input action is (<see cref="InputCodeNames"/>);
-/// one its class has already — <see cref="UiView"/>'s own members, an object's, the class's own name
-/// or an element named before it — takes a number after it. An element with no name is no member.
+/// one its class has already - <see cref="UiView"/>'s own members, an object's, the class's own name
+/// or an element named before it - takes a number after it. An element with no name is no member.
 /// </remarks>
 internal static class UiCodeNames
 {
@@ -82,7 +82,7 @@ internal static class UiCodeNames
 
     /// <summary>
     /// The handlers an element of <paramref name="kind"/> can call, by its member, each as its
-    /// <c>partial void</c> is declared — <c>OnPlayClicked()</c>, <c>OnMusicToggled(bool on)</c> —
+    /// <c>partial void</c> is declared - <c>OnPlayClicked()</c>, <c>OnMusicToggled(bool on)</c> -
     /// with what it says happened.
     /// </summary>
     internal static (string Signature, string Says)[] Handlers(string member, UiElementKind kind) => kind switch

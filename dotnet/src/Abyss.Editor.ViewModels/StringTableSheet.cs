@@ -42,7 +42,7 @@ public sealed record SheetImport(StringTable Table, IReadOnlyDictionary<string, 
 }
 
 /// <summary>
-/// A string table as a spreadsheet for translators, and one read back into it: what Window ▸
+/// A string table as a spreadsheet for translators, and one read back into it: what Window >
 /// Localization's Export and Import do.
 /// </summary>
 /// <remarks>
@@ -55,7 +55,7 @@ public sealed record SheetImport(StringTable Table, IReadOnlyDictionary<string, 
 /// <para>
 /// <b>Written as Excel reads it</b>: UTF-8 with its byte-order mark, lines ended as RFC 4180 ends
 /// them, a cell quoted where it holds the separator, a quote or a line. Read back whatever separated
-/// it — a comma, a semicolon or a tab, told from its first line — and a row is matched by its
+/// it - a comma, a semicolon or a tab, told from its first line - and a row is matched by its
 /// identity, else its key; a cell with words sets the text, and an empty one leaves it as it is.
 /// </para>
 /// </remarks>
@@ -388,7 +388,7 @@ public static class StringTableSheet
 
     /// <summary>
     /// A string as pseudo-localization shows it: its letters accented, a third as long again in
-    /// dots, in brackets — <c>Settings</c> as <c>[Šéţţîñĝš···]</c> — so a string not localized stands out
+    /// dots, in brackets - <c>Settings</c> as <c>[Šéţţîñĝš···]</c> - so a string not localized stands out
     /// plain, one cut short loses its last bracket, and a layout is tried with the longer words most
     /// languages need. An argument, <c>{count}</c>, is kept as it is.
     /// </summary>

@@ -1,6 +1,6 @@
 namespace Abyss.Core.Tests;
 
-/// <summary>What the editor's Help ▸ About says of the engine a world runs, read across the boundary.</summary>
+/// <summary>What the editor's Help > About says of the engine a world runs, read across the boundary.</summary>
 public sealed class EngineAboutTests
 {
     /// <summary>A world that draws nothing names the Bevy it is built on and no graphics adapter.</summary>

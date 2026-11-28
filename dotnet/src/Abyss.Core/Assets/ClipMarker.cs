@@ -3,7 +3,7 @@ using System.Text.Json;
 namespace Abyss.Core;
 
 /// <summary>
-/// One sync marker on a clip: a moment named for what happens there — <c>LeftDown</c>, where the
+/// One sync marker on a clip: a moment named for what happens there - <c>LeftDown</c>, where the
 /// left foot lands. A clip faded into starts at the moment of the clip it fades from that their
 /// markers say is the same, so a walk fading into a run keeps its feet in step.
 /// </summary>

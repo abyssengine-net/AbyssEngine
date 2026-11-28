@@ -24,7 +24,7 @@ One thing an instance did of its prefab: a line of its Overrides list, and what 
 - `Entity`: The entity it is about: whose component it is, or the entity added.
 - `Name`: What that entity is called.
 - `Component`: The component's name; null for an entity added.
-- `Field`: For a change, the one field it is narrowed to, or what the names of several begin with — a row's, `translation` — or null for every field of the component it changed.
+- `Field`: For a change, the one field it is narrowed to, or what the names of several begin with - a row's, `translation` - or null for every field of the component it changed.
 - `With`: For a component taken off, the others taken off with it, put back and applied with it: what one section of the Inspector holds, as a mesh's section holds whether it casts shadows. Null for none.
 
 ## Properties
@@ -67,7 +67,7 @@ The component's name; null for an entity added.
 public string? Field { get; init; }
 ```
 
-For a change, the one field it is narrowed to, or what the names of several begin with — a row's, `translation` — or null for every field of the component it changed.
+For a change, the one field it is narrowed to, or what the names of several begin with - a row's, `translation` - or null for every field of the component it changed.
 
 ### With
 

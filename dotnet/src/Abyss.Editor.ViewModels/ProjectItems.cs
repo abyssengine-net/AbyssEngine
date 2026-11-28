@@ -31,8 +31,8 @@ public abstract class ProjectItemViewModel : ObservableObject
     public string Name { get; }
 
     /// <summary>
-    /// What the browser calls it: a folder's name, and a file's without its extension —
-    /// <c>pyramid</c> for <c>pyramid.gltf</c> — which its icon and its color say, and pointing at it
+    /// What the browser calls it: a folder's name, and a file's without its extension -
+    /// <c>pyramid</c> for <c>pyramid.gltf</c> - which its icon and its color say, and pointing at it
     /// spells out. A name that is all extension, as <c>.gitignore</c> is, is shown whole.
     /// </summary>
     public string Shown => IsFolder || System.IO.Path.GetFileNameWithoutExtension(Name) is not { Length: > 0 } stem ? Name : stem;
@@ -92,7 +92,7 @@ public enum ModelPartKind
 }
 
 /// <summary>
-/// A part of a model's file — a mesh, a material, a clip or its skeleton — shown beside the model
+/// A part of a model's file - a mesh, a material, a clip or its skeleton - shown beside the model
 /// once it is opened in the Project panel, as an image's slices are. Picked, the model's Inspector
 /// shows it; a clip dragged onto a controller's state is the clip it plays, a mesh onto a Mesh 3D's
 /// slot the mesh it draws. Not a file: the model is renamed, moved and taken away, never its parts.

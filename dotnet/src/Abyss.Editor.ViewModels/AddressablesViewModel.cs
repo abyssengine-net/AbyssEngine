@@ -2,7 +2,7 @@ using Abyss.Core;
 
 namespace Abyss.Editor.ViewModels;
 
-/// <summary>One addressable entry, as Window ▸ Addressables lists it: a file, or a folder with what is inside it.</summary>
+/// <summary>One addressable entry, as Window > Addressables lists it: a file, or a folder with what is inside it.</summary>
 /// <param name="Address">What a game loads it by; a folder's is what the addresses inside it start with.</param>
 /// <param name="Path">The file or folder, under the asset root.</param>
 /// <param name="Labels">Its labels, in order.</param>
@@ -16,7 +16,7 @@ public sealed record AddressRow(string Address, string Path, IReadOnlyList<strin
     public IReadOnlyList<AddressRow> Inside { get; init; } = [];
 }
 
-/// <summary>A group of addressable entries, as Window ▸ Addressables lists it: what it is called, its pack and what is in it.</summary>
+/// <summary>A group of addressable entries, as Window > Addressables lists it: what it is called, its pack and what is in it.</summary>
 /// <param name="Name">The group.</param>
 /// <param name="Pack">The pack a build makes of it: <c>game.abypack</c> for the default group.</param>
 /// <param name="Rows">What is in it, by address, then by path; what the search finds.</param>
@@ -30,7 +30,7 @@ public sealed record AddressGroup(string Name, string Pack, IReadOnlyList<Addres
 }
 
 /// <summary>
-/// Every group of addressable entries in the project, with what is in each: Window ▸ Addressables,
+/// Every group of addressable entries in the project, with what is in each: Window > Addressables,
 /// searched by an address, a file, a label or a group, its groups made, renamed and deleted there, made
 /// add-ons, and an entry moved into another by dragging it onto the group.
 /// </summary>
@@ -42,7 +42,7 @@ public sealed record AddressGroup(string Name, string Pack, IReadOnlyList<Addres
 /// <para>
 /// <b>The groups are kept in <c>settings/addressables.json</c></b> (<see cref="AddressableSettings"/>),
 /// and what is in one in each file's or folder's sidecar, so a group renamed or deleted writes the
-/// sidecars of what was in it — a deleted group's go to <see cref="AssetAddress.DefaultGroup"/>.
+/// sidecars of what was in it - a deleted group's go to <see cref="AssetAddress.DefaultGroup"/>.
 /// </para>
 /// </remarks>
 public sealed class AddressablesViewModel : ObservableObject
@@ -292,8 +292,8 @@ public sealed class AddressablesViewModel : ObservableObject
     }
 
     /// <summary>
-    /// Makes a file or a folder addressable in <paramref name="group"/>, its path its address — what a
-    /// file dropped on a group from the Project panel does — or moves it there if it is already.
+    /// Makes a file or a folder addressable in <paramref name="group"/>, its path its address - what a
+    /// file dropped on a group from the Project panel does - or moves it there if it is already.
     /// </summary>
     /// <param name="path">The file or folder, under the asset root.</param>
     /// <param name="group">The group it goes into.</param>

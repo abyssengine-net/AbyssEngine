@@ -149,8 +149,8 @@ public sealed class UiAnimationTests : IDisposable
     /// <summary>
     /// A document's element given a clip by Create plays on real time, its Animator ticked so; what
     /// it moves is listed, itself first; a property added is keyed from what is shown. With Record on,
-    /// what an edit changes of what it moves is keyed at the playhead — past the clip's end, which it
-    /// makes longer — the document left as it was and the clip written as one step each; a curve
+    /// what an edit changes of what it moves is keyed at the playhead - past the clip's end, which it
+    /// makes longer - the document left as it was and the clip written as one step each; a curve
     /// made for a value starts from what it was. Record off, the edit is the document's.
     /// </summary>
     [Fact]

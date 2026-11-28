@@ -24,7 +24,7 @@ A property a stylesheet's rule sets, and what to.
 - `From`: The declaration setting it: itself, or a shorthand.
 - `Text`: Its value as written; a shorthand's whole value, where it says it in no fixed place.
 - `Important`: Whether it is `!important`.
-- `Unit`: A length's unit — `px`, `%`, `vw`, `vh`, `vmin`, `vmax` or `auto` — where it is one.
+- `Unit`: A length's unit - `px`, `%`, `vw`, `vh`, `vmin`, `vmax` or `auto` - where it is one.
 - `Number`: A length's number, or a number's.
 - `Color`: A color, in sRGB, red, green, blue and alpha, zero to one; null for none.
 - `Keyword`: A keyword, as CSS writes it.
@@ -69,7 +69,7 @@ Whether it is `!important`.
 public string? Unit { get; init; }
 ```
 
-A length's unit — `px`, `%`, `vw`, `vh`, `vmin`, `vmax` or `auto` — where it is one.
+A length's unit - `px`, `%`, `vw`, `vh`, `vmin`, `vmax` or `auto` - where it is one.
 
 ### Number
 

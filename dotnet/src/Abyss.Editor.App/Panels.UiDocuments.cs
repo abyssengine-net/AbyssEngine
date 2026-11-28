@@ -98,7 +98,7 @@ internal sealed partial class Panels
     }
 
     /// <summary>
-    /// A UI document's stylesheets, in order, each with a grip to drag it by and an × to take it
+    /// A UI document's stylesheets, in order, each with a grip to drag it by and an x to take it
     /// away, a slot to add one, and each element's classes, a box each, given as the box is let go
     /// of; see <see cref="UiDocumentFileViewModel"/>.
     /// </summary>
@@ -259,8 +259,8 @@ internal sealed partial class Panels
     private (string Css, string Text)? _styleText;
 
     /// <summary>
-    /// The Style Sheets panel: the sheets in reach — a UI document's open on its own, and the theme;
-    /// or a stylesheet picked in the Project panel — each with a box adding a rule and its rules, picked
+    /// The Style Sheets panel: the sheets in reach - a UI document's open on its own, and the theme;
+    /// or a stylesheet picked in the Project panel - each with a box adding a rule and its rules, picked
     /// for the Inspector, renamed, duplicated, dragged into order and deleted. See
     /// <see cref="StyleSheetsViewModel"/>. A panel the layout file never heard of joins the
     /// hierarchy's dock.
@@ -920,8 +920,8 @@ internal sealed partial class Panels
 
     /// <summary>
     /// A rule's value, as what it is: a keyword picked from its words; a length dragged in its unit,
-    /// the unit picked; a number dragged; anything else — and a value written as a variable or a
-    /// calculation — typed. A drag is written as it is let go, a box as it is left.
+    /// the unit picked; a number dragged; anything else - and a value written as a variable or a
+    /// calculation - typed. A drag is written as it is let go, a box as it is left.
     /// </summary>
     private void DrawStyleValue(StyleRuleViewModel rule, StyleRow row)
     {
@@ -1023,7 +1023,7 @@ internal sealed partial class Panels
         }
     }
 
-    /// <summary>A length CSS writes — <c>auto</c>, <c>12px</c>, <c>50%</c> — as its number and its unit; zero pixels for what it does not read.</summary>
+    /// <summary>A length CSS writes - <c>auto</c>, <c>12px</c>, <c>50%</c> - as its number and its unit; zero pixels for what it does not read.</summary>
     private static (float Number, string Unit) LengthOf(string written)
     {
         string text = written.Trim();
@@ -1153,7 +1153,7 @@ internal sealed partial class Panels
 
     /// <summary>
     /// How focus moves between a UI document's elements that can have it: a row each, opened to tick
-    /// it to have focus first — one a document — and to pick where Up, Down, Left and Right go from
+    /// it to have focus first - one a document - and to pick where Up, Down, Left and Right go from
     /// it, another element by its name or Automatic for the guess from where they are drawn; what a
     /// row has set is said beside it while it is shut. See <see cref="UiDocumentFileViewModel"/>.
     /// </summary>

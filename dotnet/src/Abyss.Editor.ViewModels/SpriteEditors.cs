@@ -14,15 +14,15 @@ namespace Abyss.Editor.ViewModels;
 /// <b>Image</b> is a slot an image file is dropped on, or one of the engine's five white shapes is
 /// picked into (<see cref="SpriteImageRow"/>); <b>Color</b> tints it; <b>Flip</b> mirrors it across
 /// X and Y; <b>Draw Mode</b> is Bevy's <c>image_mode</c>, by the names a sprite's draw modes are
-/// known by where Bevy's differ — Simple for <c>Auto</c>, Scaled for <c>Scale</c> — with the
+/// known by where Bevy's differ - Simple for <c>Auto</c>, Scaled for <c>Scale</c> - with the
 /// numbers of the mode picked under it, a sliced sprite's border among them; <b>Size</b> is what it is
-/// drawn at, in world units, the image's own — its pixels over its Pixels Per Unit — until one is
+/// drawn at, in world units, the image's own - its pixels over its Pixels Per Unit - until one is
 /// typed (<see cref="SpriteSizeRow"/>); and <b>Pivot</b> is
 /// where it turns about and is placed by, from a list of the nine edges and corners or as numbers
 /// (<see cref="PivotRow"/>).
 /// </para>
 /// <para>
-/// <b>Sorting Layer</b> is a list of the game's layers by their names, ending with Add Sorting Layer…,
+/// <b>Sorting Layer</b> is a list of the game's layers by their names, ending with Add Sorting Layer...,
 /// which opens Project Settings at them; <b>Order in Layer</b> a whole number, a higher one drawn over
 /// a lower one on the layer (<see cref="SortingLayersViewModel"/>). Every sprite has both, Default and
 /// zero, as Bevy's <c>Sprite</c> requires the engine's <c>SortingOrder</c>.
@@ -120,7 +120,7 @@ public sealed class TicksRow : InspectorRow
 /// The sprite's <c>image</c>, which the engine keeps as one of its choices (see
 /// <c>abyss_core::sprite</c>): <c>null</c>, <c>{"shape":"Circle"}</c> or
 /// <c>{"image":"sprites/hero.png"}</c>, and a slice of an image cut into them by its identity,
-/// <c>{"image":"sprites/coins.png","slice":"…"}</c>. So a change to it is held and undone as any
+/// <c>{"image":"sprites/coins.png","slice":"..."}</c>. So a change to it is held and undone as any
 /// enum's is, and with several picked, it is given to each of them as one change.
 /// </para>
 /// </remarks>
@@ -213,7 +213,7 @@ public sealed class SpriteImageRow : InspectorRow
     /// <summary>Whether the others picked draw another.</summary>
     public bool Mixed { get; private set; }
 
-    /// <summary>Has it draw <paramref name="key"/> — a shape by its name, an image file by its path, none for empty — and with several picked, each of them, as one change.</summary>
+    /// <summary>Has it draw <paramref name="key"/> - a shape by its name, an image file by its path, none for empty - and with several picked, each of them, as one change.</summary>
     /// <param name="key">What to draw.</param>
     public void Set(string key)
     {
@@ -294,13 +294,13 @@ public sealed class SpriteImageRow : InspectorRow
 }
 
 /// <summary>
-/// The size a sprite is drawn at, in world units — its image's own, grayed, until one is typed — and
+/// The size a sprite is drawn at, in world units - its image's own, grayed, until one is typed - and
 /// a way back to it.
 /// </summary>
 /// <remarks>
 /// <para>
-/// The engine's <c>SpriteSize</c>, an optional size: none draws the sprite at its image's size — its
-/// pixels over its Pixels Per Unit — which the row shows grayed, as the capture read it; a width or a
+/// The engine's <c>SpriteSize</c>, an optional size: none draws the sprite at its image's size - its
+/// pixels over its Pixels Per Unit - which the row shows grayed, as the capture read it; a width or a
 /// height typed sets both, the other as shown, and stretches the image to them, or draws it Sliced or
 /// Tiled at that size. <see cref="UseImageSize"/> sets none again. Bevy's own <c>custom_size</c>,
 /// which it draws by, is the engine's to work out from it.

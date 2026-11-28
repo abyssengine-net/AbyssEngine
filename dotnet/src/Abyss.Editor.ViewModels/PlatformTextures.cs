@@ -8,7 +8,7 @@ namespace Abyss.Editor.ViewModels;
 /// the editor draws: every one for Android, whose GPUs sample ASTC and no BC format, a model's too;
 /// and on a desktop or the web each whose platform's tab overrides its Default's Max Size or
 /// Compression. Imported as the game is built, those not current yet, into the platform's own cache
-/// folder beside the editor's — <c>cache/android</c> — where they stay for the next build.
+/// folder beside the editor's - <c>cache/android</c> - where they stay for the next build.
 /// </summary>
 /// <remarks>
 /// Any thread, as many imports at once as the build runs: each texture is a function of its own
@@ -141,7 +141,7 @@ public sealed class PlatformTextures
 
     /// <summary>
     /// Where the textures a model carries are kept for the platform: beside this, where a mesh of its
-    /// would be, as <see cref="ModelImporter.TextureOf"/> names them — none is, a model's meshes being
+    /// would be, as <see cref="ModelImporter.TextureOf"/> names them - none is, a model's meshes being
     /// the same for every GPU.
     /// </summary>
     public string ModelArtifactOf(AssetGuid id)
@@ -165,8 +165,8 @@ public sealed class PlatformTextures
         ArgumentException.ThrowIfNullOrEmpty(source);
 
         string artifact = ModelArtifactOf(id);
-        // What they were made from — the model's length and when it was written, and the two
-        // importers' versions — beside them, a line of four numbers.
+        // What they were made from - the model's length and when it was written, and the two
+        // importers' versions - beside them, a line of four numbers.
         string stamp = Path.ChangeExtension(artifact, ".textures");
         var file = new FileInfo(source);
         string wanted = string.Join(' ', [file.Length.ToString(CultureInfo.InvariantCulture), file.LastWriteTimeUtc.Ticks.ToString(CultureInfo.InvariantCulture), ModelImporter.Version.ToString(CultureInfo.InvariantCulture), TextureImporter.Version.ToString(CultureInfo.InvariantCulture)]);

@@ -13,7 +13,7 @@ namespace Abyss.SourceGenerators;
 /// <remarks>
 /// <para>
 /// The point is to stop a system's access being written twice. Declared terms and the body that
-/// reads and writes the spans have to agree, and nothing downstream can check that they do —
+/// reads and writes the spans have to agree, and nothing downstream can check that they do -
 /// the conflict analysis trusts the declaration, so a system that declares <c>Read</c> and then
 /// writes is undetectable. Deriving the terms from the signature removes the chance to disagree.
 /// </para>
@@ -107,7 +107,7 @@ public sealed class SystemGenerator : IIncrementalGenerator
             diagnostics.Add(Diagnostic.Create(Diagnostics.MixedForms, location, method.Name));
         }
 
-        // A system touching only resources is legitimate — a clock advancing, say. One touching
+        // A system touching only resources is legitimate - a clock advancing, say. One touching
         // neither components nor resources does nothing at all.
         bool sawResource = parameters.Any(p => p.Role == ParameterRole.Resource);
         if (!sawEntity && !sawChunk && !sawResource)
@@ -124,7 +124,7 @@ public sealed class SystemGenerator : IIncrementalGenerator
         }
 
         // Reported separately from the errors below: this one is advisory, and emitting the code
-        // anyway is the point — the system works, it is merely slower than it needs to be.
+        // anyway is the point - the system works, it is merely slower than it needs to be.
         ImmutableArray<Diagnostic> advisory = ImmutableArray<Diagnostic>.Empty;
         if (sawEntity && !sawChunk && !IsAggressivelyInlined(method))
         {
@@ -195,7 +195,7 @@ public sealed class SystemGenerator : IIncrementalGenerator
         return $"{method.ContainingType.Name}.{method.Name}";
     }
 
-    /// <summary>Whether the attribute sets one of its flags — <c>Parallel = true</c>, <c>Fixed = true</c>.</summary>
+    /// <summary>Whether the attribute sets one of its flags - <c>Parallel = true</c>, <c>Fixed = true</c>.</summary>
     private static bool ResolveFlag(GeneratorAttributeSyntaxContext context, string flag)
     {
         foreach (AttributeData attribute in context.Attributes)
@@ -404,7 +404,7 @@ public sealed class SystemGenerator : IIncrementalGenerator
     /// <summary>Recognizes <c>Res&lt;T&gt;</c> and <c>ResMut&lt;T&gt;</c>.</summary>
     /// <remarks>
     /// Resources get wrapper types rather than an attribute or a naming convention because a
-    /// resource and a component are both just a struct — nothing about `in Gravity` says which
+    /// resource and a component are both just a struct - nothing about `in Gravity` says which
     /// one is meant, and guessing wrong would silently declare the wrong access.
     /// </remarks>
     private static bool TryReadResource(ITypeSymbol type, out ITypeSymbol? resource, out bool writes)
@@ -625,8 +625,8 @@ public sealed class SystemGenerator : IIncrementalGenerator
 
         // `bool?` rather than `bool`, so leaving it unset means "let the schedule decide" exactly
         // as it does for a hand-written Add. A generated helper that passed `false` would silently
-        // suppress change marking for a system writing an engine-owned component, and the symptom
-        // — the entity stops moving after the first frame — is a long way from the cause.
+        // suppress change marking for a system writing an engine-owned component, and the symptom -
+        // the entity stops moving after the first frame - is a long way from the cause.
         writer.Line("    bool? markChanged = null,");
         writer.Line("    global::Abyss.Core.StructuralAccess structural = default)");
         writer.Open();
@@ -649,7 +649,7 @@ public sealed class SystemGenerator : IIncrementalGenerator
     /// <c>AddIntegrate(schedule, position, velocity)</c> reads; <c>AddIntegrate(schedule,
     /// component0, component1)</c> does not, and the order of two same-typed arguments is exactly
     /// the kind of thing a reader needs help with. Falls back to an indexed name where the
-    /// derived one would collide or is a keyword — two components can share a short name when
+    /// derived one would collide or is a keyword - two components can share a short name when
     /// they come from different namespaces.
     /// </remarks>
     private static List<string> BuildParameterNames(List<SystemParameter> components)

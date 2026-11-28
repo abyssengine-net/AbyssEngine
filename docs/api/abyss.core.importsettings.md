@@ -12,7 +12,7 @@ public readonly record struct ImportSettings
 
 **These belong to the file, not to whoever loads it.** A glTF is +Z forward; a PNG holds a color or a number a shader reads and does not say which. Each has one answer for every load, by a game, the editor or a scene years later, so it is written beside the file.
 
-**Zero means nothing was said**, in every field; [`ImportSettings.NothingSaid`](abyss.core.importsettings.md#nothingsaid) is a file nobody configured. For a model: the file's scale, the index size each mesh needs, its own normals and tangents, made where missing, and 60° for calculated normals. For an image: mipmaps by a box filter, no larger than [`ImportSettings.DefaultMaxSize`](abyss.core.importsettings.md#defaultmaxsize), bilinear, tiling, compressed at normal quality. The engine fills these in, so a sidecar holds only what was chosen.
+**Zero means nothing was said**, in every field; [`ImportSettings.NothingSaid`](abyss.core.importsettings.md#nothingsaid) is a file nobody configured. For a model: the file's scale, the index size each mesh needs, its own normals and tangents, made where missing, and 60 degrees for calculated normals. For an image: mipmaps by a box filter, no larger than [`ImportSettings.DefaultMaxSize`](abyss.core.importsettings.md#defaultmaxsize), bilinear, tiling, compressed at normal quality. The engine fills these in, so a sidecar holds only what was chosen.
 
 Laid out as the engine's `ImportSettings`: twenty-four `uint`s in this order, ninety-six bytes, crossing by value as a [`MaterialSpec`](abyss.core.materialspec.md) does, as Bevy's loader settings are Rust types of options and strings C\# cannot write.
 
@@ -41,7 +41,7 @@ How one file should be read, as twenty-four numbers.
 - `Scale`: The Scale Factor a model's positions are multiplied by, as the bits of a `float` greater than zero, or zero for one; see [`ImportSettings.ScaleFactor`](abyss.core.importsettings.md#scalefactor). Models only.
 - `IndexFormat`: How big each number of an imported mesh's index buffer is. Models only.
 - `Normals`: Where an imported mesh's normals come from. Models only.
-- `SmoothingAngle`: The Smoothing Angle normals are calculated with, one more than its whole degrees so that zero can mean 60°; see [`ImportSettings.SmoothingDegrees`](abyss.core.importsettings.md#smoothingdegrees). Models only.
+- `SmoothingAngle`: The Smoothing Angle normals are calculated with, one more than its whole degrees so that zero can mean 60 degrees; see [`ImportSettings.SmoothingDegrees`](abyss.core.importsettings.md#smoothingdegrees). Models only.
 - `Tangents`: Where an imported mesh's tangents come from. Models only.
 - `PreserveHierarchy`: Whether a model's prefab keeps a root of its own, named after its file, above the one node at the top of the file (one) or makes that node its root (zero); see [`ImportSettings.KeepsHierarchy`](abyss.core.importsettings.md#keepshierarchy). Models only, read by the prefab, not the mesh import.
 - `BlendShapes`: Whether a model's blend shapes, glTF's morph targets, are imported (zero or one) or left out (two); see [`ImportSettings.ImportsBlendShapes`](abyss.core.importsettings.md#importsblendshapes). Models only.
@@ -55,7 +55,7 @@ How one file should be read, as twenty-four numbers.
 
 **These belong to the file, not to whoever loads it.** A glTF is +Z forward; a PNG holds a color or a number a shader reads and does not say which. Each has one answer for every load, by a game, the editor or a scene years later, so it is written beside the file.
 
-**Zero means nothing was said**, in every field; [`ImportSettings.NothingSaid`](abyss.core.importsettings.md#nothingsaid) is a file nobody configured. For a model: the file's scale, the index size each mesh needs, its own normals and tangents, made where missing, and 60° for calculated normals. For an image: mipmaps by a box filter, no larger than [`ImportSettings.DefaultMaxSize`](abyss.core.importsettings.md#defaultmaxsize), bilinear, tiling, compressed at normal quality. The engine fills these in, so a sidecar holds only what was chosen.
+**Zero means nothing was said**, in every field; [`ImportSettings.NothingSaid`](abyss.core.importsettings.md#nothingsaid) is a file nobody configured. For a model: the file's scale, the index size each mesh needs, its own normals and tangents, made where missing, and 60 degrees for calculated normals. For an image: mipmaps by a box filter, no larger than [`ImportSettings.DefaultMaxSize`](abyss.core.importsettings.md#defaultmaxsize), bilinear, tiling, compressed at normal quality. The engine fills these in, so a sidecar holds only what was chosen.
 
 Laid out as the engine's `ImportSettings`: twenty-four `uint`s in this order, ninety-six bytes, crossing by value as a [`MaterialSpec`](abyss.core.materialspec.md) does, as Bevy's loader settings are Rust types of options and strings C\# cannot write.
 
@@ -171,7 +171,7 @@ Where an imported mesh's normals come from. Models only.
 public uint SmoothingAngle { get; init; }
 ```
 
-The Smoothing Angle normals are calculated with, one more than its whole degrees so that zero can mean 60°; see [`ImportSettings.SmoothingDegrees`](abyss.core.importsettings.md#smoothingdegrees). Models only.
+The Smoothing Angle normals are calculated with, one more than its whole degrees so that zero can mean 60 degrees; see [`ImportSettings.SmoothingDegrees`](abyss.core.importsettings.md#smoothingdegrees). Models only.
 
 ### Tangents
 
@@ -427,7 +427,7 @@ A Scale Factor as [`ImportSettings.Scale`](abyss.core.importsettings.md#scale) h
 public static uint SmoothingOf(uint degrees)
 ```
 
-A Smoothing Angle in whole degrees as [`ImportSettings.SmoothingAngle`](abyss.core.importsettings.md#smoothingangle) holds it: 60° is nothing said.
+A Smoothing Angle in whole degrees as [`ImportSettings.SmoothingAngle`](abyss.core.importsettings.md#smoothingangle) holds it: 60 degrees is nothing said.
 
 **Parameters**
 
@@ -453,7 +453,7 @@ The settings that change an imported image's pixels, so two that differ only in 
 
 The wrap is one of them while there are mipmaps: each is made wrapping at its edges as the texture does, so a tiling texture's smaller levels still tile.
 
-A normal map is one once compressed, two channels where color as numbers is three; and the compression only where it chooses another format — low quality is normal quality for now, and high quality is BC7 for color alone.
+A normal map is one once compressed, two channels where color as numbers is three; and the compression only where it chooses another format - low quality is normal quality for now, and high quality is BC7 for color alone.
 
 A cubemap's are its own: it is always RGB9E5, whatever its compression, and sampled across its faces' edges, whatever its wrap.
 
@@ -465,7 +465,7 @@ A 3D texture's are its grid, its type and whether it is sRGB: it is never scaled
 public ImportSettings PixelSettings(ImportTarget target)
 ```
 
-The settings that change an imported image's pixels on the GPUs `target` names: a desktop's as [`ImportSettings.PixelSettings`](abyss.core.importsettings.md#pixelsettings) says; on a phone's those, and what picks the ASTC block it takes besides — its compression at every quality, and whether it is a sprite or a normal map, or is drawn by its nearest texel, each of which keeps its size at normal quality.
+The settings that change an imported image's pixels on the GPUs `target` names: a desktop's as [`ImportSettings.PixelSettings`](abyss.core.importsettings.md#pixelsettings) says; on a phone's those, and what picks the ASTC block it takes besides - its compression at every quality, and whether it is a sprite or a normal map, or is drawn by its nearest texel, each of which keeps its size at normal quality.
 
 **Parameters**
 

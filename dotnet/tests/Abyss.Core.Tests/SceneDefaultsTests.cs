@@ -31,7 +31,7 @@ public partial struct Ledger
 }
 
 /// <summary>
-/// A scene leaves out a field that holds what a load starts it as — unless a component or the
+/// A scene leaves out a field that holds what a load starts it as - unless a component or the
 /// project says every field is written.
 /// </summary>
 /// <remarks>
@@ -149,8 +149,8 @@ public sealed class SceneDefaultsTests
     }
 
     /// <summary>
-    /// A light writes the brightness somebody set, and nothing it starts as — its color, its
-    /// shadows — and comes back as it was.
+    /// A light writes the brightness somebody set, and nothing it starts as - its color, its
+    /// shadows - and comes back as it was.
     /// </summary>
     [Fact]
     public void ALightWritesWhatDiffersFromWhatItStartsAs()
@@ -366,7 +366,7 @@ public sealed class SceneDefaultsTests
 
     /// <summary>
     /// The project's switch writes every field of every component, and what a light brings as it
-    /// is — its visibility — as well; off, neither is written.
+    /// is - its visibility - as well; off, neither is written.
     /// </summary>
     [Fact]
     public void TheProjectsSwitchWritesEveryFieldOfEveryComponent()

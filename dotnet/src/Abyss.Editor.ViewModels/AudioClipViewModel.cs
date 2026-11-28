@@ -5,8 +5,8 @@ namespace Abyss.Editor.ViewModels;
 
 /// <summary>
 /// A sound clip in the inspector: how it is kept once loaded, its Load Type, and how it is
-/// encoded as it is imported — Force To Mono, its Compression Format, Vorbis's Quality and a lower
-/// Sample Rate — written into its sidecar by Apply, and played with from then on by the world the
+/// encoded as it is imported - Force To Mono, its Compression Format, Vorbis's Quality and a lower
+/// Sample Rate - written into its sidecar by Apply, and played with from then on by the world the
 /// editor plays the project in; and how big it is before and after its import.
 /// </summary>
 /// <remarks>

@@ -206,7 +206,7 @@ internal sealed partial class Panels
     /// What a key does with Select chosen for the picked Tilemap, the Scene panel having the keyboard:
     /// Delete takes the picked cells' tiles away, Ctrl+X and Ctrl+C take them up as the brush, the
     /// first taking them away too, Ctrl+V chooses Paint to lay the brush, Ctrl+A picks every cell
-    /// holding a tile, and Escape lets go of the cells — on a Mac, Cmd+Backspace deletes, and Cmd is
+    /// holding a tile, and Escape lets go of the cells - on a Mac, Cmd+Backspace deletes, and Cmd is
     /// Ctrl. Those keys do nothing else meanwhile, so Delete never takes the Tilemap away; null for
     /// any other key, and with another tool chosen.
     /// </summary>
@@ -303,8 +303,8 @@ internal sealed partial class Panels
 
     /// <summary>
     /// A stroke held on: the tools told where the pointer is, Escape putting the tiles back, and the
-    /// button let go of making the stroke one step of the undo. A right-click — the right button let
-    /// go of where it went down — picks the tile under the pointer as the brush.
+    /// button let go of making the stroke one step of the undo. A right-click - the right button let
+    /// go of where it went down - picks the tile under the pointer as the brush.
     /// </summary>
     private void DragTiles(Vector2 at, Vector2 size)
     {

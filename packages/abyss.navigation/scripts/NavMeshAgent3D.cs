@@ -24,8 +24,8 @@ public enum NavMeshAvoidance3D
 }
 
 /// <summary>
-/// Something that walks the navmesh of its agent type to where it is sent — <see cref="Destination"/>,
-/// or <see cref="Target"/>'s entity wherever that goes — along a path around what is in its way,
+/// Something that walks the navmesh of its agent type to where it is sent - <see cref="Destination"/>,
+/// or <see cref="Target"/>'s entity wherever that goes - along a path around what is in its way,
 /// steering around the other agents and the obstacles that move. While the game plays, never while it
 /// is edited.
 /// </summary>
@@ -54,7 +54,7 @@ public enum NavMeshAvoidance3D
 [StructLayout(LayoutKind.Sequential)]
 public partial struct NavMeshAgent3D
 {
-    /// <summary>Which agent type it is: its place in Project Settings ▸ Navigation, which says how wide and tall it is.</summary>
+    /// <summary>Which agent type it is: its place in Project Settings > Navigation, which says how wide and tall it is.</summary>
     [Tooltip("Which agent type it is: its size, and the navmesh it walks. Project Settings ▸ Navigation lists them.")]
     public int AgentType;
 
@@ -115,7 +115,7 @@ public partial struct NavMeshAgent3D
     [Tooltip("Whether it stands where it is, though it is sent somewhere.")]
     public bool Stopped;
 
-    /// <summary>The areas it walks, a bit each, as Project Settings ▸ Navigation lists them: Walkable's the lowest; -1 for every one.</summary>
+    /// <summary>The areas it walks, a bit each, as Project Settings > Navigation lists them: Walkable's the lowest; -1 for every one.</summary>
     [Tooltip("The areas it walks: its path goes only across these, floors and links.")]
     public int AreaMask = -1;
 

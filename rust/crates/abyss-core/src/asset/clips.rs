@@ -13,7 +13,7 @@
 //!
 //! A model's file is read whole the first time a clip or a mesh of it is asked for, and kept: its
 //! skins, which every mesh drawn with one needs, and its clips, made into Bevy's as each is asked
-//! for. A model imported again — another Loop ticked — is read again, and every clip of it already
+//! for. A model imported again - another Loop ticked - is read again, and every clip of it already
 //! loaded changed in place, so what plays it plays it as it is now.
 //!
 //! # A clip relative to its first frame
@@ -25,7 +25,7 @@
 //! # A clip file
 //!
 //! `sprites/coin.anim` names a clip file's one clip ([`crate::animation::clip_file`]): read when it
-//! is asked for — from a pack the game reads, else from the asset folder — and read again into the
+//! is asked for - from a pack the game reads, else from the asset folder - and read again into the
 //! same id as the editor saves it ([`AssetRegistry::reload_clip_file`]). The images its frames show
 //! are loaded and held with it, and let go of with it; its frames are kept for the animators that
 //! play it ([`crate::animation::frames`]). A file that cannot be read fails, said in the log.
@@ -34,7 +34,7 @@
 //!
 //! The import says which meshes each skin draws ([`crate::model::animation`]). A mesh of the model
 //! loaded once its file is read is drawn with its skin from then on, and an entity drawn with it is
-//! marked [`SkinPending`] for its animator to bind ([`crate::animation`]) — whichever comes first,
+//! marked [`SkinPending`] for its animator to bind ([`crate::animation`]) - whichever comes first,
 //! the file or the entity.
 
 use std::path::PathBuf;
@@ -87,7 +87,7 @@ enum Source {
 }
 
 impl AssetRegistry {
-    /// Starts loading the clip `path` names — `models/fox.gltf#Walk` — and gives the id it is known
+    /// Starts loading the clip `path` names - `models/fox.gltf#Walk` - and gives the id it is known
     /// by; see the module's notes. Asked for again, it is one load more of the same id.
     ///
     /// # Errors
@@ -554,8 +554,8 @@ impl AssetRegistry {
         }
     }
 
-    /// Puts `clip` into the asset `handle` is, which the clip id `id` names — relative to its first
-    /// frame where `relative` says — with its events, loop, sync markers and curves, and the paths
+    /// Puts `clip` into the asset `handle` is, which the clip id `id` names - relative to its first
+    /// frame where `relative` says - with its events, loop, sync markers and curves, and the paths
     /// it moves with `top`, the node its file folded into its root.
     fn land_parts(
         &mut self,

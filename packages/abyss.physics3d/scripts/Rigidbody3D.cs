@@ -67,9 +67,9 @@ public enum Freeze3D
 }
 
 /// <summary>
-/// A body Physics 3D moves: by gravity, by what it meets and by what code does to it, its colliders —
+/// A body Physics 3D moves: by gravity, by what it meets and by what code does to it, its colliders -
 /// a <see cref="BoxCollider3D"/> and the others on the same entity, and those on the entities under
-/// it that have no Rigidbody 3D nearer — what it meets with. Its place is the entity's Transform; its
+/// it that have no Rigidbody 3D nearer - what it meets with. Its place is the entity's Transform; its
 /// velocities are what the last step left, and setting them is what code moves it by.
 /// </summary>
 /// <remarks>

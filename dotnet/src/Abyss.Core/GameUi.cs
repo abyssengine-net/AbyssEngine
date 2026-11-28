@@ -116,14 +116,14 @@ public sealed class UiElement
     /// <summary>The element that is none: what a document's class finds before it is shown, or for an identity its document does not have.</summary>
     internal static UiElement None { get; } = new(null, 0);
 
-    /// <summary>The entity it is; zero for none — an element its document no longer has.</summary>
+    /// <summary>The entity it is; zero for none - an element its document no longer has.</summary>
     public ulong Entity { get; }
 
     /// <summary>Whether it is there.</summary>
     public bool Exists => Entity != 0;
 
     /// <summary>
-    /// The material it is drawn with — above its background and its image, below its text — or
+    /// The material it is drawn with - above its background and its image, below its text - or
     /// null for none. Set, it is drawn with that one: a material running a UI shader, which one
     /// shared by several elements draws for all of them; <see cref="World.CopyMaterial"/> gives one
     /// element values of its own.
@@ -229,7 +229,7 @@ public sealed class UiElement
         _ui!.World.UnlocalizeUi(Entity);
     }
 
-    /// <summary>Gives it the text <paramref name="utf8"/> says, as UTF-8 — what <c>Utf8.TryWrite</c> writes.</summary>
+    /// <summary>Gives it the text <paramref name="utf8"/> says, as UTF-8 - what <c>Utf8.TryWrite</c> writes.</summary>
     /// <exception cref="InvalidOperationException">It is not there.</exception>
     /// <exception cref="AbyssException">It is not UTF-8.</exception>
     public void SetText(scoped ReadOnlySpan<byte> utf8)
@@ -245,8 +245,8 @@ public sealed class UiElement
     /// </summary>
     /// <exception cref="InvalidOperationException">It is not there.</exception>
     /// <exception cref="AbyssException">
-    /// <see cref="AbyssStatus.InvalidUiRequest"/> for a region that is no rectangle — a number that is
-    /// not one, a corner left of or above the image, or one past the other — and the image's own for
+    /// <see cref="AbyssStatus.InvalidUiRequest"/> for a region that is no rectangle - a number that is
+    /// not one, a corner left of or above the image, or one past the other - and the image's own for
     /// an id that names none.
     /// </exception>
     public void SetImage(ImageId image, ImageRegion? region = null)
@@ -313,7 +313,7 @@ public sealed class UiElement
 
     /// <summary>
     /// Whether it has the class <paramref name="name"/>, its own or one the engine gives it as its state
-    /// is — <c>rtl</c> and <c>touch</c> on a document's top, <c>open</c> on an open dropdown; an element
+    /// is - <c>rtl</c> and <c>touch</c> on a document's top, <c>open</c> on an open dropdown; an element
     /// that is not there has none.
     /// </summary>
     /// <exception cref="AbyssException">The name is no class: empty, or holding a space.</exception>
@@ -375,7 +375,7 @@ public sealed class UiElement
     /// <summary>
     /// Binds a slider to what the game holds: moved to what <paramref name="read"/> says, between
     /// frames, where it says otherwise; and, given <paramref name="write"/>, each value the player
-    /// moves it to written — <c>Volume.Bind(() =&gt; audio.Volume, value =&gt; audio.Volume = value)</c>.
+    /// moves it to written - <c>Volume.Bind(() =&gt; audio.Volume, value =&gt; audio.Volume = value)</c>.
     /// A setting <see cref="Preferences.Use{T}"/> gave is saved as the slider is let go of.
     /// </summary>
     /// <remarks>
@@ -393,7 +393,7 @@ public sealed class UiElement
     /// <summary>
     /// Binds a dropdown to what the game holds: its option at the place <paramref name="read"/> says
     /// picked where it says otherwise, and, given <paramref name="write"/>, the place of each option
-    /// the player picks written — <c>Quality.Bind(() =&gt; settings.Quality, picked =&gt; settings.Quality = picked)</c>,
+    /// the player picks written - <c>Quality.Bind(() =&gt; settings.Quality, picked =&gt; settings.Quality = picked)</c>,
     /// saved as it is picked where it is a setting <see cref="Preferences.Use{T}"/> gave. A slider is
     /// bound to a whole number as to any number, its value rounded as it is written.
     /// </summary>
@@ -418,7 +418,7 @@ public sealed class UiElement
 
     /// <summary>
     /// Binds a toggle to what the game holds: turned to what <paramref name="read"/> says where it
-    /// says otherwise, and, given <paramref name="write"/>, what the player turns it to written — saved
+    /// says otherwise, and, given <paramref name="write"/>, what the player turns it to written - saved
     /// as it is turned, where it is a setting <see cref="Preferences.Use{T}"/> gave.
     /// </summary>
     /// <remarks>As <see cref="Bind(Func{float}, Action{float}?)"/>.</remarks>
@@ -431,8 +431,8 @@ public sealed class UiElement
     }
 
     /// <summary>
-    /// Binds its text to what the game holds: a label's — <c>Score.Bind(() =&gt; $"Score: {score}")</c>
-    /// — or a text field's, which, given <paramref name="write"/>, writes what the player types, a
+    /// Binds its text to what the game holds: a label's - <c>Score.Bind(() =&gt; $"Score: {score}")</c> -
+    /// or a text field's, which, given <paramref name="write"/>, writes what the player types, a
     /// letter at a time, saved as it is typed where it is a setting <see cref="Preferences.Use{T}"/>
     /// gave.
     /// </summary>
@@ -501,7 +501,7 @@ public sealed class UiElement
     public bool Focused => Exists && _ui!.World.UiFocus(0) == Entity;
 
     /// <summary>
-    /// Whether it is on, for a toggle: set, it is turned on or off, and its class is not told — the
+    /// Whether it is on, for a toggle: set, it is turned on or off, and its class is not told - the
     /// code setting it knows. False for what is no toggle, which setting leaves as it is.
     /// </summary>
     /// <exception cref="InvalidOperationException">It is not there, as it is set.</exception>
@@ -516,7 +516,7 @@ public sealed class UiElement
     }
 
     /// <summary>
-    /// A slider's value: set, it is moved there, kept in its range, and its class is not told — the
+    /// A slider's value: set, it is moved there, kept in its range, and its class is not told - the
     /// code setting it knows. Zero for what is no slider, which setting leaves as it is.
     /// </summary>
     /// <exception cref="InvalidOperationException">It is not there, as it is set.</exception>
@@ -532,7 +532,7 @@ public sealed class UiElement
 
     /// <summary>
     /// A dropdown's picked option, by its place among its options from zero: set, that option is
-    /// picked — the first for a place below zero, the last where it has fewer — and its class is not
+    /// picked - the first for a place below zero, the last where it has fewer - and its class is not
     /// told, the code setting it knows.
     /// Zero for what is no dropdown, which setting leaves as it is.
     /// </summary>
@@ -595,7 +595,7 @@ public sealed class UiElement
         _ui!.World.UiDropdownOpen(Entity, 0);
     }
 
-    /// <summary>Presses it as a click on it would — a button clicked, a toggle turned — heard on the next step: for a test of a game's interface.</summary>
+    /// <summary>Presses it as a click on it would - a button clicked, a toggle turned - heard on the next step: for a test of a game's interface.</summary>
     /// <exception cref="InvalidOperationException">It is not there.</exception>
     public void SimulateClick()
     {
@@ -626,7 +626,7 @@ public sealed class UiElement
 /// </summary>
 /// <remarks>
 /// Written by the compiler, never by hand: <c>element.SetText($"Score: {score}")</c>. A value that
-/// formats itself into a span — every number, a <see cref="DateTime"/>, a <see cref="Guid"/> — is
+/// formats itself into a span - every number, a <see cref="DateTime"/>, a <see cref="Guid"/> - is
 /// written straight into the buffer, in its format and the current culture, as a string's
 /// interpolation writes it; anything else is written as its <c>ToString</c> says.
 /// </remarks>
@@ -1059,8 +1059,8 @@ public sealed unsafe class GameUi
         where T : UiView => _shown.TryGetValue(owner, out Shown? shown) ? shown.View as T : null;
 
     /// <summary>
-    /// Where the pointer is over the game's picture, in its documents' units — the reference
-    /// resolution's — so an element moved there (<see cref="UiElement.MoveTo"/>) is under it; null
+    /// Where the pointer is over the game's picture, in its documents' units - the reference
+    /// resolution's - so an element moved there (<see cref="UiElement.MoveTo"/>) is under it; null
     /// while the mouse is not the game's or is off its picture.
     /// </summary>
     public System.Numerics.Vector2? Pointer => _none ? null : World.UiPointer();

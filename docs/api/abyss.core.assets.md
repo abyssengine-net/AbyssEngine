@@ -16,7 +16,7 @@ public static class Assets
 public static string Describe(ulong id)
 ```
 
-An id as a person reads it — `material 3` — rather than the number it is.
+An id as a person reads it - `material 3` - rather than the number it is.
 
 **Parameters**
 

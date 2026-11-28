@@ -22,7 +22,7 @@ What a load would give one component by itself, as [`Given`](abyss.core.world.md
 
 - `Brought`: Whether the load brings the component at all.
 - `Same`: The fields, by the names its layout gives them, and the enums, by their paths, in which the entity holds exactly what that load gives: what a scene need not write down.
-- `Differences`: Of the enums that differ, by path, what a scene writes of each: its variant, with only the fields that load does not give as they are — `{"Perspective":{"fov":0.5}}`. One not here is written whole.
+- `Differences`: Of the enums that differ, by path, what a scene writes of each: its variant, with only the fields that load does not give as they are - `{"Perspective":{"fov":0.5}}`. One not here is written whole.
 
 ## Properties
 
@@ -48,4 +48,4 @@ The fields, by the names its layout gives them, and the enums, by their paths, i
 public IReadOnlyDictionary<string, string> Differences { get; init; }
 ```
 
-Of the enums that differ, by path, what a scene writes of each: its variant, with only the fields that load does not give as they are — `{"Perspective":{"fov":0.5}}`. One not here is written whole.
+Of the enums that differ, by path, what a scene writes of each: its variant, with only the fields that load does not give as they are - `{"Perspective":{"fov":0.5}}`. One not here is written whole.

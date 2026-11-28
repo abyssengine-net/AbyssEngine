@@ -5,7 +5,7 @@ using Abyss.Editor.ViewModels;
 namespace Abyss.Editor.ViewModels.Tests;
 
 /// <summary>
-/// The transform as the inspector shows it: Position, Rotation in degrees, and Scale — and the
+/// The transform as the inspector shows it: Position, Rotation in degrees, and Scale - and the
 /// rotation that somebody typed staying the one they typed.
 /// </summary>
 public sealed class TransformEditorTests
@@ -69,8 +69,8 @@ public sealed class TransformEditorTests
     }
 
     /// <summary>
-    /// The angles turn about Z, then X, then Y, each about the world's axes — which is
-    /// <see cref="Quaternion.CreateFromYawPitchRoll"/>, and turns +X to −Z at 90 about Y.
+    /// The angles turn about Z, then X, then Y, each about the world's axes - which is
+    /// <see cref="Quaternion.CreateFromYawPitchRoll"/>, and turns +X to -Z at 90 about Y.
     /// </summary>
     [Fact]
     public void TheAnglesTurnAboutZThenXThenY()
@@ -145,8 +145,8 @@ public sealed class TransformEditorTests
     }
 
     /// <summary>
-    /// Type 190 about Y and it stays 190 once the world has it — the quaternion alone reads back as
-    /// −170 — until something else turns the entity, which is then shown as it is.
+    /// Type 190 about Y and it stays 190 once the world has it - the quaternion alone reads back as
+    /// -170 - until something else turns the entity, which is then shown as it is.
     /// </summary>
     [Fact]
     public void WhatSomebodyTypedStaysWhatTheyTyped()
@@ -167,7 +167,7 @@ public sealed class TransformEditorTests
         inspector.Apply(Turned(4, Yaw(10)));
         Assert.Equal([0d, 10d, 0d], Shown(rotation));
 
-        // And a rotation nobody typed reads as its angles would: −170, not 190.
+        // And a rotation nobody typed reads as its angles would: -170, not 190.
         inspector.Apply(Turned(5, Yaw(190)));
         Assert.Equal([0d, -170d, 0d], Shown(rotation));
     }

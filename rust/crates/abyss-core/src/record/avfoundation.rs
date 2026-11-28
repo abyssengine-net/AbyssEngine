@@ -18,9 +18,9 @@
 //!
 //! # Its colors
 //!
-//! Unlike Windows', macOS's encoder writes the colors it is told into the file — the H.264 stream's
+//! Unlike Windows', macOS's encoder writes the colors it is told into the file - the H.264 stream's
 //! own colour description and the MP4's `colr` box, BT.709's three from 720 rows up, and below them
-//! SMPTE 170M's primaries and matrix with BT.709's transfer — so a player need not take them from
+//! SMPTE 170M's primaries and matrix with BT.709's transfer - so a player need not take them from
 //! the size; they are told what [`VideoSpec::matrix`] picks, so a video is the same on both.
 
 use std::path::{Path, PathBuf};

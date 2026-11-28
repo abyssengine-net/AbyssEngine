@@ -5,7 +5,7 @@ namespace Abyss.Editor.ViewModels;
 /// <summary>
 /// What of a scene's objects a clip animates, as the Animation window's Add Property lists it for an
 /// object under an Animator that is no UI element: its place, turn and size, a sprite's color, and a
-/// light's color and strength — each a value of Bevy's the engine writes through its reflection.
+/// light's color and strength - each a value of Bevy's the engine writes through its reflection.
 /// </summary>
 /// <remarks>
 /// <b>A turn is keyed as its angles</b>, in degrees, the Inspector's: three for an object in 3D, and
@@ -81,8 +81,8 @@ public static class SceneAnimation
     }
 
     /// <summary>
-    /// Fields grouped as Add Property and the dopesheet show a game's own: a vector's axes — a run of
-    /// <c>.X</c>, <c>.Y</c>, and on to <c>.W</c>, after one name, <c>Acme.Game.Stride.Velocity</c> —
+    /// Fields grouped as Add Property and the dopesheet show a game's own: a vector's axes - a run of
+    /// <c>.X</c>, <c>.Y</c>, and on to <c>.W</c>, after one name, <c>Acme.Game.Stride.Velocity</c> -
     /// as one, by that name; any other field alone, by its own. In the order the fields come.
     /// </summary>
     internal static IReadOnlyList<(string Name, IReadOnlyList<string> Fields)> Vectors(IReadOnlyList<string> fields)
@@ -132,8 +132,8 @@ public static class SceneAnimation
     }
 
     /// <summary>
-    /// The curves that write the color an enum of a scene object's component holds, a channel each —
-    /// a sprite's four, a light's three — or null for an enum that is no color a clip animates.
+    /// The curves that write the color an enum of a scene object's component holds, a channel each -
+    /// a sprite's four, a light's three - or null for an enum that is no color a clip animates.
     /// </summary>
     internal static string[]? ColorFields(string component, string path) => (component, path) switch
     {
@@ -161,7 +161,7 @@ public static class SceneAnimation
 
     /// <summary>
     /// A scene object's component as a clip shows it at a time: each number a curve of
-    /// <paramref name="values"/> writes — <c>PointLight.intensity</c>, a game's <c>Footing.Plant</c> —
+    /// <paramref name="values"/> writes - <c>PointLight.intensity</c>, a game's <c>Footing.Plant</c> -
     /// given the curve's value, a flag on from 0.5 and a whole number rounded as the engine writes
     /// them, and a color the channels its curves write, in sRGB; each so given named by the row it is
     /// shown on, <c>PointLight/intensity</c>, a vector's axis by its vector's, <c>Footing/Drift</c>,

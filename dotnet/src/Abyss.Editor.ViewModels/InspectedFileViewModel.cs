@@ -23,13 +23,13 @@ public abstract class InspectedFileViewModel : ObservableObject
     /// <summary>What the inspector's header reads while this is what is selected.</summary>
     /// <remarks>
     /// What kind of thing the panel is describing, not the file's name, which is on the row
-    /// under it — the same job the header does when it counts an entity's components.
+    /// under it - the same job the header does when it counts an entity's components.
     /// </remarks>
     public abstract string Kind { get; }
 
     /// <summary>
     /// Whether the file is addressable, its address and its labels, for a file a pack holds; null for
-    /// one a game cannot load by an address — a script, a shader, a file of no kind the engine reads.
+    /// one a game cannot load by an address - a script, a shader, a file of no kind the engine reads.
     /// </summary>
     public AddressViewModel? Address { get; internal set; }
 }

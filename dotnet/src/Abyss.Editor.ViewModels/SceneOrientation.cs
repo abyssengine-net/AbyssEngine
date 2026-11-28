@@ -3,28 +3,28 @@ using System.Numerics;
 namespace Abyss.Editor.ViewModels;
 
 /// <summary>A part of the Scene panel's orientation gizmo: a cone for each side, the cube, the word under them, or the lock.</summary>
-/// <remarks>The six sides in the order of the axes their cones sit on: +X, +Y, +Z, then −X, −Y, −Z.</remarks>
+/// <remarks>The six sides in the order of the axes their cones sit on: +X, +Y, +Z, then -X, -Y, -Z.</remarks>
 public enum OrientationPart
 {
     /// <summary>Nothing of it.</summary>
     None = -1,
 
-    /// <summary>The cone on +X: the view from the right, looking along −X.</summary>
+    /// <summary>The cone on +X: the view from the right, looking along -X.</summary>
     Right = 0,
 
     /// <summary>The cone on +Y: the view from above, looking down.</summary>
     Top = 1,
 
-    /// <summary>The cone on +Z: the view from the front, looking along −Z.</summary>
+    /// <summary>The cone on +Z: the view from the front, looking along -Z.</summary>
     Front = 2,
 
-    /// <summary>The cone on −X: the view from the left, looking along +X.</summary>
+    /// <summary>The cone on -X: the view from the left, looking along +X.</summary>
     Left = 3,
 
-    /// <summary>The cone on −Y: the view from below, looking up.</summary>
+    /// <summary>The cone on -Y: the view from below, looking up.</summary>
     Bottom = 4,
 
-    /// <summary>The cone on −Z: the view from the back, looking along +Z.</summary>
+    /// <summary>The cone on -Z: the view from the back, looking along +Z.</summary>
     Back = 5,
 
     /// <summary>The cube in the middle, which switches perspective and orthographic.</summary>
@@ -138,7 +138,7 @@ public sealed class SceneOrientation
         return at.X >= corner.X && at.X <= corner.X + Size && at.Y >= corner.Y && at.Y <= corner.Y + Height;
     }
 
-    /// <summary>Which way the camera looks from <paramref name="side"/>: the identity looks along −Z from the front, +Y up, the top looking down with −Z up.</summary>
+    /// <summary>Which way the camera looks from <paramref name="side"/>: the identity looks along -Z from the front, +Y up, the top looking down with -Z up.</summary>
     /// <exception cref="ArgumentOutOfRangeException">Not one of the six sides.</exception>
     public static Quaternion ViewFrom(OrientationPart side) => side switch
     {

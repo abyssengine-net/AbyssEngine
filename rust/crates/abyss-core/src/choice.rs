@@ -12,8 +12,8 @@
 //!
 //! Reflection reads and sets a variant by name without knowing the layout, and Bevy's reflection
 //! can write a whole value out and read it back in (`bevy_reflect::serde`). So an enum is kept
-//! whole: its value is JSON as Bevy's reflection writes it — `"Hidden"`, or
-//! `{"Srgba":{"red":1.0,"green":0.5,"blue":0.2,"alpha":1.0}}` — and a write deserializes that
+//! whole: its value is JSON as Bevy's reflection writes it - `"Hidden"`, or
+//! `{"Srgba":{"red":1.0,"green":0.5,"blue":0.2,"alpha":1.0}}` - and a write deserializes that
 //! against the enum's own type and applies it where the enum is. That is how a scene keeps one and
 //! how the inspector edits one, and nothing about the layout crosses the boundary.
 //!
@@ -28,14 +28,14 @@
 //! `BackgroundGradient(Vec<Gradient>)` (bevy_ui 0.19.1, `src/gradients.rs:534`), and a list is
 //! neither numbers at offsets nor one variant of anything. A choice with no variants, as text is,
 //! read and written as the list Bevy's reflection writes, given whole: a list written over a longer
-//! one is the shorter one. **So is a list of points** — a Line's (`crate::line`), each written
-//! `[x, y, z]` — **and a grid's tracks**, a UI element's rows and columns (`Node`'s
+//! one is the shorter one. **So is a list of points** - a Line's (`crate::line`), each written
+//! `[x, y, z]` - **and a grid's tracks**, a UI element's rows and columns (`Node`'s
 //! `grid_template_rows` and the rest, lists of `GridTrack` or `RepeatedGridTrack`, bevy_ui 0.20.1,
 //! `src/ui_node.rs`), which a document keeps as it keeps the rest of the element. A list of anything
 //! else (a shadow's styles) is not one.
 //!
 //! **Not one that can hold an entity.** An entity's id means nothing in another world, so a scene
-//! that kept `Some(Entity)` would point at whatever has that number after a load — Bevy's own
+//! that kept `Some(Entity)` would point at whatever has that number after a load - Bevy's own
 //! scenes map entities for exactly this reason, and this does not.
 //!
 //! **Nor one that cannot be written down, in any of its variants** ([`writable`]): an asset handle
@@ -44,7 +44,7 @@
 //! # Each variant's starting value
 //!
 //! Choosing a variant needs a value of it, and the one given is what its fields' types make by
-//! default, as `#[reflect(Default)]` says — `Srgba`'s own for `Color::Srgba`.
+//! default, as `#[reflect(Default)]` says - `Srgba`'s own for `Color::Srgba`.
 //!
 //! **Or what a number in it says it starts as**, with `@VariantDefault` (`crate::hint`), where its
 //! type's nought would start the variant as nobody wants it: a Particle Emitter's sphere a unit
@@ -118,8 +118,8 @@ use crate::{AbyssError, AbyssResult};
 
 /// How deep a type is followed looking for enums or entities, before giving up.
 ///
-/// A bound rather than a judgment, as the C# generator's is: a recursive type — a tree whose
-/// nodes hold a list of nodes — would otherwise be followed forever.
+/// A bound rather than a judgment, as the C# generator's is: a recursive type - a tree whose
+/// nodes hold a list of nodes - would otherwise be followed forever.
 const MAXIMUM_DEPTH: usize = 8;
 
 /// One enum a component holds.
@@ -313,8 +313,8 @@ fn kept_choices(type_id: TypeId) -> Vec<Choice> {
 /// The value of every enum an entity's component holds, as `(path, JSON)`, in the order
 /// [`choices_of`] lists them.
 ///
-/// A value reflection cannot write out — one holding an asset handle, which has no serialized form
-/// — is left out rather than reported as something else; a sprite's image, which the engine keeps
+/// A value reflection cannot write out - one holding an asset handle, which has no serialized form -
+/// is left out rather than reported as something else; a sprite's image, which the engine keeps
 /// itself, is read by the world that knows its file (`crate::world::AbyssWorld::read_choices`).
 ///
 /// # Errors
@@ -360,11 +360,11 @@ pub fn read(
 }
 
 /// Sets the enum at `path` in an entity's component to `json`, a value as Bevy's reflection writes
-/// one — another variant, or the same one holding other values.
+/// one - another variant, or the same one holding other values.
 ///
 /// Read against the enum's own type and applied where it is, so the component is marked changed
-/// the way any write through Bevy is, and whatever watches it — visibility propagation, for
-/// `Visibility` — sees it.
+/// the way any write through Bevy is, and whatever watches it - visibility propagation, for
+/// `Visibility` - sees it.
 ///
 /// **A value may leave fields out**, as a scene writes one (see the module docs): the variant the
 /// enum holds keeps what it held of them, but for a struct with a default inside it, which takes
@@ -427,7 +427,7 @@ pub fn write(
 
     // A list is the one given, made whole and put in its place: Bevy's reflection applies a shorter
     // list onto the start of a longer one and leaves the rest (bevy_reflect 0.19.1,
-    // `src/list.rs:454-468`) — the list, and every list inside it, a gradient's stops among them.
+    // `src/list.rs:454-468`) - the list, and every list inside it, a gradient's stops among them.
     if matches!(value.reflect_ref(), ReflectRef::List(_)) {
         let made = registration
             .data::<ReflectFromReflect>()
@@ -533,7 +533,7 @@ fn trim_lists(held: &mut dyn PartialReflect, given: &dyn PartialReflect) {
 
 /// What a scene writes of the enum at `choice`'s path in `entity`'s component, where a load would
 /// give it what `probe`'s holds: its variant with only the fields that differ, down through the
-/// structs and variants inside it, or `None` where it is written whole — a variant with no fields
+/// structs and variants inside it, or `None` where it is written whole - a variant with no fields
 /// and one that cannot be written a field at a time. See the module docs.
 ///
 /// Asked of an enum that differs; one that does not is written not at all, which is the caller's to
@@ -615,7 +615,7 @@ pub fn difference(
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Written {
     /// Nothing: it differs only in what Bevy works out inside it, which a load has Bevy work out
-    /// again — a camera's aspect ratio.
+    /// again - a camera's aspect ratio.
     Nothing,
     /// Its variant with only the fields that differ, as JSON.
     Part(String),
@@ -657,7 +657,7 @@ fn settled(
     Some(copy)
 }
 
-/// Where a path inside an enum, as a scene writes it — `Perspective.aspect_ratio` — is to Bevy's
+/// Where a path inside an enum, as a scene writes it - `Perspective.aspect_ratio` - is to Bevy's
 /// reflection, or `None` where the enum holds another variant. A variant holding one value is
 /// written as that value, as `Perspective` holding a `PerspectiveProjection` is
 /// (`serialize_newtype_variant`), so the path goes on inside it; a variant's own fields are named,
@@ -806,7 +806,7 @@ fn object(fields: &[(&str, String)]) -> String {
 /// `{"name", "value"}` with its starting value as it is, or `null`.
 ///
 /// Written out rather than built as a `serde_json::Value`, because a value is text already and
-/// parsing it again would sort a color's fields into alphabetical order — `alpha` first — where
+/// parsing it again would sort a color's fields into alphabetical order - `alpha` first - where
 /// the type declares them red, green, blue, alpha, which is the order a person reads them in.
 pub fn choices_json(choices: &[Choice]) -> String {
     let mut out = String::from("[");
@@ -895,9 +895,9 @@ pub fn holds_entity(info: &TypeInfo, depth: usize) -> bool {
 }
 
 /// Whether a value of this type can be written out and read back whatever it holds: every opaque
-/// value anywhere inside it — or the type itself — has Bevy's serialization registered.
+/// value anywhere inside it - or the type itself - has Bevy's serialization registered.
 ///
-/// **What keeps an asset handle out.** `Handle<T>` is an enum — a strong handle or an id — and
+/// **What keeps an asset handle out.** `Handle<T>` is an enum - a strong handle or an id - and
 /// its strong variant holds an `Arc` nothing can write down, so a `Mesh3d` offered a list of two
 /// handle kinds and a value of neither. A choice has to be a value a scene can keep and a person
 /// can pick, in every variant, or it is not one.
@@ -934,7 +934,7 @@ pub fn writable(info: &TypeInfo, registry: &TypeRegistry, depth: usize) -> bool 
     }
 }
 
-/// Whether every enum a component type holds is one [`choices_of`] keeps — none can hold an
+/// Whether every enum a component type holds is one [`choices_of`] keeps - none can hold an
 /// entity, and every one can be written out and read back.
 ///
 /// What [`crate::reflect`] asks before saying a table that leaves the enums out leaves nothing out.
@@ -1019,7 +1019,7 @@ fn find_all(
 
     match info {
         TypeInfo::Enum(_) => out.push((path.to_string(), info)),
-        // Text: no number at an offset either, and kept whole the same way — a button's label is a
+        // Text: no number at an offset either, and kept whole the same way - a button's label is a
         // `Text(String)` (bevy_ui 0.19.1, `src/widget/text.rs:97-111`). A choice with no variants.
         TypeInfo::Opaque(opaque) if opaque.type_id() == TypeId::of::<String>() => {
             out.push((path.to_string(), info));
@@ -1479,7 +1479,7 @@ mod tests {
         world
     }
 
-    /// What a scene writes of `held` where a load gives `given` — checked to come back, written onto
+    /// What a scene writes of `held` where a load gives `given` - checked to come back, written onto
     /// what the load gives, as the whole value written there does.
     fn written_of(held: Shot, given: Shot) -> Option<String> {
         let mut world = world();
@@ -1696,7 +1696,7 @@ mod tests {
     }
 
     /// A component that is an enum is one at the empty path, and an enum field is one at its
-    /// name — and one that can hold an entity, or hold something that cannot be written down, is
+    /// name - and one that can hold an entity, or hold something that cannot be written down, is
     /// not one at all.
     #[test]
     fn an_enum_component_and_an_enum_field_are_found() {
@@ -1902,7 +1902,7 @@ mod tests {
         assert!(matches!(made.scaling_mode, ScalingMode::WindowSize));
     }
 
-    /// A value is read as Bevy's reflection writes it, and written back — another variant, or the
+    /// A value is read as Bevy's reflection writes it, and written back - another variant, or the
     /// same one holding something else.
     #[test]
     fn a_value_is_read_and_written_by_name() {
@@ -1960,7 +1960,7 @@ mod tests {
     }
 
     /// What crosses the boundary is JSON a reader can take apart, with each value as it was
-    /// written — a color's fields in the order the type declares them.
+    /// written - a color's fields in the order the type declares them.
     #[test]
     fn what_crosses_is_json_with_every_value_as_it_was() {
         let mut world = world();

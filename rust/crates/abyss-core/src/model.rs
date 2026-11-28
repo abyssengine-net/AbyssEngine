@@ -4,8 +4,8 @@
 //! # Why a cache
 //!
 //! A model's file is what somebody exported, and reading a glTF the way Bevy's loader reads one is
-//! reading all of it every time anything in it is asked for: the JSON, every buffer — decoded from
-//! base64 if the file holds them as text, as the sample's pyramid does — every attribute converted,
+//! reading all of it every time anything in it is asked for: the JSON, every buffer - decoded from
+//! base64 if the file holds them as text, as the sample's pyramid does - every attribute converted,
 //! normals worked out where the file has none and MikkTSpace tangents for a mesh whose material
 //! wants them, the loader itself asking for them to be made ahead ("Consider using a tool such as
 //! Blender to pre-compute the tangents", bevy_gltf 0.19.1, `src/loader/mod.rs:843`). An import does
@@ -23,7 +23,7 @@
 //!
 //! - [`import`]: a model's file and its settings in, an `.abymesh` file out. A function of files
 //!   alone, as a texture's import is, which the editor runs on as many threads as it likes. A
-//!   reader reads the file — [`gltf`] for a glTF, [`fbx`] for an FBX or an OBJ, through ufbx — and
+//!   reader reads the file - [`gltf`] for a glTF, [`fbx`] for an FBX or an OBJ, through ufbx - and
 //!   hands what it read to the rest of the import as [`source`] says, so everything after the
 //!   reading is the same whatever the file was.
 //! - [`contents`]: what an imported file holds, from its tables alone, for the inspector.
@@ -135,20 +135,20 @@ pub struct ImportedModel {
 /// Imports the meshes of `source`, a model's file, as `settings` say, into `artifact`, and its
 /// skins and clips beside it as `clips` say.
 ///
-/// 1. **Read** by the reader its kind of file takes ([`read`]) — a glTF as Bevy's glTF loader
-///    would read it, an FBX or an OBJ through ufbx into a glTF's terms — then **turned**, every
+/// 1. **Read** by the reader its kind of file takes ([`read`]) - a glTF as Bevy's glTF loader
+///    would read it, an FBX or an OBJ through ufbx into a glTF's terms - then **turned**, every
 ///    node, mesh, skin and clip, where the settings say so.
 /// 2. **Scaled** by the Scale Factor.
 /// 3. **Normals** imported, calculated by the smoothing angle for a mesh that has none or when
 ///    the settings say ([`normals`]), or left out.
-/// 4. **Tangents** imported — where its normals were too — or calculated by MikkTSpace through
+/// 4. **Tangents** imported - where its normals were too - or calculated by MikkTSpace through
 ///    Bevy's `generate_tangents`, or left out.
 /// 5. **Indices** two bytes each where a mesh's vertices fit, four where not or where the settings
 ///    say.
 /// 6. **Written** as an `.abymesh` file, to a file beside `artifact` that then replaces it, so a
 ///    reader never finds half of one.
-/// 7. **The rest of the file described** — its nodes, its materials and its textures, which the
-///    editor makes the model's prefab of ([`scene`]) — as JSON beside it ([`description_of`]),
+/// 7. **The rest of the file described** - its nodes, its materials and its textures, which the
+///    editor makes the model's prefab of ([`scene`]) - as JSON beside it ([`description_of`]),
 ///    and each texture the model carries inside it imported beside it too ([`texture_of`]), as
 ///    its use and its sampler say. One that cannot be is left out and its description says why;
 ///    the model is imported all the same.
@@ -323,8 +323,8 @@ pub fn import_textures_for(
     Ok(scene::import_textures(source, carried, &mut description, target, artifact))
 }
 
-/// Writes each image `source`, a model's file, carries inside it into `folder`, as it carries it —
-/// a PNG as a PNG, a JPEG as a JPEG, a TGA an FBX carries as the PNG it is read as — named by its
+/// Writes each image `source`, a model's file, carries inside it into `folder`, as it carries it -
+/// a PNG as a PNG, a JPEG as a JPEG, a TGA an FBX carries as the PNG it is read as - named by its
 /// texture's label, `Texture0.png`; and says how many it wrote. What the editor's Extract Materials
 /// writes out beside the material files it makes. One whose kind cannot be told is left out.
 ///

@@ -7,8 +7,8 @@ namespace Abyss.Editor.ViewModels.Tests;
 
 /// <summary>
 /// Sprites in the editor: made from the 2D Object menu and from an image let go of over the Scene
-/// panel or the hierarchy, shown and changed in their section of the inspector — Image, Color, Flip,
-/// Draw Mode, Size and Pivot — and kept in a scene by what they draw.
+/// panel or the hierarchy, shown and changed in their section of the inspector - Image, Color, Flip,
+/// Draw Mode, Size and Pivot - and kept in a scene by what they draw.
 /// </summary>
 public sealed class SpriteEditingTests : IDisposable
 {
@@ -300,7 +300,7 @@ public sealed class SpriteEditingTests : IDisposable
     }
 
     /// <summary>
-    /// A sprite is kept in a scene by what it draws — a shape by its name, a file by its path — with
+    /// A sprite is kept in a scene by what it draws - a shape by its name, a file by its path - with
     /// what else it holds, written and read back as the file would be, and built again drawing it.
     /// </summary>
     [Fact]
