@@ -454,13 +454,64 @@ public sealed class AddressGeneratorTests
         Assert.Contains("public global::Abyss.Core.MaterialAddress Granite { get; } = new(\"acme.demo://rock.glb#Material0\", \"eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee\");", written, StringComparison.Ordinal);
     }
 
+    /// <summary>
+    /// Where a game compiles the keys its build and the editor write to a file, the generator writes
+    /// none; the file is the text the generator would have written, and compiles in its place.
+    /// </summary>
+    [Fact]
+    public void KeysWrittenToAFileAreCompiledInPlaceOfTheGenerators()
+    {
+        const string code = """
+            namespace Space.Game;
+
+            public static class Probe
+            {
+                public static string Keys() => Addresses.Scenes.Moons.Address + "|" + Labels.Animals.Name;
+            }
+            """;
+        (_, string generated, _) = Run(code, Project);
+        (Compilation alone, string none, _) = Run(code, Project, written: true);
+        Assert.Empty(none);
+        Assert.Contains(alone.GetDiagnostics(), diagnostic => diagnostic.Id == "CS0103");
+
+        string file = AddressesSource.Write(Project.Select(found => (found.Path, (string?)found.Text)), Assets, null, "Space.Game", package: false, packageId: null);
+        Assert.Equal(generated, file);
+        Compilation together = alone.AddSyntaxTrees(CSharpSyntaxTree.ParseText(file, new CSharpParseOptions(LanguageVersion.Latest)));
+        Assert.DoesNotContain(together.GetDiagnostics(), diagnostic => diagnostic.Severity == DiagnosticSeverity.Error);
+        Assert.Equal("scenes/moons.scene|Animals", Call(together, "Keys"));
+    }
+
+    /// <summary>
+    /// An address is written as Roslyn writes a literal, whatever it holds: quotes, a backslash,
+    /// control characters, a separator, a pair of surrogates whole and one alone, a code point not
+    /// assigned.
+    /// </summary>
+    [Fact]
+    public void AnAddressIsWrittenAsRoslynWritesALiteral()
+    {
+        string odd = "odd \"quoted\" " + (char)0x5C + " " + new string([(char)0x09, (char)0x00, (char)0x07, (char)0x2028, (char)0x2029, (char)0xD83D, (char)0xDE00, (char)0xD800, (char)0x78, (char)0x0378, (char)0x7F]);
+
+        // Every character but a plain one escaped, as JSON says: a serializer would put a replacement
+        // character where the surrogate stands alone.
+        string json = "\"" + string.Concat(odd.Select(c => c is < ' ' or > '~' or '"' or '\\' ? "\\u" + ((int)c).ToString("x4", System.Globalization.CultureInfo.InvariantCulture) : c.ToString())) + "\"";
+        string file = AddressesSource.Write(
+            [Sidecar("odd.png", "dddddddddddddddddddddddddddddddd", $$""" "address": {{json}} """)],
+            Assets,
+            null,
+            "Space.Game",
+            package: false,
+            packageId: null);
+        Assert.Contains($"new({SymbolDisplay.FormatLiteral(odd, quote: true)}, ", file, StringComparison.Ordinal);
+    }
+
     private static (Compilation Output, string Generated, IReadOnlyList<Diagnostic> Diagnostics) Run(
         string source,
         IReadOnlyList<(string Path, string Text)> files,
         bool isGame = true,
         string? assets = Assets,
         bool isPackage = false,
-        string? shaders = null)
+        string? shaders = null,
+        bool written = false)
     {
         CSharpCompilation compilation = CSharpCompilation.Create(
             assemblyName: "AddressGeneratorTests",
@@ -488,6 +539,11 @@ public sealed class AddressGeneratorTests
         if (shaders is not null)
         {
             global["build_property.AbyssShaders"] = shaders;
+        }
+
+        if (written)
+        {
+            global["build_property.AbyssAddressesWritten"] = "true";
         }
 
         GeneratorDriver driver = CSharpGeneratorDriver

@@ -421,6 +421,10 @@ internal static partial class Program
         // identity, address and import settings it says now; see ProjectViewModel.Reread.
         using var sidecars = new SaveWatcher(Host.AssetRoot, "*" + AssetDatabase.Sidecar);
 
+        // And the game's keys written from them, so a code editor shows an asset made addressable,
+        // renamed or deleted at once; see AddressesWriter.
+        using var addresses = new AddressesWriter(game.Folder, Host.AssetRoot, game.Shaders, scriptNamespace);
+
         // And the scenes, so the open one's file written by anything else is opened again, or asked
         // about where the scene has unsaved changes; see Scene.ChangedOnDisk.
         using var sceneSaves = new SaveWatcher(Host.AssetRoot, "*" + SceneFile.SceneExtension);
@@ -486,6 +490,7 @@ internal static partial class Program
             // What its project file says now, which a change to it is what rebuilt it for.
             scene.Writing = finished.Writing;
             scriptNamespace = finished.RootNamespace ?? scriptNamespace;
+            addresses.Namespace = scriptNamespace;
             assembly = Path.GetFileName(finished.Assembly) ?? assembly;
 
             if (play.IsPlaying)

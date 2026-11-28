@@ -27,6 +27,29 @@
     asked for before anything is built, so a machine without it is told how to get it rather than
     failing far into a build.
   -->
+  <UsingTask TaskName="AbyssWriteAddresses" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)/Microsoft.Build.Tasks.Core.dll">
+    <ParameterGroup>
+      <File ParameterType="System.String" Required="true" />
+      <Generators ParameterType="Microsoft.Build.Framework.ITaskItem[]" />
+      <Sources ParameterType="Microsoft.Build.Framework.ITaskItem[]" />
+      <Assets ParameterType="System.String" />
+      <Shaders ParameterType="System.String" />
+      <Namespace ParameterType="System.String" />
+    </ParameterGroup>
+    <Task>
+      <Code Type="Class" Language="cs" Source="$(MSBuildThisFileDirectory)AbyssWriteAddresses.cs" />
+    </Task>
+  </UsingTask>
+
+  <!--
+    The game's keys written as its assets are now, before it is compiled - a code editor's design-time
+    build included - from the files the source generator is handed: see AbyssWriteAddresses.cs.
+  -->
+  <Target Name="AbyssAddresses" BeforeTargets="CoreCompile">
+    <AbyssWriteAddresses File="$(AbyssAddressesFile)" Generators="@(Analyzer)" Sources="@(AdditionalFiles)"
+                         Assets="$(AbyssAssets)" Shaders="$(AbyssShaders)" Namespace="$(RootNamespace)" />
+  </Target>
+
   <Target Name="AbyssCheckCargo" BeforeTargets="BeforeBuild" DependsOnTargets="AbyssRustWorkspace">
     <Exec Condition="'$(AbyssPlayer)' == 'true' OR '$(AbyssGameRust)' == 'true' OR '$(AbyssSdkNativeFromRust)' == 'true'" Command="&quot;$(AbyssCargo)&quot; --version" IgnoreExitCode="true" IgnoreStandardErrorWarningFormat="true" StandardOutputImportance="low" StandardErrorImportance="low" EchoOff="true">
       <Output TaskParameter="ExitCode" PropertyName="_AbyssCargoExit" />
@@ -53,6 +76,14 @@
       NuGet's own folder.
     -->
     <CopyLocalLockFileAssemblies Condition="'$(AbyssPlayer)' != 'true' AND '$(CopyLocalLockFileAssemblies)' == ''">true</CopyLocalLockFileAssemblies>
+    <!--
+      The game's keys - Addresses, Labels, Shaders - written to a file in obj, by the build before the
+      game is compiled and by the editor as assets come and go, and compiled in place of the source
+      generator's: a code editor reads a file as it changes, where Visual Studio's Balanced mode, its
+      default, runs the generator only as the project is saved or built.
+    -->
+    <AbyssAddressesFile>$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', '$(BaseIntermediateOutputPath)', 'abyss', 'Addresses.g.cs'))</AbyssAddressesFile>
+    <AbyssAddressesWritten>true</AbyssAddressesWritten>
   </PropertyGroup>
 
   <ItemGroup>
@@ -60,6 +91,8 @@
     <CompilerVisibleProperty Include="RootNamespace" />
     <CompilerVisibleProperty Include="AbyssAssets" />
     <CompilerVisibleProperty Include="AbyssShaders" />
+    <CompilerVisibleProperty Include="AbyssAddressesWritten" />
+    <Compile Include="$(AbyssAddressesFile)" Visible="false" />
     <!-- Read by the engine's source generator, which names the game's actions in its code: Actions.Player.Jump. -->
     <AdditionalFiles Include="settings\input.json" Condition="Exists('settings\input.json')" />
     <!-- And its layers, for their names in its code: Layers.Player. -->

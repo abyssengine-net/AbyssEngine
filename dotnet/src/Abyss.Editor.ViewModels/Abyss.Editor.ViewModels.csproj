@@ -29,6 +29,12 @@
   -->
   <ItemGroup>
     <ProjectReference Include="..\Abyss.Core\Abyss.Core.csproj" />
+    <!--
+      For AddressesSource alone, which writes a game's keys as its build does, for a code editor to
+      read as assets come and go (AddressesWriter): it touches nothing of the compiler, which is not
+      loaded.
+    -->
+    <ProjectReference Include="..\Abyss.SourceGenerators\Abyss.SourceGenerators.csproj" />
   </ItemGroup>
 
   <ItemGroup>

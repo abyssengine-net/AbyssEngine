@@ -70,6 +70,8 @@ The build writes a typed **key** into your code for each addressable asset. `Add
 
 The Inspector shows an addressable asset's key under **Group**, ready to copy. Keys have types, such as `PrefabAddress` and `ClipAddress`, so passing a clip where a prefab goes doesn't compile. Loading by a string is build error `ABYSS026`.
 
+The keys are in `obj/abyss/Addresses.g.cs`. The editor rewrites that file as you add, rename or move assets, so your code editor shows new keys right away. The build writes it again before it compiles.
+
 To keep an asset in a save file, store its key's `Id`, and make a key from it with `PrefabAddress.FromId(id)` when you read it back.
 
 ## Load assets from code
