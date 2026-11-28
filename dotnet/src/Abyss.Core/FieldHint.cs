@@ -317,7 +317,7 @@ public enum FieldAsset
     /// <summary>A prefab or a model, as a <see cref="PrefabRef"/> holds it.</summary>
     Prefab = 1,
 
-    /// <summary>A sound clip: an Audio Source's clip.</summary>
+    /// <summary>A sound clip: an Audio Source's clip, or what an <see cref="AudioClipRef"/> holds.</summary>
     Audio = 2,
 
     /// <summary>An animator controller: an Animator's Controller.</summary>
@@ -331,4 +331,7 @@ public enum FieldAsset
 
     /// <summary>A file of a package's own kind, as a <see cref="FileRef"/> holds it: which files is the hint's <see cref="FieldHint.FileKind"/>.</summary>
     File = 6,
+
+    /// <summary>A scene, as a <see cref="SceneRef"/> holds it.</summary>
+    Scene = 7,
 }

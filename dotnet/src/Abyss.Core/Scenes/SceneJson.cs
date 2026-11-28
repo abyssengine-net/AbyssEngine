@@ -1143,6 +1143,8 @@ public static class SceneJson
             ReadReference(field.Name, FieldAsset.Data, field.Value, path),
         JsonValueKind.Object when field.Value.TryGetProperty("file", out JsonElement path) =>
             ReadReference(field.Name, FieldAsset.File, field.Value, path),
+        JsonValueKind.Object when field.Value.TryGetProperty("scene", out JsonElement path) =>
+            ReadReference(field.Name, FieldAsset.Scene, field.Value, path),
         JsonValueKind.Object when field.Value.TryGetProperty("entity", out JsonElement entity) =>
             ReadEntity(field.Name, entity),
         JsonValueKind.Object when field.Value.TryGetProperty("string", out JsonElement said) =>
@@ -1157,8 +1159,9 @@ public static class SceneJson
 
     /// <summary>
     /// A field that names a prefab — <c>{"prefab": "prefabs/enemy.prefab", "guid": "..."}</c> — a
-    /// sound clip — <c>{"audio": "audio/step.wav", "guid": "..."}</c> — or an animator controller —
-    /// <c>{"controller": "animators/hero.controller", "guid": "..."}</c> — held as its identity's two
+    /// sound clip — <c>{"audio": "audio/step.wav", "guid": "..."}</c> — an animator controller —
+    /// <c>{"controller": "animators/hero.controller", "guid": "..."}</c> — or a scene —
+    /// <c>{"scene": "scenes/hall.scene", "guid": "..."}</c>, among others — held as its identity's two
     /// halves, with the path kept for a build to fall back on; see <see cref="SceneField.Reference"/>.
     /// No enum is written so, as no variant of one is named in lower case.
     /// </summary>
@@ -1261,6 +1264,7 @@ public static class SceneJson
         FieldAsset.Ui => "ui",
         FieldAsset.Data => "asset",
         FieldAsset.File => "file",
+        FieldAsset.Scene => "scene",
         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "Not a kind of asset a field names."),
     };
 
@@ -1271,6 +1275,7 @@ public static class SceneJson
         FieldAsset.Ui => "a UI document",
         FieldAsset.Data => "a data asset",
         FieldAsset.File => "a file",
+        FieldAsset.Scene => "a scene",
         _ => "a prefab",
     };
 

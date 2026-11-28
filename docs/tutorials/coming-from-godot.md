@@ -69,6 +69,8 @@ A component is an `unmanaged` struct. It holds numbers, vectors, enums, fixed-si
 | Tooltip from a doc comment | `[Tooltip("...")]` on the field |
 | `@export var target: Node3D` | An `EntityRef` field |
 | `@export var enemy: PackedScene` | A `PrefabRef` field |
+| `@export_file("*.tscn") var next_level` | A `SceneRef` field |
+| `@export var sound: AudioStream` | An `AudioClipRef` field |
 | `@export var stats: Resource` | An `AssetRef<T>` field, for a data asset |
 
 ## Scenes and prefabs

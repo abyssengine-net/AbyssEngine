@@ -100,6 +100,19 @@ public readonly struct SceneAccess
         ScenePace pace = ScenePace.AtOnce) =>
         _world.SceneLoader.Load(scene, mode, hold, pace);
 
+    /// <summary>Starts loading the scene a component names — a door's next level — found by its identity wherever it is, and says which it is; see <see cref="SceneLoader.Load(SceneRef, SceneMode, bool, ScenePace)"/>.</summary>
+    /// <param name="scene">What the component holds: a scene's identity.</param>
+    /// <param name="mode">Whether the other scenes go once it is shown, or stay.</param>
+    /// <param name="hold">Whether to hold it, built, until <see cref="Activate"/>.</param>
+    /// <param name="pace">Whether it is shown all at once, or over several frames, a few entities at a time.</param>
+    /// <exception cref="ArgumentException">It names no scene.</exception>
+    public SceneId Load(
+        SceneRef scene,
+        SceneMode mode = SceneMode.Single,
+        bool hold = false,
+        ScenePace pace = ScenePace.AtOnce) =>
+        _world.SceneLoader.Load(scene, mode, hold, pace);
+
     /// <summary>Lets a scene held ready be shown.</summary>
     public void Activate(SceneId scene) => _world.SceneLoader.Activate(scene);
 

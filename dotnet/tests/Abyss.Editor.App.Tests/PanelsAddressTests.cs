@@ -155,6 +155,52 @@ public sealed partial class PanelsTests
     }
 
     /// <summary>
+    /// A field naming a scene — a door's next level — is a slot as a prefab field is: a scene dropped
+    /// on it from the Project panel, or one picked from its list, which lists the project's scenes
+    /// alone, is put in it as one change; a prefab dropped on it is not; None empties it.
+    /// </summary>
+    [Fact]
+    public void ASceneDroppedOnASceneSlotIsPutInIt()
+    {
+        using var folder = new Folders("lamp.prefab", "hall.scene", "vault.scene");
+        using World world = Painting();
+        using GuiRuntime gui = Start(world);
+        (EditorViewModel editor, Panels panels) = Browsing(gui, folder, []);
+        AssetGuid hall = editor.Project.Database.IdOf("hall.scene");
+        AssetGuid vault = editor.Project.Database.IdOf("vault.scene");
+
+        editor.Select(2);
+        List<EntitySnapshot> tree = Tree();
+        var door = new ComponentSnapshot(
+            new ComponentId(9),
+            "LevelDoor",
+            24,
+            true,
+            true,
+            [new FieldSnapshot("Opening", 0, FieldKind.F32, [1]), new FieldSnapshot("Next", 8, FieldKind.U64, [FieldValue.Whole(0UL), FieldValue.Whole(0UL)])],
+            Hints: [new FieldHint("Next") { Asset = FieldAsset.Scene }]);
+        editor.Apply(new InspectionSnapshot(2, 2, tree.Count, 0, tree, [door], null));
+        Settle(gui, panels);
+        Assert.Null(panels.PlaceOfInspectorItem("prefab-slot"));
+
+        List<Change> changes = Changes(editor);
+        DragTo(gui, panels, Middle(panels, "assets/lamp.prefab"), Center(Assert.NotNull(panels.PlaceOfInspectorItem("scene-slot"))));
+        Assert.Empty(changes);
+        DragTo(gui, panels, Middle(panels, "assets/hall.scene"), Center(Assert.NotNull(panels.PlaceOfInspectorItem("scene-slot"))));
+        Assert.Equal(new PrefabRef(hall), Prefab(Assert.Single(changes)));
+
+        Click(gui, panels, Center(Assert.NotNull(panels.PlaceOfInspectorItem("scene-slot:pick"))));
+        Assert.Null(panels.PlaceOfInspectorItem("scene-slot:lamp.prefab"));
+        Click(gui, panels, Center(Assert.NotNull(panels.PlaceOfInspectorItem("scene-slot:vault.scene"))));
+        Assert.Equal(new PrefabRef(vault), Prefab(changes[1]));
+
+        Click(gui, panels, Center(Assert.NotNull(panels.PlaceOfInspectorItem("scene-slot:pick"))));
+        Click(gui, panels, Center(Assert.NotNull(panels.PlaceOfInspectorItem("scene-slot:None"))));
+        Assert.Equal(PrefabRef.None, Prefab(changes[2]));
+        Assert.Equal(3, editor.History.Count);
+    }
+
+    /// <summary>
     /// Window ▸ Addressables lists every addressable file by its address, and a row clicked shows its
     /// file in the Project panel, where its inspector changes it.
     /// </summary>

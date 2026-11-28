@@ -3780,6 +3780,10 @@ internal sealed partial class Panels
             ? path
             : null;
 
+    /// <summary>The one scene being dragged from the Project panel, by its path under the asset root; null for anything else.</summary>
+    private string? DraggedScene =>
+        _dragging is [AssetEntryViewModel { IsScene: true, AssetPath: { } path }] ? path : null;
+
     /// <summary>The one UI document being dragged from the Project panel, by its path under the asset root; null for anything else.</summary>
     private string? DraggedUiDocument =>
         _dragging is [AssetEntryViewModel { IsUiDocument: true, AssetPath: { } path }] ? path : null;

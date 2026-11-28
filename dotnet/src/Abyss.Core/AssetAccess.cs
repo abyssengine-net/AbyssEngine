@@ -206,6 +206,9 @@ public readonly struct AssetAccess
     /// <param name="clip">The key the build wrote for an addressable sound.</param>
     public AudioClipId LoadAudioClip(AudioAddress clip) => _world.LoadAudioClip(clip);
 
+    /// <inheritdoc cref="World.LoadAudioClip(AudioClipRef)"/>
+    public AudioClipId LoadAudioClip(AudioClipRef clip) => _world.LoadAudioClip(clip);
+
     /// <inheritdoc cref="World.StateOf(AudioClipId)"/>
     public AssetState StateOf(AudioClipId clip) => _world.StateOf(clip);
 

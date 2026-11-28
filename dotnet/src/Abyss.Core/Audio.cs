@@ -577,6 +577,19 @@ public sealed unsafe partial class World
     /// <param name="clip">The key the build wrote for an addressable sound.</param>
     public AudioClipId LoadAudioClip(AudioAddress clip) => LoadAudioClip(PathOf(clip));
 
+    /// <summary>Starts loading the sound clip a component names, found by its identity wherever it is. See <see cref="LoadAudioClip(string)"/>.</summary>
+    /// <param name="clip">What the component holds: a sound clip's identity.</param>
+    /// <exception cref="ArgumentException">It names no clip.</exception>
+    public AudioClipId LoadAudioClip(AudioClipRef clip)
+    {
+        if (clip.IsNone)
+        {
+            throw new ArgumentException("the reference names no sound clip: nothing was put in its slot", nameof(clip));
+        }
+
+        return LoadAudioClip(AudioAddress.FromId(clip.Id));
+    }
+
     /// <summary>How far along a clip's load is.</summary>
     public AssetState StateOf(AudioClipId clip) => StateOf(clip.Value);
 

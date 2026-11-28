@@ -41,7 +41,7 @@ float progress = context.Scenes.ProgressOf(level);   // 0 to 1, for a loading ba
 context.Scenes.Unload(moons);
 ```
 
-`Addresses.Scenes.Level` is the key for an addressable scene (see [Addresses and labels](assets.md#addresses-and-labels)). The game opens the first scene ticked in **File ▸ Build Settings...** when it starts.
+`Addresses.Scenes.Level` is the key for an addressable scene (see [Addresses and labels](assets.md#addresses-and-labels)). A component can also name a scene with a `SceneRef` field, a slot in the Inspector you drop a scene on, and load it with `context.Scenes.Load(door.Next)`. A build packs a scene a field names, ticked in Build Settings or not. The game opens the first scene ticked in **File ▸ Build Settings...** when it starts.
 
 | Option | Description |
 | --- | --- |

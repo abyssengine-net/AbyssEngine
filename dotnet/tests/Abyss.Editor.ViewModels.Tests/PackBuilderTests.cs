@@ -818,6 +818,77 @@ public sealed class PackBuilderTests : IDisposable
         Assert.Equal([1, 2, 3, 4], player.ReadFile(new FileRef(ground)));
     }
 
+    /// <summary>
+    /// A scene and a sound clip a ticked scene's component names go into the main pack, though
+    /// neither is ticked nor addressable, and a game playing from it loads the scene by the
+    /// reference; a scene another group holds stays in that group's pack, and one nothing names is
+    /// left out.
+    /// </summary>
+    [Fact]
+    public void TheScenesAndClipsAScenesFieldsNameArePacked()
+    {
+        Directory.CreateDirectory(Path.Combine(Assets, "audio"));
+        File.WriteAllBytes(Path.Combine(Assets, "audio", "creak.wav"), AudioClipTests.Wav(0.25f));
+        const string Room = """{ "abyssScene": 1, "entities": [ { "id": 1, "name": "Thief", "transform": {} } ] }""";
+        File.WriteAllText(Path.Combine(Assets, "scenes", "hall.scene"), Room);
+        File.WriteAllText(Path.Combine(Assets, "scenes", "vault.scene"), Room);
+        File.WriteAllText(Path.Combine(Assets, "scenes", "attic.scene"), Room);
+        var groups = new AddressableSettings();
+        groups.Add("Vaults");
+        groups.Write(_game);
+
+        EditorViewModel editor = Editor(Ready(Assets), Assets);
+        AssetDatabase database = editor.Project.Database;
+        Assert.True(database.SetAddress("scenes/vault.scene", new AssetAddress("vault", null, "Vaults")));
+        AssetGuid hall = database.IdOf("scenes/hall.scene");
+        AssetGuid vault = database.IdOf("scenes/vault.scene");
+        AssetGuid creak = database.IdOf("audio/creak.wav");
+        File.WriteAllText(
+            Path.Combine(Assets, "scenes", "level.scene"),
+            $$"""
+            {
+              "abyssScene": 1,
+              "entities": [
+                { "name": "Door", "transform": {}, "components": { "LevelDoor": {
+                  "Next": { "scene": "scenes/hall.scene", "guid": "{{hall}}" },
+                  "Creak": { "audio": "audio/creak.wav", "guid": "{{creak}}" } } } },
+                { "name": "Hatch", "transform": {}, "components": { "LevelDoor": { "Next": { "scene": "scenes/vault.scene", "guid": "{{vault}}" } } } }
+              ]
+            }
+            """);
+
+        editor.Show();
+        editor.Clips.Finish();
+        editor.Pack.Start(Packed);
+        Built(editor);
+        PackBuilt made = Assert.IsType<PackBuilt>(editor.Pack.Last);
+        Assert.True(made.Written is not null, string.Join("; ", made.Notes));
+        Assert.Contains("scenes/attic.scene", made.LeftOut);
+
+        string vaults = Path.Combine(Path.GetDirectoryName(Packed)!, "vaults.abypack");
+        using (Pack main = Pack.Open(Packed))
+        using (Pack held = Pack.Open(vaults))
+        {
+            Assert.Equal(PackEntryKind.Scene, main.Find("scenes/hall.scene").Kind);
+            Assert.Equal(PackEntryKind.Audio, main.Find("audio/creak.wav").Kind);
+            Assert.Equal(PackEntryKind.None, main.Find("scenes/vault.scene").Kind);
+            Assert.Equal(PackEntryKind.Scene, held.Find("scenes/vault.scene").Kind);
+        }
+
+        World player = Ready(Path.Combine(_game, "player", "assets"));
+        player.MountPack(Packed);
+        SceneId shown = player.SceneLoader.Load(new SceneRef(hall), SceneMode.Additive);
+        for (int step = 0; step < 2_000 && player.SceneLoader.StateOf(shown) == SceneState.Loading; step++)
+        {
+            player.SceneLoader.Step();
+            player.RunBevyFrame();
+            player.Tick();
+        }
+
+        Assert.Equal(SceneState.Active, player.SceneLoader.StateOf(shown));
+        Assert.Equal("scenes/hall.scene", player.ScenePath(shown));
+    }
+
     /// <summary>A UI document's class, as the build writes half of one.</summary>
     private sealed class Shown : UiView
     {

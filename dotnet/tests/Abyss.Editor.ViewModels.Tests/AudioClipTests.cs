@@ -25,7 +25,7 @@ public sealed class AudioClipTests : IDisposable
     private string Assets => Path.Combine(_game, "assets");
 
     /// <summary>A WAV of <paramref name="seconds"/> of a tone, one channel of 16 bits at 8,000 a second.</summary>
-    private static byte[] Wav(float seconds)
+    internal static byte[] Wav(float seconds)
     {
         const int Rate = 8_000;
         int samples = (int)(seconds * Rate);

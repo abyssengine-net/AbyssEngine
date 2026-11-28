@@ -40,6 +40,25 @@ Starts loading a scene by its key — `Addresses.Scenes.Level` — found by its 
 - `hold`: Whether to hold it, built, until [`SceneAccess.Activate`](abyss.core.sceneaccess.md#activate).
 - `pace`: Whether it is shown all at once, or over several frames, a few entities at a time.
 
+### Load
+
+```csharp
+public SceneId Load(SceneRef scene, SceneMode mode = Single, bool hold = false, ScenePace pace = AtOnce)
+```
+
+Starts loading the scene a component names — a door's next level — found by its identity wherever it is, and says which it is; see [`SceneLoader.Load`](abyss.core.scenes.sceneloader.md#load-2).
+
+**Parameters**
+
+- `scene`: What the component holds: a scene's identity.
+- `mode`: Whether the other scenes go once it is shown, or stay.
+- `hold`: Whether to hold it, built, until [`SceneAccess.Activate`](abyss.core.sceneaccess.md#activate).
+- `pace`: Whether it is shown all at once, or over several frames, a few entities at a time.
+
+**Exceptions**
+
+- `ArgumentException`: It names no scene.
+
 ### Activate
 
 ```csharp

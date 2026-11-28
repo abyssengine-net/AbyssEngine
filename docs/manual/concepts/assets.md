@@ -91,11 +91,13 @@ A reference field shows as a slot in the Inspector. Drop a file or an entity on 
 | Field | What the slot takes | How you read it |
 | --- | --- | --- |
 | `PrefabRef` | A `.prefab` or a model | `context.Assets.LoadPrefab(spawner.Enemy)` |
+| `AudioClipRef` | A sound file | `context.Assets.LoadAudioClip(door.Creak)` |
+| `SceneRef` | A `.scene` | `context.Scenes.Load(door.Next)` |
 | `EntityRef` | An entity of the scene | `follower.Target.Entity`, when `IsNone` is false |
 | `AssetRef<T>` | A `.asset` file of the kind `T` (see [Data assets declared in code](csharp.md#data-assets-declared-in-code)) | `context.Assets.Data(wielder.Held)` |
 | `FileRef` | Files with the extension its `[FileKind]` names | `world.ReadFile(level.Layout)`, the file's bytes |
 
-A build packs every prefab a `PrefabRef` names, addressable or not, and every file a scene's references reach. To place a prefab from code, see [Instance prefabs from code](scenes-and-prefabs.md#instance-prefabs-from-code). Inside a prefab, each instance's references name its own parts, so a wheel names the body of its own car.
+A build packs every prefab, sound and scene a reference names, addressable or not, and every file a scene's references reach. What an addressable group holds stays in that group's pack. To place a prefab from code, see [Instance prefabs from code](scenes-and-prefabs.md#instance-prefabs-from-code). Inside a prefab, each instance's references name its own parts, so a wheel names the body of its own car.
 
 ## Packs
 
@@ -155,7 +157,7 @@ A package's files work like your own. The engine names them by the package id, s
 ## In the Scripting API
 
 - [AssetAccess](../../api/abyss.core.assetaccess.md): assets loaded, made and let go of from a system.
-- [PrefabRef](../../api/abyss.core.prefabref.md), [EntityRef](../../api/abyss.core.entityref.md), [AssetRef\<T\>](../../api/abyss.core.assetref-1.md) and [FileRef](../../api/abyss.core.fileref.md): the references a component holds.
+- [PrefabRef](../../api/abyss.core.prefabref.md), [AudioClipRef](../../api/abyss.core.audioclipref.md), [SceneRef](../../api/abyss.core.sceneref.md), [EntityRef](../../api/abyss.core.entityref.md), [AssetRef\<T\>](../../api/abyss.core.assetref-1.md) and [FileRef](../../api/abyss.core.fileref.md): the references a component holds.
 - [PackAccess](../../api/abyss.core.packaccess.md): add-ons and other packs attached and taken away while the game plays.
 
 ## See also

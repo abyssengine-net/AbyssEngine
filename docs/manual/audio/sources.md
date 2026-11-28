@@ -53,6 +53,8 @@ await flow.Loaded(hit);
 
 You don't have to wait. A sound you play while its clip is loading starts once the clip arrives. `Release` gives a load back.
 
+To pick the sound in the Inspector instead, give your component an `AudioClipRef` field and drop the sound on its slot. Load it with `flow.Assets.LoadAudioClip(weapon.Fire)`. The sound doesn't need to be Addressable: a build packs every sound a scene's fields name.
+
 ### Play a sound
 
 Each of these returns the `Sound` it plays:

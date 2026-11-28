@@ -69,6 +69,8 @@ A component is an `unmanaged` struct. It holds numbers, vectors, enums, fixed-si
 | `[ExecuteAlways]` | The same, on a plugin whose systems also run while editing |
 | `[SerializeField]` | Not needed |
 | A prefab, GameObject or ScriptableObject field | `PrefabRef`, `EntityRef`, `AssetRef<T>` |
+| An `AudioClip` field | `AudioClipRef` |
+| A scene's name in a string | `SceneRef` |
 | Any other asset field | `FileRef` |
 
 ## Prefabs and scenes

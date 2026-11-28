@@ -2174,6 +2174,10 @@ public sealed class ProjectViewModel : ObservableObject
     public IReadOnlyList<string> Prefabs =>
         [.. _entries.Where(entry => entry.Flavor is AssetFlavor.Prefab or AssetFlavor.Model && entry.AssetPath is not null).Select(entry => entry.AssetPath!).Order(GameFirst)];
 
+    /// <summary>Every scene under the assets, by its path there, in order: what a field naming a scene offers.</summary>
+    public IReadOnlyList<string> Scenes =>
+        [.. _entries.Where(entry => entry.IsScene && entry.AssetPath is not null).Select(entry => entry.AssetPath!).Order(GameFirst)];
+
     /// <summary>Every animator controller under the assets, by its path there, in order: what an Animator's Controller slot offers.</summary>
     public IReadOnlyList<string> Controllers =>
         [.. _entries.Where(entry => entry.IsController && entry.AssetPath is not null).Select(entry => entry.AssetPath!).Order(GameFirst)];

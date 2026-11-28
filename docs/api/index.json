@@ -250,6 +250,12 @@
           "summary": "The id of a sound clip the engine loaded."
         },
         {
+          "page": "abyss.core.audioclipref",
+          "title": "AudioClipRef",
+          "kind": "Struct",
+          "summary": "A sound clip a component names, kept by its identity, which the inspector's slot is given by dragging a sound file onto it from the Project panel."
+        },
+        {
           "page": "abyss.core.audiocodec",
           "title": "AudioCodec",
           "kind": "Enum",
@@ -2600,6 +2606,12 @@
           "title": "SceneProjection",
           "kind": "Record struct",
           "summary": "How a camera projects: the editor's Scene panel's, and a game's own through World.SetProjection — SceneProjection.Perspective(70f, 0.05f, 600f)."
+        },
+        {
+          "page": "abyss.core.sceneref",
+          "title": "SceneRef",
+          "kind": "Struct",
+          "summary": "A scene a component names — the level a door leads to — kept by its identity, which the inspector's slot is given by dragging a .scene onto it from the Project panel."
         },
         {
           "page": "abyss.core.scenestate",

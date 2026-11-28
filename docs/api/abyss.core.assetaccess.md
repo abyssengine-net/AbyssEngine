@@ -883,6 +883,22 @@ Starts loading a sound clip by its key — `Addresses.Audio.Hit` — found by it
 
 - `clip`: The key the build wrote for an addressable sound.
 
+### LoadAudioClip
+
+```csharp
+public AudioClipId LoadAudioClip(AudioClipRef clip)
+```
+
+Starts loading the sound clip a component names, found by its identity wherever it is. See [`World.LoadAudioClip`](abyss.core.world.md#loadaudioclip).
+
+**Parameters**
+
+- `clip`: What the component holds: a sound clip's identity.
+
+**Exceptions**
+
+- `ArgumentException`: It names no clip.
+
 ### StateOf
 
 ```csharp

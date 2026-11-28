@@ -62,6 +62,10 @@ public sealed class ComponentGenerator : IIncrementalGenerator
 
     private const string PrefabRefName = "Abyss.Core.PrefabRef";
 
+    private const string AudioClipRefName = "Abyss.Core.AudioClipRef";
+
+    private const string SceneRefName = "Abyss.Core.SceneRef";
+
     private const string FileRefName = "Abyss.Core.FileRef";
 
     private const string FileKindAttributeName = "Abyss.Core.FileKindAttribute";
@@ -804,6 +808,8 @@ public sealed class ComponentGenerator : IIncrementalGenerator
     private static string? AssetOf(ITypeSymbol type) => type.ToDisplayString() switch
     {
         PrefabRefName => "Prefab",
+        AudioClipRefName => "Audio",
+        SceneRefName => "Scene",
         _ => null,
     };
 

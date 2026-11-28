@@ -150,6 +150,29 @@ public sealed class SceneLoader
         ScenePace pace = ScenePace.AtOnce) =>
         Load(_world.PathOf(scene), mode, hold, pace);
 
+    /// <summary>
+    /// Starts loading the scene a component names, found by its identity wherever it is; see
+    /// <see cref="Load(string, SceneMode, bool, ScenePace)"/>.
+    /// </summary>
+    /// <param name="scene">What the component holds: a scene's identity.</param>
+    /// <param name="mode">Whether the other scenes go once it is shown, or stay.</param>
+    /// <param name="hold">Whether to hold it, built, until <see cref="Activate"/>.</param>
+    /// <param name="pace">Whether it is shown all at once, or over several frames, a few entities at a time.</param>
+    /// <exception cref="ArgumentException">It names no scene.</exception>
+    public SceneId Load(
+        SceneRef scene,
+        SceneMode mode = SceneMode.Single,
+        bool hold = false,
+        ScenePace pace = ScenePace.AtOnce)
+    {
+        if (scene.IsNone)
+        {
+            throw new ArgumentException("the reference names no scene: nothing was put in its slot", nameof(scene));
+        }
+
+        return Load(SceneAddress.FromId(scene.Id), mode, hold, pace);
+    }
+
     /// <summary>Lets a scene held ready be shown, at the next step; one not held is shown when it is built anyway.</summary>
     public void Activate(SceneId scene)
     {
