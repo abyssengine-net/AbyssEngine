@@ -97,11 +97,8 @@ fn bevy_s_enums_are_found_and_set_by_name() {
     let names: Vec<&str> = shown[0].variants.iter().map(|variant| variant.name).collect();
     assert_eq!(names, ["Inherited", "Hidden", "Visible"]);
 
-    let color = world.component_choices(light).unwrap();
-    let color = color.iter().find(|choice| choice.path == "color").expect("the color");
-    assert!(
-        color.variants.iter().any(|variant| variant.name == "Srgba" && variant.value.is_some())
-    );
+    let described = world.component_choices_json(light).unwrap();
+    assert!(described.contains(r#"{"name":"Srgba","value":{"Srgba":"#), "{described}");
 
     world.write_choice(bits, visibility, "", r#""Hidden""#).unwrap();
     world

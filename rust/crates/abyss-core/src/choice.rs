@@ -62,6 +62,13 @@
 //! `FromWorld` that needs what a world holds panics there and is caught, and its variant cannot be
 //! started, as one with a field whose type has neither says by having no value.
 //!
+//! **Made the first time it is asked for** ([`Variant::value`]), and by a load only for a variant
+//! it chooses that the scene gives in part ([`write`]): a scene writes a variant with no starting
+//! value whole ([`difference`]), and a whole value is applied as it is. A game's executable is built
+//! to abort on a panic, where nothing is caught, so a load there never runs a `FromWorld` that
+//! panics in an empty world; a scene saved while a game runs asks for every variant's, as the
+//! editor's inspector does (`choices_json`), and such a `FromWorld` ends the game there.
+//!
 //! # What a scene writes of one
 //!
 //! A scene leaves out what a load gives as it is, a field of an enum's variant included: a camera
@@ -108,7 +115,7 @@ use bevy_reflect::structs::DynamicStruct;
 use bevy_reflect::tuple::DynamicTuple;
 use bevy_reflect::{
     PartialReflect, Reflect, ReflectDeserialize, ReflectFromReflect, ReflectMut, ReflectPath,
-    ReflectRef, ReflectSerialize, TypeInfo, TypeRegistry,
+    ReflectRef, ReflectSerialize, TypeInfo, TypeRegistration, TypeRegistry,
 };
 use serde::de::DeserializeSeed;
 
@@ -135,14 +142,37 @@ pub struct Choice {
 }
 
 /// One variant of a [`Choice`], and the value choosing it gives.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone)]
 pub struct Variant {
     /// Its name, as the enum declares it.
     pub name: &'static str,
+    /// The enum it is a variant of.
+    info: &'static TypeInfo,
+    /// What [`Variant::value`] made, once asked.
+    value: OnceLock<Option<String>>,
+}
+
+impl Variant {
     /// A value of the enum holding this variant, as JSON, made from its fields' defaults, or what
     /// the `FromWorld` of one with none makes; `None` where one of them has neither (see the module
-    /// docs).
-    pub value: Option<String>,
+    /// docs). Made the first time it is asked for.
+    pub fn value(&self, registry: &TypeRegistry) -> Option<&str> {
+        self.value
+            .get_or_init(|| {
+                let TypeInfo::Enum(enumeration) = self.info else {
+                    return None;
+                };
+                starting_value(self.info, enumeration.variant(self.name)?, registry)
+            })
+            .as_deref()
+    }
+}
+
+impl PartialEq for Variant {
+    /// The same variant of the same enum, whether or not either's value has been made.
+    fn eq(&self, other: &Self) -> bool {
+        self.name == other.name && self.info.type_id() == other.info.type_id()
+    }
 }
 
 /// The enums a component holds, found through its type; empty for one Bevy's registry cannot
@@ -177,11 +207,7 @@ pub fn choices_of(world: &World, component: ComponentId) -> Arc<[Choice]> {
 
     let mut choices: Vec<Choice> = found
         .into_iter()
-        .map(|(path, info)| Choice {
-            path,
-            type_id: info.type_id(),
-            variants: variants(info, &registry),
-        })
+        .map(|(path, info)| Choice { path, type_id: info.type_id(), variants: variants(info) })
         .collect();
 
     choices.extend(kept_choices(type_id));
@@ -441,14 +467,15 @@ pub fn write(
         });
     }
 
-    // Another variant starts from what choosing it gives, and the value is applied onto that; see
-    // the docs above. Both were read against the enum's type before anything changed, so each fits.
+    // Another variant starts from what choosing it gives, and the value is applied onto that, where
+    // it leaves some of the variant out; see the docs above. Both were read against the enum's type
+    // before anything changed, so each fits.
     let start = match (value.reflect_ref(), at.reflect_ref()) {
         (ReflectRef::Enum(new), ReflectRef::Enum(old))
-            if new.variant_name() != old.variant_name() =>
+            if new.variant_name() != old.variant_name() && !whole(value.as_ref(), registration) =>
         {
             let chosen = choice.variants.iter().find(|variant| variant.name == new.variant_name());
-            chosen.and_then(|variant| variant.value.as_deref()).map(parse).transpose()?
+            chosen.and_then(|variant| variant.value(&registry)).map(parse).transpose()?
         }
         _ => None,
     };
@@ -808,7 +835,7 @@ fn object(fields: &[(&str, String)]) -> String {
 /// Written out rather than built as a `serde_json::Value`, because a value is text already and
 /// parsing it again would sort a color's fields into alphabetical order - `alpha` first - where
 /// the type declares them red, green, blue, alpha, which is the order a person reads them in.
-pub fn choices_json(choices: &[Choice]) -> String {
+pub fn choices_json(choices: &[Choice], registry: &TypeRegistry) -> String {
     let mut out = String::from("[");
 
     for (at, choice) in choices.iter().enumerate() {
@@ -828,7 +855,7 @@ pub fn choices_json(choices: &[Choice]) -> String {
             out.push_str("{\"name\":");
             out.push_str(&quote(variant.name));
             out.push_str(",\"value\":");
-            out.push_str(variant.value.as_deref().unwrap_or("null"));
+            out.push_str(variant.value(registry).unwrap_or("null"));
             out.push('}');
         }
 
@@ -1053,18 +1080,23 @@ fn find_all(
 }
 
 /// Every variant of an enum, each with the value choosing it gives.
-fn variants(info: &'static TypeInfo, registry: &TypeRegistry) -> Vec<Variant> {
+fn variants(info: &'static TypeInfo) -> Vec<Variant> {
     let TypeInfo::Enum(enumeration) = info else {
         return Vec::new();
     };
 
     enumeration
         .iter()
-        .map(|variant| Variant {
-            name: variant.name(),
-            value: starting_value(info, variant, registry),
-        })
+        .map(|variant| Variant { name: variant.name(), info, value: OnceLock::new() })
         .collect()
+}
+
+/// Whether `value` is a whole value of the enum `registration` is of, so choosing its variant needs
+/// nothing to start from: one Bevy's reflection makes of it alone, every field of the variant given
+/// and every struct inside it given in full, or one with a default, which a struct read in part is
+/// made as already (see the module docs).
+fn whole(value: &dyn PartialReflect, registration: &TypeRegistration) -> bool {
+    registration.data::<ReflectFromReflect>().is_some_and(|from| from.from_reflect(value).is_some())
 }
 
 /// A value of the enum holding `variant`, with every field its type's default, written as JSON.
@@ -1446,8 +1478,30 @@ mod tests {
 
     impl FromWorld for Film {
         fn from_world(world: &mut World) -> Self {
+            FILMS_MADE.with(|made| made.set(made.get() + 1));
             Self { speed: world.resource::<Stock>().0 }
         }
+    }
+
+    thread_local! {
+        /// How often a film's `FromWorld` has run on this thread, each test being a thread of its own.
+        static FILMS_MADE: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+    }
+
+    /// What a projector holds, an enum no other test describes, so its variants' starting values are
+    /// made by the test that asks for them.
+    #[derive(Reflect, Debug, Clone, Copy, Default, PartialEq)]
+    #[reflect(Default)]
+    enum Reel {
+        #[default]
+        Empty,
+        Film(Film),
+    }
+
+    #[derive(Component, Reflect, Debug, Clone, Default, PartialEq)]
+    #[reflect(Component, Default)]
+    struct Projector {
+        reel: Reel,
     }
 
     /// What is in front of a camera, as `Projection` holds a variant with no default.
@@ -1466,6 +1520,16 @@ mod tests {
         optics: Optics,
     }
 
+    /// The value choosing `variant` gives, as the world's registry makes it.
+    fn start_of(world: &World, variant: &Variant) -> Option<String> {
+        variant.value(&world.resource::<AppTypeRegistry>().read()).map(str::to_owned)
+    }
+
+    /// Each variant of `choice` with the value choosing it gives.
+    fn starts_of(world: &World, choice: &Choice) -> Vec<(&'static str, Option<String>)> {
+        choice.variants.iter().map(|variant| (variant.name, start_of(world, variant))).collect()
+    }
+
     fn world() -> World {
         let mut world = World::new();
         let registry = AppTypeRegistry::default();
@@ -1473,6 +1537,7 @@ mod tests {
         registry.write().register::<Lamp>();
         registry.write().register::<Stage>();
         registry.write().register::<Rig>();
+        registry.write().register::<Projector>();
         registry.write().register::<Coat>();
         registry.write().register::<Gauge>();
         world.insert_resource(registry);
@@ -1726,8 +1791,9 @@ mod tests {
         let shown = id::<Shown>(&mut world);
 
         let tint = &choices_of(&world, lamp)[0];
+        let made = starts_of(&world, tint);
         let starts: Vec<(&str, Option<&str>)> =
-            tint.variants.iter().map(|v| (v.name, v.value.as_deref())).collect();
+            made.iter().map(|(name, value)| (*name, value.as_deref())).collect();
 
         assert_eq!(
             starts,
@@ -1754,8 +1820,9 @@ mod tests {
         let rig = id::<Rig>(&mut world);
 
         let optics = &choices_of(&world, rig)[0];
+        let made = starts_of(&world, optics);
         let starts: Vec<(&str, Option<&str>)> =
-            optics.variants.iter().map(|v| (v.name, v.value.as_deref())).collect();
+            made.iter().map(|(name, value)| (*name, value.as_deref())).collect();
 
         assert_eq!(
             starts,
@@ -1772,6 +1839,27 @@ mod tests {
             world.get::<Rig>(entity).unwrap().optics,
             Optics::Lens(Lens { scale: 0.5, far: 1000.0 })
         );
+    }
+
+    /// A load makes no starting value it does not need: describing a component's enums makes none, and
+    /// a value of another variant given whole is applied as it is. So a game's executable, built to
+    /// abort on a panic, never runs a `FromWorld` that panics in an empty world, a film's, to load a
+    /// scene, which writes such a variant whole.
+    #[test]
+    fn a_load_makes_no_starting_value_it_does_not_need() {
+        let mut world = world();
+        world.insert_resource(Stock(400.0));
+        let projector = id::<Projector>(&mut world);
+        FILMS_MADE.with(|made| made.set(0));
+
+        let reel = &choices_of(&world, projector)[0];
+        assert_eq!(reel.variants.iter().map(|v| v.name).collect::<Vec<_>>(), ["Empty", "Film"]);
+
+        let entity = world.spawn(Projector::default()).id();
+        write(&mut world, entity, projector, "reel", r#"{"Film":{"speed":200.0}}"#).unwrap();
+
+        assert_eq!(world.get::<Projector>(entity).unwrap().reel, Reel::Film(Film { speed: 200.0 }));
+        assert_eq!(FILMS_MADE.with(std::cell::Cell::get), 0);
     }
 
     /// A number in a variant that says what it starts as with `@VariantDefault` starts so, as its own
@@ -1812,8 +1900,9 @@ mod tests {
         let dial = id::<Dial>(&mut world);
 
         let reach = &choices_of(&world, dial)[0];
+        let made = starts_of(&world, reach);
         let starts: Vec<(&str, Option<&str>)> =
-            reach.variants.iter().map(|v| (v.name, v.value.as_deref())).collect();
+            made.iter().map(|(name, value)| (*name, value.as_deref())).collect();
         assert_eq!(
             starts,
             [
@@ -1849,9 +1938,9 @@ mod tests {
             .variants
             .iter()
             .map(|variant| {
+                let value = start_of(&world, variant).unwrap();
                 let entity = world.spawn(ParticleEmitter::default()).id();
-                write(&mut world, entity, emitter, "shape", variant.value.as_deref().unwrap())
-                    .unwrap();
+                write(&mut world, entity, emitter, "shape", &value).unwrap();
                 world.get::<ParticleEmitter>(entity).unwrap().shape
             })
             .collect();
@@ -1889,7 +1978,8 @@ mod tests {
 
         let choice = choices_of(&world, projection)[0].clone();
         let orthographic = choice.variants.iter().find(|v| v.name == "Orthographic").unwrap();
-        write(&mut world, camera, projection, "", orthographic.value.as_deref().unwrap()).unwrap();
+        let value = start_of(&world, orthographic).unwrap();
+        write(&mut world, camera, projection, "", &value).unwrap();
 
         let Projection::Orthographic(made) = world.get::<Projection>(camera).unwrap() else {
             panic!("the camera's projection is not orthographic");
@@ -1967,7 +2057,8 @@ mod tests {
         let lamp = id::<Lamp>(&mut world);
         let entity = world.spawn(Lamp::default()).id();
 
-        let described = choices_json(&choices_of(&world, lamp));
+        let described =
+            choices_json(&choices_of(&world, lamp), &world.resource::<AppTypeRegistry>().read());
         assert!(described.starts_with(
             r#"[{"path":"tint","variants":[{"name":"Rgb","value":{"Rgb":{"red":0.0,"#
         ));

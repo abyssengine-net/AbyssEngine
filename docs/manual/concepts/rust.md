@@ -93,6 +93,8 @@ A Rust system is an ordinary Bevy system that your plugin adds in `build`. Your 
 
 A system can draw in the Scene panel with Bevy's `Gizmos`, and read the editor's selection from the `EditorSelection` resource. A panic in one of your systems is reported in the **Logs** panel, and the rest of the frame runs.
 
+In a built game, a panic ends the game. Its message, where it happened and its stack are written to the game's log first, and the next start lists the run as one that never ended (see [Crashes in a built game](../editor/logs-and-crash-reports.md#crashes-in-a-built-game)). A C# system that throws is still logged, and the rest of the frame runs.
+
 ## How C# sees a Rust component
 
 The Inspector, **Add Component** and scene files find a Rust component by its name, `Orbit`, with nothing declared in C#. A C# system asks the engine where each field is:

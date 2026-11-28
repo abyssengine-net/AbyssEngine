@@ -14,11 +14,18 @@ path = "main.rs"
 [dependencies]
 abyss-player = { path = '@ABYSS_PLAYER@' }
 
-# As the engine is built for release, or for size where the game's Player says (opt-level "s").
+# As the engine is built for release, or for size where the game's Player says (opt-level "s"). A
+# panic ends the game, as on the web and Android, its message, place and stack written to the game's
+# log first by the engine's hook (abyss-core/src/caught.rs): built to unwind, every function carried
+# the code that drops what it holds as a panic passes through it, a quarter of the executable
+# (Orbit's: 105 MB, and 79 MB built to abort), for a panic the game could not go on from in most
+# places anyway. The editor's library still unwinds, so
+# a game playing there goes on past a panic of its own.
 [profile.release]
 opt-level = @ABYSS_OPT_LEVEL@
 lto = "thin"
 codegen-units = 1
+panic = "abort"
 
 # A crate of its own, whatever folder it is written in.
 [workspace]

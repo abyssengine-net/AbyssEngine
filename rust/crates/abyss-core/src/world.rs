@@ -5873,6 +5873,22 @@ impl AbyssWorld {
         Ok(crate::choice::choices_of(world, id))
     }
 
+    /// The enums a component holds, as [`crate::choice::choices_json`] writes them, each variant
+    /// with the value choosing it gives: what the editor's inspector shows, and a scene asks of.
+    ///
+    /// # Errors
+    ///
+    /// [`AbyssError::ComponentNotRegistered`] for an id that names nothing.
+    pub fn component_choices_json(&self, component: u32) -> AbyssResult<String> {
+        let choices = self.component_choices(component)?;
+        let world = self.try_bevy_world()?;
+        Ok(match world.get_resource::<bevy_ecs::reflect::AppTypeRegistry>() {
+            Some(registry) => crate::choice::choices_json(&choices, &registry.read()),
+            // A world with no registry has no choices, so none has a value to make.
+            None => crate::choice::choices_json(&choices, &bevy_reflect::TypeRegistry::empty()),
+        })
+    }
+
     /// What a component's fields say about themselves - how they are shown and what they were
     /// called before; see [`crate::hint`].
     ///

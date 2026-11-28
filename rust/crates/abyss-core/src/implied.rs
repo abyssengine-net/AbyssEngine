@@ -140,7 +140,9 @@ impl Given {
 ///
 /// Each of `asked` comes with the field table its answers follow; see
 /// [`crate::AbyssWorld::component_fields`]. A component the load does not bring is answered
-/// `brought: false` and nothing given; so is every one when a hook panics.
+/// `brought: false` and nothing given; so is every one when a hook panics. In a game's executable,
+/// built to abort on a panic, such a hook ends the game instead, as it would when the scene being
+/// written is loaded.
 ///
 /// # Errors
 ///

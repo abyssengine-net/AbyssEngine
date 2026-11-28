@@ -217,8 +217,7 @@ pub unsafe extern "C" fn abyss_component_choices(
     guard(|| {
         // SAFETY: forwarded to the caller's obligations.
         let handle = unsafe { world_mut(world) }?;
-        let choices = handle.world.component_choices(component)?;
-        let text = abyss_core::choice::choices_json(&choices);
+        let text = handle.world.component_choices_json(component)?;
 
         // SAFETY: forwarded to the caller's obligations on the buffer and the out pointer.
         unsafe { write_text(&text, out, capacity, out_written) }

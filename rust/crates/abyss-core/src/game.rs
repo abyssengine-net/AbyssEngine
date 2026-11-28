@@ -94,6 +94,11 @@
 //!
 //! # A panic
 //!
+//! **In the editor.** A game's executable is built to abort on a panic (dotnet/build/player*/
+//! Cargo.toml.in), where nothing unwinds and so nothing here catches: the engine's hook writes what
+//! the panic said, where and its stack to the log (`crate::caught`), and the game ends. The editor's
+//! library unwinds, and what follows is what it does with a game being edited there.
+//!
 //! A system of the game's that panics is reported in the log, and the frame goes on, as it does
 //! for a C# system that throws (`Schedule.RunSystem`). Each of the game's schedules runs inside a
 //! `catch_unwind`, so a panic goes no further than its schedule; otherwise it would end the loop
