@@ -3286,6 +3286,12 @@
           "summary": "What a world's entities held at one moment, to be put back onto the same entities."
         },
         {
+          "page": "abyss.core.worldspace",
+          "title": "WorldSpace",
+          "kind": "Class",
+          "summary": "Where an entity is in the world, how it is turned and how large it is, read out of its GlobalTransform."
+        },
+        {
           "page": "abyss.core.worldtilemaps",
           "title": "WorldTilemaps",
           "kind": "Struct",

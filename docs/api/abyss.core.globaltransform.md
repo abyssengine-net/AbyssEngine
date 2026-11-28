@@ -10,7 +10,7 @@ public struct GlobalTransform
 
 ## Remarks
 
-Bevy stores it as `Affine3A`: three basis vectors and a translation, 64 bytes aligned to 16, cheaper to compose and the renderer's shape. **A world-space rotation is not a field:** it takes a matrix decomposition, which the engine does not offer yet. The world position is a field.
+Bevy stores it as `Affine3A`: three basis vectors and a translation, 64 bytes aligned to 16, cheaper to compose and the renderer's shape. **A world-space rotation is not a field:** it is taken apart from the axes, by [`WorldSpace.Rotation`](abyss.core.worldspace.md#rotation) and [`WorldSpace.Scale`](abyss.core.worldspace.md#scale). The world position is a field.
 
 Written by Bevy's propagation in `PostUpdate`: read it, do not write it. Each lane is a `Vec3A`, three floats and padding, so the fourth means nothing.
 

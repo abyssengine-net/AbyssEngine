@@ -39,6 +39,15 @@ Between frames, such as in a flow, use `world.ReadTransform(entity)`, which retu
 
 Each entity with a Transform also has a `GlobalTransform`, its place in the world, and `world.GlobalTransform()` gives its component type. Bevy works it out after your frame's systems have run. Read it, but don't write it. It's a matrix with the world position in `TranslationX`, `TranslationY` and `TranslationZ`, and rotation and scale combined in `AxisX`, `AxisY` and `AxisZ`.
 
+`WorldSpace` reads the rest out of it, with the same numbers as Bevy's `to_scale_rotation_translation`. `WorldSpace.Rotation(global)` is how the entity is turned in the world, `WorldSpace.Scale(global)` how large it is, `WorldSpace.Position(global)` where it is, and `WorldSpace.Decompose` gives all three:
+
+```csharp
+Quaternion aim = WorldSpace.Rotation(muzzle);
+Vector3 ahead = Vector3.Transform(-Vector3.UnitZ, aim);
+```
+
+A matrix only records that an entity is mirrored, not on which axis, so a mirrored entity reads back with a negative X scale and a rotation that makes up for it. Under a parent scaled unevenly, a turned child is skewed, and its rotation is a close one.
+
 ### The same frame's positions
 
 A system that reads `GlobalTransform` sees positions from the end of the last frame. When it needs positions another system set this frame, add the engine's `ResolveTransforms` between them:
@@ -100,6 +109,7 @@ private static void Rally(ref Squad squad, NameView name) => squad.IsCaptain = n
 ## In the Scripting API
 
 - [Transform](../../api/abyss.core.transform.md) and [GlobalTransform](../../api/abyss.core.globaltransform.md): an entity's place relative to its parent, and in the world.
+- [WorldSpace](../../api/abyss.core.worldspace.md): `Rotation`, `Scale`, `Position` and `Decompose` of a GlobalTransform.
 - [EngineSystems](../../api/abyss.core.enginesystems.md): `ResolveTransforms`.
 - [CommandBuffer](../../api/abyss.core.commandbuffer.md): `SetParent`, `ClearParent` and `SetName`.
 - [World](../../api/abyss.core.world.md): `ReadTransform`, `WriteTransform`, `ParentOf`, `ChildrenOf`, `EntityName` and `SetActive`.

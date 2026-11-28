@@ -1,4 +1,5 @@
 using System.Numerics;
+using System.Runtime.Intrinsics;
 using Abyss.Core;
 
 namespace Abyss.Editor.ViewModels;
@@ -434,40 +435,14 @@ public sealed class SceneHandles
         return (low + high) / 2f;
     }
 
-    /// <summary>
-    /// How something is turned, from where it is in the world: its axes, each made one long, the X
-    /// axis turned round where a negative scale mirrors it, as glam takes a rotation out of one.
-    /// None where an axis has no length.
-    /// </summary>
-    /// <remarks>glam 0.32.1, MIT OR Apache-2.0, <c>src/f32/affine3a.rs:305-328</c>, <c>to_scale_rotation_translation</c>.</remarks>
-    public static Quaternion RotationOf(Affine affine)
+    /// <summary>How something is turned, from where it is in the world, as a game reads it with <see cref="WorldSpace.Rotation"/>.</summary>
+    public static Quaternion RotationOf(Affine affine) => WorldSpace.Rotation(new GlobalTransform
     {
-        float x = affine.X.Length();
-        float y = affine.Y.Length();
-        float z = affine.Z.Length();
-
-        if (!(x > 1e-12f && y > 1e-12f && z > 1e-12f))
-        {
-            return Quaternion.Identity;
-        }
-
-        Vector3 right = affine.X / x;
-        Vector3 up = affine.Y / y;
-        Vector3 back = affine.Z / z;
-
-        if (Vector3.Dot(Vector3.Cross(affine.X, affine.Y), affine.Z) < 0f)
-        {
-            right = -right;
-        }
-
-        var turned = new Matrix4x4(
-            right.X, right.Y, right.Z, 0f,
-            up.X, up.Y, up.Z, 0f,
-            back.X, back.Y, back.Z, 0f,
-            0f, 0f, 0f, 1f);
-
-        return Quaternion.Normalize(Quaternion.CreateFromRotationMatrix(turned));
-    }
+        AxisX = affine.X.AsVector128(),
+        AxisY = affine.Y.AsVector128(),
+        AxisZ = affine.Z.AsVector128(),
+        Translation = affine.Translation.AsVector128(),
+    });
 
     /// <summary>
     /// Finds the part under <paramref name="at"/>, which a press takes: the nearest within five

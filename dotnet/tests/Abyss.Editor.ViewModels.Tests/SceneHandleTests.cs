@@ -116,7 +116,7 @@ public sealed class SceneHandleTests
 
     /// <summary>
     /// How something is turned is taken out of where it is, scaled or mirrored, as glam takes it out;
-    /// and something with no size is not turned.
+    /// flattened along one axis it is still turned, and with no size it is not.
     /// </summary>
     [Fact]
     public void HowSomethingIsTurnedIsTakenOutOfWhereItIs()
@@ -128,7 +128,8 @@ public sealed class SceneHandleTests
 
         AssertSameTurn(turned, SceneHandles.RotationOf(new Affine(x * 2f, y * 3f, z * 0.5f, Vector3.One)));
         AssertSameTurn(turned, SceneHandles.RotationOf(new Affine(x * -2f, y, z, Vector3.Zero)));
-        Assert.Equal(Quaternion.Identity, SceneHandles.RotationOf(new Affine(Vector3.Zero, y, z, Vector3.Zero)));
+        AssertSameTurn(turned, SceneHandles.RotationOf(new Affine(Vector3.Zero, y, z, Vector3.Zero)));
+        Assert.Equal(Quaternion.Identity, SceneHandles.RotationOf(new Affine(Vector3.Zero, Vector3.Zero, z, Vector3.Zero)));
     }
 
     /// <summary>

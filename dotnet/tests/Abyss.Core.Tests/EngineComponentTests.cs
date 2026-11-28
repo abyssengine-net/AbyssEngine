@@ -174,12 +174,11 @@ public sealed partial class EngineComponentTests
     }
 
     /// <summary>
-    /// World space is an affine matrix, so a world rotation is not something anyone can read.
+    /// World space is an affine matrix, so a world rotation is not a field to read.
     /// </summary>
     /// <remarks>
-    /// The honest consequence of adopting Bevy's <c>GlobalTransform</c>, pinned here rather than
-    /// left to be discovered. Position is a field; rotation and scale are a decomposition the
-    /// engine does not yet do.
+    /// The consequence of adopting Bevy's <c>GlobalTransform</c>, pinned here rather than left to be
+    /// discovered. Position is a field; rotation and scale are taken apart by <see cref="WorldSpace"/>.
     /// </remarks>
     [Fact]
     public void GlobalTransformDescribesAMatrixAndNoRotation()

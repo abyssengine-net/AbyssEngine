@@ -133,8 +133,9 @@ public struct Transform
 /// <remarks>
 /// <para>
 /// Bevy stores it as <c>Affine3A</c>: three basis vectors and a translation, 64 bytes aligned to 16,
-/// cheaper to compose and the renderer's shape. <b>A world-space rotation is not a field:</b> it takes a
-/// matrix decomposition, which the engine does not offer yet. The world position is a field.
+/// cheaper to compose and the renderer's shape. <b>A world-space rotation is not a field:</b> it is taken
+/// apart from the axes, by <see cref="WorldSpace.Rotation"/> and <see cref="WorldSpace.Scale"/>. The
+/// world position is a field.
 /// </para>
 /// <para>
 /// Written by Bevy's propagation in <c>PostUpdate</c>: read it, do not write it. Each lane is a
