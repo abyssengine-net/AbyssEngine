@@ -1,5 +1,4 @@
-using System.Runtime.InteropServices;
-using ImGuiNET;
+using Abyss.DearImGui;
 
 namespace Abyss.Editor.Gui;
 
@@ -15,12 +14,12 @@ namespace Abyss.Editor.Gui;
 /// </para>
 /// <para>
 /// <b>A modal stays</b>: what closes on Escape is every popup above the topmost modal
-/// (<c>ClosePopupsExceptModals</c>, internal, which the native library exports), and a modal hears
+/// (<c>ClosePopupsExceptModals</c>, of the internal header), and a modal hears
 /// Escape itself through <see cref="Escaped"/> once nothing is open on top of it. Nothing closes
 /// while a field or a drag is held, which Escape is for.
 /// </para>
 /// </remarks>
-public static partial class Popups
+public static class Popups
 {
     /// <summary>Whether a field or a drag was held as the frame began, which an Escape this frame is for.</summary>
     private static bool s_heldAtStart;
@@ -47,11 +46,7 @@ public static partial class Popups
             && !ImGui.IsAnyItemActive()
             && ImGui.IsPopupOpen(string.Empty, ImGuiPopupFlags.AnyPopupId | ImGuiPopupFlags.AnyPopupLevel))
         {
-            igClosePopupsExceptModals();
+            ImGuiInternal.ClosePopupsExceptModals();
         }
     }
-
-    [LibraryImport("cimgui")]
-    [UnmanagedCallConv(CallConvs = [typeof(System.Runtime.CompilerServices.CallConvCdecl)])]
-    private static partial void igClosePopupsExceptModals();
 }

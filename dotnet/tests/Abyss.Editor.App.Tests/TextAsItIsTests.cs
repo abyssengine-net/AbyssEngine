@@ -34,7 +34,7 @@ public sealed partial class TextAsItIsTests
         Assert.Empty(found);
     }
 
-    /// <summary>Dear ImGui's calls that read their text as a format, as ImGui.NET names them.</summary>
+    /// <summary>Dear ImGui's calls that read their text as a format, as the binding names them.</summary>
     [GeneratedRegex(@"ImGui\.(Text|TextDisabled|TextColored|TextWrapped|BulletText|LabelText|SetTooltip|SetItemTooltip)\(")]
     private static partial Regex Formatting();
 

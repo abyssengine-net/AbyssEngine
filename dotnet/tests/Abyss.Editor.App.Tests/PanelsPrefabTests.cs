@@ -378,7 +378,7 @@ public sealed partial class PanelsTests
         var plus = Assert.NotNull(panels.PlaceOfInspectorItem("added:Squeak"));
         Assert.True(Teal(plus.Min, plus.Max) > 0, "a teal + before Squeak's name");
         var squeaking = Assert.NotNull(panels.PlaceOfSection("Squeak"));
-        Assert.True(Leftmost(ImGuiNET.ImGuiCol.Text, new System.Numerics.Vector2(plus.Min.X, squeaking.Min.Y), squeaking.Max) >= plus.Max.X - 1f, "Squeak's name after the +");
+        Assert.True(Leftmost(Abyss.DearImGui.ImGuiCol.Text, new System.Numerics.Vector2(plus.Min.X, squeaking.Min.Y), squeaking.Max) >= plus.Max.X - 1f, "Squeak's name after the +");
         Assert.Null(panels.PlaceOfInspectorItem("added:Transform"));
 
         // Applied to the chest from the header's menu, and taken back.
@@ -488,7 +488,7 @@ public sealed partial class PanelsTests
         Assert.True(Teal(minus.Min, minus.Max) > 0, "a teal minus before Squeak's name");
         var struck = Assert.NotNull(panels.PlaceOfInspectorItem("removed:Squeak"));
         Assert.True(struck.Min.Y >= Assert.NotNull(panels.PlaceOfSection("Bark")).Max.Y, "Squeak, taken off, after the lid's bark");
-        Assert.True(Leftmost(ImGuiNET.ImGuiCol.TextDisabled, new System.Numerics.Vector2(minus.Min.X, struck.Min.Y), struck.Max) >= minus.Max.X - 1f, "Squeak's name, struck through, after the minus");
+        Assert.True(Leftmost(Abyss.DearImGui.ImGuiCol.TextDisabled, new System.Numerics.Vector2(minus.Min.X, struck.Min.Y), struck.Max) >= minus.Max.X - 1f, "Squeak's name, struck through, after the minus");
 
         Click(gui, panels, Center(Assert.NotNull(panels.PlaceOfInspectorItem("overrides"))));
         Shown(editor, gui, panels);
@@ -533,14 +533,14 @@ public sealed partial class PanelsTests
     }
 
     /// <summary>Where the leftmost of the last frame's vertices in the style's <paramref name="color"/> is in the box from <paramref name="min"/> to <paramref name="max"/>; infinity for none.</summary>
-    private static float Leftmost(ImGuiNET.ImGuiCol color, System.Numerics.Vector2 min, System.Numerics.Vector2 max)
+    private static float Leftmost(Abyss.DearImGui.ImGuiCol color, System.Numerics.Vector2 min, System.Numerics.Vector2 max)
     {
-        uint wanted = ImGuiNET.ImGui.GetColorU32(color);
-        ImGuiNET.ImDrawDataPtr data = ImGuiNET.ImGui.GetDrawData();
+        uint wanted = Abyss.DearImGui.ImGui.GetColorU32(color);
+        Abyss.DearImGui.ImDrawDataPtr data = Abyss.DearImGui.ImGui.GetDrawData();
         float leftmost = float.PositiveInfinity;
         for (int list = 0; list < data.CmdListsCount; list++)
         {
-            ImGuiNET.ImPtrVector<ImGuiNET.ImDrawVertPtr> vertices = data.CmdLists[list].VtxBuffer;
+            Abyss.DearImGui.ImPtrVector<Abyss.DearImGui.ImDrawVertPtr> vertices = data.CmdLists[list].VtxBuffer;
             for (int at = 0; at < vertices.Size; at++)
             {
                 System.Numerics.Vector2 point = vertices[at].pos;
@@ -557,12 +557,12 @@ public sealed partial class PanelsTests
     /// <summary>How many of the last frame's vertices in the prefab's teal are in the box from <paramref name="min"/> to <paramref name="max"/>.</summary>
     private static int Teal(System.Numerics.Vector2 min, System.Numerics.Vector2 max)
     {
-        uint teal = ImGuiNET.ImGui.ColorConvertFloat4ToU32(Panels.PrefabColor);
-        ImGuiNET.ImDrawDataPtr data = ImGuiNET.ImGui.GetDrawData();
+        uint teal = Abyss.DearImGui.ImGui.ColorConvertFloat4ToU32(Panels.PrefabColor);
+        Abyss.DearImGui.ImDrawDataPtr data = Abyss.DearImGui.ImGui.GetDrawData();
         int count = 0;
         for (int list = 0; list < data.CmdListsCount; list++)
         {
-            ImGuiNET.ImPtrVector<ImGuiNET.ImDrawVertPtr> vertices = data.CmdLists[list].VtxBuffer;
+            Abyss.DearImGui.ImPtrVector<Abyss.DearImGui.ImDrawVertPtr> vertices = data.CmdLists[list].VtxBuffer;
             for (int at = 0; at < vertices.Size; at++)
             {
                 System.Numerics.Vector2 point = vertices[at].pos;

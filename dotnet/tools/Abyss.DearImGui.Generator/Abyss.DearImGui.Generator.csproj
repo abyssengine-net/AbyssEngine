@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Writes the editor's binding to Dear ImGui (dotnet/src/Abyss.DearImGui/Generated) from cimgui's
+    description of every function, struct and enum (rust/crates/abyss-imgui/cimgui/generator/output),
+    and the table of struct layouts its tests compare with the compiler's
+    (rust/crates/abyss-imgui/layout/layout.cpp). Run with `dotnet run` in this folder, or with this
+    project named from anywhere in the repository, after cimgui and Dear ImGui are updated there. The
+    binding's tests fail while what is written differs from what this writes (Abyss.DearImGui.Tests).
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>Abyss.DearImGui.Generator</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Abyss.DearImGui.Tests" />
+  </ItemGroup>
+
+</Project>

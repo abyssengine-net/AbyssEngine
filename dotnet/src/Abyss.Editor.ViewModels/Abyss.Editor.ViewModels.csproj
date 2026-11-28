@@ -47,9 +47,11 @@
       compiler-rt, each from the commit the SDK's release names (ThirdPartyNotices.FromWasiSdk).
     -->
     <EmbeddedResource Include="Licenses\WasiSdk\*.txt" LogicalName="Abyss.Editor.ViewModels.Licenses.WasiSdk.%(Filename)%(Extension)" />
-    <!-- What the editor carries whose package ships no license of its own, for the editor's notices; and the ASTC encoder's, which the engine vendors. -->
+    <!-- What the editor carries whose package ships no license of its own, for the editor's notices; and those of the ASTC encoder, Dear ImGui and cimgui, which the engine vendors. -->
     <EmbeddedResource Include="Licenses\Editor\*.txt" LogicalName="Abyss.Editor.ViewModels.Licenses.Editor.%(Filename)%(Extension)" />
     <EmbeddedResource Include="..\..\..\rust\crates\abyss-astcenc\astcenc\LICENSE.txt" LogicalName="Abyss.Editor.ViewModels.Licenses.Editor.astcenc-LICENSE.txt" />
+    <EmbeddedResource Include="..\..\..\rust\crates\abyss-imgui\cimgui\imgui\LICENSE.txt" LogicalName="Abyss.Editor.ViewModels.Licenses.Editor.DearImGui-LICENSE.txt" />
+    <EmbeddedResource Include="..\..\..\rust\crates\abyss-imgui\cimgui\LICENSE" LogicalName="Abyss.Editor.ViewModels.Licenses.Editor.cimgui-LICENSE.txt" />
     <!--
       And the manual's tree and the Scripting API's index, as the website builds this version's manual from them, so
       every page the editor opens is one that version has (ManualViewModel).

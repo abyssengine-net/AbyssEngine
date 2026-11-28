@@ -457,10 +457,11 @@ public sealed class ThirdPartyNoticesTests : IDisposable
 
     /// <summary>
     /// What a shipped editor carries: the .NET runtime it runs on, first; the crates linked into the
-    /// engine's library but the engine's own, and the ASTC encoder it vendors; its NuGet packages, with
-    /// the texts of ImGui.NET and NativeFileDialogNET, which ship none, and of the libraries in them -
-    /// Dear ImGui and cimgui at ImGui.NET's version, nativefiledialog-extended; OpenSSL; its fonts, each
-    /// Noto family by its name; and Unicode's data. Every piece with a text of its license.
+    /// engine's library but the engine's own, and the ASTC encoder it vendors; Dear ImGui and cimgui,
+    /// which it vendors too, and ImGui.NET, which its binding is made from; its NuGet packages, with the
+    /// texts of NativeFileDialogNET, which ships none, and of the library in it,
+    /// nativefiledialog-extended; OpenSSL; its fonts, each Noto family by its name; and Unicode's data.
+    /// Every piece with a text of its license.
     /// </summary>
     [Fact]
     public void TheEditorCarriesItsRuntimeItsCratesItsPackagesAndItsFonts()
@@ -468,7 +469,6 @@ public sealed class ThirdPartyNoticesTests : IDisposable
         string packages = Path.Combine(_root, "nuget");
         Write($"nuget/microsoft.netcore.app.runtime.{ThirdPartyNotices.Runtime}/10.0.11/LICENSE.TXT", "the runtime's MIT license");
         Write($"nuget/microsoft.netcore.app.runtime.{ThirdPartyNotices.Runtime}/10.0.11/THIRD-PARTY-NOTICES.TXT", "what the runtime carries");
-        Write("nuget/imgui.net/1.91.6.1/imgui.net.nuspec", "<package><metadata><id>ImGui.NET</id><authors>Eric Mellino</authors></metadata></package>");
         Write("nuget/nativefiledialognet/2.0.2/nativefiledialognet.nuspec", "<package><metadata><id>NativeFileDialogNET</id><licenseUrl>https://example.net/LICENSE</licenseUrl></metadata></package>");
         Write("nuget/system.commandline/2.0.15/LICENSE.TXT", "System.CommandLine's license");
         string editor = Path.Combine(_root, "editor");
@@ -478,7 +478,6 @@ public sealed class ThirdPartyNoticesTests : IDisposable
         IReadOnlyList<ThirdPartyNotice> notices = ThirdPartyNotices.ForEditor(
             Metadata(),
             [
-                new NuGetPackage("ImGui.NET", "1.91.6.1", Path.Combine(packages, "imgui.net", "1.91.6.1"), []),
                 new NuGetPackage("NativeFileDialogNET", "2.0.2", Path.Combine(packages, "nativefiledialognet", "2.0.2"), []),
                 new NuGetPackage("System.CommandLine", "2.0.15", Path.Combine(packages, "system.commandline", "2.0.15"), []),
             ],
@@ -486,16 +485,16 @@ public sealed class ThirdPartyNoticesTests : IDisposable
             ThirdPartyNotices.DotNetRuntime(packages, ThirdPartyNotices.Runtime, "10.0.11"));
 
         Assert.Equal(
-            [".NET runtime", "glam", "libm", "odd", "terms", "tinyvec", "Arm ASTC Encoder", "ImGui.NET", "Dear ImGui, in ImGui.NET", "cimgui, in ImGui.NET",
+            [".NET runtime", "glam", "libm", "odd", "terms", "tinyvec", "Arm ASTC Encoder", "Dear ImGui", "cimgui", "ImGui.NET",
                 "NativeFileDialogNET", "nativefiledialog-extended, in NativeFileDialogNET", "System.CommandLine", "OpenSSL", "Roboto", "Noto Sans Thai", "Phosphor Icons",
                 "Unicode CLDR, plural rules and formats", "Unicode Character Database"],
             notices.Select(notice => notice.Name));
         ThirdPartyNotice Named(string name) => notices.Single(notice => notice.Name == name);
         Assert.Equal(["the runtime's MIT license", "what the runtime carries"], Named(".NET runtime").Texts);
-        Assert.Equal(("1.91.6", "MIT"), (Named("Dear ImGui, in ImGui.NET").Version, Named("Dear ImGui, in ImGui.NET").License));
+        Assert.Equal(("1.91.6", "MIT"), (Named("Dear ImGui").Version, Named("Dear ImGui").License));
         Assert.Contains("Eric Mellino", Assert.Single(Named("ImGui.NET").Texts), StringComparison.Ordinal);
-        Assert.Contains("Omar Cornut", Assert.Single(Named("Dear ImGui, in ImGui.NET").Texts), StringComparison.Ordinal);
-        Assert.Contains("Stephan Dilly", Assert.Single(Named("cimgui, in ImGui.NET").Texts), StringComparison.Ordinal);
+        Assert.Contains("Omar Cornut", Assert.Single(Named("Dear ImGui").Texts), StringComparison.Ordinal);
+        Assert.Contains("Stephan Dilly", Assert.Single(Named("cimgui").Texts), StringComparison.Ordinal);
         Assert.Equal("Zlib", Named("NativeFileDialogNET").License);
         Assert.All([Named("NativeFileDialogNET"), Named("nativefiledialog-extended, in NativeFileDialogNET")], notice => Assert.StartsWith("This software is provided 'as-is'", Assert.Single(notice.Texts), StringComparison.Ordinal));
         Assert.Contains("Apache License", Assert.Single(Named("Arm ASTC Encoder").Texts), StringComparison.Ordinal);

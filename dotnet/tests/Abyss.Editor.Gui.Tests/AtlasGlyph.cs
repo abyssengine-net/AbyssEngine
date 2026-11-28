@@ -1,5 +1,5 @@
 using System.Numerics;
-using ImGuiNET;
+using Abyss.DearImGui;
 
 namespace Abyss.Editor.Gui.Tests;
 
@@ -12,27 +12,13 @@ namespace Abyss.Editor.Gui.Tests;
 /// <param name="Uv">Where its top-left corner is in the atlas.</param>
 public readonly record struct AtlasGlyph(float AdvanceX, float X0, float Y0, float X1, float Y1, Vector2 Uv)
 {
-    /// <summary>
-    /// The glyph the font draws for a character, or null if it has none.
-    /// </summary>
-    /// <remarks>
-    /// <b>Read from the library's own memory rather than through ImGui.NET's glyph type</b>, whose
-    /// fields are eight bytes off. The library packs a glyph's Colored, Visible and Codepoint into
-    /// one 32-bit bitfield ahead of its floats (Dear ImGui 1.91.6, <c>imgui.h:3373-3381</c>), and
-    /// the binding declares them as three separate fields, so what it calls <c>X0</c> is
-    /// <c>X1</c>. Read directly, the floats are AdvanceX, X0, Y0, X1, Y1, U0 and V0, in that order,
-    /// after the first four bytes.
-    /// </remarks>
+    /// <summary>The glyph the font draws for a character, or null if it has none.</summary>
     public static unsafe AtlasGlyph? Of(ImFontPtr face, char character)
     {
         ImFontGlyphPtr glyph = face.FindGlyphNoFallback(character);
-        if (glyph.NativePtr == null)
-        {
-            return null;
-        }
-
-        float* at = (float*)glyph.NativePtr;
-        return new AtlasGlyph(at[1], at[2], at[3], at[4], at[5], new Vector2(at[6], at[7]));
+        return glyph.NativePtr == null
+            ? null
+            : new AtlasGlyph(glyph.AdvanceX, glyph.X0, glyph.Y0, glyph.X1, glyph.Y1, new Vector2(glyph.U0, glyph.V0));
     }
 
     /// <summary>

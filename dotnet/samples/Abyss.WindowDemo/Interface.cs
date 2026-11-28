@@ -1,7 +1,7 @@
 using System.Numerics;
 using Abyss.Core;
 using Abyss.Editor.Gui;
-using ImGuiNET;
+using Abyss.DearImGui;
 
 namespace Abyss.WindowDemo;
 

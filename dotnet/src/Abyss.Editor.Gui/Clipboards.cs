@@ -3,7 +3,7 @@ using System.Runtime.ExceptionServices;
 using System.Runtime.InteropServices;
 using System.Text;
 using Abyss.Core;
-using ImGuiNET;
+using Abyss.DearImGui;
 
 namespace Abyss.Editor.Gui;
 

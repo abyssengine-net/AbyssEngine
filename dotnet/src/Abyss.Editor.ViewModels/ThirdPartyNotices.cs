@@ -413,9 +413,9 @@ public static class ThirdPartyNotices
     /// <summary>
     /// What an editor carries of other people's, for its own file (<see cref="ComposeEditor"/>): the .NET
     /// runtime it runs on, where it carries one; every crate linked into the engine's library but the
-    /// engine's own, whose vendored ASTC encoder is listed apart; its NuGet packages, the texts of those
-    /// whose packages ship none carried here, and the libraries in two of them - Dear ImGui and cimgui
-    /// in ImGui.NET's, nativefiledialog-extended in NativeFileDialogNET's; its packages' native
+    /// engine's own, whose vendored ASTC encoder is listed apart; Dear ImGui and what its binding is made
+    /// from; its NuGet packages, the texts of those whose packages ship none carried here, and the
+    /// library in one of them, nativefiledialog-extended in NativeFileDialogNET's; its packages' native
     /// libraries; OpenSSL, which its SDK carries for a game built for Android; its fonts; and Unicode's
     /// data.
     /// </summary>
@@ -433,19 +433,11 @@ public static class ThirdPartyNotices
         List<ThirdPartyNotice> notices = runtime is null ? [] : [runtime];
         notices.AddRange(FromCargo(cargo, engine: false));
         notices.Add(AstcEncoder);
+        notices.AddRange(DearImGui);
 
         foreach (ThirdPartyNotice package in FromNuGet(nuget))
         {
-            // Dear ImGui and cimgui are the library ImGui.NET's package carries for each platform, at
-            // the version its own is numbered by.
-            if (package.Name == "ImGui.NET")
-            {
-                string imgui = string.Join('.', package.Version.Split('.').Take(3));
-                notices.Add(package with { License = "MIT", Texts = [EditorText("ImGui.NET-LICENSE.txt")] });
-                notices.Add(new("Dear ImGui, in ImGui.NET", imgui, "MIT", "https://github.com/ocornut/imgui", [EditorText("DearImGui-LICENSE.txt")]));
-                notices.Add(new("cimgui, in ImGui.NET", imgui, "MIT", "https://github.com/cimgui/cimgui", [EditorText("cimgui-LICENSE.txt")]));
-            }
-            else if (package.Name == "NativeFileDialogNET")
+            if (package.Name == "NativeFileDialogNET")
             {
                 notices.Add(package with { License = "Zlib", Texts = [EditorText("NativeFileDialogNET-LICENSE.txt")] });
                 notices.Add(new("nativefiledialog-extended, in NativeFileDialogNET", string.Empty, "Zlib", "https://github.com/btzy/nativefiledialog-extended", [EditorText("nativefiledialog-extended-LICENSE.txt")]));
@@ -509,6 +501,19 @@ public static class ThirdPartyNotices
         "Apache-2.0",
         "https://github.com/ARM-software/astc-encoder",
         [EditorText("astcenc-LICENSE.txt")]);
+
+    /// <summary>
+    /// Dear ImGui with cimgui's entry points, which the engine vendors and the editor draws with
+    /// (<c>rust/crates/abyss-imgui/cimgui</c>), each under the license it ships; and ImGui.NET, whose
+    /// generator and calls written by hand the editor's binding to it is made from
+    /// (<c>dotnet/src/Abyss.DearImGui</c>), under its own.
+    /// </summary>
+    public static IReadOnlyList<ThirdPartyNotice> DearImGui { get; } =
+    [
+        new("Dear ImGui", "1.91.6", "MIT", "https://github.com/ocornut/imgui", [EditorText("DearImGui-LICENSE.txt")]),
+        new("cimgui", "1.91.6", "MIT", "https://github.com/cimgui/cimgui", [EditorText("cimgui-LICENSE.txt")]),
+        new("ImGui.NET", "1.91.6.1", "MIT", "https://github.com/ImGuiNET/ImGui.NET", [EditorText("ImGui.NET-LICENSE.txt")]),
+    ];
 
     /// <summary>One of the texts the editor carries for its own file, of what ships none of its own.</summary>
     private static string EditorText(string file) =>

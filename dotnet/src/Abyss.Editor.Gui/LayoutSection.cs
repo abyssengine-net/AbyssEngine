@@ -2,6 +2,7 @@ using System.Runtime.CompilerServices;
 using System.Runtime.ExceptionServices;
 using System.Runtime.InteropServices;
 using System.Text;
+using Abyss.DearImGui;
 
 namespace Abyss.Editor.Gui;
 
@@ -96,10 +97,9 @@ public sealed class LayoutSection
 /// </para>
 /// <para>
 /// <b>Internal API, and why that is acceptable here.</b> <c>AddSettingsHandler</c> is declared in
-/// <c>imgui_internal.h</c>, not the public header, and the binding does not wrap it; <c>cimgui.dll</c>
-/// exports it anyway, as it does the dock builder this editor already uses. The structure it takes
-/// is mirrored from <c>imgui_internal.h</c> at <c>v1.91.6-docking</c>, lines 2054 to 2067; the
-/// library copies it, so only the name it points at has to outlive the call.
+/// <c>imgui_internal.h</c>, not the public header, as the dock builder this editor already uses is
+/// (see <see cref="DockLayout"/>). The library copies the handler it is given, so only the name it
+/// points at has to outlive the call.
 /// </para>
 /// <para>
 /// <b>Nothing may be thrown through the library</b>, as with the viewport callbacks: each callback
@@ -109,7 +109,6 @@ public sealed class LayoutSection
 /// </remarks>
 internal sealed unsafe class LayoutSections : IDisposable
 {
-    private const string Library = "cimgui";
     private const string TypeName = "Abyss";
 
     private readonly LayoutSection[] _sections;
@@ -148,9 +147,9 @@ internal sealed unsafe class LayoutSections : IDisposable
     /// <summary>Tells the library that something it saves has changed; see <see cref="LayoutSection.Changed"/>.</summary>
     public static void MarkChanged()
     {
-        if (ImGuiNET.ImGui.GetCurrentContext() != IntPtr.Zero)
+        if (ImGui.GetCurrentContext() != IntPtr.Zero)
         {
-            igMarkIniSettingsDirty_Nil();
+            ImGuiNative.igMarkIniSettingsDirty_Nil();
         }
     }
 
@@ -189,19 +188,19 @@ internal sealed unsafe class LayoutSections : IDisposable
         // The library keeps this pointer rather than a copy of the text, so it lives until Dispose.
         _typeName = Marshal.StringToHGlobalAnsi(TypeName);
 
-        var handler = new Handler
+        var handler = new ImGuiSettingsHandler
         {
             TypeName = (byte*)_typeName,
-            TypeHash = igImHashStr((byte*)_typeName, 0, 0),
-            ReadInitFn = &OnReadInit,
-            ReadOpenFn = &OnReadOpen,
-            ReadLineFn = &OnReadLine,
-            ApplyAllFn = &OnApplyAll,
-            WriteAllFn = &OnWriteAll,
+            TypeHash = ImGuiNative.igImHashStr((byte*)_typeName, 0, 0),
+            ReadInitFn = (nint)(delegate* unmanaged[Cdecl]<nint, ImGuiSettingsHandler*, void>)&OnReadInit,
+            ReadOpenFn = (nint)(delegate* unmanaged[Cdecl]<nint, ImGuiSettingsHandler*, byte*, void*>)&OnReadOpen,
+            ReadLineFn = (nint)(delegate* unmanaged[Cdecl]<nint, ImGuiSettingsHandler*, void*, byte*, void>)&OnReadLine,
+            ApplyAllFn = (nint)(delegate* unmanaged[Cdecl]<nint, ImGuiSettingsHandler*, void>)&OnApplyAll,
+            WriteAllFn = (nint)(delegate* unmanaged[Cdecl]<nint, ImGuiSettingsHandler*, ImGuiTextBuffer*, void>)&OnWriteAll,
             UserData = (void*)GCHandle.ToIntPtr(_self),
         };
 
-        igAddSettingsHandler(&handler);
+        ImGuiNative.igAddSettingsHandler(&handler);
 
         foreach (LayoutSection section in _sections)
         {
@@ -209,7 +208,7 @@ internal sealed unsafe class LayoutSections : IDisposable
         }
     }
 
-    private static LayoutSections? Of(Handler* handler) =>
+    private static LayoutSections? Of(ImGuiSettingsHandler* handler) =>
         handler == null || handler->UserData == null
             ? null
             : GCHandle.FromIntPtr((IntPtr)handler->UserData).Target as LayoutSections;
@@ -217,7 +216,7 @@ internal sealed unsafe class LayoutSections : IDisposable
     private void Fail(Exception error) => _failure ??= ExceptionDispatchInfo.Capture(error);
 
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-    private static void OnReadInit(IntPtr context, Handler* handler)
+    private static void OnReadInit(IntPtr context, ImGuiSettingsHandler* handler)
     {
         if (Of(handler) is not { } sections)
         {
@@ -231,7 +230,7 @@ internal sealed unsafe class LayoutSections : IDisposable
     }
 
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-    private static void* OnReadOpen(IntPtr context, Handler* handler, byte* name)
+    private static void* OnReadOpen(IntPtr context, ImGuiSettingsHandler* handler, byte* name)
     {
         if (Of(handler) is not { } sections)
         {
@@ -254,7 +253,7 @@ internal sealed unsafe class LayoutSections : IDisposable
     }
 
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-    private static void OnReadLine(IntPtr context, Handler* handler, void* entry, byte* line)
+    private static void OnReadLine(IntPtr context, ImGuiSettingsHandler* handler, void* entry, byte* line)
     {
         if (Of(handler) is not { } sections)
         {
@@ -276,7 +275,7 @@ internal sealed unsafe class LayoutSections : IDisposable
     }
 
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-    private static void OnApplyAll(IntPtr context, Handler* handler)
+    private static void OnApplyAll(IntPtr context, ImGuiSettingsHandler* handler)
     {
         if (Of(handler) is not { } sections)
         {
@@ -297,7 +296,7 @@ internal sealed unsafe class LayoutSections : IDisposable
     }
 
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-    private static void OnWriteAll(IntPtr context, Handler* handler, void* buffer)
+    private static void OnWriteAll(IntPtr context, ImGuiSettingsHandler* handler, ImGuiTextBuffer* buffer)
     {
         if (Of(handler) is not { } sections)
         {
@@ -332,42 +331,13 @@ internal sealed unsafe class LayoutSections : IDisposable
         }
     }
 
-    private static void Append(void* buffer, string text)
+    private static void Append(ImGuiTextBuffer* buffer, string text)
     {
         byte[] bytes = Encoding.UTF8.GetBytes(text);
         fixed (byte* start = bytes)
         {
-            ImGuiTextBuffer_append(buffer, start, start + bytes.Length);
+            ImGuiNative.ImGuiTextBuffer_append(buffer, start, start + bytes.Length);
         }
     }
 
-    /// <summary>
-    /// <c>ImGuiSettingsHandler</c>, as <c>imgui_internal.h</c> declares it at <c>v1.91.6-docking</c>
-    /// (lines 2054 to 2067).
-    /// </summary>
-    [StructLayout(LayoutKind.Sequential)]
-    private struct Handler
-    {
-        public byte* TypeName;
-        public uint TypeHash;
-        public delegate* unmanaged[Cdecl]<IntPtr, Handler*, void> ClearAllFn;
-        public delegate* unmanaged[Cdecl]<IntPtr, Handler*, void> ReadInitFn;
-        public delegate* unmanaged[Cdecl]<IntPtr, Handler*, byte*, void*> ReadOpenFn;
-        public delegate* unmanaged[Cdecl]<IntPtr, Handler*, void*, byte*, void> ReadLineFn;
-        public delegate* unmanaged[Cdecl]<IntPtr, Handler*, void> ApplyAllFn;
-        public delegate* unmanaged[Cdecl]<IntPtr, Handler*, void*, void> WriteAllFn;
-        public void* UserData;
-    }
-
-    [DllImport(Library, CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    private static extern void igAddSettingsHandler(Handler* handler);
-
-    [DllImport(Library, CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    private static extern uint igImHashStr(byte* data, nuint size, uint seed);
-
-    [DllImport(Library, CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    private static extern void igMarkIniSettingsDirty_Nil();
-
-    [DllImport(Library, CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    private static extern void ImGuiTextBuffer_append(void* buffer, byte* text, byte* end);
 }

@@ -1,6 +1,6 @@
 using System.Numerics;
 using Abyss.Core;
-using ImGuiNET;
+using Abyss.DearImGui;
 
 namespace Abyss.Editor.Gui.Tests;
 

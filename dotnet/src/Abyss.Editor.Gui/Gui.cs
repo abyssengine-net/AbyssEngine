@@ -1,7 +1,7 @@
 using System.Numerics;
 using System.Runtime.InteropServices;
 using Abyss.Core;
-using ImGuiNET;
+using Abyss.DearImGui;
 
 namespace Abyss.Editor.Gui;
 
@@ -624,14 +624,10 @@ public sealed unsafe partial class GuiRuntime : IDisposable
     {
         ImFontGlyphPtr glyph = face.FindGlyphNoFallback(icon[0]);
 
-        // The box as the library keeps it: after a 32-bit field of flags and the codepoint come
-        // AdvanceX, X0, Y0, X1 and Y1 (Dear ImGui 1.91.6, imgui.h:3373-3381). ImGui.NET declares
-        // the flags as three fields and so reads each of these eight bytes off.
         Vector2 middle = new(size / 2f);
         if (glyph.NativePtr != null)
         {
-            float* at = (float*)glyph.NativePtr;
-            middle = new Vector2(at[2] + at[4], at[3] + at[5]) * (size / face.FontSize / 2f);
+            middle = new Vector2(glyph.X0 + glyph.X1, glyph.Y0 + glyph.Y1) * (size / face.FontSize / 2f);
         }
 
         Vector2 corner = center - middle;

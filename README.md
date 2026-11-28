@@ -98,7 +98,7 @@ To check formatting, run clippy and run all tests in one command:
 ./tools/build.ps1 -Bench     # also a release build and the full benchmark
 ```
 
-- **Linux tests on another OS**: `./tools/test-linux.ps1` builds the engine and runs its tests in a Linux Docker container. Use `-Project` and `-Filter` to run fewer tests. The editor on Linux needs glibc 2.38 or later.
+- **Linux tests on another OS**: `./tools/test-linux.ps1` builds the engine and runs its tests in a Linux Docker container. Use `-Project` and `-Filter` to run fewer tests. The editor on Linux needs glibc 2.35 or later, and the Physics 3D and Navigation packages 2.38.
 - **Benchmarks**: in `rust/`, `cargo run --release -p abyss-bench` runs the native baselines. In `dotnet/`, `dotnet run --project bench/Abyss.Bench -c Release` runs the C# side and fails if it allocates or gets a wrong result.
 - **NativeAOT**: in `dotnet/`, run `dotnet publish bench/Abyss.Bench -c Release -r win-x64`. On Windows, `vswhere.exe` must be on `PATH`. A Developer Command Prompt has it.
 - **The SDK**: a Release build of the editor also packs the engine as an MSBuild SDK, `AbyssEngine.Sdk`. Games reference it in their project file. See [The engine's SDK](docs/manual/getting-started/build.md#the-engines-sdk).
@@ -129,4 +129,4 @@ To check formatting, run clippy and run all tests in one command:
 
 Abyss Engine is licensed under [MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE), at your option, like Bevy and most Rust projects.
 
-Abyss uses Bevy as an unmodified dependency from crates.io. This repository includes the unmodified source of Box2D (MIT), Jolt Physics (MIT), Recast & Detour (zlib) and ARM's ASTC encoder (Apache-2.0). The editor uses [Dear ImGui](https://github.com/ocornut/imgui) and [ImGui.NET](https://github.com/ImGuiNET/ImGui.NET) (MIT), [Roslyn](https://github.com/dotnet/roslyn) (MIT), the Roboto font (SIL Open Font License 1.1) and [Phosphor](https://phosphoricons.com) icons (MIT). Font and icon licenses are in `assets/fonts`. See [`CREDITS.md`](CREDITS.md) for all third-party licenses.
+Abyss uses Bevy as an unmodified dependency from crates.io. This repository includes the unmodified source of Box2D (MIT), Jolt Physics (MIT), Recast & Detour (zlib), ARM's ASTC encoder (Apache-2.0), and [Dear ImGui](https://github.com/ocornut/imgui) with [cimgui](https://github.com/cimgui/cimgui) (MIT), which the editor draws with through a binding made from [ImGui.NET](https://github.com/ImGuiNET/ImGui.NET)'s (MIT). The editor also uses [Roslyn](https://github.com/dotnet/roslyn) (MIT), the Roboto font (SIL Open Font License 1.1) and [Phosphor](https://phosphoricons.com) icons (MIT). Font and icon licenses are in `assets/fonts`. See [`CREDITS.md`](CREDITS.md) for all third-party licenses.

@@ -1,6 +1,5 @@
 using System.Numerics;
-using System.Runtime.InteropServices;
-using ImGuiNET;
+using Abyss.DearImGui;
 
 namespace Abyss.Editor.Gui;
 
@@ -9,10 +8,8 @@ namespace Abyss.Editor.Gui;
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>These functions are Dear ImGui's, and the binding does not expose them.</b> The dock builder
-/// lives in the library's internal header, so ImGui.NET generates no wrapper for it - but the
-/// native library it ships exports the symbols, because that is what its C wrapper does with every
-/// function it is pointed at. So they are declared here.
+/// <b>These functions are Dear ImGui's internal header's</b>, which the binding has as
+/// <see cref="ImGuiInternal"/>: the dock builder.
 /// </para>
 /// <para>
 /// <b>Why that is worth doing rather than shipping an ini file.</b> The alternative is to write out
@@ -23,25 +20,20 @@ namespace Abyss.Editor.Gui;
 /// </para>
 /// <para>
 /// <b>What is being depended on, stated plainly.</b> These are internal API and upstream says so:
-/// they may change between versions without a deprecation. The package version is pinned, the
-/// surface used is six functions, and the failure mode if one ever changes is a missing export at
-/// startup rather than a silent misbehavior. That is a smaller thing to own than a hand-written
-/// tree format.
+/// they may change between versions without a deprecation. The library's version is the
+/// repository's own (rust/crates/abyss-imgui), the surface used is six functions, and the binding is
+/// written from the library it is built with, so one that changes fails to compile rather than
+/// misbehaving. That is a smaller thing to own than a hand-written tree format.
 /// </para>
 /// </remarks>
-public sealed partial class DockLayout
+public sealed class DockLayout
 {
-    private const string Library = "cimgui";
-
     /// <summary>
-    /// The flag that says a node occupies space inside a window rather than floating.
+    /// The flag that says a node occupies space inside a window rather than floating: without it
+    /// the root node becomes a window of its own and the panels dock into thin air. An internal
+    /// flag, of the internal header's own enum.
     /// </summary>
-    /// <remarks>
-    /// Written out because it is an internal flag and the binding's public enum does not have it -
-    /// <c>ImGuiDockNodeFlags_DockSpace</c>, bit ten. Without it the root node becomes a window of
-    /// its own and the panels dock into thin air.
-    /// </remarks>
-    private const ImGuiDockNodeFlags IsDockSpace = (ImGuiDockNodeFlags)(1 << 10);
+    private const ImGuiDockNodeFlags IsDockSpace = (ImGuiDockNodeFlags)ImGuiDockNodeFlagsPrivate.DockSpace;
 
     private readonly uint _root;
 
@@ -65,9 +57,9 @@ public sealed partial class DockLayout
     /// </remarks>
     public static DockLayout Rebuild(uint dockspace, Vector2 size)
     {
-        igDockBuilderRemoveNode(dockspace);
-        igDockBuilderAddNode(dockspace, IsDockSpace);
-        igDockBuilderSetNodeSize(dockspace, size);
+        ImGuiInternal.DockBuilderRemoveNode(dockspace);
+        ImGuiInternal.DockBuilderAddNode(dockspace, IsDockSpace);
+        ImGuiInternal.DockBuilderSetNodeSize(dockspace, size);
 
         return new DockLayout(dockspace);
     }
@@ -86,7 +78,7 @@ public sealed partial class DockLayout
     /// <returns>The strip.</returns>
     public static uint Split(ref uint node, ImGuiDir side, float ratio)
     {
-        uint strip = igDockBuilderSplitNode(node, side, ratio, out _, out uint remainder);
+        uint strip = ImGuiInternal.DockBuilderSplitNode(node, side, ratio, out _, out uint remainder);
         node = remainder;
         return strip;
     }
@@ -94,45 +86,8 @@ public sealed partial class DockLayout
     /// <summary>Puts a window in a node.</summary>
     /// <param name="window">The window's title, exactly as it is passed to <c>Begin</c>.</param>
     /// <param name="node">Where it goes.</param>
-    public static void Dock(string window, uint node) => igDockBuilderDockWindow(window, node);
+    public static void Dock(string window, uint node) => ImGuiInternal.DockBuilderDockWindow(window, node);
 
     /// <summary>Settles the arrangement.</summary>
-    public void Finish() => igDockBuilderFinish(_root);
-
-    [LibraryImport(Library)]
-    [UnmanagedCallConv(CallConvs = [typeof(System.Runtime.CompilerServices.CallConvCdecl)])]
-    private static partial uint igDockBuilderAddNode(uint nodeId, ImGuiDockNodeFlags flags);
-
-    [LibraryImport(Library)]
-    [UnmanagedCallConv(CallConvs = [typeof(System.Runtime.CompilerServices.CallConvCdecl)])]
-    private static partial void igDockBuilderRemoveNode(uint nodeId);
-
-    /// <summary>
-    /// The only one of these that is not a <c>LibraryImport</c>, and the reason is the size.
-    /// </summary>
-    /// <remarks>
-    /// It takes a two-float vector <b>by value</b>, and how a pair of floats is passed differs
-    /// between platforms - one general register on Windows, a floating-point register elsewhere.
-    /// The source generator refuses to guess and says so; the older marshaller implements each
-    /// platform's rule and gets it right. Declaring it this way is the fix rather than a fallback.
-    /// </remarks>
-    [DllImport(Library, CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    private static extern void igDockBuilderSetNodeSize(uint nodeId, Vector2 size);
-
-    [LibraryImport(Library)]
-    [UnmanagedCallConv(CallConvs = [typeof(System.Runtime.CompilerServices.CallConvCdecl)])]
-    private static partial uint igDockBuilderSplitNode(
-        uint nodeId,
-        ImGuiDir splitDirection,
-        float ratioForNodeAtDirection,
-        out uint atDirection,
-        out uint atOpposite);
-
-    [LibraryImport(Library, StringMarshalling = StringMarshalling.Utf8)]
-    [UnmanagedCallConv(CallConvs = [typeof(System.Runtime.CompilerServices.CallConvCdecl)])]
-    private static partial void igDockBuilderDockWindow(string window, uint nodeId);
-
-    [LibraryImport(Library)]
-    [UnmanagedCallConv(CallConvs = [typeof(System.Runtime.CompilerServices.CallConvCdecl)])]
-    private static partial void igDockBuilderFinish(uint nodeId);
+    public void Finish() => ImGuiInternal.DockBuilderFinish(_root);
 }

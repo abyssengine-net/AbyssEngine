@@ -1,0 +1,48 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The editor's binding to Dear ImGui: the library's calls, structs and enums, as cimgui exports and
+    describes them, written by dotnet/tools/Abyss.DearImGui.Generator into Generated/, with what is
+    written by hand beside it - the vectors and arrays of the library's memory, text in and out, the
+    calls whose buffer is the caller's. The names are those ImGui.NET gave the same library, which
+    the editor was first written against.
+
+    The library itself is Dear ImGui with cimgui's entry points, built by cargo from
+    rust/crates/abyss-imgui and copied beside the binding: cimgui.dll, libcimgui.so, libcimgui.dylib.
+  -->
+  <PropertyGroup>
+    <RootNamespace>Abyss.DearImGui</RootNamespace>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Abyss.DearImGui.Tests" />
+  </ItemGroup>
+
+  <!-- The cargo profile, and what each platform calls a library; shared with a game's own. -->
+  <Import Project="..\..\build\Abyss.Native.targets" />
+
+  <PropertyGroup>
+    <AbyssImGuiName>$(AbyssNativePrefix)cimgui$(AbyssNativeExtension)</AbyssImGuiName>
+    <AbyssImGuiLibrary>$(AbyssRustRoot)target\$(AbyssCargoProfile)\$(AbyssImGuiName)</AbyssImGuiLibrary>
+  </PropertyGroup>
+
+  <!-- Before AssignTargetPaths, and adding the item from inside, for the reason Abyss.Native gives. -->
+  <Target Name="AbyssBuildImGui" BeforeTargets="AssignTargetPaths">
+    <Message Importance="high" Text="abyss: cargo build -p abyss-imgui $(AbyssCargoFlags), Dear ImGui with cimgui's entry points" />
+
+    <Exec Command="&quot;$(AbyssCargo)&quot; build -p abyss-imgui $(AbyssCargoFlags)"
+          WorkingDirectory="$(AbyssRustRoot)" />
+
+    <Error Condition="!Exists('$(AbyssImGuiLibrary)')"
+           Text="cargo reported success but '$(AbyssImGuiLibrary)' is missing." />
+
+    <ItemGroup>
+      <None Include="$(AbyssImGuiLibrary)">
+        <Link>$(AbyssImGuiName)</Link>
+        <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      </None>
+    </ItemGroup>
+  </Target>
+
+</Project>

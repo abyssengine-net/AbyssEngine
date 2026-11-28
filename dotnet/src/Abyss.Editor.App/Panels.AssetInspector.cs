@@ -3,7 +3,7 @@ using Abyss.Core;
 using Abyss.Editor.Gui;
 using Abyss.Editor.ViewModels;
 using Abyss.Native;
-using ImGuiNET;
+using Abyss.DearImGui;
 
 namespace Abyss.Editor.App;
 

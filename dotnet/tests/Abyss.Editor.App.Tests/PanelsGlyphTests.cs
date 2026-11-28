@@ -3,7 +3,7 @@ using System.Text.RegularExpressions;
 using Abyss.Core;
 using Abyss.Editor.Gui;
 using Abyss.Editor.Gui.Tests;
-using ImGuiNET;
+using Abyss.DearImGui;
 
 namespace Abyss.Editor.App.Tests;
 

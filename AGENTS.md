@@ -4,8 +4,8 @@ Instructions for AI coding agents working on the AbyssEngine repository itself: 
 
 ## What is where
 
-- `rust/` — the engine's Rust: `abyss-core` (the world, rendering, assets, scenes, UI, input, audio, animation and the rest, on Bevy), `abyss-ffi` (the C ABI the C# side calls), `abyss-player` (a built game's executable), and the native libraries the packages wrap (`abyss-box2d`, `abyss-jolt`, `abyss-recast`, `abyss-astcenc`).
-- `dotnet/src/` — the C# side: `Abyss.Core` (the API games are written against), `Abyss.Native` (the bindings), `Abyss.SourceGenerators` (what a game's build generates, and the analyzers that refuse mistakes), and the editor: `Abyss.Editor.App` (the program and its Dear ImGui panels), `Abyss.Editor.Gui` (the Dear ImGui runtime), `Abyss.Editor.ViewModels` (the editor's logic, free of any UI toolkit).
+- `rust/` — the engine's Rust: `abyss-core` (the world, rendering, assets, scenes, UI, input, audio, animation and the rest, on Bevy), `abyss-ffi` (the C ABI the C# side calls), `abyss-player` (a built game's executable), the native libraries the packages wrap (`abyss-box2d`, `abyss-jolt`, `abyss-recast`, `abyss-astcenc`), and the editor's: `abyss-imgui`, Dear ImGui with cimgui's C entry points.
+- `dotnet/src/` — the C# side: `Abyss.Core` (the API games are written against), `Abyss.Native` (the bindings), `Abyss.SourceGenerators` (what a game's build generates, and the analyzers that refuse mistakes), and the editor: `Abyss.Editor.App` (the program and its Dear ImGui panels), `Abyss.Editor.Gui` (the Dear ImGui runtime), `Abyss.DearImGui` (the binding to Dear ImGui, written by `dotnet/tools/Abyss.DearImGui.Generator`), `Abyss.Editor.ViewModels` (the editor's logic, free of any UI toolkit).
 - `dotnet/tests/` — the C# test projects; `dotnet/samples/` — sample games (`Abyss.Orbit`, `Abyss.CubeGrid`).
 - `packages/` — the engine's own packages (Physics 2D, Physics 3D, Navigation), each with its C# and Rust.
 - `templates/` — the projects the Hub makes new games from.
@@ -22,6 +22,7 @@ cargo test --manifest-path rust/Cargo.toml -p abyss-core   # one crate
 ```
 
 - `Abyss.ApiReference.Tests` writes `docs/api` again from the public doc comments and fails once when it changed anything: run it a second time, and commit `docs/api` with the change.
+- `dotnet/src/Abyss.DearImGui/Generated` is written from cimgui's description of Dear ImGui (`rust/crates/abyss-imgui/cimgui/generator/output`): after updating Dear ImGui or cimgui there, or changing the generator, run `dotnet run --project dotnet/tools/Abyss.DearImGui.Generator` and commit what it writes. `Abyss.DearImGui.Tests` fails while the two differ.
 - `Abyss.Editor.App.Tests` takes several minutes. Run what your change touches, then everything before you finish.
 - Building the editor or a sample can stamp `dotnet/samples/*/settings/project.json` and `packages/.gitignore`; put them back unless the change is about them.
 

@@ -4,7 +4,7 @@ using System.Reflection;
 using System.Text;
 using System.Text.RegularExpressions;
 using Abyss.Core;
-using ImGuiNET;
+using Abyss.DearImGui;
 
 namespace Abyss.Editor.Gui.Tests;
 
@@ -264,8 +264,7 @@ public sealed partial class GuiIconTests
     /// <remarks>
     /// See <see cref="GuiRuntime.GlyphPadding"/>. With the library's one texel between glyphs, a
     /// folder drawn 50 pixels tall had a faint line of the icon beside it in the atlas down its
-    /// left. Every glyph of every face is found by its character, rather than through ImGui.NET's
-    /// list of them, whose element is eight bytes too long (see <see cref="AtlasGlyph.Of"/>).
+    /// left. Every glyph of every face is found by its character.
     /// </remarks>
     [Theory]
     [InlineData(1f)]
@@ -298,10 +297,8 @@ public sealed partial class GuiIconTests
                     continue;
                 }
 
-                // U0, V0, U1 and V1 follow the box, eight bytes on from where ImGui.NET puts them.
-                float* box = (float*)glyph.NativePtr;
-                int x0 = (int)MathF.Round(box[6] * width), y0 = (int)MathF.Round(box[7] * height);
-                int x1 = (int)MathF.Round(box[8] * width), y1 = (int)MathF.Round(box[9] * height);
+                int x0 = (int)MathF.Round(glyph.U0 * width), y0 = (int)MathF.Round(glyph.V0 * height);
+                int x1 = (int)MathF.Round(glyph.U1 * width), y1 = (int)MathF.Round(glyph.V1 * height);
                 if (x1 <= x0 || y1 <= y0)
                 {
                     continue;

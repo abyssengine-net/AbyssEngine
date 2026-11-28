@@ -1,0 +1,51 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The editor's binding to Dear ImGui: that it is what its generator writes from cimgui's
+    description, that its structs are laid out as the compiler lays the library's out, that every
+    call it makes is one the library exports, and that the library loads with an older glibc than it
+    was built with.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="coverlet.collector" Version="6.0.4" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Abyss.DearImGui\Abyss.DearImGui.csproj" />
+    <ProjectReference Include="..\..\tools\Abyss.DearImGui.Generator\Abyss.DearImGui.Generator.csproj" />
+  </ItemGroup>
+
+  <!-- The cargo profile, and what each platform calls a library. -->
+  <Import Project="..\..\build\Abyss.Native.targets" />
+
+  <!--
+    The library of the struct layouts the compiler gives, which cargo builds with the binding's
+    (rust/crates/abyss-imgui/build.rs), beside the tests. Added from inside the target, for the
+    reason Abyss.Native gives.
+  -->
+  <Target Name="AbyssImGuiLayouts" BeforeTargets="AssignTargetPaths">
+    <Exec Command="&quot;$(AbyssCargo)&quot; build -p abyss-imgui $(AbyssCargoFlags)" WorkingDirectory="$(AbyssRustRoot)" />
+    <ItemGroup>
+      <None Include="$(AbyssRustRoot)target\$(AbyssCargoProfile)\$(AbyssNativePrefix)cimgui_layout$(AbyssNativeExtension)">
+        <Link>$(AbyssNativePrefix)cimgui_layout$(AbyssNativeExtension)</Link>
+        <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      </None>
+    </ItemGroup>
+  </Target>
+
+</Project>

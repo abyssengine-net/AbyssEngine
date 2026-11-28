@@ -1,5 +1,5 @@
 using System.Runtime.InteropServices;
-using ImGuiNET;
+using Abyss.DearImGui;
 
 namespace Abyss.Editor.Gui;
 

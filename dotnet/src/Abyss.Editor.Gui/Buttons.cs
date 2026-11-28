@@ -2,7 +2,7 @@ using System.Globalization;
 using System.Numerics;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
-using ImGuiNET;
+using Abyss.DearImGui;
 
 namespace Abyss.Editor.Gui;
 
@@ -304,7 +304,7 @@ public static partial class Buttons
         // selectable by half the spacing above and below (imgui_widgets.cpp:6930-6935), which in a
         // table's rows of cell padding overlaps the next row's, and IsItemHovered says yes to both
         // there, where only the first takes the pointer and a click.
-        bool hovered = ImGui.IsItemHovered() && HoveredId() == ImGui.GetItemID();
+        bool hovered = ImGui.IsItemHovered() && ImGuiInternal.GetHoveredID() == ImGui.GetItemID();
         if (hovered || picked(said))
         {
             ImGuiCol color = hovered && ImGui.IsItemActive() ? ImGuiCol.HeaderActive : hovered ? ImGuiCol.HeaderHovered : ImGuiCol.Header;
@@ -312,9 +312,9 @@ public static partial class Buttons
             Vector2 max = ImGui.GetItemRectMax();
             if (row)
             {
-                TablePushBackgroundChannel();
+                ImGuiInternal.TablePushBackgroundChannel();
                 draw.AddRectFilled(min, max, ImGui.GetColorU32(color), rounding);
-                TablePopBackgroundChannel();
+                ImGuiInternal.TablePopBackgroundChannel();
             }
             else
             {
@@ -349,25 +349,6 @@ public static partial class Buttons
 
         return said;
     }
-
-    /// <summary>
-    /// Draws into the current table's background, under every column, until
-    /// <see cref="TablePopBackgroundChannel"/>: the library's own, which its C# binding leaves out as
-    /// it is in <c>imgui_internal.h</c>, from the native library the binding loads.
-    /// </summary>
-    [LibraryImport("cimgui", EntryPoint = "igTablePushBackgroundChannel")]
-    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    private static partial void TablePushBackgroundChannel();
-
-    /// <summary>The item the pointer is over this frame so far, which takes a click: the library's own, in <c>imgui_internal.h</c>.</summary>
-    [LibraryImport("cimgui", EntryPoint = "igGetHoveredID")]
-    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    private static partial uint HoveredId();
-
-    /// <summary>Draws into the table's column again, after <see cref="TablePushBackgroundChannel"/>.</summary>
-    [LibraryImport("cimgui", EntryPoint = "igTablePopBackgroundChannel")]
-    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    private static partial void TablePopBackgroundChannel();
 
     /// <summary>
     /// The icon a label shows and nothing else - one of Phosphor's characters, which are all in the

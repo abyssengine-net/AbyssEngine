@@ -29,8 +29,8 @@ public sealed partial class PanelsTests
             Recovery.State before = Recovery.Store();
             panels.Guarded("Broken", () =>
             {
-                ImGuiNET.ImGui.Begin("Broken");
-                ImGuiNET.ImGui.PushID("row");
+                Abyss.DearImGui.ImGui.Begin("Broken");
+                Abyss.DearImGui.ImGui.PushID("row");
                 throw new InvalidOperationException("drawn halfway");
             });
             Assert.Equal(before, Recovery.Store());

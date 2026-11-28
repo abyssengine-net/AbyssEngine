@@ -37,8 +37,7 @@
   <!--
     The snapshot helper the interface tests already have, shared rather than copied. It writes an
     InputState's bytes, which is a contract mirrored in Rust, so there should be exactly one place
-    that knows the layout. And the atlas reader, for the same reason: ImGui.NET's own glyph type
-    reads the wrong bytes, and there should be one place that knows the right ones.
+    that knows the layout. And the atlas reader, which finds where a glyph was drawn.
   -->
   <ItemGroup>
     <Compile Include="..\Abyss.Editor.Gui.Tests\GuiCollection.cs" Link="GuiCollection.cs" />

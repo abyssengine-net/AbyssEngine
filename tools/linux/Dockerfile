@@ -4,9 +4,9 @@
 # the editor records is written with (a Steam Deck has the same), Pango and a font, which the
 # editor's splash draws its text with, and .NET's SDK. Run by tools/test-linux.ps1.
 #
-# Debian 13: ImGui.NET's prebuilt cimgui asks for glibc 2.38, which Debian 12 has not. Run as a
-# user, not root, whom a file's permissions do not stop: tests that a folder cannot be written to
-# would write to it.
+# Debian 13: the newest glibc, which the editor's interface library, built here, must still not need
+# (dotnet/tests/Abyss.DearImGui.Tests). Run as a user, not root, whom a file's permissions do not
+# stop: tests that a folder cannot be written to would write to it.
 FROM rust:1-trixie
 
 RUN apt-get update && apt-get install -y --no-install-recommends \

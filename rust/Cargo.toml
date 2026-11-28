@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/abyss-core", "crates/abyss-ffi", "crates/abyss-macros", "crates/abyss-player", "crates/abyss-bench", "crates/abyss-box2d", "crates/abyss-jolt", "crates/abyss-recast", "crates/abyss-astcenc"]
+members = ["crates/abyss-core", "crates/abyss-ffi", "crates/abyss-macros", "crates/abyss-player", "crates/abyss-bench", "crates/abyss-box2d", "crates/abyss-jolt", "crates/abyss-recast", "crates/abyss-astcenc", "crates/abyss-imgui"]
 
 [workspace.package]
 version = "0.7.1"
@@ -343,4 +343,9 @@ opt-level = 2
 # Recast & Detour likewise: a bake unoptimized takes many times as long, which the Navigation tests
 # would mostly wait on. Its assertions are still on there (see `crates/abyss-recast/build.rs`).
 [profile.dev.package.abyss-recast]
+opt-level = 2
+
+# Dear ImGui likewise, as the library the editor draws every frame with; its assertions are on in
+# every build (see `crates/abyss-imgui/build.rs`).
+[profile.dev.package.abyss-imgui]
 opt-level = 2

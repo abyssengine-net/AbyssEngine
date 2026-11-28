@@ -1,6 +1,5 @@
 using System.Numerics;
-using System.Runtime.InteropServices;
-using ImGuiNET;
+using Abyss.DearImGui;
 
 namespace Abyss.Editor.Gui;
 
@@ -28,17 +27,15 @@ namespace Abyss.Editor.Gui;
 /// hovering it through the panel over it (<c>:6822</c>, <c>ImGuiButtonFlags_FlattenChildren</c>).
 /// So the corner is made a hole the pointer passes through, in the host window and in the panel over
 /// it, as the library's docking makes one where a dock space's middle shows what is behind it
-/// (<c>:18068-18083</c>): its <c>SetWindowHitTestHole</c> and <c>FindWindowByID</c>, internal API
-/// that <c>cimgui.dll</c> exports (<c>imgui_internal.h</c>, lines 3199 and 3211); see <see cref="DockLayout"/>
+/// (<c>:18068-18083</c>): its <c>SetWindowHitTestHole</c> and <c>FindWindowByID</c>, of the internal
+/// header (<c>imgui_internal.h</c>, lines 3199 and 3211); see <see cref="DockLayout"/>
 /// for what depending on that means here. A hole lasts until its window is begun again, so it is
 /// made every frame, after it - and the library looks for what is under the pointer before it
 /// begins the host (<c>:8160</c>, and <c>NewFrame</c>'s order).
 /// </para>
 /// </remarks>
-public static partial class PlatformFrames
+public static unsafe class PlatformFrames
 {
-    private const string Library = "cimgui";
-
     /// <summary>The frame the hosts below were given their holes in.</summary>
     private static int s_frame = -1;
 
@@ -78,16 +75,16 @@ public static partial class PlatformFrames
         }
 
         // The window the panel's dock node is hosted in owns the viewport, which is named after it.
-        if (Holed.Add(viewport.ID) && igFindWindowByID(viewport.ID) is var host && host != 0)
+        if (Holed.Add(viewport.ID) && ImGuiInternal.FindWindowByID(viewport.ID) is var host && host.NativePtr != null)
         {
-            igSetWindowHitTestHole(host, at, size);
+            ImGuiInternal.SetWindowHitTestHole(host, at, size);
         }
 
         // And the panel, where it reaches that corner: the one of several side by side that does.
         Vector2 far = ImGui.GetWindowPos() + ImGui.GetWindowSize();
         if (far.X >= at.X && far.Y >= at.Y)
         {
-            igSetWindowHitTestHole(igGetCurrentWindow(), at, size);
+            ImGuiInternal.SetWindowHitTestHole(ImGuiInternal.GetCurrentWindow(), at, size);
             LastHole = (at, size);
         }
     }
@@ -102,15 +99,4 @@ public static partial class PlatformFrames
         return MathF.Floor(MathF.Max(font * 1.35f, ImGui.GetStyle().WindowRounding + 1f + (font * 0.2f)));
     }
 
-    [LibraryImport(Library)]
-    [UnmanagedCallConv(CallConvs = [typeof(System.Runtime.CompilerServices.CallConvCdecl)])]
-    private static partial nint igFindWindowByID(uint id);
-
-    [LibraryImport(Library)]
-    [UnmanagedCallConv(CallConvs = [typeof(System.Runtime.CompilerServices.CallConvCdecl)])]
-    private static partial nint igGetCurrentWindow();
-
-    /// <summary>A <c>DllImport</c>, as two <c>ImVec2</c> are passed by value; see <see cref="DockLayout"/>.</summary>
-    [DllImport(Library, CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    private static extern void igSetWindowHitTestHole(nint window, Vector2 pos, Vector2 size);
 }

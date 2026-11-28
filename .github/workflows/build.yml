@@ -129,8 +129,8 @@ jobs:
         include:
           - os: windows-latest
             runtime: win-x64
-          # Not ubuntu-latest: what is built here runs only where glibc is as new as the runner's, and
-          # 24.04's 2.39 is as old as ImGui's prebuilt cimgui, which needs 2.38, allows.
+          # Not ubuntu-latest: what is built here asks for the versions of glibc's calls the runner's
+          # glibc has, and a newer runner's would ask for a newer glibc. On 24.04 the editor needs 2.35.
           - os: ubuntu-24.04
             runtime: linux-x64
           - os: macos-latest

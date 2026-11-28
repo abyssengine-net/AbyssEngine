@@ -1,6 +1,6 @@
 using Abyss.Editor.Gui;
 using Abyss.Editor.ViewModels;
-using ImGuiNET;
+using Abyss.DearImGui;
 
 namespace Abyss.Editor.App;
 

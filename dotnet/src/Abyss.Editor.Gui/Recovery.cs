@@ -1,5 +1,5 @@
 using System.Runtime.InteropServices;
-using ImGuiNET;
+using Abyss.DearImGui;
 
 namespace Abyss.Editor.Gui;
 
@@ -14,34 +14,18 @@ namespace Abyss.Editor.Gui;
 /// <c>ErrorRecoveryStoreState</c> and ends, pops and closes back down to it with
 /// <c>ErrorRecoveryTryToRecoverState</c> (<c>imgui_internal.h</c> at <c>v1.91.6-docking</c>, lines 1293
 /// and 3772-3773), which is what its <c>EndFrame</c> does for a whole frame and what it offers callers
-/// whose code throws. The binding generates no wrapper for either; the native library exports both,
-/// as it does the dock builder - see <see cref="DockLayout"/> for what depending on internal API means
-/// here.
+/// whose code throws; both of the internal header - see <see cref="DockLayout"/> for what depending on
+/// internal API means here.
 /// </remarks>
-public static unsafe partial class Recovery
+public static unsafe class Recovery
 {
-    private const string Library = "cimgui";
-
-    /// <summary>How deep each of the library's stacks was: eleven <see cref="short"/>s, twenty-two bytes.</summary>
-    [StructLayout(LayoutKind.Sequential)]
+    /// <summary>How deep each of the library's stacks was, as its <c>ImGuiErrorRecoveryState</c> says.</summary>
     public struct State : IEquatable<State>
     {
-        private const int Count = 11;
-        private fixed short _sizes[Count];
+        internal ImGuiErrorRecoveryState Sizes;
 
         /// <inheritdoc/>
-        public readonly bool Equals(State other)
-        {
-            for (int index = 0; index < Count; index++)
-            {
-                if (_sizes[index] != other._sizes[index])
-                {
-                    return false;
-                }
-            }
-
-            return true;
-        }
+        public readonly bool Equals(State other) => Bytes(in this).SequenceEqual(Bytes(in other));
 
         /// <inheritdoc/>
         public override readonly bool Equals(object? obj) => obj is State other && Equals(other);
@@ -50,13 +34,11 @@ public static unsafe partial class Recovery
         public override readonly int GetHashCode()
         {
             var hash = default(HashCode);
-            for (int index = 0; index < Count; index++)
-            {
-                hash.Add(_sizes[index]);
-            }
-
+            hash.AddBytes(Bytes(in this));
             return hash.ToHashCode();
         }
+
+        private static ReadOnlySpan<byte> Bytes(in State state) => MemoryMarshal.AsBytes(new ReadOnlySpan<State>(in state));
 
         /// <summary>Whether the two are as deep as each other in every stack.</summary>
         public static bool operator ==(State left, State right) => left.Equals(right);
@@ -68,8 +50,8 @@ public static unsafe partial class Recovery
     /// <summary>Notes how deep each of the library's stacks is now. Inside a frame.</summary>
     public static State Store()
     {
-        State state;
-        igErrorRecoveryStoreState(&state);
+        State state = default;
+        ImGuiNative.igErrorRecoveryStoreState(&state.Sizes);
         return state;
     }
 
@@ -88,7 +70,7 @@ public static unsafe partial class Recovery
         io.ConfigErrorRecoveryEnableTooltip = false;
         try
         {
-            igErrorRecoveryTryToRecoverState(&state);
+            ImGuiNative.igErrorRecoveryTryToRecoverState(&state.Sizes);
         }
         finally
         {
@@ -97,11 +79,4 @@ public static unsafe partial class Recovery
         }
     }
 
-    [LibraryImport(Library)]
-    [UnmanagedCallConv(CallConvs = [typeof(System.Runtime.CompilerServices.CallConvCdecl)])]
-    private static partial void igErrorRecoveryStoreState(State* state);
-
-    [LibraryImport(Library)]
-    [UnmanagedCallConv(CallConvs = [typeof(System.Runtime.CompilerServices.CallConvCdecl)])]
-    private static partial void igErrorRecoveryTryToRecoverState(State* state);
 }

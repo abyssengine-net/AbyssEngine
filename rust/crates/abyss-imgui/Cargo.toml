@@ -1,0 +1,23 @@
+# Dear ImGui, Omar Cornut's immediate-mode interface library (MIT, see imgui/LICENSE.txt), with
+# cimgui, its C entry points (MIT, see cimgui/LICENSE), built as a shared library of its own -
+# cimgui.dll, libcimgui.so, libcimgui.dylib - for the editor's binding to it, whose C# calls it
+# directly (dotnet/src/Abyss.DearImGui); nothing of the engine's Rust links it, and no game has it.
+# The crate is only the build: `build.rs` compiles the C++ with the platform's C++ compiler and links
+# the library beside cargo's own output.
+#
+# The sources are cimgui's tag 1.91.6dock (github.com/cimgui/cimgui), and Dear ImGui's docking
+# branch at the commit that tag names (github.com/ocornut/imgui, 947aa9c), unchanged: Dear ImGui's
+# C++ and headers in imgui/, cimgui's in cimgui/, and in cimgui/generator/output the description of
+# every function, struct and enum the binding is written from.
+[package]
+name = "abyss-imgui"
+version.workspace = true
+authors.workspace = true
+edition.workspace = true
+license = "MIT"
+rust-version.workspace = true
+publish = false
+
+[build-dependencies]
+# `parallel`: Dear ImGui's six files, cimgui's among them, compiled on every core.
+cc = { version = "1.4", features = ["parallel"] }

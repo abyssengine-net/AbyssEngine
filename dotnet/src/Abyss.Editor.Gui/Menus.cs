@@ -1,4 +1,4 @@
-using System.Runtime.InteropServices;
+using Abyss.DearImGui;
 
 namespace Abyss.Editor.Gui;
 
@@ -7,9 +7,8 @@ namespace Abyss.Editor.Gui;
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>Dear ImGui's own, which the binding does not expose.</b> <c>MenuItemEx</c> is in the
-/// library's internal header, so ImGui.NET generates no wrapper for it; the native library it
-/// ships exports it, as it does the dock builder (see <see cref="DockLayout"/>).
+/// <b>Dear ImGui's own</b>, <c>MenuItemEx</c>, of the library's internal header (see
+/// <see cref="DockLayout"/>).
 /// </para>
 /// <para>
 /// <b>What the column is for.</b> A menu keeps the widths of its items' icons, names, shortcuts
@@ -24,7 +23,7 @@ namespace Abyss.Editor.Gui;
 /// (<see cref="Buttons.MenuItem"/>), where the library draws a menu item's highlight square.
 /// </para>
 /// </remarks>
-public static partial class Menus
+public static class Menus
 {
     /// <summary>A menu item: its name, with an icon before it and a shortcut after it.</summary>
     /// <param name="label">What the item is called.</param>
@@ -34,7 +33,7 @@ public static partial class Menus
     /// <param name="enabled">Whether the item can be chosen.</param>
     /// <returns>Whether it was chosen this frame.</returns>
     public static bool Item(string label, string? icon, string? shortcut = null, bool selected = false, bool enabled = true) =>
-        Buttons.Rounded(() => igMenuItemEx(label, icon, Shortcut(shortcut), selected, enabled), _ => false, row: false);
+        Buttons.Rounded(() => ImGuiInternal.MenuItemEx(label, icon, Shortcut(shortcut), selected, enabled), _ => false, row: false);
 
     /// <summary>
     /// A shortcut as the platform says its keys: on a Mac, Ctrl is Cmd, as Dear ImGui swaps the two there, and Alt is
@@ -54,13 +53,4 @@ public static partial class Menus
         }));
     }
 
-    [LibraryImport("cimgui", StringMarshalling = StringMarshalling.Utf8)]
-    [UnmanagedCallConv(CallConvs = [typeof(System.Runtime.CompilerServices.CallConvCdecl)])]
-    [return: MarshalAs(UnmanagedType.U1)]
-    private static partial bool igMenuItemEx(
-        string label,
-        string? icon,
-        string? shortcut,
-        [MarshalAs(UnmanagedType.U1)] bool selected,
-        [MarshalAs(UnmanagedType.U1)] bool enabled);
 }

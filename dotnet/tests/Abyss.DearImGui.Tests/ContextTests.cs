@@ -1,0 +1,68 @@
+using System.Numerics;
+
+namespace Abyss.DearImGui.Tests;
+
+/// <summary>The binding with a context of the library's own and its default font, drawing nothing: what it reads of the library, and what it passes it.</summary>
+public sealed class ContextTests
+{
+    /// <summary>
+    /// A glyph's bitfields and its box read as the library keeps them: the binding the editor used
+    /// before took the three bitfields for three fields, and read its box eight bytes on.
+    /// </summary>
+    [Fact]
+    public void AGlyphReadsAsTheLibraryKeepsIt()
+    {
+        WithContext(() =>
+        {
+            ImFontGlyphPtr glyph = ImGui.GetFont().FindGlyphNoFallback('A');
+
+            Assert.Equal('A', (char)glyph.Codepoint);
+            Assert.Equal(1u, glyph.Visible);
+            Assert.True(glyph.X1 > glyph.X0 && glyph.Y1 > glyph.Y0, $"the box {glyph.X0}, {glyph.Y0} to {glyph.X1}, {glyph.Y1}");
+            Assert.True(glyph.U1 > glyph.U0 && glyph.V1 > glyph.V0, $"the atlas' corners {glyph.U0}, {glyph.V0} to {glyph.U1}, {glyph.V1}");
+        });
+    }
+
+    /// <summary>
+    /// A progress bar given no size is as wide as what is left of its window, as C++'s default of
+    /// <c>-FLT_MIN</c> asks: the binding the editor used before passed the most negative float's
+    /// negation instead, 3.4e38, and the bar was that wide.
+    /// </summary>
+    [Fact]
+    public void AProgressBarOfTheDefaultSizeFillsItsWindow()
+    {
+        WithContext(() =>
+        {
+            ImGui.SetNextWindowSize(new Vector2(300, 200));
+            ImGui.Begin("Progress");
+            float room = ImGui.GetContentRegionAvail().X;
+            ImGui.ProgressBar(0.5f);
+            Vector2 size = ImGui.GetItemRectSize();
+            ImGui.End();
+
+            Assert.InRange(size.X, room - 1f, room + 1f);
+        });
+    }
+
+    /// <summary>Runs <paramref name="frame"/> in one frame of a new context of the library's, with its default font built.</summary>
+    private static void WithContext(Action frame)
+    {
+        nint context = ImGui.CreateContext();
+        try
+        {
+            ImGuiIOPtr io = ImGui.GetIO();
+            io.DisplaySize = new Vector2(800, 600);
+            io.DeltaTime = 1f / 60f;
+            io.Fonts.AddFontDefault();
+            io.Fonts.GetTexDataAsRGBA32(out nint _, out int _, out int _);
+
+            ImGui.NewFrame();
+            frame();
+            ImGui.EndFrame();
+        }
+        finally
+        {
+            ImGui.DestroyContext(context);
+        }
+    }
+}

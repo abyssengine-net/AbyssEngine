@@ -16,12 +16,17 @@ Each is unchanged unless said otherwise, with its license file beside it.
 | [Jolt Physics](https://github.com/jrouwe/JoltPhysics), copyright 2021 Jorrit Rouwe | `rust/crates/abyss-jolt/jolt` | v5.6.0 (`e77f175`) | MIT |
 | [Recast & Detour](https://github.com/recastnavigation/recastnavigation), copyright 2009 Mikko Mononen | `rust/crates/abyss-recast/recast` | v1.6.0 (`6dc1667`) | zlib |
 | [ASTC encoder](https://github.com/ARM-software/astc-encoder), copyright 2011-2026 Arm Limited | `rust/crates/abyss-astcenc/astcenc` | 5.7.1 (`0affb51`) | Apache-2.0 |
+| [Dear ImGui](https://github.com/ocornut/imgui), copyright 2014-2024 Omar Cornut | `rust/crates/abyss-imgui/cimgui/imgui` | 1.91.6, docking (`947aa9c`) | MIT |
+| [cimgui](https://github.com/cimgui/cimgui), copyright 2015 Stephan Dilly | `rust/crates/abyss-imgui/cimgui` | 1.91.6dock (`970c614`) | MIT |
 | [wgpu-hal](https://github.com/gfx-rs/wgpu), copyright the wgpu developers | `rust/patches/wgpu-hal` | 30.0.2 | MIT OR Apache-2.0 |
 
 - **wgpu-hal is changed**: `src/vulkan/descriptor.rs` carries the fix of
   [gfx-rs/wgpu#10264](https://github.com/gfx-rs/wgpu/pull/10264). Only a game built for Android uses this copy.
 - **`shim/abyss_recast.cpp`** follows Recast's demo (`RecastDemo`, zlib, Mikko Mononen) for its tiled bake
   and its crowd's avoidance settings.
+- **The editor's binding to Dear ImGui**, `dotnet/src/Abyss.DearImGui`, is made from
+  [ImGui.NET](https://github.com/ImGuiNET/ImGui.NET)'s 1.91.6.1 (MIT, Eric Mellino): its generator, rewritten as
+  `dotnet/tools/Abyss.DearImGui.Generator`, and the calls it writes by hand.
 
 ## Unicode data
 
@@ -61,12 +66,12 @@ Under the [Unicode License v3](https://www.unicode.org/license.txt), copyright U
 
 ## Shipped in the editor
 
-- **[ImGui.NET](https://github.com/ImGuiNET/ImGui.NET)** (MIT, Eric Mellino), with **[Dear ImGui](https://github.com/ocornut/imgui)**
-  (MIT, Omar Cornut) and **[cimgui](https://github.com/cimgui/cimgui)** (MIT, Stephan Dilly) in its native library;
-  and **[NativeFileDialogNET](https://github.com/byte-0x74/NativeFiledialogNET)** (zlib), with
-  **[nativefiledialog-extended](https://github.com/btzy/nativefiledialog-extended)** (zlib) in its. Their packages
-  ship no license texts, so the editor carries them, as published, in
+- **Dear ImGui and cimgui**, built from the source above into the editor's `cimgui` library, and its binding,
+  made from **ImGui.NET**'s, whose license text the editor carries, as published, in
   `dotnet/src/Abyss.Editor.ViewModels/Licenses/Editor`.
+- **[NativeFileDialogNET](https://github.com/byte-0x74/NativeFiledialogNET)** (zlib), with
+  **[nativefiledialog-extended](https://github.com/btzy/nativefiledialog-extended)** (zlib) in it. Its package
+  ships no license texts, so the editor carries them, as published, in the same folder.
 
 ## Rust dependencies
 
@@ -116,7 +121,6 @@ notices.
 
 | Package | License |
 | :--- | :--- |
-| `ImGui.NET`, with `cimgui` and [Dear ImGui](https://github.com/ocornut/imgui) | MIT |
 | `NativeFileDialogNET`, with [nativefiledialog-extended](https://github.com/btzy/nativefiledialog-extended) | zlib |
 | `Microsoft.CodeAnalysis.CSharp.Workspaces` (Roslyn), with `System.Composition` and `Humanizer.Core` | MIT |
 | `System.CommandLine` | MIT |
