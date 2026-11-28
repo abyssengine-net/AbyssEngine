@@ -163,6 +163,9 @@ public sealed class EditorViewModel : ObservableObject
         ArgumentNullException.ThrowIfNull(engine);
         _engine = engine;
 
+        // A file a log line names is under the open game's folder.
+        Logs.Home = () => Project.Home;
+
         // One selection, of whichever kind. Picking an entity puts a file down and picking a file
         // puts an entity down, because an inspector that shows whichever was touched last is an
         // inspector that is never showing what you expected.

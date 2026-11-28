@@ -411,7 +411,7 @@ public sealed partial class PanelsTests
         Settle(gui, panels);
     }
 
-    /// <summary>What the Logs panel hides is kept with the layout.</summary>
+    /// <summary>What the Logs panel hides, and whether it collapses, is kept with the layout.</summary>
     [Fact]
     public void TheLogsFiltersAreKeptWithTheLayout()
     {
@@ -429,11 +429,13 @@ public sealed partial class PanelsTests
                 Settle(gui, first);
                 before.Logs.ShowWarnings = false;
                 before.Logs.ShowInfo = false;
+                before.Logs.Collapse = true;
                 first.Layout.Changed();
                 Settle(gui, first);
             }
 
             Assert.Contains("LogsHidden=Info,Warning", File.ReadAllLines(file));
+            Assert.Contains("LogsCollapsed=1", File.ReadAllLines(file));
 
             EditorViewModel after = Editor();
             var second = new Panels(after);
@@ -443,6 +445,7 @@ public sealed partial class PanelsTests
             {
                 Assert.False(after.Logs.ShowInfo || after.Logs.ShowWarnings);
                 Assert.True(after.Logs.ShowErrors);
+                Assert.True(after.Logs.Collapse);
             }
         }
         finally
@@ -451,6 +454,83 @@ public sealed partial class PanelsTests
             {
                 Directory.Delete(folder, recursive: true);
             }
+        }
+    }
+
+    /// <summary>
+    /// The Logs panel's search keeps the lines that say what is typed, and its x empties it; Collapse shows a message said
+    /// again once, its count at the row's right; a double click on a line opens the file its trace
+    /// names at its line, and so does a link in its details.
+    /// </summary>
+    [Fact]
+    public void TheLogsAreSearchedCollapsedAndOpenTheFilesTheyName()
+    {
+        string script = Path.Combine(Path.GetTempPath(), $"abyss-logs-script-{Guid.NewGuid():N}.cs");
+        File.WriteAllText(script, "// a script");
+        try
+        {
+            using World world = Painting();
+            using GuiRuntime gui = Start(world);
+            EditorViewModel editor = Editor();
+            editor.Logs.Add([
+                new LogEntry(1, LogSeverity.Warning, DateTimeOffset.UtcNow, "game", "slow frame"),
+                new LogEntry(2, LogSeverity.Error, DateTimeOffset.UtcNow, "game", $"the key is gone\n   at Door.Open() in {script}:line 12"),
+                new LogEntry(3, LogSeverity.Warning, DateTimeOffset.UtcNow, "game", "slow frame"),
+            ]);
+            var opened = new List<(string, int)>();
+            editor.Logs.OpenRequested += (path, line) => opened.Add((path, line));
+            Panels panels = ShowingLogs(gui, editor);
+
+            Vector2 search = Center(Assert.NotNull(Panels.PlaceOfLogItem("Search")));
+            Click(gui, panels, search.X, search.Y);
+            Type(gui, panels, "KEY");
+            Assert.Equal("KEY", editor.Logs.Search);
+            Assert.Equal(["the key is gone"], editor.Logs.Shown.Select(line => line.Headline));
+
+            // Escape in the box puts back what it held before, as a field does.
+            Keys(gui, panels, Key.Escape);
+            Settle(gui, panels);
+            Assert.Equal(string.Empty, editor.Logs.Search);
+            Assert.Null(Panels.PlaceOfLogItem("Clear search"));
+
+            // And the x at the box's end empties it while it is typed in.
+            Click(gui, panels, search.X, search.Y);
+            Type(gui, panels, "key");
+            Vector2 clear = Center(Assert.NotNull(Panels.PlaceOfLogItem("Clear search")));
+            Click(gui, panels, clear.X, clear.Y);
+            Settle(gui, panels);
+            Assert.Equal(string.Empty, editor.Logs.Search);
+            Assert.Equal(3, editor.Logs.Shown.Count);
+
+            Vector2 collapse = Center(Assert.NotNull(Panels.PlaceOfLogItem("Collapse")));
+            Click(gui, panels, collapse.X, collapse.Y);
+            Settle(gui, panels);
+            Assert.True(editor.Logs.Collapse);
+            Assert.Equal(["slow frame", "the key is gone"], editor.Logs.Shown.Select(line => line.Headline));
+            (Vector2 countMin, _) = Assert.NotNull(Panels.PlaceOfLogItem("count 1"));
+            (_, Vector2 lineMax) = Assert.NotNull(Panels.PlaceOfLogItem("line 1"));
+            Assert.InRange(lineMax.X - countMin.X, 1f, 80f);
+            Assert.Null(Panels.PlaceOfLogItem("count 2"));
+
+            Vector2 line = Center(Assert.NotNull(Panels.PlaceOfLogItem("line 2")));
+            for (int click = 0; click < 2; click++)
+            {
+                Frame(gui, panels, GuiInputProbe.At(line.X, line.Y, MouseButtons.Left, MouseButtons.Left, MouseButtons.None));
+                Frame(gui, panels, GuiInputProbe.At(line.X, line.Y, MouseButtons.None, MouseButtons.None, MouseButtons.Left));
+            }
+
+            Settle(gui, panels);
+            Assert.Equal([(Path.GetFullPath(script), 12)], opened);
+            Assert.Equal("the key is gone", editor.Logs.Selected?.Headline);
+
+            Vector2 link = Center(Assert.NotNull(Panels.PlaceOfLogItem("location 0")));
+            Click(gui, panels, link.X, link.Y);
+            Settle(gui, panels);
+            Assert.Equal([(Path.GetFullPath(script), 12), (Path.GetFullPath(script), 12)], opened);
+        }
+        finally
+        {
+            File.Delete(script);
         }
     }
 }

@@ -300,7 +300,11 @@ public static partial class Buttons
         bool said = item();
         ImGui.PopStyleColor(3);
 
-        bool hovered = ImGui.IsItemHovered();
+        // The item under the pointer, not only one whose rectangle it is in: the library widens a
+        // selectable by half the spacing above and below (imgui_widgets.cpp:6930-6935), which in a
+        // table's rows of cell padding overlaps the next row's, and IsItemHovered says yes to both
+        // there, where only the first takes the pointer and a click.
+        bool hovered = ImGui.IsItemHovered() && HoveredId() == ImGui.GetItemID();
         if (hovered || picked(said))
         {
             ImGuiCol color = hovered && ImGui.IsItemActive() ? ImGuiCol.HeaderActive : hovered ? ImGuiCol.HeaderHovered : ImGuiCol.Header;
@@ -354,6 +358,11 @@ public static partial class Buttons
     [LibraryImport("cimgui", EntryPoint = "igTablePushBackgroundChannel")]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     private static partial void TablePushBackgroundChannel();
+
+    /// <summary>The item the pointer is over this frame so far, which takes a click: the library's own, in <c>imgui_internal.h</c>.</summary>
+    [LibraryImport("cimgui", EntryPoint = "igGetHoveredID")]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    private static partial uint HoveredId();
 
     /// <summary>Draws into the table's column again, after <see cref="TablePushBackgroundChannel"/>.</summary>
     [LibraryImport("cimgui", EntryPoint = "igTablePopBackgroundChannel")]

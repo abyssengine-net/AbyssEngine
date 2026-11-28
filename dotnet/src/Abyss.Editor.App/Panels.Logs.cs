@@ -13,13 +13,13 @@ namespace Abyss.Editor.App;
 internal sealed partial class Panels
 {
     /// <summary>
-    /// What the engine, the editor and the game have said: a Clear, a filter for each severity,
-    /// and the lines, newest at the bottom.
+    /// What the engine, the editor and the game have said: a Clear, a Collapse, a search, a filter
+    /// for each severity, and the lines, newest at the bottom.
     /// </summary>
     /// <remarks>
     /// <para>
-    /// <b>Clear on the left, the three filters on the right</b>, each a toggle with its severity's
-    /// icon and how many of its kind there are. A filter that is off is drawn flat and gray; its
+    /// <b>Clear and Collapse on the left, the search filling the middle, the three filters on the
+    /// right</b>, each filter a toggle with its severity's icon and how many of its kind there are. A filter that is off is drawn flat and gray; its
     /// count still counts, so a hidden error still says it is there.
     /// A line carries the same icon, in front of what it says rather than in a column of its own at
     /// the start of the row: a layout saved before there were icons keeps the first column as wide
@@ -72,6 +72,41 @@ internal sealed partial class Panels
             logs.Clear.Execute(null);
         }
 
+        ImGui.SameLine();
+        Toggle("Collapse", logs.Collapse, () => logs.Collapse = !logs.Collapse);
+        Tooltips.ForItem(logs.Collapse ? "Show each line said again" : "Show a message said again once, counted");
+
+        // The search takes what the filters leave of the row.
+        ImGui.SameLine();
+        ImGui.SetNextItemWidth(MathF.Max(ImGui.GetFontSize() * 6f, ImGui.GetContentRegionAvail().X - FiltersWidth(logs) - ImGui.GetStyle().ItemSpacing.X));
+        string search = logs.Search;
+        ImGui.SetNextItemAllowOverlap();
+        if (ImGui.InputTextWithHint("##log-search", $"{Icons.MagnifyingGlass} Search", ref search, 256))
+        {
+            logs.Search = search;
+        }
+
+        Placed(s_logPlaces, "Search");
+
+        // An x at the box's right end while it holds text, which empties it.
+        if (logs.Search.Length > 0)
+        {
+            Vector2 boxMin = ImGui.GetItemRectMin();
+            Vector2 boxMax = ImGui.GetItemRectMax();
+            var size = new Vector2(boxMax.Y - boxMin.Y);
+            Vector2 after = ImGui.GetCursorScreenPos();
+            ImGui.SetCursorScreenPos(new Vector2(boxMax.X - size.X, boxMin.Y));
+            ImGui.PushStyleColor(ImGuiCol.Button, Vector4.Zero);
+            if (IconButton("clear-search", Icons.X, size))
+            {
+                logs.Search = string.Empty;
+            }
+
+            ImGui.PopStyleColor();
+            Tooltips.ForItem("Clear the search");
+            Placed(s_logPlaces, "Clear search");
+            ImGui.SetCursorScreenPos(after);
+        }
         ImGui.SameLine();
         Filters(logs);
         ImGui.Separator();
@@ -217,26 +252,43 @@ internal sealed partial class Panels
         ImGui.EndTable();
     }
 
+    /// <summary>What a filter's button says: its icon and how many there are, its name its identity.</summary>
+    /// <remarks>The count is part of the label and not of its identity, or the button would be a new one every time something was said.</remarks>
+    private static string FilterLabel(LogViewModel logs, LogSeverity severity, string name) => $"{IconOf(severity)} {logs.CountOf(severity):N0}###{name}";
+
+    /// <summary>How wide the three filters are together, with the room between them.</summary>
+    private static float FiltersWidth(LogViewModel logs)
+    {
+        ImGuiStylePtr style = ImGui.GetStyle();
+        float total = style.ItemSpacing.X * (Severities.Length - 1);
+        foreach ((LogSeverity severity, string name) in Severities)
+        {
+            total += ImGui.CalcTextSize(FilterLabel(logs, severity, name), true).X + (style.FramePadding.X * 2f);
+        }
+
+        return total;
+    }
+
+    /// <summary>A button that is on or off, drawn as the filters are: flat and gray while off.</summary>
+    private void Toggle(string label, bool on, Action flip)
+    {
+        ImGui.PushStyleColor(ImGuiCol.Button, on ? ImGui.GetColorU32(ImGuiCol.Button) : 0u);
+        ImGui.PushStyleColor(ImGuiCol.Text, ImGui.GetColorU32(on ? ImGuiCol.Text : ImGuiCol.TextDisabled));
+        if (Buttons.Text(label))
+        {
+            flip();
+            Layout.Changed();
+        }
+
+        ImGui.PopStyleColor(2);
+        Placed(s_logPlaces, label);
+    }
+
     /// <summary>The three filters, at the right-hand end of the line they are on.</summary>
     private void Filters(LogViewModel logs)
     {
-        ImGuiStylePtr style = ImGui.GetStyle();
-        Span<float> widths = stackalloc float[Severities.Length];
-        string[] labels = new string[Severities.Length];
-        float total = style.ItemSpacing.X * (Severities.Length - 1);
-
-        for (int at = 0; at < Severities.Length; at++)
-        {
-            (LogSeverity severity, string name) = Severities[at];
-
-            // The count is part of the label and not of its identity, or the button would be a
-            // new one every time something was said.
-            labels[at] = $"{IconOf(severity)} {logs.CountOf(severity):N0}###{name}";
-            widths[at] = ImGui.CalcTextSize(labels[at], true).X + (style.FramePadding.X * 2f);
-            total += widths[at];
-        }
-
-        ImGui.SetCursorPosX(ImGui.GetCursorPosX() + MathF.Max(0f, ImGui.GetContentRegionAvail().X - total));
+        string[] labels = [.. Severities.Select(each => FilterLabel(logs, each.Severity, each.Name))];
+        ImGui.SetCursorPosX(ImGui.GetCursorPosX() + MathF.Max(0f, ImGui.GetContentRegionAvail().X - FiltersWidth(logs)));
 
         for (int at = 0; at < Severities.Length; at++)
         {
@@ -287,9 +339,20 @@ internal sealed partial class Panels
         ImGui.PushID(unchecked((int)line.Entry.Sequence));
         ImGui.PushStyleColor(ImGuiCol.Text, ImGui.GetColorU32(ImGuiCol.TextDisabled));
 
-        if (Buttons.Selectable(line.Time, ReferenceEquals(logs.Selected, line), ImGuiSelectableFlags.SpanAllColumns))
+        // A double click opens the file the line names at its line, the game's first, and keeps it picked:
+        // the library says it on the second press and leaves out the release after it, so it never
+        // reads as a click that lets go.
+        if (Buttons.Selectable(line.Time, ReferenceEquals(logs.Selected, line), ImGuiSelectableFlags.SpanAllColumns | ImGuiSelectableFlags.AllowDoubleClick))
         {
-            logs.Click(line);
+            if (ImGui.IsMouseDoubleClicked(ImGuiMouseButton.Left))
+            {
+                logs.Selected = line;
+                logs.Open(line);
+            }
+            else
+            {
+                logs.Click(line);
+            }
         }
 
         ImGui.PopStyleColor();
@@ -316,6 +379,21 @@ internal sealed partial class Panels
         {
             ImGui.SameLine();
             Dim(line.More);
+        }
+
+        // Collapsed, how many times it was said, at the right-hand end of the row.
+        if (logs.Repeats(line) is > 1 and int repeats)
+        {
+            string count = repeats.ToString("N0", System.Globalization.CultureInfo.CurrentCulture);
+            ImGui.SameLine();
+            float width = ImGui.CalcTextSize(count).X + (ImGui.GetStyle().FramePadding.X * 2f);
+            ImGui.SetCursorPosX(MathF.Max(ImGui.GetCursorPosX(), ImGui.GetCursorPosX() + ImGui.GetContentRegionAvail().X - width));
+            Vector2 at = ImGui.GetCursorScreenPos();
+            var size = new Vector2(width, ImGui.GetTextLineHeight());
+            ImGui.GetWindowDrawList().AddRectFilled(at, at + size, ImGui.GetColorU32(ImGuiCol.FrameBg), size.Y / 2f);
+            ImGui.SetCursorPosX(ImGui.GetCursorPosX() + ImGui.GetStyle().FramePadding.X);
+            ImGui.TextUnformatted(count);
+            s_logPlaces[$"count {line.Entry.Sequence}"] = (at, at + size);
         }
     }
 
@@ -448,6 +526,26 @@ internal sealed partial class Panels
             }
 
             Placed(s_logPlaces, "Close");
+
+            // The files it names, each a link that opens it at its line, the game's first.
+            IReadOnlyList<LogLocation> locations = logs.LocationsOf(line);
+            for (int at = 0; at < locations.Count; at++)
+            {
+                LogLocation location = locations[at];
+                float wide = ImGui.CalcTextSize(location.Shown).X;
+                if (at > 0 && ImGui.GetItemRectMax().X + ImGui.GetStyle().ItemSpacing.X + wide < ImGui.GetWindowPos().X + right)
+                {
+                    ImGui.SameLine();
+                }
+
+                if (ImGui.TextLink(location.Shown))
+                {
+                    logs.Open(location);
+                }
+
+                Tooltips.ForItem(location.Path);
+                Placed(s_logPlaces, $"location {at}");
+            }
 
             ImGui.Separator();
 

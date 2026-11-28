@@ -127,6 +127,9 @@ internal sealed partial class Panels
     /// <summary>What the share of the Logs panel its details take is written as in the layout file.</summary>
     private const string LogsDetailsKey = "LogsDetails=";
 
+    /// <summary>What the Logs panel's Collapse is written as in the layout file, when it is on.</summary>
+    private const string LogsCollapsedKey = "LogsCollapsed=1";
+
     /// <summary>What the inspector's Debug view is written as in the layout file, when it is on.</summary>
     private const string InspectorDebugKey = "InspectorDebug=1";
 
@@ -1527,6 +1530,11 @@ internal sealed partial class Panels
             yield return LogsHiddenKey + string.Join(',', hidden);
         }
 
+        if (_editor.Logs.Collapse)
+        {
+            yield return LogsCollapsedKey;
+        }
+
         // Whatever the machine's language, so a file written with a decimal comma reads back.
         string share = _detailsShare.ToString("0.###", CultureInfo.InvariantCulture);
 
@@ -1828,6 +1836,10 @@ internal sealed partial class Panels
                         }
                     }
                 }
+            }
+            else if (line == LogsCollapsedKey)
+            {
+                _editor.Logs.Collapse = true;
             }
             else if (line.StartsWith(LogsDetailsKey, StringComparison.Ordinal) &&
                 float.TryParse(line.AsSpan(LogsDetailsKey.Length), NumberStyles.Float, CultureInfo.InvariantCulture, out float share) &&

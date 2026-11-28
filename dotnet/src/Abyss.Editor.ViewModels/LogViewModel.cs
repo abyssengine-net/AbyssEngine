@@ -53,11 +53,14 @@ public sealed class LogLineViewModel
 
     /// <summary>What a row says of those lines - "+40 lines" - or nothing when there are none.</summary>
     public string More { get; }
+
+    /// <summary>The places in source files it names, found once it is asked for; see <see cref="LogLocations"/>.</summary>
+    internal IReadOnlyList<LogLocation>? Locations { get; set; }
 }
 
 /// <summary>
 /// The Logs panel: what the engine, the editor and the game have said, filtered by how serious it
-/// was.
+/// was and by what it says, the same message said again shown once where asked.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -70,6 +73,15 @@ public sealed class LogLineViewModel
 /// engine's each time: the engine keeps a few thousand for every reader, and a panel somebody
 /// scrolls back through wants more than that and wants them to stay put. What either let go of is
 /// counted in <see cref="Dropped"/>, so a panel that is not showing everything says so.
+/// </para>
+/// <para>
+/// <b>Searched</b> by what a line says or who said it, ignoring case. <b>Collapsed</b>, a message
+/// said again - its severity, who said it and every word the same - is one line, at the first one's
+/// place, which counts them (<see cref="Repeats"/>); the details are the first one's.
+/// </para>
+/// <para>
+/// <b>A line names files</b> where it is a stack trace or a compiler's or Rust's error, and
+/// <see cref="Open(LogLocation)"/> asks for one of them to be opened at its line.
 /// </para>
 /// <para>
 /// <b>A line can be picked</b>, and the details under the list show all of it. Picking it again
@@ -89,6 +101,9 @@ public sealed class LogViewModel : ObservableObject
     private readonly List<LogEntry> _pulled = [];
     private readonly int[] _counts = new int[3];
     private readonly bool[] _visible = [true, true, true];
+    private readonly Dictionary<(LogSeverity, string, string), Repeated> _repeated = [];
+    private string _search = string.Empty;
+    private bool _collapse;
     private long _dropped;
     private LogLineViewModel? _selected;
 
@@ -106,8 +121,82 @@ public sealed class LogViewModel : ObservableObject
         Clear = new RelayCommand(ClearAll);
     }
 
-    /// <summary>The lines the filters let through, oldest first.</summary>
+    /// <summary>The lines the filters let through, oldest first; collapsed, each message once.</summary>
     public IReadOnlyList<LogLineViewModel> Shown => _shown;
+
+    /// <summary>What a line has to say, or who said it, to be shown, ignoring case; empty for every line.</summary>
+    public string Search
+    {
+        get => _search;
+        set
+        {
+            value ??= string.Empty;
+            if (value == _search)
+            {
+                return;
+            }
+
+            _search = value;
+            Refilter();
+            Notify(nameof(Search));
+        }
+    }
+
+    /// <summary>Whether a message said again is one line, which counts them.</summary>
+    public bool Collapse
+    {
+        get => _collapse;
+        set
+        {
+            if (value == _collapse)
+            {
+                return;
+            }
+
+            _collapse = value;
+            Refilter();
+            Notify(nameof(Collapse));
+        }
+    }
+
+    /// <summary>The game's folder, which a file a line names is under; empty for none.</summary>
+    public Func<string> Home { get; set; } = () => string.Empty;
+
+    /// <summary>Raised to open a file at a line, as <see cref="Open(LogLocation)"/> asks.</summary>
+    public event Action<string, int>? OpenRequested;
+
+    /// <summary>How many times a shown line's message was said, collapsed; one otherwise.</summary>
+    public int Repeats(LogLineViewModel line)
+    {
+        ArgumentNullException.ThrowIfNull(line);
+        return _collapse && _repeated.TryGetValue(KeyOf(line), out Repeated? repeated) ? repeated.Count : 1;
+    }
+
+    /// <summary>The places in source files a line names that are files here, the game's first; see <see cref="LogLocations"/>.</summary>
+    public IReadOnlyList<LogLocation> LocationsOf(LogLineViewModel line)
+    {
+        ArgumentNullException.ThrowIfNull(line);
+        return line.Locations ??= LogLocations.Of(line.Message, Home());
+    }
+
+    /// <summary>Asks for a file to be opened at its line.</summary>
+    public void Open(LogLocation location)
+    {
+        ArgumentNullException.ThrowIfNull(location);
+        OpenRequested?.Invoke(location.Path, location.Line);
+    }
+
+    /// <summary>Opens the first place a line names, as a double click on it does; whether it names one.</summary>
+    public bool Open(LogLineViewModel line)
+    {
+        if (LocationsOf(line) is [{ } first, ..])
+        {
+            Open(first);
+            return true;
+        }
+
+        return false;
+    }
 
     /// <summary>How many lines the panel holds, shown or not.</summary>
     public int Count => _lines.Count;
@@ -232,14 +321,7 @@ public sealed class LogViewModel : ObservableObject
         }
 
         _visible[slot] = shown;
-        _shown.Clear();
-        _shown.AddRange(_lines.Where(line => Shows(line.Severity)));
-
-        if (!shown && _selected?.Severity == severity)
-        {
-            Deselect();
-        }
-
+        Refilter();
         Notify(severity switch
         {
             LogSeverity.Warning => nameof(ShowWarnings),
@@ -278,11 +360,7 @@ public sealed class LogViewModel : ObservableObject
             _lines.Add(line);
             _counts[Slot(line.Severity)]++;
 
-            if (Shows(line.Severity))
-            {
-                _shown.Add(line);
-            }
-
+            Admit(line);
             added = true;
         }
 
@@ -309,32 +387,96 @@ public sealed class LogViewModel : ObservableObject
 
         for (int at = 0; at < excess; at++)
         {
-            _counts[Slot(_lines[at].Severity)]--;
+            LogLineViewModel gone = _lines[at];
+            _counts[Slot(gone.Severity)]--;
+
+            // Collapsed, a message is counted down, and goes once none of it is left.
+            if (_collapse && Matches(gone) && _repeated.TryGetValue(KeyOf(gone), out Repeated? repeated) && --repeated.Count == 0)
+            {
+                _repeated.Remove(KeyOf(gone));
+                _shown.Remove(repeated.First);
+            }
         }
 
         _lines.RemoveRange(0, excess);
 
-        // What was shown of them is the start of what is shown, because both are in order.
-        int shown = 0;
-        while (shown < _shown.Count && _shown[shown].Entry.Sequence <= last)
+        if (!_collapse)
         {
-            shown++;
+            // What was shown of them is the start of what is shown, because both are in order.
+            int shown = 0;
+            while (shown < _shown.Count && _shown[shown].Entry.Sequence <= last)
+            {
+                shown++;
+            }
+
+            _shown.RemoveRange(0, shown);
         }
 
-        _shown.RemoveRange(0, shown);
         _dropped += excess;
         Notify(nameof(Dropped));
 
-        if (_selected is not null && _selected.Entry.Sequence <= last)
+        if (_selected is not null && (_collapse ? !_shown.Contains(_selected) : _selected.Entry.Sequence <= last))
         {
             Deselect();
         }
     }
 
+    /// <summary>Puts a line on the list where the filters let it through: collapsed, once a message, counted.</summary>
+    private void Admit(LogLineViewModel line)
+    {
+        if (!Matches(line))
+        {
+            return;
+        }
+
+        if (!_collapse)
+        {
+            _shown.Add(line);
+            return;
+        }
+
+        if (_repeated.TryGetValue(KeyOf(line), out Repeated? repeated))
+        {
+            repeated.Count++;
+            return;
+        }
+
+        _repeated[KeyOf(line)] = new Repeated(line);
+        _shown.Add(line);
+    }
+
+    /// <summary>Whether the filters let a line through: its severity shown, and the search in what it says or who said it.</summary>
+    private bool Matches(LogLineViewModel line) =>
+        Shows(line.Severity)
+        && (_search.Length == 0
+            || line.Message.Contains(_search, StringComparison.OrdinalIgnoreCase)
+            || line.Source.Contains(_search, StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>Lays the list out again from every line kept, as a filter, the search or Collapse changed.</summary>
+    private void Refilter()
+    {
+        _shown.Clear();
+        _repeated.Clear();
+        foreach (LogLineViewModel line in _lines)
+        {
+            Admit(line);
+        }
+
+        if (_selected is not null && !_shown.Contains(_selected))
+        {
+            Deselect();
+        }
+
+        Notify(nameof(Shown));
+    }
+
+    private static (LogSeverity, string, string) KeyOf(LogLineViewModel line) => (line.Severity, line.Source, line.Message);
+
     private void ClearAll()
     {
         _lines.Clear();
         _shown.Clear();
+        _repeated.Clear();
         Array.Clear(_counts);
         _dropped = 0;
         Deselect();
@@ -358,4 +500,12 @@ public sealed class LogViewModel : ObservableObject
         LogSeverity.Error => 2,
         _ => 0,
     };
+
+    /// <summary>A message said more than once, collapsed: the line that stands for it, and how many times it was said.</summary>
+    private sealed class Repeated(LogLineViewModel first)
+    {
+        public LogLineViewModel First { get; } = first;
+
+        public int Count { get; set; } = 1;
+    }
 }

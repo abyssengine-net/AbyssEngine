@@ -938,6 +938,7 @@ internal static partial class Program
         // rule opened at its line in the code editor, where the code editor can be told one.
         editor.StyleSheets.Engine = new WorldStyleSheets(world);
         editor.StyleSheets.OpenRequested += (file, line) => OpenAtLine(notice, file, line);
+        editor.Logs.OpenRequested += (file, line) => OpenAtLine(notice, file, line);
         editor.Project.RevealRequested += path => Reveal(notice, path);
 
         // Build Settings' Show in Explorer, and Build And Run once the game is built.

@@ -324,6 +324,73 @@ public sealed partial class GuiIconTests
     }
 
     /// <summary>Whether the last frame drew a fill in <paramref name="fill"/> at all, and whether a vertex of it is at <paramref name="corner"/>.</summary>
+/// <summary>
+    /// The pointer on the edge two rows of a table share, which the library widens each of into the
+    /// other, highlights one of them: the one that takes the click.
+    /// </summary>
+    [Fact]
+    public void ThePointerBetweenTwoRowsHighlightsOne()
+    {
+        using World world = Painting();
+        using GuiRuntime gui = Start(world);
+        (Vector2 Min, Vector2 Max) first = default;
+        (Vector2 Min, Vector2 Max) second = default;
+        uint hovered = 0;
+        void Rows(in InputState input)
+        {
+            gui.BeginFrame(1f / 60f, 1280f, 720f, input);
+            ImGui.SetNextWindowPos(new Vector2(100f, 100f));
+            ImGui.SetNextWindowSize(new Vector2(400f, 200f));
+            ImGui.Begin("Rows", ImGuiWindowFlags.NoTitleBar | ImGuiWindowFlags.NoSavedSettings);
+            if (ImGui.BeginTable("##lines", 2, ImGuiTableFlags.RowBg))
+            {
+                foreach (string row in (string[])["first", "second"])
+                {
+                    ImGui.TableNextRow();
+                    ImGui.TableNextColumn();
+                    Buttons.Selectable(row, selected: false, ImGuiSelectableFlags.SpanAllColumns);
+                    (row == "first" ? ref first : ref second) = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+                    ImGui.TableNextColumn();
+                    ImGui.TextUnformatted("said");
+                }
+
+                ImGui.EndTable();
+            }
+
+            hovered = ImGui.GetColorU32(ImGuiCol.HeaderHovered);
+            ImGui.End();
+            gui.EndFrame();
+        }
+
+        Rows(default);
+        Assert.True(first.Max.Y > second.Min.Y, $"the rows overlap: the first ends at {first.Max.Y}, the second begins at {second.Min.Y}");
+        float edge = (first.Max.Y + second.Min.Y) / 2f;
+        for (int frame = 0; frame < 3; frame++)
+        {
+            Rows(GuiInputProbe.At(first.Min.X + 20f, edge));
+        }
+
+        int inFirst = 0;
+        int inSecond = 0;
+        ImDrawDataPtr data = ImGui.GetDrawData();
+        for (int list = 0; list < data.CmdListsCount; list++)
+        {
+            ImPtrVector<ImDrawVertPtr> vertices = data.CmdLists[list].VtxBuffer;
+            for (int vertex = 0; vertex < vertices.Size; vertex++)
+            {
+                if (vertices[vertex].col == hovered)
+                {
+                    float y = vertices[vertex].pos.Y;
+                    inFirst += y < second.Min.Y - 0.5f ? 1 : 0;
+                    inSecond += y > first.Max.Y + 0.5f ? 1 : 0;
+                }
+            }
+        }
+
+        Assert.True(inFirst > 0, "the row that takes the click is highlighted");
+        Assert.True(inSecond == 0, $"one row is highlighted, not both: {inSecond} vertices of a highlight below the first row");
+    }
+
     private static (bool Filled, bool Corner) Fill(uint fill, Vector2 corner)
     {
         bool filled = false;

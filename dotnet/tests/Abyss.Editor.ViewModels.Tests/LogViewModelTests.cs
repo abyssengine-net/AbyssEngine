@@ -260,4 +260,115 @@ public sealed class LogViewModelTests
         logs.Pull(reader);
         Assert.Single(logs.Shown, line => line.Headline.Contains(marker, StringComparison.Ordinal));
     }
+
+    /// <summary>
+    /// The search keeps the lines that say it or whose source is it, ignoring case, new ones too; a
+    /// picked line it hides is let go of, and an empty search shows everything again.
+    /// </summary>
+    [Fact]
+    public void TheSearchKeepsTheLinesThatSayIt()
+    {
+        var logs = new LogViewModel();
+        logs.Add([Said(LogSeverity.Info, "Loaded level one"), Said(LogSeverity.Warning, "slow frame", "render"), Said(LogSeverity.Info, "Saved")]);
+        logs.Selected = logs.Shown[2];
+
+        logs.Search = "LEVEL";
+        Assert.Equal(["Loaded level one"], Shown(logs));
+        Assert.Null(logs.Selected);
+
+        logs.Search = "render";
+        logs.Add([Said(LogSeverity.Error, "render lost its device"), Said(LogSeverity.Info, "quiet")]);
+        Assert.Equal(["slow frame", "render lost its device"], Shown(logs));
+
+        logs.ShowErrors = false;
+        Assert.Equal(["slow frame"], Shown(logs));
+
+        logs.ShowErrors = true;
+        logs.Search = string.Empty;
+        Assert.Equal(5, logs.Shown.Count);
+    }
+
+    /// <summary>
+    /// Collapsed, a message said again is one line at the first one's place, which counts them; one
+    /// differing in its severity or its source is a line of its own; and as the oldest go past the
+    /// capacity, a message is counted down and goes once none of it is left.
+    /// </summary>
+    [Fact]
+    public void CollapsedAMessageSaidAgainIsOneLineThatCountsThem()
+    {
+        var logs = new LogViewModel(capacity: 6);
+        logs.Add([Said(LogSeverity.Warning, "spin"), Said(LogSeverity.Info, "a"), Said(LogSeverity.Warning, "spin"), Said(LogSeverity.Error, "spin")]);
+
+        logs.Collapse = true;
+        Assert.Equal(["spin", "a", "spin"], Shown(logs));
+        Assert.Equal([2, 1, 1], logs.Shown.Select(logs.Repeats));
+
+        logs.Add([Said(LogSeverity.Warning, "spin"), Said(LogSeverity.Warning, "spin", "other")]);
+        Assert.Equal([3, 1, 1, 1], logs.Shown.Select(logs.Repeats));
+        Assert.Equal(["spin", "a", "spin", "spin"], Shown(logs));
+
+        // Past the capacity of six: the first spin and then a go, the first spin's line staying for the two left.
+        logs.Add([Said(LogSeverity.Info, "b")]);
+        Assert.Equal(["spin", "a", "spin", "spin", "b"], Shown(logs));
+        Assert.Equal(2, logs.Repeats(logs.Shown[0]));
+        logs.Add([Said(LogSeverity.Info, "c")]);
+        Assert.Equal(["spin", "spin", "spin", "b", "c"], Shown(logs));
+
+        logs.Collapse = false;
+        Assert.Equal(6, logs.Shown.Count);
+        Assert.All(logs.Shown, line => Assert.Equal(1, logs.Repeats(line)));
+    }
+
+    /// <summary>
+    /// A line names the files a .NET stack trace, a compiler's error and Rust's name, where they are
+    /// here: the game's first, each once, by its path under the game's folder, and a double click's
+    /// Open asks for the first at its line.
+    /// </summary>
+    [Fact]
+    public void ALineNamesTheFilesItsTraceAndErrorsName()
+    {
+        string home = Path.Combine(Path.GetTempPath(), $"abyss-log-locations-{Guid.NewGuid():N}");
+        string scripts = Path.Combine(home, "scripts", "My Things");
+        Directory.CreateDirectory(scripts);
+        Directory.CreateDirectory(Path.Combine(home, "rust", "src"));
+        string wobble = Path.Combine(scripts, "Wobble.cs");
+        File.WriteAllText(wobble, "// wobble");
+        File.WriteAllText(Path.Combine(home, "rust", "src", "lib.rs"), "// lib");
+        string elsewhere = Path.Combine(Path.GetTempPath(), $"abyss-log-elsewhere-{Guid.NewGuid():N}.cs");
+        File.WriteAllText(elsewhere, "// elsewhere");
+        try
+        {
+            var logs = new LogViewModel { Home = () => home };
+            logs.Add([Said(LogSeverity.Error, $"""
+                System.InvalidOperationException: no
+                   at Somewhere.Else() in {elsewhere}:line 3
+                   at My.Wobble.Run() in {wobble}:line 42
+                   at Gone.Away() in C:\nowhere\Gone.cs:line 9
+                scripts/My Things/Wobble.cs(12,5): error CS0103 is not this, its path has a space
+                thread 'main' panicked at rust/src/lib.rs:7:9:
+                   at My.Wobble.Run() in {wobble}:line 42
+                """)]);
+
+            IReadOnlyList<LogLocation> named = logs.LocationsOf(logs.Shown[0]);
+            Assert.Equal(
+                [("scripts/My Things/Wobble.cs:42", 42), ("rust/src/lib.rs:7", 7), ($"{Path.GetFileName(elsewhere)}:3", 3)],
+                named.Select(each => (each.Shown, each.Line)));
+            Assert.Equal(Path.GetFullPath(wobble), named[0].Path);
+
+            var asked = new List<(string, int)>();
+            logs.OpenRequested += (path, line) => asked.Add((path, line));
+            Assert.True(logs.Open(logs.Shown[0]));
+            logs.Open(named[1]);
+            Assert.Equal([(Path.GetFullPath(wobble), 42), (named[1].Path, 7)], asked);
+
+            logs.Add([Said(LogSeverity.Info, "nothing here")]);
+            Assert.False(logs.Open(logs.Shown[1]));
+            Assert.Empty(logs.LocationsOf(logs.Shown[1]));
+        }
+        finally
+        {
+            Directory.Delete(home, recursive: true);
+            File.Delete(elsewhere);
+        }
+    }
 }

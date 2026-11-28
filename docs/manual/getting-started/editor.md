@@ -52,7 +52,7 @@ Your project's files. Drag files in from your file manager to copy them into the
 
 ### Logs
 
-Messages from the editor, the engine and your code. The **Info**, **Warning** and **Error** filters each show a count. Click a line to see all of it.
+Messages from the editor, the engine and your code. The **Info**, **Warning** and **Error** filters each show a count, and the search box keeps the lines that contain what you type. **Collapse** shows a message that repeats once, with how many times it was said. Click a line to see all of it. Double-click a line that names a file, such as a stack trace or a build error, to open the file at that line; its details list each file it names as a link. Files open at their line in Visual Studio Code.
 
 ### Other panels
 
