@@ -8,7 +8,7 @@ namespace Abyss.DearImGui;
 /// The binding's calls written by hand: the text fields, whose buffer is the caller's, given as a
 /// <c>string</c> and its longest length; a text's size from a part of it; and the overloads of a
 /// window, a menu item and a modal popup without what C++ gives a default to before what it does
-/// not. Their names and overloads are those ImGui.NET had (its ImGui.Manual.cs at 1.91.6.1).
+/// not.
 /// </summary>
 public static unsafe partial class ImGui
 {

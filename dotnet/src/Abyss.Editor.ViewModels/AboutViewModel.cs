@@ -92,7 +92,6 @@ public sealed class AboutViewModel : ObservableObject
         new("Bevy", "MIT or Apache-2.0", new Uri("https://bevyengine.org")),
         new("wgpu", "MIT or Apache-2.0", new Uri("https://wgpu.rs")),
         new("Dear ImGui", "MIT", new Uri("https://github.com/ocornut/imgui")),
-        new("ImGui.NET", "MIT", new Uri("https://github.com/ImGuiNET/ImGui.NET")),
         new(".NET", "MIT", new Uri("https://github.com/dotnet/runtime")),
         new("Roslyn", "MIT", new Uri("https://github.com/dotnet/roslyn")),
         new("System.CommandLine", "MIT", new Uri("https://github.com/dotnet/command-line-api")),

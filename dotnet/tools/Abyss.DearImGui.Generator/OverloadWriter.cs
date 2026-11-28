@@ -3,8 +3,7 @@ using System.Text.RegularExpressions;
 namespace Abyss.DearImGui.Generator;
 
 /// <summary>
-/// The binding's own overloads of the library's calls, as ImGui.NET wrote them (its
-/// CodeGenerator/Program.cs at 1.91.6.1, <c>EmitOverload</c>): text as <c>string</c> and
+/// The binding's own overloads of the library's calls: text as <c>string</c> and
 /// <c>ReadOnlySpan&lt;char&gt;</c>, a <c>bool</c> as one, a pointer to a value as <c>ref</c> or
 /// <c>out</c>, a struct's pointer wrapped, a returned value through <c>pOut</c> returned, and one
 /// overload for each parameter with a default that is left out, from the last.
@@ -16,10 +15,7 @@ internal sealed partial class OverloadWriter
     private readonly HashSet<string> _written = new(StringComparer.Ordinal);
     private readonly Dictionary<string, string> _casts = new(StringComparer.Ordinal);
 
-    /// <summary>
-    /// The parameters given a second overload with another type, by ImGui.NET's choice (its
-    /// definitions/cimgui/variants.json at 1.91.6.1): an atlas's pixels as a number as well as bytes.
-    /// </summary>
+    /// <summary>The parameters given a second overload with another type: an atlas's pixels as a number as well as bytes.</summary>
     private static readonly Dictionary<string, (string Parameter, string Type)> Variants = new(StringComparer.Ordinal)
     {
         ["ImFontAtlas_GetTexDataAsAlpha8"] = ("out_pixels", "nint*"),
@@ -32,7 +28,7 @@ internal sealed partial class OverloadWriter
         _types = types;
     }
 
-    /// <summary>The defaults the binding writes otherwise than as C writes them, by ImGui.NET's choice but for <c>-FLT_MIN</c>, which it wrote as the most negative float.</summary>
+    /// <summary>The defaults the binding writes otherwise than as C writes them.</summary>
     private static readonly Dictionary<string, string> KnownDefaults = new(StringComparer.Ordinal)
     {
         ["((void *)0)"] = "null",

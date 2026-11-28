@@ -28,9 +28,8 @@ public sealed unsafe partial class LayoutTests
     private static partial int abyss_imgui_layout(Entry** entries);
 
     /// <summary>
-    /// Every struct's size, every field's offset and every bitfield's bits are the compiler's. The
-    /// binding the editor used before read a glyph's box eight bytes off, with its three bitfields
-    /// taken as three fields.
+    /// Every struct's size, every field's offset and every bitfield's bits are the compiler's: three
+    /// bitfields taken as three fields would put a glyph's box eight bytes off.
     /// </summary>
     [Fact]
     public void EveryStructIsLaidOutAsTheCompilerLaysItOut()

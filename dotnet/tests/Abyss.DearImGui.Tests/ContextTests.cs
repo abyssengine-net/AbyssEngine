@@ -6,8 +6,8 @@ namespace Abyss.DearImGui.Tests;
 public sealed class ContextTests
 {
     /// <summary>
-    /// A glyph's bitfields and its box read as the library keeps them: the binding the editor used
-    /// before took the three bitfields for three fields, and read its box eight bytes on.
+    /// A glyph's bitfields and its box read as the library keeps them: its three bitfields share one
+    /// 32-bit field, and taken for three fields they would put its box eight bytes on.
     /// </summary>
     [Fact]
     public void AGlyphReadsAsTheLibraryKeepsIt()
@@ -25,8 +25,8 @@ public sealed class ContextTests
 
     /// <summary>
     /// A progress bar given no size is as wide as what is left of its window, as C++'s default of
-    /// <c>-FLT_MIN</c> asks: the binding the editor used before passed the most negative float's
-    /// negation instead, 3.4e38, and the bar was that wide.
+    /// <c>-FLT_MIN</c> asks, the negative float nearest zero, not the negation of C#'s
+    /// <c>float.MinValue</c>, 3.4e38, which would make the bar that wide.
     /// </summary>
     [Fact]
     public void AProgressBarOfTheDefaultSizeFillsItsWindow()

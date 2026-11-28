@@ -1,16 +1,16 @@
 namespace Abyss.DearImGui.Generator;
 
 /// <summary>
-/// What the binding calls a C type: the names ImGui.NET gave Dear ImGui's types, which the editor
-/// was written against (<c>bool</c> as <c>byte</c> where the library reads it, <c>ImVec2</c> as
+/// What the binding calls a C type: the names the editor's code takes Dear ImGui's types by
+/// (<c>bool</c> as <c>byte</c> where the library reads it, <c>ImVec2</c> as
 /// <c>Vector2</c>, a pointer to an <c>Im</c> struct wrapped as its <c>Ptr</c>), and the internal
 /// header's types followed through cimgui's typedefs.
 /// </summary>
 internal sealed class CSharpTypes
 {
     /// <summary>
-    /// The names given outright, by ImGui.NET's choice (its CodeGenerator/TypeInfo.cs at 1.91.6.1)
-    /// but for <c>size_t</c>, which is 64 bits where the binding runs and ImGui.NET declared as 32.
+    /// The names given outright, as the editor's code takes them; <c>size_t</c> as the 64 bits it is
+    /// where the binding runs.
     /// </summary>
     public static readonly Dictionary<string, string> WellKnown = new(StringComparer.Ordinal)
     {
@@ -181,7 +181,7 @@ internal sealed class CSharpTypes
         return WellKnown.ContainsKey(bare) || Templates.Contains(bare) || CTypes.TemplateOf(bare) is not null || _c.EnumOf(bare) is not null ? null : bare + "Ptr";
     }
 
-    /// <summary>A C type with <c>const</c> taken out, and a template instance by its template where ImGui.NET named it so.</summary>
+    /// <summary>A C type with <c>const</c> taken out, and a vector or a chunk stream by its template, as the binding has one of each.</summary>
     public static string Normal(string type)
     {
         string normal = CTypes.Normal(type);

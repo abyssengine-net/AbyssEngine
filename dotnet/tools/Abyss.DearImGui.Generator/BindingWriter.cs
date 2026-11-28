@@ -116,8 +116,8 @@ internal static partial class BindingWriter
 
     /// <summary>
     /// A value's name without its enum's (<c>NoTitleBar</c> for <c>ImGuiWindowFlags_NoTitleBar</c>), as
-    /// ImGui.NET named them: <c>ImGuiKey</c>'s modifiers as <c>ModCtrl</c>, a name that would start with
-    /// a digit after an underscore; and an internal enum's values named for the public one it adds to,
+    /// the editor's code names them: <c>ImGuiKey</c>'s modifiers as <c>ModCtrl</c>, a name that would
+    /// start with a digit after an underscore; and an internal enum's values named for the public one it adds to,
     /// <c>ImGuiItemFlags_Disabled</c> of <c>ImGuiItemFlagsPrivate_</c>, as <c>Disabled</c>.
     /// </summary>
     private static string ValueName(EnumDefinition type, string name)
@@ -269,7 +269,7 @@ internal static partial class BindingWriter
         _ => throw new InvalidOperationException($"no bitfield is held in {size} bytes"),
     };
 
-    /// <summary>A field through the wrapper, as ImGui.NET gave it (its CodeGenerator/Program.cs at 1.91.6.1): by <c>ref</c>, a vector of the library's as one of its elements, a pointer to a struct wrapped.</summary>
+    /// <summary>A field through the wrapper: by <c>ref</c>, a vector of the library's as one of its elements, a pointer to a struct wrapped.</summary>
     private static void Accessor(CodeWriter writer, CTypes c, CSharpTypes types, StructMember member, Placement placement)
     {
         string name = CSharpTypes.Identifier(member.Name);
@@ -335,7 +335,7 @@ internal static partial class BindingWriter
         }
     }
 
-    /// <summary>A field ImGui.NET took as text: a name or a file's.</summary>
+    /// <summary>A field the wrapper gives as text, by what it is called: a name or a file's.</summary>
     [GeneratedRegex(".*(Filename.*|Name)$")]
     private static partial Regex StringField();
 

@@ -4,8 +4,7 @@
     The editor's binding to Dear ImGui: the library's calls, structs and enums, as cimgui exports and
     describes them, written by dotnet/tools/Abyss.DearImGui.Generator into Generated/, with what is
     written by hand beside it - the vectors and arrays of the library's memory, text in and out, the
-    calls whose buffer is the caller's. The names are those ImGui.NET gave the same library, which
-    the editor was first written against.
+    calls whose buffer is the caller's.
 
     The library itself is Dear ImGui with cimgui's entry points, built by cargo from
     rust/crates/abyss-imgui and copied beside the binding: cimgui.dll, libcimgui.so, libcimgui.dylib.
