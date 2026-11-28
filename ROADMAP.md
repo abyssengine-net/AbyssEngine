@@ -29,6 +29,11 @@ New packages, installed from the Package Manager like Physics 2D, Physics 3D and
   - a web build shared as a link that plays it in the browser
   - builds started automatically from a linked GitHub or GitLab repository
 
+### Animation
+
+- **Tweens**: animating any property from code, from where it is now to a value, with an ease, one
+  after another in a flow.
+
 ### Graphics
 
 - **Experimental ray tracing**: an optional package over Solari, Bevy's ray-traced lighting. It
