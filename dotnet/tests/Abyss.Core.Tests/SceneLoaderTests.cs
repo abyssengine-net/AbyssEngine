@@ -78,7 +78,10 @@ public sealed class SceneLoaderTests : IDisposable
     /// <returns>How many steps it took.</returns>
     private static int Until(World world, SceneId scene, SceneState wanted, Action? each = null)
     {
-        for (int step = 1; step <= 20_000; step++)
+        // By the clock rather than a count of steps: the scene's file is read on the engine's IO
+        // threads, which take longer while every other test runs beside them.
+        DateTime deadline = DateTime.UtcNow.AddSeconds(10);
+        for (int step = 1; DateTime.UtcNow < deadline; step++)
         {
             world.SceneLoader.Step();
             each?.Invoke();
