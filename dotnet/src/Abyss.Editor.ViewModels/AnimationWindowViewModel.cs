@@ -419,14 +419,14 @@ public sealed class AnimationWindowViewModel : ObservableObject, IClipLanes
     {
         ArgumentException.ThrowIfNullOrEmpty(path);
         ArgumentNullException.ThrowIfNull(text);
-        if (_database().Root is not { Length: > 0 } root)
+        if (_database().Root.Length == 0)
         {
             return false;
         }
 
         try
         {
-            File.WriteAllText(_database().FileOf(path) ?? System.IO.Path.Combine(root, path), text);
+            File.WriteAllText(_database().OnDisk(path), text);
         }
         catch (Exception unwritten) when (unwritten is IOException or UnauthorizedAccessException)
         {
@@ -1585,7 +1585,7 @@ public sealed class AnimationWindowViewModel : ObservableObject, IClipLanes
     public SourcePicture? PictureOf(string image)
     {
         ArgumentException.ThrowIfNullOrEmpty(image);
-        string full = _database().FileOf(image) ?? System.IO.Path.Combine(_database().Root, image);
+        string full = _database().OnDisk(image);
         DateTime written;
         try
         {
@@ -2356,7 +2356,7 @@ public sealed class AnimationWindowViewModel : ObservableObject, IClipLanes
     /// <summary>The clips a controller's states name, each where it is now, in their order, once each.</summary>
     private IReadOnlyList<AnimationWindowClip> ClipsOf(string? controller)
     {
-        if (controller is null || _database().Root is not { Length: > 0 } root)
+        if (controller is null || _database().Root.Length == 0)
         {
             return [];
         }
@@ -2364,7 +2364,7 @@ public sealed class AnimationWindowViewModel : ObservableObject, IClipLanes
         DateTime written;
         try
         {
-            written = File.GetLastWriteTimeUtc(_database().FileOf(controller) ?? System.IO.Path.Combine(root, controller));
+            written = File.GetLastWriteTimeUtc(_database().OnDisk(controller));
         }
         catch (Exception unread) when (unread is IOException or UnauthorizedAccessException or ArgumentException)
         {
@@ -2404,7 +2404,7 @@ public sealed class AnimationWindowViewModel : ObservableObject, IClipLanes
     {
         try
         {
-            return ControllerDocument.Parse(File.ReadAllText(_database().FileOf(controller) ?? System.IO.Path.Combine(_database().Root, controller)));
+            return ControllerDocument.Parse(File.ReadAllText(_database().OnDisk(controller)));
         }
         catch (Exception unread) when (unread is IOException or UnauthorizedAccessException or FormatException or ArgumentException)
         {
@@ -2421,7 +2421,7 @@ public sealed class AnimationWindowViewModel : ObservableObject, IClipLanes
         {
             try
             {
-                AnimationClipDocument read = AnimationClipDocument.Parse(File.ReadAllText(_database().FileOf(clip.Path) ?? System.IO.Path.Combine(_database().Root, clip.Path)));
+                AnimationClipDocument read = AnimationClipDocument.Parse(File.ReadAllText(_database().OnDisk(clip.Path)));
                 read.Order(SceneAnimation.Rank);
                 Document = read;
             }

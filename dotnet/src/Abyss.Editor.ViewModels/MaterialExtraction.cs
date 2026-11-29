@@ -58,7 +58,7 @@ public static class MaterialExtraction
         string folder = FolderOf(model);
         try
         {
-            Directory.CreateDirectory(OnDisk(database, folder));
+            Directory.CreateDirectory(database.OnDisk(folder));
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
@@ -93,7 +93,7 @@ public static class MaterialExtraction
             JsonObject file = Describe(database, material, ImageOf);
             try
             {
-                File.WriteAllText(OnDisk(database, path), MaterialFileViewModel.Text(file));
+                File.WriteAllText(database.OnDisk(path), MaterialFileViewModel.Text(file));
             }
             catch (Exception error) when (error is IOException or UnauthorizedAccessException)
             {
@@ -128,7 +128,7 @@ public static class MaterialExtraction
         string scratch = Path.Combine(Path.GetTempPath(), $"abyss-extract-{Guid.NewGuid():N}");
         try
         {
-            ModelImporter.ExtractImages(OnDisk(database, model), scratch);
+            ModelImporter.ExtractImages(database.OnDisk(model), scratch);
             string stem = Path.GetFileNameWithoutExtension(model);
             for (int at = 0; at < described.Textures.Count; at++)
             {
@@ -145,7 +145,7 @@ public static class MaterialExtraction
                 }
 
                 string path = Unique(database, folder, Safe($"{stem}_{texture.Label}"), Path.GetExtension(image));
-                File.Move(image, OnDisk(database, path));
+                File.Move(image, database.OnDisk(path));
                 database.Set(path, texture.Settings);
                 written[at] = path;
             }
@@ -287,14 +287,11 @@ public static class MaterialExtraction
     private static string Unique(AssetDatabase database, string folder, string name, string extension)
     {
         string path = $"{folder}/{name}{extension}";
-        for (int suffix = 2; AssetCopy.Taken(OnDisk(database, path)); suffix++)
+        for (int suffix = 2; AssetCopy.Taken(database.OnDisk(path)); suffix++)
         {
             path = string.Create(CultureInfo.InvariantCulture, $"{folder}/{name} {suffix}{extension}");
         }
 
         return path;
     }
-
-    private static string OnDisk(AssetDatabase database, string path) =>
-        database.FileOf(path) ?? Path.Combine(database.Root, path.Replace('/', Path.DirectorySeparatorChar));
 }

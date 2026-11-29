@@ -154,6 +154,18 @@ The file on the disk a path names, without its label: under [`AssetDatabase.Root
 
 - `path`
 
+### OnDisk
+
+```csharp
+public string OnDisk(string path)
+```
+
+The file on the disk a path names: as [`AssetDatabase.FileOf`](abyss.core.assetdatabase.md#fileof) finds it, or under [`AssetDatabase.Root`](abyss.core.assetdatabase.md#root) as it is written where that finds none.
+
+**Parameters**
+
+- `path`
+
 ### Located
 
 ```csharp

@@ -139,7 +139,7 @@ public sealed class TextureImports
                 continue;
             }
 
-            if (Cache.Current(id, OnDisk(path), settings) is not null)
+            if (Cache.Current(id, _database.OnDisk(path), settings) is not null)
             {
                 Use(path, id, settings);
                 continue;
@@ -171,7 +171,7 @@ public sealed class TextureImports
             return;
         }
 
-        if (!_wanted.ContainsKey(path) && Cache.Current(id, OnDisk(path), settings) is not null)
+        if (!_wanted.ContainsKey(path) && Cache.Current(id, _database.OnDisk(path), settings) is not null)
         {
             Use(path, id, settings);
             _versions[path] = VersionOf(path) + 1;
@@ -230,7 +230,7 @@ public sealed class TextureImports
         _problems.Remove(path);
         _versions[path] = VersionOf(path) + 1;
 
-        var job = new Job(path, id, OnDisk(path), _database.SettingsFor(path, TexturePlatform.Desktop), Cache.ArtifactOf(id), generation, fresh ? null : Cache.Of(id));
+        var job = new Job(path, id, _database.OnDisk(path), _database.SettingsFor(path, TexturePlatform.Desktop), Cache.ArtifactOf(id), generation, fresh ? null : Cache.Of(id));
         lock (_running)
         {
             _running.RemoveAll(task => task.IsCompleted);
@@ -283,7 +283,7 @@ public sealed class TextureImports
             return Imported(path);
         }
 
-        return For(platform).Current(own.Id, OnDisk(path), own.Settings, own.Target);
+        return For(platform).Current(own.Id, _database.OnDisk(path), own.Settings, own.Target);
     }
 
     /// <summary>Where <paramref name="platform"/>'s import of a texture is, its whole path, as <see cref="ImportedOn"/> finds it; null where there is none.</summary>
@@ -295,7 +295,7 @@ public sealed class TextureImports
         }
 
         PlatformTextures cache = For(platform);
-        return cache.Root.Length > 0 && cache.Current(own.Id, OnDisk(path), own.Settings, own.Target) is not null ? cache.ArtifactOf(own.Id) : null;
+        return cache.Root.Length > 0 && cache.Current(own.Id, _database.OnDisk(path), own.Settings, own.Target) is not null ? cache.ArtifactOf(own.Id) : null;
     }
 
     /// <summary>Whether a texture is importing for <paramref name="platform"/>, for its inspector.</summary>
@@ -324,7 +324,7 @@ public sealed class TextureImports
         }
 
         PlatformTextures cache = For(platform);
-        string source = OnDisk(path);
+        string source = _database.OnDisk(path);
         if (cache.Root.Length == 0 || !File.Exists(source) || (!fresh && cache.Current(own.Id, source, own.Settings, own.Target) is not null))
         {
             return;
@@ -442,8 +442,6 @@ public sealed class TextureImports
 
         Task.WaitAll(running);
     }
-
-    private string OnDisk(string path) => _database.FileOf(path) ?? Path.Combine(_database.Root, path.Replace('/', Path.DirectorySeparatorChar));
 
     /// <summary>
     /// What an image's sprites are drawn by, as the world is told it and a build packs it: for an image

@@ -166,7 +166,7 @@ public sealed class LocalizedAsset
         {
             try
             {
-                string text = File.ReadAllText(database.FileOf(path) ?? System.IO.Path.Combine(database.Root, path));
+                string text = File.ReadAllText(database.OnDisk(path));
                 found.Add((path, id, Parse(text).Resolved(database)));
             }
             catch (Exception refused) when (refused is FormatException or IOException or UnauthorizedAccessException)

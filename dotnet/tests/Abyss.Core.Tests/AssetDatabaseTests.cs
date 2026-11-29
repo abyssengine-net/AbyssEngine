@@ -439,4 +439,28 @@ public sealed class AssetDatabaseTests : IDisposable
             Directory.Delete(package, recursive: true);
         }
     }
+
+    /// <summary>
+    /// A path is on the disk in its package's folder or under the root, as FileOf finds it; for a
+    /// database with no root, where that finds none, it is the path as it is written.
+    /// </summary>
+    [Fact]
+    public void APathIsOnDiskWhereFileOfFindsItOrAsItIsWritten()
+    {
+        string package = Path.Combine(_root, "..", Path.GetFileName(_root) + "-acme");
+        Directory.CreateDirectory(package);
+
+        try
+        {
+            AssetDatabase database = AssetDatabase.Open(_root);
+            database.UsePackages([("acme.demo", package)]);
+            Assert.Equal(Path.GetFullPath(Path.Combine(package, "models", "rock.glb")), database.OnDisk("acme.demo://models/rock.glb"));
+            Assert.Equal(Path.Combine(_root, "models", "pyramid.gltf"), database.OnDisk("models/pyramid.gltf"));
+            Assert.Equal(Path.Combine("models", "pyramid.gltf"), AssetDatabase.Empty.OnDisk("models/pyramid.gltf"));
+        }
+        finally
+        {
+            Directory.Delete(package, recursive: true);
+        }
+    }
 }

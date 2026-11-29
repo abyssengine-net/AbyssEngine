@@ -254,6 +254,9 @@ public sealed class AssetDatabase
         return folder is null ? null : Path.Combine(folder, inside.Replace('/', Path.DirectorySeparatorChar));
     }
 
+    /// <summary>The file on the disk a path names: as <see cref="FileOf"/> finds it, or under <see cref="Root"/> as it is written where that finds none.</summary>
+    public string OnDisk(string path) => FileOf(path) ?? Path.Combine(Root, path.Replace('/', Path.DirectorySeparatorChar));
+
     /// <summary>
     /// The folder a path is in on the disk and its path there: <see cref="Root"/> and the path as it
     /// is, or its package's folder and the path after its id. A path in a package not known is in

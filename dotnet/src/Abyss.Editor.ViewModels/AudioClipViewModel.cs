@@ -258,7 +258,7 @@ public sealed class AudioClipViewModel : InspectedFileViewModel, IImportSettings
         {
             try
             {
-                var file = new FileInfo(_database.FileOf(_asset) ?? System.IO.Path.Combine(_database.Root, _asset));
+                var file = new FileInfo(_database.OnDisk(_asset));
                 return file.Exists ? file.Length : 0;
             }
             catch (Exception error) when (error is IOException or UnauthorizedAccessException)

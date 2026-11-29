@@ -234,7 +234,7 @@ public sealed class TilePaletteViewModel
         Sheet = tileset.Length == 0 ? SpriteSheet.None : database.SpritesOf(tileset);
 
         DateTime written = default;
-        string? file = tileset.Length == 0 ? null : database.FileOf(tileset) ?? Path.Combine(database.Root, tileset);
+        string? file = tileset.Length == 0 ? null : database.OnDisk(tileset);
         if (file is not null)
         {
             try

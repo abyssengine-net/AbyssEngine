@@ -152,7 +152,7 @@ public sealed class AudioImports
             return;
         }
 
-        if (!_wanted.ContainsKey(path) && Cache.Current(id, OnDisk(path), encoding) is not null)
+        if (!_wanted.ContainsKey(path) && Cache.Current(id, _database.OnDisk(path), encoding) is not null)
         {
             Use(path, id, encoding);
             _versions[path] = VersionOf(path) + 1;
@@ -188,7 +188,7 @@ public sealed class AudioImports
     {
         AudioEncoding encoding = _database.AudioOf(path).Encoding;
         return encoding.Imports && _database.IdOf(path) is { Known: true } id
-            ? Cache.Current(id, OnDisk(path), encoding) ?? (Cache.Of(id) is { } held && Cache.Holds(id, held.Hash, encoding) ? held : null)
+            ? Cache.Current(id, _database.OnDisk(path), encoding) ?? (Cache.Of(id) is { } held && Cache.Holds(id, held.Hash, encoding) ? held : null)
             : null;
     }
 
@@ -258,8 +258,6 @@ public sealed class AudioImports
         Task.WaitAll(running);
     }
 
-    private string OnDisk(string path) => _database.FileOf(path) ?? Path.Combine(_database.Root, path.Replace('/', Path.DirectorySeparatorChar));
-
     /// <summary>Imports a clip, after any import of it already under way; whatever its import holds where <paramref name="fresh"/>.</summary>
     private void Want(string path, AudioEncoding encoding, bool fresh = false)
     {
@@ -280,7 +278,7 @@ public sealed class AudioImports
         _problems.Remove(path);
         _versions[path] = VersionOf(path) + 1;
 
-        var job = new Job(path, id, OnDisk(path), encoding, Cache.ArtifactOf(id, encoding.Compression), generation, fresh ? null : Cache.Of(id));
+        var job = new Job(path, id, _database.OnDisk(path), encoding, Cache.ArtifactOf(id, encoding.Compression), generation, fresh ? null : Cache.Of(id));
         lock (_running)
         {
             _running.RemoveAll(task => task.IsCompleted);

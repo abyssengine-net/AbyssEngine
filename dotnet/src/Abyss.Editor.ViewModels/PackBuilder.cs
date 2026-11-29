@@ -352,7 +352,7 @@ public sealed partial class PackBuilder
             ImportSettings said = database.SettingsOf(path);
             images.Add(new Image(path, database.IdOf(path), platforms.Apply(said, _platform), _textures.ArtifactOf(path), _textures.ProblemOf(path), _textures.SheetOf(path))
             {
-                Own = PlatformTextures.Needs(_platform, said, platforms) ? new PlatformImport(OnDisk(database, path), platforms.TargetFor(_platform)) : null,
+                Own = PlatformTextures.Needs(_platform, said, platforms) ? new PlatformImport(database.OnDisk(path), platforms.TargetFor(_platform)) : null,
             });
         }
 
@@ -368,7 +368,7 @@ public sealed partial class PackBuilder
                 database.MaterialsOf(path).Materials.ToDictionary(pair => pair.Key, pair => database.Resolve(pair.Value.Guid, pair.Value.Path) ?? pair.Value.Path, StringComparer.Ordinal),
                 _models.BakesOf(path))
             {
-                Source = TexturePlatforms.IsPhone(_platform) && Carries(_models.ArtifactOf(path)) ? OnDisk(database, path) : null,
+                Source = TexturePlatforms.IsPhone(_platform) && Carries(_models.ArtifactOf(path)) ? database.OnDisk(path) : null,
             });
         }
 
@@ -482,7 +482,7 @@ public sealed partial class PackBuilder
         {
             try
             {
-                string text = File.ReadAllText(OnDisk(database, path));
+                string text = File.ReadAllText(database.OnDisk(path));
                 string? named = DataAssetFile.TypeOf(text);
                 if (named is null || kinds.FirstOrDefault(kind => kind.Name == named) is not { } kind)
                 {
@@ -663,7 +663,7 @@ public sealed partial class PackBuilder
                 {
                     localizedProblems.Add($"{path} names {file.Path} {named}, which it cannot show: {why}");
                 }
-                else if (!database.IdOf(file.Path).Known && !File.Exists(OnDisk(database, file.Path)))
+                else if (!database.IdOf(file.Path).Known && !File.Exists(database.OnDisk(file.Path)))
                 {
                     localizedProblems.Add($"{path} names {file.Path} {named}, which is not in the project");
                 }
@@ -1163,7 +1163,7 @@ public sealed partial class PackBuilder
                 switch (kinds[path])
                 {
                     case AssetKind.Scene or AssetKind.Prefab:
-                        string text = File.ReadAllText(OnDisk(database, path));
+                        string text = File.ReadAllText(database.OnDisk(path));
                         texts[path] = text;
                         SceneDocument document = SceneJson.Parse(text);
                         found.Files.AddRange(Reached(document, database));
@@ -1176,7 +1176,7 @@ public sealed partial class PackBuilder
 
                         break;
                     case AssetKind.Material:
-                        (IEnumerable<string> images, string? shader) = Named(File.ReadAllText(OnDisk(database, path)), database);
+                        (IEnumerable<string> images, string? shader) = Named(File.ReadAllText(database.OnDisk(path)), database);
                         found.Files.AddRange(images);
                         if (shader is not null && shaderPaths.Contains(shader))
                         {
@@ -1187,7 +1187,7 @@ public sealed partial class PackBuilder
                     // The model of each clip its states play, and their blend spaces, whose clips are packed
                     // with it; or the clip file.
                     case AssetKind.Controller:
-                        ControllerDocument controller = ControllerDocument.Parse(File.ReadAllText(OnDisk(database, path)));
+                        ControllerDocument controller = ControllerDocument.Parse(File.ReadAllText(database.OnDisk(path)));
                         IEnumerable<(string Clip, AssetGuid Model)> clips = controller.Layers
                             .SelectMany(layer => layer.States)
                             .SelectMany(state => (state.Blend?.Points.Select(point => (point.Clip, point.Model)) ?? []).Prepend((state.Clip, state.Model)));
@@ -1211,7 +1211,7 @@ public sealed partial class PackBuilder
                     // engine reads as their imports: each from the sheet's folder, or from the root
                     // after a slash, as bevy_flair finds them.
                     case AssetKind.StyleSheet:
-                        string css = File.ReadAllText(OnDisk(database, path));
+                        string css = File.ReadAllText(database.OnDisk(path));
                         found.Files.AddRange(Imported(css).Select(written => StyleSheetFiles.Resolved(path, written)));
                         found.Files.AddRange(FontFiles.NamedIn(css).Select(written => StyleSheetFiles.Resolved(path, written)));
                         found.Files.AddRange(StyleSheetFiles.ImagesNamedIn(css).Select(written => StyleSheetFiles.Resolved(path, written)));
@@ -1225,7 +1225,7 @@ public sealed partial class PackBuilder
 
                     // The image each of its frames shows.
                     case AssetKind.AnimationClip:
-                        AnimationClipDocument animation = AnimationClipDocument.Parse(File.ReadAllText(OnDisk(database, path)));
+                        AnimationClipDocument animation = AnimationClipDocument.Parse(File.ReadAllText(database.OnDisk(path)));
                         foreach (ClipFrame frame in animation.Frames)
                         {
                             if (database.Resolve(frame.Guid, frame.Image) is { } image)
@@ -1747,10 +1747,6 @@ public sealed partial class PackBuilder
 
     private static string Normal(string path) => path.Replace('\\', '/');
 
-    /// <summary>Where a file is on the disk by its path: under the assets, or in its package's.</summary>
-    private static string OnDisk(AssetDatabase database, string path) =>
-        database.FileOf(path) ?? Path.Combine(database.Root, path);
-
     /// <summary>Whether a model's import carries a texture of its own inside it, which a phone takes imported for it.</summary>
     private static bool Carries(string? artifact)
     {
@@ -2043,7 +2039,7 @@ public sealed partial class PackBuilder
                     Step(path);
                     try
                     {
-                        byte[] css = await File.ReadAllBytesAsync(OnDisk(plan.Database, path)).ConfigureAwait(false);
+                        byte[] css = await File.ReadAllBytesAsync(plan.Database.OnDisk(path)).ConfigureAwait(false);
                         writer.Add(id, 0, PackEntryKind.StyleSheet, path, css);
                         held.Add(path);
                     }
@@ -2060,7 +2056,7 @@ public sealed partial class PackBuilder
                     Step(path);
                     try
                     {
-                        byte[] bytes = await File.ReadAllBytesAsync(OnDisk(plan.Database, path)).ConfigureAwait(false);
+                        byte[] bytes = await File.ReadAllBytesAsync(plan.Database.OnDisk(path)).ConfigureAwait(false);
                         writer.Add(plan.Database.IdOf(path), 0, PackEntryKind.File, path, bytes);
                         held.Add(path);
                     }
@@ -2077,7 +2073,7 @@ public sealed partial class PackBuilder
                     Step(path);
                     try
                     {
-                        byte[] font = await File.ReadAllBytesAsync(OnDisk(plan.Database, path)).ConfigureAwait(false);
+                        byte[] font = await File.ReadAllBytesAsync(plan.Database.OnDisk(path)).ConfigureAwait(false);
                         writer.Add(id, 0, PackEntryKind.Font, path, font);
                         held.Add(path);
                     }
@@ -2109,7 +2105,7 @@ public sealed partial class PackBuilder
                 {
                     string path = clip.Path;
                     Step(path);
-                    string? from = clip.Imports ? clip.Artifact : OnDisk(plan.Database, path);
+                    string? from = clip.Imports ? clip.Artifact : plan.Database.OnDisk(path);
                     if (from is null)
                     {
                         notes.Add($"{path} is not imported{(clip.Problem is null ? string.Empty : $" ({clip.Problem})")}, so it is not in {pack.File}");
@@ -2174,7 +2170,7 @@ public sealed partial class PackBuilder
                     Step(path);
                     try
                     {
-                        string text = layout.Texts.TryGetValue(path, out string? kept) ? kept : await File.ReadAllTextAsync(OnDisk(plan.Database, path)).ConfigureAwait(false);
+                        string text = layout.Texts.TryGetValue(path, out string? kept) ? kept : await File.ReadAllTextAsync(plan.Database.OnDisk(path)).ConfigureAwait(false);
                         SceneDocument document = SceneJson.Parse(text);
                         var said = new List<string>();
                         (byte[] image, SceneImageWritten made) = await OnEngine(world =>
