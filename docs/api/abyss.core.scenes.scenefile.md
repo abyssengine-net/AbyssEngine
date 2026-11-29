@@ -118,6 +118,181 @@ Applies `item` of the overrides of the instance whose top is `root` (null for al
 
 It builds an instance of the prefab with only that change in a scene of its own, unpacks it once (so a variant's top becomes an instance of its base), restores the prefab's names for its entities, and writes it as a scene, so a change inside a nested instance or a variant's base lands where saving the prefab would put it. The scene is removed afterward.
 
+### PrefabOf
+
+```csharp
+public static AssetGuid? PrefabOf(World world, ulong entity)
+```
+
+The prefab an entity is the top of an instance of, or null for one that is none: what the editor's Open Prefab opens. See [`PrefabInstance`](abyss.core.scenes.prefabinstance.md).
+
+**Parameters**
+
+- `world`
+- `entity`
+
+### Apply
+
+```csharp
+public static SceneLoad Apply(World world, SceneDocument document)
+```
+
+Builds the document's entities in a world, and returns what became of them. Nothing existing is removed: a camera, a light or another scene is not the file's business.
+
+**Parameters**
+
+- `world`: The world to build in.
+- `document`: What to build.
+
+### Apply
+
+```csharp
+public static SceneLoad Apply(World world, SceneDocument document, AssetDatabase database)
+```
+
+Builds the document's entities, finding its files by identity where it can.
+
+**Parameters**
+
+- `world`: The world to build in.
+- `document`: What to build.
+- `database`: What every file under the asset root is called.
+
+### Apply
+
+```csharp
+public static SceneLoad Apply(World world, SceneDocument document, SceneId scene)
+```
+
+Builds the document's entities as part of a scene that already exists, which the file cannot say, a [`SceneId`](abyss.core.sceneid.md) being an entity of one run; it is how the scene is found and unloaded later.
+
+**Parameters**
+
+- `world`: The world to build in.
+- `document`: What to build.
+- `scene`: The scene every entity is put in.
+
+### Apply
+
+```csharp
+public static SceneLoad Apply(World world, SceneDocument document, SceneId scene, AssetDatabase database)
+```
+
+Builds the document's entities as part of a scene that already exists.
+
+**Parameters**
+
+- `world`: The world to build in.
+- `document`: What to build.
+- `scene`: The scene every entity is put in.
+- `database`: What every file under the asset root is called, so a reference whose file moved still finds it; [`AssetDatabase.Empty`](abyss.core.assetdatabase.md#empty) follows the paths alone.
+
+### Apply
+
+```csharp
+public static SceneLoad Apply(World world, SceneDocument document, SceneId scene, AssetDatabase database, IPrefabSource prefabs)
+```
+
+Builds the document's entities, building any prefabs it instances too: instances are expanded into a document with none before anything is spawned ([`PrefabExpansion`](abyss.core.scenes.prefabexpansion.md)).
+
+**Parameters**
+
+- `world`: The world to build in.
+- `document`: What to build.
+- `scene`: The scene every entity is put in.
+- `database`: What every file under the asset root is called.
+- `prefabs`: Where the prefabs this scene instances come from.
+
+### Open
+
+```csharp
+public static SceneLoad Open(World world, string path)
+```
+
+Reads a scene from a file and applies it to the world.
+
+**Parameters**
+
+- `world`: The world to build in.
+- `path`: Where to read from.
+
+**Exceptions**
+
+- [`SceneFormatException`](abyss.core.scenes.sceneformatexception.md): The file is not a scene this build reads.
+
+### Open
+
+```csharp
+public static SceneLoad Open(World world, string path, AssetDatabase database)
+```
+
+Reads a scene from a file and applies it, finding its files by identity.
+
+**Parameters**
+
+- `world`: The world to build in.
+- `path`: Where to read from.
+- `database`: What every file under the asset root is called.
+
+**Exceptions**
+
+- [`SceneFormatException`](abyss.core.scenes.sceneformatexception.md): The file is not a scene this build reads.
+
+### Open
+
+```csharp
+public static SceneLoad Open(World world, string path, AssetDatabase database, IPrefabSource prefabs)
+```
+
+Reads a scene from a file and applies it, building the prefabs it instances.
+
+**Parameters**
+
+- `world`: The world to build in.
+- `path`: Where to read from.
+- `database`: What every file under the asset root is called.
+- `prefabs`: Where the prefabs this scene instances come from.
+
+**Exceptions**
+
+- [`SceneFormatException`](abyss.core.scenes.sceneformatexception.md): The file is not a scene this build reads.
+
+### Read
+
+```csharp
+public static SceneDocument Read(string path)
+```
+
+Reads the scene a file holds without building any of it, so that a caller replacing what it has open can find the file refused while what it has open is still there.
+
+**Parameters**
+
+- `path`: Where to read from.
+
+**Exceptions**
+
+- [`SceneFormatException`](abyss.core.scenes.sceneformatexception.md): The file is not a scene this build reads: not one at all, or of a version it does not.
+
+### Open
+
+```csharp
+public static SceneLoad Open(World world, SceneDocument document, string path, AssetDatabase database, IPrefabSource prefabs)
+```
+
+Builds a scene [`SceneFile.Read`](abyss.core.scenes.scenefile.md#read) read from `path`, in a scene of the world's named after the file, building the prefabs it instances.
+
+**Parameters**
+
+- `world`: The world to build in.
+- `document`: What was read.
+- `path`: Where it was read from.
+- `database`: What every file under the asset root is called.
+- `prefabs`: Where the prefabs this scene instances come from.
+
+**Exceptions**
+
+- [`SceneFormatException`](abyss.core.scenes.sceneformatexception.md): The document is not a version this build applies.
+
 ### Capture
 
 ```csharp
@@ -218,19 +393,6 @@ Takes off copies of a scene's entities the name a file knows each original by, w
 
 Below a copied instance's root a part keeps the prefab's name, which is how a save tells the prefab's parts from what the scene added; what the scene added inside it is named afresh. A prefab's part copied on its own loses the part's mark as well ([`PrefabPart`](abyss.core.scenes.prefabpart.md)).
 
-### PrefabOf
-
-```csharp
-public static AssetGuid? PrefabOf(World world, ulong entity)
-```
-
-The prefab an entity is the top of an instance of, or null for one that is none: what the editor's Open Prefab opens. See [`PrefabInstance`](abyss.core.scenes.prefabinstance.md).
-
-**Parameters**
-
-- `world`
-- `entity`
-
 ### EntitiesIn
 
 ```csharp
@@ -261,78 +423,6 @@ What a scene read from `path` is called: the file's name, its extension off.
 - `path`
 
 `scenes/orbit.scene` is called `orbit`.
-
-### Apply
-
-```csharp
-public static SceneLoad Apply(World world, SceneDocument document)
-```
-
-Builds the document's entities in a world, and returns what became of them. Nothing existing is removed: a camera, a light or another scene is not the file's business.
-
-**Parameters**
-
-- `world`: The world to build in.
-- `document`: What to build.
-
-### Apply
-
-```csharp
-public static SceneLoad Apply(World world, SceneDocument document, AssetDatabase database)
-```
-
-Builds the document's entities, finding its files by identity where it can.
-
-**Parameters**
-
-- `world`: The world to build in.
-- `document`: What to build.
-- `database`: What every file under the asset root is called.
-
-### Apply
-
-```csharp
-public static SceneLoad Apply(World world, SceneDocument document, SceneId scene)
-```
-
-Builds the document's entities as part of a scene that already exists, which the file cannot say, a [`SceneId`](abyss.core.sceneid.md) being an entity of one run; it is how the scene is found and unloaded later.
-
-**Parameters**
-
-- `world`: The world to build in.
-- `document`: What to build.
-- `scene`: The scene every entity is put in.
-
-### Apply
-
-```csharp
-public static SceneLoad Apply(World world, SceneDocument document, SceneId scene, AssetDatabase database)
-```
-
-Builds the document's entities as part of a scene that already exists.
-
-**Parameters**
-
-- `world`: The world to build in.
-- `document`: What to build.
-- `scene`: The scene every entity is put in.
-- `database`: What every file under the asset root is called, so a reference whose file moved still finds it; [`AssetDatabase.Empty`](abyss.core.assetdatabase.md#empty) follows the paths alone.
-
-### Apply
-
-```csharp
-public static SceneLoad Apply(World world, SceneDocument document, SceneId scene, AssetDatabase database, IPrefabSource prefabs)
-```
-
-Builds the document's entities, building any prefabs it instances too: instances are expanded into a document with none before anything is spawned ([`PrefabExpansion`](abyss.core.scenes.prefabexpansion.md)).
-
-**Parameters**
-
-- `world`: The world to build in.
-- `document`: What to build.
-- `scene`: The scene every entity is put in.
-- `database`: What every file under the asset root is called.
-- `prefabs`: Where the prefabs this scene instances come from.
 
 ### Save
 
@@ -424,96 +514,6 @@ Captures the entities and writes them to a file, as a project says scenes are wr
 - `database`: What every file under the asset root is called.
 - `prefabs`: Where the prefabs this scene instances come from.
 - `writing`: Whether every field is written; see [`SceneWriting`](abyss.core.scenes.scenewriting.md).
-
-### Open
-
-```csharp
-public static SceneLoad Open(World world, string path)
-```
-
-Reads a scene from a file and applies it to the world.
-
-**Parameters**
-
-- `world`: The world to build in.
-- `path`: Where to read from.
-
-**Exceptions**
-
-- [`SceneFormatException`](abyss.core.scenes.sceneformatexception.md): The file is not a scene this build reads.
-
-### Open
-
-```csharp
-public static SceneLoad Open(World world, string path, AssetDatabase database)
-```
-
-Reads a scene from a file and applies it, finding its files by identity.
-
-**Parameters**
-
-- `world`: The world to build in.
-- `path`: Where to read from.
-- `database`: What every file under the asset root is called.
-
-**Exceptions**
-
-- [`SceneFormatException`](abyss.core.scenes.sceneformatexception.md): The file is not a scene this build reads.
-
-### Open
-
-```csharp
-public static SceneLoad Open(World world, string path, AssetDatabase database, IPrefabSource prefabs)
-```
-
-Reads a scene from a file and applies it, building the prefabs it instances.
-
-**Parameters**
-
-- `world`: The world to build in.
-- `path`: Where to read from.
-- `database`: What every file under the asset root is called.
-- `prefabs`: Where the prefabs this scene instances come from.
-
-**Exceptions**
-
-- [`SceneFormatException`](abyss.core.scenes.sceneformatexception.md): The file is not a scene this build reads.
-
-### Read
-
-```csharp
-public static SceneDocument Read(string path)
-```
-
-Reads the scene a file holds without building any of it, so that a caller replacing what it has open can find the file refused while what it has open is still there.
-
-**Parameters**
-
-- `path`: Where to read from.
-
-**Exceptions**
-
-- [`SceneFormatException`](abyss.core.scenes.sceneformatexception.md): The file is not a scene this build reads: not one at all, or of a version it does not.
-
-### Open
-
-```csharp
-public static SceneLoad Open(World world, SceneDocument document, string path, AssetDatabase database, IPrefabSource prefabs)
-```
-
-Builds a scene [`SceneFile.Read`](abyss.core.scenes.scenefile.md#read) read from `path`, in a scene of the world's named after the file, building the prefabs it instances.
-
-**Parameters**
-
-- `world`: The world to build in.
-- `document`: What was read.
-- `path`: Where it was read from.
-- `database`: What every file under the asset root is called.
-- `prefabs`: Where the prefabs this scene instances come from.
-
-**Exceptions**
-
-- [`SceneFormatException`](abyss.core.scenes.sceneformatexception.md): The document is not a version this build applies.
 
 ### Apply
 
