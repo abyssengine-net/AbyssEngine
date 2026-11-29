@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Reflection;
 using System.Runtime.InteropServices;
@@ -971,12 +972,21 @@ internal sealed class GameAssembly : AssemblyLoadContext
     /// <summary>The native libraries this build has loaded, each the copy it first loaded.</summary>
     private readonly NativeHandles _natives = new();
 
+    /// <summary>
+    /// Every game's context until it is unloaded. The runtime holds a collectible context only weakly,
+    /// and its finalizer starts the unload: let go of, a context would refuse every assembly its game
+    /// asks for afterwards, such as a package's on its first use as the game plays.
+    /// </summary>
+    private static readonly ConcurrentDictionary<GameAssembly, byte> Live = new();
+
     private GameAssembly(string path)
         : base($"game:{Path.GetFileNameWithoutExtension(path)}", isCollectible: true)
     {
         _resolver = new AssemblyDependencyResolver(path);
         _name = Path.GetFileNameWithoutExtension(path);
         _folder = Path.GetDirectoryName(Path.GetFullPath(path))!;
+        Live[this] = 0;
+        Unloading += unloading => Live.TryRemove(this, out _);
     }
 
     /// <summary>Everything the editor was started with, by name, which a game shares rather than brings.</summary>

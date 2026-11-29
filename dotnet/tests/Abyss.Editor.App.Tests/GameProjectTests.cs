@@ -603,6 +603,27 @@ public sealed class GameProjectTests
     }
 
     /// <summary>
+    /// A game's context still loads what its game asks for after the garbage collector has run, though
+    /// nothing but the game's assembly is held: a package's assembly first used as the game plays.
+    /// </summary>
+    [Fact]
+    public void AGamesContextLoadsWhatItsGameAsksForAfterACollection()
+    {
+        GameBuild built = GameProject.Find(Sample()).Build();
+        Assert.True(built.Built, string.Join(Environment.NewLine, built.Errors));
+        Assembly game = GameAssembly.Read(built.Assembly!);
+
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+        GC.Collect();
+
+        AssemblyLoadContext context = Assert.IsAssignableFrom<AssemblyLoadContext>(AssemblyLoadContext.GetLoadContext(game));
+        Assembly physics = context.LoadFromAssemblyName(new AssemblyName("Abyss.Physics3D"));
+        Assert.Same(context, AssemblyLoadContext.GetLoadContext(physics));
+        context.Unload();
+    }
+
+    /// <summary>
     /// The sample's <c>Shimmer</c>, played on its own scene, gives Pyramid 2 a copy of the material
     /// every pyramid shares and changes only the copy - and its first frame, before the model's
     /// file has arrived, fails nothing; and its <c>Glow</c> draws Pyramid 3 with the game's own shader.
