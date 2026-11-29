@@ -2,7 +2,7 @@
 
 Struct in `Abyss.Navigation`, from `Abyss.Navigation`.
 
-Where agents of one type walk in a game seen from above, in 2D: a navmesh baked from the Tilemaps under it, or of its whole scene, for the agent type it names; the bake kept in a file beside its scene ([`NavMeshSurface2D.Baked`](abyss.navigation.navmeshsurface2d.md#baked)), which the game loads as the surface appears. Baked in the editor by Window \> Navigation \> Navigation, or by Bake on its menu in the Inspector.
+Where agents of one type walk in a top-down 2D game: a navmesh baked from the Tilemaps under it, or from its whole scene, for the agent type it names, with the bake kept in a file beside its scene ([`NavMeshSurface2D.Baked`](abyss.navigation.navmeshsurface2d.md#baked)), which the game loads when the surface appears. Baked in the editor from Window \> Navigation \> Navigation, or by Bake in its Inspector menu.
 
 ```csharp
 public struct NavMeshSurface2D
@@ -10,9 +10,7 @@ public struct NavMeshSurface2D
 
 ## Remarks
 
-**The floor** is every tile painted on the Tilemaps it collects, but those a Tilemap Collider 2D meets as Solid, which are walls; where it collects no Tilemap, the rectangle of its [`NavMeshSurface2D.Size`](abyss.navigation.navmeshsurface2d.md#size) about its entity.
-
-**Less what stands still**: the colliders of what it collects that do not move cut their shapes out of the floor, as Physics 2D gives them, and an agent keeps its radius from every edge.
+The floor is every tile painted on the Tilemaps it collects, except tiles a Tilemap Collider 2D treats as Solid, which are walls; without a Tilemap, it is the rectangle of its [`NavMeshSurface2D.Size`](abyss.navigation.navmeshsurface2d.md#size) around its entity. The colliders of collected things that stand still cut their shapes out of the floor, as Physics 2D provides them, and agents keep their radius from every edge.
 
 ## Constructors
 

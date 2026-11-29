@@ -28,24 +28,23 @@ public partial struct NavigationView
 }
 
 /// <summary>
-/// Navigation in the editor: a <see cref="NavMeshSurface3D"/> baked by Bake on its menu in the
-/// Inspector, or with every other by Window > Navigation > Navigation, which lists them; its
-/// Agent Type chosen by name, as Project Settings > Navigation names them; and its navmesh drawn in
-/// the Scene, see-through blue with its edges, while it is picked or the window is open.
+/// Navigation in the editor: a <see cref="NavMeshSurface3D"/> baked by Bake in its Inspector menu, or
+/// with all the others from Window > Navigation > Navigation, which lists them; its Agent Type chosen by
+/// name, as Project Settings > Navigation names them; and its navmesh drawn in the Scene, translucent
+/// blue with its edges, while it is selected or the window is open.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>A bake</b> gathers the triangles of what the surface is baked from - the meshes of the
-/// entities it collects, as they are placed now, the colliders a physics package gives
-/// (<see cref="IStaticGeometry3D"/>), or both - on its layers and active, and has Recast make the
-/// navmesh of its agent type out of them. The navmesh is written to a file beside the scene, in a
-/// folder named as the scene is, under the surface's name: <c>scenes/Level1/Ground.abynav</c>,
-/// written again in its place as it is baked again, so it keeps its identity. The surface names it,
-/// which is the step of the undo; the file stays as it was written.
+/// A bake gathers the triangles the surface is baked from (the meshes of the entities it collects, as
+/// placed now, the colliders a physics package provides through <see cref="IStaticGeometry3D"/>, or
+/// both) on its layers and enabled, and has Recast build its agent type's navmesh from them. The
+/// navmesh is written beside the scene, in a folder named after the scene, under the surface's name
+/// (<c>scenes/Level1/Ground.abynav</c>), rewritten in place on each bake so it keeps its identity. The
+/// surface's reference to it is the undo step; the file stays as written.
 /// </para>
 /// <para>
-/// <b>Clear</b> has the surface name no bake. The file stays among the assets, and a bake after it
-/// writes it again.
+/// Clear removes the surface's reference to its bake. The file stays among the assets, and the next
+/// bake rewrites it.
 /// </para>
 /// </remarks>
 [EditorOnly]

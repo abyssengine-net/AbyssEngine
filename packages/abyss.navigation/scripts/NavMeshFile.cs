@@ -4,20 +4,16 @@ using System.Text;
 namespace Abyss.Navigation;
 
 /// <summary>
-/// A baked navmesh as its file keeps it, <c>.abynav</c>: what a <see cref="NavMeshSurface3D"/>'s
-/// <see cref="NavMeshSurface3D.Baked"/> names, which a game reads as the surface appears.
+/// A baked navmesh as stored in its <c>.abynav</c> file: what a <see cref="NavMeshSurface3D"/>'s
+/// <see cref="NavMeshSurface3D.Baked"/> names, which a game reads when the surface appears.
 /// </summary>
 /// <remarks>
-/// <para>
-/// <b>Little-endian</b>: <c>ABYNAV</c>, the file's version (16 bits), Recast's version as its length
-/// (16 bits) and text, the agent it was baked for - radius, height, step and slope (4 floats) - and
-/// the bake for the rest, as <see cref="NavMesh3D.Bake"/> made it: its tiles' layers of floor,
-/// which Detour's tile cache builds into a navmesh and obstacles cut into as the game plays.
-/// </para>
-/// <para>
-/// <b>Detour's layers are Detour's</b>, its own version in each: a navmesh baked by another version
-/// that cannot read them is said as one to bake again, as is one of version 1, a navmesh of one tile.
-/// </para>
+/// It is little-endian: <c>ABYNAV</c>, the file version (16 bits), Recast's version as a length
+/// (16 bits) and text, the agent it was baked for (radius, height, step and slope, 4 floats), and then
+/// the bake as <see cref="NavMesh3D.Bake"/> made it: its tiles' floor layers, which Detour's tile cache
+/// builds into a navmesh and obstacles cut into during play. The layers are Detour's, each with its
+/// own version, so a navmesh baked by a version that cannot be read is reported as needing a rebake, as
+/// is a version 1 file, a single-tile navmesh.
 /// </remarks>
 public static class NavMeshFile
 {

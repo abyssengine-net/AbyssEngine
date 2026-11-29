@@ -2,7 +2,7 @@
 
 Struct in `Abyss.Navigation`, from `Abyss.Navigation`.
 
-A way across what the navmesh cannot walk: a gap to jump, a ledge to drop off, a ladder. Baked into the navmesh of each surface that collects its entity, from [`NavMeshLink3D.Start`](abyss.navigation.navmeshlink3d.md#start) to [`NavMeshLink3D.End`](abyss.navigation.navmeshlink3d.md#end), so a path is planned across it as it is across a floor of its [`NavMeshLink3D.Area`](abyss.navigation.navmeshlink3d.md#area); an agent crosses it by itself, or waits at its start for the game's code where its Auto Traverse is off.
+A way across what the navmesh cannot walk: a gap to jump, a ledge to drop off, a ladder. It is baked into the navmesh of each surface that collects its entity, from [`NavMeshLink3D.Start`](abyss.navigation.navmeshlink3d.md#start) to [`NavMeshLink3D.End`](abyss.navigation.navmeshlink3d.md#end), so paths cross it as they cross a floor of its [`NavMeshLink3D.Area`](abyss.navigation.navmeshlink3d.md#area); an agent crosses it automatically, or waits at its start for the game's code when its Auto Traverse is off.
 
 ```csharp
 public struct NavMeshLink3D
@@ -10,9 +10,7 @@ public struct NavMeshLink3D
 
 ## Remarks
 
-**Each end on the navmesh**, or within the agent's radius across of it and its step up or down: an end too far from it joins nothing, and the link is not crossed.
-
-**As wide as [`NavMeshLink3D.Width`](abyss.navigation.navmeshlink3d.md#width)**: several links side by side, an agent's width apart, so a crowd crosses a wide gap abreast; 0 for one.
+Each end must be on the navmesh, or within the agent's radius horizontally and its step height vertically; an end too far away connects to nothing and the link is never crossed. With [`NavMeshLink3D.Width`](abyss.navigation.navmeshlink3d.md#width) it is several links side by side, an agent's width apart, so a crowd crosses a wide gap abreast; 0 for a single link.
 
 ## Constructors
 

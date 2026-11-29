@@ -2,7 +2,7 @@
 
 Class in `Abyss.Navigation`, from `Abyss.Navigation`.
 
-A navmesh: the floors an agent walks, baked from a scene's triangles ([`Bake`](abyss.navigation.navmesh3d.md#bake)) and loaded from what the bake made ([`Load`](abyss.navigation.navmesh3d.md#load)), asked for a path between two points, the closest point of it to one, or how far a straight walk gets.
+A navmesh: the floors an agent walks, baked from a scene's triangles ([`Bake`](abyss.navigation.navmesh3d.md#bake)) and loaded from the bake ([`Load`](abyss.navigation.navmesh3d.md#load)); queried for a path between two points, the nearest point on it, or how far a straight walk gets.
 
 ```csharp
 public sealed class NavMesh3D : IDisposable
@@ -10,11 +10,7 @@ public sealed class NavMesh3D : IDisposable
 
 ## Remarks
 
-**Each end is found on it within [`NavMesh3D.SearchExtents`](abyss.navigation.navmesh3d.md#searchextents)**: a point a meter above the floor, where a character's middle is, finds the floor under it.
-
-**Areas**, by their place in Project Settings \> Navigation ([`NavigationSettings`](abyss.navigation.navigationsettings.md)): a path costs each meter of a floor its area's cost ([`SetAreaCosts`](abyss.navigation.navmesh3d.md#setareacosts)), and crosses only the areas its mask ticks, a bit each but Not Walkable's: Walkable the lowest.
-
-**One thread at a time**: a navmesh's search keeps its working state, so two systems that run together ask two navmeshes, or one after the other.
+Each end is located on it within [`NavMesh3D.SearchExtents`](abyss.navigation.navmesh3d.md#searchextents), so a point a meter above the floor, where a character's middle is, finds the floor below. Areas are identified by their position in Project Settings \> Navigation ([`NavigationSettings`](abyss.navigation.navigationsettings.md)): a path pays each area's cost per meter ([`SetAreaCosts`](abyss.navigation.navmesh3d.md#setareacosts)) and crosses only the areas its mask includes, one bit each except Not Walkable, Walkable the lowest. One thread at a time: a navmesh's search keeps working state, so two systems running together use two navmeshes, or take turns.
 
 ## Properties
 

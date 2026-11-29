@@ -4,22 +4,22 @@ namespace Abyss.Physics3D;
 
 /// <remarks>
 /// <para>
-/// <b>What touched in a step</b> is what the shim made of what Jolt said in it, pair of colliders by
-/// pair: those that began touching, and those that ended. A pair Jolt says ended as one of its bodies
-/// falls asleep is kept, asleep, and ends only once its bodies wake and do not touch again, or one is
-/// taken away; so what rests is still touching what it rests on, and in a trigger it sleeps in. Two
-/// bodies enter as the first pair of their colliders begins and exit as the last ends, and a body
-/// enters a trigger as the first of its colliders goes in and exits as the last comes out: a body made
-/// again, whose pairs end and begin in one step, neither exits nor enters.
+/// A step's contacts are what the shim made of Jolt's reports in it, per pair of colliders: pairs that
+/// began touching and pairs that ended. A pair Jolt reports ended because a body fell asleep is kept,
+/// asleep, and ends only once its bodies wake and stop touching, or one is removed; so a resting body
+/// still touches what it rests on, and stays inside a trigger it sleeps in. Two bodies enter contact
+/// when the first pair of their colliders begins and exit when the last ends, and a body enters a
+/// trigger when its first collider goes in and exits when its last comes out, so a recreated body,
+/// whose pairs end and begin in one step, neither exits nor enters.
 /// </para>
 /// <para>
-/// <b>What touches now</b> is every pair the shim keeps, asked once a step however many ask, between
+/// Current contacts are every pair the shim keeps, fetched once per step however many ask, between
 /// steps, as queries are.
 /// </para>
 /// <para>
-/// <b>Pairs that do not meet</b> are each two entities - bodies, or colliders - kept here and told to
-/// the shim from the next step, whose collider filter leaves them out; they are forgotten as the
-/// world is let go of, when the game stops.
+/// Ignored pairs are each two entities (bodies or colliders), kept here and passed to the shim from the
+/// next step, whose collision filter skips them; they are forgotten when the world is released at
+/// the game's stop.
 /// </para>
 /// </remarks>
 internal sealed partial class PhysicsWorld3D

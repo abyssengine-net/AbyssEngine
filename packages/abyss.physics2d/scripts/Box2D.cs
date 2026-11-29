@@ -3,19 +3,19 @@ using System.Runtime.InteropServices;
 namespace Abyss.Physics2D;
 
 /// <summary>
-/// Box2D, Erin Catto's 2D physics engine (MIT), as the package's native folder carries it for each
-/// platform - <c>native/win-x64/box2d.dll</c>, <c>native/linux-x64/libbox2d.so</c>,
-/// <c>native/osx-arm64/libbox2d.dylib</c> - which the game's build puts beside the game: its C API,
-/// called directly, as <c>box2d/include/box2d/box2d.h</c> of 3.1.1 declares it, and the engine's own
+/// Box2D, Erin Catto's 2D physics engine (MIT), as the package's native folder carries it per
+/// platform (<c>native/win-x64/box2d.dll</c>, <c>native/linux-x64/libbox2d.so</c>,
+/// <c>native/osx-arm64/libbox2d.dylib</c>), which the game's build places beside the game: its C API
+/// called directly, as 3.1.1's <c>box2d/include/box2d/box2d.h</c> declares it, plus the engine's own
 /// entry points built into the same library (<c>abyss_b2_*</c>,
-/// <c>rust/crates/abyss-box2d/shim/abyss_box2d.c</c>), which fill Box2D's definitions from its own
+/// <c>rust/crates/abyss-box2d/shim/abyss_box2d.c</c>), which fill Box2D's definition structs from its own
 /// defaults so none is mirrored here.
 /// </summary>
 /// <remarks>
-/// Only what is mirrored here crosses: Box2D's ids, its vectors, rotations and transforms, its mass
-/// data and its body events, each laid out as <c>id.h</c>, <c>math_functions.h</c>,
-/// <c>collision.h</c> and <c>types.h</c> lay it out; and what the engine's entry points copy a
-/// query's hits and a step's contacts into, laid out as the shim lays it out.
+/// Only what is mirrored here crosses: Box2D's ids, vectors, rotations, transforms, mass data and body
+/// events, laid out as <c>id.h</c>, <c>math_functions.h</c>, <c>collision.h</c> and <c>types.h</c> lay them
+/// out, and the buffers the engine's entry points copy query hits and step contacts into, laid out as
+/// the shim lays them out.
 /// </remarks>
 internal static partial class Box2D
 {

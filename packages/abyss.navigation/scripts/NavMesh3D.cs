@@ -99,24 +99,18 @@ public readonly record struct NavMeshBakeLink3D(Vector3 Start, Vector3 End, floa
 public readonly record struct NavMeshBakeVolume3D(Vector3 Center, Vector3 Size, Quaternion Rotation, int Area);
 
 /// <summary>
-/// A navmesh: the floors an agent walks, baked from a scene's triangles (<see cref="Bake(ReadOnlySpan{Vector3}, ReadOnlySpan{int}, in NavMeshBake3D)"/>)
-/// and loaded from what the bake made (<see cref="Load"/>), asked for a path between two points, the
-/// closest point of it to one, or how far a straight walk gets.
+/// A navmesh: the floors an agent walks, baked from a scene's triangles
+/// (<see cref="Bake(ReadOnlySpan{Vector3}, ReadOnlySpan{int}, in NavMeshBake3D)"/>) and loaded from the
+/// bake (<see cref="Load"/>); queried for a path between two points, the nearest point on it, or how
+/// far a straight walk gets.
 /// </summary>
 /// <remarks>
-/// <para>
-/// <b>Each end is found on it within <see cref="SearchExtents"/></b>: a point a meter above the floor,
-/// where a character's middle is, finds the floor under it.
-/// </para>
-/// <para>
-/// <b>Areas</b>, by their place in Project Settings > Navigation (<see cref="NavigationSettings"/>): a
-/// path costs each meter of a floor its area's cost (<see cref="SetAreaCosts"/>), and crosses only the
-/// areas its mask ticks, a bit each but Not Walkable's: Walkable the lowest.
-/// </para>
-/// <para>
-/// <b>One thread at a time</b>: a navmesh's search keeps its working state, so two systems that run
-/// together ask two navmeshes, or one after the other.
-/// </para>
+/// Each end is located on it within <see cref="SearchExtents"/>, so a point a meter above the floor,
+/// where a character's middle is, finds the floor below. Areas are identified by their position in
+/// Project Settings > Navigation (<see cref="NavigationSettings"/>): a path pays each area's cost per
+/// meter (<see cref="SetAreaCosts"/>) and crosses only the areas its mask includes, one bit each except
+/// Not Walkable, Walkable the lowest. One thread at a time: a navmesh's search keeps working state, so
+/// two systems running together use two navmeshes, or take turns.
 /// </remarks>
 public sealed unsafe class NavMesh3D : IDisposable
 {

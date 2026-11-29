@@ -2,7 +2,7 @@
 
 Struct in `Abyss.Physics3D`, from `Abyss.Physics3D`.
 
-A limb held to what it hangs from, as a shoulder or a knee is: the body this is on and [`RagdollJoint3D.ConnectedBody`](abyss.physics3d.ragdolljoint3d.md#connectedbody), or a point in the world where that is none, held at one point, its [`RagdollJoint3D.Axis`](abyss.physics3d.ragdolljoint3d.md#axis) swinging no further from where it was than a cone and twisting about itself within a range.
+A limb held to what it hangs from, like a shoulder or knee: the body this is on and [`RagdollJoint3D.ConnectedBody`](abyss.physics3d.ragdolljoint3d.md#connectedbody), or a point in the world without one, held at one point, its [`RagdollJoint3D.Axis`](abyss.physics3d.ragdolljoint3d.md#axis) swinging within a cone and twisting about itself within a range.
 
 ```csharp
 public struct RagdollJoint3D
@@ -10,9 +10,7 @@ public struct RagdollJoint3D
 
 ## Remarks
 
-The cone is about [`RagdollJoint3D.Axis`](abyss.physics3d.ragdolljoint3d.md#axis) as it was made: the axis swings up to [`RagdollJoint3D.SwingAngle`](abyss.physics3d.ragdolljoint3d.md#swingangle) toward [`RagdollJoint3D.SwingAxis`](abyss.physics3d.ragdolljoint3d.md#swingaxis) and away, and up to [`RagdollJoint3D.SwingAngleAcross`](abyss.physics3d.ragdolljoint3d.md#swingangleacross) square to that, an ellipse between; the limb twists about its axis from [`RagdollJoint3D.LowerTwist`](abyss.physics3d.ragdolljoint3d.md#lowertwist) to [`RagdollJoint3D.UpperTwist`](abyss.physics3d.ragdolljoint3d.md#uppertwist), from the twist it was made at. All in degrees.
-
-Anchors and breaking as [`FixedJoint3D`](abyss.physics3d.fixedjoint3d.md)'s.
+The cone is around [`RagdollJoint3D.Axis`](abyss.physics3d.ragdolljoint3d.md#axis) as it was at creation: the axis swings up to [`RagdollJoint3D.SwingAngle`](abyss.physics3d.ragdolljoint3d.md#swingangle) toward and away from [`RagdollJoint3D.SwingAxis`](abyss.physics3d.ragdolljoint3d.md#swingaxis), and up to [`RagdollJoint3D.SwingAngleAcross`](abyss.physics3d.ragdolljoint3d.md#swingangleacross) perpendicular to it, with an ellipse between; the limb twists about its axis from [`RagdollJoint3D.LowerTwist`](abyss.physics3d.ragdolljoint3d.md#lowertwist) to [`RagdollJoint3D.UpperTwist`](abyss.physics3d.ragdolljoint3d.md#uppertwist), relative to its twist at creation. All in degrees. Anchors and breaking work as for [`FixedJoint3D`](abyss.physics3d.fixedjoint3d.md).
 
 ## Fields
 

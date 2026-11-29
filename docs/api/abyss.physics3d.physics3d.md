@@ -2,7 +2,7 @@
 
 Class in `Abyss.Physics3D`, from `Abyss.Physics3D`.
 
-Physics 3D, as a game's code reaches it: `context.Services.Get<Physics3D>()`. What it is asked to do to a body - a force, an impulse, a move to a place - is done at the next fixed step, before Jolt steps; a body's velocities are its [`Rigidbody3D`](abyss.physics3d.rigidbody3d.md)'s fields, set directly. What touched and what went into triggers, and what a ray, a swept shape or an overlap finds, it says of the world as the last step left it.
+Physics 3D as a game's code reaches it: `context.Services.Get<Physics3D>()`. Requests for a body (a force, an impulse, a move) are applied at the next fixed step, before Jolt steps; a body's velocities are its [`Rigidbody3D`](abyss.physics3d.rigidbody3d.md)'s fields, set directly. Contacts, trigger events and query results (rays, swept shapes, overlaps) describe the world as the last step left it.
 
 ```csharp
 public sealed class Physics3D
@@ -10,11 +10,11 @@ public sealed class Physics3D
 
 ## Remarks
 
-Safe from any system, parallel ones included: what is asked is queued, under a lock, and what is read is kept for every system to read alike. Asked of an entity with no [`Rigidbody3D`](abyss.physics3d.rigidbody3d.md) by the next step, or a static one, it does nothing; a force or an impulse moves only a dynamic body.
+Safe from any system, parallel ones included: requests are queued under a lock, and results are kept for every system to read the same. A request for an entity without a [`Rigidbody3D`](abyss.physics3d.rigidbody3d.md) by the next step, or for a static one, does nothing; forces and impulses move only dynamic bodies.
 
-**Which contacts a system sees.** The step runs alone, before the game's own fixed systems: a fixed system sees what touched in that step. A system of the frame sees what touched in every step since the frame before, which is none, one or several as the frame was long. Either way each is seen once, and every system sees the same. A body falling asleep where it rests is still touching what it rests on, and in a trigger it sleeps in.
+The step runs alone, before the game's fixed systems, so a fixed system sees the contacts of that step, and a frame system sees those of every step since the previous frame (none, one or several, depending on the frame's length). Either way each contact is seen once, and all systems see the same. A body that falls asleep at rest is still touching what it rests on, and still inside a trigger it sleeps in.
 
-**Queries** find colliders where the last step left them: an entity made or moved since is found where the next step puts it. A layer mask left out asks of every layer; the matrix of which layers meet has no say, nor do pairs asked not to meet. [`Physics3DSettings.QueriesHitTriggers`](abyss.physics3d.physics3dsettings.md#querieshittriggers) says whether triggers are found. A ray or a shape that starts inside a collider hits it where it starts, at no distance, its normal back along the way it was going - unless [`Physics3DSettings.QueriesStartInColliders`](abyss.physics3d.physics3dsettings.md#queriesstartincolliders) is off, and it passes over it to what is beyond, so a ray down from a body's middle finds what is under it.
+Queries find colliders where the last step left them; an entity made or moved since is found where the next step puts it. Without a layer mask a query covers every layer, and neither the layer collision matrix nor ignored pairs apply. [`Physics3DSettings.QueriesHitTriggers`](abyss.physics3d.physics3dsettings.md#querieshittriggers) sets whether triggers are found. A ray or shape starting inside a collider hits it at distance zero, with the normal pointing back along its direction, unless [`Physics3DSettings.QueriesStartInColliders`](abyss.physics3d.physics3dsettings.md#queriesstartincolliders) is off, in which case it ignores that collider, so a ray down from a body's middle finds what is under it.
 
 ## Properties
 

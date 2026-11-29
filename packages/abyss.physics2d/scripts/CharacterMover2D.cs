@@ -5,21 +5,18 @@ namespace Abyss.Physics2D;
 
 /// <remarks>
 /// <para>
-/// <b>Characters</b>: the body of an entity with a Character Controller 2D, a Kinematic one, moved by
-/// its velocity as Box2D's own mover moves a capsule (the planes it meets gathered, the move solved
-/// against them and swept, a few times over, its velocity clipped after: Box2D 3.1.1's mover sample,
-/// <c>samples/sample_character.cpp:371-407</c>), and told to Box2D to be there by the step's end, so
-/// what it pushes and what rests on it are as a Kinematic body's.
+/// Characters: the Kinematic body of an entity with a Character Controller 2D, moved by its velocity
+/// as Box2D's own mover moves a capsule (gathering the planes it meets, solving the move against them
+/// and sweeping it, a few times over, then clipping its velocity: Box2D 3.1.1's mover sample,
+/// <c>samples/sample_character.cpp:371-407</c>), and set as the body's target for the step's end, so
+/// what it pushes and what rests on it behave as with a Kinematic body.
 /// </para>
 /// <para>
-/// Its own body's shapes are left out of what it meets, which Box2D's mover cast cannot do; and its
+/// Its own body's shapes are excluded from what it meets, which Box2D's mover cast cannot do, and its
 /// body's shape is two slops smaller than the capsule it moves as, so what the move keeps it a slop
-/// into is not shoved as a Kinematic body shoves what it is in.
-/// </para>
-/// <para>
-/// A Tilemap edge met from inside the tiles (a hair past a column's corner) is left out, as a
-/// polygon's inside is no surface (<see cref="InsideTiles"/>); stood on, it would pin a character
-/// against the column's side.
+/// inside is not shoved away as a Kinematic body shoves what it overlaps. A Tilemap edge met from
+/// inside the tiles (a hair past a column's corner) is ignored, since a polygon's inside is no surface
+/// (<see cref="InsideTiles"/>); standing on it would pin a character against the column's side.
 /// </para>
 /// </remarks>
 internal sealed partial class PhysicsWorld2D

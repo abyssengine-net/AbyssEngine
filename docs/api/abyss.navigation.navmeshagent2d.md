@@ -2,7 +2,7 @@
 
 Struct in `Abyss.Navigation`, from `Abyss.Navigation`.
 
-Something that walks a navmesh in 2D while the game plays: sent to [`NavMeshAgent2D.Destination`](abyss.navigation.navmeshagent2d.md#destination), or after [`NavMeshAgent2D.Target`](abyss.navigation.navmeshagent2d.md#target), it walks there around walls, obstacles and other agents at its [`NavMeshAgent2D.Speed`](abyss.navigation.navmeshagent2d.md#speed), moving its entity along X and Y. What it does is in its fields as it goes: [`NavMeshAgent2D.Velocity`](abyss.navigation.navmeshagent2d.md#velocity), [`NavMeshAgent2D.RemainingDistance`](abyss.navigation.navmeshagent2d.md#remainingdistance), [`NavMeshAgent2D.Arrived`](abyss.navigation.navmeshagent2d.md#arrived).
+An agent that walks a 2D navmesh during play: sent to [`NavMeshAgent2D.Destination`](abyss.navigation.navmeshagent2d.md#destination), or after [`NavMeshAgent2D.Target`](abyss.navigation.navmeshagent2d.md#target), it walks there around walls, obstacles and other agents at its [`NavMeshAgent2D.Speed`](abyss.navigation.navmeshagent2d.md#speed), moving its entity along X and Y. Its fields report progress: [`NavMeshAgent2D.Velocity`](abyss.navigation.navmeshagent2d.md#velocity), [`NavMeshAgent2D.RemainingDistance`](abyss.navigation.navmeshagent2d.md#remainingdistance), [`NavMeshAgent2D.Arrived`](abyss.navigation.navmeshagent2d.md#arrived).
 
 ```csharp
 public struct NavMeshAgent2D
@@ -10,9 +10,7 @@ public struct NavMeshAgent2D
 
 ## Remarks
 
-**Of an agent type**, as Project Settings \> Navigation lists them: its radius is the agent's, and it walks the navmesh of a [`NavMeshSurface2D`](abyss.navigation.navmeshsurface2d.md) baked for that type.
-
-**Only while the game plays**: edited, it stands where it is put.
+It has an agent type, as listed in Project Settings \> Navigation: its radius is the type's, and it walks the navmesh of a [`NavMeshSurface2D`](abyss.navigation.navmeshsurface2d.md) baked for that type. It moves only during play; while editing it stays where it is placed.
 
 ## Constructors
 

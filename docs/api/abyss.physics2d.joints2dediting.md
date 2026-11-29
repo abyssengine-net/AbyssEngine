@@ -2,7 +2,7 @@
 
 Class in `Abyss.Physics2D`, from `Abyss.Physics2D`.
 
-Joints in the editor: put on an entity, a joint brings a Rigidbody 2D where there is none on the entity or above it; Edit Joint drags its anchors in the Scene view; and the joints of what is picked are drawn there - where each holds its own body and the other, the line between, and which way a slider and a wheel's suspension move.
+Joints in the editor: adding a joint adds a Rigidbody 2D when the entity and its ancestors have none; Edit Joint drags its anchors in the Scene view; and the selection's joints are drawn there: where each holds both bodies, the line between, and the direction of a slider and a wheel's suspension.
 
 ```csharp
 public sealed class Joints2DEditing : IPlugin
@@ -10,9 +10,7 @@ public sealed class Joints2DEditing : IPlugin
 
 ## Remarks
 
-**Edit Joint** puts a dot on `Anchor`, which moves where the joint holds its own body, and one on `Connected Anchor` where it is not worked out as the joint is made, which moves where it holds the other: in that body's own units, or the world's where the joint names none. Each in the entity's own units, where its GlobalTransform puts them.
-
-Where the connected anchor is worked out, it is drawn where the anchor is, where the joint makes it.
+Edit Joint puts a dot on `Anchor`, where the joint holds its own body, and one on `Connected Anchor` when that is not computed at creation, where it holds the other body (in that body's local units, or world units without one), each in the entity's local units, placed by its GlobalTransform. A computed connected anchor is drawn at the anchor, where the joint will put it.
 
 ## Methods
 

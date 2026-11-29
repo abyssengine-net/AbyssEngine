@@ -3,20 +3,16 @@ using System.Numerics;
 namespace Abyss.Physics2D;
 
 /// <summary>
-/// A polygon cut into the pieces Box2D's polygons are: convex, eight corners at most each, which
-/// together cover what the polygon's outline does, its hollows left out.
+/// A polygon cut into pieces Box2D's polygons can be: convex, at most eight corners each, together
+/// covering the polygon's outline, holes excluded.
 /// </summary>
 /// <remarks>
-/// <para>
-/// <b>Cleaned first</b>: points nearer than a tenth of a millimeter are one, and a point on a line
-/// between its neighbors is no corner. Wound clockwise, it is turned round.
-/// </para>
-/// <para>
-/// <b>Convex</b>, it is one piece, or fanned from its first corner into pieces of eight. <b>Concave</b>,
-/// it is cut into triangles by clipping its ears, and each two triangles or pieces that share a side
-/// are made one while that stays convex and eight corners at most (Hertel and Mehlhorn's way).
-/// <b>Crossing itself</b>, it has no inside to cut, and is its points' hull, fanned as a convex one is.
-/// </para>
+/// It is cleaned first: points closer than a tenth of a millimeter merge, a point on the line between
+/// its neighbors is dropped, and clockwise winding is reversed. A convex polygon is one piece, or is
+/// fanned from its first corner into pieces of eight. A concave one is triangulated by ear clipping,
+/// and triangles or pieces sharing a side are merged while the result stays convex with at most eight
+/// corners (Hertel-Mehlhorn). A self-intersecting one has no inside to cut, so it becomes its points'
+/// convex hull, fanned like a convex polygon.
 /// </remarks>
 internal static class ConvexPieces
 {

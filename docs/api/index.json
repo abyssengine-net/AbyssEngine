@@ -3677,19 +3677,19 @@
           "page": "abyss.navigation.navmesh3d",
           "title": "NavMesh3D",
           "kind": "Class",
-          "summary": "A navmesh: the floors an agent walks, baked from a scene's triangles (Bake) and loaded from what the bake made (Load), asked for a path between two points, the closest point of it to one, or how far a straight walk gets."
+          "summary": "A navmesh: the floors an agent walks, baked from a scene's triangles (Bake) and loaded from the bake (Load); queried for a path between two points, the nearest point on it, or how far a straight walk gets."
         },
         {
           "page": "abyss.navigation.navmeshagent2d",
           "title": "NavMeshAgent2D",
           "kind": "Struct",
-          "summary": "Something that walks a navmesh in 2D while the game plays: sent to NavMeshAgent2D.Destination, or after NavMeshAgent2D.Target, it walks there around walls, obstacles and other agents at its NavMeshAgent2D.Speed, moving its entity along X and Y."
+          "summary": "An agent that walks a 2D navmesh during play: sent to NavMeshAgent2D.Destination, or after NavMeshAgent2D.Target, it walks there around walls, obstacles and other agents at its NavMeshAgent2D.Speed, moving its entity along X and Y."
         },
         {
           "page": "abyss.navigation.navmeshagent3d",
           "title": "NavMeshAgent3D",
           "kind": "Struct",
-          "summary": "Something that walks the navmesh of its agent type to where it is sent - NavMeshAgent3D.Destination, or NavMeshAgent3D.Target's entity wherever that goes - along a path around what is in its way, steering around the other agents and the obstacles that move."
+          "summary": "An agent that walks its agent type's navmesh to where it is sent (NavMeshAgent3D.Destination, or NavMeshAgent3D.Target's entity wherever it goes) along a path around obstacles, steering around other agents and moving obstacles."
         },
         {
           "page": "abyss.navigation.navmeshavoidance2d",
@@ -3737,7 +3737,7 @@
           "page": "abyss.navigation.navmeshfile",
           "title": "NavMeshFile",
           "kind": "Class",
-          "summary": "A baked navmesh as its file keeps it, .abynav: what a NavMeshSurface3D's NavMeshSurface3D.Baked names, which a game reads as the surface appears."
+          "summary": "A baked navmesh as stored in its .abynav file: what a NavMeshSurface3D's NavMeshSurface3D.Baked names, which a game reads when the surface appears."
         },
         {
           "page": "abyss.navigation.navmeshgeometry3d",
@@ -3797,7 +3797,7 @@
           "page": "abyss.navigation.navmeshsurface2d",
           "title": "NavMeshSurface2D",
           "kind": "Struct",
-          "summary": "Where agents of one type walk in a game seen from above, in 2D: a navmesh baked from the Tilemaps under it, or of its whole scene, for the agent type it names; the bake kept in a file beside its scene (NavMeshSurface2D.Baked), which the game loads as the surface appears."
+          "summary": "Where agents of one type walk in a top-down 2D game: a navmesh baked from the Tilemaps under it, or from its whole scene, for the agent type it names, with the bake kept in a file beside its scene (NavMeshSurface2D.Baked), which the game loads when the surface appears."
         },
         {
           "page": "abyss.navigation.navmeshsurface3d",
@@ -3839,7 +3839,7 @@
           "page": "abyss.navigation.navigationediting",
           "title": "NavigationEditing",
           "kind": "Class",
-          "summary": "Navigation in the editor: a NavMeshSurface3D baked by Bake on its menu in the Inspector, or with every other by Window > Navigation > Navigation, which lists them; its Agent Type chosen by name, as Project Settings > Navigation names them; and its navmesh drawn in the Scene, see-through blue with its edges, while it is picked or the window is open."
+          "summary": "Navigation in the editor: a NavMeshSurface3D baked by Bake in its Inspector menu, or with all the others from Window > Navigation > Navigation, which lists them; its Agent Type chosen by name, as Project Settings > Navigation names them; and its navmesh drawn in the Scene, translucent blue with its edges, while it is selected or the window is open."
         },
         {
           "page": "abyss.navigation.navigationplugin",
@@ -3898,7 +3898,7 @@
           "page": "abyss.physics2d.charactercontroller2d",
           "title": "CharacterController2D",
           "kind": "Struct",
-          "summary": "A character, moved as it is told rather than pushed about as a body is: the Rigidbody 2D on its entity, moved as a Kinematic one whatever its Type, and its Capsule Collider 2D the shape it moves as."
+          "summary": "A character that moves as told instead of being pushed like a body: the Rigidbody 2D on its entity, moved as Kinematic whatever its Type, with its Capsule Collider 2D as its shape."
         },
         {
           "page": "abyss.physics2d.characters2dediting",
@@ -3928,7 +3928,7 @@
           "page": "abyss.physics2d.colliders2dgeometry",
           "title": "Colliders2DGeometry",
           "kind": "Class",
-          "summary": "The colliders that stand still in 2D, as convex outlines, for what is worked out of a scene in the editor by code with no physics of its own: a navmesh in 2D, its floor less what they cover."
+          "summary": "The static 2D colliders as convex outlines, for scene-derived data the editor computes without physics of its own, such as a 2D navmesh's floor minus what they cover."
         },
         {
           "page": "abyss.physics2d.collision2d",
@@ -3964,7 +3964,7 @@
           "page": "abyss.physics2d.hingejoint2d",
           "title": "HingeJoint2D",
           "kind": "Struct",
-          "summary": "Two bodies held turning about one point, as a door on its hinge or a wheel on its axle: the body this is on - the nearest Rigidbody 2D at or above its entity - and HingeJoint2D.ConnectedBody, or a point in the world where that is none."
+          "summary": "Two bodies rotating about one point, like a door on its hinge or a wheel on its axle: the body this is on (the nearest Rigidbody 2D at or above its entity) and HingeJoint2D.ConnectedBody, or a point in the world without one."
         },
         {
           "page": "abyss.physics2d.interpolation2d",
@@ -3988,7 +3988,7 @@
           "page": "abyss.physics2d.joints2dediting",
           "title": "Joints2DEditing",
           "kind": "Class",
-          "summary": "Joints in the editor: put on an entity, a joint brings a Rigidbody 2D where there is none on the entity or above it; Edit Joint drags its anchors in the Scene view; and the joints of what is picked are drawn there - where each holds its own body and the other, the line between, and which way a slider and a wheel's suspension move."
+          "summary": "Joints in the editor: adding a joint adds a Rigidbody 2D when the entity and its ancestors have none; Edit Joint drags its anchors in the Scene view; and the selection's joints are drawn there: where each holds both bodies, the line between, and the direction of a slider and a wheel's suspension."
         },
         {
           "page": "abyss.physics2d.particles2dediting",
@@ -4000,7 +4000,7 @@
           "page": "abyss.physics2d.physics2d",
           "title": "Physics2D",
           "kind": "Class",
-          "summary": "Physics 2D, as a game's code reaches it: context.Services.Get<Physics2D>()."
+          "summary": "Physics 2D as a game's code reaches it: context.Services.Get<Physics2D>()."
         },
         {
           "page": "abyss.physics2d.physics2dgizmos",
@@ -4012,7 +4012,7 @@
           "page": "abyss.physics2d.physics2dplugin",
           "title": "Physics2DPlugin",
           "kind": "Class",
-          "summary": "Physics 2D, as a plugin: a Box2D world for the game playing, stepped on the engine's fixed clock and kept in step with the entities - each Rigidbody 2D made a body and moved, with the colliders on its entity and under it that are on no body nearer, and ground made of each collider with no Rigidbody 2D at or above it, where its GlobalTransform puts it - and drawn between steps where a body asks."
+          "summary": "Physics 2D as a plugin: a Box2D world for the running game, stepped on the engine's fixed clock and kept in sync with the entities."
         },
         {
           "page": "abyss.physics2d.physics2dsettings",
@@ -4030,7 +4030,7 @@
           "page": "abyss.physics2d.platformeffector2d",
           "title": "PlatformEffector2D",
           "kind": "Struct",
-          "summary": "A one-way platform: the colliders on its entity met only from along its up - what lands on it from above rests on it, and what comes up from below or in from the side passes through - by bodies and characters alike."
+          "summary": "A one-way platform: the colliders on its entity are met only from along its up direction, so what lands from above rests on it, and what comes from below or the side passes through, for bodies and characters alike."
         },
         {
           "page": "abyss.physics2d.polygoncollider2d",
@@ -4119,7 +4119,7 @@
           "page": "abyss.physics3d.charactercontroller3d",
           "title": "CharacterController3D",
           "kind": "Struct",
-          "summary": "A character, moved as it is told rather than pushed about as a body is: the Rigidbody 3D on its entity, moved as a Kinematic one whatever its Type, and its Capsule Collider 3D the shape it moves as, standing up - or its Box Collider 3D, square to the world, flat underneath: a box stands on an edge as long as any of it is over it and meets a wall flat, where a capsule rolls off an edge and, within its step, up one, which a block game does not want."
+          "summary": "A character that moves as told instead of being pushed like a body: the Rigidbody 3D on its entity, moved as Kinematic whatever its Type, with its Capsule Collider 3D as its upright shape, or its Box Collider 3D, axis-aligned and flat underneath (a box stands on an edge while any part is over it and meets walls flat, where a capsule rolls off edges and up steps, which a block game does not want)."
         },
         {
           "page": "abyss.physics3d.characters3dediting",
@@ -4131,7 +4131,7 @@
           "page": "abyss.physics3d.colliders3dediting",
           "title": "Colliders3DEditing",
           "kind": "Class",
-          "summary": "The 3D colliders with a size edited in the Scene view with Edit Collider: a box's dot in the middle of each face, which moves that face, the far one staying; a sphere's at each end of its three axes, which set its radius; and a capsule's four round its middle, which set its radius, and one at each end, which set its height."
+          "summary": "The sized 3D colliders, edited in the Scene view with Edit Collider: a box has a dot in the middle of each face, which moves that face while the opposite one stays; a sphere one at each end of its three axes, which set its radius; and a capsule four around its middle, which set its radius, and one at each end, which set its height."
         },
         {
           "page": "abyss.physics3d.colliders3dfitting",
@@ -4143,7 +4143,7 @@
           "page": "abyss.physics3d.colliders3dgeometry",
           "title": "Colliders3DGeometry",
           "kind": "Class",
-          "summary": "The colliders that stand still, as triangles, for what is worked out of a scene in the editor by code with no physics of its own: a navmesh baked from colliders."
+          "summary": "The static colliders as triangles, for scene-derived data the editor computes without physics of its own, such as a navmesh baked from colliders."
         },
         {
           "page": "abyss.physics3d.colliders3dnotes",
@@ -4173,7 +4173,7 @@
           "page": "abyss.physics3d.fixedjoint3d",
           "title": "FixedJoint3D",
           "kind": "Struct",
-          "summary": "Two bodies held together as they were as it was made, as if welded: the body this is on - the nearest Rigidbody 3D at or above its entity - and FixedJoint3D.ConnectedBody, or the world where that is none."
+          "summary": "Two bodies held together in their relative placement at creation, as if welded: the body this is on (the nearest Rigidbody 3D at or above its entity) and FixedJoint3D.ConnectedBody, or the world when there is none."
         },
         {
           "page": "abyss.physics3d.freeze3d",
@@ -4215,7 +4215,7 @@
           "page": "abyss.physics3d.joints3dediting",
           "title": "Joints3DEditing",
           "kind": "Class",
-          "summary": "Joints in the editor: put on an entity, a joint brings a Rigidbody 3D where there is none on the entity or above it; Edit Joint moves its anchors in the Scene view by handles of the Move tool's; and the joints of what is picked are drawn there - where each holds its own body and the other, the line between, a hinge's axis and how far it may turn, a slider's line and how far it may slide, and a ragdoll joint's cone and its twist."
+          "summary": "Joints in the editor: adding a joint adds a Rigidbody 3D when the entity and its ancestors have none; Edit Joint moves its anchors in the Scene view with Move tool handles; and the selection's joints are drawn there: where each holds both bodies, the line between, a hinge's axis and range, a slider's line and range, and a ragdoll joint's cone and twist."
         },
         {
           "page": "abyss.physics3d.meshcollider3d",
@@ -4233,7 +4233,7 @@
           "page": "abyss.physics3d.meshshape3d",
           "title": "MeshShape3D",
           "kind": "Class",
-          "summary": "A Mesh Collider 3D's shape of a mesh's data, worked out ahead - on whatever thread a game's generation runs on - and handed to Physics 3D with the mesh in one call (Physics3D.CreateMesh, Physics3D.UpdateMesh), so the physics step makes nothing of it: a block world's chunk built whole, mesh and collider, away from the game."
+          "summary": "A Mesh Collider 3D's shape computed in advance from a mesh's data, on whatever thread the game generates on, and handed to Physics 3D with the mesh in one call (Physics3D.CreateMesh, Physics3D.UpdateMesh), so the physics step builds nothing: a block world's chunk built whole, mesh and collider, away from the game thread."
         },
         {
           "page": "abyss.physics3d.particles3dediting",
@@ -4245,7 +4245,7 @@
           "page": "abyss.physics3d.physics3d",
           "title": "Physics3D",
           "kind": "Class",
-          "summary": "Physics 3D, as a game's code reaches it: context.Services.Get<Physics3D>()."
+          "summary": "Physics 3D as a game's code reaches it: context.Services.Get<Physics3D>()."
         },
         {
           "page": "abyss.physics3d.physics3dgizmos",
@@ -4257,7 +4257,7 @@
           "page": "abyss.physics3d.physics3dplugin",
           "title": "Physics3DPlugin",
           "kind": "Class",
-          "summary": "Physics 3D, as a plugin: a Jolt world for the game playing, stepped on the engine's fixed clock and kept in step with the entities - each Rigidbody 3D made a body and moved, with the colliders on its entity and under it that are on no body nearer, and ground made of each collider with no Rigidbody 3D at or above it, where its GlobalTransform puts it - and drawn between steps where a body asks."
+          "summary": "Physics 3D as a plugin: a Jolt world for the running game, stepped on the engine's fixed clock and kept in sync with the entities."
         },
         {
           "page": "abyss.physics3d.physics3dsettings",
@@ -4275,7 +4275,7 @@
           "page": "abyss.physics3d.ragdolljoint3d",
           "title": "RagdollJoint3D",
           "kind": "Struct",
-          "summary": "A limb held to what it hangs from, as a shoulder or a knee is: the body this is on and RagdollJoint3D.ConnectedBody, or a point in the world where that is none, held at one point, its RagdollJoint3D.Axis swinging no further from where it was than a cone and twisting about itself within a range."
+          "summary": "A limb held to what it hangs from, like a shoulder or knee: the body this is on and RagdollJoint3D.ConnectedBody, or a point in the world without one, held at one point, its RagdollJoint3D.Axis swinging within a cone and twisting about itself within a range."
         },
         {
           "page": "abyss.physics3d.raycasthit3d",

@@ -2,7 +2,7 @@
 
 Class in `Abyss.Physics3D`, from `Abyss.Physics3D`.
 
-Physics 3D, as a plugin: a Jolt world for the game playing, stepped on the engine's fixed clock and kept in step with the entities - each Rigidbody 3D made a body and moved, with the colliders on its entity and under it that are on no body nearer, and ground made of each collider with no Rigidbody 3D at or above it, where its GlobalTransform puts it - and drawn between steps where a body asks. What code asks of a body is [`Physics3D`](abyss.physics3d.physics3d.md), a service of the world's.
+Physics 3D as a plugin: a Jolt world for the running game, stepped on the engine's fixed clock and kept in sync with the entities. Each Rigidbody 3D becomes a body with the colliders on and under its entity that belong to no nearer body, each collider with no Rigidbody 3D at or above it becomes static ground where its GlobalTransform puts it, and bodies that ask are interpolated between steps. Code talks to bodies through [`Physics3D`](abyss.physics3d.physics3d.md), a world service.
 
 ```csharp
 public sealed class Physics3DPlugin : IPlugin
@@ -10,9 +10,9 @@ public sealed class Physics3DPlugin : IPlugin
 
 ## Remarks
 
-Made afresh each time the game plays - Play in the editor, a built game starting - and its Jolt world let go of as it stops. Every system here writes [`Physics3DPlugin.Turn`](abyss.physics3d.physics3dplugin.md), so they run one at a time, in the order they are added: the hierarchy and the bodies, what the colliders and layers are, then the step, which runs alone, the game's fixed systems after it.
+It is created each time the game plays (Play in the editor, a built game starting) and its Jolt world released when it stops. Every system here writes [`Physics3DPlugin.Turn`](abyss.physics3d.physics3dplugin.md), so they run one at a time in the order added: the hierarchy and bodies, the colliders and layers, then the step, which runs alone, with the game's fixed systems after it.
 
-**A collider under a body is placed by the Transforms between**, from its own up to the body's scale, as Bevy would make its GlobalTransform but without the body's own place and turn: those change as the body moves, and a shape worked out from them would come out different in the last place each step and be made again each step.
+A collider under a body is placed by the Transforms in between, from its own up to the body's scale, as Bevy would compute its GlobalTransform but without the body's own position and rotation: those change as the body moves, and a shape computed from them would differ in the last digits every step and be rebuilt every step.
 
 ## Methods
 

@@ -6,19 +6,15 @@ namespace Abyss.Navigation;
 
 /// <summary>
 /// A way across what the navmesh cannot walk, in 2D: a gap to jump, a hole to climb through, a door
-/// the game opens. Baked into the navmesh of each <see cref="NavMeshSurface2D"/> that collects its entity,
-/// from <see cref="Start"/> to <see cref="End"/>, so a path is planned across it as it is across a floor
-/// of its <see cref="Area"/>; an agent crosses it by itself, or waits at its start for the game's code
-/// where its Auto Traverse is off.
+/// the game opens. It is baked into the navmesh of each <see cref="NavMeshSurface2D"/> that collects its
+/// entity, from <see cref="Start"/> to <see cref="End"/>, so paths cross it as they cross a floor of
+/// its <see cref="Area"/>; an agent crosses it automatically, or waits at its start for the game's
+/// code when its Auto Traverse is off.
 /// </summary>
 /// <remarks>
-/// <para>
-/// <b>Each end on the navmesh</b>, or within the agent's radius of it: an end too far from it joins
-/// nothing, and the link is not crossed.
-/// </para>
-/// <para>
-/// <b>As wide as <see cref="Width"/></b>: several links side by side, an agent's width apart; 0 for one.
-/// </para>
+/// Each end must be on the navmesh or within the agent's radius of it; an end too far away connects to
+/// nothing and the link is never crossed. With <see cref="Width"/> it is several links side by side, an
+/// agent's width apart; 0 for a single link.
 /// </remarks>
 [AbyssComponent(Page = "manual/navigation/links-and-areas#nav-mesh-link-2d")]
 [StructLayout(LayoutKind.Sequential)]

@@ -27,24 +27,23 @@ public enum Joint2DKind
 }
 
 /// <summary>
-/// Two bodies held turning about one point, as a door on its hinge or a wheel on its axle: the body
-/// this is on - the nearest Rigidbody 2D at or above its entity - and <see cref="ConnectedBody"/>, or
-/// a point in the world where that is none. Its motor turns it; its limits stop it turning past two
-/// angles.
+/// Two bodies rotating about one point, like a door on its hinge or a wheel on its axle: the body this
+/// is on (the nearest Rigidbody 2D at or above its entity) and <see cref="ConnectedBody"/>, or a point
+/// in the world without one. Its motor turns it; its limits stop it between two angles.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>Where the two are held</b> is <see cref="Anchor"/> on this body, in its entity's own units, and
-/// <see cref="ConnectedAnchor"/> on the other, in that entity's, or in the world's where there is
-/// none; with <see cref="AutoConfigureConnectedAnchor"/> the joint is made with the connected anchor
-/// where the anchor is, and says where that was.
+/// The bodies are held at <see cref="Anchor"/> on this body, in its entity's local units, and
+/// <see cref="ConnectedAnchor"/> on the other, in that entity's units, or in world units without one;
+/// with <see cref="AutoConfigureConnectedAnchor"/> the connected anchor is placed at the anchor when the
+/// joint is made, and reports where that was.
 /// </para>
 /// <para>
-/// Its angle is this body's turn from the connected one's, from the angle they were at as it was made;
-/// <see cref="LowerAngle"/> and <see cref="UpperAngle"/> are from there, in degrees, each within 178
-/// either way, as Box2D measures a hinge's angle no further than a half turn. It breaks - taken
-/// off its entity, and said in <see cref="Physics2D.JointsBroken"/> - when it holds harder than
-/// <see cref="BreakForce"/> or <see cref="BreakTorque"/>.
+/// Its angle is this body's rotation relative to the connected one's, measured from their angle at
+/// creation; <see cref="LowerAngle"/> and <see cref="UpperAngle"/> are relative to that, in degrees,
+/// each within 178 either way, since Box2D measures a hinge's angle only up to half a turn. It breaks
+/// (removed from its entity and reported in <see cref="Physics2D.JointsBroken"/>) when it holds harder
+/// than <see cref="BreakForce"/> or <see cref="BreakTorque"/>.
 /// </para>
 /// </remarks>
 [AbyssComponent(Page = "manual/physics-2d/joints#hinge-joint-2d")]

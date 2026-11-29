@@ -2,7 +2,7 @@
 
 Struct in `Abyss.Navigation`, from `Abyss.Navigation`.
 
-A way across what the navmesh cannot walk, in 2D: a gap to jump, a hole to climb through, a door the game opens. Baked into the navmesh of each [`NavMeshSurface2D`](abyss.navigation.navmeshsurface2d.md) that collects its entity, from [`NavMeshLink2D.Start`](abyss.navigation.navmeshlink2d.md#start) to [`NavMeshLink2D.End`](abyss.navigation.navmeshlink2d.md#end), so a path is planned across it as it is across a floor of its [`NavMeshLink2D.Area`](abyss.navigation.navmeshlink2d.md#area); an agent crosses it by itself, or waits at its start for the game's code where its Auto Traverse is off.
+A way across what the navmesh cannot walk, in 2D: a gap to jump, a hole to climb through, a door the game opens. It is baked into the navmesh of each [`NavMeshSurface2D`](abyss.navigation.navmeshsurface2d.md) that collects its entity, from [`NavMeshLink2D.Start`](abyss.navigation.navmeshlink2d.md#start) to [`NavMeshLink2D.End`](abyss.navigation.navmeshlink2d.md#end), so paths cross it as they cross a floor of its [`NavMeshLink2D.Area`](abyss.navigation.navmeshlink2d.md#area); an agent crosses it automatically, or waits at its start for the game's code when its Auto Traverse is off.
 
 ```csharp
 public struct NavMeshLink2D
@@ -10,9 +10,7 @@ public struct NavMeshLink2D
 
 ## Remarks
 
-**Each end on the navmesh**, or within the agent's radius of it: an end too far from it joins nothing, and the link is not crossed.
-
-**As wide as [`NavMeshLink2D.Width`](abyss.navigation.navmeshlink2d.md#width)**: several links side by side, an agent's width apart; 0 for one.
+Each end must be on the navmesh or within the agent's radius of it; an end too far away connects to nothing and the link is never crossed. With [`NavMeshLink2D.Width`](abyss.navigation.navmeshlink2d.md#width) it is several links side by side, an agent's width apart; 0 for a single link.
 
 ## Constructors
 

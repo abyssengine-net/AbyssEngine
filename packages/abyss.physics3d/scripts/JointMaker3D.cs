@@ -57,28 +57,26 @@ internal readonly record struct JointSpec3D(Joint3DKind Kind, ulong Connected, b
 
 /// <remarks>
 /// <para>
-/// <b>Joints</b>: each joint component a Jolt constraint between the body it is on - the nearest
-/// Rigidbody 3D at or above its entity - and the one its Connected Body is on, or the world where it
-/// names none: a fixed joint Jolt's fixed constraint, a ball joint its point constraint, a hinge its
-/// hinge, a slider its slider, a distance and a spring joint its distance constraint, rigid, a rope or
-/// a spring, and a ragdoll joint its swing-twist constraint, in a cone. The other body is Jolt's first
-/// and this one its second. A character is held by its inner body, which it moves through each step, so
-/// what is joined to it is dragged or carried and never pulls it back; joined to nothing that moves, it
-/// holds nothing.
+/// Joints: each joint component is a Jolt constraint between the body it is on (the nearest
+/// Rigidbody 3D at or above its entity) and its Connected Body's, or the world without one. Fixed is
+/// Jolt's fixed constraint, Ball its point constraint, Hinge its hinge, Slider its slider, Distance and
+/// Spring its distance constraint (rigid, a rope or a spring), and Ragdoll its swing-twist constraint
+/// in a cone. The other body is Jolt's first and this one its second. A character is held by its
+/// inner body, which it moves through each step, so what is joined to it is dragged or carried and
+/// never pulls it back; joined to nothing that moves, it holds nothing.
 /// </para>
 /// <para>
-/// <b>Made again</b> only where the bodies or where it holds them change - or its axis - which a joint
-/// is made with and keeps: made in world space where the two are then, so a hinge's angle and a
-/// slider's place start at nothing, and, where it says so, with the connected anchor where the anchor
-/// was and the distance between them, which the step works out once and the component is given after
-/// (<see cref="Configured"/>). Its motor, limits, spring, length and swings are set on it as they
-/// change, and the bodies woken; a body taken away takes its joints with it, which are made again if
-/// it comes back.
+/// A joint is recreated only when its bodies, its anchor points or its axis change, which it is
+/// created with: it is made in world space from where the two are then, so a hinge's angle and a
+/// slider's position start at zero, and, where configured, with the connected anchor at the anchor
+/// and the distance between them, which the step computes once and writes to the component
+/// (<see cref="Configured"/>). Its motor, limits, spring, length and swings are set as they change,
+/// waking the bodies. A removed body removes its joints, which are recreated if it returns.
 /// </para>
 /// <para>
-/// <b>Broken</b> after a step where it held with more force than its Break Force or more torque than
-/// its Break Torque: taken out of Jolt, said, and its component taken off its entity
-/// (<see cref="Unjoined"/>) by a command, which is done as the fixed systems end, before the next step.
+/// A joint breaks after a step in which it held with more force than its Break Force or more torque
+/// than its Break Torque: it is removed from Jolt, reported, and its component removed from its entity
+/// (<see cref="Unjoined"/>) by a command applied when the fixed systems end, before the next step.
 /// </para>
 /// </remarks>
 internal sealed partial class PhysicsWorld3D

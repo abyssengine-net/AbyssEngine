@@ -229,20 +229,16 @@ internal readonly record struct Pose2D(float X, float Y, float Angle)
 }
 
 /// <summary>
-/// The Box2D world of a game playing, and its bodies, kept in step with the entities: each fixed step
-/// it is told what the entities are now, makes, changes and takes away bodies and shapes, does what
-/// code asked, steps, and writes back where the bodies went.
+/// The running game's Box2D world and its bodies, kept in sync with the entities: each fixed step it
+/// reads the entities, creates, changes and removes bodies and shapes, applies code's requests, steps,
+/// and writes back where the bodies went.
 /// </summary>
 /// <remarks>
-/// <para>
-/// <b>What code changed is found by what was last written</b>: the engine has no change filters, so a
-/// body keeps the Transform and the velocities it last wrote, and an entity holding others was moved
-/// or sped up by the game's code - teleported, given a velocity - which Box2D is told of.
-/// </para>
-/// <para>
-/// <b>Engine thread.</b> Every physics system writes one resource, so they run one at a time, in the
-/// order they were added; Box2D is called from no other.
-/// </para>
+/// Code's changes are detected by comparing with what was last written, since the engine has no change
+/// filters: a body remembers the Transform and velocities it last wrote, and an entity holding
+/// different values was moved or accelerated by the game's code (teleported, given a velocity), which
+/// Box2D is told. Engine thread: every physics system writes one resource, so they run one at a time in
+/// the order added, and Box2D is called from no other thread.
 /// </remarks>
 internal sealed partial class PhysicsWorld2D : IDisposable
 {

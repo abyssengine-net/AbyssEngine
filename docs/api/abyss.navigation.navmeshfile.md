@@ -2,7 +2,7 @@
 
 Class in `Abyss.Navigation`, from `Abyss.Navigation`.
 
-A baked navmesh as its file keeps it, `.abynav`: what a [`NavMeshSurface3D`](abyss.navigation.navmeshsurface3d.md)'s [`NavMeshSurface3D.Baked`](abyss.navigation.navmeshsurface3d.md#baked) names, which a game reads as the surface appears.
+A baked navmesh as stored in its `.abynav` file: what a [`NavMeshSurface3D`](abyss.navigation.navmeshsurface3d.md)'s [`NavMeshSurface3D.Baked`](abyss.navigation.navmeshsurface3d.md#baked) names, which a game reads when the surface appears.
 
 ```csharp
 public static class NavMeshFile
@@ -10,9 +10,7 @@ public static class NavMeshFile
 
 ## Remarks
 
-**Little-endian**: `ABYNAV`, the file's version (16 bits), Recast's version as its length (16 bits) and text, the agent it was baked for - radius, height, step and slope (4 floats) - and the bake for the rest, as [`Bake`](abyss.navigation.navmesh3d.md#bake) made it: its tiles' layers of floor, which Detour's tile cache builds into a navmesh and obstacles cut into as the game plays.
-
-**Detour's layers are Detour's**, its own version in each: a navmesh baked by another version that cannot read them is said as one to bake again, as is one of version 1, a navmesh of one tile.
+It is little-endian: `ABYNAV`, the file version (16 bits), Recast's version as a length (16 bits) and text, the agent it was baked for (radius, height, step and slope, 4 floats), and then the bake as [`Bake`](abyss.navigation.navmesh3d.md#bake) made it: its tiles' floor layers, which Detour's tile cache builds into a navmesh and obstacles cut into during play. The layers are Detour's, each with its own version, so a navmesh baked by a version that cannot be read is reported as needing a rebake, as is a version 1 file, a single-tile navmesh.
 
 ## Methods
 

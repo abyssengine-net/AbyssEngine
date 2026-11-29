@@ -7,17 +7,17 @@ namespace Abyss.Navigation;
 
 /// <remarks>
 /// <para>
-/// Navigation in 2D in the editor: a <see cref="NavMeshSurface2D"/> baked by Bake on its menu in the
-/// Inspector, or with every other by the Navigation window, which lists them too; its navmesh, its
-/// agents, obstacles and links drawn in the Scene on the XY plane, as the 3D ones are on the floor.
+/// 2D navigation in the editor: a <see cref="NavMeshSurface2D"/> baked by Bake in its Inspector menu, or
+/// with all the others from the Navigation window, which lists them too; its navmesh, agents, obstacles
+/// and links are drawn in the Scene on the XY plane, as the 3D ones are on the floor.
 /// </para>
 /// <para>
-/// <b>A bake in 2D</b> takes the floor from the Tilemaps the surface collects: every cell painted,
-/// rows of them joined into rectangles. Where a Tilemap's tiles are met by a collider that stands
-/// still, the outline Physics 2D meets them by is cut out of the floor, so walls are as their tiles'
-/// shapes draw them; so are the outlines of the other colliders that stand still
-/// (<see cref="IStaticGeometry2D"/>). Recast takes what it cuts out as convex shapes, so each outline is
-/// cut along its corners' heights into slabs, a slab joined with the one above it along the same two sides.
+/// A 2D bake takes the floor from the Tilemaps the surface collects: every painted cell, rows of them
+/// merged into rectangles. Where a Tilemap's tiles collide as a static collider, the outline Physics 2D
+/// gives them is cut out of the floor, so walls match their tiles' shapes, and so are the outlines of
+/// the other static colliders (<see cref="IStaticGeometry2D"/>). Recast takes cut-outs as convex shapes,
+/// so each outline is cut at its corners' heights into slabs, each slab merged with the one above
+/// along the same two sides.
 /// </para>
 /// </remarks>
 public sealed partial class NavigationEditing

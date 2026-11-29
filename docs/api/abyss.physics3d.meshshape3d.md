@@ -2,7 +2,7 @@
 
 Class in `Abyss.Physics3D`, from `Abyss.Physics3D`.
 
-A Mesh Collider 3D's shape of a mesh's data, worked out ahead - on whatever thread a game's generation runs on - and handed to Physics 3D with the mesh in one call ([`Physics3D.CreateMesh`](abyss.physics3d.physics3d.md#createmesh), [`Physics3D.UpdateMesh`](abyss.physics3d.physics3d.md#updatemesh)), so the physics step makes nothing of it: a block world's chunk built whole, mesh and collider, away from the game.
+A Mesh Collider 3D's shape computed in advance from a mesh's data, on whatever thread the game generates on, and handed to Physics 3D with the mesh in one call ([`Physics3D.CreateMesh`](abyss.physics3d.physics3d.md#createmesh), [`Physics3D.UpdateMesh`](abyss.physics3d.physics3d.md#updatemesh)), so the physics step builds nothing: a block world's chunk built whole, mesh and collider, away from the game thread.
 
 ```csharp
 public sealed class MeshShape3D : IDisposable
@@ -10,11 +10,7 @@ public sealed class MeshShape3D : IDisposable
 
 ## Remarks
 
-**Without one** a Mesh Collider 3D's shape is made of its mesh's data in the physics step that first asks for it, on the engine thread: a millisecond or so for a chunk.
-
-**Its triangles are always worked out**, for a collider on ground or a Static or Kinematic body; its hull, the smallest convex shape round it, where `hull` says so, for a collider that is Convex, a trigger, or on a Dynamic body. A part not worked out is made as a collider first asks for it.
-
-Handed over, it is Physics 3D's; one never handed over is let go of with [`MeshShape3D.Dispose`](abyss.physics3d.meshshape3d.md#dispose), or by the collector.
+Without one, a Mesh Collider 3D's shape is built from its mesh's data in the first physics step that needs it, on the engine thread: about a millisecond for a chunk. The triangles are always computed, for a collider on ground or a Static or Kinematic body; the hull, the smallest convex shape around it, only when `hull` says so, for a Convex collider, a trigger, or one on a Dynamic body. A part not computed is built when a collider first needs it. Once handed over it belongs to Physics 3D; one never handed over is released by [`MeshShape3D.Dispose`](abyss.physics3d.meshshape3d.md#dispose) or the garbage collector.
 
 ## Properties
 

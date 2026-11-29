@@ -15,21 +15,16 @@ public enum NavMeshCollect2D
 }
 
 /// <summary>
-/// Where agents of one type walk in a game seen from above, in 2D: a navmesh baked from the Tilemaps
-/// under it, or of its whole scene, for the agent type it names; the bake kept in a file beside its scene
-/// (<see cref="Baked"/>), which the game loads as the surface appears. Baked in the editor by
-/// Window > Navigation > Navigation, or by Bake on its menu in the Inspector.
+/// Where agents of one type walk in a top-down 2D game: a navmesh baked from the Tilemaps under it, or
+/// from its whole scene, for the agent type it names, with the bake kept in a file beside its scene
+/// (<see cref="Baked"/>), which the game loads when the surface appears. Baked in the editor from
+/// Window > Navigation > Navigation, or by Bake in its Inspector menu.
 /// </summary>
 /// <remarks>
-/// <para>
-/// <b>The floor</b> is every tile painted on the Tilemaps it collects, but those a Tilemap Collider 2D
-/// meets as Solid, which are walls; where it collects no Tilemap, the rectangle of its
-/// <see cref="Size"/> about its entity.
-/// </para>
-/// <para>
-/// <b>Less what stands still</b>: the colliders of what it collects that do not move cut their shapes
-/// out of the floor, as Physics 2D gives them, and an agent keeps its radius from every edge.
-/// </para>
+/// The floor is every tile painted on the Tilemaps it collects, except tiles a Tilemap Collider 2D
+/// treats as Solid, which are walls; without a Tilemap, it is the rectangle of its <see cref="Size"/>
+/// around its entity. The colliders of collected things that stand still cut their shapes out of the
+/// floor, as Physics 2D provides them, and agents keep their radius from every edge.
 /// </remarks>
 [AbyssComponent(Page = "manual/navigation/navmeshes#nav-mesh-surface-2d")]
 [StructLayout(LayoutKind.Sequential)]

@@ -24,19 +24,15 @@ public enum NavMeshAvoidance2D
 }
 
 /// <summary>
-/// Something that walks a navmesh in 2D while the game plays: sent to <see cref="Destination"/>, or after
+/// An agent that walks a 2D navmesh during play: sent to <see cref="Destination"/>, or after
 /// <see cref="Target"/>, it walks there around walls, obstacles and other agents at its
-/// <see cref="Speed"/>, moving its entity along X and Y. What it does is in its fields as it goes:
+/// <see cref="Speed"/>, moving its entity along X and Y. Its fields report progress:
 /// <see cref="Velocity"/>, <see cref="RemainingDistance"/>, <see cref="Arrived"/>.
 /// </summary>
 /// <remarks>
-/// <para>
-/// <b>Of an agent type</b>, as Project Settings > Navigation lists them: its radius is the agent's,
-/// and it walks the navmesh of a <see cref="NavMeshSurface2D"/> baked for that type.
-/// </para>
-/// <para>
-/// <b>Only while the game plays</b>: edited, it stands where it is put.
-/// </para>
+/// It has an agent type, as listed in Project Settings > Navigation: its radius is the type's, and it
+/// walks the navmesh of a <see cref="NavMeshSurface2D"/> baked for that type. It moves only during
+/// play; while editing it stays where it is placed.
 /// </remarks>
 [AbyssComponent(Page = "manual/navigation/agents#nav-mesh-agent-2d")]
 [StructLayout(LayoutKind.Sequential)]

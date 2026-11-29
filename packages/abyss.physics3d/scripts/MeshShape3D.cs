@@ -5,25 +5,18 @@ using Abyss.Core;
 namespace Abyss.Physics3D;
 
 /// <summary>
-/// A Mesh Collider 3D's shape of a mesh's data, worked out ahead - on whatever thread a game's
-/// generation runs on - and handed to Physics 3D with the mesh in one call
-/// (<see cref="Physics3D.CreateMesh"/>, <see cref="Physics3D.UpdateMesh"/>), so the physics step makes
-/// nothing of it: a block world's chunk built whole, mesh and collider, away from the game.
+/// A Mesh Collider 3D's shape computed in advance from a mesh's data, on whatever thread the game
+/// generates on, and handed to Physics 3D with the mesh in one call (<see cref="Physics3D.CreateMesh"/>,
+/// <see cref="Physics3D.UpdateMesh"/>), so the physics step builds nothing: a block world's chunk built
+/// whole, mesh and collider, away from the game thread.
 /// </summary>
 /// <remarks>
-/// <para>
-/// <b>Without one</b> a Mesh Collider 3D's shape is made of its mesh's data in the physics step that
-/// first asks for it, on the engine thread: a millisecond or so for a chunk.
-/// </para>
-/// <para>
-/// <b>Its triangles are always worked out</b>, for a collider on ground or a Static or Kinematic body;
-/// its hull, the smallest convex shape round it, where <c>hull</c> says so, for a collider that is
-/// Convex, a trigger, or on a Dynamic body. A part not worked out is made as a collider first asks for it.
-/// </para>
-/// <para>
-/// Handed over, it is Physics 3D's; one never handed over is let go of with <see cref="Dispose"/>, or
-/// by the collector.
-/// </para>
+/// Without one, a Mesh Collider 3D's shape is built from its mesh's data in the first physics step that
+/// needs it, on the engine thread: about a millisecond for a chunk. The triangles are always computed,
+/// for a collider on ground or a Static or Kinematic body; the hull, the smallest convex shape around
+/// it, only when <c>hull</c> says so, for a Convex collider, a trigger, or one on a Dynamic body. A part
+/// not computed is built when a collider first needs it. Once handed over it belongs to Physics 3D;
+/// one never handed over is released by <see cref="Dispose"/> or the garbage collector.
 /// </remarks>
 public sealed class MeshShape3D : IDisposable
 {

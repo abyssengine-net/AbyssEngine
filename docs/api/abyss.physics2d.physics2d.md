@@ -2,7 +2,7 @@
 
 Class in `Abyss.Physics2D`, from `Abyss.Physics2D`.
 
-Physics 2D, as a game's code reaches it: `context.Services.Get<Physics2D>()`. What it is asked to do to a body - a force, an impulse, a move to a place - is done at the next fixed step, before Box2D steps; a body's velocities are its [`Rigidbody2D`](abyss.physics2d.rigidbody2d.md)'s fields, set directly. What touched and what went into triggers, and what a ray, a swept shape or an overlap finds, it says of the world as the last step left it.
+Physics 2D as a game's code reaches it: `context.Services.Get<Physics2D>()`. Requests for a body (a force, an impulse, a move) are applied at the next fixed step, before Box2D steps; a body's velocities are its [`Rigidbody2D`](abyss.physics2d.rigidbody2d.md)'s fields, set directly. Contacts, trigger events and query results (rays, swept shapes, overlaps) describe the world as the last step left it.
 
 ```csharp
 public sealed class Physics2D
@@ -10,11 +10,11 @@ public sealed class Physics2D
 
 ## Remarks
 
-Safe from any system, parallel ones included: what is asked is queued, under a lock, and what is read is kept for every system to read alike. Asked of an entity with no [`Rigidbody2D`](abyss.physics2d.rigidbody2d.md) by the next step, it does nothing.
+Safe from any system, parallel ones included: requests are queued under a lock, and results are kept for every system to read the same. A request for an entity without a [`Rigidbody2D`](abyss.physics2d.rigidbody2d.md) by the next step does nothing.
 
-**Which contacts a system sees.** The step runs alone, before the game's own fixed systems: a fixed system sees what touched in that step. A system of the frame sees what touched in every step since the frame before, which is none, one or several as the frame was long. Either way each is seen once, and every system sees the same.
+The step runs alone, before the game's fixed systems, so a fixed system sees the contacts of that step, and a frame system sees those of every step since the previous frame (none, one or several, depending on the frame's length). Either way each contact is seen once, and all systems see the same.
 
-**Queries** find colliders where the last step left them: an entity made or moved since is found where the next step puts it. A layer mask left out asks of every layer; the matrix of which layers meet has no say. [`Physics2DSettings.QueriesHitTriggers`](abyss.physics2d.physics2dsettings.md#querieshittriggers) says whether triggers are found. A ray or a shape that starts inside a collider hits it where it starts, at no distance, its normal back along the way it was going - unless [`Physics2DSettings.QueriesStartInColliders`](abyss.physics2d.physics2dsettings.md#queriesstartincolliders) is off, and it passes over it to what is beyond, so a ray down from a body's middle finds what is under it. A swept shape stops within half a centimeter of touching what it meets: a box just short of it, a round shape just into it, as Box2D sweeps them.
+Queries find colliders where the last step left them; an entity made or moved since is found where the next step puts it. Without a layer mask a query covers every layer, and the layer collision matrix does not apply. [`Physics2DSettings.QueriesHitTriggers`](abyss.physics2d.physics2dsettings.md#querieshittriggers) sets whether triggers are found. A ray or shape starting inside a collider hits it at distance zero, with the normal pointing back along its direction, unless [`Physics2DSettings.QueriesStartInColliders`](abyss.physics2d.physics2dsettings.md#queriesstartincolliders) is off, in which case it ignores that collider, so a ray down from a body's middle finds what is under it. A swept shape stops within half a centimeter of what it meets: a box just short, a round shape just into it, as Box2D sweeps them.
 
 ## Properties
 

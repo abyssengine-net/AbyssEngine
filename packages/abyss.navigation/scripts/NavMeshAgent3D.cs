@@ -24,30 +24,27 @@ public enum NavMeshAvoidance3D
 }
 
 /// <summary>
-/// Something that walks the navmesh of its agent type to where it is sent - <see cref="Destination"/>,
-/// or <see cref="Target"/>'s entity wherever that goes - along a path around what is in its way,
-/// steering around the other agents and the obstacles that move. While the game plays, never while it
-/// is edited.
+/// An agent that walks its agent type's navmesh to where it is sent (<see cref="Destination"/>, or
+/// <see cref="Target"/>'s entity wherever it goes) along a path around obstacles, steering around other
+/// agents and moving obstacles. Only during play, never while editing.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>It moves its entity</b>: puts it where it walks on the navmesh, <see cref="BaseOffset"/> above
-/// it, and turns its +Z, where an imported model faces, to where it walks. With
-/// <see cref="UpdatePosition"/> or <see cref="UpdateRotation"/> off it only steers: a system or a
-/// Rigidbody 3D moves the entity, reading <see cref="Velocity"/>, and the agent follows where it went.
+/// It moves its entity: places it on the navmesh, <see cref="BaseOffset"/> above it, and turns its +Z
+/// (where imported models face) toward its direction of travel. With <see cref="UpdatePosition"/> or
+/// <see cref="UpdateRotation"/> off it only steers: a system or a Rigidbody 3D moves the entity using
+/// <see cref="Velocity"/>, and the agent follows. A system sends it by setting
+/// <see cref="Destination"/> and <see cref="HasDestination"/>, or <see cref="Target"/>, and
+/// <see cref="Stopped"/> halts it in place.
 /// </para>
 /// <para>
-/// <b>Sent by its fields</b>: a system sets <see cref="Destination"/> and <see cref="HasDestination"/>,
-/// or <see cref="Target"/>, and the agent goes; <see cref="Stopped"/> halts it where it is.
-/// </para>
-/// <para>
-/// <b>Across links</b> (<see cref="NavMeshLink3D"/>) on its path: it walks to the link's start, then
-/// jumps in an arc to its end where the two differ in height by more than its step or a gap lies
-/// between, and walks straight across otherwise, at its <see cref="Speed"/>; <see cref="OnLink"/> is set
-/// meanwhile and <see cref="LinkProgress"/> goes from 0 to 1. With <see cref="AutoTraverse"/> off it
-/// stops as it comes to the link, a step or two from its start, and waits for the game's code, which
-/// moves its entity across (<see cref="LinkStart"/> to <see cref="LinkEnd"/>) and clears
-/// <see cref="OnLink"/>; it walks on from where its entity is then.
+/// On a link in its path (<see cref="NavMeshLink3D"/>) it walks to the link's start, then jumps in an
+/// arc to its end when the two differ in height by more than its step or a gap lies between, and
+/// otherwise walks straight across, at its <see cref="Speed"/>; meanwhile <see cref="OnLink"/> is set
+/// and <see cref="LinkProgress"/> goes from 0 to 1. With <see cref="AutoTraverse"/> off it stops a step
+/// or two before the link's start and waits for the game's code to move its entity across
+/// (<see cref="LinkStart"/> to <see cref="LinkEnd"/>) and clear <see cref="OnLink"/>; it continues
+/// from wherever its entity is then.
 /// </para>
 /// </remarks>
 [AbyssComponent(Page = "manual/navigation/agents#nav-mesh-agent-3d")]

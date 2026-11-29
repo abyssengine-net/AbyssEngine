@@ -5,30 +5,29 @@ using Abyss.Core;
 namespace Abyss.Physics3D;
 
 /// <summary>
-/// A character, moved as it is told rather than pushed about as a body is: the Rigidbody 3D on its
-/// entity, moved as a Kinematic one whatever its Type, and its Capsule Collider 3D the shape it moves
-/// as, standing up - or its Box Collider 3D, square to the world, flat underneath: a box stands on an
-/// edge as long as any of it is over it and meets a wall flat, where a capsule rolls off an edge and,
-/// within its step, up one, which a block game does not want. Its Rigidbody 3D's LinearVelocity is
-/// where it goes - what code sets to walk it and to jump, what the last step left, less what went
-/// into a wall or a ceiling and, on the ground, its speed down - and its Gravity Scale how hard it
-/// falls.
+/// A character that moves as told instead of being pushed like a body: the Rigidbody 3D on its entity,
+/// moved as Kinematic whatever its Type, with its Capsule Collider 3D as its upright shape, or its Box
+/// Collider 3D, axis-aligned and flat underneath (a box stands on an edge while any part is over it
+/// and meets walls flat, where a capsule rolls off edges and up steps, which a block game does not
+/// want). Its Rigidbody 3D's LinearVelocity is where it goes (what code sets to walk and jump, what
+/// the last step left, minus what went into walls or ceilings and, on the ground, its downward
+/// speed), and its Gravity Scale how hard it falls.
 /// </summary>
 /// <remarks>
 /// <para>
-/// Each fixed step Jolt's character moves it along what it meets instead of into it: up a slope no
-/// steeper than <see cref="SlopeLimit"/>, which it stands on without sliding down; not up one steeper;
-/// up a step no higher than <see cref="StepOffset"/>; and down a slope or off a step kept to the ground
-/// within <see cref="SnapToGround"/>. Standing on a body that moves - a platform, an elevator - it is
-/// carried with it, and keeps the body's velocity as it jumps or walks off. A dynamic body in its way is
-/// pushed as its Rigidbody 3D's Mass says, by no more than <see cref="MaxStrength"/>, and what it
-/// stands on bears its weight. The world meets it as a Kinematic body: what falls on it rests on it, and
+/// Each fixed step Jolt's character moves it along what it meets instead of into it: up slopes no
+/// steeper than <see cref="SlopeLimit"/>, which it stands on without sliding; not up steeper ones; up
+/// steps no higher than <see cref="StepOffset"/>; and down slopes and off steps while kept on the
+/// ground within <see cref="SnapToGround"/>. On a moving body (a platform, an elevator) it is carried,
+/// and keeps the body's velocity when it jumps or walks off. A dynamic body in its way is pushed
+/// according to its Rigidbody 3D's Mass, by at most <see cref="MaxStrength"/>, and what it stands on
+/// bears its weight. The world treats it as a Kinematic body: what falls on it rests on it, and
 /// triggers, queries and other characters find it.
 /// </para>
 /// <para>
-/// What the last step left - <see cref="IsGrounded"/>, <see cref="Ground"/>, <see cref="OnWall"/>,
-/// <see cref="OnCeiling"/> - is what a system reads to decide what the character does next: a jump
-/// only from the ground, say. Up is against the gravity Physics 3D's settings say.
+/// The last step's results (<see cref="IsGrounded"/>, <see cref="Ground"/>, <see cref="OnWall"/>,
+/// <see cref="OnCeiling"/>) are what a system reads to decide the character's next move, such as
+/// jumping only from the ground. Up is opposite to the gravity in Physics 3D's settings.
 /// </para>
 /// </remarks>
 [AbyssComponent(Page = "manual/physics-3d/characters#character-controller-3d")]

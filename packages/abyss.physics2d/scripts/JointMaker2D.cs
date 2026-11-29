@@ -36,24 +36,24 @@ internal readonly record struct JointSpec(
 
 /// <remarks>
 /// <para>
-/// <b>Joints</b>: each joint component a Box2D joint between the body it is on - the nearest Rigidbody
-/// 2D at or above its entity - and the one its Connected Body is on, or a static body at the world's
-/// middle where it names none: a hinge Box2D's revolute joint, a slider its prismatic, a wheel its
-/// wheel, a distance and a spring joint its distance joint, rigid, a rope or a spring, and a fixed
-/// joint its weld. The other body is Box2D's first and this one its second, but for a wheel, whose
-/// first is the car it is on, so its suspension's line turns with the car.
+/// Joints: each joint component is a Box2D joint between the body it is on (the nearest Rigidbody 2D
+/// at or above its entity) and its Connected Body's, or a static body at the world origin without one.
+/// Hinge is Box2D's revolute joint, Slider its prismatic, Wheel its wheel, Distance and Spring its
+/// distance joint (rigid, a rope or a spring), and Fixed its weld. The other body is Box2D's first and
+/// this one its second, except for a wheel, whose first is the car it is on, so its suspension axis
+/// rotates with the car.
 /// </para>
 /// <para>
-/// <b>Made again</b> only where the bodies or where it holds them change - or which way a slider or a
-/// suspension moves - which a joint is made with and keeps: the angle the two were at, and, where it
-/// says so, the connected anchor where the anchor was and the distance between them, which the step
-/// works out once and the component is given after (<see cref="Configured"/>). Its motor, limits,
-/// spring and length are set on it as they change, and the bodies woken.
+/// A joint is recreated only when its bodies, its anchor points, or a slider's or suspension's
+/// direction change, which it is created with: the relative angle at creation and, where configured,
+/// the connected anchor at the anchor and the distance between them, which the step computes once and
+/// writes to the component (<see cref="Configured"/>). Its motor, limits, spring and length are set as
+/// they change, waking the bodies.
 /// </para>
 /// <para>
-/// <b>Broken</b> after a step where it held with more force than its Break Force or more torque than
-/// its Break Torque: taken out of Box2D, said, and its component taken off its entity
-/// (<see cref="Unjoined"/>) by a command, which is done as the fixed systems end, before the next step.
+/// A joint breaks after a step in which it held with more force than its Break Force or more torque
+/// than its Break Torque: it is removed from Box2D, reported, and its component removed from its entity
+/// (<see cref="Unjoined"/>) by a command applied when the fixed systems end, before the next step.
 /// </para>
 /// </remarks>
 internal sealed partial class PhysicsWorld2D

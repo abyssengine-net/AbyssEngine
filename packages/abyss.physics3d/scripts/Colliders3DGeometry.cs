@@ -8,20 +8,16 @@ using Abyss.Physics3D;
 namespace Abyss.Physics3D;
 
 /// <summary>
-/// The colliders that stand still, as triangles, for what is worked out of a scene in the editor by
-/// code with no physics of its own: a navmesh baked from colliders. Adds itself to the world's
-/// services as the engine's <see cref="IStaticGeometry3D"/>.
+/// The static colliders as triangles, for scene-derived data the editor computes without physics of
+/// its own, such as a navmesh baked from colliders. Registers itself as the engine's
+/// <see cref="IStaticGeometry3D"/> world service.
 /// </summary>
 /// <remarks>
-/// <para>
-/// <b>Standing still</b> is ground - a collider with no Rigidbody 3D on its entity or above it - or a
-/// collider whose nearest Rigidbody 3D is Static. A trigger meets nothing, and is left out.
-/// </para>
-/// <para>
-/// <b>Each shape as Physics 3D makes it</b>: a box its six faces, scaled with its entity; a sphere
-/// and a capsule faces close to their round, the radius scaled by the larger of the scales across,
-/// as their shapes are; a mesh collider its entity's mesh's triangles, convex or not.
-/// </para>
+/// Static means ground (a collider with no Rigidbody 3D on its entity or above it) or a collider whose
+/// nearest Rigidbody 3D is Static; triggers collide with nothing and are left out. Each shape is as
+/// Physics 3D builds it: a box is its six faces, scaled with its entity; a sphere and a capsule are
+/// faces approximating their curves, the radius scaled by the larger horizontal scale, as their
+/// shapes are; and a mesh collider is its entity's mesh triangles, convex or not.
 /// </remarks>
 [EditorOnly]
 public sealed class Colliders3DGeometry : IPlugin, IStaticGeometry3D

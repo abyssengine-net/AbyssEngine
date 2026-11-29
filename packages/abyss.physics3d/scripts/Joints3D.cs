@@ -46,21 +46,17 @@ public enum JointMotor3D
 }
 
 /// <summary>
-/// Two bodies held together as they were as it was made, as if welded: the body this is on - the
-/// nearest Rigidbody 3D at or above its entity - and <see cref="ConnectedBody"/>, or the world where
-/// that is none.
+/// Two bodies held together in their relative placement at creation, as if welded: the body this is
+/// on (the nearest Rigidbody 3D at or above its entity) and <see cref="ConnectedBody"/>, or the world
+/// when there is none.
 /// </summary>
 /// <remarks>
-/// <para>
-/// <b>Where the two are held</b> is <see cref="Anchor"/> on this body, in its entity's own units, and
-/// <see cref="ConnectedAnchor"/> on the other, in that entity's, or in the world's where there is
-/// none; with <see cref="AutoConfigureConnectedAnchor"/> the joint is made with the connected anchor
-/// where the anchor is, and says where that was.
-/// </para>
-/// <para>
-/// It breaks - taken off its entity, and said in <see cref="Physics3D.JointsBroken"/> - when it holds
-/// harder than <see cref="BreakForce"/> or <see cref="BreakTorque"/>.
-/// </para>
+/// The bodies are held at <see cref="Anchor"/> on this body, in its entity's local units, and
+/// <see cref="ConnectedAnchor"/> on the other, in that entity's units, or in world units without one;
+/// with <see cref="AutoConfigureConnectedAnchor"/> the connected anchor is placed at the anchor when the
+/// joint is made, and reports where that was. It breaks (removed from its entity and reported in
+/// <see cref="Physics3D.JointsBroken"/>) when it holds harder than <see cref="BreakForce"/> or
+/// <see cref="BreakTorque"/>.
 /// </remarks>
 [AbyssComponent(Page = "manual/physics-3d/joints#fixed-joint-3d")]
 [StructLayout(LayoutKind.Sequential)]
@@ -423,19 +419,16 @@ public partial struct SpringJoint3D
 }
 
 /// <summary>
-/// A limb held to what it hangs from, as a shoulder or a knee is: the body this is on and
-/// <see cref="ConnectedBody"/>, or a point in the world where that is none, held at one point, its
-/// <see cref="Axis"/> swinging no further from where it was than a cone and twisting about itself
-/// within a range.
+/// A limb held to what it hangs from, like a shoulder or knee: the body this is on and
+/// <see cref="ConnectedBody"/>, or a point in the world without one, held at one point, its
+/// <see cref="Axis"/> swinging within a cone and twisting about itself within a range.
 /// </summary>
 /// <remarks>
-/// <para>
-/// The cone is about <see cref="Axis"/> as it was made: the axis swings up to <see cref="SwingAngle"/>
-/// toward <see cref="SwingAxis"/> and away, and up to <see cref="SwingAngleAcross"/> square to that,
-/// an ellipse between; the limb twists about its axis from <see cref="LowerTwist"/> to
-/// <see cref="UpperTwist"/>, from the twist it was made at. All in degrees.
-/// </para>
-/// <para>Anchors and breaking as <see cref="FixedJoint3D"/>'s.</para>
+/// The cone is around <see cref="Axis"/> as it was at creation: the axis swings up to
+/// <see cref="SwingAngle"/> toward and away from <see cref="SwingAxis"/>, and up to
+/// <see cref="SwingAngleAcross"/> perpendicular to it, with an ellipse between; the limb twists about
+/// its axis from <see cref="LowerTwist"/> to <see cref="UpperTwist"/>, relative to its twist at
+/// creation. All in degrees. Anchors and breaking work as for <see cref="FixedJoint3D"/>.
 /// </remarks>
 [AbyssComponent(Page = "manual/physics-3d/joints#ragdoll-joint-3d")]
 [StructLayout(LayoutKind.Sequential)]
