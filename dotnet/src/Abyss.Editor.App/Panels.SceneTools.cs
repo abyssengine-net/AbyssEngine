@@ -101,7 +101,7 @@ internal sealed partial class Panels
         {
             if (Dropped(AssetPayload))
             {
-                _editor.AssignInScene(at, size, dropping);
+                _editor.SceneActions.AssignInScene(at, size, dropping);
             }
 
             ImGui.EndDragDropTarget();
@@ -112,7 +112,7 @@ internal sealed partial class Panels
         {
             if (Dropped(AssetPayload))
             {
-                _editor.DrawInScene(at, size, image);
+                _editor.SceneActions.DrawInScene(at, size, image);
             }
 
             ImGui.EndDragDropTarget();
@@ -123,7 +123,7 @@ internal sealed partial class Panels
         {
             if (Dropped(AssetPayload))
             {
-                _editor.DrawInScene(at, size, sliced, slice);
+                _editor.SceneActions.DrawInScene(at, size, sliced, slice);
             }
 
             ImGui.EndDragDropTarget();
@@ -135,7 +135,7 @@ internal sealed partial class Panels
         {
             if (Dropped(AssetPayload))
             {
-                _editor.AnimateInScene(at, size, frames);
+                _editor.SceneActions.AnimateInScene(at, size, frames);
             }
 
             ImGui.EndDragDropTarget();
@@ -683,7 +683,7 @@ internal sealed partial class Panels
     private HandleFrame? PlaceHandle()
     {
         IReadOnlyList<ulong> picked = _editor.Hierarchy.PickedIds;
-        _placements = Overlay is { } overlay && picked.Count > 0 ? _editor.AsDrawn(overlay.Placements(picked)) : [];
+        _placements = Overlay is { } overlay && picked.Count > 0 ? _editor.SceneActions.AsDrawn(overlay.Placements(picked)) : [];
 
         // A component edited in the Scene view has its handles on what is picked, and no tool has any:
         // until something else is picked, no plugin edits it any more, or none of what is picked has it.
@@ -739,7 +739,7 @@ internal sealed partial class Panels
         {
             if (_handled is not null)
             {
-                _editor.Handled(overlay, handles.Tool, handles.Before, handles.Before);
+                _editor.SceneActions.Handled(overlay, handles.Tool, handles.Before, handles.Before);
             }
 
             handles.End();
@@ -760,7 +760,7 @@ internal sealed partial class Panels
             return;
         }
 
-        if (_editor.Handled(overlay, handles.Tool, handles.Before, placed))
+        if (_editor.SceneActions.Handled(overlay, handles.Tool, handles.Before, placed))
         {
             _handled = placed;
         }
@@ -785,7 +785,7 @@ internal sealed partial class Panels
         {
             if (_rectHandled is not null)
             {
-                _editor.Rected(overlay, handles.RectBefore, handles.RectBefore, handles.RectDone);
+                _editor.SceneActions.Rected(overlay, handles.RectBefore, handles.RectBefore, handles.RectDone);
             }
 
             handles.Cancel();
@@ -812,7 +812,7 @@ internal sealed partial class Panels
             return;
         }
 
-        if (_editor.Rected(overlay, handles.RectBefore, done, handles.RectDone))
+        if (_editor.SceneActions.Rected(overlay, handles.RectBefore, done, handles.RectDone))
         {
             _rectHandled = done;
         }
@@ -1725,7 +1725,7 @@ internal sealed partial class Panels
         }
         else
         {
-            _editor.PickInScene(at, size, shift, ctrl, icons);
+            _editor.SceneActions.PickInScene(at, size, shift, ctrl, icons);
         }
     }
 
@@ -1746,7 +1746,7 @@ internal sealed partial class Panels
     {
         if (Popups.Escaped())
         {
-            _editor.CancelBox(_viewBefore);
+            _editor.SceneActions.CancelBox(_viewBefore);
             _viewBox = null;
             _viewBoxEscaped = true;
             return;
@@ -1760,7 +1760,7 @@ internal sealed partial class Panels
         _viewBox = (press.At, to);
         BoxPick how = press.Ctrl ? BoxPick.TakeAway : press.Shift ? BoxPick.Add : BoxPick.Alone;
         IReadOnlyList<ulong> icons = SceneGizmos.Within(_markers, _editor.Scene.Camera, size, press.At, to, IconSize);
-        _editor.PickInBox(press.At, to, size, how, _viewBefore, icons);
+        _editor.SceneActions.PickInBox(press.At, to, size, how, _viewBefore, icons);
     }
 
     /// <summary>The rectangle being dragged out in the Scene panel's view, if one is; see <see cref="Box"/>.</summary>

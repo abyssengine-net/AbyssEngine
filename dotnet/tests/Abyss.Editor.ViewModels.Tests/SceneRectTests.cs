@@ -814,7 +814,7 @@ public sealed class SceneRectTests : IDisposable
         for (int step = 1; step <= 3; step++)
         {
             RectState done = handles.DragRectTo(Screen(camera, new Vector3(0.5f + (step * 0.25f), 0.5f, 0f)), camera, Size, false, false);
-            Assert.True(editor.Rected(overlay, handles.RectBefore, done, handles.RectDone));
+            Assert.True(editor.SceneActions.Rected(overlay, handles.RectBefore, done, handles.RectDone));
             editor.History.Hold(1);
         }
 
@@ -887,7 +887,7 @@ public sealed class SceneRectTests : IDisposable
         for (int step = 1; step <= 3; step++)
         {
             RectState done = handles.DragRectTo(Screen(camera, new Vector3(0.5f + (step * 0.25f), 0.5f, 0f)), camera, Size, false, false);
-            Assert.True(editor.Rected(overlay, handles.RectBefore, done, handles.RectDone));
+            Assert.True(editor.SceneActions.Rected(overlay, handles.RectBefore, done, handles.RectDone));
             editor.History.Hold(1);
         }
 
@@ -913,7 +913,7 @@ public sealed class SceneRectTests : IDisposable
         Vector2 middle = Screen(camera, Vector3.Zero);
         Assert.Equal(HandlePart.RectPivot, handles.Point(frame, camera, Size, middle, false));
         Assert.True(handles.Begin(HandlePart.RectPivot, middle, frame, placed, camera, Size, false));
-        Assert.True(editor.Rected(overlay, handles.RectBefore, handles.DragRectTo(Screen(camera, new Vector3(-0.49f, 0.49f, 0f)), camera, Size, false, false), handles.RectDone));
+        Assert.True(editor.SceneActions.Rected(overlay, handles.RectBefore, handles.DragRectTo(Screen(camera, new Vector3(-0.49f, 0.49f, 0f)), camera, Size, false, false), handles.RectDone));
         editor.History.Hold(1);
         handles.End();
         editor.History.Hold(0);
@@ -934,9 +934,9 @@ public sealed class SceneRectTests : IDisposable
         placed = overlay.Placements([sprite]);
         frame = handles.Frame(placed, sprite)!.Value;
         Assert.True(handles.Begin(HandlePart.RectTopRight, corner, frame, placed, camera, Size, false));
-        Assert.True(editor.Rected(overlay, handles.RectBefore, handles.DragRectTo(corner + new Vector2(30f, 0f), camera, Size, false, false), handles.RectDone));
+        Assert.True(editor.SceneActions.Rected(overlay, handles.RectBefore, handles.DragRectTo(corner + new Vector2(30f, 0f), camera, Size, false, false), handles.RectDone));
         editor.History.Hold(1);
-        Assert.True(editor.Rected(overlay, handles.RectBefore, handles.RectBefore, handles.RectDone));
+        Assert.True(editor.SceneActions.Rected(overlay, handles.RectBefore, handles.RectBefore, handles.RectDone));
         handles.Cancel();
         editor.History.Hold(0);
         Assert.Equal("null", overlay.Choice(sprite, "SpriteSize", "size")!.Value.Value);
@@ -949,8 +949,8 @@ public sealed class SceneRectTests : IDisposable
         CommandBuffer gone = world.CreateCommandBuffer();
         gone.Despawn(sprite);
         world.Apply(gone);
-        Assert.False(editor.Rected(overlay, RectState.None, new RectState([new Placed(sprite, Vector3.One, Quaternion.Identity, Vector3.One)], []), "move"));
-        Assert.False(editor.Rected(overlay, RectState.None, RectState.None, "move"));
+        Assert.False(editor.SceneActions.Rected(overlay, RectState.None, new RectState([new Placed(sprite, Vector3.One, Quaternion.Identity, Vector3.One)], []), "move"));
+        Assert.False(editor.SceneActions.Rected(overlay, RectState.None, RectState.None, "move"));
         Assert.Equal(made, editor.History.Count);
     }
 

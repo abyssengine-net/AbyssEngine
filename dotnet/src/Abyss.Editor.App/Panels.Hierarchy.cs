@@ -950,12 +950,12 @@ internal sealed partial class Panels
     private void ViewItems(Dictionary<string, (Vector2 Min, Vector2 Max)> places, string prefix, Action<Action> run)
     {
         string command = OperatingSystem.IsMacOS() ? "Cmd" : "Ctrl";
-        string? whyNot = _editor.WhyNotAligned(Overlay);
-        string? whyNotViewed = _editor.WhyNotViewAligned(Overlay);
+        string? whyNot = _editor.SceneActions.WhyNotAligned(Overlay);
+        string? whyNotViewed = _editor.SceneActions.WhyNotViewAligned(Overlay);
 
         if (Menus.Item("Move to View", Icons.ArrowsOutCardinal, $"{command}+Alt+F", enabled: whyNot is null) && Overlay is { } moving)
         {
-            run(() => _editor.MoveToView(moving));
+            run(() => _editor.SceneActions.MoveToView(moving));
         }
 
         Placed(places, prefix + "Move to View");
@@ -963,7 +963,7 @@ internal sealed partial class Panels
 
         if (Menus.Item("Align with View", Icons.VideoCamera, $"{command}+Shift+F", enabled: whyNot is null) && Overlay is { } aligning)
         {
-            run(() => _editor.AlignWithView(aligning));
+            run(() => _editor.SceneActions.AlignWithView(aligning));
         }
 
         Placed(places, prefix + "Align with View");
@@ -971,7 +971,7 @@ internal sealed partial class Panels
 
         if (Menus.Item("Align View to Selected", Icons.Eye, enabled: whyNotViewed is null) && Overlay is { } viewing)
         {
-            run(() => _editor.AlignViewToSelected(viewing));
+            run(() => _editor.SceneActions.AlignViewToSelected(viewing));
         }
 
         Placed(places, prefix + "Align View to Selected");

@@ -401,19 +401,19 @@ public sealed class ScenePickTests
         editor.Scene.Camera.Place(new Vector3(0f, 0f, 5f), Quaternion.Identity);
         var size = new Vector2(200f, 100f);
 
-        editor.PickInBox(Vector2.Zero, size, size, BoxPick.Alone, []);
+        editor.SceneActions.PickInBox(Vector2.Zero, size, size, BoxPick.Alone, []);
         editor.Show();
         Assert.Equal([ahead, aside], editor.Hierarchy.PickedIds);
 
-        editor.PickInBox(new Vector2(size.X * 0.6f, 0f), new Vector2(0f, size.Y), size, BoxPick.Alone, [aside]);
+        editor.SceneActions.PickInBox(new Vector2(size.X * 0.6f, 0f), new Vector2(0f, size.Y), size, BoxPick.Alone, [aside]);
         editor.Show();
         Assert.Equal([ahead], editor.Hierarchy.PickedIds);
 
-        editor.PickInBox(Vector2.Zero, new Vector2(10f, 10f), size, BoxPick.Add, [ahead], [behind]);
+        editor.SceneActions.PickInBox(Vector2.Zero, new Vector2(10f, 10f), size, BoxPick.Add, [ahead], [behind]);
         editor.Show();
         Assert.Equal([behind, ahead], editor.Hierarchy.PickedIds);
 
-        editor.CancelBox([aside]);
+        editor.SceneActions.CancelBox([aside]);
         editor.Show();
         Assert.Equal([aside], editor.Hierarchy.PickedIds);
     }
@@ -480,22 +480,22 @@ public sealed class ScenePickTests
         editor.Scene.Camera.Place(new Vector3(0f, 0f, 5f), Quaternion.Identity);
         var size = new Vector2(200f, 100f);
 
-        editor.PickInScene(size / 2f, size);
+        editor.SceneActions.PickInScene(size / 2f, size);
         editor.Show();
         Assert.Equal([ahead], editor.Hierarchy.PickedIds);
 
         // Three across and ten ahead: 0.3 of the way to the edge of a view a quarter-turn high and
         // twice as wide.
         float across = 0.3f / (2f * MathF.Tan(MathF.PI / 8f));
-        editor.PickInScene(new Vector2((across + 1f) / 2f * size.X, size.Y / 2f), size);
+        editor.SceneActions.PickInScene(new Vector2((across + 1f) / 2f * size.X, size.Y / 2f), size);
         editor.Show();
         Assert.Equal([aside], editor.Hierarchy.PickedIds);
 
-        editor.PickInScene(new Vector2(5f, 5f), size, add: true);
+        editor.SceneActions.PickInScene(new Vector2(5f, 5f), size, add: true);
         editor.Show();
         Assert.Equal([aside], editor.Hierarchy.PickedIds);
 
-        editor.PickInScene(new Vector2(5f, 5f), size);
+        editor.SceneActions.PickInScene(new Vector2(5f, 5f), size);
         editor.Show();
         Assert.Empty(editor.Hierarchy.PickedIds);
     }
@@ -567,11 +567,11 @@ public sealed class ScenePickTests
         IReadOnlyList<ulong> icons = SceneGizmos.Under([marked], editor.Scene.Camera, size, size / 2f, 26f);
         Assert.Equal([light], icons);
 
-        editor.PickInScene(size / 2f, size, icons: icons);
+        editor.SceneActions.PickInScene(size / 2f, size, icons: icons);
         editor.Show();
         Assert.Equal([light], editor.Hierarchy.PickedIds);
 
-        editor.PickInScene(size / 2f, size, icons: icons);
+        editor.SceneActions.PickInScene(size / 2f, size, icons: icons);
         editor.Show();
         Assert.Equal([cube], editor.Hierarchy.PickedIds);
     }

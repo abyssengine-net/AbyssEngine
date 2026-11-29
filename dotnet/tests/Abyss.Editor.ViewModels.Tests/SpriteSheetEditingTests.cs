@@ -528,7 +528,7 @@ public sealed class SpriteSheetEditingTests : IDisposable
         editor.SpriteEditor.Save();
         SpriteSlice first = editor.SpriteEditor.Slices[0];
 
-        editor.DrawInScene(new Vector2(200, 150), new Vector2(400, 300), Coins, first);
+        editor.SceneActions.DrawInScene(new Vector2(200, 150), new Vector2(400, 300), Coins, first);
         editor.Refresh();
         editor.Show();
         ulong sprite = editor.Hierarchy.SelectedId;

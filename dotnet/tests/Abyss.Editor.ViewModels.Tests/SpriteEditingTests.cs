@@ -428,7 +428,7 @@ public sealed class SpriteEditingTests : IDisposable
         Assert.True(Vector3.Distance(turned, new Vector3(10, 20, 0)) < 1e-3f, $"on what the middle of the view looks at: {turned}");
         camera.LookAt(new Vector3(10, 20, 30), Quaternion.Identity, 300, instant: true, orthographic: true);
 
-        editor.DrawInScene(view / 2, view, "textures/checker.png");
+        editor.SceneActions.DrawInScene(view / 2, view, "textures/checker.png");
         ulong dropped = made();
         Shown(editor);
         Assert.Equal(dropped, editor.Hierarchy.SelectedId);

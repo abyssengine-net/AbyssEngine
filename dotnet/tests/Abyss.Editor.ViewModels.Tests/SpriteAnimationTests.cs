@@ -110,7 +110,7 @@ public sealed class SpriteAnimationTests : IDisposable
         Assert.Equal(6, slices.Count);
         DraggedFrame[] dragged = [.. slices.Reverse().Select(slice => new DraggedFrame(Coins, slice))];
 
-        Assert.True(editor.AnimateInScene(new Vector2(200, 150), new Vector2(400, 300), dragged));
+        Assert.True(editor.SceneActions.AnimateInScene(new Vector2(200, 150), new Vector2(400, 300), dragged));
         editor.Refresh();
         editor.Show();
 
@@ -171,7 +171,7 @@ public sealed class SpriteAnimationTests : IDisposable
 
         (EditorViewModel editor, _, _) = Editor();
         DraggedFrame[] dragged = [.. new[] { "walk_10", "walk_2", "walk_1" }.Select(name => new DraggedFrame($"hero/{name}.tga", null))];
-        Assert.True(editor.AnimateInScene(new Vector2(10, 10), new Vector2(400, 300), dragged));
+        Assert.True(editor.SceneActions.AnimateInScene(new Vector2(10, 10), new Vector2(400, 300), dragged));
 
         AnimationClipDocument clip = AnimationClipDocument.Parse(File.ReadAllText(Path.Combine(Assets, "hero", "walk.anim")));
         Assert.Equal(["hero/walk_1.tga", "hero/walk_2.tga", "hero/walk_10.tga"], clip.Frames.Select(frame => frame.Image));

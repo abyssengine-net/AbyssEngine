@@ -988,15 +988,15 @@ public sealed class AnimationWindowTests : IDisposable
 
         // A handle's turn about Y, from where the object is drawn: keys the clip, one step a drag.
         var overlay = new WorldOverlay(world);
-        HandlePlacement drawn = Assert.Single(editor.AsDrawn(overlay.Placements([box])));
+        HandlePlacement drawn = Assert.Single(editor.SceneActions.AsDrawn(overlay.Placements([box])));
         Placed start = new(box, drawn.Translation, drawn.Rotation, drawn.Scale);
         Quaternion About(float degrees) => Quaternion.CreateFromAxisAngle(Vector3.UnitY, degrees * MathF.PI / 180f);
         int steps = editor.History.Count;
         IReadOnlyList<Placed> before = [start];
         uint held = 7;
-        Assert.True(editor.Handled(overlay, SceneTool.Rotate, before, [start with { Rotation = About(10f) * start.Rotation }]));
+        Assert.True(editor.SceneActions.Handled(overlay, SceneTool.Rotate, before, [start with { Rotation = About(10f) * start.Rotation }]));
         editor.History.Hold(held);
-        Assert.True(editor.Handled(overlay, SceneTool.Rotate, before, [start with { Rotation = About(20f) * start.Rotation }]));
+        Assert.True(editor.SceneActions.Handled(overlay, SceneTool.Rotate, before, [start with { Rotation = About(20f) * start.Rotation }]));
         editor.History.Hold(held);
         Assert.Equal(140f, Turn().Keys[2].Value, 2);
         Assert.Equal(steps + 1, editor.History.Count);
@@ -1005,10 +1005,10 @@ public sealed class AnimationWindowTests : IDisposable
 
         // Another drag let go of with Escape: the clip as it was, and nothing more to undo.
         before = [start with { Rotation = About(20f) * start.Rotation }];
-        Assert.True(editor.Handled(overlay, SceneTool.Rotate, before, [start with { Rotation = About(30f) * start.Rotation }]));
+        Assert.True(editor.SceneActions.Handled(overlay, SceneTool.Rotate, before, [start with { Rotation = About(30f) * start.Rotation }]));
         editor.History.Hold(held);
         Assert.Equal(150f, Turn().Keys[2].Value, 2);
-        Assert.True(editor.Handled(overlay, SceneTool.Rotate, before, before));
+        Assert.True(editor.SceneActions.Handled(overlay, SceneTool.Rotate, before, before));
         editor.History.Hold(0);
         Assert.Equal(140f, Turn().Keys[2].Value, 2);
         Assert.Equal(steps + 1, editor.History.Count);
@@ -1017,7 +1017,7 @@ public sealed class AnimationWindowTests : IDisposable
 
         // Moved: the clip has no curve of its place, so the object is moved.
         Placed now = start with { Translation = Vector3.Zero };
-        Assert.True(editor.Handled(overlay, SceneTool.Move, [now], [now with { Translation = new Vector3(3f, 0f, 0f) }]));
+        Assert.True(editor.SceneActions.Handled(overlay, SceneTool.Move, [now], [now with { Translation = new Vector3(3f, 0f, 0f) }]));
         editor.History.Hold(0);
         Assert.Equal(3f, Own().TranslationX);
         Assert.DoesNotContain(window.Document!.Curves, curve => curve.Field.StartsWith("Transform.translation", StringComparison.Ordinal));
@@ -1025,7 +1025,7 @@ public sealed class AnimationWindowTests : IDisposable
         // With Record on, up two: the one axis moved keyed, from where the object is at the clip's start.
         Assert.True(window.SetRecording(true));
         now = now with { Translation = new Vector3(3f, 0f, 0f) };
-        Assert.True(editor.Handled(overlay, SceneTool.Move, [now], [now with { Translation = new Vector3(3f, 2f, 0f) }]));
+        Assert.True(editor.SceneActions.Handled(overlay, SceneTool.Move, [now], [now with { Translation = new Vector3(3f, 2f, 0f) }]));
         editor.History.Hold(0);
         ClipCurve up = Assert.Single(window.Document!.Curves, curve => curve.Field.StartsWith("Transform.translation", StringComparison.Ordinal));
         Assert.Equal("Transform.translation.y", up.Field);

@@ -1198,7 +1198,7 @@ public sealed class SceneHandleTests
         Assert.True(handles.Begin(HandlePart.X, taken, frame, placed, camera, Size, false));
         for (int step = 1; step <= 3; step++)
         {
-            Assert.True(editor.Handled(overlay, handles.Tool, handles.Before, handles.DragTo(taken + new Vector2(step * 15f, 0f), camera, Size)));
+            Assert.True(editor.SceneActions.Handled(overlay, handles.Tool, handles.Before, handles.DragTo(taken + new Vector2(step * 15f, 0f), camera, Size)));
             editor.History.Hold(1);
         }
 
@@ -1217,9 +1217,9 @@ public sealed class SceneHandleTests
         // Taken back by Escape: the drag's own entry folds back to where it began, and is forgotten.
         placed = overlay.Placements([cube]);
         Assert.True(handles.Begin(HandlePart.X, taken, handles.Frame(placed, cube)!.Value, placed, camera, Size, false));
-        Assert.True(editor.Handled(overlay, handles.Tool, handles.Before, handles.DragTo(taken + new Vector2(30f, 0f), camera, Size)));
+        Assert.True(editor.SceneActions.Handled(overlay, handles.Tool, handles.Before, handles.DragTo(taken + new Vector2(30f, 0f), camera, Size)));
         editor.History.Hold(1);
-        Assert.True(editor.Handled(overlay, handles.Tool, handles.Before, handles.Before));
+        Assert.True(editor.SceneActions.Handled(overlay, handles.Tool, handles.Before, handles.Before));
         handles.End();
         editor.History.Hold(0);
 
@@ -1231,8 +1231,8 @@ public sealed class SceneHandleTests
         CommandBuffer gone = world.CreateCommandBuffer();
         gone.Despawn(cube);
         world.Apply(gone);
-        Assert.False(editor.Handled(overlay, SceneTool.Move, handles.Before, [new Placed(cube, Vector3.One, Quaternion.Identity, Vector3.One)]));
-        Assert.False(editor.Handled(overlay, SceneTool.Move, [], []));
+        Assert.False(editor.SceneActions.Handled(overlay, SceneTool.Move, handles.Before, [new Placed(cube, Vector3.One, Quaternion.Identity, Vector3.One)]));
+        Assert.False(editor.SceneActions.Handled(overlay, SceneTool.Move, [], []));
         Assert.Equal(made, editor.History.Count);
     }
 

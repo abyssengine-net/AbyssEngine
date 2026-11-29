@@ -3336,14 +3336,14 @@ internal sealed partial class Panels
         {
             if (Overlay is { } overlay)
             {
-                _editor.AlignWithView(overlay);
+                _editor.SceneActions.AlignWithView(overlay);
             }
         }
         else if (ImGui.IsKeyChordPressed(ImGuiKey.ModCtrl | ImGuiKey.ModAlt | ImGuiKey.F))
         {
             if (Overlay is { } overlay)
             {
-                _editor.MoveToView(overlay);
+                _editor.SceneActions.MoveToView(overlay);
             }
         }
         else if (ImGui.IsKeyChordPressed(ImGuiKey._2))

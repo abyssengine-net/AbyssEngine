@@ -748,12 +748,12 @@ public sealed class MaterialFileEditingTests : IDisposable
         editor.Scene.Camera.Place(new System.Numerics.Vector3(0f, 0f, 5f), System.Numerics.Quaternion.Identity);
         var size = new System.Numerics.Vector2(200f, 100f);
 
-        editor.AssignInScene(new System.Numerics.Vector2(5f, 5f), size, "materials/Red.mat");
+        editor.SceneActions.AssignInScene(new System.Numerics.Vector2(5f, 5f), size, "materials/Red.mat");
         Shown(editor);
         Assert.Equal(white, world.MeshOf(cube)?.Material);
         Assert.Equal(0, editor.History.Count);
 
-        editor.AssignInScene(size / 2f, size, "materials/Red.mat");
+        editor.SceneActions.AssignInScene(size / 2f, size, "materials/Red.mat");
         Shown(editor);
 
         Assert.Equal(world.LoadMaterial("materials/Red.mat"), world.MeshOf(cube)?.Material);

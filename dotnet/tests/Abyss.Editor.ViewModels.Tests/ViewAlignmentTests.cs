@@ -27,7 +27,7 @@ public sealed class ViewAlignmentTests
         camera.Place(new Vector3(4f, 3f, 5f), Looking(new Vector3(-4f, -3f, -5f)));
         int made = editor.History.Count;
 
-        Assert.True(editor.AlignWithView(overlay));
+        Assert.True(editor.SceneActions.AlignWithView(overlay));
         world.RunBevyFrame();
 
         HandlePlacement placed = overlay.Placements([cube])[0];
@@ -61,7 +61,7 @@ public sealed class ViewAlignmentTests
         FlyCamera camera = editor.Scene.Camera;
         camera.Place(new Vector3(4f, 3f, 5f), Looking(new Vector3(-4f, -3f, -5f)));
 
-        Assert.True(editor.MoveToView(overlay));
+        Assert.True(editor.SceneActions.MoveToView(overlay));
         world.RunBevyFrame();
         HandlePlacement placed = overlay.Placements([cube])[0];
         Assert.Equal(camera.Pivot, placed.World.Translation, Close);
@@ -74,7 +74,7 @@ public sealed class ViewAlignmentTests
         float depth = placed.World.Translation.Z;
         Assert.NotEqual(depth, camera.Pivot.Z, 2);
         Quaternion turned = placed.Rotation;
-        Assert.True(editor.AlignWithView(overlay));
+        Assert.True(editor.SceneActions.AlignWithView(overlay));
         world.RunBevyFrame();
         placed = overlay.Placements([cube])[0];
         Assert.Equal(camera.Pivot.X, placed.World.Translation.X, 4);
@@ -97,7 +97,7 @@ public sealed class ViewAlignmentTests
         FlyCamera camera = editor.Scene.Camera;
         int made = editor.History.Count;
 
-        Assert.True(editor.AlignViewToSelected(overlay));
+        Assert.True(editor.SceneActions.AlignViewToSelected(overlay));
         camera.Animate(FlyCamera.MoveSeconds * 2f);
         Assert.Equal(placed.World.Translation, camera.Position, Close);
         Assert.Equal(Vector3.Normalize(-placed.World.Z), camera.Forward, Close);
@@ -106,7 +106,7 @@ public sealed class ViewAlignmentTests
         camera.SetTwoD(true, instant: true);
         Quaternion flat = camera.Rotation;
         float depth = camera.Pivot.Z;
-        Assert.True(editor.AlignViewToSelected(overlay));
+        Assert.True(editor.SceneActions.AlignViewToSelected(overlay));
         camera.Animate(FlyCamera.MoveSeconds * 2f);
         Assert.Equal(placed.World.Translation.X, camera.Pivot.X, 4);
         Assert.Equal(placed.World.Translation.Y, camera.Pivot.Y, 4);
@@ -124,11 +124,11 @@ public sealed class ViewAlignmentTests
         editor.Hierarchy.Deselect();
         int made = editor.History.Count;
 
-        Assert.Equal("Nothing is picked", editor.WhyNotAligned(overlay));
-        Assert.Equal("Nothing is picked", editor.WhyNotViewAligned(overlay));
-        Assert.False(editor.AlignWithView(overlay));
-        Assert.False(editor.MoveToView(overlay));
-        Assert.False(editor.AlignViewToSelected(overlay));
+        Assert.Equal("Nothing is picked", editor.SceneActions.WhyNotAligned(overlay));
+        Assert.Equal("Nothing is picked", editor.SceneActions.WhyNotViewAligned(overlay));
+        Assert.False(editor.SceneActions.AlignWithView(overlay));
+        Assert.False(editor.SceneActions.MoveToView(overlay));
+        Assert.False(editor.SceneActions.AlignViewToSelected(overlay));
         Assert.Equal(made, editor.History.Count);
     }
 
