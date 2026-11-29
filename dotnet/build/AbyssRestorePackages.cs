@@ -945,7 +945,10 @@ public static class AbyssPackageRestore
     private static bool IsId(string id)
     {
         string[] words = id.Split('.');
-        return words.Length >= 2 && words.All(word => word.Length > 0 && word[0] >= 'a' && word[0] <= 'z' && word.All(c => (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '-'));
+        return words.Length >= 2 && words.All(word =>
+            word.Length > 0
+            && word[0] >= 'a' && word[0] <= 'z'
+            && word.All(c => (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '-'));
     }
 
     /// <summary>Whether a text can be a version a file is named by: letters, digits, dots, hyphens and pluses, starting with a digit.</summary>

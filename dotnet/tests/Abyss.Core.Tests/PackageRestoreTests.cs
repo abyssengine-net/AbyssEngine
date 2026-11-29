@@ -74,6 +74,45 @@ public sealed class PackageRestoreTests : IDisposable
         Assert.Empty(kept.Done.Concat(kept.Warnings).Concat(kept.Errors));
     }
 
+    /// <summary>
+    /// The two build tasks that read packages carry the same JSON reader and the same rule for an id,
+    /// as a task MSBuild compiles from a file of its own shares no code with another: what is fixed
+    /// in one is fixed in both.
+    /// </summary>
+    [Fact]
+    public void TheBuildTasksReadPackagesAlike()
+    {
+        string build = Path.Combine(Repository(), "dotnet", "build");
+        string restore = File.ReadAllText(Path.Combine(build, "AbyssRestorePackages.cs"));
+        string write = File.ReadAllText(Path.Combine(build, "AbyssWritePackageProjects.cs"));
+        foreach (string first in (string[])["    private sealed class Json", "    private static bool IsId(string id)"])
+        {
+            Assert.Equal(Member(restore, first), Member(write, first));
+        }
+    }
+
+    /// <summary>A member of a file, from its first line to the brace that closes it at its indent.</summary>
+    private static string Member(string text, string first)
+    {
+        string[] lines = text.ReplaceLineEndings("\n").Split('\n');
+        int start = Array.IndexOf(lines, first);
+        Assert.True(start >= 0, $"no {first.Trim()}");
+        return string.Join("\n", lines[start..(Array.IndexOf(lines, "    }", start) + 1)]);
+    }
+
+    private static string Repository()
+    {
+        for (DirectoryInfo? folder = new(AppContext.BaseDirectory); folder is not null; folder = folder.Parent)
+        {
+            if (File.Exists(Path.Combine(folder.FullName, "dotnet", "Abyss.slnx")))
+            {
+                return folder.FullName;
+            }
+        }
+
+        throw new InvalidOperationException("the repository was not found above the tests");
+    }
+
     /// <summary>A package whose id has a hyphen, as an id may, is put back as any other is.</summary>
     [Fact]
     public void APackageWhoseIdHasAHyphenIsPutBack()
