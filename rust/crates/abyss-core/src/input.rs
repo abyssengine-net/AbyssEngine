@@ -52,245 +52,189 @@ use bevy_ecs::world::World;
 
 pub mod actions;
 
-/// A key, as AbyssEngine names it.
-///
-/// # The discriminants are the ABI
-///
-/// They are dense from zero because they index a bitset, and they are written out rather than
-/// derived because C# has the same list. **Appending is the only safe change**: renumbering an
-/// existing key would make an old build and a new one disagree about what a player pressed.
-#[repr(u32)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
-#[allow(missing_docs, reason = "a hundred key names document themselves")]
-pub enum Key {
-    A = 0,
-    B,
-    C,
-    D,
-    E,
-    F,
-    G,
-    H,
-    I,
-    J,
-    K,
-    L,
-    M,
-    N,
-    O,
-    P,
-    Q,
-    R,
-    S,
-    T,
-    U,
-    V,
-    W,
-    X,
-    Y,
-    Z,
+/// Writes [`Key`] and all that names keys with it from one table - each key, its number where a
+/// group of them starts, and Bevy's `KeyCode` for it: the enum, [`Key::ALL`], [`Key::name`],
+/// [`Key::from_bevy`] and [`Key::to_bevy`].
+macro_rules! keys {
+    ($($key:ident $(= $number:literal)? => $bevy:ident,)*) => {
+        /// A key, as AbyssEngine names it.
+        ///
+        /// # The discriminants are the ABI
+        ///
+        /// They are dense from zero because they index a bitset, and they are written out rather than
+        /// derived because C# has the same list. **Appending is the only safe change**: renumbering an
+        /// existing key would make an old build and a new one disagree about what a player pressed.
+        #[repr(u32)]
+        #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+        #[allow(missing_docs, reason = "a hundred key names document themselves")]
+        pub enum Key {
+            $($key $(= $number)?,)*
+        }
 
-    Digit0 = 26,
-    Digit1,
-    Digit2,
-    Digit3,
-    Digit4,
-    Digit5,
-    Digit6,
-    Digit7,
-    Digit8,
-    Digit9,
+        impl Key {
+            /// Every key, in the order of its number: `Key::ALL[n] as usize == n`.
+            pub const ALL: [Key; KEY_COUNT] = [$(Key::$key,)*];
 
-    F1 = 36,
-    F2,
-    F3,
-    F4,
-    F5,
-    F6,
-    F7,
-    F8,
-    F9,
-    F10,
-    F11,
-    F12,
+            /// What the key is called, as files and C# write it: `Space`, `W`, `ArrowUp`.
+            pub const fn name(self) -> &'static str {
+                match self {
+                    $(Key::$key => stringify!($key),)*
+                }
+            }
 
-    ArrowLeft = 48,
-    ArrowRight,
-    ArrowUp,
-    ArrowDown,
+            /// The engine's key a Bevy `KeyCode` corresponds to, or `None` for one the engine does not
+            /// name.
+            ///
+            /// # Why unnamed keys are dropped rather than assigned
+            ///
+            /// `KeyCode` has around 190 variants, most of them media keys, international layout keys and
+            /// F13 upwards. Naming all of them would be a larger ABI to keep stable for the sake of keys
+            /// no caller has asked for. A key that is not named is simply not reported - which is the
+            /// same outcome as a keyboard that does not have it.
+            pub fn from_bevy(code: bevy_input::keyboard::KeyCode) -> Option<Self> {
+                use bevy_input::keyboard::KeyCode as B;
 
-    ShiftLeft = 52,
-    ShiftRight,
-    ControlLeft,
-    ControlRight,
-    AltLeft,
-    AltRight,
-    SuperLeft,
-    SuperRight,
+                Some(match code {
+                    $(B::$bevy => Self::$key,)*
+                    _ => return None,
+                })
+            }
 
-    Space = 60,
-    Enter,
-    Escape,
-    Tab,
-    Backspace,
-    Delete,
-    Insert,
-    Home,
-    End,
-    PageUp,
-    PageDown,
+            /// The Bevy `KeyCode` this key is: the other way from [`from_bevy`](Self::from_bevy), which is
+            /// what a key written into the world as though it was pressed is written as.
+            pub fn to_bevy(self) -> bevy_input::keyboard::KeyCode {
+                use bevy_input::keyboard::KeyCode as B;
 
-    Minus = 71,
-    Equal,
-    BracketLeft,
-    BracketRight,
-    Backslash,
-    Semicolon,
-    Quote,
-    Comma,
-    Period,
-    Slash,
-    Backquote,
+                match self {
+                    $(Self::$key => B::$bevy,)*
+                }
+            }
+        }
+    };
+}
 
-    Numpad0 = 82,
-    Numpad1,
-    Numpad2,
-    Numpad3,
-    Numpad4,
-    Numpad5,
-    Numpad6,
-    Numpad7,
-    Numpad8,
-    Numpad9,
+keys! {
+    A = 0 => KeyA,
+    B => KeyB,
+    C => KeyC,
+    D => KeyD,
+    E => KeyE,
+    F => KeyF,
+    G => KeyG,
+    H => KeyH,
+    I => KeyI,
+    J => KeyJ,
+    K => KeyK,
+    L => KeyL,
+    M => KeyM,
+    N => KeyN,
+    O => KeyO,
+    P => KeyP,
+    Q => KeyQ,
+    R => KeyR,
+    S => KeyS,
+    T => KeyT,
+    U => KeyU,
+    V => KeyV,
+    W => KeyW,
+    X => KeyX,
+    Y => KeyY,
+    Z => KeyZ,
 
-    NumpadAdd = 92,
-    NumpadSubtract,
-    NumpadMultiply,
-    NumpadDivide,
-    NumpadDecimal,
-    NumpadEnter,
+    Digit0 = 26 => Digit0,
+    Digit1 => Digit1,
+    Digit2 => Digit2,
+    Digit3 => Digit3,
+    Digit4 => Digit4,
+    Digit5 => Digit5,
+    Digit6 => Digit6,
+    Digit7 => Digit7,
+    Digit8 => Digit8,
+    Digit9 => Digit9,
 
-    CapsLock = 98,
-    NumLock,
-    ScrollLock,
-    PrintScreen,
-    Pause,
+    F1 = 36 => F1,
+    F2 => F2,
+    F3 => F3,
+    F4 => F4,
+    F5 => F5,
+    F6 => F6,
+    F7 => F7,
+    F8 => F8,
+    F9 => F9,
+    F10 => F10,
+    F11 => F11,
+    F12 => F12,
+
+    ArrowLeft = 48 => ArrowLeft,
+    ArrowRight => ArrowRight,
+    ArrowUp => ArrowUp,
+    ArrowDown => ArrowDown,
+
+    ShiftLeft = 52 => ShiftLeft,
+    ShiftRight => ShiftRight,
+    ControlLeft => ControlLeft,
+    ControlRight => ControlRight,
+    AltLeft => AltLeft,
+    AltRight => AltRight,
+    SuperLeft => SuperLeft,
+    SuperRight => SuperRight,
+
+    Space = 60 => Space,
+    Enter => Enter,
+    Escape => Escape,
+    Tab => Tab,
+    Backspace => Backspace,
+    Delete => Delete,
+    Insert => Insert,
+    Home => Home,
+    End => End,
+    PageUp => PageUp,
+    PageDown => PageDown,
+
+    Minus = 71 => Minus,
+    Equal => Equal,
+    BracketLeft => BracketLeft,
+    BracketRight => BracketRight,
+    Backslash => Backslash,
+    Semicolon => Semicolon,
+    Quote => Quote,
+    Comma => Comma,
+    Period => Period,
+    Slash => Slash,
+    Backquote => Backquote,
+
+    Numpad0 = 82 => Numpad0,
+    Numpad1 => Numpad1,
+    Numpad2 => Numpad2,
+    Numpad3 => Numpad3,
+    Numpad4 => Numpad4,
+    Numpad5 => Numpad5,
+    Numpad6 => Numpad6,
+    Numpad7 => Numpad7,
+    Numpad8 => Numpad8,
+    Numpad9 => Numpad9,
+
+    NumpadAdd = 92 => NumpadAdd,
+    NumpadSubtract => NumpadSubtract,
+    NumpadMultiply => NumpadMultiply,
+    NumpadDivide => NumpadDivide,
+    NumpadDecimal => NumpadDecimal,
+    NumpadEnter => NumpadEnter,
+
+    CapsLock = 98 => CapsLock,
+    NumLock => NumLock,
+    ScrollLock => ScrollLock,
+    PrintScreen => PrintScreen,
+    Pause => Pause,
 }
 
 /// How many keys [`Key`] names, and therefore how much of the bitset is used.
 pub const KEY_COUNT: usize = Key::Pause as usize + 1;
 
 impl Key {
-    /// Every key, in the order of its number: `Key::ALL[n] as usize == n`.
-    pub const ALL: [Key; KEY_COUNT] = [
-        Key::A,
-        Key::B,
-        Key::C,
-        Key::D,
-        Key::E,
-        Key::F,
-        Key::G,
-        Key::H,
-        Key::I,
-        Key::J,
-        Key::K,
-        Key::L,
-        Key::M,
-        Key::N,
-        Key::O,
-        Key::P,
-        Key::Q,
-        Key::R,
-        Key::S,
-        Key::T,
-        Key::U,
-        Key::V,
-        Key::W,
-        Key::X,
-        Key::Y,
-        Key::Z,
-        Key::Digit0,
-        Key::Digit1,
-        Key::Digit2,
-        Key::Digit3,
-        Key::Digit4,
-        Key::Digit5,
-        Key::Digit6,
-        Key::Digit7,
-        Key::Digit8,
-        Key::Digit9,
-        Key::F1,
-        Key::F2,
-        Key::F3,
-        Key::F4,
-        Key::F5,
-        Key::F6,
-        Key::F7,
-        Key::F8,
-        Key::F9,
-        Key::F10,
-        Key::F11,
-        Key::F12,
-        Key::ArrowLeft,
-        Key::ArrowRight,
-        Key::ArrowUp,
-        Key::ArrowDown,
-        Key::ShiftLeft,
-        Key::ShiftRight,
-        Key::ControlLeft,
-        Key::ControlRight,
-        Key::AltLeft,
-        Key::AltRight,
-        Key::SuperLeft,
-        Key::SuperRight,
-        Key::Space,
-        Key::Enter,
-        Key::Escape,
-        Key::Tab,
-        Key::Backspace,
-        Key::Delete,
-        Key::Insert,
-        Key::Home,
-        Key::End,
-        Key::PageUp,
-        Key::PageDown,
-        Key::Minus,
-        Key::Equal,
-        Key::BracketLeft,
-        Key::BracketRight,
-        Key::Backslash,
-        Key::Semicolon,
-        Key::Quote,
-        Key::Comma,
-        Key::Period,
-        Key::Slash,
-        Key::Backquote,
-        Key::Numpad0,
-        Key::Numpad1,
-        Key::Numpad2,
-        Key::Numpad3,
-        Key::Numpad4,
-        Key::Numpad5,
-        Key::Numpad6,
-        Key::Numpad7,
-        Key::Numpad8,
-        Key::Numpad9,
-        Key::NumpadAdd,
-        Key::NumpadSubtract,
-        Key::NumpadMultiply,
-        Key::NumpadDivide,
-        Key::NumpadDecimal,
-        Key::NumpadEnter,
-        Key::CapsLock,
-        Key::NumLock,
-        Key::ScrollLock,
-        Key::PrintScreen,
-        Key::Pause,
-    ];
-
-    /// The key `name` names as this enum writes it - `Space`, `W`, `ArrowUp` - or `None`.
+    /// The key `name` names, as [`name`](Self::name) says it, or `None`.
     pub fn named(name: &str) -> Option<Self> {
-        Self::ALL.iter().copied().find(|key| format!("{key:?}") == name)
+        Self::ALL.iter().copied().find(|key| key.name() == name)
     }
 }
 
@@ -309,259 +253,6 @@ const _: () = assert!(
     KEY_WORDS * 64 - KEY_COUNT >= 16,
     "no room left to append a key without widening the bitset, which is an ABI change",
 );
-
-impl Key {
-    /// The engine's key a Bevy `KeyCode` corresponds to, or `None` for one the engine does not
-    /// name.
-    ///
-    /// # Why unnamed keys are dropped rather than assigned
-    ///
-    /// `KeyCode` has around 190 variants, most of them media keys, international layout keys and
-    /// F13 upwards. Naming all of them would be a larger ABI to keep stable for the sake of keys
-    /// no caller has asked for. A key that is not named is simply not reported - which is the
-    /// same outcome as a keyboard that does not have it.
-    pub fn from_bevy(code: bevy_input::keyboard::KeyCode) -> Option<Self> {
-        use bevy_input::keyboard::KeyCode as B;
-
-        Some(match code {
-            B::KeyA => Self::A,
-            B::KeyB => Self::B,
-            B::KeyC => Self::C,
-            B::KeyD => Self::D,
-            B::KeyE => Self::E,
-            B::KeyF => Self::F,
-            B::KeyG => Self::G,
-            B::KeyH => Self::H,
-            B::KeyI => Self::I,
-            B::KeyJ => Self::J,
-            B::KeyK => Self::K,
-            B::KeyL => Self::L,
-            B::KeyM => Self::M,
-            B::KeyN => Self::N,
-            B::KeyO => Self::O,
-            B::KeyP => Self::P,
-            B::KeyQ => Self::Q,
-            B::KeyR => Self::R,
-            B::KeyS => Self::S,
-            B::KeyT => Self::T,
-            B::KeyU => Self::U,
-            B::KeyV => Self::V,
-            B::KeyW => Self::W,
-            B::KeyX => Self::X,
-            B::KeyY => Self::Y,
-            B::KeyZ => Self::Z,
-
-            B::Digit0 => Self::Digit0,
-            B::Digit1 => Self::Digit1,
-            B::Digit2 => Self::Digit2,
-            B::Digit3 => Self::Digit3,
-            B::Digit4 => Self::Digit4,
-            B::Digit5 => Self::Digit5,
-            B::Digit6 => Self::Digit6,
-            B::Digit7 => Self::Digit7,
-            B::Digit8 => Self::Digit8,
-            B::Digit9 => Self::Digit9,
-
-            B::F1 => Self::F1,
-            B::F2 => Self::F2,
-            B::F3 => Self::F3,
-            B::F4 => Self::F4,
-            B::F5 => Self::F5,
-            B::F6 => Self::F6,
-            B::F7 => Self::F7,
-            B::F8 => Self::F8,
-            B::F9 => Self::F9,
-            B::F10 => Self::F10,
-            B::F11 => Self::F11,
-            B::F12 => Self::F12,
-
-            B::ArrowLeft => Self::ArrowLeft,
-            B::ArrowRight => Self::ArrowRight,
-            B::ArrowUp => Self::ArrowUp,
-            B::ArrowDown => Self::ArrowDown,
-
-            B::ShiftLeft => Self::ShiftLeft,
-            B::ShiftRight => Self::ShiftRight,
-            B::ControlLeft => Self::ControlLeft,
-            B::ControlRight => Self::ControlRight,
-            B::AltLeft => Self::AltLeft,
-            B::AltRight => Self::AltRight,
-            B::SuperLeft => Self::SuperLeft,
-            B::SuperRight => Self::SuperRight,
-
-            B::Space => Self::Space,
-            B::Enter => Self::Enter,
-            B::Escape => Self::Escape,
-            B::Tab => Self::Tab,
-            B::Backspace => Self::Backspace,
-            B::Delete => Self::Delete,
-            B::Insert => Self::Insert,
-            B::Home => Self::Home,
-            B::End => Self::End,
-            B::PageUp => Self::PageUp,
-            B::PageDown => Self::PageDown,
-
-            B::Minus => Self::Minus,
-            B::Equal => Self::Equal,
-            B::BracketLeft => Self::BracketLeft,
-            B::BracketRight => Self::BracketRight,
-            B::Backslash => Self::Backslash,
-            B::Semicolon => Self::Semicolon,
-            B::Quote => Self::Quote,
-            B::Comma => Self::Comma,
-            B::Period => Self::Period,
-            B::Slash => Self::Slash,
-            B::Backquote => Self::Backquote,
-
-            B::Numpad0 => Self::Numpad0,
-            B::Numpad1 => Self::Numpad1,
-            B::Numpad2 => Self::Numpad2,
-            B::Numpad3 => Self::Numpad3,
-            B::Numpad4 => Self::Numpad4,
-            B::Numpad5 => Self::Numpad5,
-            B::Numpad6 => Self::Numpad6,
-            B::Numpad7 => Self::Numpad7,
-            B::Numpad8 => Self::Numpad8,
-            B::Numpad9 => Self::Numpad9,
-
-            B::NumpadAdd => Self::NumpadAdd,
-            B::NumpadSubtract => Self::NumpadSubtract,
-            B::NumpadMultiply => Self::NumpadMultiply,
-            B::NumpadDivide => Self::NumpadDivide,
-            B::NumpadDecimal => Self::NumpadDecimal,
-            B::NumpadEnter => Self::NumpadEnter,
-
-            B::CapsLock => Self::CapsLock,
-            B::NumLock => Self::NumLock,
-            B::ScrollLock => Self::ScrollLock,
-            B::PrintScreen => Self::PrintScreen,
-            B::Pause => Self::Pause,
-
-            _ => return None,
-        })
-    }
-
-    /// The Bevy `KeyCode` this key is: the other way from [`from_bevy`](Self::from_bevy), which is
-    /// what a key written into the world as though it was pressed is written as.
-    pub fn to_bevy(self) -> bevy_input::keyboard::KeyCode {
-        use bevy_input::keyboard::KeyCode as B;
-
-        match self {
-            Self::A => B::KeyA,
-            Self::B => B::KeyB,
-            Self::C => B::KeyC,
-            Self::D => B::KeyD,
-            Self::E => B::KeyE,
-            Self::F => B::KeyF,
-            Self::G => B::KeyG,
-            Self::H => B::KeyH,
-            Self::I => B::KeyI,
-            Self::J => B::KeyJ,
-            Self::K => B::KeyK,
-            Self::L => B::KeyL,
-            Self::M => B::KeyM,
-            Self::N => B::KeyN,
-            Self::O => B::KeyO,
-            Self::P => B::KeyP,
-            Self::Q => B::KeyQ,
-            Self::R => B::KeyR,
-            Self::S => B::KeyS,
-            Self::T => B::KeyT,
-            Self::U => B::KeyU,
-            Self::V => B::KeyV,
-            Self::W => B::KeyW,
-            Self::X => B::KeyX,
-            Self::Y => B::KeyY,
-            Self::Z => B::KeyZ,
-
-            Self::Digit0 => B::Digit0,
-            Self::Digit1 => B::Digit1,
-            Self::Digit2 => B::Digit2,
-            Self::Digit3 => B::Digit3,
-            Self::Digit4 => B::Digit4,
-            Self::Digit5 => B::Digit5,
-            Self::Digit6 => B::Digit6,
-            Self::Digit7 => B::Digit7,
-            Self::Digit8 => B::Digit8,
-            Self::Digit9 => B::Digit9,
-
-            Self::F1 => B::F1,
-            Self::F2 => B::F2,
-            Self::F3 => B::F3,
-            Self::F4 => B::F4,
-            Self::F5 => B::F5,
-            Self::F6 => B::F6,
-            Self::F7 => B::F7,
-            Self::F8 => B::F8,
-            Self::F9 => B::F9,
-            Self::F10 => B::F10,
-            Self::F11 => B::F11,
-            Self::F12 => B::F12,
-
-            Self::ArrowLeft => B::ArrowLeft,
-            Self::ArrowRight => B::ArrowRight,
-            Self::ArrowUp => B::ArrowUp,
-            Self::ArrowDown => B::ArrowDown,
-
-            Self::ShiftLeft => B::ShiftLeft,
-            Self::ShiftRight => B::ShiftRight,
-            Self::ControlLeft => B::ControlLeft,
-            Self::ControlRight => B::ControlRight,
-            Self::AltLeft => B::AltLeft,
-            Self::AltRight => B::AltRight,
-            Self::SuperLeft => B::SuperLeft,
-            Self::SuperRight => B::SuperRight,
-
-            Self::Space => B::Space,
-            Self::Enter => B::Enter,
-            Self::Escape => B::Escape,
-            Self::Tab => B::Tab,
-            Self::Backspace => B::Backspace,
-            Self::Delete => B::Delete,
-            Self::Insert => B::Insert,
-            Self::Home => B::Home,
-            Self::End => B::End,
-            Self::PageUp => B::PageUp,
-            Self::PageDown => B::PageDown,
-
-            Self::Minus => B::Minus,
-            Self::Equal => B::Equal,
-            Self::BracketLeft => B::BracketLeft,
-            Self::BracketRight => B::BracketRight,
-            Self::Backslash => B::Backslash,
-            Self::Semicolon => B::Semicolon,
-            Self::Quote => B::Quote,
-            Self::Comma => B::Comma,
-            Self::Period => B::Period,
-            Self::Slash => B::Slash,
-            Self::Backquote => B::Backquote,
-
-            Self::Numpad0 => B::Numpad0,
-            Self::Numpad1 => B::Numpad1,
-            Self::Numpad2 => B::Numpad2,
-            Self::Numpad3 => B::Numpad3,
-            Self::Numpad4 => B::Numpad4,
-            Self::Numpad5 => B::Numpad5,
-            Self::Numpad6 => B::Numpad6,
-            Self::Numpad7 => B::Numpad7,
-            Self::Numpad8 => B::Numpad8,
-            Self::Numpad9 => B::Numpad9,
-
-            Self::NumpadAdd => B::NumpadAdd,
-            Self::NumpadSubtract => B::NumpadSubtract,
-            Self::NumpadMultiply => B::NumpadMultiply,
-            Self::NumpadDivide => B::NumpadDivide,
-            Self::NumpadDecimal => B::NumpadDecimal,
-            Self::NumpadEnter => B::NumpadEnter,
-
-            Self::CapsLock => B::CapsLock,
-            Self::NumLock => B::NumLock,
-            Self::ScrollLock => B::ScrollLock,
-            Self::PrintScreen => B::PrintScreen,
-            Self::Pause => B::Pause,
-        }
-    }
-}
 
 /// Mouse button bits, as they appear in [`InputState`]'s mouse fields.
 pub mod mouse_button {
