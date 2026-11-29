@@ -74,6 +74,22 @@ public sealed class PackageRestoreTests : IDisposable
         Assert.Empty(kept.Done.Concat(kept.Warnings).Concat(kept.Errors));
     }
 
+    /// <summary>A package whose id has a hyphen, as an id may, is put back as any other is.</summary>
+    [Fact]
+    public void APackageWhoseIdHasAHyphenIsPutBack()
+    {
+        string made = Path.Combine(_root, "made", "fx");
+        Write(made, "package.json", """{ "abyssPackage": 1, "id": "acme.fx-pack", "version": "0.0.1" }""");
+        Write(made, "scripts/Fx.cs", "namespace Acme.FxPack;");
+        Registry.Export(made, "1.0.0");
+        List("acme.fx-pack", "1.0.0");
+
+        AbyssPackageRestore.Outcome outcome = Restore();
+        Assert.Empty(outcome.Errors);
+        Assert.Equal(["put back acme.fx-pack 1.0.0 from the registry, as settings/packages.json lists it"], outcome.Done);
+        Assert.True(File.Exists(Path.Combine(Game, "packages", "acme.fx-pack", "scripts", "Fx.cs")));
+    }
+
     /// <summary>A listed package missing from the game's packages folder is put back as the registry has it, with its hashes, and said; one listed as made in the project, too, where a registry has it.</summary>
     [Fact]
     public void AListedPackageMissingIsPutBack()

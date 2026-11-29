@@ -941,11 +941,11 @@ public static class AbyssPackageRestore
             ? text
             : throw new FormatException("its package.json names no version");
 
-    /// <summary>Whether a text is a package's id: lowercase words joined by dots, two or more, each starting with a letter.</summary>
+    /// <summary>Whether a text is a package's id, as Abyss.Core's Packages.IsId says: two or more lowercase words joined by dots, each starting with a letter, with digits and hyphens after it.</summary>
     private static bool IsId(string id)
     {
         string[] words = id.Split('.');
-        return words.Length >= 2 && words.All(word => word.Length > 0 && word[0] >= 'a' && word[0] <= 'z' && word.All(c => (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9')));
+        return words.Length >= 2 && words.All(word => word.Length > 0 && word[0] >= 'a' && word[0] <= 'z' && word.All(c => (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '-'));
     }
 
     /// <summary>Whether a text can be a version a file is named by: letters, digits, dots, hyphens and pluses, starting with a digit.</summary>
