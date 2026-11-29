@@ -72,6 +72,26 @@ public sealed class AddressesWriterTests : IDisposable
         Assert.False(writer.Write());
     }
 
+    /// <summary>
+    /// A write the file refuses, as Windows refuses to replace a file a code editor is reading,
+    /// leaves nothing beside it and is tried again until it is written.
+    /// </summary>
+    [Fact]
+    public void AWriteTheFileRefusesIsTriedAgain()
+    {
+        using var writer = new AddressesWriter(_game, Assets, Shaders, "Space.Game");
+        Until(() => writer.Writes >= 1);
+
+        using (new FileStream(writer.File, FileMode.Open, FileAccess.Read, FileShare.Read))
+        {
+            Sidecar(Path.Combine(Assets, "icons", "coin.png.abyss"), Coin, "icons/gold.png");
+            Thread.Sleep(800);
+            Assert.Equal([writer.File], Directory.GetFiles(Path.GetDirectoryName(writer.File)!));
+        }
+
+        Until(() => Read(writer.File).Contains($"Gold = new(\"icons/gold.png\", \"{Coin}\");", StringComparison.Ordinal));
+    }
+
     private static void Sidecar(string path, string guid, string? address) =>
         File.WriteAllText(path, address is null
             ? $$"""{ "version": 1, "guid": "{{guid}}" }"""

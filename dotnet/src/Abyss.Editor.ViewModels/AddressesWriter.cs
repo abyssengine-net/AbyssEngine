@@ -21,6 +21,9 @@ public sealed class AddressesWriter : IDisposable
     /// <summary>How long after the last change it is written: long enough for an Apply's several files to be one write.</summary>
     private static readonly TimeSpan Settle = TimeSpan.FromMilliseconds(300);
 
+    /// <summary>How many writes in a row may be refused, a <see cref="Settle"/> apart, before the log says so and the next change is waited for.</summary>
+    private const int Retries = 10;
+
     private readonly string _assets;
     private readonly string _shaders;
     private readonly List<FileSystemWatcher> _watchers = [];
@@ -28,6 +31,9 @@ public sealed class AddressesWriter : IDisposable
     private readonly object _writing = new();
     private string _namespace;
     private bool _disposed;
+
+    /// <summary>How many writes in a row were refused; held under the lock on <see cref="_writing"/>.</summary>
+    private int _refused;
 
     /// <summary>Writes the keys of the game at <paramref name="game"/> now, and as its files change.</summary>
     /// <param name="game">The game's folder, where its project is.</param>
@@ -134,26 +140,41 @@ public sealed class AddressesWriter : IDisposable
             }
 
             string text = AddressesSource.Write(Found(), _assets, _shaders, _namespace, package: false, packageId: null);
+            string? partial = null;
             try
             {
                 if (System.IO.File.Exists(File) && System.IO.File.ReadAllText(File) == text)
                 {
+                    _refused = 0;
                     return false;
                 }
 
                 // Whole or not at all: a code editor reads it the moment it changes, and the game's
                 // build may be writing it too.
                 Directory.CreateDirectory(Path.GetDirectoryName(File)!);
-                string partial = $"{File}.{Guid.NewGuid():N}.tmp";
+                partial = $"{File}.{Guid.NewGuid():N}.tmp";
                 System.IO.File.WriteAllText(partial, text, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
                 System.IO.File.Move(partial, File, overwrite: true);
             }
             catch (Exception failed) when (failed is IOException or UnauthorizedAccessException)
             {
-                Abyss.Core.Log.Write(Abyss.Core.LogSeverity.Warning, "editor", $"The game's keys could not be written to {File}: {failed.Message}");
+                // Windows refuses to replace a file anyone has open, as a code editor reading it does
+                // for a moment.
+                Forget(partial);
+                if (++_refused < Retries)
+                {
+                    Soon();
+                }
+                else
+                {
+                    _refused = 0;
+                    Abyss.Core.Log.Write(Abyss.Core.LogSeverity.Warning, "editor", $"The game's keys could not be written to {File}: {failed.Message}");
+                }
+
                 return false;
             }
 
+            _refused = 0;
             Writes++;
             return true;
         }
@@ -220,6 +241,24 @@ public sealed class AddressesWriter : IDisposable
         Add(_assets, "*" + Localized);
         Add(_shaders, "*" + Abyss.Core.AssetDatabase.Sidecar);
         return found;
+    }
+
+    /// <summary>Deletes a write's partial file, where it made one.</summary>
+    private static void Forget(string? partial)
+    {
+        if (partial is null)
+        {
+            return;
+        }
+
+        try
+        {
+            System.IO.File.Delete(partial);
+        }
+        catch (Exception kept) when (kept is IOException or UnauthorizedAccessException)
+        {
+            // Left in obj, which a clean empties.
+        }
     }
 
     /// <summary>Writes them once the files have stopped changing for a moment.</summary>
