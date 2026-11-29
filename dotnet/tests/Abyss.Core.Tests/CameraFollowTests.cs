@@ -65,7 +65,7 @@ public sealed class CameraFollowTests : IDisposable
 
     /// <summary>
     /// A shake is asked of a camera, and refused of what is no camera, of bits that pack no entity,
-    /// and of a strength or a number of seconds that is not one.
+    /// of a strength or a number of seconds that is not one, and of a world disposed, as the world's own calls are.
     /// </summary>
     [Fact]
     public void ACameraIsShakenAndWhatIsNoCameraIsNot()
@@ -79,6 +79,9 @@ public sealed class CameraFollowTests : IDisposable
         Assert.Equal(AbyssStatus.MalformedEntityId, Assert.Throws<AbyssException>(() => world.Cameras.Shake(0, 1f)).Status);
         Assert.Equal(AbyssStatus.InvalidCameraEffect, Assert.Throws<AbyssException>(() => world.Cameras.Shake(camera, float.NaN)).Status);
         Assert.Equal(AbyssStatus.InvalidCameraEffect, Assert.Throws<AbyssException>(() => world.Cameras.Shake(camera, 1f, 0f)).Status);
+
+        world.Dispose();
+        Assert.Throws<ObjectDisposedException>(() => world.Cameras.Shake(camera, 0.5f));
     }
 
     /// <summary>The engine says a field names an entity with <c>"entity": true</c>, as a C# <see cref="EntityRef"/>'s hint does.</summary>

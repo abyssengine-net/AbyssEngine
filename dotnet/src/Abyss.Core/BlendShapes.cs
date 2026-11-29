@@ -122,7 +122,7 @@ public readonly struct BlendShapes
         float found;
         uint there;
         AbyssFfi.ThrowIfFailed(
-            AbyssFfi.abyss_blend_shape_get(_world.Handle, Entity, name, hint, &found, &there));
+            AbyssFfi.abyss_blend_shape_get(_world.CheckedHandle, Entity, name, hint, &found, &there));
         weight = found;
         return there != 0;
     }
@@ -132,7 +132,7 @@ public readonly struct BlendShapes
         ArgumentNullException.ThrowIfNull(name);
         uint set;
         AbyssFfi.ThrowIfFailed(
-            AbyssFfi.abyss_blend_shape_set(_world.Handle, Entity, name, hint, weight, &set));
+            AbyssFfi.abyss_blend_shape_set(_world.CheckedHandle, Entity, name, hint, weight, &set));
         return set;
     }
 

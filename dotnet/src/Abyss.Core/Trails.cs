@@ -31,7 +31,7 @@ public readonly unsafe struct WorldTrails(World world)
         lock (world.TrailsLock)
         {
             AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_trails_emitting(world.Handle, entity, &emitting));
+                AbyssFfi.abyss_trails_emitting(world.CheckedHandle, entity, &emitting));
         }
 
         return emitting != 0;
@@ -47,7 +47,7 @@ public readonly unsafe struct WorldTrails(World world)
         lock (world.TrailsLock)
         {
             AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_trails_set_emitting(world.Handle, entity, emitting ? 1u : 0u));
+                AbyssFfi.abyss_trails_set_emitting(world.CheckedHandle, entity, emitting ? 1u : 0u));
         }
     }
 
@@ -61,7 +61,7 @@ public readonly unsafe struct WorldTrails(World world)
         lock (world.TrailsLock)
         {
             AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_trails_clear(world.Handle, entity));
+                AbyssFfi.abyss_trails_clear(world.CheckedHandle, entity));
         }
     }
 
@@ -75,7 +75,7 @@ public readonly unsafe struct WorldTrails(World world)
         lock (world.TrailsLock)
         {
             AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_trails_add_point(world.Handle, entity, position.X, position.Y, position.Z));
+                AbyssFfi.abyss_trails_add_point(world.CheckedHandle, entity, position.X, position.Y, position.Z));
         }
     }
 
@@ -92,7 +92,7 @@ public readonly unsafe struct WorldTrails(World world)
             fixed (Vector3* first = into)
             {
                 AbyssFfi.ThrowIfFailed(
-                    AbyssFfi.abyss_trails_points(world.Handle, entity, first, (uint)into.Length, &count));
+                    AbyssFfi.abyss_trails_points(world.CheckedHandle, entity, first, (uint)into.Length, &count));
             }
         }
 

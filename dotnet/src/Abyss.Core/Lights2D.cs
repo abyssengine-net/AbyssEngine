@@ -25,7 +25,7 @@ public readonly unsafe struct WorldLights2D(World world)
     {
         Vector3 light;
         AbyssFfi.ThrowIfFailed(
-            AbyssFfi.abyss_lights2d_light_at(world.Handle, point.X, point.Y, (float*)&light));
+            AbyssFfi.abyss_lights2d_light_at(world.CheckedHandle, point.X, point.Y, (float*)&light));
         return light;
     }
 

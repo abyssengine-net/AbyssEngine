@@ -247,7 +247,7 @@ public sealed unsafe class Localization
             fixed (byte* buffer = room)
             {
                 AbyssFfi.ThrowIfFailed(
-                    AbyssFfi.abyss_localization_format(_world.Handle, identity, key.Entry, given, (ulong)packed.Length, buffer, (uint)room.Length, &written, &found));
+                    AbyssFfi.abyss_localization_format(_world.CheckedHandle, identity, key.Entry, given, (ulong)packed.Length, buffer, (uint)room.Length, &written, &found));
             }
 
             if (found == 0)
@@ -266,7 +266,7 @@ public sealed unsafe class Localization
             fixed (byte* buffer = rented)
             {
                 AbyssFfi.ThrowIfFailed(
-                    AbyssFfi.abyss_localization_format(_world.Handle, identity, key.Entry, given, (ulong)packed.Length, buffer, (uint)rented.Length, &written, &found));
+                    AbyssFfi.abyss_localization_format(_world.CheckedHandle, identity, key.Entry, given, (ulong)packed.Length, buffer, (uint)rented.Length, &written, &found));
             }
 
             return Encoding.UTF8.GetString(rented, 0, (int)written);
@@ -302,7 +302,7 @@ public sealed unsafe class Localization
             _settings = settings.Copy();
             List<string> codes = settings.Localized ? settings.Languages : [];
             AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_localization_configure(_world.Handle, string.Join('\n', codes), settings.Localized ? settings.Default : string.Empty, settings.Missing == MissingStrings.FallBack ? 1u : 0u));
+                AbyssFfi.abyss_localization_configure(_world.CheckedHandle, string.Join('\n', codes), settings.Localized ? settings.Default : string.Empty, settings.Missing == MissingStrings.FallBack ? 1u : 0u));
             _languages = codes.Select(Core.Language.Of).ToArray();
             _default = settings.Localized ? Core.Language.Of(settings.Default) : default;
             was = _language;
@@ -411,7 +411,7 @@ public sealed unsafe class Localization
             fixed (byte* bytes = packed)
             {
                 AbyssFfi.ThrowIfFailed(
-                    AbyssFfi.abyss_localization_set_strings(_world.Handle, language, bytes, (ulong)packed.Length));
+                    AbyssFfi.abyss_localization_set_strings(_world.CheckedHandle, language, bytes, (ulong)packed.Length));
             }
 
             _texts.Clear();
@@ -559,7 +559,7 @@ public sealed unsafe class Localization
             {
                 uint here;
                 AbyssFfi.ThrowIfFailed(
-                    AbyssFfi.abyss_localization_value(_world.Handle, (uint)kind, value, style, buffer, capacity, needed, &here));
+                    AbyssFfi.abyss_localization_value(_world.CheckedHandle, (uint)kind, value, style, buffer, capacity, needed, &here));
                 found = here;
             });
             return found != 0 ? written : throw new ArgumentException($"A {kind.ToString().ToLowerInvariant()} has no style \"{style}\".", nameof(style));
@@ -570,7 +570,7 @@ public sealed unsafe class Localization
     private void Tell()
     {
         AbyssFfi.ThrowIfFailed(
-            AbyssFfi.abyss_localization_set_options(_world.Handle, (uint)_settings.Digits, _pseudoRightToLeft ? 1u : 0u));
+            AbyssFfi.abyss_localization_set_options(_world.CheckedHandle, (uint)_settings.Digits, _pseudoRightToLeft ? 1u : 0u));
     }
 
     /// <summary>Uses a language of the game's from now on.</summary>
@@ -579,7 +579,7 @@ public sealed unsafe class Localization
         lock (_lock)
         {
             AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_localization_set_language(_world.Handle, language.Code));
+                AbyssFfi.abyss_localization_set_language(_world.CheckedHandle, language.Code));
             _texts.Clear();
             if (language == _language)
             {
@@ -604,7 +604,7 @@ public sealed unsafe class Localization
         fixed (byte* buffer = room)
         {
             AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_localization_language(_world.Handle, buffer, (uint)room.Length, &needed, &version));
+                AbyssFfi.abyss_localization_language(_world.CheckedHandle, buffer, (uint)room.Length, &needed, &version));
         }
 
         return needed <= room.Length ? Encoding.UTF8.GetString(room[..(int)(needed - 1)]) : string.Empty;

@@ -32,7 +32,7 @@ public readonly unsafe struct WorldCameras(World world)
     public void Shake(ulong camera, float strength, float seconds = 0.4f)
     {
         AbyssFfi.ThrowIfFailed(
-            AbyssFfi.abyss_camera_shake(world.Handle, camera, strength, seconds));
+            AbyssFfi.abyss_camera_shake(world.CheckedHandle, camera, strength, seconds));
     }
 }
 

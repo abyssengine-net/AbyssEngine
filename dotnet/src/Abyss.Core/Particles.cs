@@ -154,7 +154,7 @@ public readonly unsafe struct WorldParticles(World world)
         lock (world.ParticlesLock)
         {
             AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_particles_state(world.Handle, entity, &count, &playing));
+                AbyssFfi.abyss_particles_state(world.CheckedHandle, entity, &count, &playing));
         }
 
         return new ParticleState((int)count, playing != 0);
@@ -176,7 +176,7 @@ public readonly unsafe struct WorldParticles(World world)
             fixed (ulong* first = ids)
             {
                 AbyssFfi.ThrowIfFailed(
-                    AbyssFfi.abyss_particles_preview(world.Handle, first, (uint)ids.Length, paused ? 1u : 0u));
+                    AbyssFfi.abyss_particles_preview(world.CheckedHandle, first, (uint)ids.Length, paused ? 1u : 0u));
             }
         }
     }
@@ -187,7 +187,7 @@ public readonly unsafe struct WorldParticles(World world)
         lock (world.ParticlesLock)
         {
             AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_particles_preview_restart(world.Handle));
+                AbyssFfi.abyss_particles_preview_restart(world.CheckedHandle));
         }
     }
 
@@ -203,7 +203,7 @@ public readonly unsafe struct WorldParticles(World world)
             lock (world.ParticlesLock)
             {
                 AbyssFfi.ThrowIfFailed(
-                    AbyssFfi.abyss_particles_preview_state(world.Handle, &seconds, &emitters, &count, &playing));
+                    AbyssFfi.abyss_particles_preview_state(world.CheckedHandle, &seconds, &emitters, &count, &playing));
             }
 
             return new ParticlePreviewState(seconds, (int)emitters, (int)count, playing != 0);
@@ -244,7 +244,7 @@ public readonly unsafe struct WorldParticles(World world)
             fixed (byte* nameFirst = nameBytes)
             {
                 AbyssFfi.ThrowIfFailed(
-                    AbyssFfi.abyss_particle_colliders_register(world.Handle, idFirst, (uint)idBytes.Length, nameFirst, (uint)nameBytes.Length, flat ? 1u : 0u, CollidersVersion, (nint)cast, context));
+                    AbyssFfi.abyss_particle_colliders_register(world.CheckedHandle, idFirst, (uint)idBytes.Length, nameFirst, (uint)nameBytes.Length, flat ? 1u : 0u, CollidersVersion, (nint)cast, context));
             }
         }
     }
@@ -270,7 +270,7 @@ public readonly unsafe struct WorldParticles(World world)
             fixed (byte* first = idBytes)
             {
                 AbyssFfi.ThrowIfFailed(
-                    AbyssFfi.abyss_particle_colliders_unregister(world.Handle, first, (uint)idBytes.Length, &found));
+                    AbyssFfi.abyss_particle_colliders_unregister(world.CheckedHandle, first, (uint)idBytes.Length, &found));
             }
         }
 
@@ -285,7 +285,7 @@ public readonly unsafe struct WorldParticles(World world)
             string text;
             lock (world.ParticlesLock)
             {
-                nint handle = world.Handle;
+                nint handle = world.CheckedHandle;
                 text = World.CallForText(
                     (output, capacity, written) => AbyssFfi.abyss_particle_colliders(handle, output, capacity, written),
                     nameof(AbyssFfi.abyss_particle_colliders));
@@ -312,7 +312,7 @@ public readonly unsafe struct WorldParticles(World world)
         string text;
         lock (world.ParticlesLock)
         {
-            nint handle = world.Handle;
+            nint handle = world.CheckedHandle;
             text = World.CallForText(
                 (output, capacity, written) => AbyssFfi.abyss_particle_sub_emitters(handle, entity, output, capacity, written),
                 nameof(AbyssFfi.abyss_particle_sub_emitters));
@@ -341,7 +341,7 @@ public readonly unsafe struct WorldParticles(World world)
             fixed (Particle* first = into)
             {
                 AbyssFfi.ThrowIfFailed(
-                    AbyssFfi.abyss_particles_read(world.Handle, entity, first, (uint)into.Length, &count));
+                    AbyssFfi.abyss_particles_read(world.CheckedHandle, entity, first, (uint)into.Length, &count));
             }
         }
 
@@ -363,7 +363,7 @@ public readonly unsafe struct WorldParticles(World world)
         lock (world.ParticlesLock)
         {
             AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_particles_ask(world.Handle, entity, what, count));
+                AbyssFfi.abyss_particles_ask(world.CheckedHandle, entity, what, count));
         }
     }
 }

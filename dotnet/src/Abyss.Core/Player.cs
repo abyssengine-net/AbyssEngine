@@ -892,8 +892,8 @@ public static class Player
 
         if (pack is null)
         {
-            (AudioMix mix, string? problem) = Mixed(() => AudioMix.Read(home));
-            (SortingLayers layers, string? unsorted) = Sorted(() => SortingLayers.Read(home));
+            (AudioMix mix, string? problem) = ReadOr(() => AudioMix.Read(home), () => new AudioMix());
+            (SortingLayers layers, string? unsorted) = ReadOr(() => SortingLayers.Read(home), () => new SortingLayers());
             (InputActions input, string? unmapped) = InputIn(home);
             (UiSettings ui, string? unstyled) = UiIn(home);
             (TimeSettings time, string? untimed) = TimeIn(home);
@@ -926,12 +926,12 @@ public static class Player
 
         List<string> more = PacksBeside(pack);
 
-        (AudioMix packed, string? unread) = Mixed(() => Kept(AudioMix.PathName) is { } buses ? AudioMix.Parse(buses) : new AudioMix());
-        (SortingLayers sorting, string? unlisted) = Sorted(() => Kept(SortingLayers.PathName) is { } listed ? SortingLayers.Parse(listed) : new SortingLayers());
-        (InputActions actions, string? unbound) = Bound(() => Kept(InputActions.PathName) is { } written ? InputActions.Parse(written) : InputActions.Default());
-        (UiSettings styled, string? unthemed) = Styled(() => Kept(UiSettings.PathName) is { } said ? UiSettings.Parse(said) : new UiSettings());
-        (TimeSettings timed, string? unclocked) = Timed(() => Kept(TimeSettings.PathName) is { } said ? TimeSettings.Parse(said) : new TimeSettings());
-        (LayerSettings layered, string? unnamed) = Layered(() => Kept(LayerSettings.PathName) is { } said ? LayerSettings.Parse(said) : new LayerSettings());
+        (AudioMix packed, string? unread) = ReadOr(() => Kept(AudioMix.PathName) is { } buses ? AudioMix.Parse(buses) : new AudioMix(), () => new AudioMix());
+        (SortingLayers sorting, string? unlisted) = ReadOr(() => Kept(SortingLayers.PathName) is { } listed ? SortingLayers.Parse(listed) : new SortingLayers(), () => new SortingLayers());
+        (InputActions actions, string? unbound) = ReadOr(() => Kept(InputActions.PathName) is { } written ? InputActions.Parse(written) : InputActions.Default(), () => InputActions.Default());
+        (UiSettings styled, string? unthemed) = ReadOr(() => Kept(UiSettings.PathName) is { } said ? UiSettings.Parse(said) : new UiSettings(), () => new UiSettings());
+        (TimeSettings timed, string? unclocked) = ReadOr(() => Kept(TimeSettings.PathName) is { } said ? TimeSettings.Parse(said) : new TimeSettings(), () => new TimeSettings());
+        (LayerSettings layered, string? unnamed) = ReadOr(() => Kept(LayerSettings.PathName) is { } said ? LayerSettings.Parse(said) : new LayerSettings(), () => new LayerSettings());
         AddOnSettings downloads = new();
         string? undownloaded = null;
         try
@@ -968,28 +968,31 @@ public static class Player
     /// The input actions of the game at <paramref name="home"/>: its <c>settings/input.json</c>, the
     /// default ones where it has none, and the default ones and why where it cannot be read.
     /// </summary>
-    public static (InputActions Actions, string? Problem) InputIn(string home) => Bound(() => InputActions.Read(home));
+    public static (InputActions Actions, string? Problem) InputIn(string home) => ReadOr(() => InputActions.Read(home), () => InputActions.Default());
 
     /// <summary>
     /// The interface's settings of the game at <paramref name="home"/>: its <c>settings/ui.json</c>,
     /// the defaults where it has none, and the defaults and why where it cannot be read.
     /// </summary>
-    public static (UiSettings Settings, string? Problem) UiIn(string home) => Styled(() => UiSettings.Read(home));
+    public static (UiSettings Settings, string? Problem) UiIn(string home) => ReadOr(() => UiSettings.Read(home), () => new UiSettings());
 
     /// <summary>
     /// The Time settings of the game at <paramref name="home"/>: its <c>settings/time.json</c>, the
     /// defaults where it has none, and the defaults and why where it cannot be read.
     /// </summary>
-    public static (TimeSettings Settings, string? Problem) TimeIn(string home) => Timed(() => TimeSettings.Read(home));
+    public static (TimeSettings Settings, string? Problem) TimeIn(string home) => ReadOr(() => TimeSettings.Read(home), () => new TimeSettings());
 
     /// <summary>
     /// The layers of the game at <paramref name="home"/>: its <c>settings/layers.json</c>, Default
     /// alone where it has none, and Default alone and why where it cannot be read.
     /// </summary>
-    public static (LayerSettings Settings, string? Problem) LayersIn(string home) => Layered(() => LayerSettings.Read(home));
+    public static (LayerSettings Settings, string? Problem) LayersIn(string home) => ReadOr(() => LayerSettings.Read(home), () => new LayerSettings());
 
-    /// <summary>A game's layers, or Default alone and why where they cannot be read: a game plays on with its layers unnamed rather than not at all.</summary>
-    private static (LayerSettings Settings, string? Problem) Layered(Func<LayerSettings> read)
+    /// <summary>
+    /// A game's settings, or <paramref name="fallback"/> and why where they cannot be read: a game plays on
+    /// with its defaults - unstyled, its layers unnamed, sixty steps a second - rather than not at all.
+    /// </summary>
+    private static (T Value, string? Problem) ReadOr<T>(Func<T> read, Func<T> fallback)
     {
         try
         {
@@ -997,72 +1000,7 @@ public static class Player
         }
         catch (Exception refused) when (refused is FormatException or IOException)
         {
-            return (new LayerSettings(), refused.Message);
-        }
-    }
-
-    /// <summary>A game's Time settings, or the defaults and why where they cannot be read: a game plays on at sixty steps a second rather than not at all.</summary>
-    private static (TimeSettings Settings, string? Problem) Timed(Func<TimeSettings> read)
-    {
-        try
-        {
-            return (read(), null);
-        }
-        catch (Exception refused) when (refused is FormatException or IOException)
-        {
-            return (new TimeSettings(), refused.Message);
-        }
-    }
-
-    /// <summary>A game's interface's settings, or the defaults and why where they cannot be read: a game plays on unstyled rather than not at all.</summary>
-    private static (UiSettings Settings, string? Problem) Styled(Func<UiSettings> read)
-    {
-        try
-        {
-            return (read(), null);
-        }
-        catch (Exception refused) when (refused is FormatException or IOException)
-        {
-            return (new UiSettings(), refused.Message);
-        }
-    }
-
-    /// <summary>A game's input actions, or the default ones and why where they cannot be read: a game plays on with them rather than not at all.</summary>
-    private static (InputActions Actions, string? Problem) Bound(Func<InputActions> read)
-    {
-        try
-        {
-            return (read(), null);
-        }
-        catch (Exception refused) when (refused is FormatException or IOException)
-        {
-            return (InputActions.Default(), refused.Message);
-        }
-    }
-
-    /// <summary>A game's sorting layers, or Default alone and why where they cannot be read: a game draws on without its layers rather than not at all.</summary>
-    private static (SortingLayers Layers, string? Problem) Sorted(Func<SortingLayers> read)
-    {
-        try
-        {
-            return (read(), null);
-        }
-        catch (Exception refused) when (refused is FormatException or IOException)
-        {
-            return (new SortingLayers(), refused.Message);
-        }
-    }
-
-    /// <summary>A game's mix, or Master alone and why where it cannot be read: a game plays on without its buses rather than not at all.</summary>
-    private static (AudioMix Mix, string? Problem) Mixed(Func<AudioMix> read)
-    {
-        try
-        {
-            return (read(), null);
-        }
-        catch (Exception refused) when (refused is FormatException or IOException)
-        {
-            return (new AudioMix(), refused.Message);
+            return (fallback(), refused.Message);
         }
     }
 

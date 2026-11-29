@@ -36,6 +36,8 @@ public sealed unsafe partial class World : IDisposable
     /// <summary>The two markers <see cref="SetActive"/> and its readers go by, found the first time asked.</summary>
     private ComponentId? _disabled;
     private ComponentId? _disabledByParent;
+
+    /// <summary>Bevy's <c>Visibility</c>, which <see cref="VisibilityOf"/> reads, found the first time asked.</summary>
     private ComponentId? _visibility;
 
     /// <summary>What each component declared here said about showing its fields; see <see cref="HintsOf"/>.</summary>
@@ -344,6 +346,20 @@ public sealed unsafe partial class World : IDisposable
     }
 
     /// <summary>
+    /// The native world for a call a facade such as <see cref="Audio"/> makes, checked as every call of the
+    /// world's own is: not disposed, and not from inside a parallel body. <see cref="Handle"/> is for the hot
+    /// paths that check once.
+    /// </summary>
+    internal nint CheckedHandle
+    {
+        get
+        {
+            ThrowIfDisposed();
+            return _handle;
+        }
+    }
+
+    /// <summary>
     /// Registers <typeparamref name="T"/> as a component type, its size and alignment from the CLR layout.
     /// </summary>
     /// <typeparam name="T">
@@ -635,7 +651,7 @@ public sealed unsafe partial class World : IDisposable
 
             var component = new ComponentId(id);
             string name = NameOf(component);
-            if (!_animationEvents.ContainsKey(name) && !IsSettingsComponent(name) && !IsDataAssetComponent(name) && !IsWindowStateComponent(name) && (!named.TryGetValue(name, out ComponentId kept) || kept.Value < id))
+            if (!IsFieldsOnly(name) && (!named.TryGetValue(name, out ComponentId kept) || kept.Value < id))
             {
                 named[name] = component;
             }
@@ -1302,31 +1318,9 @@ public sealed unsafe partial class World : IDisposable
     public ComponentId[] ComponentsOf(ulong entity)
     {
         ThrowIfDisposed();
-
-        uint written;
-        uint total;
-        AbyssFfi.ThrowIfFailed(
-            AbyssFfi.abyss_entity_components(_handle, entity, null, 0, &written, &total));
-
-        if (total == 0)
-        {
-            return [];
-        }
-
-        var ids = new uint[total];
-        fixed (uint* buffer = ids)
-        {
-            AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_entity_components(_handle, entity, buffer, total, &written, &total));
-        }
-
-        var components = new ComponentId[written];
-        for (int i = 0; i < written; i++)
-        {
-            components[i] = new ComponentId(ids[i]);
-        }
-
-        return components;
+        return Components(CallForArray<uint>(
+            (output, capacity, written, total) => AbyssFfi.abyss_entity_components(_handle, entity, output, capacity, written, total),
+            nameof(AbyssFfi.abyss_entity_components)));
     }
 
     /// <summary>
@@ -1339,31 +1333,9 @@ public sealed unsafe partial class World : IDisposable
     public ComponentId[] ArchetypeComponents(uint archetype)
     {
         ThrowIfDisposed();
-
-        uint written;
-        uint total;
-        AbyssFfi.ThrowIfFailed(
-            AbyssFfi.abyss_archetype_components(_handle, archetype, null, 0, &written, &total));
-
-        if (total == 0)
-        {
-            return [];
-        }
-
-        var ids = new uint[total];
-        fixed (uint* buffer = ids)
-        {
-            AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_archetype_components(_handle, archetype, buffer, total, &written, &total));
-        }
-
-        var components = new ComponentId[written];
-        for (int i = 0; i < written; i++)
-        {
-            components[i] = new ComponentId(ids[i]);
-        }
-
-        return components;
+        return Components(CallForArray<uint>(
+            (output, capacity, written, total) => AbyssFfi.abyss_archetype_components(_handle, archetype, output, capacity, written, total),
+            nameof(AbyssFfi.abyss_archetype_components)));
     }
 
     /// <summary>
@@ -1374,31 +1346,9 @@ public sealed unsafe partial class World : IDisposable
     public ComponentId[] Requires(ComponentId component)
     {
         ThrowIfDisposed();
-
-        uint written;
-        uint total;
-        AbyssFfi.ThrowIfFailed(
-            AbyssFfi.abyss_component_requires(_handle, component.Value, null, 0, &written, &total));
-
-        if (total == 0)
-        {
-            return [];
-        }
-
-        var ids = new uint[total];
-        fixed (uint* buffer = ids)
-        {
-            AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_component_requires(_handle, component.Value, buffer, total, &written, &total));
-        }
-
-        var required = new ComponentId[written];
-        for (int i = 0; i < written; i++)
-        {
-            required[i] = new ComponentId(ids[i]);
-        }
-
-        return required;
+        return Components(CallForArray<uint>(
+            (output, capacity, written, total) => AbyssFfi.abyss_component_requires(_handle, component.Value, output, capacity, written, total),
+            nameof(AbyssFfi.abyss_component_requires)));
     }
 
     /// <summary>
@@ -1701,22 +1651,9 @@ public sealed unsafe partial class World : IDisposable
 
         if (!_formerlyInRust.TryGetValue(name, out List<ComponentId>? rust))
         {
-            uint written;
-            uint total;
-            AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_component_formerly_named(_handle, name, null, 0, &written, &total));
-
-            var ids = new uint[total];
-            if (total > 0)
-            {
-                fixed (uint* buffer = ids)
-                {
-                    AbyssFfi.ThrowIfFailed(
-                        AbyssFfi.abyss_component_formerly_named(_handle, name, buffer, total, &written, &total));
-                }
-            }
-
-            rust = [.. ids.Take((int)Math.Min(written, (uint)ids.Length)).Select(id => new ComponentId(id))];
+            rust = [.. Components(CallForArray<uint>(
+                (output, capacity, written, total) => AbyssFfi.abyss_component_formerly_named(_handle, name, output, capacity, written, total),
+                nameof(AbyssFfi.abyss_component_formerly_named)))];
             _formerlyInRust[name] = rust;
         }
 
@@ -3068,10 +3005,7 @@ public sealed unsafe partial class World : IDisposable
             int tab = line.IndexOf('\t', StringComparison.Ordinal);
             var component = tab < 0 ? new AddableComponent(line, string.Empty) : new AddableComponent(line[..tab], line[(tab + 1)..]);
 
-            // An animation event, a project's settings, a kind of data asset and a window's state are
-            // registered as components so their fields are described, and are never ones an entity
-            // carries.
-            if (!_animationEvents.ContainsKey(component.Name) && !IsSettingsComponent(component.Name) && !IsDataAssetComponent(component.Name) && !IsWindowStateComponent(component.Name))
+            if (!IsFieldsOnly(component.Name))
             {
                 addable.Add(component);
             }
@@ -3263,6 +3197,41 @@ public sealed unsafe partial class World : IDisposable
 
         return needed == bytes.Length ? bytes : bytes[..(int)needed];
     }
+
+    /// <summary>A call that writes up to <c>capacity</c> values into a buffer and says how many it wrote and how many there are.</summary>
+    internal delegate int ArrayCall<T>(T* output, uint capacity, uint* written, uint* total)
+        where T : unmanaged;
+
+    /// <summary>Makes an <see cref="ArrayCall{T}"/> twice - once to ask how many, once to read them - and gives what it wrote.</summary>
+    internal static T[] CallForArray<T>(ArrayCall<T> call, string name)
+        where T : unmanaged
+    {
+        uint written;
+        uint total;
+        AbyssFfi.ThrowIfFailed(call(null, 0, &written, &total), name);
+        if (total == 0)
+        {
+            return [];
+        }
+
+        var values = new T[total];
+        fixed (T* buffer = values)
+        {
+            AbyssFfi.ThrowIfFailed(call(buffer, total, &written, &total), name);
+        }
+
+        return written == values.Length ? values : values[..(int)written];
+    }
+
+    /// <summary>Component ids as the engine writes them.</summary>
+    private static ComponentId[] Components(uint[] ids) => Array.ConvertAll(ids, id => new ComponentId(id));
+
+    /// <summary>
+    /// Whether <paramref name="component"/> is registered only so its fields are described - an animation
+    /// event, a project's settings, a kind of data asset, a window's state - and is never one an entity carries.
+    /// </summary>
+    private bool IsFieldsOnly(string component) =>
+        _animationEvents.ContainsKey(component) || IsSettingsComponent(component) || IsDataAssetComponent(component) || IsWindowStateComponent(component);
 
     /// <summary>
     /// Takes components off an entity and keeps each whole, an asset handle's included, under

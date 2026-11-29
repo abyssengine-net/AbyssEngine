@@ -503,25 +503,9 @@ public sealed unsafe partial class World
     public DisplayMonitor[] Monitors()
     {
         ThrowIfDisposed();
-
-        uint written;
-        uint total;
-        AbyssFfi.ThrowIfFailed(
-            AbyssFfi.abyss_monitors(_handle, null, 0, &written, &total));
-
-        if (total == 0)
-        {
-            return [];
-        }
-
-        var monitors = new DisplayMonitor[total];
-        fixed (DisplayMonitor* buffer = monitors)
-        {
-            AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_monitors(_handle, buffer, total, &written, &total));
-        }
-
-        return written == monitors.Length ? monitors : monitors[..(int)written];
+        return CallForArray<DisplayMonitor>(
+            (output, capacity, written, total) => AbyssFfi.abyss_monitors(_handle, output, capacity, written, total),
+            nameof(AbyssFfi.abyss_monitors));
     }
 
     /// <summary>

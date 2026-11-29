@@ -24,7 +24,7 @@ public readonly unsafe struct WorldLines(World world)
             fixed (Vector3* first = points)
             {
                 AbyssFfi.ThrowIfFailed(
-                    AbyssFfi.abyss_lines_set_points(world.Handle, entity, first, (uint)points.Length));
+                    AbyssFfi.abyss_lines_set_points(world.CheckedHandle, entity, first, (uint)points.Length));
             }
         }
     }
@@ -41,7 +41,7 @@ public readonly unsafe struct WorldLines(World world)
         lock (world.LinesLock)
         {
             AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_lines_set_point(world.Handle, entity, (uint)index, point.X, point.Y, point.Z));
+                AbyssFfi.abyss_lines_set_point(world.CheckedHandle, entity, (uint)index, point.X, point.Y, point.Z));
         }
     }
 
@@ -58,7 +58,7 @@ public readonly unsafe struct WorldLines(World world)
             fixed (Vector3* first = into)
             {
                 AbyssFfi.ThrowIfFailed(
-                    AbyssFfi.abyss_lines_points(world.Handle, entity, first, (uint)into.Length, &count));
+                    AbyssFfi.abyss_lines_points(world.CheckedHandle, entity, first, (uint)into.Length, &count));
             }
         }
 

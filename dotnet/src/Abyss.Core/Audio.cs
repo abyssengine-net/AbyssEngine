@@ -266,7 +266,7 @@ public readonly unsafe struct WorldAudio(World world)
         lock (world.AudioLock)
         {
             AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_audio_play_source(world.Handle, entity, &sound));
+                AbyssFfi.abyss_audio_play_source(world.CheckedHandle, entity, &sound));
         }
 
         return new Sound(sound);
@@ -280,7 +280,7 @@ public readonly unsafe struct WorldAudio(World world)
         lock (world.AudioLock)
         {
             AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_audio_sound_of(world.Handle, entity, &sound));
+                AbyssFfi.abyss_audio_sound_of(world.CheckedHandle, entity, &sound));
         }
 
         return new Sound(sound);
@@ -292,7 +292,7 @@ public readonly unsafe struct WorldAudio(World world)
         lock (world.AudioLock)
         {
             AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_audio_mute(world.Handle, muted ? 1u : 0u));
+                AbyssFfi.abyss_audio_mute(world.CheckedHandle, muted ? 1u : 0u));
         }
     }
 
@@ -305,7 +305,7 @@ public readonly unsafe struct WorldAudio(World world)
             lock (world.AudioLock)
             {
                 AbyssFfi.ThrowIfFailed(
-                    AbyssFfi.abyss_audio_muted(world.Handle, &muted));
+                    AbyssFfi.abyss_audio_muted(world.CheckedHandle, &muted));
             }
 
             return muted != 0;
@@ -372,7 +372,7 @@ public readonly unsafe struct WorldAudio(World world)
             fixed (BusLevel* into = levels)
             {
                 AbyssFfi.ThrowIfFailed(
-                    AbyssFfi.abyss_audio_bus_levels(world.Handle, into, (uint)levels.Length, &count));
+                    AbyssFfi.abyss_audio_bus_levels(world.CheckedHandle, into, (uint)levels.Length, &count));
             }
 
             if (count > levels.Length)
@@ -381,7 +381,7 @@ public readonly unsafe struct WorldAudio(World world)
                 fixed (BusLevel* into = all)
                 {
                     AbyssFfi.ThrowIfFailed(
-                        AbyssFfi.abyss_audio_bus_levels(world.Handle, into, count, &count));
+                        AbyssFfi.abyss_audio_bus_levels(world.CheckedHandle, into, count, &count));
                 }
 
                 return all[..(int)Math.Min(count, (uint)all.Length)];
@@ -416,7 +416,7 @@ public readonly unsafe struct WorldAudio(World world)
         lock (world.AudioLock)
         {
             AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_audio_position(world.Handle, sound.Id, &seconds));
+                AbyssFfi.abyss_audio_position(world.CheckedHandle, sound.Id, &seconds));
         }
 
         return seconds;
@@ -429,7 +429,7 @@ public readonly unsafe struct WorldAudio(World world)
         lock (world.AudioLock)
         {
             AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_audio_sound_state(world.Handle, sound.Id, &state));
+                AbyssFfi.abyss_audio_sound_state(world.CheckedHandle, sound.Id, &state));
         }
 
         return (SoundState)state;
@@ -446,7 +446,7 @@ public readonly unsafe struct WorldAudio(World world)
         lock (world.AudioLock)
         {
             AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_audio_play(world.Handle, clip.Value, place, position, entity, &given, &sound));
+                AbyssFfi.abyss_audio_play(world.CheckedHandle, clip.Value, place, position, entity, &given, &sound));
         }
 
         return new Sound(sound);
@@ -462,7 +462,7 @@ public readonly unsafe struct WorldAudio(World world)
         lock (world.AudioLock)
         {
             AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_audio_bus_named(world.Handle, name, &bus, &found));
+                AbyssFfi.abyss_audio_bus_named(world.CheckedHandle, name, &bus, &found));
         }
 
         return found != 0 ? bus : null;
@@ -496,7 +496,7 @@ public readonly unsafe struct WorldAudio(World world)
         lock (world.AudioLock)
         {
             AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_audio_change_bus_effect(world.Handle, bus, (uint)index, value, amount, fade));
+                AbyssFfi.abyss_audio_change_bus_effect(world.CheckedHandle, bus, (uint)index, value, amount, fade));
         }
     }
 
@@ -511,7 +511,7 @@ public readonly unsafe struct WorldAudio(World world)
         lock (world.AudioLock)
         {
             AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_audio_change_bus(world.Handle, bus, change, value));
+                AbyssFfi.abyss_audio_change_bus(world.CheckedHandle, bus, change, value));
         }
     }
 
@@ -520,7 +520,7 @@ public readonly unsafe struct WorldAudio(World world)
         lock (world.AudioLock)
         {
             AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_audio_control(world.Handle, sound.Id, control, value, fade));
+                AbyssFfi.abyss_audio_control(world.CheckedHandle, sound.Id, control, value, fade));
         }
     }
 }

@@ -79,7 +79,7 @@ public readonly unsafe struct WorldTilemaps(World world)
         lock (world.TilemapsLock)
         {
             AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_tilemaps_set_tiles(world.Handle, entity, &cell, 1));
+                AbyssFfi.abyss_tilemaps_set_tiles(world.CheckedHandle, entity, &cell, 1));
         }
     }
 
@@ -98,7 +98,7 @@ public readonly unsafe struct WorldTilemaps(World world)
             fixed (NativeTileCell* first = cells)
             {
                 AbyssFfi.ThrowIfFailed(
-                    AbyssFfi.abyss_tilemaps_set_tiles(world.Handle, entity, first, (uint)cells.Length));
+                    AbyssFfi.abyss_tilemaps_set_tiles(world.CheckedHandle, entity, first, (uint)cells.Length));
             }
         }
     }
@@ -111,7 +111,7 @@ public readonly unsafe struct WorldTilemaps(World world)
         lock (world.TilemapsLock)
         {
             AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_tilemaps_tile(world.Handle, entity, x, y, &cell));
+                AbyssFfi.abyss_tilemaps_tile(world.CheckedHandle, entity, x, y, &cell));
         }
 
         return Tile.Of(cell);
@@ -125,13 +125,13 @@ public readonly unsafe struct WorldTilemaps(World world)
         {
             uint count;
             AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_tilemaps_tiles(world.Handle, entity, null, 0, &count));
+                AbyssFfi.abyss_tilemaps_tiles(world.CheckedHandle, entity, null, 0, &count));
 
             var cells = new NativeTileCell[count];
             fixed (NativeTileCell* first = cells)
             {
                 AbyssFfi.ThrowIfFailed(
-                    AbyssFfi.abyss_tilemaps_tiles(world.Handle, entity, first, count, &count));
+                    AbyssFfi.abyss_tilemaps_tiles(world.CheckedHandle, entity, first, count, &count));
             }
 
             return [.. cells.Take((int)count).Select(cell => new PlacedTile(cell.X, cell.Y, Tile.Of(cell)))];
@@ -155,7 +155,7 @@ public readonly unsafe struct WorldTilemaps(World world)
         lock (world.TilemapsLock)
         {
             AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_tilemaps_fill(world.Handle, entity, &cell, &count));
+                AbyssFfi.abyss_tilemaps_fill(world.CheckedHandle, entity, &cell, &count));
         }
 
         return (int)count;
@@ -168,7 +168,7 @@ public readonly unsafe struct WorldTilemaps(World world)
         lock (world.TilemapsLock)
         {
             AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_tilemaps_clear(world.Handle, entity));
+                AbyssFfi.abyss_tilemaps_clear(world.CheckedHandle, entity));
         }
     }
 
@@ -184,7 +184,7 @@ public readonly unsafe struct WorldTilemaps(World world)
         lock (world.TilemapsLock)
         {
             AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_tilemaps_tile_size(world.Handle, entity, (float*)&size));
+                AbyssFfi.abyss_tilemaps_tile_size(world.CheckedHandle, entity, (float*)&size));
         }
 
         return size;
@@ -202,7 +202,7 @@ public readonly unsafe struct WorldTilemaps(World world)
         lock (world.TilemapsLock)
         {
             AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_tilemaps_cell_at(world.Handle, entity, point.X, point.Y, point.Z, &x, &y));
+                AbyssFfi.abyss_tilemaps_cell_at(world.CheckedHandle, entity, point.X, point.Y, point.Z, &x, &y));
         }
 
         return (x, y);
@@ -219,7 +219,7 @@ public readonly unsafe struct WorldTilemaps(World world)
         lock (world.TilemapsLock)
         {
             AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_tilemaps_outline_version(world.Handle, entity, &version));
+                AbyssFfi.abyss_tilemaps_outline_version(world.CheckedHandle, entity, &version));
         }
 
         return version;
@@ -241,7 +241,7 @@ public readonly unsafe struct WorldTilemaps(World world)
             uint points;
             uint paths;
             AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_tilemaps_outlines(world.Handle, entity, &made, null, 0, &points, null, 0, &paths));
+                AbyssFfi.abyss_tilemaps_outlines(world.CheckedHandle, entity, &made, null, 0, &points, null, 0, &paths));
 
             var corners = new Vector2[points];
             var lines = new NativeTileOutlinePath[paths];
@@ -249,7 +249,7 @@ public readonly unsafe struct WorldTilemaps(World world)
             fixed (NativeTileOutlinePath* firstLine = lines)
             {
                 AbyssFfi.ThrowIfFailed(
-                    AbyssFfi.abyss_tilemaps_outlines(world.Handle, entity, &made, firstCorner, points, &points, firstLine, paths, &paths));
+                    AbyssFfi.abyss_tilemaps_outlines(world.CheckedHandle, entity, &made, firstCorner, points, &points, firstLine, paths, &paths));
             }
 
             version = made;
@@ -273,7 +273,7 @@ public readonly unsafe struct WorldTilemaps(World world)
         lock (world.TilemapsLock)
         {
             AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_tilemaps_slice_named(world.Handle, entity, name, &slice));
+                AbyssFfi.abyss_tilemaps_slice_named(world.CheckedHandle, entity, name, &slice));
         }
 
         return new Tile(slice);
@@ -287,7 +287,7 @@ public readonly unsafe struct WorldTilemaps(World world)
         lock (world.TilemapsLock)
         {
             AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_tilemaps_set_tileset(world.Handle, entity, image.Value));
+                AbyssFfi.abyss_tilemaps_set_tileset(world.CheckedHandle, entity, image.Value));
         }
     }
 
@@ -299,7 +299,7 @@ public readonly unsafe struct WorldTilemaps(World world)
         lock (world.TilemapsLock)
         {
             AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_tilemaps_tileset(world.Handle, entity, &image));
+                AbyssFfi.abyss_tilemaps_tileset(world.CheckedHandle, entity, &image));
         }
 
         return new ImageId(image);

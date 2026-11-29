@@ -124,7 +124,7 @@ public sealed unsafe class Preferences
     {
         get
         {
-            nint world = _world.Handle;
+            nint world = _world.CheckedHandle;
             uint written;
             uint has;
             AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_preferences_folder(world, null, 0, &written, &has));
@@ -149,7 +149,7 @@ public sealed unsafe class Preferences
     /// </summary>
     public void UseFolder(string? folder)
     {
-        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_preferences_use_folder(_world.Handle, folder));
+        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_preferences_use_folder(_world.CheckedHandle, folder));
         _world.RestoreBindings();
     }
 
@@ -163,7 +163,7 @@ public sealed unsafe class Preferences
     {
         ArgumentNullException.ThrowIfNull(company);
         ArgumentNullException.ThrowIfNull(product);
-        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_preferences_use_game(_world.Handle, company, product));
+        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_preferences_use_game(_world.CheckedHandle, company, product));
         _world.RestoreBindings();
     }
 
@@ -176,7 +176,7 @@ public sealed unsafe class Preferences
         byte* bytes;
         uint length;
         uint found;
-        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_preferences_read(_world.Handle, name, &bytes, &length, &found));
+        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_preferences_read(_world.CheckedHandle, name, &bytes, &length, &found));
         return found == 0 ? null : new ReadOnlySpan<byte>(bytes, (int)length).ToArray();
     }
 
@@ -192,7 +192,7 @@ public sealed unsafe class Preferences
         Check(name);
         fixed (byte* pointer = bytes)
         {
-            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_preferences_write(_world.Handle, name, pointer, (uint)bytes.Length));
+            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_preferences_write(_world.CheckedHandle, name, pointer, (uint)bytes.Length));
         }
     }
 
@@ -212,7 +212,7 @@ public sealed unsafe class Preferences
     {
         Check(name);
         uint existed;
-        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_preferences_delete(_world.Handle, name, &existed));
+        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_preferences_delete(_world.CheckedHandle, name, &existed));
         return existed != 0;
     }
 

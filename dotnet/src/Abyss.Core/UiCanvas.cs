@@ -79,24 +79,9 @@ public sealed unsafe partial class World
     public ulong[] PickInUiCanvas(Vector2 at)
     {
         ThrowIfDisposed();
-
-        uint written;
-        uint total;
-        AbyssFfi.ThrowIfFailed(
-            AbyssFfi.abyss_ui_canvas_pick(_handle, at.X, at.Y, null, 0, &written, &total));
-        if (total == 0)
-        {
-            return [];
-        }
-
-        var hits = new ulong[total];
-        fixed (ulong* buffer = hits)
-        {
-            AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_ui_canvas_pick(_handle, at.X, at.Y, buffer, total, &written, &total));
-        }
-
-        return written == hits.Length ? hits : hits[..(int)written];
+        return CallForArray<ulong>(
+            (output, capacity, written, total) => AbyssFfi.abyss_ui_canvas_pick(_handle, at.X, at.Y, output, capacity, written, total),
+            nameof(AbyssFfi.abyss_ui_canvas_pick));
     }
 
     /// <summary>
