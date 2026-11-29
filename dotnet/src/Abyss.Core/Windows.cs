@@ -830,3 +830,44 @@ public sealed unsafe partial class World
         return (int)count;
     }
 }
+
+public sealed unsafe partial class World
+{
+    /// <summary>
+    /// Puts a PNG icon on the window, which is not the executable's icon a file browser shows. False
+    /// before the window exists, the first frame, so a frame loop asks again next frame.
+    /// </summary>
+    /// <param name="path">The PNG to read.</param>
+    /// <returns>Whether the window existed and took it.</returns>
+    /// <exception cref="AbyssException">If the file cannot be read or decoded.</exception>
+    public bool SetWindowIcon(string path)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(path);
+        ThrowIfDisposed();
+
+        uint applied;
+
+        AbyssFfi.ThrowIfFailed(
+            AbyssFfi.abyss_window_set_icon(_handle, path, &applied));
+
+        return applied != 0;
+    }
+
+    /// <summary>
+    /// Puts the executable's own icon on the window - the one a build writes into a built game -
+    /// at the title bar's size and the taskbar's. Returns whether it was set: false before the
+    /// window exists, so it is asked again on a later frame; elsewhere than Windows there is nothing
+    /// to set, and it is true.
+    /// </summary>
+    /// <exception cref="AbyssException">The executable carries no icon.</exception>
+    public bool SetWindowIconFromExecutable()
+    {
+        ThrowIfDisposed();
+
+        uint applied;
+        AbyssFfi.ThrowIfFailed(
+            AbyssFfi.abyss_window_set_icon_from_executable(_handle, &applied));
+
+        return applied != 0;
+    }
+}

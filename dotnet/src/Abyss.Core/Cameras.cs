@@ -41,3 +41,86 @@ public sealed partial class World
     /// <summary>Cameras, as a game shakes them; see <see cref="WorldCameras"/>.</summary>
     public WorldCameras Cameras => new(this);
 }
+
+public sealed unsafe partial class World
+{
+    /// <summary>
+    /// Has the engine's camera project as the Scene panel asks: in perspective, or orthographic for
+    /// a field of view of zero. Writes nothing where it projects so already, so it may be asked
+    /// every frame.
+    /// </summary>
+    /// <exception cref="AbyssException">
+    /// <see cref="AbyssStatus.NoRenderer"/> where nothing renders, and
+    /// <see cref="AbyssStatus.InvalidProjection"/> for a projection that projects nothing.
+    /// </exception>
+    public void SetCameraProjection(in SceneProjection projection)
+    {
+        ThrowIfDisposed();
+
+        fixed (SceneProjection* asked = &projection)
+        {
+            AbyssFfi.ThrowIfFailed(
+                AbyssFfi.abyss_render_set_projection(_handle, asked));
+        }
+    }
+
+    /// <summary>
+    /// Has a camera of the game's - a scene's camera, an entity with a <c>Camera3d</c> or
+    /// <c>Camera2d</c> - project as <paramref name="projection"/> says: its field of view, where it
+    /// stops drawing near and far, or orthographic for a field of view of zero.
+    /// <c>world.SetProjection(camera, SceneProjection.Perspective(70f, 0.05f, 600f))</c>. Writes
+    /// nothing where it projects so already, so it may be asked every frame.
+    /// </summary>
+    /// <exception cref="AbyssException">
+    /// <see cref="AbyssStatus.InvalidProjection"/> for an entity that is no camera, or a projection
+    /// that projects nothing: a field of view not between 0 and 180 degrees, a perspective near
+    /// plane at or behind the camera, a far plane no further than the near one.
+    /// </exception>
+    public void SetProjection(ulong camera, in SceneProjection projection)
+    {
+        ThrowIfDisposed();
+
+        fixed (SceneProjection* asked = &projection)
+        {
+            AbyssFfi.ThrowIfFailed(
+                AbyssFfi.abyss_camera_set_projection(_handle, camera, asked));
+        }
+    }
+
+    /// <summary>How a camera of the game's projects; see <see cref="SetProjection(ulong, in SceneProjection)"/>.</summary>
+    /// <exception cref="AbyssException"><see cref="AbyssStatus.InvalidProjection"/> for an entity that is no camera.</exception>
+    public SceneProjection ProjectionOf(ulong camera)
+    {
+        ThrowIfDisposed();
+
+        SceneProjection projection;
+        AbyssFfi.ThrowIfFailed(
+            AbyssFfi.abyss_camera_projection(_handle, camera, &projection));
+        return projection;
+    }
+
+    /// <summary>
+    /// Confines the engine's camera to a rectangle of the window, or fills the window: what puts the
+    /// game in the space an editor's panels leave rather than behind them. The interface still draws
+    /// over the whole window.
+    /// </summary>
+    /// <param name="rect">
+    /// Where the game is drawn, in physical pixels (a caller laying out in logical ones converts with
+    /// <see cref="WindowSize"/>'s scale), or null to fill the window. One with no pixels is refused.
+    /// </param>
+    public void SetCameraViewport((uint X, uint Y, uint Width, uint Height)? rect)
+    {
+        ThrowIfDisposed();
+
+        (uint x, uint y, uint width, uint height) = rect ?? (0u, 0u, 0u, 0u);
+
+        AbyssFfi.ThrowIfFailed(
+            AbyssFfi.abyss_render_set_viewport(
+                _handle,
+                x,
+                y,
+                width,
+                height,
+                rect is null ? 0u : 1u));
+    }
+}

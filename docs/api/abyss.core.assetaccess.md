@@ -250,7 +250,7 @@ Makes a material that runs a shader, its values what the shader says they start 
 
 - `AbyssException`: No shader has that id, or it was released and has gone.
 
-An ordinary [`MaterialId`](abyss.core.materialid.md): given to an entity by [`CommandBuffer.SetMaterial`](abyss.core.commandbuffer.md#setmaterial) or [`CommandBuffer.SetMesh`](abyss.core.commandbuffer.md#setmesh), copied by [`World.CopyMaterial`](abyss.core.world.md#copymaterial) and let go of by [`World.Release`](abyss.core.world.md#release-5). Its values are set by the names the shader gives them - [`World.SetFloat`](abyss.core.world.md#setfloat), [`World.SetVector`](abyss.core.world.md#setvector), [`World.SetColor`](abyss.core.world.md#setcolor), [`World.SetTexture`](abyss.core.world.md#settexture) - rather than by a [`MaterialSpec`](abyss.core.materialspec.md), which only Bevy's own surface has.
+An ordinary [`MaterialId`](abyss.core.materialid.md): given to an entity by [`CommandBuffer.SetMaterial`](abyss.core.commandbuffer.md#setmaterial) or [`CommandBuffer.SetMesh`](abyss.core.commandbuffer.md#setmesh), copied by [`World.CopyMaterial`](abyss.core.world.md#copymaterial) and let go of by [`World.Release`](abyss.core.world.md#release-2). Its values are set by the names the shader gives them - [`World.SetFloat`](abyss.core.world.md#setfloat), [`World.SetVector`](abyss.core.world.md#setvector), [`World.SetColor`](abyss.core.world.md#setcolor), [`World.SetTexture`](abyss.core.world.md#settexture) - rather than by a [`MaterialSpec`](abyss.core.materialspec.md), which only Bevy's own surface has.
 
 ### ShaderOf
 
@@ -565,7 +565,7 @@ Changes a material that already exists, for everything drawn with it at once, as
 
 - `AbyssException`: No material has that id, the spec names a texture that does not exist, or its [`MaterialSpec.Transparency`](abyss.core.materialspec.md#transparency) is not a rule this build names.
 
-The whole spec crosses in one call: start from [`World.SpecOf`](abyss.core.world.md#specof) and change what you mean to. A material read from a file stops being the file's: [`World.PathOf`](abyss.core.world.md#pathof-5) answers empty, so a scene records the numbers, and a load still waiting is canceled so it cannot undo the edit.
+The whole spec crosses in one call: start from [`World.SpecOf`](abyss.core.world.md#specof) and change what you mean to. A material read from a file stops being the file's: [`World.PathOf`](abyss.core.world.md#pathof-3) answers empty, so a scene records the numbers, and a load still waiting is canceled so it cannot undo the edit.
 
 ### MeshOf
 
@@ -656,7 +656,7 @@ An image's pixels, its first level, four bytes a texel: a texture a game compose
 public void Release(MeshId mesh)
 ```
 
-Lets go of a mesh: the world stops keeping it, and it goes as the frame ends once nothing is drawn with it, after which its id is refused and [`World.StateOf`](abyss.core.world.md#stateof-6) says [`AssetState.Unloaded`](abyss.core.assetstate.md). So a level lets go of what it loaded, and what another draws stays.
+Lets go of a mesh: the world stops keeping it, and it goes as the frame ends once nothing is drawn with it, after which its id is refused and [`World.StateOf`](abyss.core.world.md#stateof-3) says [`AssetState.Unloaded`](abyss.core.assetstate.md). So a level lets go of what it loaded, and what another draws stays.
 
 **Parameters**
 
@@ -672,7 +672,7 @@ Lets go of a mesh: the world stops keeping it, and it goes as the frame ends onc
 public void Release(MaterialId material)
 ```
 
-Lets go of a material, which stays while anything is drawn with it ([`World.Release`](abyss.core.world.md#release-4)): a copy put on an entity and let go of at once goes with the entity. See [`World.CopyMaterial`](abyss.core.world.md#copymaterial).
+Lets go of a material, which stays while anything is drawn with it ([`World.Release`](abyss.core.world.md#release-1)): a copy put on an entity and let go of at once goes with the entity. See [`World.CopyMaterial`](abyss.core.world.md#copymaterial).
 
 **Parameters**
 
@@ -688,7 +688,7 @@ Lets go of a material, which stays while anything is drawn with it ([`World.Rele
 public void Release(ImageId image)
 ```
 
-Lets go of an image: it stays while a material uses it. See [`World.Release`](abyss.core.world.md#release-4).
+Lets go of an image: it stays while a material uses it. See [`World.Release`](abyss.core.world.md#release-1).
 
 **Parameters**
 
@@ -704,7 +704,7 @@ Lets go of an image: it stays while a material uses it. See [`World.Release`](ab
 public void Release(ShaderId shader)
 ```
 
-Lets go of a shader: it stays while a material runs it. See [`World.Release`](abyss.core.world.md#release-4).
+Lets go of a shader: it stays while a material runs it. See [`World.Release`](abyss.core.world.md#release-1).
 
 **Parameters**
 

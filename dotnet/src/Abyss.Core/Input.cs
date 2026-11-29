@@ -1,5 +1,7 @@
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
+using System.Text;
+using Abyss.Native;
 
 namespace Abyss.Core;
 
@@ -261,4 +263,163 @@ public struct InputState
 
     /// <summary>The number of 64-bit words in each key bitset, which the engine also knows.</summary>
     internal static int WordsPerBitset => KeyWords;
+}
+
+public sealed unsafe partial class World
+{
+    /// <summary>
+    /// Reads the keyboard and mouse as the game has them into one snapshot, once a frame: reading it
+    /// twice in a frame gives the same answer, as "pressed this frame" is Bevy's own bookkeeping. All
+    /// zero with no window.
+    /// </summary>
+    /// <remarks>
+    /// A game on its own has them all, its cursor in its window. A game the editor plays has them only
+    /// while the Game view has them - none of the keys typed into the editor's fields - and its cursor
+    /// where it is over the game's picture, in the game's logical pixels, as its input actions and
+    /// <see cref="PlayerInput.Pointer"/> do.
+    /// </remarks>
+    public InputState ReadInput()
+    {
+        ThrowIfDisposed();
+
+        InputState state;
+        AbyssFfi.ThrowIfFailed(
+            AbyssFfi.abyss_input_read(_handle, &state));
+
+        return state;
+    }
+
+    /// <summary>
+    /// <see cref="ReadInput"/>, of the primary window's keyboard and mouse whoever they are for: what
+    /// an editor drawing its own interface reads, its cursor in the window.
+    /// </summary>
+    public InputState ReadWindowInput()
+    {
+        ThrowIfDisposed();
+
+        InputState state;
+        AbyssFfi.ThrowIfFailed(
+            AbyssFfi.abyss_input_read_window(_handle, &state));
+
+        return state;
+    }
+
+    /// <summary>Everything typed for the game since the last call: Unicode scalar values in the order they were typed.</summary>
+    /// <remarks>
+    /// Each character is reported once: the engine keeps a position, so a skipped frame's characters
+    /// come with the next call. Enter, Tab and Backspace are not here but in <see cref="ReadInput"/>,
+    /// where a text field handles them, so a confirmed name never gets a newline. A game the editor
+    /// plays is typed nothing while the Game view does not have the keyboard, as <see cref="ReadInput"/>;
+    /// what was typed then is not kept for it.
+    /// </remarks>
+    /// <returns>
+    /// The characters, over memory the engine owns, valid until the next call or until the world is
+    /// disposed: copy what you keep.
+    /// </returns>
+    public ReadOnlySpan<uint> ReadText()
+    {
+        ThrowIfDisposed();
+
+        uint* characters;
+        uint count;
+
+        AbyssFfi.ThrowIfFailed(
+            AbyssFfi.abyss_input_text(_handle, &characters, &count));
+
+        return new ReadOnlySpan<uint>(characters, (int)count);
+    }
+
+    /// <summary>
+    /// <see cref="ReadText"/>, of everything typed into the primary window whoever it is for: what an
+    /// editor's own fields are typed into, read apart from the game's, so each has every character once.
+    /// </summary>
+    /// <returns>The characters, over memory the engine owns, valid until the next call or until the world is disposed.</returns>
+    public ReadOnlySpan<uint> ReadWindowText()
+    {
+        ThrowIfDisposed();
+
+        uint* characters;
+        uint count;
+
+        AbyssFfi.ThrowIfFailed(
+            AbyssFfi.abyss_input_text_window(_handle, &characters, &count));
+
+        return new ReadOnlySpan<uint>(characters, (int)count);
+    }
+
+    /// <summary>
+    /// Every key that went down or came up for the game since the last call, in order: what
+    /// <see cref="ReadInput"/>'s snapshot cannot say, as Ctrl+A then Shift+X in one frame reads there like
+    /// Ctrl+Shift+A. Each once; repeats and keys the engine does not name are left out, and in a game the
+    /// editor plays, those while the Game view does not have the keyboard.
+    /// </summary>
+    /// <returns>The events, over memory the engine owns, valid until the next call or until the world is disposed.</returns>
+    public ReadOnlySpan<KeyEvent> ReadKeys()
+    {
+        ThrowIfDisposed();
+
+        void* events;
+        uint count;
+
+        AbyssFfi.ThrowIfFailed(
+            AbyssFfi.abyss_input_keys(_handle, &events, &count));
+
+        return new ReadOnlySpan<KeyEvent>(events, (int)count);
+    }
+
+    /// <summary>
+    /// <see cref="ReadKeys"/>, of every key in the primary window whoever it is for: what an editor's
+    /// shortcuts read, apart from the game's.
+    /// </summary>
+    /// <returns>The events, over memory the engine owns, valid until the next call or until the world is disposed.</returns>
+    public ReadOnlySpan<KeyEvent> ReadWindowKeys()
+    {
+        ThrowIfDisposed();
+
+        void* events;
+        uint count;
+
+        AbyssFfi.ThrowIfFailed(
+            AbyssFfi.abyss_input_keys_window(_handle, &events, &count));
+
+        return new ReadOnlySpan<KeyEvent>(events, (int)count);
+    }
+
+    /// <summary>
+    /// Every file dragged over one of the world's windows, or dropped on one, since the last call, in
+    /// the platform's order: each file <see cref="FileDropKind.Hovered"/>, then <see cref="FileDropKind.Dropped"/>
+    /// or one <see cref="FileDropKind.Canceled"/>. The platform does not say where a file was let go of
+    /// (<c>abyss_core::input::FileDropStream</c>). Empty with no window.
+    /// </summary>
+    public IReadOnlyList<FileDrop> ReadFileDrops()
+    {
+        ThrowIfDisposed();
+
+        NativeFileDrop* drops;
+        uint count;
+        byte* paths;
+        uint length;
+
+        AbyssFfi.ThrowIfFailed(
+            AbyssFfi.abyss_input_file_drops(_handle, &drops, &count, &paths, &length));
+
+        return count == 0
+            ? []
+            : DecodeFileDrops(new ReadOnlySpan<NativeFileDrop>(drops, (int)count), new ReadOnlySpan<byte>(paths, (int)length));
+    }
+
+    /// <summary>What the engine's entries and the block of their paths say, as C# values.</summary>
+    /// <remarks>Apart from the read so that it can be tested with entries a test wrote, as a window cannot be.</remarks>
+    internal static FileDrop[] DecodeFileDrops(ReadOnlySpan<NativeFileDrop> drops, ReadOnlySpan<byte> paths)
+    {
+        var read = new FileDrop[drops.Length];
+        for (int at = 0; at < read.Length; at++)
+        {
+            NativeFileDrop drop = drops[at];
+            string path = Encoding.UTF8.GetString(paths.Slice((int)drop.PathStart, (int)drop.PathLength));
+            read[at] = new FileDrop((FileDropKind)drop.Kind, path);
+        }
+
+        return read;
+    }
 }

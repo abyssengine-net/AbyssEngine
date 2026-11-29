@@ -10,7 +10,7 @@ public readonly record struct ImageId
 
 ## Remarks
 
-One read from disk exists before the file is read: [`World.StateOf`](abyss.core.world.md#stateof-5) says whether anything is in it yet. One made from pixels, with [`CreateImage`](abyss.core.world.md#createimage), is there at once.
+One read from disk exists before the file is read: [`World.StateOf`](abyss.core.world.md#stateof-2) says whether anything is in it yet. One made from pixels, with [`CreateImage`](abyss.core.world.md#createimage), is there at once.
 
 ## Constructors
 
@@ -26,7 +26,7 @@ The id of an image the engine loaded or made. See [`MeshId`](abyss.core.meshid.m
 
 - `Value`: The engine's id.
 
-One read from disk exists before the file is read: [`World.StateOf`](abyss.core.world.md#stateof-5) says whether anything is in it yet. One made from pixels, with [`CreateImage`](abyss.core.world.md#createimage), is there at once.
+One read from disk exists before the file is read: [`World.StateOf`](abyss.core.world.md#stateof-2) says whether anything is in it yet. One made from pixels, with [`CreateImage`](abyss.core.world.md#createimage), is there at once.
 
 ## Properties
 

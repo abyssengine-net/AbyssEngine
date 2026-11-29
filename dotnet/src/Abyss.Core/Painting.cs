@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using Abyss.Native;
 
 namespace Abyss.Core;
 
@@ -71,4 +72,106 @@ public static class Painting
     /// one, and an unknown id is refused.
     /// </remarks>
     public const uint WhiteTexture = 0;
+}
+
+public sealed unsafe partial class World
+{
+    /// <summary>
+    /// Installs the camera painted triangles are drawn by, and the white texture. Safe to call more than
+    /// once; needs assets but not a renderer, so painting is testable without a window.
+    /// </summary>
+    /// <returns>The camera entity, an ordinary entity.</returns>
+    public ulong EnablePainting()
+    {
+        ThrowIfDisposed();
+
+        ulong camera;
+        AbyssFfi.ThrowIfFailed(
+            AbyssFfi.abyss_paint_enable(_handle, &camera));
+
+        RefreshVersion();
+        return camera;
+    }
+
+    /// <summary>
+    /// Puts an RGBA image where batches naming <paramref name="id"/> find it; replacing an id keeps the
+    /// image, so what was drawn with it needs no rebuilding, as a font atlas remade at another size.
+    /// </summary>
+    /// <param name="id">What batches name: any number but <see cref="uint.MaxValue"/>, the engine's.</param>
+    /// <param name="width">Width in pixels.</param>
+    /// <param name="height">Height in pixels.</param>
+    /// <param name="pixels">Exactly <c>width * height * 4</c> bytes, red first; anything else is refused.</param>
+    public void SetPaintTexture(uint id, uint width, uint height, ReadOnlySpan<byte> pixels) =>
+        SetPaintTexture(id, width, height, pixels, nearest: false);
+
+    /// <summary>
+    /// <see cref="SetPaintTexture(uint, uint, uint, ReadOnlySpan{byte})"/>, its pixels drawn as
+    /// squares however large it is drawn where <paramref name="nearest"/> says so, rather than
+    /// smoothed: an image whose Filter Mode is Point, as the Sprite Editor draws it.
+    /// </summary>
+    public void SetPaintTexture(uint id, uint width, uint height, ReadOnlySpan<byte> pixels, bool nearest)
+    {
+        ThrowIfDisposed();
+
+        fixed (byte* data = pixels)
+        {
+            AbyssFfi.ThrowIfFailed(
+                AbyssFfi.abyss_paint_texture_sampled(_handle, id, width, height, data, (uint)pixels.Length, nearest ? (byte)1 : (byte)0));
+        }
+
+        RefreshVersion();
+    }
+
+    /// <summary>Draws one frame of triangles, in one crossing however many controls it has.</summary>
+    /// <param name="vertices">Every vertex of the frame.</param>
+    /// <param name="indices">Triangle indices into <paramref name="vertices"/>.</param>
+    /// <param name="batches">The draw commands, in the order they are drawn, which is the whole of the z order.</param>
+    /// <returns>
+    /// How many triangles reached a mesh, after clipping removed some and cut others: what tells a
+    /// frame clipped away from one that never arrived.
+    /// </returns>
+    public uint Paint(
+        ReadOnlySpan<PaintVertex> vertices,
+        ReadOnlySpan<uint> indices,
+        ReadOnlySpan<PaintBatch> batches)
+    {
+        ThrowIfDisposed();
+
+        uint drawn;
+
+        fixed (PaintVertex* vertex = vertices)
+        fixed (uint* index = indices)
+        fixed (PaintBatch* batch = batches)
+        {
+            AbyssFfi.ThrowIfFailed(
+                AbyssFfi.abyss_paint_submit(
+                    _handle,
+                    vertex,
+                    (uint)vertices.Length,
+                    index,
+                    (uint)indices.Length,
+                    batch,
+                    (uint)batches.Length,
+                    &drawn));
+        }
+
+        // A frame can add a pooled entity, which is a structural change like any other.
+        RefreshVersion();
+        return drawn;
+    }
+
+    /// <summary>
+    /// How many draw calls the last painted frame needed: one for an interface with a single texture,
+    /// one more for each texture added.
+    /// </summary>
+    public uint PaintDrawCalls()
+    {
+        ThrowIfDisposed();
+
+        uint count;
+        AbyssFfi.ThrowIfFailed(
+            AbyssFfi.abyss_paint_draw_calls(_handle, &count));
+
+        return count;
+    }
 }

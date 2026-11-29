@@ -10,7 +10,7 @@ public readonly record struct PrefabId
 
 ## Remarks
 
-**A number, as a mesh's id is**, so a component or a resource can keep it: its kind in the top byte, its number among prefabs below, and zero for none. Loading the same prefab again gives the same id, held once more; each load is given back with [`World.Release`](abyss.core.world.md#release-2).
+**A number, as a mesh's id is**, so a component or a resource can keep it: its kind in the top byte, its number among prefabs below, and zero for none. Loading the same prefab again gives the same id, held once more; each load is given back with [`World.Release`](abyss.core.world.md#release-5).
 
 ## Constructors
 
@@ -26,7 +26,7 @@ A prefab a game loaded to make instances of: a hand-made `.prefab` or a model's,
 
 - `Value`: The id: its kind in the top byte, its number among prefabs below.
 
-**A number, as a mesh's id is**, so a component or a resource can keep it: its kind in the top byte, its number among prefabs below, and zero for none. Loading the same prefab again gives the same id, held once more; each load is given back with [`World.Release`](abyss.core.world.md#release-2).
+**A number, as a mesh's id is**, so a component or a resource can keep it: its kind in the top byte, its number among prefabs below, and zero for none. Loading the same prefab again gives the same id, held once more; each load is given back with [`World.Release`](abyss.core.world.md#release-5).
 
 ## Properties
 

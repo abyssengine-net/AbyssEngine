@@ -924,6 +924,609 @@ The events of type `T` clips fired on the last frame, in the order they fired, e
 
 Read once a frame from the engine and kept until the world's next [`World.Tick`](abyss.core.world.md#tick), so every system asking in a frame sees the same, from any thread.
 
+### LoadImage
+
+```csharp
+public ImageId LoadImage(string path)
+```
+
+Starts loading an image from a file, relative to the asset root.
+
+**Parameters**
+
+- `path`: Relative to the asset root, with `/` or `\` separators.
+
+**Exceptions**
+
+- `AbyssException`: Assets are not enabled, or the path would escape the asset root.
+
+Returns before the file is read: the id is usable at once, Bevy draws a fallback until the bytes arrive, and [`World.StateOf`](abyss.core.world.md#stateof-2) says how far it is. The same path gives the same id and loads once. A path leaving the asset root is refused, as a game may load a name a player typed.
+
+### LoadImage
+
+```csharp
+public ImageId LoadImage(ImageAddress image)
+```
+
+Starts loading an image by its key - `Addresses.Icons.Coin` - found by its identity wherever it is, then by its address, and read as its file says: a sprite's pixels per unit and filtering, as a scene that names it has them.
+
+**Parameters**
+
+- `image`: The key the build wrote for an addressable image.
+
+### LoadImage
+
+```csharp
+public ImageId LoadImage(string path, ImportSettings settings)
+```
+
+Starts loading an image, read as its own file says ([`ImportSettings`](abyss.core.importsettings.md), kept beside the file): its color rule, filtering and wrap mode, the file's facts, never a call's, as Bevy loads a path once. [`ImportSettings.NothingSaid`](abyss.core.importsettings.md#nothingsaid) loads it as [`World.LoadImage`](abyss.core.world.md#loadimage) does.
+
+**Parameters**
+
+- `path`: Relative to the asset root.
+- `settings`: How the file says it should be read.
+
+**Exceptions**
+
+- `AbyssException`: Assets are not enabled, the path would escape the asset root, or a setting is one this build does not name.
+
+### LoadMesh
+
+```csharp
+public MeshId LoadMesh(string path)
+```
+
+Starts loading a mesh from a file and returns the id that will name it.
+
+**Parameters**
+
+- `path`: A path under the asset root, with a sub-asset label.
+
+**Exceptions**
+
+- `AbyssException`: Assets are not enabled, or the path would leave the asset root.
+
+The path names a primitive, as an entity is drawn with one: `models/pyramid.gltf#Mesh0/Primitive0`. What comes back is an ordinary mesh, as [`World.CreateMesh`](abyss.core.world.md#createmesh) makes; the file's nodes do not become entities. Returns before the mesh is read, from its model's import, never its source: one asked for before [`World.UseImportedModel`](abyss.core.world.md#useimportedmodel) waits for it. [`World.StateOf`](abyss.core.world.md#stateof-3) says how far it is.
+
+### LoadMesh
+
+```csharp
+public MeshId LoadMesh(MeshAddress mesh)
+```
+
+Starts loading a part of a model's mesh by its key - `Addresses.Models.Door.Meshes.Frame` - its model found by its identity wherever it is, then by its address; see [`World.LoadMesh`](abyss.core.world.md#loadmesh).
+
+**Parameters**
+
+- `mesh`: The key the build wrote for a mesh of an addressable model.
+
+### LoadMesh
+
+```csharp
+public MeshId LoadMesh(string path, ImportSettings settings)
+```
+
+Starts loading a mesh as [`World.LoadMesh`](abyss.core.world.md#loadmesh) does; its settings are its model import's ([`ModelImporter.Import`](abyss.core.modelimporter.md#import)), so they are only checked.
+
+**Parameters**
+
+- `path`: A path under the asset root, with a sub-asset label.
+- `settings`: How the file says it should be read.
+
+**Exceptions**
+
+- `AbyssException`: Assets are not enabled, the path would leave the asset root, or a setting is one this build does not name.
+
+### LoadMaterial
+
+```csharp
+public MaterialId LoadMaterial(string path)
+```
+
+Starts loading a material from a file, relative to the asset root.
+
+**Parameters**
+
+- `path`: Where the material is, relative to the asset root, with its label.
+
+**Returns** The id the material will be known by.
+
+The path names a material in a model, `models/pyramid.gltf#Material0`, described as its import describes it, so [`World.SpecOf`](abyss.core.world.md#specof) describes it as a created one. Returns at once: the surface is Bevy's default white until the import lands ([`World.StateOf`](abyss.core.world.md#stateof-4)), and [`World.SpecOf`](abyss.core.world.md#specof) refuses one that has not.
+
+### LoadMaterial
+
+```csharp
+public MaterialId LoadMaterial(MaterialAddress material)
+```
+
+Starts loading a material by its key - a material file's, `Addresses.Materials.Stone`, or a model's, `Addresses.Models.Door.Materials.Wood` - found by its identity wherever it is, then by its address. A model's is what its prefab draws it as: the material file its Materials section gives it, where it gives one, which a built game's pack holds in its place.
+
+**Parameters**
+
+- `material`: The key the build wrote for an addressable material, or a material of an addressable model.
+
+### LoadMaterial
+
+```csharp
+public MaterialId LoadMaterial(string path, ImportSettings settings)
+```
+
+Starts loading a material as [`World.LoadMaterial`](abyss.core.world.md#loadmaterial) does; no setting a file carries changes a material.
+
+**Parameters**
+
+- `path`: Where the material is, relative to the asset root, with its label.
+- `settings`: How the file says it should be read.
+
+**Returns** The id the material will be known by.
+
+### StateOf
+
+```csharp
+public AssetState StateOf(ImageId image)
+```
+
+How far along an image's load is.
+
+**Parameters**
+
+- `image`
+
+### StateOf
+
+```csharp
+public AssetState StateOf(MeshId mesh)
+```
+
+How far along a mesh's load is, or [`AssetState.NotLoaded`](abyss.core.assetstate.md) for one that was built rather than loaded.
+
+**Parameters**
+
+- `mesh`
+
+### StateOf
+
+```csharp
+public AssetState StateOf(MaterialId material)
+```
+
+How far along a material's description is loading, or [`AssetState.NotLoaded`](abyss.core.assetstate.md) for one created from a [`MaterialSpec`](abyss.core.materialspec.md); the material itself exists and draws from the start.
+
+**Parameters**
+
+- `material`
+
+### PathOf
+
+```csharp
+public string PathOf(ImageId image)
+```
+
+What file an image id was loaded from.
+
+**Parameters**
+
+- `image`
+
+### PathOf
+
+```csharp
+public string PathOf(MeshId mesh)
+```
+
+What file a mesh was loaded from, or empty for one built from vertex data, which a scene can only name and its maker supply again.
+
+**Parameters**
+
+- `mesh`
+
+### PathOf
+
+```csharp
+public string PathOf(MaterialId material)
+```
+
+What file a material was loaded from, which a scene writes it as, or empty for one created from a [`MaterialSpec`](abyss.core.materialspec.md), which a scene writes as its numbers.
+
+**Parameters**
+
+- `material`
+
+### CreateMesh
+
+```csharp
+public MeshId CreateMesh(in MeshData data)
+```
+
+Creates a mesh from vertex data, crossing as spans in one call, and returns the id that names it. Checked here, where an error names the caller, not frames later inside wgpu.
+
+**Parameters**
+
+- `data`
+
+**Exceptions**
+
+- `AbyssException`: Assets are not enabled, or the vertex data cannot describe a mesh.
+
+### UpdateMesh
+
+```csharp
+public void UpdateMesh(MeshId mesh, in MeshData data)
+```
+
+Replaces a mesh made by code with other vertex data, whole, under the same [`MeshId`](abyss.core.meshid.md): every entity drawing it draws the new data from the next frame, its bounds worked out again, and a Mesh Collider 3D of it is made again at the next physics step. Any thread. [`World.MeshRevision`](abyss.core.world.md#meshrevision) counts the replacements.
+
+**Parameters**
+
+- `mesh`
+- `data`
+
+**Exceptions**
+
+- `ArgumentException`: The vertex data is not whole triples or pairs.
+- `AbyssException`: The vertex data cannot describe a mesh, `mesh` names none, or it is read from a file or is one of the engine's own shapes, which only a mesh of one's own replaces.
+
+### MeshRevision
+
+```csharp
+public uint MeshRevision(MeshId mesh)
+```
+
+How many times `mesh`'s data has been replaced ([`World.UpdateMesh`](abyss.core.world.md#updatemesh)) since it was made: 0 for one never replaced, and for an id that names no mesh. Something made of a mesh at one revision - a collider's shape - is of another mesh at the next. Any thread.
+
+**Parameters**
+
+- `mesh`
+
+### CreateMaterial
+
+```csharp
+public MaterialId CreateMaterial(MaterialSpec spec)
+```
+
+Creates a material and returns the id that names it.
+
+**Parameters**
+
+- `spec`
+
+Start from [`MaterialSpec.Default`](abyss.core.materialspec.md#default), not `default`: a zeroed material is black and fully transparent.
+
+### MeshOf
+
+```csharp
+public (MeshId Mesh, MaterialId Material)? MeshOf(ulong entity)
+```
+
+What mesh and material an entity is drawn with, or `null` if it has none, or one the engine did not create, such as a plugin's, which has no id here.
+
+**Parameters**
+
+- `entity`
+
+### SpecOf
+
+```csharp
+public MaterialSpec SpecOf(MaterialId material)
+```
+
+What a material was created from, as it was described: the caller's intent, kept by the engine, not whatever a system changed the material to since.
+
+**Parameters**
+
+- `material`
+
+**Exceptions**
+
+- `AbyssException`: No material has that id.
+
+### UpdateMaterial
+
+```csharp
+public void UpdateMaterial(MaterialId material, MaterialSpec spec)
+```
+
+Changes a material that already exists, for everything drawn with it at once, as they share it.
+
+**Parameters**
+
+- `material`: Which material.
+- `spec`: What it should be from now on.
+
+**Exceptions**
+
+- `AbyssException`: No material has that id, the spec names a texture that does not exist, or its [`MaterialSpec.Transparency`](abyss.core.materialspec.md#transparency) is not a rule this build names.
+
+The whole spec crosses in one call: start from [`World.SpecOf`](abyss.core.world.md#specof) and change what you mean to. A material read from a file stops being the file's: [`World.PathOf`](abyss.core.world.md#pathof-3) answers empty, so a scene records the numbers, and a load still waiting is canceled so it cannot undo the edit.
+
+### CopyMaterial
+
+```csharp
+public MaterialId CopyMaterial(MaterialId material)
+```
+
+Makes a material that starts as a copy of another, sharing its textures, so one entity can look different: every entity drawn with a material shares it, so [`World.UpdateMaterial`](abyss.core.world.md#updatematerial) changes them all. A copy of a file's material keeps the file's path until it is changed.
+
+**Parameters**
+
+- `material`: The material to copy.
+
+**Returns** The copy's id.
+
+**Exceptions**
+
+- `AbyssException`: No material has that id, or it was released and is gone.
+
+```csharp
+MaterialId shared = context.Assets.MaterialOf(cube)!.Value;
+MaterialId mine = context.Assets.CopyMaterial(shared);
+context.Assets.UpdateMaterial(mine, context.Assets.SpecOf(mine) with { Red = 1, Green = 0.2f, Blue = 0.2f });
+context.Commands.SetMaterial(cube, mine);
+context.Assets.Release(mine);   // the cube keeps it, and it goes when the cube does
+```
+
+### MeshCarried
+
+```csharp
+public MeshId? MeshCarried(ulong entity)
+```
+
+What mesh an entity carries, material or no material, or `null` if it carries no `Mesh3d`: `default`, 0, for one holding a mesh the engine did not make, or none - as one added from Add Component holds.
+
+**Parameters**
+
+- `entity`
+
+### MeshGeometry
+
+```csharp
+public MeshGeometry? MeshGeometry(MeshId mesh)
+```
+
+A mesh's corners and its triangles, three indices into them each, as the engine holds it, imported or made: what a collider of it is made of. `null` for a mesh not loaded yet, not drawn as a list of triangles, or whose data went to the renderer alone.
+
+**Parameters**
+
+- `mesh`
+
+**Exceptions**
+
+- `AbyssException`: The id names no mesh.
+
+### MaterialOf
+
+```csharp
+public MaterialId? MaterialOf(ulong entity)
+```
+
+What material an entity is drawn with, mesh or no mesh, or `null` if it has none or one the engine did not make; see [`World.MeshOf`](abyss.core.world.md#meshof).
+
+**Parameters**
+
+- `entity`
+
+### CreateImage
+
+```csharp
+public ImageId CreateImage(int width, int height, ReadOnlySpan<byte> rgba, ImageColor color = Srgb)
+```
+
+Makes an image from 8-bit RGBA pixels, row by row from the top left: a picture a game draws itself, an ordinary image a material can take, changed in place by [`UpdateImage`](abyss.core.world.md#updateimage). The pixels are copied.
+
+**Parameters**
+
+- `width`: Pixels across, 1 to [`Assets.LargestImage`](abyss.core.assets.md#largestimage).
+- `height`: Pixels down, 1 to [`Assets.LargestImage`](abyss.core.assets.md#largestimage).
+- `rgba`: Four bytes a pixel: red, green, blue, alpha.
+- `color`: Whether the numbers are colors somebody sees or data.
+
+**Exceptions**
+
+- `AbyssException`: The pixels are not four bytes for each of `width` by `height`, or a side is zero or larger than [`Assets.LargestImage`](abyss.core.assets.md#largestimage).
+
+### UpdateImage
+
+```csharp
+public void UpdateImage(ImageId image, int width, int height, ReadOnlySpan<byte> rgba)
+```
+
+Gives an image new 8-bit RGBA pixels, in place, for every material using it. The size may change; its color space and how it is drawn ([`World.SetImageSampling`](abyss.core.world.md#setimagesampling)) stay, mipmaps made again. An image read from a file stops being the file's: [`World.PathOf`](abyss.core.world.md#pathof-1) answers empty.
+
+**Parameters**
+
+- `image`
+- `width`
+- `height`
+- `rgba`
+
+**Exceptions**
+
+- `AbyssException`: The pixels are not a whole image of that size, no image has that id, or it is a file still being read, whose bytes would land on top of these a frame later.
+
+### SetImageSampling
+
+```csharp
+public void SetImageSampling(ImageId image, ImageSampling sampling)
+```
+
+Tells an image made from pixels how to be drawn: its filter and wrap, and mipmaps made of its pixels - each the average of the two by two above it, in light, weighted by how much shows, so a cut-out's clear texels do not darken its edges. Kept for every pixels [`UpdateImage`](abyss.core.world.md#updateimage) gives it after, its mipmaps made of them again; an image made from pixels starts blended, tiled and with no mipmaps.
+
+**Parameters**
+
+- `image`
+- `sampling`
+
+**Exceptions**
+
+- `AbyssException`: No image has that id, it is a file still being read, it was read from a file (whose import settings say how it is drawn), or the filter, wrap or anisotropy is none there is.
+
+### PixelsOf
+
+```csharp
+public ImagePixels PixelsOf(ImageId image)
+```
+
+An image's pixels, its first level, four bytes a texel: a texture a game composes into another, or reads a map out of. A compressed import is decoded from its blocks, so what is read is what is drawn, in the editor and in a built game alike - import a texture Uncompressed to read the very pixels it was painted with. One channel reads as its red.
+
+**Parameters**
+
+- `image`
+
+**Exceptions**
+
+- `AbyssException`: No image has that id, or it is still being read - await [`GameCode.Loaded`](abyss.core.gamecode.md#loaded-3) first.
+
+### Release
+
+```csharp
+public void Release(MeshId mesh)
+```
+
+Lets go of a mesh: the world stops keeping it, and it goes as the frame ends once nothing is drawn with it, after which its id is refused and [`World.StateOf`](abyss.core.world.md#stateof-3) says [`AssetState.Unloaded`](abyss.core.assetstate.md). So a level lets go of what it loaded, and what another draws stays.
+
+**Parameters**
+
+- `mesh`
+
+**Exceptions**
+
+- `AbyssException`: It was let go of already, or the world never gave out that id.
+
+### Release
+
+```csharp
+public void Release(MaterialId material)
+```
+
+Lets go of a material, which stays while anything is drawn with it ([`World.Release`](abyss.core.world.md#release-1)): a copy put on an entity and let go of at once goes with the entity. See [`World.CopyMaterial`](abyss.core.world.md#copymaterial).
+
+**Parameters**
+
+- `material`
+
+**Exceptions**
+
+- `AbyssException`: It was let go of already, or the world never gave out that id.
+
+### Release
+
+```csharp
+public void Release(ImageId image)
+```
+
+Lets go of an image: it stays while a material uses it. See [`World.Release`](abyss.core.world.md#release-1).
+
+**Parameters**
+
+- `image`
+
+**Exceptions**
+
+- `AbyssException`: It was let go of already, or the world never gave out that id.
+
+### NameMesh
+
+```csharp
+public void NameMesh(string name, MeshId mesh)
+```
+
+Gives a mesh a name, by which a scene refers to it from outside this process: a mesh made by code is in no file and its id means nothing elsewhere, so whoever assembles the world supplies it by name.
+
+**Parameters**
+
+- `name`
+- `mesh`
+
+**Exceptions**
+
+- `AbyssException`: No mesh has that id, or the name is empty, or it is one of the engine's own primitives' names - `Cube`, `Sphere`, `Capsule`, `Cylinder`, `Plane`, `Quad` - which a scene finds the engine's by ([`World.MeshByName`](abyss.core.world.md#meshbyname)).
+
+### MeshByName
+
+```csharp
+public MeshId? MeshByName(string name)
+```
+
+The mesh a name refers to, or `null`, which a scene's load reports. The engine's primitives, `Cube`, `Sphere`, `Capsule`, `Cylinder`, `Plane` and `Quad`, are always given in a world with assets, so a scene naming one opens anywhere.
+
+**Parameters**
+
+- `name`
+
+### NameOfMesh
+
+```csharp
+public string? NameOfMesh(MeshId mesh)
+```
+
+What a mesh is called, or `null` if nothing named it.
+
+**Parameters**
+
+- `mesh`
+
+### ImageByName
+
+```csharp
+public ImageId? ImageByName(string name)
+```
+
+The image of one of the engine's shapes, `Square`, `Circle`, `Capsule`, `Triangle` or `Hexagon`, white and 128 pixels across, made when first asked for; `null` for any other name.
+
+**Parameters**
+
+- `name`
+
+### NameOfImage
+
+```csharp
+public string? NameOfImage(ImageId image)
+```
+
+What an image is called - the name of the engine's shape it is - or `null`.
+
+**Parameters**
+
+- `image`
+
+### SpriteImage
+
+```csharp
+public ImageId? SpriteImage(ulong entity)
+```
+
+What image an entity's sprite draws, or `null` if it carries no `Sprite`: `default`, 0, for none, and for one the engine did not make or read.
+
+**Parameters**
+
+- `entity`
+
+### SpriteSize
+
+```csharp
+public Vector2? SpriteSize(ulong entity)
+```
+
+The size an entity's sprite takes from its image, in world units, whatever size it is given - the pixels of its rectangle of the image, its cell of an atlas, or the whole image, over the image's Pixels Per Unit; zero for an image not read yet - or `null` if it carries no `Sprite`.
+
+**Parameters**
+
+- `entity`
+
+### SetSpriteImage
+
+```csharp
+public bool SetSpriteImage(ulong entity, ImageId image)
+```
+
+Has an entity's sprite draw `image`, `default` for none, giving it a `Sprite` if it carries none; the sprite's color, size and the rest stay. False where the entity is gone.
+
+**Parameters**
+
+- `entity`
+- `image`
+
 ### UseSpriteSheet
 
 ```csharp
@@ -957,7 +1560,7 @@ Starts loading the sound clip at `path` and returns the id it will be known by: 
 
 - `AbyssException`: Assets are not enabled, or the path leaves the asset root.
 
-The same path again is the same id, held once more; each load is let go of with [`World.Release`](abyss.core.world.md#release-1). [`World.StateOf`](abyss.core.world.md#stateof-2) says whether it has landed, and failed for a file that is not there or is no sound, which the log says.
+The same path again is the same id, held once more; each load is let go of with [`World.Release`](abyss.core.world.md#release-4). [`World.StateOf`](abyss.core.world.md#stateof-5) says whether it has landed, and failed for a file that is not there or is no sound, which the log says.
 
 ### LoadAudioClip
 
@@ -1279,6 +1882,67 @@ Where the world's `point` is drawn, in logical pixels from the top left of where
 **Exceptions**
 
 - `AbyssException`: As [`World.ScreenToWorld`](abyss.core.world.md#screentoworld) says.
+
+### SetCameraProjection
+
+```csharp
+public void SetCameraProjection(in SceneProjection projection)
+```
+
+Has the engine's camera project as the Scene panel asks: in perspective, or orthographic for a field of view of zero. Writes nothing where it projects so already, so it may be asked every frame.
+
+**Parameters**
+
+- `projection`
+
+**Exceptions**
+
+- `AbyssException`: `AbyssStatus.NoRenderer` where nothing renders, and `AbyssStatus.InvalidProjection` for a projection that projects nothing.
+
+### SetProjection
+
+```csharp
+public void SetProjection(ulong camera, in SceneProjection projection)
+```
+
+Has a camera of the game's - a scene's camera, an entity with a `Camera3d` or `Camera2d` - project as `projection` says: its field of view, where it stops drawing near and far, or orthographic for a field of view of zero. `world.SetProjection(camera, SceneProjection.Perspective(70f, 0.05f, 600f))`. Writes nothing where it projects so already, so it may be asked every frame.
+
+**Parameters**
+
+- `camera`
+- `projection`
+
+**Exceptions**
+
+- `AbyssException`: `AbyssStatus.InvalidProjection` for an entity that is no camera, or a projection that projects nothing: a field of view not between 0 and 180 degrees, a perspective near plane at or behind the camera, a far plane no further than the near one.
+
+### ProjectionOf
+
+```csharp
+public SceneProjection ProjectionOf(ulong camera)
+```
+
+How a camera of the game's projects; see [`World.SetProjection`](abyss.core.world.md#setprojection).
+
+**Parameters**
+
+- `camera`
+
+**Exceptions**
+
+- `AbyssException`: `AbyssStatus.InvalidProjection` for an entity that is no camera.
+
+### SetCameraViewport
+
+```csharp
+public void SetCameraViewport((uint X, uint Y, uint Width, uint Height)? rect)
+```
+
+Confines the engine's camera to a rectangle of the window, or fills the window: what puts the game in the space an editor's panels leave rather than behind them. The interface still draws over the whole window.
+
+**Parameters**
+
+- `rect`: Where the game is drawn, in physical pixels (a caller laying out in logical ones converts with [`World.WindowSize`](abyss.core.world.md#windowsize)'s scale), or null to fill the window. One with no pixels is refused.
 
 ### Children
 
@@ -1647,6 +2311,108 @@ Points every [`EntityRef`](abyss.core.entityref.md) naming an entity that came b
 
 **Returns** How many fields it pointed elsewhere.
 
+### SetActive
+
+```csharp
+public bool SetActive(ulong entity, bool active)
+```
+
+Switches an entity on or off, and everything under it with it: off is Bevy's `Disabled`, which no query sees unless it asks, so nothing updates or draws it, and `DisabledByParent` on each descendant. Structural.
+
+**Parameters**
+
+- `entity`: The entity to switch.
+- `active`: On, or off.
+
+**Returns** Whether that changed anything: false when it was already so.
+
+**Exceptions**
+
+- `AbyssException`: The entity is gone.
+
+### IsActiveSelf
+
+```csharp
+public bool IsActiveSelf(ulong entity)
+```
+
+Whether the entity itself is switched on, whatever is above it. What its checkbox shows.
+
+**Parameters**
+
+- `entity`
+
+**Exceptions**
+
+- `AbyssException`: The entity is gone.
+
+### IsActiveInHierarchy
+
+```csharp
+public bool IsActiveInHierarchy(ulong entity)
+```
+
+Whether the entity is switched on and so is everything above it. Whether it is updated and drawn.
+
+**Parameters**
+
+- `entity`
+
+**Exceptions**
+
+- `AbyssException`: The entity is gone.
+
+### VisibilityOf
+
+```csharp
+public EntityVisibility? VisibilityOf(ulong entity)
+```
+
+Whether an entity is drawn, as Bevy's `Visibility` on it says: Inherited, Hidden or Visible; null for one that carries none, which Bevy draws as Inherited.
+
+**Parameters**
+
+- `entity`
+
+**Exceptions**
+
+- `AbyssException`: The entity is gone.
+
+### SetVisibility
+
+```csharp
+public bool SetVisibility(ulong entity, EntityVisibility? visibility)
+```
+
+Sets whether an entity is drawn: Bevy's `Visibility`, given it where it has none, or taken off for null. Hidden hides it and what under it is Inherited; Visible draws it under a hidden parent. Its systems still update it, unlike one switched off ([`World.SetActive`](abyss.core.world.md#setactive)).
+
+**Parameters**
+
+- `entity`: The entity.
+- `visibility`: Whether it is drawn, or null to take its `Visibility` off.
+
+**Returns** Whether that changed anything: false when it was already so.
+
+**Exceptions**
+
+- `AbyssException`: The entity is gone.
+
+### HiddenBy
+
+```csharp
+public ulong? HiddenBy(ulong entity)
+```
+
+What above an entity hides it: the nearest set Hidden, unless one set Visible comes first; null where nothing above it does. Whatever the entity itself is set to.
+
+**Parameters**
+
+- `entity`
+
+**Exceptions**
+
+- `AbyssException`: The entity is gone.
+
 ### ReadFile
 
 ```csharp
@@ -1872,6 +2638,697 @@ The outline of what `picked` draws and of its descendants, as seen through `lens
 - `AbyssException`: In a game's executable, which is built without editor-only features (`AbyssStatus.NotInBuiltGame`).
 
 The descendants are every entity below the selection that is not selected itself; their edges are marked ([`OutlineEdge.Child`](abyss.core.outlineedge.md#child)) to be drawn in a second color. What is not drawn is not outlined. See `abyss_core::gizmo`.
+
+### ReadInput
+
+```csharp
+public InputState ReadInput()
+```
+
+Reads the keyboard and mouse as the game has them into one snapshot, once a frame: reading it twice in a frame gives the same answer, as "pressed this frame" is Bevy's own bookkeeping. All zero with no window.
+
+A game on its own has them all, its cursor in its window. A game the editor plays has them only while the Game view has them - none of the keys typed into the editor's fields - and its cursor where it is over the game's picture, in the game's logical pixels, as its input actions and [`PlayerInput.Pointer`](abyss.core.playerinput.md#pointer) do.
+
+### ReadWindowInput
+
+```csharp
+public InputState ReadWindowInput()
+```
+
+[`World.ReadInput`](abyss.core.world.md#readinput), of the primary window's keyboard and mouse whoever they are for: what an editor drawing its own interface reads, its cursor in the window.
+
+### ReadText
+
+```csharp
+public ReadOnlySpan<uint> ReadText()
+```
+
+Everything typed for the game since the last call: Unicode scalar values in the order they were typed.
+
+**Returns** The characters, over memory the engine owns, valid until the next call or until the world is disposed: copy what you keep.
+
+Each character is reported once: the engine keeps a position, so a skipped frame's characters come with the next call. Enter, Tab and Backspace are not here but in [`World.ReadInput`](abyss.core.world.md#readinput), where a text field handles them, so a confirmed name never gets a newline. A game the editor plays is typed nothing while the Game view does not have the keyboard, as [`World.ReadInput`](abyss.core.world.md#readinput); what was typed then is not kept for it.
+
+### ReadWindowText
+
+```csharp
+public ReadOnlySpan<uint> ReadWindowText()
+```
+
+[`World.ReadText`](abyss.core.world.md#readtext), of everything typed into the primary window whoever it is for: what an editor's own fields are typed into, read apart from the game's, so each has every character once.
+
+**Returns** The characters, over memory the engine owns, valid until the next call or until the world is disposed.
+
+### ReadKeys
+
+```csharp
+public ReadOnlySpan<KeyEvent> ReadKeys()
+```
+
+Every key that went down or came up for the game since the last call, in order: what [`World.ReadInput`](abyss.core.world.md#readinput)'s snapshot cannot say, as Ctrl+A then Shift+X in one frame reads there like Ctrl+Shift+A. Each once; repeats and keys the engine does not name are left out, and in a game the editor plays, those while the Game view does not have the keyboard.
+
+**Returns** The events, over memory the engine owns, valid until the next call or until the world is disposed.
+
+### ReadWindowKeys
+
+```csharp
+public ReadOnlySpan<KeyEvent> ReadWindowKeys()
+```
+
+[`World.ReadKeys`](abyss.core.world.md#readkeys), of every key in the primary window whoever it is for: what an editor's shortcuts read, apart from the game's.
+
+**Returns** The events, over memory the engine owns, valid until the next call or until the world is disposed.
+
+### ReadFileDrops
+
+```csharp
+public IReadOnlyList<FileDrop> ReadFileDrops()
+```
+
+Every file dragged over one of the world's windows, or dropped on one, since the last call, in the platform's order: each file [`FileDropKind.Hovered`](abyss.core.filedropkind.md), then [`FileDropKind.Dropped`](abyss.core.filedropkind.md) or one [`FileDropKind.Canceled`](abyss.core.filedropkind.md). The platform does not say where a file was let go of (`abyss_core::input::FileDropStream`). Empty with no window.
+
+### Entities
+
+```csharp
+public int Entities(int skip, Span<EntityRow> into, out int total)
+```
+
+Fills `into` with a page of this world's entities, in id order, the engine's own included. Walks and sorts every entity: not for every frame on a large world.
+
+**Parameters**
+
+- `skip`: How many entities to pass over before filling the buffer.
+- `into`: Where the page goes. May be empty to ask only for the total.
+- `total`: How many entities the world holds altogether.
+
+**Returns** How many were written.
+
+### ComponentsOf
+
+```csharp
+public ComponentId[] ComponentsOf(ulong entity)
+```
+
+The components an entity carries, in a stable order.
+
+**Parameters**
+
+- `entity`
+
+**Exceptions**
+
+- `AbyssException`: The entity is gone or never existed.
+
+### ArchetypeComponents
+
+```csharp
+public ComponentId[] ArchetypeComponents(uint archetype)
+```
+
+The components every entity in one archetype carries, in [`World.ComponentsOf`](abyss.core.world.md#componentsof)'s order: what a list asks instead of [`World.ComponentsOf`](abyss.core.world.md#componentsof) for each entity. Kept for the world's life, as Bevy never changes what an archetype holds.
+
+**Parameters**
+
+- `archetype`: A number from [`EntityRow.Archetype`](abyss.core.entityrow.md#archetype).
+
+**Exceptions**
+
+- `AbyssException`: The number names no archetype this world has built.
+
+### Requires
+
+```csharp
+public ComponentId[] Requires(ComponentId component)
+```
+
+What Bevy puts on an entity along with a component: the components it requires, and theirs (a `Transform` brings `GlobalTransform`). The type's answer, the same for every entity.
+
+**Parameters**
+
+- `component`
+
+**Exceptions**
+
+- `AbyssException`: The id names nothing.
+
+### Given
+
+```csharp
+public ComponentGiven[] Given(ulong entity, ReadOnlySpan<ComponentId> roots, ReadOnlySpan<ComponentId> asked)
+```
+
+What a load would give each of `asked` on its own, field by field, if the entity were built from `roots` as a load builds it: what a scene does not need to write.
+
+**Parameters**
+
+- `entity`: The entity whose values are compared.
+- `roots`: What a load adds to it, in order.
+- `asked`: The components to answer for: any component, a root or one a root might bring.
+
+**Returns** One answer per entry of `asked`, in order.
+
+**Exceptions**
+
+- `AbyssException`: The entity is gone, or an id names nothing.
+
+Bevy is asked rather than the types' defaults, since a requirement can supply its own value: an empty entity is given the roots, with their hooks run as for a load, compared field by field and enum by enum, and despawned again. For an enum that differs, the result is its variant with only the fields the load does not give ([`ComponentGiven.Differences`](abyss.core.componentgiven.md#differences)). Structural: chunks resolved before it are stale.
+
+### StartOf
+
+```csharp
+public byte[] StartOf(ComponentId component)
+```
+
+What a new value of a component made from bytes starts as, which a scene load and [`World.AddComponent`](abyss.core.world.md#addcomponent) give it: the engine's default for its own (a transform's identity), the field initializers for one declared from C\#, else zero.
+
+**Parameters**
+
+- `component`: A component whose values are made from bytes, see [`ComponentTraits.PlainData`](abyss.core.componenttraits.md); or a list, whose start is a new item's.
+
+**Exceptions**
+
+- `AbyssException`: `AbyssStatus.ComponentNotPlainData` for one that is not, whose own type makes it.
+
+### SerializesAllFields
+
+```csharp
+public bool SerializesAllFields(ComponentId component)
+```
+
+Whether a scene writes every field of a component, even one a load would give the same value: it is marked [`SerializeAllFieldsAttribute`](abyss.core.serializeallfieldsattribute.md), or its Rust type `#[reflect(SerializeAllFields)]`.
+
+**Parameters**
+
+- `component`: Which component.
+
+### EntityName
+
+```csharp
+public string? EntityName(ulong entity)
+```
+
+What an entity is called (Bevy's `Name`), or `null` if nothing named it. See [`World.SetEntityName`](abyss.core.world.md#setentityname).
+
+**Parameters**
+
+- `entity`
+
+**Exceptions**
+
+- `AbyssException`: The world does not hold that entity.
+
+### SetEntityName
+
+```csharp
+public bool SetEntityName(ulong entity, string? name)
+```
+
+Gives an entity a name, or takes it away for null. The engine owns the name, a string that cannot cross as bytes. Moves the entity between archetypes, so outstanding chunks are stale.
+
+**Parameters**
+
+- `entity`: The entity to name.
+- `name`: What to call it, or null to remove the name.
+
+**Returns** Whether the entity was there to name.
+
+### ComponentByName
+
+```csharp
+public ComponentId? ComponentByName(string name)
+```
+
+Finds the component registered under a name, as a file names it, or `null`: the engine's first, so a game's own `Transform` does not take the name over, then those declared from C\#, then every one Bevy's type registry knows, by its short name or its full Rust path where two share one.
+
+**Parameters**
+
+- `name`
+
+### ComponentsFormerlyNamed
+
+```csharp
+public IReadOnlyList<ComponentId> ComponentsFormerlyNamed(string name)
+```
+
+Every component that says it was called `name` before, for a scene naming a component as it was: [`FormerlySerializedAsAttribute`](abyss.core.formerlyserializedasattribute.md) on a C\# struct, `#[reflect(@FormerlySerializedAs("..."))]` on a Rust type. What an editor said ([`World.SayRenamed`](abyss.core.world.md#sayrenamed)) first, then C\#'s, then the engine's; more than one is the caller's to refuse. Only what the code declares now: a type let go of ([`World.ForgetTypesFrom`](abyss.core.world.md#forgettypesfrom)) says nothing.
+
+**Parameters**
+
+- `name`: The name a file holds.
+
+### SayRenamed
+
+```csharp
+public void SayRenamed(string was, string now)
+```
+
+Takes the components called `was` and `now` as one, as though its struct said `[FormerlySerializedAs(was)]`: for an editor that renamed a component in a game's code and files. Both ways, as the code is renamed before it is built again, and for the life of the world, so each earlier name finds it.
+
+**Parameters**
+
+- `was`: What the component was called.
+- `now`: What it is called now.
+
+### ParentOf
+
+```csharp
+public ulong? ParentOf(ulong entity)
+```
+
+Which entity this one is a child of, or `null` if it is a root. Bevy's `ChildOf` is read, never written: a parent is changed with [`CommandBuffer.SetParent`](abyss.core.commandbuffer.md#setparent).
+
+**Parameters**
+
+- `entity`
+
+### Place
+
+```csharp
+public Placement Place(ulong entity, ulong parent, ulong before, bool keepWorld)
+```
+
+Moves an entity in the hierarchy, as dragging it does: under `parent`, or to the top level for zero, before `before`, or last for zero.
+
+**Parameters**
+
+- `entity`: The entity to move.
+- `parent`: The new parent, or zero for the top level.
+- `before`: The sibling it goes before there, or zero for last.
+- `keepWorld`: Whether it keeps its world position, rotation and scale; otherwise it keeps its local transform.
+
+**Returns** Where it was, which is what moves it back.
+
+**Exceptions**
+
+- `AbyssException`: `AbyssStatus.InvalidPlacement` for a place it cannot go (under itself or a descendant, before itself or a non-sibling, or among the engine's own entities), and `AbyssStatus.EntityNotFound` for a missing entity. Nothing moves then.
+
+### ReadTransform
+
+```csharp
+public Transform? ReadTransform(ulong entity)
+```
+
+An entity's transform, or null for one with none.
+
+**Parameters**
+
+- `entity`
+
+**Exceptions**
+
+- `AbyssException`: The entity is not there.
+
+### WriteTransform
+
+```csharp
+public void WriteTransform(ulong entity, Transform transform)
+```
+
+Writes a whole transform onto an entity, one field at a time, as the engine lets a transform be written: see [`WriteComponent`](abyss.core.world.md#writecomponent). What puts an entity's transform back as it was, after a [`World.Place`](abyss.core.world.md#place) that did not keep it.
+
+**Parameters**
+
+- `entity`
+- `transform`
+
+**Exceptions**
+
+- `AbyssException`: The entity is not there, or has no transform.
+
+### OrderRoots
+
+```csharp
+public void OrderRoots(ReadOnlySpan<ulong> entities)
+```
+
+Puts `entities`, each with no parent, after every other entity with no parent, in the order given: what a load does with a scene's, in the order its file lists them.
+
+**Parameters**
+
+- `entities`
+
+**Exceptions**
+
+- `AbyssException`: `AbyssStatus.InvalidPlacement` for one with a parent, or the engine's own, and `AbyssStatus.EntityNotFound` for one that is not there. Nothing is ordered then.
+
+### SortAsHierarchy
+
+```csharp
+public void SortAsHierarchy(Span<ulong> entities)
+```
+
+Sorts `entities` into the order a hierarchy lists them: depth first, each entity's children after it in their order, from the entities with no parent in theirs.
+
+**Parameters**
+
+- `entities`
+
+### NameOf
+
+```csharp
+public string NameOf(ComponentId component)
+```
+
+What a component is called: the shortest name that finds it again, `Transform`, and the full Rust path only where the short one finds something else, as a scene writes it. Empty when the id names nothing.
+
+**Parameters**
+
+- `component`
+
+### SizeOf
+
+```csharp
+public int? SizeOf(ComponentId component)
+```
+
+How big one value of a component is, or `null` if the id names nothing.
+
+**Parameters**
+
+- `component`
+
+### LayoutOf
+
+```csharp
+public ComponentLayout? LayoutOf(ComponentId component)
+```
+
+Where a component's fields sit, found by id, or `null`: the ordinary answer for most of what Bevy declares, which an inspector shows as a component it cannot read. See [`World.LayoutOf`](abyss.core.world.md#layoutof-3).
+
+**Parameters**
+
+- `component`
+
+### ReadComponent
+
+```csharp
+public int ReadComponent(ulong entity, ComponentId component, Span<byte> into)
+```
+
+Copies one entity's component into `into`, in one crossing, as bytes.
+
+**Parameters**
+
+- `entity`
+- `component`
+- `into`
+
+**Returns** How many bytes were written.
+
+**Exceptions**
+
+- `AbyssException`: The entity is gone, does not carry the component, or the buffer is too small.
+
+### WriteComponent
+
+```csharp
+public void WriteComponent(ulong entity, ComponentId component, int offset, ReadOnlySpan<byte> bytes)
+```
+
+Writes bytes into one entity's component at `offset`.
+
+**Parameters**
+
+- `entity`
+- `component`
+- `offset`
+- `bytes`
+
+Refused (`AbyssStatus.ComponentNotWritable`) unless the component is plain data ([`World.RegisterComponent`](abyss.core.world.md#registercomponentt)) or the write lies inside a field the engine described, where every bit pattern is valid: never over an `Entity` or a `Handle`. Published through Bevy's change detection, as a system's write is.
+
+### IsEngineComponent
+
+```csharp
+public bool IsEngineComponent(ComponentId component)
+```
+
+Whether the component is one the engine declares itself, which [`World.EngineComponent`](abyss.core.world.md#enginecomponentt) binds a mirror to; whether writes to it are published is [`World.TraitsOf`](abyss.core.world.md#traitsof)'s answer.
+
+**Parameters**
+
+- `component`
+
+### TraitsOf
+
+```csharp
+public ComponentTraits TraitsOf(ComponentId component)
+```
+
+What a component is, in one crossing; [`ComponentTraits.None`](abyss.core.componenttraits.md) if the id names nothing.
+
+**Parameters**
+
+- `component`
+
+### AddComponent
+
+```csharp
+public bool AddComponent(ulong entity, ComponentId component)
+```
+
+Puts a component on an entity with a starting value, as Add Component does: a Rust type's default, with what it requires (a light brings its transform), or zeroes for one declared from C\#. How a Bevy or plugin component gets onto an entity from C\#, as a spawn's bytes cannot hold a handle, an enum or a string. False where the entity has it already, which is left as it is. Structural.
+
+**Parameters**
+
+- `entity`
+- `component`
+
+**Exceptions**
+
+- `AbyssException`: `AbyssStatus.ComponentHasNoDefault` for a Rust type without `#[reflect(Component, Default)]`, or the entity is gone.
+
+### RemoveComponent
+
+```csharp
+public bool RemoveComponent(ulong entity, ComponentId component)
+```
+
+Takes a component off an entity, and reports whether it was there to take. What it required stays, as something else may need it: taking `Transform` leaves `GlobalTransform`. Structural when it removed something.
+
+**Parameters**
+
+- `entity`
+- `component`
+
+**Exceptions**
+
+- `AbyssException`: The entity is gone, or the id names a resource or nothing.
+
+### AddableComponents
+
+```csharp
+public IReadOnlyList<AddableComponent> AddableComponents()
+```
+
+Every component Add Component offers, by the name that finds it again: those of Bevy and every plugin that Bevy's registry can make, and every one declared from C\#, listed as `game`'s. Not what Bevy works out for itself. Sorted by name.
+
+### About
+
+```csharp
+public EngineAbout About()
+```
+
+What the editor's Help \> About says of the engine this world runs: the Bevy it is built on, and the graphics adapter its renderer chose and the API it draws through, none for a world that draws nothing.
+
+### ChoicesOf
+
+```csharp
+public IReadOnlyList<ComponentChoice> ChoicesOf(ComponentId component)
+```
+
+The enums a component holds, which its layout cannot describe; empty for one declared from C\#, or one Bevy's registry cannot reach. Never changes while the world lives. See [`ComponentChoice`](abyss.core.componentchoice.md).
+
+**Parameters**
+
+- `component`: Which component.
+
+**Exceptions**
+
+- `AbyssException`: The id names no component.
+
+### ComputedFieldsOf
+
+```csharp
+public IReadOnlyList<string> ComputedFieldsOf(ComponentId component)
+```
+
+The paths of the fields inside a component Bevy works out for itself, each covering what is under it (a camera's `computed`); one inside an enum named by the enum's path, the variant and the field, `Perspective.aspect_ratio`. A scene leaves them out and the inspector does not let them be edited, as [`ComponentTraits.Computed`](abyss.core.componenttraits.md) for a whole component. Kept: it never changes.
+
+**Parameters**
+
+- `component`: Which component.
+
+**Exceptions**
+
+- `AbyssException`: The id names no component.
+
+### IsComputedField
+
+```csharp
+public bool IsComputedField(ComponentId component, string path)
+```
+
+Whether a field of a component - a path its layout or its enums name, or one inside an enum's variant - is one Bevy works out for itself; see [`World.ComputedFieldsOf`](abyss.core.world.md#computedfieldsof).
+
+**Parameters**
+
+- `component`: Which component.
+- `path`: The field's path, dotted through any nesting.
+
+### ChoicesIn
+
+```csharp
+public IReadOnlyDictionary<string, string> ChoicesIn(ulong entity, ComponentId component)
+```
+
+The value of every enum an entity's component holds, by path, as JSON as Bevy's reflection writes it; one holding an asset handle is left out.
+
+**Parameters**
+
+- `entity`: The entity.
+- `component`: Which of its components.
+
+**Exceptions**
+
+- `AbyssException`: The entity is gone (`AbyssStatus.EntityNotFound`) or does not carry the component.
+
+### SetChoice
+
+```csharp
+public void SetChoice(ulong entity, ComponentId component, string path, string value)
+```
+
+Sets the enum at `path` in an entity's component to a JSON value in Bevy's reflection format, marking it changed as any write through Bevy does. Fields may be left out, as a scene writes them: they keep the variant's current values, or start as choosing the variant starts them ([`ChoiceVariant.Value`](abyss.core.choicevariant.md#value)).
+
+**Parameters**
+
+- `entity`: The entity.
+- `component`: Which of its components.
+- `path`: Where the enum is, as in [`ComponentChoice.Path`](abyss.core.componentchoice.md#path).
+- `value`: The value, as JSON.
+
+**Exceptions**
+
+- `AbyssException`: `AbyssStatus.ChoiceNotFound` for a path that names no enum, `AbyssStatus.InvalidChoice` for a value that is not one of its variants, or an entity error.
+
+### TakeComponents
+
+```csharp
+public int TakeComponents(ulong entity, ReadOnlySpan<ComponentId> components, ulong token)
+```
+
+Takes components off an entity and keeps each whole, an asset handle's included, under `token` for [`World.PutBackComponents`](abyss.core.world.md#putbackcomponents): what an undo of Remove Component needs. Components it lacks are passed over; the same token again replaces what was kept. Structural.
+
+**Parameters**
+
+- `entity`
+- `components`
+- `token`
+
+**Returns** How many it took.
+
+**Exceptions**
+
+- `AbyssException`: The entity is gone.
+
+### PutBackComponents
+
+```csharp
+public int PutBackComponents(ulong entity, ulong token)
+```
+
+Puts back on an entity what [`TakeComponents`](abyss.core.world.md#takecomponents) kept under `token`, as it was - and keeps it, so an undo can be redone and undone again.
+
+**Parameters**
+
+- `entity`
+- `token`
+
+**Returns** How many it put back: none for a token nothing is kept under.
+
+**Exceptions**
+
+- `AbyssException`: The entity is gone.
+
+### TakeEntities
+
+```csharp
+public TakenEntities TakeEntities(ulong entity, ulong token)
+```
+
+Takes an entity and everything under it out of the world, each value kept whole under `token` for [`World.PutBackEntities`](abyss.core.world.md#putbackentities): what the hierarchy's Delete does. The same token again replaces what was kept. Structural.
+
+**Parameters**
+
+- `entity`
+- `token`
+
+**Returns** Where it was, and how many entities went.
+
+**Exceptions**
+
+- `AbyssException`: `AbyssStatus.InvalidPlacement` for the engine's own, which nobody takes out of the world, and `AbyssStatus.EntityNotFound` for an entity that is not there. Nothing is taken then.
+
+### KeepEntities
+
+```csharp
+public TakenEntities KeepEntities(ulong entity, ulong token)
+```
+
+Keeps an entity and everything under it under `token`, as [`World.TakeEntities`](abyss.core.world.md#takeentities) does, and leaves them in the world: what [`World.PutBackEntities`](abyss.core.world.md#putbackentities) spawns then is a copy, what Duplicate makes, an entity inside a value pointing at its copy. Not structural.
+
+**Parameters**
+
+- `entity`
+- `token`
+
+**Returns** Where it is, and how many entities were kept.
+
+**Exceptions**
+
+- `AbyssException`: As [`World.TakeEntities`](abyss.core.world.md#takeentities); nothing is kept then.
+
+### ForgetEntities
+
+```csharp
+public bool ForgetEntities(ulong token)
+```
+
+Lets go of what [`World.TakeEntities`](abyss.core.world.md#takeentities) or [`World.KeepEntities`](abyss.core.world.md#keepentities) kept under `token`, and of the assets its values held with it.
+
+**Parameters**
+
+- `token`
+
+**Returns** Whether anything was kept under it.
+
+### PutBackEntities
+
+```csharp
+public IReadOnlyList<(ulong Was, ulong Is)> PutBackEntities(ulong token)
+```
+
+Puts back what [`World.TakeEntities`](abyss.core.world.md#takeentities) kept under `token`, each as a new entity, and keeps it, so it can be put back again.
+
+**Parameters**
+
+- `token`
+
+**Returns** Each as its old id and its new one, the one taken first first; none for a token nothing is kept under.
+
+Bevy gives an id out once, so each comes back as another entity; an entity inside a value that went with it, an [`EntityRef`](abyss.core.entityref.md) included, is the one it is now. What names one from outside still names what it did, which [`Repoint`](abyss.core.world.md#repoint) moves to them. The one taken first has no parent until [`World.Place`](abyss.core.world.md#place) gives it one. Structural.
+
+### ReportTaken
+
+```csharp
+public TakenReport ReportTaken(ulong token)
+```
+
+What [`World.TakeEntities`](abyss.core.world.md#takeentities) keeps under `token`; nothing for a token nothing is kept under.
+
+**Parameters**
+
+- `token`
 
 ### UseLayers
 
@@ -2301,7 +3758,7 @@ A material as a material file says it, to be written to one.
 
 **Exceptions**
 
-- `AbyssException`: No material has that id, or a model's has not arrived yet; [`World.StateOf`](abyss.core.world.md#stateof-7) says when it has.
+- `AbyssException`: No material has that id, or a model's has not arrived yet; [`World.StateOf`](abyss.core.world.md#stateof-4) says when it has.
 
 Its shader, every value it holds now, and the images its slots hold by their paths. For one read out of a material file, what that file said that the shader does not take is kept; for any other - a model's, or one made in code - it is what a new file for it would say. An image made from pixels has no path, and its slot is written empty.
 
@@ -2557,6 +4014,71 @@ What a pack holds of a game's shader as its part 0: its layout, with what each v
 **Exceptions**
 
 - `AbyssException`: The id names no shader.
+
+### EnablePainting
+
+```csharp
+public ulong EnablePainting()
+```
+
+Installs the camera painted triangles are drawn by, and the white texture. Safe to call more than once; needs assets but not a renderer, so painting is testable without a window.
+
+**Returns** The camera entity, an ordinary entity.
+
+### SetPaintTexture
+
+```csharp
+public void SetPaintTexture(uint id, uint width, uint height, ReadOnlySpan<byte> pixels)
+```
+
+Puts an RGBA image where batches naming `id` find it; replacing an id keeps the image, so what was drawn with it needs no rebuilding, as a font atlas remade at another size.
+
+**Parameters**
+
+- `id`: What batches name: any number but `uint.MaxValue`, the engine's.
+- `width`: Width in pixels.
+- `height`: Height in pixels.
+- `pixels`: Exactly `width * height * 4` bytes, red first; anything else is refused.
+
+### SetPaintTexture
+
+```csharp
+public void SetPaintTexture(uint id, uint width, uint height, ReadOnlySpan<byte> pixels, bool nearest)
+```
+
+[`SetPaintTexture`](abyss.core.world.md#setpainttexture), its pixels drawn as squares however large it is drawn where `nearest` says so, rather than smoothed: an image whose Filter Mode is Point, as the Sprite Editor draws it.
+
+**Parameters**
+
+- `id`
+- `width`
+- `height`
+- `pixels`
+- `nearest`
+
+### Paint
+
+```csharp
+public uint Paint(ReadOnlySpan<PaintVertex> vertices, ReadOnlySpan<uint> indices, ReadOnlySpan<PaintBatch> batches)
+```
+
+Draws one frame of triangles, in one crossing however many controls it has.
+
+**Parameters**
+
+- `vertices`: Every vertex of the frame.
+- `indices`: Triangle indices into `vertices`.
+- `batches`: The draw commands, in the order they are drawn, which is the whole of the z order.
+
+**Returns** How many triangles reached a mesh, after clipping removed some and cut others: what tells a frame clipped away from one that never arrived.
+
+### PaintDrawCalls
+
+```csharp
+public uint PaintDrawCalls()
+```
+
+How many draw calls the last painted frame needed: one for an interface with a single texture, one more for each texture added.
 
 ### Placements
 
@@ -2841,7 +4363,7 @@ Starts loading a prefab to instantiate: a `.prefab` under the assets, or a model
 
 - `path`: The prefab or model, under the assets.
 
-Loading the same prefab again returns the same id, held once more, as for a mesh path: release each load with [`World.Release`](abyss.core.world.md#release-2), and the prefab and what it is drawn with go once the last load is released and the last pending instance is built. [`World.StateOf`](abyss.core.world.md#stateof-3) reports progress. It comes from the pack a built game plays from when the pack has it, and otherwise from the folders beside it (a model's prefab from the editor's cache).
+Loading the same prefab again returns the same id, held once more, as for a mesh path: release each load with [`World.Release`](abyss.core.world.md#release-5), and the prefab and what it is drawn with go once the last load is released and the last pending instance is built. [`World.StateOf`](abyss.core.world.md#stateof-6) reports progress. It comes from the pack a built game plays from when the pack has it, and otherwise from the folders beside it (a model's prefab from the editor's cache).
 
 ### LoadPrefab
 
@@ -2877,7 +4399,7 @@ Starts loading the prefab a component names. See [`World.LoadPrefab`](abyss.core
 public IReadOnlyList<PrefabId> LoadPrefabs(string label)
 ```
 
-Starts loading every addressable prefab and model with a label - in order of their paths - each held as [`World.LoadPrefab`](abyss.core.world.md#loadprefab) holds one, and each given back with [`World.Release`](abyss.core.world.md#release-2).
+Starts loading every addressable prefab and model with a label - in order of their paths - each held as [`World.LoadPrefab`](abyss.core.world.md#loadprefab) holds one, and each given back with [`World.Release`](abyss.core.world.md#release-5).
 
 **Parameters**
 
@@ -3261,6 +4783,134 @@ The editor does this at every Play: it reloads the game's scripts so static fiel
 
 Only for the same build: two loads of one `Module.ModuleVersionId`, whose types have the same layout, which the caller ensures. A rebuilt game's types are registered afresh and their values moved; see [`World.MoveComponent`](abyss.core.world.md#movecomponent) and [`World.ForgetTypesFrom`](abyss.core.world.md#forgettypesfrom).
 
+### RegisterResource\<T\>
+
+```csharp
+public ResourceType<T> RegisterResource<T>(string? name = null) where T : unmanaged
+```
+
+Registers `T` as a resource type, singleton data with no entity, plain data as a component is; [`World.InsertResource`](abyss.core.world.md#insertresourcet) gives it a value.
+
+**Type parameters**
+
+- `T`
+
+**Parameters**
+
+- `name`: What it is called; defaults to the type's name.
+
+Once a type and a name: registering again gives back the same resource, so a plugin built at every Play keeps one, as Bevy never takes an id back (bevy\_ecs 0.20.1, `src/component/register.rs:285`). A game's scripts built again are other types, so a resource whose fields changed is new.
+
+### Resource\<T\>
+
+```csharp
+public ResourceType<T> Resource<T>(string? name = null) where T : unmanaged
+```
+
+The resource `T` was registered as under a name; see [`World.RegisterResource`](abyss.core.world.md#registerresourcet).
+
+**Type parameters**
+
+- `T`
+
+**Parameters**
+
+- `name`: What it was called; defaults to the type's name.
+
+**Exceptions**
+
+- `InvalidOperationException`: `T` is not registered as a resource under that name in this world.
+
+### InsertResource\<T\>
+
+```csharp
+public void InsertResource<T>(ResourceType<T> resource) where T : unmanaged
+```
+
+Gives the resource a zero-initialized value, replacing any existing one. The first insertion spawns the entity holding it, so outstanding chunks are stale.
+
+**Type parameters**
+
+- `T`
+
+**Parameters**
+
+- `resource`
+
+### RemoveResource\<T\>
+
+```csharp
+public bool RemoveResource<T>(ResourceType<T> resource) where T : unmanaged
+```
+
+Removes the resource's value. Returns whether there was one.
+
+**Type parameters**
+
+- `T`
+
+**Parameters**
+
+- `resource`
+
+### HasResource\<T\>
+
+```csharp
+public bool HasResource<T>(ResourceType<T> resource) where T : unmanaged
+```
+
+Whether the resource currently holds a value.
+
+**Type parameters**
+
+- `T`
+
+**Parameters**
+
+- `resource`
+
+### ResourceValue\<T\>
+
+```csharp
+public ref T ResourceValue<T>(ResourceType<T> resource) where T : unmanaged
+```
+
+Reads and writes a resource outside a system, in place in native memory, valid until the world changes shape. A system declares its resources and takes [`Res<T>`](abyss.core.res-1.md)/[`ResMut<T>`](abyss.core.resmut-1.md) instead.
+
+**Type parameters**
+
+- `T`
+
+**Parameters**
+
+- `resource`
+
+**Exceptions**
+
+- `AbyssException`: Borrow checking is on and something else holds the resource.
+
+With [`World.BorrowChecking`](abyss.core.world.md#borrowchecking) on, the borrow is checked at the call only, as a `ref T` outlives any scope: use [`World.BorrowResource`](abyss.core.world.md#borrowresourcet) where the borrow must last as long as the reference.
+
+### BorrowResource\<T\>
+
+```csharp
+public ResourceBorrow<T> BorrowResource<T>(ResourceType<T> resource) where T : unmanaged
+```
+
+Takes an exclusive borrow of a resource and holds it until the borrow is disposed, the counterpart of `using var chunks = query.Resolve();`. Prefer it to [`World.ResourceValue`](abyss.core.world.md#resourcevaluet) where the reference is kept for more than one statement.
+
+**Type parameters**
+
+- `T`
+
+**Parameters**
+
+- `resource`
+
+**Exceptions**
+
+- `AbyssException`: Borrow checking is on and something else holds the resource.
+
 ### SetSceneDraw
 
 ```csharp
@@ -3576,7 +5226,7 @@ Makes a material that runs a shader, its values what the shader says they start 
 
 - `AbyssException`: No shader has that id, or it was released and has gone.
 
-An ordinary [`MaterialId`](abyss.core.materialid.md): given to an entity by [`CommandBuffer.SetMaterial`](abyss.core.commandbuffer.md#setmaterial) or [`CommandBuffer.SetMesh`](abyss.core.commandbuffer.md#setmesh), copied by [`World.CopyMaterial`](abyss.core.world.md#copymaterial) and let go of by [`World.Release`](abyss.core.world.md#release-5). Its values are set by the names the shader gives them - [`World.SetFloat`](abyss.core.world.md#setfloat), [`World.SetVector`](abyss.core.world.md#setvector), [`World.SetColor`](abyss.core.world.md#setcolor), [`World.SetTexture`](abyss.core.world.md#settexture) - rather than by a [`MaterialSpec`](abyss.core.materialspec.md), which only Bevy's own surface has.
+An ordinary [`MaterialId`](abyss.core.materialid.md): given to an entity by [`CommandBuffer.SetMaterial`](abyss.core.commandbuffer.md#setmaterial) or [`CommandBuffer.SetMesh`](abyss.core.commandbuffer.md#setmesh), copied by [`World.CopyMaterial`](abyss.core.world.md#copymaterial) and let go of by [`World.Release`](abyss.core.world.md#release-2). Its values are set by the names the shader gives them - [`World.SetFloat`](abyss.core.world.md#setfloat), [`World.SetVector`](abyss.core.world.md#setvector), [`World.SetColor`](abyss.core.world.md#setcolor), [`World.SetTexture`](abyss.core.world.md#settexture) - rather than by a [`MaterialSpec`](abyss.core.materialspec.md), which only Bevy's own surface has.
 
 ### PathOf
 
@@ -3608,7 +5258,7 @@ How far along a shader is: [`AssetState.Loaded`](abyss.core.assetstate.md) from 
 public void Release(ShaderId shader)
 ```
 
-Lets go of a shader: it stays while a material runs it. See [`World.Release`](abyss.core.world.md#release-4).
+Lets go of a shader: it stays while a material runs it. See [`World.Release`](abyss.core.world.md#release-1).
 
 **Parameters**
 
@@ -4172,6 +5822,66 @@ Why `value` is no value of the property `css` bevy\_flair reads, or null where i
 **Exceptions**
 
 - `AbyssException`: The world has no interface.
+
+### RegisterSystem
+
+```csharp
+public SystemId RegisterSystem(string name, ReadOnlySpan<QueryTerm> terms, ReadOnlySpan<QueryFilter> filters = null, ReadOnlySpan<ResourceTerm> resources = null)
+```
+
+Declares a system by the access it will take, validated as a query's would be, so a shape a query would reject is refused here rather than mid-frame.
+
+**Parameters**
+
+- `name`: Display name, used in conflict diagnostics.
+- `terms`: The components the system reads and writes.
+- `filters`: Presence constraints narrowing which entities it applies to.
+- `resources`: The resources the system reads and writes.
+
+### ClearSystems
+
+```csharp
+public void ClearSystems()
+```
+
+Removes every registered system. Ids are not stable across this call.
+
+### ClearSystemsAfter
+
+```csharp
+public void ClearSystemsAfter(int count)
+```
+
+Removes every system registered after the first `count`, keeping those with their ids: what Stop does, the game's going and the engine's and what always runs staying. Take the count from [`World.SystemCount`](abyss.core.world.md#systemcount) before registering what is to go.
+
+**Parameters**
+
+- `count`
+
+**Exceptions**
+
+- `ArgumentOutOfRangeException`: `count` is negative.
+
+### AreCompatible
+
+```csharp
+public bool AreCompatible(SystemId first, SystemId second)
+```
+
+Whether two systems may be in flight at the same time.
+
+**Parameters**
+
+- `first`
+- `second`
+
+### ComputeSystemConflicts
+
+```csharp
+public IReadOnlyList<SystemConflict> ComputeSystemConflicts()
+```
+
+Computes the conflict graph over every registered system: systems no conflict joins may run concurrently. Allocates; for when the schedule is built, not every frame.
 
 ### UseImported
 
@@ -4952,6 +6662,36 @@ public int UnseenSprites()
 
 How many of the game's sprites none of its cameras draws: all shown ones where no 2D camera of the game's draws, as only a 2D camera draws a sprite; else none. Zero in a world that does not render.
 
+### SetWindowIcon
+
+```csharp
+public bool SetWindowIcon(string path)
+```
+
+Puts a PNG icon on the window, which is not the executable's icon a file browser shows. False before the window exists, the first frame, so a frame loop asks again next frame.
+
+**Parameters**
+
+- `path`: The PNG to read.
+
+**Returns** Whether the window existed and took it.
+
+**Exceptions**
+
+- `AbyssException`: If the file cannot be read or decoded.
+
+### SetWindowIconFromExecutable
+
+```csharp
+public bool SetWindowIconFromExecutable()
+```
+
+Puts the executable's own icon on the window - the one a build writes into a built game - at the title bar's size and the taskbar's. Returns whether it was set: false before the window exists, so it is asked again on a later frame; elsewhere than Windows there is nothing to set, and it is true.
+
+**Exceptions**
+
+- `AbyssException`: The executable carries no icon.
+
 ### Create
 
 ```csharp
@@ -5157,7 +6897,7 @@ What a component's author said about its fields, how they are shown and what the
 public ComponentType<T> EngineComponent<T>(string name) where T : unmanaged
 ```
 
-Binds a component the engine declares in Rust, checking this side's mirror has its size and alignment. Not enough for a `#[repr(Rust)]` type of Bevy's, which the compiler reorders: its caller checks the offsets too, as [`World.Transform`](abyss.core.world.md#transform) does against [`World.LayoutOf`](abyss.core.world.md#layoutof-2).
+Binds a component the engine declares in Rust, checking this side's mirror has its size and alignment. Not enough for a `#[repr(Rust)]` type of Bevy's, which the compiler reorders: its caller checks the offsets too, as [`World.Transform`](abyss.core.world.md#transform) does against [`World.LayoutOf`](abyss.core.world.md#layoutof-3).
 
 **Type parameters**
 
@@ -5187,24 +6927,6 @@ Finds a component by name and reads where its fields sit, as the Rust compiler l
 
 - `AbyssException`: `AbyssStatus.ComponentNotFound` when nothing answers to the name.
 
-### ReadInput
-
-```csharp
-public InputState ReadInput()
-```
-
-Reads the keyboard and mouse as the game has them into one snapshot, once a frame: reading it twice in a frame gives the same answer, as "pressed this frame" is Bevy's own bookkeeping. All zero with no window.
-
-A game on its own has them all, its cursor in its window. A game the editor plays has them only while the Game view has them - none of the keys typed into the editor's fields - and its cursor where it is over the game's picture, in the game's logical pixels, as its input actions and [`PlayerInput.Pointer`](abyss.core.playerinput.md#pointer) do.
-
-### ReadWindowInput
-
-```csharp
-public InputState ReadWindowInput()
-```
-
-[`World.ReadInput`](abyss.core.world.md#readinput), of the primary window's keyboard and mouse whoever they are for: what an editor drawing its own interface reads, its cursor in the window.
-
 ### RenderEntities
 
 ```csharp
@@ -5221,117 +6943,6 @@ public uint VisibleCount()
 
 How many entities the renderer drew on the last frame: those Bevy's `ViewVisibility` marks as passing culling for some view, a shadow-casting light's included.
 
-### SetCameraProjection
-
-```csharp
-public void SetCameraProjection(in SceneProjection projection)
-```
-
-Has the engine's camera project as the Scene panel asks: in perspective, or orthographic for a field of view of zero. Writes nothing where it projects so already, so it may be asked every frame.
-
-**Parameters**
-
-- `projection`
-
-**Exceptions**
-
-- `AbyssException`: `AbyssStatus.NoRenderer` where nothing renders, and `AbyssStatus.InvalidProjection` for a projection that projects nothing.
-
-### SetProjection
-
-```csharp
-public void SetProjection(ulong camera, in SceneProjection projection)
-```
-
-Has a camera of the game's - a scene's camera, an entity with a `Camera3d` or `Camera2d` - project as `projection` says: its field of view, where it stops drawing near and far, or orthographic for a field of view of zero. `world.SetProjection(camera, SceneProjection.Perspective(70f, 0.05f, 600f))`. Writes nothing where it projects so already, so it may be asked every frame.
-
-**Parameters**
-
-- `camera`
-- `projection`
-
-**Exceptions**
-
-- `AbyssException`: `AbyssStatus.InvalidProjection` for an entity that is no camera, or a projection that projects nothing: a field of view not between 0 and 180 degrees, a perspective near plane at or behind the camera, a far plane no further than the near one.
-
-### ProjectionOf
-
-```csharp
-public SceneProjection ProjectionOf(ulong camera)
-```
-
-How a camera of the game's projects; see [`World.SetProjection`](abyss.core.world.md#setprojection).
-
-**Parameters**
-
-- `camera`
-
-**Exceptions**
-
-- `AbyssException`: `AbyssStatus.InvalidProjection` for an entity that is no camera.
-
-### SetCameraViewport
-
-```csharp
-public void SetCameraViewport((uint X, uint Y, uint Width, uint Height)? rect)
-```
-
-Confines the engine's camera to a rectangle of the window, or fills the window: what puts the game in the space an editor's panels leave rather than behind them. The interface still draws over the whole window.
-
-**Parameters**
-
-- `rect`: Where the game is drawn, in physical pixels (a caller laying out in logical ones converts with [`World.WindowSize`](abyss.core.world.md#windowsize)'s scale), or null to fill the window. One with no pixels is refused.
-
-### ReadText
-
-```csharp
-public ReadOnlySpan<uint> ReadText()
-```
-
-Everything typed for the game since the last call: Unicode scalar values in the order they were typed.
-
-**Returns** The characters, over memory the engine owns, valid until the next call or until the world is disposed: copy what you keep.
-
-Each character is reported once: the engine keeps a position, so a skipped frame's characters come with the next call. Enter, Tab and Backspace are not here but in [`World.ReadInput`](abyss.core.world.md#readinput), where a text field handles them, so a confirmed name never gets a newline. A game the editor plays is typed nothing while the Game view does not have the keyboard, as [`World.ReadInput`](abyss.core.world.md#readinput); what was typed then is not kept for it.
-
-### ReadWindowText
-
-```csharp
-public ReadOnlySpan<uint> ReadWindowText()
-```
-
-[`World.ReadText`](abyss.core.world.md#readtext), of everything typed into the primary window whoever it is for: what an editor's own fields are typed into, read apart from the game's, so each has every character once.
-
-**Returns** The characters, over memory the engine owns, valid until the next call or until the world is disposed.
-
-### ReadKeys
-
-```csharp
-public ReadOnlySpan<KeyEvent> ReadKeys()
-```
-
-Every key that went down or came up for the game since the last call, in order: what [`World.ReadInput`](abyss.core.world.md#readinput)'s snapshot cannot say, as Ctrl+A then Shift+X in one frame reads there like Ctrl+Shift+A. Each once; repeats and keys the engine does not name are left out, and in a game the editor plays, those while the Game view does not have the keyboard.
-
-**Returns** The events, over memory the engine owns, valid until the next call or until the world is disposed.
-
-### ReadWindowKeys
-
-```csharp
-public ReadOnlySpan<KeyEvent> ReadWindowKeys()
-```
-
-[`World.ReadKeys`](abyss.core.world.md#readkeys), of every key in the primary window whoever it is for: what an editor's shortcuts read, apart from the game's.
-
-**Returns** The events, over memory the engine owns, valid until the next call or until the world is disposed.
-
-### ReadFileDrops
-
-```csharp
-public IReadOnlyList<FileDrop> ReadFileDrops()
-```
-
-Every file dragged over one of the world's windows, or dropped on one, since the last call, in the platform's order: each file [`FileDropKind.Hovered`](abyss.core.filedropkind.md), then [`FileDropKind.Dropped`](abyss.core.filedropkind.md) or one [`FileDropKind.Canceled`](abyss.core.filedropkind.md). The platform does not say where a file was let go of (`abyss_core::input::FileDropStream`). Empty with no window.
-
 ### WindowSize
 
 ```csharp
@@ -5339,1429 +6950,6 @@ public (float Width, float Height, float Scale)? WindowSize()
 ```
 
 How big the window is in logical pixels, which layout and the cursor use, and how many physical pixels one of those is, which a font atlas is built at; null until the window exists, after the first frame.
-
-### SetWindowIcon
-
-```csharp
-public bool SetWindowIcon(string path)
-```
-
-Puts a PNG icon on the window, which is not the executable's icon a file browser shows. False before the window exists, the first frame, so a frame loop asks again next frame.
-
-**Parameters**
-
-- `path`: The PNG to read.
-
-**Returns** Whether the window existed and took it.
-
-**Exceptions**
-
-- `AbyssException`: If the file cannot be read or decoded.
-
-### SetWindowIconFromExecutable
-
-```csharp
-public bool SetWindowIconFromExecutable()
-```
-
-Puts the executable's own icon on the window - the one a build writes into a built game - at the title bar's size and the taskbar's. Returns whether it was set: false before the window exists, so it is asked again on a later frame; elsewhere than Windows there is nothing to set, and it is true.
-
-**Exceptions**
-
-- `AbyssException`: The executable carries no icon.
-
-### EnablePainting
-
-```csharp
-public ulong EnablePainting()
-```
-
-Installs the camera painted triangles are drawn by, and the white texture. Safe to call more than once; needs assets but not a renderer, so painting is testable without a window.
-
-**Returns** The camera entity, an ordinary entity.
-
-### SetPaintTexture
-
-```csharp
-public void SetPaintTexture(uint id, uint width, uint height, ReadOnlySpan<byte> pixels)
-```
-
-Puts an RGBA image where batches naming `id` find it; replacing an id keeps the image, so what was drawn with it needs no rebuilding, as a font atlas remade at another size.
-
-**Parameters**
-
-- `id`: What batches name: any number but `uint.MaxValue`, the engine's.
-- `width`: Width in pixels.
-- `height`: Height in pixels.
-- `pixels`: Exactly `width * height * 4` bytes, red first; anything else is refused.
-
-### SetPaintTexture
-
-```csharp
-public void SetPaintTexture(uint id, uint width, uint height, ReadOnlySpan<byte> pixels, bool nearest)
-```
-
-[`SetPaintTexture`](abyss.core.world.md#setpainttexture), its pixels drawn as squares however large it is drawn where `nearest` says so, rather than smoothed: an image whose Filter Mode is Point, as the Sprite Editor draws it.
-
-**Parameters**
-
-- `id`
-- `width`
-- `height`
-- `pixels`
-- `nearest`
-
-### Paint
-
-```csharp
-public uint Paint(ReadOnlySpan<PaintVertex> vertices, ReadOnlySpan<uint> indices, ReadOnlySpan<PaintBatch> batches)
-```
-
-Draws one frame of triangles, in one crossing however many controls it has.
-
-**Parameters**
-
-- `vertices`: Every vertex of the frame.
-- `indices`: Triangle indices into `vertices`.
-- `batches`: The draw commands, in the order they are drawn, which is the whole of the z order.
-
-**Returns** How many triangles reached a mesh, after clipping removed some and cut others: what tells a frame clipped away from one that never arrived.
-
-### PaintDrawCalls
-
-```csharp
-public uint PaintDrawCalls()
-```
-
-How many draw calls the last painted frame needed: one for an interface with a single texture, one more for each texture added.
-
-### Entities
-
-```csharp
-public int Entities(int skip, Span<EntityRow> into, out int total)
-```
-
-Fills `into` with a page of this world's entities, in id order, the engine's own included. Walks and sorts every entity: not for every frame on a large world.
-
-**Parameters**
-
-- `skip`: How many entities to pass over before filling the buffer.
-- `into`: Where the page goes. May be empty to ask only for the total.
-- `total`: How many entities the world holds altogether.
-
-**Returns** How many were written.
-
-### ComponentsOf
-
-```csharp
-public ComponentId[] ComponentsOf(ulong entity)
-```
-
-The components an entity carries, in a stable order.
-
-**Parameters**
-
-- `entity`
-
-**Exceptions**
-
-- `AbyssException`: The entity is gone or never existed.
-
-### ArchetypeComponents
-
-```csharp
-public ComponentId[] ArchetypeComponents(uint archetype)
-```
-
-The components every entity in one archetype carries, in [`World.ComponentsOf`](abyss.core.world.md#componentsof)'s order: what a list asks instead of [`World.ComponentsOf`](abyss.core.world.md#componentsof) for each entity. Kept for the world's life, as Bevy never changes what an archetype holds.
-
-**Parameters**
-
-- `archetype`: A number from [`EntityRow.Archetype`](abyss.core.entityrow.md#archetype).
-
-**Exceptions**
-
-- `AbyssException`: The number names no archetype this world has built.
-
-### Requires
-
-```csharp
-public ComponentId[] Requires(ComponentId component)
-```
-
-What Bevy puts on an entity along with a component: the components it requires, and theirs (a `Transform` brings `GlobalTransform`). The type's answer, the same for every entity.
-
-**Parameters**
-
-- `component`
-
-**Exceptions**
-
-- `AbyssException`: The id names nothing.
-
-### Given
-
-```csharp
-public ComponentGiven[] Given(ulong entity, ReadOnlySpan<ComponentId> roots, ReadOnlySpan<ComponentId> asked)
-```
-
-What a load would give each of `asked` on its own, field by field, if the entity were built from `roots` as a load builds it: what a scene does not need to write.
-
-**Parameters**
-
-- `entity`: The entity whose values are compared.
-- `roots`: What a load adds to it, in order.
-- `asked`: The components to answer for: any component, a root or one a root might bring.
-
-**Returns** One answer per entry of `asked`, in order.
-
-**Exceptions**
-
-- `AbyssException`: The entity is gone, or an id names nothing.
-
-Bevy is asked rather than the types' defaults, since a requirement can supply its own value: an empty entity is given the roots, with their hooks run as for a load, compared field by field and enum by enum, and despawned again. For an enum that differs, the result is its variant with only the fields the load does not give ([`ComponentGiven.Differences`](abyss.core.componentgiven.md#differences)). Structural: chunks resolved before it are stale.
-
-### StartOf
-
-```csharp
-public byte[] StartOf(ComponentId component)
-```
-
-What a new value of a component made from bytes starts as, which a scene load and [`World.AddComponent`](abyss.core.world.md#addcomponent) give it: the engine's default for its own (a transform's identity), the field initializers for one declared from C\#, else zero.
-
-**Parameters**
-
-- `component`: A component whose values are made from bytes, see [`ComponentTraits.PlainData`](abyss.core.componenttraits.md); or a list, whose start is a new item's.
-
-**Exceptions**
-
-- `AbyssException`: `AbyssStatus.ComponentNotPlainData` for one that is not, whose own type makes it.
-
-### SerializesAllFields
-
-```csharp
-public bool SerializesAllFields(ComponentId component)
-```
-
-Whether a scene writes every field of a component, even one a load would give the same value: it is marked [`SerializeAllFieldsAttribute`](abyss.core.serializeallfieldsattribute.md), or its Rust type `#[reflect(SerializeAllFields)]`.
-
-**Parameters**
-
-- `component`: Which component.
-
-### EntityName
-
-```csharp
-public string? EntityName(ulong entity)
-```
-
-What an entity is called (Bevy's `Name`), or `null` if nothing named it. See [`World.SetEntityName`](abyss.core.world.md#setentityname).
-
-**Parameters**
-
-- `entity`
-
-**Exceptions**
-
-- `AbyssException`: The world does not hold that entity.
-
-### SetEntityName
-
-```csharp
-public bool SetEntityName(ulong entity, string? name)
-```
-
-Gives an entity a name, or takes it away for null. The engine owns the name, a string that cannot cross as bytes. Moves the entity between archetypes, so outstanding chunks are stale.
-
-**Parameters**
-
-- `entity`: The entity to name.
-- `name`: What to call it, or null to remove the name.
-
-**Returns** Whether the entity was there to name.
-
-### ComponentByName
-
-```csharp
-public ComponentId? ComponentByName(string name)
-```
-
-Finds the component registered under a name, as a file names it, or `null`: the engine's first, so a game's own `Transform` does not take the name over, then those declared from C\#, then every one Bevy's type registry knows, by its short name or its full Rust path where two share one.
-
-**Parameters**
-
-- `name`
-
-### ComponentsFormerlyNamed
-
-```csharp
-public IReadOnlyList<ComponentId> ComponentsFormerlyNamed(string name)
-```
-
-Every component that says it was called `name` before, for a scene naming a component as it was: [`FormerlySerializedAsAttribute`](abyss.core.formerlyserializedasattribute.md) on a C\# struct, `#[reflect(@FormerlySerializedAs("..."))]` on a Rust type. What an editor said ([`World.SayRenamed`](abyss.core.world.md#sayrenamed)) first, then C\#'s, then the engine's; more than one is the caller's to refuse. Only what the code declares now: a type let go of ([`World.ForgetTypesFrom`](abyss.core.world.md#forgettypesfrom)) says nothing.
-
-**Parameters**
-
-- `name`: The name a file holds.
-
-### SayRenamed
-
-```csharp
-public void SayRenamed(string was, string now)
-```
-
-Takes the components called `was` and `now` as one, as though its struct said `[FormerlySerializedAs(was)]`: for an editor that renamed a component in a game's code and files. Both ways, as the code is renamed before it is built again, and for the life of the world, so each earlier name finds it.
-
-**Parameters**
-
-- `was`: What the component was called.
-- `now`: What it is called now.
-
-### ParentOf
-
-```csharp
-public ulong? ParentOf(ulong entity)
-```
-
-Which entity this one is a child of, or `null` if it is a root. Bevy's `ChildOf` is read, never written: a parent is changed with [`CommandBuffer.SetParent`](abyss.core.commandbuffer.md#setparent).
-
-**Parameters**
-
-- `entity`
-
-### Place
-
-```csharp
-public Placement Place(ulong entity, ulong parent, ulong before, bool keepWorld)
-```
-
-Moves an entity in the hierarchy, as dragging it does: under `parent`, or to the top level for zero, before `before`, or last for zero.
-
-**Parameters**
-
-- `entity`: The entity to move.
-- `parent`: The new parent, or zero for the top level.
-- `before`: The sibling it goes before there, or zero for last.
-- `keepWorld`: Whether it keeps its world position, rotation and scale; otherwise it keeps its local transform.
-
-**Returns** Where it was, which is what moves it back.
-
-**Exceptions**
-
-- `AbyssException`: `AbyssStatus.InvalidPlacement` for a place it cannot go (under itself or a descendant, before itself or a non-sibling, or among the engine's own entities), and `AbyssStatus.EntityNotFound` for a missing entity. Nothing moves then.
-
-### ReadTransform
-
-```csharp
-public Transform? ReadTransform(ulong entity)
-```
-
-An entity's transform, or null for one with none.
-
-**Parameters**
-
-- `entity`
-
-**Exceptions**
-
-- `AbyssException`: The entity is not there.
-
-### WriteTransform
-
-```csharp
-public void WriteTransform(ulong entity, Transform transform)
-```
-
-Writes a whole transform onto an entity, one field at a time, as the engine lets a transform be written: see [`WriteComponent`](abyss.core.world.md#writecomponent). What puts an entity's transform back as it was, after a [`World.Place`](abyss.core.world.md#place) that did not keep it.
-
-**Parameters**
-
-- `entity`
-- `transform`
-
-**Exceptions**
-
-- `AbyssException`: The entity is not there, or has no transform.
-
-### OrderRoots
-
-```csharp
-public void OrderRoots(ReadOnlySpan<ulong> entities)
-```
-
-Puts `entities`, each with no parent, after every other entity with no parent, in the order given: what a load does with a scene's, in the order its file lists them.
-
-**Parameters**
-
-- `entities`
-
-**Exceptions**
-
-- `AbyssException`: `AbyssStatus.InvalidPlacement` for one with a parent, or the engine's own, and `AbyssStatus.EntityNotFound` for one that is not there. Nothing is ordered then.
-
-### SortAsHierarchy
-
-```csharp
-public void SortAsHierarchy(Span<ulong> entities)
-```
-
-Sorts `entities` into the order a hierarchy lists them: depth first, each entity's children after it in their order, from the entities with no parent in theirs.
-
-**Parameters**
-
-- `entities`
-
-### NameOf
-
-```csharp
-public string NameOf(ComponentId component)
-```
-
-What a component is called: the shortest name that finds it again, `Transform`, and the full Rust path only where the short one finds something else, as a scene writes it. Empty when the id names nothing.
-
-**Parameters**
-
-- `component`
-
-### SizeOf
-
-```csharp
-public int? SizeOf(ComponentId component)
-```
-
-How big one value of a component is, or `null` if the id names nothing.
-
-**Parameters**
-
-- `component`
-
-### LayoutOf
-
-```csharp
-public ComponentLayout? LayoutOf(ComponentId component)
-```
-
-Where a component's fields sit, found by id, or `null`: the ordinary answer for most of what Bevy declares, which an inspector shows as a component it cannot read. See [`World.LayoutOf`](abyss.core.world.md#layoutof-2).
-
-**Parameters**
-
-- `component`
-
-### ReadComponent
-
-```csharp
-public int ReadComponent(ulong entity, ComponentId component, Span<byte> into)
-```
-
-Copies one entity's component into `into`, in one crossing, as bytes.
-
-**Parameters**
-
-- `entity`
-- `component`
-- `into`
-
-**Returns** How many bytes were written.
-
-**Exceptions**
-
-- `AbyssException`: The entity is gone, does not carry the component, or the buffer is too small.
-
-### WriteComponent
-
-```csharp
-public void WriteComponent(ulong entity, ComponentId component, int offset, ReadOnlySpan<byte> bytes)
-```
-
-Writes bytes into one entity's component at `offset`.
-
-**Parameters**
-
-- `entity`
-- `component`
-- `offset`
-- `bytes`
-
-Refused (`AbyssStatus.ComponentNotWritable`) unless the component is plain data ([`World.RegisterComponent`](abyss.core.world.md#registercomponentt)) or the write lies inside a field the engine described, where every bit pattern is valid: never over an `Entity` or a `Handle`. Published through Bevy's change detection, as a system's write is.
-
-### LoadImage
-
-```csharp
-public ImageId LoadImage(string path)
-```
-
-Starts loading an image from a file, relative to the asset root.
-
-**Parameters**
-
-- `path`: Relative to the asset root, with `/` or `\` separators.
-
-**Exceptions**
-
-- `AbyssException`: Assets are not enabled, or the path would escape the asset root.
-
-Returns before the file is read: the id is usable at once, Bevy draws a fallback until the bytes arrive, and [`World.StateOf`](abyss.core.world.md#stateof-5) says how far it is. The same path gives the same id and loads once. A path leaving the asset root is refused, as a game may load a name a player typed.
-
-### LoadImage
-
-```csharp
-public ImageId LoadImage(ImageAddress image)
-```
-
-Starts loading an image by its key - `Addresses.Icons.Coin` - found by its identity wherever it is, then by its address, and read as its file says: a sprite's pixels per unit and filtering, as a scene that names it has them.
-
-**Parameters**
-
-- `image`: The key the build wrote for an addressable image.
-
-### LoadImage
-
-```csharp
-public ImageId LoadImage(string path, ImportSettings settings)
-```
-
-Starts loading an image, read as its own file says ([`ImportSettings`](abyss.core.importsettings.md), kept beside the file): its color rule, filtering and wrap mode, the file's facts, never a call's, as Bevy loads a path once. [`ImportSettings.NothingSaid`](abyss.core.importsettings.md#nothingsaid) loads it as [`World.LoadImage`](abyss.core.world.md#loadimage) does.
-
-**Parameters**
-
-- `path`: Relative to the asset root.
-- `settings`: How the file says it should be read.
-
-**Exceptions**
-
-- `AbyssException`: Assets are not enabled, the path would escape the asset root, or a setting is one this build does not name.
-
-### LoadMesh
-
-```csharp
-public MeshId LoadMesh(string path)
-```
-
-Starts loading a mesh from a file and returns the id that will name it.
-
-**Parameters**
-
-- `path`: A path under the asset root, with a sub-asset label.
-
-**Exceptions**
-
-- `AbyssException`: Assets are not enabled, or the path would leave the asset root.
-
-The path names a primitive, as an entity is drawn with one: `models/pyramid.gltf#Mesh0/Primitive0`. What comes back is an ordinary mesh, as [`World.CreateMesh`](abyss.core.world.md#createmesh) makes; the file's nodes do not become entities. Returns before the mesh is read, from its model's import, never its source: one asked for before [`World.UseImportedModel`](abyss.core.world.md#useimportedmodel) waits for it. [`World.StateOf`](abyss.core.world.md#stateof-6) says how far it is.
-
-### LoadMesh
-
-```csharp
-public MeshId LoadMesh(MeshAddress mesh)
-```
-
-Starts loading a part of a model's mesh by its key - `Addresses.Models.Door.Meshes.Frame` - its model found by its identity wherever it is, then by its address; see [`World.LoadMesh`](abyss.core.world.md#loadmesh).
-
-**Parameters**
-
-- `mesh`: The key the build wrote for a mesh of an addressable model.
-
-### LoadMesh
-
-```csharp
-public MeshId LoadMesh(string path, ImportSettings settings)
-```
-
-Starts loading a mesh as [`World.LoadMesh`](abyss.core.world.md#loadmesh) does; its settings are its model import's ([`ModelImporter.Import`](abyss.core.modelimporter.md#import)), so they are only checked.
-
-**Parameters**
-
-- `path`: A path under the asset root, with a sub-asset label.
-- `settings`: How the file says it should be read.
-
-**Exceptions**
-
-- `AbyssException`: Assets are not enabled, the path would leave the asset root, or a setting is one this build does not name.
-
-### LoadMaterial
-
-```csharp
-public MaterialId LoadMaterial(string path)
-```
-
-Starts loading a material from a file, relative to the asset root.
-
-**Parameters**
-
-- `path`: Where the material is, relative to the asset root, with its label.
-
-**Returns** The id the material will be known by.
-
-The path names a material in a model, `models/pyramid.gltf#Material0`, described as its import describes it, so [`World.SpecOf`](abyss.core.world.md#specof) describes it as a created one. Returns at once: the surface is Bevy's default white until the import lands ([`World.StateOf`](abyss.core.world.md#stateof-7)), and [`World.SpecOf`](abyss.core.world.md#specof) refuses one that has not.
-
-### LoadMaterial
-
-```csharp
-public MaterialId LoadMaterial(MaterialAddress material)
-```
-
-Starts loading a material by its key - a material file's, `Addresses.Materials.Stone`, or a model's, `Addresses.Models.Door.Materials.Wood` - found by its identity wherever it is, then by its address. A model's is what its prefab draws it as: the material file its Materials section gives it, where it gives one, which a built game's pack holds in its place.
-
-**Parameters**
-
-- `material`: The key the build wrote for an addressable material, or a material of an addressable model.
-
-### LoadMaterial
-
-```csharp
-public MaterialId LoadMaterial(string path, ImportSettings settings)
-```
-
-Starts loading a material as [`World.LoadMaterial`](abyss.core.world.md#loadmaterial) does; no setting a file carries changes a material.
-
-**Parameters**
-
-- `path`: Where the material is, relative to the asset root, with its label.
-- `settings`: How the file says it should be read.
-
-**Returns** The id the material will be known by.
-
-### StateOf
-
-```csharp
-public AssetState StateOf(ImageId image)
-```
-
-How far along an image's load is.
-
-**Parameters**
-
-- `image`
-
-### StateOf
-
-```csharp
-public AssetState StateOf(MeshId mesh)
-```
-
-How far along a mesh's load is, or [`AssetState.NotLoaded`](abyss.core.assetstate.md) for one that was built rather than loaded.
-
-**Parameters**
-
-- `mesh`
-
-### StateOf
-
-```csharp
-public AssetState StateOf(MaterialId material)
-```
-
-How far along a material's description is loading, or [`AssetState.NotLoaded`](abyss.core.assetstate.md) for one created from a [`MaterialSpec`](abyss.core.materialspec.md); the material itself exists and draws from the start.
-
-**Parameters**
-
-- `material`
-
-### PathOf
-
-```csharp
-public string PathOf(ImageId image)
-```
-
-What file an image id was loaded from.
-
-**Parameters**
-
-- `image`
-
-### PathOf
-
-```csharp
-public string PathOf(MeshId mesh)
-```
-
-What file a mesh was loaded from, or empty for one built from vertex data, which a scene can only name and its maker supply again.
-
-**Parameters**
-
-- `mesh`
-
-### PathOf
-
-```csharp
-public string PathOf(MaterialId material)
-```
-
-What file a material was loaded from, which a scene writes it as, or empty for one created from a [`MaterialSpec`](abyss.core.materialspec.md), which a scene writes as its numbers.
-
-**Parameters**
-
-- `material`
-
-### CreateMesh
-
-```csharp
-public MeshId CreateMesh(in MeshData data)
-```
-
-Creates a mesh from vertex data, crossing as spans in one call, and returns the id that names it. Checked here, where an error names the caller, not frames later inside wgpu.
-
-**Parameters**
-
-- `data`
-
-**Exceptions**
-
-- `AbyssException`: Assets are not enabled, or the vertex data cannot describe a mesh.
-
-### UpdateMesh
-
-```csharp
-public void UpdateMesh(MeshId mesh, in MeshData data)
-```
-
-Replaces a mesh made by code with other vertex data, whole, under the same [`MeshId`](abyss.core.meshid.md): every entity drawing it draws the new data from the next frame, its bounds worked out again, and a Mesh Collider 3D of it is made again at the next physics step. Any thread. [`World.MeshRevision`](abyss.core.world.md#meshrevision) counts the replacements.
-
-**Parameters**
-
-- `mesh`
-- `data`
-
-**Exceptions**
-
-- `ArgumentException`: The vertex data is not whole triples or pairs.
-- `AbyssException`: The vertex data cannot describe a mesh, `mesh` names none, or it is read from a file or is one of the engine's own shapes, which only a mesh of one's own replaces.
-
-### MeshRevision
-
-```csharp
-public uint MeshRevision(MeshId mesh)
-```
-
-How many times `mesh`'s data has been replaced ([`World.UpdateMesh`](abyss.core.world.md#updatemesh)) since it was made: 0 for one never replaced, and for an id that names no mesh. Something made of a mesh at one revision - a collider's shape - is of another mesh at the next. Any thread.
-
-**Parameters**
-
-- `mesh`
-
-### CreateMaterial
-
-```csharp
-public MaterialId CreateMaterial(MaterialSpec spec)
-```
-
-Creates a material and returns the id that names it.
-
-**Parameters**
-
-- `spec`
-
-Start from [`MaterialSpec.Default`](abyss.core.materialspec.md#default), not `default`: a zeroed material is black and fully transparent.
-
-### MeshOf
-
-```csharp
-public (MeshId Mesh, MaterialId Material)? MeshOf(ulong entity)
-```
-
-What mesh and material an entity is drawn with, or `null` if it has none, or one the engine did not create, such as a plugin's, which has no id here.
-
-**Parameters**
-
-- `entity`
-
-### SpecOf
-
-```csharp
-public MaterialSpec SpecOf(MaterialId material)
-```
-
-What a material was created from, as it was described: the caller's intent, kept by the engine, not whatever a system changed the material to since.
-
-**Parameters**
-
-- `material`
-
-**Exceptions**
-
-- `AbyssException`: No material has that id.
-
-### UpdateMaterial
-
-```csharp
-public void UpdateMaterial(MaterialId material, MaterialSpec spec)
-```
-
-Changes a material that already exists, for everything drawn with it at once, as they share it.
-
-**Parameters**
-
-- `material`: Which material.
-- `spec`: What it should be from now on.
-
-**Exceptions**
-
-- `AbyssException`: No material has that id, the spec names a texture that does not exist, or its [`MaterialSpec.Transparency`](abyss.core.materialspec.md#transparency) is not a rule this build names.
-
-The whole spec crosses in one call: start from [`World.SpecOf`](abyss.core.world.md#specof) and change what you mean to. A material read from a file stops being the file's: [`World.PathOf`](abyss.core.world.md#pathof-5) answers empty, so a scene records the numbers, and a load still waiting is canceled so it cannot undo the edit.
-
-### CopyMaterial
-
-```csharp
-public MaterialId CopyMaterial(MaterialId material)
-```
-
-Makes a material that starts as a copy of another, sharing its textures, so one entity can look different: every entity drawn with a material shares it, so [`World.UpdateMaterial`](abyss.core.world.md#updatematerial) changes them all. A copy of a file's material keeps the file's path until it is changed.
-
-**Parameters**
-
-- `material`: The material to copy.
-
-**Returns** The copy's id.
-
-**Exceptions**
-
-- `AbyssException`: No material has that id, or it was released and is gone.
-
-```csharp
-MaterialId shared = context.Assets.MaterialOf(cube)!.Value;
-MaterialId mine = context.Assets.CopyMaterial(shared);
-context.Assets.UpdateMaterial(mine, context.Assets.SpecOf(mine) with { Red = 1, Green = 0.2f, Blue = 0.2f });
-context.Commands.SetMaterial(cube, mine);
-context.Assets.Release(mine);   // the cube keeps it, and it goes when the cube does
-```
-
-### MeshCarried
-
-```csharp
-public MeshId? MeshCarried(ulong entity)
-```
-
-What mesh an entity carries, material or no material, or `null` if it carries no `Mesh3d`: `default`, 0, for one holding a mesh the engine did not make, or none - as one added from Add Component holds.
-
-**Parameters**
-
-- `entity`
-
-### MeshGeometry
-
-```csharp
-public MeshGeometry? MeshGeometry(MeshId mesh)
-```
-
-A mesh's corners and its triangles, three indices into them each, as the engine holds it, imported or made: what a collider of it is made of. `null` for a mesh not loaded yet, not drawn as a list of triangles, or whose data went to the renderer alone.
-
-**Parameters**
-
-- `mesh`
-
-**Exceptions**
-
-- `AbyssException`: The id names no mesh.
-
-### MaterialOf
-
-```csharp
-public MaterialId? MaterialOf(ulong entity)
-```
-
-What material an entity is drawn with, mesh or no mesh, or `null` if it has none or one the engine did not make; see [`World.MeshOf`](abyss.core.world.md#meshof).
-
-**Parameters**
-
-- `entity`
-
-### CreateImage
-
-```csharp
-public ImageId CreateImage(int width, int height, ReadOnlySpan<byte> rgba, ImageColor color = Srgb)
-```
-
-Makes an image from 8-bit RGBA pixels, row by row from the top left: a picture a game draws itself, an ordinary image a material can take, changed in place by [`UpdateImage`](abyss.core.world.md#updateimage). The pixels are copied.
-
-**Parameters**
-
-- `width`: Pixels across, 1 to [`Assets.LargestImage`](abyss.core.assets.md#largestimage).
-- `height`: Pixels down, 1 to [`Assets.LargestImage`](abyss.core.assets.md#largestimage).
-- `rgba`: Four bytes a pixel: red, green, blue, alpha.
-- `color`: Whether the numbers are colors somebody sees or data.
-
-**Exceptions**
-
-- `AbyssException`: The pixels are not four bytes for each of `width` by `height`, or a side is zero or larger than [`Assets.LargestImage`](abyss.core.assets.md#largestimage).
-
-### UpdateImage
-
-```csharp
-public void UpdateImage(ImageId image, int width, int height, ReadOnlySpan<byte> rgba)
-```
-
-Gives an image new 8-bit RGBA pixels, in place, for every material using it. The size may change; its color space and how it is drawn ([`World.SetImageSampling`](abyss.core.world.md#setimagesampling)) stay, mipmaps made again. An image read from a file stops being the file's: [`World.PathOf`](abyss.core.world.md#pathof-3) answers empty.
-
-**Parameters**
-
-- `image`
-- `width`
-- `height`
-- `rgba`
-
-**Exceptions**
-
-- `AbyssException`: The pixels are not a whole image of that size, no image has that id, or it is a file still being read, whose bytes would land on top of these a frame later.
-
-### SetImageSampling
-
-```csharp
-public void SetImageSampling(ImageId image, ImageSampling sampling)
-```
-
-Tells an image made from pixels how to be drawn: its filter and wrap, and mipmaps made of its pixels - each the average of the two by two above it, in light, weighted by how much shows, so a cut-out's clear texels do not darken its edges. Kept for every pixels [`UpdateImage`](abyss.core.world.md#updateimage) gives it after, its mipmaps made of them again; an image made from pixels starts blended, tiled and with no mipmaps.
-
-**Parameters**
-
-- `image`
-- `sampling`
-
-**Exceptions**
-
-- `AbyssException`: No image has that id, it is a file still being read, it was read from a file (whose import settings say how it is drawn), or the filter, wrap or anisotropy is none there is.
-
-### PixelsOf
-
-```csharp
-public ImagePixels PixelsOf(ImageId image)
-```
-
-An image's pixels, its first level, four bytes a texel: a texture a game composes into another, or reads a map out of. A compressed import is decoded from its blocks, so what is read is what is drawn, in the editor and in a built game alike - import a texture Uncompressed to read the very pixels it was painted with. One channel reads as its red.
-
-**Parameters**
-
-- `image`
-
-**Exceptions**
-
-- `AbyssException`: No image has that id, or it is still being read - await [`GameCode.Loaded`](abyss.core.gamecode.md#loaded-3) first.
-
-### Release
-
-```csharp
-public void Release(MeshId mesh)
-```
-
-Lets go of a mesh: the world stops keeping it, and it goes as the frame ends once nothing is drawn with it, after which its id is refused and [`World.StateOf`](abyss.core.world.md#stateof-6) says [`AssetState.Unloaded`](abyss.core.assetstate.md). So a level lets go of what it loaded, and what another draws stays.
-
-**Parameters**
-
-- `mesh`
-
-**Exceptions**
-
-- `AbyssException`: It was let go of already, or the world never gave out that id.
-
-### Release
-
-```csharp
-public void Release(MaterialId material)
-```
-
-Lets go of a material, which stays while anything is drawn with it ([`World.Release`](abyss.core.world.md#release-4)): a copy put on an entity and let go of at once goes with the entity. See [`World.CopyMaterial`](abyss.core.world.md#copymaterial).
-
-**Parameters**
-
-- `material`
-
-**Exceptions**
-
-- `AbyssException`: It was let go of already, or the world never gave out that id.
-
-### Release
-
-```csharp
-public void Release(ImageId image)
-```
-
-Lets go of an image: it stays while a material uses it. See [`World.Release`](abyss.core.world.md#release-4).
-
-**Parameters**
-
-- `image`
-
-**Exceptions**
-
-- `AbyssException`: It was let go of already, or the world never gave out that id.
-
-### NameMesh
-
-```csharp
-public void NameMesh(string name, MeshId mesh)
-```
-
-Gives a mesh a name, by which a scene refers to it from outside this process: a mesh made by code is in no file and its id means nothing elsewhere, so whoever assembles the world supplies it by name.
-
-**Parameters**
-
-- `name`
-- `mesh`
-
-**Exceptions**
-
-- `AbyssException`: No mesh has that id, or the name is empty, or it is one of the engine's own primitives' names - `Cube`, `Sphere`, `Capsule`, `Cylinder`, `Plane`, `Quad` - which a scene finds the engine's by ([`World.MeshByName`](abyss.core.world.md#meshbyname)).
-
-### MeshByName
-
-```csharp
-public MeshId? MeshByName(string name)
-```
-
-The mesh a name refers to, or `null`, which a scene's load reports. The engine's primitives, `Cube`, `Sphere`, `Capsule`, `Cylinder`, `Plane` and `Quad`, are always given in a world with assets, so a scene naming one opens anywhere.
-
-**Parameters**
-
-- `name`
-
-### NameOfMesh
-
-```csharp
-public string? NameOfMesh(MeshId mesh)
-```
-
-What a mesh is called, or `null` if nothing named it.
-
-**Parameters**
-
-- `mesh`
-
-### ImageByName
-
-```csharp
-public ImageId? ImageByName(string name)
-```
-
-The image of one of the engine's shapes, `Square`, `Circle`, `Capsule`, `Triangle` or `Hexagon`, white and 128 pixels across, made when first asked for; `null` for any other name.
-
-**Parameters**
-
-- `name`
-
-### NameOfImage
-
-```csharp
-public string? NameOfImage(ImageId image)
-```
-
-What an image is called - the name of the engine's shape it is - or `null`.
-
-**Parameters**
-
-- `image`
-
-### SpriteImage
-
-```csharp
-public ImageId? SpriteImage(ulong entity)
-```
-
-What image an entity's sprite draws, or `null` if it carries no `Sprite`: `default`, 0, for none, and for one the engine did not make or read.
-
-**Parameters**
-
-- `entity`
-
-### SpriteSize
-
-```csharp
-public Vector2? SpriteSize(ulong entity)
-```
-
-The size an entity's sprite takes from its image, in world units, whatever size it is given - the pixels of its rectangle of the image, its cell of an atlas, or the whole image, over the image's Pixels Per Unit; zero for an image not read yet - or `null` if it carries no `Sprite`.
-
-**Parameters**
-
-- `entity`
-
-### SetSpriteImage
-
-```csharp
-public bool SetSpriteImage(ulong entity, ImageId image)
-```
-
-Has an entity's sprite draw `image`, `default` for none, giving it a `Sprite` if it carries none; the sprite's color, size and the rest stay. False where the entity is gone.
-
-**Parameters**
-
-- `entity`
-- `image`
-
-### IsEngineComponent
-
-```csharp
-public bool IsEngineComponent(ComponentId component)
-```
-
-Whether the component is one the engine declares itself, which [`World.EngineComponent`](abyss.core.world.md#enginecomponentt) binds a mirror to; whether writes to it are published is [`World.TraitsOf`](abyss.core.world.md#traitsof)'s answer.
-
-**Parameters**
-
-- `component`
-
-### TraitsOf
-
-```csharp
-public ComponentTraits TraitsOf(ComponentId component)
-```
-
-What a component is, in one crossing; [`ComponentTraits.None`](abyss.core.componenttraits.md) if the id names nothing.
-
-**Parameters**
-
-- `component`
-
-### AddComponent
-
-```csharp
-public bool AddComponent(ulong entity, ComponentId component)
-```
-
-Puts a component on an entity with a starting value, as Add Component does: a Rust type's default, with what it requires (a light brings its transform), or zeroes for one declared from C\#. How a Bevy or plugin component gets onto an entity from C\#, as a spawn's bytes cannot hold a handle, an enum or a string. False where the entity has it already, which is left as it is. Structural.
-
-**Parameters**
-
-- `entity`
-- `component`
-
-**Exceptions**
-
-- `AbyssException`: `AbyssStatus.ComponentHasNoDefault` for a Rust type without `#[reflect(Component, Default)]`, or the entity is gone.
-
-### RemoveComponent
-
-```csharp
-public bool RemoveComponent(ulong entity, ComponentId component)
-```
-
-Takes a component off an entity, and reports whether it was there to take. What it required stays, as something else may need it: taking `Transform` leaves `GlobalTransform`. Structural when it removed something.
-
-**Parameters**
-
-- `entity`
-- `component`
-
-**Exceptions**
-
-- `AbyssException`: The entity is gone, or the id names a resource or nothing.
-
-### AddableComponents
-
-```csharp
-public IReadOnlyList<AddableComponent> AddableComponents()
-```
-
-Every component Add Component offers, by the name that finds it again: those of Bevy and every plugin that Bevy's registry can make, and every one declared from C\#, listed as `game`'s. Not what Bevy works out for itself. Sorted by name.
-
-### About
-
-```csharp
-public EngineAbout About()
-```
-
-What the editor's Help \> About says of the engine this world runs: the Bevy it is built on, and the graphics adapter its renderer chose and the API it draws through, none for a world that draws nothing.
-
-### ChoicesOf
-
-```csharp
-public IReadOnlyList<ComponentChoice> ChoicesOf(ComponentId component)
-```
-
-The enums a component holds, which its layout cannot describe; empty for one declared from C\#, or one Bevy's registry cannot reach. Never changes while the world lives. See [`ComponentChoice`](abyss.core.componentchoice.md).
-
-**Parameters**
-
-- `component`: Which component.
-
-**Exceptions**
-
-- `AbyssException`: The id names no component.
-
-### ComputedFieldsOf
-
-```csharp
-public IReadOnlyList<string> ComputedFieldsOf(ComponentId component)
-```
-
-The paths of the fields inside a component Bevy works out for itself, each covering what is under it (a camera's `computed`); one inside an enum named by the enum's path, the variant and the field, `Perspective.aspect_ratio`. A scene leaves them out and the inspector does not let them be edited, as [`ComponentTraits.Computed`](abyss.core.componenttraits.md) for a whole component. Kept: it never changes.
-
-**Parameters**
-
-- `component`: Which component.
-
-**Exceptions**
-
-- `AbyssException`: The id names no component.
-
-### IsComputedField
-
-```csharp
-public bool IsComputedField(ComponentId component, string path)
-```
-
-Whether a field of a component - a path its layout or its enums name, or one inside an enum's variant - is one Bevy works out for itself; see [`World.ComputedFieldsOf`](abyss.core.world.md#computedfieldsof).
-
-**Parameters**
-
-- `component`: Which component.
-- `path`: The field's path, dotted through any nesting.
-
-### ChoicesIn
-
-```csharp
-public IReadOnlyDictionary<string, string> ChoicesIn(ulong entity, ComponentId component)
-```
-
-The value of every enum an entity's component holds, by path, as JSON as Bevy's reflection writes it; one holding an asset handle is left out.
-
-**Parameters**
-
-- `entity`: The entity.
-- `component`: Which of its components.
-
-**Exceptions**
-
-- `AbyssException`: The entity is gone (`AbyssStatus.EntityNotFound`) or does not carry the component.
-
-### SetChoice
-
-```csharp
-public void SetChoice(ulong entity, ComponentId component, string path, string value)
-```
-
-Sets the enum at `path` in an entity's component to a JSON value in Bevy's reflection format, marking it changed as any write through Bevy does. Fields may be left out, as a scene writes them: they keep the variant's current values, or start as choosing the variant starts them ([`ChoiceVariant.Value`](abyss.core.choicevariant.md#value)).
-
-**Parameters**
-
-- `entity`: The entity.
-- `component`: Which of its components.
-- `path`: Where the enum is, as in [`ComponentChoice.Path`](abyss.core.componentchoice.md#path).
-- `value`: The value, as JSON.
-
-**Exceptions**
-
-- `AbyssException`: `AbyssStatus.ChoiceNotFound` for a path that names no enum, `AbyssStatus.InvalidChoice` for a value that is not one of its variants, or an entity error.
-
-### TakeComponents
-
-```csharp
-public int TakeComponents(ulong entity, ReadOnlySpan<ComponentId> components, ulong token)
-```
-
-Takes components off an entity and keeps each whole, an asset handle's included, under `token` for [`World.PutBackComponents`](abyss.core.world.md#putbackcomponents): what an undo of Remove Component needs. Components it lacks are passed over; the same token again replaces what was kept. Structural.
-
-**Parameters**
-
-- `entity`
-- `components`
-- `token`
-
-**Returns** How many it took.
-
-**Exceptions**
-
-- `AbyssException`: The entity is gone.
-
-### PutBackComponents
-
-```csharp
-public int PutBackComponents(ulong entity, ulong token)
-```
-
-Puts back on an entity what [`TakeComponents`](abyss.core.world.md#takecomponents) kept under `token`, as it was - and keeps it, so an undo can be redone and undone again.
-
-**Parameters**
-
-- `entity`
-- `token`
-
-**Returns** How many it put back: none for a token nothing is kept under.
-
-**Exceptions**
-
-- `AbyssException`: The entity is gone.
-
-### TakeEntities
-
-```csharp
-public TakenEntities TakeEntities(ulong entity, ulong token)
-```
-
-Takes an entity and everything under it out of the world, each value kept whole under `token` for [`World.PutBackEntities`](abyss.core.world.md#putbackentities): what the hierarchy's Delete does. The same token again replaces what was kept. Structural.
-
-**Parameters**
-
-- `entity`
-- `token`
-
-**Returns** Where it was, and how many entities went.
-
-**Exceptions**
-
-- `AbyssException`: `AbyssStatus.InvalidPlacement` for the engine's own, which nobody takes out of the world, and `AbyssStatus.EntityNotFound` for an entity that is not there. Nothing is taken then.
-
-### KeepEntities
-
-```csharp
-public TakenEntities KeepEntities(ulong entity, ulong token)
-```
-
-Keeps an entity and everything under it under `token`, as [`World.TakeEntities`](abyss.core.world.md#takeentities) does, and leaves them in the world: what [`World.PutBackEntities`](abyss.core.world.md#putbackentities) spawns then is a copy, what Duplicate makes, an entity inside a value pointing at its copy. Not structural.
-
-**Parameters**
-
-- `entity`
-- `token`
-
-**Returns** Where it is, and how many entities were kept.
-
-**Exceptions**
-
-- `AbyssException`: As [`World.TakeEntities`](abyss.core.world.md#takeentities); nothing is kept then.
-
-### ForgetEntities
-
-```csharp
-public bool ForgetEntities(ulong token)
-```
-
-Lets go of what [`World.TakeEntities`](abyss.core.world.md#takeentities) or [`World.KeepEntities`](abyss.core.world.md#keepentities) kept under `token`, and of the assets its values held with it.
-
-**Parameters**
-
-- `token`
-
-**Returns** Whether anything was kept under it.
-
-### PutBackEntities
-
-```csharp
-public IReadOnlyList<(ulong Was, ulong Is)> PutBackEntities(ulong token)
-```
-
-Puts back what [`World.TakeEntities`](abyss.core.world.md#takeentities) kept under `token`, each as a new entity, and keeps it, so it can be put back again.
-
-**Parameters**
-
-- `token`
-
-**Returns** Each as its old id and its new one, the one taken first first; none for a token nothing is kept under.
-
-Bevy gives an id out once, so each comes back as another entity; an entity inside a value that went with it, an [`EntityRef`](abyss.core.entityref.md) included, is the one it is now. What names one from outside still names what it did, which [`Repoint`](abyss.core.world.md#repoint) moves to them. The one taken first has no parent until [`World.Place`](abyss.core.world.md#place) gives it one. Structural.
-
-### ReportTaken
-
-```csharp
-public TakenReport ReportTaken(ulong token)
-```
-
-What [`World.TakeEntities`](abyss.core.world.md#takeentities) keeps under `token`; nothing for a token nothing is kept under.
-
-**Parameters**
-
-- `token`
-
-### SetActive
-
-```csharp
-public bool SetActive(ulong entity, bool active)
-```
-
-Switches an entity on or off, and everything under it with it: off is Bevy's `Disabled`, which no query sees unless it asks, so nothing updates or draws it, and `DisabledByParent` on each descendant. Structural.
-
-**Parameters**
-
-- `entity`: The entity to switch.
-- `active`: On, or off.
-
-**Returns** Whether that changed anything: false when it was already so.
-
-**Exceptions**
-
-- `AbyssException`: The entity is gone.
-
-### IsActiveSelf
-
-```csharp
-public bool IsActiveSelf(ulong entity)
-```
-
-Whether the entity itself is switched on, whatever is above it. What its checkbox shows.
-
-**Parameters**
-
-- `entity`
-
-**Exceptions**
-
-- `AbyssException`: The entity is gone.
-
-### IsActiveInHierarchy
-
-```csharp
-public bool IsActiveInHierarchy(ulong entity)
-```
-
-Whether the entity is switched on and so is everything above it. Whether it is updated and drawn.
-
-**Parameters**
-
-- `entity`
-
-**Exceptions**
-
-- `AbyssException`: The entity is gone.
-
-### VisibilityOf
-
-```csharp
-public EntityVisibility? VisibilityOf(ulong entity)
-```
-
-Whether an entity is drawn, as Bevy's `Visibility` on it says: Inherited, Hidden or Visible; null for one that carries none, which Bevy draws as Inherited.
-
-**Parameters**
-
-- `entity`
-
-**Exceptions**
-
-- `AbyssException`: The entity is gone.
-
-### SetVisibility
-
-```csharp
-public bool SetVisibility(ulong entity, EntityVisibility? visibility)
-```
-
-Sets whether an entity is drawn: Bevy's `Visibility`, given it where it has none, or taken off for null. Hidden hides it and what under it is Inherited; Visible draws it under a hidden parent. Its systems still update it, unlike one switched off ([`World.SetActive`](abyss.core.world.md#setactive)).
-
-**Parameters**
-
-- `entity`: The entity.
-- `visibility`: Whether it is drawn, or null to take its `Visibility` off.
-
-**Returns** Whether that changed anything: false when it was already so.
-
-**Exceptions**
-
-- `AbyssException`: The entity is gone.
-
-### HiddenBy
-
-```csharp
-public ulong? HiddenBy(ulong entity)
-```
-
-What above an entity hides it: the nearest set Hidden, unless one set Visible comes first; null where nothing above it does. Whatever the entity itself is set to.
-
-**Parameters**
-
-- `entity`
-
-**Exceptions**
-
-- `AbyssException`: The entity is gone.
 
 ### Transform
 
@@ -6852,194 +7040,6 @@ Applies a command buffer recorded outside a schedule, for setup code and tests; 
 **Parameters**
 
 - `commands`
-
-### RegisterResource\<T\>
-
-```csharp
-public ResourceType<T> RegisterResource<T>(string? name = null) where T : unmanaged
-```
-
-Registers `T` as a resource type, singleton data with no entity, plain data as a component is; [`World.InsertResource`](abyss.core.world.md#insertresourcet) gives it a value.
-
-**Type parameters**
-
-- `T`
-
-**Parameters**
-
-- `name`: What it is called; defaults to the type's name.
-
-Once a type and a name: registering again gives back the same resource, so a plugin built at every Play keeps one, as Bevy never takes an id back (bevy\_ecs 0.20.1, `src/component/register.rs:285`). A game's scripts built again are other types, so a resource whose fields changed is new.
-
-### Resource\<T\>
-
-```csharp
-public ResourceType<T> Resource<T>(string? name = null) where T : unmanaged
-```
-
-The resource `T` was registered as under a name; see [`World.RegisterResource`](abyss.core.world.md#registerresourcet).
-
-**Type parameters**
-
-- `T`
-
-**Parameters**
-
-- `name`: What it was called; defaults to the type's name.
-
-**Exceptions**
-
-- `InvalidOperationException`: `T` is not registered as a resource under that name in this world.
-
-### InsertResource\<T\>
-
-```csharp
-public void InsertResource<T>(ResourceType<T> resource) where T : unmanaged
-```
-
-Gives the resource a zero-initialized value, replacing any existing one. The first insertion spawns the entity holding it, so outstanding chunks are stale.
-
-**Type parameters**
-
-- `T`
-
-**Parameters**
-
-- `resource`
-
-### RemoveResource\<T\>
-
-```csharp
-public bool RemoveResource<T>(ResourceType<T> resource) where T : unmanaged
-```
-
-Removes the resource's value. Returns whether there was one.
-
-**Type parameters**
-
-- `T`
-
-**Parameters**
-
-- `resource`
-
-### HasResource\<T\>
-
-```csharp
-public bool HasResource<T>(ResourceType<T> resource) where T : unmanaged
-```
-
-Whether the resource currently holds a value.
-
-**Type parameters**
-
-- `T`
-
-**Parameters**
-
-- `resource`
-
-### ResourceValue\<T\>
-
-```csharp
-public ref T ResourceValue<T>(ResourceType<T> resource) where T : unmanaged
-```
-
-Reads and writes a resource outside a system, in place in native memory, valid until the world changes shape. A system declares its resources and takes [`Res<T>`](abyss.core.res-1.md)/[`ResMut<T>`](abyss.core.resmut-1.md) instead.
-
-**Type parameters**
-
-- `T`
-
-**Parameters**
-
-- `resource`
-
-**Exceptions**
-
-- `AbyssException`: Borrow checking is on and something else holds the resource.
-
-With [`World.BorrowChecking`](abyss.core.world.md#borrowchecking) on, the borrow is checked at the call only, as a `ref T` outlives any scope: use [`World.BorrowResource`](abyss.core.world.md#borrowresourcet) where the borrow must last as long as the reference.
-
-### BorrowResource\<T\>
-
-```csharp
-public ResourceBorrow<T> BorrowResource<T>(ResourceType<T> resource) where T : unmanaged
-```
-
-Takes an exclusive borrow of a resource and holds it until the borrow is disposed, the counterpart of `using var chunks = query.Resolve();`. Prefer it to [`World.ResourceValue`](abyss.core.world.md#resourcevaluet) where the reference is kept for more than one statement.
-
-**Type parameters**
-
-- `T`
-
-**Parameters**
-
-- `resource`
-
-**Exceptions**
-
-- `AbyssException`: Borrow checking is on and something else holds the resource.
-
-### RegisterSystem
-
-```csharp
-public SystemId RegisterSystem(string name, ReadOnlySpan<QueryTerm> terms, ReadOnlySpan<QueryFilter> filters = null, ReadOnlySpan<ResourceTerm> resources = null)
-```
-
-Declares a system by the access it will take, validated as a query's would be, so a shape a query would reject is refused here rather than mid-frame.
-
-**Parameters**
-
-- `name`: Display name, used in conflict diagnostics.
-- `terms`: The components the system reads and writes.
-- `filters`: Presence constraints narrowing which entities it applies to.
-- `resources`: The resources the system reads and writes.
-
-### ClearSystems
-
-```csharp
-public void ClearSystems()
-```
-
-Removes every registered system. Ids are not stable across this call.
-
-### ClearSystemsAfter
-
-```csharp
-public void ClearSystemsAfter(int count)
-```
-
-Removes every system registered after the first `count`, keeping those with their ids: what Stop does, the game's going and the engine's and what always runs staying. Take the count from [`World.SystemCount`](abyss.core.world.md#systemcount) before registering what is to go.
-
-**Parameters**
-
-- `count`
-
-**Exceptions**
-
-- `ArgumentOutOfRangeException`: `count` is negative.
-
-### AreCompatible
-
-```csharp
-public bool AreCompatible(SystemId first, SystemId second)
-```
-
-Whether two systems may be in flight at the same time.
-
-**Parameters**
-
-- `first`
-- `second`
-
-### ComputeSystemConflicts
-
-```csharp
-public IReadOnlyList<SystemConflict> ComputeSystemConflicts()
-```
-
-Computes the conflict graph over every registered system: systems no conflict joins may run concurrently. Allocates; for when the schedule is built, not every frame.
 
 ### Tick
 
