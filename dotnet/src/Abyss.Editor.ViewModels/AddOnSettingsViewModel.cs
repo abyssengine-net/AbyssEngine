@@ -420,7 +420,7 @@ public sealed class AddOnSettingsViewModel : IDisposable
 
             try
             {
-                foreach (string next in PackBuilder.Reached(Abyss.Core.Scenes.SceneJson.Parse(File.ReadAllText(file)), database))
+                foreach (string next in SceneReferences.Reached(Abyss.Core.Scenes.SceneJson.Parse(File.ReadAllText(file)), database))
                 {
                     queue.Enqueue(next);
                 }
