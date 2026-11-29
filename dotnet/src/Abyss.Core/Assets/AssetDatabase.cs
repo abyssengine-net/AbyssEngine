@@ -101,14 +101,14 @@ public readonly struct AssetGuid : IEquatable<AssetGuid>
 /// <para>
 /// A path is not an identity: a scene naming <c>models/pyramid.gltf#Mesh0/Primitive0</c> would silently
 /// lose the model when it moved. Bevy addresses assets by path, and its <c>AssetId::Uuid</c> is for
-/// assets registered in code (bevy_asset 0.19.1, <c>src/id.rs:36</c>), so identities are the engine's own.
+/// assets registered in code (bevy_asset 0.20.1, <c>src/id.rs:36</c>), so identities are the engine's own.
 /// </para>
 /// <para>
 /// The identity lives in the engine's own sidecar, not Bevy's <c>.meta</c>: a meta picks its loader by a
-/// type-name string (bevy_asset 0.19.1, <c>src/server/mod.rs:1606</c>), fails the load when it does not
-/// parse (<c>:1587</c>), is read by default (<c>src/lib.rs:321</c>), and has a format Bevy may change
-/// (<c>src/meta.rs:19</c>). The sidecar also holds the file's import settings, one per file, since Bevy
-/// loads a path once and ignores a second call's settings (<c>src/server/mod.rs:1955</c>), and its
+/// type-name string (bevy_asset 0.20.1, <c>src/server/mod.rs:1438</c>), fails the load when it does not
+/// parse (<c>:1419</c>), is read by default (<c>src/lib.rs:323</c>), and has a format Bevy may change
+/// (<c>src/meta.rs:31</c>). The sidecar also holds the file's import settings, one per file, since Bevy
+/// loads a path once and ignores a second call's settings (<c>src/server/mod.rs:1787</c>), and its
 /// address and labels (<see cref="AddressOf"/>).
 /// </para>
 /// <para>A scan and three dictionaries: nothing is watched, cached or processed; rescan after a change.</para>
@@ -561,8 +561,8 @@ public sealed class AssetDatabase
 
     /// <summary>
     /// Writes down how a file should be read, keeping its identity, or giving it one. Nothing loaded already
-    /// changes: a handle keeps the settings it was made with, as Bevy's reload re-applies them (bevy_asset
-    /// 0.19.1, <c>src/server/mod.rs:767</c>).
+    /// changes: a handle keeps the settings it was made with, as Bevy's reload re-applies them
+    /// (bevy_asset 0.20.1, <c>src/server/mod.rs:576-583</c>).
     /// </summary>
     /// <param name="path">A path relative to the root, with or without a sub-asset label.</param>
     /// <param name="settings">How the file should be read from now on.</param>

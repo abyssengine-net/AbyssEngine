@@ -4,21 +4,21 @@
 //!
 //! **The same meshes the loader makes**, so a model drawn from its import is drawn as Bevy's
 //! loader would draw its file: each attribute converted by the loader's own public
-//! `convert_attribute` (bevy_gltf 0.19.1, `src/vertex_attributes.rs:280`), byte indices widened
+//! `convert_attribute` (bevy_gltf 0.20.1, `src/vertex_attributes.rs:280`), byte indices widened
 //! to two bytes, joint attributes kept only for a mesh a skinned node uses, and each primitive
-//! labeled as the loader labels it (`src/loader/mod.rs:707-790`). Buffers are found as the loader
+//! labeled as the loader labels it (`src/loader/mod.rs:712-795`). Buffers are found as the loader
 //! finds them: the file's own binary chunk, a `data:` URI, or a file beside it
-//! (`src/loader/mod.rs:1906-1984`). What the loader then does to a mesh (flat normals where the
-//! file has none, tangents where its material wants them; `src/loader/mod.rs:818-855`) the import
+//! (`src/loader/mod.rs:1917-1995`). What the loader then does to a mesh (flat normals where the
+//! file has none, tangents where its material wants them; `src/loader/mod.rs:823-860`) the import
 //! does by its own settings instead; see [`super::shape`].
 //!
 //! **The rest of the file as the loader reads it**, so a prefab made from an import is the scene
 //! the loader would have spawned: a node named as the loader names it, `GltfNode{i}` where the
 //! file names none (`src/loader/gltf_ext/scene.rs:15-21`), with its transform as the loader takes
-//! it (`:29-45`); the file's default scene (`src/loader/mod.rs:1135-1138`), or its first where it
+//! it (`:29-45`); the file's default scene (`src/loader/mod.rs:1152-1155`), or its first where it
 //! names none; a primitive named `Mesh.Material` (`src/loader/gltf_ext/mesh.rs:10-19`); a
 //! material's values converted as the loader converts them to Bevy's
-//! (`src/loader/mod.rs:1253-1502`), its emissive color times the strength the file gives; a
+//! (`src/loader/mod.rs:1270-1520`), its emissive color times the strength the file gives; a
 //! texture labeled `Texture{i}` and read as linear data rather than color where a normal,
 //! occlusion or metallic-roughness map uses it (`src/loader/gltf_ext/mod.rs:53-91`), and sampled
 //! as its sampler says (`src/loader/gltf_ext/texture.rs:7-57`).
@@ -26,7 +26,7 @@
 //! **Its skins and clips as the loader reads them**: each animation a clip, named as the file
 //! names it (`Animation0` where it names none; `src/label.rs:43-44`), each channel a node's
 //! translation, rotation or scale; each skin its joints and their inverse bind matrices, an
-//! identity for each where the file gives none (`src/loader/mod.rs:900-922`). A channel of morph
+//! identity for each where the file gives none (`src/loader/mod.rs:917-939`). A channel of morph
 //! target weights becomes a channel of the node's weights ([`super::animation`]); one whose
 //! values cannot be read is counted and left out.
 
@@ -254,8 +254,8 @@ fn camera_of(camera: &gltf::Camera<'_>) -> CameraEntry {
     }
 }
 
-/// The topology a primitive's mode is drawn with, as the loader maps it (bevy_gltf 0.19.1,
-/// `src/loader/gltf_ext/mesh.rs:28-37`), or none for a line loop or a fan, which Bevy does not
+/// The topology a primitive's mode is drawn with, as the loader maps it (bevy_gltf 0.20.1,
+/// `src/loader/gltf_ext/mesh.rs:21-30`), or none for a line loop or a fan, which Bevy does not
 /// draw.
 fn topology(mode: gltf::mesh::Mode) -> Option<PrimitiveTopology> {
     Some(match mode {

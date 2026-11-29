@@ -20,7 +20,7 @@ A document, not a world: it holds no entity, component or asset id, each meaning
 public static IReadOnlySet<string> Derived { get; }
 ```
 
-The components a scene leaves for the engine to recompute: `GlobalTransform`, derived every frame from the transforms. A load brings it back with the transform, which requires it (bevy\_transform 0.19.1, `src/components/transform.rs:75`).
+The components a scene leaves for the engine to recompute: `GlobalTransform`, derived every frame from the transforms. A load brings it back with the transform, which requires it (bevy\_transform 0.20.1, `src/components/transform.rs:75`).
 
 ### Assigned
 

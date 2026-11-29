@@ -92,14 +92,14 @@
 //! in what always runs would keep the game from opening in the editor at all.
 //!
 //! How much of the schedule it takes down is the executor's choice. The engine's `bevy_ecs` is
-//! built with `multi_threaded`, so the default executor is the multi-threaded one (bevy_ecs
-//! 0.19.1, `src/schedule/executor/mod.rs:45-66`), which keeps starting the schedule's other
-//! systems and rethrows once they finish (`multi_threaded.rs:323-349` and `:305-309`), so only
-//! the panicking system misses the frame. The single-threaded executor, which a game can choose
-//! for a schedule, stops at the panic, so later systems wait a frame
-//! (`single_threaded.rs:151-154`). Catching each system separately is not possible: a schedule's
-//! systems are Bevy's to reach (`src/schedule/node.rs:36-42`), as is what an executor needs to
-//! run them (`executor/mod.rs:74-107`).
+//! built with `multi_threaded`, so the default executor is the multi-threaded one (bevy_ecs 0.20.1,
+//! `src/schedule/executor/mod.rs:44-65`), which keeps starting the schedule's other systems and
+//! rethrows once they finish (`multi_threaded.rs:323-349` and `:306-310`), so only the panicking
+//! system misses the frame. The single-threaded executor, which a game can choose for a schedule,
+//! stops at the panic, so later systems wait a frame (`single_threaded.rs:151-154`). Catching each
+//! system separately is not possible: a schedule's systems are Bevy's to reach
+//! (`src/schedule/node.rs:38-44`), as is what an executor needs to run them
+//! (`executor/mod.rs:74-107`).
 //!
 //! The panicking system runs again next frame and panics again while its cause remains, since
 //! Bevy counts a system as run only once it returns (`src/system/function_system.rs:696-698`),
@@ -152,7 +152,7 @@ inventory::collect!(GamePlugin);
 /// of the app (whether a Bevy plugin is there, whether there is a renderer) is answered by the
 /// world's window, assets and renderer (see [`WorldSetup`](crate::WorldSetup)). Check before
 /// adding a Bevy plugin: one the world already has is refused, as Bevy refuses any plugin added
-/// twice (bevy_app 0.19.1, `src/app.rs:541-545`), logged, and that plugin's installation stops
+/// twice (bevy_app 0.20.1, `src/app.rs:528-532`), logged, and that plugin's installation stops
 /// there (see [`install_one`]); a headless world has no clock until a plugin adds it. What a Bevy
 /// plugin adds to Bevy's schedules when a game plugin adds it belongs to the game, like the rest.
 ///
@@ -346,14 +346,16 @@ impl Part {
             return;
         };
 
-        // Bevy's executors clear what they noted during a run - which systems completed, were
-        // skipped, had their conditions evaluated - at the end of it, and a panic skips the end
-        // (bevy_ecs 0.19.1, `src/schedule/executor/single_threaded.rs:151-154` and
-        // `multi_threaded.rs:305-315`): run again as it is, the schedule would pass over systems
-        // it thinks it has already run. Its executor is set up afresh when the schedule is next
-        // built (`src/schedule/schedule.rs:601-633`, and `init`, `single_threaded.rs:41-48` and
-        // `multi_threaded.rs:151-165`, making every one of those anew), and configuring a set
-        // marks it to be built again (`schedule.rs:934-944` and `:1082-1083`). Not `set_executor`,
+        // Bevy's executors clear what they noted during a run (which systems completed, were
+        // skipped, had their conditions evaluated) at the end of it, and a panic skips the end: the
+        // default error handler resumes a system's panic (bevy_ecs 0.20.1,
+        // `src/error/handler.rs:119-123` and `:149-156`;
+        // `src/schedule/executor/single_threaded.rs:276-292` and `:168-169`;
+        // `multi_threaded.rs:306-315`). Run again as it is, the schedule would skip systems it
+        // thinks it has already run. Its executor is set up afresh when the schedule is next built
+        // (`src/schedule/schedule.rs:612-644`, and `init`, `single_threaded.rs:44-51` and
+        // `multi_threaded.rs:150-164`, creating each of those anew), and configuring a set marks
+        // it to be built again (`schedule.rs:988-998` and `:1146-1147`). Not `set_executor`,
         // which would do it too, because that would replace an executor the game chose with one
         // it did not.
         kept.schedule.configure_sets(AfterAPanic);

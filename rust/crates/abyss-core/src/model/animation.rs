@@ -21,15 +21,15 @@
 //!
 //! A channel of a mesh's blend shape weights (glTF's morph target weights, an FBX blend channel's
 //! Deform Percent) is a curve of the node's weights, one value per shape in each key, played as
-//! Bevy's loader plays one (`src/loader/mod.rs:508-546`): into the node's `MorphWeights`, which
+//! Bevy's loader plays one (`src/loader/mod.rs:513-551`): into the node's `MorphWeights`, which
 //! the engine keeps matched to its list of shapes ([`crate::shapes`]). It is neither rotated nor
 //! scaled, and is left out (and counted) where Import Blend Shapes is off.
 //!
 //! # A target is a path of names
 //!
 //! A clip names what it moves by the names of the nodes from the model's root down to it, and a
-//! skin names its joints the same way, as Bevy's loader does (`src/loader/mod.rs:276-286` and
-//! `:1544-1560`). The root is the entity its prefab's `Animator` is on ([`crate::animation`]), so
+//! skin names its joints the same way, as Bevy's loader does (`src/loader/mod.rs:283-293` and
+//! `:1555-1571`). The root is the entity its prefab's `Animator` is on ([`crate::animation`]), so
 //! a path starts below it: below the file's single top node where the prefab makes that node its
 //! root, and with that node's name where the prefab keeps its own root above it, as Preserve
 //! Hierarchy says. So a clip in one file plays on a model in another whose nodes have the same

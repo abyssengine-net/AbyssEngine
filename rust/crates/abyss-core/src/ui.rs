@@ -4,8 +4,8 @@
 //!
 //! An element is an entity with a `Node`, laid out by Taffy (flexbox, grid and block), its text
 //! shaped by parley, drawn by a UI pass in the camera that draws it, and picked by Bevy's UI
-//! picking backend (bevy_ui 0.20.1, `src/lib.rs:146-204`; bevy_ui_render 0.19.1,
-//! `src/lib.rs:201-285`). The unstyled controls of `bevy_ui_widgets` (a button is a `Button` that
+//! picking backend (bevy_ui 0.20.1, `src/lib.rs:146-204`; bevy_ui_render 0.20.1,
+//! `src/lib.rs:212-308`). The unstyled controls of `bevy_ui_widgets` (a button is a `Button` that
 //! sends `Activate`) are what is pressed (bevy_ui_widgets 0.20.1, `src/button.rs:24-58`). So an
 //! element is drawn, laid out and hit like anything Bevy draws, and the engine adds on top: which
 //! camera draws a game's document, the pointer that reaches it, its default font and its scale.
@@ -21,12 +21,12 @@
 //!
 //! # Roboto, until a game names its own
 //!
-//! Bevy's text uses the font at the default asset id where an element names none (bevy_text
-//! 0.19.1, `src/text.rs:342-346`), which its `default_font` feature fills with a subset of Fira
-//! Mono (`src/lib.rs:80-82`, `:141-147`). The engine fills it with Roboto instead, the editor's
-//! own font, from `assets/fonts/Roboto`: a variable font, so every weight from thin to black,
-//! covering Latin, Greek and Cyrillic. It is compiled into the engine, so it ships with every
-//! game, and its license with it (`CREDITS.md`).
+//! Bevy's text uses the font at the default asset id where an element names none (bevy_text 0.20.1,
+//! `src/text.rs:546-550`), which its `default_font` feature fills with a subset of Fira Mono
+//! (`src/lib.rs:84-86`, `:146-152`). The engine fills it with Roboto instead, the editor's own
+//! font, from `assets/fonts/Roboto`: a variable font, so every weight from thin to black, covering
+//! Latin, Greek and Cyrillic. It is compiled into the engine, so it ships with every game, and its
+//! license with it (`CREDITS.md`).
 
 use bevy_app::App;
 use bevy_asset::{AssetId, Assets};
@@ -97,9 +97,9 @@ pub(crate) fn install(app: &mut App) {
         return;
     }
 
-    // What the interface's focus reads - buttons held, keys and wheels as they come (bevy_ui
-    // 0.19.1, `src/focus.rs:150-160`; bevy_input_focus 0.20.1, `src/lib.rs:340-362`) - which every
-    // world the engine makes has already, and an app made by hand may not.
+    // What the interface's focus reads - buttons held, keys and wheels as they come
+    // (bevy_ui 0.20.1, `src/focus.rs:169-177`; bevy_input_focus 0.20.1, `src/lib.rs:340-362`) -
+    // which every world the engine makes has already, and an app made by hand may not.
     if !app.is_plugin_added::<bevy_input::InputPlugin>() {
         app.add_plugins(bevy_input::InputPlugin);
     }
@@ -189,7 +189,7 @@ pub(crate) fn install(app: &mut App) {
     app.add_observer(style::finish_transition);
 
     // A button has a default (bevy_ui_widgets 0.20.1, `src/button.rs:27`) that its reflection does
-    // not say it has (`:27-28`), so it could be neither added from the inspector nor made again by
+    // not say it has (`:29-30`), so it could be neither added from the inspector nor made again by
     // a load, which starts a component from its default.
     app.register_type_data::<bevy_ui_widgets::Button, ReflectDefault>();
 

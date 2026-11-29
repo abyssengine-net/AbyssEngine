@@ -538,7 +538,7 @@ public sealed class WorldInspectorTests
     /// </summary>
     /// <remarks>
     /// Left on, it would be a section called <c>bevy_camera::primitives::Sphere</c> after the undo
-    /// (bevy_light 0.19.1, <c>src/point_light.rs:191-206</c>). Lights only run with a renderer, which
+    /// (bevy_light 0.20.1, <c>src/point_light.rs:192-207</c>). Lights only run with a renderer, which
     /// needs a window, so this puts the sphere on the way that system does, after the add.
     /// </remarks>
     [Fact]

@@ -26,7 +26,7 @@ namespace Abyss.Editor.ViewModels;
 /// The structures are what Bevy's headless controls need: a <c>Checkbox</c> toggles on a click
 /// anywhere on it, so the whole row is the toggle, and a <c>Slider</c> moves its <c>SliderThumb</c>
 /// entity along its parent, so the handle sits in a track as wide as the slider minus the handle
-/// (bevy_ui_widgets 0.19.1, <c>src/slider.rs</c>).
+/// (bevy_ui_widgets 0.20.1, <c>src/slider.rs</c>).
 /// </para>
 /// </remarks>
 public static class UiControls

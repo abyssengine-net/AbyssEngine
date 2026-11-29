@@ -5,9 +5,9 @@
 //! A Bevy material is a Rust type with its own shader, and a game's shader is a file nobody
 //! compiled a type for. So the engine has one type, [`ShaderMaterial`], whose shader is a field: a
 //! block of [`PARAMS_BYTES`] for the shader's values, four textures, and the handle of the shader
-//! to run. The handle is part of the pipeline key, which Bevy keys pipelines by (bevy_material
-//! 0.20.1, `src/key.rs:94-96` requires only `Clone + Hash + PartialEq`), so materials running
-//! different shaders get different pipelines and materials running one share it.
+//! to run. The handle is part of the pipeline key, which Bevy keys pipelines by
+//! (bevy_material 0.20.1, `src/key.rs:94-96` requires only `Clone + Hash + PartialEq`), so
+//! materials running different shaders get different pipelines and materials running one share it.
 //!
 //! The shader replaces only the type's own placeholder. A material's `specialize` runs for its
 //! prepass and shadows as well as its main pass (bevy_pbr 0.20.1, `src/prepass/mod.rs:380-387`),
@@ -38,7 +38,7 @@
 //! prepass's `VertexOutput`, as the Lit Shader template does; any other material casts the shadow
 //! of everything it draws, through Bevy's own prepass shader, which needs nothing from the
 //! material. Every prepass of a game shader binds its material, as Bevy binds any material with its
-//! own prepass shader (`src/material.rs:1846-1855`).
+//! own prepass shader (`src/material.rs:1836-1845`).
 //!
 //! # Vertex stage
 //!
@@ -214,8 +214,8 @@ const PREPASS_PLACEHOLDER_SOURCE: &str = "@fragment
 fn fragment() {}
 ";
 
-/// Bevy's own prepass shader, as the world's asset server knows it (bevy_pbr 0.19.1,
-/// `src/prepass/mod.rs:79` embeds it and `:333` loads it by the same path): what every prepass of
+/// Bevy's own prepass shader, as the world's asset server knows it (bevy_pbr 0.20.1,
+/// `src/prepass/mod.rs:79` embeds it and `:341` loads it by the same path): what every prepass of
 /// a [`ShaderMaterial`] but a cut-out one's draws with, given to each material as it is made.
 #[derive(bevy_ecs::resource::Resource, Clone, Debug)]
 pub struct DefaultPrepass(pub Handle<Shader>);
@@ -235,7 +235,7 @@ fn fragment(in: UiVertexOutput) -> @location(0) vec4<f32> {
 
 /// The group a UI material's values and textures are in: Bevy's UI pipeline puts the view at 0 and
 /// the material at 1 (bevy_ui_render 0.20.1, `src/ui_material_pipeline.rs:174-178`), and says so to
-/// no shader (`:145`).
+/// no shader (`:153`).
 const UI_MATERIAL_GROUP: u32 = 1;
 
 impl UiMaterial for ShaderMaterial {
@@ -353,8 +353,8 @@ pub(crate) fn cull(descriptor: &mut RenderPipelineDescriptor, key: &ShaderKey) {
 /// other pipeline alone.
 ///
 /// **The switches are all there by now.** Bevy adds the material's bind group's before this runs,
-/// and after it only `BINDLESS`, for a material that is bindless (bevy_pbr 0.19.1,
-/// `src/material.rs:470-499`), which this one, declaring no `#[bindless]`, is not.
+/// and after it only `BINDLESS`, for a material that is bindless (bevy_pbr 0.20.1,
+/// `src/material.rs:520-572`), which this one, declaring no `#[bindless]`, is not.
 ///
 /// A UI element's shader is left as the placeholder: it takes what a mesh's pipeline does not give.
 fn run(descriptor: &mut RenderPipelineDescriptor, key: &ShaderKey) {
@@ -371,11 +371,11 @@ fn run(descriptor: &mut RenderPipelineDescriptor, key: &ShaderKey) {
 /// one, and Bevy's own, or none, otherwise. Only a prepass names the placeholder, so other
 /// pipelines are untouched.
 ///
-/// Bevy requests a fragment shader for two reasons (bevy_pbr 0.19.1,
-/// `src/prepass/mod.rs:572-577`): to write normals or motion vectors or compensate for depth it
-/// cannot clip, where it defines `PREPASS_FRAGMENT` (`:464-473`, `:537-544`); and to discard, for
-/// every material except an opaque one's shadows (`src/render/light.rs:2474-2481`) and a cut-out
-/// one's depth. Bevy's own shader has no fragment to discard with (`src/prepass/prepass.wgsl:193`),
+/// Bevy requests a fragment shader for two reasons (bevy_pbr 0.20.1,
+/// `src/prepass/mod.rs:621-626`): to write normals or motion vectors or compensate for depth it
+/// cannot clip, where it defines `PREPASS_FRAGMENT` (`:482-491`, `:583-590`); and to discard, for
+/// every material except an opaque one's shadows (`src/render/light.rs:2585-2592`) and a cut-out
+/// one's depth. Bevy's own shader has no fragment to discard with (`src/prepass/prepass.wesl:175`),
 /// so a prepass that requests one only to discard, and is not a cut-out shader's that draws its
 /// own, gets none, its depth drawn whole. Either wrong shader would end the game when the pipeline
 /// is made (Bevy's, which has no fragment there, or one that never answers `PREPASS_PIPELINE`,
@@ -535,9 +535,10 @@ pub(crate) struct ShadingPlugin;
 
 impl Plugin for ShadingPlugin {
     fn build(&self, app: &mut App) {
-        // `init_asset` replaces a collection that is there rather than keeping it (bevy_asset
-        // 0.19.1, `src/lib.rs:639-659`), so these happen before anything is made: the renderer and
-        // `MaterialPlugin` do it again as they are built, which is before any asset exists too.
+        // `init_asset` replaces a collection that is there rather than keeping it
+        // (bevy_asset 0.20.1, `src/lib.rs:656-676`), so these happen before anything is made: the
+        // renderer and `MaterialPlugin` do it again as they are built, which is before any asset
+        // exists too.
         app.init_asset::<Shader>();
         app.init_asset::<ShaderMaterial>();
         app.register_type::<bevy_pbr::MeshMaterial3d<ShaderMaterial>>();

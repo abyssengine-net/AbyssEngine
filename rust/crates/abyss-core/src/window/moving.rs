@@ -126,8 +126,8 @@ pub(crate) fn present_while_moved(world: &mut World) {
 pub(crate) fn draw_nothing_while_moved(app: &mut App) {
     if let Some(render) = app.get_sub_app_mut(RenderApp) {
         // After the lights' views are made for every camera, as ever, and before a window's image
-        // is fetched for any (bevy_pbr 0.19.1, `src/lib.rs:399-401`; bevy_render 0.19.1,
-        // `src/view/window/mod.rs:45` and `src/lib.rs:301-316`).
+        // is fetched for any (bevy_pbr 0.20.1, `src/lib.rs:389-391`; bevy_render 0.20.1,
+        // `src/view/window/mod.rs:61` and `src/lib.rs:332-347`).
         render.add_systems(
             Render,
             draw_nothing.in_set(RenderSystems::CreateViews).after(bevy_pbr::prepare_lights),
@@ -136,8 +136,8 @@ pub(crate) fn draw_nothing_while_moved(app: &mut App) {
 }
 
 /// While a window is moved, the render world's sorted cameras are none: no camera's schedule runs
-/// (bevy_core_pipeline 0.19.1, `src/schedule.rs:133-145`), and no window's image is fetched, for no
-/// camera draws into it, nor presented (bevy_render 0.19.1, `src/view/window/mod.rs:257-265`), as
+/// (bevy_core_pipeline 0.20.1, `src/schedule.rs:136-248`), and no window's image is fetched, for no
+/// camera draws into it, nor presented (bevy_render 0.20.1, `src/view/window/mod.rs:270-278`), as
 /// Bevy leaves a window no camera draws into. What is in the game's world is still copied across
 /// every frame as ever, so nothing a frame says is lost to the render world.
 fn draw_nothing(mut sorted: ResMut<SortedCameras>) {

@@ -20,12 +20,12 @@
 //! cut to, as is any layer's on the animator's first frame.
 //!
 //! The engine fades clips itself by their weights, not with Bevy's transitions, which fade
-//! linearly and handle one clip at a time (bevy_animation 0.19.1, `src/transition.rs`).
+//! linearly and handle one clip at a time (bevy_animation 0.20.1, `src/transition.rs`).
 //!
 //! # Layers
 //!
 //! Each layer's clips are nodes of the animator's graph under a node of the layer, and each layer
-//! above the first is a node over everything below (bevy_animation 0.19.1, `src/graph.rs`):
+//! above the first is a node over everything below (bevy_animation 0.20.1, `src/graph.rs`):
 //!
 //! - An override layer blends its node with what is below, its own weighted by the layer weight
 //!   times its fade-in progress and the rest given to what is below, and its node is masked to the
@@ -1236,8 +1236,8 @@ fn bring_in(
     if afresh {
         playing.set_weight(0.0);
         if let Some(start) = synced {
-            // Moved there without firing the events between its start and there (bevy_animation
-            // 0.19.1, `src/lib.rs:693-701`).
+            // Moved there without firing the events between its start and there
+            // (bevy_animation 0.20.1, `src/lib.rs:709-717`).
             playing.set_seek_time(start);
         }
     }

@@ -386,7 +386,7 @@ pub fn move_to(world: &mut World, entity: Entity, scene: Option<Entity>) -> Abys
 /// **Never a child before its parent**: a child shown under a parent still loading would be passed
 /// over by transform propagation, which marks the way down from a changed transform only through
 /// entities it can see and walks down only from those (bevy_transform 0.20.1,
-/// `src/systems.rs:137-151` and `:336-345`), and so be drawn where nothing had placed it. So an
+/// `src/systems.rs:137-151` and `:335-344`), and so be drawn where nothing had placed it. So an
 /// entity whose parent is still loading has its parent shown first, and that one's, from the top
 /// down: whatever order they are given in, nothing shows under something hidden. Each comes back as
 /// [`set_loading`] brings an entity back - the loader's marker off, and its transform and its
@@ -421,7 +421,7 @@ pub fn show(world: &mut World, entities: &[Entity]) -> usize {
 /// spawns its entities a kind at a time. Read backwards, tree order is everything under an entity
 /// before it, and the last of its siblings first - so despawning in it takes each entity off the
 /// end of its scene's list and its parent's, where Bevy looks first, and each from its place alone
-/// (bevy_ecs 0.19.1, `src/relationship/relationship_source_collection.rs:156-165`). Taken from the
+/// (bevy_ecs 0.20.1, `src/relationship/relationship_source_collection.rs:156-165`). Taken from the
 /// front, as joined, every despawn moved the whole of the list behind it: two seconds, measured,
 /// for a hundred thousand.
 ///

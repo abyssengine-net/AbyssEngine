@@ -1738,8 +1738,8 @@ pub(crate) fn install(app: &mut App) {
 }
 
 /// Puts the game's cursor on the primary window as it changes, where the engine puts it rather
-/// than an editor: held as `Locked` and hidden as Bevy's `CursorOptions` say them (bevy_window
-/// 0.19.1, `src/window.rs:753-770`), which `bevy_winit` holds and hides (see
+/// than an editor: held as `Locked` and hidden as Bevy's `CursorOptions` say them
+/// (bevy_window 0.20.1, `src/window.rs:753-770`), which `bevy_winit` holds and hides (see
 /// `crate::window::capture_cursor`).
 ///
 /// A window brings its `CursorOptions` with it (bevy_window 0.20.1, `src/window.rs:163`).

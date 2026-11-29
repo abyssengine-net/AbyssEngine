@@ -86,8 +86,8 @@ public readonly record struct ShapeDot(ulong Entity, ShapeDotKind Kind, int Inde
 /// </para>
 /// <para>
 /// A dot changes only its own light or camera, not every selected one. A spot light's inner angle
-/// shrinks with an outer angle made smaller than it, as Bevy requires (bevy_light 0.19.1, MIT OR
-/// Apache-2.0, <c>src/spot_light.rs:118-127</c>).
+/// shrinks with an outer angle made smaller than it, as Bevy requires (bevy_light 0.20.1, MIT OR
+/// Apache-2.0, <c>src/spot_light.rs:126-135</c>).
 /// </para>
 /// </remarks>
 public sealed class SceneShapeHandles

@@ -408,4 +408,4 @@ Records the removal of several entities in one command.
 public void Clear()
 ```
 
-Discards everything recorded without applying it, releasing reserved entity ids, though Bevy 0.19.1 does not reuse them (`command::release` in the Rust core).
+Discards everything recorded without applying it, releasing reserved entity ids, though Bevy 0.20.1 does not reuse them (`command::release` in the Rust core).

@@ -26,21 +26,21 @@
 //!
 //! Using a table id in a durable key relies on ids being stable, which they are: `Tables` only
 //! pushes, assigning `TableId::from_usize(tables.len() - 1)`, and offers no removal, and
-//! `Tables::clear` empties each table in place, keeping the `Vec` (bevy_ecs 0.19.1,
-//! `src/storage/table/mod.rs:698` and `:711`). So a borrow outstanding across a structural change
+//! `Tables::clear` empties each table in place, keeping the `Vec` (bevy_ecs 0.20.1,
+//! `src/storage/table/mod.rs:689` and `:702`). So a borrow outstanding across a structural change
 //! still names the table it was taken against.
 //!
 //! # Resources in a separate space
 //!
-//! Resources get the same ledger in a separate space, without the table dimension, since a
-//! resource is a singleton. The separation matters: in Bevy 0.19 a resource is a component on a
-//! hidden entity, so resources and components share one `ComponentId` pool (bevy_ecs 0.19.1,
-//! `src/world/mod.rs:655`), and a single ledger keyed by id would make a component and an unrelated
-//! resource that happen to share an id conflict, a failure a game developer could not act on. Bevy
-//! does the same one level up: `FilteredAccessSet` keeps resource reads and writes in their own
-//! bitsets, which is why [`crate::chunk::access_of`] adds resource access to the set rather than
-//! the inner `FilteredAccess`, and the ledger mirrors that shape, so the runtime and static checks
-//! agree on what "the same thing" means.
+//! Resources get the same ledger in a separate space, without the table dimension, since a resource
+//! is a singleton. The separation matters: in Bevy a resource is a component on a hidden entity, so
+//! resources and components share one `ComponentId` pool (bevy_ecs 0.20.1,
+//! `src/world/mod.rs:327-328`), and a single ledger keyed by id would make a component and an
+//! unrelated resource that happen to share an id conflict, a failure a game developer could not act
+//! on. Bevy does the same one level up: `FilteredAccessSet` keeps resource reads and writes in
+//! their own bitsets, which is why [`crate::chunk::access_of`] adds resource access to the set
+//! rather than the inner `FilteredAccess`, and the ledger mirrors that shape, so the runtime and
+//! static checks agree on what "the same thing" means.
 //!
 //! # Cost and scope
 //!

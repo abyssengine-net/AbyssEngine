@@ -149,7 +149,7 @@ public sealed record AddComponentChange(
 /// <remarks>
 /// What was there before is kept as well as what the add put on, because Bevy puts on some of what
 /// it works out a frame later: a point light's bounding <c>Sphere</c> is inserted by a system after
-/// the light is (bevy_light 0.19.1, <c>src/point_light.rs:191-206</c>). An undo takes off what the
+/// the light is (bevy_light 0.20.1, <c>src/point_light.rs:192-207</c>). An undo takes off what the
 /// add put on and whatever Bevy has worked out since that was not there before.
 /// </remarks>
 public sealed class AddedComponents
@@ -466,7 +466,7 @@ public sealed record CreateChange(NewEntity What, string Called, Placement To, M
 /// <remarks>
 /// A redo makes a different entity: Bevy raises an entity's generation even when the slot is kept
 /// for reuse, as <c>despawn_no_free</c> "still increases the generation to differentiate different
-/// spawns of the same row" (bevy_ecs 0.19.1, <c>src/world/entity_access/world_mut.rs:1598</c>). So
+/// spawns of the same row" (bevy_ecs 0.20.1, <c>src/world/entity_access/world_mut.rs:1669</c>). So
 /// the editor maps the old entity to the new one, and every later change follows that mapping. It
 /// is written on the engine thread by the creation and read there by its undo, its redo and later
 /// changes, which come after it in the same queue.

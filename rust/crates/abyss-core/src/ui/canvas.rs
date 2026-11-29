@@ -18,8 +18,8 @@
 //!
 //! # The copy
 //!
-//! The copy is the draft's elements cloned (bevy_ecs 0.19.1,
-//! `src/entity/clone_entities.rs:444-500`), one element at a time so each knows the one it is
+//! The copy is the draft's elements cloned (bevy_ecs 0.20.1,
+//! `src/entity/clone_entities.rs:450-506`), one element at a time so each knows the one it is
 //! drawn for ([`CanvasPart`]), and shown as a game shows a document (its controls set up and its
 //! sheets composed), but drawn by the canvas's own camera and owned by nobody, so
 //! `super::document::place` neither moves nor removes it.
@@ -603,7 +603,7 @@ pub fn pick(world: &mut World, at: Vec2) -> Vec<Entity> {
     let at = at * canvas.picture;
     // By where it is stacked, and where that is not worked out yet - a copy made this frame - by
     // the order Bevy draws its tree in: an element, then what is under it, then what comes after it
-    // (bevy_ui 0.19.1, `src/stack.rs`).
+    // (bevy_ui 0.20.1, `src/stack.rs`).
     let mut hits: Vec<(u32, usize, Entity)> = Vec::new();
     let mut place = 0;
     for root in drawn {

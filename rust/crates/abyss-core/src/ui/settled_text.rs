@@ -2,7 +2,7 @@
 //!
 //! Bevy measures a text element for Taffy by the space it is offered: offered a width, the text
 //! wrapped there; offered its minimum or maximum, the height of its text broken at every word, or
-//! never broken (bevy_ui 0.19.1, `src/widget/text.rs:212-241`). It does so even where the
+//! never broken (bevy_ui 0.20.1, `src/widget/text.rs:234-267`). It does so even where the
 //! element's width is already fixed by its style: asked its minimum, a 296-pixel-wide label
 //! reports being as tall as its words stacked. And Taffy keeps what a node measured once its
 //! width is known, whatever it was offered (taffy 0.10.1, `src/tree/cache.rs:131-143`), so a row

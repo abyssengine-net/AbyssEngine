@@ -12,7 +12,7 @@
 //! (`src/effect_stack/lens_distortion.rs`), so a game's Rust adds it. Auto exposure measures the
 //! image in a compute shader, which WebGL2 lacks (`src/auto_exposure/settings.rs:26`), so a WebGL2
 //! build leaves it out; and Bevy draws no depth of field there, where it cannot read the depth it
-//! needs (`src/dof/mod.rs:667-672`).
+//! needs (`src/dof/mod.rs:669-674`).
 //!
 //! # HDR, and what bloom needs from it
 //!
@@ -23,7 +23,7 @@
 //!
 //! # A camera drawing over another
 //!
-//! The plugin brings Bevy's MSAA writeback (`src/msaa_writeback.rs:22-35`): a multisampled camera
+//! The plugin brings Bevy's MSAA writeback (`src/msaa_writeback.rs:23-36`): a multisampled camera
 //! drawing over what another drew into the same target first copies that image into its samples,
 //! which otherwise hold the first camera's samples from before its effects (bevy_camera 0.20.1,
 //! `src/clear_color.rs:26-43`). Without it, a camera drawing an overlay over one with bloom drew

@@ -1,14 +1,15 @@
 //! The point a UI element is scaled and turned around, as CSS's `transform-origin` names it: a
-//! [`UiTransformOrigin`], so a dropdown's list unfolds from its top and a menu grows from the corner
-//! it opens at.
+//! [`UiTransformOrigin`], so a dropdown's list unfolds from its top and a menu grows from the
+//! corner it opens at.
 //!
-//! Bevy turns and scales an element around its middle (bevy_ui 0.19.1, `src/ui_transform.rs:180-186`,
-//! `src/layout/mod.rs:268-301`), and keeps nothing that says otherwise. Scaled and turned around
-//! another point, an element is where Bevy puts it moved by that point less where the scale and the
-//! turn take it, which moves everything under it the same; so after Bevy's layout the engine moves
-//! each element with an origin, and its tree, by that much, before what is under the pointer and
-//! what clips what are found from where it is ([`shift`]). Layout puts each element back where Bevy
-//! has it every frame, so each frame it is moved again from there, and never twice.
+//! Bevy turns and scales an element around its middle (bevy_ui 0.20.1,
+//! `src/ui_transform.rs:194-207`, `src/layout/mod.rs:356-409`), and keeps nothing that says
+//! otherwise. Scaled and turned around another point, an element is where Bevy puts it moved by
+//! that point less where the scale and the turn take it, which moves everything under it the same;
+//! so after Bevy's layout the engine moves each element with an origin, and its tree, by that much,
+//! before what is under the pointer and what clips what are found from where it is ([`shift`]).
+//! Layout puts each element back where Bevy has it every frame, so each frame it is moved again
+//! from there, and never twice.
 
 use bevy_ecs::prelude::*;
 use bevy_flair::core::{ComponentProperties, PropertyValue, ReflectValue};

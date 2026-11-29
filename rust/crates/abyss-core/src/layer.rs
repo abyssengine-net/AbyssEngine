@@ -19,8 +19,8 @@
 //!
 //! What sees every layer: the engine's camera (the editor's Scene panel, which picks, outlines and
 //! moves what it draws), the engine's light, and every game light without render layers of its
-//! own: Bevy lights only what a light's layers share with the camera's (bevy_pbr 0.19.1,
-//! `src/render/light.rs:1677-1690`), and a camera not drawing Default would otherwise be dark.
+//! own: Bevy lights only what a light's layers share with the camera's (bevy_pbr 0.20.1,
+//! `src/render/light.rs:1763-1776`), and a camera not drawing Default would otherwise be dark.
 
 use bevy_app::{App, PostUpdate};
 use bevy_camera::Camera;

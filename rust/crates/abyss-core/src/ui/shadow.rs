@@ -1,7 +1,7 @@
 //! A box shadow with no blur drawn with a smooth edge, as an element's own edge is drawn.
 //!
-//! Bevy smooths an element's background and border over about a pixel (bevy_ui_render 0.19.1,
-//! `src/ui.wgsl:146-150`), but draws a shadow with no blur as a step (`src/box_shadow.wgsl:93`, its
+//! Bevy smooths an element's background and border over about a pixel (bevy_ui_render 0.20.1,
+//! `src/ui.wesl:185-189`), but draws a shadow with no blur as a step (`src/box_shadow.wesl:98`, its
 //! blur at least a hundredth of a pixel), so a hard shadow - a button's pressed edge,
 //! `box-shadow: 0px 10px 0px` - had stairs round its corners. The camera's anti-aliasing reaches no
 //! UI, which is drawn over it. So a shadow Bevy has extracted with less blur than [`EDGE`] is drawn
@@ -31,7 +31,7 @@ fn smooth_extracted(mut shadows: ResMut<ExtractedBoxShadows>) {
 }
 
 /// Gives each shadow with less blur than [`EDGE`] that much, and the room round it Bevy gives a
-/// shadow's blur: three times it each side (bevy_ui_render 0.19.1, `src/box_shadow.rs:284`).
+/// shadow's blur: three times it each side (bevy_ui_render 0.20.1, `src/box_shadow.rs:364`).
 ///
 /// Bevy keeps a shadow it extracted until its element changes (bevy_ui_render 0.20.1,
 /// `src/box_shadow.rs:201-208`), so a shadow is met again frames after: one smoothed has its blur

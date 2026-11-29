@@ -425,10 +425,10 @@ public sealed unsafe partial class GuiRuntime : IDisposable
     /// <remarks>
     /// <para>
     /// The interface is drawn with four samples per pixel, and a partly covered edge pixel samples the
-    /// atlas outside the glyph. A Bevy camera has <c>Msaa</c>, four samples by default (bevy_render
-    /// 0.19.1, <c>src/camera.rs:65</c> and <c>src/view/mod.rs:240-245</c>), and the interface's material
-    /// takes its texture coordinate without an interpolation attribute (bevy_pbr 0.19.1,
-    /// <c>src/render/forward_io.wgsl:39</c>), which WGSL treats as <c>@interpolate(perspective, center)</c>:
+    /// atlas outside the glyph. A Bevy camera has <c>Msaa</c>, four samples by default
+    /// (bevy_render 0.20.1, <c>src/camera.rs:66</c> and <c>src/view/mod.rs:248-253</c>), and the interface's material
+    /// takes its texture coordinate without an interpolation attribute (bevy_pbr 0.20.1,
+    /// <c>src/render/forward_io.wesl:105</c>), which WGSL treats as <c>@interpolate(perspective, center)</c>:
     /// "Interpolation is performed at the center of the pixel" (WGSL, section 13.3.1.4
     /// <i>Interpolation</i>). A pixel is drawn if any sample is inside the quad, so its center can be
     /// half a pixel outside it, past the glyph's box.

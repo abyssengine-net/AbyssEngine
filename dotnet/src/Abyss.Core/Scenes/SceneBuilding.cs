@@ -873,7 +873,7 @@ public static partial class SceneFile
     /// <para>
     /// A component that requires another is added first, so what it requires arrives with it, as Bevy
     /// inserts it: a camera's <c>Camera3d</c> before its <c>Camera</c>, since <c>Camera</c> alone makes Bevy
-    /// warn of a camera without a render graph (its hook, bevy_render 0.19.1, <c>src/camera.rs:118-123</c>).
+    /// warn of a camera without a render graph (its hook, bevy_render 0.20.1, <c>src/camera.rs:120-125</c>).
     /// </para>
     /// </remarks>
     private static void AddTo(World world, Plan plan, NoteBook notes, Dictionary<uint, ComponentId[]> requires)

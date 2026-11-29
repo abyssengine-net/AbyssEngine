@@ -3782,7 +3782,7 @@ public sealed unsafe partial class World : IDisposable
     /// </summary>
     /// <remarks>
     /// Once a type and a name: registering again gives back the same resource, so a plugin built at every Play
-    /// keeps one, as Bevy never takes an id back (bevy_ecs 0.19.1, <c>src/component/register.rs:291</c>). A
+    /// keeps one, as Bevy never takes an id back (bevy_ecs 0.20.1, <c>src/component/register.rs:285</c>). A
     /// game's scripts built again are other types, so a resource whose fields changed is new.
     /// </remarks>
     /// <param name="name">What it is called; defaults to the type's name.</param>

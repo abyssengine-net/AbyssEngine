@@ -64,8 +64,8 @@ internal static class ParallelBody
 /// </para>
 /// <para>
 /// Work is split as Bevy splits a parallel query: rows divided by threads times slices per thread,
-/// never below a minimum, each slice a range of rows within one table, never two (bevy_ecs 0.19.1, MIT
-/// OR Apache-2.0, <c>src/batching.rs:94-105</c> and <c>src/query/state.rs:1570-1584</c>); here four slices
+/// never below a minimum, each slice a range of rows within one table, never two (bevy_ecs 0.20.1, MIT
+/// OR Apache-2.0, <c>src/batching.rs:94-105</c> and <c>src/query/state.rs:1667-1681</c>); here four slices
 /// per thread and at least 1,024 rows, where Bevy's defaults are one and one. A slice's spans are spans
 /// of one table. A throwing body stops the slices not yet started, and the first exception is thrown on
 /// the calling thread, as the body's own would have been.

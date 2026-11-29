@@ -275,7 +275,7 @@ public sealed class SceneDefaultsTests
 
     /// <summary>
     /// A camera made orthographic writes what differs from Bevy's 3D orthographic projection, which
-    /// choosing that variant starts it as, its <c>FromWorld</c> giving it (bevy_camera 0.19.1,
+    /// choosing that variant starts it as, its <c>FromWorld</c> giving it (bevy_camera 0.20.1,
     /// <c>src/projection.rs:760-764</c>): its scale alone, or every field when every field is asked
     /// for, and never the area, which Bevy works out. It comes back orthographic, at its scale.
     /// </summary>

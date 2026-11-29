@@ -170,7 +170,7 @@ public sealed class PrefabDrawingTests : IDisposable
 
         // Nothing of what the node draws with, or of its name. Its visibility is said here, and
         // not in the editor: a mesh brings one only where Bevy's visibility plugin says so
-        // (bevy_camera 0.19.1, `src/visibility/mod.rs:500`), which comes with the renderer this
+        // (bevy_camera 0.20.1, `src/visibility/mod.rs:500`), which comes with the renderer this
         // world has none of.
         Assert.All(written.Overrides, over =>
         {

@@ -40,7 +40,7 @@
 //! Until bound it is drawn still in its bind pose, permanently on an entity with no animator above
 //! (a skinned mesh chosen for a cube). Bevy draws a mesh with joints through its skinned pipeline
 //! whatever the entity holds (bevy_pbr 0.20.1, `src/render/mesh.rs:3323-3351`) and gives the draw
-//! a skin only if the entity has one (`:4328`), which the GPU rejects as a mismatch. So the waiting
+//! a skin only if the entity has one (`:4579`), which the GPU rejects as a mismatch. So the waiting
 //! entity holds its own [`still`] skin meanwhile, every joint the entity itself, bound where it
 //! stands, which bends nothing.
 //!
@@ -79,10 +79,10 @@
 //!
 //! An animator with Unscaled Time plays on real time rather than game time: its clips and fades
 //! continue while the game is paused and ignore its time scale, as a pause menu's should, and a
-//! controller drives it while paused. Bevy advances every clip by the game's clock (bevy_animation
-//! 0.20.1, `src/lib.rs:1047-1081`, and its fades, `src/transition.rs:111-142`), so such an
-//! animator's are advanced by the extra real time of the frame, as Bevy would, before anything is
-//! drawn from them.
+//! controller drives it while paused. Bevy advances every clip by the game's clock
+//! (bevy_animation 0.20.1, `src/lib.rs:1047-1081`, and its fades, `src/transition.rs:111-142`), so
+//! such an animator's are advanced by the extra real time of the frame, as Bevy would, before
+//! anything is drawn from them.
 
 use core::time::Duration;
 use std::borrow::Cow;
@@ -364,9 +364,9 @@ pub struct FiredEvent {
 /// # Once, during a fade
 ///
 /// Bevy fires every playing clip's events as each passes them, with the clip's weight
-/// (bevy_animation 0.19.1, `src/lib.rs:989-1027`); a paused clip fires none, so an editor's preview
-/// never does. Of the clips an animator plays at once, only the one drawn most fires here: a
-/// footstep that Walk and Run both have, as one fades into the other, is heard once.
+/// (bevy_animation 0.20.1, `src/lib.rs:1005-1043`); a paused clip fires none, so an editor's
+/// preview never does. Of the clips an animator plays at once, only the one drawn most fires here:
+/// a footstep that Walk and Run both have, as one fades into the other, is heard once.
 #[derive(Resource, Debug, Default)]
 pub struct ClipEvents {
     pending: Vec<FiredEvent>,
@@ -1002,7 +1002,7 @@ fn unscaled(world: &mut World) {
 }
 
 /// Moves a clip on by `delta` seconds of its animator's time, as Bevy moves one on each frame
-/// (bevy_animation 0.19.1, `src/lib.rs:563-593`), leaving where it was at the frame's start as Bevy
+/// (bevy_animation 0.20.1, `src/lib.rs:576-609`), leaving where it was at the frame's start as Bevy
 /// left it, so the events between are still fired. Bevy keeps what this moves to itself; it is
 /// reached by the names its reflection gives.
 fn advance_by(playing: &mut bevy_animation::ActiveAnimation, delta: f32, duration: f32) {
@@ -1835,8 +1835,8 @@ fn play_with(
     let playing = transitions.play(&mut player, node, fade);
     playing.set_repeat(repeat).set_speed(speed);
     if let Some(start) = synced {
-        // Moved there without firing the events between its start and there (bevy_animation
-        // 0.19.1, `src/lib.rs:693-701`).
+        // Moved there without firing the events between its start and there
+        // (bevy_animation 0.20.1, `src/lib.rs:709-717`).
         playing.set_seek_time(start);
     }
     held.insert(transitions);

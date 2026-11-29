@@ -29,7 +29,7 @@
 //! # What a shader draws
 //!
 //! A mesh's surface, taking Bevy's `VertexOutput`, or a UI element, taking the `UiVertexOutput`
-//! Bevy gives a UI material (bevy_ui_render 0.19.1, `src/ui_vertex_output.wgsl:1-13`): the two are
+//! Bevy gives a UI material (bevy_ui_render 0.20.1, `src/ui_vertex_output.wesl:1-13`): the two are
 //! different pipelines, and a shader of one fails in the other's when the pipeline is created. A
 //! shader is a UI element's where it imports what Bevy gives one ([`ShaderKind::of`]).
 

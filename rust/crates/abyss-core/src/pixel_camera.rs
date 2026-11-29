@@ -294,8 +294,8 @@ fn extract_one_sample(
 }
 
 /// Draws what is marked [`OneSample`] with one sample: after Bevy has given the renderer the
-/// camera's MSAA, and before anything works out what its pipelines need (bevy_sprite_render 0.19.1
-/// `src/mesh2d/mesh.rs:103`, in `PrepareAssets`) or its pictures are made.
+/// camera's MSAA, and before anything works out what its pipelines need (bevy_sprite_render 0.20.1,
+/// `src/mesh2d/mesh.rs:112-114`, in `CreateViews`, after `PrepareAssets`) or its textures are made.
 pub fn one_sample(mut views: Query<&mut Msaa, With<OneSample>>) {
     for mut msaa in &mut views {
         if *msaa != Msaa::Off {
@@ -605,12 +605,11 @@ pub fn screen_to_world(world: &World, camera: Entity, at: Vec2) -> Option<Vec2> 
     drawn.viewport_to_world_2d(placed, drawn_at(world, camera, at)).ok()
 }
 
-/// The ray `camera` sees along through `at`, logical pixels from the top left of where it draws,
-/// as where it starts, on the near plane, and the way it goes, a unit long: what is under the
-/// pointer in a 3D world is what the ray meets first, as Bevy's own picking asks (bevy_camera
-/// 0.19.1, `src/camera.rs`, `Camera::viewport_to_world`). Through a Pixel Perfect Camera's
-/// enlargement, as [`screen_to_world`]; `None` for a camera that is not one, or a point it cannot
-/// see through.
+/// The ray `camera` sees along through `at`, logical pixels from the top left of where it draws, as
+/// where it starts, on the near plane, and the way it goes, a unit long: what is under the pointer
+/// in a 3D world is what the ray meets first, as Bevy's own picking asks (bevy_camera 0.20.1,
+/// `src/camera.rs`, `Camera::viewport_to_world`). Through a Pixel Perfect Camera's enlargement, as
+/// [`screen_to_world`]; `None` for a camera that is not one, or a point it cannot see through.
 pub fn screen_ray(world: &World, camera: Entity, at: Vec2) -> Option<(Vec3, Vec3)> {
     let drawn = world.get::<Camera>(camera)?;
     let placed = world.get::<GlobalTransform>(camera)?;

@@ -614,8 +614,8 @@ public static class ModelPrefab
                         ],
                     },
 
-                    // Seen as what it is under is, as Bevy's glTF loader spawns every node (bevy_gltf
-                    // 0.19.1, src/loader/mod.rs:1539): a node drawn under one with no visibility is
+                    // Seen as what it is under is, as Bevy's glTF loader spawns every node
+                    // (bevy_gltf 0.20.1, src/loader/mod.rs:1550): a node drawn under one with no visibility is
                     // one Bevy warns of, and propagates nothing to.
                     new SceneComponent { Name = "Visibility", Fields = [new SceneField(string.Empty, [], "\"Inherited\"")] },
                 ],

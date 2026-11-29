@@ -125,7 +125,7 @@ pub(crate) fn install(app: &mut App) {
     let files = app.world_mut().get_resource_or_init::<LocalizedFiles>().clone();
     app.register_asset_loader(SheetImageLoader { sources, packs, files });
     // Before the first frame's documents, once the renderer has started and said what it samples
-    // (bevy_render 0.19.1, `src/settings.rs:192-200`, as it is finished).
+    // (bevy_render 0.20.1, `src/settings.rs:192-200`, as it is finished).
     app.add_systems(bevy_app::PreStartup, share_formats);
 }
 

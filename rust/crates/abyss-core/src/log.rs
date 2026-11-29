@@ -17,7 +17,7 @@
 //! versions `bevy_log` re-exports:
 //!
 //! - Bevy's default filter (`bevy_log::DEFAULT_FILTER`, `src/lib.rs:278`) at `info`, with
-//!   `RUST_LOG` read as the plugin reads it (`src/lib.rs:406-431`): wgpu only at error, naga from
+//!   `RUST_LOG` read as the plugin reads it (`src/lib.rs:422-447`): wgpu only at error, naga from
 //!   warnings up, and `bevy_winit`'s warnings about already-closed windows left out, the engine's
 //!   one addition ([`QUIET_WINDOWS`]).
 //! - The same standard-error line the plugin prints, so a game run from a terminal prints what a
@@ -385,7 +385,7 @@ const QUIET_ANDROID: &str = "";
 /// - `bevy_winit` creates the window as iOS starts the app (bevy_winit 0.20.1,
 ///   `src/state.rs:180-188`), and when no frame runs before that, its cursor system's first frame
 ///   treats the window's cursor options as changed and has winit release the cursor
-///   (`src/system.rs:591-617`), which winit refuses on iOS: an error from `winit_windows`, whose
+///   (`src/system.rs:597-623`), which winit refuses on iOS: an error from `winit_windows`, whose
 ///   other messages are warnings about the screen a window opens on, and a warning from `system`,
 ///   whose other warnings concern what an iOS game never does (an exclusive video mode, a dragged
 ///   or transparent window) and whose notes are about window creation. The game can neither tell

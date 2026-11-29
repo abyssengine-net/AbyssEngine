@@ -264,10 +264,10 @@ pub fn reserve(world: &AbyssWorld, count: u32) -> Vec<u64> {
 ///
 /// # Best-effort, not a guarantee
 ///
-/// Against Bevy 0.19.1 this does *not* make the ids available again (`alloc_many` and `free_many`
-/// share no pool here); it is called as the documented counterpart, which may matter for ids
-/// through a spawn/despawn cycle. So **abandoning a recorded spawn consumes entity indices**, of a
-/// 32-bit space: a known gap.
+/// Against Bevy 0.20.1 this does *not* make the ids available again: a reserve after a release,
+/// even after a flush, takes none of them. It is called as the documented counterpart, which may
+/// matter for ids through a spawn/despawn cycle. So **abandoning a recorded spawn consumes entity
+/// indices**, of a 32-bit space: a known gap.
 pub fn release(world: &mut AbyssWorld, ids: &[u64]) {
     let entities: Vec<Entity> =
         ids.iter().filter_map(|&bits| Entity::try_from_bits(bits)).collect();

@@ -15,7 +15,7 @@ namespace Abyss.Core;
 /// A hint names a field or part of one. The field table is flattened (<c>Linear.X</c>, <c>Linear.Y</c>),
 /// so a hint on <c>Linear</c> applies to the row and one on <c>Linear.X</c> to that box; hiding
 /// <c>Linear</c> hides both. Bevy's reflection lets a field's field carry attributes the same way
-/// (bevy_reflect 0.19.1, <c>src/attributes.rs:11-35</c>), so a Rust component uses the same names:
+/// (bevy_reflect 0.20.1, <c>src/attributes.rs:12-37</c>), so a Rust component uses the same names:
 /// <c>#[reflect(@Range(0.0, 10.0))]</c>, <c>@Tooltip("...")</c>, <c>@HideInInspector</c>,
 /// <c>@FormerlySerializedAs("...")</c>.
 /// </para>

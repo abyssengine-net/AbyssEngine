@@ -4,7 +4,7 @@
 //! # Bevy's own
 //!
 //! A sprite is an entity carrying Bevy's `Sprite` (bevy_sprite 0.20.1, `src/sprite.rs:17`) and the
-//! `Anchor` it requires (`:257`). Bevy draws sprites batched, and only through a 2D camera: they
+//! `Anchor` it requires (`:303`). Bevy draws sprites batched, and only through a 2D camera: they
 //! are queued into the `Transparent2d` phase (bevy_sprite_render 0.20.1,
 //! `src/render/mod.rs:421-505`), which a view has only when its camera is a `Camera2d`
 //! (bevy_core_pipeline 0.20.1, `src/core_2d/mod.rs:396`). So a game shows its sprites through a 2D
@@ -24,8 +24,8 @@
 //! camera does the same to this one, and nothing new crosses the boundary for it.
 //!
 //! Perspective works as well as orthographic: Bevy's sprite shader places a sprite with the view's
-//! whole projection (bevy_sprite_render 0.19.1, `src/render/sprite.wgsl:46`) and sorts sprites by
-//! Z (`src/render/mod.rs:587`), assuming neither. So the Scene panel's 3D view shows a scene's
+//! whole projection (bevy_sprite_render 0.20.1, `src/render/sprite.wesl:44`) and sorts sprites by
+//! Z (`src/render/mod.rs:502`), assuming neither. So the Scene panel's 3D view shows a scene's
 //! sprites as its 2D view does.
 //!
 //! # Its image, kept as a choice
@@ -129,8 +129,8 @@ pub(crate) fn install(app: &mut App) {
         app.add_plugins(bevy_sprite::SpritePlugin);
     }
 
-    // A nine-sliced sprite's slicer has a default (bevy_sprite 0.19.1,
-    // `src/texture_slice/slicer.rs:284-293`) that its reflection does not say it has (`:13-14`), so
+    // A nine-sliced sprite's slicer has a default (bevy_sprite 0.20.1,
+    // `src/texture_slice/slicer.rs:47-56`) that its reflection does not say it has (`:12-13`), so
     // a sprite could not be made Sliced from the inspector's Draw Mode, which starts a variant from
     // its fields' defaults (`crate::choice`).
     app.register_type_data::<bevy_sprite::TextureSlicer, ReflectDefault>();
@@ -535,7 +535,7 @@ struct SizesSprites;
 
 /// The size an entity's sprite takes from its image, in world units, whatever size it is given:
 /// the pixels of its rectangle of the image, its cell of a texture atlas, or the whole image, as
-/// Bevy works out its bounds by (bevy_sprite 0.19.1, `src/lib.rs`, `calculate_bounds_2d`), over
+/// Bevy works out its bounds by (bevy_sprite 0.20.1, `src/lib.rs`, `calculate_bounds_2d`), over
 /// the image's Pixels Per Unit. Zero for an image not read yet; `None` for an entity with no
 /// sprite.
 pub fn natural_size(world: &World, entity: Entity) -> Option<Vec2> {
@@ -595,7 +595,7 @@ fn size_sprites(
 
 /// The rectangle an entity's sprite is drawn in, in its own space, as its middle and half its size,
 /// flat on Z: the size it is given, or the size its image gives it, placed by its pivot, as Bevy
-/// works out a sprite's bounds (bevy_sprite 0.19.1, `src/lib.rs`, `calculate_bounds_2d`). `None`
+/// works out a sprite's bounds (bevy_sprite 0.20.1, `src/lib.rs`, `calculate_bounds_2d`). `None`
 /// for an entity with no sprite, and for one whose image is not read yet, which has no size.
 pub fn local_bounds(world: &World, entity: Entity) -> Option<(bevy_math::Vec3, bevy_math::Vec3)> {
     let sprite = world.get::<Sprite>(entity)?;

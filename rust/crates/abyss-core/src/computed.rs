@@ -5,9 +5,9 @@
 //! parent's visibility combined with its own, `Aabb` its mesh's bounds. Edited in the Inspector,
 //! such a value is overwritten next frame; saved in a scene, it changes the file whenever the
 //! camera moves. `Aabb` is worse: Bevy adds it to a mesh that lacks one and never updates it - "It
-//! won't be updated automatically if the space occupied by the entity changes" (bevy_camera
-//! 0.20.1, `src/primitives.rs:53`) - so saved bounds loaded after a reimport would cull the new
-//! model by the old one's box.
+//! won't be updated automatically if the space occupied by the entity changes" (bevy_camera 0.20.1,
+//! `src/primitives.rs:53`) - so saved bounds loaded after a reimport would cull the new model by
+//! the old one's box.
 //!
 //! Bevy does not mark these: its own scene saving takes every reflected component and leaves
 //! filtering to the caller (bevy_world_serialization 0.20.1, `src/dynamic_world_builder.rs:22`),
@@ -61,7 +61,7 @@ impl<T> CreateTypeData<T> for ReflectComputed {
 
 /// Bevy's components that Bevy maintains, each with where Bevy says so.
 ///
-/// All of them are 0.19.1:
+/// All of them are 0.20.1:
 ///
 /// | Component | Upstream's own statement |
 /// | :--- | :--- |
@@ -110,21 +110,21 @@ impl<T> CreateTypeData<T> for ReflectComputed {
 ///
 /// # The engine's own entries
 ///
-/// `RenderTarget`, where a camera draws, is a component every `Camera` requires (bevy_camera
-/// 0.20.1, `src/camera.rs:377-384` and `:892`), and here whoever shows the world decides it: a
-/// standalone game draws into its window, the default, and an editor points every game camera at
-/// its Game view each frame (see [`crate::render::GameView`]). An Inspector edit would last only
-/// until then, and a scene keeping it would keep the editor's texture. The cost is that a camera
-/// cannot be saved drawing into a game image, which a scene could not name anyway.
+/// `RenderTarget`, where a camera draws, is a component every `Camera` requires
+/// (bevy_camera 0.20.1, `src/camera.rs:377-384` and `:893`), and here whoever shows the world
+/// decides it: a standalone game draws into its window, the default, and an editor points every
+/// game camera at its Game view each frame (see [`crate::render::GameView`]). An Inspector edit
+/// would last only until then, and a scene keeping it would keep the editor's texture. The cost is
+/// that a camera cannot be saved drawing into a game image, which a scene could not name anyway.
 ///
 /// `CameraRenderGraph`, the render graph a camera runs, follows from being a 3D or 2D camera
-/// (bevy_core_pipeline 0.20.1, `src/core_3d/mod.rs:105-107`, `src/core_2d/mod.rs:53-55`), and is
+/// (bevy_core_pipeline 0.20.1, `src/core_3d/mod.rs:105-107`, `src/core_2d/mod.rs:52-54`), and is
 /// not reflected. `RenderLayers` is computed by the engine from the entity's layer and the camera's
 /// culling mask ([`crate::layer`]), which a scene keeps instead. Bevy's `Skybox` and
 /// `EnvironmentMapLight` are given by the engine from its own [`Skybox`](crate::skybox::Skybox)
 /// once its cubemap and light are loaded ([`crate::skybox`]), and a scene keeps the engine's, which
 /// names its file. `CameraMainTextureUsages`, the GPU usage flags of a camera's main texture that
-/// every `Camera` requires (bevy_camera 0.20.1, `src/camera.rs:377-384` and `:1044-1047`), is
+/// every `Camera` requires (bevy_camera 0.20.1, `src/camera.rs:377-384` and `:1046-1049`), is
 /// filled by the renderer's defaults and opaque to reflection.
 ///
 /// # Animation
@@ -133,7 +133,7 @@ impl<T> CreateTypeData<T> for ReflectComputed {
 /// moves, a mesh's skin and the bounds that follow its joints are all given by the engine from an
 /// [`Animator`](crate::animation::Animator) and the names below it ([`crate::animation`]), so a
 /// scene keeps the animator and omits them; Bevy's glTF loader adds the same to a scene it spawns
-/// (bevy_gltf 0.20.1, `src/loader/mod.rs:1105-1127` and `:1554-1560`). So are the engine's own
+/// (bevy_gltf 0.20.1, `src/loader/mod.rs:1105-1127` and `:1565-1571`). So are the engine's own
 /// animator state (its clip graph, a clip played before it was an animator, and the markers that
 /// let it find its targets and rebind a skin), none of which is reflected, so a save or a Play
 /// would otherwise report them lost although the animator recreates them.
@@ -274,7 +274,7 @@ pub fn is_computed_type(world: &World, type_id: TypeId) -> bool {
 /// `{"Perspective":{"aspect_ratio":1.6}}`). It is computed only while the enum holds that variant;
 /// see [`inside`]. Bevy does recompute both: `camera_system` updates a projection when its camera
 /// is added and whenever the projection changes (bevy_render 0.20.1, `src/camera.rs:392-393` and
-/// `:429`), so a hand-set value does not outlast the next frame.
+/// `:432`), so a hand-set value does not outlast the next frame.
 pub fn computed_fields(world: &World, component: ComponentId) -> &'static [&'static str] {
     let Some(type_id) = world.components().get_info(component).and_then(|info| info.type_id())
     else {

@@ -5,9 +5,9 @@
 //! # Bevy's, changing themselves
 //!
 //! Bevy's controls report what they would change to and leave the change to the program
-//! (bevy_ui_widgets 0.19.1, `src/lib.rs:13-19`): a pressed checkbox sends `ValueChange<bool>`, a
+//! (bevy_ui_widgets 0.20.1, `src/lib.rs:13-21`): a pressed checkbox sends `ValueChange<bool>`, a
 //! dragged slider `ValueChange<f32>`. Each has a Bevy observer that applies the change
-//! (`src/checkbox.rs:274-280`, `src/slider.rs:717-721`), which the engine adds, so a toggle
+//! (`src/checkbox.rs:280-286`, `src/slider.rs:737-741`), which the engine adds, so a toggle
 //! toggles and a slider slides; and the engine reports the same changes to the document's class:
 //!
 //! - a toggle (Bevy's `Checkbox`, `Checked` while on) sends [`ui_event_kind::TOGGLED`] with one
@@ -21,10 +21,10 @@
 //! - a text field (a [`UiTextField`], which the engine gives Bevy's `EditableText` when the
 //!   document is shown) sends [`ui_event_kind::TEXT_CHANGED`] as its text changes, and is
 //!   submitted by the UI map's Submit (`crate::ui::navigation`). Its caret is drawn in its text's
-//!   color, where Bevy draws one only for a field with a `TextCursorStyle` (bevy_text 0.19.1,
-//!   `src/cursor.rs:8-37`), and in its own dark gray; its whole text is selected when a key or a
+//!   color, where Bevy draws one only for a field with a `TextCursorStyle` (bevy_text 0.20.1,
+//!   `src/cursor.rs:9-42`), and in its own dark gray; its whole text is selected when a key or a
 //!   gamepad focuses it, or a click selects nothing, so typing replaces it
-//!   (`src/text_input.rs:399-436`);
+//!   (bevy_ui_widgets 0.20.1, `src/text_input.rs:676-713`);
 //! - a scroll view is Bevy's `ScrollArea` over a node whose overflow scrolls: the wheel scrolls
 //!   it (`src/scrollarea.rs:21-49`), and focus moved inside it is scrolled into view.
 //!
@@ -98,8 +98,8 @@ pub(crate) struct HeardText(String);
 /// Adds the controls to a world with an interface: Bevy's own made able to be kept in a document,
 /// changing themselves, and heard.
 pub(crate) fn install(app: &mut App) {
-    // Bevy's controls have defaults their reflection does not say (bevy_ui_widgets 0.19.1,
-    // `src/checkbox.rs:34-38`, `src/slider.rs:95-135`, `src/scrollarea.rs:16-19`), so neither
+    // Bevy's controls have defaults their reflection does not say (bevy_ui_widgets 0.20.1,
+    // `src/checkbox.rs:40-44`, `src/slider.rs:105-145`, `src/scrollarea.rs:20-23`), so neither
     // could be added from the inspector nor made again by a load, which starts a component from
     // its default.
     app.register_type_data::<Checkbox, ReflectDefault>();
@@ -286,7 +286,7 @@ fn heard_slide(
 }
 
 /// Hears a document's text field changed: its text, not what else Bevy says the same of - its
-/// text all picked as focus comes to it, say (bevy_text 0.19.1, `src/editing.rs:321-333`).
+/// text all picked as focus comes to it, say (bevy_text 0.20.1, `src/editing.rs:365-377`).
 fn heard_text(
     change: On<TextEditChange>,
     mut fields: Query<(&EditableText, &mut HeardText), With<DocumentPart>>,
@@ -354,7 +354,7 @@ fn snap_to_a_press(added: On<Add<Slider>>, mut sliders: Query<&mut Slider>) {
 }
 
 /// How wide a text field's caret is, by its font's size: a sixteenth, a pixel at 16 px. Bevy's is a
-/// fifth (bevy_text 0.20.1, `src/editing.rs:141-142`, `:156`), a block four pixels wide at 22.
+/// fifth (bevy_text 0.20.1, `src/editing.rs:141-142`, `:168`), a block four pixels wide at 22.
 const CARET_WIDTH: f32 = 1.0 / 16.0;
 
 /// A text field's caret in `text`'s color, and what is picked of it under that, faint.

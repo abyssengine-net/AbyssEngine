@@ -14,13 +14,13 @@
 //!
 //! # Compiled as the renderer would compose them
 //!
-//! A [`Compiler`] is Bevy's own `ShaderCache` (bevy_shader 0.19.1, `src/shader_cache.rs:121-143`,
-//! `:192-330`) given every Bevy library shader the world holds, every file in the game's `shaders`
-//! folder, and the switch Bevy's renderer gives every shader it composes,
-//! `AVAILABLE_STORAGE_BUFFER_BINDINGS` (bevy_render 0.19.1,
-//! `src/render_resource/pipeline_cache.rs:248-251`, `:729-731`), so it composes what the renderer
-//! would. Its module loader is its own: it validates the composed module against the device's
-//! capabilities, as wgpu would, and writes SPIR-V instead of passing the module to wgpu.
+//! A [`Compiler`] is Bevy's own `ShaderCache` (bevy_shader 0.20.1, `src/shader_cache.rs:148-166`,
+//! `:178-354`) given every Bevy library shader the world holds, every file in the game's `shaders`
+//! folder, and the switches Bevy's renderer gives every shader it composes,
+//! `AVAILABLE_STORAGE_BUFFER_BINDINGS` and the rest (bevy_render 0.20.1,
+//! `src/render_resource/pipeline_cache.rs:248-274`, `:958` and `:978`), so it composes what the
+//! renderer would. Its module loader is its own: it validates the composed module against the
+//! device's capabilities, as wgpu would, and writes SPIR-V instead of passing the module to wgpu.
 //!
 //! The SPIR-V carries no names: naga writes names only with its `DEBUG` flag, varyings' too (naga
 //! 29.0.4, `src/back/spv/writer.rs:2878-2885`), and the flags here are those wgpu's Vulkan backend
@@ -31,8 +31,8 @@
 //! # Drawn from the compiled ones
 //!
 //! While compiled variants are in use ([`CompiledVariants`]), a draw requesting a variant gets the
-//! SPIR-V compiled for it, which wgpu reads on any backend (bevy_render 0.19.1,
-//! `src/render_resource/pipeline_cache.rs:117-131`). An uncompiled one draws magenta, like its
+//! SPIR-V compiled for it, which wgpu reads on any backend (bevy_render 0.20.1,
+//! `src/render_resource/pipeline_cache.rs:138-146`). An uncompiled one draws magenta, like its
 //! pipeline's placeholder (a mesh's [`super::PLACEHOLDER`], a UI element's
 //! [`super::UI_PLACEHOLDER`]), and is logged once under `shader` with how it differs from the
 //! nearest compiled variant.
@@ -85,9 +85,10 @@ pub const COMPILER_VERSION: u32 = 1;
 
 /// One set of switches a draw asks a shader for: each switch once, by name, in name order.
 ///
-/// Bevy hands the switches to naga_oil as a map, a later one of a name over an earlier
-/// (bevy_shader 0.19.1, `src/shader_cache.rs:276-291`), so two lists naming the same switches the
-/// same compose the same program in whatever order they came, and so are one variant.
+/// Bevy hands the switches to the WESL compiler as maps, its feature flags and its constants, a
+/// later one of a name over an earlier (bevy_shader 0.20.1, `src/shader_cache.rs:249-281`), so two
+/// lists naming the same switches the same compose the same program in whatever order they came,
+/// and so are one variant.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct Variant(Vec<ShaderDefVal>);
 
@@ -235,19 +236,19 @@ fn webgl2_batch_size() -> u32 {
     webgl2_batch::<bevy_pbr::MeshUniform>()
 }
 
-/// How many of `T` fit in the 4 KB of a uniform buffer Bevy gives a batch on WebGL2 (bevy_render
-/// 0.20.1, `src/render_resource/batched_uniform_buffer.rs:25-31`, `:52-58`).
+/// How many of `T` fit in the 4 KB of a uniform buffer Bevy gives a batch on WebGL2
+/// (bevy_render 0.20.1, `src/render_resource/batched_uniform_buffer.rs:25-31`, `:52-58`).
 fn webgl2_batch<T: bevy_render::render_resource::ShaderType>() -> u32 {
     u32::try_from(4096 / T::min_size()).unwrap_or(u32::MAX)
 }
 
 /// A module of Bevy's library as Bevy loads it in a browser: its shadows without soft ones
 /// ([`without_soft_shadows`]); and on WebGL2 three bake in switches that Bevy works out from the
-/// device as it loads them, which the editor's world holds as its own GPU has them:
-/// how many directional lights and shadow cascades a view holds, one each on WebGL2 (bevy_pbr
-/// 0.20.1, `src/render/mesh.rs:152-165`, `src/render/light.rs:227-244`), and how many meshes a
-/// draw's uniform buffer holds, there being no storage buffers (`src/render/mesh.rs:312-334`) -
-/// a 2D mesh's, its metadata in a uniform buffer too (bevy_sprite_render 0.20.1,
+/// device as it loads them, which the editor's world holds as its own GPU has them: how many
+/// directional lights and shadow cascades a view holds, one each on WebGL2 (bevy_pbr 0.20.1,
+/// `src/render/mesh.rs:152-165`, `src/render/light.rs:227-244`), and how many meshes a draw's
+/// uniform buffer holds, there being no storage buffers (`src/render/mesh.rs:312-334`) - a 2D
+/// mesh's, its metadata in a uniform buffer too (bevy_sprite_render 0.20.1,
 /// `src/mesh2d/mesh.rs:185-215`).
 fn as_in_a_browser(shader: &mut Shader, webgl2: bool) {
     let ShaderImport::Custom(path) = &shader.import_path else {

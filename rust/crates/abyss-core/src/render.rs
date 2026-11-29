@@ -67,7 +67,7 @@ pub fn enable_assets(app: &mut App, root: Option<&str>) {
 
     // No file of a project has a `.meta` of Bevy's beside it: how one is read is said by the
     // engine's own import settings (`crate::import`). Left to Bevy's default, the asset server
-    // asks for one before every load (bevy_asset 0.19.1, `src/lib.rs:315-329`): a file looked
+    // asks for one before every load (bevy_asset 0.20.1, `src/lib.rs:317-331`): a file looked
     // for on a desktop, and a request a web game's host answers with a 404.
     assets.meta_check = bevy_asset::AssetMetaCheck::Never;
 
@@ -223,19 +223,19 @@ impl Default for RenderSpec {
 ///
 /// # Why phones draw without it
 ///
-/// Bevy draws a camera's image in several passes (opaque, transparent, then UI), and with MSAA
-/// each pass after the first loads every sample from memory and stores it again (bevy_render
-/// 0.20.1, `src/texture/texture_attachment.rs:40-56`: `LoadOp::Load`, `StoreOp::Store` on the
-/// multisampled texture). A desktop GPU barely notices; a phone's tiled GPU pays for every byte
-/// leaving tile memory, some 90 MB a pass at 2340 by 1080 and four samples, which can halve a
-/// game's frame rate. Mobile GPUs draw MSAA cheaply only when samples resolve in the tile and are
-/// never stored, which Bevy's passes do not allow.
+/// Bevy draws a camera's image in several passes (opaque, transparent, then UI), and with MSAA each
+/// pass after the first loads every sample from memory and stores it again (bevy_render 0.20.1,
+/// `src/texture/texture_attachment.rs:40-56`: `LoadOp::Load`, `StoreOp::Store` on the multisampled
+/// texture). A desktop GPU barely notices; a phone's tiled GPU pays for every byte leaving tile
+/// memory, some 90 MB a pass at 2340 by 1080 and four samples, which can halve a game's frame rate.
+/// Mobile GPUs draw MSAA cheaply only when samples resolve in the tile and are never stored, which
+/// Bevy's passes do not allow.
 ///
 /// # A camera's own setting is kept
 ///
 /// `Msaa` is a requirement of `Camera2d` and `Camera3d`, which Bevy applies before `Camera`'s
 /// (bevy_render 0.20.1, `src/camera.rs:66`), since indirect requirements come after direct ones
-/// (bevy_ecs 0.19.1, `src/component/required.rs`), so a camera given its own `Msaa` keeps it. A
+/// (bevy_ecs 0.20.1, `src/component/required.rs`), so a camera given its own `Msaa` keeps it. A
 /// scene writes a camera's `Msaa` only when it differs from what a load gives in the editor
 /// (`crate::implied`), so one left at four samples there takes this value.
 pub fn camera_msaa(app: &mut App, msaa: Msaa) {
@@ -320,7 +320,7 @@ pub fn enable_rendering(app: &mut App, spec: &RenderSpec) -> RenderEntities {
     // What wgpu said, when it refuses a frame, in the log. Bevy's own handler quits with the
     // error's kind and nothing else - "Quitting the application due to Validation RenderError"
     // (bevy_render 0.20.1, `src/error_handler.rs:76-81`) - and the line it logs as the error is
-    // caught is wgpu's `Display`, which is the words "Validation Error" (`:132`). The description
+    // caught is wgpu's `Display`, which is the words "Validation Error" (`:139`). The description
     // that says which texture and which pass is in the error it hands the handler, and nowhere
     // else; see [`say_and_quit`]. What it does is still Bevy's: it quits.
     app.insert_resource(bevy_render::error_handler::RenderErrorHandler(say_and_quit));
@@ -393,7 +393,7 @@ pub fn enable_rendering(app: &mut App, spec: &RenderSpec) -> RenderEntities {
     // The render world on a thread of its own: a frame is drawn while the next one's game world
     // runs, the two meeting only to copy what is drawn across (bevy_render 0.20.1,
     // `src/pipelined_rendering.rs:111-135`). After every plugin that adds to the render world,
-    // which it takes out of the app when the app is cleaned up (`:117-137`); what adds to the
+    // which it takes out of the app when the app is cleaned up (`:148-168`); what adds to the
     // render world does so as it is built or finished, before that. Not in a browser, where a game
     // has one thread and Bevy has no such plugin (`src/lib.rs:68-69`, declared only off `wasm32`):
     // there a frame is drawn after its game world has run.
@@ -484,7 +484,7 @@ fn engine_light(app: &mut App) -> bevy_ecs::entity::Entity {
 /// Logs what wgpu said about a frame it refused, then quits as Bevy's own handler does.
 ///
 /// Quitting is upstream's reasoning, kept: an error wgpu reports is the renderer used wrongly, and
-/// going on would meet it again at every frame (bevy_render 0.19.1, `src/error_handler.rs:68-75`).
+/// going on would meet it again at every frame (bevy_render 0.20.1, `src/error_handler.rs:68-75`).
 /// What changes is that the log says what it was.
 fn say_and_quit(
     error: &bevy_render::error_handler::RenderError,

@@ -273,7 +273,7 @@ public sealed class NodeEditor : ComponentEditor
 
     /// <summary>
     /// A layer that is colors of a component every element carries - Bevy's <c>Node</c> requires its
-    /// background's and its border's (bevy_ui 0.19.1, <c>src/ui_node.rs</c>, <c>Node</c>'s
+    /// background's and its border's (bevy_ui 0.20.1, <c>src/ui_node.rs</c>, <c>Node</c>'s
     /// <c>#[require]</c>) - there while any of them shows, as none does while it is clear: put on as
     /// white where none shows, and taken away by making each clear, each one change.
     /// </summary>
@@ -359,7 +359,7 @@ public sealed class NodeEditor : ComponentEditor
     /// An image's modes, as its Mode row shows them: Stretch first, as a background wants; 9-Slice
     /// started with an 8-pixel inset all round, the middle and the sides stretched, where Bevy's own
     /// slicer starts with none, which draws as Stretch, or with no value at all in a world that has
-    /// not registered its default (bevy_sprite 0.19.1, <c>src/texture_slice/slicer.rs:15-24</c>);
+    /// not registered its default (bevy_sprite 0.20.1, <c>src/texture_slice/slicer.rs:14-23</c>);
     /// and Bevy's Auto as Natural, the element sized to the picture.
     /// </summary>
     private static readonly IReadOnlyList<(string Variant, string Word, string? Starting)> ImageModes =

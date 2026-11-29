@@ -10,10 +10,9 @@
 //! expects, so the field names are there. The offsets are not, but can be recovered: take a value,
 //! ask reflection for a reference to each field, and subtract the value's address from the field's.
 //! That works because a derived `Struct::field_at` returns a reference to the field in place: Bevy
-//! 0.19.1 generates the body from `FieldAccessors`, whose `fields_ref` is documented as "the
-//! referenced field accessors, such as `&self.foo`"
-//! (`bevy_reflect_derive-0.19.1/src/struct_utility.rs:11`, consumed at
-//! `bevy_reflect_derive-0.19.1/src/impls/structs.rs:97`). A reference to a copy would make every
+//! generates the body from `FieldAccessors`, whose `fields_ref` is documented as "the referenced
+//! field accessors, such as `&self.foo`" (bevy_reflect_derive 0.20.1, `src/struct_utility.rs:8-9`,
+//! consumed at `src/impls/structs.rs:97`). A reference to a copy would make every
 //! offset here nonsense, so this invariant is written down, not assumed.
 //!
 //! Nothing downstream changes: the engine's contract is the table, not how it is produced, so a
@@ -57,15 +56,15 @@
 //! - Otherwise the type's default, if it registered one with `#[reflect(Default)]`, so a component
 //!   can be described by name before anything has it.
 //! - Or, for `ChildOf`, a parent of `Entity::PLACEHOLDER`: Bevy registers it with `FromWorld` and
-//!   no `Default` (bevy_ecs 0.19.1, `src/hierarchy.rs:98,121-126`), and a system reading parents is
+//!   no `Default` (bevy_ecs 0.20.1, `src/hierarchy.rs:98,121-126`), and a system reading parents is
 //!   built before any entity has one.
 //!
 //! A stored value and a default describe the same table, since a table is about the type: a field
 //! that is an enum or a list is left out whichever variant or length the value has. Names work the
 //! same way: [`component_named`] finds a registration by Bevy's short name, or by full type path
 //! when two types share a short name, and accepts only types the ecosystem marks as components
-//! (`#[reflect(Component)]`, which Bevy's scene tooling uses), not resources, which in Bevy 0.19
-//! also register as components (`ReflectResource::insert_dependencies`, bevy_ecs 0.19.1,
+//! (`#[reflect(Component)]`, which Bevy's scene tooling uses), not resources, which in Bevy
+//! also register as components (`ReflectResource::insert_dependencies`, bevy_ecs 0.20.1,
 //! `src/reflect/resource.rs:38-40`).
 //!
 //! # Bounded by the component
@@ -377,7 +376,8 @@ fn registration_named<'a>(
 
 /// Short names two types share, of which the engine uses one, and which it is: a document's
 /// `Button` is the unstyled control (bevy_ui_widgets 0.20.1, `src/button.rs:24-37`), not the older
-/// marker of the same name (bevy_ui 0.19.1, `src/widget/button.rs:8-9`), which nothing uses; and a
+/// deprecated marker of the same name (bevy_ui 0.20.1, `src/widget/button.rs:24-30`), which nothing
+/// uses; and a
 /// camera's `Skybox` is the engine's, not Bevy's (bevy_light 0.20.1, `src/probe.rs:235`), which the
 /// engine works out from it (`crate::skybox`).
 const PREFERRED: &[(&str, &str)] =

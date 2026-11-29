@@ -100,7 +100,7 @@
 //!
 //! Bevy keeps one custom attribute of each type per field: "Attributes are stored by their
 //! [`TypeId`]. Because of this, there can only be one attribute per type"
-//! (`src/attributes.rs:15-16`), and a second "will overwrite any existing attribute of the same
+//! (`src/attributes.rs:17-18`), and a second "will overwrite any existing attribute of the same
 //! type" (`:46`). A field needs only one range, tooltip and marker. An old name is the one case
 //! where a C# field can give several: a Rust field gives one, and of two `@FormerlySerializedAs` on
 //! a field only the last is kept. A field renamed a second time names the name its files hold,
@@ -341,10 +341,11 @@ pub fn hints_json(hints: &[FieldHint]) -> String {
 /// several answers are the caller's to refuse, since nothing says which was meant.
 ///
 /// A struct, a tuple struct or an enum can say it, which are the types a derive gives custom
-/// attributes to (bevy_reflect_derive 0.19.1, `src/container_attributes.rs:234-235`; bevy_reflect
-/// 0.19.1, `src/structs.rs:199`, `src/tuple_struct.rs:141`, `src/enums/enum_trait.rs:255`). Only
-/// components, and not resources, as [`crate::reflect::component_named`] finds them. An empty name
-/// finds nothing, since no file names a component by nothing.
+/// attributes to (bevy_reflect_derive 0.20.1, `src/container_attributes.rs:228-229`;
+/// bevy_reflect 0.20.1, `src/structs.rs:207`, `src/tuple_struct.rs:152`,
+/// `src/enums/enum_trait.rs:264`). Only components, and not resources, as
+/// [`crate::reflect::component_named`] finds them. An empty name finds nothing, since no file names
+/// a component by nothing.
 pub fn formerly_named(world: &World, name: &str) -> Vec<Registered> {
     let Some(registry) = world.get_resource::<AppTypeRegistry>() else {
         return Vec::new();

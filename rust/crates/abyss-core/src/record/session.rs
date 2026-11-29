@@ -4,10 +4,10 @@
 //! # Its frames
 //!
 //! For each frame the video keeps, an engine entity requests a copy of the Game view's image from
-//! Bevy ([`Readback`], bevy_render 0.19.1, `src/gpu_readback.rs`) and receives it a frame or two
+//! Bevy ([`Readback`], bevy_render 0.20.1, `src/gpu_readback.rs`) and receives it a frame or two
 //! later; the request is removed the next frame, so each is one copy, and each carries its frame
 //! number. Bevy returns copies as each is ready, not necessarily in request order
-//! (`sync_readbacks`, `:234-251`), so the thread writes them by number. A copy's rows are as long
+//! (`sync_readbacks`, `:275-292`), so the thread writes them by number. A copy's rows are as long
 //! as the GPU copied them, a multiple of 256 bytes, and an odd-length side is cut one pixel
 //! short.
 //!

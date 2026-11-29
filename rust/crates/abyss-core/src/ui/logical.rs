@@ -2,14 +2,14 @@
 //! margin in English and the right one in Arabic.
 //!
 //! bevy_flair knows only the physical sides (bevy_flair_core 0.8.1, `src/impls.rs:290-353`), and
-//! keeps what a rule sets of them private to the blocks it parses them into (bevy_flair_style
-//! 0.8.1, `src/style_block.rs:103-110`). So the engine gives it no new property to resolve while
-//! styling; it rewrites a sheet's text as the asset server reads it, before flair parses it
-//! ([`physical`]), each logical property renamed to the physical one it maps to. A sheet is read
-//! this way for a document shown left to right, and as its right-to-left twin, `menu.rtl.css`
-//! beside `menu.css`, for a mirrored one ([`sheet_file`], [`right_to_left_path`]): the same file
-//! with its logical sides reversed, and its imports read as twins too. Flair parses plain
-//! physical CSS either way, so a later rule overrides an earlier one as on the web, whichever
+//! keeps what a rule sets of them private to the blocks it parses them into
+//! (bevy_flair_style 0.8.1, `src/style_block.rs:103-110`). So the engine gives it no new property
+//! to resolve while styling; it rewrites a sheet's text as the asset server reads it, before flair
+//! parses it ([`physical`]), each logical property renamed to the physical one it maps to. A sheet
+//! is read this way for a document shown left to right, and as its right-to-left twin,
+//! `menu.rtl.css` beside `menu.css`, for a mirrored one ([`sheet_file`], [`right_to_left_path`]):
+//! the same file with its logical sides reversed, and its imports read as twins too. Flair parses
+//! plain physical CSS either way, so a later rule overrides an earlier one as on the web, whichever
 //! names the side, and what a sheet names by `url()` is the same asset in both.
 //!
 //! A file whose own name ends in `.rtl.css` is never read as itself: its name is its twin's.

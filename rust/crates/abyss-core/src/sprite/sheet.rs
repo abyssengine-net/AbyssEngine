@@ -4,8 +4,8 @@
 //! # Bevy's atlas, made from the project's slices
 //!
 //! Bevy draws part of an image through a sprite's `TextureAtlas`: a layout of rectangles and the
-//! index of the one shown (bevy_image 0.19.1, `src/texture_atlas.rs:104-110` and `:214-219`), the
-//! sprite's size, bounds and image all taken from that rectangle (bevy_sprite 0.19.1,
+//! index of the one shown (bevy_image 0.20.1, `src/texture_atlas.rs:104-110` and `:214-219`), the
+//! sprite's size, bounds and image all taken from that rectangle (bevy_sprite 0.20.1,
 //! `src/lib.rs`, `calculate_bounds_2d`). The project keeps its slices in each image's sidecar; the
 //! editor gives them to the world ([`use_sheet`]), a built game reads them from its pack beside
 //! the image, and the world makes one `TextureAtlasLayout` per image, its rectangles in the

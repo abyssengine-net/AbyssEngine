@@ -12,7 +12,7 @@ public record FieldHint
 
 Hints stay on the C\# side; the engine has no use for them. [`World`](abyss.core.world.md) keeps them with their component, an Inspector asks by component id ([`World.HintsOf`](abyss.core.world.md#hintsof)), and a move between builds of a component passes the former names to the engine ([`World.MoveComponent`](abyss.core.world.md#movecomponent)). A Rust component's hints are on its type, and the engine reports them ([`FieldHint.FromEngine`](abyss.core.fieldhint.md)).
 
-A hint names a field or part of one. The field table is flattened (`Linear.X`, `Linear.Y`), so a hint on `Linear` applies to the row and one on `Linear.X` to that box; hiding `Linear` hides both. Bevy's reflection lets a field's field carry attributes the same way (bevy\_reflect 0.19.1, `src/attributes.rs:11-35`), so a Rust component uses the same names: `#[reflect(@Range(0.0, 10.0))]`, `@Tooltip("...")`, `@HideInInspector`, `@FormerlySerializedAs("...")`.
+A hint names a field or part of one. The field table is flattened (`Linear.X`, `Linear.Y`), so a hint on `Linear` applies to the row and one on `Linear.X` to that box; hiding `Linear` hides both. Bevy's reflection lets a field's field carry attributes the same way (bevy\_reflect 0.20.1, `src/attributes.rs:12-37`), so a Rust component uses the same names: `#[reflect(@Range(0.0, 10.0))]`, `@Tooltip("...")`, `@HideInInspector`, `@FormerlySerializedAs("...")`.
 
 Write them as attributes and let the generator behind [`AbyssComponentAttribute`](abyss.core.abysscomponentattribute.md) build the table; a hand-written table is checked at registration, like the field table.
 
@@ -32,7 +32,7 @@ What a component's author said about one of its fields: how it is shown (`[Range
 
 Hints stay on the C\# side; the engine has no use for them. [`World`](abyss.core.world.md) keeps them with their component, an Inspector asks by component id ([`World.HintsOf`](abyss.core.world.md#hintsof)), and a move between builds of a component passes the former names to the engine ([`World.MoveComponent`](abyss.core.world.md#movecomponent)). A Rust component's hints are on its type, and the engine reports them ([`FieldHint.FromEngine`](abyss.core.fieldhint.md)).
 
-A hint names a field or part of one. The field table is flattened (`Linear.X`, `Linear.Y`), so a hint on `Linear` applies to the row and one on `Linear.X` to that box; hiding `Linear` hides both. Bevy's reflection lets a field's field carry attributes the same way (bevy\_reflect 0.19.1, `src/attributes.rs:11-35`), so a Rust component uses the same names: `#[reflect(@Range(0.0, 10.0))]`, `@Tooltip("...")`, `@HideInInspector`, `@FormerlySerializedAs("...")`.
+A hint names a field or part of one. The field table is flattened (`Linear.X`, `Linear.Y`), so a hint on `Linear` applies to the row and one on `Linear.X` to that box; hiding `Linear` hides both. Bevy's reflection lets a field's field carry attributes the same way (bevy\_reflect 0.20.1, `src/attributes.rs:12-37`), so a Rust component uses the same names: `#[reflect(@Range(0.0, 10.0))]`, `@Tooltip("...")`, `@HideInInspector`, `@FormerlySerializedAs("...")`.
 
 Write them as attributes and let the generator behind [`AbyssComponentAttribute`](abyss.core.abysscomponentattribute.md) build the table; a hand-written table is checked at registration, like the field table.
 

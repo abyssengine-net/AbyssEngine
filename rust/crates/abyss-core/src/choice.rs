@@ -63,7 +63,7 @@
 //! also omits what Bevy computes inside the variant, such as a camera's aspect ratio
 //! ([`crate::computed::computed_fields`]), which Bevy recomputes after a load, so a camera whose
 //! aspect ratio alone changed writes nothing of its projection. A write accepts a partial value
-//! like any other, since Bevy's reflection reads a struct with omitted fields (bevy_reflect 0.19.1,
+//! like any other, since Bevy's reflection reads a struct with omitted fields (bevy_reflect 0.20.1,
 //! `src/serde/de/struct_utils.rs:104-130`): a variant the enum already holds keeps the omitted
 //! values, as Bevy's reflection applies one (bevy_reflect_derive 0.20.1,
 //! `src/impls/enums.rs:198-217` and `src/impls/structs.rs:152-158`), and another variant starts

@@ -6869,7 +6869,7 @@ Registers `T` as a resource type, singleton data with no entity, plain data as a
 
 - `name`: What it is called; defaults to the type's name.
 
-Once a type and a name: registering again gives back the same resource, so a plugin built at every Play keeps one, as Bevy never takes an id back (bevy\_ecs 0.19.1, `src/component/register.rs:291`). A game's scripts built again are other types, so a resource whose fields changed is new.
+Once a type and a name: registering again gives back the same resource, so a plugin built at every Play keeps one, as Bevy never takes an id back (bevy\_ecs 0.20.1, `src/component/register.rs:285`). A game's scripts built again are other types, so a resource whose fields changed is new.
 
 ### Resource\<T\>
 

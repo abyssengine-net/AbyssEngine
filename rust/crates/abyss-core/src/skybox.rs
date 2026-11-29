@@ -26,8 +26,8 @@
 //! # Rotated about the up axis
 //!
 //! [`Skybox::turn`] rotates the sky as the same rotation about Y rotates an entity: Bevy samples
-//! the cubemap along the view ray rotated back by the skybox's rotation (bevy_core_pipeline
-//! 0.20.1, `src/skybox/mod.rs:80`), and an environment map's light the same way (bevy_pbr 0.20.1,
+//! the cubemap along the view ray rotated back by the skybox's rotation (bevy_core_pipeline 0.20.1,
+//! `src/skybox/mod.rs:80`), and an environment map's light the same way (bevy_pbr 0.20.1,
 //! `src/light_probe/mod.rs:540`), so a sky and its light rotate together.
 //!
 //! # A camera has a Sky or a Skybox
@@ -168,11 +168,11 @@ type Lit<'a> =
     (RenderEntity, Option<&'a bevy_light::EnvironmentMapLight>, Has<bevy_light::AmbientLight>);
 
 /// A camera the engine gave a sky's light, and that has no Ambient Light of its own, is given one
-/// of no brightness in the render world, where Bevy reads a view's own before the world's (bevy_pbr
-/// 0.20.1, `src/render/light.rs:1063-1066`): the sky's light is that camera's ambient light, not
-/// one more on top of the world's flat one, which Bevy would add to every surface, a mirror's too
-/// (`src/render/pbr_functions.wesl:741-755`). Only in the render world, so nothing the Inspector
-/// shows or a scene keeps changes; taken away again once the sky's light is.
+/// of no brightness in the render world, where Bevy reads a view's own before the world's
+/// (bevy_pbr 0.20.1, `src/render/light.rs:1063-1066`): the sky's light is that camera's ambient
+/// light, not one more on top of the world's flat one, which Bevy would add to every surface, a
+/// mirror's too (`src/render/pbr_functions.wesl:741-755`). Only in the render world, so nothing the
+/// Inspector shows or a scene keeps changes; taken away again once the sky's light is.
 fn extract_ambient(
     mut commands: Commands,
     lights: Extract<Option<Res<SkyLights>>>,

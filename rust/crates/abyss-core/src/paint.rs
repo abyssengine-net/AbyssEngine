@@ -888,7 +888,7 @@ pub fn set_view_texture(
 /// colors they wrote it in; see [`set_texture`].
 ///
 /// **Not copied when it is resized**, though Bevy's own constructor asks for it: it marks a target
-/// `copy_on_resize` (bevy_image 0.20.1, `src/image.rs:1298`) without `COPY_SRC` (`:1244-1246`), so
+/// `copy_on_resize` (bevy_image 0.20.1, `src/image.rs:1298`) without `COPY_SRC` (`:1265-1267`), so
 /// the copy a resize makes (bevy_render 0.20.1, `src/texture/gpu_image.rs:110-140`) is refused by
 /// wgpu and Bevy quits. Nothing is lost, as the cameras redraw every pixel before it is shown.
 ///

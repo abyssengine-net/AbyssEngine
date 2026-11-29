@@ -17,8 +17,8 @@ public sealed class SceneDocument
 
     /// <summary>
     /// The components a scene leaves for the engine to recompute: <c>GlobalTransform</c>, derived every frame
-    /// from the transforms. A load brings it back with the transform, which requires it (bevy_transform
-    /// 0.19.1, <c>src/components/transform.rs:75</c>).
+    /// from the transforms. A load brings it back with the transform, which requires it
+    /// (bevy_transform 0.20.1, <c>src/components/transform.rs:75</c>).
     /// </summary>
     public static IReadOnlySet<string> Derived { get; } =
         new HashSet<string>(StringComparer.Ordinal) { "GlobalTransform" };

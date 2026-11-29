@@ -34,10 +34,10 @@
 //! saying it was released rather than that it never existed.
 //!
 //! Whether anything else holds it is read from the handle itself. A strong handle is an `Arc`
-//! (bevy_asset 0.19.1, `src/handle.rs:134-141`), and every handle the engine gives a component is
+//! (bevy_asset 0.20.1, `src/handle.rs:115-122`), and every handle the engine gives a component is
 //! a clone of the registry's, so a count of one means the registry's is the last. Bevy drops the
-//! asset when that last one goes (`src/handle.rs:96-103` sends the drop, and
-//! `src/assets.rs:573-590` removes the asset).
+//! asset when that last one goes (`src/handle.rs:89-96` sends the drop, and
+//! `src/assets.rs:570-587` removes the asset).
 //!
 //! The handle is dropped at a frame boundary, not at the release. A script that copies a
 //! material, records a command putting the copy on an entity and releases it at once is the

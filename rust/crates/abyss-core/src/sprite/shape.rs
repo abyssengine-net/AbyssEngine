@@ -4,10 +4,10 @@
 //!
 //! # What shows
 //!
-//! A texel shows where its alpha is above a tenth, Bevy's own sprite picking default (bevy_sprite
-//! 0.20.1, `src/picking_backend.rs:71` and `:265`). A sprite's image is drawn once across its
-//! rectangle (its rectangle of the image, or its atlas cell, stretched to its size), mirrored as
-//! it is flipped, as Bevy maps a point on a sprite to a texel (`src/sprite.rs:85-150`,
+//! A texel shows where its alpha is above a tenth, Bevy's own sprite picking default
+//! (bevy_sprite 0.20.1, `src/picking_backend.rs:71` and `:265`). A sprite's image is drawn once
+//! across its rectangle (its rectangle of the image, or its atlas cell, stretched to its size),
+//! mirrored as it is flipped, as Bevy maps a point on a sprite to a texel (`src/sprite.rs:85-150`,
 //! `compute_pixel_space_point`).
 //!
 //! The image's alpha is read once, from its first level (decoded from its blocks where
@@ -33,7 +33,7 @@
 //! # Drawn whole, its rectangle
 //!
 //! A sprite drawn Sliced, Tiled or Scaled draws its image other than once across its rectangle,
-//! which Bevy's own mapping does not follow either (`src/sprite.rs:141`), so its shape is its
+//! which Bevy's own mapping does not follow either (`src/sprite.rs:143`), so its shape is its
 //! rectangle; and so is one whose image is not loaded yet or cannot be read, as Bevy's picking
 //! treats a sprite without an image as visible everywhere (`src/picking_backend.rs:241-245`).
 

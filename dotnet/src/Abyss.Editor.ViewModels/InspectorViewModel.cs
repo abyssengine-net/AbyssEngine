@@ -1075,7 +1075,7 @@ public sealed class InspectorViewModel : IComponentHost
     /// What goes with it is what Bevy computes for it that nothing staying requires. What a person can
     /// see stays (removing a light keeps its transform), and so do the entity's own parts. Bevy's
     /// <c>remove_with_requires</c> would remove everything required, whatever else still needs it
-    /// (bevy_ecs 0.19.1, <c>src/world/entity_access/world_mut.rs:1337-1343</c>), so this works it out
+    /// (bevy_ecs 0.20.1, <c>src/world/entity_access/world_mut.rs:1372-1378</c>), so this works it out
     /// itself.
     /// </para>
     /// <para>

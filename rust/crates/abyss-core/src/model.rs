@@ -763,8 +763,8 @@ fn meshes_in(
 }
 
 /// A skinned mesh with the box round each of its joints' vertices, which Bevy moves its bounds by
-/// as its joints move, as its glTF loader makes one by default (bevy_gltf 0.19.1,
-/// `src/loader/mod.rs:858-863`); any other mesh as it is. A mesh whose joints Bevy cannot box keeps
+/// as its joints move, as its glTF loader makes one by default (bevy_gltf 0.20.1,
+/// `src/loader/mod.rs:863-868`); any other mesh as it is. A mesh whose joints Bevy cannot box keeps
 /// the box of its bind pose.
 fn skin_bounds(mut mesh: Mesh) -> Mesh {
     if mesh.attribute(Mesh::ATTRIBUTE_JOINT_INDEX).is_some()

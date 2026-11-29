@@ -4,7 +4,7 @@
 //! # The UI map moves focus
 //!
 //! Bevy moves focus by Tab and by directions computed from where elements are drawn
-//! (bevy_input_focus 0.19.1, `src/tab_navigation.rs`; bevy_ui 0.20.1,
+//! (bevy_input_focus 0.20.1, `src/tab_navigation.rs`; bevy_ui 0.20.1,
 //! `src/auto_directional_navigation.rs:107-232`), and lets a focused control handle its own keys
 //! (Enter and Space press a button, the arrows move a slider), but reads no gamepad and moves
 //! focus by no arrow key (bevy_input_focus 0.20.1, `src/lib.rs:342-360`). The engine moves it
@@ -21,7 +21,7 @@
 //!
 //! A document whose UI Document has Modal ticked holds what is under it while it is the topmost
 //! modal one: focus stays inside it, as Bevy's modal tab group keeps Tab
-//! (`src/tab_navigation.rs:266-293`), and so do its arrows and stick; what is under it cannot be
+//! (`src/tab_navigation.rs:273-300`), and so do its arrows and stick; what is under it cannot be
 //! picked; the UI map is on and the game's other maps are off until it goes, so the game does not
 //! move behind its pause menu; and the UI map's Cancel goes to the document. Bevy's modal group
 //! keeps neither clicks nor directions in, and directions ignore what is drawn above what
@@ -281,7 +281,7 @@ pub(crate) fn first_of(world: &World, root: Entity, any: bool) -> Option<Entity>
 /// Gives `element` the focus, its ring shown where a gamepad was used last, and kept where it
 /// showed: a menu opened from one the keys moved through shows where its focus went, as a browser
 /// shows focus a page moves once a key showed it (Selectors Level 4, `:focus-visible`). A click
-/// hides it (bevy_input_focus 0.19.1, `src/tab_navigation.rs:396-412`).
+/// hides it (bevy_input_focus 0.20.1, `src/pointer_focus.rs:29-51`).
 pub(crate) fn give_focus(world: &mut World, element: Entity) {
     let pad = world
         .get_resource::<InputActions>()
@@ -308,12 +308,12 @@ fn in_order(world: &World, root: Entity) -> Vec<Entity> {
     ordered
 }
 
-/// Takes Tab into the modal document where nothing of it has focus - after a click on nothing,
-/// which gives the window the focus (bevy_input_focus 0.19.1, `src/tab_navigation.rs:355-377`) -
-/// before Bevy hears it. Bevy's Tab looks only through groups that are not modal while nothing has
-/// focus (`:256-297`), so it would find nothing and say so in the log. Focus goes to the modal
-/// document's first element, or its last for Shift+Tab, and that Tab goes no further than it
-/// ([`stop_tab`]), as Bevy would move on from it.
+/// Takes Tab into the modal document where nothing of it has focus (after a click on nothing, which
+/// clears the focus; bevy_input_focus 0.20.1, `src/pointer_focus.rs:29-51` and
+/// `src/lib.rs:299-312`) before Bevy hears it. Bevy's Tab looks only through groups that are not
+/// modal while nothing has focus (`src/tab_navigation.rs:263-304`), so it would find nothing and
+/// say so in the log. Focus goes to the modal document's first element, or its last for Shift+Tab,
+/// and that Tab goes no further than it ([`stop_tab`]), as Bevy would move on from it.
 pub(crate) fn tab_into_modal(
     mut commands: Commands,
     mut hold: ResMut<ModalHold>,
@@ -852,8 +852,9 @@ fn area_of(
 }
 
 /// Whether any of an element is inside each rectangle that clips it: its box, in the target's
-/// physical pixels, taken into each clipping element's own space, as Bevy keeps a clip (bevy_ui
-/// 0.20.1, `src/ui_node.rs:2776-2829`), so a clip turned with its element is met as it is drawn.
+/// physical pixels, taken into each clipping element's own space, as Bevy keeps a clip
+/// (bevy_ui 0.20.1, `src/ui_node.rs:2776-2829`), so a clip turned with its element is met as it is
+/// drawn.
 fn in_sight(computed: &ComputedNode, transform: &UiGlobalTransform, clip: &CalculatedClip) -> bool {
     let Some(rects) = clip.rects() else {
         return false;

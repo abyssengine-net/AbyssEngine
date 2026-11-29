@@ -442,7 +442,7 @@ public sealed class PivotRow : InspectorRow
     public bool FromSlice => _image?.Slice is not null;
 
     /// <summary>
-    /// The places it can be picked at, by name, as Bevy's own constants put them (bevy_sprite 0.19.1,
+    /// The places it can be picked at, by name, as Bevy's own constants put them (bevy_sprite 0.20.1,
     /// <c>src/sprite.rs</c>, <c>Anchor::CENTER</c> and the rest): the middle, then the corners and edges,
     /// up being positive.
     /// </summary>

@@ -14,15 +14,14 @@
 //!
 //! # Put in place once Bevy's are loaded
 //!
-//! Bevy loads each from its embedded assets, `ui.wesl` as a shader library when its plugin is
-//! built (bevy_ui_render 0.20.1, `src/lib.rs:213`), and both when its pipelines are created
+//! Bevy loads each from its embedded assets, `ui.wesl` as a shader library when its plugin is built
+//! (bevy_ui_render 0.20.1, `src/lib.rs:213`), and both when its pipelines are created
 //! (`src/pipeline.rs:44`, `src/box_shadow.rs:125`). The engine puts its own in `Assets<Shader>`
-//! under the same handle once Bevy's is there, as WESL at the same path, so it is the same
-//! module, `bevy_ui_render::ui`, that Bevy's gradient and box shadow shaders import (bevy_shader
-//! 0.20.1, `src/shader.rs:176-210`); and Bevy recompiles the pipelines using it when the shader
-//! changes. Putting its bytes among the embedded assets first, as the Scene panel's wireframe
-//! shader does (`crate::scene_draw`), would be too late for `ui.wesl`, which is read as the
-//! plugin is built.
+//! under the same handle once Bevy's is there, as WESL at the same path, so it is the same module,
+//! `bevy_ui_render::ui`, that Bevy's gradient and box shadow shaders import (bevy_shader 0.20.1,
+//! `src/shader.rs:176-210`); and Bevy recompiles the pipelines using it when the shader changes.
+//! Putting its bytes among the embedded assets first, as the Scene panel's wireframe shader does
+//! (`crate::scene_draw`), would be too late for `ui.wesl`, which is read as the plugin is built.
 
 use bevy_asset::{AssetServer, Assets, Handle};
 use bevy_ecs::prelude::*;
@@ -37,8 +36,8 @@ const REPLACED: [(&str, &str); 2] = [
 
 /// How many of [`REPLACED`] there are to put in place: all with a renderer's world, and with none -
 /// no GPU - only the boxes', which a game's own interface shaders import: Bevy adds its box
-/// shadows' plugin, and their shader among its embedded assets, only with one (bevy_ui_render
-/// 0.20.1, `src/lib.rs:213`, `:231-232`, `:307`).
+/// shadows' plugin, and their shader among its embedded assets, only with one
+/// (bevy_ui_render 0.20.1, `src/lib.rs:213`, `:231-232`, `:307`).
 #[derive(Resource)]
 struct Replacing(usize);
 

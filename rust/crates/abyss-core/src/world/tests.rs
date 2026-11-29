@@ -763,7 +763,7 @@ struct Undefaulted {
     label: String,
 }
 
-/// A resource, which Bevy 0.19 registers as a component too and which no name may find as one.
+/// A resource, which Bevy registers as a component too and which no name may find as one.
 #[derive(bevy_ecs::resource::Resource, bevy_reflect::Reflect, Default)]
 #[reflect(Resource, Default)]
 struct Tuning {
@@ -1028,7 +1028,7 @@ fn a_game_that_declares_a_bevy_name_keeps_it() {
     assert_eq!(world.component_by_name(&written), Some(bevys));
 }
 
-/// A resource is not an entity's component, whatever Bevy 0.19 registers it as.
+/// A resource is not an entity's component, whatever Bevy registers it as.
 #[test]
 fn a_resource_is_not_found_as_a_component() {
     let mut world = AbyssWorld::new();
@@ -3085,8 +3085,8 @@ fn clearing_after_a_count_keeps_the_systems_before_it() {
 }
 
 /// What is typed while an editor's Game panel does not have the keyboard reaches the editor's own
-/// fields and not the game, and is let go of rather than kept for the game; typed while the panel has
-/// it, it reaches both, each reading every character once. Keys the same.
+/// fields and not the game, and is let go of rather than kept for the game; typed while the panel
+/// has it, it reaches both, each reading every character once. Keys the same.
 #[test]
 fn a_game_is_typed_nothing_while_its_editor_has_the_keyboard() {
     use bevy_input::ButtonState;

@@ -104,9 +104,10 @@ pub struct AbyssWorld {
     engine_components: Vec<EngineComponent>,
     /// Entities Bevy spawns for its own bookkeeping when a `World` is created.
     ///
-    /// `World::new()` is not empty: on Bevy 0.19.1 it spawns one entity carrying internal
-    /// components. Subtracting this baseline keeps [`entity_count`](AbyssWorld::entity_count)
-    /// reporting what a game developer means by "how many entities are there".
+    /// `World::new()` is not empty: a resource is an entity, and Bevy inserts its own as it makes a
+    /// world (bevy_ecs 0.20.1, `src/world/mod.rs:161-185`). Subtracting this baseline keeps
+    /// [`entity_count`](AbyssWorld::entity_count) reporting what a game developer means by "how
+    /// many entities are there".
     internal_entities: u32,
     /// Whether windowing has been installed, and so whether the runner is already claimed.
     windowed: bool,
@@ -324,10 +325,10 @@ pub struct EngineComponent {
 /// - It checks before adding a Bevy plugin. An ecosystem plugin needing the clock adds
 ///   `TimePlugin` if `is_plugin_added` says it is missing; checked before the renderer, which
 ///   brings the clock, it adds one, and the engine's own addition then hits Bevy's refusal of a
-///   plugin added twice (`src/app.rs:541-545`, `src/plugin.rs:146-153`).
+///   plugin added twice (`src/app.rs:528-532`, `src/plugin.rs:146-153`).
 /// - It sets up drawing only if there is a renderer. `MaterialPlugin` sets up its rendering half
-///   only `if let Some(render_app) = app.get_sub_app_mut(RenderApp)` (bevy_pbr 0.19.1,
-///   `src/material.rs:389`), so a game material built before the renderer is never drawn, with
+///   only `if let Some(render_app) = app.get_sub_app_mut(RenderApp)` (bevy_pbr 0.20.1,
+///   `src/material.rs:460`), so a game material built before the renderer is never drawn, with
 ///   no error.
 /// - What it adds to Bevy's schedules belongs to the game and runs only during play (see
 ///   [`crate::game`]). Bevy's clock added from a game plugin would stand still during editing,
@@ -645,7 +646,7 @@ impl AbyssWorld {
     /// # Why the access is not declared here
     ///
     /// `System::initialize` returns the `FilteredAccessSet` Bevy computed from the system's
-    /// parameters (bevy_ecs 0.19.1, `src/system/system.rs:162`), and that goes into the registry: a
+    /// parameters (bevy_ecs 0.20.1, `src/system/system.rs:141`), and that goes into the registry: a
     /// restated declaration could disagree with what the system touches, and a trusted wrong one is
     /// worse than none. It sits beside the C# systems, so the conflict analysis reconciles both
     /// kinds.
@@ -5743,8 +5744,8 @@ impl AbyssWorld {
     /// Removes a component from an entity, and reports whether it was there.
     ///
     /// Only that component: what it required stays, since Bevy's `remove_with_requires` removes
-    /// every required component whether or not something else still needs it (bevy_ecs 0.19.1,
-    /// `src/world/entity_access/world_mut.rs:1337-1343`), and which may go is the editor's
+    /// every required component whether or not something else still needs it (bevy_ecs 0.20.1,
+    /// `src/world/entity_access/world_mut.rs:1372-1378`), and which may go is the editor's
     /// decision. Hooks and observers run as for any removal, so removing
     /// [`Disabled`](bevy_ecs::entity_disabling::Disabled) brings back what was under it. Any
     /// storage works: unlike adding, removing creates no value, so sparse-set components go the
@@ -6230,8 +6231,8 @@ impl AbyssWorld {
     /// asset handle), so restoring what the Inspector showed would restore a default. A value with
     /// a Rust type is kept through reflection: cloned if the type supports it
     /// (`PartialReflect::reflect_clone`), otherwise as the dynamic value every reflected type can
-    /// produce (`to_dynamic`), which inserting rebuilds it from (bevy_reflect 0.19.1,
-    /// `src/reflect.rs:312`). A plain-data value is kept as bytes. A component with neither is
+    /// produce (`to_dynamic`), which inserting rebuilds it from (bevy_reflect 0.20.1,
+    /// `src/reflect.rs:320`). A plain-data value is kept as bytes. A component with neither is
     /// removed and not kept; only computed components are like that, and Bevy recomputes them.
     ///
     /// Components the entity lacks are skipped. Keeping under a used token replaces what was kept
@@ -6698,9 +6699,9 @@ impl AbyssWorld {
     /// indices) and belongs in diagnostics and tests, not in a per-frame path.
     ///
     /// A resource declared from C# is held on an entity of its own from its first insertion, and
-    /// the entity stays when the value is removed, for the next insertion to reuse (bevy_ecs
-    /// 0.19.1, `src/world/mod.rs:3740-3750` and `:3054-3074`). So those entities are not counted,
-    /// whether or not they hold a value.
+    /// the entity stays when the value is removed, for the next insertion to reuse
+    /// (bevy_ecs 0.20.1, `src/world/mod.rs:3819-3829` and `:3080-3103`). So those entities are not
+    /// counted, whether or not they hold a value.
     pub fn entity_count(&self) -> u32 {
         let world = self.bevy_world();
         let resources = self
@@ -6929,7 +6930,7 @@ impl AbyssWorld {
 
     /// Checks that `component_id` is registered, table-stored, and not a resource.
     pub fn validate_table_component(&self, component_id: u32) -> AbyssResult<()> {
-        // Resources are components on hidden entities in Bevy 0.19, so the id spaces overlap and
+        // Resources are components on hidden entities in Bevy, so the id spaces overlap and
         // nothing upstream would stop a query from selecting a resource - it would match the
         // entity holding it. Rejecting the crossover here is the only place it can be caught.
         if self.resources.contains(&component_id) {

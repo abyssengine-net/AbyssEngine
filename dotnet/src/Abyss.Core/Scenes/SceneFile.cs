@@ -2310,8 +2310,8 @@ public static partial class SceneFile
 
     /// <summary>
     /// What a file gives an optional number - <c>"aspect_ratio": 1.5</c> - or optional vector -
-    /// <c>"size": [14.5, 1.25]</c> - which Bevy writes bare, as the value or nothing (bevy_reflect
-    /// 0.19.1, <c>src/serde/ser/enums.rs:56-60</c>), so a file holds it as numbers and not as an enum:
+    /// <c>"size": [14.5, 1.25]</c> - which Bevy writes bare, as the value or nothing
+    /// (bevy_reflect 0.20.1, <c>src/serde/ser/enums.rs:56-60</c>), so a file holds it as numbers and not as an enum:
     /// the path of the enum it is, by the name it has now, and the value as JSON; null for a field
     /// that is anything else.
     /// </summary>

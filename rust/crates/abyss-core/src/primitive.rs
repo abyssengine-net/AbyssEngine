@@ -12,7 +12,7 @@
 //! - a plane, a square with edges ten units long, divided into 200 triangles, flat on X and Z;
 //! - a quad, a square with edges one unit long, divided into two triangles, flat on X and Y.
 //!
-//! Each is made at those sizes with Bevy's own mesh builders (bevy_mesh 0.19.1,
+//! Each is made at those sizes with Bevy's own mesh builders (bevy_mesh 0.20.1,
 //! `src/primitives/dim3/*.rs` and `src/primitives/dim2.rs`), so the vertices, normals and texture
 //! coordinates are Bevy's. The plane is subdivided nine times each way: ten squares a side and two
 //! hundred triangles. The sphere is Bevy's UV sphere, whose texture wraps around it and pinches at

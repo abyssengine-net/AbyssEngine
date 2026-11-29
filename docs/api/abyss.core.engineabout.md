@@ -20,7 +20,7 @@ What the editor's Help \> About says of the engine a world runs; see [`World.Abo
 
 **Parameters**
 
-- `Bevy`: The version of Bevy the engine is built on: `0.19.1`.
+- `Bevy`: The version of Bevy the engine is built on: `0.20.1`.
 - `Adapter`: The graphics adapter its renderer chose, or null for a world that draws nothing.
 - `Backend`: The graphics API it draws through - Vulkan, DirectX 12, Metal, OpenGL - or null.
 
@@ -32,7 +32,7 @@ What the editor's Help \> About says of the engine a world runs; see [`World.Abo
 public string Bevy { get; init; }
 ```
 
-The version of Bevy the engine is built on: `0.19.1`.
+The version of Bevy the engine is built on: `0.20.1`.
 
 ### Adapter
 

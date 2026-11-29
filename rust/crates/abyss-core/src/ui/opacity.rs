@@ -2,15 +2,15 @@
 //! [`UiOpacity`], set by a stylesheet, the Inspector or code, and animated by a transition or
 //! `@keyframes` like any number.
 //!
-//! Neither Bevy's UI nor bevy_flair has one (bevy_ui 0.19.1; bevy_flair_core 0.8.1,
+//! Neither Bevy's UI nor bevy_flair has one (bevy_ui 0.20.1; bevy_flair_core 0.8.1,
 //! `src/impls.rs:240-353`), so the engine draws it itself, as the render world receives what to
 //! draw. What each element under one is faded by, the product of the opacities above it, is
 //! computed once a frame after layout ([`Faded`]). Bevy gives its UI renderer each thing it draws
-//! as a color and the entity it belongs to (bevy_ui_render 0.19.1, `src/lib.rs:327-374`,
-//! `src/box_shadow.rs:186-204`, `src/ui_texture_slice_pipeline.rs:193-213`), and the engine
+//! as a color and the entity it belongs to (bevy_ui_render 0.20.1, `src/lib.rs:358-401`,
+//! `src/box_shadow.rs:188-208`, `src/ui_texture_slice_pipeline.rs:194-217`), and the engine
 //! multiplies the alpha of each belonging to a faded element as Bevy extracted it: backgrounds,
 //! images, borders and outlines, text with its shadows and decorations, box shadows and sliced
-//! images. A gradient's colors are kept in a module Bevy does not make public (`src/lib.rs:11`),
+//! images. A gradient's colors are kept in a module Bevy does not make public (`src/lib.rs:12`),
 //! so they are faded in the main world for the moment Bevy reads them and restored at once
 //! ([`fade_gradients`], [`unfade_gradients`]): nothing but the gradients' extraction sees them
 //! faded.

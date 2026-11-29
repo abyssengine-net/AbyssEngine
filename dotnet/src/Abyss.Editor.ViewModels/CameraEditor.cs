@@ -18,9 +18,9 @@ namespace Abyss.Editor.ViewModels;
 /// <para>
 /// Below them: Exposure, Bevy's <c>Exposure</c> component that the renderer adds to a 3D camera, as
 /// its EV100, which the engine's table names since reflection cannot see into it. Then how it draws,
-/// which Bevy keeps in components every camera gets when made (bevy_render 0.19.1,
-/// <c>src/camera.rs:65-68</c>; bevy_core_pipeline 0.19.1, <c>src/core_3d/mod.rs:104-108</c>,
-/// <c>src/core_2d/mod.rs:53-57</c>): MSAA, Tonemapping and Deband Dither as lists, and a 3D camera's
+/// which Bevy keeps in components every camera gets when made (bevy_render 0.20.1,
+/// <c>src/camera.rs:66-69</c>; bevy_core_pipeline 0.20.1, <c>src/core_3d/mod.rs:104-108</c>,
+/// <c>src/core_2d/mod.rs:53-56</c>): MSAA, Tonemapping and Deband Dither as lists, and a 3D camera's
 /// Color Grading.
 /// </para>
 /// <para>
@@ -103,8 +103,8 @@ public sealed class CameraEditor : ComponentEditor
 /// </summary>
 /// <remarks>
 /// <para>
-/// Field of View is vertical, in degrees, where Bevy keeps radians (bevy_camera 0.19.1,
-/// <c>src/projection.rs:284-287</c>), from a hundred-thousandth of a degree to 179.
+/// Field of View is vertical, in degrees, where Bevy keeps radians (bevy_camera 0.20.1,
+/// <c>src/projection.rs:285-288</c>), from a hundred-thousandth of a degree to 179.
 /// </para>
 /// <para>
 /// Size is half the height the camera sees, in world units. Bevy has no such number: an orthographic

@@ -49,7 +49,7 @@ use crate::error::{AbyssError, AbyssResult};
 
 /// What to do about the axes a model file was authored in.
 ///
-/// glTF is +Z forward; this engine, following Bevy, is -Z forward (bevy_gltf 0.19.1,
+/// glTF is +Z forward; this engine, following Bevy, is -Z forward (bevy_gltf 0.20.1,
 /// `src/convert_coordinates.rs:32`). A model exported by somebody else is in the first of those
 /// and has to be turned into the second by somebody.
 #[repr(u32)]

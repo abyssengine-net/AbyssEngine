@@ -12,7 +12,7 @@
 //! [`crate::active`]). The editor's own interface is on layers of its own and never hit. Visibility
 //! is computed from [`Visibility`] by Bevy's rule (hidden hides an entity and its inheriting
 //! descendants, visible shows one whatever is above it, and inherited with nothing above is
-//! visible; bevy_camera 0.19.1, `src/visibility/mod.rs:70-96`), not read from
+//! visible; bevy_camera 0.20.1, `src/visibility/mod.rs:70-96`), not read from
 //! [`bevy_camera::visibility::InheritedVisibility`], which the renderer computes: a world without a
 //! renderer never computes it, and a click in the frame something was hidden would find it stale. A
 //! mesh is tested in the entity's own space, first against its bounding box (Bevy's [`Aabb`], or
@@ -48,11 +48,11 @@
 //! the first test. So a posed character is selected where it stands, not where it was bound.
 //!
 //! Only what is drawn can be hit. A face its material does not draw is passed through: the back of
-//! a surface, since Bevy's [`StandardMaterial`] draws only the front by default (bevy_pbr 0.19.1,
-//! `src/pbr_material.rs:664` and `:926`), unless double-sided. The front is the winding the screen
-//! sees, counter-clockwise, wgpu's default, which no Bevy 0.19.1 pipeline overrides; a mirroring
+//! a surface, since Bevy's [`StandardMaterial`] draws only the front by default (bevy_pbr 0.20.1,
+//! `src/pbr_material.rs:671` and `:933`), unless double-sided. The front is the winding the screen
+//! sees, counter-clockwise, wgpu's default, which no Bevy 0.20.1 pipeline overrides; a mirroring
 //! transform turns a mesh inside out on screen, since its determinant's sign reaches only the
-//! shader (bevy_pbr 0.20.1, `src/render/mesh.rs:757-759` and `:754-755`), so its other side is hit.
+//! shader (bevy_pbr 0.20.1, `src/render/mesh.rs:757-759` and `:788-789`), so its other side is hit.
 //! A mesh drawn with another material type is hit from either side. A mesh whose vertices were
 //! released on the CPU side, or that is not made of triangles, is skipped.
 //!
@@ -326,7 +326,7 @@ fn hit_mesh(
     let local_direction = to_local.transform_vector3(*direction);
 
     // A flat box, a plane's or a quad's, is met going in and out at the same distance, which the
-    // test takes as a meeting (bevy_math 0.19.1, `src/bounding/raycast3d.rs:64-71`).
+    // test takes as a meeting (bevy_shape 0.20.1, `src/bounding/raycast3d.rs:65-72`).
     let bounds = bounds.copied().or_else(|| mesh.get_aabb())?;
     let local_ray = Ray3d::new(local_origin, Dir3::new(local_direction).ok()?);
     let local_bounds = Aabb3d::new(bounds.center, bounds.half_extents);
@@ -383,7 +383,7 @@ pub(crate) fn world_triangles<'a>(
 
 /// Where each vertex of a skinned mesh is drawn now, in the world, as Bevy skins one: by each of
 /// its four joints' world transforms after the joint's inverse bind matrix, by how much the joint
-/// holds it (bevy_pbr 0.19.1, `src/render/skinning.wgsl:26-41`, the joints' matrices made at
+/// holds it (bevy_pbr 0.20.1, `src/render/skinning.wesl:21-37`, the joints' matrices made at
 /// `src/render/skin.rs:410`), the entity's own transform taking no part. None for an entity not
 /// skinned, a joint gone, a mesh without joints and weights, or one whose vertices cannot be read.
 pub(crate) fn skinned(world: &World, entity: Entity, mesh: &Mesh) -> Option<Vec<Vec3>> {

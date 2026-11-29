@@ -37,7 +37,7 @@ public sealed class ChoiceViewModel : IFieldOwner, ICopyable
 
     /// <summary>
     /// The color spaces of Bevy's <c>Color</c> a swatch reads and writes: sRGB, as a color a person
-    /// picks is kept, and linear, as <c>Color::WHITE</c> is (bevy_color 0.19.1, <c>src/color.rs:503</c>).
+    /// picks is kept, and linear, as <c>Color::WHITE</c> is (bevy_color 0.20.1, <c>src/color.rs:609</c>).
     /// </summary>
     private static readonly string[] Spaces = ["Srgba", "LinearRgba"];
 

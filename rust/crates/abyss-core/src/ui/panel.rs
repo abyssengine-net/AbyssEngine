@@ -18,7 +18,7 @@
 //! frame it is drawn. A camera cannot draw into a texture with more than one level (a render
 //! attachment is one mip of one layer), so it draws into a separate one, which is copied into the
 //! texture's first level once drawn, and Bevy's downsampler makes the rest from it
-//! (bevy_core_pipeline 0.19.1, `src/mip_generation/mod.rs:133-160`): each panel in its own phase,
+//! (bevy_core_pipeline 0.20.1, `src/mip_generation/mod.rs:223-250`): each panel in its own phase,
 //! in its camera's turn, after the camera has drawn and before any later camera draws the world.
 //! Where the device cannot run the downsampler, the texture keeps only its first level.
 //!

@@ -868,7 +868,7 @@ public sealed class CommandBuffer
     }
 
     /// <summary>
-    /// Discards everything recorded without applying it, releasing reserved entity ids, though Bevy 0.19.1
+    /// Discards everything recorded without applying it, releasing reserved entity ids, though Bevy 0.20.1
     /// does not reuse them (<c>command::release</c> in the Rust core).
     /// </summary>
     public void Clear()

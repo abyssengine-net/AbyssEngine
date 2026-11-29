@@ -14,7 +14,7 @@
 //! pixels per output pixel, averaged in linear light when scaled down. The camera's own
 //! anti-aliasing is kept: the image is the game's.
 //!
-//! **Taken by Bevy's `Screenshot`** (bevy_render 0.19.1, `src/view/window/screenshot.rs`), which
+//! **Taken by Bevy's `Screenshot`** (bevy_render 0.20.1, `src/view/window/screenshot.rs`), which
 //! copies an image to the CPU a frame or two after it is drawn. Downscaling, writing the PNG and
 //! setting the clipboard run on a dedicated thread, and [`take_finished`] reports which
 //! screenshots are done and whether each was saved; why one was not is in the log.

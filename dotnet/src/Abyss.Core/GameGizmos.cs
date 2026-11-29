@@ -48,11 +48,11 @@ public readonly struct GizmoSegment
 /// <para>
 /// The shapes match Bevy's: each call names its color, a circle is <see cref="DefaultResolution"/> lines
 /// unless told otherwise, a sphere is a circle around each of its axes, and a cube is the edges of a
-/// unit cube through the given transform (bevy_gizmos 0.19.1, MIT OR Apache-2.0,
-/// <c>src/gizmos.rs:408-414</c>, <c>:429-441</c>, <c>:456-461</c>, <c>:502-515</c>, <c>:530-550</c> and
-/// <c>:637-660</c>; <c>src/circles.rs:11-19</c>, <c>:128-141</c>, <c>:207-220</c> and <c>:342-354</c>).
+/// unit cube through the given transform (bevy_gizmos 0.20.1, MIT OR Apache-2.0,
+/// <c>src/gizmos.rs:403-409</c>, <c>:424-436</c>, <c>:451-456</c>, <c>:497-510</c>, <c>:525-545</c> and
+/// <c>:632-655</c>; <c>src/circles.rs:11-19</c>, <c>:128-141</c>, <c>:207-220</c> and <c>:342-354</c>).
 /// Colors here are sRGB red, green, blue and alpha, as the editor's interface uses, and every line is
-/// <see cref="LineWidth"/> pixels wide, the width of Bevy's default group (<c>src/config.rs:270</c>), so
+/// <see cref="LineWidth"/> pixels wide, the width of Bevy's default group (<c>src/config.rs:276</c>), so
 /// a game's C# and Rust draw alike.
 /// </para>
 /// </remarks>

@@ -10,7 +10,7 @@
 //! (`src/lib.rs:289-320`); Bevy's renderer for that asset, which would draw it into every camera,
 //! is not installed. The editor draws it instead, over its Scene panel, as it draws the selection's
 //! shapes: [`segments`] gives it the lines, each with its colors and its group's line width
-//! (`src/config.rs:208-232` and `:268-270`), and a disabled group gives none.
+//! (`src/config.rs:208-232` and `:274-276`), and a disabled group gives none.
 //!
 //! So a game's gizmos are for the editor: they show in the Scene panel, not in the Game panel nor
 //! in a standalone game, where nothing draws them. The game's C# draws the same way from its

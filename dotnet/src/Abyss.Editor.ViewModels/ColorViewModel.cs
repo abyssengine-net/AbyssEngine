@@ -30,7 +30,7 @@ public static class ColorSpace
 {
     /// <summary>A channel as a person sees it, sRGB, made linear.</summary>
     /// <remarks>
-    /// Bevy's own, to the constant (bevy_color 0.19.1, <c>src/srgba.rs:203-212</c>), so a color
+    /// Bevy's own, to the constant (bevy_color 0.20.1, <c>src/srgba.rs:205-214</c>), so a color
     /// read here and written back is the color Bevy would have made of it: nothing at or below 0
     /// is changed, a straight line near black, and the 2.4 curve above it.
     /// </remarks>

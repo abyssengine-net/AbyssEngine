@@ -162,7 +162,7 @@ public sealed class ScenePluginComponentTests
     /// </summary>
     /// <remarks>
     /// Bevy's own words for it: users "only need to explicitly add it if they wish to override the
-    /// default value of <c>Visibility::Inherited</c>" (bevy_camera 0.19.1,
+    /// default value of <c>Visibility::Inherited</c>" (bevy_camera 0.20.1,
     /// <c>src/visibility/mod.rs:25-28</c>). A light requires one, as a mesh does in a world that
     /// draws.
     /// </remarks>

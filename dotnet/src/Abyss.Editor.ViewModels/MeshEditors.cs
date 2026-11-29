@@ -14,7 +14,7 @@ public sealed record MeshChoice(string Key, string Shown);
 /// this editor it would be listed as not shown. A mesh dropped or chosen goes to every selected
 /// entity, each keeping its material (<see cref="EditorViewModel.SetMesh"/>). Cast Shadows and
 /// Receive Shadows stand for Bevy's <c>NotShadowCaster</c> and <c>NotShadowReceiver</c> markers
-/// (bevy_light 0.19.1, <c>src/lib.rs:261-272</c>): on while the entity lacks them, adding and removing
+/// (bevy_light 0.20.1, <c>src/lib.rs:261-272</c>): on while the entity lacks them, adding and removing
 /// them as they are switched. The markers belong to this section, so neither has a section of its
 /// own or is offered by Add Component.
 /// </remarks>

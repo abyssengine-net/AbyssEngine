@@ -1068,8 +1068,8 @@ fn keep(
     let (at, visible, layers) = seen;
 
     // Made with its first mesh, never before: the renderer is never handed a mesh with nothing in
-    // it, which it would not make room for and copy into all the same, saying "Use-after-free"
-    // (bevy_render 0.19.1, `src/mesh/allocator.rs:375` and `:442`).
+    // it, which it skips with a warning every frame, "contains no vertices" (bevy_render 0.20.1,
+    // `src/mesh/allocator.rs:433-436` and `:502-504`).
     if !surfaces.contains_key(&entity) {
         let Some(first) = build(keeping.meshes) else {
             return;
@@ -2039,7 +2039,7 @@ mod tests {
     /// one in the frame it is made, and never one it has taken: told of one a frame late, it would
     /// be handed the one it had already taken - its data gone to the render world - as the emitter
     /// stopped making them, at Stop and as Flat was switched, and say "has already been extracted"
-    /// (bevy_asset 0.19.1, `src/lib.rs:660-666`; bevy_render 0.20.1,
+    /// (bevy_asset 0.20.1, `src/lib.rs:677-683`; bevy_render 0.20.1,
     /// `src/render_asset.rs:346-362`). The renderer is played here as it takes meshes, from Bevy's
     /// own events.
     #[test]

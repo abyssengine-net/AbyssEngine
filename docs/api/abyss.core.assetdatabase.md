@@ -10,9 +10,9 @@ public sealed class AssetDatabase
 
 ## Remarks
 
-A path is not an identity: a scene naming `models/pyramid.gltf#Mesh0/Primitive0` would silently lose the model when it moved. Bevy addresses assets by path, and its `AssetId::Uuid` is for assets registered in code (bevy\_asset 0.19.1, `src/id.rs:36`), so identities are the engine's own.
+A path is not an identity: a scene naming `models/pyramid.gltf#Mesh0/Primitive0` would silently lose the model when it moved. Bevy addresses assets by path, and its `AssetId::Uuid` is for assets registered in code (bevy\_asset 0.20.1, `src/id.rs:36`), so identities are the engine's own.
 
-The identity lives in the engine's own sidecar, not Bevy's `.meta`: a meta picks its loader by a type-name string (bevy\_asset 0.19.1, `src/server/mod.rs:1606`), fails the load when it does not parse (`:1587`), is read by default (`src/lib.rs:321`), and has a format Bevy may change (`src/meta.rs:19`). The sidecar also holds the file's import settings, one per file, since Bevy loads a path once and ignores a second call's settings (`src/server/mod.rs:1955`), and its address and labels ([`AssetDatabase.AddressOf`](abyss.core.assetdatabase.md#addressof)).
+The identity lives in the engine's own sidecar, not Bevy's `.meta`: a meta picks its loader by a type-name string (bevy\_asset 0.20.1, `src/server/mod.rs:1438`), fails the load when it does not parse (`:1419`), is read by default (`src/lib.rs:323`), and has a format Bevy may change (`src/meta.rs:31`). The sidecar also holds the file's import settings, one per file, since Bevy loads a path once and ignores a second call's settings (`src/server/mod.rs:1787`), and its address and labels ([`AssetDatabase.AddressOf`](abyss.core.assetdatabase.md#addressof)).
 
 A scan and three dictionaries: nothing is watched, cached or processed; rescan after a change.
 
@@ -251,7 +251,7 @@ How a file says it should be read, or [`ImportSettings.NothingSaid`](abyss.core.
 public bool Set(string path, ImportSettings settings)
 ```
 
-Writes down how a file should be read, keeping its identity, or giving it one. Nothing loaded already changes: a handle keeps the settings it was made with, as Bevy's reload re-applies them (bevy\_asset 0.19.1, `src/server/mod.rs:767`).
+Writes down how a file should be read, keeping its identity, or giving it one. Nothing loaded already changes: a handle keeps the settings it was made with, as Bevy's reload re-applies them (bevy\_asset 0.20.1, `src/server/mod.rs:576-583`).
 
 **Parameters**
 

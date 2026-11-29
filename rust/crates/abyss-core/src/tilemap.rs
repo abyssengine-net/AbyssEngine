@@ -33,7 +33,7 @@
 //! A square's entity is not a child of its Tilemap's, which would list it in the hierarchy and
 //! save it in the scene: it follows its Tilemap's transform, visibility and render layers, as a
 //! flat particle emitter's mesh follows its emitter. Bevy computes no bounds for a 2D mesh
-//! (bevy_camera 0.19.1, `src/visibility/mod.rs:557-588` bounds 3D meshes only), so each square
+//! (bevy_camera 0.20.1, `src/visibility/mod.rs:557-592` bounds 3D meshes only), so each square
 //! gets its own, and one outside every camera's view is not drawn.
 //!
 //! # Its tile set, kept like a sprite's image
@@ -474,8 +474,8 @@ impl Material2d for TileMaterial {
 /// A pixel on a tile's edge is shaded where its middle is, which with MSAA may be past the tile:
 /// its UV runs on into the next slice of the tile set, which showed as a line of a wall's edge
 /// between two tiles of ground. So each tile's corners carry its slice's rectangle of the tile set
-/// as their color, which Bevy's 2D vertex stage passes on as it is (bevy_sprite_render 0.19.1,
-/// `src/mesh2d/mesh2d.wgsl:64`), and the UV is kept to the middle of the slice's edge texels.
+/// as their color, which Bevy's 2D vertex stage passes on as it is (bevy_sprite_render 0.20.1,
+/// `src/mesh2d/mesh2d.wesl:42`), and the UV is kept to the middle of the slice's edge texels.
 pub const TILE_SHADER: Handle<Shader> =
     bevy_asset::uuid_handle!("5d2b8e14-7a63-4f09-b8c1-3e6a9d0f2c57");
 

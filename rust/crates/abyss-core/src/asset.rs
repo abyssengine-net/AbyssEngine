@@ -101,7 +101,7 @@ pub enum MeshColors<'a> {
     Floats(&'a [[f32; 4]]),
     /// Four bytes a color, red first in memory - `0xAABBGGRR` read as a little-endian `u32` - each
     /// from 0 to 255, made floats here: Bevy's color attribute is four floats
-    /// (`Mesh::ATTRIBUTE_COLOR`, `bevy_mesh` 0.19.1, `src/mesh.rs:317-318`), and a mesh refuses any
+    /// (`Mesh::ATTRIBUTE_COLOR`, `bevy_mesh` 0.20.1, `src/mesh.rs:388-389`), and a mesh refuses any
     /// other format for it.
     Packed(&'a [u32]),
 }
@@ -416,7 +416,7 @@ impl MaterialSpec {
             // (bevy_pbr 0.20.1, `src/gltf.rs:33`), so this does too.
             cull_mode: if double_sided { None } else { Some(Face::Back) },
             // Bevy's surface takes a UV as `uv_transform * (uv, 1)` before any texture is read
-            // (bevy_pbr 0.19.1, `src/render/pbr_fragment.wgsl:128`), so a scale and a move are
+            // (bevy_pbr 0.20.1, `src/render/pbr_fragment.wesl:131`), so a scale and a move are
             // `uv * tiling + offset`.
             uv_transform: Affine2::from_scale_angle_translation(
                 Vec2::from(self.tiling),
@@ -2501,7 +2501,7 @@ impl AssetRegistry {
     ///
     /// The edit reaches every entity at once, since they share the handle: `Assets::get_mut`
     /// queues an `AssetEvent::Modified` when the borrow drops (bevy_asset 0.20.1,
-    /// `src/assets.rs:665` and `:683`), and the render world re-extracts what that event names
+    /// `src/assets.rs:665` and `:680`), and the render world re-extracts what that event names
     /// (bevy_render 0.20.1, `src/render_asset.rs:327`).
     ///
     /// # A material stops being the file's once changed
@@ -3251,7 +3251,7 @@ impl AssetRegistry {
     /// An import read as an image, its numbers read as `color` asks or as it was imported.
     ///
     /// Its compressed formats are the ones the GPU says it samples, which Bevy's renderer records
-    /// beside its device as it starts (bevy_render 0.19.1, `src/settings.rs:192-200`). A world with
+    /// beside its device as it starts (bevy_render 0.20.1, `src/settings.rs:192-200`). A world with
     /// no renderer has no GPU to refuse one, and reads them all: the `NONE` it records for Bevy's
     /// loader is only for want of a device to ask (see `crate::render`).
     fn read_import(
@@ -3587,9 +3587,9 @@ impl AssetRegistry {
     /// # The path names a primitive, not a file
     ///
     /// A glTF holds scenes, nodes, meshes, materials and textures, so the path has a label naming
-    /// the piece, `models/pyramid.gltf#Mesh0/Primitive0`, in Bevy's sub-asset syntax (bevy_gltf
-    /// 0.20.1, `src/label.rs:75`). A Bevy primitive is what this engine calls a mesh: a glTF mesh
-    /// may have one primitive per material, and a `Mesh3d` draws one.
+    /// the piece, `models/pyramid.gltf#Mesh0/Primitive0`, in Bevy's sub-asset syntax
+    /// (bevy_gltf 0.20.1, `src/label.rs:75`). A Bevy primitive is what this engine calls a mesh: a
+    /// glTF mesh may have one primitive per material, and a `Mesh3d` draws one.
     ///
     /// # It returns before the mesh is read
     ///

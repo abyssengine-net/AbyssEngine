@@ -293,10 +293,10 @@ pub fn components_of(world: &World, entity: Entity) -> AbyssResult<Vec<u32>> {
 ///   (`src/archetype.rs:932`), the number being the index (`src/archetype.rs:118`); even
 ///   `World::clear_entities` empties them rather than dropping them (`src/archetype.rs:948`).
 /// - An archetype's components never change: they are an `ImmutableSparseSet`
-///   (`src/archetype.rs:388`), and an entity gaining a component moves to another archetype.
+///   (`src/archetype.rs:393`), and an entity gaining a component moves to another archetype.
 ///
 /// The number means nothing in another world, as upstream notes on `ArchetypeId`
-/// (`src/archetype.rs:75`), so it never goes into a file.
+/// (`src/archetype.rs:80`), so it never goes into a file.
 pub fn archetype_components(world: &World, archetype: u32) -> Option<Vec<u32>> {
     let found =
         world.archetypes().get(bevy_ecs::archetype::ArchetypeId::new(archetype as usize))?;
@@ -407,7 +407,7 @@ pub fn check_write(
 ///
 /// A component can declare that it is never changed in place, only replaced, so that its hooks
 /// hear every change (bevy_ecs 0.20.1, `src/component/mod.rs:698-711`); a slider's value is one
-/// (bevy_ui_widgets 0.19.1, `src/slider.rs:116-121`). Loads and the Inspector still write a field
+/// (bevy_ui_widgets 0.20.1, `src/slider.rs:126-131`). Loads and the Inspector still write a field
 /// at a time, so such a component is copied, the copy written, and the copy inserted in its place,
 /// as Bevy's own `insert` would. This is allowed only for components whose values have no drop to
 /// run, so the copy shares nothing; others are refused.
@@ -532,7 +532,7 @@ mod tests {
 
     /// A resource's entity says it is the engine's, and a game's entity does not.
     ///
-    /// **Resources are components on entities in Bevy 0.19**, which is where a world's surprising
+    /// **Resources are components on entities in Bevy**, which is where a world's surprising
     /// entity count comes from. The test is that the rule is upstream's own marker rather than a
     /// guess about names or indices - so it counts the difference one resource makes rather than
     /// asserting a total, because a bare Bevy world already has bookkeeping of its own in it.

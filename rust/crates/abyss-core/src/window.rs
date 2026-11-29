@@ -139,7 +139,7 @@ pub fn open_window(app: &mut App, spec: &WindowSpec) {
     // monitor goes whenever the platform stops listing it, a Mac's display asleep or a screen
     // unplugged (bevy_winit 0.20.1, `src/system.rs:239`): every window on it, the primary among
     // them, would go, ending the app with unsaved work. The link is put on again only as a window
-    // changes (`:465-481`), and nothing here reads it; a window's monitor is the platform's to say
+    // changes (`:471-487`), and nothing here reads it; a window's monitor is the platform's to say
     // (`monitors`).
     app.add_observer(off_monitor);
 
@@ -282,7 +282,7 @@ pub fn window_size(world: &bevy_ecs::world::World) -> Option<(f32, f32, f32)> {
 /// Returns whether it was applied; `false` before the first frame, when there is no window yet,
 /// as for [`window_size`]. An executable's icon is not its window's: the shell reads the file's
 /// resource, while a window shows what it was given, or the system default. `bevy_window::Window`
-/// has no icon field (bevy_window 0.19.1, `src/window.rs`), so this sets the platform window,
+/// has no icon field (bevy_window 0.20.1, `src/window.rs`), so this sets the platform window,
 /// which upstream keeps in the public thread-local `WINIT_WINDOWS` (bevy_winit 0.20.1,
 /// `src/lib.rs:56`, `src/winit_windows.rs:337`). It is populated only on the event loop's thread,
 /// where frame callbacks run; asked from elsewhere it finds no window, as when asked too early.
@@ -539,9 +539,9 @@ pub struct MonitorRow {
 /// There is no vertical sync: the primary paces the frame loop, and waiting for vertical blank on
 /// each window too would halve the frame rate with a second window. And it can be as small as
 /// asked: Bevy opens no window smaller than 180 by 120 unless told (bevy_window 0.20.1,
-/// `src/window.rs:694-703`), which `bevy_winit` passes to the platform as the minimum (bevy_winit
-/// 0.20.1, `src/winit_windows.rs:243-259`), stretching a tooltip window of a few dozen pixels.
-/// Whatever draws here keeps its own floor, so this one is a pixel.
+/// `src/window.rs:694-703`), which `bevy_winit` passes to the platform as the minimum
+/// (bevy_winit 0.20.1, `src/winit_windows.rs:243-259`), stretching a tooltip window of a few dozen
+/// pixels. Whatever draws here keeps its own floor, so this one is a pixel.
 ///
 /// # Errors
 ///
@@ -1216,7 +1216,7 @@ fn any_window(world: &bevy_ecs::world::World, id: u64) -> AbyssResult<bevy_ecs::
 /// keeps its own and the system shows the one under the pointer, so an interface spread over
 /// several windows gives every one the same shape and lets the system choose. Bevy holds it as a
 /// `CursorIcon` component on the window's entity, which `bevy_winit` passes to the platform
-/// whenever it changes (bevy_winit 0.20.1, `src/cursor/mod.rs:111-120`, and `:103` where it
+/// whenever it changes (bevy_winit 0.20.1, `src/cursor/mod.rs:111-120`, and `:105` where it
 /// reaches the window). It is compared first, since an interface sets the shape every frame and
 /// an unchanged shape should not make the platform set it again.
 ///

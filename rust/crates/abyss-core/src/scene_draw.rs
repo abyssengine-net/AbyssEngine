@@ -20,8 +20,8 @@
 //! was drawn whole, in the line color. The engine replaces Bevy's shader in its pipeline with its
 //! own, `scene_draw/wireframe.wesl`, with the same interface, which measures from the edges' lines
 //! per pixel and is correct on either side of the camera. It goes where Bevy's plugin put its own,
-//! among the embedded assets (bevy_pbr 0.19.1, `src/wireframe.rs:89`), once that plugin is built
-//! and before the renderer loads it at startup (`:726`); see [`WIREFRAME_SHADER`].
+//! among the embedded assets (bevy_pbr 0.20.1, `src/wireframe.rs:89`), once that plugin is built
+//! and before the renderer loads it at startup (`:728`); see [`WIREFRAME_SHADER`].
 //!
 //! # The Scene panel only
 //!
@@ -108,9 +108,9 @@ impl SceneDraw {
 }
 
 /// How wide the lines are: the narrowest Bevy blends. At a pixel or less it draws the GPU's own
-/// lines, opaque whatever their color's alpha (bevy_pbr 0.19.1, `src/wireframe.rs:440` and
-/// `:1483`); wider, lines of its own, smoothed at their sides and blended (`:771`, and
-/// `src/render/wireframe.wgsl:223-243`), which is what draws them faint over the shading.
+/// lines, opaque whatever their color's alpha (bevy_pbr 0.20.1, `src/wireframe.rs:442` and
+/// `:1574`); wider, lines of its own, smoothed at their sides and blended (`:782`, and
+/// `src/render/wireframe.wesl:223-243`), which is what draws them faint over the shading.
 pub const LINE_WIDTH: f32 = 1.0_f32.next_up();
 
 /// Where Bevy's wireframe plugin keeps its shader among the embedded assets, which the engine's
@@ -180,8 +180,8 @@ pub fn set_scene_draw(world: &mut World, wanted: SceneDraw) -> SceneDraw {
 /// list of triangles with none a list of its own.
 ///
 /// Bevy's wireframe over a pixel wide reads a mesh's indices as 32-bit numbers, whatever they are,
-/// and passes over a mesh with none (bevy_pbr 0.19.1, `src/render/wireframe.wgsl:29` and `:72-74`,
-/// `src/wireframe.rs:458-460`): a mesh a glTF file gave 16-bit indices, as a small one is given,
+/// and passes over a mesh with none (bevy_pbr 0.20.1, `src/render/wireframe.wesl:29` and `:72-74`,
+/// `src/wireframe.rs:460-462`): a mesh a glTF file gave 16-bit indices, as a small one is given,
 /// was drawn as nothing to see. The indices are the same numbers either way, so what is drawn,
 /// picked and outlined is as it was; the mesh is uploaded again once.
 fn widen_indices(draw: Res<SceneDraw>, meshes: Option<ResMut<Assets<Mesh>>>) {

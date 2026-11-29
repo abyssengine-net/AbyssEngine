@@ -9,8 +9,8 @@ namespace Abyss.Editor.ViewModels;
 /// </summary>
 /// <remarks>
 /// <para>
-/// Bevy's perspective, as the engine's camera is made: a vertical field of view of pi/4 (bevy_camera
-/// 0.19.1, <c>src/projection.rs:284-287</c>) over the view's own width and height.
+/// Bevy's perspective, as the engine's camera is made: a vertical field of view of pi/4
+/// (bevy_camera 0.20.1, <c>src/projection.rs:285-288</c>) over the view's own width and height.
 /// <see cref="FlyCamera"/> gives the position, direction and how far it has gone toward
 /// orthographic, and this gives the rest, so the editor computes rays itself and tells the engine's
 /// camera how to project (<see cref="Projection"/>).
@@ -27,8 +27,8 @@ namespace Abyss.Editor.ViewModels;
 /// camera, so nothing between the camera and its target is cut away.
 /// </para>
 /// <para>
-/// A ray starts on the near plane, as Bevy's <c>Camera::viewport_to_world</c> does (bevy_camera
-/// 0.19.1, <c>src/camera.rs:612</c>), so what is too near to draw is not hit. View points are
+/// A ray starts on the near plane, as Bevy's <c>Camera::viewport_to_world</c> does
+/// (bevy_camera 0.20.1, <c>src/camera.rs:613</c>), so what is too near to draw is not hit. View points are
 /// measured from the top-left corner, with Y down.
 /// </para>
 /// </remarks>

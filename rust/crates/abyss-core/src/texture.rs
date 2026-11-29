@@ -508,7 +508,7 @@ impl ImportedFormat {
 
     /// Rows `rows` of a level `width` by `height` held in `data`, four bytes a texel: a single
     /// channel as its red, opaque, and a two-channel normal map with its Z made from its X and Y
-    /// as Bevy's shader makes it (bevy_pbr 0.19.1, `src/render/pbr_functions.wgsl:195-198`), so
+    /// as Bevy's shader makes it (bevy_pbr 0.20.1, `src/render/pbr_functions.wesl:189-192`), so
     /// the preview shows what is drawn. `data` holds the whole level.
     fn decode_rows(self, data: &[u8], width: u32, rows: std::ops::Range<u32>) -> Vec<[u8; 4]> {
         if self.astc() {
@@ -994,7 +994,7 @@ pub const LIGHT_SUFFIXES: [&str; 2] = ["#diffuse", "#specular"];
 /// sample, in more memory ([`decode_blocks`]).
 ///
 /// **Uploaded afresh whenever it changes.** Bevy writes a changed image into the texture it
-/// already made when the two describe the same texture (bevy_render 0.19.1,
+/// already made when the two describe the same texture (bevy_render 0.20.1,
 /// `src/texture/gpu_image.rs:70-100`) - and writes only the top mipmap when it does, so a texture
 /// imported again at the same size would keep the old mipmaps under the new one. An image whose
 /// texture cannot be copied into is made again whole instead, so this one's cannot be: the upload
@@ -1016,7 +1016,7 @@ pub fn read(
 
 /// How much of each texel of an image shows: its width, its height and its alpha, row by row from
 /// the top left, of its first level - decoded from the blocks of an imported one, which Bevy cannot
-/// read a color out of (bevy_image 0.19.1, `src/image.rs`, `get_color_at`). An image with no
+/// read a color out of (bevy_image 0.20.1, `src/image.rs`, `get_color_at`). An image with no
 /// alpha, one channel or a normal map's two, shows all of itself. `None` for an image with no
 /// pixels in the main world, or in a format no import or decoded file makes.
 pub fn alpha_of(image: &Image) -> Option<(u32, u32, Vec<u8>)> {
@@ -1272,8 +1272,9 @@ fn read_any(
         decode_blocks(&mut image).map_err(|why| unreadable(artifact, why))?;
     }
 
-    // A KTX2 file one texel tall is read as a 1D texture (bevy_image 0.19.1, src/ktx2.rs:280-286),
-    // which nothing that draws an image binds: a sprite drawn with one stopped the renderer.
+    // A KTX2 file one texel tall is read as a 1D texture (bevy_image 0.20.1,
+    // `src/ktx2.rs:280-286`), which nothing that draws an image binds: a sprite drawn with one
+    // stopped the renderer.
     if image.texture_descriptor.dimension == TextureDimension::D1 {
         image.texture_descriptor.dimension = TextureDimension::D2;
     }

@@ -6,7 +6,7 @@
 //! # Drawn over the content
 //!
 //! Bevy lays out a scrolling element and scrolls it by the wheel (bevy_ui_widgets 0.20.1,
-//! `src/scrollarea.rs:21-49`) but draws no bar: its `Scrollbar` widget is separate elements beside
+//! `src/scrollarea.rs:25-51`) but draws no bar: its `Scrollbar` widget is separate elements beside
 //! the content, which every document would have to hold (`src/scrollbar.rs:47-87`), and only its
 //! debug overlay outlines the gutter layout can reserve for one (bevy_ui_render 0.20.1,
 //! `src/debug_overlay.rs:276-296`). So the engine draws a bar for every element that scrolls on an
@@ -485,8 +485,9 @@ fn range_of(node: &ComputedNode) -> Vec2 {
 /// its height, or width, toward the pointer. Neither is heard by what is under the bar.
 ///
 /// The thumb is taken hold of as it is pressed, not as a drag starts: Bevy starts a drag at the
-/// first move, saying where the pointer is after it, which may be past the thumb (bevy_picking
-/// 0.20.1, `src/events.rs:1174-1190`), and measures the drag from the press (`:1228`).
+/// first move, saying where the pointer is after it, which may be past the thumb
+/// (bevy_picking 0.20.1, `src/events.rs:1174-1190`), and measures the drag from the press
+/// (`:1228`).
 fn press_bar(
     mut press: On<PointerPress>,
     scrolling: Query<Scrolling>,

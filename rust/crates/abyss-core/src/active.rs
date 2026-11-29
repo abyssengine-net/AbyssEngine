@@ -21,9 +21,10 @@
 //!   entities as well (`World::register_disabling_component`, bevy_ecs 0.20.1,
 //!   `src/world/mod.rs:339-342`). Nobody sets it and no file saves it; see [`crate::computed`].
 //!
-//! Bevy's own suggestion for disabling a tree is `insert_recursive` (`:121`). That marks every
-//! descendant as disabled itself, which is exactly what this rule keeps apart: enabling the parent
-//! again could not tell which children someone had disabled on purpose.
+//! Bevy's own suggestion for disabling a tree is `insert_recursive`
+//! (`src/entity_disabling.rs:121`). That marks every descendant as disabled itself, which is
+//! exactly what this rule keeps apart: enabling the parent again could not tell which children
+//! someone had disabled on purpose.
 //!
 //! # Kept by observers, not by a system
 //!
@@ -210,7 +211,7 @@ type SwitchedOffCamera = (
 );
 
 /// Takes what the renderer kept of each camera switched off, itself or by a parent, as Bevy takes
-/// it off a camera that is not active (bevy_render 0.20.1, `src/camera.rs:546-551`).
+/// it off a camera that is not active (bevy_render 0.20.1, `src/camera.rs:546-552`).
 ///
 /// Bevy's extraction leaves a switched-off camera out, as every query leaves out what is switched
 /// off, and so never takes its view away: the render world went on with the view the camera had

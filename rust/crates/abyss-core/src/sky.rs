@@ -16,7 +16,7 @@
 //!
 //! The three colors are sRGB, as a person picks them, and drawn as given, like the clear color, so
 //! a fog of the horizon's color fogs the distant world into the sky. Its glow is the fog's
-//! (bevy_pbr 0.19.1, `src/render/pbr_functions.wgsl:905-925`, `src/render/fog.wgsl:13-26`):
+//! (bevy_pbr 0.20.1, `src/render/pbr_functions.wesl:890-910`, `src/render/fog.wesl:12-25`):
 //! toward each directional light the camera sees, as tight as its exponent, the light's color
 //! times its illuminance times the camera's exposure, times the glow's color and alpha. So a sky
 //! and a fog with the same glow glow alike, and a world fully fogged at the horizon matches the sky
@@ -31,8 +31,8 @@
 //! color would look darker than the sky behind it. So the sky is mapped as those materials are
 //! (the camera's Tonemapping in the shader, through Bevy's own `tone_mapping` and its lookup
 //! tables, then its Deband Dither), and it and its fog match whatever the camera maps with (as
-//! bevy_pbr 0.19.1 keys its meshes, `src/render/mesh.rs:477-485`, and maps them,
-//! `src/render/pbr_functions.wgsl:1014-1025`).
+//! bevy_pbr 0.20.1 keys its meshes, `src/render/mesh.rs:485-493`, and maps them,
+//! `src/render/pbr_functions.wesl:996-1007`).
 //!
 //! # Which way a pixel looks
 //!
@@ -380,8 +380,9 @@ impl Plugin for SkyPlugin {
 const SHADER: Handle<Shader> = bevy_asset::uuid_handle!("5d2e8f41-9a7c-4b36-8e15-c0f3a6d9b247");
 
 /// Each camera's sky, worked out for its shader from the main world: the directional lights it
-/// glows toward are the ones its camera sees, as Bevy's lights are given to a view (bevy_pbr
-/// 0.19.1, `src/render/light.rs:1677-1687`), and only those shown (`:846-883` extracts no other).
+/// glows toward are the ones its camera sees, as Bevy's lights are given to a view
+/// (bevy_pbr 0.20.1, `src/render/light.rs:1763-1773`), and only those shown (`:895-934` extracts no
+/// other).
 #[allow(
     clippy::type_complexity,
     reason = "the lights a camera sees, as Bevy writes a query of them"
@@ -489,7 +490,7 @@ impl SpecializedRenderPipeline for SkyPipeline {
 
     fn specialize(&self, key: Self::Key) -> RenderPipelineDescriptor {
         // Where the lookup tables are, which Bevy's mapping reads by these two switches
-        // (bevy_core_pipeline 0.19.1, `src/tonemapping/lut_bindings.wgsl`).
+        // (bevy_core_pipeline 0.20.1, `src/tonemapping/lut_bindings.wesl`).
         let mut defs: Vec<ShaderDefVal> = vec![
             ShaderDefVal::UInt("TONEMAPPING_LUT_TEXTURE_BINDING_INDEX".into(), 2),
             ShaderDefVal::UInt("TONEMAPPING_LUT_SAMPLER_BINDING_INDEX".into(), 3),
