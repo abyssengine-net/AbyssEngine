@@ -142,8 +142,7 @@ public sealed unsafe partial class World
 
         uint moved;
         AbyssFfi.ThrowIfFailed(
-            AbyssFfi.abyss_component_move(_handle, from.Value, to.Value, renamed, &moved),
-            nameof(AbyssFfi.abyss_component_move));
+            AbyssFfi.abyss_component_move(_handle, from.Value, to.Value, renamed, &moved));
 
         // What was kept for it is on what it moved onto now.
         _missing.Remove(from);
@@ -216,8 +215,7 @@ public sealed unsafe partial class World
 
         uint stripped;
         AbyssFfi.ThrowIfFailed(
-            AbyssFfi.abyss_component_strip(_handle, component.Value, &stripped),
-            nameof(AbyssFfi.abyss_component_strip));
+            AbyssFfi.abyss_component_strip(_handle, component.Value, &stripped));
 
         _missing.Remove(component);
 
@@ -246,8 +244,7 @@ public sealed unsafe partial class World
 
         uint carrying;
         AbyssFfi.ThrowIfFailed(
-            AbyssFfi.abyss_component_undeclare(_handle, component.Value, &carrying),
-            nameof(AbyssFfi.abyss_component_undeclare));
+            AbyssFfi.abyss_component_undeclare(_handle, component.Value, &carrying));
 
         if (!_missing.Contains(component))
         {
@@ -318,8 +315,7 @@ public sealed unsafe partial class World
                     sizeof(double),
                     descriptors,
                     (uint)table.Length,
-                    &registered),
-                nameof(AbyssFfi.abyss_component_register_described));
+                    &registered));
         }
 
         var id = new ComponentId(registered);

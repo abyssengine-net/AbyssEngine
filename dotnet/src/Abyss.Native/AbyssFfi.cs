@@ -4428,13 +4428,26 @@ public static unsafe partial class AbyssFfi
     }
 
     /// <summary>Throws <see cref="AbyssException"/> unless <paramref name="status"/> is Ok.</summary>
+    /// <param name="status">What the native call returned.</param>
+    /// <param name="operation">
+    /// What failed. Left out, it is the call passed as <paramref name="status"/>, so the message names the function
+    /// actually called; name it where <paramref name="status"/> is a variable.
+    /// </param>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static void ThrowIfFailed(int status, string operation)
+    public static void ThrowIfFailed(int status, [CallerArgumentExpression(nameof(status))] string operation = "")
     {
         if (status != AbyssStatus.Ok)
         {
-            throw new AbyssException(status, operation, LastErrorMessage());
+            throw new AbyssException(status, FunctionOf(operation), LastErrorMessage());
         }
+    }
+
+    /// <summary>The function a call expression calls: <c>abyss_x</c> for <c>AbyssFfi.abyss_x(handle, ...)</c>; a plain name as it is.</summary>
+    private static string FunctionOf(string operation)
+    {
+        int open = operation.IndexOf('(');
+        string called = open > 0 ? operation[..open] : operation;
+        return called[(called.LastIndexOf('.') + 1)..].Trim();
     }
 }
 

@@ -1955,8 +1955,7 @@ public sealed unsafe partial class World
     {
         ThrowIfDisposed();
         AbyssFfi.ThrowIfFailed(
-            AbyssFfi.abyss_ui_set_reference(_handle, width, height, matchHeight, scaled ? 1u : 0u),
-            nameof(AbyssFfi.abyss_ui_set_reference));
+            AbyssFfi.abyss_ui_set_reference(_handle, width, height, matchHeight, scaled ? 1u : 0u));
     }
 
     internal UiWantedRecord[] UiWanted()
@@ -1964,7 +1963,7 @@ public sealed unsafe partial class World
         ThrowIfDisposed();
         void* wanted;
         uint count;
-        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_ui_wanted(_handle, &wanted, &count), nameof(AbyssFfi.abyss_ui_wanted));
+        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_ui_wanted(_handle, &wanted, &count));
         return new ReadOnlySpan<UiWantedRecord>(wanted, (int)count).ToArray();
     }
 
@@ -1973,7 +1972,7 @@ public sealed unsafe partial class World
         ThrowIfDisposed();
         ulong* parts;
         uint count;
-        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_ui_parts(_handle, root, &parts, &count), nameof(AbyssFfi.abyss_ui_parts));
+        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_ui_parts(_handle, root, &parts, &count));
         return new ReadOnlySpan<ulong>(parts, (int)count).ToArray();
     }
 
@@ -1982,7 +1981,7 @@ public sealed unsafe partial class World
         ThrowIfDisposed();
         void* events;
         uint count;
-        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_ui_events(_handle, &events, &count), nameof(AbyssFfi.abyss_ui_events));
+        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_ui_events(_handle, &events, &count));
         return new ReadOnlySpan<UiEventRecord>(events, (int)count).ToArray();
     }
 
@@ -1990,13 +1989,13 @@ public sealed unsafe partial class World
     internal void ExpectUiDocument(ulong root, ulong owner)
     {
         ThrowIfDisposed();
-        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_ui_expect(_handle, root, owner), nameof(AbyssFfi.abyss_ui_expect));
+        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_ui_expect(_handle, root, owner));
     }
 
     internal void ShowUiDocument(ulong root, ulong owner)
     {
         ThrowIfDisposed();
-        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_ui_show(_handle, root, owner), nameof(AbyssFfi.abyss_ui_show));
+        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_ui_show(_handle, root, owner));
         RefreshVersion();
     }
 
@@ -2005,7 +2004,7 @@ public sealed unsafe partial class World
     {
         ThrowIfDisposed();
         ulong host;
-        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_ui_show_template(_handle, root, &host), nameof(AbyssFfi.abyss_ui_show_template));
+        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_ui_show_template(_handle, root, &host));
         RefreshVersion();
         return host;
     }
@@ -2016,7 +2015,7 @@ public sealed unsafe partial class World
         ThrowIfDisposed();
         uint written;
         uint has;
-        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_ui_text(_handle, entity, null, 0, &written, &has), nameof(AbyssFfi.abyss_ui_text));
+        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_ui_text(_handle, entity, null, 0, &written, &has));
         if (has == 0)
         {
             return null;
@@ -2025,7 +2024,7 @@ public sealed unsafe partial class World
         byte[] bytes = new byte[written];
         fixed (byte* buffer = bytes)
         {
-            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_ui_text(_handle, entity, buffer, written, &written, &has), nameof(AbyssFfi.abyss_ui_text));
+            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_ui_text(_handle, entity, buffer, written, &written, &has));
         }
 
         return Encoding.UTF8.GetString(bytes);
@@ -2036,7 +2035,7 @@ public sealed unsafe partial class World
     {
         ThrowIfDisposed();
         ulong focused;
-        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_ui_focus(_handle, entity, &focused), nameof(AbyssFfi.abyss_ui_focus));
+        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_ui_focus(_handle, entity, &focused));
         return focused;
     }
 
@@ -2045,7 +2044,7 @@ public sealed unsafe partial class World
     {
         ThrowIfDisposed();
         ulong engaged;
-        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_ui_engage(_handle, panel, &engaged), nameof(AbyssFfi.abyss_ui_engage));
+        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_ui_engage(_handle, panel, &engaged));
         return engaged;
     }
 
@@ -2053,7 +2052,7 @@ public sealed unsafe partial class World
     {
         ThrowIfDisposed();
         uint released;
-        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_ui_release(_handle, &released), nameof(AbyssFfi.abyss_ui_release));
+        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_ui_release(_handle, &released));
         return released != 0;
     }
 
@@ -2061,14 +2060,14 @@ public sealed unsafe partial class World
     {
         ThrowIfDisposed();
         ulong panel;
-        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_ui_panel_in_front(_handle, &panel), nameof(AbyssFfi.abyss_ui_panel_in_front));
+        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_ui_panel_in_front(_handle, &panel));
         return panel;
     }
 
     internal void SimulateUiClick(ulong entity)
     {
         ThrowIfDisposed();
-        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_ui_simulate_click(_handle, entity), nameof(AbyssFfi.abyss_ui_simulate_click));
+        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_ui_simulate_click(_handle, entity));
     }
 
     internal void SetUiText(ulong entity, scoped ReadOnlySpan<byte> utf8)
@@ -2076,7 +2075,7 @@ public sealed unsafe partial class World
         ThrowIfDisposed();
         fixed (byte* text = utf8)
         {
-            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_ui_set_text(_handle, entity, text, (uint)utf8.Length), nameof(AbyssFfi.abyss_ui_set_text));
+            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_ui_set_text(_handle, entity, text, (uint)utf8.Length));
         }
 
         RefreshVersion();
@@ -2089,8 +2088,7 @@ public sealed unsafe partial class World
         fixed (byte* given = packed)
         {
             AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_ui_localize(_handle, entity, key.Table.ToString(), key.Entry, key.Name ?? string.Empty, given, (ulong)packed.Length),
-                nameof(AbyssFfi.abyss_ui_localize));
+                AbyssFfi.abyss_ui_localize(_handle, entity, key.Table.ToString(), key.Entry, key.Name ?? string.Empty, given, (ulong)packed.Length));
         }
 
         RefreshVersion();
@@ -2099,7 +2097,7 @@ public sealed unsafe partial class World
     internal void UnlocalizeUi(ulong entity)
     {
         ThrowIfDisposed();
-        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_ui_unlocalize(_handle, entity), nameof(AbyssFfi.abyss_ui_unlocalize));
+        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_ui_unlocalize(_handle, entity));
         RefreshVersion();
     }
 
@@ -2109,11 +2107,11 @@ public sealed unsafe partial class World
         if (region is ImageRegion asked)
         {
             float* sides = stackalloc float[4] { asked.Left, asked.Top, asked.Right, asked.Bottom };
-            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_ui_set_image(_handle, entity, image, sides), nameof(AbyssFfi.abyss_ui_set_image));
+            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_ui_set_image(_handle, entity, image, sides));
         }
         else
         {
-            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_ui_set_image(_handle, entity, image, null), nameof(AbyssFfi.abyss_ui_set_image));
+            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_ui_set_image(_handle, entity, image, null));
         }
 
         RefreshVersion();
@@ -2122,7 +2120,7 @@ public sealed unsafe partial class World
     internal void MoveUi(ulong entity, System.Numerics.Vector2 at)
     {
         ThrowIfDisposed();
-        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_ui_move(_handle, entity, at.X, at.Y), nameof(AbyssFfi.abyss_ui_move));
+        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_ui_move(_handle, entity, at.X, at.Y));
     }
 
     internal System.Numerics.Vector2? UiPointer()
@@ -2130,7 +2128,7 @@ public sealed unsafe partial class World
         ThrowIfDisposed();
         float* at = stackalloc float[2];
         uint on;
-        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_ui_pointer(_handle, at, &on), nameof(AbyssFfi.abyss_ui_pointer));
+        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_ui_pointer(_handle, at, &on));
         return on != 0 ? new System.Numerics.Vector2(at[0], at[1]) : null;
     }
 
@@ -2145,8 +2143,7 @@ public sealed unsafe partial class World
                 document.High,
                 modal ? 1u : 0u,
                 sortOrder,
-                &owner),
-            nameof(AbyssFfi.abyss_ui_open));
+                &owner));
         RefreshVersion();
         return owner;
     }
@@ -2157,7 +2154,7 @@ public sealed unsafe partial class World
         ThrowIfDisposed();
         float value;
         uint kind;
-        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_ui_value(_handle, entity, &value, &kind), nameof(AbyssFfi.abyss_ui_value));
+        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_ui_value(_handle, entity, &value, &kind));
         return ((UiValueKind)kind, value);
     }
 
@@ -2165,7 +2162,7 @@ public sealed unsafe partial class World
     internal void SetUiValue(ulong entity, float value)
     {
         ThrowIfDisposed();
-        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_ui_set_value(_handle, entity, value), nameof(AbyssFfi.abyss_ui_set_value));
+        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_ui_set_value(_handle, entity, value));
         RefreshVersion();
     }
 
@@ -2178,11 +2175,11 @@ public sealed unsafe partial class World
     {
         ThrowIfDisposed();
         uint written;
-        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_ui_dropdown_options(_handle, entity, null, 0, &written), nameof(AbyssFfi.abyss_ui_dropdown_options));
+        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_ui_dropdown_options(_handle, entity, null, 0, &written));
         byte[] bytes = new byte[written];
         fixed (byte* buffer = bytes)
         {
-            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_ui_dropdown_options(_handle, entity, buffer, written, &written), nameof(AbyssFfi.abyss_ui_dropdown_options));
+            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_ui_dropdown_options(_handle, entity, buffer, written, &written));
         }
 
         string joined = System.Text.Encoding.UTF8.GetString(bytes, 0, (int)Math.Min(written, (uint)bytes.Length));
@@ -2202,7 +2199,7 @@ public sealed unsafe partial class World
         byte[] utf8 = System.Text.Encoding.UTF8.GetBytes(string.Concat(words.Select(word => word + OptionSeparator)));
         fixed (byte* given = utf8)
         {
-            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_ui_dropdown_set_options(_handle, entity, given, (uint)utf8.Length), nameof(AbyssFfi.abyss_ui_dropdown_set_options));
+            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_ui_dropdown_set_options(_handle, entity, given, (uint)utf8.Length));
         }
 
         RefreshVersion();
@@ -2213,7 +2210,7 @@ public sealed unsafe partial class World
     {
         ThrowIfDisposed();
         uint now;
-        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_ui_dropdown_open(_handle, entity, open, &now), nameof(AbyssFfi.abyss_ui_dropdown_open));
+        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_ui_dropdown_open(_handle, entity, open, &now));
         if (open <= 1)
         {
             RefreshVersion();
@@ -2226,7 +2223,7 @@ public sealed unsafe partial class World
     internal void UiMirror(ulong entity, bool mirrored)
     {
         ThrowIfDisposed();
-        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_ui_mirror(_handle, entity, mirrored ? 1u : 0u), nameof(AbyssFfi.abyss_ui_mirror));
+        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_ui_mirror(_handle, entity, mirrored ? 1u : 0u));
         RefreshVersion();
     }
 
@@ -2235,7 +2232,7 @@ public sealed unsafe partial class World
     {
         ThrowIfDisposed();
         uint now;
-        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_ui_touch(_handle, touch, &now), nameof(AbyssFfi.abyss_ui_touch));
+        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_ui_touch(_handle, touch, &now));
         if (touch <= 1)
         {
             RefreshVersion();
@@ -2252,8 +2249,7 @@ public sealed unsafe partial class World
         fixed (byte* name = utf8)
         {
             AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_ui_class(_handle, entity, name, (uint)utf8.Length, (uint)change, &has),
-                nameof(AbyssFfi.abyss_ui_class));
+                AbyssFfi.abyss_ui_class(_handle, entity, name, (uint)utf8.Length, (uint)change, &has));
         }
 
         if (change != ClassChange.Has)
@@ -2276,7 +2272,7 @@ public sealed unsafe partial class World
         byte[] utf8 = Encoding.UTF8.GetBytes(json);
         fixed (byte* text = utf8)
         {
-            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_ui_set_theme(_handle, text, (uint)utf8.Length), nameof(AbyssFfi.abyss_ui_set_theme));
+            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_ui_set_theme(_handle, text, (uint)utf8.Length));
         }
     }
 
@@ -2289,8 +2285,7 @@ public sealed unsafe partial class World
         fixed (byte* text = utf8)
         {
             AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_ui_reload_style_sheet(_handle, text, (uint)utf8.Length),
-                nameof(AbyssFfi.abyss_ui_reload_style_sheet));
+                AbyssFfi.abyss_ui_reload_style_sheet(_handle, text, (uint)utf8.Length));
         }
     }
 
@@ -2299,7 +2294,7 @@ public sealed unsafe partial class World
     {
         uint eventSize;
         uint wantedSize;
-        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_ui_layout(&eventSize, &wantedSize), nameof(AbyssFfi.abyss_ui_layout));
+        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_ui_layout(&eventSize, &wantedSize));
         if (eventSize != (uint)sizeof(UiEventRecord) || wantedSize != (uint)sizeof(UiWantedRecord))
         {
             throw new InvalidOperationException(

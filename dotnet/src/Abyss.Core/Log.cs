@@ -98,8 +98,7 @@ public static class Log
             fixed (byte* start = buffer)
             {
                 AbyssFfi.ThrowIfFailed(
-                    AbyssFfi.abyss_log_write((uint)severity, start, (uint)named, start + named, (uint)said),
-                    nameof(AbyssFfi.abyss_log_write));
+                    AbyssFfi.abyss_log_write((uint)severity, start, (uint)named, start + named, (uint)said));
             }
         }
         finally
@@ -116,7 +115,7 @@ public static class Log
             Check();
 
             ulong latest;
-            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_log_latest(&latest), nameof(AbyssFfi.abyss_log_latest));
+            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_log_latest(&latest));
             return (long)latest;
         }
     }
@@ -189,8 +188,7 @@ public sealed class LogReader
             fixed (byte* text = _text)
             {
                 AbyssFfi.ThrowIfFailed(
-                    AbyssFfi.abyss_log_read((ulong)Position, &entry, text, (uint)_text.Length, &found),
-                    nameof(AbyssFfi.abyss_log_read));
+                    AbyssFfi.abyss_log_read((ulong)Position, &entry, text, (uint)_text.Length, &found));
             }
 
             if (found == 0)

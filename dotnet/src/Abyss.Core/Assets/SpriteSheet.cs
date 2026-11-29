@@ -593,8 +593,7 @@ public sealed record SpriteSheet(SpriteMode Mode, int Width, int Height, IReadOn
         fixed (byte* pixels = picture.Pixels)
         {
             AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_sprite_trace(pixels, sizes, rect, smoothing, null, 0, null, 0, &points, &loops),
-                nameof(AbyssFfi.abyss_sprite_trace));
+                AbyssFfi.abyss_sprite_trace(pixels, sizes, rect, smoothing, null, 0, null, 0, &points, &loops));
 
             var corners = new float[points * 2];
             var counts = new uint[loops];
@@ -602,8 +601,7 @@ public sealed record SpriteSheet(SpriteMode Mode, int Width, int Height, IReadOn
             fixed (uint* each = counts)
             {
                 AbyssFfi.ThrowIfFailed(
-                    AbyssFfi.abyss_sprite_trace(pixels, sizes, rect, smoothing, written, points, each, loops, &points, &loops),
-                    nameof(AbyssFfi.abyss_sprite_trace));
+                    AbyssFfi.abyss_sprite_trace(pixels, sizes, rect, smoothing, written, points, each, loops, &points, &loops));
             }
 
             var traced = new List<IReadOnlyList<Vector2>>(counts.Length);
@@ -639,15 +637,13 @@ public sealed record SpriteSheet(SpriteMode Mode, int Width, int Height, IReadOn
         uint width;
         uint height;
         AbyssFfi.ThrowIfFailed(
-            AbyssFfi.abyss_sprite_islands(source, (uint)least, null, 0, &count, &width, &height),
-            nameof(AbyssFfi.abyss_sprite_islands));
+            AbyssFfi.abyss_sprite_islands(source, (uint)least, null, 0, &count, &width, &height));
 
         var quads = new uint[count * 4];
         fixed (uint* rects = quads)
         {
             AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_sprite_islands(source, (uint)least, rects, count, &count, &width, &height),
-                nameof(AbyssFfi.abyss_sprite_islands));
+                AbyssFfi.abyss_sprite_islands(source, (uint)least, rects, count, &count, &width, &height));
         }
 
         var islands = new (int, int, int, int)[Math.Min(count, (uint)quads.Length / 4)];
@@ -678,7 +674,7 @@ public sealed unsafe partial class World
 
         lock (_assets)
         {
-            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_sprite_use_sheet(_handle, path, json), nameof(AbyssFfi.abyss_sprite_use_sheet));
+            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_sprite_use_sheet(_handle, path, json));
         }
     }
 }

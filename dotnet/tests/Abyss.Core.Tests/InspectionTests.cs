@@ -469,7 +469,7 @@ public sealed class InspectionTests
         }
     }
 
-    /// <summary>An entity that is gone is an error rather than an empty answer.</summary>
+    /// <summary>An entity that is gone is an error rather than an empty answer, which names the native function that refused.</summary>
     [Fact]
     public void AMissingEntityIsReported()
     {
@@ -482,6 +482,7 @@ public sealed class InspectionTests
 
             AbyssException error = Assert.Throws<AbyssException>(() => world.ComponentsOf(entity));
             Assert.Equal(AbyssStatus.EntityNotFound, error.Status);
+            Assert.StartsWith("abyss_entity_components failed with status", error.Message, StringComparison.Ordinal);
 
             error = Assert.Throws<AbyssException>(
                 () => world.ReadComponent(entity, transform.Id, new byte[48]));

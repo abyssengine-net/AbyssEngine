@@ -153,7 +153,7 @@ public sealed unsafe partial class World
         ulong id;
         lock (_assets)
         {
-            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_clip_load(_handle, path, &id), nameof(AbyssFfi.abyss_clip_load));
+            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_clip_load(_handle, path, &id));
         }
 
         return new ClipId(id);
@@ -207,7 +207,7 @@ public sealed unsafe partial class World
     {
         ThrowIfDisposed();
         ulong action;
-        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_animator_play(_handle, entity, clip.Value, fade, LoopOf(loop), LayerOf(layer), priority, &action), nameof(AbyssFfi.abyss_animator_play));
+        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_animator_play(_handle, entity, clip.Value, fade, LoopOf(loop), LayerOf(layer), priority, &action));
         return new AnimationAction(entity, action);
     }
 
@@ -218,7 +218,7 @@ public sealed unsafe partial class World
     {
         ThrowIfDisposed();
         uint state;
-        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_animator_action(_handle, action.Animator, action.Id, &state), nameof(AbyssFfi.abyss_animator_action));
+        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_animator_action(_handle, action.Animator, action.Id, &state));
         return (ActionState)state;
     }
 
@@ -240,7 +240,7 @@ public sealed unsafe partial class World
     {
         ThrowIfDisposed();
         ArgumentException.ThrowIfNullOrEmpty(layer);
-        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_animator_layer_weight(_handle, entity, LayerOf(layer), weight, fade), nameof(AbyssFfi.abyss_animator_layer_weight));
+        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_animator_layer_weight(_handle, entity, LayerOf(layer), weight, fade));
     }
 
     /// <summary>
@@ -260,7 +260,7 @@ public sealed unsafe partial class World
     public void Pose(ulong entity, ClipId clip, float time)
     {
         ThrowIfDisposed();
-        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_animator_pose(_handle, entity, clip.Value, time), nameof(AbyssFfi.abyss_animator_pose));
+        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_animator_pose(_handle, entity, clip.Value, time));
     }
 
     /// <summary>
@@ -278,7 +278,7 @@ public sealed unsafe partial class World
         float value;
         uint unit;
         uint found;
-        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_curve_value(_handle, entity, field, &value, &unit, &found), nameof(AbyssFfi.abyss_curve_value));
+        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_curve_value(_handle, entity, field, &value, &unit, &found));
         return found == 0 ? null : (value, (LengthUnit)unit);
     }
 
@@ -292,7 +292,7 @@ public sealed unsafe partial class World
     {
         ThrowIfDisposed();
         uint found;
-        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_ui_canvas_pose(_handle, entity, clip.Value, time, &found), nameof(AbyssFfi.abyss_ui_canvas_pose));
+        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_ui_canvas_pose(_handle, entity, clip.Value, time, &found));
         return found != 0;
     }
 
@@ -301,7 +301,7 @@ public sealed unsafe partial class World
     {
         ThrowIfDisposed();
         uint found;
-        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_ui_canvas_pose_end(_handle, entity, &found), nameof(AbyssFfi.abyss_ui_canvas_pose_end));
+        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_ui_canvas_pose_end(_handle, entity, &found));
         return found != 0;
     }
 
@@ -319,7 +319,7 @@ public sealed unsafe partial class World
     {
         ThrowIfDisposed();
         uint shows;
-        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_scene_pose(_handle, entity, clip.Value, time, &shows), nameof(AbyssFfi.abyss_scene_pose));
+        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_scene_pose(_handle, entity, clip.Value, time, &shows));
         return shows != 0;
     }
 
@@ -327,7 +327,7 @@ public sealed unsafe partial class World
     public unsafe void EndScenePose(ulong entity)
     {
         ThrowIfDisposed();
-        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_scene_pose_end(_handle, entity), nameof(AbyssFfi.abyss_scene_pose_end));
+        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_scene_pose_end(_handle, entity));
     }
 
     /// <summary>
@@ -341,7 +341,7 @@ public sealed unsafe partial class World
         ThrowIfDisposed();
 
         uint count;
-        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_animation_fired(_handle, null, 0, &count), nameof(AbyssFfi.abyss_animation_fired));
+        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_animation_fired(_handle, null, 0, &count));
         if (count == 0)
         {
             return [];
@@ -350,7 +350,7 @@ public sealed unsafe partial class World
         var fired = new NativeFiredEvent[count];
         fixed (NativeFiredEvent* into = fired)
         {
-            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_animation_fired(_handle, into, count, &count), nameof(AbyssFfi.abyss_animation_fired));
+            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_animation_fired(_handle, into, count, &count));
         }
 
         return [.. fired.Take((int)count).Select(one => new FiredClipEvent(one.Animator, new ClipId(one.Clip), (int)one.Index, one.Time, one.Weight))];
@@ -384,7 +384,7 @@ public sealed unsafe partial class World
     public void Stop(ulong entity, string? layer = null)
     {
         ThrowIfDisposed();
-        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_animator_stop(_handle, entity, LayerOf(layer)), nameof(AbyssFfi.abyss_animator_stop));
+        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_animator_stop(_handle, entity, LayerOf(layer)));
     }
 
     /// <summary>
@@ -402,7 +402,7 @@ public sealed unsafe partial class World
         System.Numerics.Vector3 moved;
         float turned;
         uint found;
-        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_root_motion(_handle, animator, (float*)&moved, &turned, &found), nameof(AbyssFfi.abyss_root_motion));
+        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_root_motion(_handle, animator, (float*)&moved, &turned, &found));
         return found == 0 ? RootMotionStep.None : new RootMotionStep(moved, turned);
     }
 
@@ -417,7 +417,7 @@ public sealed unsafe partial class World
     public void ClaimRootMotion(ComponentId component)
     {
         ThrowIfDisposed();
-        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_root_motion_claim(_handle, component.Value), nameof(AbyssFfi.abyss_root_motion_claim));
+        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_root_motion_claim(_handle, component.Value));
     }
 
     /// <summary>
@@ -433,7 +433,7 @@ public sealed unsafe partial class World
         ThrowIfDisposed();
         System.Numerics.Vector3 moved;
         float turned;
-        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_root_motion_take(_handle, entity, (float*)&moved, &turned), nameof(AbyssFfi.abyss_root_motion_take));
+        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_root_motion_take(_handle, entity, (float*)&moved, &turned));
         return new RootMotionStep(moved, turned);
     }
 
@@ -449,7 +449,7 @@ public sealed unsafe partial class World
         uint total;
         fixed (NativeClipState* clips = held)
         {
-            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_animator_state(_handle, entity, clips, (uint)held.Length, &written, &total), nameof(AbyssFfi.abyss_animator_state));
+            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_animator_state(_handle, entity, clips, (uint)held.Length, &written, &total));
         }
 
         NativeClipState[] read = held[..(int)written].ToArray();
@@ -458,7 +458,7 @@ public sealed unsafe partial class World
             read = new NativeClipState[total];
             fixed (NativeClipState* clips = read)
             {
-                AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_animator_state(_handle, entity, clips, total, &written, &total), nameof(AbyssFfi.abyss_animator_state));
+                AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_animator_state(_handle, entity, clips, total, &written, &total));
             }
 
             read = read[..(int)written];

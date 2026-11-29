@@ -273,7 +273,7 @@ public static class WindowsIcon
         byte[] pixels = new byte[size * size * 4];
         fixed (byte* output = pixels)
         {
-            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_icon_pixels(path, (uint)size, output, (uint)pixels.Length), nameof(AbyssFfi.abyss_icon_pixels));
+            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_icon_pixels(path, (uint)size, output, (uint)pixels.Length));
         }
 
         return pixels;

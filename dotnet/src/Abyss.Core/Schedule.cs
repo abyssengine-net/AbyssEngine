@@ -539,8 +539,7 @@ public sealed partial class Schedule : IDisposable
                 context.Chunks.Pointer,
                 (uint)context.Chunks.Length,
                 context.DeltaTime,
-                (ulong)context.Frame),
-            nameof(AbyssFfi.abyss_native_body_run));
+                (ulong)context.Frame));
 
         return Add(name, terms, filters, default, forward, markChanged);
     }
@@ -560,8 +559,7 @@ public sealed partial class Schedule : IDisposable
 
         uint found;
         AbyssFfi.ThrowIfFailed(
-            AbyssFfi.abyss_system_lookup(_world.Handle, name, &found),
-            nameof(AbyssFfi.abyss_system_lookup));
+            AbyssFfi.abyss_system_lookup(_world.Handle, name, &found));
 
         // Copied out of the address-taken local, which a lambda may not capture.
         uint id = found;
@@ -573,8 +571,7 @@ public sealed partial class Schedule : IDisposable
             lock (_native)
             {
                 AbyssFfi.ThrowIfFailed(
-                    AbyssFfi.abyss_system_run(_world.Handle, id),
-                    nameof(AbyssFfi.abyss_system_run));
+                    AbyssFfi.abyss_system_run(_world.Handle, id));
                 _world.RefreshVersion();
             }
         };

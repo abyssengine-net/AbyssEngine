@@ -107,8 +107,7 @@ public sealed unsafe class ShaderCompiler : IDisposable
 
         CompiledShader made;
         AbyssFfi.ThrowIfFailed(
-            AbyssFfi.abyss_shader_compile(_handle, path, variant, artifact, &made),
-            nameof(AbyssFfi.abyss_shader_compile));
+            AbyssFfi.abyss_shader_compile(_handle, path, variant, artifact, &made));
         return made;
     }
 
@@ -155,8 +154,7 @@ public sealed unsafe partial class World
                 fixed (byte* buffer = _drawnText)
                 {
                     AbyssFfi.ThrowIfFailed(
-                        AbyssFfi.abyss_shader_variants_drawn(_handle, buffer, (uint)_drawnText.Length, &needed),
-                        nameof(AbyssFfi.abyss_shader_variants_drawn));
+                        AbyssFfi.abyss_shader_variants_drawn(_handle, buffer, (uint)_drawnText.Length, &needed));
                 }
 
                 if (needed <= _drawnText.Length)
@@ -201,8 +199,7 @@ public sealed unsafe partial class World
         lock (_assets)
         {
             AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_shader_variants_forget(_handle, path),
-                nameof(AbyssFfi.abyss_shader_variants_forget));
+                AbyssFfi.abyss_shader_variants_forget(_handle, path));
         }
     }
 
@@ -220,8 +217,7 @@ public sealed unsafe partial class World
         lock (_assets)
         {
             AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_shader_use_compiled(_handle, on ? 1u : 0u),
-                nameof(AbyssFfi.abyss_shader_use_compiled));
+                AbyssFfi.abyss_shader_use_compiled(_handle, on ? 1u : 0u));
         }
     }
 
@@ -248,8 +244,7 @@ public sealed unsafe partial class World
         lock (_assets)
         {
             AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_shader_compiled_variants(_handle, path, lines.ToString(), &used),
-                nameof(AbyssFfi.abyss_shader_compiled_variants));
+                AbyssFfi.abyss_shader_compiled_variants(_handle, path, lines.ToString(), &used));
         }
 
         return used != 0;
@@ -270,8 +265,7 @@ public sealed unsafe partial class World
         lock (_assets)
         {
             AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_shader_compiler_create_for(_handle, (uint)target, &compiler),
-                nameof(AbyssFfi.abyss_shader_compiler_create_for));
+                AbyssFfi.abyss_shader_compiler_create_for(_handle, (uint)target, &compiler));
         }
 
         return new ShaderCompiler(compiler);

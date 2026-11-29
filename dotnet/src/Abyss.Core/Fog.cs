@@ -64,11 +64,11 @@ public sealed unsafe partial class World
 
         if (fog is CameraFog asked)
         {
-            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_camera_set_fog(_handle, camera, &asked), nameof(AbyssFfi.abyss_camera_set_fog));
+            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_camera_set_fog(_handle, camera, &asked));
         }
         else
         {
-            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_camera_set_fog(_handle, camera, null), nameof(AbyssFfi.abyss_camera_set_fog));
+            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_camera_set_fog(_handle, camera, null));
         }
     }
 
@@ -80,7 +80,7 @@ public sealed unsafe partial class World
 
         CameraFog fog;
         uint fogged;
-        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_camera_fog(_handle, camera, &fog, &fogged), nameof(AbyssFfi.abyss_camera_fog));
+        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_camera_fog(_handle, camera, &fog, &fogged));
         return fogged != 0 ? fog : null;
     }
 }

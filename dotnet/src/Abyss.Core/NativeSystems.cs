@@ -47,8 +47,7 @@ public readonly record struct NativeBody
 
         uint body;
         AbyssFfi.ThrowIfFailed(
-            AbyssFfi.abyss_native_body_lookup(name, &body),
-            nameof(AbyssFfi.abyss_native_body_lookup));
+            AbyssFfi.abyss_native_body_lookup(name, &body));
 
         return new NativeBody(body);
     }
@@ -58,8 +57,7 @@ public readonly record struct NativeBody
     {
         uint count;
         AbyssFfi.ThrowIfFailed(
-            AbyssFfi.abyss_native_body_columns(Value, null, 0, &count),
-            nameof(AbyssFfi.abyss_native_body_columns));
+            AbyssFfi.abyss_native_body_columns(Value, null, 0, &count));
 
         if (count == 0)
         {
@@ -70,8 +68,7 @@ public readonly record struct NativeBody
         fixed (NativeColumn* pointer = columns)
         {
             AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_native_body_columns(Value, pointer, count, &count),
-                nameof(AbyssFfi.abyss_native_body_columns));
+                AbyssFfi.abyss_native_body_columns(Value, pointer, count, &count));
         }
 
         return columns;

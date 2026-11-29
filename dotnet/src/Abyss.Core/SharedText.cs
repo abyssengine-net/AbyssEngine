@@ -62,7 +62,7 @@ public sealed unsafe partial class World
             if (_textStore == 0)
             {
                 nint store;
-                AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_text_store(_handle, &store), nameof(AbyssFfi.abyss_text_store));
+                AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_text_store(_handle, &store));
                 _textStore = store;
             }
 
@@ -79,7 +79,7 @@ public sealed unsafe partial class World
         }
 
         ulong swept;
-        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_text_swept(_textStore, &swept), nameof(AbyssFfi.abyss_text_swept));
+        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_text_swept(_textStore, &swept));
         lock (_texts)
         {
             if (swept != _textsSwept)
@@ -123,7 +123,7 @@ public sealed unsafe partial class World
         ulong handle;
         fixed (byte* utf8 = bytes)
         {
-            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_text_make(store, utf8, (uint)bytes.Length, &handle), nameof(AbyssFfi.abyss_text_make));
+            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_text_make(store, utf8, (uint)bytes.Length, &handle));
         }
 
         Remember(handle, text);
@@ -152,11 +152,11 @@ public sealed unsafe partial class World
         // it went between the two, which the copy says.
         nint store = TextStore();
         uint length;
-        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_text_read(store, text.Handle, null, 0, &length), nameof(AbyssFfi.abyss_text_read));
+        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_text_read(store, text.Handle, null, 0, &length));
         byte[] bytes = new byte[length];
         fixed (byte* into = bytes)
         {
-            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_text_read(store, text.Handle, into, length, &length), nameof(AbyssFfi.abyss_text_read));
+            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_text_read(store, text.Handle, into, length, &length));
         }
 
         string read = Encoding.UTF8.GetString(bytes);

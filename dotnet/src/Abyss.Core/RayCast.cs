@@ -109,8 +109,7 @@ public sealed unsafe partial class World
         fixed (ulong* buffer = first)
         {
             AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_world_seen_in(_handle, &seen, from.X, from.Y, to.X, to.Y, buffer, FirstSeen, &written, &total),
-                nameof(AbyssFfi.abyss_world_seen_in));
+                AbyssFfi.abyss_world_seen_in(_handle, &seen, from.X, from.Y, to.X, to.Y, buffer, FirstSeen, &written, &total));
         }
 
         if (total <= FirstSeen)
@@ -122,8 +121,7 @@ public sealed unsafe partial class World
         fixed (ulong* buffer = entities)
         {
             AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_world_seen_in(_handle, &seen, from.X, from.Y, to.X, to.Y, buffer, total, &written, &total),
-                nameof(AbyssFfi.abyss_world_seen_in));
+                AbyssFfi.abyss_world_seen_in(_handle, &seen, from.X, from.Y, to.X, to.Y, buffer, total, &written, &total));
         }
 
         return written == entities.Length ? entities : entities[..(int)written];

@@ -475,8 +475,7 @@ public sealed unsafe partial class World
                     picture.Width,
                     picture.Height,
                     picture.GameWidth,
-                    picture.GameHeight),
-                nameof(AbyssFfi.abyss_input_set_gate));
+                    picture.GameHeight));
         }
     }
 
@@ -495,7 +494,7 @@ public sealed unsafe partial class World
         uint heard = (uint)(mouse ?? (MouseButtons.Left | MouseButtons.Right | MouseButtons.Middle | MouseButtons.Back | MouseButtons.Forward));
         lock (_inputLock)
         {
-            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_input_listen(_handle, on ? 1u : 0u, heard), nameof(AbyssFfi.abyss_input_listen));
+            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_input_listen(_handle, on ? 1u : 0u, heard));
         }
     }
 
@@ -510,7 +509,7 @@ public sealed unsafe partial class World
             int sign;
             lock (_inputLock)
             {
-                AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_input_listened(_handle, &kind, &number, &sign), nameof(AbyssFfi.abyss_input_listened));
+                AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_input_listened(_handle, &kind, &number, &sign));
             }
 
             return kind == 0 ? null : new HeardInput((HeardKind)kind, number, sign);
@@ -526,7 +525,7 @@ public sealed unsafe partial class World
             uint hidden;
             lock (_inputLock)
             {
-                AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_input_cursor(_handle, &locked, &hidden), nameof(AbyssFfi.abyss_input_cursor));
+                AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_input_cursor(_handle, &locked, &hidden));
             }
 
             return (locked != 0, hidden != 0);
@@ -537,7 +536,7 @@ public sealed unsafe partial class World
             ThrowIfDisposed();
             lock (_inputLock)
             {
-                AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_input_set_cursor(_handle, value.Locked ? 1u : 0u, value.Hidden ? 1u : 0u), nameof(AbyssFfi.abyss_input_set_cursor));
+                AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_input_set_cursor(_handle, value.Locked ? 1u : 0u, value.Hidden ? 1u : 0u));
             }
         }
     }
@@ -560,7 +559,7 @@ public sealed unsafe partial class World
     public void SimulateKey(Key key, bool down)
     {
         ThrowIfDisposed();
-        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_input_inject_key(_handle, (uint)key, down ? 1u : 0u), nameof(AbyssFfi.abyss_input_inject_key));
+        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_input_inject_key(_handle, (uint)key, down ? 1u : 0u));
     }
 
     /// <summary>Writes a mouse button going down or up.</summary>
@@ -568,21 +567,21 @@ public sealed unsafe partial class World
     public void SimulateMouseButton(MouseButtons button, bool down)
     {
         ThrowIfDisposed();
-        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_input_inject_mouse_button(_handle, (uint)button, down ? 1u : 0u), nameof(AbyssFfi.abyss_input_inject_mouse_button));
+        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_input_inject_mouse_button(_handle, (uint)button, down ? 1u : 0u));
     }
 
     /// <summary>Writes the mouse moving by <paramref name="x"/> and <paramref name="y"/> pixels, down positive as the screen's are.</summary>
     public void SimulateMouseMotion(float x, float y)
     {
         ThrowIfDisposed();
-        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_input_inject_mouse_motion(_handle, x, y), nameof(AbyssFfi.abyss_input_inject_mouse_motion));
+        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_input_inject_mouse_motion(_handle, x, y));
     }
 
     /// <summary>Writes the mouse's wheel turning by <paramref name="x"/> and <paramref name="y"/> lines.</summary>
     public void SimulateScroll(float x, float y)
     {
         ThrowIfDisposed();
-        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_input_inject_scroll(_handle, x, y), nameof(AbyssFfi.abyss_input_inject_scroll));
+        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_input_inject_scroll(_handle, x, y));
     }
 
     /// <summary>Connects a gamepad that is not there, a pad from the next frame.</summary>
@@ -591,26 +590,26 @@ public sealed unsafe partial class World
     {
         ThrowIfDisposed();
         ulong pad;
-        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_input_inject_pad(_handle, vendor, &pad), nameof(AbyssFfi.abyss_input_inject_pad));
+        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_input_inject_pad(_handle, vendor, &pad));
         return new SimulatedGamepad(this, pad);
     }
 
     internal void SimulatePadButton(ulong pad, GamepadButton button, float value)
     {
         ThrowIfDisposed();
-        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_input_inject_pad_button(_handle, pad, (uint)button, value), nameof(AbyssFfi.abyss_input_inject_pad_button));
+        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_input_inject_pad_button(_handle, pad, (uint)button, value));
     }
 
     internal void SimulatePadAxis(ulong pad, GamepadAxis axis, float value)
     {
         ThrowIfDisposed();
-        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_input_inject_pad_axis(_handle, pad, (uint)axis, value), nameof(AbyssFfi.abyss_input_inject_pad_axis));
+        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_input_inject_pad_axis(_handle, pad, (uint)axis, value));
     }
 
     internal void SimulatePadGone(ulong pad)
     {
         ThrowIfDisposed();
-        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_input_inject_pad_gone(_handle, pad), nameof(AbyssFfi.abyss_input_inject_pad_gone));
+        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_input_inject_pad_gone(_handle, pad));
     }
 
     /// <summary>Where the action <paramref name="action"/> names is among the actions in use: by its identity where that is in use, else by its path.</summary>
@@ -648,8 +647,7 @@ public sealed unsafe partial class World
             fixed (InputActionState* pointer = states)
             {
                 AbyssFfi.ThrowIfFailed(
-                    AbyssFfi.abyss_input_action_states(_handle, (uint)player, pointer, (uint)states.Length, &count, &reading),
-                    nameof(AbyssFfi.abyss_input_action_states));
+                    AbyssFfi.abyss_input_action_states(_handle, (uint)player, pointer, (uint)states.Length, &count, &reading));
             }
 
             device = new InputDevice((InputDeviceKind)reading.Kind, (ushort)reading.Vendor);
@@ -663,7 +661,7 @@ public sealed unsafe partial class World
         ThrowIfDisposed();
         float* at = stackalloc float[2];
         uint on;
-        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_input_pointer(_handle, (uint)player, at, &on), nameof(AbyssFfi.abyss_input_pointer));
+        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_input_pointer(_handle, (uint)player, at, &on));
         return on != 0 ? new Vector2(at[0], at[1]) : null;
     }
 
@@ -673,8 +671,7 @@ public sealed unsafe partial class World
         lock (_inputLock)
         {
             AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_input_set_map_enabled(_handle, (uint)player, MapIndex(map), enabled ? 1u : 0u),
-                nameof(AbyssFfi.abyss_input_set_map_enabled));
+                AbyssFfi.abyss_input_set_map_enabled(_handle, (uint)player, MapIndex(map), enabled ? 1u : 0u));
         }
     }
 
@@ -685,8 +682,7 @@ public sealed unsafe partial class World
         lock (_inputLock)
         {
             AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_input_map_enabled(_handle, (uint)player, MapIndex(map), &enabled),
-                nameof(AbyssFfi.abyss_input_map_enabled));
+                AbyssFfi.abyss_input_map_enabled(_handle, (uint)player, MapIndex(map), &enabled));
         }
 
         return enabled != 0;
@@ -750,7 +746,7 @@ public sealed unsafe partial class World
     private void Tell(InputActions kept, bool keep)
     {
         uint count;
-        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_input_use_actions(_handle, kept.ToJson(), keep ? 1u : 0u, &count), nameof(AbyssFfi.abyss_input_use_actions));
+        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_input_use_actions(_handle, kept.ToJson(), keep ? 1u : 0u, &count));
 
         var index = new Dictionary<ulong, int>();
         foreach (InputAction action in kept.AllActions)

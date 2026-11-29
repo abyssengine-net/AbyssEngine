@@ -82,7 +82,7 @@ public static class LayeredIcon
         byte[] pixels = new byte[size * size * 4];
         fixed (byte* output = pixels)
         {
-            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_icon_mac_pixels(background, color, foreground, (uint)size, output, (uint)pixels.Length), nameof(AbyssFfi.abyss_icon_mac_pixels));
+            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_icon_mac_pixels(background, color, foreground, (uint)size, output, (uint)pixels.Length));
         }
 
         return pixels;
@@ -115,7 +115,7 @@ public static class LayeredIcon
         byte[] pixels = new byte[size * size * 4];
         fixed (byte* output = pixels)
         {
-            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_icon_ios_pixels(background, color, foreground, (uint)size, output, (uint)pixels.Length), nameof(AbyssFfi.abyss_icon_ios_pixels));
+            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_icon_ios_pixels(background, color, foreground, (uint)size, output, (uint)pixels.Length));
         }
 
         return pixels;
@@ -142,7 +142,7 @@ public static class LayeredIcon
         byte[] pixels = new byte[size * size * 4];
         fixed (byte* output = pixels)
         {
-            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_icon_android_pixels(background, color, inset ? 1u : 0u, foreground, (uint)size, output, (uint)pixels.Length), nameof(AbyssFfi.abyss_icon_android_pixels));
+            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_icon_android_pixels(background, color, inset ? 1u : 0u, foreground, (uint)size, output, (uint)pixels.Length));
         }
 
         return pixels;

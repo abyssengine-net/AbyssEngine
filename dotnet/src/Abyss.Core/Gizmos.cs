@@ -307,8 +307,7 @@ public sealed unsafe partial class World
         fixed (SceneMarker* buffer = first)
         {
             AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_world_scene_markers(_handle, buffer, FirstMarkers, &written, &total),
-                nameof(AbyssFfi.abyss_world_scene_markers));
+                AbyssFfi.abyss_world_scene_markers(_handle, buffer, FirstMarkers, &written, &total));
         }
 
         if (total <= FirstMarkers)
@@ -320,8 +319,7 @@ public sealed unsafe partial class World
         fixed (SceneMarker* buffer = markers)
         {
             AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_world_scene_markers(_handle, buffer, total, &written, &total),
-                nameof(AbyssFfi.abyss_world_scene_markers));
+                AbyssFfi.abyss_world_scene_markers(_handle, buffer, total, &written, &total));
         }
 
         return written == markers.Length ? markers : markers[..(int)written];
@@ -345,8 +343,7 @@ public sealed unsafe partial class World
         fixed (SceneBone* buffer = first)
         {
             AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_world_scene_bones(_handle, buffer, FirstBones, &written, &total),
-                nameof(AbyssFfi.abyss_world_scene_bones));
+                AbyssFfi.abyss_world_scene_bones(_handle, buffer, FirstBones, &written, &total));
         }
 
         if (total <= FirstBones)
@@ -358,8 +355,7 @@ public sealed unsafe partial class World
         fixed (SceneBone* buffer = bones)
         {
             AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_world_scene_bones(_handle, buffer, total, &written, &total),
-                nameof(AbyssFfi.abyss_world_scene_bones));
+                AbyssFfi.abyss_world_scene_bones(_handle, buffer, total, &written, &total));
         }
 
         return written == bones.Length ? bones : bones[..(int)written];
@@ -396,8 +392,7 @@ public sealed unsafe partial class World
             {
                 AbyssFfi.ThrowIfFailed(
                     AbyssFfi.abyss_world_outline(
-                        _handle, entities, (uint)picked.Length, &seen, edges, (uint)buffer.Length, &written, &total),
-                    nameof(AbyssFfi.abyss_world_outline));
+                        _handle, entities, (uint)picked.Length, &seen, edges, (uint)buffer.Length, &written, &total));
             }
 
             if (total <= buffer.Length)
@@ -410,8 +405,7 @@ public sealed unsafe partial class World
             {
                 AbyssFfi.ThrowIfFailed(
                     AbyssFfi.abyss_world_outline(
-                        _handle, entities, (uint)picked.Length, &seen, edges, (uint)buffer.Length, &written, &total),
-                    nameof(AbyssFfi.abyss_world_outline));
+                        _handle, entities, (uint)picked.Length, &seen, edges, (uint)buffer.Length, &written, &total));
             }
         }
 

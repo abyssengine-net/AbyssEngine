@@ -307,7 +307,7 @@ public sealed unsafe partial class World
         ThrowIfDisposed();
         ArgumentNullException.ThrowIfNull(layers);
 
-        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_sprite_use_sorting_layers(_handle, layers.ToJson()), nameof(AbyssFfi.abyss_sprite_use_sorting_layers));
+        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_sprite_use_sorting_layers(_handle, layers.ToJson()));
     }
 
     /// <summary>
@@ -321,7 +321,7 @@ public sealed unsafe partial class World
 
         uint layer;
         byte found;
-        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_sprite_sorting_layer_named(_handle, name, &layer, &found), nameof(AbyssFfi.abyss_sprite_sorting_layer_named));
+        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_sprite_sorting_layer_named(_handle, name, &layer, &found));
         return found != 0 ? layer : null;
     }
 }

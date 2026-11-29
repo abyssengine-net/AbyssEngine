@@ -46,8 +46,7 @@ public sealed unsafe partial class World
 
         ulong scene;
         AbyssFfi.ThrowIfFailed(
-            AbyssFfi.abyss_scene_create(_handle, name, path, &scene),
-            nameof(AbyssFfi.abyss_scene_create));
+            AbyssFfi.abyss_scene_create(_handle, name, path, &scene));
 
         RefreshVersion();
         return new SceneId(scene);
@@ -63,8 +62,7 @@ public sealed unsafe partial class World
 
         ulong scene;
         AbyssFfi.ThrowIfFailed(
-            AbyssFfi.abyss_scene_of(_handle, entity, &scene),
-            nameof(AbyssFfi.abyss_scene_of));
+            AbyssFfi.abyss_scene_of(_handle, entity, &scene));
 
         return new SceneId(scene);
     }
@@ -80,8 +78,7 @@ public sealed unsafe partial class World
         fixed (ulong* buffer = first)
         {
             AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_scenes(_handle, buffer, FirstScenes, &written, &total),
-                nameof(AbyssFfi.abyss_scenes));
+                AbyssFfi.abyss_scenes(_handle, buffer, FirstScenes, &written, &total));
         }
 
         if (total > FirstScenes)
@@ -90,8 +87,7 @@ public sealed unsafe partial class World
             fixed (ulong* buffer = all)
             {
                 AbyssFfi.ThrowIfFailed(
-                    AbyssFfi.abyss_scenes(_handle, buffer, total, &written, &total),
-                    nameof(AbyssFfi.abyss_scenes));
+                    AbyssFfi.abyss_scenes(_handle, buffer, total, &written, &total));
             }
 
             first = all;
@@ -115,15 +111,13 @@ public sealed unsafe partial class World
         uint written;
         uint total;
         AbyssFfi.ThrowIfFailed(
-            AbyssFfi.abyss_scene_entities(_handle, scene.Value, null, 0, &written, &total),
-            nameof(AbyssFfi.abyss_scene_entities));
+            AbyssFfi.abyss_scene_entities(_handle, scene.Value, null, 0, &written, &total));
 
         var entities = new ulong[total];
         fixed (ulong* buffer = entities)
         {
             AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_scene_entities(_handle, scene.Value, buffer, total, &written, &total),
-                nameof(AbyssFfi.abyss_scene_entities));
+                AbyssFfi.abyss_scene_entities(_handle, scene.Value, buffer, total, &written, &total));
         }
 
         return written == entities.Length ? entities : entities[..(int)written];
@@ -147,8 +141,7 @@ public sealed unsafe partial class World
 
         uint needed;
         AbyssFfi.ThrowIfFailed(
-            AbyssFfi.abyss_scene_path(_handle, scene.Value, null, 0, &needed),
-            nameof(AbyssFfi.abyss_scene_path));
+            AbyssFfi.abyss_scene_path(_handle, scene.Value, null, 0, &needed));
 
         if (needed <= 1)
         {
@@ -159,8 +152,7 @@ public sealed unsafe partial class World
         fixed (byte* buffer = bytes)
         {
             AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_scene_path(_handle, scene.Value, buffer, needed, &needed),
-                nameof(AbyssFfi.abyss_scene_path));
+                AbyssFfi.abyss_scene_path(_handle, scene.Value, buffer, needed, &needed));
         }
 
         return Encoding.UTF8.GetString(bytes, 0, bytes.Length - 1);
@@ -175,8 +167,7 @@ public sealed unsafe partial class World
         ThrowIfDisposed();
 
         AbyssFfi.ThrowIfFailed(
-            AbyssFfi.abyss_scene_saved_as(_handle, scene.Value, name, path),
-            nameof(AbyssFfi.abyss_scene_saved_as));
+            AbyssFfi.abyss_scene_saved_as(_handle, scene.Value, name, path));
 
         RefreshVersion();
     }
@@ -192,8 +183,7 @@ public sealed unsafe partial class World
 
         uint count;
         AbyssFfi.ThrowIfFailed(
-            AbyssFfi.abyss_scene_unload(_handle, scene.Value, &count),
-            nameof(AbyssFfi.abyss_scene_unload));
+            AbyssFfi.abyss_scene_unload(_handle, scene.Value, &count));
 
         RefreshVersion();
         return (int)count;
@@ -211,8 +201,7 @@ public sealed unsafe partial class World
 
         uint loading;
         AbyssFfi.ThrowIfFailed(
-            AbyssFfi.abyss_scene_is_loading(_handle, scene.Value, &loading),
-            nameof(AbyssFfi.abyss_scene_is_loading));
+            AbyssFfi.abyss_scene_is_loading(_handle, scene.Value, &loading));
 
         return loading != 0;
     }
@@ -239,8 +228,7 @@ public sealed unsafe partial class World
 
         uint count;
         AbyssFfi.ThrowIfFailed(
-            AbyssFfi.abyss_scene_set_loading(_handle, scene.Value, loading ? 1u : 0u, &count),
-            nameof(AbyssFfi.abyss_scene_set_loading));
+            AbyssFfi.abyss_scene_set_loading(_handle, scene.Value, loading ? 1u : 0u, &count));
 
         RefreshVersion();
         return (int)count;
@@ -262,8 +250,7 @@ public sealed unsafe partial class World
         fixed (ulong* first = entities)
         {
             AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_scene_show(_handle, first, (uint)entities.Length, &count),
-                nameof(AbyssFfi.abyss_scene_show));
+                AbyssFfi.abyss_scene_show(_handle, first, (uint)entities.Length, &count));
         }
 
         RefreshVersion();
@@ -282,8 +269,7 @@ public sealed unsafe partial class World
         ThrowIfDisposed();
 
         AbyssFfi.ThrowIfFailed(
-            AbyssFfi.abyss_scene_sort_by_tree(_handle, scene.Value),
-            nameof(AbyssFfi.abyss_scene_sort_by_tree));
+            AbyssFfi.abyss_scene_sort_by_tree(_handle, scene.Value));
     }
 
     /// <summary>Reserves an entity for a scene to be made at later; see <see cref="CreateSceneAt"/>.</summary>
@@ -304,8 +290,7 @@ public sealed unsafe partial class World
         ThrowIfDisposed();
 
         AbyssFfi.ThrowIfFailed(
-            AbyssFfi.abyss_scene_create_at(_handle, scene.Value, name, path, loading ? 1u : 0u),
-            nameof(AbyssFfi.abyss_scene_create_at));
+            AbyssFfi.abyss_scene_create_at(_handle, scene.Value, name, path, loading ? 1u : 0u));
 
         RefreshVersion();
     }

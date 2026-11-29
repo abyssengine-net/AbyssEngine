@@ -130,7 +130,7 @@ public static unsafe class AudioImporter
             }
 
             uint version;
-            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_audio_importer_version(&version), nameof(AbyssFfi.abyss_audio_importer_version));
+            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_audio_importer_version(&version));
             _version = version;
             return version;
         }
@@ -163,8 +163,7 @@ public static unsafe class AudioImporter
         NativeAudioImportSettings settings = encoding.Native();
         ImportedAudio made;
         AbyssFfi.ThrowIfFailed(
-            AbyssFfi.abyss_audio_import(source, &settings, artifact, &made),
-            nameof(AbyssFfi.abyss_audio_import));
+            AbyssFfi.abyss_audio_import(source, &settings, artifact, &made));
         return made;
     }
 
@@ -187,8 +186,7 @@ public static unsafe class AudioImporter
         fixed (float* into = values)
         {
             AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_audio_peaks(file, (uint)columns, into, (uint)values.Length, &shape),
-                nameof(AbyssFfi.abyss_audio_peaks));
+                AbyssFfi.abyss_audio_peaks(file, (uint)columns, into, (uint)values.Length, &shape));
         }
 
         return new AudioPeaks(shape, columns, values[..(int)(shape.Channels * columns * 2)]);
@@ -258,8 +256,7 @@ public sealed unsafe partial class World
         lock (_assets)
         {
             AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_audio_use_imported(_handle, path, artifact),
-                nameof(AbyssFfi.abyss_audio_use_imported));
+                AbyssFfi.abyss_audio_use_imported(_handle, path, artifact));
         }
     }
 }

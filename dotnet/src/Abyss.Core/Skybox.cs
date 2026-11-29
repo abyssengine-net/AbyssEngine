@@ -71,7 +71,7 @@ public sealed unsafe partial class World
         ulong id;
         lock (_assets)
         {
-            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_asset_load_cubemap(_handle, path, &id), nameof(AbyssFfi.abyss_asset_load_cubemap));
+            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_asset_load_cubemap(_handle, path, &id));
         }
 
         return new ImageId(id);
@@ -93,11 +93,11 @@ public sealed unsafe partial class World
         if (sky is CameraSkybox told)
         {
             SkyboxLayout asked = SkyboxLayout.Of(told);
-            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_camera_set_skybox(_handle, camera, &asked), nameof(AbyssFfi.abyss_camera_set_skybox));
+            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_camera_set_skybox(_handle, camera, &asked));
         }
         else
         {
-            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_camera_set_skybox(_handle, camera, null), nameof(AbyssFfi.abyss_camera_set_skybox));
+            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_camera_set_skybox(_handle, camera, null));
         }
     }
 
@@ -109,7 +109,7 @@ public sealed unsafe partial class World
 
         SkyboxLayout sky;
         uint has;
-        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_camera_skybox(_handle, camera, &sky, &has), nameof(AbyssFfi.abyss_camera_skybox));
+        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_camera_skybox(_handle, camera, &sky, &has));
         return has != 0 ? sky.Skybox : null;
     }
 }

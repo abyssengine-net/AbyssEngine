@@ -45,7 +45,7 @@ public static unsafe class SessionLog
         ArgumentNullException.ThrowIfNull(version);
         ArgumentOutOfRangeException.ThrowIfLessThan(keep, 1);
 
-        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_session_begin(folder, name, version, (uint)keep), nameof(AbyssFfi.abyss_session_begin));
+        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_session_begin(folder, name, version, (uint)keep));
         return Ended;
     }
 
@@ -72,10 +72,10 @@ public static unsafe class SessionLog
     public static string? Path => Text(log: true) is { Length: > 0 } path ? path : null;
 
     /// <summary>Writes the lines the log holds back to its file now, before something that may end the process.</summary>
-    public static void Flush() => AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_session_flush(), nameof(AbyssFfi.abyss_session_flush));
+    public static void Flush() => AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_session_flush());
 
     /// <summary>Ends the session normally: flushes its log and deletes its marker, so the next run doesn't report it.</summary>
-    public static void End() => AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_session_end(), nameof(AbyssFfi.abyss_session_end));
+    public static void End() => AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_session_end());
 
     /// <summary>
     /// Writes each exception that nothing catches to the log and flushes it, before .NET ends the process, and each
@@ -122,11 +122,11 @@ public static unsafe class SessionLog
     {
         if (log)
         {
-            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_session_log(buffer, capacity, written), nameof(AbyssFfi.abyss_session_log));
+            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_session_log(buffer, capacity, written));
         }
         else
         {
-            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_session_ended(buffer, capacity, written), nameof(AbyssFfi.abyss_session_ended));
+            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_session_ended(buffer, capacity, written));
         }
     }
 }

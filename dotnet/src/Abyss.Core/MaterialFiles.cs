@@ -119,8 +119,7 @@ public sealed unsafe partial class World
         lock (_assets)
         {
             AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_material_reload(_handle, path, &material),
-                nameof(AbyssFfi.abyss_material_reload));
+                AbyssFfi.abyss_material_reload(_handle, path, &material));
         }
 
         return material == Assets.None ? null : new MaterialId(material);
@@ -196,7 +195,7 @@ public sealed unsafe partial class World
 
         lock (_assets)
         {
-            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_asset_index_set(_handle, index.ToString()), nameof(AbyssFfi.abyss_asset_index_set));
+            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_asset_index_set(_handle, index.ToString()));
         }
     }
 
@@ -224,7 +223,7 @@ public sealed unsafe partial class World
         uint moved;
         lock (_assets)
         {
-            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_asset_paths_move(_handle, from, to, shaders ? 1u : 0u, &moved), nameof(AbyssFfi.abyss_asset_paths_move));
+            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_asset_paths_move(_handle, from, to, shaders ? 1u : 0u, &moved));
         }
 
         return (int)moved;
@@ -251,7 +250,7 @@ public sealed unsafe partial class World
         ulong material;
         lock (_assets)
         {
-            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_material_missing(_handle, path, &material), nameof(AbyssFfi.abyss_material_missing));
+            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_material_missing(_handle, path, &material));
         }
 
         if (id.Known)
@@ -279,7 +278,7 @@ public sealed unsafe partial class World
         uint marked;
         lock (_assets)
         {
-            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_materials_mark_missing(_handle, path, &marked), nameof(AbyssFfi.abyss_materials_mark_missing));
+            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_materials_mark_missing(_handle, path, &marked));
         }
 
         if (id.Known && marked > 0)

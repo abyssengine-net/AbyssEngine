@@ -140,7 +140,7 @@ public static unsafe class ModelImporter
             }
 
             uint version;
-            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_model_importer_version(&version), nameof(AbyssFfi.abyss_model_importer_version));
+            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_model_importer_version(&version));
             _version = version;
             return version;
         }
@@ -165,8 +165,7 @@ public static unsafe class ModelImporter
 
         ImportedModel made;
         AbyssFfi.ThrowIfFailed(
-            AbyssFfi.abyss_model_import(source, &settings, clips?.ToJson(), artifact, &made),
-            nameof(AbyssFfi.abyss_model_import));
+            AbyssFfi.abyss_model_import(source, &settings, clips?.ToJson(), artifact, &made));
         return made;
     }
 
@@ -187,7 +186,7 @@ public static unsafe class ModelImporter
         ArgumentException.ThrowIfNullOrEmpty(folder);
 
         uint written;
-        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_model_extract_images(source, folder, &written), nameof(AbyssFfi.abyss_model_extract_images));
+        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_model_extract_images(source, folder, &written));
         return (int)written;
     }
 
@@ -211,8 +210,7 @@ public static unsafe class ModelImporter
         uint made;
         uint refused;
         AbyssFfi.ThrowIfFailed(
-            AbyssFfi.abyss_model_import_textures(source, &target, artifact, &made, &refused),
-            nameof(AbyssFfi.abyss_model_import_textures));
+            AbyssFfi.abyss_model_import_textures(source, &target, artifact, &made, &refused));
         return ((int)made, (int)refused);
     }
 
@@ -266,8 +264,7 @@ public static unsafe class ModelImporter
         uint indicesTotal;
         uint found;
         AbyssFfi.ThrowIfFailed(
-            AbyssFfi.abyss_model_geometry(artifact, label, null, 0, &written, &positionsTotal, null, 0, &written, &indicesTotal, &found),
-            nameof(AbyssFfi.abyss_model_geometry));
+            AbyssFfi.abyss_model_geometry(artifact, label, null, 0, &written, &positionsTotal, null, 0, &written, &indicesTotal, &found));
         if (found == 0)
         {
             return null;
@@ -280,8 +277,7 @@ public static unsafe class ModelImporter
             fixed (uint* triangles = indices)
             {
                 AbyssFfi.ThrowIfFailed(
-                    AbyssFfi.abyss_model_geometry(artifact, label, (float*)corners, positionsTotal, &written, &positionsTotal, triangles, indicesTotal, &written, &indicesTotal, &found),
-                    nameof(AbyssFfi.abyss_model_geometry));
+                    AbyssFfi.abyss_model_geometry(artifact, label, (float*)corners, positionsTotal, &written, &positionsTotal, triangles, indicesTotal, &written, &indicesTotal, &found));
             }
         }
 
@@ -384,8 +380,7 @@ public sealed unsafe partial class World
         lock (_assets)
         {
             AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_model_use_imported(_handle, path, artifact),
-                nameof(AbyssFfi.abyss_model_use_imported));
+                AbyssFfi.abyss_model_use_imported(_handle, path, artifact));
             Imported(path, artifact);
         }
     }

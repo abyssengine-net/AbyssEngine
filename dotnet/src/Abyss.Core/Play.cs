@@ -49,8 +49,7 @@ public sealed unsafe partial class World
             ThrowIfDisposed();
             uint mode;
             AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_game_mode(_handle, &mode),
-                nameof(AbyssFfi.abyss_game_mode));
+                AbyssFfi.abyss_game_mode(_handle, &mode));
             return (GameMode)mode;
         }
 
@@ -63,8 +62,7 @@ public sealed unsafe partial class World
             }
 
             AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_game_set_mode(_handle, (uint)value),
-                nameof(AbyssFfi.abyss_game_set_mode));
+                AbyssFfi.abyss_game_set_mode(_handle, (uint)value));
         }
     }
 
@@ -77,7 +75,7 @@ public sealed unsafe partial class World
     public void RestartGame()
     {
         ThrowIfDisposed();
-        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_game_restart(_handle), nameof(AbyssFfi.abyss_game_restart));
+        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_game_restart(_handle));
     }
 
     /// <summary>
@@ -94,7 +92,7 @@ public sealed unsafe partial class World
     public void StepGame()
     {
         ThrowIfDisposed();
-        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_game_step(_handle), nameof(AbyssFfi.abyss_game_step));
+        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_game_step(_handle));
     }
 
     /// <summary>Keeps what every entity holds, to be put back with <see cref="WorldSnapshot.Restore"/>.</summary>
@@ -111,8 +109,7 @@ public sealed unsafe partial class World
         fixed (ulong* ids = except)
         {
             AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_world_snapshot(_handle, ids, (uint)except.Length, &snapshot),
-                nameof(AbyssFfi.abyss_world_snapshot));
+                AbyssFfi.abyss_world_snapshot(_handle, ids, (uint)except.Length, &snapshot));
         }
 
         return new WorldSnapshot(this, snapshot);
@@ -177,8 +174,7 @@ public sealed unsafe class WorldSnapshot : IDisposable
         _world.ThrowIfDisposed();
 
         AbyssFfi.ThrowIfFailed(
-            AbyssFfi.abyss_snapshot_restore(_world.Handle, _handle),
-            nameof(AbyssFfi.abyss_snapshot_restore));
+            AbyssFfi.abyss_snapshot_restore(_world.Handle, _handle));
 
         // Entities came and went, so every chunk pointer this side holds is stale.
         _world.RefreshVersion();
@@ -215,8 +211,7 @@ public sealed unsafe class WorldSnapshot : IDisposable
 
         uint changed;
         AbyssFfi.ThrowIfFailed(
-            AbyssFfi.abyss_snapshot_changed(_world.Handle, _handle, &changed),
-            nameof(AbyssFfi.abyss_snapshot_changed));
+            AbyssFfi.abyss_snapshot_changed(_world.Handle, _handle, &changed));
         if (changed == 0)
         {
             return null;

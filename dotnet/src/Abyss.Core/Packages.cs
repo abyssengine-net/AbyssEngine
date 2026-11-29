@@ -544,7 +544,7 @@ public sealed unsafe partial class World
         string whole = Path.GetFullPath(folder);
         lock (_assets)
         {
-            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_package_put(_handle, id, whole), nameof(AbyssFfi.abyss_package_put));
+            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_package_put(_handle, id, whole));
         }
 
         _packages[id] = whole;
@@ -562,7 +562,7 @@ public sealed unsafe partial class World
         uint taken;
         lock (_assets)
         {
-            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_package_take_out(_handle, id, &taken), nameof(AbyssFfi.abyss_package_take_out));
+            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_package_take_out(_handle, id, &taken));
         }
 
         _packages.Remove(id);

@@ -106,7 +106,7 @@ public sealed unsafe partial class World
                 {
                     lock (_assets)
                     {
-                        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_localized_use(_handle, path, file), nameof(AbyssFfi.abyss_localized_use));
+                        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_localized_use(_handle, path, file));
                     }
                 }
                 catch (AbyssException refused)

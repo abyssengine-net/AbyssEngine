@@ -285,8 +285,7 @@ public sealed unsafe partial class World
         fixed (GizmoSegment* segments = buffer)
         {
             AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_world_game_gizmos(_handle, segments, (uint)buffer.Length, &written, &total),
-                nameof(AbyssFfi.abyss_world_game_gizmos));
+                AbyssFfi.abyss_world_game_gizmos(_handle, segments, (uint)buffer.Length, &written, &total));
         }
 
         if (total <= buffer.Length)
@@ -298,8 +297,7 @@ public sealed unsafe partial class World
         fixed (GizmoSegment* segments = buffer)
         {
             AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_world_game_gizmos(_handle, segments, (uint)buffer.Length, &written, &total),
-                nameof(AbyssFfi.abyss_world_game_gizmos));
+                AbyssFfi.abyss_world_game_gizmos(_handle, segments, (uint)buffer.Length, &written, &total));
         }
 
         return (int)written;
@@ -326,8 +324,7 @@ public sealed unsafe partial class World
             fixed (ulong* into = kept)
             {
                 AbyssFfi.ThrowIfFailed(
-                    AbyssFfi.abyss_world_select(_handle, entities, (uint)picked.Length, into, &count),
-                    nameof(AbyssFfi.abyss_world_select));
+                    AbyssFfi.abyss_world_select(_handle, entities, (uint)picked.Length, into, &count));
             }
         }
 

@@ -39,8 +39,7 @@ public sealed unsafe partial class World
 
         uint drawn;
         AbyssFfi.ThrowIfFailed(
-            AbyssFfi.abyss_world_set_scene_draw(_handle, (uint)draw, &drawn),
-            nameof(AbyssFfi.abyss_world_set_scene_draw));
+            AbyssFfi.abyss_world_set_scene_draw(_handle, (uint)draw, &drawn));
 
         return (SceneDraw)drawn;
     }
@@ -62,8 +61,7 @@ public sealed unsafe partial class World
     {
         ThrowIfDisposed();
         AbyssFfi.ThrowIfFailed(
-            AbyssFfi.abyss_world_set_scene_grid(_handle, shown ? 1u : 0u, upright ? 1u : 0u),
-            nameof(AbyssFfi.abyss_world_set_scene_grid));
+            AbyssFfi.abyss_world_set_scene_grid(_handle, shown ? 1u : 0u, upright ? 1u : 0u));
     }
 
     /// <summary>
@@ -98,8 +96,7 @@ public sealed unsafe partial class World
         fixed (Vector3* edges = lines)
         {
             AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_world_set_scene_drawing(_handle, name, (float*)corners, (uint)triangles.Length, (float*)&fill, (float*)edges, (uint)lines.Length, (float*)&lineColor),
-                nameof(AbyssFfi.abyss_world_set_scene_drawing));
+                AbyssFfi.abyss_world_set_scene_drawing(_handle, name, (float*)corners, (uint)triangles.Length, (float*)&fill, (float*)edges, (uint)lines.Length, (float*)&lineColor));
         }
 
         _sceneDrawings.Add(name);
@@ -133,8 +130,7 @@ public sealed unsafe partial class World
         fixed (Vector2* edges = lines)
         {
             AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_world_set_scene_drawing_2d(_handle, name, (float*)corners, (uint)triangles.Length, (float*)&fill, (float*)edges, (uint)lines.Length, (float*)&lineColor, depth),
-                nameof(AbyssFfi.abyss_world_set_scene_drawing_2d));
+                AbyssFfi.abyss_world_set_scene_drawing_2d(_handle, name, (float*)corners, (uint)triangles.Length, (float*)&fill, (float*)edges, (uint)lines.Length, (float*)&lineColor, depth));
         }
 
         _sceneDrawings.Add(name);
@@ -147,8 +143,7 @@ public sealed unsafe partial class World
         ArgumentException.ThrowIfNullOrEmpty(name);
         ThrowIfDisposed();
         AbyssFfi.ThrowIfFailed(
-            AbyssFfi.abyss_world_forget_scene_drawing(_handle, name),
-            nameof(AbyssFfi.abyss_world_forget_scene_drawing));
+            AbyssFfi.abyss_world_forget_scene_drawing(_handle, name));
         _sceneDrawings.Remove(name);
     }
 
@@ -175,8 +170,7 @@ public sealed unsafe partial class World
     {
         ThrowIfDisposed();
         AbyssFfi.ThrowIfFailed(
-            AbyssFfi.abyss_world_set_scene_lighting(_handle, shown ? 1u : 0u),
-            nameof(AbyssFfi.abyss_world_set_scene_lighting));
+            AbyssFfi.abyss_world_set_scene_lighting(_handle, shown ? 1u : 0u));
     }
 
     /// <summary>
@@ -190,7 +184,6 @@ public sealed unsafe partial class World
     {
         ThrowIfDisposed();
         AbyssFfi.ThrowIfFailed(
-            AbyssFfi.abyss_world_set_scene_sky(_handle, shown ? 1u : 0u),
-            nameof(AbyssFfi.abyss_world_set_scene_sky));
+            AbyssFfi.abyss_world_set_scene_sky(_handle, shown ? 1u : 0u));
     }
 }

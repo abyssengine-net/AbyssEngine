@@ -21,8 +21,7 @@ public sealed unsafe partial class World
         Vector2 point;
         uint found;
         AbyssFfi.ThrowIfFailed(
-            AbyssFfi.abyss_camera_screen_to_world(_handle, camera, screen.X, screen.Y, (float*)&point, &found),
-            nameof(AbyssFfi.abyss_camera_screen_to_world));
+            AbyssFfi.abyss_camera_screen_to_world(_handle, camera, screen.X, screen.Y, (float*)&point, &found));
         return found != 0 ? point : null;
     }
 
@@ -44,8 +43,7 @@ public sealed unsafe partial class World
         Vector3 direction;
         uint found;
         AbyssFfi.ThrowIfFailed(
-            AbyssFfi.abyss_camera_screen_ray(_handle, camera, screen.X, screen.Y, (float*)&origin, (float*)&direction, &found),
-            nameof(AbyssFfi.abyss_camera_screen_ray));
+            AbyssFfi.abyss_camera_screen_ray(_handle, camera, screen.X, screen.Y, (float*)&origin, (float*)&direction, &found));
         return found != 0 ? new Ray3D(origin, direction) : null;
     }
 
@@ -63,8 +61,7 @@ public sealed unsafe partial class World
         Vector2 at;
         uint found;
         AbyssFfi.ThrowIfFailed(
-            AbyssFfi.abyss_camera_world_to_screen(_handle, camera, (float*)&point, (float*)&at, &found),
-            nameof(AbyssFfi.abyss_camera_world_to_screen));
+            AbyssFfi.abyss_camera_world_to_screen(_handle, camera, (float*)&point, (float*)&at, &found));
         return found != 0 ? at : null;
     }
 }

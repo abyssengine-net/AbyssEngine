@@ -74,7 +74,7 @@ public sealed class GameApplication
             }
 
             _holdQuit = value;
-            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_hold_leave(value ? 1u : 0u), nameof(AbyssFfi.abyss_hold_leave));
+            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_hold_leave(value ? 1u : 0u));
         }
     }
 
@@ -126,7 +126,7 @@ public sealed class GameApplication
     public void OpenLink(string url)
     {
         ArgumentNullException.ThrowIfNull(url);
-        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_open_link(url), nameof(AbyssFfi.abyss_open_link));
+        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_open_link(url));
     }
 
     /// <summary>Says what the game is, from its Player settings, as it starts: in the editor where <paramref name="inEditor"/>. The player's and the editor's to call, as a game starts or is played.</summary>

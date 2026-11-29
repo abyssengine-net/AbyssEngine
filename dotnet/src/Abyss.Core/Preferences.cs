@@ -127,7 +127,7 @@ public sealed unsafe class Preferences
             nint world = _world.Handle;
             uint written;
             uint has;
-            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_preferences_folder(world, null, 0, &written, &has), nameof(AbyssFfi.abyss_preferences_folder));
+            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_preferences_folder(world, null, 0, &written, &has));
             if (has == 0)
             {
                 return null;
@@ -136,7 +136,7 @@ public sealed unsafe class Preferences
             byte[] bytes = new byte[written];
             fixed (byte* buffer = bytes)
             {
-                AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_preferences_folder(world, buffer, written, &written, &has), nameof(AbyssFfi.abyss_preferences_folder));
+                AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_preferences_folder(world, buffer, written, &written, &has));
             }
 
             return Encoding.UTF8.GetString(bytes);
@@ -149,7 +149,7 @@ public sealed unsafe class Preferences
     /// </summary>
     public void UseFolder(string? folder)
     {
-        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_preferences_use_folder(_world.Handle, folder), nameof(AbyssFfi.abyss_preferences_use_folder));
+        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_preferences_use_folder(_world.Handle, folder));
         _world.RestoreBindings();
     }
 
@@ -163,7 +163,7 @@ public sealed unsafe class Preferences
     {
         ArgumentNullException.ThrowIfNull(company);
         ArgumentNullException.ThrowIfNull(product);
-        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_preferences_use_game(_world.Handle, company, product), nameof(AbyssFfi.abyss_preferences_use_game));
+        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_preferences_use_game(_world.Handle, company, product));
         _world.RestoreBindings();
     }
 
@@ -176,7 +176,7 @@ public sealed unsafe class Preferences
         byte* bytes;
         uint length;
         uint found;
-        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_preferences_read(_world.Handle, name, &bytes, &length, &found), nameof(AbyssFfi.abyss_preferences_read));
+        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_preferences_read(_world.Handle, name, &bytes, &length, &found));
         return found == 0 ? null : new ReadOnlySpan<byte>(bytes, (int)length).ToArray();
     }
 
@@ -192,7 +192,7 @@ public sealed unsafe class Preferences
         Check(name);
         fixed (byte* pointer = bytes)
         {
-            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_preferences_write(_world.Handle, name, pointer, (uint)bytes.Length), nameof(AbyssFfi.abyss_preferences_write));
+            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_preferences_write(_world.Handle, name, pointer, (uint)bytes.Length));
         }
     }
 
@@ -212,7 +212,7 @@ public sealed unsafe class Preferences
     {
         Check(name);
         uint existed;
-        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_preferences_delete(_world.Handle, name, &existed), nameof(AbyssFfi.abyss_preferences_delete));
+        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_preferences_delete(_world.Handle, name, &existed));
         return existed != 0;
     }
 

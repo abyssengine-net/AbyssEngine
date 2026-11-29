@@ -55,7 +55,7 @@ public sealed unsafe partial class World
         ThrowIfDisposed();
 
         SceneLight asked = new(LightKind.Directional, color, intensity);
-        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_light_set(_handle, light, &asked), nameof(AbyssFfi.abyss_light_set));
+        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_light_set(_handle, light, &asked));
     }
 
     /// <summary>A light's kind, color and strength.</summary>
@@ -65,7 +65,7 @@ public sealed unsafe partial class World
         ThrowIfDisposed();
 
         SceneLight read;
-        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_light(_handle, light, &read), nameof(AbyssFfi.abyss_light));
+        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_light(_handle, light, &read));
         return read;
     }
 
@@ -84,11 +84,11 @@ public sealed unsafe partial class World
 
         if (ambient is AmbientLighting asked)
         {
-            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_camera_set_ambient(_handle, camera, &asked), nameof(AbyssFfi.abyss_camera_set_ambient));
+            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_camera_set_ambient(_handle, camera, &asked));
         }
         else
         {
-            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_camera_set_ambient(_handle, camera, null), nameof(AbyssFfi.abyss_camera_set_ambient));
+            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_camera_set_ambient(_handle, camera, null));
         }
     }
 
@@ -100,7 +100,7 @@ public sealed unsafe partial class World
 
         AmbientLighting ambient;
         uint own;
-        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_camera_ambient(_handle, camera, &ambient, &own), nameof(AbyssFfi.abyss_camera_ambient));
+        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_camera_ambient(_handle, camera, &ambient, &own));
         return own != 0 ? ambient : null;
     }
 }

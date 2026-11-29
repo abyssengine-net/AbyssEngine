@@ -122,8 +122,7 @@ public readonly struct BlendShapes
         float found;
         uint there;
         AbyssFfi.ThrowIfFailed(
-            AbyssFfi.abyss_blend_shape_get(_world.Handle, Entity, name, hint, &found, &there),
-            nameof(AbyssFfi.abyss_blend_shape_get));
+            AbyssFfi.abyss_blend_shape_get(_world.Handle, Entity, name, hint, &found, &there));
         weight = found;
         return there != 0;
     }
@@ -133,8 +132,7 @@ public readonly struct BlendShapes
         ArgumentNullException.ThrowIfNull(name);
         uint set;
         AbyssFfi.ThrowIfFailed(
-            AbyssFfi.abyss_blend_shape_set(_world.Handle, Entity, name, hint, weight, &set),
-            nameof(AbyssFfi.abyss_blend_shape_set));
+            AbyssFfi.abyss_blend_shape_set(_world.Handle, Entity, name, hint, weight, &set));
         return set;
     }
 
@@ -163,7 +161,7 @@ public sealed unsafe partial class World
     {
         ThrowIfDisposed();
         uint needed;
-        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_blend_shape_names(_handle, entity, null, 0, &needed), nameof(AbyssFfi.abyss_blend_shape_names));
+        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_blend_shape_names(_handle, entity, null, 0, &needed));
         if (needed == 0)
         {
             return [];
@@ -172,7 +170,7 @@ public sealed unsafe partial class World
         byte[] bytes = new byte[needed];
         fixed (byte* held = bytes)
         {
-            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_blend_shape_names(_handle, entity, held, needed, &needed), nameof(AbyssFfi.abyss_blend_shape_names));
+            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_blend_shape_names(_handle, entity, held, needed, &needed));
         }
 
         return Encoding.UTF8.GetString(bytes, 0, bytes.Length - 1).Split('\0');
@@ -187,7 +185,7 @@ public sealed unsafe partial class World
     {
         ThrowIfDisposed();
         uint needed;
-        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_blend_shape_ranges(_handle, entity, null, 0, &needed), nameof(AbyssFfi.abyss_blend_shape_ranges));
+        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_blend_shape_ranges(_handle, entity, null, 0, &needed));
         if (needed == 0)
         {
             return [];
@@ -196,7 +194,7 @@ public sealed unsafe partial class World
         float[] ends = new float[needed / sizeof(float)];
         fixed (float* held = ends)
         {
-            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_blend_shape_ranges(_handle, entity, (byte*)held, needed, &needed), nameof(AbyssFfi.abyss_blend_shape_ranges));
+            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_blend_shape_ranges(_handle, entity, (byte*)held, needed, &needed));
         }
 
         var ranges = new (float Low, float High)[ends.Length / 2];
@@ -219,7 +217,7 @@ public sealed unsafe partial class World
     {
         ThrowIfDisposed();
         uint shown;
-        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_blend_shapes_pose(_handle, entity, clip.Value, time, &shown), nameof(AbyssFfi.abyss_blend_shapes_pose));
+        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_blend_shapes_pose(_handle, entity, clip.Value, time, &shown));
         return shown != 0;
     }
 
@@ -227,7 +225,7 @@ public sealed unsafe partial class World
     public void EndBlendShapePose(ulong entity)
     {
         ThrowIfDisposed();
-        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_blend_shapes_pose_end(_handle, entity), nameof(AbyssFfi.abyss_blend_shapes_pose_end));
+        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_blend_shapes_pose_end(_handle, entity));
     }
 
     /// <summary>The engine's lists, registered as a world is made so that a scene finds them by name.</summary>

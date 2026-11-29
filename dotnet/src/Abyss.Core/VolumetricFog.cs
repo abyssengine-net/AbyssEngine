@@ -73,11 +73,11 @@ public sealed unsafe partial class World
 
         if (fog is CameraVolumetricFog asked)
         {
-            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_camera_set_volumetric_fog(_handle, camera, &asked), nameof(AbyssFfi.abyss_camera_set_volumetric_fog));
+            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_camera_set_volumetric_fog(_handle, camera, &asked));
         }
         else
         {
-            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_camera_set_volumetric_fog(_handle, camera, null), nameof(AbyssFfi.abyss_camera_set_volumetric_fog));
+            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_camera_set_volumetric_fog(_handle, camera, null));
         }
     }
 
@@ -89,7 +89,7 @@ public sealed unsafe partial class World
 
         CameraVolumetricFog fog;
         uint fogged;
-        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_camera_volumetric_fog(_handle, camera, &fog, &fogged), nameof(AbyssFfi.abyss_camera_volumetric_fog));
+        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_camera_volumetric_fog(_handle, camera, &fog, &fogged));
         return fogged != 0 ? fog : null;
     }
 
@@ -110,11 +110,11 @@ public sealed unsafe partial class World
 
         if (volume is FogVolume asked)
         {
-            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_fog_volume_set(_handle, entity, &asked), nameof(AbyssFfi.abyss_fog_volume_set));
+            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_fog_volume_set(_handle, entity, &asked));
         }
         else
         {
-            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_fog_volume_set(_handle, entity, null), nameof(AbyssFfi.abyss_fog_volume_set));
+            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_fog_volume_set(_handle, entity, null));
         }
     }
 
@@ -142,7 +142,7 @@ public sealed unsafe partial class World
         ulong id;
         lock (_assets)
         {
-            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_asset_load_volume(_handle, path, &id), nameof(AbyssFfi.abyss_asset_load_volume));
+            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_asset_load_volume(_handle, path, &id));
         }
 
         return new ImageId(id);
@@ -156,7 +156,7 @@ public sealed unsafe partial class World
 
         FogVolume volume;
         uint isOne;
-        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_fog_volume(_handle, entity, &volume, &isOne), nameof(AbyssFfi.abyss_fog_volume));
+        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_fog_volume(_handle, entity, &volume, &isOne));
         return isOne != 0 ? volume : null;
     }
 }

@@ -183,8 +183,7 @@ public sealed unsafe partial class World
         }
 
         AbyssFfi.ThrowIfFailed(
-            AbyssFfi.abyss_time_use(_handle, settings.FixedTimestep, settings.MaximumAllowedTimestep, settings.TimeScale),
-            nameof(AbyssFfi.abyss_time_use));
+            AbyssFfi.abyss_time_use(_handle, settings.FixedTimestep, settings.MaximumAllowedTimestep, settings.TimeScale));
         Time.Settled(settings);
     }
 }

@@ -36,8 +36,7 @@ public sealed unsafe partial class World
 
         uint count;
         AbyssFfi.ThrowIfFailed(
-            AbyssFfi.abyss_scene_set_draft(_handle, scene.Value, draft ? 1u : 0u, &count),
-            nameof(AbyssFfi.abyss_scene_set_draft));
+            AbyssFfi.abyss_scene_set_draft(_handle, scene.Value, draft ? 1u : 0u, &count));
 
         RefreshVersion();
         return (int)count;
@@ -59,8 +58,7 @@ public sealed unsafe partial class World
         ThrowIfDisposed();
 
         AbyssFfi.ThrowIfFailed(
-            AbyssFfi.abyss_ui_canvas_show(_handle, scene.Value, texture, width, height, screen.X, screen.Y),
-            nameof(AbyssFfi.abyss_ui_canvas_show));
+            AbyssFfi.abyss_ui_canvas_show(_handle, scene.Value, texture, width, height, screen.X, screen.Y));
 
         RefreshVersion();
     }
@@ -69,7 +67,7 @@ public sealed unsafe partial class World
     public void HideUiCanvas()
     {
         ThrowIfDisposed();
-        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_ui_canvas_hide(_handle), nameof(AbyssFfi.abyss_ui_canvas_hide));
+        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_ui_canvas_hide(_handle));
         RefreshVersion();
     }
 
@@ -85,8 +83,7 @@ public sealed unsafe partial class World
         uint written;
         uint total;
         AbyssFfi.ThrowIfFailed(
-            AbyssFfi.abyss_ui_canvas_pick(_handle, at.X, at.Y, null, 0, &written, &total),
-            nameof(AbyssFfi.abyss_ui_canvas_pick));
+            AbyssFfi.abyss_ui_canvas_pick(_handle, at.X, at.Y, null, 0, &written, &total));
         if (total == 0)
         {
             return [];
@@ -96,8 +93,7 @@ public sealed unsafe partial class World
         fixed (ulong* buffer = hits)
         {
             AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_ui_canvas_pick(_handle, at.X, at.Y, buffer, total, &written, &total),
-                nameof(AbyssFfi.abyss_ui_canvas_pick));
+                AbyssFfi.abyss_ui_canvas_pick(_handle, at.X, at.Y, buffer, total, &written, &total));
         }
 
         return written == hits.Length ? hits : hits[..(int)written];
@@ -116,8 +112,7 @@ public sealed unsafe partial class World
         float* corners = stackalloc float[8];
         uint drawn;
         AbyssFfi.ThrowIfFailed(
-            AbyssFfi.abyss_ui_canvas_corners(_handle, element, corners, &drawn),
-            nameof(AbyssFfi.abyss_ui_canvas_corners));
+            AbyssFfi.abyss_ui_canvas_corners(_handle, element, corners, &drawn));
         return drawn == 0
             ? null
             : [new(corners[0], corners[1]), new(corners[2], corners[3]), new(corners[4], corners[5]), new(corners[6], corners[7])];
@@ -177,7 +172,7 @@ public sealed unsafe partial class World
     public void HoldInUiCanvas(ulong element, UiStates states)
     {
         ThrowIfDisposed();
-        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_ui_canvas_hold(_handle, element, (uint)states), nameof(AbyssFfi.abyss_ui_canvas_hold));
+        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_ui_canvas_hold(_handle, element, (uint)states));
     }
 
     /// <summary>
@@ -192,8 +187,7 @@ public sealed unsafe partial class World
         float* laid = stackalloc float[7];
         ulong drawn;
         AbyssFfi.ThrowIfFailed(
-            AbyssFfi.abyss_ui_canvas_laid(_handle, element, laid, &drawn),
-            nameof(AbyssFfi.abyss_ui_canvas_laid));
+            AbyssFfi.abyss_ui_canvas_laid(_handle, element, laid, &drawn));
         return drawn == 0 ? null : UiCanvasLaid.Read(drawn, new ReadOnlySpan<float>(laid, 7));
     }
 }

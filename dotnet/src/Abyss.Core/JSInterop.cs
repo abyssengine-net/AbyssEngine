@@ -301,7 +301,7 @@ public static class JSCalls
             uint call;
             int ok;
             int taken;
-            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_page_take_settled(&call, &ok, &taken), nameof(AbyssFfi.abyss_page_take_settled));
+            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_page_take_settled(&call, &ok, &taken));
             if (taken == 0)
             {
                 break;
@@ -325,7 +325,7 @@ public static class JSCalls
         {
             uint call;
             int taken;
-            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_page_take_call(&call, &taken), nameof(AbyssFfi.abyss_page_take_call));
+            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_page_take_call(&call, &taken));
             if (taken == 0)
             {
                 break;
@@ -366,7 +366,7 @@ public static class JSCalls
         int kind;
         fixed (byte* start = bytes)
         {
-            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_page_call(script, function, start, (uint)bytes.Length, call, &kind), nameof(AbyssFfi.abyss_page_call));
+            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_page_call(script, function, start, (uint)bytes.Length, call, &kind));
         }
 
         return (kind, Text(0));
@@ -377,7 +377,7 @@ public static class JSCalls
         byte[] bytes = Encoding.UTF8.GetBytes(text);
         fixed (byte* start = bytes)
         {
-            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_page_resolve(call, ok ? 1 : 0, start, (uint)bytes.Length), nameof(AbyssFfi.abyss_page_resolve));
+            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_page_resolve(call, ok ? 1 : 0, start, (uint)bytes.Length));
         }
     }
 

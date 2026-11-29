@@ -405,7 +405,7 @@ public sealed unsafe partial class World
     /// <summary>Tells the engine <paramref name="player"/>'s own bindings and keeps them; under <see cref="_inputLock"/>.</summary>
     private void Push(int player, List<Rebinding> rebindings)
     {
-        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_input_set_overrides(_handle, (uint)player, ToJson(rebindings)), nameof(AbyssFfi.abyss_input_set_overrides));
+        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_input_set_overrides(_handle, (uint)player, ToJson(rebindings)));
         _rebindings[player] = rebindings;
     }
 

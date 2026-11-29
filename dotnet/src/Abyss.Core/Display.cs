@@ -358,14 +358,14 @@ public sealed unsafe partial class World
     internal void ApplyDisplay(DisplayRecord settings)
     {
         ThrowIfDisposed();
-        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_display_apply(_handle, &settings), nameof(AbyssFfi.abyss_display_apply));
+        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_display_apply(_handle, &settings));
     }
 
     internal DisplayRecord DisplayNow()
     {
         ThrowIfDisposed();
         DisplayRecord shown;
-        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_display(_handle, &shown), nameof(AbyssFfi.abyss_display));
+        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_display(_handle, &shown));
         return shown;
     }
 
@@ -373,7 +373,7 @@ public sealed unsafe partial class World
     {
         ThrowIfDisposed();
         SafeAreaRecord safe;
-        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_display_safe_area(_handle, &safe), nameof(AbyssFfi.abyss_display_safe_area));
+        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_display_safe_area(_handle, &safe));
         return new SafeArea(safe.Top, safe.Right, safe.Bottom, safe.Left);
     }
 
@@ -381,7 +381,7 @@ public sealed unsafe partial class World
     {
         ThrowIfDisposed();
         float rate;
-        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_display_frame_rate(_handle, &rate), nameof(AbyssFfi.abyss_display_frame_rate));
+        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_display_frame_rate(_handle, &rate));
         return rate;
     }
 
@@ -389,7 +389,7 @@ public sealed unsafe partial class World
     {
         ThrowIfDisposed();
         uint count;
-        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_display_screen_modes(_handle, null, 0, &count), nameof(AbyssFfi.abyss_display_screen_modes));
+        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_display_screen_modes(_handle, null, 0, &count));
         if (count == 0)
         {
             return [];
@@ -398,7 +398,7 @@ public sealed unsafe partial class World
         var modes = new ScreenModeRecord[count];
         fixed (ScreenModeRecord* every = modes)
         {
-            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_display_screen_modes(_handle, every, (uint)modes.Length, &count), nameof(AbyssFfi.abyss_display_screen_modes));
+            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_display_screen_modes(_handle, every, (uint)modes.Length, &count));
         }
 
         var resolutions = new Resolution[Math.Min(count, (uint)modes.Length)];
@@ -416,7 +416,7 @@ public sealed unsafe partial class World
         uint count;
         uint namesLength;
         int now;
-        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_display_screens(_handle, null, 0, &count, null, 0, &namesLength, &now), nameof(AbyssFfi.abyss_display_screens));
+        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_display_screens(_handle, null, 0, &count, null, 0, &namesLength, &now));
         if (count == 0)
         {
             return ([], null);
@@ -427,7 +427,7 @@ public sealed unsafe partial class World
         fixed (ScreenRecord* every = rows)
         fixed (byte* text = names)
         {
-            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_display_screens(_handle, every, (uint)rows.Length, &count, text, (uint)names.Length, &namesLength, &now), nameof(AbyssFfi.abyss_display_screens));
+            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_display_screens(_handle, every, (uint)rows.Length, &count, text, (uint)names.Length, &namesLength, &now));
         }
 
         // A monitor plugged in between the two reads leaves names longer than the bytes given, none of them written.
@@ -452,7 +452,7 @@ public sealed unsafe partial class World
         float* some = stackalloc float[(int)Some];
         uint count;
         float now;
-        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_display_refresh_rates(_handle, some, Some, &count, &now), nameof(AbyssFfi.abyss_display_refresh_rates));
+        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_display_refresh_rates(_handle, some, Some, &count, &now));
         if (count <= Some)
         {
             return (new ReadOnlySpan<float>(some, (int)count).ToArray(), now);
@@ -461,7 +461,7 @@ public sealed unsafe partial class World
         float[] all = new float[count];
         fixed (float* every = all)
         {
-            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_display_refresh_rates(_handle, every, (uint)all.Length, &count, &now), nameof(AbyssFfi.abyss_display_refresh_rates));
+            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_display_refresh_rates(_handle, every, (uint)all.Length, &count, &now));
         }
 
         return (all.AsSpan(0, (int)Math.Min(count, (uint)all.Length)).ToArray(), now);

@@ -107,8 +107,7 @@ public sealed unsafe partial class World
     {
         ThrowIfDisposed();
         AbyssFfi.ThrowIfFailed(
-            AbyssFfi.abyss_profile_record(_handle, recording ? 1u : 0u),
-            nameof(AbyssFfi.abyss_profile_record));
+            AbyssFfi.abyss_profile_record(_handle, recording ? 1u : 0u));
     }
 
     /// <summary>The number of the frame being timed, which <see cref="TakeProfiledFrames"/> gives later; null while none is.</summary>
@@ -118,8 +117,7 @@ public sealed unsafe partial class World
         ulong frame;
         uint found;
         AbyssFfi.ThrowIfFailed(
-            AbyssFfi.abyss_profile_frame(_handle, &frame, &found),
-            nameof(AbyssFfi.abyss_profile_frame));
+            AbyssFfi.abyss_profile_frame(_handle, &frame, &found));
         return found != 0 ? frame : null;
     }
 
@@ -132,8 +130,7 @@ public sealed unsafe partial class World
         fixed (ProfiledFrame* buffer = into)
         {
             AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_profile_frames(_handle, buffer, (uint)into.Length, &written),
-                nameof(AbyssFfi.abyss_profile_frames));
+                AbyssFfi.abyss_profile_frames(_handle, buffer, (uint)into.Length, &written));
         }
 
         return (int)written;
@@ -148,8 +145,7 @@ public sealed unsafe partial class World
         fixed (ProfiledRender* buffer = into)
         {
             AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_profile_renders(_handle, buffer, (uint)into.Length, &written),
-                nameof(AbyssFfi.abyss_profile_renders));
+                AbyssFfi.abyss_profile_renders(_handle, buffer, (uint)into.Length, &written));
         }
 
         return (int)written;
@@ -161,8 +157,7 @@ public sealed unsafe partial class World
         ThrowIfDisposed();
         uint needed;
         AbyssFfi.ThrowIfFailed(
-            AbyssFfi.abyss_profile_part_name(_handle, (uint)kind, (uint)index, null, 0, &needed),
-            nameof(AbyssFfi.abyss_profile_part_name));
+            AbyssFfi.abyss_profile_part_name(_handle, (uint)kind, (uint)index, null, 0, &needed));
         if (needed <= 1)
         {
             return string.Empty;
@@ -172,8 +167,7 @@ public sealed unsafe partial class World
         fixed (byte* buffer = bytes)
         {
             AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_profile_part_name(_handle, (uint)kind, (uint)index, buffer, needed, &needed),
-                nameof(AbyssFfi.abyss_profile_part_name));
+                AbyssFfi.abyss_profile_part_name(_handle, (uint)kind, (uint)index, buffer, needed, &needed));
         }
 
         return Encoding.UTF8.GetString(bytes, 0, bytes.Length - 1);

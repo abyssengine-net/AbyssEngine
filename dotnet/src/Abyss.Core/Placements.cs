@@ -170,8 +170,7 @@ public sealed unsafe partial class World
             fixed (HandlePlacement* buffer = rows)
             {
                 AbyssFfi.ThrowIfFailed(
-                    AbyssFfi.abyss_world_placements(_handle, entities, (uint)picked.Length, buffer, (uint)rows.Length, &written, &total),
-                    nameof(AbyssFfi.abyss_world_placements));
+                    AbyssFfi.abyss_world_placements(_handle, entities, (uint)picked.Length, buffer, (uint)rows.Length, &written, &total));
             }
         }
 
@@ -197,8 +196,7 @@ public sealed unsafe partial class World
         fixed (Placed* rows = moves)
         {
             AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_world_place(_handle, rows, (uint)moves.Length),
-                nameof(AbyssFfi.abyss_world_place));
+                AbyssFfi.abyss_world_place(_handle, rows, (uint)moves.Length));
         }
     }
 }

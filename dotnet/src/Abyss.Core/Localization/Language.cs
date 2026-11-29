@@ -74,8 +74,7 @@ public readonly record struct Language(string Code, string EnglishName, string N
         fixed (byte* buffer = room)
         {
             AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_localization_canonical(code, buffer, (uint)room.Length, &needed, &valid),
-                nameof(AbyssFfi.abyss_localization_canonical));
+                AbyssFfi.abyss_localization_canonical(code, buffer, (uint)room.Length, &needed, &valid));
         }
 
         return valid != 0 && needed <= room.Length ? Encoding.UTF8.GetString(room[..(int)(needed - 1)]) : null;
@@ -87,7 +86,7 @@ public readonly record struct Language(string Code, string EnglishName, string N
         get
         {
             uint rightToLeft;
-            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_localization_right_to_left(Code ?? string.Empty, &rightToLeft), nameof(AbyssFfi.abyss_localization_right_to_left));
+            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_localization_right_to_left(Code ?? string.Empty, &rightToLeft));
             return rightToLeft != 0;
         }
     }
@@ -98,7 +97,7 @@ public readonly record struct Language(string Code, string EnglishName, string N
         get
         {
             uint bits;
-            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_localization_categories(Code, &bits), nameof(AbyssFfi.abyss_localization_categories));
+            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_localization_categories(Code, &bits));
             uint has = bits;
             return Enum.GetValues<PluralCategory>().Where(category => (has & (1u << (int)category)) != 0).ToArray();
         }
@@ -109,7 +108,7 @@ public readonly record struct Language(string Code, string EnglishName, string N
     {
         ArgumentNullException.ThrowIfNull(number);
         uint category;
-        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_localization_select(Code, number, &category), nameof(AbyssFfi.abyss_localization_select));
+        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_localization_select(Code, number, &category));
         return (PluralCategory)category;
     }
 
@@ -119,7 +118,7 @@ public readonly record struct Language(string Code, string EnglishName, string N
     private static unsafe Language[] ReadKnown()
     {
         string listed = NativeText.Read((byte* buffer, uint capacity, uint* needed) =>
-            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_localization_known(buffer, capacity, needed), nameof(AbyssFfi.abyss_localization_known)));
+            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_localization_known(buffer, capacity, needed)));
         return listed
             .Split('\n', StringSplitOptions.RemoveEmptyEntries)
             .Select(line => line.Split('\t'))

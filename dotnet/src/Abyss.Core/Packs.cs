@@ -140,7 +140,7 @@ public sealed unsafe class Pack : IDisposable
         ArgumentException.ThrowIfNullOrEmpty(path);
 
         nint handle;
-        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_pack_open(path, &handle), nameof(AbyssFfi.abyss_pack_open));
+        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_pack_open(path, &handle));
         return new Pack(handle, path);
     }
 
@@ -153,7 +153,7 @@ public sealed unsafe class Pack : IDisposable
 
         uint kind;
         ulong length;
-        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_pack_find(_handle, name, &kind, &length), nameof(AbyssFfi.abyss_pack_find));
+        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_pack_find(_handle, name, &kind, &length));
         return ((PackEntryKind)kind, (long)length);
     }
 
@@ -170,7 +170,7 @@ public sealed unsafe class Pack : IDisposable
         var bytes = new byte[length];
         fixed (byte* output = bytes)
         {
-            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_pack_read(_handle, name, output, (ulong)length), nameof(AbyssFfi.abyss_pack_read));
+            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_pack_read(_handle, name, output, (ulong)length));
         }
 
         return bytes;
@@ -218,7 +218,7 @@ public sealed unsafe class PackWriter : IDisposable
         nint handle;
         fixed (byte* bytes = identity)
         {
-            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_pack_writer_create(path, bytes, &handle), nameof(AbyssFfi.abyss_pack_writer_create));
+            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_pack_writer_create(path, bytes, &handle));
         }
 
         return new PackWriter(handle);
@@ -245,8 +245,7 @@ public sealed unsafe class PackWriter : IDisposable
         fixed (byte* neededBytes = needed)
         {
             AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_pack_writer_add(_handle, idBytes, part, (uint)kind, name, held, (ulong)bytes.Length, neededBytes, (uint)(needed.Length / 16)),
-                nameof(AbyssFfi.abyss_pack_writer_add));
+                AbyssFfi.abyss_pack_writer_add(_handle, idBytes, part, (uint)kind, name, held, (ulong)bytes.Length, neededBytes, (uint)(needed.Length / 16)));
         }
     }
 
@@ -262,8 +261,7 @@ public sealed unsafe class PackWriter : IDisposable
         fixed (byte* held = ktx2)
         {
             AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_pack_writer_add_image(_handle, idBytes, part, name, &settings, held, (ulong)ktx2.Length),
-                nameof(AbyssFfi.abyss_pack_writer_add_image));
+                AbyssFfi.abyss_pack_writer_add_image(_handle, idBytes, part, name, &settings, held, (ulong)ktx2.Length));
         }
     }
 
@@ -282,8 +280,7 @@ public sealed unsafe class PackWriter : IDisposable
         fixed (byte* held = sound)
         {
             AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_pack_writer_add_audio(_handle, idBytes, name, &settings, held, (ulong)sound.Length),
-                nameof(AbyssFfi.abyss_pack_writer_add_audio));
+                AbyssFfi.abyss_pack_writer_add_audio(_handle, idBytes, name, &settings, held, (ulong)sound.Length));
         }
     }
 
@@ -300,8 +297,7 @@ public sealed unsafe class PackWriter : IDisposable
         fixed (byte* held = spirv)
         {
             AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_pack_writer_add_variant(_handle, idBytes, part, name, switches, held, (ulong)spirv.Length),
-                nameof(AbyssFfi.abyss_pack_writer_add_variant));
+                AbyssFfi.abyss_pack_writer_add_variant(_handle, idBytes, part, name, switches, held, (ulong)spirv.Length));
         }
     }
 
@@ -315,8 +311,7 @@ public sealed unsafe class PackWriter : IDisposable
         ulong length;
         ulong stored;
         AbyssFfi.ThrowIfFailed(
-            AbyssFfi.abyss_pack_writer_finish(_handle, &entries, &length, &stored),
-            nameof(AbyssFfi.abyss_pack_writer_finish));
+            AbyssFfi.abyss_pack_writer_finish(_handle, &entries, &length, &stored));
         return new PackWritten((int)entries, (long)length, (long)stored);
     }
 
@@ -367,7 +362,7 @@ public sealed unsafe partial class World
         uint entries;
         lock (_assets)
         {
-            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_pack_mount(_handle, whole, &entries), nameof(AbyssFfi.abyss_pack_mount));
+            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_pack_mount(_handle, whole, &entries));
         }
 
         Pack opened = Pack.Open(whole);
@@ -404,7 +399,7 @@ public sealed unsafe partial class World
         uint unmounted;
         lock (_assets)
         {
-            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_pack_unmount(_handle, whole, &unmounted), nameof(AbyssFfi.abyss_pack_unmount));
+            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_pack_unmount(_handle, whole, &unmounted));
         }
 
         int at = _packs.FindLastIndex(pack => string.Equals(pack.Path, whole, StringComparison.Ordinal));

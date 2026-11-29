@@ -197,7 +197,7 @@ public readonly unsafe ref struct DynamicList<T>
             return;
         }
 
-        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_list_reserve(header, (uint)capacity), nameof(AbyssFfi.abyss_list_reserve));
+        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_list_reserve(header, (uint)capacity));
     }
 }
 
@@ -337,14 +337,12 @@ public sealed unsafe partial class World
         {
             FillTable(fields, held, table);
             AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_list_register(_handle, name ?? typeof(T).Name, (uint)sizeof(T), (uint)AlignmentOf<T>(), table, (uint)fields.Length, &id),
-                nameof(AbyssFfi.abyss_list_register));
+                AbyssFfi.abyss_list_register(_handle, name ?? typeof(T).Name, (uint)sizeof(T), (uint)AlignmentOf<T>(), table, (uint)fields.Length, &id));
         }
 
         T value = start;
         AbyssFfi.ThrowIfFailed(
-            AbyssFfi.abyss_component_set_start(_handle, id, (byte*)&value, (uint)sizeof(T)),
-            nameof(AbyssFfi.abyss_component_set_start));
+            AbyssFfi.abyss_component_set_start(_handle, id, (byte*)&value, (uint)sizeof(T)));
 
         if (hints.Length > 0)
         {
@@ -391,8 +389,7 @@ public sealed unsafe partial class World
         ListType<T> list = List<T>();
         NativeListHeader* header;
         AbyssFfi.ThrowIfFailed(
-            AbyssFfi.abyss_entity_list_pointer(_handle, entity, list.Id.Value, &header),
-            nameof(AbyssFfi.abyss_entity_list_pointer));
+            AbyssFfi.abyss_entity_list_pointer(_handle, entity, list.Id.Value, &header));
         return new DynamicList<T>(header, this, _version);
     }
 
@@ -410,16 +407,14 @@ public sealed unsafe partial class World
         uint written;
         uint total;
         AbyssFfi.ThrowIfFailed(
-            AbyssFfi.abyss_list_item(_handle, component.Value, &size, &align, null, 0, &written, &total),
-            nameof(AbyssFfi.abyss_list_item));
+            AbyssFfi.abyss_list_item(_handle, component.Value, &size, &align, null, 0, &written, &total));
 
         var native = new NativeFieldDescriptor[total];
         var fields = new ComponentField[total];
         fixed (NativeFieldDescriptor* buffer = native)
         {
             AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_list_item(_handle, component.Value, &size, &align, buffer, total, &written, &total),
-                nameof(AbyssFfi.abyss_list_item));
+                AbyssFfi.abyss_list_item(_handle, component.Value, &size, &align, buffer, total, &written, &total));
             for (int i = 0; i < written; i++)
             {
                 fields[i] = new ComponentField(component, Marshal.PtrToStringUTF8((nint)native[i].Name) ?? string.Empty, (int)native[i].Offset, (FieldKind)native[i].Kind, (int)native[i].Count);
@@ -435,7 +430,7 @@ public sealed unsafe partial class World
     {
         ThrowIfDisposed();
         uint count;
-        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_entity_list_len(_handle, entity, list.Value, &count), nameof(AbyssFfi.abyss_entity_list_len));
+        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_entity_list_len(_handle, entity, list.Value, &count));
         return (int)count;
     }
 
@@ -448,13 +443,13 @@ public sealed unsafe partial class World
         uint align;
         uint written;
         uint total;
-        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_list_item(_handle, list.Value, &size, &align, null, 0, &written, &total), nameof(AbyssFfi.abyss_list_item));
+        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_list_item(_handle, list.Value, &size, &align, null, 0, &written, &total));
 
         byte[] bytes = new byte[ListCount(entity, list) * (int)size];
         uint count;
         fixed (byte* into = bytes)
         {
-            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_entity_list_read(_handle, entity, list.Value, into, (uint)bytes.Length, &count), nameof(AbyssFfi.abyss_entity_list_read));
+            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_entity_list_read(_handle, entity, list.Value, into, (uint)bytes.Length, &count));
         }
 
         return bytes;
@@ -468,7 +463,7 @@ public sealed unsafe partial class World
         ArgumentOutOfRangeException.ThrowIfNegative(offset);
         fixed (byte* from = bytes)
         {
-            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_entity_list_write(_handle, entity, list.Value, (uint)offset, from, (uint)bytes.Length), nameof(AbyssFfi.abyss_entity_list_write));
+            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_entity_list_write(_handle, entity, list.Value, (uint)offset, from, (uint)bytes.Length));
         }
     }
 
@@ -479,7 +474,7 @@ public sealed unsafe partial class World
         ThrowIfDisposed();
         fixed (byte* from = bytes)
         {
-            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_entity_list_set(_handle, entity, list.Value, from, (uint)bytes.Length), nameof(AbyssFfi.abyss_entity_list_set));
+            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_entity_list_set(_handle, entity, list.Value, from, (uint)bytes.Length));
         }
     }
 
@@ -499,7 +494,7 @@ public sealed unsafe partial class World
     {
         ThrowIfDisposed();
         ArgumentOutOfRangeException.ThrowIfNegative(count);
-        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_entity_list_resize(_handle, entity, list.Value, (uint)count), nameof(AbyssFfi.abyss_entity_list_resize));
+        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_entity_list_resize(_handle, entity, list.Value, (uint)count));
     }
 
     /// <summary>How many bytes the fields' names take, each null-terminated.</summary>

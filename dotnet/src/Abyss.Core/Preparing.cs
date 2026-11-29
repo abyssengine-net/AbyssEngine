@@ -33,8 +33,7 @@ public sealed unsafe partial class World
         fixed (ulong* root = instances)
         {
             AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_prepare(_handle, mesh, material, (uint)draws.Length, root, (uint)instances.Length, &batch),
-                nameof(AbyssFfi.abyss_prepare));
+                AbyssFfi.abyss_prepare(_handle, mesh, material, (uint)draws.Length, root, (uint)instances.Length, &batch));
         }
 
         RefreshVersion();
@@ -47,7 +46,7 @@ public sealed unsafe partial class World
         ThrowIfDisposed();
 
         uint done;
-        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_prepared(_handle, batch, &done), nameof(AbyssFfi.abyss_prepared));
+        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_prepared(_handle, batch, &done));
         return done != 0;
     }
 }

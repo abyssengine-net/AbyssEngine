@@ -144,6 +144,6 @@ public sealed unsafe partial class World
     internal void SetTimeScale(float scale)
     {
         ThrowIfDisposed();
-        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_time_set_scale(_handle, scale), nameof(AbyssFfi.abyss_time_set_scale));
+        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_time_set_scale(_handle, scale));
     }
 }

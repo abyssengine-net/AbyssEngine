@@ -61,7 +61,7 @@ public readonly unsafe ref struct ChildrenColumn
             ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual((uint)row, (uint)_count, nameof(row));
             ulong* items;
             uint count;
-            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_children_at(_first + ((nint)row * _stride), &items, &count), nameof(AbyssFfi.abyss_children_at));
+            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_children_at(_first + ((nint)row * _stride), &items, &count));
             return new ChildrenView(new ReadOnlySpan<ulong>(items, (int)count));
         }
     }
@@ -140,7 +140,7 @@ public readonly unsafe ref struct NameColumn
             ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual((uint)row, (uint)_count, nameof(row));
             byte* bytes;
             uint length;
-            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_name_at(_first + ((nint)row * _stride), &bytes, &length), nameof(AbyssFfi.abyss_name_at));
+            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_name_at(_first + ((nint)row * _stride), &bytes, &length));
             return new NameView(new ReadOnlySpan<byte>(bytes, (int)length));
         }
     }
@@ -186,7 +186,7 @@ public sealed unsafe partial class World
         uint count;
         fixed (ulong* into = room)
         {
-            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_entity_children(_handle, entity, into, (uint)room.Length, &count), nameof(AbyssFfi.abyss_entity_children));
+            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_entity_children(_handle, entity, into, (uint)room.Length, &count));
         }
 
         if (count <= room.Length)
@@ -197,7 +197,7 @@ public sealed unsafe partial class World
         ulong[] children = new ulong[count];
         fixed (ulong* into = children)
         {
-            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_entity_children(_handle, entity, into, count, &count), nameof(AbyssFfi.abyss_entity_children));
+            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_entity_children(_handle, entity, into, count, &count));
         }
 
         return children.Length == count ? children : children[..(int)count];

@@ -268,8 +268,7 @@ public sealed unsafe partial class World
 
         ulong id;
         AbyssFfi.ThrowIfFailed(
-            AbyssFfi.abyss_window_spawn(_handle, x, y, width, height, (uint)flags, background, title, &id),
-            nameof(AbyssFfi.abyss_window_spawn));
+            AbyssFfi.abyss_window_spawn(_handle, x, y, width, height, (uint)flags, background, title, &id));
 
         RefreshVersion();
         return new WindowId(id);
@@ -286,8 +285,7 @@ public sealed unsafe partial class World
         ThrowIfDisposed();
 
         AbyssFfi.ThrowIfFailed(
-            AbyssFfi.abyss_window_despawn(_handle, window.Value),
-            nameof(AbyssFfi.abyss_window_despawn));
+            AbyssFfi.abyss_window_despawn(_handle, window.Value));
 
         RefreshVersion();
     }
@@ -299,8 +297,7 @@ public sealed unsafe partial class World
         ThrowIfDisposed();
 
         AbyssFfi.ThrowIfFailed(
-            AbyssFfi.abyss_window_place(_handle, window.Value, x, y),
-            nameof(AbyssFfi.abyss_window_place));
+            AbyssFfi.abyss_window_place(_handle, window.Value, x, y));
     }
 
     /// <summary>Sizes a secondary window's client area, in physical pixels.</summary>
@@ -309,8 +306,7 @@ public sealed unsafe partial class World
         ThrowIfDisposed();
 
         AbyssFfi.ThrowIfFailed(
-            AbyssFfi.abyss_window_resize(_handle, window.Value, width, height),
-            nameof(AbyssFfi.abyss_window_resize));
+            AbyssFfi.abyss_window_resize(_handle, window.Value, width, height));
     }
 
     /// <summary>Shows a secondary window, which opens hidden.</summary>
@@ -319,8 +315,7 @@ public sealed unsafe partial class World
         ThrowIfDisposed();
 
         AbyssFfi.ThrowIfFailed(
-            AbyssFfi.abyss_window_show(_handle, window.Value),
-            nameof(AbyssFfi.abyss_window_show));
+            AbyssFfi.abyss_window_show(_handle, window.Value));
     }
 
     /// <summary>Gives a secondary window the keyboard.</summary>
@@ -329,8 +324,7 @@ public sealed unsafe partial class World
         ThrowIfDisposed();
 
         AbyssFfi.ThrowIfFailed(
-            AbyssFfi.abyss_window_focus(_handle, window.Value),
-            nameof(AbyssFfi.abyss_window_focus));
+            AbyssFfi.abyss_window_focus(_handle, window.Value));
     }
 
     /// <summary>Changes what a window is called: the title bar, the taskbar and Alt+Tab.</summary>
@@ -366,8 +360,7 @@ public sealed unsafe partial class World
         ThrowIfDisposed();
 
         AbyssFfi.ThrowIfFailed(
-            AbyssFfi.abyss_window_hold_close(_handle, held ? 1u : 0u),
-            nameof(AbyssFfi.abyss_window_hold_close));
+            AbyssFfi.abyss_window_hold_close(_handle, held ? 1u : 0u));
     }
 
     /// <summary>What a window is doing, or null if there is no such window.</summary>
@@ -501,8 +494,7 @@ public sealed unsafe partial class World
         uint kind;
         ulong handle;
         AbyssFfi.ThrowIfFailed(
-            AbyssFfi.abyss_window_secondary_handle(_handle, window.Value, &kind, &handle),
-            nameof(AbyssFfi.abyss_window_secondary_handle));
+            AbyssFfi.abyss_window_secondary_handle(_handle, window.Value, &kind, &handle));
 
         return kind == 0 ? null : ((WindowHandleKind)kind, handle);
     }
@@ -515,8 +507,7 @@ public sealed unsafe partial class World
         uint written;
         uint total;
         AbyssFfi.ThrowIfFailed(
-            AbyssFfi.abyss_monitors(_handle, null, 0, &written, &total),
-            nameof(AbyssFfi.abyss_monitors));
+            AbyssFfi.abyss_monitors(_handle, null, 0, &written, &total));
 
         if (total == 0)
         {
@@ -527,8 +518,7 @@ public sealed unsafe partial class World
         fixed (DisplayMonitor* buffer = monitors)
         {
             AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_monitors(_handle, buffer, total, &written, &total),
-                nameof(AbyssFfi.abyss_monitors));
+                AbyssFfi.abyss_monitors(_handle, buffer, total, &written, &total));
         }
 
         return written == monitors.Length ? monitors : monitors[..(int)written];
@@ -572,8 +562,7 @@ public sealed unsafe partial class World
                     (uint)batches.Length,
                     width,
                     height,
-                    &drawn),
-                nameof(AbyssFfi.abyss_paint_window));
+                    &drawn));
         }
 
         RefreshVersion();
@@ -591,8 +580,7 @@ public sealed unsafe partial class World
         ThrowIfDisposed();
 
         AbyssFfi.ThrowIfFailed(
-            AbyssFfi.abyss_render_set_window(_handle, window.Value),
-            nameof(AbyssFfi.abyss_render_set_window));
+            AbyssFfi.abyss_render_set_window(_handle, window.Value));
 
         RefreshVersion();
     }
@@ -608,8 +596,7 @@ public sealed unsafe partial class World
         ThrowIfDisposed();
 
         AbyssFfi.ThrowIfFailed(
-            AbyssFfi.abyss_render_set_active(_handle, active ? 1u : 0u),
-            nameof(AbyssFfi.abyss_render_set_active));
+            AbyssFfi.abyss_render_set_active(_handle, active ? 1u : 0u));
 
         RefreshVersion();
     }
@@ -634,8 +621,7 @@ public sealed unsafe partial class World
         ThrowIfDisposed();
 
         AbyssFfi.ThrowIfFailed(
-            AbyssFfi.abyss_render_show_game(_handle, texture, width, height, scale),
-            nameof(AbyssFfi.abyss_render_show_game));
+            AbyssFfi.abyss_render_show_game(_handle, texture, width, height, scale));
 
         RefreshVersion();
     }
@@ -663,8 +649,7 @@ public sealed unsafe partial class World
 
         uint id;
         AbyssFfi.ThrowIfFailed(
-            AbyssFfi.abyss_screenshot_take(_handle, width, height, supersample, path, copy ? 1u : 0u, &id),
-            nameof(AbyssFfi.abyss_screenshot_take));
+            AbyssFfi.abyss_screenshot_take(_handle, width, height, supersample, path, copy ? 1u : 0u, &id));
 
         return id;
     }
@@ -681,8 +666,7 @@ public sealed unsafe partial class World
         int kept;
         int taken;
         AbyssFfi.ThrowIfFailed(
-            AbyssFfi.abyss_screenshot_finished(_handle, &id, &kept, &taken),
-            nameof(AbyssFfi.abyss_screenshot_finished));
+            AbyssFfi.abyss_screenshot_finished(_handle, &id, &kept, &taken));
 
         return taken != 0 ? (id, kept != 0) : null;
     }
@@ -713,8 +697,7 @@ public sealed unsafe partial class World
 
         uint id;
         AbyssFfi.ThrowIfFailed(
-            AbyssFfi.abyss_record_start(_handle, path, fps, (uint)quality, steady ? 1u : 0u, sound ? 1u : 0u, &id),
-            nameof(AbyssFfi.abyss_record_start));
+            AbyssFfi.abyss_record_start(_handle, path, fps, (uint)quality, steady ? 1u : 0u, sound ? 1u : 0u, &id));
 
         return id;
     }
@@ -723,7 +706,7 @@ public sealed unsafe partial class World
     public void StopRecording()
     {
         ThrowIfDisposed();
-        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_record_stop(_handle), nameof(AbyssFfi.abyss_record_stop));
+        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_record_stop(_handle));
     }
 
     /// <summary>Whether a video is being recorded, and how many seconds of it have been kept.</summary>
@@ -733,7 +716,7 @@ public sealed unsafe partial class World
 
         uint state;
         double seconds;
-        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_record_state(_handle, &state, &seconds), nameof(AbyssFfi.abyss_record_state));
+        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_record_state(_handle, &state, &seconds));
         return ((RecordingState)state, seconds);
     }
 
@@ -760,8 +743,7 @@ public sealed unsafe partial class World
             fixed (byte* path = room)
             {
                 AbyssFfi.ThrowIfFailed(
-                    AbyssFfi.abyss_record_finished(_handle, &id, &pictures, &written, path, (uint)room.Length, &needed, &taken),
-                    nameof(AbyssFfi.abyss_record_finished));
+                    AbyssFfi.abyss_record_finished(_handle, &id, &pictures, &written, path, (uint)room.Length, &needed, &taken));
             }
 
             if (taken != 0)
@@ -795,8 +777,7 @@ public sealed unsafe partial class World
         ThrowIfDisposed();
 
         AbyssFfi.ThrowIfFailed(
-            AbyssFfi.abyss_preview_show(_handle, texture, width, height, scale),
-            nameof(AbyssFfi.abyss_preview_show));
+            AbyssFfi.abyss_preview_show(_handle, texture, width, height, scale));
 
         RefreshVersion();
     }
@@ -806,7 +787,7 @@ public sealed unsafe partial class World
     public void HidePreview()
     {
         ThrowIfDisposed();
-        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_preview_hide(_handle), nameof(AbyssFfi.abyss_preview_hide));
+        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_preview_hide(_handle));
     }
 
     /// <summary>
@@ -821,7 +802,7 @@ public sealed unsafe partial class World
     public void AdoptPreview(ulong root)
     {
         ThrowIfDisposed();
-        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_preview_adopt(_handle, root), nameof(AbyssFfi.abyss_preview_adopt));
+        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_preview_adopt(_handle, root));
         RefreshVersion();
     }
 
@@ -838,7 +819,7 @@ public sealed unsafe partial class World
     public void OrbitPreview(float yaw, float pitch, float zoom)
     {
         ThrowIfDisposed();
-        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_preview_orbit(_handle, yaw, pitch, zoom), nameof(AbyssFfi.abyss_preview_orbit));
+        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_preview_orbit(_handle, yaw, pitch, zoom));
     }
 
     /// <summary>
@@ -851,8 +832,7 @@ public sealed unsafe partial class World
 
         uint count;
         AbyssFfi.ThrowIfFailed(
-            AbyssFfi.abyss_render_game_cameras(_handle, &count),
-            nameof(AbyssFfi.abyss_render_game_cameras));
+            AbyssFfi.abyss_render_game_cameras(_handle, &count));
 
         return (int)count;
     }
@@ -867,8 +847,7 @@ public sealed unsafe partial class World
 
         uint count;
         AbyssFfi.ThrowIfFailed(
-            AbyssFfi.abyss_render_unseen_sprites(_handle, &count),
-            nameof(AbyssFfi.abyss_render_unseen_sprites));
+            AbyssFfi.abyss_render_unseen_sprites(_handle, &count));
 
         return (int)count;
     }

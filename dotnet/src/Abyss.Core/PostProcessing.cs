@@ -112,11 +112,11 @@ public sealed unsafe partial class World
 
         if (bloom is CameraBloom asked)
         {
-            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_camera_set_bloom(_handle, camera, &asked), nameof(AbyssFfi.abyss_camera_set_bloom));
+            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_camera_set_bloom(_handle, camera, &asked));
         }
         else
         {
-            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_camera_set_bloom(_handle, camera, null), nameof(AbyssFfi.abyss_camera_set_bloom));
+            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_camera_set_bloom(_handle, camera, null));
         }
     }
 
@@ -128,7 +128,7 @@ public sealed unsafe partial class World
 
         CameraBloom bloom;
         uint has;
-        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_camera_bloom(_handle, camera, &bloom, &has), nameof(AbyssFfi.abyss_camera_bloom));
+        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_camera_bloom(_handle, camera, &bloom, &has));
         return has != 0 ? bloom : null;
     }
 
@@ -148,11 +148,11 @@ public sealed unsafe partial class World
 
         if (depth is CameraDepthOfField asked)
         {
-            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_camera_set_depth_of_field(_handle, camera, &asked), nameof(AbyssFfi.abyss_camera_set_depth_of_field));
+            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_camera_set_depth_of_field(_handle, camera, &asked));
         }
         else
         {
-            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_camera_set_depth_of_field(_handle, camera, null), nameof(AbyssFfi.abyss_camera_set_depth_of_field));
+            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_camera_set_depth_of_field(_handle, camera, null));
         }
     }
 
@@ -164,7 +164,7 @@ public sealed unsafe partial class World
 
         CameraDepthOfField depth;
         uint has;
-        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_camera_depth_of_field(_handle, camera, &depth, &has), nameof(AbyssFfi.abyss_camera_depth_of_field));
+        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_camera_depth_of_field(_handle, camera, &depth, &has));
         return has != 0 ? depth : null;
     }
 }

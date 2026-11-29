@@ -155,7 +155,7 @@ public sealed unsafe partial class World : IDisposable
 
         if (setup is null)
         {
-            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_world_create(null, &handle), nameof(AbyssFfi.abyss_world_create));
+            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_world_create(null, &handle));
             return handle;
         }
 
@@ -241,7 +241,7 @@ public sealed unsafe partial class World : IDisposable
         {
             native.Title = titleText;
             native.AssetRoot = rootText;
-            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_world_create(&native, &handle), nameof(AbyssFfi.abyss_world_create));
+            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_world_create(&native, &handle));
         }
 
         return handle;
@@ -278,8 +278,7 @@ public sealed unsafe partial class World : IDisposable
         uint keyCount;
         uint keyWords;
         AbyssFfi.ThrowIfFailed(
-            AbyssFfi.abyss_input_layout(&size, &align, &keyCount, &keyWords),
-            nameof(AbyssFfi.abyss_input_layout));
+            AbyssFfi.abyss_input_layout(&size, &align, &keyCount, &keyWords));
 
         if (size != (uint)sizeof(InputState) || keyWords != (uint)InputState.WordsPerBitset)
         {
@@ -301,8 +300,7 @@ public sealed unsafe partial class World : IDisposable
         uint padButtons;
         uint padAxes;
         AbyssFfi.ThrowIfFailed(
-            AbyssFfi.abyss_input_action_layout(&stateSize, &padButtons, &padAxes),
-            nameof(AbyssFfi.abyss_input_action_layout));
+            AbyssFfi.abyss_input_action_layout(&stateSize, &padButtons, &padAxes));
 
         if (stateSize != (uint)sizeof(InputActionState)
             || padButtons != (uint)GamepadButton.DPadRight + 1
@@ -334,8 +332,7 @@ public sealed unsafe partial class World : IDisposable
             ThrowIfDisposed();
             uint count;
             AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_world_entity_count(_handle, &count),
-                nameof(AbyssFfi.abyss_world_entity_count));
+                AbyssFfi.abyss_world_entity_count(_handle, &count));
             return (int)count;
         }
     }
@@ -366,8 +363,7 @@ public sealed unsafe partial class World : IDisposable
                 name ?? typeof(T).Name,
                 (uint)sizeof(T),
                 (uint)AlignmentOf<T>(),
-                &id),
-            nameof(AbyssFfi.abyss_component_register));
+                &id));
 
         _registered.TryAdd(typeof(T), id);
         return new ComponentType<T>(id);
@@ -500,15 +496,13 @@ public sealed unsafe partial class World : IDisposable
                     (uint)AlignmentOf<T>(),
                     table,
                     (uint)fields.Length,
-                    &id),
-                nameof(AbyssFfi.abyss_component_register_described));
+                    &id));
         }
 
         // Which fields are turns, which the engine cannot tell from four numbers by the table: said
         // each time, so a component built again with its turn taken away has none.
         AbyssFfi.ThrowIfFailed(
-            AbyssFfi.abyss_component_set_turns(_handle, id, string.Join('\n', hints.ToArray().Where(hint => hint.Turn).Select(hint => hint.Field))),
-            nameof(AbyssFfi.abyss_component_set_turns));
+            AbyssFfi.abyss_component_set_turns(_handle, id, string.Join('\n', hints.ToArray().Where(hint => hint.Turn).Select(hint => hint.Field))));
 
         if (hints.Length > 0)
         {
@@ -567,8 +561,7 @@ public sealed unsafe partial class World : IDisposable
         ThrowIfDisposed();
         T value = start;
         AbyssFfi.ThrowIfFailed(
-            AbyssFfi.abyss_component_set_start(_handle, type.Id.Value, (byte*)&value, (uint)sizeof(T)),
-            nameof(AbyssFfi.abyss_component_set_start));
+            AbyssFfi.abyss_component_set_start(_handle, type.Id.Value, (byte*)&value, (uint)sizeof(T)));
 
         // Kept on this side too, for the spawns and adds a command buffer fills before the engine sees them.
         ReadOnlySpan<byte> bytes = new(&value, sizeof(T));
@@ -799,8 +792,7 @@ public sealed unsafe partial class World : IDisposable
         uint size;
         uint align;
         AbyssFfi.ThrowIfFailed(
-            AbyssFfi.abyss_engine_component_lookup(_handle, name, &id, &size, &align),
-            nameof(AbyssFfi.abyss_engine_component_lookup));
+            AbyssFfi.abyss_engine_component_lookup(_handle, name, &id, &size, &align));
 
         if (size != (uint)sizeof(T) || align != (uint)AlignmentOf<T>())
         {
@@ -836,8 +828,7 @@ public sealed unsafe partial class World : IDisposable
         uint size;
         uint align;
         AbyssFfi.ThrowIfFailed(
-            AbyssFfi.abyss_component_lookup(_handle, name, &id, &size, &align),
-            nameof(AbyssFfi.abyss_component_lookup));
+            AbyssFfi.abyss_component_lookup(_handle, name, &id, &size, &align));
 
         return ComponentLayout.LoadById(_handle, name, new ComponentId(id), (int)size);
     }
@@ -859,8 +850,7 @@ public sealed unsafe partial class World : IDisposable
 
         InputState state;
         AbyssFfi.ThrowIfFailed(
-            AbyssFfi.abyss_input_read(_handle, &state),
-            nameof(AbyssFfi.abyss_input_read));
+            AbyssFfi.abyss_input_read(_handle, &state));
 
         return state;
     }
@@ -875,8 +865,7 @@ public sealed unsafe partial class World : IDisposable
 
         InputState state;
         AbyssFfi.ThrowIfFailed(
-            AbyssFfi.abyss_input_read_window(_handle, &state),
-            nameof(AbyssFfi.abyss_input_read_window));
+            AbyssFfi.abyss_input_read_window(_handle, &state));
 
         return state;
     }
@@ -893,8 +882,7 @@ public sealed unsafe partial class World : IDisposable
         ulong light;
         uint found;
         AbyssFfi.ThrowIfFailed(
-            AbyssFfi.abyss_render_entities(_handle, &camera, &light, &found),
-            nameof(AbyssFfi.abyss_render_entities));
+            AbyssFfi.abyss_render_entities(_handle, &camera, &light, &found));
 
         return found == 0 ? null : (camera, light);
     }
@@ -909,8 +897,7 @@ public sealed unsafe partial class World : IDisposable
 
         uint count;
         AbyssFfi.ThrowIfFailed(
-            AbyssFfi.abyss_render_visible_count(_handle, &count),
-            nameof(AbyssFfi.abyss_render_visible_count));
+            AbyssFfi.abyss_render_visible_count(_handle, &count));
 
         return count;
     }
@@ -931,8 +918,7 @@ public sealed unsafe partial class World : IDisposable
         fixed (SceneProjection* asked = &projection)
         {
             AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_render_set_projection(_handle, asked),
-                nameof(AbyssFfi.abyss_render_set_projection));
+                AbyssFfi.abyss_render_set_projection(_handle, asked));
         }
     }
 
@@ -955,8 +941,7 @@ public sealed unsafe partial class World : IDisposable
         fixed (SceneProjection* asked = &projection)
         {
             AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_camera_set_projection(_handle, camera, asked),
-                nameof(AbyssFfi.abyss_camera_set_projection));
+                AbyssFfi.abyss_camera_set_projection(_handle, camera, asked));
         }
     }
 
@@ -968,8 +953,7 @@ public sealed unsafe partial class World : IDisposable
 
         SceneProjection projection;
         AbyssFfi.ThrowIfFailed(
-            AbyssFfi.abyss_camera_projection(_handle, camera, &projection),
-            nameof(AbyssFfi.abyss_camera_projection));
+            AbyssFfi.abyss_camera_projection(_handle, camera, &projection));
         return projection;
     }
 
@@ -995,8 +979,7 @@ public sealed unsafe partial class World : IDisposable
                 y,
                 width,
                 height,
-                rect is null ? 0u : 1u),
-            nameof(AbyssFfi.abyss_render_set_viewport));
+                rect is null ? 0u : 1u));
     }
 
     /// <summary>Everything typed for the game since the last call: Unicode scalar values in the order they were typed.</summary>
@@ -1019,8 +1002,7 @@ public sealed unsafe partial class World : IDisposable
         uint count;
 
         AbyssFfi.ThrowIfFailed(
-            AbyssFfi.abyss_input_text(_handle, &characters, &count),
-            nameof(AbyssFfi.abyss_input_text));
+            AbyssFfi.abyss_input_text(_handle, &characters, &count));
 
         return new ReadOnlySpan<uint>(characters, (int)count);
     }
@@ -1038,8 +1020,7 @@ public sealed unsafe partial class World : IDisposable
         uint count;
 
         AbyssFfi.ThrowIfFailed(
-            AbyssFfi.abyss_input_text_window(_handle, &characters, &count),
-            nameof(AbyssFfi.abyss_input_text_window));
+            AbyssFfi.abyss_input_text_window(_handle, &characters, &count));
 
         return new ReadOnlySpan<uint>(characters, (int)count);
     }
@@ -1059,8 +1040,7 @@ public sealed unsafe partial class World : IDisposable
         uint count;
 
         AbyssFfi.ThrowIfFailed(
-            AbyssFfi.abyss_input_keys(_handle, &events, &count),
-            nameof(AbyssFfi.abyss_input_keys));
+            AbyssFfi.abyss_input_keys(_handle, &events, &count));
 
         return new ReadOnlySpan<KeyEvent>(events, (int)count);
     }
@@ -1078,8 +1058,7 @@ public sealed unsafe partial class World : IDisposable
         uint count;
 
         AbyssFfi.ThrowIfFailed(
-            AbyssFfi.abyss_input_keys_window(_handle, &events, &count),
-            nameof(AbyssFfi.abyss_input_keys_window));
+            AbyssFfi.abyss_input_keys_window(_handle, &events, &count));
 
         return new ReadOnlySpan<KeyEvent>(events, (int)count);
     }
@@ -1100,8 +1079,7 @@ public sealed unsafe partial class World : IDisposable
         uint length;
 
         AbyssFfi.ThrowIfFailed(
-            AbyssFfi.abyss_input_file_drops(_handle, &drops, &count, &paths, &length),
-            nameof(AbyssFfi.abyss_input_file_drops));
+            AbyssFfi.abyss_input_file_drops(_handle, &drops, &count, &paths, &length));
 
         return count == 0
             ? []
@@ -1138,8 +1116,7 @@ public sealed unsafe partial class World : IDisposable
         uint found;
 
         AbyssFfi.ThrowIfFailed(
-            AbyssFfi.abyss_window_size(_handle, &width, &height, &scale, &found),
-            nameof(AbyssFfi.abyss_window_size));
+            AbyssFfi.abyss_window_size(_handle, &width, &height, &scale, &found));
 
         return found != 0 ? (width, height, scale) : null;
     }
@@ -1159,8 +1136,7 @@ public sealed unsafe partial class World : IDisposable
         uint applied;
 
         AbyssFfi.ThrowIfFailed(
-            AbyssFfi.abyss_window_set_icon(_handle, path, &applied),
-            nameof(AbyssFfi.abyss_window_set_icon));
+            AbyssFfi.abyss_window_set_icon(_handle, path, &applied));
 
         return applied != 0;
     }
@@ -1178,8 +1154,7 @@ public sealed unsafe partial class World : IDisposable
 
         uint applied;
         AbyssFfi.ThrowIfFailed(
-            AbyssFfi.abyss_window_set_icon_from_executable(_handle, &applied),
-            nameof(AbyssFfi.abyss_window_set_icon_from_executable));
+            AbyssFfi.abyss_window_set_icon_from_executable(_handle, &applied));
 
         return applied != 0;
     }
@@ -1199,8 +1174,7 @@ public sealed unsafe partial class World : IDisposable
 
         ulong camera;
         AbyssFfi.ThrowIfFailed(
-            AbyssFfi.abyss_paint_enable(_handle, &camera),
-            nameof(AbyssFfi.abyss_paint_enable));
+            AbyssFfi.abyss_paint_enable(_handle, &camera));
 
         RefreshVersion();
         return camera;
@@ -1229,8 +1203,7 @@ public sealed unsafe partial class World : IDisposable
         fixed (byte* data = pixels)
         {
             AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_paint_texture_sampled(_handle, id, width, height, data, (uint)pixels.Length, nearest ? (byte)1 : (byte)0),
-                nameof(AbyssFfi.abyss_paint_texture_sampled));
+                AbyssFfi.abyss_paint_texture_sampled(_handle, id, width, height, data, (uint)pixels.Length, nearest ? (byte)1 : (byte)0));
         }
 
         RefreshVersion();
@@ -1266,8 +1239,7 @@ public sealed unsafe partial class World : IDisposable
                     (uint)indices.Length,
                     batch,
                     (uint)batches.Length,
-                    &drawn),
-                nameof(AbyssFfi.abyss_paint_submit));
+                    &drawn));
         }
 
         // A frame can add a pooled entity, which is a structural change like any other.
@@ -1285,8 +1257,7 @@ public sealed unsafe partial class World : IDisposable
 
         uint count;
         AbyssFfi.ThrowIfFailed(
-            AbyssFfi.abyss_paint_draw_calls(_handle, &count),
-            nameof(AbyssFfi.abyss_paint_draw_calls));
+            AbyssFfi.abyss_paint_draw_calls(_handle, &count));
 
         return count;
     }
@@ -1319,8 +1290,7 @@ public sealed unsafe partial class World : IDisposable
                     buffer,
                     (uint)into.Length,
                     &written,
-                    &all),
-                nameof(AbyssFfi.abyss_world_entities));
+                    &all));
         }
 
         total = (int)all;
@@ -1336,8 +1306,7 @@ public sealed unsafe partial class World : IDisposable
         uint written;
         uint total;
         AbyssFfi.ThrowIfFailed(
-            AbyssFfi.abyss_entity_components(_handle, entity, null, 0, &written, &total),
-            nameof(AbyssFfi.abyss_entity_components));
+            AbyssFfi.abyss_entity_components(_handle, entity, null, 0, &written, &total));
 
         if (total == 0)
         {
@@ -1348,8 +1317,7 @@ public sealed unsafe partial class World : IDisposable
         fixed (uint* buffer = ids)
         {
             AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_entity_components(_handle, entity, buffer, total, &written, &total),
-                nameof(AbyssFfi.abyss_entity_components));
+                AbyssFfi.abyss_entity_components(_handle, entity, buffer, total, &written, &total));
         }
 
         var components = new ComponentId[written];
@@ -1375,8 +1343,7 @@ public sealed unsafe partial class World : IDisposable
         uint written;
         uint total;
         AbyssFfi.ThrowIfFailed(
-            AbyssFfi.abyss_archetype_components(_handle, archetype, null, 0, &written, &total),
-            nameof(AbyssFfi.abyss_archetype_components));
+            AbyssFfi.abyss_archetype_components(_handle, archetype, null, 0, &written, &total));
 
         if (total == 0)
         {
@@ -1387,8 +1354,7 @@ public sealed unsafe partial class World : IDisposable
         fixed (uint* buffer = ids)
         {
             AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_archetype_components(_handle, archetype, buffer, total, &written, &total),
-                nameof(AbyssFfi.abyss_archetype_components));
+                AbyssFfi.abyss_archetype_components(_handle, archetype, buffer, total, &written, &total));
         }
 
         var components = new ComponentId[written];
@@ -1412,8 +1378,7 @@ public sealed unsafe partial class World : IDisposable
         uint written;
         uint total;
         AbyssFfi.ThrowIfFailed(
-            AbyssFfi.abyss_component_requires(_handle, component.Value, null, 0, &written, &total),
-            nameof(AbyssFfi.abyss_component_requires));
+            AbyssFfi.abyss_component_requires(_handle, component.Value, null, 0, &written, &total));
 
         if (total == 0)
         {
@@ -1424,8 +1389,7 @@ public sealed unsafe partial class World : IDisposable
         fixed (uint* buffer = ids)
         {
             AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_component_requires(_handle, component.Value, buffer, total, &written, &total),
-                nameof(AbyssFfi.abyss_component_requires));
+                AbyssFfi.abyss_component_requires(_handle, component.Value, buffer, total, &written, &total));
         }
 
         var required = new ComponentId[written];
@@ -1514,8 +1478,7 @@ public sealed unsafe partial class World : IDisposable
                         &total,
                         text,
                         (uint)differences.Length,
-                        &needed),
-                    nameof(AbyssFfi.abyss_entity_given));
+                        &needed));
             }
 
             if (needed <= differences.Length)
@@ -1593,8 +1556,7 @@ public sealed unsafe partial class World : IDisposable
         fixed (byte* buffer = bytes)
         {
             AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_component_start(_handle, component.Value, bytes.Length == 0 ? &none : buffer, (uint)bytes.Length),
-                nameof(AbyssFfi.abyss_component_start));
+                AbyssFfi.abyss_component_start(_handle, component.Value, bytes.Length == 0 ? &none : buffer, (uint)bytes.Length));
         }
 
         return bytes;
@@ -1629,8 +1591,7 @@ public sealed unsafe partial class World : IDisposable
         fixed (byte* buffer = bytes)
         {
             AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_entity_name(_handle, entity, buffer, (uint)bytes.Length, &needed, &found),
-                nameof(AbyssFfi.abyss_entity_name));
+                AbyssFfi.abyss_entity_name(_handle, entity, buffer, (uint)bytes.Length, &needed, &found));
         }
 
         if (found == 0)
@@ -1649,8 +1610,7 @@ public sealed unsafe partial class World : IDisposable
             fixed (byte* buffer = longer)
             {
                 AbyssFfi.ThrowIfFailed(
-                    AbyssFfi.abyss_entity_name(_handle, entity, buffer, needed, &needed, &found),
-                    nameof(AbyssFfi.abyss_entity_name));
+                    AbyssFfi.abyss_entity_name(_handle, entity, buffer, needed, &needed, &found));
             }
 
             return Encoding.UTF8.GetString(longer.AsSpan(0, (int)(needed - 1)));
@@ -1672,8 +1632,7 @@ public sealed unsafe partial class World : IDisposable
 
         uint found;
         AbyssFfi.ThrowIfFailed(
-            AbyssFfi.abyss_entity_set_name(_handle, entity, name, &found),
-            nameof(AbyssFfi.abyss_entity_set_name));
+            AbyssFfi.abyss_entity_set_name(_handle, entity, name, &found));
 
         RefreshVersion();
         return found != 0;
@@ -1699,8 +1658,7 @@ public sealed unsafe partial class World : IDisposable
         fixed (byte* name = terminated)
         {
             AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_entity_set_name_utf8(_handle, entity, name, &found),
-                nameof(AbyssFfi.abyss_entity_set_name));
+                AbyssFfi.abyss_entity_set_name_utf8(_handle, entity, name, &found));
         }
 
         RefreshVersion();
@@ -1720,8 +1678,7 @@ public sealed unsafe partial class World : IDisposable
         uint component;
         uint found;
         AbyssFfi.ThrowIfFailed(
-            AbyssFfi.abyss_component_by_name(_handle, name, &component, &found),
-            nameof(AbyssFfi.abyss_component_by_name));
+            AbyssFfi.abyss_component_by_name(_handle, name, &component, &found));
 
         return found == 0 ? null : new ComponentId(component);
     }
@@ -1747,8 +1704,7 @@ public sealed unsafe partial class World : IDisposable
             uint written;
             uint total;
             AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_component_formerly_named(_handle, name, null, 0, &written, &total),
-                nameof(AbyssFfi.abyss_component_formerly_named));
+                AbyssFfi.abyss_component_formerly_named(_handle, name, null, 0, &written, &total));
 
             var ids = new uint[total];
             if (total > 0)
@@ -1756,8 +1712,7 @@ public sealed unsafe partial class World : IDisposable
                 fixed (uint* buffer = ids)
                 {
                     AbyssFfi.ThrowIfFailed(
-                        AbyssFfi.abyss_component_formerly_named(_handle, name, buffer, total, &written, &total),
-                        nameof(AbyssFfi.abyss_component_formerly_named));
+                        AbyssFfi.abyss_component_formerly_named(_handle, name, buffer, total, &written, &total));
                 }
             }
 
@@ -1866,8 +1821,7 @@ public sealed unsafe partial class World : IDisposable
         ulong parent;
         uint found;
         AbyssFfi.ThrowIfFailed(
-            AbyssFfi.abyss_entity_parent(_handle, entity, &parent, &found),
-            nameof(AbyssFfi.abyss_entity_parent));
+            AbyssFfi.abyss_entity_parent(_handle, entity, &parent, &found));
 
         return found == 0 ? null : parent;
     }
@@ -1894,8 +1848,7 @@ public sealed unsafe partial class World : IDisposable
         ulong wasParent;
         ulong wasBefore;
         AbyssFfi.ThrowIfFailed(
-            AbyssFfi.abyss_entity_place(_handle, entity, parent, before, keepWorld ? 1u : 0u, &wasParent, &wasBefore),
-            nameof(AbyssFfi.abyss_entity_place));
+            AbyssFfi.abyss_entity_place(_handle, entity, parent, before, keepWorld ? 1u : 0u, &wasParent, &wasBefore));
 
         RefreshVersion();
         return new Placement(wasParent, wasBefore);
@@ -1954,8 +1907,7 @@ public sealed unsafe partial class World : IDisposable
         fixed (ulong* first = entities)
         {
             AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_entities_order_roots(_handle, first, (uint)entities.Length),
-                nameof(AbyssFfi.abyss_entities_order_roots));
+                AbyssFfi.abyss_entities_order_roots(_handle, first, (uint)entities.Length));
         }
 
         RefreshVersion();
@@ -1972,8 +1924,7 @@ public sealed unsafe partial class World : IDisposable
         fixed (ulong* first = entities)
         {
             AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_entities_sort_as_hierarchy(_handle, first, (uint)entities.Length),
-                nameof(AbyssFfi.abyss_entities_sort_as_hierarchy));
+                AbyssFfi.abyss_entities_sort_as_hierarchy(_handle, first, (uint)entities.Length));
         }
     }
 
@@ -1988,8 +1939,7 @@ public sealed unsafe partial class World : IDisposable
 
         uint needed;
         AbyssFfi.ThrowIfFailed(
-            AbyssFfi.abyss_component_name(_handle, component.Value, null, 0, &needed),
-            nameof(AbyssFfi.abyss_component_name));
+            AbyssFfi.abyss_component_name(_handle, component.Value, null, 0, &needed));
 
         if (needed <= 1)
         {
@@ -2000,8 +1950,7 @@ public sealed unsafe partial class World : IDisposable
         fixed (byte* target = buffer)
         {
             AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_component_name(_handle, component.Value, target, needed, &needed),
-                nameof(AbyssFfi.abyss_component_name));
+                AbyssFfi.abyss_component_name(_handle, component.Value, target, needed, &needed));
         }
 
         return System.Text.Encoding.UTF8.GetString(buffer[..(int)(needed - 1)]);
@@ -2015,8 +1964,7 @@ public sealed unsafe partial class World : IDisposable
         uint size;
         uint found;
         AbyssFfi.ThrowIfFailed(
-            AbyssFfi.abyss_component_size(_handle, component.Value, &size, &found),
-            nameof(AbyssFfi.abyss_component_size));
+            AbyssFfi.abyss_component_size(_handle, component.Value, &size, &found));
 
         return found == 0 ? null : (int)size;
     }
@@ -2058,8 +2006,7 @@ public sealed unsafe partial class World : IDisposable
                     component.Value,
                     buffer,
                     (uint)into.Length,
-                    &written),
-                nameof(AbyssFfi.abyss_entity_component_read));
+                    &written));
         }
 
         return (int)written;
@@ -2086,8 +2033,7 @@ public sealed unsafe partial class World : IDisposable
                     component.Value,
                     (uint)offset,
                     buffer,
-                    (uint)bytes.Length),
-                nameof(AbyssFfi.abyss_entity_component_write));
+                    (uint)bytes.Length));
         }
     }
 
@@ -2136,8 +2082,7 @@ public sealed unsafe partial class World : IDisposable
         lock (_assets)
         {
             AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_asset_load_image(_handle, path, Said(&settings), &id),
-                nameof(AbyssFfi.abyss_asset_load_image));
+                AbyssFfi.abyss_asset_load_image(_handle, path, Said(&settings), &id));
         }
 
         return new ImageId(id);
@@ -2191,8 +2136,7 @@ public sealed unsafe partial class World : IDisposable
         lock (_assets)
         {
             AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_asset_load_mesh(_handle, path, Said(&settings), &id),
-                nameof(AbyssFfi.abyss_asset_load_mesh));
+                AbyssFfi.abyss_asset_load_mesh(_handle, path, Said(&settings), &id));
         }
 
         return new MeshId(id);
@@ -2263,8 +2207,7 @@ public sealed unsafe partial class World : IDisposable
         lock (_assets)
         {
             AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_asset_load_material(_handle, path, Said(&settings), &id),
-                nameof(AbyssFfi.abyss_asset_load_material));
+                AbyssFfi.abyss_asset_load_material(_handle, path, Said(&settings), &id));
         }
 
         return new MaterialId(id);
@@ -2327,8 +2270,7 @@ public sealed unsafe partial class World : IDisposable
         lock (_assets)
         {
             AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_asset_state(_handle, asset, &state),
-                nameof(AbyssFfi.abyss_asset_state));
+                AbyssFfi.abyss_asset_state(_handle, asset, &state));
         }
 
         return (AssetState)state;
@@ -2342,8 +2284,7 @@ public sealed unsafe partial class World : IDisposable
         lock (_assets)
         {
             AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_asset_path(_handle, asset, null, 0, &needed),
-                nameof(AbyssFfi.abyss_asset_path));
+                AbyssFfi.abyss_asset_path(_handle, asset, null, 0, &needed));
         }
 
         if (needed <= 1)
@@ -2357,8 +2298,7 @@ public sealed unsafe partial class World : IDisposable
             lock (_assets)
             {
                 AbyssFfi.ThrowIfFailed(
-                    AbyssFfi.abyss_asset_path(_handle, asset, buffer, needed, &needed),
-                    nameof(AbyssFfi.abyss_asset_path));
+                    AbyssFfi.abyss_asset_path(_handle, asset, buffer, needed, &needed));
             }
         }
 
@@ -2421,8 +2361,7 @@ public sealed unsafe partial class World : IDisposable
                         (uint)data.Colors32.Length,
                         indices,
                         (uint)data.Indices.Length,
-                        &id),
-                    nameof(AbyssFfi.abyss_mesh_create));
+                        &id));
             }
         }
 
@@ -2484,8 +2423,7 @@ public sealed unsafe partial class World : IDisposable
                         colors32,
                         (uint)data.Colors32.Length,
                         indices,
-                        (uint)data.Indices.Length),
-                    nameof(AbyssFfi.abyss_mesh_update));
+                        (uint)data.Indices.Length));
             }
         }
     }
@@ -2502,7 +2440,7 @@ public sealed unsafe partial class World : IDisposable
         uint revision;
         lock (_assets)
         {
-            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_mesh_revision(_handle, mesh.Value, &revision), nameof(AbyssFfi.abyss_mesh_revision));
+            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_mesh_revision(_handle, mesh.Value, &revision));
         }
 
         return revision;
@@ -2521,8 +2459,7 @@ public sealed unsafe partial class World : IDisposable
         lock (_assets)
         {
             AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_material_create(_handle, &spec, &id),
-                nameof(AbyssFfi.abyss_material_create));
+                AbyssFfi.abyss_material_create(_handle, &spec, &id));
         }
 
         return new MaterialId(id);
@@ -2542,8 +2479,7 @@ public sealed unsafe partial class World : IDisposable
         lock (_assets)
         {
             AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_entity_mesh(_handle, entity, &mesh, &material, &found),
-                nameof(AbyssFfi.abyss_entity_mesh));
+                AbyssFfi.abyss_entity_mesh(_handle, entity, &mesh, &material, &found));
         }
 
         return found == 0 ? null : (new MeshId(mesh), new MaterialId(material));
@@ -2562,8 +2498,7 @@ public sealed unsafe partial class World : IDisposable
         lock (_assets)
         {
             AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_material_spec(_handle, material.Value, &spec),
-                nameof(AbyssFfi.abyss_material_spec));
+                AbyssFfi.abyss_material_spec(_handle, material.Value, &spec));
         }
 
         return spec;
@@ -2588,8 +2523,7 @@ public sealed unsafe partial class World : IDisposable
         lock (_assets)
         {
             AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_material_update(_handle, material.Value, &spec),
-                nameof(AbyssFfi.abyss_material_update));
+                AbyssFfi.abyss_material_update(_handle, material.Value, &spec));
         }
     }
 
@@ -2618,8 +2552,7 @@ public sealed unsafe partial class World : IDisposable
         lock (_assets)
         {
             AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_material_copy(_handle, material.Value, &copy),
-                nameof(AbyssFfi.abyss_material_copy));
+                AbyssFfi.abyss_material_copy(_handle, material.Value, &copy));
         }
 
         return new MaterialId(copy);
@@ -2639,8 +2572,7 @@ public sealed unsafe partial class World : IDisposable
         lock (_assets)
         {
             AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_entity_mesh_carried(_handle, entity, &mesh, &found),
-                nameof(AbyssFfi.abyss_entity_mesh_carried));
+                AbyssFfi.abyss_entity_mesh_carried(_handle, entity, &mesh, &found));
         }
 
         return found == 0 ? null : new MeshId(mesh);
@@ -2663,8 +2595,7 @@ public sealed unsafe partial class World : IDisposable
             uint indicesTotal;
             uint found;
             AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_mesh_geometry(_handle, mesh.Value, null, 0, &written, &positionsTotal, null, 0, &written, &indicesTotal, &found),
-                nameof(AbyssFfi.abyss_mesh_geometry));
+                AbyssFfi.abyss_mesh_geometry(_handle, mesh.Value, null, 0, &written, &positionsTotal, null, 0, &written, &indicesTotal, &found));
             if (found == 0)
             {
                 return null;
@@ -2677,8 +2608,7 @@ public sealed unsafe partial class World : IDisposable
                 fixed (uint* triangles = indices)
                 {
                     AbyssFfi.ThrowIfFailed(
-                        AbyssFfi.abyss_mesh_geometry(_handle, mesh.Value, (float*)corners, positionsTotal, &written, &positionsTotal, triangles, indicesTotal, &written, &indicesTotal, &found),
-                        nameof(AbyssFfi.abyss_mesh_geometry));
+                        AbyssFfi.abyss_mesh_geometry(_handle, mesh.Value, (float*)corners, positionsTotal, &written, &positionsTotal, triangles, indicesTotal, &written, &indicesTotal, &found));
                 }
             }
 
@@ -2699,8 +2629,7 @@ public sealed unsafe partial class World : IDisposable
         lock (_assets)
         {
             AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_entity_material(_handle, entity, &material, &found),
-                nameof(AbyssFfi.abyss_entity_material));
+                AbyssFfi.abyss_entity_material(_handle, entity, &material, &found));
         }
 
         return found == 0 ? null : new MaterialId(material);
@@ -2738,8 +2667,7 @@ public sealed unsafe partial class World : IDisposable
                         pixels,
                         (ulong)rgba.Length,
                         (uint)color,
-                        &image),
-                    nameof(AbyssFfi.abyss_image_create));
+                        &image));
             }
         }
 
@@ -2772,8 +2700,7 @@ public sealed unsafe partial class World : IDisposable
                         (uint)width,
                         (uint)height,
                         pixels,
-                        (ulong)rgba.Length),
-                    nameof(AbyssFfi.abyss_image_update));
+                        (ulong)rgba.Length));
             }
         }
     }
@@ -2804,8 +2731,7 @@ public sealed unsafe partial class World : IDisposable
                     (uint)sampling.Filter,
                     (uint)sampling.Wrap,
                     (uint)sampling.Anisotropy,
-                    (uint)sampling.MipLevels),
-                nameof(AbyssFfi.abyss_image_set_sampling));
+                    (uint)sampling.MipLevels));
         }
     }
 
@@ -2829,15 +2755,13 @@ public sealed unsafe partial class World : IDisposable
             uint width;
             uint height;
             AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_image_pixels(_handle, image.Value, null, 0, &needed, &width, &height),
-                nameof(AbyssFfi.abyss_image_pixels));
+                AbyssFfi.abyss_image_pixels(_handle, image.Value, null, 0, &needed, &width, &height));
 
             byte[] rgba = new byte[needed];
             fixed (byte* output = rgba)
             {
                 AbyssFfi.ThrowIfFailed(
-                    AbyssFfi.abyss_image_pixels(_handle, image.Value, output, needed, &needed, &width, &height),
-                    nameof(AbyssFfi.abyss_image_pixels));
+                    AbyssFfi.abyss_image_pixels(_handle, image.Value, output, needed, &needed, &width, &height));
             }
 
             return new ImagePixels((int)width, (int)height, rgba);
@@ -2870,8 +2794,7 @@ public sealed unsafe partial class World : IDisposable
         lock (_assets)
         {
             AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_asset_release(_handle, asset),
-                nameof(AbyssFfi.abyss_asset_release));
+                AbyssFfi.abyss_asset_release(_handle, asset));
         }
     }
 
@@ -2892,8 +2815,7 @@ public sealed unsafe partial class World : IDisposable
         lock (_assets)
         {
             AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_mesh_set_name(_handle, name, mesh.Value),
-                nameof(AbyssFfi.abyss_mesh_set_name));
+                AbyssFfi.abyss_mesh_set_name(_handle, name, mesh.Value));
         }
     }
 
@@ -2912,8 +2834,7 @@ public sealed unsafe partial class World : IDisposable
         lock (_assets)
         {
             AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_mesh_by_name(_handle, name, &mesh, &found),
-                nameof(AbyssFfi.abyss_mesh_by_name));
+                AbyssFfi.abyss_mesh_by_name(_handle, name, &mesh, &found));
         }
 
         return found == 0 ? null : new MeshId(mesh);
@@ -2928,8 +2849,7 @@ public sealed unsafe partial class World : IDisposable
         lock (_assets)
         {
             AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_mesh_name(_handle, mesh.Value, null, 0, &needed),
-                nameof(AbyssFfi.abyss_mesh_name));
+                AbyssFfi.abyss_mesh_name(_handle, mesh.Value, null, 0, &needed));
         }
 
         if (needed <= 1)
@@ -2943,8 +2863,7 @@ public sealed unsafe partial class World : IDisposable
             lock (_assets)
             {
                 AbyssFfi.ThrowIfFailed(
-                    AbyssFfi.abyss_mesh_name(_handle, mesh.Value, buffer, needed, &needed),
-                    nameof(AbyssFfi.abyss_mesh_name));
+                    AbyssFfi.abyss_mesh_name(_handle, mesh.Value, buffer, needed, &needed));
             }
         }
 
@@ -2965,8 +2884,7 @@ public sealed unsafe partial class World : IDisposable
         lock (_assets)
         {
             AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_image_by_name(_handle, name, &image, &found),
-                nameof(AbyssFfi.abyss_image_by_name));
+                AbyssFfi.abyss_image_by_name(_handle, name, &image, &found));
         }
 
         return found == 0 ? null : new ImageId(image);
@@ -2981,8 +2899,7 @@ public sealed unsafe partial class World : IDisposable
         lock (_assets)
         {
             AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_image_name(_handle, image.Value, null, 0, &needed),
-                nameof(AbyssFfi.abyss_image_name));
+                AbyssFfi.abyss_image_name(_handle, image.Value, null, 0, &needed));
         }
 
         if (needed <= 1)
@@ -2996,8 +2913,7 @@ public sealed unsafe partial class World : IDisposable
             lock (_assets)
             {
                 AbyssFfi.ThrowIfFailed(
-                    AbyssFfi.abyss_image_name(_handle, image.Value, buffer, needed, &needed),
-                    nameof(AbyssFfi.abyss_image_name));
+                    AbyssFfi.abyss_image_name(_handle, image.Value, buffer, needed, &needed));
             }
         }
 
@@ -3017,8 +2933,7 @@ public sealed unsafe partial class World : IDisposable
         lock (_assets)
         {
             AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_entity_sprite_image(_handle, entity, &image, &found),
-                nameof(AbyssFfi.abyss_entity_sprite_image));
+                AbyssFfi.abyss_entity_sprite_image(_handle, entity, &image, &found));
         }
 
         return found == 0 ? null : new ImageId(image);
@@ -3039,8 +2954,7 @@ public sealed unsafe partial class World : IDisposable
         lock (_assets)
         {
             AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_entity_sprite_size(_handle, entity, size, &found),
-                nameof(AbyssFfi.abyss_entity_sprite_size));
+                AbyssFfi.abyss_entity_sprite_size(_handle, entity, size, &found));
         }
 
         return found == 0 ? null : new System.Numerics.Vector2(size[0], size[1]);
@@ -3059,8 +2973,7 @@ public sealed unsafe partial class World : IDisposable
         lock (_assets)
         {
             AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_entity_set_sprite_image(_handle, entity, image.Value, &found),
-                nameof(AbyssFfi.abyss_entity_set_sprite_image));
+                AbyssFfi.abyss_entity_set_sprite_image(_handle, entity, image.Value, &found));
         }
 
         return found != 0;
@@ -3081,8 +2994,7 @@ public sealed unsafe partial class World : IDisposable
         uint traits;
         uint found;
         AbyssFfi.ThrowIfFailed(
-            AbyssFfi.abyss_component_traits(_handle, component.Value, &traits, &found),
-            nameof(AbyssFfi.abyss_component_traits));
+            AbyssFfi.abyss_component_traits(_handle, component.Value, &traits, &found));
 
         return found == 0 ? ComponentTraits.None : (ComponentTraits)traits;
     }
@@ -3103,8 +3015,7 @@ public sealed unsafe partial class World : IDisposable
 
         uint added;
         AbyssFfi.ThrowIfFailed(
-            AbyssFfi.abyss_entity_component_add(_handle, entity, component.Value, &added),
-            nameof(AbyssFfi.abyss_entity_component_add));
+            AbyssFfi.abyss_entity_component_add(_handle, entity, component.Value, &added));
 
         RefreshVersion();
         return added != 0;
@@ -3122,8 +3033,7 @@ public sealed unsafe partial class World : IDisposable
 
         uint removed;
         AbyssFfi.ThrowIfFailed(
-            AbyssFfi.abyss_entity_component_remove(_handle, entity, component.Value, &removed),
-            nameof(AbyssFfi.abyss_entity_component_remove));
+            AbyssFfi.abyss_entity_component_remove(_handle, entity, component.Value, &removed));
 
         RefreshVersion();
         return removed != 0;
@@ -3141,15 +3051,13 @@ public sealed unsafe partial class World : IDisposable
         uint needed;
         uint count;
         AbyssFfi.ThrowIfFailed(
-            AbyssFfi.abyss_components_addable(_handle, null, 0, &needed, &count),
-            nameof(AbyssFfi.abyss_components_addable));
+            AbyssFfi.abyss_components_addable(_handle, null, 0, &needed, &count));
 
         var bytes = new byte[needed];
         fixed (byte* buffer = bytes)
         {
             AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_components_addable(_handle, buffer, needed, &needed, &count),
-                nameof(AbyssFfi.abyss_components_addable));
+                AbyssFfi.abyss_components_addable(_handle, buffer, needed, &needed, &count));
         }
 
         string text = Encoding.UTF8.GetString(bytes, 0, (int)needed - 1);
@@ -3328,8 +3236,7 @@ public sealed unsafe partial class World : IDisposable
         ArgumentNullException.ThrowIfNull(value);
 
         AbyssFfi.ThrowIfFailed(
-            AbyssFfi.abyss_entity_choice_set(_handle, entity, component.Value, path, value),
-            nameof(AbyssFfi.abyss_entity_choice_set));
+            AbyssFfi.abyss_entity_choice_set(_handle, entity, component.Value, path, value));
     }
 
     /// <summary>A call that writes text or bytes into a buffer and always says how many bytes it needs.</summary>
@@ -3378,8 +3285,7 @@ public sealed unsafe partial class World : IDisposable
         fixed (uint* buffer = ids)
         {
             AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_entity_components_take(_handle, entity, buffer, (uint)ids.Length, token, &taken),
-                nameof(AbyssFfi.abyss_entity_components_take));
+                AbyssFfi.abyss_entity_components_take(_handle, entity, buffer, (uint)ids.Length, token, &taken));
         }
 
         RefreshVersion();
@@ -3398,8 +3304,7 @@ public sealed unsafe partial class World : IDisposable
 
         uint restored;
         AbyssFfi.ThrowIfFailed(
-            AbyssFfi.abyss_entity_components_restore(_handle, entity, token, &restored),
-            nameof(AbyssFfi.abyss_entity_components_restore));
+            AbyssFfi.abyss_entity_components_restore(_handle, entity, token, &restored));
 
         RefreshVersion();
         return (int)restored;
@@ -3424,8 +3329,7 @@ public sealed unsafe partial class World : IDisposable
         ulong before;
         uint count;
         AbyssFfi.ThrowIfFailed(
-            AbyssFfi.abyss_entities_take(_handle, entity, token, &parent, &before, &count),
-            nameof(AbyssFfi.abyss_entities_take));
+            AbyssFfi.abyss_entities_take(_handle, entity, token, &parent, &before, &count));
 
         RefreshVersion();
         return new TakenEntities(new Placement(parent, before), (int)count);
@@ -3446,8 +3350,7 @@ public sealed unsafe partial class World : IDisposable
         ulong before;
         uint count;
         AbyssFfi.ThrowIfFailed(
-            AbyssFfi.abyss_entities_keep(_handle, entity, token, &parent, &before, &count),
-            nameof(AbyssFfi.abyss_entities_keep));
+            AbyssFfi.abyss_entities_keep(_handle, entity, token, &parent, &before, &count));
 
         return new TakenEntities(new Placement(parent, before), (int)count);
     }
@@ -3463,8 +3366,7 @@ public sealed unsafe partial class World : IDisposable
 
         uint forgotten;
         AbyssFfi.ThrowIfFailed(
-            AbyssFfi.abyss_entities_forget(_handle, token, &forgotten),
-            nameof(AbyssFfi.abyss_entities_forget));
+            AbyssFfi.abyss_entities_forget(_handle, token, &forgotten));
 
         return forgotten != 0;
     }
@@ -3489,8 +3391,7 @@ public sealed unsafe partial class World : IDisposable
 
         uint count;
         AbyssFfi.ThrowIfFailed(
-            AbyssFfi.abyss_entities_put_back(_handle, token, null, 0, &count),
-            nameof(AbyssFfi.abyss_entities_put_back));
+            AbyssFfi.abyss_entities_put_back(_handle, token, null, 0, &count));
 
         if (count == 0)
         {
@@ -3501,8 +3402,7 @@ public sealed unsafe partial class World : IDisposable
         fixed (ulong* buffer = pairs)
         {
             AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_entities_put_back(_handle, token, buffer, count, &count),
-                nameof(AbyssFfi.abyss_entities_put_back));
+                AbyssFfi.abyss_entities_put_back(_handle, token, buffer, count, &count));
         }
 
         RefreshVersion();
@@ -3714,8 +3614,7 @@ public sealed unsafe partial class World : IDisposable
         fixed (uint* p = ids)
         {
             AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_entity_spawn_batch(_handle, p, (uint)ids.Length, (uint)count),
-                nameof(AbyssFfi.abyss_entity_spawn_batch));
+                AbyssFfi.abyss_entity_spawn_batch(_handle, p, (uint)ids.Length, (uint)count));
         }
 
         RefreshVersion();
@@ -3744,8 +3643,7 @@ public sealed unsafe partial class World : IDisposable
             ThrowIfDisposed();
             uint enabled;
             AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_world_borrow_checking(_handle, &enabled),
-                nameof(AbyssFfi.abyss_world_borrow_checking));
+                AbyssFfi.abyss_world_borrow_checking(_handle, &enabled));
 
             _borrowChecking = enabled != 0;
             return _borrowChecking;
@@ -3755,8 +3653,7 @@ public sealed unsafe partial class World : IDisposable
         {
             ThrowIfDisposed();
             AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_world_set_borrow_checking(_handle, value ? 1u : 0u),
-                nameof(AbyssFfi.abyss_world_set_borrow_checking));
+                AbyssFfi.abyss_world_set_borrow_checking(_handle, value ? 1u : 0u));
 
             _borrowChecking = value;
         }
@@ -3793,8 +3690,7 @@ public sealed unsafe partial class World : IDisposable
         fixed (uint* pointer = ids)
         {
             AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_archetype_register(_handle, pointer, (uint)ids.Length, &archetype),
-                nameof(AbyssFfi.abyss_archetype_register));
+                AbyssFfi.abyss_archetype_register(_handle, pointer, (uint)ids.Length, &archetype));
         }
 
         _archetypeComponents[archetype] = components.ToArray();
@@ -3863,8 +3759,7 @@ public sealed unsafe partial class World : IDisposable
         fixed (ulong* pointer = entities)
         {
             AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_entities_reserve(_handle, (uint)entities.Length, pointer),
-                nameof(AbyssFfi.abyss_entities_reserve));
+                AbyssFfi.abyss_entities_reserve(_handle, (uint)entities.Length, pointer));
         }
     }
 
@@ -3879,8 +3774,7 @@ public sealed unsafe partial class World : IDisposable
         fixed (ulong* pointer = entities)
         {
             AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_entities_release(_handle, pointer, (uint)entities.Length),
-                nameof(AbyssFfi.abyss_entities_release));
+                AbyssFfi.abyss_entities_release(_handle, pointer, (uint)entities.Length));
         }
     }
 
@@ -3888,8 +3782,7 @@ public sealed unsafe partial class World : IDisposable
     {
         uint count;
         AbyssFfi.ThrowIfFailed(
-            AbyssFfi.abyss_archetype_component_count(_handle, archetype.Value, &count),
-            nameof(AbyssFfi.abyss_archetype_component_count));
+            AbyssFfi.abyss_archetype_component_count(_handle, archetype.Value, &count));
         return (int)count;
     }
 
@@ -3908,8 +3801,7 @@ public sealed unsafe partial class World : IDisposable
                     archetype.Value,
                     (uint)entityCount,
                     pointer,
-                    &total),
-                nameof(AbyssFfi.abyss_archetype_layout));
+                    &total));
         }
 
         return (int)total;
@@ -3943,8 +3835,7 @@ public sealed unsafe partial class World : IDisposable
                 called,
                 (uint)sizeof(T),
                 (uint)AlignmentOf<T>(),
-                &id),
-            nameof(AbyssFfi.abyss_resource_register));
+                &id));
 
         _resources[(typeof(T), called)] = id;
         return new ResourceType<T>(id);
@@ -3974,8 +3865,7 @@ public sealed unsafe partial class World : IDisposable
     {
         ThrowIfDisposed();
         AbyssFfi.ThrowIfFailed(
-            AbyssFfi.abyss_resource_insert(_handle, resource.Id.Value),
-            nameof(AbyssFfi.abyss_resource_insert));
+            AbyssFfi.abyss_resource_insert(_handle, resource.Id.Value));
 
         RefreshVersion();
     }
@@ -3988,8 +3878,7 @@ public sealed unsafe partial class World : IDisposable
 
         uint removed;
         AbyssFfi.ThrowIfFailed(
-            AbyssFfi.abyss_resource_remove(_handle, resource.Id.Value, &removed),
-            nameof(AbyssFfi.abyss_resource_remove));
+            AbyssFfi.abyss_resource_remove(_handle, resource.Id.Value, &removed));
 
         RefreshVersion();
         return removed != 0;
@@ -4004,8 +3893,7 @@ public sealed unsafe partial class World : IDisposable
     {
         uint removed;
         AbyssFfi.ThrowIfFailed(
-            AbyssFfi.abyss_resource_forget(_handle, resource, &removed),
-            nameof(AbyssFfi.abyss_resource_forget));
+            AbyssFfi.abyss_resource_forget(_handle, resource, &removed));
 
         RefreshVersion();
     }
@@ -4018,8 +3906,7 @@ public sealed unsafe partial class World : IDisposable
 
         uint present;
         AbyssFfi.ThrowIfFailed(
-            AbyssFfi.abyss_resource_has(_handle, resource.Id.Value, &present),
-            nameof(AbyssFfi.abyss_resource_has));
+            AbyssFfi.abyss_resource_has(_handle, resource.Id.Value, &present));
 
         return present != 0;
     }
@@ -4063,8 +3950,7 @@ public sealed unsafe partial class World : IDisposable
         NativeResourceTerm term = ExclusiveTerm(resource);
         byte* pointer;
         AbyssFfi.ThrowIfFailed(
-            AbyssFfi.abyss_resource_pointers(_handle, &term, 1, &pointer),
-            nameof(AbyssFfi.abyss_resource_pointers));
+            AbyssFfi.abyss_resource_pointers(_handle, &term, 1, &pointer));
 
         return pointer;
     }
@@ -4079,8 +3965,7 @@ public sealed unsafe partial class World : IDisposable
 
         NativeResourceTerm term = ExclusiveTerm(resource);
         AbyssFfi.ThrowIfFailed(
-            AbyssFfi.abyss_resource_release(_handle, &term, 1),
-            nameof(AbyssFfi.abyss_resource_release));
+            AbyssFfi.abyss_resource_release(_handle, &term, 1));
     }
 
     private static NativeResourceTerm ExclusiveTerm(ResourceId resource)
@@ -4101,8 +3986,7 @@ public sealed unsafe partial class World : IDisposable
         fixed (nint* target = destination)
         {
             AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_resource_pointers(_handle, termPointer, (uint)terms.Length, (byte**)target),
-                nameof(AbyssFfi.abyss_resource_pointers));
+                AbyssFfi.abyss_resource_pointers(_handle, termPointer, (uint)terms.Length, (byte**)target));
         }
     }
 
@@ -4117,8 +4001,7 @@ public sealed unsafe partial class World : IDisposable
         fixed (NativeResourceTerm* termPointer = terms)
         {
             AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_resource_release(_handle, termPointer, (uint)terms.Length),
-                nameof(AbyssFfi.abyss_resource_release));
+                AbyssFfi.abyss_resource_release(_handle, termPointer, (uint)terms.Length));
         }
     }
 
@@ -4130,8 +4013,7 @@ public sealed unsafe partial class World : IDisposable
             ThrowIfDisposed();
             uint count;
             AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_system_count(_handle, &count),
-                nameof(AbyssFfi.abyss_system_count));
+                AbyssFfi.abyss_system_count(_handle, &count));
             return (int)count;
         }
     }
@@ -4204,8 +4086,7 @@ public sealed unsafe partial class World : IDisposable
                     (uint)filters.Length,
                     r,
                     (uint)resources.Length,
-                    &id),
-                nameof(AbyssFfi.abyss_system_register));
+                    &id));
         }
 
         return new SystemId(id);
@@ -4216,8 +4097,7 @@ public sealed unsafe partial class World : IDisposable
     {
         ThrowIfDisposed();
         AbyssFfi.ThrowIfFailed(
-            AbyssFfi.abyss_system_clear(_handle),
-            nameof(AbyssFfi.abyss_system_clear));
+            AbyssFfi.abyss_system_clear(_handle));
     }
 
     /// <summary>
@@ -4231,8 +4111,7 @@ public sealed unsafe partial class World : IDisposable
         ThrowIfDisposed();
         ArgumentOutOfRangeException.ThrowIfNegative(count);
         AbyssFfi.ThrowIfFailed(
-            AbyssFfi.abyss_system_clear_after(_handle, (uint)count),
-            nameof(AbyssFfi.abyss_system_clear_after));
+            AbyssFfi.abyss_system_clear_after(_handle, (uint)count));
     }
 
     /// <summary>Whether two systems may be in flight at the same time.</summary>
@@ -4241,8 +4120,7 @@ public sealed unsafe partial class World : IDisposable
         ThrowIfDisposed();
         uint compatible;
         AbyssFfi.ThrowIfFailed(
-            AbyssFfi.abyss_system_compatible(_handle, first.Value, second.Value, &compatible),
-            nameof(AbyssFfi.abyss_system_compatible));
+            AbyssFfi.abyss_system_compatible(_handle, first.Value, second.Value, &compatible));
         return compatible != 0;
     }
 
@@ -4258,8 +4136,7 @@ public sealed unsafe partial class World : IDisposable
         uint count;
 
         AbyssFfi.ThrowIfFailed(
-            AbyssFfi.abyss_schedule_conflicts(_handle, &conflicts, &count),
-            nameof(AbyssFfi.abyss_schedule_conflicts));
+            AbyssFfi.abyss_schedule_conflicts(_handle, &conflicts, &count));
 
         if (count == 0)
         {
@@ -4291,7 +4168,7 @@ public sealed unsafe partial class World : IDisposable
     public void Tick()
     {
         ThrowIfDisposed();
-        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_world_tick(_handle), nameof(AbyssFfi.abyss_world_tick));
+        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_world_tick(_handle));
         ForgetSweptTexts();
         ForgetFired();
         ForgetInput();
@@ -4311,8 +4188,7 @@ public sealed unsafe partial class World : IDisposable
 
         int ran;
         AbyssFfi.ThrowIfFailed(
-            AbyssFfi.abyss_bevy_update(_handle, &ran),
-            nameof(AbyssFfi.abyss_bevy_update));
+            AbyssFfi.abyss_bevy_update(_handle, &ran));
 
         RefreshVersion();
         ForgetFired();
@@ -4329,8 +4205,7 @@ public sealed unsafe partial class World : IDisposable
         uint kind;
         ulong handle;
         AbyssFfi.ThrowIfFailed(
-            AbyssFfi.abyss_window_handle(_handle, &kind, &handle),
-            nameof(AbyssFfi.abyss_window_handle));
+            AbyssFfi.abyss_window_handle(_handle, &kind, &handle));
 
         return kind == 0 ? null : ((WindowHandleKind)kind, handle);
     }
@@ -4345,8 +4220,7 @@ public sealed unsafe partial class World : IDisposable
 
         uint needed;
         AbyssFfi.ThrowIfFailed(
-            AbyssFfi.abyss_render_adapter(_handle, null, 0, &needed),
-            nameof(AbyssFfi.abyss_render_adapter));
+            AbyssFfi.abyss_render_adapter(_handle, null, 0, &needed));
 
         if (needed <= 1)
         {
@@ -4357,8 +4231,7 @@ public sealed unsafe partial class World : IDisposable
         fixed (byte* target = buffer)
         {
             AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_render_adapter(_handle, target, needed, &needed),
-                nameof(AbyssFfi.abyss_render_adapter));
+                AbyssFfi.abyss_render_adapter(_handle, target, needed, &needed));
         }
 
         // `needed` counts the trailing NUL, which a managed string does not want.
@@ -4375,8 +4248,7 @@ public sealed unsafe partial class World : IDisposable
 
         float* rgba = stackalloc float[4] { r, g, b, a };
         AbyssFfi.ThrowIfFailed(
-            AbyssFfi.abyss_render_set_clear_color(_handle, rgba),
-            nameof(AbyssFfi.abyss_render_set_clear_color));
+            AbyssFfi.abyss_render_set_clear_color(_handle, rgba));
     }
 
     /// <summary>
@@ -4563,8 +4435,7 @@ public sealed unsafe partial class World : IDisposable
         ThrowIfDisposed();
         ulong version;
         AbyssFfi.ThrowIfFailed(
-            AbyssFfi.abyss_world_version(_handle, &version),
-            nameof(AbyssFfi.abyss_world_version));
+            AbyssFfi.abyss_world_version(_handle, &version));
         _version = version;
     }
 

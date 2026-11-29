@@ -197,8 +197,7 @@ public sealed unsafe partial class World
         lock (_assets)
         {
             AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_shader_load(_handle, path, &shader),
-                nameof(AbyssFfi.abyss_shader_load));
+                AbyssFfi.abyss_shader_load(_handle, path, &shader));
         }
 
         return new ShaderId(shader);
@@ -234,8 +233,7 @@ public sealed unsafe partial class World
         lock (_assets)
         {
             AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_shader_reload(_handle, path, &reloaded),
-                nameof(AbyssFfi.abyss_shader_reload));
+                AbyssFfi.abyss_shader_reload(_handle, path, &reloaded));
             _layouts.Clear();
         }
 
@@ -293,8 +291,7 @@ public sealed unsafe partial class World
         lock (_assets)
         {
             AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_material_create_shaded(_handle, shader.Value, &material),
-                nameof(AbyssFfi.abyss_material_create_shaded));
+                AbyssFfi.abyss_material_create_shaded(_handle, shader.Value, &material));
         }
 
         return new MaterialId(material);
@@ -321,8 +318,7 @@ public sealed unsafe partial class World
         lock (_assets)
         {
             AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_material_shader(_handle, material.Value, &shader, &found),
-                nameof(AbyssFfi.abyss_material_shader));
+                AbyssFfi.abyss_material_shader(_handle, material.Value, &shader, &found));
         }
 
         return found == 0 ? null : new ShaderId(shader);
@@ -411,8 +407,7 @@ public sealed unsafe partial class World
         lock (_assets)
         {
             AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_material_set_alpha_mode(_handle, material.Value, (uint)alpha),
-                nameof(AbyssFfi.abyss_material_set_alpha_mode));
+                AbyssFfi.abyss_material_set_alpha_mode(_handle, material.Value, (uint)alpha));
         }
     }
 
@@ -426,8 +421,7 @@ public sealed unsafe partial class World
         lock (_assets)
         {
             AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_material_alpha_mode(_handle, material.Value, &alpha),
-                nameof(AbyssFfi.abyss_material_alpha_mode));
+                AbyssFfi.abyss_material_alpha_mode(_handle, material.Value, &alpha));
         }
 
         return (AlphaKind)alpha;
@@ -450,8 +444,7 @@ public sealed unsafe partial class World
         lock (_assets)
         {
             AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_material_set_double_sided(_handle, material.Value, on ? 1u : 0u),
-                nameof(AbyssFfi.abyss_material_set_double_sided));
+                AbyssFfi.abyss_material_set_double_sided(_handle, material.Value, on ? 1u : 0u));
         }
     }
 
@@ -465,8 +458,7 @@ public sealed unsafe partial class World
         lock (_assets)
         {
             AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_material_double_sided(_handle, material.Value, &on),
-                nameof(AbyssFfi.abyss_material_double_sided));
+                AbyssFfi.abyss_material_double_sided(_handle, material.Value, &on));
         }
 
         return on != 0;
@@ -485,8 +477,7 @@ public sealed unsafe partial class World
         lock (_assets)
         {
             AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_material_set_texture(_handle, material.Value, name, image?.Value ?? Assets.None),
-                nameof(AbyssFfi.abyss_material_set_texture));
+                AbyssFfi.abyss_material_set_texture(_handle, material.Value, name, image?.Value ?? Assets.None));
         }
     }
 
@@ -526,8 +517,7 @@ public sealed unsafe partial class World
             lock (_assets)
             {
                 AbyssFfi.ThrowIfFailed(
-                    AbyssFfi.abyss_material_set_value(_handle, material.Value, name, buffer, (uint)words.Length),
-                    nameof(AbyssFfi.abyss_material_set_value));
+                    AbyssFfi.abyss_material_set_value(_handle, material.Value, name, buffer, (uint)words.Length));
             }
         }
     }
@@ -548,8 +538,7 @@ public sealed unsafe partial class World
             lock (_assets)
             {
                 AbyssFfi.ThrowIfFailed(
-                    AbyssFfi.abyss_material_value(_handle, material.Value, name, buffer, (uint)words.Length, &count),
-                    nameof(AbyssFfi.abyss_material_value));
+                    AbyssFfi.abyss_material_value(_handle, material.Value, name, buffer, (uint)words.Length, &count));
             }
         }
 

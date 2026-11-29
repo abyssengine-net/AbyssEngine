@@ -44,11 +44,11 @@ public sealed unsafe partial class World
 
         if (sky is CameraSky asked)
         {
-            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_camera_set_sky(_handle, camera, &asked), nameof(AbyssFfi.abyss_camera_set_sky));
+            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_camera_set_sky(_handle, camera, &asked));
         }
         else
         {
-            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_camera_set_sky(_handle, camera, null), nameof(AbyssFfi.abyss_camera_set_sky));
+            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_camera_set_sky(_handle, camera, null));
         }
     }
 
@@ -60,7 +60,7 @@ public sealed unsafe partial class World
 
         CameraSky sky;
         uint has;
-        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_camera_sky(_handle, camera, &sky, &has), nameof(AbyssFfi.abyss_camera_sky));
+        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_camera_sky(_handle, camera, &sky, &has));
         return has != 0 ? sky : null;
     }
 }

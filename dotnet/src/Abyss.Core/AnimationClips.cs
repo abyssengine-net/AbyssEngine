@@ -493,7 +493,7 @@ public sealed unsafe partial class World
 
         lock (_assets)
         {
-            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_clip_file_reload(_handle, path), nameof(AbyssFfi.abyss_clip_file_reload));
+            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_clip_file_reload(_handle, path));
         }
     }
 
@@ -536,8 +536,7 @@ public sealed unsafe partial class World
         lock (_assets)
         {
             AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_entity_set_sprite_slice(_handle, entity, image.Value, slice, &found),
-                nameof(AbyssFfi.abyss_entity_set_sprite_slice));
+                AbyssFfi.abyss_entity_set_sprite_slice(_handle, entity, image.Value, slice, &found));
         }
 
         return found != 0;
@@ -560,8 +559,7 @@ public sealed unsafe partial class World
         lock (_assets)
         {
             AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_sprite_preview_frame(_handle, entity, image, slice ?? 0, &found),
-                nameof(AbyssFfi.abyss_sprite_preview_frame));
+                AbyssFfi.abyss_sprite_preview_frame(_handle, entity, image, slice ?? 0, &found));
         }
 
         return found != 0;
@@ -573,7 +571,7 @@ public sealed unsafe partial class World
         ThrowIfDisposed();
 
         uint found;
-        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_sprite_preview_end(_handle, entity, &found), nameof(AbyssFfi.abyss_sprite_preview_end));
+        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_sprite_preview_end(_handle, entity, &found));
         return found != 0;
     }
 }

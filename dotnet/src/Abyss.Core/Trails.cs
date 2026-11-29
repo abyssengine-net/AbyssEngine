@@ -31,8 +31,7 @@ public readonly unsafe struct WorldTrails(World world)
         lock (world.TrailsLock)
         {
             AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_trails_emitting(world.Handle, entity, &emitting),
-                nameof(AbyssFfi.abyss_trails_emitting));
+                AbyssFfi.abyss_trails_emitting(world.Handle, entity, &emitting));
         }
 
         return emitting != 0;
@@ -48,8 +47,7 @@ public readonly unsafe struct WorldTrails(World world)
         lock (world.TrailsLock)
         {
             AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_trails_set_emitting(world.Handle, entity, emitting ? 1u : 0u),
-                nameof(AbyssFfi.abyss_trails_set_emitting));
+                AbyssFfi.abyss_trails_set_emitting(world.Handle, entity, emitting ? 1u : 0u));
         }
     }
 
@@ -63,8 +61,7 @@ public readonly unsafe struct WorldTrails(World world)
         lock (world.TrailsLock)
         {
             AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_trails_clear(world.Handle, entity),
-                nameof(AbyssFfi.abyss_trails_clear));
+                AbyssFfi.abyss_trails_clear(world.Handle, entity));
         }
     }
 
@@ -78,8 +75,7 @@ public readonly unsafe struct WorldTrails(World world)
         lock (world.TrailsLock)
         {
             AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_trails_add_point(world.Handle, entity, position.X, position.Y, position.Z),
-                nameof(AbyssFfi.abyss_trails_add_point));
+                AbyssFfi.abyss_trails_add_point(world.Handle, entity, position.X, position.Y, position.Z));
         }
     }
 
@@ -96,8 +92,7 @@ public readonly unsafe struct WorldTrails(World world)
             fixed (Vector3* first = into)
             {
                 AbyssFfi.ThrowIfFailed(
-                    AbyssFfi.abyss_trails_points(world.Handle, entity, first, (uint)into.Length, &count),
-                    nameof(AbyssFfi.abyss_trails_points));
+                    AbyssFfi.abyss_trails_points(world.Handle, entity, first, (uint)into.Length, &count));
             }
         }
 

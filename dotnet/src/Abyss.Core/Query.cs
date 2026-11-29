@@ -106,8 +106,7 @@ public sealed unsafe class Query : IDisposable
                     (uint)terms.Length,
                     f,
                     (uint)filters.Length,
-                    &handle),
-                nameof(AbyssFfi.abyss_query_create));
+                    &handle));
         }
 
         // Decided here rather than left to the caller, for the reason PublishWrites explains. A
@@ -149,8 +148,7 @@ public sealed unsafe class Query : IDisposable
         ulong version;
 
         AbyssFfi.ThrowIfFailed(
-            AbyssFfi.abyss_query_resolve(_world.Handle, _handle, &chunks, &count, &version),
-            nameof(AbyssFfi.abyss_query_resolve));
+            AbyssFfi.abyss_query_resolve(_world.Handle, _handle, &chunks, &count, &version));
 
         // Resolution does not change the world's shape, but reading the stamp back keeps the
         // managed mirror authoritative even if the native version moved for a reason C# did not
@@ -177,8 +175,7 @@ public sealed unsafe class Query : IDisposable
         }
 
         AbyssFfi.ThrowIfFailed(
-            AbyssFfi.abyss_query_release(_world.Handle, _handle),
-            nameof(AbyssFfi.abyss_query_release));
+            AbyssFfi.abyss_query_release(_world.Handle, _handle));
     }
 
     /// <summary>
@@ -195,8 +192,7 @@ public sealed unsafe class Query : IDisposable
         _world.ThrowIfDisposed();
 
         AbyssFfi.ThrowIfFailed(
-            AbyssFfi.abyss_query_mark_changed(_world.Handle, _handle),
-            nameof(AbyssFfi.abyss_query_mark_changed));
+            AbyssFfi.abyss_query_mark_changed(_world.Handle, _handle));
     }
 
     /// <summary>

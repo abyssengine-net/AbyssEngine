@@ -205,7 +205,7 @@ public sealed class BlendSpace
         fixed (float* points = places)
         fixed (float* output = shares)
         {
-            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_blend_shares(points, (uint)Points.Count, OnPlane ? 1u : 0u, at.X, at.Y, output), nameof(AbyssFfi.abyss_blend_shares));
+            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_blend_shares(points, (uint)Points.Count, OnPlane ? 1u : 0u, at.X, at.Y, output));
         }
 
         return shares;
@@ -226,7 +226,7 @@ public sealed class BlendSpace
         fixed (float* points = places)
         fixed (uint* output = corners)
         {
-            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_blend_triangles(points, (uint)Points.Count, output, (uint)(corners.Length / 3), &written, &total), nameof(AbyssFfi.abyss_blend_triangles));
+            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_blend_triangles(points, (uint)Points.Count, output, (uint)(corners.Length / 3), &written, &total));
         }
 
         var triangles = new List<(int A, int B, int C)>((int)written);
@@ -783,7 +783,7 @@ public sealed unsafe partial class World
 
         lock (_assets)
         {
-            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_controller_reload(_handle, path), nameof(AbyssFfi.abyss_controller_reload));
+            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_controller_reload(_handle, path));
         }
     }
 
@@ -815,11 +815,11 @@ public sealed unsafe partial class World
 
         uint needed;
         uint at;
-        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_condition_check(_handle, text, null, 0, &needed, &at), nameof(AbyssFfi.abyss_condition_check));
+        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_condition_check(_handle, text, null, 0, &needed, &at));
         var bytes = new byte[needed];
         fixed (byte* output = bytes)
         {
-            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_condition_check(_handle, text, output, needed, &needed, &at), nameof(AbyssFfi.abyss_condition_check));
+            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_condition_check(_handle, text, output, needed, &needed, &at));
         }
 
         string message = Encoding.UTF8.GetString(bytes, 0, Math.Max(0, (int)needed - 1));
@@ -878,8 +878,7 @@ public sealed unsafe partial class World
             fixed (float* shareRows = shares)
             {
                 AbyssFfi.ThrowIfFailed(
-                    AbyssFfi.abyss_animator_layers(_handle, entity, layerRows, layerCount, &layersWritten, &layersTotal, stateRows, stateCount, &statesWritten, &statesTotal, shareRows, shareCount, &sharesWritten, &sharesTotal),
-                    nameof(AbyssFfi.abyss_animator_layers));
+                    AbyssFfi.abyss_animator_layers(_handle, entity, layerRows, layerCount, &layersWritten, &layersTotal, stateRows, stateCount, &statesWritten, &statesTotal, shareRows, shareCount, &sharesWritten, &sharesTotal));
             }
 
             if (layersTotal > layerCount || statesTotal > stateCount || sharesTotal > shareCount)

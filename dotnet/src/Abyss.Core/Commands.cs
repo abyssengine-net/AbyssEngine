@@ -1012,8 +1012,7 @@ public sealed class CommandBuffer
                     (uint)headers.Length,
                     dataPointer,
                     (uint)_used,
-                    &outcome),
-                nameof(AbyssFfi.abyss_commands_apply));
+                    &outcome));
         }
 
         return outcome;

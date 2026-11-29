@@ -198,7 +198,7 @@ public static unsafe class TextureImporter
             }
 
             uint version;
-            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_texture_importer_version(&version), nameof(AbyssFfi.abyss_texture_importer_version));
+            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_texture_importer_version(&version));
             _version = version;
             return version;
         }
@@ -233,8 +233,7 @@ public static unsafe class TextureImporter
 
         ImportedTexture made;
         AbyssFfi.ThrowIfFailed(
-            AbyssFfi.abyss_texture_import(source, &settings, &target, artifact, &made),
-            nameof(AbyssFfi.abyss_texture_import));
+            AbyssFfi.abyss_texture_import(source, &settings, &target, artifact, &made));
         return made;
     }
 
@@ -255,8 +254,7 @@ public static unsafe class TextureImporter
         fixed (byte* buffer = pixels)
         {
             AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_texture_preview(artifact, level, slice, (uint)channel, largest, buffer, (uint)pixels.Length, &width, &height),
-                nameof(AbyssFfi.abyss_texture_preview));
+                AbyssFfi.abyss_texture_preview(artifact, level, slice, (uint)channel, largest, buffer, (uint)pixels.Length, &width, &height));
         }
 
         return new TexturePreview(width, height, pixels[..(int)(width * height * 4)]);
@@ -280,8 +278,7 @@ public static unsafe class TextureImporter
         fixed (byte* buffer = pixels)
         {
             AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_texture_preview_volume(artifact, (uint)channel, yaw, pitch, largest, buffer, (uint)pixels.Length, &width, &height),
-                nameof(AbyssFfi.abyss_texture_preview_volume));
+                AbyssFfi.abyss_texture_preview_volume(artifact, (uint)channel, yaw, pitch, largest, buffer, (uint)pixels.Length, &width, &height));
         }
 
         return new TexturePreview(width, height, pixels[..(int)(width * height * 4)]);
@@ -303,8 +300,7 @@ public static unsafe class TextureImporter
         fixed (byte* buffer = pixels)
         {
             AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_texture_source(source, largest, buffer, (uint)Math.Min(pixels.LongLength, uint.MaxValue), &width, &height, &sourceWidth, &sourceHeight),
-                nameof(AbyssFfi.abyss_texture_source));
+                AbyssFfi.abyss_texture_source(source, largest, buffer, (uint)Math.Min(pixels.LongLength, uint.MaxValue), &width, &height, &sourceWidth, &sourceHeight));
         }
 
         return new SourcePicture(width, height, sourceWidth, sourceHeight, pixels[..(int)(width * height * 4)]);
@@ -332,8 +328,7 @@ public sealed unsafe partial class World
         lock (_assets)
         {
             AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_image_use_imported(_handle, path, artifact, &settings),
-                nameof(AbyssFfi.abyss_image_use_imported));
+                AbyssFfi.abyss_image_use_imported(_handle, path, artifact, &settings));
         }
     }
 
@@ -355,8 +350,7 @@ public sealed unsafe partial class World
         lock (_assets)
         {
             AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_image_use_settings(_handle, path, &settings),
-                nameof(AbyssFfi.abyss_image_use_settings));
+                AbyssFfi.abyss_image_use_settings(_handle, path, &settings));
         }
     }
 }

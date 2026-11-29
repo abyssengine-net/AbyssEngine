@@ -455,7 +455,7 @@ public sealed class InputActionsTests : IDisposable
         void Loop()
         {
             int ran;
-            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_bevy_update(world.Handle, &ran), nameof(AbyssFfi.abyss_bevy_update));
+            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_bevy_update(world.Handle, &ran));
         }
 
         world.SimulateKey(Key.Space, down: true);

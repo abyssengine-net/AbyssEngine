@@ -353,8 +353,7 @@ public sealed class ComponentLayout
         uint written;
         uint total;
         AbyssFfi.ThrowIfFailed(
-            AbyssFfi.abyss_component_fields(world, id.Value, null, 0, &written, &total),
-            nameof(AbyssFfi.abyss_component_fields));
+            AbyssFfi.abyss_component_fields(world, id.Value, null, 0, &written, &total));
 
         var fields = new ComponentField[total];
         if (total == 0)
@@ -366,8 +365,7 @@ public sealed class ComponentLayout
         fixed (NativeFieldDescriptor* buffer = native)
         {
             AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_component_fields(world, id.Value, buffer, total, &written, &total),
-                nameof(AbyssFfi.abyss_component_fields));
+                AbyssFfi.abyss_component_fields(world, id.Value, buffer, total, &written, &total));
 
             for (uint i = 0; i < written; i++)
             {
