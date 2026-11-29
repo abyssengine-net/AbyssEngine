@@ -374,7 +374,7 @@ public static class AbyssPackageRestore
         outcome.Done.Add("moved " + package.Id + " from " + has + " to " + package.Version + ", as " + ListName + " lists it");
     }
 
-/// <summary>What to do where the registry has not the version a package is listed at, after why the website did not give it.</summary>
+    /// <summary>What to do where the registry has not the version a package is listed at, after why the website did not give it.</summary>
     private static string Remedy(Listed package, string? website) =>
         (website != null ? website + "; else " : string.Empty)
         + (package.From == "abyss"

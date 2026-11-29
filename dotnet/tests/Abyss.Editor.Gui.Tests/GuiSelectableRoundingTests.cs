@@ -324,7 +324,7 @@ public sealed partial class GuiIconTests
     }
 
     /// <summary>Whether the last frame drew a fill in <paramref name="fill"/> at all, and whether a vertex of it is at <paramref name="corner"/>.</summary>
-/// <summary>
+    /// <summary>
     /// The pointer on the edge two rows of a table share, which the library widens each of into the
     /// other, highlights one of them: the one that takes the click.
     /// </summary>

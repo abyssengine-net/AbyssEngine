@@ -849,7 +849,7 @@ public sealed unsafe partial class World : IDisposable
         return ComponentLayout.LoadById(_handle, name, new ComponentId(id), (int)size);
     }
 
-/// <summary>
+    /// <summary>
     /// The camera and light the renderer spawned, or <c>null</c> if rendering is not enabled: ordinary
     /// entities, moved by writing their <see cref="Transform"/>.
     /// </summary>
@@ -881,7 +881,7 @@ public sealed unsafe partial class World : IDisposable
         return count;
     }
 
-/// <summary>
+    /// <summary>
     /// How big the window is in logical pixels, which layout and the cursor use, and how many physical
     /// pixels one of those is, which a font atlas is built at; null until the window exists, after the
     /// first frame.
@@ -901,7 +901,7 @@ public sealed unsafe partial class World : IDisposable
         return found != 0 ? (width, height, scale) : null;
     }
 
-/// <summary>A call that writes text or bytes into a buffer and always says how many bytes it needs.</summary>
+    /// <summary>A call that writes text or bytes into a buffer and always says how many bytes it needs.</summary>
     internal delegate int TextCall(byte* output, uint capacity, uint* written);
 
     /// <summary>Makes a <see cref="TextCall"/> that writes null-terminated text twice - once to ask how much, once to read it.</summary>
@@ -961,7 +961,7 @@ public sealed unsafe partial class World : IDisposable
     private bool IsFieldsOnly(string component) =>
         _animationEvents.ContainsKey(component) || IsSettingsComponent(component) || IsDataAssetComponent(component) || IsWindowStateComponent(component);
 
-/// <summary>Bevy's <c>Visibility</c>, which every world that can draw registers.</summary>
+    /// <summary>Bevy's <c>Visibility</c>, which every world that can draw registers.</summary>
     private ComponentId Visibility => _visibility ??= ComponentByName("Visibility")
         ?? throw new InvalidOperationException("The engine did not register Bevy's Visibility.");
 
@@ -1235,7 +1235,7 @@ public sealed unsafe partial class World : IDisposable
         return (int)total;
     }
 
-/// <summary>Number of systems registered with this world.</summary>
+    /// <summary>Number of systems registered with this world.</summary>
     public int SystemCount
     {
         get
@@ -1248,7 +1248,7 @@ public sealed unsafe partial class World : IDisposable
         }
     }
 
-/// <summary>Advances the world's change tick, delimiting one frame.</summary>
+    /// <summary>Advances the world's change tick, delimiting one frame.</summary>
     public void Tick()
     {
         ThrowIfDisposed();
