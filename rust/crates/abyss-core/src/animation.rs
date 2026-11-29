@@ -659,33 +659,8 @@ impl TurnWrite {
 /// see the module's notes.
 fn apply_curves(world: &mut World) {
     let (writes, turns) = curve_writes(world);
+    // Inited by the plugin that adds this system, so it is always there.
     let Some(mut held) = world.remove_resource::<CurvesHeld>() else {
-        for (animator, path, field, _, value) in writes {
-            if let Some(target) = under(world, animator, &path)
-                && !crate::shapes::write_curve(world, target, &field, value)
-            {
-                write_field(world, target, &field, value);
-            }
-        }
-        for turn in turns {
-            let Some(target) = under(world, turn.animator, &turn.path) else {
-                continue;
-            };
-            if turn.field != rotation::ROTATION {
-                if let Some(now) = game_turn(world, target, &turn.field)
-                    && let Some(rotation) = turn.over(now)
-                {
-                    put_game_turn(world, target, &turn.field, rotation);
-                }
-                continue;
-            }
-            if let Ok(place) = values::find(world, rotation::ROTATION)
-                && let Some(values::Held::Turn(now)) = place.read(world, target)
-                && let Some(rotation) = turn.over(now)
-            {
-                place.write(world, target, values::Held::Turn(rotation));
-            }
-        }
         return;
     };
     if writes.is_empty() && turns.is_empty() && held.held.is_empty() && held.turns.is_empty() {
