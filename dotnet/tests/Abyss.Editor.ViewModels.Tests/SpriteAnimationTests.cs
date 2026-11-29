@@ -195,7 +195,7 @@ public sealed class SpriteAnimationTests : IDisposable
         ProjectViewModel project = editor.Project;
         project.OpenFolder(project.FolderAt("assets/sprites")!);
         AssetEntryViewModel clip = Assert.Single(project.Contents.OfType<AssetEntryViewModel>(), entry => entry.IsAnimationClip);
-        Assert.Equal((AssetFlavor.AnimationClip, "Open", true), (clip.Flavor, clip.ActionName, clip.Usable));
+        Assert.Equal((AssetFlavor.AnimationClip, true), (clip.Flavor, clip.Usable));
         Assert.Equal(["AnimationClip", "Animation"], clip.Kinds);
         Assert.Equal("an animation clip: a controller's state plays it, and a sprite shows its frames", clip.Report);
 

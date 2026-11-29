@@ -113,13 +113,13 @@ public sealed class ProjectViewModelTests : IDisposable
     {
         ProjectViewModel project = Scanned();
 
-        Assert.False(project.Act.CanExecute(null));
+        Assert.False(project.CanAct);
 
         project.Selected = project.Entries.Single(entry => entry.Name == "notes.bin");
-        Assert.False(project.Act.CanExecute(null));
+        Assert.False(project.CanAct);
 
         project.Selected = project.Entries.Single(entry => entry.Name == "checker.png");
-        Assert.True(project.Act.CanExecute(null));
+        Assert.True(project.CanAct);
     }
 
     /// <summary>Opening an image raises its whole path, for the system's program for it.</summary>
@@ -131,7 +131,7 @@ public sealed class ProjectViewModelTests : IDisposable
         project.OpenRequested += asked.Add;
 
         project.Selected = project.Entries.Single(entry => entry.Name == "checker.png");
-        project.Act.Execute(null);
+        project.RequestAction(project.Selected);
 
         Assert.Equal(Path.GetFullPath(Path.Combine(_root, "textures", "checker.png")), Path.GetFullPath(Assert.Single(asked)));
     }
@@ -224,7 +224,6 @@ public sealed class ProjectViewModelTests : IDisposable
         Assert.Equal("a model: opens on its own to be looked at; dragged into the Hierarchy or the Scene panel, its prefab is instanced there", model.Report);
 
         project.Picked = model;
-        Assert.Equal("Open", project.ActionName);
         project.RequestAction(model);
 
         Assert.Equal([("models/pyramid.gltf", true)], prefabs);

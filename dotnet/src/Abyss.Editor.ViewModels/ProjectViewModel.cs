@@ -221,9 +221,6 @@ public sealed class AssetEntryViewModel : ProjectItemViewModel
     /// </summary>
     public bool Instanceable => Loadable && Flavor is AssetFlavor.Prefab or AssetFlavor.Model;
 
-    /// <summary>What the status line calls its row's action: Open, whatever it opens in.</summary>
-    public string ActionName => "Open";
-
     /// <summary>What the engine has said about it, if it has been asked.</summary>
     public AssetStatus? Status
     {
@@ -362,7 +359,6 @@ public sealed class ProjectViewModel : ObservableObject
     {
         _open = _tree;
         Entries = new ReadOnlyObservableCollection<AssetEntryViewModel>(_entries);
-        Act = new RelayCommand(() => RequestAction(Selected), () => Selected is { HasAction: true });
     }
 
     /// <summary>
@@ -529,12 +525,6 @@ public sealed class ProjectViewModel : ObservableObject
 
     /// <summary>The files found in the top-level folders, in path order.</summary>
     public ReadOnlyObservableCollection<AssetEntryViewModel> Entries { get; }
-
-    /// <summary>Instances the selected file when it is a prefab or a model, or opens it.</summary>
-    public RelayCommand Act { get; }
-
-    /// <summary>What the button reads, which says which of those it will do.</summary>
-    public string FileActionName => Selected?.ActionName ?? "Open";
 
     /// <summary>The asset root being browsed.</summary>
     public string Root
@@ -746,7 +736,7 @@ public sealed class ProjectViewModel : ObservableObject
 
     /// <summary>The file being looked at: the one picked, when it is all that is picked.</summary>
     /// <remarks>
-    /// What the inspector shows and <see cref="Act"/> acts on. Setting it picks that file alone, as
+    /// What the inspector shows and <see cref="RequestAction"/> acts on. Setting it picks that file alone, as
     /// <see cref="Picked"/> does; null picks nothing.
     /// </remarks>
     public AssetEntryViewModel? Selected
@@ -916,7 +906,6 @@ public sealed class ProjectViewModel : ObservableObject
             _left = (_inspected, before);
         }
         Inspected = inspected;
-        Notify(nameof(FileActionName));
 
         if (shown)
         {
@@ -1024,9 +1013,6 @@ public sealed class ProjectViewModel : ObservableObject
 
     /// <summary>The selected script, or null when that is not what is shown.</summary>
     public ScriptViewModel? Script => _inspected as ScriptViewModel;
-
-    /// <summary>What the button beside the picked item reads: Open for a folder, as <see cref="FileActionName"/> for a file.</summary>
-    public string ActionName => Picked is FolderViewModel ? "Open" : FileActionName;
 
     /// <summary>
     /// Whether that button does anything: a folder opens, a prefab or a model is instanced, a file with
@@ -2178,7 +2164,6 @@ public sealed class ProjectViewModel : ObservableObject
 
         _left = null;
         Inspected = file;
-        Notify(nameof(FileActionName));
         Inspecting?.Invoke(_inspected);
         NotifyPicked();
     }

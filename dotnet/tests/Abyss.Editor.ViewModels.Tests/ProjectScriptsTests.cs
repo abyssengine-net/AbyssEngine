@@ -115,7 +115,6 @@ public sealed class ProjectScriptsTests : IDisposable
         Assert.Null(wobble.AssetPath);
         Assert.False(wobble.Loadable);
         Assert.True(wobble.Usable);
-        Assert.Equal("Open", wobble.ActionName);
         Assert.Equal("a C# script, built into the game: opens in the code editor", wobble.Report);
         Assert.Equal(wall.Emphasis, wobble.Emphasis);
         Assert.Equal("scripts", wobble.Folder);
@@ -181,10 +180,8 @@ public sealed class ProjectScriptsTests : IDisposable
 
         AssetEntryViewModel arena = Row(project, "assets/scenes/arena.scene");
         AssetEntryViewModel pylon = Row(project, "assets/prefabs/pylon.prefab");
-        Assert.Equal(("Open", "a scene: opens in place of the one that is open"), (arena.ActionName, arena.Report));
-        Assert.Equal(
-            ("Open", "a prefab: opens on its own to be edited; dragged into the Hierarchy or the Scene panel, it is instanced there"),
-            (pylon.ActionName, pylon.Report));
+        Assert.Equal("a scene: opens in place of the one that is open", arena.Report);
+        Assert.Equal("a prefab: opens on its own to be edited; dragged into the Hierarchy or the Scene panel, it is instanced there", pylon.Report);
         Assert.Equal((AssetFlavor.Scene, AssetFlavor.Prefab), (arena.Flavor, pylon.Flavor));
 
         project.Activate(arena);
@@ -242,11 +239,9 @@ public sealed class ProjectScriptsTests : IDisposable
         ScriptViewModel script = Assert.IsType<ScriptViewModel>(Assert.Single(inspected));
         Assert.Same(script, project.Script);
         Assert.Equal("scripts/components/Spin.cs", script.Path);
-        Assert.Equal("Open", project.ActionName);
         Assert.True(project.CanAct);
-        Assert.True(project.Act.CanExecute(null));
 
-        project.Act.Execute(null);
+        project.RequestAction(project.Selected);
         Assert.Equal(2, opened.Count);
 
         project.Activate(Row(project, "scripts/logo.png"));

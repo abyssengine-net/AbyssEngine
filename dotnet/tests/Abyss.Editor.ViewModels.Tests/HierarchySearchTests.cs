@@ -216,26 +216,6 @@ public sealed class HierarchySearchTests
         Assert.Equal(["#2"], Labels(hierarchy));
     }
 
-    /// <summary>Return goes to the first match and asks for it to be scrolled to.</summary>
-    /// <remarks>
-    /// And leaves the search where it is, deliberately: pressing Return in a search box should
-    /// take you to the first answer with the rest of them still on screen.
-    /// </remarks>
-    [Fact]
-    public void ReturnGoesToTheFirstMatch()
-    {
-        HierarchyViewModel hierarchy = Scene();
-        List<EntityViewModel> scrolled = [];
-        hierarchy.ScrollTo += scrolled.Add;
-
-        hierarchy.Search = "cube";
-        hierarchy.GoToFirstMatch.Execute(null);
-
-        Assert.Equal("Cube Grid", hierarchy.Selected?.Label);
-        Assert.Equal("Cube Grid", Assert.Single(scrolled).Label);
-        Assert.Equal("cube", hierarchy.Search);
-    }
-
     /// <summary>Clearing the search empties the box and puts the tree back.</summary>
     [Fact]
     public void ClearingTheSearchPutsTheTreeBack()

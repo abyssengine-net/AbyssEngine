@@ -525,7 +525,7 @@ internal sealed partial class Panels
 
         if (project.OffersAction)
         {
-            if (Menus.Item(project.ActionName, null, enabled: project.CanAct))
+            if (Menus.Item("Open", null, enabled: project.CanAct))
             {
                 Later(() => project.Activate(item));
             }
@@ -2003,7 +2003,7 @@ internal sealed partial class Panels
         {
             float room = right - left - slider - (3f * spacing);
             // The picked item's action, Open or Instance, where it has one; a material has none.
-            float button = project.CanAct ? ImGui.CalcTextSize(project.ActionName).X + (style.FramePadding.X * 2f) : 0f;
+            float button = project.CanAct ? ImGui.CalcTextSize("Open").X + (style.FramePadding.X * 2f) : 0f;
             string path = picked.Path;
             float pathRoom = MathF.Min(ImGui.CalcTextSize(path).X, MathF.Max(0f, (room - button) * 0.55f));
 
@@ -2011,7 +2011,7 @@ internal sealed partial class Panels
             if (project.CanAct)
             {
                 ImGui.SameLine();
-                if (Buttons.Text(project.ActionName))
+                if (Buttons.Text("Open"))
                 {
                     project.Activate(picked);
                 }

@@ -478,7 +478,6 @@ public sealed class HierarchyViewModel : ObservableObject
         ExpandEverything = new RelayCommand(() => ExpandAll(true));
         CollapseEverything = new RelayCommand(() => ExpandAll(false));
         ClearSearch = new RelayCommand(() => Search = string.Empty);
-        GoToFirstMatch = new RelayCommand(Land);
     }
 
     /// <summary>Opens every row that has children.</summary>
@@ -489,13 +488,6 @@ public sealed class HierarchyViewModel : ObservableObject
 
     /// <summary>Empties the search box.</summary>
     public RelayCommand ClearSearch { get; }
-
-    /// <summary>Selects the first match and scrolls to it, leaving the search where it is.</summary>
-    /// <remarks>
-    /// Deliberately not <see cref="Reveal(ulong)"/>, which clears the search: pressing Return in a search
-    /// box should take you to the first answer and keep the rest of them on screen.
-    /// </remarks>
-    public RelayCommand GoToFirstMatch { get; }
 
     /// <summary>
     /// Raised when what is picked changes, with the last picked entity's id, or zero for none;
@@ -2025,27 +2017,6 @@ public sealed class HierarchyViewModel : ObservableObject
             parent.IsExpanded = true;
             parent.Toggled = OnToggled;
             row = parent;
-        }
-    }
-
-    /// <summary>Selects the first row the search matched and asks for it to be scrolled to.</summary>
-    private void Land()
-    {
-        if (!Searching)
-        {
-            return;
-        }
-
-        foreach (EntityViewModel row in _rows)
-        {
-            if (!_matches.Contains(row.Id))
-            {
-                continue;
-            }
-
-            Selected = row;
-            ScrollTo?.Invoke(row);
-            return;
         }
     }
 

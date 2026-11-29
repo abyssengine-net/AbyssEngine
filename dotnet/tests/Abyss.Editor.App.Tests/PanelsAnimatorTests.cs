@@ -318,7 +318,6 @@ public sealed partial class PanelsTests
         Settle(gui, panels);
         AssetEntryViewModel hero = editor.Project.Entries.Single(entry => entry.Path == "assets/animators/hero.controller");
         Assert.True(hero.IsController && hero.Usable);
-        Assert.Equal("Open", hero.ActionName);
         Assert.Equal(ImGui.GetColorU32(Panels.ControllerColor), Panels.IconColorOf(hero, 0u));
 
         editor.Animator.FollowFile(AssetFiles.NewControllerName + ControllerFiles.Extension);

@@ -67,13 +67,10 @@ public sealed class PrefabBrowserTests : IDisposable
     {
         ProjectViewModel project = Browsing();
 
-        Assert.Equal("Open", project.FileActionName);
 
         project.Selected = Row(project, "prefabs/pylon.prefab");
-        Assert.Equal("Open", project.FileActionName);
 
         project.Selected = Row(project, "textures/checker.png");
-        Assert.Equal("Open", project.FileActionName);
     }
 
     /// <summary>A prefab is opened on its own, and an image opened in a program, each by its own event.</summary>
@@ -89,13 +86,13 @@ public sealed class PrefabBrowserTests : IDisposable
         project.PrefabRequested += (path, _) => prefabs.Add(path);
 
         project.Selected = Row(project, "prefabs/pylon.prefab");
-        project.Act.Execute(null);
+        project.RequestAction(project.Selected);
 
         Assert.Equal("prefabs/pylon.prefab", Assert.Single(prefabs));
         Assert.Empty(opened);
 
         project.Selected = Row(project, "textures/checker.png");
-        project.Act.Execute(null);
+        project.RequestAction(project.Selected);
 
         Assert.Equal(Path.GetFullPath(Path.Combine(_root, "textures", "checker.png")), Path.GetFullPath(Assert.Single(opened)));
         Assert.Single(prefabs);

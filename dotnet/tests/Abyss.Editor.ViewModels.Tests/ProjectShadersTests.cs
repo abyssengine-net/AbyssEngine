@@ -71,7 +71,6 @@ public sealed class ProjectShadersTests : IDisposable
         Assert.False(glow.IsScript);
         Assert.False(glow.Loadable);
         Assert.True(glow.Usable);
-        Assert.Equal("Open", glow.ActionName);
         Assert.Equal(["Shader"], glow.Kinds);
         Assert.Equal("a shader, which a material runs: opens in the code editor", glow.Report);
 

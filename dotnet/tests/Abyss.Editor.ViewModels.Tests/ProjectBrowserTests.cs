@@ -260,7 +260,6 @@ public sealed class ProjectBrowserTests : IDisposable
 
         Assert.Null(project.Selected);
         Assert.Same(icons, project.Picked);
-        Assert.Equal("Open", project.ActionName);
         Assert.True(project.CanAct);
         Assert.Equal(2, inspected.Count);
         Assert.NotNull(inspected[0]);
@@ -289,11 +288,9 @@ public sealed class ProjectBrowserTests : IDisposable
         ProjectViewModel project = Scanned();
 
         project.Picked = project.Entries.Single(entry => entry.Name == "pylon.prefab");
-        Assert.Equal("Open", project.ActionName);
         Assert.True(project.CanAct);
 
         project.Picked = project.Entries.Single(entry => entry.Name == "checker.png");
-        Assert.Equal("Open", project.ActionName);
         Assert.Equal("an image: loads as a texture", project.Picked!.Report);
     }
 

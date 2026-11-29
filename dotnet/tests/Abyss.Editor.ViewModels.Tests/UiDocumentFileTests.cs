@@ -69,7 +69,6 @@ public sealed class UiDocumentFileTests : IDisposable
         Assert.True(picked.IsUiDocument);
         Assert.True(picked.Usable);
         Assert.False(picked.Loadable);
-        Assert.Equal("Open", picked.ActionName);
         Assert.Equal(["UiDocument", "VisualTreeAsset"], picked.Kinds);
         Assert.Equal("a UI document: a UI Document shows it as the game plays; opens in the code editor", picked.Report);
 
@@ -299,7 +298,7 @@ public sealed class UiDocumentFileTests : IDisposable
         project.EndRename(false);
 
         AssetEntryViewModel picked = Assert.IsType<AssetEntryViewModel>(project.Picked);
-        Assert.Equal((AssetFlavor.StyleSheet, true, true, "Open"), (picked.Flavor, picked.IsStyleSheet, picked.Usable, picked.ActionName));
+        Assert.Equal((AssetFlavor.StyleSheet, true, true), (picked.Flavor, picked.IsStyleSheet, picked.Usable));
         Assert.Equal(["StyleSheet", "Css"], picked.Kinds);
         Assert.Equal("a stylesheet: the UI documents naming it are styled by it; opens in the code editor", picked.Report);
         Assert.Equal(["ui/NewStyleSheet.css"], project.StyleSheets);

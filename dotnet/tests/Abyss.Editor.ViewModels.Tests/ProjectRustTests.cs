@@ -155,7 +155,6 @@ public sealed class ProjectRustTests : IDisposable
         {
             Assert.Equal(AssetFlavor.Rust, entry.Flavor);
             Assert.True(entry.IsRust && entry.Usable);
-            Assert.Equal("Open", entry.ActionName);
             Assert.Contains("Rust", entry.Kinds);
         });
         Assert.Equal(AssetFlavor.Unknown, AssetShelf.FlavorOf("rustfmt.toml"));

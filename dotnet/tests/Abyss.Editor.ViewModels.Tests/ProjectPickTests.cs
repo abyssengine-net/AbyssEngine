@@ -284,7 +284,6 @@ public sealed class ProjectPickTests : IDisposable
         Assert.Equal(["assets/textures/wall.png", "assets/textures/brick.png"], Paths(several.Kinds[0].Items));
 
         Assert.False(project.CanAct);
-        Assert.False(project.Act.CanExecute(null));
         Assert.True(project.OffersAction);
         Assert.Equal("Several are picked, and one is opened at a time", project.WhyNotActed);
 
