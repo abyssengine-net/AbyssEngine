@@ -274,4 +274,19 @@ public sealed class EditorViewModelTests
 
         Assert.Equal(4242ul, editor.Inspector.Entity);
     }
+
+    /// <summary>A change of a kind the editor does not post is refused aloud, so a new kind left out of its posting is found by any test that makes one.</summary>
+    [Fact]
+    public void AChangeOfAKindNotPostedIsRefused()
+    {
+        var editor = new EditorViewModel(new RecordingEngine());
+        System.Diagnostics.UnreachableException refused = Assert.Throws<System.Diagnostics.UnreachableException>(() => editor.Do(new UnknownChange()));
+        Assert.Contains(nameof(UnknownChange), refused.Message, StringComparison.Ordinal);
+    }
+
+    /// <summary>A change no case of the editor knows.</summary>
+    private sealed record UnknownChange : Change
+    {
+        public override string Name => "unknown";
+    }
 }

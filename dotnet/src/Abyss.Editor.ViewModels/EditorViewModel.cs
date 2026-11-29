@@ -4465,18 +4465,7 @@ public sealed class EditorViewModel : ObservableObject
             case AnimationClipFileChange clipped:
                 if (AnimationWindow.Write(clipped.Path, forward ? clipped.After : clipped.Before))
                 {
-                    string path = clipped.Path;
-                    _engine.Post(world =>
-                    {
-                        try
-                        {
-                            world.ReloadAnimationClip(path);
-                        }
-                        catch (AbyssException refused)
-                        {
-                            Log.Write(LogSeverity.Warning, "animation", $"{path} could not be read again: {refused.Message}");
-                        }
-                    });
+                    ReloadClip(clipped.Path);
                 }
 
                 break;
@@ -4897,7 +4886,7 @@ public sealed class EditorViewModel : ObservableObject
                 break;
 
             default:
-                break;
+                throw new System.Diagnostics.UnreachableException($"{change.GetType().Name} is a change the editor does not post: give it a case here.");
         }
     }
 
@@ -5897,6 +5886,11 @@ public sealed class EditorViewModel : ObservableObject
     {
         ArgumentException.ThrowIfNullOrEmpty(path);
         AnimationWindow.Saved(path);
+        ReloadClip(path);
+    }
+
+    /// <summary>Has every clip loaded of the file at <paramref name="path"/> read again, saying in the log where one cannot be.</summary>
+    private void ReloadClip(string path) =>
         _engine.Post(world =>
         {
             try
@@ -5908,7 +5902,6 @@ public sealed class EditorViewModel : ObservableObject
                 Log.Write(LogSeverity.Warning, "animation", $"{path} could not be read again: {refused.Message}");
             }
         });
-    }
 
     /// <summary>
     /// A controller file written by something other than the editor: the Animator panel and the
