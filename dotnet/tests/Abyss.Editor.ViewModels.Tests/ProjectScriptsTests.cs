@@ -416,7 +416,7 @@ public sealed class ProjectScriptsTests : IDisposable
         Assert.Equal("scripts/components/Bob.cs", renamed.To);
 
         project.OpenFolder(project.Tops[1]);
-        FileChange made = project.NewFolder()!;
+        FileChange made = project.Making.NewFolder()!;
         Assert.Equal("made the folder scripts/New Folder", made.Said);
         Assert.Same(project.Picked, project.Renaming);
         project.EndRename(false);
@@ -448,8 +448,8 @@ public sealed class ProjectScriptsTests : IDisposable
         project.OpenFolder(project.FolderAt("scripts/components")!);
         project.Search = "spin";
 
-        Assert.Null(project.WhyNoScript);
-        FileChange made = project.NewScript()!;
+        Assert.Null(project.Making.WhyNoScript);
+        FileChange made = project.Making.NewScript()!;
 
         Assert.True(made.Done);
         Assert.Equal(FileChangeKind.Made, made.Kind);
@@ -480,9 +480,9 @@ public sealed class ProjectScriptsTests : IDisposable
         project.Scripts = Template;
         project.OpenFolder(project.FolderAt("scripts/components")!);
 
-        Assert.Equal("scripts/components/NewComponent1.cs", project.NewScript()!.To);
+        Assert.Equal("scripts/components/NewComponent1.cs", project.Making.NewScript()!.To);
         project.EndRename(false);
-        Assert.Equal("scripts/components/NewComponent2.cs", project.NewScript()!.To);
+        Assert.Equal("scripts/components/NewComponent2.cs", project.Making.NewScript()!.To);
         Assert.Equal("struct NewComponent2 { }\n", File.ReadAllText(In("scripts/components/NewComponent2.cs")));
     }
 
@@ -497,14 +497,14 @@ public sealed class ProjectScriptsTests : IDisposable
         ProjectViewModel project = Scanned();
         project.OpenFolder(project.FolderAt("scripts/components")!);
 
-        Assert.Equal("No game is open, and a script is made in a game's scripts", project.WhyNoScript);
-        Assert.Null(project.NewScript());
+        Assert.Equal("No game is open, and a script is made in a game's scripts", project.Making.WhyNoScript);
+        Assert.Null(project.Making.NewScript());
 
         project.Scripts = Template;
         project.OpenFolder(project.FolderAt("assets/textures")!);
 
-        Assert.Equal("A script is made in the scripts folder, beside the assets", project.WhyNoScript);
-        Assert.Null(project.NewScript());
+        Assert.Equal("A script is made in the scripts folder, beside the assets", project.Making.WhyNoScript);
+        Assert.Null(project.Making.NewScript());
         Assert.Empty(Directory.GetFiles(_game, "NewComponent*", SearchOption.AllDirectories));
 
         Assert.True(project.TakesScripts(project.FolderAt("scripts/components")!));

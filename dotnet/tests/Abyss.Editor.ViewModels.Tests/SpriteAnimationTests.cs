@@ -207,8 +207,8 @@ public sealed class SpriteAnimationTests : IDisposable
         Assert.Same(clip, project.Picked);
 
         // From the Create menu: nothing on it yet, its name being typed.
-        Assert.Null(project.WhyNoAnimationClip);
-        FileChange made = Assert.IsType<FileChange>(project.NewAnimationClip());
+        Assert.Null(project.Making.WhyNoAnimationClip);
+        FileChange made = Assert.IsType<FileChange>(project.Making.NewAnimationClip());
         Assert.True(made.Done);
         Assert.Equal("assets/sprites/NewAnimation.anim", made.To);
         Assert.Equal(AnimationClipFiles.New, File.ReadAllText(Path.Combine(Assets, "sprites", "NewAnimation.anim")));
@@ -220,8 +220,8 @@ public sealed class SpriteAnimationTests : IDisposable
         Assert.Equal((string.Empty, string.Empty, string.Empty, false), (broken.Frames, broken.Length, broken.Samples, broken.Loops));
 
         project.OpenFolder(project.FolderAt("scripts")!);
-        Assert.NotNull(project.WhyNoAnimationClip);
-        Assert.Null(project.NewAnimationClip());
+        Assert.NotNull(project.Making.WhyNoAnimationClip);
+        Assert.Null(project.Making.NewAnimationClip());
     }
 
     /// <summary>

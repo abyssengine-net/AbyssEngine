@@ -112,8 +112,8 @@ public sealed class ProjectShadersTests : IDisposable
         project.ShadersFolder = "shaders";
         project.OpenFolder(project.FolderAt("shaders/common")!);
 
-        Assert.Null(project.WhyNoShader);
-        FileChange lit = project.NewShader(ShaderTemplate.Lit)!;
+        Assert.Null(project.Making.WhyNoShader);
+        FileChange lit = project.Making.NewShader(ShaderTemplate.Lit)!;
 
         Assert.True(lit.Done);
         Assert.Equal("made the shader shaders/common/NewLitShader.wesl", lit.Said);
@@ -122,16 +122,16 @@ public sealed class ProjectShadersTests : IDisposable
         Assert.Same(project.Picked, project.Renaming);
         project.EndRename(false);
 
-        Assert.Equal("shaders/common/NewUnlitShader.wesl", project.NewShader(ShaderTemplate.Unlit)!.To);
+        Assert.Equal("shaders/common/NewUnlitShader.wesl", project.Making.NewShader(ShaderTemplate.Unlit)!.To);
         Assert.Equal(ShaderTemplates.Unlit, File.ReadAllText(In("shaders/common/NewUnlitShader.wesl")));
         project.EndRename(false);
 
-        Assert.Equal("shaders/common/NewLitShader1.wesl", project.NewShader(ShaderTemplate.Lit)!.To);
+        Assert.Equal("shaders/common/NewLitShader1.wesl", project.Making.NewShader(ShaderTemplate.Lit)!.To);
 
         project.EndRename(false);
 
         // A UI element's, from its own template: what Bevy gives a UI material.
-        Assert.Equal("shaders/common/NewUiShader.wesl", project.NewShader(ShaderTemplate.Ui)!.To);
+        Assert.Equal("shaders/common/NewUiShader.wesl", project.Making.NewShader(ShaderTemplate.Ui)!.To);
         Assert.Equal(ShaderTemplates.Ui, File.ReadAllText(In("shaders/common/NewUiShader.wesl")));
         Assert.Equal(ShaderKind.Ui, ShaderKinds.Of(ShaderTemplates.Ui));
         Assert.Equal(ShaderKind.Mesh, ShaderKinds.Of(ShaderTemplates.Lit));
@@ -158,14 +158,14 @@ public sealed class ProjectShadersTests : IDisposable
         ProjectViewModel project = Scanned();
         project.OpenFolder(project.Tops[2]);
 
-        Assert.Equal("No game is open, and a shader is made in a game's shaders", project.WhyNoShader);
-        Assert.Null(project.NewShader(ShaderTemplate.Lit));
+        Assert.Equal("No game is open, and a shader is made in a game's shaders", project.Making.WhyNoShader);
+        Assert.Null(project.Making.NewShader(ShaderTemplate.Lit));
 
         project.ShadersFolder = "shaders";
         project.OpenFolder(project.FolderAt("assets/textures")!);
 
-        Assert.Equal("A shader is made in the shaders folder, beside the assets", project.WhyNoShader);
-        Assert.Null(project.NewShader(ShaderTemplate.Unlit));
+        Assert.Equal("A shader is made in the shaders folder, beside the assets", project.Making.WhyNoShader);
+        Assert.Null(project.Making.NewShader(ShaderTemplate.Unlit));
         Assert.Empty(Directory.GetFiles(_game, "New*Shader*", SearchOption.AllDirectories));
 
         Assert.True(project.TakesShaders(project.FolderAt("shaders/common")!));

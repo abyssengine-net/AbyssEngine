@@ -101,12 +101,12 @@ public sealed class NoiseTextureTests : IDisposable
         ProjectViewModel project = editor.Project;
 
         project.OpenFolder(project.FolderAt("scripts")!);
-        Assert.NotNull(project.WhyNoNoise);
-        Assert.Null(project.NewNoise());
+        Assert.NotNull(project.Making.WhyNoNoise);
+        Assert.Null(project.Making.NewNoise());
 
         project.OpenFolder(project.FolderAt("assets/textures")!);
-        Assert.Null(project.WhyNoNoise);
-        Assert.True(project.NewNoise()?.Done);
+        Assert.Null(project.Making.WhyNoNoise);
+        Assert.True(project.Making.NewNoise()?.Done);
 
         const string made = "textures/NewNoise.noise";
         Assert.Equal(NoiseFile.New, File.ReadAllText(Path.Combine(Assets, made)));

@@ -307,7 +307,7 @@ public sealed partial class PanelsTests
         panels.Show(Panels.Project);
         Settle(gui, panels);
 
-        editor.Project.NewController();
+        editor.Project.Making.NewController();
         Settle(gui, panels);
         string made = Path.Combine(folder.Root, AssetFiles.NewControllerName + ControllerFiles.Extension);
         Assert.True(File.Exists(made));

@@ -175,9 +175,9 @@ public sealed class ProjectRustTests : IDisposable
     public void ARustCrateIsMadeForTheGameOrThePackageShown()
     {
         ProjectViewModel project = Scanned();
-        Assert.Null(project.WhyNoCrate);
+        Assert.Null(project.Making.WhyNoCrate);
 
-        FileChange made = project.NewCrate()!;
+        FileChange made = project.Making.NewCrate()!;
 
         string crate = RustCrateTemplate.NameFor(Path.GetFileName(_game));
         Assert.True(made.Done, made.Said);
@@ -185,18 +185,18 @@ public sealed class ProjectRustTests : IDisposable
         Assert.Equal(RustCrateTemplate.Library(crate), File.ReadAllText(In("rust/src/lib.rs")));
         Assert.Equal("rust/src/lib.rs", project.Picked?.Path);
         Assert.Contains("rust", Tops(project));
-        Assert.Contains("has a crate already", project.WhyNoCrate, StringComparison.Ordinal);
-        Assert.Null(project.NewCrate());
+        Assert.Contains("has a crate already", project.Making.WhyNoCrate, StringComparison.Ordinal);
+        Assert.Null(project.Making.NewCrate());
 
         project.Show("acme.demo");
-        Assert.Null(project.WhyNoCrate);
-        Assert.True(project.NewCrate()!.Done);
+        Assert.Null(project.Making.WhyNoCrate);
+        Assert.True(project.Making.NewCrate()!.Done);
         Assert.Contains("name = \"acme-demo\"", File.ReadAllText(In("packages/acme.demo/rust/Cargo.toml")), StringComparison.Ordinal);
         Assert.Contains("pub struct AcmeDemoPlugin;", File.ReadAllText(In("packages/acme.demo/rust/src/lib.rs")), StringComparison.Ordinal);
 
         Make("packages/acme.empty/rust/src/lib.rs", "// someone's own");
         project.Show("acme.empty");
-        FileChange refused = project.NewCrate()!;
+        FileChange refused = project.Making.NewCrate()!;
         Assert.False(refused.Done);
         Assert.Contains("packages/acme.empty/rust/src/lib.rs is there already", refused.Said, StringComparison.Ordinal);
         Assert.False(File.Exists(In("packages/acme.empty/rust/Cargo.toml")));
@@ -205,8 +205,8 @@ public sealed class ProjectRustTests : IDisposable
         // No rust folder beside the assets, as in the editor's own demo: no crate is made, whatever is there.
         var none = new ProjectViewModel();
         none.Scan(Assets, AssetDatabase.Open(Assets), ["scripts"]);
-        Assert.StartsWith("No game is open", none.WhyNoCrate, StringComparison.Ordinal);
-        Assert.Null(none.NewCrate());
+        Assert.StartsWith("No game is open", none.Making.WhyNoCrate, StringComparison.Ordinal);
+        Assert.Null(none.Making.NewCrate());
     }
 
     /// <summary>A crate's name and its plugin's from a game's folder or a package's id: lowercase words joined by hyphens, a letter first.</summary>

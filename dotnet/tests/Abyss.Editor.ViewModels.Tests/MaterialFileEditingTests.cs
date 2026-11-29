@@ -158,21 +158,21 @@ public sealed class MaterialFileEditingTests : IDisposable
         ProjectViewModel project = editor.Project;
 
         project.OpenFolder(project.FolderAt("shaders")!);
-        Assert.Equal("A material is made in the assets folder", project.WhyNoMaterial);
-        Assert.Null(project.NewMaterial());
+        Assert.Equal("A material is made in the assets folder", project.Making.WhyNoMaterial);
+        Assert.Null(project.Making.NewMaterial());
 
         project.OpenFolder(project.FolderAt("assets/materials")!);
-        Assert.Null(project.WhyNoMaterial);
-        FileChange made = project.NewMaterial()!;
+        Assert.Null(project.Making.WhyNoMaterial);
+        FileChange made = project.Making.NewMaterial()!;
 
         Assert.True(made.Done);
         Assert.Equal("made the material assets/materials/NewMaterial.mat", made.Said);
         Assert.Equal(MaterialFiles.New, File.ReadAllText(In("assets/materials/NewMaterial.mat")));
         Assert.Same(project.Picked, project.Renaming);
         project.EndRename(false);
-        Assert.Equal("assets/materials/NewMaterial1.mat", project.NewMaterial()!.To);
+        Assert.Equal("assets/materials/NewMaterial1.mat", project.Making.NewMaterial()!.To);
 
-        Assert.Equal("No project is open, and a material is made in its assets", new ProjectViewModel().WhyNoMaterial);
+        Assert.Equal("No project is open, and a material is made in its assets", new ProjectViewModel().Making.WhyNoMaterial);
     }
 
     /// <summary>

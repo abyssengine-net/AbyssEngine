@@ -186,7 +186,7 @@ public sealed class ProjectPackagesTests : IDisposable
 
         project.Show("acme.demo");
         project.OpenFolder(project.Tops[2]);
-        FileChange made = project.NewScript()!;
+        FileChange made = project.Making.NewScript()!;
         Assert.True(made.Done, made.Said);
         Assert.Equal("packages/acme.demo/scripts/NewComponent1.cs", made.To);
         Assert.Equal("namespace Acme.Demo; struct NewComponent1 { }", File.ReadAllText(In(made.To)));
@@ -197,7 +197,7 @@ public sealed class ProjectPackagesTests : IDisposable
 
         project.Show(null);
         project.OpenFolder(project.Tops[2]);
-        FileChange own = project.NewScript()!;
+        FileChange own = project.Making.NewScript()!;
         Assert.Equal("scripts/NewComponent.cs", own.To);
         Assert.Equal("namespace Made.Game; struct NewComponent { }", File.ReadAllText(In(own.To)));
         project.EndRename(keep: false);

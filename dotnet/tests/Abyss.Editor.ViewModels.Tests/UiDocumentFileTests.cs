@@ -53,12 +53,12 @@ public sealed class UiDocumentFileTests : IDisposable
     {
         ProjectViewModel project = Project();
         project.OpenFolder(project.FolderAt("scripts")!);
-        Assert.Equal("A UI document is made in the assets folder", project.WhyNoUiDocument);
-        Assert.Null(project.NewUiDocument());
+        Assert.Equal("A UI document is made in the assets folder", project.Making.WhyNoUiDocument);
+        Assert.Null(project.Making.NewUiDocument());
 
         project.OpenFolder(project.FolderAt("assets/ui")!);
-        Assert.Null(project.WhyNoUiDocument);
-        FileChange made = project.NewUiDocument()!;
+        Assert.Null(project.Making.WhyNoUiDocument);
+        FileChange made = project.Making.NewUiDocument()!;
         Assert.True(made.Done);
         Assert.Equal("made the UI document assets/ui/NewUIDocument.ui", made.Said);
         Assert.Equal("NewUIDocument", ClassOf("assets/ui/NewUIDocument.ui"));
@@ -77,11 +77,11 @@ public sealed class UiDocumentFileTests : IDisposable
         Assert.Equal("MainMenu", ClassOf("assets/ui/main menu.ui"));
         Assert.Equal(["ui/main menu.ui"], project.UiDocuments);
 
-        project.NewUiDocument();
+        project.Making.NewUiDocument();
         project.EndRename(false);
-        Assert.Equal("assets/ui/NewUIDocument1.ui", project.NewUiDocument()!.To);
+        Assert.Equal("assets/ui/NewUIDocument1.ui", project.Making.NewUiDocument()!.To);
         Assert.Equal("NewUIDocument1", ClassOf("assets/ui/NewUIDocument1.ui"));
-        Assert.Equal("No project is open, and a UI document is made in its assets", new ProjectViewModel().WhyNoUiDocument);
+        Assert.Equal("No project is open, and a UI document is made in its assets", new ProjectViewModel().Making.WhyNoUiDocument);
     }
 
     /// <summary>
@@ -250,7 +250,7 @@ public sealed class UiDocumentFileTests : IDisposable
     {
         ProjectViewModel project = Project();
         project.OpenFolder(project.FolderAt("assets/ui")!);
-        project.NewUiDocument();
+        project.Making.NewUiDocument();
         Assert.Equal(StyleSheetFiles.Starter(), File.ReadAllText(In("assets/ui/NewUIDocument.css")));
         string made = File.ReadAllText(In("assets/ui/NewUIDocument.ui"));
         Assert.Equal(["ui/NewUIDocument.css"], UiDocumentFiles.SheetsIn(made).Select(sheet => sheet.Path));
@@ -287,11 +287,11 @@ public sealed class UiDocumentFileTests : IDisposable
         List<string> opened = [];
         project.OpenRequested += opened.Add;
         project.OpenFolder(project.FolderAt("scripts")!);
-        Assert.Equal("A stylesheet is made in the assets folder", project.WhyNoStyleSheet);
-        Assert.Null(project.NewStyleSheet());
+        Assert.Equal("A stylesheet is made in the assets folder", project.Making.WhyNoStyleSheet);
+        Assert.Null(project.Making.NewStyleSheet());
 
         project.OpenFolder(project.FolderAt("assets/ui")!);
-        FileChange made = project.NewStyleSheet()!;
+        FileChange made = project.Making.NewStyleSheet()!;
         Assert.Equal("made the stylesheet assets/ui/NewStyleSheet.css", made.Said);
         Assert.Equal(StyleSheetFiles.New(), File.ReadAllText(In("assets/ui/NewStyleSheet.css")));
         Assert.Same(project.Picked, project.Renaming);
@@ -308,7 +308,7 @@ public sealed class UiDocumentFileTests : IDisposable
         Assert.Contains(".panel {", shown.Lines);
         project.RequestAction(picked);
         Assert.Equal(In("assets/ui/NewStyleSheet.css"), Assert.Single(opened));
-        Assert.Equal("No project is open, and a stylesheet is made in its assets", new ProjectViewModel().WhyNoStyleSheet);
+        Assert.Equal("No project is open, and a stylesheet is made in its assets", new ProjectViewModel().Making.WhyNoStyleSheet);
     }
 
     /// <summary>

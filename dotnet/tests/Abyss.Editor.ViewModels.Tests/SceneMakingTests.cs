@@ -43,13 +43,13 @@ public sealed class SceneMakingTests : IDisposable
         project.ShadersFolder = "shaders";
 
         project.OpenFolder(project.FolderAt("shaders")!);
-        Assert.Equal("A scene is made in the assets folder", project.WhyNoScene);
-        Assert.Null(project.NewScene());
+        Assert.Equal("A scene is made in the assets folder", project.Making.WhyNoScene);
+        Assert.Null(project.Making.NewScene());
         Assert.False(project.TakesScenes(project.FolderAt("scripts")!));
 
         project.OpenFolder(project.FolderAt("assets/scenes")!);
-        Assert.Null(project.WhyNoScene);
-        FileChange made = project.NewScene()!;
+        Assert.Null(project.Making.WhyNoScene);
+        FileChange made = project.Making.NewScene()!;
 
         Assert.True(made.Done);
         Assert.Equal("made the scene assets/scenes/NewScene.scene", made.Said);
@@ -57,10 +57,10 @@ public sealed class SceneMakingTests : IDisposable
         Assert.Same(project.Picked, project.Renaming);
         Assert.Equal("NewScene.scene", project.Renaming?.Name);
         project.EndRename(false);
-        Assert.Equal("assets/scenes/NewScene1.scene", project.NewScene()!.To);
+        Assert.Equal("assets/scenes/NewScene1.scene", project.Making.NewScene()!.To);
 
         Assert.True(project.TakesScenes(project.FolderAt("assets")!));
-        Assert.Equal("No project is open, and a scene is made in its assets", new ProjectViewModel().WhyNoScene);
+        Assert.Equal("No project is open, and a scene is made in its assets", new ProjectViewModel().Making.WhyNoScene);
     }
 
     /// <summary>

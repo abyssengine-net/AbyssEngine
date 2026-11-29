@@ -416,7 +416,7 @@ public sealed class GameProjectTests
             project.Scan(assets, AssetDatabase.Open(assets), [GameProject.ScriptsFolder]);
             project.OpenFolder(project.Tops[1]);
 
-            Assert.True(project.NewScript()!.Done);
+            Assert.True(project.Making.NewScript()!.Done);
             project.RenameText = "Health.cs";
             Abyss.Editor.ViewModels.FileChange named = project.EndRename(true)!;
 

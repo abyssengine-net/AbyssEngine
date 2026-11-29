@@ -849,10 +849,10 @@ public sealed class PrefabModeTests : IDisposable
         AssetEntryViewModel post = editor.Project.Entries.Single(entry => entry.Name == "post.prefab");
         AssetEntryViewModel notes = editor.Project.Entries.Single(entry => entry.Name == "notes.txt");
 
-        Assert.Equal("notes.txt is not a prefab or a model, which a variant is made of", editor.Project.WhyNoVariant(notes));
-        Assert.Null(editor.Project.NewVariant(notes));
-        Assert.Null(editor.Project.WhyNoVariant(post));
-        Assert.True(editor.Project.NewVariant(post)?.Done);
+        Assert.Equal("notes.txt is not a prefab or a model, which a variant is made of", editor.Project.Making.WhyNoVariant(notes));
+        Assert.Null(editor.Project.Making.NewVariant(notes));
+        Assert.Null(editor.Project.Making.WhyNoVariant(post));
+        Assert.True(editor.Project.Making.NewVariant(post)?.Done);
 
         SceneDocument made = SceneJson.Parse(File.ReadAllText(Path.Combine(_root, "prefabs", "post Variant.prefab")));
         Assert.Equal(new AssetGuid(Guid.Parse("22222222222222222222222222222222")), PrefabMaking.BaseOf(made));
@@ -865,7 +865,7 @@ public sealed class PrefabModeTests : IDisposable
         unknown.Project.Scan(_root, AssetDatabase.Empty, ["scripts"]);
         Assert.Equal(
             "post.prefab has no identity yet for a variant to name it by",
-            unknown.Project.WhyNoVariant(unknown.Project.Entries.Single(entry => entry.Name == "post.prefab")));
+            unknown.Project.Making.WhyNoVariant(unknown.Project.Entries.Single(entry => entry.Name == "post.prefab")));
     }
 
     /// <summary>

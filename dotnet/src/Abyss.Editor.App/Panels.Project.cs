@@ -531,10 +531,10 @@ internal sealed partial class Panels
             Tooltips.ForItem(why);
             Placed("menu:instance");
 
-            string? noVariant = project.WhyNoVariant(entry);
+            string? noVariant = project.Making.WhyNoVariant(entry);
             if (Menus.Item("New Prefab Variant", Icons.CubeFocus, enabled: noVariant is null))
             {
-                Later(() => project.NewVariant(entry));
+                Later(() => project.Making.NewVariant(entry));
             }
 
             Tooltips.ForItem(noVariant);
@@ -594,7 +594,7 @@ internal sealed partial class Panels
             Later(() =>
             {
                 project.OpenFolder(folder);
-                project.NewFolder();
+                project.Making.NewFolder();
             });
         }
 
@@ -605,7 +605,7 @@ internal sealed partial class Panels
                 Later(() =>
                 {
                     project.OpenFolder(folder);
-                    project.NewScript();
+                    project.Making.NewScript();
                 });
             }
 
@@ -621,7 +621,7 @@ internal sealed partial class Panels
                     Later(() =>
                     {
                         project.OpenFolder(folder);
-                        project.NewShader(template);
+                        project.Making.NewShader(template);
                     });
                 }
 
@@ -636,7 +636,7 @@ internal sealed partial class Panels
                 Later(() =>
                 {
                     project.OpenFolder(folder);
-                    project.NewScene();
+                    project.Making.NewScene();
                 });
             }
 
@@ -650,7 +650,7 @@ internal sealed partial class Panels
                 Later(() =>
                 {
                     project.OpenFolder(folder);
-                    project.NewMaterial();
+                    project.Making.NewMaterial();
                 });
             }
 
@@ -661,7 +661,7 @@ internal sealed partial class Panels
                 Later(() =>
                 {
                     project.OpenFolder(folder);
-                    project.NewController();
+                    project.Making.NewController();
                 });
             }
 
@@ -672,7 +672,7 @@ internal sealed partial class Panels
                 Later(() =>
                 {
                     project.OpenFolder(folder);
-                    project.NewAnimationClip();
+                    project.Making.NewAnimationClip();
                 });
             }
 
@@ -683,7 +683,7 @@ internal sealed partial class Panels
                 Later(() =>
                 {
                     project.OpenFolder(folder);
-                    project.NewUiDocument();
+                    project.Making.NewUiDocument();
                 });
             }
 
@@ -873,99 +873,99 @@ internal sealed partial class Panels
     {
         if (Menus.Item(prefix + "Folder", Icons.FolderPlus))
         {
-            Later(() => project.NewFolder());
+            Later(() => project.Making.NewFolder());
         }
 
         Placed("menu:folder");
 
-        string? why = project.WhyNoScript;
+        string? why = project.Making.WhyNoScript;
         if (Menus.Item(prefix + ScriptItem, Icons.FileCSharp, enabled: why is null))
         {
-            Later(() => project.NewScript());
+            Later(() => project.Making.NewScript());
         }
 
         Tooltips.ForItem(why);
         Placed("menu:script");
 
-        string? noShader = project.WhyNoShader;
+        string? noShader = project.Making.WhyNoShader;
         foreach ((string label, ShaderTemplate template, string key) in ShaderItems)
         {
             if (Menus.Item(prefix + label, Icons.FileCode, enabled: noShader is null))
             {
-                Later(() => project.NewShader(template));
+                Later(() => project.Making.NewShader(template));
             }
 
             Tooltips.ForItem(noShader);
             Placed($"menu:{key}");
         }
 
-        string? noScene = project.WhyNoScene;
+        string? noScene = project.Making.WhyNoScene;
         if (Menus.Item(prefix + "Scene", Icons.FilmSlate, enabled: noScene is null))
         {
-            Later(() => project.NewScene());
+            Later(() => project.Making.NewScene());
         }
 
         Tooltips.ForItem(noScene);
         Placed("menu:scene");
 
-        string? noMaterial = project.WhyNoMaterial;
+        string? noMaterial = project.Making.WhyNoMaterial;
         if (Menus.Item(prefix + "Material", Icons.Sphere, enabled: noMaterial is null))
         {
-            Later(() => project.NewMaterial());
+            Later(() => project.Making.NewMaterial());
         }
 
         Tooltips.ForItem(noMaterial);
         Placed("menu:material");
 
-        string? noNoise = project.WhyNoNoise;
+        string? noNoise = project.Making.WhyNoNoise;
         if (Menus.Item(prefix + "Noise Texture", Icons.Cloud, enabled: noNoise is null))
         {
-            Later(() => project.NewNoise());
+            Later(() => project.Making.NewNoise());
         }
 
         Tooltips.ForItem(noNoise);
         Placed("menu:noise");
 
-        string? noController = project.WhyNoController;
+        string? noController = project.Making.WhyNoController;
         if (Menus.Item(prefix + "Animator Controller", Icons.PersonSimpleRun, enabled: noController is null))
         {
-            Later(() => project.NewController());
+            Later(() => project.Making.NewController());
         }
 
         Tooltips.ForItem(noController);
         Placed("menu:controller");
 
-        string? noClip = project.WhyNoAnimationClip;
+        string? noClip = project.Making.WhyNoAnimationClip;
         if (Menus.Item(prefix + "Animation Clip", Icons.FilmStrip, enabled: noClip is null))
         {
-            Later(() => project.NewAnimationClip());
+            Later(() => project.Making.NewAnimationClip());
         }
 
         Tooltips.ForItem(noClip);
         Placed("menu:animation-clip");
 
-        string? noUi = project.WhyNoUiDocument;
+        string? noUi = project.Making.WhyNoUiDocument;
         if (Menus.Item(prefix + "UI Document", Icons.AppWindow, enabled: noUi is null))
         {
-            Later(() => project.NewUiDocument());
+            Later(() => project.Making.NewUiDocument());
         }
 
         Tooltips.ForItem(noUi);
         Placed("menu:ui-document");
 
-        string? noSheet = project.WhyNoStyleSheet;
+        string? noSheet = project.Making.WhyNoStyleSheet;
         if (Menus.Item(prefix + "Style Sheet", Icons.FileCss, enabled: noSheet is null))
         {
-            Later(() => project.NewStyleSheet());
+            Later(() => project.Making.NewStyleSheet());
         }
 
         Tooltips.ForItem(noSheet);
         Placed("menu:style-sheet");
 
-        string? noStrings = project.WhyNoStringTable;
+        string? noStrings = project.Making.WhyNoStringTable;
         if (Menus.Item(prefix + "String Table", Icons.Translate, enabled: noStrings is null))
         {
-            Later(() => project.NewStringTable());
+            Later(() => project.Making.NewStringTable());
         }
 
         Tooltips.ForItem(noStrings);
@@ -976,10 +976,10 @@ internal sealed partial class Panels
 
         // A script of the game's page, which most games have none of, in its web folder: made with it
         // where it is not there yet, and opened.
-        string? noWebScript = project.WhyNoWebScript;
+        string? noWebScript = project.Making.WhyNoWebScript;
         if (Menus.Item(prefix + "Web Script", Icons.FileJs, enabled: noWebScript is null))
         {
-            Later(() => project.NewWebScript());
+            Later(() => project.Making.NewWebScript());
         }
 
         Tooltips.ForItem(noWebScript);
@@ -987,10 +987,10 @@ internal sealed partial class Panels
 
         // Last, as most games have no Rust: the crate of the game, or of the package shown, which its
         // rust folder shows once it is made.
-        string? noCrate = project.WhyNoCrate;
+        string? noCrate = project.Making.WhyNoCrate;
         if (Menus.Item(prefix + "Rust Crate", Icons.FileRs, enabled: noCrate is null))
         {
-            Later(() => project.NewCrate());
+            Later(() => project.Making.NewCrate());
         }
 
         Tooltips.ForItem(noCrate);
@@ -1004,7 +1004,7 @@ internal sealed partial class Panels
     /// </summary>
     private void DataAssetItems(ProjectViewModel project, string prefix, IEnumerable<DataAssetType> kinds, int depth)
     {
-        string? why = project.WhyNoDataAsset;
+        string? why = project.Making.WhyNoDataAsset;
         foreach (IGrouping<string, DataAssetType> under in kinds.GroupBy(kind => kind.MenuPath.Split('/')[depth], StringComparer.Ordinal))
         {
             List<DataAssetType> deeper = [.. under.Where(kind => kind.MenuPath.Split('/').Length > depth + 1)];
@@ -1013,7 +1013,7 @@ internal sealed partial class Panels
                 if (Menus.Item((depth == 0 ? prefix : string.Empty) + kind.Title, Icons.Blueprint, enabled: why is null))
                 {
                     DataAssetType made = kind;
-                    Later(() => project.NewDataAsset(made));
+                    Later(() => project.Making.NewDataAsset(made));
                 }
 
                 Tooltips.ForItem(why);

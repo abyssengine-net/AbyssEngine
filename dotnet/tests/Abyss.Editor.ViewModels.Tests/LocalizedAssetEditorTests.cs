@@ -75,7 +75,7 @@ public sealed class LocalizedAssetEditorTests : IDisposable
 
         // A second is numbered; a scene is not one of its files.
         Assert.Equal("assets/ui/flag1.localized", editor.CreateLocalized(Entry(editor, "assets/ui/flag.png"))!.To);
-        Assert.Null(project.NewLocalizedAsset(Entry(editor, "assets/scenes/Main.scene")));
+        Assert.Null(project.Making.NewLocalizedAsset(Entry(editor, "assets/scenes/Main.scene")));
     }
 
     /// <summary>

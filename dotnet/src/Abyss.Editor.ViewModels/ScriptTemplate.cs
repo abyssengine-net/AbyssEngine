@@ -2,7 +2,7 @@ namespace Abyss.Editor.ViewModels;
 
 /// <summary>
 /// What the Project panel makes a new script from, and the top-level folder it makes one in; see
-/// <see cref="ProjectViewModel.NewScript"/>.
+/// <see cref="ProjectMaking.NewScript"/>.
 /// </summary>
 /// <param name="Folder">The top-level folder a game's C# is in, and a package's in its folder: <c>scripts</c>.</param>
 /// <param name="Text">

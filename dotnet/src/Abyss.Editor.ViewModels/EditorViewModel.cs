@@ -290,7 +290,7 @@ public sealed class EditorViewModel
             TablesOf = () => Project.StringTables,
             LocalizedOf = () => LocalizedAsset.AllIn(Project.Database),
             IdOf = path => Project.Database.IdOf(path),
-            MakeTable = () => Project.NewStringTable() is { Done: true } && Project.Picked is AssetEntryViewModel { AssetPath: { } made } ? made : null,
+            MakeTable = () => Project.Making.NewStringTable() is { Done: true } && Project.Picked is AssetEntryViewModel { AssetPath: { } made } ? made : null,
         };
         Localization.Changed += Commit;
 
@@ -2173,7 +2173,7 @@ public sealed class EditorViewModel
 
     /// <summary>
     /// Makes a localized asset of <paramref name="entry"/>'s file beside it, picked, as its menu's Create
-    /// Localized Asset does (<see cref="ProjectViewModel.NewLocalizedAsset"/>); and, where the game is
+    /// Localized Asset does (<see cref="ProjectMaking.NewLocalizedAsset"/>); and, where the game is
     /// not playing, finds what uses the file, to ask whether that uses the localized asset instead
     /// (<see cref="LocalizedAsked"/>). Interface thread.
     /// </summary>
@@ -2182,7 +2182,7 @@ public sealed class EditorViewModel
     {
         ArgumentNullException.ThrowIfNull(entry);
         string? source = entry.AssetPath;
-        FileChange? change = Project.NewLocalizedAsset(entry);
+        FileChange? change = Project.Making.NewLocalizedAsset(entry);
         if (change is not { Done: true } || source is null || Project.Picked is not AssetEntryViewModel { AssetPath: { } made })
         {
             return change;

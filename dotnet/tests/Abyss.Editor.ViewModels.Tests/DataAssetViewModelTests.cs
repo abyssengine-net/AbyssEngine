@@ -120,18 +120,18 @@ public sealed class DataAssetViewModelTests : IDisposable
         Assert.Equal(["gems/Ruby.asset"], project.DataAssets(Kind));
 
         project.OpenFolder(project.FolderAt("scripts")!);
-        Assert.Equal("A data asset is made in the assets folder", project.WhyNoDataAsset);
-        Assert.Null(project.NewDataAsset(gem));
+        Assert.Equal("A data asset is made in the assets folder", project.Making.WhyNoDataAsset);
+        Assert.Null(project.Making.NewDataAsset(gem));
 
         project.OpenFolder(project.FolderAt("assets/gems")!);
-        FileChange made = project.NewDataAsset(gem)!;
+        FileChange made = project.Making.NewDataAsset(gem)!;
         Assert.True(made.Done);
         Assert.Equal("made the Gem assets/gems/NewGem.asset", made.Said);
         Assert.Equal(DataAssetFile.New(gem), File.ReadAllText(In("assets/gems/NewGem.asset")));
         Assert.Same(project.Picked, project.Renaming);
         project.EndRename(false);
         Assert.Equal(["gems/NewGem.asset", "gems/Ruby.asset"], project.DataAssets(Kind));
-        Assert.Equal("made the Rare Gem! assets/gems/NewRareGem.asset", project.NewDataAsset(gem with { Title = "Rare Gem!" })!.Said);
+        Assert.Equal("made the Rare Gem! assets/gems/NewRareGem.asset", project.Making.NewDataAsset(gem with { Title = "Rare Gem!" })!.Said);
         project.EndRename(false);
         Assert.Empty(project.DataAssets("Tests.Other"));
     }

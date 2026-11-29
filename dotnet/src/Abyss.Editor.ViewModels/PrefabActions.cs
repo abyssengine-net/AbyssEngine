@@ -320,7 +320,7 @@ public sealed class PrefabActions
                 continue;
             }
 
-            if (_editor.Project.NewPrefab(read.Into, AssetFiles.SafeName(read.Label, "Prefab"), SceneJson.ToJson(made.Document)) is not ({ Done: true }, { } path))
+            if (_editor.Project.Making.NewPrefab(read.Into, AssetFiles.SafeName(read.Label, "Prefab"), SceneJson.ToJson(made.Document)) is not ({ Done: true }, { } path))
             {
                 // What the project said of it is said already.
                 continue;

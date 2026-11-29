@@ -544,7 +544,7 @@ public sealed class ProjectEditTests : IDisposable
         project.OpenFolder(project.FolderAt("assets/textures")!);
         project.Search = "wall";
 
-        FileChange change = project.NewFolder()!;
+        FileChange change = project.Making.NewFolder()!;
 
         Assert.True(change.Done);
         Assert.Equal("made the folder assets/textures/New Folder", change.Said);
@@ -559,7 +559,7 @@ public sealed class ProjectEditTests : IDisposable
         Assert.True(Directory.Exists(In("textures/Bricks")));
         Assert.Equal("assets/textures/Bricks", project.Picked!.Path);
 
-        Assert.Null(new ProjectViewModel().NewFolder());
+        Assert.Null(new ProjectViewModel().Making.NewFolder());
     }
 
     /// <summary>

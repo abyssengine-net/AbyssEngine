@@ -105,9 +105,9 @@ public sealed class ProjectWebTests : IDisposable
     public void AScriptOfThePageIsMadeInTheWebFolder()
     {
         ProjectViewModel project = Scanned();
-        Assert.Null(project.WhyNoWebScript);
+        Assert.Null(project.Making.WhyNoWebScript);
 
-        FileChange made = project.NewWebScript()!;
+        FileChange made = project.Making.NewWebScript()!;
 
         string path = $"web/{AssetFiles.NewWebScriptName}.js";
         Assert.True(made.Done, made.Said);
@@ -120,18 +120,18 @@ public sealed class ProjectWebTests : IDisposable
         Directory.CreateDirectory(In("web/shared"));
         project.Rescan();
         project.OpenFolder(project.Tops.Single(top => top.Path == "web").Folders.Single(child => child.Path == "web/shared"));
-        Assert.True(project.NewWebScript()!.Done);
+        Assert.True(project.Making.NewWebScript()!.Done);
         Assert.True(File.Exists(In($"web/shared/{AssetFiles.NewWebScriptName}.js")));
 
         project.Show("acme.demo");
-        Assert.Null(project.WhyNoWebScript);
-        Assert.True(project.NewWebScript()!.Done);
+        Assert.Null(project.Making.WhyNoWebScript);
+        Assert.True(project.Making.NewWebScript()!.Done);
         Assert.True(File.Exists(In($"packages/acme.demo/web/{AssetFiles.NewWebScriptName}.js")), "the package's, in its own web folder");
         Assert.Equal("packages/acme.demo/web", project.Open.Path);
 
         var none = new ProjectViewModel();
         none.Scan(Assets, AssetDatabase.Open(Assets), ["scripts"]);
-        Assert.StartsWith("No game is open", none.WhyNoWebScript, StringComparison.Ordinal);
-        Assert.Null(none.NewWebScript());
+        Assert.StartsWith("No game is open", none.Making.WhyNoWebScript, StringComparison.Ordinal);
+        Assert.Null(none.Making.NewWebScript());
     }
 }
