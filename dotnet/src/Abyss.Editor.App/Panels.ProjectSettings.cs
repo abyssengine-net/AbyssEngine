@@ -1049,7 +1049,7 @@ internal sealed partial class Panels
     private float? _uiMatchDraft;
 
     /// <summary>A number of Project Settings' Time while it is typed, by its key; made the setting's as its box is let go of.</summary>
-    private (string Key, double Value)? _timeDraft;
+    private readonly Draft<string, double> _timeDraft = new();
 
     /// <summary>
     /// Project Settings' Time: the fixed timestep, with how many steps a second it makes, the
@@ -1103,22 +1103,16 @@ internal sealed partial class Panels
     /// <summary>A number of the Time page: typed, and given to <paramref name="set"/> as its box is let go of, by Enter or a click away.</summary>
     private void TimeNumber(string key, double value, float width, string format, Action<double> set)
     {
-        double shown = _timeDraft is { } draft && draft.Key == key ? draft.Value : value;
+        double shown = _timeDraft.Shown(key, value);
         ImGui.SetNextItemWidth(MathF.Min(ImGui.GetContentRegionAvail().X, width));
         if (ImGui.InputDouble("##" + key, ref shown, 0d, 0d, format))
         {
-            _timeDraft = (key, shown);
+            _timeDraft.Type(key, shown);
         }
 
-        if (ImGui.IsItemDeactivatedAfterEdit() && _timeDraft is { } typed && typed.Key == key)
+        if (_timeDraft.Finished(key, out double given))
         {
-            double given = typed.Value;
             Later(() => set(given));
-        }
-
-        if (!ImGui.IsItemActive() && _timeDraft is { } left && left.Key == key)
-        {
-            _timeDraft = null;
         }
 
         SettingsPlaced(key);
@@ -1163,7 +1157,7 @@ internal sealed partial class Panels
     }
 
     /// <summary>A layer's name while it is typed, by its number; made the layer's as its box is let go of.</summary>
-    private (int Layer, string Text)? _projectLayerDraft;
+    private readonly Draft<int, string> _projectLayerDraft = new();
 
     /// <summary>Why the name last typed for a layer could not be its, said under it until it is typed again.</summary>
     private (int Layer, string Why)? _projectLayerRefused;
@@ -1195,23 +1189,17 @@ internal sealed partial class Panels
             ImGui.SameLine(label);
             ImGui.SetNextItemWidth(MathF.Min(box, ImGui.GetContentRegionAvail().X));
             ImGui.BeginDisabled(layer == LayerSettings.Default);
-            string text = _projectLayerDraft is { } draft && draft.Layer == layer ? draft.Text : layers.NameOf(layer) ?? string.Empty;
+            string text = _projectLayerDraft.Shown(layer, layers.NameOf(layer) ?? string.Empty);
             if (ImGui.InputText("##name", ref text, (uint)LayerSettings.LongestName))
             {
-                _projectLayerDraft = (layer, text);
+                _projectLayerDraft.Type(layer, text);
             }
 
-            if (ImGui.IsItemDeactivatedAfterEdit() && _projectLayerDraft is { } typed && typed.Layer == layer)
+            if (_projectLayerDraft.Finished(layer, out string? given))
             {
                 int named = layer;
-                string given = typed.Text;
                 _projectLayerRefused = layers.WhyNotNamed(named, given) is { } why ? (named, why) : null;
                 Later(() => layers.Rename(named, given));
-            }
-
-            if (!ImGui.IsItemActive() && _projectLayerDraft is { } left && left.Layer == layer)
-            {
-                _projectLayerDraft = null;
             }
 
             SettingsPlaced($"layer-name:{layer}");

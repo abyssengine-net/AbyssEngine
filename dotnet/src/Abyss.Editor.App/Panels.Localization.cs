@@ -51,7 +51,7 @@ internal sealed partial class Panels
     private (uint Id, string Name)? _localizationRenaming;
 
     /// <summary>A cell being typed into, by its widget, and what it holds so far, given to the table as it is let go of.</summary>
-    private (uint Id, string Text)? _localizationDraft;
+    private readonly Draft<uint, string> _localizationDraft = new();
 
     /// <summary>Why the last rename was refused, said until another is begun.</summary>
     private string? _localizationRefused;
@@ -318,24 +318,19 @@ internal sealed partial class Panels
             ImGui.TableSetColumnIndex(1);
             string note = entry.Note ?? string.Empty;
             uint id = ImGui.GetID("##note");
-            string typed = _localizationDraft is { } draft && draft.Id == id ? draft.Text : note;
+            string typed = _localizationDraft.Shown(id, note);
             ImGui.SetNextItemWidth(-1f);
             bool covered = ShownText.BeginBox("##note", typed);
             bool edited = ImGui.InputText("##note", ref typed, LocalizationTextLimit);
             ShownText.EndBox(covered, typed);
             if (edited || ImGui.IsItemActivated())
             {
-                _localizationDraft = (id, typed);
+                _localizationDraft.Type(id, typed);
             }
 
-            if (ImGui.IsItemDeactivatedAfterEdit() && _localizationDraft is { } finished && finished.Id == id)
+            if (_localizationDraft.Finished(id, out string? finished))
             {
-                localization.SetNote(entry.Id, finished.Text);
-            }
-
-            if (!ImGui.IsItemActive() && _localizationDraft is { } left && left.Id == id)
-            {
-                _localizationDraft = null;
+                localization.SetNote(entry.Id, finished);
             }
 
             LocalizationPlace($"note:{entry.Key}");
@@ -627,30 +622,17 @@ internal sealed partial class Panels
     private string? DrawLocalizationCell(string label, string text, bool rightToLeft)
     {
         uint id = ImGui.GetID(label);
-        string typed = _localizationDraft is { } draft && draft.Id == id ? draft.Text : text;
+        string typed = _localizationDraft.Shown(id, text);
         ImGui.SetNextItemWidth(-1f);
         bool covered = ShownText.BeginBox(label, typed);
         bool edited = ImGui.InputTextWithHint(label, text.Length == 0 ? "missing" : string.Empty, ref typed, LocalizationTextLimit);
         ShownText.EndBox(covered, typed, rightToLeft);
-        if (edited)
+        if (edited || ImGui.IsItemActivated())
         {
-            _localizationDraft = (id, typed);
-        }
-        else if (ImGui.IsItemActivated())
-        {
-            _localizationDraft = (id, typed);
+            _localizationDraft.Type(id, typed);
         }
 
-        string? done = null;
-        if (ImGui.IsItemDeactivatedAfterEdit() && _localizationDraft is { } finished && finished.Id == id)
-        {
-            done = finished.Text;
-        }
-
-        if (!ImGui.IsItemActive() && _localizationDraft is { } left && left.Id == id)
-        {
-            _localizationDraft = null;
-        }
+        string? done = _localizationDraft.Finished(id, out string? finished) ? finished : null;
 
         return done;
     }

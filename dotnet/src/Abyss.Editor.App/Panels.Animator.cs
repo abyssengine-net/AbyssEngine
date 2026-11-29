@@ -460,13 +460,13 @@ internal sealed partial class Panels
     }
 
     /// <summary>A state's name as it is typed in the Inspector, by the state it is of, until it is given.</summary>
-    private (string Key, string Text)? _stateNameDraft;
+    private readonly Draft<string, string> _stateNameDraft = new();
 
     /// <summary>Why the last name typed for a state was refused, by the state it is of.</summary>
     private (string Key, string Why)? _stateNameRefused;
 
     /// <summary>A UI document's class as it is typed in the Inspector, by the document, until it is given.</summary>
-    private (string Key, string Text)? _uiClassDraft;
+    private readonly Draft<string, string> _uiClassDraft = new();
 
     /// <summary>Why the last class typed for a UI document was refused, by the document.</summary>
     private (string Key, string Why)? _uiClassRefused;

@@ -41,21 +41,16 @@ internal sealed partial class Panels
         string key = file.AssetPath;
         float width = Named("Class", "The class the build makes of the document, which its script declares the other half of: renamed here, it is renamed there too");
         ImGui.SetNextItemWidth(width);
-        string name = _uiClassDraft is { } drafted && drafted.Key == key ? drafted.Text : file.Class;
+        string name = _uiClassDraft.Shown(key, file.Class);
         if (ImGui.InputText("##ui-class", ref name, NameLimit))
         {
-            _uiClassDraft = (key, name);
+            _uiClassDraft.Type(key, name);
         }
 
         Placed(_inspectorPlaces, "ui-class");
-        if (ImGui.IsItemDeactivatedAfterEdit() && _uiClassDraft is { } typed && typed.Key == key)
+        if (_uiClassDraft.Finished(key, out string? typed))
         {
-            _uiClassRefused = file.Rename(typed.Text) is { } why ? (key, why) : null;
-            _uiClassDraft = null;
-        }
-        else if (!ImGui.IsItemActive() && _uiClassDraft is { } left && left.Key == key)
-        {
-            _uiClassDraft = null;
+            _uiClassRefused = file.Rename(typed) is { } why ? (key, why) : null;
         }
 
         ImGui.PushTextWrapPos(0f);
@@ -1121,22 +1116,16 @@ internal sealed partial class Panels
             ImGui.SameLine(left + names);
             ImGui.SetNextItemWidth(-1f);
             string key = $"{file.AssetPath}#{at}";
-            string classes = _uiClassesDraft is { } drafted && drafted.Key == key ? drafted.Text : element.Classes;
+            string classes = _uiClassesDraft.Shown(key, element.Classes);
             if (ImGui.InputTextWithHint("##classes", "none", ref classes, NameLimit))
             {
-                _uiClassesDraft = (key, classes);
+                _uiClassesDraft.Type(key, classes);
             }
 
-            if (ImGui.IsItemDeactivatedAfterEdit() && _uiClassesDraft is { } typed && typed.Key == key)
+            if (_uiClassesDraft.Finished(key, out string? given))
             {
                 int index = at;
-                string given = typed.Text;
                 Later(() => file.SetClasses(index, given));
-                _uiClassesDraft = null;
-            }
-            else if (!ImGui.IsItemActive() && _uiClassesDraft is { } left2 && left2.Key == key)
-            {
-                _uiClassesDraft = null;
             }
 
             Placed(_inspectorPlaces, $"ui-classes:{element.Name}");
@@ -1145,7 +1134,7 @@ internal sealed partial class Panels
     }
 
     /// <summary>A class box being typed in, by its document and element, and what it holds; null while none is.</summary>
-    private (string Key, string Text)? _uiClassesDraft;
+    private readonly Draft<string, string> _uiClassesDraft = new();
 
     /// <summary>What a direction left to the guess from where elements are drawn is called in its list.</summary>
     private const string Automatic = "Automatic";

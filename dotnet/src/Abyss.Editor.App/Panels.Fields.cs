@@ -633,7 +633,7 @@ internal sealed partial class Panels
     private const uint ChoiceTextLimit = 4096;
 
     /// <summary>The text being typed into a component's text row, by the row's id, until its box is let go of.</summary>
-    private (uint Id, string Text)? _choiceTextDraft;
+    private readonly Draft<uint, string> _choiceTextDraft = new();
 
     /// <summary>
     /// A component's text, typed in a box: what is typed is held until the box is let go of, then
@@ -645,26 +645,17 @@ internal sealed partial class Panels
         string called = label ?? (raw ? choice.Name : Words.Of(choice.Name == "0" ? choice.ComponentName : choice.Name));
         float width = Named(called, choice.Tooltip, code: choice.Name);
         uint id = ImGui.GetID("##text");
-        string typed = _choiceTextDraft is { } draft && draft.Id == id ? draft.Text : choice.Mixed ? string.Empty : text;
+        string typed = _choiceTextDraft.Shown(id, choice.Mixed ? string.Empty : text);
         ImGui.SetNextItemWidth(width);
-        if (ImGui.InputTextWithHint("##text", choice.Mixed ? Mixed : string.Empty, ref typed, ChoiceTextLimit))
+        if (ImGui.InputTextWithHint("##text", choice.Mixed ? Mixed : string.Empty, ref typed, ChoiceTextLimit) || ImGui.IsItemActivated())
         {
-            _choiceTextDraft = (id, typed);
-        }
-        else if (ImGui.IsItemActivated())
-        {
-            _choiceTextDraft = (id, typed);
+            _choiceTextDraft.Type(id, typed);
         }
 
         Placed(_inspectorPlaces, $"text:{choice.ComponentName}.{choice.Path}");
-        if (ImGui.IsItemDeactivatedAfterEdit() && _choiceTextDraft is { } done && done.Id == id)
+        if (_choiceTextDraft.Finished(id, out string? done))
         {
-            choice.SetText(done.Text);
-        }
-
-        if (!ImGui.IsItemActive() && _choiceTextDraft is { } left && left.Id == id)
-        {
-            _choiceTextDraft = null;
+            choice.SetText(done);
         }
     }
 
@@ -817,10 +808,10 @@ internal sealed partial class Panels
     private void DrawField(FieldViewModel field) => DrawField(field, Words.Of(field.Name));
 
     /// <summary>A number being typed into a length holding none - auto - by its box's id, until the box is let go of.</summary>
-    private (uint Id, double Number)? _lengthDraft;
+    private readonly Draft<uint, double> _lengthDraft = new();
 
     /// <summary>A fixed list's size while it is typed, by its box's id; made the list's as the box is let go of.</summary>
-    private (uint Id, int Size)? _listSizeDraft;
+    private readonly Draft<uint, int> _listSizeDraft = new();
 
     /// <summary>What is typed into the search over a list's named items, a node's blend shapes, by the list's name.</summary>
     private readonly Dictionary<string, string> _listSearches = new(StringComparer.Ordinal);
@@ -858,22 +849,17 @@ internal sealed partial class Panels
         else
         {
             uint id = ImGui.GetID("##none");
-            bool typing = _lengthDraft is { } draft && draft.Id == id;
-            double typed = typing ? _lengthDraft!.Value.Number : 0d;
+            bool typing = _lengthDraft.Holds(id);
+            double typed = _lengthDraft.Shown(id, 0d);
             string shown = typing ? "%g" : choice.Mixed ? Mixed : choice.Unit?.Label ?? Mixed;
             if (ImGui.DragScalar("##none", ImGuiDataType.Double, (IntPtr)(&typed), 0.5f, IntPtr.Zero, IntPtr.Zero, shown))
             {
-                _lengthDraft = (id, typed);
+                _lengthDraft.Type(id, typed);
             }
 
-            if (ImGui.IsItemDeactivatedAfterEdit() && _lengthDraft is { } done && done.Id == id)
+            if (_lengthDraft.Finished(id, out double done))
             {
-                choice.SetNumber(done.Number);
-            }
-
-            if (!ImGui.IsItemActive() && _lengthDraft is { } left && left.Id == id)
-            {
-                _lengthDraft = null;
+                choice.SetNumber(done);
             }
 
             Copies(choice.LengthCopy);

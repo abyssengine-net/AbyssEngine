@@ -751,20 +751,15 @@ internal sealed partial class Panels
         // made the list's: a number box takes no Enter of its own, and 12 typed is not 1 first.
         string box = list.Count is null ? "##mixed" : "##size";
         uint id = ImGui.GetID(box);
-        int size = _listSizeDraft is { } draft && draft.Id == id ? draft.Size : list.Count ?? 0;
+        int size = _listSizeDraft.Shown(id, list.Count ?? 0);
         if (ImGui.InputInt(box, ref size, 0, 0))
         {
-            _listSizeDraft = (id, size);
+            _listSizeDraft.Type(id, size);
         }
 
-        if (ImGui.IsItemDeactivatedAfterEdit() && _listSizeDraft is { } typed && typed.Id == id)
+        if (_listSizeDraft.Finished(id, out int typed))
         {
-            list.Resize(typed.Size);
-        }
-
-        if (!ImGui.IsItemActive() && _listSizeDraft is { } left && left.Id == id)
-        {
-            _listSizeDraft = null;
+            list.Resize(typed);
         }
 
         Placed(_inspectorPlaces, $"list:{list.Name}:size");

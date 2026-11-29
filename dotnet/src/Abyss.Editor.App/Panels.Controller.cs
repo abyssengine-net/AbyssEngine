@@ -55,22 +55,17 @@ internal sealed partial class Panels
         // Its name, given as Enter is pressed or the box let go of.
         float width = Named("Name", "What fades and a game's code know it by: a name no other state of its layer has");
         ImGui.SetNextItemWidth(width);
-        string name = _stateNameDraft is { } named && named.Key == key ? named.Text : state.Name;
+        string name = _stateNameDraft.Shown(key, state.Name);
         if (ImGui.InputText("##state-name", ref name, NameLimit))
         {
-            _stateNameDraft = (key, name);
+            _stateNameDraft.Type(key, name);
         }
 
         Placed(_inspectorPlaces, "state-name");
-        if (ImGui.IsItemDeactivatedAfterEdit() && _stateNameDraft is { } typedName && typedName.Key == key)
+        if (_stateNameDraft.Finished(key, out string? typedName))
         {
-            _stateNameRefused = animator.WhyNotName(index, typedName.Text) is { } why ? (key, why) : null;
-            animator.RenameState(index, typedName.Text);
-            _stateNameDraft = null;
-        }
-        else if (!ImGui.IsItemActive() && _stateNameDraft is { } leftName && leftName.Key == key)
-        {
-            _stateNameDraft = null;
+            _stateNameRefused = animator.WhyNotName(index, typedName) is { } why ? (key, why) : null;
+            animator.RenameState(index, typedName);
         }
 
         if (_stateNameRefused is { } refused && refused.Key == key)
@@ -578,7 +573,7 @@ internal sealed partial class Panels
     }
 
     /// <summary>A layer's name as it is typed in the Inspector, by the layer it is of, until it is given.</summary>
-    private (string Key, string Text)? _layerNameDraft;
+    private readonly Draft<string, string> _layerNameDraft = new();
 
     /// <summary>
     /// The layer picked in the Animator panel, in the Inspector: its name, how long a change of its
@@ -603,21 +598,16 @@ internal sealed partial class Panels
 
         float width = Named("Name", "What the layer is called");
         ImGui.SetNextItemWidth(width);
-        string name = _layerNameDraft is { } named && named.Key == key ? named.Text : layer.Name;
+        string name = _layerNameDraft.Shown(key, layer.Name);
         if (ImGui.InputText("##layer-name", ref name, NameLimit))
         {
-            _layerNameDraft = (key, name);
+            _layerNameDraft.Type(key, name);
         }
 
         Placed(_inspectorPlaces, "layer-name");
-        if (ImGui.IsItemDeactivatedAfterEdit() && _layerNameDraft is { } typed && typed.Key == key)
+        if (_layerNameDraft.Finished(key, out string? typed))
         {
-            animator.RenameLayer(typed.Text);
-            _layerNameDraft = null;
-        }
-        else if (!ImGui.IsItemActive() && _layerNameDraft is { } left && left.Key == key)
-        {
-            _layerNameDraft = null;
+            animator.RenameLayer(typed);
         }
 
         if (animator.Layer > 0)

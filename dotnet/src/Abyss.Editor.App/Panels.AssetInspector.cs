@@ -123,7 +123,7 @@ internal sealed partial class Panels
     private static readonly Vector4 LabelText = new(0xcf / 255f, 0xe3 / 255f, 1f, 1f);
 
     /// <summary>The address being typed and whose, so another file picked starts from its own; null while none is.</summary>
-    private (string Path, string Text)? _addressDraft;
+    private readonly Draft<string, string> _addressDraft = new();
 
     /// <summary>The label being typed into the label list's field.</summary>
     private string _newLabel = string.Empty;
@@ -165,27 +165,22 @@ internal sealed partial class Panels
         ImGui.BeginDisabled(!ticked);
 
         // Typed into a draft of its own, kept when the box is let go of, so every letter is not a write.
-        string text = _addressDraft is { } draft && draft.Path == address.Path ? draft.Text : address.Address;
+        string text = _addressDraft.Shown(address.Path, address.Address);
         if (ImGui.InputText("##address", ref text, NameLimit))
         {
-            _addressDraft = (address.Path, text);
+            _addressDraft.Type(address.Path, text);
         }
         else if (ImGui.IsItemActivated())
         {
-            _addressDraft = (address.Path, address.Address);
+            _addressDraft.Type(address.Path, address.Address);
         }
 
         Placed(_inspectorPlaces, "address");
         Tooltips.ForItem("What a game loads it by: its path, or any name without #");
 
-        if (ImGui.IsItemDeactivatedAfterEdit() && _addressDraft is { } typed && typed.Path == address.Path)
+        if (_addressDraft.Finished(address.Path, out string? typed))
         {
-            address.Rename(typed.Text);
-        }
-
-        if (!ImGui.IsItemActive() && _addressDraft is { } left && left.Path == address.Path)
-        {
-            _addressDraft = null;
+            address.Rename(typed);
         }
 
         ImGui.SameLine();

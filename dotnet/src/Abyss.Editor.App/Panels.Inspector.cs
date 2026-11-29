@@ -1273,7 +1273,7 @@ internal sealed partial class Panels
         string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{layer}: {name ?? "(unnamed)"}");
 
     /// <summary>A fixed text's box while it is typed in, by its row; made the row's as the box is let go of.</summary>
-    private (FieldViewModel Field, string Text)? _textDraft;
+    private readonly Draft<FieldViewModel, string> _textDraft = new();
 
     /// <summary>
     /// A field that is a fixed text - a <see cref="FixedText64"/> - as a box to type in, taking no
@@ -1287,21 +1287,16 @@ internal sealed partial class Panels
         ImGui.BeginDisabled(field.ReadOnly);
         ImGui.SetNextItemWidth(width);
         string? held = field.TextValue;
-        string text = _textDraft is { } draft && ReferenceEquals(draft.Field, field) ? draft.Text : held ?? string.Empty;
+        string text = _textDraft.Shown(field, held ?? string.Empty);
         if (ImGui.InputTextWithHint("##text", held is null ? Mixed : string.Empty, ref text, (uint)field.TextRoom + 1))
         {
-            _textDraft = (field, text);
+            _textDraft.Type(field, text);
         }
 
         Placed(_inspectorPlaces, "text:" + field.Name);
-        if (ImGui.IsItemDeactivatedAfterEdit() && _textDraft is { } typed && ReferenceEquals(typed.Field, field))
+        if (_textDraft.Finished(field, out string? typed))
         {
-            field.UseText(typed.Text);
-        }
-
-        if (!ImGui.IsItemActive() && _textDraft is { } left && ReferenceEquals(left.Field, field))
-        {
-            _textDraft = null;
+            field.UseText(typed);
         }
 
         ImGui.EndDisabled();
