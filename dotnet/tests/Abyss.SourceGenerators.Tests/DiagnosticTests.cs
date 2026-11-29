@@ -754,6 +754,27 @@ public sealed class DiagnosticTests
         Assert.All(step.Outputs, output => Assert.Contains(output.Reason, (IncrementalStepRunReason[])[IncrementalStepRunReason.Cached, IncrementalStepRunReason.Unchanged]));
     }
 
+    /// <summary>A system's name is written into its registration as a literal of it, a tab and a line break too.</summary>
+    [Fact]
+    public void ASystemsNameIsWrittenAsALiteral()
+    {
+        string generated = Generated("""
+            using System.Runtime.CompilerServices;
+            using Abyss.Core;
+
+            public static partial class Systems
+            {
+                [AbyssSystem(Name = "Move\tfast\nnow")]
+                [MethodImpl(MethodImplOptions.AggressiveInlining)]
+                private static void Move(ref Position position) { }
+            }
+
+            public struct Position { public float X; }
+            """);
+
+        Assert.Contains("\"Move\\tfast\\nnow\"", generated, StringComparison.Ordinal);
+    }
+
     /// <summary>What the generator writes for a source, every file of it.</summary>
     private static string Generated(string source)
     {

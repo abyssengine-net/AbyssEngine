@@ -4,6 +4,7 @@ using System.Collections.Immutable;
 using System.Linq;
 using System.Text;
 using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace Abyss.SourceGenerators;
@@ -878,7 +879,7 @@ public sealed class SystemGenerator : IIncrementalGenerator
         return $"context.{accessor}<{parameter.ComponentType}>({index})";
     }
 
-    private static string Quote(string value) => $"\"{value.Replace("\\", "\\\\").Replace("\"", "\\\"")}\"";
+    private static string Quote(string value) => SymbolDisplay.FormatLiteral(value, quote: true);
 
     /// <summary>
     /// A system's model and what was said of it. Equal when both are, so an edit elsewhere leaves the
