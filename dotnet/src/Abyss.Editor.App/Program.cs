@@ -852,61 +852,7 @@ internal static partial class Program
             host.Post(_ => LeaveDocument(Opening(path), () => OpenDocument(host, documents, scene, notice, path)));
         };
 
-        // A script opens where the platform opens a C# file: in the code editor somebody already uses.
-        editor.Project.OpenRequested += path => OpenInEditor(notice, path);
-
-        // Signed in to the website through its page in the browser, what it says said in the status bar; the
-        // computer's sign-in, which the Hub and every editor version share, read at once.
-        editor.Account.BrowserRequested += address => OpenInBrowser(notice, address);
-        editor.Account.Said += notice.Say;
-        editor.Account.Begin();
-
-        // Help > About: what the engine says of itself, and its links in the browser.
-        editor.About.AskEngine = world.About;
-        editor.About.Browse += address => OpenInBrowser(notice, address);
-        editor.About.OpenFile += path => Program.Opened(notice, path, Path.GetFileName(path));
-
-        // The last session that never ended, offered as a report; and Help > Report a Bug and Show Log Folder.
-        editor.CrashReport.AskEngine = world.About;
-        editor.CrashReport.Browse += address => OpenInBrowser(notice, address);
-        editor.CrashReport.RevealRequested += path => Reveal(notice, path);
-        editor.CrashReport.OpenFolderRequested += folder => OpenFolder(notice, folder);
-
-        // Edit > Player Data > Show Folder: the player's data the game keeps as it plays here.
-        editor.PlayerDataFolderRequested += folder => OpenFolder(notice, folder);
-        // Remembered until it is answered, so one the editor closed over, crashed over or hid is offered again.
-        editor.CrashReport.UnansweredFile = Path.Combine(CrashReportViewModel.LogFolder, CrashReportViewModel.UnansweredName);
-        editor.CrashReport.OfferNewest(ended);
-
-        // Help > Manual, a component's ? and F1: the manual's pages in the browser, a C# component's as it names one.
-        editor.Manual.Browse += address => OpenInBrowser(notice, address);
-        editor.Services.Browse += address => OpenInBrowser(notice, address);
-        editor.LargeFiles.Browse += address => OpenInBrowser(notice, address);
-        editor.Manual.Declared = name => scripts.Documented.TryGetValue(name, out (string Type, string? Page) declared) ? declared : null;
-
-        // A stylesheet's rules edited in the Style Sheets panel, read and written by the engine; a
-        // rule opened at its line in the code editor, where the code editor can be told one.
-        editor.StyleSheets.Engine = new WorldStyleSheets(world);
-        editor.StyleSheets.OpenRequested += (file, line) => OpenAtLine(notice, file, line);
-        editor.Logs.OpenRequested += (file, line) => OpenAtLine(notice, file, line);
-        editor.Project.RevealRequested += path => Reveal(notice, path);
-
-        // Build Settings' Show in Explorer, and Build And Run once the game is built.
-        editor.BuildSettings.RevealRequested += path => Reveal(notice, path);
-        editor.Screenshots.RevealRequested += path => Reveal(notice, path);
-        editor.Screenshots.OpenRequested += folder => OpenFolder(notice, folder);
-        editor.Video.RevealRequested += path => Reveal(notice, path);
-        editor.Video.OpenRequested += folder => OpenFolder(notice, folder);
-
-        // A video is of the game playing: asked for while it is not, the game is played first.
-        editor.Video.PlayWanted += () =>
-        {
-            if (!editor.Play.IsPlaying)
-            {
-                editor.Play.Play.Execute();
-            }
-        };
-        editor.BuildSettings.RunRequested += built => RunBuilt(editor.AddOnSettings, built, editor.Project.Home);
+        ConnectOutside(editor, notice, world, scripts, ended);
 
         // Where the Scene panel looked in each of the game's scenes, and the scene open last: the
         // editor opens again on that scene, and each scene opened is looked at from where it was left.
@@ -1827,6 +1773,70 @@ internal static partial class Program
         }
 
         return exit;
+    }
+
+    /// <summary>
+    /// Connects the editor to what lies outside it: files, folders and pages the platform opens, the
+    /// account's sign-in, Help's About, Manual and crash report, and what the Style Sheets, Logs,
+    /// Build Settings, Screenshots and Video panels show, open or run.
+    /// </summary>
+    private static void ConnectOutside(EditorViewModel editor, Notice notice, World world, GameScripts scripts, IReadOnlyList<EndedSession> ended)
+    {
+        // A script opens where the platform opens a C# file: in the code editor somebody already uses.
+        editor.Project.OpenRequested += path => OpenInEditor(notice, path);
+
+        // Signed in to the website through its page in the browser, what it says said in the status bar; the
+        // computer's sign-in, which the Hub and every editor version share, read at once.
+        editor.Account.BrowserRequested += address => OpenInBrowser(notice, address);
+        editor.Account.Said += notice.Say;
+        editor.Account.Begin();
+
+        // Help > About: what the engine says of itself, and its links in the browser.
+        editor.About.AskEngine = world.About;
+        editor.About.Browse += address => OpenInBrowser(notice, address);
+        editor.About.OpenFile += path => Program.Opened(notice, path, Path.GetFileName(path));
+
+        // The last session that never ended, offered as a report; and Help > Report a Bug and Show Log Folder.
+        editor.CrashReport.AskEngine = world.About;
+        editor.CrashReport.Browse += address => OpenInBrowser(notice, address);
+        editor.CrashReport.RevealRequested += path => Reveal(notice, path);
+        editor.CrashReport.OpenFolderRequested += folder => OpenFolder(notice, folder);
+
+        // Edit > Player Data > Show Folder: the player's data the game keeps as it plays here.
+        editor.PlayerDataFolderRequested += folder => OpenFolder(notice, folder);
+        // Remembered until it is answered, so one the editor closed over, crashed over or hid is offered again.
+        editor.CrashReport.UnansweredFile = Path.Combine(CrashReportViewModel.LogFolder, CrashReportViewModel.UnansweredName);
+        editor.CrashReport.OfferNewest(ended);
+
+        // Help > Manual, a component's ? and F1: the manual's pages in the browser, a C# component's as it names one.
+        editor.Manual.Browse += address => OpenInBrowser(notice, address);
+        editor.Services.Browse += address => OpenInBrowser(notice, address);
+        editor.LargeFiles.Browse += address => OpenInBrowser(notice, address);
+        editor.Manual.Declared = name => scripts.Documented.TryGetValue(name, out (string Type, string? Page) declared) ? declared : null;
+
+        // A stylesheet's rules edited in the Style Sheets panel, read and written by the engine; a
+        // rule opened at its line in the code editor, where the code editor can be told one.
+        editor.StyleSheets.Engine = new WorldStyleSheets(world);
+        editor.StyleSheets.OpenRequested += (file, line) => OpenAtLine(notice, file, line);
+        editor.Logs.OpenRequested += (file, line) => OpenAtLine(notice, file, line);
+        editor.Project.RevealRequested += path => Reveal(notice, path);
+
+        // Build Settings' Show in Explorer, and Build And Run once the game is built.
+        editor.BuildSettings.RevealRequested += path => Reveal(notice, path);
+        editor.Screenshots.RevealRequested += path => Reveal(notice, path);
+        editor.Screenshots.OpenRequested += folder => OpenFolder(notice, folder);
+        editor.Video.RevealRequested += path => Reveal(notice, path);
+        editor.Video.OpenRequested += folder => OpenFolder(notice, folder);
+
+        // A video is of the game playing: asked for while it is not, the game is played first.
+        editor.Video.PlayWanted += () =>
+        {
+            if (!editor.Play.IsPlaying)
+            {
+                editor.Play.Play.Execute();
+            }
+        };
+        editor.BuildSettings.RunRequested += built => RunBuilt(editor.AddOnSettings, built, editor.Project.Home);
     }
 
     /// <summary>
