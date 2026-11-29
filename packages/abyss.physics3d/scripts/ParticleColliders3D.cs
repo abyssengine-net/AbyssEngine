@@ -36,7 +36,7 @@ internal sealed unsafe class ParticleColliders3D : IDisposable
     /// <summary>The world's, registered as its first is asked for.</summary>
     internal static ParticleColliders3D Of(World world)
     {
-        if (world.Services.TryGet(out ParticleColliders3D? known) && known is not null)
+        if (world.Services.TryGet(out ParticleColliders3D? known))
         {
             return known;
         }
@@ -49,7 +49,7 @@ internal sealed unsafe class ParticleColliders3D : IDisposable
     /// <summary>The world's taken away and let go of, where it has one: what the editor's plugins do as they are built again.</summary>
     internal static void Drop(World world)
     {
-        if (world.Services.TryGet(out ParticleColliders3D? known) && known is not null)
+        if (world.Services.TryGet(out ParticleColliders3D? known))
         {
             world.Services.Remove<ParticleColliders3D>();
             known.Dispose();

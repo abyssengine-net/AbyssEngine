@@ -307,9 +307,6 @@ internal sealed partial class PhysicsWorld2D : IDisposable
     /// <summary>How many times a body's shapes have been made, or made again: what a change that changes nothing must not add to.</summary>
     internal int ShapesMade { get; private set; }
 
-    /// <summary>The Box2D world, made the first step there is one to make.</summary>
-    internal Box2D.WorldId World => _world;
-
     /// <summary>
     /// One fixed step: the bodies of <paramref name="chunks"/> - Transform and Rigidbody 2D, written -
     /// and ground made, changed and taken away as the entities are now, what <paramref name="asked"/>
@@ -339,9 +336,6 @@ internal sealed partial class PhysicsWorld2D : IDisposable
         Stepping(world, settings, chunks, step, asked);
         Forget();
     }
-
-    /// <summary>The Box2D world: none until the first step or sync makes it.</summary>
-    internal Box2D.WorldId WorldId => _world;
 
     /// <summary>Has particles meet this world's colliders, <paramref name="colliders"/> left meeting nothing as it goes.</summary>
     internal void Offer(ParticleColliders2D colliders)

@@ -40,7 +40,7 @@ public sealed class Physics3DPlugin : IPlugin
         World world = schedule.World;
 
         var asked = new Physics3D(world, _physics, () => schedule.Frame);
-        if (world.Services.TryGet(out Physics3D? old) && old is not null)
+        if (world.Services.TryGet(out Physics3D? old))
         {
             world.Services.Remove<Physics3D>();
         }

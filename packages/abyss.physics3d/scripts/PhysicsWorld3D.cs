@@ -262,9 +262,6 @@ internal sealed partial class PhysicsWorld3D : IDisposable
     /// <summary>Whether the body of <paramref name="entity"/> was awake as the last step left it: false for none, and for ground.</summary>
     internal bool IsAwake(ulong entity) => _bodies.TryGetValue(entity, out Body? body) && body.Awake;
 
-    /// <summary>The Jolt world, made the first step or sync there is one to make; zero before.</summary>
-    internal nint World => _world;
-
     /// <summary>Has particles meet this world's colliders, <paramref name="colliders"/> left meeting nothing as it goes.</summary>
     internal void Offer(ParticleColliders3D colliders)
     {

@@ -41,7 +41,7 @@ public sealed class Physics2DPlugin : IPlugin
         World world = schedule.World;
 
         var asked = new Physics2D(world, _physics, () => schedule.Frame);
-        if (world.Services.TryGet(out Physics2D? old) && old is not null)
+        if (world.Services.TryGet(out Physics2D? old))
         {
             world.Services.Remove<Physics2D>();
         }
