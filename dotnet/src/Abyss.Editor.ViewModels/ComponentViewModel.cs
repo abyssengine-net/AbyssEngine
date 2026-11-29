@@ -511,44 +511,7 @@ public sealed class ComponentViewModel : ObservableObject, IFieldOwner
             return existing;
         }
 
-        string? tooltip = null;
-        FieldAsset asset = FieldAsset.None;
-        bool bus = false;
-        bool layer = false;
-        IReadOnlyList<FieldChoice> choices = [];
-        bool flags = false;
-        bool mask = false;
-        bool matrix = false;
-        bool text = false;
-        string? dataType = null;
-        bool entity = false;
-        string? fileKind = null;
-        FieldColor? color = null;
-        bool localized = false;
-        bool turn = false;
-        foreach (FieldHint hint in hints)
-        {
-            if (hint.Field == name)
-            {
-                tooltip = hint.Tooltip;
-                asset = hint.Asset;
-                bus = hint.Bus;
-                layer = hint.SortingLayer;
-                choices = hint.Choices;
-                flags = hint.Flags;
-                mask = hint.LayerMask;
-                matrix = hint.LayerMatrix;
-                text = hint.Text;
-                dataType = hint.DataType;
-                entity = hint.Entity;
-                fileKind = hint.FileKind;
-                color = hint.Color;
-                localized = hint.Localized;
-                turn = hint.Turn;
-            }
-        }
-
-        var created = new FieldViewModel(this, name, tooltip, IsComputedField(name), asset, bus, layer, choices, flags, mask, matrix, text, dataType, entity, fileKind, color, localized, turn);
+        var created = new FieldViewModel(this, name, hints.LastOrDefault(hint => hint.Field == name), IsComputedField(name));
         _byName[name] = created;
         _fields.Add(created);
         return created;

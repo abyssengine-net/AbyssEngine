@@ -456,26 +456,31 @@ public sealed class FieldViewModel : ICopyable
     private ColorViewModel? _color;
     private AnglesRow? _angles;
 
-    internal FieldViewModel(IFieldOwner owner, string name, string? tooltip = null, bool computed = false, FieldAsset asset = FieldAsset.None, bool bus = false, bool layer = false, IReadOnlyList<FieldChoice>? choices = null, bool flags = false, bool layerMask = false, bool layerMatrix = false, bool text = false, string? dataType = null, bool entity = false, string? fileKind = null, FieldColor? color = null, bool localized = false, bool turn = false)
+    /// <param name="owner">What the row's values are read from and written to.</param>
+    /// <param name="name">The row's name.</param>
+    /// <param name="hint">How the field asks to be shown; none where it asks nothing.</param>
+    /// <param name="computed">Whether a system writes it every frame.</param>
+    internal FieldViewModel(IFieldOwner owner, string name, FieldHint? hint = null, bool computed = false)
     {
-        IsTurn = turn;
-        NamesString = localized;
-        ColorUsage = color;
-        NamesEntity = entity;
-        DataType = dataType;
-        FileKind = fileKind;
-        _fixedText = text;
-        IsLayerMask = layerMask;
-        IsLayerMatrix = layerMatrix;
+        hint ??= new FieldHint(name);
+        IsTurn = hint.Turn;
+        NamesString = hint.Localized;
+        ColorUsage = hint.Color;
+        NamesEntity = hint.Entity;
+        DataType = hint.DataType;
+        FileKind = hint.FileKind;
+        _fixedText = hint.Text;
+        IsLayerMask = hint.LayerMask;
+        IsLayerMatrix = hint.LayerMatrix;
         _owner = owner;
         Name = name;
-        Tooltip = tooltip;
+        Tooltip = hint.Tooltip;
         Computed = computed;
-        Asset = asset;
-        IsBus = bus;
-        IsSortingLayer = layer;
-        Choices = choices ?? [];
-        IsFlags = flags && Choices.Count > 0;
+        Asset = hint.Asset;
+        IsBus = hint.Bus;
+        IsSortingLayer = hint.SortingLayer;
+        Choices = hint.Choices;
+        IsFlags = hint.Flags && Choices.Count > 0;
     }
 
     /// <summary>

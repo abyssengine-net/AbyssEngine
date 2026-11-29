@@ -112,16 +112,9 @@ public sealed class ClipEventViewModel : IFieldOwner
             (string row, string label) = Split(field.Name, field.Count, i);
             if (!_byName.TryGetValue(row, out FieldViewModel? target))
             {
-                (string? tooltip, FieldAsset asset, IReadOnlyList<FieldChoice>? choices, bool flags) = (null, FieldAsset.None, null, false);
-                foreach (FieldHint hint in hints)
-                {
-                    if (hint.Field == row)
-                    {
-                        (tooltip, asset, choices, flags) = (hint.Tooltip, hint.Asset, hint.Choices, hint.Flags);
-                    }
-                }
-
-                target = new FieldViewModel(this, row, tooltip, computed: false, asset, choices: choices, flags: flags);
+                FieldHint? asked = hints.LastOrDefault(hint => hint.Field == row);
+                FieldHint shown = new(row) { Tooltip = asked?.Tooltip, Asset = asked?.Asset ?? FieldAsset.None, Choices = asked?.Choices ?? [], Flags = asked?.Flags ?? false };
+                target = new FieldViewModel(this, row, shown);
                 _byName[row] = target;
                 _fields.Add(target);
             }
