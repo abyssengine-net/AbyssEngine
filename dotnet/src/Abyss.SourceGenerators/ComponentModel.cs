@@ -62,6 +62,31 @@ internal readonly struct DescribedField : IEquatable<DescribedField>
 /// <param name="Hidden">Whether the normal view leaves it out.</param>
 /// <param name="FormerNames">What it was called before, as dotted names under its struct's name now.</param>
 /// <param name="Asset">The kind of asset a reference field names - <c>Prefab</c> - or null for a field that is no reference.</param>
+/// <summary>How a field's type alone says it is shown; <see cref="Plain"/> for one shown as its kind.</summary>
+internal enum FieldShown
+{
+    /// <summary>As its kind says: a number, a toggle, a vector.</summary>
+    Plain,
+
+    /// <summary>A <c>LayerMask</c>, as the layers to tick.</summary>
+    LayerMask,
+
+    /// <summary>A <c>LayerMatrix</c>, as a triangle of ticks.</summary>
+    LayerMatrix,
+
+    /// <summary>A fixed text, as a box to type in.</summary>
+    Text,
+
+    /// <summary>An <c>EntityRef</c>, as a slot an entity is dropped on.</summary>
+    Entity,
+
+    /// <summary>A <c>LocalizedString</c>, as a slot a string of the game's is picked in.</summary>
+    Localized,
+
+    /// <summary>A <c>Quaternion</c>, shown and animated as a turn.</summary>
+    Turn,
+}
+
 internal readonly struct DescribedHint : IEquatable<DescribedHint>
 {
     internal DescribedHint(
@@ -74,26 +99,16 @@ internal readonly struct DescribedHint : IEquatable<DescribedHint>
         ImmutableArray<(string Name, long Value)> choices = default,
         bool flags = false,
         int list = 0,
-        bool layerMask = false,
-        bool layerMatrix = false,
-        bool text = false,
         string? dataType = null,
-        bool entity = false,
         string? fileKind = null,
         (bool Alpha, bool Hdr)? color = null,
-        bool localized = false,
-        bool turn = false)
+        FieldShown shown = FieldShown.Plain)
     {
-        Turn = turn;
-        Localized = localized;
+        Shown = shown;
         Color = color;
         FileKind = fileKind;
-        Entity = entity;
-        Text = text;
         DataType = dataType;
         List = list;
-        LayerMask = layerMask;
-        LayerMatrix = layerMatrix;
         Name = name;
         Range = range;
         Tooltip = tooltip;
@@ -126,19 +141,19 @@ internal readonly struct DescribedHint : IEquatable<DescribedHint>
     internal int List { get; }
 
     /// <summary>Whether the field is a <c>LayerMask</c>, shown as the layers to tick.</summary>
-    internal bool LayerMask { get; }
+    internal bool LayerMask => Shown == FieldShown.LayerMask;
 
     /// <summary>Whether the field is a <c>LayerMatrix</c>, shown as a triangle of ticks.</summary>
-    internal bool LayerMatrix { get; }
+    internal bool LayerMatrix => Shown == FieldShown.LayerMatrix;
 
     /// <summary>Whether the field is a fixed text, shown as a box to type in.</summary>
-    internal bool Text { get; }
+    internal bool Text => Shown == FieldShown.Text;
 
     /// <summary>For a reference to a data asset, the full name of the kind it names; null for any other field.</summary>
     internal string? DataType { get; }
 
     /// <summary>Whether the field is an <c>EntityRef</c>, shown as a slot an entity is dropped on.</summary>
-    internal bool Entity { get; }
+    internal bool Entity => Shown == FieldShown.Entity;
 
     /// <summary>For a reference to a file of a package's own kind, the ending its slot takes; null for any file, and for any other field.</summary>
     internal string? FileKind { get; }
@@ -147,17 +162,19 @@ internal readonly struct DescribedHint : IEquatable<DescribedHint>
     internal (bool Alpha, bool Hdr)? Color { get; }
 
     /// <summary>Whether the field is a <c>LocalizedString</c>, shown as a slot a string of the game's is picked in.</summary>
-    internal bool Localized { get; }
+    internal bool Localized => Shown == FieldShown.Localized;
 
     /// <summary>Whether the field is a <c>Quaternion</c>, shown and animated as a turn.</summary>
-    internal bool Turn { get; }
+    internal bool Turn => Shown == FieldShown.Turn;
+
+    /// <summary>How its type says it is shown.</summary>
+    internal FieldShown Shown { get; }
 
     public bool Equals(DescribedHint other) =>
         Name == other.Name && Range == other.Range && Tooltip == other.Tooltip && Hidden == other.Hidden
         && FormerNames.SequenceEqual(other.FormerNames) && Asset == other.Asset
         && Choices.SequenceEqual(other.Choices) && Flags == other.Flags && List == other.List
-        && LayerMask == other.LayerMask && LayerMatrix == other.LayerMatrix && Text == other.Text && DataType == other.DataType && Entity == other.Entity && FileKind == other.FileKind
-        && Color == other.Color && Localized == other.Localized && Turn == other.Turn;
+        && Shown == other.Shown && DataType == other.DataType && FileKind == other.FileKind && Color == other.Color;
 
     public override bool Equals(object? obj) => obj is DescribedHint other && Equals(other);
 

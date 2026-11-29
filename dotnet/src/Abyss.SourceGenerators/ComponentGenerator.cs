@@ -363,7 +363,7 @@ public sealed class ComponentGenerator : IIncrementalGenerator
             if (TextRoomOf(field.Type) is { } room)
             {
                 fields.Add(new DescribedField(name, path, "U8", field.Type.ToDisplayString(), count: room));
-                Hint(field, name, kind: null, hints, diagnostics, at, text: true);
+                Hint(field, name, kind: null, hints, diagnostics, at, shown: FieldShown.Text);
                 continue;
             }
 
@@ -372,14 +372,14 @@ public sealed class ComponentGenerator : IIncrementalGenerator
             if (field.Type.ToDisplayString() == LayerMaskName)
             {
                 fields.Add(new DescribedField(name, path, "U32", LayerMaskName));
-                Hint(field, name, kind: null, hints, diagnostics, at, layerMask: true);
+                Hint(field, name, kind: null, hints, diagnostics, at, shown: FieldShown.LayerMask);
                 continue;
             }
 
             if (field.Type.ToDisplayString() == LayerMatrixName)
             {
                 fields.Add(new DescribedField(name, path, "U32", LayerMatrixName, count: 32));
-                Hint(field, name, kind: null, hints, diagnostics, at, layerMatrix: true);
+                Hint(field, name, kind: null, hints, diagnostics, at, shown: FieldShown.LayerMatrix);
                 continue;
             }
 
@@ -404,7 +404,7 @@ public sealed class ComponentGenerator : IIncrementalGenerator
             if (IsEntityRef(field.Type))
             {
                 fields.Add(new DescribedField(name, path, "U64", field.Type.ToDisplayString(), count: 1));
-                Hint(field, name, kind: null, hints, diagnostics, at, entity: true);
+                Hint(field, name, kind: null, hints, diagnostics, at, shown: FieldShown.Entity);
                 continue;
             }
 
@@ -414,7 +414,7 @@ public sealed class ComponentGenerator : IIncrementalGenerator
             if (field.Type.ToDisplayString() == LocalizedStringName)
             {
                 fields.Add(new DescribedField(name, path, "U64", field.Type.ToDisplayString(), count: 3));
-                Hint(field, name, kind: null, hints, diagnostics, at, localized: true);
+                Hint(field, name, kind: null, hints, diagnostics, at, shown: FieldShown.Localized);
                 continue;
             }
 
@@ -616,13 +616,9 @@ public sealed class ComponentGenerator : IIncrementalGenerator
         ImmutableArray<(string Name, long Value)> choices = default,
         bool flags = false,
         int list = 0,
-        bool layerMask = false,
-        bool layerMatrix = false,
-        bool text = false,
         string? dataType = null,
-        bool entity = false,
         string? fileKind = null,
-        bool localized = false)
+        FieldShown shown = FieldShown.Plain)
     {
         (double Min, double Max)? range = null;
         string? tooltip = null;
@@ -631,7 +627,10 @@ public sealed class ComponentGenerator : IIncrementalGenerator
         (bool Alpha, bool Hdr)? color = null;
 
         // A quaternion flattened to its four numbers is a turn, shown as angles and animated whole.
-        bool turn = kind is null && field.Type.ToDisplayString() == "System.Numerics.Quaternion";
+        if (shown == FieldShown.Plain && kind is null && field.Type.ToDisplayString() == "System.Numerics.Quaternion")
+        {
+            shown = FieldShown.Turn;
+        }
 
         // An old name is the field's own, not a path; the table names it under the struct it is in,
         // by the struct's name now, so a struct renamed too is found by its own attribute first.
@@ -700,9 +699,9 @@ public sealed class ComponentGenerator : IIncrementalGenerator
             tooltip = null;
         }
 
-        if (range is not null || tooltip is not null || hidden || former.Count > 0 || asset is not null || !choices.IsDefaultOrEmpty || flags || list > 0 || layerMask || layerMatrix || text || entity || localized || color is not null || turn)
+        if (range is not null || tooltip is not null || hidden || former.Count > 0 || asset is not null || !choices.IsDefaultOrEmpty || flags || list > 0 || shown != FieldShown.Plain || color is not null)
         {
-            hints.Add(new DescribedHint(name, range, tooltip, hidden, former.ToImmutable(), asset, choices, flags, list, layerMask, layerMatrix, text, dataType, entity, fileKind, color, localized, turn));
+            hints.Add(new DescribedHint(name, range, tooltip, hidden, former.ToImmutable(), asset, choices, flags, list, dataType, fileKind, color, shown));
         }
     }
 
