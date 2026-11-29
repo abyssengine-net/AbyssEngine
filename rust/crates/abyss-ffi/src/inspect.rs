@@ -69,20 +69,8 @@ pub unsafe extern "C" fn abyss_entity_components(
         let handle = unsafe { world_mut(world) }?;
         let components = handle.world.components_of(entity)?;
 
-        let written = (components.len() as u32).min(capacity);
-        if !out_ids.is_null() {
-            for (i, component) in components.iter().take(written as usize).enumerate() {
-                // SAFETY: `i < written <= capacity`, and the caller guarantees `out_ids` is valid
-                // for that many `u32`s.
-                unsafe { out_ids.add(i).write(*component) };
-            }
-        }
-
-        // SAFETY: forwarded to the caller's obligations on the out counts.
-        unsafe {
-            write_out(out_written, if out_ids.is_null() { 0 } else { written }, "out_written")?;
-            write_out(out_total, components.len() as u32, "out_total")
-        }
+        // SAFETY: forwarded to the caller's obligations on the buffer and the out counts.
+        unsafe { write_rows(&components, out_ids, capacity, out_written, out_total) }
     })
 }
 
@@ -108,20 +96,8 @@ pub unsafe extern "C" fn abyss_component_requires(
         let handle = unsafe { world_mut(world) }?;
         let required = handle.world.required_components(component)?;
 
-        let written = (required.len() as u32).min(capacity);
-        if !out_ids.is_null() {
-            for (i, id) in required.iter().take(written as usize).enumerate() {
-                // SAFETY: `i < written <= capacity`, and the caller guarantees `out_ids` is valid
-                // for that many `u32`s.
-                unsafe { out_ids.add(i).write(*id) };
-            }
-        }
-
-        // SAFETY: forwarded to the caller's obligations on the out counts.
-        unsafe {
-            write_out(out_written, if out_ids.is_null() { 0 } else { written }, "out_written")?;
-            write_out(out_total, required.len() as u32, "out_total")
-        }
+        // SAFETY: forwarded to the caller's obligations on the buffer and the out counts.
+        unsafe { write_rows(&required, out_ids, capacity, out_written, out_total) }
     })
 }
 
@@ -296,20 +272,8 @@ pub unsafe extern "C" fn abyss_archetype_components(
         let handle = unsafe { world_mut(world) }?;
         let components = handle.world.archetype_components(archetype)?;
 
-        let written = (components.len() as u32).min(capacity);
-        if !out_ids.is_null() {
-            for (i, component) in components.iter().take(written as usize).enumerate() {
-                // SAFETY: `i < written <= capacity`, and the caller guarantees `out_ids` is valid
-                // for that many `u32`s.
-                unsafe { out_ids.add(i).write(*component) };
-            }
-        }
-
-        // SAFETY: forwarded to the caller's obligations on the out counts.
-        unsafe {
-            write_out(out_written, if out_ids.is_null() { 0 } else { written }, "out_written")?;
-            write_out(out_total, components.len() as u32, "out_total")
-        }
+        // SAFETY: forwarded to the caller's obligations on the buffer and the out counts.
+        unsafe { write_rows(&components, out_ids, capacity, out_written, out_total) }
     })
 }
 
@@ -380,20 +344,8 @@ pub unsafe extern "C" fn abyss_component_formerly_named(
 
         let components = handle.world.components_formerly_named(name);
 
-        let written = (components.len() as u32).min(capacity);
-        if !out_ids.is_null() {
-            for (i, component) in components.iter().take(written as usize).enumerate() {
-                // SAFETY: `i < written <= capacity`, and the caller guarantees `out_ids` is valid
-                // for that many `u32`s.
-                unsafe { out_ids.add(i).write(*component) };
-            }
-        }
-
-        // SAFETY: forwarded to the caller's obligations on the out counts.
-        unsafe {
-            write_out(out_written, if out_ids.is_null() { 0 } else { written }, "out_written")?;
-            write_out(out_total, components.len() as u32, "out_total")
-        }
+        // SAFETY: forwarded to the caller's obligations on the buffer and the out counts.
+        unsafe { write_rows(&components, out_ids, capacity, out_written, out_total) }
     })
 }
 

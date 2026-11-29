@@ -34,18 +34,8 @@ pub unsafe extern "C" fn abyss_world_cast_ray(
         let handle = unsafe { world_mut(world) }?;
         let hits = handle.world.cast_ray([ox, oy, oz], [dx, dy, dz]);
 
-        let written = if out_hits.is_null() { 0 } else { (hits.len() as u32).min(capacity) };
-        for (i, hit) in hits.iter().take(written as usize).enumerate() {
-            // SAFETY: `i < written <= capacity`, and the caller guarantees `out_hits` is valid for
-            // that many rows.
-            unsafe { out_hits.add(i).write(*hit) };
-        }
-
-        // SAFETY: forwarded to the caller's obligations on the out counts.
-        unsafe {
-            write_out(out_written, written, "out_written")?;
-            write_out(out_total, hits.len() as u32, "out_total")
-        }
+        // SAFETY: forwarded to the caller's obligations on the buffer and the out counts.
+        unsafe { write_rows(&hits, out_hits, capacity, out_written, out_total) }
     })
 }
 

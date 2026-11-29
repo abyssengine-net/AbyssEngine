@@ -340,19 +340,8 @@ pub unsafe extern "C" fn abyss_monitors(
         let handle = unsafe { world_mut(world) }?;
         let monitors = handle.world.monitors();
 
-        let written =
-            if out_monitors.is_null() { 0 } else { (monitors.len() as u32).min(capacity) };
-        for (i, monitor) in monitors.iter().take(written as usize).enumerate() {
-            // SAFETY: `i < written <= capacity`, and the caller guarantees `out_monitors` is valid
-            // for that many rows.
-            unsafe { out_monitors.add(i).write(*monitor) };
-        }
-
-        // SAFETY: forwarded to the caller's obligations on the out counts.
-        unsafe {
-            write_out(out_written, written, "out_written")?;
-            write_out(out_total, monitors.len() as u32, "out_total")
-        }
+        // SAFETY: forwarded to the caller's obligations on the buffer and the out counts.
+        unsafe { write_rows(&monitors, out_monitors, capacity, out_written, out_total) }
     })
 }
 
