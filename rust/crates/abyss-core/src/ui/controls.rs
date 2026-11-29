@@ -174,6 +174,12 @@ pub(crate) fn install(app: &mut App) {
             .before(super::panel::make)
             .before(bevy_ui::UiSystems::Prepare),
     );
+    // After Bevy has scrolled each field to show its caret, both as it is typed into and as its
+    // layout is read, which is before anything is drawn (bevy_ui 0.20.1, `src/lib.rs:279-294`).
+    app.add_systems(
+        bevy_app::PostUpdate,
+        one_line_in_the_middle.after(bevy_ui::widget::update_editable_text_layout),
+    );
     // After Bevy turns the input method on for the field that has focus, and before it reads what
     // the method composed (bevy_ui_widgets 0.20.1, `src/text_input.rs:773-790`); before a panel is
     // engaged by a key, which reads the whole world. On a phone the input method is what shows the
@@ -686,6 +692,25 @@ fn color_carets(
 ) {
     for (color, mut caret) in &mut fields {
         caret.set_if_neq(caret_of(color.0));
+    }
+}
+
+/// Keeps a field's one line in the middle of its box, as a browser keeps an input's, where the line
+/// is taller than the box: Bevy scrolls such a line to show its caret, which it centers and then
+/// moves to the nearest line's start, up or down by turns, so the text jumps at every key
+/// (bevy_text 0.20.1, `src/scroll.rs:121-138`, `:261-266`). A line that fits is not scrolled.
+fn one_line_in_the_middle(mut fields: Query<&mut EditableText, TypedInto>) {
+    for mut editable in &mut fields {
+        if editable.allow_newlines {
+            continue;
+        }
+        let Some(line) = editable.editor.try_layout().map(|layout| layout.height()) else {
+            continue;
+        };
+        let middle = ((line - editable.viewport.size.y) / 2.0).max(0.0);
+        if editable.viewport.offset.y != middle {
+            editable.viewport.offset.y = middle;
+        }
     }
 }
 

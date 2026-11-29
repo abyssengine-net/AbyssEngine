@@ -3200,9 +3200,14 @@ mod controls {
     /// on, as a game shows a form - given focus as a key gives it: its text all picked, so what is
     /// typed replaces it.
     fn focused_field(world: &mut AbyssWorld, field: impl Bundle) -> Entity {
+        focused_field_of_height(world, field, 30.0)
+    }
+
+    /// [`focused_field`], `height` pixels high.
+    fn focused_field_of_height(world: &mut AbyssWorld, field: impl Bundle, height: f32) -> Entity {
         let bevy = world.bevy_world_mut();
         let root = bevy.spawn(Node::default()).id();
-        let entity = bevy.spawn((sized_node(200.0, 30.0), field, ChildOf(root))).id();
+        let entity = bevy.spawn((sized_node(200.0, height), field, ChildOf(root))).id();
         let modal = UiDocument { document: [3, 3], modal: true, ..UiDocument::default() };
         let owner = bevy.spawn(modal).id();
         show(bevy, root, owner).unwrap();
@@ -3217,6 +3222,27 @@ mod controls {
     /// What a field shows, as typed.
     fn shown(world: &AbyssWorld, field: Entity) -> String {
         world.bevy_world().get::<bevy_text::EditableText>(field).unwrap().value().to_string()
+    }
+
+    /// A field's line taller than its box shows in the box's middle, and stays there as each
+    /// character is typed, where it jumped up and down by turns.
+    #[test]
+    fn a_line_taller_than_its_field_stays_in_its_middle() {
+        let (mut world, _) = menu(false, false);
+        // A 20 px font's line is 24 px high (bevy_text 0.20.1, `LineHeight::RelativeToFont(1.2)`).
+        let field = focused_field_of_height(&mut world, UiTextField::default(), 20.0);
+        let mut offsets = Vec::new();
+        for character in ["g", "f", "g", "f"] {
+            type_text(&mut world, character);
+            let editable = world.bevy_world().get::<bevy_text::EditableText>(field).unwrap();
+            offsets.push(editable.viewport.offset.y);
+        }
+        assert_eq!(shown(&world, field), "gfgf");
+        let editable = world.bevy_world().get::<bevy_text::EditableText>(field).unwrap();
+        let line = editable.editor.try_layout().unwrap().height();
+        let middle = (line - editable.viewport.size.y) / 2.0;
+        assert!(middle > 0.0, "the line, {line}, is taller than the box");
+        assert_eq!(offsets, [middle; 4]);
     }
 
     /// The number a number field holds.
