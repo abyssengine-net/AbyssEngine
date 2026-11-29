@@ -1993,8 +1993,6 @@ public sealed class EditorViewModel : ObservableObject
             {
                 _doneByPlugins.Enqueue(changes.Count == 1 ? changes[0] : new ManyChange(changes, item.Name));
             }
-
-            return true;
         }));
         RequestCapture();
     }
@@ -4539,7 +4537,6 @@ public sealed class EditorViewModel : ObservableObject
                 _engine.Post(world => Quietly(() =>
                 {
                     world.WriteComponent(Now(edited.Entity), edited.Component, 0, bytes);
-                    return true;
                 }));
                 break;
 
@@ -4589,8 +4586,6 @@ public sealed class EditorViewModel : ObservableObject
                             world.RemoveComponent(entity, since);
                         }
                     }
-
-                    return true;
                 }));
                 RequestCapture();
                 break;
@@ -4599,20 +4594,18 @@ public sealed class EditorViewModel : ObservableObject
                 _engine.Post(world => Quietly(() =>
                 {
                     ulong entity = Now(removed.Entity);
-                    int taken = world.TakeComponents(entity, [.. removed.Components], removed.Token);
+                    world.TakeComponents(entity, [.. removed.Components], removed.Token);
 
                     foreach (ComponentId along in removed.Along)
                     {
                         world.RemoveComponent(entity, along);
                     }
-
-                    return taken > 0;
                 }));
                 RequestCapture();
                 break;
 
             case RemoveComponentChange removed:
-                _engine.Post(world => Quietly(() => world.PutBackComponents(Now(removed.Entity), removed.Token) > 0));
+                _engine.Post(world => Quietly(() => world.PutBackComponents(Now(removed.Entity), removed.Token)));
                 RequestCapture();
                 break;
 
@@ -4638,8 +4631,6 @@ public sealed class EditorViewModel : ObservableObject
                     {
                         element.Unlocalize();
                     }
-
-                    return true;
                 }));
                 RequestCapture();
                 break;
@@ -4703,8 +4694,6 @@ public sealed class EditorViewModel : ObservableObject
                     {
                         world.FollowSpriteResize(entity, from, DrawnSize(world, entity));
                     }
-
-                    return true;
                 }));
                 break;
 
@@ -4728,7 +4717,7 @@ public sealed class EditorViewModel : ObservableObject
                 break;
 
             case DeleteChange deleted:
-                _engine.Post(world => Quietly(() => PutBack(world, deleted.Token, deleted.Taken) != 0));
+                _engine.Post(world => Quietly(() => PutBack(world, deleted.Token, deleted.Taken)));
                 PickWhen(() => deleted.Taken.Back);
                 RequestCapture();
                 break;
@@ -4757,17 +4746,16 @@ public sealed class EditorViewModel : ObservableObject
                         }
                         else
                         {
-                            return false;
+                            return;
                         }
                     }
                     catch (Exception error) when (error is IOException or UnauthorizedAccessException or SceneFormatException)
                     {
                         // A prefab that cannot be read now: the instance stays as it is.
-                        return false;
+                        return;
                     }
 
                     Respawned(rebuilt.Remade);
-                    return true;
                 }));
                 RequestCapture();
                 break;
@@ -4793,16 +4781,15 @@ public sealed class EditorViewModel : ObservableObject
                         }
                         else
                         {
-                            return false;
+                            return;
                         }
                     }
                     catch (Exception error) when (error is IOException or UnauthorizedAccessException or SceneFormatException)
                     {
-                        return false;
+                        return;
                     }
 
                     Respawned(rebuilt.Remade);
-                    return true;
                 }));
                 RequestCapture();
                 break;
@@ -4824,7 +4811,7 @@ public sealed class EditorViewModel : ObservableObject
                             done = forward ? SceneFile.ApplyTo(world, Now(applying.Root), Moved(applying.Item), applying.Into, applyIn, prefabs, applyAs) : null;
                             if (done is null)
                             {
-                                return false;
+                                return;
                             }
 
                             applying.Applied.Done = done;
@@ -4834,7 +4821,7 @@ public sealed class EditorViewModel : ObservableObject
                     }
                     catch (Exception error) when (error is IOException or UnauthorizedAccessException or SceneFormatException)
                     {
-                        return false;
+                        return;
                     }
 
                     if (!forward)
@@ -4842,12 +4829,10 @@ public sealed class EditorViewModel : ObservableObject
                         _afterWritten.Enqueue(later => Quietly(() =>
                         {
                             Respawned(PrefabRefresh.Rebuild(later, Now(applying.Root), done.Instance, applyIn, new PrefabFolder(applyIn)).Remade);
-                            return true;
                         }));
                     }
 
                     Volatile.Write(ref _prefabsWritten, 1);
-                    return true;
                 }));
                 RequestCapture();
                 break;
@@ -4857,7 +4842,6 @@ public sealed class EditorViewModel : ObservableObject
                 {
                     unpacked.Unpacked.Done = PrefabUnpack.Unpack(
                         world, Now(unpacked.Entity), unpacked.Completely, new PrefabFolder(Project.Database));
-                    return unpacked.Unpacked.Done is not null;
                 }));
                 RequestCapture();
                 break;
@@ -4869,8 +4853,6 @@ public sealed class EditorViewModel : ObservableObject
                     {
                         PrefabUnpack.Repack(world, Now(unpacked.Entity), done, Now);
                     }
-
-                    return true;
                 }));
                 RequestCapture();
                 break;
@@ -4880,7 +4862,16 @@ public sealed class EditorViewModel : ObservableObject
             // delete takes an entity out.
             case DuplicateChange duplicated when forward:
                 _engine.Post(world => Quietly(() =>
-                    duplicated.Copy.Done ? Recopy(world, duplicated.Token, duplicated.Copy) : Copy(world, duplicated)));
+                {
+                    if (duplicated.Copy.Done)
+                    {
+                        Recopy(world, duplicated.Token, duplicated.Copy);
+                    }
+                    else
+                    {
+                        Copy(world, duplicated);
+                    }
+                }));
                 PickWhen(() => duplicated.Copy.Entity);
                 RequestCapture();
                 break;
@@ -4894,7 +4885,16 @@ public sealed class EditorViewModel : ObservableObject
             // once a capture has it; undone, the copy is taken out, as a duplicate's is.
             case PasteChange pasted when forward:
                 _engine.Post(world => Quietly(() =>
-                    pasted.Copy.Done ? Recopy(world, pasted.Token, pasted.Copy) : Paste(world, pasted)));
+                {
+                    if (pasted.Copy.Done)
+                    {
+                        Recopy(world, pasted.Token, pasted.Copy);
+                    }
+                    else
+                    {
+                        Paste(world, pasted);
+                    }
+                }));
                 PickWhen(() => pasted.Copy.Entity);
                 RequestCapture();
                 break;
@@ -5630,8 +5630,6 @@ public sealed class EditorViewModel : ObservableObject
             {
                 _doneByPlugins.Enqueue(changes.Count == 1 ? changes[0] : new ManyChange(changes, name));
             }
-
-            return true;
         }));
         RequestCapture();
         int places = asked.Everywhere.Count;
@@ -6277,11 +6275,6 @@ public sealed class EditorViewModel : ObservableObject
     private static MeshId? Resolve(World world, string key) =>
         key.Contains('#', StringComparison.Ordinal) ? world.LoadMesh(key) : world.MeshByName(key);
 
-    /// <summary>Makes a write whose only expected failure is an entity that has gone since it was asked for.</summary>
-    /// <remarks>
-    /// Only that one is kept quiet. Anything else goes on to the engine thread's queue, which says
-    /// it failed: a panic under the write, above all, which this once kept as quiet as a despawn.
-    /// </remarks>
     /// <summary>The layer an entity is on, Default for one gone.</summary>
     private static int Layer(World world, ulong entity)
     {
@@ -6295,7 +6288,11 @@ public sealed class EditorViewModel : ObservableObject
         }
     }
 
-    private static void Quietly(Func<bool> write)
+    /// <summary>
+    /// Runs a write to the world whose only expected failure is that its entity is gone. Any other error,
+    /// a panic above all, still reaches the engine thread's queue, which reports it.
+    /// </summary>
+    private static void Quietly(Action write)
     {
         try
         {
